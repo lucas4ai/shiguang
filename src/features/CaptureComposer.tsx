@@ -1,0 +1,971 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Image as ImageIcon,
+  Video,
+  AudioLines,
+  Paperclip,
+  Mic,
+  Square,
+  ArrowUp,
+  X,
+  FileText,
+  Loader2,
+  Layers,
+  Link2,
+  Camera,
+} from 'lucide-react';
+import type { BlobRecord, Modality } from '@shiguang/core';
+import { fileToBlobRecord, sha256Hex } from '../utils/crypto';
+import { formatBytes } from '../utils/format';
+import { IdleDioramaOverlay } from '../components/IdleDioramaOverlay';
+import { CameraCaptureModal } from '../components/CameraCaptureModal';
+import { formatCaptureFilename, pickAudioExtension } from '../utils/mediaCapture';
+import {
+  computeNextIdlePhase,
+  IDLE_SETTLE_DELAY_MS,
+  type IdleDioramaPhase,
+} from '../utils/idleDioramaState';
+import {
+  buildValidationMessage,
+  classifyFileModality,
+  detectDragPreview,
+  DROP_KIND_META,
+  SUPPORTED_FILE_ACCEPT,
+  validateIncomingFiles,
+  type DropKind,
+} from '../utils/dropFormats';
+
+export interface CaptureSubmitPayload {
+  text: string;
+  modality: Modality;
+  blobs: BlobRecord[];
+  localOnly: boolean;
+  runTriage: boolean;
+}
+
+interface CaptureComposerProps {
+  submitting: boolean;
+  autoTriage: boolean;
+  onSubmit: (payload: CaptureSubmitPayload) => Promise<void>;
+}
+
+const IDLE_PROMPTS = [
+  '记下此刻的想法…',
+  '拖入白板照片或截图…',
+  '点麦克风，说话自动转文字…',
+  '放入视频、音频或任意文件…',
+];
+
+function detectModality(currentText: string, blobs: BlobRecord[]): Modality {
+  const hasText = currentText.trim().length > 0;
+  const isUrlOnly = /^https?:\/\/\S+$/i.test(currentText.trim());
+  if (blobs.length === 0) {
+    return isUrlOnly ? 'url' : 'text';
+  }
+  const kinds = new Set(
+    blobs.map((b) =>
+      b.mime_type.startsWith('image/')
+        ? 'image'
+        : b.mime_type.startsWith('video/')
+          ? 'video'
+          : b.mime_type.startsWith('audio/')
+            ? 'voice'
+            : 'file'
+    )
+  );
+  if (kinds.size > 1 || (hasText && kinds.size === 1)) return 'mixed';
+  return Array.from(kinds)[0] as Modality;
+}
+
+function getAttachmentKind(mime: string): 'image' | 'video' | 'audio' | 'file' {
+  if (mime.startsWith('image/')) return 'image';
+  if (mime.startsWith('video/')) return 'video';
+  if (mime.startsWith('audio/')) return 'audio';
+  return 'file';
+}
+
+function MiniWaveform() {
+  return (
+    <span className="inline-flex items-center gap-[2px] h-3.5" aria-hidden="true">
+      <span className="sg-wave-bar" style={{ animationDelay: '0ms' }} />
+      <span className="sg-wave-bar" style={{ animationDelay: '160ms' }} />
+      <span className="sg-wave-bar" style={{ animationDelay: '320ms' }} />
+      <span className="sg-wave-bar" style={{ animationDelay: '120ms' }} />
+    </span>
+  );
+}
+
+export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureComposerProps) {
+  const [text, setText] = useState('');
+  const [attachments, setAttachments] = useState<BlobRecord[]>([]);
+  const [dragKind, setDragKind] = useState<DropKind | null>(null);
+  const [buttonDropTarget, setButtonDropTarget] = useState<'file' | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [idlePhase, setIdlePhase] = useState<IdleDioramaPhase>('ambient');
+  const [idleDismissed, setIdleDismissed] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const [mediaPulse, setMediaPulse] = useState<'image' | 'video' | 'audio' | 'file' | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [recordMode, setRecordMode] = useState<'attach' | 'transcribe'>('attach');
+  const [transcribing, setTranscribing] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [cameraModal, setCameraModal] = useState<{ open: boolean; mode: 'photo' | 'video' }>({
+    open: false,
+    mode: 'photo',
+  });
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Calm crossfading idle prompt & zero-allocation coalesced caret typing telemetry
+  const [hintIdx, setHintIdx] = useState(0);
+  const [caretIdx, setCaretIdx] = useState(0);
+  const [caretPos, setCaretPos] = useState<{ x: number; y: number } | null>(null);
+  const [typeBeatParity, setTypeBeatParity] = useState<0 | 1 | null>(null);
+  const [washKey, setWashKey] = useState(0);
+  const [wakeEvent, setWakeEvent] = useState<{ key: number; x: number; y: number } | null>(null);
+  const prevIdlePhaseRef = useRef<IdleDioramaPhase>('ambient');
+  const wakeTimerRef = useRef<number | null>(null);
+  const wokeByHoverRef = useRef(false);
+
+  const shellRef = useRef<HTMLDivElement>(null);
+  const targetSpeedRef = useRef(26);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  const mirrorMarkerRef = useRef<HTMLSpanElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const typingTimerRef = useRef<number | null>(null);
+  const mediaPulseTimerRef = useRef<number | null>(null);
+  const caretMeasureRafRef = useRef<number | null>(null);
+  const isComposingRef = useRef(false);
+  const dragCounterRef = useRef(0);
+
+  const showAnimatedHint =
+    idlePhase !== 'ambient' &&
+    !focused &&
+    !text &&
+    !recording &&
+    !transcribing &&
+    attachments.length === 0;
+
+  useEffect(() => {
+    if (!showAnimatedHint) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setHintIdx(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setHintIdx((prev) => (prev + 1) % IDLE_PROMPTS.length);
+    }, 3600);
+    return () => window.clearInterval(timer);
+  }, [showAnimatedHint]);
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let rafId = 0;
+    let lastTime = performance.now();
+    let angle = 0;
+    let currentSpeed = 26;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      // Asymmetric smoothing: snappy acceleration on user input, slow calm drift when settling
+      const target = targetSpeedRef.current;
+      const rate = target > currentSpeed ? 11.5 : 2.8;
+      currentSpeed += (target - currentSpeed) * (1 - Math.exp(-dt * rate));
+      angle = (angle + currentSpeed * dt) % 360;
+      shellRef.current?.style.setProperty('--sg-angle', `${angle.toFixed(2)}deg`);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+      if (mediaPulseTimerRef.current) window.clearTimeout(mediaPulseTimerRef.current);
+      if (wakeTimerRef.current) window.clearTimeout(wakeTimerRef.current);
+      if (caretMeasureRafRef.current) window.cancelAnimationFrame(caretMeasureRafRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!recording) {
+      setRecordSeconds(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setRecordSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [recording]);
+
+  const measureCaret = () => {
+    const ta = textareaRef.current;
+    const mirror = mirrorRef.current;
+    const marker = mirrorMarkerRef.current;
+    if (!ta || !mirror || !marker) return null;
+    const x = marker.offsetLeft - ta.scrollLeft;
+    const y = marker.offsetTop - ta.scrollTop + 12;
+    const clampedX = Math.max(12, Math.min(x, ta.clientWidth - 12));
+    const clampedY = Math.max(12, Math.min(y, ta.clientHeight - 8));
+    return { x: clampedX, y: clampedY };
+  };
+
+  const scheduleCaretSync = () => {
+    if (caretMeasureRafRef.current !== null) return;
+    caretMeasureRafRef.current = window.requestAnimationFrame(() => {
+      caretMeasureRafRef.current = null;
+      const coords = measureCaret();
+      if (coords) setCaretPos(coords);
+    });
+  };
+
+  const pulseMedia = (kind: 'image' | 'video' | 'audio' | 'file') => {
+    setMediaPulse(kind);
+    setWashKey((k) => k + 1);
+    if (mediaPulseTimerRef.current) window.clearTimeout(mediaPulseTimerRef.current);
+    mediaPulseTimerRef.current = window.setTimeout(() => setMediaPulse(null), 1500);
+  };
+
+  const pulseTyping = (triggerPulse = true) => {
+    setIsTyping(true);
+    if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = window.setTimeout(() => setIsTyping(false), 900);
+    const idx = textareaRef.current?.selectionStart ?? text.length;
+    setCaretIdx(idx);
+    if (triggerPulse) {
+      setTypeBeatParity((prev) => (prev === 0 ? 1 : 0));
+    }
+    scheduleCaretSync();
+  };
+
+  const handleFiles = async (
+    fileList: FileList | File[] | null,
+    expectedKind?: 'image' | 'video' | 'audio' | 'file'
+  ) => {
+    if (!fileList) return;
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+
+    const validation = validateIncomingFiles(files, attachments.length, { expectedKind });
+    const notice = buildValidationMessage(validation);
+    setErrorMsg(notice);
+
+    if (validation.accepted.length === 0) return;
+
+    const next: BlobRecord[] = [];
+    for (const file of validation.accepted) {
+      const record = await fileToBlobRecord(file);
+      next.push(record);
+    }
+    if (next.length > 0) {
+      const last = next[next.length - 1];
+      pulseMedia(classifyFileModality({ name: last.filename || '', type: last.mime_type }));
+    }
+    setAttachments((prev) => {
+      const seen = new Set(prev.map((x) => x.blob_id));
+      const merged = [...prev];
+      for (const item of next) {
+        if (!seen.has(item.blob_id)) {
+          seen.add(item.blob_id);
+          merged.push(item);
+        }
+      }
+      return merged;
+    });
+    wokeByHoverRef.current = false;
+    textareaRef.current?.focus();
+  };
+
+  const handleDropPayload = async (
+    e: React.DragEvent<HTMLElement>,
+    expectedKind?: 'image' | 'video' | 'audio' | 'file'
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current = 0;
+    setDragKind(null);
+    setButtonDropTarget(null);
+
+    const files = Array.from(e.dataTransfer.files ?? []);
+    if (files.length > 0) {
+      await handleFiles(files, expectedKind);
+      return;
+    }
+
+    // Fallback: dragging a URL or highlighted text snippet directly into the composer
+    if (!expectedKind) {
+      const droppedUri = e.dataTransfer.getData('text/uri-list')?.trim();
+      const droppedText = e.dataTransfer.getData('text/plain')?.trim();
+      const snippet = droppedUri || droppedText;
+      if (snippet) {
+        setErrorMsg(null);
+        setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${snippet}` : snippet));
+        wokeByHoverRef.current = false;
+        pulseTyping(true);
+        textareaRef.current?.focus();
+      }
+    }
+  };
+
+  const handlePaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = Array.from(e.clipboardData.files ?? []);
+    if (files.length > 0) {
+      await handleFiles(files);
+    }
+  };
+
+  const startRecording = async (mode: 'attach' | 'transcribe') => {
+    setErrorMsg(null);
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setErrorMsg(
+        mode === 'transcribe'
+          ? '当前浏览器不支持麦克风录音。'
+          : '当前浏览器不支持麦克风录音；本地音频请通过“文件”上传。'
+      );
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        stream.getTracks().forEach((t) => t.stop());
+
+        const data_url = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.readAsDataURL(audioBlob);
+        });
+
+        if (mode === 'transcribe') {
+          setTranscribing(true);
+          try {
+            const resp = await fetch('/api/ai/transcribe', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ data_url }),
+            });
+            const data = (await resp.json()) as { text?: string; error?: string };
+            if (!resp.ok) {
+              throw new Error(data.error || `HTTP ${resp.status}`);
+            }
+            const transcript = (data.text ?? '').trim();
+            if (transcript) {
+              setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${transcript}` : transcript));
+              pulseTyping();
+            } else {
+              setErrorMsg('未识别到清晰语音，请重试。');
+            }
+          } catch (err) {
+            setErrorMsg(err instanceof Error ? err.message : '语音转文字失败。');
+          } finally {
+            setTranscribing(false);
+          }
+          return;
+        }
+
+        const buf = await audioBlob.arrayBuffer();
+        const digest = await sha256Hex(buf);
+        const mimeType = audioBlob.type || 'audio/webm';
+        const record: BlobRecord = {
+          blob_id: `blob:sha256:${digest}`,
+          mime_type: mimeType,
+          size_bytes: audioBlob.size,
+          filename: formatCaptureFilename('audio', pickAudioExtension(mimeType)),
+          data_url,
+          local_state: 'present',
+          created_at: new Date().toISOString(),
+        };
+        setAttachments((prev) => [...prev, record]);
+        pulseMedia('audio');
+      };
+      setRecordMode(mode);
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      setErrorMsg(
+        mode === 'transcribe'
+          ? '未获得麦克风权限。'
+          : '未获得麦克风权限；本地音频请通过“文件”上传。'
+      );
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && recording) {
+      mediaRecorderRef.current.stop();
+      setRecording(false);
+    }
+  };
+
+  const canSubmit =
+    !submitting && !recording && !transcribing && (text.trim().length > 0 || attachments.length > 0);
+
+  const handleSubmit = async () => {
+    if (!canSubmit) return;
+    setErrorMsg(null);
+    const modality = detectModality(text, attachments);
+    await onSubmit({
+      text: text.trim(),
+      modality,
+      blobs: attachments,
+      localOnly: false,
+      runTriage: autoTriage,
+    });
+    setText('');
+    setAttachments([]);
+    setIsTyping(false);
+    setCaretIdx(0);
+    setCaretPos(null);
+    setTypeBeatParity(null);
+  };
+
+  const formatTimer = (sec: number) => {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
+  const hasText = text.length > 0;
+  const hasAttachments = attachments.length > 0;
+  const isDragging = Boolean(dragKind);
+
+  // Synchronously exit idle diorama on focus/engagement; wait calmly after blur before re-entering ambient scene
+  useEffect(() => {
+    const eligibility = {
+      focused,
+      hovered,
+      hasText,
+      hasAttachments,
+      recording,
+      transcribing,
+      modalOpen: cameraModal.open,
+      isDragging,
+      dismissed: idleDismissed,
+    };
+    const nextPhase = computeNextIdlePhase(idlePhase, eligibility);
+    if (nextPhase !== idlePhase) {
+      setIdlePhase(nextPhase);
+    }
+    if (nextPhase !== 'settling') {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setIdlePhase('ambient');
+    }, IDLE_SETTLE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [
+    idlePhase,
+    focused,
+    hovered,
+    hasText,
+    hasAttachments,
+    recording,
+    transcribing,
+    cameraModal.open,
+    isDragging,
+    idleDismissed,
+  ]);
+
+  const isAmbientIdle = idlePhase === 'ambient';
+
+  const shellState = dragKind
+    ? DROP_KIND_META[dragKind].stateAttr
+    : recording
+      ? 'recording'
+      : transcribing
+        ? 'transcribing'
+        : mediaPulse
+          ? `media-${mediaPulse}`
+          : isTyping
+            ? 'typing'
+            : !isAmbientIdle
+              ? 'active'
+              : 'idle';
+
+  // Feed smooth rotational velocity target (deg/sec) to the rAF marquee loop
+  targetSpeedRef.current =
+    shellState.startsWith('dragging') ||
+    shellState === 'recording' ||
+    shellState === 'transcribing' ||
+    shellState.startsWith('media-')
+      ? 140
+      : shellState === 'typing'
+        ? 76
+        : shellState === 'active'
+          ? 44
+          : hovered
+            ? 34
+            : 20;
+
+  const triggerWake = (origin?: { x: number; y: number }, source: 'hover' | 'click' = 'click') => {
+    const rect = shellRef.current?.getBoundingClientRect();
+    const x = origin?.x ?? (rect ? Math.round(rect.width * 0.34) : 220);
+    const y = origin?.y ?? (rect ? Math.round(rect.height * 0.5) : 64);
+    wokeByHoverRef.current = source === 'hover';
+    setIdleDismissed(false);
+    setIdlePhase('exited');
+    setWakeEvent({ key: Date.now(), x, y });
+    if (wakeTimerRef.current) window.clearTimeout(wakeTimerRef.current);
+    wakeTimerRef.current = window.setTimeout(() => setWakeEvent(null), 2950);
+    textareaRef.current?.focus();
+  };
+
+  useEffect(() => {
+    const prev = prevIdlePhaseRef.current;
+    prevIdlePhaseRef.current = idlePhase;
+    if (prev === 'ambient' && idlePhase === 'exited' && !wakeEvent) {
+      const rect = shellRef.current?.getBoundingClientRect();
+      const x = rect ? Math.round(rect.width * 0.34) : 220;
+      const y = rect ? Math.round(rect.height * 0.5) : 64;
+      setWakeEvent({ key: Date.now(), x, y });
+      if (wakeTimerRef.current) window.clearTimeout(wakeTimerRef.current);
+      wakeTimerRef.current = window.setTimeout(() => setWakeEvent(null), 2950);
+    }
+  }, [idlePhase, wakeEvent]);
+
+  return (
+    <div
+      ref={shellRef}
+      className="sg-composer-shell"
+      data-state={shellState}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => {
+        setHovered(false);
+        if (
+          wokeByHoverRef.current &&
+          text.length === 0 &&
+          attachments.length === 0 &&
+          !recording &&
+          !transcribing &&
+          !cameraModal.open
+        ) {
+          wokeByHoverRef.current = false;
+          textareaRef.current?.blur();
+        }
+      }}
+      onDragEnter={(e) => {
+        e.preventDefault();
+        dragCounterRef.current += 1;
+        const preview = detectDragPreview(e.dataTransfer.items, e.dataTransfer.types);
+        if (preview) setDragKind(preview);
+      }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        const preview = detectDragPreview(e.dataTransfer.items, e.dataTransfer.types);
+        if (preview && preview !== dragKind) setDragKind(preview);
+      }}
+      onDragLeave={(e) => {
+        dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+        if (dragCounterRef.current === 0 || !e.currentTarget.contains(e.relatedTarget as Node)) {
+          dragCounterRef.current = 0;
+          setDragKind(null);
+          setButtonDropTarget(null);
+        }
+      }}
+      onDrop={(e) => {
+        void handleDropPayload(e);
+      }}
+    >
+      <div
+        className="sg-composer-card"
+        onMouseDown={(e) => {
+          // Clicking anywhere on the empty blurred aurora focuses the input seamlessly
+          if (e.target === e.currentTarget) {
+            e.preventDefault();
+            textareaRef.current?.focus();
+          }
+        }}
+      >
+        {/* Full-area subtle modality wash background + origin wake ripple/sweep (clipped cleanly to card radius) */}
+        <div className="sg-composer-bg" aria-hidden="true">
+          <div className="sg-aurora-orb sg-aurora-orb--a" />
+          <div className="sg-aurora-orb sg-aurora-orb--b" />
+          {washKey > 0 && <div key={washKey} className="sg-media-wash" />}
+          {wakeEvent && (
+            <>
+              <span
+                key={`wr-${wakeEvent.key}`}
+                className="sg-wake-ripple"
+                style={{ left: '50%', top: '50%' }}
+              />
+              <span key={`wring1-${wakeEvent.key}`} className="sg-water-ring" />
+              <span key={`wring2-${wakeEvent.key}`} className="sg-water-ring sg-water-ring--delay" />
+              <span key={`ws-${wakeEvent.key}`} className="sg-wake-sweep" />
+            </>
+          )}
+        </div>
+
+        {/* Full-area bespoke 拾光 memory-jar overlay when ambient idle (exits immediately on focus, returns calmly after blur) */}
+        <IdleDioramaOverlay
+          visible={isAmbientIdle}
+          phase={idlePhase}
+          onWake={triggerWake}
+          onDismiss={() => {
+            setIdleDismissed(true);
+            setIdlePhase('exited');
+          }}
+        />
+
+        {/* Format-aware translucent drop overlay */}
+        {dragKind && (
+          <div className="sg-drop-stage absolute inset-0 z-30 flex flex-col items-center justify-center gap-1.5 rounded-[22px] px-4 text-center pointer-events-none">
+            <span className="sg-drop-icon-float">
+              {dragKind === 'image' ? (
+                <ImageIcon className="w-6 h-6" aria-hidden="true" />
+              ) : dragKind === 'video' ? (
+                <Video className="w-6 h-6" aria-hidden="true" />
+              ) : dragKind === 'audio' ? (
+                <AudioLines className="w-6 h-6" aria-hidden="true" />
+              ) : dragKind === 'mixed' ? (
+                <Layers className="w-6 h-6" aria-hidden="true" />
+              ) : dragKind === 'link' ? (
+                <Link2 className="w-6 h-6" aria-hidden="true" />
+              ) : (
+                <FileText className="w-6 h-6" aria-hidden="true" />
+              )}
+            </span>
+            <span className="text-sm font-medium">{DROP_KIND_META[dragKind].label}</span>
+            <span className="text-[11px] opacity-75">{DROP_KIND_META[dragKind].hint}</span>
+          </div>
+        )}
+
+        <div
+          className="sg-composer-content"
+          onMouseDown={() => {
+            wokeByHoverRef.current = false;
+          }}
+        >
+
+        {/* Single unified local-file input (images, videos, recordings/audio, office documents) */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept={SUPPORTED_FILE_ACCEPT}
+          className="hidden"
+          onChange={(e) => {
+            void handleFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
+
+        {/* Mixed attachment previews */}
+        {attachments.length > 0 && (
+          <div className="flex flex-wrap gap-2.5 px-4 sm:px-5 pt-4">
+            {attachments.map((att) => {
+              const kind = getAttachmentKind(att.mime_type);
+              return (
+                <div
+                  key={att.blob_id}
+                  className="sg-media-tile relative group rounded-lg border border-line bg-canvas overflow-hidden"
+                >
+                  {kind === 'image' && att.data_url ? (
+                    <img
+                      src={att.data_url}
+                      alt={att.filename || '图片'}
+                      className="h-20 w-20 object-cover block"
+                    />
+                  ) : kind === 'video' && att.data_url ? (
+                    <video
+                      src={att.data_url}
+                      muted
+                      className="h-20 w-28 object-cover block bg-black"
+                    />
+                  ) : kind === 'audio' && att.data_url ? (
+                    <div className="flex items-center gap-2 px-3 py-2.5 pr-8 max-w-[240px]">
+                      <AudioLines className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-ink truncate">
+                          {att.filename || '音频'}
+                        </p>
+                        <audio controls src={att.data_url} className="h-7 w-40 mt-1" />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 px-3 py-2.5 pr-8 max-w-[200px]">
+                      <FileText className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-ink truncate">
+                          {att.filename || '文件'}
+                        </p>
+                        <p className="text-[11px] text-ink-muted tabular-nums">
+                          {formatBytes(att.size_bytes)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    aria-label={`移除 ${att.filename || '附件'}`}
+                    onClick={() =>
+                      setAttachments((prev) => prev.filter((item) => item.blob_id !== att.blob_id))
+                    }
+                    className="absolute z-10 right-1.5 top-1.5 rounded-full bg-ink/75 p-1 text-surface hover:bg-ink transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Minimal text input with calm crossfade idle prompt + real caret spotlight & keystroke ripple */}
+        <div className="sg-reveal-input relative px-5 sm:px-6 pt-5 pb-2.5 overflow-hidden">
+          <label htmlFor="main-capture-input" className="sr-only">
+            输入内容
+          </label>
+
+          {/* Minimalist GPU-composited caret halo & single-node keybeat pulse (zero per-keystroke DOM churn) */}
+          {focused && caretPos && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 bottom-2.5 overflow-hidden"
+            >
+              <div
+                className="sg-caret-anchor"
+                data-typing={isTyping ? 'true' : 'false'}
+                style={{
+                  transform: `translate3d(${caretPos.x}px, ${caretPos.y}px, 0)`,
+                }}
+              >
+                <div className="sg-caret-spotlight" />
+                {typeBeatParity !== null && (
+                  <span
+                    className={`sg-type-pulse ${
+                      typeBeatParity === 0 ? 'sg-type-pulse--a' : 'sg-type-pulse--b'
+                    }`}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Hidden mirror used strictly to measure the real caret coordinate without breaking Chinese IME */}
+          <div
+            ref={mirrorRef}
+            aria-hidden="true"
+            className="pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-base leading-relaxed whitespace-pre-wrap break-words font-sans"
+          >
+            {text.slice(0, caretIdx)}
+            <span ref={mirrorMarkerRef}>{'\u200b'}</span>
+          </div>
+
+          {showAnimatedHint && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-base leading-relaxed text-ink-secondary/85 truncate"
+            >
+              <span key={hintIdx} className="inline-block sg-hint-crossfade">
+                {IDLE_PROMPTS[hintIdx]}
+              </span>
+            </div>
+          )}
+
+          <textarea
+            ref={textareaRef}
+            id="main-capture-input"
+            rows={3}
+            value={text}
+            onFocus={() => {
+              setFocused(true);
+              setIdleDismissed(false);
+              setIdlePhase('exited');
+              setCaretIdx(textareaRef.current?.selectionStart ?? text.length);
+              scheduleCaretSync();
+            }}
+            onBlur={() => setFocused(false)}
+            onPaste={handlePaste}
+            onCompositionStart={() => {
+              isComposingRef.current = true;
+            }}
+            onCompositionEnd={() => {
+              isComposingRef.current = false;
+              pulseTyping(true);
+            }}
+            onSelect={() => {
+              if (!focused) return;
+              setCaretIdx(textareaRef.current?.selectionStart ?? text.length);
+              scheduleCaretSync();
+            }}
+            onScroll={() => {
+              if (!focused) return;
+              scheduleCaretSync();
+            }}
+            onChange={(e) => {
+              wokeByHoverRef.current = false;
+              setText(e.target.value);
+              pulseTyping(!isComposingRef.current);
+              if (errorMsg) setErrorMsg(null);
+            }}
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
+                e.preventDefault();
+                void handleSubmit();
+              }
+            }}
+            placeholder={isAmbientIdle || showAnimatedHint ? '' : '记点什么…'}
+            className="relative z-10 w-full resize-none bg-transparent text-base leading-relaxed text-ink placeholder:text-ink-muted focus:outline-none"
+          />
+
+          {/* Subtle glowing typing wave beam along the bottom edge of the text area */}
+          <div className="sg-typing-beam" aria-hidden="true" />
+        </div>
+
+        {errorMsg && (
+          <p className="px-4 sm:px-5 pb-2 text-xs text-red-600 dark:text-red-400" role="alert">
+            {errorMsg}
+          </p>
+        )}
+
+        {/* Clean single-row modality & submit toolbar (fitted cleanly for 390px mobile) */}
+        <div
+          className="sg-reveal-toolbar flex items-center justify-between gap-1 px-2.5 sm:px-3.5 pb-3 pt-1"
+          onMouseDown={(e) => {
+            // Keep textarea focus intact across toolbar clicks so the idle overlay never intercepts mouseup
+            if (e.target !== e.currentTarget || focused) {
+              e.preventDefault();
+            }
+          }}
+        >
+          <div className="flex items-center gap-0.5 sm:gap-1 min-w-0">
+            {/* 1. 拍摄: 仅用于实时拍照与拍视频 */}
+            <button
+              type="button"
+              disabled={recording || transcribing}
+              onClick={() => {
+                wokeByHoverRef.current = false;
+                setCameraModal({ open: true, mode: 'photo' });
+              }}
+              title="拍照或拍视频"
+              className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg px-2.5 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              <span>拍摄</span>
+            </button>
+
+            {/* 2. 音频: 点击直接实时录音 */}
+            {recording && recordMode === 'attach' ? (
+              <button
+                type="button"
+                onClick={stopRecording}
+                aria-label="停止录音"
+                title="点击停止并添加录音"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-2.5 py-2 text-xs font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
+              >
+                <MiniWaveform />
+                <span>{formatTimer(recordSeconds)}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={recording || transcribing}
+                onClick={() => void startRecording('attach')}
+                title="点击开始录音"
+                className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg px-2.5 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+              >
+                <AudioLines className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                <span>音频</span>
+              </button>
+            )}
+
+            {/* 3. 文件: 所有本地图片、视频、录音及办公文档统一由此上传 */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setButtonDropTarget('file');
+              }}
+              onDragLeave={() => setButtonDropTarget((cur) => (cur === 'file' ? null : cur))}
+              onDrop={(e) => void handleDropPayload(e, 'file')}
+              title="上传图片、视频、录音、办公文档"
+              className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-lg px-2.5 sm:px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                buttonDropTarget === 'file'
+                  ? 'bg-accent-soft text-accent'
+                  : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+              }`}
+            >
+              <Paperclip className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              <span>文件</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            {recording && recordMode === 'transcribe' ? (
+              <button
+                type="button"
+                onClick={stopRecording}
+                aria-label="停止并转文字"
+                title="停止并转文字"
+                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-xl bg-red-600 px-2.5 text-xs font-medium text-white hover:bg-red-700 transition-colors shrink-0 tabular-nums"
+              >
+                <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+                <MiniWaveform />
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={submitting || recording || transcribing}
+                onClick={() => void startRecording('transcribe')}
+                aria-label={transcribing ? '正在转文字' : '语音转文字'}
+                title={transcribing ? '正在转文字…' : '语音转文字'}
+                className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
+              >
+                {transcribing ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Mic className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={!canSubmit}
+              onClick={() => void handleSubmit()}
+              aria-label={submitting ? '正在保存' : '发送'}
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
+            >
+              <ArrowUp className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <CameraCaptureModal
+        open={cameraModal.open}
+        initialMode={cameraModal.mode}
+        onClose={() => {
+          wokeByHoverRef.current = false;
+          textareaRef.current?.focus();
+          setCameraModal((prev) => ({ ...prev, open: false }));
+        }}
+        onCapture={(record, kind) => {
+          setErrorMsg(null);
+          setAttachments((prev) => [...prev, record]);
+          pulseMedia(kind);
+          wokeByHoverRef.current = false;
+          textareaRef.current?.focus();
+        }}
+      />
+    </div>
+  );
+}

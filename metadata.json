@@ -1,0 +1,6 @@
+{
+  "name": "拾光 Shiguang",
+  "description": "全模态个人中枢：Local-First 存储、Schema 驱动对象规范、AI 自动分流与全链路血缘回溯。",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

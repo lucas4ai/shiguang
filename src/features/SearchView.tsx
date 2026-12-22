@@ -1,0 +1,560 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Search,
+  RefreshCw,
+  Image as ImageIcon,
+  X,
+  CheckSquare,
+  FileText,
+  Sparkles,
+  Cpu,
+  Bookmark,
+  Layers,
+} from 'lucide-react';
+import { SPEC_URNS, type BlobRecord, type SearchDoc, type ShiguangObject } from '@shiguang/core';
+import { UnderlineTabBar } from '../components/UnderlineTabBar';
+import { splitHighlightSegments } from '../utils/searchHighlight';
+import { extractSuggestedQueries, pickRecommendedDocs } from '../utils/searchRecommend';
+import {
+  MEDIA_KIND_LABELS,
+  MATURITY_LABELS,
+  PRIORITY_LABELS,
+  TASK_STATE_LABELS,
+  TODO_STATUS_LABELS,
+  formatShortTime,
+  getSpecLabel,
+} from '../utils/format';
+
+interface SearchViewProps {
+  searchDocs: SearchDoc[];
+  objectsById: Record<string, ShiguangObject>;
+  blobsById: Record<string, BlobRecord>;
+  initialQuery?: string;
+  onSelectObject: (obj: ShiguangObject) => void;
+  onRebuildIndex: () => Promise<number>;
+}
+
+const KNOWN_SPEC_SET = new Set<string>(Object.values(SPEC_URNS));
+
+const FILTER_TABS = [
+  { id: 'all', label: '全部' },
+  { id: SPEC_URNS.TODO, label: '待办' },
+  { id: SPEC_URNS.NOTE, label: '笔记' },
+  { id: SPEC_URNS.MEDIA, label: '视觉' },
+  { id: SPEC_URNS.IDEA, label: '灵感' },
+  { id: SPEC_URNS.TASK, label: '任务' },
+  { id: SPEC_URNS.CLIP, label: '剪藏' },
+  { id: 'unknown', label: '扩展' },
+];
+
+function getSpecIcon(specUrn: string) {
+  if (specUrn === SPEC_URNS.TODO) return CheckSquare;
+  if (specUrn === SPEC_URNS.NOTE) return FileText;
+  if (specUrn === SPEC_URNS.MEDIA) return ImageIcon;
+  if (specUrn === SPEC_URNS.IDEA) return Sparkles;
+  if (specUrn === SPEC_URNS.TASK) return Cpu;
+  if (specUrn === SPEC_URNS.CLIP) return Bookmark;
+  return Layers;
+}
+
+function formatFacet(key: string, rawValue: string): string | null {
+  if (key === 'spec') return null;
+  if (key === 'status') return TODO_STATUS_LABELS[rawValue] ?? rawValue;
+  if (key === 'priority') return rawValue === 'normal' ? null : `优先级${PRIORITY_LABELS[rawValue] ?? rawValue}`;
+  if (key === 'media_kind') return MEDIA_KIND_LABELS[rawValue] ?? rawValue;
+  if (key === 'maturity') return `成熟度 ${MATURITY_LABELS[rawValue] ?? rawValue}`;
+  if (key === 'state') return TASK_STATE_LABELS[rawValue] ?? rawValue;
+  if (key === 'permission_scope') return `权限 ${rawValue}`;
+  if (key === 'due_at') {
+    const d = new Date(rawValue);
+    if (!Number.isNaN(d.getTime())) {
+      return `截止 ${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    return `截止 ${rawValue}`;
+  }
+  return rawValue;
+}
+
+function HighlightText({ text, query }: { text: string; query: string }) {
+  const segments = useMemo(() => splitHighlightSegments(text, query), [text, query]);
+  return (
+    <>
+      {segments.map((seg, i) =>
+        seg.match ? (
+          <mark
+            key={i}
+            className="rounded-sm bg-accent-soft px-0.5 text-accent font-medium"
+          >
+            {seg.text}
+          </mark>
+        ) : (
+          <React.Fragment key={i}>{seg.text}</React.Fragment>
+        )
+      )}
+    </>
+  );
+}
+
+export function SearchView({
+  searchDocs,
+  objectsById,
+  blobsById,
+  initialQuery = '',
+  onSelectObject,
+  onRebuildIndex,
+}: SearchViewProps) {
+  const [query, setQuery] = useState(initialQuery);
+  const [specFilter, setSpecFilter] = useState<string>('all');
+  const [inputFocused, setInputFocused] = useState(false);
+  const [rebuilding, setRebuilding] = useState(false);
+  const [rebuildNote, setRebuildNote] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const hasQuery = query.trim().length > 0;
+
+  const termMatchedDocs = useMemo(() => {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return searchDocs
+      .filter((doc) => {
+        if (terms.length === 0) return true;
+        const hay = [
+          doc.title,
+          doc.body,
+          doc.spec_urn,
+          doc.tags.join(' '),
+          Object.values(doc.facets).join(' '),
+        ]
+          .join(' ')
+          .toLowerCase();
+        return terms.every((t) => hay.includes(t));
+      })
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }, [searchDocs, query]);
+
+  const tabCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: termMatchedDocs.length, unknown: 0 };
+    for (const doc of termMatchedDocs) {
+      if (!KNOWN_SPEC_SET.has(doc.spec_urn)) {
+        counts.unknown = (counts.unknown ?? 0) + 1;
+      } else {
+        counts[doc.spec_urn] = (counts[doc.spec_urn] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }, [termMatchedDocs]);
+
+  const filtered = useMemo(() => {
+    if (specFilter === 'all') return termMatchedDocs;
+    if (specFilter === 'unknown') {
+      return termMatchedDocs.filter((doc) => !KNOWN_SPEC_SET.has(doc.spec_urn));
+    }
+    return termMatchedDocs.filter((doc) => doc.spec_urn === specFilter);
+  }, [termMatchedDocs, specFilter]);
+
+  const recommendedDocs = useMemo(
+    () => pickRecommendedDocs(searchDocs, specFilter, 6),
+    [searchDocs, specFilter]
+  );
+
+  const suggestedQueries = useMemo(
+    () => extractSuggestedQueries(searchDocs, 5),
+    [searchDocs]
+  );
+
+  const tabOptions = useMemo(
+    () =>
+      FILTER_TABS.map((t) => ({
+        id: t.id,
+        label: t.label,
+        count: tabCounts[t.id] ?? 0,
+      })),
+    [tabCounts]
+  );
+
+  const handleRebuild = async () => {
+    setRebuilding(true);
+    setRebuildNote(null);
+    try {
+      const count = await onRebuildIndex();
+      setRebuildNote(`已重建 ${count} 条索引`);
+    } finally {
+      setRebuilding(false);
+    }
+  };
+
+  return (
+    <div
+      className={`mx-auto max-w-4xl transition-[padding] duration-200 ${
+        hasQuery ? 'pt-1 sm:pt-3 space-y-6' : 'pt-[5vh] sm:pt-[9vh] space-y-9'
+      }`}
+    >
+      {/* Centered upper-middle Netdisk-style search hero */}
+      <section className="mx-auto max-w-2xl space-y-4">
+        {!hasQuery && (
+          <h1 className="font-display text-center text-2xl sm:text-[28px] font-semibold tracking-tight text-ink">
+            检索全部拾光
+          </h1>
+        )}
+
+        <div
+          className={`relative flex items-center rounded-full border bg-surface transition-all duration-150 ${
+            inputFocused
+              ? 'border-accent/70 ring-4 ring-accent/12 shadow-[0_14px_34px_-16px_rgba(29,78,79,0.22)] dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.75)]'
+              : 'border-line hover:border-line-strong shadow-[0_10px_28px_-16px_rgba(15,23,42,0.14)] dark:shadow-[0_10px_28px_-16px_rgba(0,0,0,0.6)]'
+          }`}
+        >
+          <Search
+            className={`w-4 h-4 sm:w-[18px] sm:h-[18px] ml-5 shrink-0 transition-colors pointer-events-none ${
+              inputFocused ? 'text-accent' : 'text-ink-muted'
+            }`}
+            aria-hidden="true"
+          />
+          <label htmlFor="unified-search-input" className="sr-only">
+            搜索全部记录
+          </label>
+          <input
+            ref={searchInputRef}
+            id="unified-search-input"
+            type="search"
+            value={query}
+            onFocus={() => setInputFocused(true)}
+            onBlur={() => setInputFocused(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                if (query) {
+                  setQuery('');
+                } else {
+                  e.currentTarget.blur();
+                }
+              }
+            }}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜索笔记、待办、白板图片、音频或剪藏…"
+            className="w-full h-12 sm:h-14 bg-transparent px-3.5 text-sm sm:text-base text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          />
+
+          <div className="flex items-center gap-2 pr-4 shrink-0">
+            {query ? (
+              <button
+                type="button"
+                aria-label="清空搜索词"
+                onClick={() => {
+                  setQuery('');
+                  searchInputRef.current?.focus();
+                }}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            ) : (
+              !inputFocused && (
+                <kbd
+                  aria-hidden="true"
+                  className="hidden sm:inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-line bg-canvas px-2 font-mono text-[11px] text-ink-muted"
+                >
+                  /
+                </kbd>
+              )
+            )}
+          </div>
+        </div>
+
+        {/* Quick category tabs + hot query suggestions shown in landing state */}
+        {!hasQuery && (
+          <div className="flex flex-col items-center gap-2.5 pt-0.5">
+            <div
+              role="tablist"
+              aria-label="按类型筛选"
+              className="flex flex-wrap items-center justify-center gap-1"
+            >
+              {FILTER_TABS.map((tab) => {
+                const active = specFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSpecFilter(tab.id)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                      active
+                        ? 'bg-accent-soft text-accent'
+                        : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {suggestedQueries.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+                <span>常搜：</span>
+                {suggestedQueries.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => {
+                      setQuery(term);
+                      searchInputRef.current?.focus();
+                    }}
+                    className="text-ink-secondary hover:text-accent transition-colors whitespace-nowrap"
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Recommended Content Section (shown below centered input when not actively searching) */}
+      {!hasQuery ? (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-4 border-b border-line pb-2.5">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-sm font-semibold text-ink">
+                {specFilter === 'all'
+                  ? '推荐内容'
+                  : `推荐${FILTER_TABS.find((t) => t.id === specFilter)?.label ?? '内容'}`}
+              </h2>
+              <span className="text-xs text-ink-muted tabular-nums">
+                {recommendedDocs.length} 项
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs">
+              {rebuildNote && (
+                <span className="text-accent" role="status">
+                  {rebuildNote}
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={rebuilding}
+                onClick={handleRebuild}
+                className="inline-flex items-center gap-1 text-ink-muted hover:text-ink disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${rebuilding ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{rebuilding ? '重建中' : '重建索引'}</span>
+              </button>
+            </div>
+          </div>
+
+          {recommendedDocs.length === 0 ? (
+            <div className="rounded-xl border border-line bg-surface py-14 px-6 text-center space-y-2">
+              <p className="text-sm font-medium text-ink">该分类下暂无推荐内容</p>
+              <button
+                type="button"
+                onClick={() => setSpecFilter('all')}
+                className="text-xs text-accent hover:underline"
+              >
+                查看全部推荐
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {recommendedDocs.map((doc) => {
+                const obj = objectsById[doc.object_id];
+                const firstThumb = doc.media_refs?.[0] ? blobsById[doc.media_refs[0]] : undefined;
+                const hasImage = Boolean(
+                  firstThumb?.data_url && firstThumb.mime_type.startsWith('image/')
+                );
+                const SpecIcon = getSpecIcon(doc.spec_urn);
+
+                return (
+                  <button
+                    key={doc.object_id}
+                    type="button"
+                    onClick={() => obj && onSelectObject(obj)}
+                    className="group rounded-xl border border-line bg-surface p-4 text-left hover:border-accent/45 hover:shadow-sm transition-all flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  >
+                    <div className="space-y-2.5 min-w-0">
+                      {hasImage && firstThumb?.data_url ? (
+                        <img
+                          src={firstThumb.data_url}
+                          alt={doc.title}
+                          referrerPolicy="no-referrer"
+                          className="h-28 w-full rounded-lg object-cover border border-line bg-surface-muted"
+                        />
+                      ) : (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent shrink-0">
+                            <SpecIcon className="w-4 h-4" aria-hidden="true" />
+                          </span>
+                          <span className="text-[11px] text-ink-muted tabular-nums whitespace-nowrap">
+                            {formatShortTime(doc.updated_at)}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="space-y-1 min-w-0">
+                        <h3 className="text-sm font-semibold text-ink group-hover:text-accent transition-colors line-clamp-1">
+                          {doc.title}
+                        </h3>
+                        {doc.body && (
+                          <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
+                            {doc.body.replace(/^[#>*`\-\s]+/gm, ' ').replace(/\s+/g, ' ').trim()}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted tabular-nums pt-1 border-t border-line/60">
+                      <span className="font-medium text-ink-secondary truncate">
+                        {getSpecLabel(doc.spec_urn)}
+                        {doc.tags[0] ? ` · ${doc.tags[0]}` : ''}
+                      </span>
+                      {hasImage && (
+                        <span className="shrink-0 whitespace-nowrap">
+                          {formatShortTime(doc.updated_at)}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      ) : (
+        /* Active Query Results Stream */
+        <section className="mx-auto max-w-3xl space-y-3">
+          <UnderlineTabBar
+            items={tabOptions}
+            activeId={specFilter}
+            onChange={setSpecFilter}
+            ariaLabel="按类型筛选检索结果"
+            rightSlot={
+              <span className="text-xs text-ink-muted tabular-nums whitespace-nowrap">
+                {filtered.length} 条结果
+              </span>
+            }
+          />
+
+          {filtered.length === 0 ? (
+            <div className="py-16 px-4 text-center space-y-3">
+              <p className="text-base font-medium text-ink">未找到匹配的记录</p>
+              <p className="text-sm text-ink-muted">
+                尝试换一组关键词，或切换回全部类型。
+              </p>
+              <div className="pt-1 flex items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    searchInputRef.current?.focus();
+                  }}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  清空搜索词
+                </button>
+                {specFilter !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setSpecFilter('all')}
+                    className="text-xs font-medium text-ink-secondary hover:text-ink hover:underline"
+                  >
+                    查看全部类型
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="divide-y divide-line">
+              {filtered.map((doc) => {
+                const obj = objectsById[doc.object_id];
+                const firstThumb = doc.media_refs?.[0] ? blobsById[doc.media_refs[0]] : undefined;
+                const facetLabels = Object.entries(doc.facets ?? {})
+                  .map(([k, v]) => formatFacet(k, v))
+                  .filter((x): x is string => Boolean(x));
+
+                return (
+                  <button
+                    key={doc.object_id}
+                    type="button"
+                    onClick={() => obj && onSelectObject(obj)}
+                    className="group w-full text-left py-4 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-xl hover:bg-surface transition-colors flex items-start gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted tabular-nums">
+                        <span className="font-medium text-ink-secondary">
+                          {getSpecLabel(doc.spec_urn)}
+                        </span>
+                        {facetLabels.map((label, i) => (
+                          <React.Fragment key={`${label}-${i}`}>
+                            <span aria-hidden="true">·</span>
+                            <span>{label}</span>
+                          </React.Fragment>
+                        ))}
+                        <span aria-hidden="true">·</span>
+                        <span>{formatShortTime(doc.updated_at)}</span>
+                      </div>
+
+                      <h3 className="text-[15px] font-semibold text-ink group-hover:text-accent transition-colors">
+                        <HighlightText text={doc.title} query={query} />
+                      </h3>
+
+                      {doc.body && (
+                        <p className="text-sm text-ink-secondary line-clamp-2 leading-relaxed">
+                          <HighlightText text={doc.body.replace(/\s+/g, ' ')} query={query} />
+                        </p>
+                      )}
+
+                      {doc.tags.length > 0 && (
+                        <p className="text-xs text-ink-muted pt-0.5">
+                          <HighlightText text={doc.tags.join(' · ')} query={query} />
+                        </p>
+                      )}
+                    </div>
+
+                    {doc.media_refs?.length > 0 && (
+                      <div className="shrink-0 pt-0.5">
+                        {firstThumb?.data_url && firstThumb.mime_type.startsWith('image/') ? (
+                          <img
+                            src={firstThumb.data_url}
+                            alt={doc.title}
+                            referrerPolicy="no-referrer"
+                            className="w-16 h-16 rounded-lg object-cover border border-line"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 rounded-lg border border-line bg-surface-muted flex items-center justify-center text-ink-muted">
+                            <ImageIcon className="w-4 h-4" />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

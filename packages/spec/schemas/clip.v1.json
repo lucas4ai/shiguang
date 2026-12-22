@@ -1,0 +1,34 @@
+{
+  "spec_urn": "urn:shiguang:object:clip:1",
+  "schema_version": "1.0.0",
+  "title": "剪藏",
+  "description": "网页 URL、离线快照 Markdown 与高亮摘录。",
+  "payload_schema": {
+    "type": "object",
+    "required": ["title", "source_url"],
+    "properties": {
+      "title": { "type": "string", "description": "网页标题" },
+      "source_url": { "type": "string", "description": "来源链接" },
+      "snapshot_md": { "type": "string", "description": "离线快照 Markdown" },
+      "highlights": { "type": "array", "items": { "type": "string" } },
+      "site_name": { "type": "string", "description": "站点名称" }
+    },
+    "additionalProperties": true
+  },
+  "actions": [
+    { "name": "open_source", "label": "查看原链接", "mode": "sync", "permission": "network" },
+    { "name": "export_markdown", "label": "导出快照", "mode": "sync", "permission": "local_read" }
+  ],
+  "events": ["clip.captured", "clip.highlighted"],
+  "search_index": {
+    "title_field": "title",
+    "body_fields": ["snapshot_md", "highlights", "source_url"],
+    "facet_fields": ["site_name"]
+  },
+  "merge_rules": {
+    "title": "lww",
+    "source_url": "immutable",
+    "snapshot_md": "crdt",
+    "highlights": "append"
+  }
+}

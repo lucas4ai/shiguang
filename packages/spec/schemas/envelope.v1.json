@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "spec_urn": "urn:shiguang:envelope:1",
+  "schema_version": "1.0.0",
+  "title": "统一对象信封",
+  "description": "所有拾光对象的统一元数据信封，遵循只增不减原则，未知字段必须原样透传。",
+  "type": "object",
+  "required": [
+    "object_id",
+    "spec_urn",
+    "schema_version",
+    "raw_entry_ids",
+    "tags",
+    "privacy",
+    "payload",
+    "field_locks",
+    "version_hlc",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "object_id": { "type": "string" },
+    "spec_urn": { "type": "string" },
+    "schema_version": { "type": "string" },
+    "raw_entry_ids": { "type": "array", "items": { "type": "string" } },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "privacy": {
+      "type": "object",
+      "properties": {
+        "local_only": { "type": "boolean" },
+        "allow_vector": { "type": "boolean" }
+      }
+    },
+    "payload": { "type": "object" },
+    "field_locks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "locked_by": { "type": "string", "enum": ["human", "ai", "system"] },
+          "hlc": { "type": "string" },
+          "updated_at": { "type": "string" }
+        }
+      }
+    },
+    "version_hlc": { "type": "string" },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" },
+    "deleted_at": { "type": ["string", "null"] },
+    "purged_at": { "type": ["string", "null"] }
+  },
+  "additionalProperties": true
+}

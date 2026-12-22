@@ -1,0 +1,55 @@
+{
+  "spec_urn": "urn:shiguang:object:task:1",
+  "schema_version": "1.0.0",
+  "title": "任务",
+  "description": "AI 写代码、调研、草拟文档等异步受控执行任务。",
+  "payload_schema": {
+    "type": "object",
+    "required": ["title", "goal", "state"],
+    "properties": {
+      "title": { "type": "string", "description": "任务名称" },
+      "goal": { "type": "string", "description": "执行目标" },
+      "state": {
+        "type": "string",
+        "enum": ["queued", "awaiting_approval", "running", "completed", "failed"],
+        "description": "任务状态"
+      },
+      "permission_scope": {
+        "type": "string",
+        "enum": ["local_read", "local_write", "network", "exec"]
+      },
+      "summary": { "type": "string", "description": "执行摘要" },
+      "artifacts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "kind": { "type": "string" },
+            "blob_id": { "type": "string" }
+          }
+        }
+      },
+      "logs": { "type": "array", "items": { "type": "string" } }
+    },
+    "additionalProperties": true
+  },
+  "actions": [
+    { "name": "approve_run", "label": "授权并继续", "mode": "async", "permission": "exec" },
+    { "name": "mark_completed", "label": "标记完成", "mode": "sync", "permission": "local_write" }
+  ],
+  "events": ["task.approval_needed", "task.completed", "task.failed"],
+  "search_index": {
+    "title_field": "title",
+    "body_fields": ["goal", "summary", "artifacts[].name"],
+    "facet_fields": ["state", "permission_scope"]
+  },
+  "merge_rules": {
+    "title": "lww",
+    "goal": "lww",
+    "state": "lww",
+    "summary": "lww",
+    "artifacts": "append",
+    "logs": "append"
+  }
+}

@@ -1,0 +1,171 @@
+import { compareHLC } from './hlc';
+import { getSpec } from './spec-registry';
+import type { MergeHint, ShiguangObject, SyncOp } from './types';
+
+function mergeArrayAppend(existing: unknown, incoming: unknown): unknown[] {
+  const base = Array.isArray(existing) ? [...existing] : [];
+  const next = Array.isArray(incoming) ? incoming : [incoming];
+  const seen = new Set(base.map((item) => JSON.stringify(item)));
+  for (const item of next) {
+    const key = JSON.stringify(item);
+    if (!seen.has(key)) {
+      seen.add(key);
+      base.push(item);
+    }
+  }
+  return base;
+}
+
+function getMergeHint(specUrn: string, path: string, opHint?: MergeHint): MergeHint {
+  if (opHint) return opHint;
+  const spec = getSpec(specUrn);
+  const key = path.replace(/^payload\./, '');
+  if (spec?.merge_rules[key]) {
+    return spec.merge_rules[key];
+  }
+  if (key === 'tags' || key === 'raw_entry_ids') return 'append';
+  return 'lww';
+}
+
+export interface MergeResult {
+  object: ShiguangObject;
+  applied: boolean;
+  reason: string;
+}
+
+/**
+ * Applies a single SyncOp to a ShiguangObject with strict conflict convergence:
+ * - Unknown payload fields are preserved untouched (Protobuf rule).
+ * - Human field locks block AI overwrites on non-empty locked fields.
+ * - `immutable` fields cannot be overwritten once set.
+ * - `append` merges deduplicated unions.
+ * - `lww` uses HLC causal ordering.
+ * - `delete_soft` writes tombstone `deleted_at`; `purge` clears content permanently.
+ */
+export function applySyncOp(obj: ShiguangObject, op: SyncOp): MergeResult {
+  const next: ShiguangObject = {
+    ...obj,
+    raw_entry_ids: [...(obj.raw_entry_ids ?? [])],
+    tags: [...(obj.tags ?? [])],
+    payload: { ...(obj.payload ?? {}) },
+    field_locks: { ...(obj.field_locks ?? {}) },
+  };
+
+  if (op.op_type === 'delete_soft') {
+    if (!next.deleted_at || compareHLC(op.hlc, next.version_hlc) >= 0) {
+      next.deleted_at = op.created_at;
+      next.updated_at = op.created_at;
+      next.version_hlc = op.hlc;
+      return { object: next, applied: true, reason: 'soft_deleted' };
+    }
+    return { object: next, applied: false, reason: 'stale_hlc' };
+  }
+
+  if (op.op_type === 'purge') {
+    next.payload = { title: '已彻底抹除的内容' };
+    next.tags = [];
+    next.purged_at = op.created_at;
+    next.deleted_at = op.created_at;
+    next.updated_at = op.created_at;
+    next.version_hlc = op.hlc;
+    return { object: next, applied: true, reason: 'purged' };
+  }
+
+  // Once purged, never resurrect content
+  if (next.purged_at) {
+    return { object: next, applied: false, reason: 'already_purged' };
+  }
+
+  const hint = getMergeHint(next.spec_urn, op.path, op.merge_hint);
+  const parsedValue = op.value_json !== undefined && op.value_json !== null ? JSON.parse(op.value_json) : null;
+
+  // Envelope tags / raw_entry_ids append-union handling
+  if (op.path === 'tags') {
+    next.tags = mergeArrayAppend(next.tags, parsedValue) as string[];
+    if (compareHLC(op.hlc, next.version_hlc) > 0) next.version_hlc = op.hlc;
+    next.updated_at = op.created_at;
+    return { object: next, applied: true, reason: 'tags_appended' };
+  }
+
+  if (op.path === 'raw_entry_ids') {
+    next.raw_entry_ids = mergeArrayAppend(next.raw_entry_ids, parsedValue) as string[];
+    if (compareHLC(op.hlc, next.version_hlc) > 0) next.version_hlc = op.hlc;
+    next.updated_at = op.created_at;
+    return { object: next, applied: true, reason: 'lineage_appended' };
+  }
+
+  const isPayloadField = op.path.startsWith('payload.');
+  const fieldKey = isPayloadField ? op.path.slice('payload.'.length) : op.path;
+  const currentValue = isPayloadField ? next.payload[fieldKey] : next[fieldKey];
+  const existingLock = next.field_locks[op.path];
+
+  // Immutable guardrail
+  if (hint === 'immutable' && currentValue !== undefined && currentValue !== null && currentValue !== '') {
+    return { object: next, applied: false, reason: 'immutable_field' };
+  }
+
+  // Human priority over AI guardrail
+  const isIncomingAI = op.actor_kind === 'ai';
+  const isLockedByHuman = existingLock?.locked_by === 'human';
+  const currentIsNonEmpty =
+    currentValue !== undefined &&
+    currentValue !== null &&
+    currentValue !== '' &&
+    !(Array.isArray(currentValue) && currentValue.length === 0);
+
+  if (isIncomingAI && isLockedByHuman && currentIsNonEmpty) {
+    return { object: next, applied: false, reason: 'blocked_by_human_lock' };
+  }
+
+  // Append merge does not discard concurrent additions
+  if (op.op_type === 'add' || hint === 'append') {
+    const merged = mergeArrayAppend(currentValue, parsedValue);
+    if (isPayloadField) {
+      next.payload[fieldKey] = merged;
+    } else {
+      next[fieldKey] = merged;
+    }
+    if (op.actor_kind === 'human') {
+      next.field_locks[op.path] = { locked_by: 'human', hlc: op.hlc, updated_at: op.created_at };
+    }
+    if (compareHLC(op.hlc, next.version_hlc) > 0) next.version_hlc = op.hlc;
+    next.updated_at = op.created_at;
+    return { object: next, applied: true, reason: 'array_appended' };
+  }
+
+  // LWW / CRDT text fallback guarded by HLC
+  if (existingLock && compareHLC(op.hlc, existingLock.hlc) < 0) {
+    return { object: next, applied: false, reason: 'stale_hlc' };
+  }
+
+  if (op.op_type === 'remove') {
+    if (isPayloadField) {
+      delete next.payload[fieldKey];
+    } else {
+      delete next[fieldKey];
+    }
+  } else {
+    if (isPayloadField) {
+      next.payload[fieldKey] = parsedValue;
+    } else {
+      next[fieldKey] = parsedValue;
+    }
+  }
+
+  if (op.actor_kind === 'human') {
+    next.field_locks[op.path] = { locked_by: 'human', hlc: op.hlc, updated_at: op.created_at };
+  }
+  if (compareHLC(op.hlc, next.version_hlc) > 0) next.version_hlc = op.hlc;
+  next.updated_at = op.created_at;
+
+  return { object: next, applied: true, reason: 'applied_lww' };
+}
+
+export function replaySyncOps(base: ShiguangObject, ops: SyncOp[]): ShiguangObject {
+  const sorted = [...ops].sort((a, b) => compareHLC(a.hlc, b.hlc));
+  let current = base;
+  for (const op of sorted) {
+    current = applySyncOp(current, op).object;
+  }
+  return current;
+}

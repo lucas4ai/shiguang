@@ -1,0 +1,38 @@
+{
+  "spec_urn": "urn:shiguang:object:note:1",
+  "schema_version": "1.0.0",
+  "title": "笔记",
+  "description": "结构化长文、会议纪要、摘要与附件引用。",
+  "payload_schema": {
+    "type": "object",
+    "required": ["title", "body_md"],
+    "properties": {
+      "title": { "type": "string", "description": "笔记标题" },
+      "summary": { "type": "string", "description": "核心摘要" },
+      "body_md": { "type": "string", "description": "Markdown 正文" },
+      "key_points": { "type": "array", "items": { "type": "string" } },
+      "category": { "type": "string", "description": "笔记主题" },
+      "media_refs": { "type": "array", "items": { "type": "string" } }
+    },
+    "additionalProperties": true
+  },
+  "actions": [
+    { "name": "summarize", "label": "提炼摘要", "mode": "async", "permission": "network" },
+    { "name": "export_markdown", "label": "导出 Markdown", "mode": "sync", "permission": "local_read" },
+    { "name": "extract_todos", "label": "提取行动项", "mode": "async", "permission": "local_write" }
+  ],
+  "events": ["note.updated", "note.summarized"],
+  "search_index": {
+    "title_field": "title",
+    "body_fields": ["summary", "body_md", "key_points"],
+    "facet_fields": ["category"],
+    "media_refs_field": "media_refs"
+  },
+  "merge_rules": {
+    "title": "lww",
+    "summary": "lww",
+    "body_md": "crdt",
+    "key_points": "append",
+    "media_refs": "append"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "spec_urn": "urn:shiguang:object:media:1",
+  "schema_version": "1.0.0",
+  "title": "视觉",
+  "description": "白板、票据、照片、音视频片段与 OCR 识别文本。",
+  "payload_schema": {
+    "type": "object",
+    "required": ["title", "media_kind"],
+    "properties": {
+      "title": { "type": "string", "description": "内容标题" },
+      "media_kind": {
+        "type": "string",
+        "enum": ["whiteboard", "receipt", "photo", "audio", "video", "document"]
+      },
+      "caption": { "type": "string", "description": "画面或片段描述" },
+      "ocr_text": { "type": "string", "description": "OCR 或转写全文" },
+      "media_refs": { "type": "array", "items": { "type": "string" } },
+      "timestamps": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "start_ms": { "type": "integer" },
+            "end_ms": { "type": "integer" },
+            "label": { "type": "string" }
+          }
+        }
+      },
+      "extracted_meta": { "type": "object", "additionalProperties": true }
+    },
+    "additionalProperties": true
+  },
+  "actions": [
+    { "name": "rerun_ocr", "label": "重新识别文本", "mode": "async", "permission": "network" },
+    { "name": "save_as_note", "label": "转为笔记", "mode": "sync", "permission": "local_write" }
+  ],
+  "events": ["media.ocr_completed", "media.indexed"],
+  "search_index": {
+    "title_field": "title",
+    "body_fields": ["caption", "ocr_text"],
+    "facet_fields": ["media_kind"],
+    "media_refs_field": "media_refs"
+  },
+  "merge_rules": {
+    "title": "lww",
+    "caption": "lww",
+    "ocr_text": "lww",
+    "media_refs": "append",
+    "timestamps": "append"
+  }
+}

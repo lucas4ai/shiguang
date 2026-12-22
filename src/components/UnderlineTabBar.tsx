@@ -1,0 +1,125 @@
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { getNextTabIndex } from '../utils/progressiveNav';
+
+export interface TabOption {
+  id: string;
+  label: string;
+  count?: number;
+}
+
+interface UnderlineTabBarProps {
+  items: TabOption[];
+  activeId: string;
+  onChange: (id: string) => void;
+  ariaLabel: string;
+  rightSlot?: React.ReactNode;
+}
+
+export function UnderlineTabBar({
+  items,
+  activeId,
+  onChange,
+  ariaLabel,
+  rightSlot,
+}: UnderlineTabBarProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [indicator, setIndicator] = useState<{ x: number; width: number; ready: boolean }>({
+    x: 0,
+    width: 0,
+    ready: false,
+  });
+
+  const syncIndicator = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const idx = items.findIndex((item) => item.id === activeId);
+    const el = idx >= 0 ? tabRefs.current[idx] : null;
+    if (!el) {
+      setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
+      return;
+    }
+    const x = el.offsetLeft;
+    const width = el.offsetWidth;
+    const ready = width > 0;
+    setIndicator((prev) =>
+      prev.x === x && prev.width === width && prev.ready === ready
+        ? prev
+        : { x, width, ready }
+    );
+  }, [activeId, items]);
+
+  useLayoutEffect(() => {
+    syncIndicator();
+    const track = trackRef.current;
+    if (!track || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(syncIndicator);
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, [syncIndicator]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const next = getNextTabIndex(index, e.key, items.length);
+    if (next === null) return;
+    e.preventDefault();
+    const target = items[next];
+    if (target) {
+      onChange(target.id);
+      tabRefs.current[next]?.focus();
+    }
+  };
+
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 sm:border-b sm:border-line">
+      <div
+        ref={trackRef}
+        role="tablist"
+        aria-label={ariaLabel}
+        className="relative flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full border-b border-line sm:border-b-0"
+      >
+        {items.map((item, index) => {
+          const active = item.id === activeId;
+          return (
+            <button
+              key={item.id}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
+              onClick={() => onChange(item.id)}
+              onKeyDown={(e) => handleKeyDown(e, index)}
+              className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-[13px] font-medium whitespace-nowrap shrink-0 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-t-md ${
+                active ? 'text-ink' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <span>{item.label}</span>
+              {typeof item.count === 'number' && (
+                <span
+                  className={`text-[11px] tabular-nums ${
+                    active ? 'text-accent font-semibold' : 'text-ink-muted/80'
+                  }`}
+                >
+                  {item.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        <span
+          aria-hidden="true"
+          className="sg-tab-indicator sg-tab-indicator--thin"
+          style={{
+            opacity: indicator.ready ? 1 : 0,
+            transform: `translate3d(${indicator.x}px, 0, 0) scaleX(${Math.max(1, indicator.width)})`,
+          }}
+        />
+      </div>
+
+      {rightSlot && <div className="flex items-center gap-3 shrink-0 pb-1.5 sm:pb-0">{rightSlot}</div>}
+    </div>
+  );
+}

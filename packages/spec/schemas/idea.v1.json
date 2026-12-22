@@ -1,0 +1,40 @@
+{
+  "spec_urn": "urn:shiguang:object:idea:1",
+  "schema_version": "1.0.0",
+  "title": "灵感",
+  "description": "碎片念头、触发场景与成熟度孵化追踪。",
+  "payload_schema": {
+    "type": "object",
+    "required": ["title", "body"],
+    "properties": {
+      "title": { "type": "string", "description": "灵感标题" },
+      "body": { "type": "string", "description": "核心想法" },
+      "trigger_context": { "type": "string", "description": "触发场景" },
+      "maturity": {
+        "type": "string",
+        "enum": ["spark", "growing", "ready", "archived"],
+        "description": "成熟度"
+      },
+      "next_question": { "type": "string", "description": "待验证的问题" }
+    },
+    "additionalProperties": true
+  },
+  "actions": [
+    { "name": "advance_maturity", "label": "推进成熟度", "mode": "sync", "permission": "local_write" },
+    { "name": "promote_to_note", "label": "孵化为笔记", "mode": "sync", "permission": "local_write" },
+    { "name": "expand_angles", "label": "拓展思考角度", "mode": "async", "permission": "network" }
+  ],
+  "events": ["idea.matured", "idea.promoted"],
+  "search_index": {
+    "title_field": "title",
+    "body_fields": ["body", "trigger_context", "next_question"],
+    "facet_fields": ["maturity"]
+  },
+  "merge_rules": {
+    "title": "lww",
+    "body": "crdt",
+    "trigger_context": "lww",
+    "maturity": "lww",
+    "next_question": "lww"
+  }
+}

@@ -1,0 +1,296 @@
+import React, { useState } from 'react';
+import { RefreshCw, Camera } from 'lucide-react';
+import type { ObjectSnapshot, ProcessingRun, RawEntry, ShiguangObject, SyncOp } from '@shiguang/core';
+import {
+  MODALITY_LABELS,
+  RUN_STATUS_LABELS,
+  formatFullTime,
+  getSpecLabel,
+} from '../utils/format';
+
+interface HistoryViewProps {
+  rawEntries: RawEntry[];
+  processingRuns: ProcessingRun[];
+  syncOps: SyncOp[];
+  snapshots: ObjectSnapshot[];
+  objectsById: Record<string, ShiguangObject>;
+  reparseBusyId: string | null;
+  onReparseRaw: (raw: RawEntry) => Promise<void>;
+  onSelectObject: (obj: ShiguangObject) => void;
+  onCreateSnapshot: () => Promise<number>;
+}
+
+export function HistoryView({
+  rawEntries,
+  processingRuns,
+  syncOps,
+  snapshots,
+  objectsById,
+  reparseBusyId,
+  onReparseRaw,
+  onSelectObject,
+  onCreateSnapshot,
+}: HistoryViewProps) {
+  const [tab, setTab] = useState<'raw' | 'runs' | 'oplog'>('raw');
+  const [actorFilter, setActorFilter] = useState<'all' | 'human' | 'ai'>('all');
+  const [snapNote, setSnapNote] = useState<string | null>(null);
+
+  const visibleOps = syncOps.filter((op) =>
+    actorFilter === 'all' ? true : op.actor_kind === actorFilter
+  );
+
+  const handleSnapshot = async () => {
+    const count = await onCreateSnapshot();
+    setSnapNote(`已为 ${count} 个活跃对象写入 object_snapshots 检查点快照。`);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-2xl font-semibold tracking-tight text-ink">输入血缘与同步日志</h2>
+          <p className="text-sm text-ink-secondary">
+            原始输入只增不改；每次 AI 分流记录为独立的流水线，所有字段变更写入 Append-Only OpLog。
+          </p>
+        </div>
+        {tab === 'oplog' && (
+          <button
+            type="button"
+            onClick={handleSnapshot}
+            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            写入压缩快照
+          </button>
+        )}
+      </div>
+
+      {snapNote && (
+        <p className="text-xs text-accent bg-accent-soft rounded-md px-3.5 py-2">{snapNote}</p>
+      )}
+
+      {/* Sub-navigation */}
+      <div className="flex items-center gap-6 border-b border-line text-sm overflow-x-auto">
+        {[
+          { id: 'raw', label: `原始输入 (${rawEntries.length})` },
+          { id: 'runs', label: `AI 流水线 (${processingRuns.length})` },
+          { id: 'oplog', label: `OpLog 与快照 (${syncOps.length} / ${snapshots.length})` },
+        ].map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setTab(item.id as 'raw' | 'runs' | 'oplog')}
+            className={`py-2.5 border-b-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+              tab === item.id
+                ? 'border-accent text-ink font-medium'
+                : 'border-transparent text-ink-muted hover:text-ink'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'raw' && (
+        <div className="divide-y divide-line rounded-lg border border-line bg-surface">
+          {rawEntries.length === 0 ? (
+            <p className="py-12 text-center text-sm text-ink-muted">尚无原始多模态输入。</p>
+          ) : (
+            rawEntries.map((raw) => {
+              const runs = processingRuns.filter((r) => r.raw_id === raw.raw_id);
+              const busy = reparseBusyId === raw.raw_id;
+              return (
+                <div key={raw.raw_id} className="p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-xs text-ink-muted tabular-nums flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-ink-secondary">{raw.raw_id}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{MODALITY_LABELS[raw.modality] ?? raw.modality}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{raw.source_device}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{formatFullTime(raw.captured_at)}</span>
+                      {raw.blob_ids.length > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{raw.blob_ids.length} 个附件</span>
+                        </>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onReparseRaw(raw)}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface-muted disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${busy ? 'animate-spin' : ''}`} />
+                      {busy ? '重解析中…' : '无损重解析'}
+                    </button>
+                  </div>
+
+                  <p className="text-sm text-ink leading-relaxed whitespace-pre-wrap">
+                    {raw.content_text || '（纯多媒体附件输入）'}
+                  </p>
+
+                  {runs.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted pt-1">
+                      <span>衍生对象：</span>
+                      {runs
+                        .flatMap((r) => r.outputs)
+                        .map((out, idx) => {
+                          const target = objectsById[out.object_id];
+                          return target ? (
+                            <button
+                              key={`${out.object_id}-${idx}`}
+                              type="button"
+                              onClick={() => onSelectObject(target)}
+                              className="text-accent hover:underline"
+                            >
+                              {getSpecLabel(out.spec_urn)} · {out.object_id}
+                            </button>
+                          ) : (
+                            <span key={`${out.object_id}-${idx}`} className="font-mono">
+                              {out.object_id}
+                            </span>
+                          );
+                        })}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {tab === 'runs' && (
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs text-ink-muted">
+                <th className="py-3 px-4 font-medium">Run / 原始输入</th>
+                <th className="py-3 px-4 font-medium">引擎与模型</th>
+                <th className="py-3 px-4 font-medium">幂等键</th>
+                <th className="py-3 px-4 font-medium">状态</th>
+                <th className="py-3 px-4 font-medium text-right">时间</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {processingRuns.map((run) => (
+                <tr key={run.run_id} className="hover:bg-surface-muted/60">
+                  <td className="py-3 px-4 align-top">
+                    <p className="font-mono text-xs text-ink">{run.run_id}</p>
+                    <p className="font-mono text-[11px] text-ink-muted">{run.raw_id}</p>
+                  </td>
+                  <td className="py-3 px-4 align-top text-xs">
+                    <p className="text-ink font-medium">{run.provider}</p>
+                    <p className="font-mono text-ink-muted">{run.model_name}</p>
+                  </td>
+                  <td className="py-3 px-4 align-top max-w-[260px]">
+                    <p className="font-mono text-[11px] text-ink-secondary truncate" title={run.idempotency_key}>
+                      {run.idempotency_key}
+                    </p>
+                    {run.error_message && (
+                      <p className="text-xs text-red-600 dark:text-red-400 mt-1">{run.error_message}</p>
+                    )}
+                  </td>
+                  <td className="py-3 px-4 align-top text-xs">
+                    <span
+                      className={
+                        run.status === 'failed'
+                          ? 'text-red-600 dark:text-red-400 font-medium'
+                          : run.status === 'succeeded'
+                            ? 'text-accent font-medium'
+                            : 'text-ink-muted'
+                      }
+                    >
+                      {RUN_STATUS_LABELS[run.status] ?? run.status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 align-top text-right font-mono text-xs text-ink-muted tabular-nums whitespace-nowrap">
+                    {formatFullTime(run.created_at)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'oplog' && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-ink-muted">操作来源：</span>
+            {[
+              { id: 'all', label: '全部' },
+              { id: 'human', label: '人工编辑' },
+              { id: 'ai', label: 'AI 写入' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActorFilter(item.id as 'all' | 'human' | 'ai')}
+                className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                  actorFilter === item.id
+                    ? 'bg-accent text-white dark:text-slate-950'
+                    : 'text-ink-secondary hover:bg-surface-muted'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-line text-xs text-ink-muted">
+                  <th className="py-3 px-4 font-medium">HLC 逻辑时钟</th>
+                  <th className="py-3 px-4 font-medium">对象 / 路径</th>
+                  <th className="py-3 px-4 font-medium">动作 / 策略</th>
+                  <th className="py-3 px-4 font-medium">操作者</th>
+                  <th className="py-3 px-4 font-medium">补丁值</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {visibleOps.map((op) => {
+                  const target = objectsById[op.object_id];
+                  return (
+                    <tr key={op.op_id} className="hover:bg-surface-muted/60">
+                      <td className="py-3 px-4 font-mono text-[11px] text-ink-muted tabular-nums whitespace-nowrap">
+                        {op.hlc}
+                      </td>
+                      <td className="py-3 px-4">
+                        {target ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectObject(target)}
+                            className="font-mono text-xs text-accent hover:underline"
+                          >
+                            {op.object_id}
+                          </button>
+                        ) : (
+                          <span className="font-mono text-xs text-ink-muted">{op.object_id}</span>
+                        )}
+                        <p className="font-mono text-[11px] text-ink-secondary">{op.path}</p>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-xs text-ink-secondary whitespace-nowrap">
+                        {op.op_type} · {op.merge_hint || 'lww'}
+                      </td>
+                      <td className="py-3 px-4 text-xs text-ink whitespace-nowrap">
+                        {op.actor_kind === 'human' ? '人工' : op.actor_kind === 'ai' ? 'AI' : '系统'}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[11px] text-ink-muted max-w-[240px] truncate">
+                        {op.value_json ?? '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
