@@ -16,10 +16,15 @@ import {
 } from 'lucide-react';
 import type { BlobRecord, Modality } from '@shiguang/core';
 import { fileToBlobRecord, sha256Hex } from '../utils/crypto';
+import { streamTranscribeAudio } from '../services/aiClient';
 import { formatBytes } from '../utils/format';
 import { IdleDioramaOverlay } from '../components/IdleDioramaOverlay';
 import { CameraCaptureModal } from '../components/CameraCaptureModal';
-import { formatCaptureFilename, pickAudioExtension } from '../utils/mediaCapture';
+import {
+  blobToDataUrl,
+  formatCaptureFilename,
+  pickAudioExtension,
+} from '../utils/mediaCapture';
 import {
   computeNextIdlePhase,
   IDLE_SETTLE_DELAY_MS,
@@ -46,6 +51,8 @@ export interface CaptureSubmitPayload {
 interface CaptureComposerProps {
   submitting: boolean;
   autoTriage: boolean;
+  /** Whether the capture view is visible; pauses idle animations while hidden. */
+  active?: boolean;
   onSubmit: (payload: CaptureSubmitPayload) => Promise<void>;
 }
 
@@ -95,7 +102,7 @@ function MiniWaveform() {
   );
 }
 
-export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureComposerProps) {
+export function CaptureComposer({ submitting, autoTriage, active = true, onSubmit }: CaptureComposerProps) {
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState<BlobRecord[]>([]);
   const [dragKind, setDragKind] = useState<DropKind | null>(null);
@@ -109,6 +116,7 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
   const [recording, setRecording] = useState(false);
   const [recordMode, setRecordMode] = useState<'attach' | 'transcribe'>('attach');
   const [transcribing, setTranscribing] = useState(false);
+  const [liveTranscript, setLiveTranscript] = useState('');
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [cameraModal, setCameraModal] = useState<{ open: boolean; mode: 'photo' | 'video' }>({
     open: false,
@@ -135,6 +143,11 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
   const mirrorMarkerRef = useRef<HTMLSpanElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const livePassBusyRef = useRef(false);
+  const livePassQueuedRef = useRef(false);
+  const liveStopRef = useRef(false);
+  const liveTextRef = useRef('');
+  const baseTextRef = useRef('');
   const typingTimerRef = useRef<number | null>(null);
   const mediaPulseTimerRef = useRef<number | null>(null);
   const caretMeasureRafRef = useRef<number | null>(null);
@@ -150,7 +163,7 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
     attachments.length === 0;
 
   useEffect(() => {
-    if (!showAnimatedHint) return;
+    if (!active || !showAnimatedHint) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       setHintIdx(0);
       return;
@@ -159,9 +172,10 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
       setHintIdx((prev) => (prev + 1) % IDLE_PROMPTS.length);
     }, 3600);
     return () => window.clearInterval(timer);
-  }, [showAnimatedHint]);
+  }, [active, showAnimatedHint]);
 
   useEffect(() => {
+    if (!active) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     let rafId = 0;
     let lastTime = performance.now();
@@ -182,7 +196,7 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [active]);
 
   useEffect(() => {
     return () => {
@@ -320,6 +334,59 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
     }
   };
 
+  /**
+   * 语音输入收尾：action 为 'send' 直接合入输入框，'cancel' 丢弃本次转写。
+   */
+  const finalizeVoiceInput = (action: 'send' | 'cancel') => {
+    const finalText = liveTextRef.current.trim();
+    liveStopRef.current = false;
+    liveTextRef.current = '';
+    baseTextRef.current = '';
+    setLiveTranscript('');
+    setTranscribing(false);
+    if (action === 'cancel' || !finalText) {
+      if (action === 'send') setErrorMsg('未识别到清晰语音，请重试。');
+      return;
+    }
+    // 追加到既有输入内容之上，不覆盖用户已键入的文字。
+    setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${finalText}` : finalText));
+    pulseTyping();
+    textareaRef.current?.focus();
+  };
+
+  /**
+   * 实时转写：把当前累计的录音分片整体送 ASR（累计 webm 自带头部，可独立
+   * 解码），全量文本直接拼进输入框（liveTranscript 是 baseText 之上的
+   * 叠加段）。同一时刻只跑一个请求，新分片只排队。
+   */
+  const runLivePass = async () => {
+    if (livePassBusyRef.current) {
+      livePassQueuedRef.current = true;
+      return;
+    }
+    const chunks = chunksRef.current;
+    if (chunks.length === 0) {
+      if (liveStopRef.current) finalizeVoiceInput('cancel');
+      return;
+    }
+    livePassBusyRef.current = true;
+    try {
+      const blob = new Blob(chunks, { type: chunks[0]?.type || 'audio/webm' });
+      const result = await streamTranscribeAudio(blob, (cumulative) => setLiveTranscript(cumulative));
+      if (result.text.trim()) liveTextRef.current = result.text;
+      setLiveTranscript(liveTextRef.current);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : '实时转写失败。');
+    } finally {
+      livePassBusyRef.current = false;
+      if (livePassQueuedRef.current) {
+        livePassQueuedRef.current = false;
+        void runLivePass();
+      } else if (liveStopRef.current) {
+        finalizeVoiceInput('send');
+      }
+    }
+  };
   const startRecording = async (mode: 'attach' | 'transcribe') => {
     setErrorMsg(null);
 
@@ -336,46 +403,35 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
       chunksRef.current = [];
+      if (mode === 'transcribe') {
+        liveStopRef.current = false;
+        liveTextRef.current = '';
+        livePassQueuedRef.current = false;
+        // 当前输入框内容作为底稿，实时转写文本叠加在其上展示。
+        baseTextRef.current = text;
+        setLiveTranscript('');
+      }
       recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+        if (ev.data.size > 0) {
+          chunksRef.current.push(ev.data);
+          if (mode === 'transcribe') void runLivePass();
+        }
       };
       recorder.onstop = async () => {
         const audioBlob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
         stream.getTracks().forEach((t) => t.stop());
 
-        const data_url = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.readAsDataURL(audioBlob);
-        });
-
         if (mode === 'transcribe') {
-          setTranscribing(true);
-          try {
-            const resp = await fetch('/api/ai/transcribe', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ data_url }),
-            });
-            const data = (await resp.json()) as { text?: string; error?: string };
-            if (!resp.ok) {
-              throw new Error(data.error || `HTTP ${resp.status}`);
-            }
-            const transcript = (data.text ?? '').trim();
-            if (transcript) {
-              setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${transcript}` : transcript));
-              pulseTyping();
-            } else {
-              setErrorMsg('未识别到清晰语音，请重试。');
-            }
-          } catch (err) {
-            setErrorMsg(err instanceof Error ? err.message : '语音转文字失败。');
-          } finally {
-            setTranscribing(false);
+          // 停止后跑最后一次全量转写，完成后由 finalizeVoiceInput 收尾。
+          if (chunksRef.current.length === 0) {
+            finalizeVoiceInput('cancel');
+          } else {
+            void runLivePass();
           }
           return;
         }
 
+        const data_url = await blobToDataUrl(audioBlob);
         const buf = await audioBlob.arrayBuffer();
         const digest = await sha256Hex(buf);
         const mimeType = audioBlob.type || 'audio/webm';
@@ -393,7 +449,8 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
       };
       setRecordMode(mode);
       mediaRecorderRef.current = recorder;
-      recorder.start();
+      // 1s timeslice：转写模式下每个分片都会触发一次实时转写。
+      recorder.start(1000);
       setRecording(true);
     } catch {
       setErrorMsg(
@@ -406,6 +463,9 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
 
   const stopRecording = () => {
     if (mediaRecorderRef.current && recording) {
+      if (recordMode === 'transcribe') {
+        liveStopRef.current = true;
+      }
       mediaRecorderRef.current.stop();
       setRecording(false);
     }
@@ -782,7 +842,11 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
             ref={textareaRef}
             id="main-capture-input"
             rows={3}
-            value={text}
+            value={
+              recording && recordMode === 'transcribe'
+                ? [baseTextRef.current, liveTranscript].filter(Boolean).join('\n')
+                : text
+            }
             onFocus={() => {
               setFocused(true);
               setIdleDismissed(false);
@@ -810,6 +874,10 @@ export function CaptureComposer({ submitting, autoTriage, onSubmit }: CaptureCom
             }}
             onChange={(e) => {
               wokeByHoverRef.current = false;
+              if (recording && recordMode === 'transcribe') {
+                // 语音输入中：输入框内容由实时转写驱动，不接受手工编辑，避免覆盖叠加段。
+                return;
+              }
               setText(e.target.value);
               pulseTyping(!isComposingRef.current);
               if (errorMsg) setErrorMsg(null);

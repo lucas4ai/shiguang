@@ -14,7 +14,7 @@ export function getSpecLabel(specUrn: string): string {
 }
 
 export const TODO_STATUS_LABELS: Record<string, string> = {
-  open: '待处理',
+  open: '未开始',
   in_progress: '进行中',
   done: '已完成',
   cancelled: '已取消',
@@ -89,6 +89,47 @@ export function formatShortTime(iso: string): string {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${m}-${d} ${hh}:${mm}`;
+}
+
+export interface DueMeta {
+  text: string;
+  overdue: boolean;
+  soon: boolean;
+}
+
+/**
+ * Formats a todo due timestamp as relative copy (今天 / 明天 / 已逾期 N 天)
+ * while flagging overdue and imminently-due items for highlighting.
+ */
+export function formatDueMeta(iso: string, now: Date = new Date()): DueMeta | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const hhmm = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const diffMs = date.getTime() - now.getTime();
+  if (diffMs < 0) {
+    const abs = -diffMs;
+    let text: string;
+    if (abs < 3600 * 1000) text = `已逾期 ${Math.max(1, Math.round(abs / 60000))} 分钟`;
+    else if (abs < 24 * 3600 * 1000) text = `已逾期 ${Math.round(abs / (3600 * 1000))} 小时`;
+    else text = `已逾期 ${Math.max(1, Math.floor(abs / (24 * 3600 * 1000)))} 天`;
+    return { text, overdue: true, soon: false };
+  }
+  const dayMs = 24 * 3600 * 1000;
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfDue = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const dayDiff = Math.round((startOfDue - startOfToday) / dayMs);
+  if (dayDiff === 0) {
+    return { text: `今天 ${hhmm}`, overdue: false, soon: diffMs <= 3 * 3600 * 1000 };
+  }
+  if (dayDiff === 1) return { text: `明天 ${hhmm}`, overdue: false, soon: false };
+  if (dayDiff === 2) return { text: `后天 ${hhmm}`, overdue: false, soon: false };
+  if (dayDiff > 1 && dayDiff <= 7) return { text: `${dayDiff} 天后`, overdue: false, soon: false };
+  const m = pad(date.getMonth() + 1);
+  const d = pad(date.getDate());
+  const dateLabel =
+    date.getFullYear() === now.getFullYear() ? `${m}-${d} ${hhmm}` : `${date.getFullYear()}-${m}-${d}`;
+  return { text: dateLabel, overdue: false, soon: false };
 }
 
 export function formatFullTime(iso: string): string {

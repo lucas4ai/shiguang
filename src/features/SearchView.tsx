@@ -11,7 +11,7 @@ import {
   Bookmark,
   Layers,
 } from 'lucide-react';
-import { SPEC_URNS, type BlobRecord, type SearchDoc, type ShiguangObject } from '@shiguang/core';
+import { SPEC_URNS, searchDocMatches, type BlobRecord, type SearchDoc, type ShiguangObject } from '@shiguang/core';
 import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import { splitHighlightSegments } from '../utils/searchHighlight';
 import { extractSuggestedQueries, pickRecommendedDocs } from '../utils/searchRecommend';
@@ -30,6 +30,8 @@ interface SearchViewProps {
   objectsById: Record<string, ShiguangObject>;
   blobsById: Record<string, BlobRecord>;
   initialQuery?: string;
+  /** Whether this view is currently visible (keep-alive panes stay mounted). */
+  active?: boolean;
   onSelectObject: (obj: ShiguangObject) => void;
   onRebuildIndex: () => Promise<number>;
 }
@@ -100,17 +102,20 @@ export function SearchView({
   objectsById,
   blobsById,
   initialQuery = '',
+  active = true,
   onSelectObject,
   onRebuildIndex,
 }: SearchViewProps) {
   const [query, setQuery] = useState(initialQuery);
   const [specFilter, setSpecFilter] = useState<string>('all');
+  const [includeHistory, setIncludeHistory] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
   const [rebuildNote, setRebuildNote] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (!active) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -127,28 +132,25 @@ export function SearchView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [active]);
 
   const hasQuery = query.trim().length > 0;
+  const historyHitCount = useMemo(
+    () =>
+      hasQuery && !includeHistory
+        ? searchDocs.filter(
+            (doc) =>
+              !searchDocMatches(doc, query) && searchDocMatches(doc, query, { includeHistory: true })
+          ).length
+        : 0,
+    [searchDocs, query, hasQuery, includeHistory]
+  );
 
   const termMatchedDocs = useMemo(() => {
-    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return searchDocs
-      .filter((doc) => {
-        if (terms.length === 0) return true;
-        const hay = [
-          doc.title,
-          doc.body,
-          doc.spec_urn,
-          doc.tags.join(' '),
-          Object.values(doc.facets).join(' '),
-        ]
-          .join(' ')
-          .toLowerCase();
-        return terms.every((t) => hay.includes(t));
-      })
+      .filter((doc) => searchDocMatches(doc, query, { includeHistory }))
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  }, [searchDocs, query]);
+  }, [searchDocs, query, includeHistory]);
 
   const tabCounts = useMemo(() => {
     const counts: Record<string, number> = { all: termMatchedDocs.length, unknown: 0 };
@@ -450,11 +452,33 @@ export function SearchView({
             onChange={setSpecFilter}
             ariaLabel="按类型筛选检索结果"
             rightSlot={
-              <span className="text-xs text-ink-muted tabular-nums whitespace-nowrap">
-                {filtered.length} 条结果
+              <span className="flex items-center gap-3 text-xs text-ink-muted tabular-nums whitespace-nowrap">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeHistory}
+                    onChange={(e) => setIncludeHistory(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-[var(--sg-accent)]"
+                  />
+                  <span>含历史输入</span>
+                </label>
+                <span>{filtered.length} 条结果</span>
               </span>
             }
           />
+
+          {historyHitCount > 0 && !includeHistory && (
+            <p className="text-xs text-ink-muted">
+              另有 {historyHitCount} 条命中来自已改写的原始输入？
+              <button
+                type="button"
+                onClick={() => setIncludeHistory(true)}
+                className="ml-1 font-medium text-accent hover:underline"
+              >
+                显示历史输入
+              </button>
+            </p>
+          )}
 
           {filtered.length === 0 ? (
             <div className="py-16 px-4 text-center space-y-3">
@@ -524,6 +548,19 @@ export function SearchView({
                           <HighlightText text={doc.body.replace(/\s+/g, ' ')} query={query} />
                         </p>
                       )}
+
+                      {includeHistory &&
+                        (doc.history_text ?? []).some((text) =>
+                          text.toLowerCase().includes(query.trim().toLowerCase())
+                        ) && (
+                          <p className="rounded bg-surface-muted px-2 py-1 text-[11px] text-ink-muted line-clamp-2">
+                            历史输入：
+                            {doc.history_text
+                              ?.find((text) =>
+                                text.toLowerCase().includes(query.trim().toLowerCase())
+                              )}
+                          </p>
+                        )}
 
                       {doc.tags.length > 0 && (
                         <p className="text-xs text-ink-muted pt-0.5">

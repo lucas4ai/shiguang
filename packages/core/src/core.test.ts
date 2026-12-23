@@ -5,6 +5,8 @@ import {
   applySyncOp,
   buildIdempotencyKey,
   buildSearchDoc,
+  buildTodoStatusPatch,
+  getSpec,
   compareHLC,
   receiveHLC,
   tickHLC,
@@ -156,4 +158,116 @@ test('Spec validation accepts unknown future specs and builds unified SearchDoc 
     buildIdempotencyKey('raw_1', 'v1.0', SPEC_URNS.TODO, 'gemini-helium'),
     'raw_1::v1.0::urn:shiguang:object:todo:1::gemini-helium'
   );
+});
+
+test('Human tag edits can replace and remove tags while AI additions still union', () => {
+  const base = makeTodo();
+
+  const setOp: SyncOp = {
+    op_id: 'op_tag_set',
+    object_id: base.object_id,
+    spec_urn: base.spec_urn,
+    hlc: '0000000004000-00000-devB',
+    device_id: 'devB',
+    app_id: 'web',
+    actor_kind: 'human',
+    op_type: 'set',
+    path: 'tags',
+    merge_hint: 'lww',
+    value_json: JSON.stringify(['同步内核', '协议文档']),
+    created_at: '2026-01-01T00:04:00.000Z',
+  };
+  const replaced = applySyncOp(base, setOp);
+  assert.deepEqual(replaced.object.tags, ['同步内核', '协议文档']);
+  assert.equal(replaced.reason, 'set_replaced');
+
+  const removeOp: SyncOp = {
+    ...setOp,
+    op_id: 'op_tag_remove',
+    hlc: '0000000004001-00000-devB',
+    op_type: 'remove',
+    value_json: JSON.stringify(['工作']),
+    created_at: '2026-01-01T00:04:30.000Z',
+  };
+  const removed = applySyncOp(replaced.object, removeOp);
+  assert.deepEqual(removed.object.tags, ['同步内核', '协议文档']);
+
+  const aiAddOp: SyncOp = {
+    ...setOp,
+    op_id: 'op_tag_ai',
+    hlc: '0000000004002-00000-aiworker',
+    device_id: 'aiworker',
+    actor_kind: 'ai',
+    op_type: 'add',
+    merge_hint: 'append',
+    value_json: JSON.stringify(['AI补全标签']),
+    created_at: '2026-01-01T00:05:00.000Z',
+  };
+  const appended = applySyncOp(removed.object, aiAddOp);
+  assert.deepEqual(appended.object.tags, ['同步内核', '协议文档', 'AI补全标签']);
+});
+
+test('Workspace field patches touch only the addressed payload key', () => {
+  const base = makeTodo();
+  const patchOp: SyncOp = {
+    op_id: 'op_body',
+    object_id: base.object_id,
+    spec_urn: base.spec_urn,
+    hlc: '0000000005000-00000-devB',
+    device_id: 'devB',
+    app_id: 'web',
+    actor_kind: 'human',
+    op_type: 'set',
+    path: 'payload.notes',
+    merge_hint: 'lww',
+    value_json: JSON.stringify('补充备注'),
+    created_at: '2026-01-01T00:06:00.000Z',
+  };
+  const result = applySyncOp(base, patchOp);
+  assert.equal(result.object.payload.notes, '补充备注');
+  assert.equal(result.object.payload.title, base.payload.title);
+  assert.equal(result.object.payload.status, base.payload.status);
+  assert.equal(result.object.field_locks['payload.notes']?.locked_by, 'human');
+});
+
+test('Todo schema v1.1 adds lifecycle timestamps while keeping legacy payloads valid', () => {
+  const spec = getSpec(SPEC_URNS.TODO);
+  assert.equal(spec?.schema_version, '1.1.0');
+  assert.ok(spec?.payload_schema.properties.started_at);
+  assert.ok(spec?.payload_schema.properties.cancelled_at);
+  assert.equal(spec?.merge_rules.started_at, 'lww');
+  assert.equal(spec?.merge_rules.cancelled_at, 'lww');
+  assert.ok(spec?.actions.some((action) => action.name === 'start_todo'));
+  assert.ok(spec?.actions.some((action) => action.name === 'cancel_todo'));
+  assert.ok(spec?.events.includes('todo.started'));
+  assert.ok(spec?.events.includes('todo.cancelled'));
+
+  // Legacy 1.0.0 payloads missing started_at / cancelled_at remain valid.
+  assert.equal(validateObjectPayload(SPEC_URNS.TODO, { title: '旧待办', status: 'open' }).valid, true);
+});
+
+test('Todo status transitions write and clear lifecycle timestamps deterministically', () => {
+  const now = '2026-02-01T10:00:00.000Z';
+  assert.deepEqual(buildTodoStatusPatch({ status: 'open' }, 'in_progress', now), {
+    started_at: now,
+    completed_at: null,
+    cancelled_at: null,
+  });
+  assert.deepEqual(buildTodoStatusPatch({ status: 'in_progress' }, 'done', now), {
+    completed_at: now,
+    cancelled_at: null,
+  });
+  assert.deepEqual(buildTodoStatusPatch({ status: 'done' }, 'cancelled', now), {
+    cancelled_at: now,
+    completed_at: null,
+  });
+  assert.deepEqual(
+    buildTodoStatusPatch(
+      { status: 'cancelled', started_at: now, completed_at: null, cancelled_at: now },
+      'open',
+      now
+    ),
+    { started_at: null, completed_at: null, cancelled_at: null }
+  );
+  assert.deepEqual(buildTodoStatusPatch({ status: 'open' }, 'open', now), {});
 });

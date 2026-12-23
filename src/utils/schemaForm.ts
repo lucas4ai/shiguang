@@ -1,0 +1,207 @@
+import { getSpec, SPEC_URNS, type SpecDefinition } from '@shiguang/core';
+import {
+  MATURITY_LABELS,
+  MEDIA_KIND_LABELS,
+  PERMISSION_LABELS,
+  PRIORITY_LABELS,
+  TASK_STATE_LABELS,
+  TODO_STATUS_LABELS,
+} from './format';
+
+export type FieldKind = 'text' | 'textarea' | 'enum' | 'stringList' | 'subtasks' | 'timestamps' | 'artifacts' | 'json';
+
+export interface SchemaField {
+  key: string;
+  path: string;
+  label: string;
+  description?: string;
+  kind: FieldKind;
+  required: boolean;
+  enumOptions?: Array<{ value: string; label: string }>;
+  rows?: number;
+}
+
+export interface SchemaFormModel {
+  spec: SpecDefinition | null;
+  fields: SchemaField[];
+  requiredFields: string[];
+  mergeHints: Record<string, string>;
+}
+
+export const ENUM_LABELS: Record<string, Record<string, string>> = {
+  status: TODO_STATUS_LABELS,
+  priority: PRIORITY_LABELS,
+  maturity: MATURITY_LABELS,
+  state: TASK_STATE_LABELS,
+  permission_scope: PERMISSION_LABELS,
+  media_kind: MEDIA_KIND_LABELS,
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  title: '标题',
+  status: '执行状态',
+  priority: '优先级',
+  due_at: '截止时间',
+  started_at: '开始时间',
+  completed_at: '完成时间',
+  cancelled_at: '取消时间',
+  reminder_at: '提醒时间',
+  reviewed_at: '回看时间',
+  notes: '补充备注',
+  subtasks: '子任务',
+  body_md: '正文 Markdown',
+  summary: '核心摘要',
+  key_points: '关键要点',
+  category: '笔记主题',
+  media_refs: '媒体引用（blob_id）',
+  body: '核心想法',
+  trigger_context: '触发场景',
+  maturity: '成熟度',
+  next_question: '待验证问题',
+  media_kind: '媒体类型',
+  caption: '画面描述',
+  ocr_text: 'OCR / 转写文本',
+  timestamps: '时间片段',
+  extracted_meta: '提取元数据（JSON）',
+  goal: '执行目标',
+  permission_scope: '权限范围',
+  artifacts: '产物列表',
+  logs: '执行日志',
+  source_url: '来源链接',
+  snapshot_md: '离线快照 Markdown',
+  highlights: '高亮摘录',
+  site_name: '站点名称',
+};
+
+const LONG_TEXT_FIELDS = new Set(['body_md', 'body', 'snapshot_md', 'notes', 'ocr_text', 'caption', 'summary', 'goal']);
+const STRING_LIST_FIELDS = new Set(['key_points', 'highlights', 'media_refs', 'logs']);
+
+function inferFieldKind(key: string, prop: Record<string, unknown>): FieldKind {
+  if (key === 'subtasks') return 'subtasks';
+  if (key === 'timestamps') return 'timestamps';
+  if (key === 'artifacts') return 'artifacts';
+  if (key === 'extracted_meta' || prop.type === 'object') return 'json';
+  if (prop.type === 'array') {
+    const items = prop.items as Record<string, unknown> | undefined;
+    return items?.type === 'object' ? 'json' : 'stringList';
+  }
+  if (Array.isArray(prop.enum)) return 'enum';
+  if (prop.type === 'boolean') return 'enum';
+  if (key === 'due_at') return 'text';
+  if (LONG_TEXT_FIELDS.has(key)) return 'textarea';
+  return 'text';
+}
+
+export function buildSchemaFormModel(specUrn: string): SchemaFormModel {
+  const spec = getSpec(specUrn) ?? null;
+  if (!spec) {
+    return { spec: null, fields: [], requiredFields: [], mergeHints: {} };
+  }
+
+  const schema = spec.payload_schema;
+  const required = schema.required ?? [];
+  const properties = schema.properties ?? {};
+  const fields: SchemaField[] = Object.entries(properties).map(([key, rawProp]) => {
+    const prop = (rawProp ?? {}) as Record<string, unknown>;
+    const enumValues = Array.isArray(prop.enum) ? prop.enum.map(String) : undefined;
+    const labels = ENUM_LABELS[key];
+    return {
+      key,
+      path: `payload.${key}`,
+      label: FIELD_LABELS[key] ?? key,
+      description: typeof prop.description === 'string' ? prop.description : undefined,
+      kind: inferFieldKind(key, prop),
+      required: required.includes(key),
+      enumOptions: enumValues
+        ? enumValues.map((value) => ({ value, label: labels?.[value] ?? value }))
+        : undefined,
+      rows: key === 'body_md' || key === 'ocr_text' || key === 'snapshot_md' || key === 'goal' ? 7 : 4,
+    };
+  });
+
+  const primaryFields: Record<string, string[]> = {
+    [SPEC_URNS.TODO]: ['title', 'status', 'priority', 'due_at', 'notes', 'subtasks', 'started_at', 'completed_at', 'cancelled_at', 'reminder_at'],
+    [SPEC_URNS.NOTE]: ['title', 'summary', 'category', 'body_md', 'key_points', 'media_refs'],
+    [SPEC_URNS.MEDIA]: ['title', 'media_kind', 'caption', 'ocr_text', 'media_refs', 'timestamps', 'extracted_meta'],
+    [SPEC_URNS.IDEA]: ['title', 'maturity', 'body', 'trigger_context', 'next_question'],
+    [SPEC_URNS.TASK]: ['title', 'state', 'permission_scope', 'goal', 'summary', 'artifacts', 'logs'],
+    [SPEC_URNS.CLIP]: ['title', 'source_url', 'site_name', 'snapshot_md', 'highlights'],
+  };
+  const preferred = primaryFields[specUrn];
+  if (preferred) {
+    fields.sort((a, b) => {
+      const ai = preferred.indexOf(a.key);
+      const bi = preferred.indexOf(b.key);
+      return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi);
+    });
+  }
+
+  return {
+    spec,
+    fields,
+    requiredFields: required,
+    mergeHints: spec.merge_rules ?? {},
+  };
+}
+
+export function getDefaultPayload(specUrn: string): Record<string, unknown> {
+  switch (specUrn) {
+    case SPEC_URNS.TODO:
+      return { title: '', status: 'open', priority: 'normal', due_at: null, notes: '', subtasks: [] };
+    case SPEC_URNS.NOTE:
+      return { title: '', summary: '', body_md: '', key_points: [], category: '', media_refs: [] };
+    case SPEC_URNS.MEDIA:
+      return { title: '', media_kind: 'photo', caption: '', ocr_text: '', media_refs: [], timestamps: [] };
+    case SPEC_URNS.IDEA:
+      return { title: '', body: '', trigger_context: '', maturity: 'spark', next_question: '' };
+    case SPEC_URNS.TASK:
+      return { title: '', goal: '', state: 'queued', permission_scope: 'local_read', summary: '', artifacts: [], logs: [] };
+    case SPEC_URNS.CLIP:
+      return { title: '', source_url: '', snapshot_md: '', highlights: [], site_name: '' };
+    default:
+      return { title: '' };
+  }
+}
+
+export function isStringListField(key: string): boolean {
+  return STRING_LIST_FIELDS.has(key);
+}
+
+export function normalizePayloadForSpec(
+  specUrn: string,
+  payload: Record<string, unknown>
+): Record<string, unknown> {
+  const defaults = getDefaultPayload(specUrn);
+  const normalized: Record<string, unknown> = { ...payload };
+  for (const [key, defaultValue] of Object.entries(defaults)) {
+    if (normalized[key] === undefined || normalized[key] === null) {
+      normalized[key] = defaultValue;
+    }
+  }
+  return normalized;
+}
+
+export function formatFieldValue(value: unknown): string {
+  if (value === undefined || value === null) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return JSON.stringify(value, null, 2);
+}
+
+export function parseFieldValue(raw: string, kind: FieldKind): { ok: true; value: unknown } | { ok: false; error: string } {
+  if (kind === 'json') {
+    try {
+      return { ok: true, value: JSON.parse(raw) };
+    } catch {
+      return { ok: false, error: 'JSON 格式无效' };
+    }
+  }
+  return { ok: true, value: raw };
+}
+
+export function buildFieldValueMap(
+  fields: SchemaField[],
+  payload: Record<string, unknown>
+): Record<string, unknown> {
+  return Object.fromEntries(fields.map((field) => [field.key, payload[field.key]]));
+}

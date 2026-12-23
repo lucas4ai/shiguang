@@ -79,19 +79,38 @@ export function applySyncOp(obj: ShiguangObject, op: SyncOp): MergeResult {
   const hint = getMergeHint(next.spec_urn, op.path, op.merge_hint);
   const parsedValue = op.value_json !== undefined && op.value_json !== null ? JSON.parse(op.value_json) : null;
 
-  // Envelope tags / raw_entry_ids append-union handling
-  if (op.path === 'tags') {
-    next.tags = mergeArrayAppend(next.tags, parsedValue) as string[];
-    if (compareHLC(op.hlc, next.version_hlc) > 0) next.version_hlc = op.hlc;
-    next.updated_at = op.created_at;
-    return { object: next, applied: true, reason: 'tags_appended' };
-  }
+  // Envelope string-set handling: `set` replaces the whole set (human form edits),
+  // `remove` subtracts, and anything else unions so concurrent additions survive.
+  if (op.path === 'tags' || op.path === 'raw_entry_ids') {
+    const isTags = op.path === 'tags';
+    const base = isTags ? next.tags : next.raw_entry_ids;
+    const incoming =
+      parsedValue === undefined || parsedValue === null
+        ? []
+        : (Array.isArray(parsedValue) ? parsedValue : [parsedValue]).map(String);
 
-  if (op.path === 'raw_entry_ids') {
-    next.raw_entry_ids = mergeArrayAppend(next.raw_entry_ids, parsedValue) as string[];
+    let merged: string[];
+    if (op.op_type === 'set') {
+      merged = Array.from(new Set(incoming));
+    } else if (op.op_type === 'remove') {
+      const dropped = new Set(incoming);
+      merged = base.filter((item) => !dropped.has(item));
+    } else {
+      merged = mergeArrayAppend(base, incoming) as string[];
+    }
+
+    if (isTags) {
+      next.tags = merged;
+    } else {
+      next.raw_entry_ids = merged;
+    }
     if (compareHLC(op.hlc, next.version_hlc) > 0) next.version_hlc = op.hlc;
     next.updated_at = op.created_at;
-    return { object: next, applied: true, reason: 'lineage_appended' };
+    return {
+      object: next,
+      applied: true,
+      reason: op.op_type === 'set' ? 'set_replaced' : 'set_appended',
+    };
   }
 
   const isPayloadField = op.path.startsWith('payload.');

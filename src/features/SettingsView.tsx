@@ -1,11 +1,22 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Upload, RotateCcw, Sun, Moon } from 'lucide-react';
 import {
+  DEFAULT_EMBEDDING_SETTINGS,
+  EMBEDDING_PROVIDER_LABELS,
   listSpecs,
+  mergeEmbeddingSettings,
   type AISettings,
+  type EmbeddingSettings,
   type ExportBundle,
   type SyncSettings,
 } from '@shiguang/core';
+import {
+  createSilenceWav,
+  embedTexts,
+  fetchAIProviders,
+  transcribeAudio,
+  type AIEngineDescription,
+} from '../services/aiClient';
 import { PERMISSION_LABELS } from '../utils/format';
 
 interface SettingsViewProps {
@@ -43,6 +54,18 @@ export function SettingsView({
   const specs = listSpecs();
   const [selectedSpecUrn, setSelectedSpecUrn] = useState(specs[0]?.spec_urn ?? '');
   const [aiDraft, setAiDraft] = useState<AISettings>(aiSettings);
+  const [embeddingDraft, setEmbeddingDraft] = useState<EmbeddingSettings>(
+    aiSettings.embedding ?? DEFAULT_EMBEDDING_SETTINGS
+  );
+  const [engineStatus, setEngineStatus] = useState<AIEngineDescription | null>(null);
+  const [embeddingTest, setEmbeddingTest] = useState<{
+    state: 'idle' | 'testing' | 'ok' | 'error';
+    message: string;
+  }>({ state: 'idle', message: '' });
+  const [asrTest, setAsrTest] = useState<{
+    state: 'idle' | 'testing' | 'ok' | 'error';
+    message: string;
+  }>({ state: 'idle', message: '' });
   const [syncDraft, setSyncDraft] = useState<SyncSettings>(syncSettings);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -50,9 +73,77 @@ export function SettingsView({
 
   const selectedSpec = specs.find((s) => s.spec_urn === selectedSpecUrn) ?? specs[0];
 
+  useEffect(() => {
+    let active = true;
+    fetchAIProviders()
+      .then((status) => {
+        if (active) setEngineStatus(status);
+      })
+      .catch(() => {
+        if (active) setEngineStatus(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const googleKeySource =
+    engineStatus?.embedding.providers.find((provider) => provider.id === 'google')?.key_source ??
+    engineStatus?.chat.providers.find((provider) => provider.id === 'gemini')?.key_source;
+
+  const embeddingProviderOptions = useMemo(() => {
+    const options = [
+      { id: 'openai_compatible', label: EMBEDDING_PROVIDER_LABELS.openai_compatible },
+      { id: 'google', label: EMBEDDING_PROVIDER_LABELS.google },
+    ];
+    for (const provider of engineStatus?.embedding.providers ?? []) {
+      if (!options.some((option) => option.id === provider.id)) {
+        options.push({ id: provider.id, label: provider.label });
+      }
+    }
+    return options;
+  }, [engineStatus]);
+
   const handleSaveAI = async () => {
-    await onSaveAISettings(aiDraft);
-    setFeedback('已保存 AI 路由配置。');
+    await onSaveAISettings({ ...aiDraft, embedding: embeddingDraft });
+    setFeedback('已保存 AI 路由与 Embedding 适配配置。');
+  };
+
+  const handleTestEmbedding = async () => {
+    setEmbeddingTest({ state: 'testing', message: '' });
+    try {
+      const result = await embedTexts(['拾光 · 多模态个人中枢的语义向量探针'], {
+        ...embeddingDraft,
+        enabled: true,
+      });
+      setEmbeddingTest({
+        state: 'ok',
+        message: `${result.provider} · ${result.model} · ${result.dimension} 维 · ${result.latency_ms}ms`,
+      });
+    } catch (err) {
+      setEmbeddingTest({
+        state: 'error',
+        message: err instanceof Error ? err.message : '向量接口测试失败',
+      });
+    }
+  };
+
+  const handleTestASR = async () => {
+    setAsrTest({ state: 'testing', message: '' });
+    try {
+      const result = await transcribeAudio(createSilenceWav());
+      setAsrTest({
+        state: 'ok',
+        message: `${result.provider} · ${result.model} · ${result.latency_ms}ms${
+          result.duration_ms ? ` · 音频 ${(result.duration_ms / 1000).toFixed(1)}s` : ''
+        }（静音探针，文本为空属正常）`,
+      });
+    } catch (err) {
+      setAsrTest({
+        state: 'error',
+        message: err instanceof Error ? err.message : '语音接口测试失败',
+      });
+    }
   };
 
   const handleSaveSync = async () => {
@@ -186,7 +277,7 @@ export function SettingsView({
         <div className="space-y-1">
           <h3 className="text-base font-semibold text-ink">AI 理解引擎路由（BYO-AI）</h3>
           <p className="text-xs text-ink-muted leading-relaxed">
-            默认通过服务端内置 AI 分流路由处理文本与多模态附件；也可切换至兼容 OpenAI 协议的本地开源节点（如 Ollama / vLLM，由服务端代理转发防 CORS）。
+            服务端默认按 <code className="font-mono text-[11px]">AI_CHAT_*</code> 环境变量路由（OpenAI 兼容网关），未配置时自动回退到 Gemini；也可切换为自定义 OpenAI 兼容节点（由服务端代理转发防 CORS，客户端不接触密钥）。
           </p>
         </div>
 
@@ -228,7 +319,7 @@ export function SettingsView({
                 type="url"
                 value={aiDraft.base_url}
                 onChange={(e) => setAiDraft({ ...aiDraft, base_url: e.target.value })}
-                placeholder="http://localhost:11434/v1"
+                placeholder="https://llm-api.fuxinsoft.cn/v1"
                 className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
               />
             </div>
@@ -241,12 +332,12 @@ export function SettingsView({
                 type="text"
                 value={aiDraft.model_name}
                 onChange={(e) => setAiDraft({ ...aiDraft, model_name: e.target.value })}
-                placeholder="qwen3:8b"
+                placeholder="glm-5.x-fx"
                 className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
               />
             </div>
             <p className="sm:col-span-2 text-xs text-ink-muted">
-              如需访问带鉴权的自定义 OpenAI 兼容网关，请在服务端环境变量或 Secrets 中配置 BYO_AI_API_KEY。
+              当 Base URL 与服务端默认网关一致时自动复用服务端密钥；指向其他需鉴权的网关时，请在服务端配置 BYO_AI_API_KEY。
             </p>
           </div>
         )}
@@ -285,6 +376,190 @@ export function SettingsView({
             保存 AI 配置
           </button>
         </div>
+      </section>
+
+      {/* Embedding engine routing */}
+      <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h3 className="text-base font-semibold text-ink">Embedding 引擎适配</h3>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              向量化统一由服务端适配层代理，本地 WeMM-Embedding-Omni 与 Google Gemini Embedding
+              共用 <code className="font-mono text-[11px]">/api/ai/embed</code> 契约，后续新增引擎按同一接口扩展。
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={embeddingDraft.enabled}
+              onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, enabled: e.target.checked })}
+              className="rounded border-line-strong text-accent focus:ring-accent"
+            />
+            <span>启用向量引擎</span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label htmlFor="embedding-provider" className="text-xs font-medium text-ink-secondary">
+              适配器
+            </label>
+            <select
+              id="embedding-provider"
+              value={embeddingDraft.provider}
+              onChange={(e) => {
+                const provider = e.target.value;
+                setEmbeddingDraft({
+                  ...embeddingDraft,
+                  provider,
+                  provider_label: EMBEDDING_PROVIDER_LABELS[provider] ?? provider,
+                  ...(provider === 'google'
+                    ? { model_name: 'gemini-embedding-001', dimension: 3072 }
+                    : {
+                        model_name: 'wemm-embedding-omni-0.9b',
+                        base_url: embeddingDraft.base_url || 'http://localhost:7860/v1',
+                        dimension: 1024,
+                      }),
+                });
+              }}
+              className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+            >
+              {embeddingProviderOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="embedding-model" className="text-xs font-medium text-ink-secondary">
+              模型名称
+            </label>
+            <input
+              id="embedding-model"
+              type="text"
+              value={embeddingDraft.model_name}
+              onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, model_name: e.target.value })}
+              placeholder={embeddingDraft.provider === 'google' ? 'gemini-embedding-001' : 'wemm-embedding-omni-0.9b'}
+              className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="embedding-base-url" className="text-xs font-medium text-ink-secondary">
+              Base URL
+            </label>
+            <input
+              id="embedding-base-url"
+              type="url"
+              value={embeddingDraft.base_url}
+              onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, base_url: e.target.value })}
+              disabled={embeddingDraft.provider === 'google'}
+              placeholder="http://localhost:7860/v1"
+              className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none disabled:opacity-50"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="embedding-dimension" className="text-xs font-medium text-ink-secondary">
+              向量维度（0 = 使用端点默认）
+            </label>
+            <input
+              id="embedding-dimension"
+              type="number"
+              min={0}
+              value={embeddingDraft.dimension}
+              onChange={(e) =>
+                setEmbeddingDraft({ ...embeddingDraft, dimension: Math.max(0, Number(e.target.value) || 0) })
+              }
+              className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleTestEmbedding}
+            disabled={embeddingTest.state === 'testing' || !embeddingDraft.enabled}
+            className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+          >
+            {embeddingTest.state === 'testing' ? '测试中…' : '测试向量接口'}
+          </button>
+          {embeddingTest.message && (
+            <span
+              className={`text-xs ${
+                embeddingTest.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
+              }`}
+            >
+              {embeddingTest.message}
+            </span>
+          )}
+        </div>
+
+        {embeddingDraft.provider === 'google' && (
+          <p className="text-[11px] text-ink-muted leading-relaxed border border-line rounded-md bg-surface-muted px-3 py-2">
+            {googleKeySource === 'gemini_env'
+              ? 'Google 引擎复用服务端现有的 GEMINI_API_KEY，无需修改任何 Google 相关环境变量，也不影响 AI Studio 部署。'
+              : 'Google 引擎需要服务端提供 GEMINI_API_KEY（部署时注入即可）。请勿改动已有的 Google 环境变量；其它引擎改用 AI_* 变量，互不影响。'}
+          </p>
+        )}
+
+        {engineStatus && (
+          <p className="text-[11px] text-ink-muted leading-relaxed">
+            服务端默认 {engineStatus.embedding.default_provider} · 当前生效{' '}
+            {engineStatus.embedding.active_provider ?? '未配置'}
+            {engineStatus.embedding.providers.map(
+              (provider) =>
+                ` · ${provider.label}${provider.configured ? ' 可用' : ' 未配置'}${
+                  provider.key_source === 'loopback' ? '（本机免密钥）' : ''
+                }`
+            )}
+          </p>
+        )}
+      </section>
+
+      {/* Speech-to-text engine (ASR) */}
+      <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold text-ink">语音转文字（ASR）</h3>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            录音上传统一由服务端转发到 OpenAI 兼容的{' '}
+            <code className="font-mono text-[11px]">/v1/audio/transcriptions</code> 端点，本地默认
+            Qwen3-ASR-1.7B；浏览器只收发文本，不接触任何密钥。
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleTestASR}
+            disabled={asrTest.state === 'testing'}
+            className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+          >
+            {asrTest.state === 'testing' ? '测试中…' : '测试语音接口'}
+          </button>
+          {asrTest.message && (
+            <span
+              className={`text-xs ${
+                asrTest.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
+              }`}
+            >
+              {asrTest.message}
+            </span>
+          )}
+        </div>
+
+        {engineStatus?.asr && (
+          <p className="text-[11px] text-ink-muted leading-relaxed">
+            服务端默认 {engineStatus.asr.default_provider} · 当前生效{' '}
+            {engineStatus.asr.active_provider ?? '未配置'}
+            {engineStatus.asr.providers.map(
+              (provider) =>
+                ` · ${provider.label}${provider.configured ? ' 可用' : ' 未配置'}${
+                  provider.key_source === 'loopback' ? '（本机免密钥）' : ''
+                }`
+            )}
+          </p>
+        )}
       </section>
 
       {/* Sync channel */}

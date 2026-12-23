@@ -129,6 +129,18 @@ export interface ObjectRelation {
   created_at: string;
 }
 
+/**
+ * One past raw input that previously fed this object's content. Written when
+ * an AI update supersedes or rewrites content, so the user can still find
+ * "what I originally wrote" without keeping the stale structured fields.
+ */
+export interface SearchHistoryEntry {
+  raw_id: string;
+  text: string;
+  captured_at: string;
+  replaced_at: string;
+}
+
 export interface SyncOp {
   op_id: string;
   object_id: string;
@@ -162,12 +174,40 @@ export interface SearchDoc {
   media_refs: string[];
   tags: string[];
   updated_at: string;
+  /**
+   * Verbatim user inputs that used to contribute to this object but are no
+   * longer part of its current content. Only raw input text is kept here —
+   * never the AI-derived structured fields. Default search ignores these;
+   * they surface only when the caller explicitly asks for history.
+   */
+  history_text?: string[];
 }
 
 export interface SubtaskItem {
   id: string;
   text: string;
   done: boolean;
+}
+
+export type TodoStatus = 'open' | 'in_progress' | 'done' | 'cancelled';
+
+export type TodoPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+/**
+ * Typed helper for the todo v1 payload. Timestamp fields are optional so
+ * legacy 1.0.0 objects (missing started_at / cancelled_at) stay readable.
+ */
+export interface TodoPayload extends Record<string, unknown> {
+  title: string;
+  status: TodoStatus;
+  priority?: TodoPriority;
+  due_at?: string | null;
+  notes?: string;
+  subtasks?: SubtaskItem[];
+  started_at?: string | null;
+  completed_at?: string | null;
+  cancelled_at?: string | null;
+  reminder_at?: string | null;
 }
 
 export interface TaskArtifactItem {
@@ -184,6 +224,26 @@ export interface MediaTimestampItem {
 
 export type BuiltinAIMode = 'builtin' | 'custom_openai';
 
+/** Chat engines supported by the server. `gemini` is the server-side fallback. */
+export type ChatProviderId = 'openai_compatible' | 'gemini';
+
+/**
+ * Embedding engines. The union stays open on purpose: future adapters
+ * (bge / voyage / local ONNX ...) register a new id without breaking stored
+ * settings.
+ */
+export type EmbeddingProviderId = 'openai_compatible' | 'google' | (string & {});
+
+export interface EmbeddingSettings {
+  enabled: boolean;
+  provider: EmbeddingProviderId;
+  provider_label: string;
+  base_url: string;
+  model_name: string;
+  /** Requested output dimension; 0 keeps the provider default. */
+  dimension: number;
+}
+
 export interface AISettings {
   mode: BuiltinAIMode;
   provider_label: string;
@@ -191,6 +251,9 @@ export interface AISettings {
   model_name: string;
   prompt_version: string;
   auto_triage_on_capture: boolean;
+  /** Explicit chat engine override; `mode` wins for custom endpoints. */
+  chat_provider?: ChatProviderId;
+  embedding?: EmbeddingSettings;
 }
 
 export interface SyncSettings {

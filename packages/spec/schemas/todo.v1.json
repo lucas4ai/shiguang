@@ -1,49 +1,160 @@
 {
   "spec_urn": "urn:shiguang:object:todo:1",
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "title": "待办",
   "description": "行动项、子任务、截止时间与优先级管理。",
   "payload_schema": {
     "type": "object",
-    "required": ["title", "status"],
+    "required": [
+      "title",
+      "status"
+    ],
     "properties": {
-      "title": { "type": "string", "description": "待办标题" },
+      "title": {
+        "type": "string",
+        "description": "待办标题"
+      },
       "status": {
         "type": "string",
-        "enum": ["open", "in_progress", "done", "cancelled"],
+        "enum": [
+          "open",
+          "in_progress",
+          "done",
+          "cancelled"
+        ],
         "description": "执行状态"
       },
       "priority": {
         "type": "string",
-        "enum": ["low", "normal", "high", "urgent"],
+        "enum": [
+          "low",
+          "normal",
+          "high",
+          "urgent"
+        ],
         "description": "优先级"
       },
-      "due_at": { "type": ["string", "null"], "description": "截止时间（ISO 8601）" },
-      "notes": { "type": "string", "description": "补充备注" },
+      "due_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "截止时间（ISO 8601）"
+      },
+      "notes": {
+        "type": "string",
+        "description": "补充备注"
+      },
       "subtasks": {
         "type": "array",
         "items": {
           "type": "object",
           "properties": {
-            "id": { "type": "string" },
-            "text": { "type": "string" },
-            "done": { "type": "boolean" }
+            "id": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "done": {
+              "type": "boolean"
+            }
           }
         }
+      },
+      "completed_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "完成时间（ISO 8601）"
+      },
+      "reminder_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "提醒时间（ISO 8601）"
+      },
+      "started_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "开始时间（ISO 8601）"
+      },
+      "cancelled_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "取消时间（ISO 8601）"
       }
     },
     "additionalProperties": true
   },
   "actions": [
-    { "name": "toggle_done", "label": "切换完成状态", "mode": "sync", "permission": "local_write" },
-    { "name": "toggle_subtask", "label": "勾选子任务", "mode": "sync", "permission": "local_write" },
-    { "name": "decompose_subtasks", "label": "拆解子任务", "mode": "async", "permission": "network" }
+    {
+      "name": "toggle_done",
+      "label": "切换完成状态",
+      "mode": "sync",
+      "permission": "local_write"
+    },
+    {
+      "name": "toggle_subtask",
+      "label": "勾选子任务",
+      "mode": "sync",
+      "permission": "local_write"
+    },
+    {
+      "name": "decompose_subtasks",
+      "label": "拆解子任务",
+      "mode": "async",
+      "permission": "network"
+    },
+    {
+      "name": "start_todo",
+      "label": "开始待办",
+      "mode": "sync",
+      "permission": "local_write"
+    },
+    {
+      "name": "complete_todo",
+      "label": "完成待办",
+      "mode": "sync",
+      "permission": "local_write"
+    },
+    {
+      "name": "cancel_todo",
+      "label": "取消待办",
+      "mode": "sync",
+      "permission": "local_write"
+    },
+    {
+      "name": "reopen_todo",
+      "label": "重新打开待办",
+      "mode": "sync",
+      "permission": "local_write"
+    }
   ],
-  "events": ["todo.completed", "todo.reopened", "todo.due_approaching"],
+  "events": [
+    "todo.completed",
+    "todo.reopened",
+    "todo.due_approaching",
+    "todo.started",
+    "todo.cancelled"
+  ],
   "search_index": {
     "title_field": "title",
-    "body_fields": ["notes", "subtasks[].text"],
-    "facet_fields": ["status", "priority", "due_at"]
+    "body_fields": [
+      "notes",
+      "subtasks[].text"
+    ],
+    "facet_fields": [
+      "status",
+      "priority",
+      "due_at"
+    ]
   },
   "merge_rules": {
     "title": "lww",
@@ -51,6 +162,10 @@
     "priority": "lww",
     "due_at": "lww",
     "notes": "crdt",
-    "subtasks": "append"
+    "subtasks": "append",
+    "started_at": "lww",
+    "completed_at": "lww",
+    "cancelled_at": "lww",
+    "reminder_at": "lww"
   }
 }

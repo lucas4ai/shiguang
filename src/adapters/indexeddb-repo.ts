@@ -1,6 +1,6 @@
 import {
   buildSearchDoc,
-  type AISettings,
+  searchDocMatches,
   type BlobRecord,
   type ExportBundle,
   type ObjectRelation,
@@ -8,6 +8,7 @@ import {
   type ProcessingRun,
   type RawEntry,
   type SearchDoc,
+  type SearchHistoryEntry,
   type ShiguangObject,
   type ShiguangRepository,
   type SyncOp,
@@ -32,14 +33,13 @@ const STORES = [
 
 type StoreName = (typeof STORES)[number];
 
-export const DEFAULT_AI_SETTINGS: AISettings = {
-  mode: 'builtin',
-  provider_label: '内置云端 AI',
-  base_url: 'http://localhost:11434/v1',
-  model_name: 'qwen3:8b',
-  prompt_version: 'v1.0',
-  auto_triage_on_capture: true,
-};
+// Defaults live in @shiguang/core; re-exported so older imports keep working.
+export {
+  DEFAULT_AI_SETTINGS,
+  DEFAULT_EMBEDDING_SETTINGS,
+  mergeAISettings,
+  mergeEmbeddingSettings,
+} from '@shiguang/core';
 
 export const DEFAULT_SYNC_SETTINGS: SyncSettings = {
   channel: 'local_only',
@@ -175,9 +175,65 @@ export class IndexedDBRepository implements ShiguangRepository {
     await txPromise(db, 'objects', 'readwrite', (s) => s.put(obj));
     if (obj.deleted_at) {
       await this.removeDoc(obj.object_id);
-    } else {
-      await this.upsertDoc(buildSearchDoc(obj));
+      return;
     }
+    const previous = await this.getStoredDoc(obj.object_id);
+    const history = await this.collectHistoryEntries(obj, previous);
+    await this.upsertDoc(buildSearchDoc(obj, { history }));
+  }
+
+  private async getStoredDoc(objectId: string): Promise<SearchDoc | null> {
+    const db = await this.getDB();
+    const doc = await txPromise<SearchDoc | undefined>(db, 'search_docs', 'readonly', (s) =>
+      s.get(objectId)
+    );
+    return doc ?? null;
+  }
+
+  /**
+   * History 只存「用户原始输入文本」：凡是不再属于当前对象的 raw_entries，
+   * 只要曾经贡献过它（由 processing_runs / 旧文档的 lineage 推导），就留一句原文。
+   * AI 分流出来的结构化字段从不进入历史。
+   */
+  private async collectHistoryEntries(
+    obj: ShiguangObject,
+    previous: SearchDoc | null
+  ): Promise<SearchHistoryEntry[]> {
+    const existing: SearchHistoryEntry[] = (previous?.history_text ?? []).map((text) => ({
+      raw_id: '',
+      text,
+      captured_at: '',
+      replaced_at: '',
+    }));
+
+    const runs = await this.listProcessingRuns();
+    const contributingRawIds = new Set<string>();
+    for (const run of runs) {
+      if (run.outputs?.some((out) => out.object_id === obj.object_id)) {
+        contributingRawIds.add(run.raw_id);
+      }
+    }
+    for (const rawId of obj.raw_entry_ids ?? []) contributingRawIds.delete(rawId);
+
+    const raws = await this.listRawEntries();
+    const rawsById = new Map(raws.map((r) => [r.raw_id, r]));
+
+    const seen = new Set(existing.map((entry) => entry.text));
+    const added: SearchHistoryEntry[] = [];
+    for (const rawId of contributingRawIds) {
+      const raw = rawsById.get(rawId);
+      const text = raw?.content_text?.trim();
+      if (!raw || !text || seen.has(text)) continue;
+      seen.add(text);
+      added.push({
+        raw_id: raw.raw_id,
+        text,
+        captured_at: raw.captured_at,
+        replaced_at: obj.updated_at,
+      });
+    }
+
+    return [...existing, ...added];
   }
 
   // OpLogStore
@@ -299,38 +355,33 @@ export class IndexedDBRepository implements ShiguangRepository {
 
   async rebuildAll(objects: ShiguangObject[]): Promise<number> {
     const db = await this.getDB();
+    const previousDocs = await txPromise<SearchDoc[]>(db, 'search_docs', 'readonly', (s) =>
+      s.getAll()
+    );
+    const previousById = new Map(previousDocs.map((doc) => [doc.object_id, doc]));
+
     await txPromise(db, 'search_docs', 'readwrite', (s) => s.clear());
     let count = 0;
     for (const obj of objects) {
       if (!obj.deleted_at) {
-        await this.upsertDoc(buildSearchDoc(obj));
+        const previous = previousById.get(obj.object_id) ?? null;
+        const history = await this.collectHistoryEntries(obj, previous);
+        await this.upsertDoc(buildSearchDoc(obj, { history }));
         count += 1;
       }
     }
     return count;
   }
 
-  async query(term: string, options?: { specUrn?: string }): Promise<SearchDoc[]> {
+  async query(
+    term: string,
+    options?: { specUrn?: string; includeHistory?: boolean }
+  ): Promise<SearchDoc[]> {
     const db = await this.getDB();
     const docs = await txPromise<SearchDoc[]>(db, 'search_docs', 'readonly', (s) => s.getAll());
-    const normalized = term.trim().toLowerCase();
-    const terms = normalized ? normalized.split(/\s+/).filter(Boolean) : [];
-
     return docs
       .filter((doc) => (options?.specUrn ? doc.spec_urn === options.specUrn : true))
-      .filter((doc) => {
-        if (terms.length === 0) return true;
-        const haystack = [
-          doc.title,
-          doc.body,
-          doc.spec_urn,
-          doc.tags.join(' '),
-          Object.values(doc.facets).join(' '),
-        ]
-          .join(' ')
-          .toLowerCase();
-        return terms.every((t) => haystack.includes(t));
-      })
+      .filter((doc) => searchDocMatches(doc, term, { includeHistory: options?.includeHistory }))
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   }
 

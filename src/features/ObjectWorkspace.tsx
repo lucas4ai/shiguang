@@ -1,0 +1,919 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  Database,
+  ExternalLink,
+  Lock,
+  RefreshCw,
+  ShieldAlert,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { SPEC_URNS, type BlobRecord, type ShiguangObject, type TodoStatus } from '@shiguang/core';
+import { SchemaFieldEditor } from '../components/SchemaFieldEditor';
+import { buildSchemaFormModel, type SchemaField } from '../utils/schemaForm';
+import { formatFullTime, getObjectTitle, getSpecLabel } from '../utils/format';
+
+export interface ObjectWorkspaceProps {
+  obj: ShiguangObject;
+  blobsById: Record<string, BlobRecord>;
+  opCount: number;
+  onBack: () => void;
+  backLabel?: string;
+  onSetTodoStatus?: (obj: ShiguangObject, next: TodoStatus) => void | Promise<void>;
+  onSaveField: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
+  onSaveTags: (obj: ShiguangObject, tags: string[]) => Promise<void>;
+  onPromoteIdeaToNote: (obj: ShiguangObject) => Promise<void>;
+  onApproveTask: (obj: ShiguangObject) => Promise<void>;
+  onOpenMetadata: () => void;
+  /** Optional: rerun the latest AI triage on the object's first raw entry. */
+  onReparseObject?: (obj: ShiguangObject) => void | Promise<void>;
+  reparseBusy?: boolean;
+}
+
+/**
+ * Fields hoisted into the workspace hero (direct controls) instead of the
+ * generic field stack, so the same value is never rendered twice.
+ */
+const HERO_KEYS: Record<string, string[]> = {
+  [SPEC_URNS.TODO]: [
+    'status',
+    'priority',
+    'due_at',
+    'reminder_at',
+    'started_at',
+    'completed_at',
+    'cancelled_at',
+  ],
+  [SPEC_URNS.IDEA]: ['maturity'],
+  [SPEC_URNS.TASK]: ['state', 'permission_scope'],
+  [SPEC_URNS.MEDIA]: ['media_kind', 'media_refs'],
+  [SPEC_URNS.CLIP]: ['source_url'],
+};
+
+/**
+ * Fields the user actually works on in this task view. Everything else came
+ * from AI triage or the protocol itself: shown for context, never editable.
+ */
+const EDITABLE_KEYS: Record<string, string[]> = {
+  [SPEC_URNS.TODO]: ['title', 'status', 'priority', 'due_at', 'reminder_at', 'completed_at', 'notes', 'subtasks'],
+  [SPEC_URNS.NOTE]: ['title', 'summary', 'category', 'body_md', 'key_points', 'media_refs'],
+  [SPEC_URNS.MEDIA]: ['title', 'media_kind', 'caption', 'ocr_text', 'media_refs', 'timestamps'],
+  [SPEC_URNS.IDEA]: ['title', 'maturity', 'body', 'trigger_context', 'next_question'],
+  [SPEC_URNS.TASK]: ['title', 'state', 'permission_scope', 'goal', 'summary', 'artifacts', 'logs'],
+  [SPEC_URNS.CLIP]: ['title', 'snapshot_md', 'highlights'],
+};
+
+function valuesEqual(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+}
+
+/** True when the stored payload already carries this exact value (incl. null). */
+function isAlreadyStored(value: unknown, stored: unknown): boolean {
+  const isMissing = (v: unknown) => v === undefined;
+  const isEmpty = (v: unknown) => v === null;
+  if (isMissing(value) && isMissing(stored)) return true;
+  if (isEmpty(value) && isEmpty(stored)) return true;
+  return valuesEqual(value, stored);
+}
+
+function isBlank(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value === 'string') return value.trim().length === 0;
+  if (Array.isArray(value)) return value.length === 0;
+  return false;
+}
+
+function isoToLocalInput(value: unknown): string {
+  if (typeof value !== 'string' || !value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
+
+function localInputToIso(value: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+const IDEA_MATURITY_STEPS = ['spark', 'growing', 'ready'] as const;
+
+const MATURITY_STEP_LABELS: Record<string, string> = {
+  spark: '火花',
+  growing: '孵化中',
+  ready: '可立项',
+};
+
+function MediaPreview({
+  refs,
+  blobsById,
+  onRemove,
+  layout = 'grid',
+}: {
+  refs: unknown;
+  blobsById: Record<string, BlobRecord>;
+  onRemove?: (blobId: string) => void;
+  layout?: 'grid' | 'stacked';
+}) {
+  const ids = Array.isArray(refs) ? (refs as string[]) : [];
+  if (ids.length === 0) {
+    return <p className="text-xs text-ink-muted">暂无附件。</p>;
+  }
+  return (
+    <div className={layout === 'stacked' ? 'space-y-2' : 'grid gap-2 sm:grid-cols-2'}>
+      {ids.map((refId) => {
+        const blob = blobsById[refId];
+        return (
+          <div key={refId} className="group relative overflow-hidden rounded-lg border border-line bg-surface">
+            {blob?.data_url && blob.mime_type.startsWith('image/') && (
+              <img
+                src={blob.data_url}
+                alt={blob.filename || refId}
+                referrerPolicy="no-referrer"
+                className="max-h-[420px] w-full object-contain bg-surface-muted"
+              />
+            )}
+            {blob?.data_url && blob.mime_type.startsWith('audio/') && (
+              <div className="p-3 bg-surface-muted">
+                <audio controls src={blob.data_url} className="w-full h-9" />
+              </div>
+            )}
+            {blob?.data_url && blob.mime_type.startsWith('video/') && (
+              <video controls src={blob.data_url} className="max-h-[420px] w-full" />
+            )}
+            {!blob && (
+              <div className="flex h-20 items-center justify-center text-[11px] text-ink-muted">
+                附件缺失
+              </div>
+            )}
+            <p className="truncate px-2.5 py-1.5 text-[11px] text-ink-muted">
+              {blob?.filename || '未命名附件'}
+            </p>
+            {onRemove && (
+              <button
+                type="button"
+                onClick={() => onRemove(refId)}
+                aria-label={`移除附件 ${blob?.filename || refId}`}
+                title="移除附件引用"
+                className="absolute right-1.5 top-1.5 rounded-md bg-black/50 p-1 text-white opacity-0 transition-opacity hover:bg-black/70 group-hover:opacity-100 focus-visible:opacity-100"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function TagEditor({
+  tags,
+  onCommit,
+}: {
+  tags: string[];
+  onCommit: (next: string[]) => void;
+}) {
+  const [draft, setDraft] = useState('');
+
+  const commitDraft = () => {
+    const value = draft.trim();
+    if (!value) return;
+    if (tags.includes(value)) {
+      setDraft('');
+      return;
+    }
+    onCommit([...tags, value]);
+    setDraft('');
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {tags.map((tag) => (
+        <span
+          key={tag}
+          className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[11px] text-ink-secondary"
+        >
+          {tag}
+          <button
+            type="button"
+            aria-label={`移除标签 ${tag}`}
+            onClick={() => onCommit(tags.filter((t) => t !== tag))}
+            className="text-ink-muted hover:text-red-600 transition-colors"
+          >
+            <X className="w-2.5 h-2.5" />
+          </button>
+        </span>
+      ))}
+      <input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitDraft();
+          }
+        }}
+        onBlur={commitDraft}
+        placeholder="+ 标签"
+        aria-label="添加标签"
+        className="w-20 rounded-full border border-dashed border-line-strong bg-transparent px-2 py-0.5 text-[11px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+      />
+    </div>
+  );
+}
+
+export function ObjectWorkspace({
+  obj,
+  blobsById,
+  opCount,
+  onBack,
+  backLabel = '返回列表',
+  onSetTodoStatus,
+  onSaveField,
+  onSaveTags,
+  onPromoteIdeaToNote,
+  onApproveTask,
+  onOpenMetadata,
+  onReparseObject,
+  reparseBusy = false,
+}: ObjectWorkspaceProps) {
+  const model = useMemo(() => buildSchemaFormModel(obj.spec_urn), [obj.spec_urn]);
+  const editableKeys = useMemo(
+    () => new Set(EDITABLE_KEYS[obj.spec_urn] ?? []),
+    [obj.spec_urn]
+  );
+  const contentFields = useMemo(() => {
+    const heroKeys = HERO_KEYS[obj.spec_urn] ?? [];
+    return model.fields.filter(
+      (field) => field.key !== 'title' && !heroKeys.includes(field.key)
+    );
+  }, [model.fields, obj.spec_urn]);
+  const editableFields = useMemo(
+    () => contentFields.filter((field) => editableKeys.has(field.key)),
+    [contentFields, editableKeys]
+  );
+  const readonlyFields = useMemo(
+    () => contentFields.filter((field) => !editableKeys.has(field.key)),
+    [contentFields, editableKeys]
+  );
+
+  const objRef = useRef(obj);
+  objRef.current = obj;
+  const payloadRef = useRef<Record<string, unknown>>(obj.payload);
+  const [drafts, setDrafts] = useState<Record<string, unknown>>(() => ({ ...obj.payload }));
+  const draftsRef = useRef(drafts);
+  draftsRef.current = drafts;
+
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const inFlightRef = useRef<Map<string, string>>(new Map());
+  const savedTimerRef = useRef<number | undefined>(undefined);
+  const [savingKeys, setSavingKeys] = useState<string[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const [tagsBusy, setTagsBusy] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [obj.object_id]);
+
+  // Keep drafts in sync with refreshed objects, but never clobber a field the
+  // user is still editing (draft differs from the previous payload snapshot).
+  useEffect(() => {
+    const previous = payloadRef.current;
+    payloadRef.current = obj.payload;
+    setDrafts((current) => {
+      let changed = false;
+      const next = { ...current };
+      for (const key of Object.keys(obj.payload)) {
+        if (!valuesEqual(current[key], previous[key])) continue;
+        if (!valuesEqual(current[key], obj.payload[key])) {
+          next[key] = obj.payload[key];
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [obj.payload]);
+
+  useEffect(
+    () => () => {
+      if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+    },
+    []
+  );
+
+  const flashSaved = useCallback((key: string) => {
+    if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+    setSavedKey(key);
+    savedTimerRef.current = window.setTimeout(() => {
+      setSavedKey((current) => (current === key ? null : current));
+    }, 2200);
+  }, []);
+
+  const persist = useCallback(
+    (field: SchemaField, value: unknown) => {
+      const signature = JSON.stringify(value ?? null);
+      if (inFlightRef.current.get(field.key) === signature) return;
+      inFlightRef.current.set(field.key, signature);
+
+      const run = queueRef.current.then(async () => {
+        setSavingKeys((keys) => (keys.includes(field.key) ? keys : [...keys, field.key]));
+        try {
+          await onSaveField(objRef.current, field.path, value);
+          setErrors((prev) => {
+            if (!prev[field.key]) return prev;
+            const next = { ...prev };
+            delete next[field.key];
+            return next;
+          });
+          flashSaved(field.key);
+        } catch (err) {
+          setErrors((prev) => ({
+            ...prev,
+            [field.key]: err instanceof Error ? err.message : '保存失败',
+          }));
+        } finally {
+          if (inFlightRef.current.get(field.key) === signature) {
+            inFlightRef.current.delete(field.key);
+          }
+          setSavingKeys((keys) => keys.filter((key) => key !== field.key));
+        }
+      });
+
+      queueRef.current = run.catch(() => undefined);
+    },
+    [flashSaved, onSaveField]
+  );
+
+  const commit = useCallback(
+    (field: SchemaField) => {
+      const value = draftsRef.current[field.key];
+      if (isAlreadyStored(value, payloadRef.current[field.key])) return;
+      if (field.required && isBlank(value)) {
+        setErrors((prev) => ({ ...prev, [field.key]: '必填字段不能为空' }));
+        return;
+      }
+      persist(field, value);
+    },
+    [persist]
+  );
+
+  const changeField = useCallback(
+    (field: SchemaField, value: unknown) => {
+      setDrafts((prev) => ({ ...prev, [field.key]: value }));
+      setErrors((prev) => {
+        if (!prev[field.key]) return prev;
+        const next = { ...prev };
+        delete next[field.key];
+        return next;
+      });
+      // Discrete controls have no meaningful blur semantics: persist immediately.
+      if (field.kind === 'enum') {
+        if (field.required && isBlank(value)) {
+          setErrors((prev) => ({ ...prev, [field.key]: '必填字段不能为空' }));
+          return;
+        }
+        persist(field, value);
+      }
+    },
+    [persist]
+  );
+
+  const commitValue = useCallback(
+    (field: SchemaField, value: unknown) => {
+      setDrafts((prev) => ({ ...prev, [field.key]: value }));
+      if (isAlreadyStored(value, payloadRef.current[field.key])) return;
+      if (field.required && isBlank(value)) return;
+      persist(field, value);
+    },
+    [persist]
+  );
+
+  const fieldByKey = useCallback(
+    (key: string) => model.fields.find((field) => field.key === key),
+    [model.fields]
+  );
+
+  const enumOptions = useCallback(
+    (key: string) => fieldByKey(key)?.enumOptions ?? [],
+    [fieldByKey]
+  );
+
+  const setHeroValue = useCallback(
+    (key: string, value: unknown) => {
+      const field = fieldByKey(key);
+      if (!field) return;
+      // Hero controls are discrete, fully-formed values (checkbox, select,
+      // picker) — there is no blur to wait for, so commit straight away.
+      commitValue(field, value);
+    },
+    [commitValue, fieldByKey]
+  );
+
+  const pendingHeroValue = (key: string) => {
+    const field = fieldByKey(key);
+    return field ? draftsRef.current[field.key] : obj.payload[key];
+  };
+
+  const handleTags = async (next: string[]) => {
+    setTagsBusy(true);
+    try {
+      await onSaveTags(objRef.current, next);
+    } finally {
+      setTagsBusy(false);
+    }
+  };
+
+  const renderField = (field: SchemaField) => {
+    const saving = savingKeys.includes(field.key);
+    const error = errors[field.key];
+    const saved = savedKey === field.key;
+    const locked = obj.field_locks[field.path]?.locked_by === 'human';
+    const hint = model.mergeHints[field.key];
+    const dirty = !valuesEqual(drafts[field.key], obj.payload[field.key]);
+    const label = field.key === 'media_refs' ? '附件' : field.label;
+
+    return (
+      <div
+        key={field.key}
+        className="group border-t border-line pt-4 first:border-t-0 first:pt-0"
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(field);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && field.kind === 'text' && !e.nativeEvent.isComposing) {
+            e.currentTarget.querySelector('input')?.blur();
+          }
+        }}
+      >
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <label
+            htmlFor={`workspace-field-${field.key}`}
+            className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary"
+          >
+            {label}
+            {field.required && <span className="text-red-500">*</span>}
+            <span className="font-mono text-[10px] font-normal text-ink-muted">{field.key}</span>
+            {locked && (
+              <span
+                className="inline-flex items-center gap-0.5 text-[10px] font-normal text-accent"
+                title="该字段已人工锁定，AI 重解析不会覆盖"
+              >
+                <Lock className="w-2.5 h-2.5" />
+                已锁定
+              </span>
+            )}
+          </label>
+          <div className="flex items-center gap-2 text-[10px] tabular-nums">
+            {hint && (
+              <span className="rounded border border-line px-1.5 py-0.5 font-mono text-ink-muted">
+                {hint}
+              </span>
+            )}
+            {saving && <span className="text-ink-muted">保存中…</span>}
+            {!saving && error && <span className="text-red-600 dark:text-red-400">{error}</span>}
+            {!saving && !error && saved && (
+              <span className="inline-flex items-center gap-0.5 text-accent">
+                <Check className="w-2.5 h-2.5" />
+                已保存
+              </span>
+            )}
+            {!saving && !error && !saved && dirty && (
+              <span className="text-ink-muted">未保存</span>
+            )}
+          </div>
+        </div>
+        <div id={`workspace-field-${field.key}`}>
+          {field.key === 'media_refs' ? (
+            <MediaPreview
+              refs={drafts.media_refs}
+              blobsById={blobsById}
+              onRemove={(blobId) => {
+                const current = Array.isArray(draftsRef.current.media_refs)
+                  ? (draftsRef.current.media_refs as string[])
+                  : [];
+                commitValue(field, current.filter((id) => id !== blobId));
+              }}
+            />
+          ) : (
+            <SchemaFieldEditor
+              field={field}
+              value={drafts[field.key]}
+              onChange={(value) => changeField(field, value)}
+            />
+          )}
+        </div>
+        {field.description && field.description !== field.label && (
+          <p className="mt-1 text-[11px] text-ink-muted">{field.description}</p>
+        )}
+      </div>
+    );
+  };
+
+  const renderHero = () => {
+    if (obj.spec_urn === SPEC_URNS.TODO) {
+      const status = String(pendingHeroValue('status') ?? 'open');
+      const done = status === 'done';
+      const applyTodoStatus = (next: TodoStatus) => {
+        setDrafts((prev) => ({ ...prev, status: next }));
+        if (onSetTodoStatus) {
+          void onSetTodoStatus(objRef.current, next);
+        } else {
+          setHeroValue('status', next);
+        }
+      };
+      const toggleDone = () => {
+        const next: TodoStatus = done ? 'open' : 'done';
+        applyTodoStatus(next);
+        // 任务侧联动：状态迁移时由核心 helper 统一写入/清理 started_at、completed_at、cancelled_at。
+        if (!onSetTodoStatus) {
+          setHeroValue('completed_at', next === 'done' ? new Date().toISOString() : null);
+        }
+      };
+      return (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-label={done ? '重新打开待办' : '完成待办'}
+              onClick={toggleDone}
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                done
+                  ? 'border-accent bg-accent text-white dark:text-slate-950'
+                  : 'border-line-strong bg-surface hover:border-accent'
+              }`}
+            >
+              {done && <Check className="w-4 h-4 stroke-[2.5]" />}
+            </button>
+            <select
+              aria-label="待办状态"
+              value={status}
+              onChange={(e) => {
+                const next = e.target.value as TodoStatus;
+                applyTodoStatus(next);
+                if (!onSetTodoStatus) {
+                  if (next === 'done') {
+                    setHeroValue('completed_at', new Date().toISOString());
+                  } else if (done) {
+                    setHeroValue('completed_at', null);
+                  }
+                }
+              }}
+              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+            >
+              {enumOptions('status').map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="优先级"
+              value={String(pendingHeroValue('priority') ?? '')}
+              onChange={(e) => setHeroValue('priority', e.target.value)}
+              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+            >
+              <option value="">无优先级</option>
+              {enumOptions('priority').map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-center gap-1.5 text-xs text-ink-muted">
+              截止
+              <input
+                type="datetime-local"
+                value={isoToLocalInput(pendingHeroValue('due_at'))}
+                onChange={(e) => setHeroValue('due_at', localInputToIso(e.target.value))}
+                className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink tabular-nums focus:border-accent focus:outline-none"
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5 text-xs text-ink-muted">
+              提醒
+              <input
+                type="datetime-local"
+                value={isoToLocalInput(pendingHeroValue('reminder_at'))}
+                onChange={(e) => setHeroValue('reminder_at', localInputToIso(e.target.value))}
+                className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink tabular-nums focus:border-accent focus:outline-none"
+              />
+            </label>
+            {typeof drafts.started_at === 'string' && drafts.started_at && (
+              <span className="text-[11px] text-ink-muted tabular-nums">
+                开始于 {formatFullTime(drafts.started_at)}
+              </span>
+            )}
+            {typeof drafts.completed_at === 'string' && drafts.completed_at && (
+              <span className="text-[11px] text-ink-muted tabular-nums">
+                完成于 {formatFullTime(drafts.completed_at)}
+              </span>
+            )}
+            {typeof drafts.cancelled_at === 'string' && drafts.cancelled_at && (
+              <span className="text-[11px] text-ink-muted tabular-nums">
+                取消于 {formatFullTime(drafts.cancelled_at)}
+              </span>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (obj.spec_urn === SPEC_URNS.IDEA) {
+      const maturity = String(pendingHeroValue('maturity') ?? 'spark');
+      return (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex overflow-hidden rounded-md border border-line">
+            {IDEA_MATURITY_STEPS.map((step) => (
+              <button
+                key={step}
+                type="button"
+                onClick={() => setHeroValue('maturity', step)}
+                aria-pressed={maturity === step}
+                className={`px-3 py-1.5 text-xs transition-colors ${
+                  maturity === step
+                    ? 'bg-accent text-white dark:text-slate-950'
+                    : 'bg-surface text-ink-secondary hover:bg-surface-muted'
+                }`}
+              >
+                {MATURITY_STEP_LABELS[step]}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => onPromoteIdeaToNote(obj)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            孵化为笔记对象
+          </button>
+        </div>
+      );
+    }
+
+    if (obj.spec_urn === SPEC_URNS.TASK) {
+      const state = String(pendingHeroValue('state') ?? 'queued');
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="任务状态"
+            value={state}
+            onChange={(e) => setHeroValue('state', e.target.value)}
+            className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+          >
+            {enumOptions('state').map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <label className="flex items-center gap-1.5 text-xs text-ink-muted">
+            权限
+            <select
+              aria-label="权限范围"
+              value={String(pendingHeroValue('permission_scope') ?? '')}
+              onChange={(e) => setHeroValue('permission_scope', e.target.value)}
+              className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+            >
+              {enumOptions('permission_scope').map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {state === 'awaiting_approval' && (
+            <button
+              type="button"
+              onClick={() => onApproveTask(obj)}
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+              授权并继续执行
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    if (obj.spec_urn === SPEC_URNS.MEDIA) {
+      return (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="媒体类型"
+              value={String(pendingHeroValue('media_kind') ?? 'photo')}
+              onChange={(e) => setHeroValue('media_kind', e.target.value)}
+              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+            >
+              {enumOptions('media_kind').map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <MediaPreview
+            refs={drafts.media_refs}
+            blobsById={blobsById}
+            layout="stacked"
+            onRemove={(blobId) => {
+              const field = fieldByKey('media_refs');
+              if (!field) return;
+              const current = Array.isArray(draftsRef.current.media_refs)
+                ? (draftsRef.current.media_refs as string[])
+                : [];
+              commitValue(field, current.filter((id) => id !== blobId));
+            }}
+          />
+        </div>
+      );
+    }
+
+    if (obj.spec_urn === SPEC_URNS.CLIP) {
+      const sourceUrl =
+        typeof drafts.source_url === 'string' ? drafts.source_url.trim() : '';
+      if (!sourceUrl) return null;
+      return (
+        <a
+          href={sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-surface-muted px-3 py-1.5 text-xs text-accent hover:bg-accent-soft transition-colors"
+        >
+          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{sourceUrl}</span>
+        </a>
+      );
+    }
+
+    return null;
+  };
+
+  const readonlyValue = (field: SchemaField) => {
+    const value = obj.payload[field.key];
+    if (Array.isArray(value)) {
+      return value.length === 0 ? '—' : `${value.length} 项`;
+    }
+    if (value === undefined || value === null || value === '') return '—';
+    if (typeof value === 'object') return JSON.stringify(value);
+    const text = String(value).replace(/\s+/g, ' ').trim();
+    return text.length > 120 ? `${text.slice(0, 120)}…` : text;
+  };
+
+  const titleField = fieldByKey('title');
+  const isEditable = (key: string) => editableKeys.has(key);
+  const hero = model.spec ? renderHero() : null;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 -ml-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          {backLabel}
+        </button>
+        <div className="flex items-center gap-2">
+          {onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => onReparseObject(obj)}
+              disabled={reparseBusy}
+              title="用最新助理提示词重新解析该对象的原始输入（合并到本对象，不新建重复对象）"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${reparseBusy ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              {reparseBusy ? '重新整理中…' : '用 AI 重新整理'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onOpenMetadata}
+            className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors xl:hidden"
+          >
+            <Database className="w-3.5 h-3.5" />
+            元数据
+          </button>
+          <span className="text-[11px] text-ink-muted tabular-nums">
+            {formatFullTime(obj.updated_at)} · {opCount} 条操作
+          </span>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-line bg-surface px-5 py-6 sm:px-7 sm:py-7 space-y-6">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
+            <span className="rounded-full border border-line px-2 py-0.5 font-medium text-ink-secondary">
+              {getSpecLabel(obj.spec_urn)}
+            </span>
+            <span className="font-mono">v{obj.schema_version}</span>
+          </div>
+
+          {titleField ? (
+            <div
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(titleField);
+              }}
+            >
+              <input
+                id="workspace-title"
+                aria-label="标题"
+                value={typeof drafts.title === 'string' ? drafts.title : ''}
+                placeholder="未命名"
+                onChange={(e) => changeField(titleField, e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
+                }}
+                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-2xl font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted hover:border-line focus:border-accent focus:outline-none sm:text-3xl"
+              />
+              {(errors.title || savingKeys.includes('title')) && (
+                <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">
+                  {errors.title || '保存中…'}
+                </p>
+              )}
+            </div>
+          ) : (
+            <h1 className="font-display text-2xl font-bold leading-tight text-ink sm:text-3xl">
+              {getObjectTitle(obj)}
+            </h1>
+          )}
+
+          <TagEditor tags={obj.tags ?? []} onCommit={handleTags} />
+          {tagsBusy && <p className="text-[11px] text-ink-muted">标签同步中…</p>}
+        </div>
+
+        {!model.spec && (
+          <div className="space-y-3 rounded-lg border border-dashed border-line-strong bg-surface-muted p-4 text-xs text-ink-secondary leading-relaxed">
+            <p>
+              未注册的扩展协议（{obj.spec_urn}），当前视图按只读降级渲染，所有未知字段原样保留。
+            </p>
+            <pre className="overflow-x-auto font-mono text-[11px] text-ink">
+              {JSON.stringify(obj.payload, null, 2)}
+            </pre>
+          </div>
+        )}
+
+        {hero && <div className="space-y-3">{hero}</div>}
+
+        {model.spec && editableFields.length > 0 && (
+          <div className="space-y-5">{editableFields.map(renderField)}</div>
+        )}
+
+        {model.spec && readonlyFields.length > 0 && (
+          <section className="space-y-2 border-t border-line pt-4">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              自动生成与协议字段（只读）
+            </h4>
+            <dl className="divide-y divide-line/70 rounded-md border border-line bg-canvas px-3">
+              {readonlyFields.map((field) => (
+                <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
+                  <dt className="text-[11px] text-ink-muted">
+                    {field.label}
+                    <span className="ml-1.5 font-mono text-[10px]">{field.key}</span>
+                  </dt>
+                  <dd className="min-w-0 text-xs leading-relaxed text-ink-secondary break-words">
+                    {obj.field_locks[field.path]?.locked_by === 'human' ? (
+                      <span className="text-ink-muted">（已人工锁定）</span>
+                    ) : null}
+                    {readonlyValue(field)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-[11px] text-ink-muted">
+              这些字段由 AI 分流或协议约定产生，工作台不直接修改；需要改内容请重新输入一条信息。
+            </p>
+          </section>
+        )}
+
+        {model.spec && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-ink-muted">
+            <span className="inline-flex items-center gap-1">
+              <Database className="w-3 h-3" />
+              改动失焦即写入人工 SyncOp，可在右侧元数据档案中核对
+            </span>
+            <span className="tabular-nums">{model.fields.length} 个协议字段</span>
+          </div>
+        )}
+      </div>
+
+      {obj.deleted_at && (
+        <p className="text-xs text-ink-muted">该对象已软删除（{formatFullTime(obj.deleted_at)}）。</p>
+      )}
+    </div>
+  );
+}

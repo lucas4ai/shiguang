@@ -1,18 +1,25 @@
 import React from 'react';
 import {
+  Ban,
   Check,
+  Clock,
+  Flag,
   Lock,
   ExternalLink,
   ArrowUpRight,
   Image as ImageIcon,
+  Play,
+  RotateCcw,
   ShieldAlert,
 } from 'lucide-react';
 import {
   SPEC_URNS,
+  normalizeTodoStatus,
   type BlobRecord,
   type ShiguangObject,
   type SubtaskItem,
   type TaskArtifactItem,
+  type TodoStatus,
 } from '@shiguang/core';
 import {
   MEDIA_KIND_LABELS,
@@ -20,20 +27,21 @@ import {
   PRIORITY_LABELS,
   TASK_STATE_LABELS,
   TODO_STATUS_LABELS,
+  formatDueMeta,
   formatShortTime,
   getObjectTitle,
   getSpecLabel,
 } from '../utils/format';
+import { TYPE_SCALE } from '../utils/typography';
 
 export interface ObjectCardProps {
   obj: ShiguangObject;
   blobsById: Record<string, BlobRecord>;
-  selected: boolean;
   onSelect: (obj: ShiguangObject) => void;
-  onToggleTodoDone: (obj: ShiguangObject) => void;
-  onToggleSubtask: (obj: ShiguangObject, subtaskId: string) => void;
-  onAdvanceIdea: (obj: ShiguangObject) => void;
-  onApproveTask: (obj: ShiguangObject) => void;
+  onSetTodoStatus: (obj: ShiguangObject, next: TodoStatus) => void | Promise<void>;
+  onToggleSubtask: (obj: ShiguangObject, subtaskId: string) => void | Promise<void>;
+  onAdvanceIdea?: (obj: ShiguangObject) => void | Promise<void>;
+  onApproveTask?: (obj: ShiguangObject) => void | Promise<void>;
 }
 
 function ImageWithFallback({
@@ -81,7 +89,7 @@ function CardMetaHeader({ obj, extra }: { obj: ShiguangObject; extra?: string[] 
   ].filter(Boolean);
 
   return (
-    <div className="flex items-start justify-between gap-2 text-xs text-ink-muted">
+    <div className={`flex items-start justify-between gap-2 ${TYPE_SCALE.rowMeta} text-ink-muted`}>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0 tabular-nums">
         {segments.map((seg, i) => (
           <React.Fragment key={`${seg}-${i}`}>
@@ -98,7 +106,7 @@ function CardMetaHeader({ obj, extra }: { obj: ShiguangObject; extra?: string[] 
       </div>
       {lockedCount > 0 && (
         <span
-          className="inline-flex items-center gap-1 text-xs text-accent whitespace-nowrap shrink-0 tabular-nums"
+          className={`inline-flex items-center gap-1 ${TYPE_SCALE.rowMeta} text-accent whitespace-nowrap shrink-0 tabular-nums`}
           title={`已有 ${lockedCount} 个字段由人工锁定，AI 重解析时不会覆盖`}
         >
           <Lock className="w-3 h-3" aria-hidden="true" />
@@ -112,7 +120,7 @@ function CardMetaHeader({ obj, extra }: { obj: ShiguangObject; extra?: string[] 
 function TagLine({ tags }: { tags: string[] }) {
   if (!tags?.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted pt-1">
+    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${TYPE_SCALE.rowMeta} text-ink-muted pt-1`}>
       {tags.map((tag, idx) => (
         <React.Fragment key={`${tag}-${idx}`}>
           {idx > 0 && <span aria-hidden="true">/</span>}
@@ -123,26 +131,60 @@ function TagLine({ tags }: { tags: string[] }) {
   );
 }
 
+const TODO_PRIORITY_CHIP: Record<string, string> = {
+  urgent: 'border-red-300 text-red-600 dark:border-red-800 dark:text-red-400',
+  high: 'border-accent/40 text-accent',
+  normal: 'border-line text-ink-muted',
+  low: 'border-line text-ink-muted/80',
+};
+
 function TodoCard({
   obj,
-  selected,
   onSelect,
-  onToggleTodoDone,
+  onSetTodoStatus,
   onToggleSubtask,
 }: ObjectCardProps) {
   const p = obj.payload;
-  const isDone = p.status === 'done';
+  const status = normalizeTodoStatus(p.status);
+  const isDone = status === 'done';
+  const isCancelled = status === 'cancelled';
+  const isClosed = isDone || isCancelled;
   const subtasks = Array.isArray(p.subtasks) ? (p.subtasks as SubtaskItem[]) : [];
   const doneCount = subtasks.filter((s) => s.done).length;
-  const statusLabel = TODO_STATUS_LABELS[String(p.status ?? 'open')] ?? '待处理';
-  const priorityLabel = p.priority ? PRIORITY_LABELS[String(p.priority)] : undefined;
+  const progress = subtasks.length ? Math.round((doneCount / subtasks.length) * 100) : 0;
+  const statusLabel = TODO_STATUS_LABELS[status] ?? TODO_STATUS_LABELS.open;
+  const priorityKey = typeof p.priority === 'string' && p.priority ? p.priority : 'normal';
+  const priorityLabel = PRIORITY_LABELS[priorityKey] ?? priorityKey;
+  const dueRaw = typeof p.due_at === 'string' && p.due_at ? p.due_at : null;
+  const dueMeta = dueRaw ? formatDueMeta(dueRaw) : null;
+  const dueOverdue = Boolean(dueMeta?.overdue && !isClosed);
+  const dueSoon = Boolean(dueMeta?.soon && !isClosed && !dueMeta.overdue);
+  const dueText = dueRaw
+    ? isClosed
+      ? `截止 ${formatShortTime(dueRaw)}`
+      : dueMeta
+        ? dueMeta.overdue
+          ? `逾期：${dueMeta.text}`
+          : `截止 ${dueMeta.text}`
+        : `截止 ${formatShortTime(dueRaw)}`
+    : null;
+
+  const quickActions: Array<{
+    label: string;
+    next: TodoStatus;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [];
+  if (status === 'open') quickActions.push({ label: '开始', next: 'in_progress', icon: Play });
+  if (status === 'in_progress') quickActions.push({ label: '完成', next: 'done', icon: Check });
+  if (status === 'done' || status === 'cancelled') {
+    quickActions.push({ label: '重新打开', next: 'open', icon: RotateCcw });
+  }
+  if (status !== 'cancelled') quickActions.push({ label: '取消', next: 'cancelled', icon: Ban });
 
   return (
     <article
-      className={`group rounded-lg border bg-surface p-4 sm:p-5 transition-colors cursor-pointer ${
-        selected
-          ? 'border-accent'
-          : 'border-line hover:border-line-strong'
+      className={`group cursor-pointer rounded-lg border border-line bg-surface ${TYPE_SCALE.rowPadding} transition-colors hover:border-line-strong ${
+        isCancelled ? 'opacity-80' : ''
       }`}
       onClick={() => onSelect(obj)}
     >
@@ -150,7 +192,6 @@ function TodoCard({
         obj={obj}
         extra={[
           statusLabel,
-          ...(priorityLabel && p.priority !== 'normal' ? [`优先级${priorityLabel}`] : []),
           ...(subtasks.length ? [`${doneCount}/${subtasks.length} 子任务`] : []),
         ]}
       />
@@ -158,65 +199,155 @@ function TodoCard({
       <div className="mt-2.5 flex items-start gap-3">
         <button
           type="button"
-          aria-label={isDone ? `重新打开待办「${getObjectTitle(obj)}」` : `完成待办「${getObjectTitle(obj)}」`}
+          aria-label={
+            isClosed
+              ? `重新打开待办「${getObjectTitle(obj)}」`
+              : `完成待办「${getObjectTitle(obj)}」`
+          }
           onClick={(e) => {
             e.stopPropagation();
-            onToggleTodoDone(obj);
+            onSetTodoStatus(obj, isClosed ? 'open' : 'done');
           }}
           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
             isDone
               ? 'border-accent bg-accent text-white dark:text-slate-950'
-              : 'border-line-strong bg-surface hover:border-accent'
+              : isCancelled
+                ? 'border-line-strong bg-surface-muted text-ink-muted hover:border-accent'
+                : 'border-line-strong bg-surface hover:border-accent'
           }`}
         >
           {isDone && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+          {isCancelled && <Ban className="w-3 h-3" />}
         </button>
 
         <div className="min-w-0 flex-1 space-y-2">
-          <h3
-            className={`text-[15px] font-semibold leading-snug ${
-              isDone ? 'line-through text-ink-muted' : 'text-ink'
-            }`}
-          >
-            {getObjectTitle(obj)}
-          </h3>
+          <div className="flex items-start justify-between gap-3">
+            <h3
+              className={`min-w-0 ${TYPE_SCALE.cardTitle} ${
+                isDone
+                  ? 'line-through text-ink-muted'
+                  : isCancelled
+                    ? 'line-through text-ink-muted'
+                    : 'text-ink'
+              }`}
+            >
+              {getObjectTitle(obj)}
+            </h3>
+            <span
+              title={`优先级：${priorityLabel}`}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${
+                TODO_PRIORITY_CHIP[priorityKey] ?? TODO_PRIORITY_CHIP.normal
+              } ${priorityKey === 'normal' ? 'opacity-70' : ''}`}
+            >
+              <Flag className="w-2.5 h-2.5" aria-hidden="true" />
+              {priorityLabel}
+            </span>
+          </div>
+          {(dueRaw || status === 'in_progress') && (
+            <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${TYPE_SCALE.rowMeta}`}>
+              {status === 'in_progress' && (
+                <span className="inline-flex items-center gap-1 text-accent font-medium">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                  进行中
+                </span>
+              )}
+              {dueRaw && dueText && (
+                <span
+                  className={`inline-flex items-center gap-1 tabular-nums ${
+                    dueOverdue
+                      ? 'text-red-600 dark:text-red-400 font-medium'
+                      : dueSoon
+                        ? 'text-accent'
+                        : 'text-ink-muted'
+                  }`}
+                >
+                  <Clock className="w-3 h-3" aria-hidden="true" />
+                  {dueText}
+                </span>
+              )}
+            </div>
+          )}
           {typeof p.notes === 'string' && p.notes && (
-            <p className="text-sm text-ink-secondary line-clamp-2 leading-relaxed">{p.notes}</p>
+            <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2">{p.notes}</p>
           )}
           {subtasks.length > 0 && (
-            <ul className="space-y-1.5 pt-1">
-              {subtasks.slice(0, 3).map((st) => (
-                <li key={st.id} className="flex items-start gap-2 text-sm">
-                  <button
-                    type="button"
-                    aria-label={`切换子任务「${st.text}」`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleSubtask(obj, st.id);
-                    }}
-                    className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-                      st.done
-                        ? 'border-accent bg-accent text-white dark:text-slate-950'
-                        : 'border-line-strong bg-surface hover:border-accent'
-                    }`}
-                  >
-                    {st.done && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                  </button>
-                  <span className={st.done ? 'line-through text-ink-muted' : 'text-ink-secondary'}>
-                    {st.text}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-1 pt-1">
+              <div className={`flex items-center gap-2 ${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums`}>
+                <span>
+                  {doneCount}/{subtasks.length} 子任务
+                </span>
+                <span
+                  className="h-1 w-24 overflow-hidden rounded-full bg-surface-muted"
+                  role="progressbar"
+                  aria-valuenow={progress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="子任务完成进度"
+                >
+                  <span
+                    className="block h-full rounded-full bg-accent transition-[width]"
+                    style={{ width: `${progress}%` }}
+                  />
+                </span>
+              </div>
+              <ul className="space-y-1">
+                {subtasks.slice(0, 3).map((st) => (
+                  <li key={st.id} className="flex items-start gap-2 text-[13px] leading-5">
+                    <button
+                      type="button"
+                      aria-label={`切换子任务「${st.text}」`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleSubtask(obj, st.id);
+                      }}
+                      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                        st.done
+                          ? 'border-accent bg-accent text-white dark:text-slate-950'
+                          : 'border-line-strong bg-surface hover:border-accent'
+                      }`}
+                    >
+                      {st.done && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                    </button>
+                    <span className={st.done ? 'line-through text-ink-muted' : 'text-ink-secondary'}>
+                      {st.text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {subtasks.length > 3 && (
+                <p className={`${TYPE_SCALE.rowMeta} text-ink-muted`}>还有 {subtasks.length - 3} 项子任务</p>
+              )}
+            </div>
           )}
           <TagLine tags={obj.tags} />
+          {quickActions.length > 0 && (
+            <div
+              className="flex flex-wrap items-center gap-1.5 pt-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {quickActions.map((action) => {
+                const ActionIcon = action.icon;
+                return (
+                  <button
+                    key={action.next}
+                    type="button"
+                    onClick={() => onSetTodoStatus(obj, action.next)}
+                    className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent"
+                  >
+                    <ActionIcon className="w-3 h-3" aria-hidden="true" />
+                    {action.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </article>
   );
 }
 
-function NoteCard({ obj, blobsById, selected, onSelect }: ObjectCardProps) {
+function NoteCard({ obj, blobsById, onSelect }: ObjectCardProps) {
   const p = obj.payload;
   const mediaRefs = Array.isArray(p.media_refs) ? (p.media_refs as string[]) : [];
   const firstBlob = mediaRefs[0] ? blobsById[mediaRefs[0]] : undefined;
@@ -224,9 +355,7 @@ function NoteCard({ obj, blobsById, selected, onSelect }: ObjectCardProps) {
 
   return (
     <article
-      className={`rounded-lg border bg-surface p-4 sm:p-5 transition-colors cursor-pointer ${
-        selected ? 'border-accent' : 'border-line hover:border-line-strong'
-      }`}
+      className="cursor-pointer rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong sm:p-5"
       onClick={() => onSelect(obj)}
     >
       <CardMetaHeader
@@ -235,12 +364,12 @@ function NoteCard({ obj, blobsById, selected, onSelect }: ObjectCardProps) {
       />
       <div className="mt-2.5 flex flex-col sm:flex-row gap-4">
         <div className="min-w-0 flex-1 space-y-2">
-          <h3 className="text-[15px] font-semibold leading-snug text-ink">{getObjectTitle(obj)}</h3>
+          <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
           {typeof p.summary === 'string' && p.summary && (
-            <p className="text-sm text-ink-secondary leading-relaxed line-clamp-2">{p.summary}</p>
+            <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2">{p.summary}</p>
           )}
           {keyPoints.length > 0 && (
-            <ul className="space-y-1 text-xs text-ink-muted list-disc pl-4">
+            <ul className={`space-y-1 ${TYPE_SCALE.rowMeta} text-ink-muted list-disc pl-4`}>
               {keyPoints.slice(0, 2).map((kp, idx) => (
                 <li key={idx} className="leading-relaxed">
                   {kp}
@@ -262,7 +391,7 @@ function NoteCard({ obj, blobsById, selected, onSelect }: ObjectCardProps) {
   );
 }
 
-function MediaCard({ obj, blobsById, selected, onSelect }: ObjectCardProps) {
+function MediaCard({ obj, blobsById, onSelect }: ObjectCardProps) {
   const p = obj.payload;
   const mediaRefs = Array.isArray(p.media_refs) ? (p.media_refs as string[]) : [];
   const firstBlob = mediaRefs[0] ? blobsById[mediaRefs[0]] : undefined;
@@ -270,9 +399,7 @@ function MediaCard({ obj, blobsById, selected, onSelect }: ObjectCardProps) {
 
   return (
     <article
-      className={`overflow-hidden rounded-lg border bg-surface transition-colors cursor-pointer ${
-        selected ? 'border-accent' : 'border-line hover:border-line-strong'
-      }`}
+      className="cursor-pointer overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-line-strong"
       onClick={() => onSelect(obj)}
     >
       {firstBlob && (
@@ -292,12 +419,12 @@ function MediaCard({ obj, blobsById, selected, onSelect }: ObjectCardProps) {
       )}
       <div className="p-4 sm:p-5 space-y-2">
         <CardMetaHeader obj={obj} extra={[kindLabel]} />
-        <h3 className="text-[15px] font-semibold leading-snug text-ink">{getObjectTitle(obj)}</h3>
+        <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
         {typeof p.caption === 'string' && p.caption && (
-          <p className="text-sm text-ink-secondary line-clamp-2 leading-relaxed">{p.caption}</p>
+          <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2">{p.caption}</p>
         )}
         {typeof p.ocr_text === 'string' && p.ocr_text && (
-          <p className="font-mono text-xs text-ink-muted line-clamp-2 bg-surface-muted rounded px-2.5 py-1.5">
+          <p className={`font-mono ${TYPE_SCALE.rowMeta} text-ink-muted line-clamp-2 bg-surface-muted rounded px-2.5 py-1.5`}>
             {p.ocr_text}
           </p>
         )}
@@ -307,7 +434,7 @@ function MediaCard({ obj, blobsById, selected, onSelect }: ObjectCardProps) {
   );
 }
 
-function IdeaCard({ obj, selected, onSelect, onAdvanceIdea }: ObjectCardProps) {
+function IdeaCard({ obj, onSelect, onAdvanceIdea }: ObjectCardProps) {
   const p = obj.payload;
   const maturity = String(p.maturity ?? 'spark');
   const maturityLabel = MATURITY_LABELS[maturity] ?? '火花';
@@ -315,18 +442,16 @@ function IdeaCard({ obj, selected, onSelect, onAdvanceIdea }: ObjectCardProps) {
 
   return (
     <article
-      className={`rounded-lg border bg-surface p-4 sm:p-5 transition-colors cursor-pointer space-y-2.5 ${
-        selected ? 'border-accent' : 'border-line hover:border-line-strong'
-      }`}
+      className="cursor-pointer space-y-2.5 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong sm:p-5"
       onClick={() => onSelect(obj)}
     >
       <CardMetaHeader obj={obj} extra={[`成熟度：${maturityLabel}`]} />
-      <h3 className="text-[15px] font-semibold leading-snug text-ink">{getObjectTitle(obj)}</h3>
+      <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
       {typeof p.body === 'string' && p.body && (
-        <p className="text-sm text-ink-secondary leading-relaxed line-clamp-3">{p.body}</p>
+        <p className="text-[13px] leading-5 text-ink-secondary line-clamp-3">{p.body}</p>
       )}
       {typeof p.next_question === 'string' && p.next_question && (
-        <p className="text-xs text-ink-muted">待验证：{p.next_question}</p>
+        <p className={`${TYPE_SCALE.rowMeta} text-ink-muted`}>待验证：{p.next_question}</p>
       )}
       <div className="flex items-center justify-between gap-3 pt-1">
         <TagLine tags={obj.tags} />
@@ -335,7 +460,7 @@ function IdeaCard({ obj, selected, onSelect, onAdvanceIdea }: ObjectCardProps) {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onAdvanceIdea(obj);
+              onAdvanceIdea?.(obj);
             }}
             className="text-xs font-medium text-accent hover:text-accent-hover whitespace-nowrap shrink-0"
           >
@@ -347,7 +472,7 @@ function IdeaCard({ obj, selected, onSelect, onAdvanceIdea }: ObjectCardProps) {
   );
 }
 
-function TaskCard({ obj, selected, onSelect, onApproveTask }: ObjectCardProps) {
+function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
   const p = obj.payload;
   const state = String(p.state ?? 'queued');
   const stateLabel = TASK_STATE_LABELS[state] ?? state;
@@ -355,9 +480,7 @@ function TaskCard({ obj, selected, onSelect, onApproveTask }: ObjectCardProps) {
 
   return (
     <article
-      className={`rounded-lg border bg-surface p-4 sm:p-5 transition-colors cursor-pointer space-y-2.5 ${
-        selected ? 'border-accent' : 'border-line hover:border-line-strong'
-      }`}
+      className="cursor-pointer space-y-2.5 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong sm:p-5"
       onClick={() => onSelect(obj)}
     >
       <CardMetaHeader
@@ -367,15 +490,15 @@ function TaskCard({ obj, selected, onSelect, onApproveTask }: ObjectCardProps) {
           ...(typeof p.permission_scope === 'string' ? [`权限 ${p.permission_scope}`] : []),
         ]}
       />
-      <h3 className="text-[15px] font-semibold leading-snug text-ink">{getObjectTitle(obj)}</h3>
+      <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
       {typeof p.goal === 'string' && p.goal && (
-        <p className="text-sm text-ink-secondary leading-relaxed line-clamp-2">{p.goal}</p>
+        <p className="text-[13px] leading-5 text-ink-secondary leading-relaxed line-clamp-2">{p.goal}</p>
       )}
       {typeof p.summary === 'string' && p.summary && (
-        <p className="text-xs text-ink-muted leading-relaxed">{p.summary}</p>
+        <p className={`${TYPE_SCALE.rowMeta} text-ink-muted leading-relaxed`}>{p.summary}</p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <div className="flex items-center gap-2 text-xs text-ink-muted font-mono">
+        <div className={`flex items-center gap-2 ${TYPE_SCALE.rowMeta} text-ink-muted font-mono`}>
           {artifacts.map((a, idx) => (
             <span key={idx}>{a.name}</span>
           ))}
@@ -385,7 +508,7 @@ function TaskCard({ obj, selected, onSelect, onApproveTask }: ObjectCardProps) {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onApproveTask(obj);
+              onApproveTask?.(obj);
             }}
             className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors whitespace-nowrap shrink-0"
           >
@@ -398,16 +521,14 @@ function TaskCard({ obj, selected, onSelect, onApproveTask }: ObjectCardProps) {
   );
 }
 
-function ClipCard({ obj, selected, onSelect }: ObjectCardProps) {
+function ClipCard({ obj, onSelect }: ObjectCardProps) {
   const p = obj.payload;
   const highlights = Array.isArray(p.highlights) ? (p.highlights as string[]) : [];
   const sourceUrl = typeof p.source_url === 'string' ? p.source_url : '';
 
   return (
     <article
-      className={`rounded-lg border bg-surface p-4 sm:p-5 transition-colors cursor-pointer space-y-2 ${
-        selected ? 'border-accent' : 'border-line hover:border-line-strong'
-      }`}
+      className="cursor-pointer space-y-2 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong sm:p-5"
       onClick={() => onSelect(obj)}
     >
       <CardMetaHeader
@@ -415,7 +536,7 @@ function ClipCard({ obj, selected, onSelect }: ObjectCardProps) {
         extra={[...(typeof p.site_name === 'string' && p.site_name ? [p.site_name] : [])]}
       />
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-[15px] font-semibold leading-snug text-ink">{getObjectTitle(obj)}</h3>
+        <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
         {sourceUrl && (
           <a
             href={sourceUrl}
@@ -430,10 +551,10 @@ function ClipCard({ obj, selected, onSelect }: ObjectCardProps) {
         )}
       </div>
       {typeof p.snapshot_md === 'string' && p.snapshot_md && (
-        <p className="text-sm text-ink-secondary line-clamp-2 leading-relaxed">{p.snapshot_md}</p>
+        <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2">{p.snapshot_md}</p>
       )}
       {highlights[0] && (
-        <p className="text-xs text-ink-muted line-clamp-1">摘录：{highlights[0]}</p>
+        <p className={`${TYPE_SCALE.rowMeta} text-ink-muted line-clamp-1`}>摘录：{highlights[0]}</p>
       )}
       <TagLine tags={obj.tags} />
     </article>
@@ -444,21 +565,19 @@ function ClipCard({ obj, selected, onSelect }: ObjectCardProps) {
  * Fallback read-only renderer for unknown third-party or higher-version specs.
  * Preserves unknown fields verbatim per Shiguang Protobuf-inspired evolution rules.
  */
-function UnknownSpecFallbackCard({ obj, selected, onSelect }: ObjectCardProps) {
+function UnknownSpecFallbackCard({ obj, onSelect }: ObjectCardProps) {
   return (
     <article
-      className={`rounded-lg border border-dashed bg-surface p-4 sm:p-5 transition-colors cursor-pointer space-y-2 ${
-        selected ? 'border-accent' : 'border-line-strong hover:border-accent'
-      }`}
+      className="cursor-pointer space-y-2 rounded-lg border border-dashed border-line-strong bg-surface p-4 transition-colors hover:border-accent sm:p-5"
       onClick={() => onSelect(obj)}
     >
       <CardMetaHeader obj={obj} extra={['只读降级渲染', `v${obj.schema_version}`]} />
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-[15px] font-semibold leading-snug text-ink">{getObjectTitle(obj)}</h3>
+        <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
         <ArrowUpRight className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
       </div>
-      <p className="font-mono text-xs text-ink-muted truncate">{obj.spec_urn}</p>
-      <pre className="font-mono text-xs text-ink-secondary bg-surface-muted rounded p-2.5 overflow-x-auto max-h-24">
+      <p className={`font-mono ${TYPE_SCALE.rowMeta} text-ink-muted truncate`}>{obj.spec_urn}</p>
+      <pre className={`font-mono ${TYPE_SCALE.rowMeta} text-ink-secondary bg-surface-muted rounded p-2.5 overflow-x-auto max-h-24`}>
         {JSON.stringify(obj.payload, null, 2)}
       </pre>
       <TagLine tags={obj.tags} />

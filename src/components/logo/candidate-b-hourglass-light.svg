@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" role="img" aria-label="拾光 logo 候选 B：沙漏拾光">
+  <!-- 候选 B「沙漏拾光」：沙漏容器框住时间，交叉点是一粒被拾起的光 -->
+  <path
+    d="M6 4.5H18M6 19.5H18M8 4.5L16 19.5M16 4.5L8 19.5"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="12" cy="12" r="2.4" fill="currentColor" />
+</svg>

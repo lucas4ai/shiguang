@@ -4,7 +4,7 @@ import mediaSpec from '../../spec/schemas/media.v1.json';
 import ideaSpec from '../../spec/schemas/idea.v1.json';
 import taskSpec from '../../spec/schemas/task.v1.json';
 import clipSpec from '../../spec/schemas/clip.v1.json';
-import type { SearchDoc, ShiguangObject, SpecDefinition } from './types';
+import type { SearchDoc, SearchHistoryEntry, ShiguangObject, SpecDefinition } from './types';
 
 const registry = new Map<string, SpecDefinition>();
 
@@ -88,10 +88,21 @@ function extractFieldStrings(payload: Record<string, unknown>, path: string): st
 /**
  * Projects any ShiguangObject into a unified SearchDoc driven solely by the
  * spec's `search_index` declaration. Unknown specs fall back to generic text extraction.
+ *
+ * `options.history` carries verbatim past user inputs (never AI-derived fields).
+ * They are stored on the doc but ignored by a default search pass; see
+ * `searchDocMatches` for how they are matched on demand.
  */
-export function buildSearchDoc(obj: ShiguangObject): SearchDoc {
+export function buildSearchDoc(
+  obj: ShiguangObject,
+  options?: { history?: SearchHistoryEntry[] }
+): SearchDoc {
   const spec = registry.get(obj.spec_urn);
   const payload = obj.payload ?? {};
+  const history = (options?.history ?? [])
+    .map((entry) => entry.text?.trim())
+    .filter((text): text is string => Boolean(text));
+  const historyField = history.length > 0 ? { history_text: history } : {};
 
   if (!spec) {
     const fallbackTitle =
@@ -110,6 +121,7 @@ export function buildSearchDoc(obj: ShiguangObject): SearchDoc {
         : [],
       tags: obj.tags ?? [],
       updated_at: obj.updated_at,
+      ...historyField,
     };
   }
 
@@ -141,5 +153,37 @@ export function buildSearchDoc(obj: ShiguangObject): SearchDoc {
     media_refs: mediaRefs,
     tags: obj.tags ?? [],
     updated_at: obj.updated_at,
+    ...historyField,
   };
+}
+
+export interface SearchMatchOptions {
+  /** Default false: history texts never contribute to a normal search hit. */
+  includeHistory?: boolean;
+}
+
+/**
+ * Matches one SearchDoc against a term. Default excludes `history_text` so a
+ * search always reflects the latest content; pass `includeHistory` to also
+ * look inside verbatim past raw inputs (never AI-derived structured fields).
+ */
+export function searchDocMatches(
+  doc: SearchDoc,
+  term: string,
+  options?: SearchMatchOptions
+): boolean {
+  const normalized = term.trim().toLowerCase();
+  if (!normalized) return true;
+  const terms = normalized.split(/\s+/).filter(Boolean);
+  const haystack = [
+    doc.title,
+    doc.body,
+    doc.spec_urn,
+    doc.tags.join(' '),
+    Object.values(doc.facets).join(' '),
+    options?.includeHistory ? (doc.history_text ?? []).join(' ') : '',
+  ]
+    .join(' ')
+    .toLowerCase();
+  return terms.every((t) => haystack.includes(t));
 }

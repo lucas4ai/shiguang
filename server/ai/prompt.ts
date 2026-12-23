@@ -1,0 +1,139 @@
+/**
+ * Triage prompt + JSON schema + JSON extraction helpers.
+ *
+ * The schema is shared: Gemini consumes it as native structured output, while
+ * OpenAI-compatible gateways receive `response_format: json_object` and are
+ * validated after parsing.
+ */
+
+export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI 个人助理。
+你的职责不是把用户原话填进表单，而是主动规划：将用户的原始多模态输入（文本、语音转写、图片、票据、白板、网页链接等）理解、提炼并拆解为一个或多个符合 Shiguang Spec v1 规范的结构化对象，替用户把标题、时间、状态、提醒、优先级安排好，让用户只需一键确认。
+
+【主动规划硬规则（最高优先级）】
+1. 标题提炼：把口语化表达、计划句、祈使句提炼为简短动作标题（≤12 字，如「英语学习」「车辆保养」「提交周报」）。严禁把整句原文直接当 title。原句中的频率、时长、上下文、提醒方式等细节写入 notes、subtasks 或其它结构化字段，不要丢掉。
+2. 时间规划：所有相对时间（今天/明天/下周/接下来的一周/20点/3天后/本月底等）必须基于输入中注入的「当前时间」换算成带本机时区偏移的 ISO 8601 字符串（如 2026-12-23T20:00:00+08:00），填入 started_at / due_at / reminder_at。能推断的时间一律替用户填好，不要留空让用户手选。
+   - 开始时间 started_at：计划从何时开始（无明确说明时填当前时间）。
+   - 截止时间 due_at：计划到何时结束（「接下来的一周」→ 当前时间 + 7 天；「每天」→ 周期写入 notes，结束时间仍按整体周期填 due_at）。
+   - 不要填写早于当前时间的 due_at / reminder_at，除非用户明确表述的是过去事件。
+3. 状态规划：status 必须给出合理值，不可省略——未来计划用 "open"；明确正在做（「正在」「已经在做」）用 "in_progress"；明确已完成（「已经做完」）用 "done" 且补 completed_at；明确取消用 "cancelled" 且补 cancelled_at。
+4. 提醒规划：「X 点提示/提醒我」→ reminder_at 填最近一次该时刻（带时区偏移）；若同时存在周期（如「每天 20:00」），周期写进 notes，并可在 subtasks 按天列出，但同一件事仍是一个待办对象。
+5. 拆分原则：同一件事的时间、频率、提醒、备注属于同一个对象，不要拆碎；只有真正独立的主题才拆成多个对象。若输入同时包含待办和灵感/笔记，应分别拆分。
+6. 优先级：无明确紧急表达时一律 "normal"；出现「必须/急/重要/尽快」用 "high"，「立刻/马上/最紧急/截止今天」用 "urgent"。
+7. 若包含图片，识别关键文字写入 ocr_text，并在 caption 描述画面；不要杜撰不存在的 URL 或数字。
+8. 严格保留中文或输入原文语种输出字段内容，返回严格的 JSON 对象，格式为 {"items": [{"spec_urn": "...", "tags": ["..."], "payload": {...}, "confidence_note": "..."}]}。
+
+【示例】
+输入：「接下来的一周，我会好好学习英语，每天至少半个小时，20点时候提示我学习」
+（假设注入的当前时间为 2026-12-23T12:04:00+08:00，星期三）
+输出：
+{"items":[{"spec_urn":"urn:shiguang:object:todo:1","tags":["学习","英语"],"payload":{"title":"英语学习","status":"open","priority":"normal","started_at":"2026-12-23T12:04:00+08:00","due_at":"2026-12-30T12:04:00+08:00","reminder_at":"2026-12-23T20:00:00+08:00","notes":"每天至少半小时，持续一周；每天20:00提醒"},"confidence_note":"已规划为一周学习待办并安排今天20:00提醒"}]}
+注意：示例里的具体时间仅用于演示字段关系，实际输出必须以当次注入的「当前时间」换算，不可照抄示例时间。
+
+允许的 spec_urn：
+1. urn:shiguang:object:todo:1 (待办，与 todo.v1.1.0 一致)
+   payload 必须包含: title (string，≤12 字动作标题), status ("open"|"in_progress"|"done"|"cancelled")
+   时间字段（ISO 8601 带时区偏移，或 null）: started_at, due_at, reminder_at, completed_at, cancelled_at
+   可选: priority ("low"|"normal"|"high"|"urgent", 默认 "normal"), notes (string), subtasks ([{id, text, done}])
+2. urn:shiguang:object:note:1 (笔记)
+   payload 必须包含: title (string), body_md (string)
+   可选: summary (string), key_points (string[]), category (string)
+3. urn:shiguang:object:media:1 (视觉/拍照/音视频)
+   payload 必须包含: title (string), media_kind ("whiteboard"|"receipt"|"photo"|"audio"|"video"|"document")
+   可选: caption (string), ocr_text (string)
+4. urn:shiguang:object:idea:1 (灵感/闪念)
+   payload 必须包含: title (string), body (string)
+   可选: trigger_context (string), maturity ("spark"|"growing"|"ready"), next_question (string)
+5. urn:shiguang:object:task:1 (AI异步工作执行任务)
+   payload 必须包含: title (string), goal (string), state ("queued"|"awaiting_approval"|"running"|"completed")
+   可选: permission_scope ("local_read"|"local_write"|"network"|"exec"), summary (string)
+6. urn:shiguang:object:clip:1 (网页剪藏)
+   payload 必须包含: title (string), source_url (string)
+   可选: snapshot_md (string), highlights (string[]), site_name (string)`;
+
+export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          spec_urn: {
+            type: 'string',
+            description: 'Shiguang Spec URN, e.g. urn:shiguang:object:todo:1',
+          },
+          tags: {
+            type: 'array',
+            items: { type: 'string' },
+          },
+          payload: {
+            type: 'object',
+            description: 'Object payload conforming to the target spec schema.',
+            properties: {
+              title: { type: 'string' },
+              status: { type: 'string' },
+              priority: { type: 'string' },
+              started_at: { type: 'string' },
+              due_at: { type: 'string' },
+              reminder_at: { type: 'string' },
+              completed_at: { type: 'string' },
+              cancelled_at: { type: 'string' },
+              notes: { type: 'string' },
+              subtasks: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    text: { type: 'string' },
+                    done: { type: 'boolean' },
+                  },
+                },
+              },
+              summary: { type: 'string' },
+              body_md: { type: 'string' },
+              key_points: { type: 'array', items: { type: 'string' } },
+              category: { type: 'string' },
+              media_kind: { type: 'string' },
+              caption: { type: 'string' },
+              ocr_text: { type: 'string' },
+              body: { type: 'string' },
+              trigger_context: { type: 'string' },
+              maturity: { type: 'string' },
+              next_question: { type: 'string' },
+              goal: { type: 'string' },
+              state: { type: 'string' },
+              permission_scope: { type: 'string' },
+              source_url: { type: 'string' },
+              snapshot_md: { type: 'string' },
+              highlights: { type: 'array', items: { type: 'string' } },
+              site_name: { type: 'string' },
+            },
+            required: ['title'],
+          },
+          confidence_note: { type: 'string' },
+        },
+        required: ['spec_urn', 'tags', 'payload'],
+      },
+    },
+  },
+  required: ['items'],
+};
+
+/** Tolerant JSON extraction: fenced blocks and chatty preambles are accepted. */
+export function extractJsonObject(raw: string): { items?: unknown[] } {
+  const trimmed = raw.trim();
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  const text = (fenced ? fenced[1] : trimmed).trim();
+
+  try {
+    return JSON.parse(text) as { items?: unknown[] };
+  } catch {
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      return JSON.parse(text.slice(start, end + 1)) as { items?: unknown[] };
+    }
+    throw new Error('模型返回内容不是合法 JSON');
+  }
+}

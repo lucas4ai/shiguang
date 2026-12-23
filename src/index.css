@@ -146,6 +146,194 @@
   animation: sg-view-enter 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Keep-alive view panes: stacked in one grid cell so the outgoing pane can
+   cross-fade on top while the incoming pane eases in beneath it. */
+.sg-view-pane {
+  position: relative;
+  background-color: var(--sg-canvas);
+}
+
+@keyframes sg-view-switch-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.sg-view-switch-enter {
+  animation: sg-view-switch-enter 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes sg-view-switch-exit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.99);
+  }
+}
+
+.sg-view-switch-exit {
+  z-index: 2;
+  pointer-events: none;
+  animation: sg-view-switch-exit 200ms cubic-bezier(0.33, 0, 0.67, 1) both;
+  will-change: transform, opacity;
+}
+
+.sg-hover-panel {
+  transform: translate3d(-100%, 0, 0);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease-out,
+    visibility 0s linear 240ms;
+  will-change: transform, opacity;
+}
+
+.sg-hover-panel--open {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease-out,
+    visibility 0s linear 0s;
+}
+
+/* TodoView sub-tab / list-board / sort transitions */
+@keyframes sg-todo-content-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sg-todo-enter {
+  animation: sg-todo-content-enter 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes sg-todo-content-enter-scale {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.sg-todo-enter--scale {
+  animation: sg-todo-content-enter-scale 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes sg-todo-content-enter-sort {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sg-todo-enter--sort {
+  animation: sg-todo-content-enter-sort 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes sg-todo-content-exit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+.sg-todo-exit {
+  animation: sg-todo-content-exit 180ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes sg-todo-content-exit-scale {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.985);
+  }
+}
+
+.sg-todo-exit--scale {
+  animation: sg-todo-content-exit-scale 180ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes sg-todo-content-exit-sort {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+}
+
+.sg-todo-exit--sort {
+  animation: sg-todo-content-exit-sort 160ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes sg-todo-stagger-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.sg-todo-stagger {
+  animation: sg-todo-stagger-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Compact todo row: gentle checkbox feedback on completion */
+.sg-todo-check {
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sg-todo-check:active {
+  transform: scale(0.88);
+}
+
 @property --sg-angle {
   syntax: '<angle>';
   initial-value: 0deg;
@@ -1382,8 +1570,19 @@
   .sg-media-tile::after,
   .sg-wave-bar,
   .sg-dropdown-enter,
-  .sg-view-enter {
+  .sg-view-enter,
+  .sg-view-switch-enter,
+  .sg-todo-enter,
+  .sg-todo-enter--scale,
+  .sg-todo-enter--sort,
+  .sg-todo-stagger {
     animation: none !important;
+  }
+  .sg-view-switch-exit,
+  .sg-todo-exit,
+  .sg-todo-exit--scale,
+  .sg-todo-exit--sort {
+    display: none !important;
   }
   .sg-diorama-overlay,
   .sg-diorama-caption,
@@ -1391,7 +1590,9 @@
   .sg-reveal-input,
   .sg-reveal-toolbar,
   .sg-tab-indicator,
-  .sg-sidebar-indicator {
+  .sg-sidebar-indicator,
+  .sg-hover-panel,
+  .sg-todo-check {
     transition: none !important;
   }
 }

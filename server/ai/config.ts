@@ -1,0 +1,204 @@
+/**
+ * Server-side AI engine configuration.
+ *
+ * Everything is env driven so a deployment can swap engines without code
+ * changes. Secrets never leave the server: the browser only receives provider
+ * descriptors, never API keys.
+ *
+ * GEMINI_* values are read-only here: switching engines must never require
+ * editing them, because the AI Studio deployment injects/owns those names.
+ * Extra engines use their own AI_* variables (or the BYO_* aliases).
+ */
+import type { ChatProviderId, EmbeddingProviderId } from './types';
+import { isLocalEndpoint, normalizeBaseUrl } from './net';
+
+interface OpenAICompatibleChatConfig {
+  base_url: string;
+  api_key: string;
+  model: string;
+  label: string;
+  supports_vision: boolean;
+  timeout_ms: number;
+}
+
+interface GeminiChatConfig {
+  api_key: string;
+  model: string;
+  timeout_ms: number;
+}
+
+interface OpenAICompatibleEmbeddingConfig {
+  base_url: string;
+  api_key: string;
+  model: string;
+  label: string;
+  dimension: number;
+  /** `dimension` (WeMM / vLLM), `dimensions` (OpenAI) or `off`. */
+  dimension_param: 'dimension' | 'dimensions' | 'off';
+  timeout_ms: number;
+}
+
+interface GoogleEmbeddingConfig {
+  api_key: string;
+  model: string;
+  dimension: number;
+  task_type: string;
+  timeout_ms: number;
+}
+
+interface OpenAICompatibleTranscriptionConfig {
+  base_url: string;
+  api_key: string;
+  model: string;
+  label: string;
+  /** Default language hint (zh / en …); empty means auto detect. */
+  language: string;
+  timeout_ms: number;
+}
+
+export interface ChatEngineConfig {
+  provider: ChatProviderId;
+  openai: OpenAICompatibleChatConfig;
+  gemini: GeminiChatConfig;
+  /** Extra key used only when a client points at a *different* authenticated gateway. */
+  byo_api_key: string;
+}
+
+export interface EmbeddingEngineConfig {
+  provider: EmbeddingProviderId;
+  openai: OpenAICompatibleEmbeddingConfig;
+  google: GoogleEmbeddingConfig;
+  byo_api_key: string;
+}
+
+export interface AIEngineConfig {
+  chat: ChatEngineConfig;
+  embedding: EmbeddingEngineConfig;
+  transcription: OpenAICompatibleTranscriptionConfig;
+}
+
+const DEFAULTS = {
+  chat_base_url: 'https://llm-api.fuxinsoft.cn/v1',
+  chat_model: 'glm-5.x-fx',
+  chat_timeout_ms: 120_000,
+  gemini_chat_model: 'gemini-helium',
+  embedding_base_url: 'http://localhost:7860/v1',
+  embedding_model: 'wemm-embedding-omni-0.9b',
+  embedding_dimension: 1024,
+  embedding_timeout_ms: 120_000,
+  gemini_embedding_model: 'gemini-embedding-001',
+  gemini_embedding_dimension: 3072,
+  gemini_embedding_task_type: 'RETRIEVAL_DOCUMENT',
+  transcription_base_url: 'http://localhost:8000/v1',
+  transcription_model: 'qwen3-asr-1.7b',
+  transcription_timeout_ms: 180_000,
+} as const;
+
+function envStr(key: string): string {
+  const raw = process.env[key];
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
+function envNum(key: string, fallback: number): number {
+  const value = Number(envStr(key));
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function envBool(key: string, fallback: boolean): boolean {
+  const raw = envStr(key).toLowerCase();
+  if (!raw) return fallback;
+  return raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on';
+}
+
+function normalizeChatProvider(raw: string): ChatProviderId {
+  const value = raw.toLowerCase().replace(/[-_\s]/g, '');
+  if (value === 'gemini' || value === 'google' || value === 'builtin') return 'gemini';
+  return 'openai_compatible';
+}
+
+function normalizeEmbeddingProvider(raw: string): EmbeddingProviderId {
+  const value = raw.toLowerCase().replace(/[-_\s]/g, '');
+  if (value === 'google' || value === 'gemini') return 'google';
+  if (value === 'openai' || value === 'openaicompatible' || value === 'wemm') return 'openai_compatible';
+  return 'openai_compatible';
+}
+
+function chatLabelFromEnv(): string {
+  const explicit = envStr('AI_CHAT_LABEL');
+  if (explicit) return explicit;
+  const model = envStr('AI_CHAT_MODEL') || DEFAULTS.chat_model;
+  try {
+    const host = new URL(normalizeBaseUrl(envStr('AI_CHAT_BASE_URL') || DEFAULTS.chat_base_url)).host;
+    return `${host} · ${model}`;
+  } catch {
+    return model;
+  }
+}
+
+function readDimensionParam(raw: string): 'dimension' | 'dimensions' | 'off' {
+  const value = raw.toLowerCase();
+  if (value === 'off' || value === 'none' || value === 'disabled') return 'off';
+  if (value === 'dimensions' || value === 'openai') return 'dimensions';
+  return 'dimension';
+}
+
+export function readAIEngineConfig(): AIEngineConfig {
+  return {
+    chat: {
+      provider: normalizeChatProvider(envStr('AI_CHAT_PROVIDER') || 'openai_compatible'),
+      openai: {
+        base_url: normalizeBaseUrl(envStr('AI_CHAT_BASE_URL') || DEFAULTS.chat_base_url),
+        // BYO_AI_API_KEY stays supported for older deployments.
+        api_key: envStr('AI_CHAT_API_KEY') || envStr('BYO_AI_API_KEY'),
+        model: envStr('AI_CHAT_MODEL') || DEFAULTS.chat_model,
+        label: chatLabelFromEnv(),
+        supports_vision: envBool('AI_CHAT_VISION', true),
+        timeout_ms: envNum('AI_CHAT_TIMEOUT_MS', DEFAULTS.chat_timeout_ms),
+      },
+      gemini: {
+        // Aliases first, GEMINI_API_KEY last: existing AI Studio values stay untouched.
+        api_key:
+          envStr('AI_GEMINI_API_KEY') || envStr('GOOGLE_API_KEY') || envStr('GEMINI_API_KEY'),
+        model: envStr('GEMINI_CHAT_MODEL') || DEFAULTS.gemini_chat_model,
+        timeout_ms: envNum('AI_CHAT_TIMEOUT_MS', DEFAULTS.chat_timeout_ms),
+      },
+      byo_api_key: envStr('BYO_AI_API_KEY'),
+    },
+    embedding: {
+      provider: normalizeEmbeddingProvider(envStr('AI_EMBEDDING_PROVIDER') || 'openai_compatible'),
+      openai: {
+        base_url: normalizeBaseUrl(envStr('AI_EMBEDDING_BASE_URL') || DEFAULTS.embedding_base_url),
+        api_key: envStr('AI_EMBEDDING_API_KEY') || envStr('BYO_EMBEDDING_API_KEY'),
+        model: envStr('AI_EMBEDDING_MODEL') || DEFAULTS.embedding_model,
+        label: envStr('AI_EMBEDDING_LABEL') || 'WeMM Embedding Omni',
+        dimension: envNum('AI_EMBEDDING_DIMENSION', DEFAULTS.embedding_dimension),
+        dimension_param: readDimensionParam(envStr('AI_EMBEDDING_DIMENSION_PARAM')),
+        timeout_ms: envNum('AI_EMBEDDING_TIMEOUT_MS', DEFAULTS.embedding_timeout_ms),
+      },
+      google: {
+        api_key:
+          envStr('AI_GEMINI_API_KEY') || envStr('GOOGLE_API_KEY') || envStr('GEMINI_API_KEY'),
+        model: envStr('GEMINI_EMBEDDING_MODEL') || DEFAULTS.gemini_embedding_model,
+        dimension: envNum('GEMINI_EMBEDDING_DIMENSION', DEFAULTS.gemini_embedding_dimension),
+        task_type: envStr('GEMINI_EMBEDDING_TASK_TYPE') || DEFAULTS.gemini_embedding_task_type,
+        timeout_ms: envNum('AI_EMBEDDING_TIMEOUT_MS', DEFAULTS.embedding_timeout_ms),
+      },
+      byo_api_key: envStr('BYO_EMBEDDING_API_KEY'),
+    },
+    transcription: {
+      base_url: normalizeBaseUrl(
+        envStr('AI_ASR_BASE_URL') || DEFAULTS.transcription_base_url
+      ),
+      api_key: envStr('AI_ASR_API_KEY'),
+      model: envStr('AI_ASR_MODEL') || DEFAULTS.transcription_model,
+      label: envStr('AI_ASR_LABEL') || 'Qwen3-ASR（本地）',
+      language: envStr('AI_ASR_LANGUAGE'),
+      timeout_ms: envNum('AI_ASR_TIMEOUT_MS', DEFAULTS.transcription_timeout_ms),
+    },
+  };
+}
+
+/** A keyless loopback endpoint is considered configured (local vLLM/LM Studio etc.). */
+export function isOpenAICompatibleConfigured(baseUrl: string, model: string, apiKey: string): boolean {
+  return Boolean(baseUrl && model && (apiKey || isLocalEndpoint(baseUrl)));
+}
