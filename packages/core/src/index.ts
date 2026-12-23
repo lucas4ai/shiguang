@@ -8,3 +8,7 @@ export * from './ai-adapter';
 export * from './capture-router';
 export * from './capture-merge';
 export * from './todo-transition';
+export * from './object-lifecycle';
+export * from './note-fields';
+export * from './idea-fields';
+export * from './task-fields';

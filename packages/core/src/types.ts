@@ -2,7 +2,7 @@ export type ActorKind = 'human' | 'ai' | 'system' | 'plugin';
 
 export type MergeHint = 'lww' | 'append' | 'crdt' | 'immutable';
 
-export type OpType = 'set' | 'add' | 'remove' | 'delete_soft' | 'purge' | 'crdt_delta';
+export type OpType = 'set' | 'add' | 'remove' | 'delete_soft' | 'restore' | 'purge' | 'crdt_delta';
 
 export type Modality = 'text' | 'voice' | 'image' | 'video' | 'file' | 'url' | 'mixed';
 
@@ -73,6 +73,14 @@ export interface ShiguangObject<TPayload extends Record<string, unknown> = Recor
   updated_at: string;
   deleted_at?: string | null;
   purged_at?: string | null;
+  /** Who wrote the soft-delete tombstone (absent for legacy tombstones). */
+  deleted_by?: ActorKind | null;
+  /** Optional reason attached to the soft-delete / purge op. */
+  delete_reason?: string | null;
+  /** Timestamp of the last soft-delete reversal (restore op). */
+  restored_at?: string | null;
+  /** Monotonic edit revision, incremented on each applied SyncOp. */
+  revision?: number;
   // Preserve unknown envelope fields for forward compatibility (Protobuf rule)
   [extra: string]: unknown;
 }
@@ -154,6 +162,8 @@ export interface SyncOp {
   merge_hint?: MergeHint;
   value_json?: string | null;
   base_op_id?: string | null;
+  /** Free-form reason for delete_soft / restore / purge ops. */
+  reason?: string | null;
   created_at: string;
 }
 
@@ -208,6 +218,78 @@ export interface TodoPayload extends Record<string, unknown> {
   completed_at?: string | null;
   cancelled_at?: string | null;
   reminder_at?: string | null;
+  /** v1.2: repeat rule — an RFC3339 interval (e.g. `P1W`) or a free-form
+   * description like `每天` / `每周一`. Optional so 1.0/1.1 payloads stay valid. */
+  recurrence?: string | null;
+  /** v1.2: free-form location. Optional for backward compatibility. */
+  location?: string | null;
+}
+
+export type NoteRenderMode = 'markdown' | 'plain';
+
+export type NoteStatus = 'draft' | 'writing' | 'done' | 'archived';
+
+export const NOTE_STATUSES: readonly NoteStatus[] = ['draft', 'writing', 'done', 'archived'];
+
+/**
+ * Typed helper for the note v1.1 payload. `word_count`, `reading_minutes` and
+ * `last_edited_at` are derived fields maintained by the client on human edits;
+ * legacy 1.0.0 payloads without them remain valid.
+ */
+export interface NotePayload extends Record<string, unknown> {
+  title: string;
+  body_md: string;
+  summary?: string;
+  key_points?: string[];
+  category?: string;
+  note_status?: NoteStatus;
+  aliases?: string[];
+  media_refs?: string[];
+  reviewed_at?: string | null;
+  reminder_at?: string | null;
+  pinned?: boolean;
+  cover_ref?: string | null;
+  render_mode?: NoteRenderMode;
+  word_count?: number;
+  reading_minutes?: number;
+  last_edited_at?: string | null;
+}
+
+export type MediaKind = 'whiteboard' | 'receipt' | 'photo' | 'audio' | 'video' | 'document';
+
+export const MEDIA_KINDS: readonly MediaKind[] = [
+  'whiteboard',
+  'receipt',
+  'photo',
+  'audio',
+  'video',
+  'document',
+];
+
+export function isMediaKind(value: unknown): value is MediaKind {
+  return typeof value === 'string' && (MEDIA_KINDS as readonly string[]).includes(value);
+}
+
+/**
+ * Typed helper for the media v1.1 payload. `captured_at` / `location` /
+ * `duration_s` were added in v1.1 and stay optional so legacy 1.0.0
+ * payloads (media_kind / title / refs only) remain valid.
+ */
+export interface MediaPayload extends Record<string, unknown> {
+  title: string;
+  media_kind: MediaKind;
+  caption?: string;
+  ocr_text?: string;
+  media_refs?: string[];
+  timestamps?: Array<{ start_ms: number; end_ms: number; label?: string }>;
+  extracted_meta?: Record<string, unknown>;
+  reviewed_at?: string | null;
+  /** v1.1: capture time (when the photo/audio/video was actually taken). */
+  captured_at?: string | null;
+  /** v1.1: free-form location. */
+  location?: string | null;
+  /** v1.1: audio/video duration in seconds. */
+  duration_s?: number | null;
 }
 
 export interface TaskArtifactItem {

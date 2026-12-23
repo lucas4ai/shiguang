@@ -17,6 +17,12 @@
   --color-accent: var(--sg-accent);
   --color-accent-hover: var(--sg-accent-hover);
   --color-accent-soft: var(--sg-accent-soft);
+  --color-status-neutral: var(--sg-status-neutral);
+  --color-status-info: var(--sg-status-info);
+  --color-status-success: var(--sg-status-success);
+  --color-status-warning: var(--sg-status-warning);
+  --color-status-danger: var(--sg-status-danger);
+  --color-status-muted: var(--sg-status-muted);
 }
 
 :root {
@@ -31,6 +37,12 @@
   --sg-accent: #1d4e4f;
   --sg-accent-hover: #153c3d;
   --sg-accent-soft: #e7efef;
+  --sg-status-neutral: #6e6e68;
+  --sg-status-info: #2d8a8c;
+  --sg-status-success: #3d8b5f;
+  --sg-status-warning: #b57a26;
+  --sg-status-danger: #c04b4b;
+  --sg-status-muted: #a0a09a;
 }
 
 .dark {
@@ -45,6 +57,12 @@
   --sg-accent: #4fb3b5;
   --sg-accent-hover: #67c4c6;
   --sg-accent-soft: #172a2c;
+  --sg-status-neutral: #b7bec9;
+  --sg-status-info: #4fb3b5;
+  --sg-status-success: #62c48a;
+  --sg-status-warning: #e3b15f;
+  --sg-status-danger: #ec7a7a;
+  --sg-status-muted: #6f7886;
 }
 
 @layer base {
@@ -208,6 +226,88 @@
     transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 200ms ease-out,
     visibility 0s linear 0s;
+}
+
+/* Floating drawers (article TOC + metadata archive) */
+@keyframes sg-drawer-enter {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.sg-drawer-enter {
+  animation: sg-drawer-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Article Markdown typography refinements */
+.sg-md {
+  overflow-wrap: break-word;
+}
+
+.sg-md .katex-display {
+  margin: 0.2rem 0;
+  padding: 0.15rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.sg-md .katex {
+  font-size: 1.06em;
+}
+
+/* Shared object UI: 340ms expo-out view switch + quiet collapsible groups */
+@keyframes sg-object-view-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sg-object-view-enter {
+  animation: sg-object-view-enter 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.sg-section-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 340ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 220ms ease-out;
+}
+
+.sg-section-collapse[data-open='false'] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.sg-section-collapse > div {
+  overflow: hidden;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-object-view-enter {
+    animation: none !important;
+  }
+  .sg-section-collapse {
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-drawer-enter {
+    animation: none;
+  }
 }
 
 /* TodoView sub-tab / list-board / sort transitions */

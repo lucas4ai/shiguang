@@ -34,9 +34,10 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    payload 必须包含: title (string，≤12 字动作标题), status ("open"|"in_progress"|"done"|"cancelled")
    时间字段（ISO 8601 带时区偏移，或 null）: started_at, due_at, reminder_at, completed_at, cancelled_at
    可选: priority ("low"|"normal"|"high"|"urgent", 默认 "normal"), notes (string), subtasks ([{id, text, done}])
-2. urn:shiguang:object:note:1 (笔记)
-   payload 必须包含: title (string), body_md (string)
-   可选: summary (string), key_points (string[]), category (string)
+2. urn:shiguang:object:note:1 (笔记，与 note.v1.1.0 一致)
+   payload 必须包含: title (string), body_md (string，Markdown 正文)
+   可选: summary (string), key_points (string[]), category (string), note_status ("draft"|"writing"|"done"|"archived"), aliases (string[]), media_refs (string[]), cover_ref (string|null), render_mode ("markdown"|"plain")
+   不要输出 pinned / word_count / reading_minutes / last_edited_at（由客户端维护）
 3. urn:shiguang:object:media:1 (视觉/拍照/音视频)
    payload 必须包含: title (string), media_kind ("whiteboard"|"receipt"|"photo"|"audio"|"video"|"document")
    可选: caption (string), ocr_text (string)
@@ -94,9 +95,14 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
               body_md: { type: 'string' },
               key_points: { type: 'array', items: { type: 'string' } },
               category: { type: 'string' },
+              note_status: { type: 'string' },
+              aliases: { type: 'array', items: { type: 'string' } },
               media_kind: { type: 'string' },
               caption: { type: 'string' },
               ocr_text: { type: 'string' },
+              media_refs: { type: 'array', items: { type: 'string' } },
+              cover_ref: { type: 'string' },
+              render_mode: { type: 'string' },
               body: { type: 'string' },
               trigger_context: { type: 'string' },
               maturity: { type: 'string' },

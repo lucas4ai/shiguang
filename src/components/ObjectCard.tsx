@@ -8,6 +8,7 @@ import {
   ExternalLink,
   ArrowUpRight,
   Image as ImageIcon,
+  Pin,
   Play,
   RotateCcw,
   ShieldAlert,
@@ -24,6 +25,7 @@ import {
 import {
   MEDIA_KIND_LABELS,
   MATURITY_LABELS,
+  NOTE_STATUS_LABELS,
   PRIORITY_LABELS,
   TASK_STATE_LABELS,
   TODO_STATUS_LABELS,
@@ -33,6 +35,7 @@ import {
   getSpecLabel,
 } from '../utils/format';
 import { TYPE_SCALE } from '../utils/typography';
+import { countNoteWords, estimateReadingMinutes, stripMarkdown } from '../utils/markdown';
 
 export interface ObjectCardProps {
   obj: ShiguangObject;
@@ -350,8 +353,28 @@ function TodoCard({
 function NoteCard({ obj, blobsById, onSelect }: ObjectCardProps) {
   const p = obj.payload;
   const mediaRefs = Array.isArray(p.media_refs) ? (p.media_refs as string[]) : [];
-  const firstBlob = mediaRefs[0] ? blobsById[mediaRefs[0]] : undefined;
+  const coverRef = typeof p.cover_ref === 'string' && p.cover_ref ? p.cover_ref : null;
+  const coverBlob = (coverRef ? blobsById[coverRef] : undefined) ??
+    (mediaRefs[0] ? blobsById[mediaRefs[0]] : undefined);
   const keyPoints = Array.isArray(p.key_points) ? (p.key_points as string[]) : [];
+  const pinned = p.pinned === true;
+  const summary = typeof p.summary === 'string' && p.summary.trim()
+    ? p.summary
+    : typeof p.body_md === 'string'
+      ? stripMarkdown(p.body_md).slice(0, 140)
+      : '';
+  const wordCount = typeof p.word_count === 'number'
+    ? p.word_count
+    : typeof p.body_md === 'string'
+      ? countNoteWords(p.body_md)
+      : 0;
+  const readingMinutes = typeof p.reading_minutes === 'number'
+    ? p.reading_minutes
+    : estimateReadingMinutes(wordCount);
+  const noteStatus = typeof p.note_status === 'string' ? p.note_status : 'draft';
+  const aliases = Array.isArray(p.aliases)
+    ? (p.aliases as unknown[]).filter((item): item is string => typeof item === 'string' && Boolean(item))
+    : [];
 
   return (
     <article
@@ -360,13 +383,21 @@ function NoteCard({ obj, blobsById, onSelect }: ObjectCardProps) {
     >
       <CardMetaHeader
         obj={obj}
-        extra={[...(typeof p.category === 'string' && p.category ? [p.category] : [])]}
+        extra={[
+          ...(pinned ? ['置顶'] : []),
+          NOTE_STATUS_LABELS[noteStatus] ?? NOTE_STATUS_LABELS.draft,
+          ...(typeof p.category === 'string' && p.category ? [p.category] : []),
+          ...(wordCount > 0 ? [`${wordCount} 字 · 约 ${readingMinutes} 分钟`] : []),
+        ]}
       />
       <div className="mt-2.5 flex flex-col sm:flex-row gap-4">
         <div className="min-w-0 flex-1 space-y-2">
-          <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
-          {typeof p.summary === 'string' && p.summary && (
-            <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2">{p.summary}</p>
+          <h3 className={`${TYPE_SCALE.cardTitle} flex items-center gap-1.5 text-ink`}>
+            {pinned && <Pin className="w-3.5 h-3.5 shrink-0 text-accent" aria-label="已置顶" />}
+            <span className="truncate">{getObjectTitle(obj)}</span>
+          </h3>
+          {summary && (
+            <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2">{summary}</p>
           )}
           {keyPoints.length > 0 && (
             <ul className={`space-y-1 ${TYPE_SCALE.rowMeta} text-ink-muted list-disc pl-4`}>
@@ -377,12 +408,17 @@ function NoteCard({ obj, blobsById, onSelect }: ObjectCardProps) {
               ))}
             </ul>
           )}
+          {aliases.length > 0 && (
+            <p className={`${TYPE_SCALE.rowMeta} text-ink-muted truncate`}>
+              别名：{aliases.join(' / ')}
+            </p>
+          )}
           <TagLine tags={obj.tags} />
         </div>
-        {firstBlob?.data_url && (
+        {coverBlob?.data_url && (
           <ImageWithFallback
-            src={firstBlob.data_url}
-            alt={firstBlob.filename || getObjectTitle(obj)}
+            src={coverBlob.data_url}
+            alt={coverBlob.filename || getObjectTitle(obj)}
             className="w-full sm:w-32 h-24 rounded-md shrink-0 border border-line"
           />
         )}

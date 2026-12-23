@@ -1,6 +1,6 @@
 {
   "spec_urn": "urn:shiguang:object:clip:1",
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "title": "剪藏",
   "description": "网页 URL、离线快照 Markdown 与高亮摘录。",
   "payload_schema": {
@@ -38,6 +38,20 @@
           "null"
         ],
         "description": "回看时间（ISO 8601）"
+      },
+      "saved_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "收藏时间（ISO 8601，缺省回退信封 created_at）"
+      },
+      "reading_progress": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "阅读进度（0-1，null 表示未知）"
       }
     },
     "additionalProperties": true
@@ -76,6 +90,8 @@
     "source_url": "immutable",
     "snapshot_md": "crdt",
     "highlights": "append",
-    "reviewed_at": "lww"
+    "reviewed_at": "lww",
+    "saved_at": "lww",
+    "reading_progress": "lww"
   }
 }

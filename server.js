@@ -1038,9 +1038,10 @@ var TRIAGE_SYSTEM_INSTRUCTION = `\u4F60\u662F\u201C\u62FE\u5149\uFF08Shiguang\uF
    payload \u5FC5\u987B\u5305\u542B: title (string\uFF0C\u226412 \u5B57\u52A8\u4F5C\u6807\u9898), status ("open"|"in_progress"|"done"|"cancelled")
    \u65F6\u95F4\u5B57\u6BB5\uFF08ISO 8601 \u5E26\u65F6\u533A\u504F\u79FB\uFF0C\u6216 null\uFF09: started_at, due_at, reminder_at, completed_at, cancelled_at
    \u53EF\u9009: priority ("low"|"normal"|"high"|"urgent", \u9ED8\u8BA4 "normal"), notes (string), subtasks ([{id, text, done}])
-2. urn:shiguang:object:note:1 (\u7B14\u8BB0)
-   payload \u5FC5\u987B\u5305\u542B: title (string), body_md (string)
-   \u53EF\u9009: summary (string), key_points (string[]), category (string)
+2. urn:shiguang:object:note:1 (\u7B14\u8BB0\uFF0C\u4E0E note.v1.1.0 \u4E00\u81F4)
+   payload \u5FC5\u987B\u5305\u542B: title (string), body_md (string\uFF0CMarkdown \u6B63\u6587)
+   \u53EF\u9009: summary (string), key_points (string[]), category (string), note_status ("draft"|"writing"|"done"|"archived"), aliases (string[]), media_refs (string[]), cover_ref (string|null), render_mode ("markdown"|"plain")
+   \u4E0D\u8981\u8F93\u51FA pinned / word_count / reading_minutes / last_edited_at\uFF08\u7531\u5BA2\u6237\u7AEF\u7EF4\u62A4\uFF09
 3. urn:shiguang:object:media:1 (\u89C6\u89C9/\u62CD\u7167/\u97F3\u89C6\u9891)
    payload \u5FC5\u987B\u5305\u542B: title (string), media_kind ("whiteboard"|"receipt"|"photo"|"audio"|"video"|"document")
    \u53EF\u9009: caption (string), ocr_text (string)
@@ -1097,9 +1098,14 @@ var TRIAGE_RESPONSE_SCHEMA = {
               body_md: { type: "string" },
               key_points: { type: "array", items: { type: "string" } },
               category: { type: "string" },
+              note_status: { type: "string" },
+              aliases: { type: "array", items: { type: "string" } },
               media_kind: { type: "string" },
               caption: { type: "string" },
               ocr_text: { type: "string" },
+              media_refs: { type: "array", items: { type: "string" } },
+              cover_ref: { type: "string" },
+              render_mode: { type: "string" },
               body: { type: "string" },
               trigger_context: { type: "string" },
               maturity: { type: "string" },

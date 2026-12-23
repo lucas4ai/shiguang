@@ -2,6 +2,7 @@ import { getSpec, SPEC_URNS, type SpecDefinition } from '@shiguang/core';
 import {
   MATURITY_LABELS,
   MEDIA_KIND_LABELS,
+  NOTE_STATUS_LABELS,
   PERMISSION_LABELS,
   PRIORITY_LABELS,
   TASK_STATE_LABELS,
@@ -35,6 +36,9 @@ export const ENUM_LABELS: Record<string, Record<string, string>> = {
   state: TASK_STATE_LABELS,
   permission_scope: PERMISSION_LABELS,
   media_kind: MEDIA_KIND_LABELS,
+  pinned: { true: '已置顶', false: '未置顶' },
+  render_mode: { markdown: 'Markdown 排版', plain: '纯文本' },
+  note_status: NOTE_STATUS_LABELS,
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -53,7 +57,15 @@ const FIELD_LABELS: Record<string, string> = {
   summary: '核心摘要',
   key_points: '关键要点',
   category: '笔记主题',
+  note_status: '整理状态',
+  aliases: '别名',
   media_refs: '媒体引用（blob_id）',
+  cover_ref: '封面附件（blob_id）',
+  pinned: '置顶',
+  render_mode: '正文渲染模式',
+  word_count: '正文字数',
+  reading_minutes: '预计阅读时长（分钟）',
+  last_edited_at: '最近编辑时间',
   body: '核心想法',
   trigger_context: '触发场景',
   maturity: '成熟度',
@@ -74,7 +86,7 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const LONG_TEXT_FIELDS = new Set(['body_md', 'body', 'snapshot_md', 'notes', 'ocr_text', 'caption', 'summary', 'goal']);
-const STRING_LIST_FIELDS = new Set(['key_points', 'highlights', 'media_refs', 'logs']);
+const STRING_LIST_FIELDS = new Set(['key_points', 'highlights', 'media_refs', 'logs', 'aliases']);
 
 function inferFieldKind(key: string, prop: Record<string, unknown>): FieldKind {
   if (key === 'subtasks') return 'subtasks';
@@ -121,7 +133,11 @@ export function buildSchemaFormModel(specUrn: string): SchemaFormModel {
 
   const primaryFields: Record<string, string[]> = {
     [SPEC_URNS.TODO]: ['title', 'status', 'priority', 'due_at', 'notes', 'subtasks', 'started_at', 'completed_at', 'cancelled_at', 'reminder_at'],
-    [SPEC_URNS.NOTE]: ['title', 'summary', 'category', 'body_md', 'key_points', 'media_refs'],
+    [SPEC_URNS.NOTE]: [
+      'title', 'summary', 'body_md', 'key_points', 'category', 'note_status', 'aliases',
+      'media_refs', 'cover_ref', 'pinned', 'render_mode', 'reviewed_at', 'reminder_at',
+      'word_count', 'reading_minutes', 'last_edited_at',
+    ],
     [SPEC_URNS.MEDIA]: ['title', 'media_kind', 'caption', 'ocr_text', 'media_refs', 'timestamps', 'extracted_meta'],
     [SPEC_URNS.IDEA]: ['title', 'maturity', 'body', 'trigger_context', 'next_question'],
     [SPEC_URNS.TASK]: ['title', 'state', 'permission_scope', 'goal', 'summary', 'artifacts', 'logs'],
@@ -149,7 +165,13 @@ export function getDefaultPayload(specUrn: string): Record<string, unknown> {
     case SPEC_URNS.TODO:
       return { title: '', status: 'open', priority: 'normal', due_at: null, notes: '', subtasks: [] };
     case SPEC_URNS.NOTE:
-      return { title: '', summary: '', body_md: '', key_points: [], category: '', media_refs: [] };
+      return {
+        title: '', summary: '', body_md: '', key_points: [], category: '',
+        note_status: 'draft', aliases: [], media_refs: [],
+        cover_ref: null, pinned: false, render_mode: 'markdown',
+        reviewed_at: null, reminder_at: null,
+        word_count: 0, reading_minutes: 0, last_edited_at: null,
+      };
     case SPEC_URNS.MEDIA:
       return { title: '', media_kind: 'photo', caption: '', ocr_text: '', media_refs: [], timestamps: [] };
     case SPEC_URNS.IDEA:

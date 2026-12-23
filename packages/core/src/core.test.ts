@@ -230,13 +230,20 @@ test('Workspace field patches touch only the addressed payload key', () => {
   assert.equal(result.object.field_locks['payload.notes']?.locked_by, 'human');
 });
 
-test('Todo schema v1.1 adds lifecycle timestamps while keeping legacy payloads valid', () => {
+test('Todo schema v1.2 adds lifecycle timestamps + recurrence/location while keeping legacy payloads valid', () => {
   const spec = getSpec(SPEC_URNS.TODO);
-  assert.equal(spec?.schema_version, '1.1.0');
+  assert.equal(spec?.schema_version, '1.2.0');
   assert.ok(spec?.payload_schema.properties.started_at);
   assert.ok(spec?.payload_schema.properties.cancelled_at);
   assert.equal(spec?.merge_rules.started_at, 'lww');
   assert.equal(spec?.merge_rules.cancelled_at, 'lww');
+  // v1.2 optional fields (backward compatible)
+  assert.ok(spec?.payload_schema.properties.recurrence);
+  assert.ok(spec?.payload_schema.properties.location);
+  assert.equal(spec?.merge_rules.recurrence, 'lww');
+  assert.equal(spec?.merge_rules.location, 'lww');
+  assert.ok(spec?.search_index.body_fields.includes('recurrence'));
+  assert.ok(spec?.search_index.body_fields.includes('location'));
   assert.ok(spec?.actions.some((action) => action.name === 'start_todo'));
   assert.ok(spec?.actions.some((action) => action.name === 'cancel_todo'));
   assert.ok(spec?.events.includes('todo.started'));

@@ -1,8 +1,8 @@
 {
   "spec_urn": "urn:shiguang:object:task:1",
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "title": "任务",
-  "description": "AI 写代码、调研、草拟文档等异步受控执行任务。",
+  "description": "AI 写代码、调研、草拟文档等异步受控执行任务。v1.1 增补发起人（requested_by）与预估时长（estimate_minutes）。",
   "payload_schema": {
     "type": "object",
     "required": [
@@ -79,6 +79,20 @@
           "null"
         ],
         "description": "提醒时间（ISO 8601）"
+      },
+      "requested_by": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "发起人（谁请求执行该任务；v1.1 可选字段）"
+      },
+      "estimate_minutes": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "预估时长（分钟；v1.1 可选字段）"
       }
     },
     "additionalProperties": true
@@ -122,6 +136,8 @@
     "artifacts": "append",
     "logs": "append",
     "completed_at": "lww",
-    "reminder_at": "lww"
+    "reminder_at": "lww",
+    "requested_by": "lww",
+    "estimate_minutes": "lww"
   }
 }

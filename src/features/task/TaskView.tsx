@@ -1,0 +1,378 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Cpu, LayoutGrid, List as ListIcon, Plus } from 'lucide-react';
+import {
+  SPEC_URNS,
+  TASK_STATES,
+  type BlobRecord,
+  type ShiguangObject,
+  type TaskState,
+} from '@shiguang/core';
+import { TaskBoard } from '../../components/task/TaskBoard';
+import { TaskDetailView } from '../../components/task/TaskDetailView';
+import { TaskListRow } from '../../components/task/TaskListRow';
+import {
+  EmptyState,
+  ObjectPageHeader,
+  ViewSwitcher,
+} from '../../components/shared';
+import { UnderlineTabBar } from '../../components/UnderlineTabBar';
+import { DESIGN_TYPE_SCALE, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+// Importing the module registers the task scope handlers (module-load
+// registration survives list-view unmount when ObjectWorkspace owns the detail).
+import './scopeHandler';
+import {
+  TASK_PERMISSION_FILTERS,
+  TASK_STATE_FILTERS,
+  isTaskObject,
+  matchesTaskPermissionFilter,
+  matchesTaskStateFilter,
+  sortTasks,
+  taskPermissionCounts,
+  taskStateCounts,
+  type TaskPermissionFilter,
+  type TaskSortKey,
+  type TaskStateFilter,
+} from './taskUtils';
+
+type TaskViewId = 'list' | 'board';
+
+export interface TaskViewProps {
+  objects: ShiguangObject[];
+  blobsById: Record<string, BlobRecord>;
+  /** 打开一条任务（行 / 卡片点击）。 */
+  onSelect: (obj: ShiguangObject) => void;
+  /**
+   * 当前详情对象 id（可选）。传入时任务详情页内嵌在本视图中渲染；
+   * 缺省（undefined）时仅渲染列表，onSelect 冒泡给宿主（如 ObjectWorkspace）。
+   */
+  selectedObjectId?: string | null;
+  /** 详情页返回列表。 */
+  onBack?: () => void;
+  /** 授权并继续执行（等价现有 handleApproveTask）。 */
+  onApproveTask?: (obj: ShiguangObject) => void | Promise<void>;
+  /** 显式设置任务状态（含 completed_at 派生；建议接 applyHumanFieldPatch）。 */
+  onSetState?: (obj: ShiguangObject, next: TaskState) => void | Promise<void>;
+  /** 详情字段保存（同 ObjectWorkspace 的 onSaveField）。缺省时详情只读。 */
+  onSaveField?: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
+  /** 详情标签保存。 */
+  onSaveTags?: (obj: ShiguangObject, tags: string[]) => Promise<void>;
+  /** 新建任务（页头按钮 / 空状态 / 看板列头「+」按列状态预填 state）。 */
+  onCreate?: (preset?: { state?: TaskState }) => void;
+  /** 去记录页（空状态引导）。 */
+  onGoCapture?: () => void;
+  /** 打开 App 层元数据档案抽屉（可选）。 */
+  onOpenMetadata?: () => void;
+}
+
+const VIEWS: readonly ObjectViewOption<TaskViewId>[] = [
+  { id: 'list', label: '列表', icon: ListIcon },
+  { id: 'board', label: '看板', icon: LayoutGrid },
+];
+
+const STATE_FILTER_KEY = 'shiguang_task_state_filter';
+const PERMISSION_FILTER_KEY = 'shiguang_task_permission_filter';
+const SORT_KEY = 'shiguang_task_sort';
+
+function readStateFilter(): TaskStateFilter {
+  if (typeof window === 'undefined') return 'all';
+  const saved = window.localStorage.getItem(STATE_FILTER_KEY);
+  return saved === 'all' || TASK_STATES.includes(saved as TaskState)
+    ? (saved as TaskStateFilter)
+    : 'all';
+}
+
+function readPermissionFilter(): TaskPermissionFilter {
+  if (typeof window === 'undefined') return 'all';
+  const saved = window.localStorage.getItem(PERMISSION_FILTER_KEY);
+  return TASK_PERMISSION_FILTERS.some((f) => f.id === saved)
+    ? (saved as TaskPermissionFilter)
+    : 'all';
+}
+
+function readSort(): TaskSortKey {
+  if (typeof window === 'undefined') return 'state';
+  const saved = window.localStorage.getItem(SORT_KEY);
+  return saved === 'created' || saved === 'updated' ? saved : 'state';
+}
+
+/**
+ * 任务对象视图（对标 Linear 状态流转 + GitHub Issues 状态筛选 / 可追溯产物）:
+ * - 列表（默认）：紧凑行（StatusBadge + 标题 + permission_scope / 产物数 / 日志数 / 时间），
+ *   `awaiting_approval` 行以 warning 左边框与「待授权」提示突出。
+ * - 看板：按 5 态分列（可横向滚动），列头计数，卡片显示 goal 摘要 / 产物数。
+ * - 筛选：state 快速筛选（全部 + 5 态，带计数）+ permission_scope 下拉 / 行内 MetaChip 点击。
+ * - 详情内嵌：goal 突出呈现、产物列表、执行日志时间线、授权执行与标记完成/失败。
+ * - 模块加载时注册任务专属 ScopeActionHandler（见 `./scopeHandler`）。
+ */
+export default function TaskView({
+  objects,
+  blobsById,
+  onSelect,
+  selectedObjectId,
+  onBack,
+  onApproveTask,
+  onSetState,
+  onSaveField,
+  onSaveTags,
+  onCreate,
+  onGoCapture,
+  onOpenMetadata,
+}: TaskViewProps) {
+  const { viewId, setViewId, animationKey } = useObjectView<TaskViewId>(SPEC_URNS.TASK, VIEWS);
+  const [stateFilter, setStateFilter] = useState<TaskStateFilter>(readStateFilter);
+  const [permissionFilter, setPermissionFilter] =
+    useState<TaskPermissionFilter>(readPermissionFilter);
+  const [sort, setSort] = useState<TaskSortKey>(readSort);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Plane 式快捷键：Cmd/Ctrl+B 在任务页切换 列表 ⇄ 看板。
+  // - 输入框 / 可编辑区聚焦时不拦截（把快捷键还给输入行为）；
+  // - 任务 pane 被隐藏（keep-alive）时不拦截，让 ProgressiveSidebar 的全局
+  //   Cmd/Ctrl+B（折叠侧边栏）继续生效；
+  // - 注册在捕获阶段并 stopPropagation，避免同一个快捷键同时触发侧边栏折叠。
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      if (e.key.toLowerCase() !== 'b') return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable ||
+          target.closest?.('[contenteditable="true"]'))
+      ) {
+        return;
+      }
+      const root = rootRef.current;
+      // hidden keep-alive pane → getClientRects 为空，不拦全局快捷键。
+      if (!root || root.getClientRects().length === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setViewId(viewId === 'board' ? 'list' : 'board');
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [setViewId, viewId]);
+
+  useEffect(() => {
+    window.localStorage.setItem(STATE_FILTER_KEY, stateFilter);
+  }, [stateFilter]);
+
+  useEffect(() => {
+    window.localStorage.setItem(PERMISSION_FILTER_KEY, permissionFilter);
+  }, [permissionFilter]);
+
+  useEffect(() => {
+    window.localStorage.setItem(SORT_KEY, sort);
+  }, [sort]);
+
+  const tasks = useMemo(() => objects.filter(isTaskObject), [objects]);
+  const stateCounts = useMemo(() => taskStateCounts(tasks), [tasks]);
+  const permissionCounts = useMemo(() => taskPermissionCounts(tasks), [tasks]);
+
+  const filtered = useMemo(() => {
+    const list = tasks.filter(
+      (obj) =>
+        matchesTaskStateFilter(obj, stateFilter) &&
+        matchesTaskPermissionFilter(obj, permissionFilter)
+    );
+    const sorted = sortTasks(list, sort);
+    // In the board view, state columns own the order; keep each column by updated time.
+    return viewId === 'board' ? sortTasks(list, 'updated') : sorted;
+  }, [tasks, stateFilter, permissionFilter, sort, viewId]);
+
+  const selected =
+    selectedObjectId != null
+      ? (tasks.find((obj) => obj.object_id === selectedObjectId) ?? null)
+      : null;
+  const showDetail = selectedObjectId != null && selected;
+
+  const filterTabs = TASK_STATE_FILTERS.map((f) => ({
+    id: f.id,
+    label: f.label,
+    count: stateCounts[f.id],
+  }));
+
+  const filterControls = (
+    <div className="flex items-center gap-2">
+      <label className="flex items-center gap-1.5 text-xs text-ink-muted">
+        权限
+        <select
+          aria-label="按权限范围筛选任务"
+          value={permissionFilter}
+          onChange={(e) => setPermissionFilter(e.target.value as TaskPermissionFilter)}
+          className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+        >
+          {TASK_PERMISSION_FILTERS.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.label} ({permissionCounts[f.id]})
+            </option>
+          ))}
+        </select>
+      </label>
+      {viewId === 'list' && (
+        <label className="flex items-center gap-1.5 text-xs text-ink-muted">
+          排序
+          <select
+            aria-label="任务排序方式"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as TaskSortKey)}
+            className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+          >
+            <option value="state">状态优先</option>
+            <option value="updated">最近更新</option>
+            <option value="created">最近创建</option>
+          </select>
+        </label>
+      )}
+    </div>
+  );
+
+  const isFiltered = stateFilter !== 'all' || permissionFilter !== 'all';
+
+  const renderContent = () => {
+    if (filtered.length === 0) {
+      return tasks.length === 0 ? (
+        <EmptyState
+          icon={Cpu}
+          title="还没有任务"
+          description="把 AI 执行、调研或草拟文档派给任务对象：每一步都需要权限边界，产物与日志全程可追溯。"
+          action={
+            <>
+              {onCreate && (
+                <button
+                  type="button"
+                  onClick={() => onCreate()}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  新建任务
+                </button>
+              )}
+              {onGoCapture && (
+                <button
+                  type="button"
+                  onClick={onGoCapture}
+                  className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                >
+                  去记录
+                </button>
+              )}
+            </>
+          }
+        />
+      ) : (
+        <EmptyState
+          icon={Cpu}
+          compact
+          title="没有符合当前筛选的任务"
+          description="换个状态或权限范围看看，或清除筛选条件。"
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setStateFilter('all');
+                setPermissionFilter('all');
+              }}
+              className="text-xs font-medium text-accent hover:underline"
+            >
+              查看全部任务
+            </button>
+          }
+        />
+      );
+    }
+
+    if (viewId === 'board') {
+      return (
+        <TaskBoard
+          objects={filtered}
+          onSelect={onSelect}
+          onCreateInState={onCreate ? (state) => onCreate({ state }) : undefined}
+        />
+      );
+    }
+
+    return (
+      <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
+        <div className="divide-y divide-line/60">
+          {filtered.map((obj) => (
+            <TaskListRow
+              key={obj.object_id}
+              obj={obj}
+              onSelect={onSelect}
+              onSelectPermission={(scope) =>
+                setPermissionFilter((current) => (current === scope ? 'all' : scope))
+              }
+            />
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div ref={rootRef} className="space-y-5">
+      <ObjectPageHeader
+        icon={Cpu}
+        title="任务"
+        description="异步受控执行：状态列流转、权限边界清晰，执行产物与日志全程可追溯。"
+        meta={`${tasks.length} 个任务 · ${stateCounts.awaiting_approval} 个待授权 · ⌘/Ctrl+B 切换列表 ⇄ 看板`}
+        actions={
+          onCreate ? (
+            <button
+              type="button"
+              onClick={() => onCreate()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              新建任务
+            </button>
+          ) : undefined
+        }
+      />
+
+      {showDetail && selected ? (
+        <TaskDetailView
+          key={selected.object_id}
+          obj={selected}
+          blobsById={blobsById}
+          onBack={onBack ?? (() => onSelect(selected))}
+          onApproveTask={onApproveTask}
+          onSetState={onSetState}
+          onSaveField={onSaveField}
+          onSaveTags={onSaveTags}
+          onOpenMetadata={onOpenMetadata}
+        />
+      ) : (
+        <>
+          <ViewSwitcher
+            views={VIEWS}
+            activeId={viewId}
+            onChange={setViewId}
+            ariaLabel="任务视图切换"
+          />
+          <UnderlineTabBar
+            items={filterTabs}
+            activeId={stateFilter}
+            onChange={(id) => setStateFilter(id as TaskStateFilter)}
+            ariaLabel="按任务状态筛选"
+            rightSlot={filterControls}
+          />
+          {isFiltered && (
+            <p className={`${DESIGN_TYPE_SCALE.meta} text-ink-muted`}>
+              当前筛选：{TASK_STATE_FILTERS.find((f) => f.id === stateFilter)?.label} ·{' '}
+              {TASK_PERMISSION_FILTERS.find((f) => f.id === permissionFilter)?.label}，共{' '}
+              {filtered.length} 条
+            </p>
+          )}
+          <div key={`${animationKey}::${stateFilter}::${permissionFilter}::${sort}`} className={MOTION.viewEnterClass}>
+            {renderContent()}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

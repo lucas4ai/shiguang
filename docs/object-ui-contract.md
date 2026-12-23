@@ -1,0 +1,267 @@
+# 拾光 · 全对象 UI 重构设计契约（阶段 0）
+
+> 适用范围：`lucas4ai/笔记对象优化` 分支，后续 6 个对象（todo / note / media / idea / task / clip）的并行 UI 重构。
+> 本文件是共享层与对象专属层之间的唯一接口约定；**共享层与 `src/App.tsx` 导航骨架不允许被对象 worker 修改**。
+
+---
+
+## 1. 设计基调与零依赖约束
+
+- 沿用 `src/index.css` 中的 `--sg-*` CSS 变量（浅/深主题自动切换），扩展了 `--sg-status-{neutral,info,success,warning,danger,muted}` 与对应的 Tailwind `@theme` 颜色角色。
+- 沿用 `src/utils/typography.ts` 的 `TYPE_SCALE`，由 `src/design/designTokens.ts` 的 `DESIGN_TYPE_SCALE` 统一扩展。
+- 动效基调：**340ms `cubic-bezier(0.16, 1, 0.3, 1)` expo-out**；下划线滑动指示沿用 `UnderlineTabBar` 的 `.sg-tab-indicator`（210ms expo-out）；所有动画遵守 `prefers-reduced-motion`。
+- **零新依赖**：仅使用 React 19、Tailwind CSS 4、现有 `lucide-react` 图标与 `@shiguang/core`。
+- 元数据克制：状态用「小色点 + 文字」，标签用 `#tag` 纯文本行，避免彩色胶囊堆叠。
+
+---
+
+## 2. 共享层清单与导入路径
+
+### 2.1 设计令牌与通用 Hook（`src/design/`）
+
+| 模块 | 导入路径 | 核心导出 |
+| --- | --- | --- |
+| 设计令牌 | `../../design/designTokens` 或 `../../design` | `DESIGN_TYPE_SCALE`、`SPACING`、`RADIUS`、`BORDER`、`COLOR_SEMANTICS`、`STATUS_TONE_CLASS`、`MOTION`、`DESIGN_TOKENS`、`StatusTone` |
+| 状态语义 | `../../design/statusSemantics` 或 `../../design` | `STATUS_SEMANTICS`、`STATUS_FIELD_BY_SPEC`、`resolveStatus(specUrn, status)`、`getObjectStatus(obj)` |
+| 多视图 Hook | `../../design/useObjectView` 或 `../../design` | `useObjectView(specUrn, views)`、`readObjectView`、`getObjectViewStorageKey`、`ObjectViewOption<Id>` |
+
+### 2.2 共享组件（`src/components/shared/`）
+
+统一 barrel 导入：`import { ... } from '../components/shared';`（按实际层级调整相对路径）。
+
+| 组件 | 文件 | Props（摘要） | 用途 |
+| --- | --- | --- | --- |
+| `ViewSwitcher` | `ViewSwitcher.tsx` | `views: readonly ObjectViewOption<Id>[]`, `activeId`, `onChange`, `ariaLabel`, `rightSlot?` | 每个对象自定义视图列表；下划线滑动指示 + 键盘左右/Home/End 导航；建议配合 `useObjectView` |
+| `ObjectPageHeader` | `ObjectPageHeader.tsx` | `icon?`, `title`, `description?`, `actions?`, `meta?`, `className?` | 图标 + 标题 + 描述 + 右侧操作槽，统一页面头部 |
+| `MetaChip` | `MetaChip.tsx` | `icon?`, `children`, `label?`, `title?`, `tone?: 'default'\|'accent'\|'muted'`, `onClick?` | 安静行内元数据（日期、计数、优先级、分类） |
+| `TagRow` | `TagRow.tsx` | `tags: string[]`, `max?`, `onSelect?`, `ariaLabel?`, `emptyText?` | 克制 `#tag` 行；超出 `max` 折叠为 `+N` |
+| `EmptyState` | `EmptyState.tsx` | `icon?`, `title`, `description?`, `action?`, `compact?` | 统一空状态 / 筛选无结果状态（`role="status"`） |
+| `StatusBadge` | `StatusBadge.tsx` | `specUrn?`, `status?`, `label?`, `tone?`, `dot?` | 语义色点 + 文字；从 `STATUS_SEMANTICS` 自动解析标签与色阶 |
+| `SectionGroup` | `SectionGroup.tsx` | `title`, `count?`, `defaultOpen?`, `open?`, `onOpenChange?`, `icon?`, `rightSlot?`, `children` | 可折叠分组（待办时间分组、笔记分类、视觉时间线等）；`aria-expanded` / `aria-controls` + 340ms 网格折叠 |
+| `ScopeSelector` | `ScopeSelector.tsx` | `value: string[]`, `onChange`, `disabled?` | 首页范围多选（空数组 = 全部），供 `ScopeComposer` 注入 |
+| `ScopeComposer` | `ScopeComposer.tsx` | `scope`, `onSubmit`, `submitting?`, `autoTriage?`, `active?`, `scopeLabel?`, `placeholder?` | 底部作用域输入框（见第 4 节） |
+| 作用域动作注册表 | `scopeActions.ts` | `registerScopeActionHandler`、`runScopeActionHandlers`、`ScopeActionContext`、`ScopeActionHandler`、`ScopeActionResult`、`buildScopeHint`、`filterTriageItemsByScope`、`mergeObjectScopedPayload`、`parseLocalObjectCommand` | 各对象注册专属命令处理 + 共享通用路径 |
+
+> 所有组件均支持浅/深主题，交互元素具备 `aria-label` / `aria-expanded` / `aria-pressed` / `focus-visible` 焦点环；`SectionGroup` 与 `MetaChip` 的按钮态提供键盘可达性。
+
+---
+
+## 3. 多视图通用框架
+
+每个对象允许多个视图，由各对象 worker 提供具体视图实现；状态持久化与切换动画由共享层负责：
+
+```tsx
+import { LayoutGrid, List, CalendarDays } from 'lucide-react';
+import { useObjectView, type ObjectViewOption } from '../../design';
+import { ViewSwitcher } from '../../components/shared';
+import { MOTION } from '../../design';
+
+const VIEWS: readonly ObjectViewOption<'list' | 'board' | 'calendar'>[] = [
+  { id: 'list', label: '列表', icon: List },
+  { id: 'board', label: '看板', icon: LayoutGrid },
+  { id: 'calendar', label: '日历', icon: CalendarDays },
+];
+
+const { viewId, setViewId, animationKey } = useObjectView(SPEC_URNS.TODO, VIEWS);
+
+return (
+  <>
+    <ViewSwitcher views={VIEWS} activeId={viewId} onChange={setViewId} ariaLabel="待办视图切换" />
+    <div key={animationKey} className={MOTION.viewEnterClass}>
+      {/* 按 viewId 渲染对应视图 */}
+    </div>
+  </>
+);
+```
+
+- **持久化键**：`shiguang_view_<specUrn>`，例如 `shiguang_view_urn:shiguang:object:todo:1`。读取时校验视图 id 是否仍在 `views` 中，失效则回退到第一个可用视图。
+- **切换动画**：`animationKey = "<specUrn>::<viewId>"`，绑定到 `MOTION.viewEnterClass`（`sg-object-view-enter`，340ms expo-out）。
+- 各对象建议视图见第 7 节；现有笔记视图 `src/features/NotesView.tsx`（卡片 / 列表 / 表格）已是该模式的参考实现，后续可迁移到共享 `ViewSwitcher` 与 `useObjectView`，但**阶段 0 不改动笔记优化成果**。
+
+---
+
+## 4. 底部作用域输入框（ScopeComposer）
+
+### 4.1 统一接口
+
+```ts
+export interface ScopeComposerScope {
+  kind: 'home' | 'type' | 'object';
+  specUrn?: string;   // kind='type' / 'object' 时必填
+  objectId?: string;  // kind='object' 时必填
+}
+
+export interface ScopeComposerExtras {
+  blobs?: BlobRecord[];
+  modality?: Modality;
+  localOnly?: boolean;
+  runTriage?: boolean;
+  selectedSpecUrns?: string[]; // 仅 home；空数组 = 全部
+}
+
+<ScopeComposer
+  scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
+  onSubmit={(text, scope, extras) => handleScopeSubmit(text, scope, extras)}
+/>
+// onSubmit 兼容二参形式 (text, scope)；extras 为可选第三参。
+```
+
+### 4.2 三处接入点（均已在 `src/App.tsx` 接线）
+
+| 页面 | scope | 行为 |
+| --- | --- | --- |
+| 首页 / 记录页 `capture` | `{ kind: 'home' }` | 复用 `CaptureComposer` 输入面 + 注入 `ScopeSelector`：**默认「全部」**，可不选（=全部）或多选 6 类对象；输入针对所选范围分流写入 |
+| 对象列表页（待办 / 笔记 / 视觉 / 灵感 / 任务 / 剪藏） | `{ kind: 'type', specUrn }` | 底部吸附轻量输入框，**作用域锁定为该对象类型、不可改**；自然语言（如「把车辆保养改到明天」「新建 明天下午3点 开会」）或快速新建均针对该类型的所有对象 |
+| 具体对象详情页 | `{ kind: 'object', specUrn, objectId }` | 底部吸附轻量输入框，**作用域锁定为该具体对象、不可改**；追加备注、改状态、加子任务、补内容等只作用于该对象 |
+
+视觉一致性：type/object 页使用 `sticky bottom-3` 轻量圆角卡片（`bg-surface/95 backdrop-blur-md border-line` + `Lock` 作用域徽标 + 单行输入 + `+` 附件按钮 + `ArrowUp` 提交按钮），Enter 提交且屏蔽中文输入法合成期；各对象 pane 预留 `pb-28` 防止遮挡最后一行。首页复用 `CaptureComposer` 的既有输入样式（含拖拽/拍摄/语音/Idle 水波）与 `aiSettings`。
+
+- **处理中反馈**：提交后输入框/附件按钮禁用，提交按钮切换为 `Loader2` 旋转态，表单带 `aria-busy` 与 `aria-live` 状态。
+- **附件能力**：`+` 按钮支持多选图片/音频/文档（`SUPPORTED_FILE_ACCEPT`，复用 `validateIncomingFiles` + `fileToBlobRecord`），已选附件以可移除小胶囊展示；提交时走 `extras.blobs` / `modality`，图片在 provider 支持视觉时以原图送入 `/api/ai/triage`，媒体/笔记结果自动写入 `media_refs`（对象详情页的附件也会追加 `media_refs`）。
+- **结果与错误通知**：成功时由 `formatTriageOutputsNotice(outputs)` 汇总为「已完成 AI 处理：新建 X 条（明细），更新 X 条（明细）。」；AI 未配置/请求失败时以 `showNotice('error', …)` 提示并明确「原文已保存为原件，可稍后在「历史」中重新解析」。
+
+### 4.3 处理链路与 `ScopeActionHandler` 注册约定
+
+`handleScopeSubmit` 的执行顺序：
+
+1. **专属 Handler 优先**：`runScopeActionHandlers(ctx)` 按注册键优先级依次执行，第一个返回 `{ handled: true }` 即停止。
+2. **对象详情通用本地兜底**：`parseLocalObjectCommand` 识别「改状态为 X」「追加备注 X」「加子任务 X」，用 `applyHumanFieldPatch` 写入（待办状态走 `buildTodoStatusPatch` 派生生命周期时间戳）。
+3. **共享 AI 通用路径**：保存原始 `RawEntry`（保留用户原话），调用 `runAITriageForRaw(raw, blobs, localOnly, { scopeHint, allowedSpecUrns, targetObjectId })`：
+   - `scopeHint` 由 `buildScopeHint` 生成，**仅追加到 `/api/ai/triage` 请求文本**，不污染已保存原件；无需改 server。
+   - `allowedSpecUrns` 客户端硬过滤（`filterTriageItemsByScope`），保证不会越出所选范围。
+   - `targetObjectId` 存在时，只把 AI 输出按 `mergeObjectScopedPayload` 合并进该具体对象（文本追加、数组去重并集、标量更新、尊重人工锁），**绝不新建对象、不跳转页面**；待办状态变化同步派生 `completed_at` / `cancelled_at` / `started_at`。
+
+各对象 worker 注册专属命令的示例：
+
+```ts
+import { registerScopeActionHandler } from '../../components/shared';
+
+const unregister = registerScopeActionHandler(
+  `object:${SPEC_URNS.TODO}`, // 或 `type:${SPEC_URNS.TODO}` / `home`
+  async ({ text, scope, target, objects, patchObject, notify }) => {
+    // 例如解析「把车辆保养改到明天」或「新建 明天下午3点 开会」
+    if (scope.kind === 'object' && target && /改到明天/.test(text)) {
+      await patchObject(target, 'payload.due_at', tomorrowIso);
+      return { handled: true, message: '已改到明天' };
+    }
+    return { handled: false };
+  }
+);
+// 组件卸载时调用 unregister()，避免热更新重复注册。
+```
+
+**注册键与优先级**：
+
+| scope | 查找顺序（高 → 低） |
+| --- | --- |
+| `home` | `home` → `*` |
+| `type:<specUrn>` | `type:<specUrn>` → `*` |
+| `object:<specUrn>, <objectId>` | `object:<objectId>` → `object:<specUrn>` → `object:*` → `*` |
+
+`ScopeActionContext` 提供的共享原语：`patchObject(obj, path, value)`、`createObject(specUrn, payload, tags)`、`triage(text)`、`saveRaw(text, modality)`、`notify(message, kind)`，以及 `objects`（作用域内对象）、`target`（详情对象）、`aiSettings`。
+
+---
+
+## 5. Schema 公共字段规范
+
+依据 `packages/spec/schemas/envelope.v1.json` 与六份 `*.v1.json`：
+
+### 5.1 信封层（`envelope.v1.json`，所有对象共有，不可改语义）
+
+| 字段 | 含义 |
+| --- | --- |
+| `object_id` / `spec_urn` / `schema_version` | 身份与 Spec 版本 |
+| `raw_entry_ids` | 来源原始输入链 |
+| `tags: string[]` | **标签统一在对象层（信封层）**，不在 payload 中另建 `tags`；由 `TagRow` / `ObjectMetaPanel` 渲染 |
+| `privacy` / `field_locks` | 隐私与人工字段锁（`payload.<field>` 键） |
+| `version_hlc` | 逻辑时钟 |
+| `created_at` / `updated_at` | **创建与更新时间在信封层**（ISO 8601）；`deleted_at` / `purged_at` / `restored_at` 为软删除墓碑 |
+| `payload` | 对象专属数据 |
+
+### 5.2 六对象公共字段约定
+
+- `title: string` 是六对象**统一的展示标题字段**（`getObjectTitle` 优先取 `payload.title`，回退 `payload.name`），列表/卡片/详情/搜索索引均以 `title_field: "title"` 为准。
+- 状态字段**名称各对象自定**（见下表），但语义色与中文标签统一由 `STATUS_SEMANTICS` / `StatusBadge` 解析；状态枚举取值保持不变。
+- `reviewed_at`（ISO 8601 或 null）在 media / note / clip 中语义一致，表示「已回看」；`reminder_at` 在 todo / idea / task / note 中语义一致。
+- 数组/长文本合并规则遵从各 schema 的 `merge_rules`（`crdt` / `append` / `lww` / `immutable`）；`source_url` 为 clip 不可变字段。
+
+| Spec URN | 标题字段 | 状态字段与枚举（`STATUS_SEMANTICS`） | 专属必备字段 |
+| --- | --- | --- | --- |
+| `urn:shiguang:object:todo:1` | `title` | `status`: `open` / `in_progress` / `done` / `cancelled` | `status` |
+| `urn:shiguang:object:note:1` | `title` | `note_status`: `draft` / `writing` / `done` / `archived` | `body_md` |
+| `urn:shiguang:object:media:1` | `title` | 无状态字段；`reviewed_at` 派生已/未回看 | `media_kind`（`whiteboard`/`receipt`/`photo`/`audio`/`video`/`document`） |
+| `urn:shiguang:object:idea:1` | `title` | `maturity`: `spark` / `growing` / `ready` / `archived` | `body` |
+| `urn:shiguang:object:task:1` | `title` | `state`: `queued` / `awaiting_approval` / `running` / `completed` / `failed` | `goal`, `state` |
+| `urn:shiguang:object:clip:1` | `title` | 无状态字段；`reviewed_at` 派生已/未回看 | `source_url` |
+
+### 5.3 Schema 字段调整规范
+
+1. **公共字段不动**：信封字段、`title`、状态枚举含义、`tags` 在对象层、`created_at`/`updated_at` 在信封层，均不得修改或重命名。
+2. **专属字段各对象自定**：可在各自 `*.v1.json` 的 `payload_schema.properties` 中新增可选字段，并增补 `search_index` / `merge_rules` / `actions`。
+3. **向后兼容（只增不减）**：新增字段必须可选或提供默认值；`additionalProperties: true` 与未知字段原样透传必须保留；禁止删除、改类型或收紧已有字段的枚举；版本升级采用 `schema_version` 递增并保留旧数据读取回退。
+4. **不动 server 端**：阶段 0 及并行重构期间不改 `server/` 与 `server.ts`。
+
+---
+
+## 6. 文件所有权与并行边界
+
+### 6.1 严禁修改（共享层与骨架）
+
+- `src/design/**`
+- `src/components/shared/**`
+- `src/components/UnderlineTabBar.tsx`、`src/index.css`、`src/utils/typography.ts`、`src/utils/format.ts`
+- `src/App.tsx` 的导航骨架、`KeepAlivePane`、`ScopeComposer` 三处接入与通用提交逻辑
+- `server/**`、`server.ts`、`package.json`、`pnpm-lock.yaml`
+- 笔记优化成果（31 个未提交文件）：`src/features/NotesView.tsx`、`src/features/NoteBodyPanel.tsx`、`src/components/NotePropertiesEditor.tsx`、`src/components/ArticleInfoPanel.tsx`、`src/components/MarkdownRenderer.tsx`、`src/components/MermaidBlock.tsx`、`src/utils/noteViews.ts`、`src/utils/markdown.ts`、`packages/core/src/note-fields.ts`、`packages/core/src/object-lifecycle.ts` 等
+
+### 6.2 各对象专属文件（可新增/修改）
+
+| 对象 | 专属目录 / 文件 |
+| --- | --- |
+| 待办 todo | `src/features/TodoView.tsx`、`src/features/todo/**`、`src/components/todo/**`；专属 handler 注册在 `src/features/todo/scopeHandler.ts` |
+| 笔记 note | `src/features/notes/**`、`src/components/notes/**`（**只增不改**既有笔记优化成果）；handler 注册在 `src/features/notes/scopeHandler.ts` |
+| 视觉 media | `src/features/media/**`、`src/components/media/**`；handler 注册在 `src/features/media/scopeHandler.ts` |
+| 灵感 idea | `src/features/idea/**`、`src/components/idea/**`；handler 注册在 `src/features/idea/scopeHandler.ts` |
+| 任务 task | `src/features/task/**`、`src/components/task/**`；handler 注册在 `src/features/task/scopeHandler.ts` |
+| 剪藏 clip | `src/features/clip/**`、`src/components/clip/**`；handler 注册在 `src/features/clip/scopeHandler.ts` |
+
+> 新增视图组件由对象 worker 在专属目录导出，最终由 owner 在 `src/App.tsx` 的 `renderObjectPane` 对应分支统一接线；worker 不直接改 `App.tsx`。对象专属 `scopeHandler.ts` 通过 `registerScopeActionHandler` 在模块加载或对应视图挂载时注册、卸载时注销。
+
+---
+
+## 7. 各对象设计对标与建议视图
+
+| 对象 | 市面对标（1–2 个） | 建议多视图 | 设计要点 |
+| --- | --- | --- | --- |
+| 待办 todo | **Todoist**（快速添加、优先级色、自然语言日期）、**Things 3**（今日/计划分组、克制的行高与完成动效） | 列表 / 看板 / 日历 | `SectionGroup` 做时间分组（已逾期/今天/明天/未来/无日期/已完成）；`StatusBadge` 显示状态；`ScopeComposer` 类型页支持「把车辆保养改到明天」「新建 明天下午3点 开会」 |
+| 笔记 note | **Notion**（数据库多视图与属性）、**语雀 / Obsidian**（长文阅读、双链与别名、大纲） | 卡片 / 列表 / 表格（已有） | 沿用已完成的 Markdown 阅读、悬浮目录、元数据抽屉、两态编辑；`MetaChip` / `TagRow` / `StatusBadge` 收敛卡片元数据 |
+| 视觉 media | **Google Photos**（按时间线的沉浸网格、大图优先）、**Lightroom**（按 kind/拍摄信息筛选与细节检视） | 网格 / 瀑布流 / 时间线 | 以 `media_refs` 缩略图为主角，OCR 文本与 `caption` 作为次级信息；`media_kind` 用 `MetaChip` 而非彩色胶囊；`SectionGroup` 做月份分组 |
+| 灵感 idea | **Flomo**（轻量卡片流、触发场景）、**Bear**（标签与成熟的孵化状态） | 卡片 / 列表 | 突出 `body` 与 `trigger_context`，`maturity` 用 `StatusBadge` 表达「火花→孵化中→可立项」；详情页支持快速推进成熟度 |
+| 任务 task | **Linear**（状态列、执行日志与权限边界）、**GitHub Issues**（标签/状态筛选、可追溯产物） | 列表 / 看板 | 强调 `state` 与 `permission_scope`，`awaiting_approval` 用 warning 色点；`SectionGroup` 做执行日志/产物分组；详情输入框可追加执行说明 |
+| 剪藏 clip | **Readwise**（高亮摘录与回看）、**Pocket**（离线快照与稍后读列表） | 列表 / 卡片 | `source_url` / `site_name` 用 `MetaChip`，`highlights` 以摘录块呈现；`reviewed_at` 联动 `StatusBadge` 的已/未回看语义 |
+
+---
+
+## 8. 验收清单
+
+- [ ] 零新依赖；`pnpm lint`（`tsc --noEmit`）通过。
+- [ ] 现有单测与新增 `src/components/shared/scopeActions.test.ts` 全部通过（当前 57/57）。
+- [ ] `curl -o /dev/null -w "%{http_code}" http://localhost:3001` 返回 `200`。
+- [ ] 首页范围选择默认为「全部」，可多选/清空；类型页与详情页作用域徽标带锁且不可改。
+- [ ] 浅/深主题下所有共享组件对比度正常，键盘可达、`aria` 完整。
+- [ ] 不提交 git；原 31 个未提交文件保持完整。
+
+---
+
+## 9. 开源参考项目与可落地细节（2026-12 调研）
+
+| 对象 | 开源参考 | 值得抄的 UI 细节 |
+| --- | --- | --- |
+| todo | Vikunja、Super Productivity | 单项目内 List/Kanban/Gantt/Table 视图一键切换；时间盒/番茄面板 |
+| note | AppFlowy、AFFiNE、Memos | 同数据网格/看板/日历/画廊/列表五视图；AFFiNE「文档⇄画布」双态；Memos paper 主题 |
+| media | Immich、PhotoPrism | Immich 年/月/日时间线粒度切换；PhotoPrism cards/mosaic/list 视图按钮组 + 月份导航（已落地：时间线 年/月/日 SegmentedControl，`shiguang_media_timeline_granularity`） |
+| idea | Memos（65k★，flomo 开源对应） | 全局常驻输入框任意页面可写；1/2/3 列自动 + compact 模式；pin 置顶；inline 行内编辑；Relations（已落地：卡片流 1/2/3 列切换 `shiguang_idea_columns` + 紧凑开关 `shiguang_idea_compact` + `payload.pinned_at` 置顶） |
+| task | Plane（54k★，Linear 克隆）、Vikunja | Backlog/Todo/In Progress/Done 四列看板；列头「…菜单 + 加号」；Cmd/Ctrl+B 切换布局（已落地：任务页 ⌘/Ctrl+B 切换 列表⇄看板，列头「+」按列状态预填） |
+| clip | Readeck、Linkwarden、Karakeep | Readeck 阅读+高亮/标注+EPUB 导出；Linkwarden 截图/PDF/全文归档；Karakeep AI 自动标签（已落地：列表/详情「导出 Markdown」，`buildClipMarkdown` 零依赖 Blob 下载） |
+
+来源：linear.app/docs/board-layout、docs.photoprism.app（Result Views）、usememos.com、immich #12022、openorchstr（Readeck vs Linkwarden vs Karakeep）等。

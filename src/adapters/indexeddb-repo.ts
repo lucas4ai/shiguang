@@ -1,4 +1,5 @@
 import {
+  SPEC_URNS,
   buildSearchDoc,
   searchDocMatches,
   type BlobRecord,
@@ -122,7 +123,28 @@ export class IndexedDBRepository implements ShiguangRepository {
       'readonly',
       (s) => s.get('seeded_v1')
     );
-    if (seeded?.value) return;
+    if (seeded?.value) {
+      // v2 migration: backfill extra demo notes into existing demo datasets
+      const notesSeeded = await this.getMeta<boolean>('seeded_notes_v2');
+      if (!notesSeeded) {
+        const existing = await this.listObjects({ includeDeleted: true });
+        const hasDemo = existing.some((o) => o.object_id === 'obj_note_01');
+        if (hasDemo) {
+          const seed = createSeedDataset();
+          const existingIds = new Set(existing.map((o) => o.object_id));
+          for (const blob of seed.blobs) {
+            if (!(await this.getBlob(blob.blob_id))) await this.putBlob(blob);
+          }
+          for (const o of seed.objects) {
+            if (o.spec_urn === SPEC_URNS.NOTE && !existingIds.has(o.object_id)) {
+              await this.putObject(o);
+            }
+          }
+        }
+        await this.setMeta('seeded_notes_v2', true);
+      }
+      return;
+    }
 
     const existing = await this.listObjects({ includeDeleted: true });
     if (existing.length === 0) {
@@ -137,6 +159,7 @@ export class IndexedDBRepository implements ShiguangRepository {
     }
 
     await this.setMeta('seeded_v1', true);
+    await this.setMeta('seeded_notes_v2', true);
   }
 
   async getMeta<T>(key: string): Promise<T | null> {

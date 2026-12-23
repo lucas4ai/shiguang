@@ -53,6 +53,8 @@ interface CaptureComposerProps {
   autoTriage: boolean;
   /** Whether the capture view is visible; pauses idle animations while hidden. */
   active?: boolean;
+  /** Optional scope selector injected by ScopeComposer (home scope). */
+  scopeControl?: React.ReactNode;
   onSubmit: (payload: CaptureSubmitPayload) => Promise<void>;
 }
 
@@ -63,7 +65,7 @@ const IDLE_PROMPTS = [
   '放入视频、音频或任意文件…',
 ];
 
-function detectModality(currentText: string, blobs: BlobRecord[]): Modality {
+export function detectModality(currentText: string, blobs: BlobRecord[]): Modality {
   const hasText = currentText.trim().length > 0;
   const isUrlOnly = /^https?:\/\/\S+$/i.test(currentText.trim());
   if (blobs.length === 0) {
@@ -102,7 +104,13 @@ function MiniWaveform() {
   );
 }
 
-export function CaptureComposer({ submitting, autoTriage, active = true, onSubmit }: CaptureComposerProps) {
+export function CaptureComposer({
+  submitting,
+  autoTriage,
+  active = true,
+  scopeControl,
+  onSubmit,
+}: CaptureComposerProps) {
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState<BlobRecord[]>([]);
   const [dragKind, setDragKind] = useState<DropKind | null>(null);
@@ -913,6 +921,11 @@ export function CaptureComposer({ submitting, autoTriage, active = true, onSubmi
           }}
         >
           <div className="flex items-center gap-0.5 sm:gap-1 min-w-0">
+            {scopeControl && (
+              <div className="mr-1 pr-1.5 border-r border-line flex items-center shrink-0">
+                {scopeControl}
+              </div>
+            )}
             {/* 1. 拍摄: 仅用于实时拍照与拍视频 */}
             <button
               type="button"
@@ -1009,9 +1022,14 @@ export function CaptureComposer({ submitting, autoTriage, active = true, onSubmi
               disabled={!canSubmit}
               onClick={() => void handleSubmit()}
               aria-label={submitting ? '正在保存' : '发送'}
+              aria-busy={submitting}
               className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
             >
-              <ArrowUp className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+              {submitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ArrowUp className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>

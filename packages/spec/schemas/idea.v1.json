@@ -36,12 +36,33 @@
         "type": "string",
         "description": "待验证的问题"
       },
+      "source_trigger": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "触发来源（触发这条灵感的人/事/物）"
+      },
+      "linked_object_ids": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "关联的拾光对象 id 列表（append 合并去重）"
+      },
       "reminder_at": {
         "type": [
           "string",
           "null"
         ],
         "description": "提醒时间（ISO 8601）"
+      },
+      "pinned_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "置顶时间（ISO 8601），null 表示未置顶；置顶卡片排在卡片流最前"
       }
     },
     "additionalProperties": true
@@ -75,7 +96,8 @@
     "body_fields": [
       "body",
       "trigger_context",
-      "next_question"
+      "next_question",
+      "source_trigger"
     ],
     "facet_fields": [
       "maturity"
@@ -87,6 +109,9 @@
     "trigger_context": "lww",
     "maturity": "lww",
     "next_question": "lww",
-    "reminder_at": "lww"
+    "source_trigger": "lww",
+    "linked_object_ids": "append",
+    "reminder_at": "lww",
+    "pinned_at": "lww"
   }
 }

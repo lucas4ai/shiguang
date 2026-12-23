@@ -20,6 +20,13 @@ export const TODO_STATUS_LABELS: Record<string, string> = {
   cancelled: '已取消',
 };
 
+export const NOTE_STATUS_LABELS: Record<string, string> = {
+  draft: '草稿',
+  writing: '撰写中',
+  done: '已定稿',
+  archived: '已归档',
+};
+
 export const PRIORITY_LABELS: Record<string, string> = {
   low: '低',
   normal: '常规',
@@ -192,6 +199,10 @@ export function objectToMarkdown(obj: ShiguangObject): string {
 
   if (typeof p.ocr_text === 'string' && p.ocr_text) {
     lines.push('## 识别文本（OCR）', '', p.ocr_text, '');
+  }
+
+  if (Array.isArray(p.key_points) && p.key_points.length > 0) {
+    lines.push('## 关键要点', '', ...p.key_points.map((point) => `- ${String(point)}`), '');
   }
 
   if (Array.isArray(p.subtasks) && p.subtasks.length > 0) {

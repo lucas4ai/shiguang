@@ -8,6 +8,7 @@ import {
   type AISettings,
   type EmbeddingSettings,
   type ExportBundle,
+  type ShiguangObject,
   type SyncSettings,
 } from '@shiguang/core';
 import {
@@ -17,7 +18,7 @@ import {
   transcribeAudio,
   type AIEngineDescription,
 } from '../services/aiClient';
-import { PERMISSION_LABELS } from '../utils/format';
+import { PERMISSION_LABELS, formatFullTime, getObjectTitle, getSpecLabel } from '../utils/format';
 
 interface SettingsViewProps {
   aiSettings: AISettings;
@@ -29,6 +30,8 @@ interface SettingsViewProps {
     blobs: number;
     ops: number;
   };
+  deletedObjects: ShiguangObject[];
+  onRestoreObject: (obj: ShiguangObject) => Promise<void>;
   onSaveAISettings: (next: AISettings) => Promise<void>;
   onSaveSyncSettings: (next: SyncSettings) => Promise<void>;
   onToggleTheme: () => void;
@@ -43,6 +46,8 @@ export function SettingsView({
   syncSettings,
   theme,
   stats,
+  deletedObjects,
+  onRestoreObject,
   onSaveAISettings,
   onSaveSyncSettings,
   onToggleTheme,
@@ -270,6 +275,35 @@ export function SettingsView({
             </div>
           )}
         </div>
+
+        {deletedObjects.length > 0 && (
+          <div className="border-t border-line pt-3 space-y-2">
+            <p className="text-xs font-medium text-ink-secondary tabular-nums">
+              软删除墓碑（{deletedObjects.length}）· 已从列表与检索中移除，可在此恢复
+            </p>
+            <ul className="divide-y divide-line rounded-md border border-line bg-canvas px-3">
+              {deletedObjects.map((obj) => (
+                <li key={obj.object_id} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-ink">{getObjectTitle(obj)}</p>
+                    <p className="font-mono text-[10px] text-ink-muted tabular-nums">
+                      {getSpecLabel(obj.spec_urn)} · {formatFullTime(obj.deleted_at ?? obj.updated_at)}
+                      {obj.delete_reason ? ` · ${obj.delete_reason}` : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onRestoreObject(obj)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-[11px] font-medium text-ink hover:bg-surface-muted transition-colors"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    恢复
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {/* AI Engine Routing (no Gemini API key UI input) */}

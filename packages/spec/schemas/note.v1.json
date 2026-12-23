@@ -1,8 +1,8 @@
 {
   "spec_urn": "urn:shiguang:object:note:1",
-  "schema_version": "1.0.0",
+  "schema_version": "1.2.0",
   "title": "笔记",
-  "description": "结构化长文、会议纪要、摘要与附件引用。",
+  "description": "结构化长文、会议纪要、摘要与附件引用；支持 Markdown 渲染、卡片/列表/表格多视图、基础元数据（标签、分类、状态、别名）与隐藏式软删除墓碑。",
   "payload_schema": {
     "type": "object",
     "required": [
@@ -20,42 +20,104 @@
       },
       "body_md": {
         "type": "string",
-        "description": "Markdown 正文"
+        "description": "Markdown 正文（阅读视图按 render_mode 渲染）"
       },
       "key_points": {
         "type": "array",
         "items": {
           "type": "string"
-        }
+        },
+        "description": "关键要点"
       },
       "category": {
         "type": "string",
-        "description": "笔记主题"
+        "description": "笔记主题分类"
+      },
+      "note_status": {
+        "type": "string",
+        "enum": ["draft", "writing", "done", "archived"],
+        "description": "整理状态：草稿 / 撰写中 / 已定稿 / 已归档",
+        "default": "draft"
+      },
+      "aliases": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "别名（Obsidian alias，用于检索、双链识别与展示）"
       },
       "media_refs": {
         "type": "array",
         "items": {
           "type": "string"
-        }
+        },
+        "description": "正文附件引用（blob_id）"
+      },
+      "cover_ref": {
+        "type": ["string", "null"],
+        "description": "封面附件 blob_id（用于列表与工作台渲染）"
+      },
+      "pinned": {
+        "type": "boolean",
+        "description": "是否置顶（列表优先展示）",
+        "default": false
+      },
+      "render_mode": {
+        "type": "string",
+        "enum": ["markdown", "plain"],
+        "description": "正文渲染模式：Markdown 排版或纯文本",
+        "default": "markdown"
+      },
+      "word_count": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "正文字数（编辑正文时自动派生）"
+      },
+      "reading_minutes": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "预计阅读分钟数（自动派生）"
+      },
+      "last_edited_at": {
+        "type": ["string", "null"],
+        "description": "最近一次人工编辑时间（ISO 8601）"
       },
       "reviewed_at": {
-        "type": [
-          "string",
-          "null"
-        ],
+        "type": ["string", "null"],
         "description": "回看时间（ISO 8601）"
       },
       "reminder_at": {
-        "type": [
-          "string",
-          "null"
-        ],
+        "type": ["string", "null"],
         "description": "提醒时间（ISO 8601）"
       }
     },
     "additionalProperties": true
   },
   "actions": [
+    {
+      "name": "toggle_pin",
+      "label": "置顶 / 取消置顶",
+      "mode": "sync",
+      "permission": "local_write"
+    },
+    {
+      "name": "set_render_mode",
+      "label": "切换正文渲染模式",
+      "mode": "sync",
+      "permission": "local_write"
+    },
+    {
+      "name": "set_note_status",
+      "label": "切换整理状态",
+      "mode": "sync",
+      "permission": "local_write"
+    },
+    {
+      "name": "mark_reviewed",
+      "label": "标记已回看",
+      "mode": "sync",
+      "permission": "local_write"
+    },
     {
       "name": "summarize",
       "label": "提炼摘要",
@@ -73,21 +135,36 @@
       "label": "提取行动项",
       "mode": "async",
       "permission": "local_write"
+    },
+    {
+      "name": "restore_note",
+      "label": "恢复软删除笔记",
+      "mode": "sync",
+      "permission": "local_write"
     }
   ],
   "events": [
+    "note.created",
     "note.updated",
-    "note.summarized"
+    "note.summarized",
+    "note.pinned",
+    "note.status_changed",
+    "note.deleted",
+    "note.restored"
   ],
   "search_index": {
     "title_field": "title",
     "body_fields": [
       "summary",
       "body_md",
-      "key_points"
+      "key_points",
+      "category",
+      "aliases"
     ],
     "facet_fields": [
-      "category"
+      "category",
+      "note_status",
+      "render_mode"
     ],
     "media_refs_field": "media_refs"
   },
@@ -96,7 +173,16 @@
     "summary": "lww",
     "body_md": "crdt",
     "key_points": "append",
+    "category": "lww",
+    "note_status": "lww",
+    "aliases": "append",
     "media_refs": "append",
+    "cover_ref": "lww",
+    "pinned": "lww",
+    "render_mode": "lww",
+    "word_count": "lww",
+    "reading_minutes": "lww",
+    "last_edited_at": "lww",
     "reviewed_at": "lww",
     "reminder_at": "lww"
   }
