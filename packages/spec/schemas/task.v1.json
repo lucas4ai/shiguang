@@ -121,7 +121,8 @@
     "body_fields": [
       "goal",
       "summary",
-      "artifacts[].name"
+      "artifacts[].name",
+      "logs"
     ],
     "facet_fields": [
       "state",

@@ -82,6 +82,7 @@ import {
 } from './components/shared';
 import { ObjectFormModal } from './features/ObjectFormModal';
 import { ObjectWorkspace } from './features/ObjectWorkspace';
+import { semanticRetriever } from './services/semanticRetriever';
 import { SearchView } from './features/SearchView';
 import { HistoryView } from './features/HistoryView';
 import { TodoView } from './features/TodoView';
@@ -322,6 +323,16 @@ export default function App() {
   const [aiSettings, setAiSettings] = useState<AISettings>(DEFAULT_AI_SETTINGS);
   const [syncSettings, setSyncSettings] = useState<SyncSettings>(DEFAULT_SYNC_SETTINGS);
   const [lastHLC, setLastHLC] = useState<string | null>(null);
+  const [semanticRecall, setSemanticRecall] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.localStorage.getItem('shiguang_semantic_recall') === '1';
+  });
+  const [searchPerf, setSearchPerf] = useState<{
+    p95Ms: number | null;
+    lastMs: number | null;
+    samples: number;
+  }>({ p95Ms: null, lastMs: null, samples: 0 });
+  const searchPerfSamplesRef = useRef<number[]>([]);
 
   const [specFilter, setSpecFilter] = useState<string>(() => {
     if (typeof window === 'undefined') return 'all';
@@ -431,6 +442,46 @@ export default function App() {
     }
   }, []);
 
+  /**
+   * Slice refresh for single-object patch paths (ADR-003 §3.5): updates only
+   * the objects / deletedObjects / searchDocs slices and prepends the ops the
+   * caller just wrote, instead of re-querying all nine stores. The full
+   * `refreshState` remains the entry point for init / import / rebuild / AI
+   * triage, where many stores change at once.
+   */
+  const refreshObjectSlices = useCallback(async (objectId: string, newOps?: SyncOp[]) => {
+    const [fresh, doc] = await Promise.all([
+      repository.getObject(objectId),
+      repository.getDoc(objectId),
+    ]);
+    const byUpdatedDesc = (list: ShiguangObject[]) =>
+      list.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    setObjects((prev) => {
+      const rest = prev.filter((o) => o.object_id !== objectId);
+      if (!fresh || fresh.deleted_at || fresh.purged_at) return rest;
+      return byUpdatedDesc([...rest, fresh]);
+    });
+    setDeletedObjects((prev) => {
+      const rest = prev.filter((o) => o.object_id !== objectId);
+      if (fresh && fresh.deleted_at && !fresh.purged_at) {
+        return byUpdatedDesc([...rest, fresh]);
+      }
+      return rest;
+    });
+    setSearchDocs((prev) => {
+      const rest = prev.filter((d) => d.object_id !== objectId);
+      if (!doc) return rest;
+      const next = [...rest, doc];
+      next.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      return next;
+    });
+    if (newOps && newOps.length > 0) {
+      // listOps ordering is hlc desc; freshly written ops carry the newest
+      // HLCs, so prepending them (sorted) keeps the list order valid.
+      setSyncOps((prev) => [...newOps].sort((a, b) => b.hlc.localeCompare(a.hlc)).concat(prev));
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     (async () => {
@@ -459,6 +510,31 @@ export default function App() {
     setLastHLC(hlc);
     return hlc;
   }, [lastHLC, syncSettings.device_id]);
+
+  /** Lexical search goes through the inverted index (ADR-003 §3.1). */
+  const handleSearchQuery = useCallback(
+    (term: string, options?: { includeHistory?: boolean }) => repository.query(term, options),
+    []
+  );
+
+  const handleToggleSemanticRecall = useCallback((next: boolean) => {
+    setSemanticRecall(next);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('shiguang_semantic_recall', next ? '1' : '0');
+    }
+  }, []);
+
+  const handleSearchMeasured = useCallback((ms: number) => {
+    const samples = searchPerfSamplesRef.current;
+    samples.push(ms);
+    if (samples.length > 50) samples.shift();
+    const sorted = [...samples].sort((a, b) => a - b);
+    setSearchPerf({
+      lastMs: ms,
+      p95Ms: sorted[Math.round(0.95 * (sorted.length - 1))] ?? null,
+      samples: samples.length,
+    });
+  }, []);
 
   const blobsById = useMemo(() => {
     const map: Record<string, BlobRecord> = {};
@@ -1134,7 +1210,7 @@ export default function App() {
     };
     await repository.putObject(newObj);
     await repository.appendOp(op);
-    await refreshState();
+    await refreshObjectSlices(objectId, [op]);
     return newObj;
   };
 
@@ -1265,7 +1341,8 @@ export default function App() {
       await repository.putRawEntry(raw);
 
       if (extras.runTriage === false) {
-        await refreshState();
+        // 仅写入了一个 raw：只刷新 rawEntries 切片，不动其它八个切片。
+        setRawEntries(await repository.listRawEntries());
         showNotice('info', '已保存原件。');
         return;
       }
@@ -1316,6 +1393,7 @@ export default function App() {
     const { object: updated } = applySyncOp(latest, op);
     await repository.putObject(updated);
     await repository.appendOp(op);
+    const appliedOps: SyncOp[] = [op];
 
     // Note derived fields (word_count / reading_minutes / last_edited_at) are
     // maintained by system ops so they never clutter the human field-lock list.
@@ -1348,10 +1426,12 @@ export default function App() {
         const applied = applySyncOp(current, derivedOp);
         await repository.putObject(applied.object);
         await repository.appendOp(derivedOp);
+        appliedOps.push(derivedOp);
       }
     }
 
-    await refreshState();
+    // ADR-003 §3.5: 单对象 patch 只刷新受影响切片，不再 9 连全量。
+    await refreshObjectSlices(latest.object_id, appliedOps);
   };
 
   const handleSaveTags = async (obj: ShiguangObject, tags: string[]) => {
@@ -1397,7 +1477,7 @@ export default function App() {
     };
     await repository.putObject(newObj);
     await repository.appendOp(op);
-    await refreshState();
+    await refreshObjectSlices(objectId, [op]);
     navigateView(getViewForSpec(specUrn));
     setSelectedObjectId(objectId);
     showNotice('info', `已创建 ${getSpecLabel(specUrn)} 对象，并写入 OpLog。`);
@@ -1447,7 +1527,7 @@ export default function App() {
     };
     await repository.putObject(newObj);
     await repository.appendOp(op);
-    await refreshState();
+    await refreshObjectSlices(objectId, [op]);
   };
 
   const handleSetTodoStatus = async (obj: ShiguangObject, nextStatus: TodoStatus) => {
@@ -1521,6 +1601,7 @@ export default function App() {
       actor_kind: 'human',
       created_at: now,
     });
+    // writes a relation too — keep the full refresh for this multi-store path
     await refreshState();
     navigateView('note');
     setSelectedObjectId(noteId);
@@ -1542,7 +1623,7 @@ export default function App() {
     }
     const updated: ShiguangObject = { ...obj, field_locks: locks, updated_at: new Date().toISOString() };
     await repository.putObject(updated);
-    await refreshState();
+    await refreshObjectSlices(updated.object_id);
   };
 
   const handleSimulateAIMerge = async (obj: ShiguangObject): Promise<string> => {
@@ -1587,7 +1668,7 @@ export default function App() {
     await repository.putObject(nextObj);
     await repository.appendOp(aiOpTitle);
     await repository.appendOp(tagOp);
-    await refreshState();
+    await refreshObjectSlices(obj.object_id, [aiOpTitle, tagOp]);
     return result.applied
       ? '该标题尚未人工锁定，AI 补丁已按 LWW 合并（并追加了新标签）。点击标题旁的锁图标即可开启保护。'
       : `合并结果：${result.reason}`;
@@ -1631,7 +1712,7 @@ export default function App() {
     setSelectedObjectId(null);
     setMetaOpen(false);
     setTocOpen(false);
-    await refreshState();
+    await refreshObjectSlices(latest.object_id, [op]);
     showNotice('info', '已写入 deleted_at 软删除墓碑并移出检索索引。');
   };
 
@@ -1650,7 +1731,7 @@ export default function App() {
     }
     await repository.putObject(result.object);
     await repository.appendOp(op);
-    await refreshState();
+    await refreshObjectSlices(latest.object_id, [op]);
     showNotice('info', '已恢复软删除对象，检索索引同步重建。');
   };
 
@@ -1675,7 +1756,7 @@ export default function App() {
     setSelectedObjectId(null);
     setMetaOpen(false);
     setTocOpen(false);
-    await refreshState();
+    await refreshObjectSlices(latest.object_id, [op]);
     showNotice('info', '已完成隐私彻底抹除：内容与关联附件已清空。');
   };
 
@@ -1696,7 +1777,8 @@ export default function App() {
         created_at: now,
       });
     }
-    await refreshState();
+    // only the snapshots slice changed
+    setSnapshots(await repository.listSnapshots());
     return objects.length;
   };
 
@@ -2210,6 +2292,9 @@ export default function App() {
                       searchDocs={searchDocs}
                       objectsById={objectsById}
                       blobsById={blobsById}
+                      onQuery={handleSearchQuery}
+                      semantic={{ enabled: semanticRecall, retriever: semanticRetriever }}
+                      onQueryMeasured={handleSearchMeasured}
                       onSelectObject={(o) => openObjectById(o.object_id)}
                       onRebuildIndex={handleRebuildIndex}
                     />
@@ -2246,6 +2331,9 @@ export default function App() {
                       aiSettings={aiSettings}
                       syncSettings={syncSettings}
                       theme={theme}
+                      semanticRecall={semanticRecall}
+                      searchPerf={searchPerf}
+                      onToggleSemanticRecall={handleToggleSemanticRecall}
                       stats={{
                         objects: objects.length,
                         rawEntries: rawEntries.length,

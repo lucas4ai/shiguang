@@ -1,23 +1,24 @@
 # 拾光 · HTTP API 契约
 
-> 代码依据：`server.ts`（Express，默认 `PORT=3000`，监听 `0.0.0.0`，`express.json({ limit: '15mb' })`）与 `src/services/aiClient.ts`、`src/App.tsx`、`src/components/shared/scopeActions.ts`。服务端独占 AI 密钥，浏览器不直连上游模型。
+> 代码依据：`server.ts`、`server/ai/app.ts`（Express，默认 `PORT=3000`，监听 `0.0.0.0`，`express.json({ limit: '10mb' })`）与 `src/services/aiClient.ts`、`src/App.tsx`、`src/components/shared/scopeActions.ts`。服务端独占 AI 密钥，浏览器不直连上游模型。
 
-## 1. 错误格式（现状）
+## 1. 错误格式（统一契约）
 
-- 普通请求错误：`{ "error": "<中文说明>" }`；`AIProviderError` 附带 `provider` 字段（`{ "error", "provider" }`），HTTP 状态取 `err.status`（400–599）否则 `502`；未知异常一律 `502`。
-- SSE 流式错误在 HTTP 200 后以事件 `data: {"error":"..."}` 下发。
-- 当前**无统一 `code` 字段**；客户端统一读取 `data.error`。新增错误码时应扩展为 `{ error, code? }` 且保持向后兼容。
+- 所有 `/api/*` 错误响应统一为 `{ "error": "<中文说明>", "code": "<ApiErrorCode>", "details?": ..., "provider?": "..." }`，向后兼容既有的 `data.error` 读取方；`AIProviderError` 保留 `provider` 字段。
+- `ApiErrorCode`：`invalid_request`（400 入参错误）、`payload_too_large`（413 请求体超限，JSON 10MB / 音频 multipart 25MB）、`upstream_timeout`（504 上游 AI 超时，默认 chat/embedding 120s，`AI_*_TIMEOUT_MS` 可配）、`upstream_error`（502 上游不可用）、`not_found`（404 未知 API 路由）、`internal_error`（502 未预期异常）。
+- SSE 流式错误在 HTTP 200 后以事件 `data: {"error":"...","code":"..."}` 下发。
+- 每个请求记录结构化日志 `method path status duration_ms request_id`，并通过响应头 `x-request-id` 回传；错误日志带同一 `request_id`。
 
 ## 2. 路由清单（server.ts 实际存在）
 
 | 路由 | 请求 | 响应（200） | 错误码 | 调用方 |
 | --- | --- | --- | --- | --- |
-| `GET /api/health` | 无 | `{ ok: true, hasBuiltinAI, hasCustomAIKey, engines: { chat: { default_provider, active_provider }, embedding: {...}, asr: {...} } }` | 无显式失败分支 | 运维健康探测；`docs/local-ai-services.md` |
+| `GET /api/health` | 无 | `{ ok: true, hasBuiltinAI, hasCustomAIKey, engines: { chat: { default_provider, active_provider }, embedding: {...}, asr: {...} } }` | 无显式失败分支（未知路径见 `not_found`） | 运维健康探测；`docs/local-ai-services.md` |
 | `GET /api/ai/providers` | 无 | `describeAIEngines()`：`chat` / `embedding` / `asr` 的 `default_provider`、`active_provider`、`fallback_order`、`providers[]`（不含密钥） | 无显式失败分支 | `src/services/aiClient.ts:fetchAIProviders` → `SettingsView` |
-| `POST /api/ai/transcribe` | `multipart/form-data`，字段 `file=<audio>`（≤25MB），可选 `model`、`language` | `{ text, duration_ms, provider, provider_id, model, source, latency_ms }` | 400（非 multipart / 空音频 / 非 `audio/*`）；502/上游状态 `{ error, provider? }` | `src/services/aiClient.ts:transcribeAudio` |
-| `POST /api/ai/transcribe/stream` | 同上，`multipart/form-data` | `text/event-stream`：增量 `data: {"text":"<累计文本>"}`；结束 `data: {"done":true, text, duration_ms, provider, provider_id, model, latency_ms}` + `data: [DONE]` | 400 JSON `{ error }`（入参错误）；流内 `data: {"error":"..."}` | `src/services/aiClient.ts:streamTranscribeAudio` |
-| `POST /api/ai/triage` | JSON `{ text?, modality?, attachments?, settings? }`；`attachments` 元素含 `blob_id`/`mime_type`/`filename`/`data_url`；`settings.prompt_version` 缺省 `v1.0` | `{ provider, provider_id, model_name, prompt_version, source, latency_ms, items: [{ spec_urn, tags, payload, confidence_note? }] }` | 400（文本与附件同时为空）；502/上游状态 `{ error, provider? }` | `src/App.tsx:runAITriageForRaw`、作用域 `ScopeActionContext.triage`；`src/components/shared/scopeActions.ts` |
-| `POST /api/ai/embed` | JSON `{ texts?: string[], text?: string, settings?, model?, dimension? }`；≤64 段、每段 ≤8000 字符 | `{ provider, provider_id, model, dimension, count, source, latency_ms, vectors: number[][] }` | 400（空文本 / 超段数 / 超字符 / `settings.base_url` 非 http(s)）；502/上游状态 `{ error, provider? }` | `src/services/aiClient.ts:embedTexts`（预留语义召回，见 `docs/adr/003-retrieval.md`） |
+| `POST /api/ai/transcribe` | `multipart/form-data`，字段 `file=<audio>`（≤25MB），可选 `model`、`language` | `{ text, duration_ms, provider, provider_id, model, source, latency_ms }` | 400 `invalid_request`（非 multipart / 空音频 / 非 `audio/*`）；413 `payload_too_large`；502 `upstream_error` / 504 `upstream_timeout`（含 `provider`） | `src/services/aiClient.ts:transcribeAudio` |
+| `POST /api/ai/transcribe/stream` | 同上，`multipart/form-data` | `text/event-stream`：增量 `data: {"text":"<累计文本>"}`；结束 `data: {"done":true, text, duration_ms, provider, provider_id, model, latency_ms}` + `data: [DONE]` | 400 `invalid_request`（入参错误）；流内 `data: {"error":"...","code":"upstream_error\|upstream_timeout"}` | `src/services/aiClient.ts:streamTranscribeAudio` |
+| `POST /api/ai/triage` | JSON `{ text?, modality?, attachments?, settings? }`；`attachments` 元素含 `blob_id`/`mime_type`/`filename`/`data_url`；`settings.prompt_version` 缺省 `v1.0` | `{ provider, provider_id, model_name, prompt_version, source, latency_ms, items: [{ spec_urn, tags, payload, confidence_note? }] }` | 400 `invalid_request`（文本与附件同时为空）；413 `payload_too_large`；502 `upstream_error` / 504 `upstream_timeout`（含 `provider`） | `src/App.tsx:runAITriageForRaw`、作用域 `ScopeActionContext.triage`；`src/components/shared/scopeActions.ts` |
+| `POST /api/ai/embed` | JSON `{ texts?: string[], text?: string, settings?, model?, dimension? }`；≤64 段、每段 ≤8000 字符 | `{ provider, provider_id, model, dimension, count, source, latency_ms, vectors: number[][] }` | 400 `invalid_request`（空文本 / 超段数 / 超字符 / `settings.base_url` 非 http(s)）；413 `payload_too_large`；502 `upstream_error` / 504 `upstream_timeout`（含 `provider`） | `src/services/aiClient.ts:embedTexts` → `src/services/semanticRetriever.ts`（可选语义召回，见 `docs/adr/003-retrieval.md`） |
 
 ## 3. 静态资源与 SPA 回退
 

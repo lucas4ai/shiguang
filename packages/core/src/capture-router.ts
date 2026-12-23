@@ -1,3 +1,4 @@
+import { SEARCH_LATIN_WORD_RE } from './search-index';
 import type { ShiguangObject } from './types';
 
 /**
@@ -39,11 +40,15 @@ const APPEND_THRESHOLD = 0.36;
 const CONFIRM_THRESHOLD = 0.2;
 const MAX_CANDIDATES = 3;
 
-/** Cheap tokenizer: latin words + CJK bigrams, lowercased. */
+/** Cheap tokenizer: latin words + CJK bigrams, lowercased. Shares its
+ * latin-word / CJK-run rules with the unified search tokenizer
+ * (`tokenizeSearch`) so routing and retrieval segment text the same way.
+ * Kept NFKC-free and bigram-only (no isolated CJK singles) to preserve the
+ * routing score behavior this module was tuned against. */
 export function tokenizeForRoute(text: string): Set<string> {
   const tokens = new Set<string>();
   const normalized = (text ?? '').toLowerCase();
-  for (const word of normalized.match(/[a-z0-9_]{2,}/g) ?? []) {
+  for (const word of normalized.match(SEARCH_LATIN_WORD_RE) ?? []) {
     tokens.add(word);
   }
   const cjk = normalized.replace(/[^\u4e00-\u9fff]/g, '');

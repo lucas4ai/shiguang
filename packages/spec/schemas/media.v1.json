@@ -114,7 +114,9 @@
     "title_field": "title",
     "body_fields": [
       "caption",
-      "ocr_text"
+      "ocr_text",
+      "location",
+      "extracted_meta"
     ],
     "facet_fields": [
       "media_kind"

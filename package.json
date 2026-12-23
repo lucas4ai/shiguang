@@ -14,9 +14,10 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test \"src/**/*.test.ts\" \"packages/**/*.test.ts\"",
+    "test": "tsx --test \"src/**/*.test.ts\" \"packages/**/*.test.ts\" \"server/**/*.test.ts\"",
     "check": "pnpm typecheck && pnpm test && pnpm build",
-    "lint": "pnpm typecheck"
+    "lint": "pnpm typecheck",
+    "bench": "tsx scripts/bench-search.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

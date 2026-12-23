@@ -11,9 +11,19 @@ import {
   Bookmark,
   Layers,
 } from 'lucide-react';
-import { SPEC_URNS, searchDocMatches, type BlobRecord, type SearchDoc, type ShiguangObject } from '@shiguang/core';
+import {
+  SPEC_URNS,
+  getSearchFieldLabel,
+  type BlobRecord,
+  type SearchDoc,
+  type SearchResult,
+  type SemanticRetriever,
+  type ShiguangObject,
+} from '@shiguang/core';
 import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import { splitHighlightSegments } from '../utils/searchHighlight';
+import { SEARCH_DEBOUNCE_MS, createLatestOnly, debounce } from '../utils/searchQuery';
+import { SEMANTIC_CANDIDATE_CAP, fuseSearchResults, semanticRecall } from '../utils/semanticRecall';
 import { extractSuggestedQueries, pickRecommendedDocs } from '../utils/searchRecommend';
 import {
   MEDIA_KIND_LABELS,
@@ -32,6 +42,16 @@ interface SearchViewProps {
   initialQuery?: string;
   /** Whether this view is currently visible (keep-alive panes stay mounted). */
   active?: boolean;
+  /**
+   * Lexical query executed against the bigram inverted index in the
+   * repository (ADR-003 §3.1/§3.2): tokenized AND-intersect + field-weight
+   * scoring; results arrive score desc, then updated_at desc.
+   */
+  onQuery: (term: string, options?: { includeHistory?: boolean }) => Promise<SearchResult[]>;
+  /** Optional semantic recall channel (default off; opt-in in Settings). */
+  semantic?: { enabled: boolean; retriever: SemanticRetriever };
+  /** Reports lexical query latency (ms) for the Settings perf readout. */
+  onQueryMeasured?: (ms: number) => void;
   onSelectObject: (obj: ShiguangObject) => void;
   onRebuildIndex: () => Promise<number>;
 }
@@ -103,16 +123,90 @@ export function SearchView({
   blobsById,
   initialQuery = '',
   active = true,
+  onQuery,
+  semantic,
+  onQueryMeasured,
   onSelectObject,
   onRebuildIndex,
 }: SearchViewProps) {
   const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [historyOnlyCount, setHistoryOnlyCount] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(50);
   const [specFilter, setSpecFilter] = useState<string>('all');
   const [includeHistory, setIncludeHistory] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
   const [rebuildNote, setRebuildNote] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  // Keep the latest doc list for semantic candidate ids without re-querying on
+  // every unrelated object patch (slice refresh changes `searchDocs` identity).
+  const searchDocsRef = useRef(searchDocs);
+  searchDocsRef.current = searchDocs;
+
+  // ADR-003 §3.3: input debounce (180–250ms window) + stale-result guard.
+  // specFilter switches stay immediate: they only re-filter the current
+  // results client-side, so no debounce is involved.
+  const scheduleQuery = useMemo(
+    () => debounce((value: string) => setDebouncedQuery(value), SEARCH_DEBOUNCE_MS),
+    []
+  );
+  const runQuery = useMemo(() => createLatestOnly(), []);
+
+  useEffect(() => () => scheduleQuery.cancel(), [scheduleQuery]);
+
+  useEffect(() => {
+    if (!active) return;
+    const trimmed = debouncedQuery.trim();
+    if (!trimmed) {
+      setResults([]);
+      setHistoryOnlyCount(0);
+      return;
+    }
+    const semanticEnabled = semantic?.enabled ?? false;
+    const retriever = semantic?.retriever;
+    const docs = searchDocsRef.current;
+    const docsById = new Map(docs.map((doc) => [doc.object_id, doc]));
+    const candidateIds = docs.slice(0, SEMANTIC_CANDIDATE_CAP).map((doc) => doc.object_id);
+
+    (async () => {
+      try {
+        const payload = await runQuery(async () => {
+          const t0 = performance.now();
+          const [main, withHistory] = await Promise.all([
+            onQuery(trimmed, { includeHistory }),
+            includeHistory
+              ? Promise.resolve<SearchResult[] | null>(null)
+              : onQuery(trimmed, { includeHistory: true }),
+          ]);
+          onQueryMeasured?.(performance.now() - t0);
+          if (semanticEnabled && retriever) {
+            try {
+              const semanticHits = await semanticRecall(trimmed, candidateIds, docsById, retriever);
+              return { main: fuseSearchResults(main, semanticHits, true), withHistory };
+            } catch {
+              // semantic failures are silent; lexical results stay intact
+              return { main, withHistory };
+            }
+          }
+          return { main, withHistory };
+        });
+        if (!payload) return; // stale — a newer query superseded this one
+        setResults(payload.main);
+        setHistoryOnlyCount(
+          payload.withHistory ? Math.max(0, payload.withHistory.length - payload.main.length) : 0
+        );
+      } catch {
+        setResults([]);
+        setHistoryOnlyCount(0);
+      }
+    })();
+  }, [active, debouncedQuery, includeHistory, onQuery, onQueryMeasured, runQuery, semantic?.enabled, semantic?.retriever]);
+
+  useEffect(() => {
+    setVisibleCount(50);
+  }, [results, specFilter, includeHistory]);
 
   useEffect(() => {
     if (!active) return;
@@ -135,26 +229,10 @@ export function SearchView({
   }, [active]);
 
   const hasQuery = query.trim().length > 0;
-  const historyHitCount = useMemo(
-    () =>
-      hasQuery && !includeHistory
-        ? searchDocs.filter(
-            (doc) =>
-              !searchDocMatches(doc, query) && searchDocMatches(doc, query, { includeHistory: true })
-          ).length
-        : 0,
-    [searchDocs, query, hasQuery, includeHistory]
-  );
-
-  const termMatchedDocs = useMemo(() => {
-    return searchDocs
-      .filter((doc) => searchDocMatches(doc, query, { includeHistory }))
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  }, [searchDocs, query, includeHistory]);
 
   const tabCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: termMatchedDocs.length, unknown: 0 };
-    for (const doc of termMatchedDocs) {
+    const counts: Record<string, number> = { all: results.length, unknown: 0 };
+    for (const doc of results) {
       if (!KNOWN_SPEC_SET.has(doc.spec_urn)) {
         counts.unknown = (counts.unknown ?? 0) + 1;
       } else {
@@ -162,15 +240,15 @@ export function SearchView({
       }
     }
     return counts;
-  }, [termMatchedDocs]);
+  }, [results]);
 
   const filtered = useMemo(() => {
-    if (specFilter === 'all') return termMatchedDocs;
+    if (specFilter === 'all') return results;
     if (specFilter === 'unknown') {
-      return termMatchedDocs.filter((doc) => !KNOWN_SPEC_SET.has(doc.spec_urn));
+      return results.filter((doc) => !KNOWN_SPEC_SET.has(doc.spec_urn));
     }
-    return termMatchedDocs.filter((doc) => doc.spec_urn === specFilter);
-  }, [termMatchedDocs, specFilter]);
+    return results.filter((doc) => doc.spec_urn === specFilter);
+  }, [results, specFilter]);
 
   const recommendedDocs = useMemo(
     () => pickRecommendedDocs(searchDocs, specFilter, 6),
@@ -244,12 +322,16 @@ export function SearchView({
               if (e.key === 'Escape') {
                 if (query) {
                   setQuery('');
+                  scheduleQuery('');
                 } else {
                   e.currentTarget.blur();
                 }
               }
             }}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              scheduleQuery(e.target.value);
+            }}
             placeholder="搜索笔记、待办、白板图片、音频或剪藏…"
             className="w-full h-12 sm:h-14 bg-transparent px-3.5 text-sm sm:text-base text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
@@ -261,6 +343,7 @@ export function SearchView({
                 aria-label="清空搜索词"
                 onClick={() => {
                   setQuery('');
+                  scheduleQuery('');
                   searchInputRef.current?.focus();
                 }}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
@@ -318,6 +401,7 @@ export function SearchView({
                     type="button"
                     onClick={() => {
                       setQuery(term);
+                      scheduleQuery(term);
                       searchInputRef.current?.focus();
                     }}
                     className="text-ink-secondary hover:text-accent transition-colors whitespace-nowrap"
@@ -467,9 +551,9 @@ export function SearchView({
             }
           />
 
-          {historyHitCount > 0 && !includeHistory && (
+          {historyOnlyCount > 0 && !includeHistory && (
             <p className="text-xs text-ink-muted">
-              另有 {historyHitCount} 条命中来自已改写的原始输入？
+              另有 {historyOnlyCount} 条命中来自已改写的原始输入？
               <button
                 type="button"
                 onClick={() => setIncludeHistory(true)}
@@ -491,6 +575,7 @@ export function SearchView({
                   type="button"
                   onClick={() => {
                     setQuery('');
+                    scheduleQuery('');
                     searchInputRef.current?.focus();
                   }}
                   className="text-xs font-medium text-accent hover:underline"
@@ -510,7 +595,7 @@ export function SearchView({
             </div>
           ) : (
             <div className="divide-y divide-line">
-              {filtered.map((doc) => {
+              {filtered.slice(0, visibleCount).map((doc) => {
                 const obj = objectsById[doc.object_id];
                 const firstThumb = doc.media_refs?.[0] ? blobsById[doc.media_refs[0]] : undefined;
                 const facetLabels = Object.entries(doc.facets ?? {})
@@ -537,6 +622,16 @@ export function SearchView({
                         ))}
                         <span aria-hidden="true">·</span>
                         <span>{formatShortTime(doc.updated_at)}</span>
+                        {doc.matched_fields?.length > 0 && (
+                          <span className="ml-1 inline-flex items-center gap-1 text-[10px] text-accent">
+                            命中：
+                            {doc.matched_fields
+                              .slice(0, 3)
+                              .map((field) => getSearchFieldLabel(field))
+                              .join(' / ')}
+                            {doc.matched_fields.length > 3 ? ' …' : ''}
+                          </span>
+                        )}
                       </div>
 
                       <h3 className="text-[15px] font-semibold text-ink group-hover:text-accent transition-colors">
@@ -588,6 +683,17 @@ export function SearchView({
                   </button>
                 );
               })}
+            </div>
+          )}
+          {filtered.length > visibleCount && (
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((n) => n + 50)}
+                className="rounded-md border border-line px-4 py-2 text-xs text-ink-secondary hover:bg-surface hover:text-ink transition-colors"
+              >
+                加载更多（已显示 {visibleCount} / {filtered.length}）
+              </button>
             </div>
           )}
         </section>

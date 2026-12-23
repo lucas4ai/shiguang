@@ -191,6 +191,22 @@ export interface SearchDoc {
    * they surface only when the caller explicitly asks for history.
    */
   history_text?: string[];
+  /**
+   * Per-payload-field extracted text (key = schema search_index path, e.g.
+   * `body_md`, `subtasks[].text`, plus envelope `tags`, `spec`, `history`).
+   * Drives per-object field weighting in the inverted index. Absent on docs
+   * written before the per-field configuration upgrade (legacy fallback).
+   */
+  fields?: Record<string, string>;
+}
+
+/** Cached document vector for optional semantic recall (ADR-003 §3.6). */
+export interface ObjectEmbedding {
+  object_id: string;
+  vector: number[];
+  model: string;
+  dimension: number;
+  updated_at: string;
 }
 
 export interface SubtaskItem {

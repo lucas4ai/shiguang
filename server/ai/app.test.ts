@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createApp, type ApiErrorBody } from './app';
+
+let server: http.Server;
+let base: string;
+
+test.before(async () => {
+  server = http.createServer(createApp());
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address();
+  assert.ok(addr && typeof addr === 'object');
+  base = `http://127.0.0.1:${addr.port}`;
+});
+
+test.after(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+});
+
+async function postJson(
+  route: string,
+  body: unknown
+): Promise<{ status: number; headers: Headers; data: ApiErrorBody | Record<string, unknown> }> {
+  const response = await fetch(`${base}${route}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = (await response.json()) as ApiErrorBody | Record<string, unknown>;
+  return { status: response.status, headers: response.headers, data };
+}
+
+test('every request echoes x-request-id and health/providers succeed', async () => {
+  const health = await fetch(`${base}/api/health`);
+  assert.equal(health.status, 200);
+  assert.match(health.headers.get('x-request-id') ?? '', /^[0-9a-f-]{36}$/);
+
+  const providers = await fetch(`${base}/api/ai/providers`);
+  assert.equal(providers.status, 200);
+  assert.match(providers.headers.get('x-request-id') ?? '', /^[0-9a-f-]{36}$/);
+});
+
+test('POST /api/ai/transcribe and /stream return invalid_request on non-multipart', async () => {
+  for (const route of ['/api/ai/transcribe', '/api/ai/transcribe/stream']) {
+    const response = await fetch(`${base}${route}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(response.status, 400);
+    const data = (await response.json()) as ApiErrorBody;
+    assert.equal(data.code, 'invalid_request');
+    assert.ok(typeof data.error === 'string' && data.error.length > 0);
+  }
+});
+
+test('POST /api/ai/triage returns invalid_request when input and attachments are empty', async () => {
+  const { status, data } = await postJson('/api/ai/triage', {});
+  assert.equal(status, 400);
+  assert.equal((data as ApiErrorBody).code, 'invalid_request');
+});
+
+test('POST /api/ai/embed batch validation returns invalid_request with details', async () => {
+  const empty = await postJson('/api/ai/embed', { texts: [] });
+  assert.equal(empty.status, 400);
+  assert.equal((empty.data as ApiErrorBody).code, 'invalid_request');
+
+  const tooMany = await postJson('/api/ai/embed', { texts: Array(65).fill('hello') });
+  assert.equal(tooMany.status, 400);
+  assert.equal((tooMany.data as ApiErrorBody).code, 'invalid_request');
+  assert.deepEqual((tooMany.data as ApiErrorBody).details, { max_texts: 64 });
+
+  const tooLong = await postJson('/api/ai/embed', { texts: ['x'.repeat(8001)] });
+  assert.equal(tooLong.status, 400);
+  assert.equal((tooLong.data as ApiErrorBody).code, 'invalid_request');
+
+  const badBaseUrl = await postJson('/api/ai/embed', {
+    texts: ['hello'],
+    settings: { base_url: 'file:///etc/passwd' },
+  });
+  assert.equal(badBaseUrl.status, 400);
+  assert.equal((badBaseUrl.data as ApiErrorBody).code, 'invalid_request');
+});
+
+test('POST /api/ai/embed upstream failure maps to upstream_error', async () => {
+  const { status, data } = await postJson('/api/ai/embed', {
+    texts: ['hello'],
+    settings: { provider: 'openai_compatible', base_url: 'http://127.0.0.1:1/v1' },
+  });
+  assert.equal(status, 502);
+  assert.equal((data as ApiErrorBody).code, 'upstream_error');
+  assert.equal((data as ApiErrorBody).provider, 'openai_compatible');
+});
+
+test('POST /api/ai/embed upstream timeout maps to upstream_timeout (504)', async () => {
+  const slow = http.createServer((_req, res) => {
+    setTimeout(() => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ data: [{ index: 0, embedding: [0.1, 0.2] }] }));
+    }, 400);
+  });
+  await new Promise<void>((resolve) => slow.listen(0, '127.0.0.1', resolve));
+  const addr = slow.address();
+  assert.ok(addr && typeof addr === 'object');
+  const previous = process.env.AI_EMBEDDING_TIMEOUT_MS;
+  process.env.AI_EMBEDDING_TIMEOUT_MS = '60';
+  try {
+    const { status, data } = await postJson('/api/ai/embed', {
+      texts: ['hello'],
+      settings: { provider: 'openai_compatible', base_url: `http://127.0.0.1:${addr.port}/v1` },
+    });
+    assert.equal(status, 504);
+    assert.equal((data as ApiErrorBody).code, 'upstream_timeout');
+  } finally {
+    if (previous === undefined) delete process.env.AI_EMBEDDING_TIMEOUT_MS;
+    else process.env.AI_EMBEDDING_TIMEOUT_MS = previous;
+    await new Promise<void>((resolve) => slow.close(() => resolve()));
+  }
+});
+
+test('unknown /api route and oversized JSON body return unified error codes', async () => {
+  const missing = await fetch(`${base}/api/does-not-exist`);
+  assert.equal(missing.status, 404);
+  assert.equal(((await missing.json()) as ApiErrorBody).code, 'not_found');
+
+  const huge = await fetch(`${base}/api/ai/triage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: 'x'.repeat(11 * 1024 * 1024) }),
+  });
+  assert.equal(huge.status, 413);
+  assert.equal(((await huge.json()) as ApiErrorBody).code, 'payload_too_large');
+});

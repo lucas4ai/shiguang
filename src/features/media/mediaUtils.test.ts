@@ -50,7 +50,7 @@ test('media schema v1.1 adds captured_at / location / duration_s while keeping l
   assert.equal(spec?.merge_rules.captured_at, 'lww');
   assert.equal(spec?.merge_rules.location, 'lww');
   assert.equal(spec?.merge_rules.duration_s, 'lww');
-  assert.equal(spec?.search_index.body_fields.length, 2);
+  assert.equal(spec?.search_index.body_fields.length, 4); // additive: location + extracted_meta
   // Legacy 1.0.0 payloads (title + media_kind only) remain valid.
   assert.equal(validateObjectPayload(SPEC_URNS.MEDIA, { title: '旧媒体', media_kind: 'photo' }).valid, true);
   // v1.1 payload with the new optional fields is also valid.

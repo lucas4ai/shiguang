@@ -30,6 +30,9 @@ interface SettingsViewProps {
     ops: number;
   };
   deletedObjects: ShiguangObject[];
+  semanticRecall: boolean;
+  searchPerf: { p95Ms: number | null; lastMs: number | null; samples: number };
+  onToggleSemanticRecall: (next: boolean) => void;
   onRestoreObject: (obj: ShiguangObject) => Promise<void>;
   onSaveAISettings: (next: AISettings) => Promise<void>;
   onSaveSyncSettings: (next: SyncSettings) => Promise<void>;
@@ -46,6 +49,9 @@ export function SettingsView({
   theme,
   stats,
   deletedObjects,
+  semanticRecall,
+  searchPerf,
+  onToggleSemanticRecall,
   onRestoreObject,
   onSaveAISettings,
   onSaveSyncSettings,
@@ -303,6 +309,33 @@ export function SettingsView({
             </ul>
           </div>
         )}
+      </section>
+
+      {/* Retrieval performance & experimental semantic recall */}
+      <section className="rounded-lg border border-line bg-surface p-5 space-y-3">
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold text-ink">检索与语义召回（实验）</h3>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            默认仅启用中文 bigram 倒排 + 字段加权检索。开启后追加语义召回（余弦
+            top-K + RRF 融合），文档向量按需懒建并缓存于本地 IndexedDB，仅对
+            privacy.allow_vector 的对象生效；失败静默跳过。
+          </p>
+        </div>
+        <label className="inline-flex items-center gap-2 text-xs text-ink cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={semanticRecall}
+            onChange={(e) => onToggleSemanticRecall(e.target.checked)}
+            className="h-4 w-4 accent-[var(--sg-accent)]"
+          />
+          <span>语义召回（实验）</span>
+          <span className="text-[11px] text-ink-muted">默认关闭 · 本地偏好</span>
+        </label>
+        <p className="text-xs text-ink-muted tabular-nums">
+          最近词法查询：{searchPerf.samples} 次采样 · p95{' '}
+          {searchPerf.p95Ms === null ? '—' : `${searchPerf.p95Ms.toFixed(2)}ms`} · 最近一次{' '}
+          {searchPerf.lastMs === null ? '—' : `${searchPerf.lastMs.toFixed(2)}ms`}
+        </p>
       </section>
 
       {/* AI Engine Routing (no Gemini API key UI input) */}
