@@ -91,6 +91,21 @@ export function formatShortTime(iso: string): string {
   return `${m}-${d} ${hh}:${mm}`;
 }
 
+/**
+ * Formats a Date as ISO 8601 using the browser's current local timezone offset
+ * (e.g. "2026-12-23T20:00:00+08:00") rather than converting to UTC ("Z").
+ */
+export function formatLocalIsoString(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const offsetMinutes = -date.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMinutes);
+  const offset = `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}:${pad(date.getSeconds())}${offset}`;
+}
+
 export interface DueMeta {
   text: string;
   overdue: boolean;

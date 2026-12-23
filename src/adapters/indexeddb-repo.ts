@@ -114,6 +114,26 @@ export class IndexedDBRepository implements ShiguangRepository {
     return this.dbPromise;
   }
 
+  async deduplicateObjects(): Promise<void> {
+    const all = await this.listObjects({ includeDeleted: false });
+    const seenMap = new Map<string, string>();
+    for (const obj of all) {
+      const title = typeof obj.payload?.title === 'string' ? obj.payload.title.trim().toLowerCase() : '';
+      if (!title) continue;
+      const key = `${obj.spec_urn}::${title}`;
+      if (seenMap.has(key)) {
+        const duplicate: ShiguangObject = {
+          ...obj,
+          deleted_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+        await this.putObject(duplicate);
+      } else {
+        seenMap.set(key, obj.object_id);
+      }
+    }
+  }
+
   async ensureSeeded(): Promise<void> {
     const db = await this.getDB();
     const seeded = await txPromise<{ key: string; value: boolean } | undefined>(
@@ -122,21 +142,21 @@ export class IndexedDBRepository implements ShiguangRepository {
       'readonly',
       (s) => s.get('seeded_v1')
     );
-    if (seeded?.value) return;
-
-    const existing = await this.listObjects({ includeDeleted: true });
-    if (existing.length === 0) {
-      const seed = createSeedDataset();
-      for (const b of seed.blobs) await this.putBlob(b);
-      for (const r of seed.rawEntries) await this.putRawEntry(r);
-      for (const run of seed.processingRuns) await this.putProcessingRun(run);
-      for (const o of seed.objects) await this.putObject(o);
-      for (const rel of seed.relations) await this.putRelation(rel);
-      for (const op of seed.syncOps) await this.appendOp(op);
-      for (const doc of seed.searchDocs) await this.upsertDoc(doc);
+    if (!seeded?.value) {
+      const existing = await this.listObjects({ includeDeleted: true });
+      if (existing.length === 0) {
+        const seed = createSeedDataset();
+        for (const b of seed.blobs) await this.putBlob(b);
+        for (const r of seed.rawEntries) await this.putRawEntry(r);
+        for (const run of seed.processingRuns) await this.putProcessingRun(run);
+        for (const o of seed.objects) await this.putObject(o);
+        for (const rel of seed.relations) await this.putRelation(rel);
+        for (const op of seed.syncOps) await this.appendOp(op);
+        for (const doc of seed.searchDocs) await this.upsertDoc(doc);
+      }
+      await this.setMeta('seeded_v1', true);
     }
-
-    await this.setMeta('seeded_v1', true);
+    await this.deduplicateObjects();
   }
 
   async getMeta<T>(key: string): Promise<T | null> {

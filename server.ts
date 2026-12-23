@@ -215,6 +215,8 @@ app.post('/api/ai/triage', async (req: Request, res: Response) => {
       modality = 'text',
       attachments = [],
       settings = {},
+      tz_offset_minutes,
+      time_zone,
     } = req.body ?? {};
 
     const cleanText = typeof text === 'string' ? text.trim() : '';
@@ -234,6 +236,8 @@ app.post('/api/ai/triage', async (req: Request, res: Response) => {
       modality: typeof modality === 'string' ? modality : 'text',
       attachments: safeAttachments,
       settings,
+      tz_offset_minutes: typeof tz_offset_minutes === 'number' ? tz_offset_minutes : undefined,
+      time_zone: typeof time_zone === 'string' ? time_zone : undefined,
     });
 
     res.json({

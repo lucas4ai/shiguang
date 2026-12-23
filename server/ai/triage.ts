@@ -18,6 +18,10 @@ export interface TriageRunInput {
   modality?: string;
   attachments?: TriageAttachmentInput[];
   settings?: ChatSettingsInput;
+  /** Client timezone offset in minutes east of UTC (i.e. -new Date().getTimezoneOffset()). */
+  tz_offset_minutes?: number;
+  /** Client IANA timezone name (e.g. "Asia/Shanghai"). */
+  time_zone?: string;
 }
 
 export interface TriageItem {
@@ -60,17 +64,99 @@ const TODO_TIME_KEYS = [
   'cancelled_at',
 ] as const;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+const HAS_TZ_SUFFIX_RE = /(Z|[+-]\d{2}:?\d{2})$/;
 
-function formatTimezoneOffset(date: Date): string {
-  const minutes = -date.getTimezoneOffset();
-  const sign = minutes >= 0 ? '+' : '-';
-  const abs = Math.abs(minutes);
-  return `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+function sanitizeTimeZone(raw?: string): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 64) return null;
+  try {
+    Intl.DateTimeFormat('en-US', { timeZone: trimmed });
+    return trimmed;
+  } catch {
+    return null;
+  }
 }
 
-/** Injects wall-clock + local timezone so the model can resolve relative dates. */
-export function buildNowContext(now: Date = new Date()): string {
-  return `当前时间：${now.toISOString()}（本地时区偏移：${formatTimezoneOffset(now)}，星期${WEEKDAYS[now.getDay()]}）`;
+function getZoneOffsetMinutes(date: Date, timeZone: string): number | null {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hour12: false,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).formatToParts(date);
+    const lookup = Object.fromEntries(parts.map((p) => [p.type, Number(p.value)]));
+    const hour = lookup.hour === 24 ? 0 : lookup.hour;
+    const asUtcMs = Date.UTC(
+      lookup.year,
+      lookup.month - 1,
+      lookup.day,
+      hour,
+      lookup.minute,
+      lookup.second
+    );
+    return Math.round((asUtcMs - date.getTime()) / 60_000);
+  } catch {
+    return null;
+  }
+}
+
+export function resolveTzOffsetMinutes(
+  now: Date,
+  tzOffsetMinutes?: number,
+  timeZone?: string
+): number {
+  if (
+    typeof tzOffsetMinutes === 'number' &&
+    Number.isFinite(tzOffsetMinutes) &&
+    tzOffsetMinutes >= -840 &&
+    tzOffsetMinutes <= 840
+  ) {
+    return Math.round(tzOffsetMinutes);
+  }
+  const safeZone = sanitizeTimeZone(timeZone);
+  if (safeZone) {
+    const derived = getZoneOffsetMinutes(now, safeZone);
+    if (derived !== null) return derived;
+  }
+  return -now.getTimezoneOffset();
+}
+
+export function formatOffsetSuffix(offsetMinutes: number): string {
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMinutes);
+  return `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+}
+
+export function formatLocalIso(now: Date, offsetMinutes: number): string {
+  const shifted = new Date(now.getTime() + offsetMinutes * 60_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(
+    shifted.getUTCDate()
+  )}T${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}:${pad(
+    shifted.getUTCSeconds()
+  )}${formatOffsetSuffix(offsetMinutes)}`;
+}
+
+/** Injects the user's local wall-clock time + timezone so relative dates never shift to server UTC. */
+export function buildNowContext(
+  now: Date = new Date(),
+  tz?: { tz_offset_minutes?: number; time_zone?: string }
+): string {
+  const offsetMinutes = resolveTzOffsetMinutes(now, tz?.tz_offset_minutes, tz?.time_zone);
+  const shifted = new Date(now.getTime() + offsetMinutes * 60_000);
+  const localIso = formatLocalIso(now, offsetMinutes);
+  const offsetLabel = `UTC${formatOffsetSuffix(offsetMinutes)}`;
+  const weekday = WEEKDAYS[shifted.getUTCDay()];
+  const safeZone = sanitizeTimeZone(tz?.time_zone);
+  return safeZone
+    ? `当前时间：${localIso}（用户时区：${safeZone}，${offsetLabel}，星期${weekday}）`
+    : `当前时间：${localIso}（本地时区偏移：${offsetLabel}，星期${weekday}）`;
 }
 
 function isValidIso(value: unknown): value is string {
@@ -89,9 +175,14 @@ function cleanTodoTitle(value: unknown): string {
 
 /**
  * Normalizes a todo payload to todo.v1.1.0 invariants: legal status/priority,
- * parseable ISO timestamps, a short action title, and required lifecycle stamps.
+ * parseable ISO timestamps (defaulting naive strings to the client offset),
+ * a short action title, and required lifecycle stamps.
  */
-function sanitizeTodoPayload(payload: Record<string, unknown>, nowIso: string): Record<string, unknown> {
+export function sanitizeTodoPayload(
+  payload: Record<string, unknown>,
+  nowLocalIso: string,
+  offsetSuffix = '+00:00'
+): Record<string, unknown> {
   const next: Record<string, unknown> = { ...payload };
   next.title = cleanTodoTitle(next.title);
   next.status =
@@ -105,22 +196,22 @@ function sanitizeTodoPayload(payload: Record<string, unknown>, nowIso: string): 
       continue;
     }
     if (isValidIso(raw)) {
-      next[key] = raw.trim();
+      const trimmed = raw.trim();
+      next[key] = HAS_TZ_SUFFIX_RE.test(trimmed) ? trimmed : `${trimmed}${offsetSuffix}`;
     } else {
       delete next[key];
     }
   }
-  if (typeof next.started_at !== 'string') next.started_at = nowIso;
-  if (next.status === 'done' && typeof next.completed_at !== 'string') next.completed_at = nowIso;
+  if (typeof next.started_at !== 'string') next.started_at = nowLocalIso;
+  if (next.status === 'done' && typeof next.completed_at !== 'string') next.completed_at = nowLocalIso;
   if (next.status === 'cancelled' && typeof next.cancelled_at !== 'string') {
-    next.cancelled_at = nowIso;
+    next.cancelled_at = nowLocalIso;
   }
   return next;
 }
 
-function sanitizeItems(raw: unknown): TriageItem[] {
+function sanitizeItems(raw: unknown, nowLocalIso: string, offsetSuffix: string): TriageItem[] {
   if (!Array.isArray(raw)) return [];
-  const nowIso = new Date().toISOString();
   const items: TriageItem[] = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') continue;
@@ -139,7 +230,9 @@ function sanitizeItems(raw: unknown): TriageItem[] {
       spec_urn: specUrn,
       tags,
       payload:
-        specUrn === 'urn:shiguang:object:todo:1' ? sanitizeTodoPayload(payload, nowIso) : payload,
+        specUrn === 'urn:shiguang:object:todo:1'
+          ? sanitizeTodoPayload(payload, nowLocalIso, offsetSuffix)
+          : payload,
       ...(note ? { confidence_note: note } : {}),
     });
   }
@@ -171,8 +264,16 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
     unreadable.push('全部图片（当前引擎不支持视觉输入）');
   }
 
+  const now = new Date();
+  const offsetMinutes = resolveTzOffsetMinutes(now, input.tz_offset_minutes, input.time_zone);
+  const offsetSuffix = formatOffsetSuffix(offsetMinutes);
+  const nowLocalIso = formatLocalIso(now, offsetMinutes);
+
   const lines = [
-    buildNowContext(),
+    buildNowContext(now, {
+      tz_offset_minutes: input.tz_offset_minutes,
+      time_zone: input.time_zone,
+    }),
     `输入模态：${input.modality || 'text'}`,
     cleanText ? `原始文本：\n${cleanText}` : '（无纯文本，请依据附件内容解析）',
   ];
@@ -185,7 +286,9 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
   if (unreadable.length > 0) {
     lines.push(`无法读取的附件：${unreadable.join('、')}（不要杜撰其中内容）。`);
   }
-  lines.push('请依据上述当前时间把相对时间换算为带时区偏移的 ISO 8601，主动填好标题、started_at、due_at、reminder_at、status 与 priority。');
+  lines.push(
+    `请依据上述当前时间，直接使用当前时区偏移 ${offsetSuffix} 输出 ISO 8601（例如今天 20:00 写作 T20:00:00${offsetSuffix}，不要换算到其他时区），主动填好标题、started_at、due_at、reminder_at、status 与 priority。`
+  );
 
   const content: ChatContentPart[] = [
     { type: 'text', text: lines.join('\n\n') },
@@ -206,7 +309,7 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
     provider_label: provider.label,
     model_name: provider.model,
     latency_ms: result.latency_ms,
-    items: sanitizeItems(parsed.items),
+    items: sanitizeItems(parsed.items, nowLocalIso, offsetSuffix),
     source,
     supports_vision: provider.supports_vision,
   };

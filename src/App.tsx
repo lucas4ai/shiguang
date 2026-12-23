@@ -129,19 +129,65 @@ const KNOWN_SPEC_SET = new Set<string>(Object.values(SPEC_URNS));
 
 const NAV_ITEMS: Array<SidebarNavItem<NavView>> = [
   { id: 'capture', label: '记录', icon: PenLine },
-  { id: 'todo', label: '待办', icon: CheckSquare, section: '对象' },
-  { id: 'note', label: '笔记', icon: FileText },
-  { id: 'media', label: '视觉', icon: ImageIcon },
-  { id: 'idea', label: '灵感', icon: Sparkles },
-  { id: 'task', label: '任务', icon: Cpu },
-  { id: 'clip', label: '剪藏', icon: Bookmark },
-  { id: 'objects', label: '全部对象', icon: Layers },
+  {
+    id: 'objects',
+    label: '对象',
+    icon: Layers,
+    children: [
+      { id: 'todo', label: '待办', icon: CheckSquare },
+      { id: 'note', label: '笔记', icon: FileText },
+      { id: 'media', label: '视觉', icon: ImageIcon },
+      { id: 'idea', label: '灵感', icon: Sparkles },
+      { id: 'task', label: '任务', icon: Cpu },
+      { id: 'clip', label: '剪藏', icon: Bookmark },
+    ],
+  },
   { id: 'search', label: '检索', icon: Search, section: '工具' },
   { id: 'history', label: '历史', icon: History },
   { id: 'settings', label: '设置', icon: Settings },
 ];
 
-const NAV_VIEW_SET = new Set<NavView>(NAV_ITEMS.map((item) => item.id));
+const NAV_LABEL_MAP: Record<NavView, string> = {
+  capture: '记录',
+  objects: '对象',
+  todo: '待办',
+  note: '笔记',
+  media: '视觉',
+  idea: '灵感',
+  task: '任务',
+  clip: '剪藏',
+  search: '检索',
+  history: '历史',
+  settings: '设置',
+};
+
+const NAV_ICON_MAP: Record<NavView, React.ComponentType<{ className?: string }>> = {
+  capture: PenLine,
+  objects: Layers,
+  todo: CheckSquare,
+  note: FileText,
+  media: ImageIcon,
+  idea: Sparkles,
+  task: Cpu,
+  clip: Bookmark,
+  search: Search,
+  history: History,
+  settings: Settings,
+};
+
+const NAV_VIEW_SET = new Set<NavView>([
+  'capture',
+  'objects',
+  'todo',
+  'note',
+  'media',
+  'idea',
+  'task',
+  'clip',
+  'search',
+  'history',
+  'settings',
+]);
 
 function getInitialView(): NavView {
   if (typeof window === 'undefined') return 'capture';
@@ -497,10 +543,18 @@ export default function App() {
   const navItems = useMemo(
     () =>
       NAV_ITEMS.map((item) => {
+        if (item.id === 'objects') {
+          return {
+            ...item,
+            count: objects.length,
+            children: item.children?.map((child) => {
+              if (child.id === 'todo') return { ...child, count: todoActiveCount };
+              const spec = OBJECT_VIEW_SPEC[child.id as ObjectView];
+              return { ...child, count: spec ? specCounts[spec] ?? 0 : undefined };
+            }),
+          };
+        }
         if (item.id === 'todo') return { ...item, count: todoActiveCount };
-        if (item.id === 'objects') return { ...item, count: objects.length };
-        const spec = OBJECT_VIEW_SPEC[item.id as ObjectView];
-        if (spec) return { ...item, count: specCounts[spec] ?? 0 };
         return item;
       }),
     [objects.length, specCounts, todoActiveCount]
@@ -547,6 +601,11 @@ export default function App() {
               data_url: b.data_url,
             })),
             settings: aiSettings,
+            tz_offset_minutes: -new Date().getTimezoneOffset(),
+            time_zone:
+              typeof Intl !== 'undefined'
+                ? Intl.DateTimeFormat().resolvedOptions().timeZone
+                : undefined,
           }),
         });
 
@@ -621,25 +680,30 @@ export default function App() {
 
         for (const item of data.items ?? []) {
           const safePayload = normalizeItem(item);
+          const incomingTitle = typeof safePayload.title === 'string' ? safePayload.title : '';
           const route = routeCapture(
             {
               text: raw.content_text ?? '',
               specUrns: [item.spec_urn],
+              incomingTitle,
             },
             objects
           );
 
           if (route.decision === 'append' && route.candidates[0]) {
-            // 同一件事的追加：把新输入合并到已有对象，而不是再建一条。
+            // 步骤 1 & 2：从所有对象中寻找相关联的对象，分析是否与该对象的目标相符以决定修改
             const targetId = route.candidates[0].object_id;
             const target = (await repository.getObject(targetId)) ?? null;
-            if (target) {
+            // 步骤 4：如果对象符合修改目标且类型一致，则进行修改/追加；若不符合则走下方的新增分支
+            if (target && target.spec_urn === item.spec_urn) {
               const now = new Date().toISOString();
+              const isModifyIntent = /(改成|调整|改到|改为|更新|换成|延迟|提前|修改)/.test(raw.content_text ?? '');
+              const updateAction = isModifyIntent ? 'supersede' : 'append';
               const merged = buildCaptureUpdateOps({
                 target,
                 incomingPayload: safePayload,
                 incomingTags: Array.isArray(item.tags) ? item.tags : [],
-                action: 'append',
+                action: updateAction,
                 hlc: nextClock(),
                 deviceId: syncSettings.device_id,
                 createdAt: now,
@@ -750,15 +814,22 @@ export default function App() {
             busy: false,
           });
           showNotice('info', '这条输入可能属于已有对象，请确认是合并还是新建。');
-        } else if (createdIds.length > 0) {
-          if (firstResultSpec) navigateView(getViewForSpec(firstResultSpec));
-          setSelectedObjectId(createdIds[0]);
-          const parts: string[] = [];
-          if (createdIds.length > updatedCount) {
-            parts.push(`新建 ${createdIds.length - updatedCount} 个`);
-          }
-          if (updatedCount > 0) parts.push(`追加到 ${updatedCount} 个已有对象`);
-          showNotice('info', `已完成 AI 分流：${parts.join('，')}。`);
+        } else if (createdIds.length > 0 || updatedCount > 0) {
+          const targetId = createdIds[0] || selectedObjectId;
+          const freshObj = targetId ? await repository.getObject(targetId) : null;
+          const firstParsedItem = data.items?.[0];
+          const specUrn = freshObj?.spec_urn || firstParsedItem?.spec_urn;
+          const specLabel = specUrn ? getSpecLabel(specUrn) : '对象';
+          const tagsList = freshObj && Array.isArray(freshObj.tags) && freshObj.tags.length > 0
+            ? freshObj.tags
+            : (Array.isArray(firstParsedItem?.tags) ? firstParsedItem.tags : []);
+          const actionVerb = updatedCount > 0 ? '追加' : '新增';
+          const formattedTags = tagsList
+            .slice(0, 3)
+            .map((t) => (t.startsWith('#') ? t : `#${t}`))
+            .join(' ');
+          const tagsStr = formattedTags ? ` ，标签：${formattedTags}` : '';
+          showNotice('info', `${actionVerb} ${specLabel}${tagsStr}`);
         } else {
           showNotice('info', '原始输入已保存，AI 未拆解出新的结构化对象。');
         }
@@ -967,16 +1038,20 @@ export default function App() {
   };
 
   /** Todoist-style inline quick add: persist immediately without leaving the list. */
-  const handleQuickCreateTodo = async (title: string) => {
+  const handleQuickCreateTodo = async (
+    title: string,
+    priority: string = 'normal',
+    dueAt: string | null = null
+  ) => {
     const hlc = nextClock();
     const now = new Date().toISOString();
     const objectId = randomId('obj');
     const payload: Record<string, unknown> = {
       title,
       status: 'open',
-      priority: 'normal',
+      priority: priority || 'normal',
       started_at: now,
-      due_at: null,
+      due_at: dueAt ?? null,
       reminder_at: null,
       notes: '',
       subtasks: [],
@@ -1199,7 +1274,7 @@ export default function App() {
     await repository.appendOp(op);
     setSelectedObjectId(null);
     await refreshState();
-    showNotice('info', '已写入 deleted_at 软删除墓碑并移出检索索引。');
+    showNotice('info', `已删除「${getObjectTitle(obj)}」`);
   };
 
   const handlePurge = async (obj: ShiguangObject) => {
@@ -1306,11 +1381,12 @@ export default function App() {
     [specCounts]
   );
 
-  const currentNavLabel = NAV_ITEMS.find((n) => n.id === view)?.label ?? '记录';
+  const currentNavLabel = NAV_LABEL_MAP[view] ?? '记录';
+  const CurrentNavIcon = NAV_ICON_MAP[view] ?? Layers;
 
   const renderObjectPane = (paneView: ObjectView) => {
     if (selectedObject && view === paneView) {
-      const paneLabel = NAV_ITEMS.find((n) => n.id === paneView)?.label ?? currentNavLabel;
+      const paneLabel = NAV_LABEL_MAP[paneView] ?? currentNavLabel;
       return (
         <EnterOnce key={selectedObject.object_id} className="w-full">
           <ObjectWorkspace
@@ -1320,6 +1396,7 @@ export default function App() {
             backLabel={`返回${paneLabel}`}
             onBack={() => setSelectedObjectId(null)}
             onSetTodoStatus={handleSetTodoStatus}
+            onDelete={handleSoftDelete}
             onOpenMetadata={() => setMetaOpen(true)}
             onSaveField={applyHumanFieldPatch}
             onSaveTags={handleSaveTags}
@@ -1342,6 +1419,7 @@ export default function App() {
           onSelect={(o) => openObjectById(o.object_id)}
           onSetTodoStatus={handleSetTodoStatus}
           onToggleSubtask={handleToggleSubtask}
+          onDeleteTodo={handleSoftDelete}
           onCreate={() => setObjectForm({ initialSpecUrn: SPEC_URNS.TODO })}
           onCreateQuickTodo={handleQuickCreateTodo}
           onGoCapture={() => navigateView('capture')}
@@ -1497,37 +1575,45 @@ export default function App() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 text-sm min-w-0 truncate">
-              <button
-                type="button"
-                onClick={() => handleNavSelect('capture')}
-                aria-label="回到记录页"
-                title="回到记录页"
-                className="flex items-center gap-1.5 font-display font-bold text-ink whitespace-nowrap rounded-md hover:text-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 shrink-0"
-              >
-                <ShiguangLogo size={16} className="text-accent shrink-0" />
-                <span>拾光</span>
-              </button>
-              {selectedObject ? (
-                <>
-                  <span className="text-ink-muted" aria-hidden="true">
-                    /
-                  </span>
-                  <span className="font-medium text-ink whitespace-nowrap truncate max-w-[160px] sm:max-w-[240px]">
-                    {getSpecLabel(selectedObject.spec_urn)} · {getObjectTitle(selectedObject)}
-                  </span>
-                </>
-              ) : (
-                <span className="md:hidden flex items-center gap-2 min-w-0">
-                  <span className="text-ink-muted" aria-hidden="true">
-                    /
-                  </span>
-                  <span className="font-medium text-ink whitespace-nowrap truncate">
+            {selectedObject ? (
+              <div className="flex items-center gap-2 text-sm min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedObjectId(null)}
+                  className="flex items-center gap-1.5 text-ink-muted hover:text-ink transition-colors font-medium shrink-0"
+                >
+                  <CurrentNavIcon className="w-4 h-4 text-accent" />
+                  <span>{currentNavLabel}</span>
+                </button>
+                <span className="text-ink-muted/50" aria-hidden="true">
+                  /
+                </span>
+                <span className="font-semibold text-ink whitespace-nowrap truncate max-w-[200px] sm:max-w-[360px]">
+                  {getSpecLabel(selectedObject.spec_urn)} · {getObjectTitle(selectedObject)}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2.5 text-sm min-w-0">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/10 text-accent shrink-0">
+                  <CurrentNavIcon className="w-4 h-4" />
+                </div>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-semibold text-ink text-[15px] tracking-normal">
                     {currentNavLabel}
                   </span>
-                </span>
-              )}
-            </div>
+                  {view === 'todo' && (
+                    <span className="rounded-full bg-accent-soft text-accent px-2 py-0.5 text-xs font-medium tabular-nums">
+                      {todoActiveCount > 0 ? `${todoActiveCount} 项待处理` : '全部搞定'}
+                    </span>
+                  )}
+                  {view === 'objects' && (
+                    <span className="rounded-full bg-surface-muted text-ink-muted px-2 py-0.5 text-xs font-medium tabular-nums">
+                      {objects.length} 个对象
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -1541,8 +1627,8 @@ export default function App() {
             </button>
           </div>
         </header>
-        {/* Notice banner */}
-        {notice && (
+        {/* Notice banner for non-capture views */}
+        {notice && view !== 'capture' && (
           <div
             role={notice.kind === 'error' ? 'alert' : 'status'}
             className={`px-4 sm:px-6 py-2 text-xs border-b border-line flex items-center justify-between gap-4 ${
@@ -1584,8 +1670,28 @@ export default function App() {
                   <KeepAlivePane
                     active={view === 'capture'}
                     outgoing={outgoingView === 'capture'}
-                    className="w-full max-w-2xl mx-auto -mt-12"
+                    className="w-full max-w-2xl mx-auto -mt-12 space-y-3"
                   >
+                    {notice && (
+                      <div
+                        role={notice.kind === 'error' ? 'alert' : 'status'}
+                        className={`rounded-xl px-4 py-2.5 text-xs flex items-center justify-between gap-3 shadow-sm ${
+                          notice.kind === 'error'
+                            ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-900'
+                            : 'bg-surface border border-line text-ink'
+                        }`}
+                      >
+                        <span className="font-medium">{notice.text}</span>
+                        <button
+                          type="button"
+                          aria-label="关闭提示"
+                          onClick={() => setNotice(null)}
+                          className="shrink-0 p-0.5 text-ink-muted hover:text-ink"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                     <CaptureComposer
                       active={view === 'capture'}
                       submitting={submitting}

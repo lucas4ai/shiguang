@@ -344,6 +344,28 @@ function createGeminiChatProvider(cfg) {
           latency_ms: Date.now() - started
         };
       } catch (err) {
+        if (model !== "gemini-2.5-flash") {
+          try {
+            const fallbackInteraction = await ai.interactions.create({
+              model: "gemini-2.5-flash",
+              system_instruction: req.system_instruction,
+              input: toInputBlocks(req.messages),
+              store: false,
+              ...responseFormat ? { response_format: responseFormat } : {}
+            });
+            const text = fallbackInteraction.output_text?.trim() ?? "";
+            if (text) {
+              return {
+                text,
+                provider_id: "gemini",
+                provider_label: `${label} (gemini-2.5-flash)`,
+                model: "gemini-2.5-flash",
+                latency_ms: Date.now() - started
+              };
+            }
+          } catch {
+          }
+        }
         if (err instanceof AIProviderError) throw err;
         const reason = err instanceof Error ? err.message : "\u672A\u77E5\u9519\u8BEF";
         throw new AIProviderError("gemini", `Gemini \u8C03\u7528\u5931\u8D25\uFF1A${truncate(reason, 400)}`, 502);
@@ -1015,12 +1037,12 @@ var TRIAGE_SYSTEM_INSTRUCTION = `\u4F60\u662F\u201C\u62FE\u5149\uFF08Shiguang\uF
 
 \u3010\u4E3B\u52A8\u89C4\u5212\u786C\u89C4\u5219\uFF08\u6700\u9AD8\u4F18\u5148\u7EA7\uFF09\u3011
 1. \u6807\u9898\u63D0\u70BC\uFF1A\u628A\u53E3\u8BED\u5316\u8868\u8FBE\u3001\u8BA1\u5212\u53E5\u3001\u7948\u4F7F\u53E5\u63D0\u70BC\u4E3A\u7B80\u77ED\u52A8\u4F5C\u6807\u9898\uFF08\u226412 \u5B57\uFF0C\u5982\u300C\u82F1\u8BED\u5B66\u4E60\u300D\u300C\u8F66\u8F86\u4FDD\u517B\u300D\u300C\u63D0\u4EA4\u5468\u62A5\u300D\uFF09\u3002\u4E25\u7981\u628A\u6574\u53E5\u539F\u6587\u76F4\u63A5\u5F53 title\u3002\u539F\u53E5\u4E2D\u7684\u9891\u7387\u3001\u65F6\u957F\u3001\u4E0A\u4E0B\u6587\u3001\u63D0\u9192\u65B9\u5F0F\u7B49\u7EC6\u8282\u5199\u5165 notes\u3001subtasks \u6216\u5176\u5B83\u7ED3\u6784\u5316\u5B57\u6BB5\uFF0C\u4E0D\u8981\u4E22\u6389\u3002
-2. \u65F6\u95F4\u89C4\u5212\uFF1A\u6240\u6709\u76F8\u5BF9\u65F6\u95F4\uFF08\u4ECA\u5929/\u660E\u5929/\u4E0B\u5468/\u63A5\u4E0B\u6765\u7684\u4E00\u5468/20\u70B9/3\u5929\u540E/\u672C\u6708\u5E95\u7B49\uFF09\u5FC5\u987B\u57FA\u4E8E\u8F93\u5165\u4E2D\u6CE8\u5165\u7684\u300C\u5F53\u524D\u65F6\u95F4\u300D\u6362\u7B97\u6210\u5E26\u672C\u673A\u65F6\u533A\u504F\u79FB\u7684 ISO 8601 \u5B57\u7B26\u4E32\uFF08\u5982 2026-12-23T20:00:00+08:00\uFF09\uFF0C\u586B\u5165 started_at / due_at / reminder_at\u3002\u80FD\u63A8\u65AD\u7684\u65F6\u95F4\u4E00\u5F8B\u66FF\u7528\u6237\u586B\u597D\uFF0C\u4E0D\u8981\u7559\u7A7A\u8BA9\u7528\u6237\u624B\u9009\u3002
+2. \u65F6\u95F4\u89C4\u5212\uFF1A\u6240\u6709\u76F8\u5BF9\u65F6\u95F4\uFF08\u4ECA\u5929/\u660E\u5929/\u4E0B\u5468/\u63A5\u4E0B\u6765\u7684\u4E00\u5468/20\u70B9/3\u5929\u540E/\u672C\u6708\u5E95\u7B49\uFF09\u5FC5\u987B\u76F4\u63A5\u57FA\u4E8E\u8F93\u5165\u4E2D\u6CE8\u5165\u7684\u300C\u5F53\u524D\u65F6\u95F4\u300D\u6240\u5728\u65F6\u533A\u6362\u7B97\uFF0C\u539F\u6837\u6CBF\u7528\u5176\u65F6\u533A\u504F\u79FB\uFF08\u4F8B\u5982\u5F53\u524D\u65F6\u95F4\u4E3A <\u672C\u5730\u65E5\u671F>T<\u65F6\u95F4><\u65F6\u533A\u504F\u79FB>\uFF0C\u5219 20:00 \u5199\u4F5C <\u65E5\u671F>T20:00:00<\u540C\u4E00\u65F6\u533A\u504F\u79FB>\uFF09\uFF0C\u586B\u5165 started_at / due_at / reminder_at\u3002\u7981\u6B62\u8F6C\u6362\u6210 UTC\uFF08Z / +00:00\uFF09\u6216\u5176\u4ED6\u56FA\u5B9A\u65F6\u533A\u3002\u80FD\u63A8\u65AD\u7684\u65F6\u95F4\u4E00\u5F8B\u66FF\u7528\u6237\u586B\u597D\uFF0C\u4E0D\u8981\u7559\u7A7A\u8BA9\u7528\u6237\u624B\u9009\u3002
    - \u5F00\u59CB\u65F6\u95F4 started_at\uFF1A\u8BA1\u5212\u4ECE\u4F55\u65F6\u5F00\u59CB\uFF08\u65E0\u660E\u786E\u8BF4\u660E\u65F6\u586B\u5F53\u524D\u65F6\u95F4\uFF09\u3002
    - \u622A\u6B62\u65F6\u95F4 due_at\uFF1A\u8BA1\u5212\u5230\u4F55\u65F6\u7ED3\u675F\uFF08\u300C\u63A5\u4E0B\u6765\u7684\u4E00\u5468\u300D\u2192 \u5F53\u524D\u65F6\u95F4 + 7 \u5929\uFF1B\u300C\u6BCF\u5929\u300D\u2192 \u5468\u671F\u5199\u5165 notes\uFF0C\u7ED3\u675F\u65F6\u95F4\u4ECD\u6309\u6574\u4F53\u5468\u671F\u586B due_at\uFF09\u3002
    - \u4E0D\u8981\u586B\u5199\u65E9\u4E8E\u5F53\u524D\u65F6\u95F4\u7684 due_at / reminder_at\uFF0C\u9664\u975E\u7528\u6237\u660E\u786E\u8868\u8FF0\u7684\u662F\u8FC7\u53BB\u4E8B\u4EF6\u3002
 3. \u72B6\u6001\u89C4\u5212\uFF1Astatus \u5FC5\u987B\u7ED9\u51FA\u5408\u7406\u503C\uFF0C\u4E0D\u53EF\u7701\u7565\u2014\u2014\u672A\u6765\u8BA1\u5212\u7528 "open"\uFF1B\u660E\u786E\u6B63\u5728\u505A\uFF08\u300C\u6B63\u5728\u300D\u300C\u5DF2\u7ECF\u5728\u505A\u300D\uFF09\u7528 "in_progress"\uFF1B\u660E\u786E\u5DF2\u5B8C\u6210\uFF08\u300C\u5DF2\u7ECF\u505A\u5B8C\u300D\uFF09\u7528 "done" \u4E14\u8865 completed_at\uFF1B\u660E\u786E\u53D6\u6D88\u7528 "cancelled" \u4E14\u8865 cancelled_at\u3002
-4. \u63D0\u9192\u89C4\u5212\uFF1A\u300CX \u70B9\u63D0\u793A/\u63D0\u9192\u6211\u300D\u2192 reminder_at \u586B\u6700\u8FD1\u4E00\u6B21\u8BE5\u65F6\u523B\uFF08\u5E26\u65F6\u533A\u504F\u79FB\uFF09\uFF1B\u82E5\u540C\u65F6\u5B58\u5728\u5468\u671F\uFF08\u5982\u300C\u6BCF\u5929 20:00\u300D\uFF09\uFF0C\u5468\u671F\u5199\u8FDB notes\uFF0C\u5E76\u53EF\u5728 subtasks \u6309\u5929\u5217\u51FA\uFF0C\u4F46\u540C\u4E00\u4EF6\u4E8B\u4ECD\u662F\u4E00\u4E2A\u5F85\u529E\u5BF9\u8C61\u3002
+4. \u63D0\u9192\u89C4\u5212\uFF1A\u300CX \u70B9\u63D0\u793A/\u63D0\u9192\u6211\u300D\u2192 reminder_at \u586B\u6700\u8FD1\u4E00\u6B21\u8BE5\u65F6\u523B\uFF08\u6CBF\u7528\u5F53\u524D\u65F6\u95F4\u6CE8\u5165\u7684\u65F6\u533A\u504F\u79FB\uFF09\uFF1B\u82E5\u540C\u65F6\u5B58\u5728\u5468\u671F\uFF08\u5982\u300C\u6BCF\u5929 20:00\u300D\uFF09\uFF0C\u5468\u671F\u5199\u8FDB notes\uFF0C\u5E76\u53EF\u5728 subtasks \u6309\u5929\u5217\u51FA\uFF0C\u4F46\u540C\u4E00\u4EF6\u4E8B\u4ECD\u662F\u4E00\u4E2A\u5F85\u529E\u5BF9\u8C61\u3002
 5. \u62C6\u5206\u539F\u5219\uFF1A\u540C\u4E00\u4EF6\u4E8B\u7684\u65F6\u95F4\u3001\u9891\u7387\u3001\u63D0\u9192\u3001\u5907\u6CE8\u5C5E\u4E8E\u540C\u4E00\u4E2A\u5BF9\u8C61\uFF0C\u4E0D\u8981\u62C6\u788E\uFF1B\u53EA\u6709\u771F\u6B63\u72EC\u7ACB\u7684\u4E3B\u9898\u624D\u62C6\u6210\u591A\u4E2A\u5BF9\u8C61\u3002\u82E5\u8F93\u5165\u540C\u65F6\u5305\u542B\u5F85\u529E\u548C\u7075\u611F/\u7B14\u8BB0\uFF0C\u5E94\u5206\u522B\u62C6\u5206\u3002
 6. \u4F18\u5148\u7EA7\uFF1A\u65E0\u660E\u786E\u7D27\u6025\u8868\u8FBE\u65F6\u4E00\u5F8B "normal"\uFF1B\u51FA\u73B0\u300C\u5FC5\u987B/\u6025/\u91CD\u8981/\u5C3D\u5FEB\u300D\u7528 "high"\uFF0C\u300C\u7ACB\u523B/\u9A6C\u4E0A/\u6700\u7D27\u6025/\u622A\u6B62\u4ECA\u5929\u300D\u7528 "urgent"\u3002
 7. \u82E5\u5305\u542B\u56FE\u7247\uFF0C\u8BC6\u522B\u5173\u952E\u6587\u5B57\u5199\u5165 ocr_text\uFF0C\u5E76\u5728 caption \u63CF\u8FF0\u753B\u9762\uFF1B\u4E0D\u8981\u675C\u64B0\u4E0D\u5B58\u5728\u7684 URL \u6216\u6570\u5B57\u3002
@@ -1028,10 +1050,10 @@ var TRIAGE_SYSTEM_INSTRUCTION = `\u4F60\u662F\u201C\u62FE\u5149\uFF08Shiguang\uF
 
 \u3010\u793A\u4F8B\u3011
 \u8F93\u5165\uFF1A\u300C\u63A5\u4E0B\u6765\u7684\u4E00\u5468\uFF0C\u6211\u4F1A\u597D\u597D\u5B66\u4E60\u82F1\u8BED\uFF0C\u6BCF\u5929\u81F3\u5C11\u534A\u4E2A\u5C0F\u65F6\uFF0C20\u70B9\u65F6\u5019\u63D0\u793A\u6211\u5B66\u4E60\u300D
-\uFF08\u5047\u8BBE\u6CE8\u5165\u7684\u5F53\u524D\u65F6\u95F4\u4E3A 2026-12-23T12:04:00+08:00\uFF0C\u661F\u671F\u4E09\uFF09
+\uFF08\u5047\u8BBE\u6CE8\u5165\u7684\u5F53\u524D\u65F6\u95F4\u4E3A 2026-12-23T12:04:00+00:00\uFF08\u4EC5\u793A\u4F8B\uFF0C\u5B9E\u9645\u4EE5\u5F53\u6B21\u6CE8\u5165\u7684\u504F\u79FB\u4E3A\u51C6\uFF09\uFF0C\u661F\u671F\u4E09\uFF09
 \u8F93\u51FA\uFF1A
-{"items":[{"spec_urn":"urn:shiguang:object:todo:1","tags":["\u5B66\u4E60","\u82F1\u8BED"],"payload":{"title":"\u82F1\u8BED\u5B66\u4E60","status":"open","priority":"normal","started_at":"2026-12-23T12:04:00+08:00","due_at":"2026-12-30T12:04:00+08:00","reminder_at":"2026-12-23T20:00:00+08:00","notes":"\u6BCF\u5929\u81F3\u5C11\u534A\u5C0F\u65F6\uFF0C\u6301\u7EED\u4E00\u5468\uFF1B\u6BCF\u592920:00\u63D0\u9192"},"confidence_note":"\u5DF2\u89C4\u5212\u4E3A\u4E00\u5468\u5B66\u4E60\u5F85\u529E\u5E76\u5B89\u6392\u4ECA\u592920:00\u63D0\u9192"}]}
-\u6CE8\u610F\uFF1A\u793A\u4F8B\u91CC\u7684\u5177\u4F53\u65F6\u95F4\u4EC5\u7528\u4E8E\u6F14\u793A\u5B57\u6BB5\u5173\u7CFB\uFF0C\u5B9E\u9645\u8F93\u51FA\u5FC5\u987B\u4EE5\u5F53\u6B21\u6CE8\u5165\u7684\u300C\u5F53\u524D\u65F6\u95F4\u300D\u6362\u7B97\uFF0C\u4E0D\u53EF\u7167\u6284\u793A\u4F8B\u65F6\u95F4\u3002
+{"items":[{"spec_urn":"urn:shiguang:object:todo:1","tags":["\u5B66\u4E60","\u82F1\u8BED"],"payload":{"title":"\u82F1\u8BED\u5B66\u4E60","status":"open","priority":"normal","started_at":"2026-12-23T12:04:00+00:00","due_at":"2026-12-30T12:04:00+00:00","reminder_at":"2026-12-23T20:00:00+00:00","notes":"\u6BCF\u5929\u81F3\u5C11\u534A\u5C0F\u65F6\uFF0C\u6301\u7EED\u4E00\u5468\uFF1B\u6BCF\u592920:00\u63D0\u9192"},"confidence_note":"\u5DF2\u89C4\u5212\u4E3A\u4E00\u5468\u5B66\u4E60\u5F85\u529E\u5E76\u5B89\u6392\u4ECA\u592920:00\u63D0\u9192"}]}
+\u6CE8\u610F\uFF1A\u793A\u4F8B\u91CC\u7684\u5177\u4F53\u65E5\u671F\u4E0E\u504F\u79FB\u4EC5\u7528\u4E8E\u6F14\u793A\u683C\u5F0F\u5173\u7CFB\uFF0C\u5B9E\u9645\u8F93\u51FA\u5FC5\u987B\u4E25\u683C\u4F7F\u7528\u5F53\u6B21\u6CE8\u5165\u7684\u300C\u5F53\u524D\u65F6\u95F4\u300D\u53CA\u5176\u65F6\u533A\u504F\u79FB\uFF0C\u4E0D\u53EF\u7167\u6284\u793A\u4F8B\u3002
 
 \u5141\u8BB8\u7684 spec_urn\uFF1A
 1. urn:shiguang:object:todo:1 (\u5F85\u529E\uFF0C\u4E0E todo.v1.1.0 \u4E00\u81F4)
@@ -1158,14 +1180,78 @@ var TODO_TIME_KEYS = [
   "cancelled_at"
 ];
 var ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
-function formatTimezoneOffset(date) {
-  const minutes = -date.getTimezoneOffset();
-  const sign = minutes >= 0 ? "+" : "-";
-  const abs = Math.abs(minutes);
-  return `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+var HAS_TZ_SUFFIX_RE = /(Z|[+-]\d{2}:?\d{2})$/;
+function sanitizeTimeZone(raw) {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 64) return null;
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone: trimmed });
+    return trimmed;
+  } catch {
+    return null;
+  }
 }
-function buildNowContext(now = /* @__PURE__ */ new Date()) {
-  return `\u5F53\u524D\u65F6\u95F4\uFF1A${now.toISOString()}\uFF08\u672C\u5730\u65F6\u533A\u504F\u79FB\uFF1A${formatTimezoneOffset(now)}\uFF0C\u661F\u671F${WEEKDAYS[now.getDay()]}\uFF09`;
+function getZoneOffsetMinutes(date, timeZone) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour12: false,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    }).formatToParts(date);
+    const lookup = Object.fromEntries(parts.map((p) => [p.type, Number(p.value)]));
+    const hour = lookup.hour === 24 ? 0 : lookup.hour;
+    const asUtcMs = Date.UTC(
+      lookup.year,
+      lookup.month - 1,
+      lookup.day,
+      hour,
+      lookup.minute,
+      lookup.second
+    );
+    return Math.round((asUtcMs - date.getTime()) / 6e4);
+  } catch {
+    return null;
+  }
+}
+function resolveTzOffsetMinutes(now, tzOffsetMinutes, timeZone) {
+  if (typeof tzOffsetMinutes === "number" && Number.isFinite(tzOffsetMinutes) && tzOffsetMinutes >= -840 && tzOffsetMinutes <= 840) {
+    return Math.round(tzOffsetMinutes);
+  }
+  const safeZone = sanitizeTimeZone(timeZone);
+  if (safeZone) {
+    const derived = getZoneOffsetMinutes(now, safeZone);
+    if (derived !== null) return derived;
+  }
+  return -now.getTimezoneOffset();
+}
+function formatOffsetSuffix(offsetMinutes) {
+  const sign = offsetMinutes >= 0 ? "+" : "-";
+  const abs = Math.abs(offsetMinutes);
+  return `${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+}
+function formatLocalIso(now, offsetMinutes) {
+  const shifted = new Date(now.getTime() + offsetMinutes * 6e4);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(
+    shifted.getUTCDate()
+  )}T${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}:${pad(
+    shifted.getUTCSeconds()
+  )}${formatOffsetSuffix(offsetMinutes)}`;
+}
+function buildNowContext(now = /* @__PURE__ */ new Date(), tz) {
+  const offsetMinutes = resolveTzOffsetMinutes(now, tz?.tz_offset_minutes, tz?.time_zone);
+  const shifted = new Date(now.getTime() + offsetMinutes * 6e4);
+  const localIso = formatLocalIso(now, offsetMinutes);
+  const offsetLabel = `UTC${formatOffsetSuffix(offsetMinutes)}`;
+  const weekday = WEEKDAYS[shifted.getUTCDay()];
+  const safeZone = sanitizeTimeZone(tz?.time_zone);
+  return safeZone ? `\u5F53\u524D\u65F6\u95F4\uFF1A${localIso}\uFF08\u7528\u6237\u65F6\u533A\uFF1A${safeZone}\uFF0C${offsetLabel}\uFF0C\u661F\u671F${weekday}\uFF09` : `\u5F53\u524D\u65F6\u95F4\uFF1A${localIso}\uFF08\u672C\u5730\u65F6\u533A\u504F\u79FB\uFF1A${offsetLabel}\uFF0C\u661F\u671F${weekday}\uFF09`;
 }
 function isValidIso(value) {
   if (typeof value !== "string") return false;
@@ -1179,7 +1265,7 @@ function cleanTodoTitle(value) {
   if (!title) return "\u5F85\u529E";
   return title.length > 40 ? `${title.slice(0, 24)}\u2026` : title;
 }
-function sanitizeTodoPayload(payload, nowIso) {
+function sanitizeTodoPayload(payload, nowLocalIso, offsetSuffix = "+00:00") {
   const next = { ...payload };
   next.title = cleanTodoTitle(next.title);
   next.status = typeof next.status === "string" && TODO_STATUSES.has(next.status) ? next.status : "open";
@@ -1191,21 +1277,21 @@ function sanitizeTodoPayload(payload, nowIso) {
       continue;
     }
     if (isValidIso(raw)) {
-      next[key] = raw.trim();
+      const trimmed = raw.trim();
+      next[key] = HAS_TZ_SUFFIX_RE.test(trimmed) ? trimmed : `${trimmed}${offsetSuffix}`;
     } else {
       delete next[key];
     }
   }
-  if (typeof next.started_at !== "string") next.started_at = nowIso;
-  if (next.status === "done" && typeof next.completed_at !== "string") next.completed_at = nowIso;
+  if (typeof next.started_at !== "string") next.started_at = nowLocalIso;
+  if (next.status === "done" && typeof next.completed_at !== "string") next.completed_at = nowLocalIso;
   if (next.status === "cancelled" && typeof next.cancelled_at !== "string") {
-    next.cancelled_at = nowIso;
+    next.cancelled_at = nowLocalIso;
   }
   return next;
 }
-function sanitizeItems(raw) {
+function sanitizeItems(raw, nowLocalIso, offsetSuffix) {
   if (!Array.isArray(raw)) return [];
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const items = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== "object") continue;
@@ -1218,7 +1304,7 @@ function sanitizeItems(raw) {
     items.push({
       spec_urn: specUrn,
       tags,
-      payload: specUrn === "urn:shiguang:object:todo:1" ? sanitizeTodoPayload(payload, nowIso) : payload,
+      payload: specUrn === "urn:shiguang:object:todo:1" ? sanitizeTodoPayload(payload, nowLocalIso, offsetSuffix) : payload,
       ...note ? { confidence_note: note } : {}
     });
   }
@@ -1246,8 +1332,15 @@ async function runAITriage(input) {
   } else if (attachments.some((a) => a.mime_type?.startsWith("image/"))) {
     unreadable.push("\u5168\u90E8\u56FE\u7247\uFF08\u5F53\u524D\u5F15\u64CE\u4E0D\u652F\u6301\u89C6\u89C9\u8F93\u5165\uFF09");
   }
+  const now = /* @__PURE__ */ new Date();
+  const offsetMinutes = resolveTzOffsetMinutes(now, input.tz_offset_minutes, input.time_zone);
+  const offsetSuffix = formatOffsetSuffix(offsetMinutes);
+  const nowLocalIso = formatLocalIso(now, offsetMinutes);
   const lines = [
-    buildNowContext(),
+    buildNowContext(now, {
+      tz_offset_minutes: input.tz_offset_minutes,
+      time_zone: input.time_zone
+    }),
     `\u8F93\u5165\u6A21\u6001\uFF1A${input.modality || "text"}`,
     cleanText ? `\u539F\u59CB\u6587\u672C\uFF1A
 ${cleanText}` : "\uFF08\u65E0\u7EAF\u6587\u672C\uFF0C\u8BF7\u4F9D\u636E\u9644\u4EF6\u5185\u5BB9\u89E3\u6790\uFF09"
@@ -1261,7 +1354,9 @@ ${cleanText}` : "\uFF08\u65E0\u7EAF\u6587\u672C\uFF0C\u8BF7\u4F9D\u636E\u9644\u4
   if (unreadable.length > 0) {
     lines.push(`\u65E0\u6CD5\u8BFB\u53D6\u7684\u9644\u4EF6\uFF1A${unreadable.join("\u3001")}\uFF08\u4E0D\u8981\u675C\u64B0\u5176\u4E2D\u5185\u5BB9\uFF09\u3002`);
   }
-  lines.push("\u8BF7\u4F9D\u636E\u4E0A\u8FF0\u5F53\u524D\u65F6\u95F4\u628A\u76F8\u5BF9\u65F6\u95F4\u6362\u7B97\u4E3A\u5E26\u65F6\u533A\u504F\u79FB\u7684 ISO 8601\uFF0C\u4E3B\u52A8\u586B\u597D\u6807\u9898\u3001started_at\u3001due_at\u3001reminder_at\u3001status \u4E0E priority\u3002");
+  lines.push(
+    `\u8BF7\u4F9D\u636E\u4E0A\u8FF0\u5F53\u524D\u65F6\u95F4\uFF0C\u76F4\u63A5\u4F7F\u7528\u5F53\u524D\u65F6\u533A\u504F\u79FB ${offsetSuffix} \u8F93\u51FA ISO 8601\uFF08\u4F8B\u5982\u4ECA\u5929 20:00 \u5199\u4F5C T20:00:00${offsetSuffix}\uFF0C\u4E0D\u8981\u6362\u7B97\u5230\u5176\u4ED6\u65F6\u533A\uFF09\uFF0C\u4E3B\u52A8\u586B\u597D\u6807\u9898\u3001started_at\u3001due_at\u3001reminder_at\u3001status \u4E0E priority\u3002`
+  );
   const content = [
     { type: "text", text: lines.join("\n\n") },
     ...images
@@ -1279,7 +1374,7 @@ ${cleanText}` : "\uFF08\u65E0\u7EAF\u6587\u672C\uFF0C\u8BF7\u4F9D\u636E\u9644\u4
     provider_label: provider.label,
     model_name: provider.model,
     latency_ms: result.latency_ms,
-    items: sanitizeItems(parsed.items),
+    items: sanitizeItems(parsed.items, nowLocalIso, offsetSuffix),
     source,
     supports_vision: provider.supports_vision
   };
@@ -1488,7 +1583,9 @@ app.post("/api/ai/triage", async (req, res) => {
       text = "",
       modality = "text",
       attachments = [],
-      settings = {}
+      settings = {},
+      tz_offset_minutes,
+      time_zone
     } = req.body ?? {};
     const cleanText = typeof text === "string" ? text.trim() : "";
     const safeAttachments = Array.isArray(attachments) ? attachments : [];
@@ -1501,7 +1598,9 @@ app.post("/api/ai/triage", async (req, res) => {
       text: cleanText,
       modality: typeof modality === "string" ? modality : "text",
       attachments: safeAttachments,
-      settings
+      settings,
+      tz_offset_minutes: typeof tz_offset_minutes === "number" ? tz_offset_minutes : void 0,
+      time_zone: typeof time_zone === "string" ? time_zone : void 0
     });
     res.json({
       provider: result.provider_label,

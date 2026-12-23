@@ -56,7 +56,7 @@ export function createGoogleEmbeddingProvider(cfg: GoogleEmbeddingConfig): Embed
       const started = Date.now();
       const ai = new GoogleGenAI({
         apiKey: cfg.api_key,
-        httpOptions: { headers: { 'User-Agent': 'shiguang-server' } },
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
       });
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);

@@ -11,6 +11,7 @@ import {
   Play,
   RotateCcw,
   ShieldAlert,
+  Trash2,
 } from 'lucide-react';
 import {
   SPEC_URNS,
@@ -42,6 +43,8 @@ export interface ObjectCardProps {
   onToggleSubtask: (obj: ShiguangObject, subtaskId: string) => void | Promise<void>;
   onAdvanceIdea?: (obj: ShiguangObject) => void | Promise<void>;
   onApproveTask?: (obj: ShiguangObject) => void | Promise<void>;
+  onDelete?: (obj: ShiguangObject) => void | Promise<void>;
+  compactBoard?: boolean;
 }
 
 function ImageWithFallback({
@@ -131,11 +134,11 @@ function TagLine({ tags }: { tags: string[] }) {
   );
 }
 
-const TODO_PRIORITY_CHIP: Record<string, string> = {
-  urgent: 'border-red-300 text-red-600 dark:border-red-800 dark:text-red-400',
-  high: 'border-accent/40 text-accent',
-  normal: 'border-line text-ink-muted',
-  low: 'border-line text-ink-muted/80',
+const TODO_PRIORITY_TEXT: Record<string, string> = {
+  urgent: 'text-rose-600 dark:text-rose-400',
+  high: 'text-amber-600 dark:text-amber-400',
+  normal: 'text-ink-muted/75',
+  low: 'text-ink-muted/65',
 };
 
 function TodoCard({
@@ -143,7 +146,10 @@ function TodoCard({
   onSelect,
   onSetTodoStatus,
   onToggleSubtask,
+  onDelete,
+  compactBoard = false,
 }: ObjectCardProps) {
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
   const p = obj.payload;
   const status = normalizeTodoStatus(p.status);
   const isDone = status === 'done';
@@ -161,13 +167,20 @@ function TodoCard({
   const dueSoon = Boolean(dueMeta?.soon && !isClosed && !dueMeta.overdue);
   const dueText = dueRaw
     ? isClosed
-      ? `截止 ${formatShortTime(dueRaw)}`
+      ? formatShortTime(dueRaw)
       : dueMeta
         ? dueMeta.overdue
           ? `逾期：${dueMeta.text}`
-          : `截止 ${dueMeta.text}`
-        : `截止 ${formatShortTime(dueRaw)}`
+          : compactBoard
+            ? dueMeta.text
+            : `截止 ${dueMeta.text}`
+        : compactBoard
+          ? formatShortTime(dueRaw)
+          : `截止 ${formatShortTime(dueRaw)}`
     : null;
+  const lockedCount = Object.keys(obj.field_locks ?? {}).filter(
+    (k) => obj.field_locks[k]?.locked_by === 'human'
+  ).length;
 
   const quickActions: Array<{
     label: string;
@@ -181,22 +194,33 @@ function TodoCard({
   }
   if (status !== 'cancelled') quickActions.push({ label: '取消', next: 'cancelled', icon: Ban });
 
+  const priorityTone = isClosed
+    ? 'text-ink-muted/65'
+    : TODO_PRIORITY_TEXT[priorityKey] ?? TODO_PRIORITY_TEXT.normal;
+
   return (
     <article
-      className={`group cursor-pointer rounded-lg border border-line bg-surface ${TYPE_SCALE.rowPadding} transition-colors hover:border-line-strong ${
+      className={`group cursor-pointer rounded-xl border border-line bg-surface ${
+        compactBoard ? 'p-3.5' : TYPE_SCALE.rowPadding
+      } shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-line-strong ${
         isCancelled ? 'opacity-80' : ''
       }`}
       onClick={() => onSelect(obj)}
+      onMouseLeave={() => {
+        if (confirmDelete) setConfirmDelete(false);
+      }}
     >
-      <CardMetaHeader
-        obj={obj}
-        extra={[
-          statusLabel,
-          ...(subtasks.length ? [`${doneCount}/${subtasks.length} 子任务`] : []),
-        ]}
-      />
+      {!compactBoard && (
+        <CardMetaHeader
+          obj={obj}
+          extra={[
+            statusLabel,
+            ...(subtasks.length ? [`${doneCount}/${subtasks.length} 子任务`] : []),
+          ]}
+        />
+      )}
 
-      <div className="mt-2.5 flex items-start gap-3">
+      <div className={`${compactBoard ? '' : 'mt-2.5 '}flex items-start gap-2.5`}>
         <button
           type="button"
           aria-label={
@@ -208,61 +232,94 @@ function TodoCard({
             e.stopPropagation();
             onSetTodoStatus(obj, isClosed ? 'open' : 'done');
           }}
-          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
+          className={`mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[6px] border transition-colors ${
             isDone
               ? 'border-accent bg-accent text-white dark:text-slate-950'
               : isCancelled
                 ? 'border-line-strong bg-surface-muted text-ink-muted hover:border-accent'
-                : 'border-line-strong bg-surface hover:border-accent'
+                : status === 'in_progress'
+                  ? 'border-accent bg-accent-soft/80 hover:bg-accent-soft'
+                  : priorityKey === 'urgent'
+                    ? 'border-rose-400/90 dark:border-rose-500/80 bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30'
+                    : priorityKey === 'high'
+                      ? 'border-amber-400/90 dark:border-amber-500/80 bg-surface hover:bg-amber-50 dark:hover:bg-amber-950/30'
+                      : 'border-line-strong bg-surface hover:border-accent'
           }`}
         >
-          {isDone && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
-          {isCancelled && <Ban className="w-3 h-3" />}
+          {isDone && <Check className="w-3 h-3 stroke-[3]" />}
+          {isCancelled && <Ban className="w-2.5 h-2.5" />}
+          {status === 'in_progress' && <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />}
         </button>
 
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
             <h3
-              className={`min-w-0 ${TYPE_SCALE.cardTitle} ${
-                isDone
-                  ? 'line-through text-ink-muted'
-                  : isCancelled
-                    ? 'line-through text-ink-muted'
-                    : 'text-ink'
+              className={`min-w-0 ${compactBoard ? 'text-[14px] leading-[21px] font-medium' : TYPE_SCALE.cardTitle} ${
+                isDone || isCancelled ? 'line-through text-ink-muted/75' : 'text-ink'
               }`}
             >
               {getObjectTitle(obj)}
             </h3>
-            <span
-              title={`优先级：${priorityLabel}`}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${
-                TODO_PRIORITY_CHIP[priorityKey] ?? TODO_PRIORITY_CHIP.normal
-              } ${priorityKey === 'normal' ? 'opacity-70' : ''}`}
-            >
-              <Flag className="w-2.5 h-2.5" aria-hidden="true" />
-              {priorityLabel}
-            </span>
+            {!compactBoard && priorityKey !== 'normal' && (
+              <span
+                title={`优先级：${priorityLabel}`}
+                className={`inline-flex shrink-0 items-center gap-1 pt-0.5 text-[11.5px] font-medium ${priorityTone}`}
+              >
+                <Flag
+                  className={`w-3 h-3 ${
+                    priorityKey === 'urgent' || priorityKey === 'high' ? 'fill-current' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                {priorityLabel}
+              </span>
+            )}
           </div>
-          {(dueRaw || status === 'in_progress') && (
-            <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${TYPE_SCALE.rowMeta}`}>
-              {status === 'in_progress' && (
+          {(dueRaw || (compactBoard && (priorityKey !== 'normal' || lockedCount > 0)) || (!compactBoard && status === 'in_progress')) && (
+            <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 ${TYPE_SCALE.rowMeta}`}>
+              {!compactBoard && status === 'in_progress' && (
                 <span className="inline-flex items-center gap-1 text-accent font-medium">
                   <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
                   进行中
                 </span>
               )}
+              {compactBoard && priorityKey !== 'normal' && (
+                <span
+                  title={`优先级：${priorityLabel}`}
+                  className={`inline-flex shrink-0 items-center gap-1 font-medium ${priorityTone}`}
+                >
+                  <Flag
+                    className={`w-3 h-3 ${
+                      priorityKey === 'urgent' || priorityKey === 'high' ? 'fill-current' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {priorityLabel}
+                </span>
+              )}
               {dueRaw && dueText && (
                 <span
                   className={`inline-flex items-center gap-1 tabular-nums ${
-                    dueOverdue
-                      ? 'text-red-600 dark:text-red-400 font-medium'
-                      : dueSoon
-                        ? 'text-accent'
-                        : 'text-ink-muted'
+                    isClosed
+                      ? 'text-ink-muted/65'
+                      : dueOverdue
+                        ? 'text-rose-600 dark:text-rose-400 font-medium'
+                        : dueSoon
+                          ? 'text-accent font-medium'
+                          : 'text-ink-muted'
                   }`}
                 >
                   <Clock className="w-3 h-3" aria-hidden="true" />
                   {dueText}
+                </span>
+              )}
+              {compactBoard && lockedCount > 0 && (
+                <span
+                  className="inline-flex items-center gap-0.5 text-ink-muted/75 tabular-nums ml-auto"
+                  title={`已有 ${lockedCount} 个字段由人工锁定，AI 重解析时不会覆盖`}
+                >
+                  <Lock className="w-3 h-3" aria-hidden="true" />
+                  {lockedCount}
                 </span>
               )}
             </div>
@@ -320,25 +377,66 @@ function TodoCard({
             </div>
           )}
           <TagLine tags={obj.tags} />
-          {quickActions.length > 0 && (
+          {(quickActions.length > 0 || onDelete) && (
             <div
-              className="flex flex-wrap items-center gap-1.5 pt-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+              className={`flex flex-wrap items-center gap-1.5 pt-1 transition-opacity ${
+                confirmDelete
+                  ? 'opacity-100'
+                  : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'
+              }`}
               onClick={(e) => e.stopPropagation()}
             >
-              {quickActions.map((action) => {
-                const ActionIcon = action.icon;
-                return (
+              {confirmDelete ? (
+                <>
                   <button
-                    key={action.next}
                     type="button"
-                    onClick={() => onSetTodoStatus(obj, action.next)}
-                    className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent"
+                    aria-label={`确认删除「${getObjectTitle(obj)}」`}
+                    onClick={() => {
+                      setConfirmDelete(false);
+                      void onDelete?.(obj);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-[11px] font-medium text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-100 dark:hover:bg-rose-900/50"
                   >
-                    <ActionIcon className="w-3 h-3" aria-hidden="true" />
-                    {action.label}
+                    <Trash2 className="w-3 h-3" aria-hidden="true" />
+                    确认删除
                   </button>
-                );
-              })}
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="inline-flex items-center rounded-md border border-line px-2 py-1 text-[11px] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                  >
+                    取消
+                  </button>
+                </>
+              ) : (
+                <>
+                  {quickActions.map((action) => {
+                    const ActionIcon = action.icon;
+                    return (
+                      <button
+                        key={action.next}
+                        type="button"
+                        onClick={() => onSetTodoStatus(obj, action.next)}
+                        className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent"
+                      >
+                        <ActionIcon className="w-3 h-3" aria-hidden="true" />
+                        {action.label}
+                      </button>
+                    );
+                  })}
+                  {onDelete && (
+                    <button
+                      type="button"
+                      aria-label={`删除「${getObjectTitle(obj)}」`}
+                      onClick={() => setConfirmDelete(true)}
+                      className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-800 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                    >
+                      <Trash2 className="w-3 h-3" aria-hidden="true" />
+                      删除
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           )}
         </div>

@@ -102,7 +102,12 @@ function MiniWaveform() {
   );
 }
 
-export function CaptureComposer({ submitting, autoTriage, active = true, onSubmit }: CaptureComposerProps) {
+export function CaptureComposer({
+  submitting,
+  autoTriage,
+  active = true,
+  onSubmit,
+}: CaptureComposerProps) {
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState<BlobRecord[]>([]);
   const [dragKind, setDragKind] = useState<DropKind | null>(null);
@@ -267,8 +272,8 @@ export function CaptureComposer({ submitting, autoTriage, active = true, onSubmi
     if (files.length === 0) return;
 
     const validation = validateIncomingFiles(files, attachments.length, { expectedKind });
-    const notice = buildValidationMessage(validation);
-    setErrorMsg(notice);
+    const noticeMsg = buildValidationMessage(validation);
+    setErrorMsg(noticeMsg);
 
     if (validation.accepted.length === 0) return;
 
@@ -975,7 +980,16 @@ export function CaptureComposer({ submitting, autoTriage, active = true, onSubmi
             </button>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {submitting && (
+              <span
+                role="status"
+                className="text-xs text-ink-muted whitespace-nowrap select-none pr-0.5"
+              >
+                {autoTriage ? '正在整理…' : '正在保存…'}
+              </span>
+            )}
+
             {recording && recordMode === 'transcribe' ? (
               <button
                 type="button"
@@ -1008,10 +1022,14 @@ export function CaptureComposer({ submitting, autoTriage, active = true, onSubmi
               type="button"
               disabled={!canSubmit}
               onClick={() => void handleSubmit()}
-              aria-label={submitting ? '正在保存' : '发送'}
-              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
+              aria-label={submitting ? (autoTriage ? '正在整理' : '正在保存') : '发送'}
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors shrink-0"
             >
-              <ArrowUp className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+              {submitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ArrowUp className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>

@@ -28,6 +28,7 @@ export interface RouteInput {
   specUrns?: string[];
   /** Optional embedding of the new input, used when an object carries one. */
   embedding?: number[];
+  incomingTitle?: string;
 }
 
 export interface RouteTarget extends ShiguangObject {
@@ -116,34 +117,39 @@ export function routeCapture(
   const inputTokens = tokenizeForRoute(input.text);
   const specUrns = new Set(input.specUrns ?? []);
   const targets = options?.targets;
+  const incomingTitleNorm = (input.incomingTitle ?? '').trim().toLowerCase();
 
-  if (inputTokens.size === 0 && !input.embedding) {
+  if (inputTokens.size === 0 && !input.embedding && !incomingTitleNorm) {
     return { decision: 'new', candidates: [] };
   }
 
   const candidates: RouteCandidate[] = [];
   for (const obj of objects) {
     if (obj.deleted_at || obj.purged_at) continue;
-    const candidateTokens = tokenizeForRoute(objectRoutingText(obj));
-    const inside = containment(inputTokens, candidateTokens);
-    const overlap = jaccard(inputTokens, candidateTokens);
-    const target = targets?.find((t) => t.object_id === obj.object_id);
-    const semantic =
-      input.embedding && target?.embedding ? cosine(input.embedding, target.embedding) : 0;
-    if (inside === 0 && overlap === 0 && semantic <= 0) continue;
-    // Containment drives the decision (does the input talk about this object?);
-    // Jaccard only breaks ties between similar candidates. Semantic similarity
-    // (when both embeddings exist) takes over when lexical signals are thin.
-    const lexical = inside * 0.75 + overlap * 0.25;
-    const score = Math.max(lexical, semantic > 0 ? semantic * 0.95 : 0);
-    // Same-spec bonus: a new "todo-ish" sentence is more likely to amend a todo.
-    const specBoost = specUrns.size === 0 || specUrns.has(obj.spec_urn) ? 0.12 : 0;
-    const boosted = score + (score > 0 ? specBoost : 0);
+    const existingTitle = typeof obj.payload?.title === 'string' ? obj.payload.title.trim().toLowerCase() : '';
+    const isSameSpec = specUrns.size === 0 || specUrns.has(obj.spec_urn);
+
+    let score = 0;
+    if (incomingTitleNorm && existingTitle && isSameSpec && (incomingTitleNorm === existingTitle || existingTitle.includes(incomingTitleNorm) || incomingTitleNorm.includes(existingTitle))) {
+      score = 0.95;
+    } else {
+      const candidateTokens = tokenizeForRoute(objectRoutingText(obj));
+      const inside = containment(inputTokens, candidateTokens);
+      const overlap = jaccard(inputTokens, candidateTokens);
+      const target = targets?.find((t) => t.object_id === obj.object_id);
+      const semantic =
+        input.embedding && target?.embedding ? cosine(input.embedding, target.embedding) : 0;
+      if (inside === 0 && overlap === 0 && semantic <= 0) continue;
+      const lexical = inside * 0.75 + overlap * 0.25;
+      score = Math.max(lexical, semantic > 0 ? semantic * 0.95 : 0);
+      const specBoost = specUrns.size === 0 || specUrns.has(obj.spec_urn) ? 0.12 : 0;
+      score = score + (score > 0 ? specBoost : 0);
+    }
     candidates.push({
       object_id: obj.object_id,
       spec_urn: obj.spec_urn,
       title: typeof obj.payload?.title === 'string' ? obj.payload.title : '',
-      score: Number(boosted.toFixed(4)),
+      score: Number(score.toFixed(4)),
     });
   }
 

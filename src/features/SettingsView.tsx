@@ -414,7 +414,7 @@ export function SettingsView({
                   provider,
                   provider_label: EMBEDDING_PROVIDER_LABELS[provider] ?? provider,
                   ...(provider === 'google'
-                    ? { model_name: 'gemini-embedding-001', dimension: 3072 }
+                    ? { model_name: 'gemini-embedding-2', dimension: 3072 }
                     : {
                         model_name: 'wemm-embedding-omni-0.9b',
                         base_url: embeddingDraft.base_url || 'http://localhost:7860/v1',
@@ -440,7 +440,7 @@ export function SettingsView({
               type="text"
               value={embeddingDraft.model_name}
               onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, model_name: e.target.value })}
-              placeholder={embeddingDraft.provider === 'google' ? 'gemini-embedding-001' : 'wemm-embedding-omni-0.9b'}
+              placeholder={embeddingDraft.provider === 'google' ? 'gemini-embedding-2' : 'wemm-embedding-omni-0.9b'}
               className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
             />
           </div>

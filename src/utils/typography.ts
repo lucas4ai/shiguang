@@ -5,22 +5,22 @@
  * never drift apart into ad-hoc text-2xl/text-xs magic numbers again.
  */
 export const TYPE_SCALE = {
-  /** Page-level h2: 20px semibold, one step above card titles. */
-  pageTitle: 'text-[20px] leading-7 font-semibold tracking-tight',
+  /** Page-level h2: 19px semibold, clean balanced spacing. */
+  pageTitle: 'text-[19px] leading-6 font-semibold tracking-normal',
   /** Page-level icon next to the h2: 18px. */
   pageIcon: 'w-[18px] h-[18px]',
-  /** Page description line: 12.5px secondary ink. */
-  pageDesc: 'text-[12.5px] leading-5 text-ink-secondary',
-  /** Quick-add input line: 13px, compact height. */
-  quickAddInput: 'text-[13px] leading-5',
+  /** Page description line: 13px secondary ink. */
+  pageDesc: 'text-[13px] leading-5 text-ink-secondary',
+  /** Quick-add input line: 14px, comfortable reading. */
+  quickAddInput: 'text-[14px] leading-5 tracking-normal',
   /** Quick-add submit button: 12px. */
   quickAddButton: 'text-[12px]',
-  /** Group / board-column header: 11px uppercase, wide tracking, muted. */
-  groupHeader: 'text-[11px] leading-4 font-semibold uppercase tracking-[0.08em] text-ink-muted',
-  /** Card / row title: 14px medium. */
-  cardTitle: 'text-[14px] leading-5 font-medium',
-  /** Row meta (dates / priority / subtask counters / tags): 11px. */
-  rowMeta: 'text-[11px] leading-4',
+  /** Group / board-column header: 12px font-semibold, muted. */
+  groupHeader: 'text-[12px] leading-4 font-semibold tracking-normal text-ink-muted',
+  /** Card / row title: 14.5px medium for natural readability. */
+  cardTitle: 'text-[14.5px] leading-5 font-medium tracking-normal',
+  /** Row meta (dates / priority / subtask counters / tags): 11.5px. */
+  rowMeta: 'text-[11.5px] leading-4',
   /** Compact row/card padding so density matches across list and board. */
   rowPadding: 'px-3 py-2.5',
 } as const;

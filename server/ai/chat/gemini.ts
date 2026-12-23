@@ -46,8 +46,9 @@ function toInputBlocks(messages: ChatMessage[]): GeminiInputBlock[] {
 
 export function createGeminiChatProvider(cfg: GeminiChatConfig): ChatProvider {
   const model = cfg.model.trim();
-  const label = cfg.label?.trim() || 'Gemini（服务端回退）';
-  const timeoutMs = cfg.timeout_ms && cfg.timeout_ms > 0 ? cfg.timeout_ms : 120_000;
+  const label = cfg.label?.trim() || 'Gemini';
+  const thinkingLevel =
+    model === 'gemini-3.5-flash-lite' || model === 'gemini-helium' ? 'minimal' : 'low';
 
   return {
     id: 'gemini',
@@ -58,13 +59,13 @@ export function createGeminiChatProvider(cfg: GeminiChatConfig): ChatProvider {
     configured: Boolean(cfg.api_key && model),
     async complete(req: ChatCompletionRequest): Promise<ChatCompletionResult> {
       if (!cfg.api_key) {
-        throw new AIProviderError('gemini', '服务端未配置 GEMINI_API_KEY，无法使用 Gemini 回退。', 503);
+        throw new AIProviderError('gemini', '服务端未配置 GEMINI_API_KEY，无法调用 Gemini。', 503);
       }
 
       const started = Date.now();
       const ai = new GoogleGenAI({
         apiKey: cfg.api_key,
-        httpOptions: { headers: { 'User-Agent': 'shiguang-server' } },
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
       });
 
       const wantJson = req.response_format === 'json_object';
@@ -83,7 +84,7 @@ export function createGeminiChatProvider(cfg: GeminiChatConfig): ChatProvider {
           input: toInputBlocks(req.messages) as never,
           store: false,
           ...(responseFormat ? { response_format: responseFormat as never } : {}),
-          generation_config: { thinking_level: 'low' },
+          generation_config: { thinking_level: thinkingLevel },
         });
 
         const text = interaction.output_text?.trim() ?? '';
