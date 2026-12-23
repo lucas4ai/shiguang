@@ -45,6 +45,12 @@ test('isSafeRenderUrl and isSafeImageUrl reject script protocols', () => {
   assert.equal(isSafeRenderUrl('javascript:alert(1)'), false);
   assert.equal(isSafeRenderUrl('data:text/html,<script>alert(1)</script>'), false);
   assert.equal(isSafeRenderUrl('//evil.example.com'), false);
+  // Browsers strip tab/newline/C0 controls before URL parsing: these must not
+  // slip past the scheme check as "relative paths".
+  assert.equal(isSafeRenderUrl('java\tscript:alert(1)'), false);
+  assert.equal(isSafeRenderUrl('java\nscript:alert(1)'), false);
+  assert.equal(isSafeRenderUrl('\u0001javascript:alert(1)'), false);
+  assert.equal(isSafeRenderUrl('  https://example.com '), true);
 
   assert.equal(isSafeImageUrl('data:image/png;base64,AAAA'), true);
   assert.equal(isSafeImageUrl('blob:https://example.com/123'), true);

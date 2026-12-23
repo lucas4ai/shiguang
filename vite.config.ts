@@ -15,7 +15,8 @@ export default defineConfig(() => {
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
-        closeBundle(error?: Error): void {
+        // Async copy keeps Vite 8's native (rolldown) teardown stable on Windows.
+      async closeBundle(error?: Error): Promise<void> {
           if (error) {
             return;
           }
@@ -23,7 +24,7 @@ export default defineConfig(() => {
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
+            await fs.promises.cp(srcAssets, distAssets, { recursive: true, force: true });
           }
         },
       },

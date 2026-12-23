@@ -1,4 +1,3 @@
-import React from 'react';
 import { DESIGN_TYPE_SCALE, STATUS_TONE_CLASS, type StatusTone } from '../../design/designTokens';
 import { resolveStatus } from '../../design/statusSemantics';
 

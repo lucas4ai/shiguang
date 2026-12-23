@@ -36,6 +36,7 @@ import {
 } from '../utils/format';
 import { TYPE_SCALE } from '../utils/typography';
 import { countNoteWords, estimateReadingMinutes, stripMarkdown } from '../utils/markdown';
+import { safeExternalUrl } from '../features/clip/clipUtils';
 
 export interface ObjectCardProps {
   obj: ShiguangObject;
@@ -561,6 +562,7 @@ function ClipCard({ obj, onSelect }: ObjectCardProps) {
   const p = obj.payload;
   const highlights = Array.isArray(p.highlights) ? (p.highlights as string[]) : [];
   const sourceUrl = typeof p.source_url === 'string' ? p.source_url : '';
+  const safeUrl = safeExternalUrl(sourceUrl);
 
   return (
     <article
@@ -573,9 +575,9 @@ function ClipCard({ obj, onSelect }: ObjectCardProps) {
       />
       <div className="flex items-start justify-between gap-3">
         <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
-        {sourceUrl && (
+        {sourceUrl && safeUrl && (
           <a
-            href={sourceUrl}
+            href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`打开原链接「${getObjectTitle(obj)}」`}

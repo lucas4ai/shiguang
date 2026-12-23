@@ -132,6 +132,7 @@
     "title": "lww",
     "goal": "lww",
     "state": "lww",
+    "permission_scope": "lww",
     "summary": "lww",
     "artifacts": "append",
     "logs": "append",

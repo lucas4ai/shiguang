@@ -1,6 +1,6 @@
 import React, { type ComponentType } from 'react';
 import { Inbox } from 'lucide-react';
-import { DESIGN_TYPE_SCALE, RADIUS } from '../../design/designTokens';
+import { DESIGN_TYPE_SCALE } from '../../design/designTokens';
 
 export interface EmptyStateProps {
   icon?: ComponentType<{ className?: string }>;

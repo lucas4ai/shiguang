@@ -1,0 +1,31 @@
+# 拾光 · HTTP API 契约
+
+> 代码依据：`server.ts`（Express，默认 `PORT=3000`，监听 `0.0.0.0`，`express.json({ limit: '15mb' })`）与 `src/services/aiClient.ts`、`src/App.tsx`、`src/components/shared/scopeActions.ts`。服务端独占 AI 密钥，浏览器不直连上游模型。
+
+## 1. 错误格式（现状）
+
+- 普通请求错误：`{ "error": "<中文说明>" }`；`AIProviderError` 附带 `provider` 字段（`{ "error", "provider" }`），HTTP 状态取 `err.status`（400–599）否则 `502`；未知异常一律 `502`。
+- SSE 流式错误在 HTTP 200 后以事件 `data: {"error":"..."}` 下发。
+- 当前**无统一 `code` 字段**；客户端统一读取 `data.error`。新增错误码时应扩展为 `{ error, code? }` 且保持向后兼容。
+
+## 2. 路由清单（server.ts 实际存在）
+
+| 路由 | 请求 | 响应（200） | 错误码 | 调用方 |
+| --- | --- | --- | --- | --- |
+| `GET /api/health` | 无 | `{ ok: true, hasBuiltinAI, hasCustomAIKey, engines: { chat: { default_provider, active_provider }, embedding: {...}, asr: {...} } }` | 无显式失败分支 | 运维健康探测；`docs/local-ai-services.md` |
+| `GET /api/ai/providers` | 无 | `describeAIEngines()`：`chat` / `embedding` / `asr` 的 `default_provider`、`active_provider`、`fallback_order`、`providers[]`（不含密钥） | 无显式失败分支 | `src/services/aiClient.ts:fetchAIProviders` → `SettingsView` |
+| `POST /api/ai/transcribe` | `multipart/form-data`，字段 `file=<audio>`（≤25MB），可选 `model`、`language` | `{ text, duration_ms, provider, provider_id, model, source, latency_ms }` | 400（非 multipart / 空音频 / 非 `audio/*`）；502/上游状态 `{ error, provider? }` | `src/services/aiClient.ts:transcribeAudio` |
+| `POST /api/ai/transcribe/stream` | 同上，`multipart/form-data` | `text/event-stream`：增量 `data: {"text":"<累计文本>"}`；结束 `data: {"done":true, text, duration_ms, provider, provider_id, model, latency_ms}` + `data: [DONE]` | 400 JSON `{ error }`（入参错误）；流内 `data: {"error":"..."}` | `src/services/aiClient.ts:streamTranscribeAudio` |
+| `POST /api/ai/triage` | JSON `{ text?, modality?, attachments?, settings? }`；`attachments` 元素含 `blob_id`/`mime_type`/`filename`/`data_url`；`settings.prompt_version` 缺省 `v1.0` | `{ provider, provider_id, model_name, prompt_version, source, latency_ms, items: [{ spec_urn, tags, payload, confidence_note? }] }` | 400（文本与附件同时为空）；502/上游状态 `{ error, provider? }` | `src/App.tsx:runAITriageForRaw`、作用域 `ScopeActionContext.triage`；`src/components/shared/scopeActions.ts` |
+| `POST /api/ai/embed` | JSON `{ texts?: string[], text?: string, settings?, model?, dimension? }`；≤64 段、每段 ≤8000 字符 | `{ provider, provider_id, model, dimension, count, source, latency_ms, vectors: number[][] }` | 400（空文本 / 超段数 / 超字符 / `settings.base_url` 非 http(s)）；502/上游状态 `{ error, provider? }` | `src/services/aiClient.ts:embedTexts`（预留语义召回，见 `docs/adr/003-retrieval.md`） |
+
+## 3. 静态资源与 SPA 回退
+
+- 非生产：`createViteServer({ server: { middlewareMode: true }, appType: 'spa' })` 挂载 `vite.middlewares`，与 API 同端口开发。
+- 生产：`express.static(dist)` + `app.get('*', index.html)`（仅当 `dist` 存在）；`pnpm build` 产出 `dist/` 与 `server.js`，`pnpm start` 启动后者。
+
+## 4. 契约约束
+
+- `text` 与 `settings` 均由客户端传入；`scopeHint` 仅追加到 `triage.text`，原件 `RawEntry` 不受影响（见 `docs/adr/004-ai-orchestration.md`）。
+- `items[].spec_urn` / `payload` 必须符合 `packages/spec/schemas/*.json`；客户端用 `validateObjectPayload` 校验并做作用域硬过滤。
+- 上游端点由 `server/ai/config.ts` 与 `.env.example` 控制（`AI_CHAT_*`、`AI_EMBEDDING_*`、`AI_ASR_*`），默认 WeMM embedding `http://localhost:7860/v1/embeddings`、Qwen3-ASR `http://localhost:8000/v1`；`BYO_AI_API_KEY` / `BYO_EMBEDDING_API_KEY` 不进入前端包。

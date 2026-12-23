@@ -1,7 +1,7 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Layers } from 'lucide-react';
 import { getSpecLabel } from '../../utils/format';
-import { DESIGN_TYPE_SCALE, BORDER, RADIUS } from '../../design/designTokens';
+import { DESIGN_TYPE_SCALE, BORDER } from '../../design/designTokens';
 import { SCOPE_SPEC_URNS } from './scopeActions';
 
 export interface ScopeSelectorProps {

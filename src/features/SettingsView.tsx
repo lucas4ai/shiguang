@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Upload, RotateCcw, Sun, Moon } from 'lucide-react';
 import {
   DEFAULT_EMBEDDING_SETTINGS,
   EMBEDDING_PROVIDER_LABELS,
   listSpecs,
-  mergeEmbeddingSettings,
   type AISettings,
   type EmbeddingSettings,
   type ExportBundle,

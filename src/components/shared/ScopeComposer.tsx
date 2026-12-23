@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ArrowUp, FileText, Loader2, Lock, Plus, X } from 'lucide-react';
 import type { BlobRecord } from '@shiguang/core';
 import { CaptureComposer, detectModality } from '../../features/CaptureComposer';

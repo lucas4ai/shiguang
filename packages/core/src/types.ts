@@ -248,6 +248,8 @@ export interface NotePayload extends Record<string, unknown> {
   reviewed_at?: string | null;
   reminder_at?: string | null;
   pinned?: boolean;
+  /** v1.3: unified pinned-at timestamp (ISO 8601 / null); legacy `pinned` stays readable. */
+  pinned_at?: string | null;
   cover_ref?: string | null;
   render_mode?: NoteRenderMode;
   word_count?: number;

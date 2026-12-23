@@ -47,7 +47,7 @@ function toInputBlocks(messages: ChatMessage[]): GeminiInputBlock[] {
 export function createGeminiChatProvider(cfg: GeminiChatConfig): ChatProvider {
   const model = cfg.model.trim();
   const label = cfg.label?.trim() || 'Gemini（服务端回退）';
-  const timeoutMs = cfg.timeout_ms && cfg.timeout_ms > 0 ? cfg.timeout_ms : 120_000;
+  // cfg.timeout_ms is accepted for config compatibility; the Gemini SDK uses its own default timeout.
 
   return {
     id: 'gemini',

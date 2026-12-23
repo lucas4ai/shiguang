@@ -74,7 +74,12 @@ export function extractMarkdownHeadings(markdown: string): MarkdownHeading[] {
 
 /** True for links that cannot execute scripts or trigger unintended protocols. */
 export function isSafeRenderUrl(url: string): boolean {
-  const trimmed = url.trim();
+  // Browsers strip ASCII tab/newline and leading/trailing C0 controls before
+  // parsing a URL, so "java\tscript:" would execute as javascript: unless the
+  // scheme check normalizes the same way first.
+  const trimmed = url
+    .replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, '')
+    .replace(/[\t\n\r]/g, '');
   if (!trimmed) return false;
   if (trimmed.startsWith('#')) return true;
   if (trimmed.startsWith('//')) return false;

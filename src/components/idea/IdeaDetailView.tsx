@@ -24,7 +24,6 @@ import {
 } from '@shiguang/core';
 import { MetaChip, StatusBadge } from '../shared';
 import { formatFullTime, getSpecLabel, getObjectTitle } from '../../utils/format';
-import { TYPE_SCALE } from '../../utils/typography';
 import { ideaMaturityTone } from './ideaMaturity';
 
 export interface IdeaDetailViewProps {

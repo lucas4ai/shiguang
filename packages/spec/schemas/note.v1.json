@@ -1,6 +1,6 @@
 {
   "spec_urn": "urn:shiguang:object:note:1",
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "title": "笔记",
   "description": "结构化长文、会议纪要、摘要与附件引用；支持 Markdown 渲染、卡片/列表/表格多视图、基础元数据（标签、分类、状态、别名）与隐藏式软删除墓碑。",
   "payload_schema": {
@@ -61,6 +61,13 @@
         "type": "boolean",
         "description": "是否置顶（列表优先展示）",
         "default": false
+      },
+      "pinned_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "置顶时间（ISO 8601），null 表示未置顶；统一置顶口径，兼容旧 pinned 布尔字段"
       },
       "render_mode": {
         "type": "string",
@@ -179,6 +186,7 @@
     "media_refs": "append",
     "cover_ref": "lww",
     "pinned": "lww",
+    "pinned_at": "lww",
     "render_mode": "lww",
     "word_count": "lww",
     "reading_minutes": "lww",

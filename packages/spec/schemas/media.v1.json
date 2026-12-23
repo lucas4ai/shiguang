@@ -123,10 +123,12 @@
   },
   "merge_rules": {
     "title": "lww",
+    "media_kind": "lww",
     "caption": "lww",
     "ocr_text": "lww",
     "media_refs": "append",
     "timestamps": "append",
+    "extracted_meta": "lww",
     "reviewed_at": "lww",
     "captured_at": "lww",
     "location": "lww",

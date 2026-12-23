@@ -20,6 +20,7 @@ import { NoteBodyPanel, type NoteBodyMode } from '../features/NoteBodyPanel';
 import { buildSchemaFormModel, type SchemaField } from '../utils/schemaForm';
 import { formatFullTime, getObjectTitle, getSpecLabel, NOTE_STATUS_LABELS } from '../utils/format';
 import { countNoteWords, estimateReadingMinutes } from '../utils/markdown';
+import { safeExternalUrl } from './clip/clipUtils';
 export interface ObjectWorkspaceProps {
   obj: ShiguangObject;
   blobsById: Record<string, BlobRecord>;
@@ -763,10 +764,11 @@ export function ObjectWorkspace({
     if (obj.spec_urn === SPEC_URNS.CLIP) {
       const sourceUrl =
         typeof drafts.source_url === 'string' ? drafts.source_url.trim() : '';
-      if (!sourceUrl) return null;
+      const safeUrl = safeExternalUrl(sourceUrl);
+      if (!sourceUrl || !safeUrl) return null;
       return (
         <a
-          href={sourceUrl}
+          href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-surface-muted px-3 py-1.5 text-xs text-accent hover:bg-accent-soft transition-colors"
@@ -792,7 +794,6 @@ export function ObjectWorkspace({
   };
 
   const titleField = fieldByKey('title');
-  const isEditable = (key: string) => editableKeys.has(key);
   const hero = model.spec ? renderHero() : null;
 
   // Note content-first branch: body panel + title + derived line only.

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { RefreshCw, Camera } from 'lucide-react';
 import type { ObjectSnapshot, ProcessingRun, RawEntry, ShiguangObject, SyncOp } from '@shiguang/core';
 import {

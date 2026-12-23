@@ -28,7 +28,6 @@ import {
   MODALITY_LABELS,
   RUN_STATUS_LABELS,
   formatFullTime,
-  getSpecLabel,
   objectToMarkdown,
   triggerFileDownload,
 } from '../utils/format';

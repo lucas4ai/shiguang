@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   SPEC_URNS,
   applySyncOp,
-  buildNoteDerivedFields,
   buildNoteEditPatch,
   buildNotePayload,
   buildPurgeOp,
@@ -12,6 +11,7 @@ import {
   countNoteWords,
   estimateReadingMinutes,
   getSpec,
+  notePinnedAtOf,
   validateObjectPayload,
   type NotePayload,
   type ShiguangObject,
@@ -43,10 +43,12 @@ const opOpts = {
   createdAt: '2026-01-01T00:01:00.000Z',
 };
 
-test('Note schema v1.2 adds metadata, rendering, pinning and derived fields while keeping legacy payloads valid', () => {
+test('Note schema v1.3 adds unified pinned_at and retains v1.2 metadata, rendering, pinning and derived fields', () => {
   const spec = getSpec(SPEC_URNS.NOTE);
-  assert.equal(spec?.schema_version, '1.2.0');
+  assert.equal(spec?.schema_version, '1.3.0');
   assert.ok(spec?.payload_schema.properties.pinned);
+  assert.ok(spec?.payload_schema.properties.pinned_at);
+  assert.equal(spec?.merge_rules.pinned_at, 'lww');
   assert.ok(spec?.payload_schema.properties.render_mode);
   assert.ok(spec?.payload_schema.properties.word_count);
   assert.ok(spec?.payload_schema.properties.reading_minutes);
@@ -167,4 +169,19 @@ test('Soft delete writes tombstone metadata, restore reverses it, purge stays ir
   assert.equal(resurrect.applied, false);
   assert.equal(resurrect.reason, 'already_purged');
   assert.equal(resurrect.object.deleted_at, opOpts.createdAt);
+});
+
+test('notePinnedAtOf prefers v1.3 pinned_at and stays compatible with legacy pinned', () => {
+  const pinAt = '2026-02-01T09:00:00.000Z';
+  const fallback = '2026-01-01T00:00:00.000Z';
+  assert.equal(notePinnedAtOf({ pinned_at: pinAt }), pinAt);
+  // Explicit pinned_at wins over legacy pinned even in a mixed payload.
+  assert.equal(notePinnedAtOf({ pinned_at: pinAt, pinned: false }), pinAt);
+  assert.equal(notePinnedAtOf({ pinned_at: null, pinned: true }), null);
+  assert.equal(notePinnedAtOf({ pinned_at: 'not-a-date', pinned: true }), null);
+  // Legacy boolean pinned: true uses the caller's fallback (envelope updated_at).
+  assert.equal(notePinnedAtOf({ pinned: true }, fallback), fallback);
+  assert.equal(notePinnedAtOf({ pinned: false }, fallback), null);
+  assert.equal(notePinnedAtOf({ pinned: true }) !== null, true);
+  assert.equal(notePinnedAtOf(null, fallback), null);
 });

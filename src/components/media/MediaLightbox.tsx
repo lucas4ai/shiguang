@@ -3,7 +3,7 @@
  * aspect-preserving large image, click-to-zoom overlay, Esc to close,
  * keyboard prev/next between the object's image refs.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from 'lucide-react';
 import type { BlobRecord } from '@shiguang/core';
 

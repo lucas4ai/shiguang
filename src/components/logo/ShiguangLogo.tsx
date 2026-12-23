@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface ShiguangLogoProps {
   /** Rendered width/height in px. */
   size?: number;

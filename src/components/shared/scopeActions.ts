@@ -155,7 +155,6 @@ export function buildScopeHint(
   selectedSpecUrns: readonly string[] = [],
   target: ShiguangObject | null = null
 ): string {
-  const allowed = resolveAllowedSpecUrns(scope, selectedSpecUrns);
   if (scope.kind === 'object') {
     const label = getSpecLabel(scope.specUrn ?? target?.spec_urn ?? '');
     const title = target?.payload?.title;

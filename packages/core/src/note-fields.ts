@@ -132,3 +132,36 @@ export function buildNoteEditPatch(
   }
   return next;
 }
+
+/**
+ * Sentinel returned for legacy `pinned: true` notes when no fallback timestamp
+ * is supplied. Keeps the return value non-null so callers can use
+ * `notePinnedAtOf(...) !== null` as the pin predicate without special cases.
+ */
+const LEGACY_PINNED_AT = '1970-01-01T00:00:00.000Z';
+
+function isValidIso(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && !Number.isNaN(new Date(value).getTime());
+}
+
+/**
+ * Unified pinned-at timestamp (ISO 8601) for a note payload, or `null` when unpinned.
+ *
+ * - `pinned_at` (note v1.3, lww) is authoritative whenever present: a valid ISO
+ *   string pins the note, explicit `null` (or an invalid value) unpins it.
+ * - Legacy `pinned: true` payloads without `pinned_at` resolve to `fallbackAt`
+ *   (typically the envelope `updated_at`), or to `LEGACY_PINNED_AT` if omitted.
+ * - Unknown/future payload fields are never mutated.
+ */
+export function notePinnedAtOf(
+  payload: Record<string, unknown> | null | undefined,
+  fallbackAt?: string | null
+): string | null {
+  if (payload && 'pinned_at' in payload) {
+    return isValidIso(payload.pinned_at) ? payload.pinned_at : null;
+  }
+  if (payload?.pinned === true) {
+    return isValidIso(fallbackAt) ? fallbackAt : LEGACY_PINNED_AT;
+  }
+  return null;
+}

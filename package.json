@@ -1,15 +1,22 @@
 {
-  "name": "react-example",
+  "name": "shiguang",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.1",
   "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js",
     "start": "node server.js",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test \"src/**/*.test.ts\" \"packages/**/*.test.ts\"",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "lint": "pnpm typecheck"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

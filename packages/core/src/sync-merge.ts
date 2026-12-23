@@ -172,7 +172,11 @@ function applySyncOpInner(obj: ShiguangObject, op: SyncOp): MergeResult {
   }
 
   // Append merge does not discard concurrent additions
-  if (op.op_type === 'add' || hint === 'append') {
+  // Spec-level "append" defaults only apply to additive ops: a full-array
+  // `set` (human form edit) must replace, exactly like the envelope tags rule.
+  // Ops that explicitly carry merge_hint "append" (AI unions) keep appending.
+  const explicitAppend = op.merge_hint === 'append';
+  if (op.op_type === 'add' || (explicitAppend && hint === 'append')) {
     const merged = mergeArrayAppend(currentValue, parsedValue);
     if (isPayloadField) {
       next.payload[fieldKey] = merged;

@@ -6,7 +6,7 @@
  * overdue days with a red dot. Selecting a day expands an inline day panel
  * listing that day's todos as compact TodoRows.
  */
-import React, { useMemo, useState } from 'react';import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useMemo, useState } from 'react';import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { ShiguangObject, TodoStatus } from '@shiguang/core';
 import { TYPE_SCALE } from '../../utils/typography';
 import {
@@ -25,14 +25,6 @@ export interface TodoCalendarProps {
    * (the shared animationKey remounts the calendar content on every switch). */
   cursor: { year: number; month: number };
   onCursorChange: (cursor: { year: number; month: number }) => void;
-}
-
-const WEEKDAY_MS = 7 * 24 * 3600 * 1000;
-
-function sameDay(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
-  );
 }
 
 function weekdayLabel(date: Date): string {

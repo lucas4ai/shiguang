@@ -90,6 +90,7 @@
     "source_url": "immutable",
     "snapshot_md": "crdt",
     "highlights": "append",
+    "site_name": "lww",
     "reviewed_at": "lww",
     "saved_at": "lww",
     "reading_progress": "lww"

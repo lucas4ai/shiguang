@@ -395,7 +395,7 @@ function renderBlocks(
       if (isTaskList) {
         blocks.push(
           <ul key={key} className="space-y-2">
-            {items.map((item, idx) => {
+            {items.map((_item, idx) => {
               const task = taskItems[idx]!;
               const checked = task[1].toLowerCase() === 'x';
               return (

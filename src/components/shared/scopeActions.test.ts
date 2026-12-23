@@ -13,7 +13,6 @@ import {
   registerScopeActionHandler,
   resolveAllowedSpecUrns,
   runScopeActionHandlers,
-  unregisterScopeActionHandler,
 } from './scopeActions';
 
 function makeObject(specUrn: string, payload: Record<string, unknown>, extra: Partial<ShiguangObject> = {}): ShiguangObject {

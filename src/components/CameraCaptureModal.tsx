@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Video, Square, SwitchCamera, RotateCcw, Check, X } from 'lucide-react';
 import type { BlobRecord } from '@shiguang/core';
 import { sha256Hex } from '../utils/crypto';
