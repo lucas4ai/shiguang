@@ -2240,26 +2240,28 @@ export default function App() {
     }
     if (paneView === 'todo') {
       return (
-        <>
-        <div className="space-y-4">
-          <TodoView
-            objects={objects}
-            blobsById={blobsById}
-            onSelect={(o) => openObjectById(o.object_id)}
-            onSetTodoStatus={handleSetTodoStatus}
-            onToggleSubtask={handleToggleSubtask}
-            onCreate={() => setObjectForm({ initialSpecUrn: SPEC_URNS.TODO })}
-            onCreateQuickTodo={handleQuickCreateTodo}
-            onGoCapture={() => navigateView('capture')}
-          />
+        <div className="flex flex-col h-full min-h-0">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+            <TodoView
+              objects={objects}
+              blobsById={blobsById}
+              onSelect={(o) => openObjectById(o.object_id)}
+              onSetTodoStatus={handleSetTodoStatus}
+              onToggleSubtask={handleToggleSubtask}
+              onCreate={() => setObjectForm({ initialSpecUrn: SPEC_URNS.TODO })}
+              onCreateQuickTodo={handleQuickCreateTodo}
+              onGoCapture={() => navigateView('capture')}
+            />
+          </div>
+          <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
+            <ScopeComposer
+              scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
+              mentionCandidates={mentionCandidates}
+              submitting={submitting}
+              onSubmit={handleScopeSubmit}
+            />
+          </div>
         </div>
-          <ScopeComposer
-            scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
-            mentionCandidates={mentionCandidates}
-            submitting={submitting}
-            onSubmit={handleScopeSubmit}
-          />
-        </>
       );
     }
     if (paneView === 'objects') {
@@ -2346,7 +2348,8 @@ export default function App() {
       paneView === 'bill' ||
       isCustomType;
     return (
-      <>
+      <div className="flex flex-col h-full min-h-0">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="space-y-5">
         {!hasDedicatedView && (
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -2510,22 +2513,25 @@ export default function App() {
           </div>
         )}
         </div>
-        <ScopeComposer
-          scope={
-            selectedObject && selectedObject.spec_urn === typeSpec && view === paneView
-              ? { kind: 'object', specUrn: typeSpec, objectId: selectedObject.object_id }
-              : { kind: 'type', specUrn: typeSpec }
-          }
-          mentionCandidates={mentionCandidates}
-          submitting={submitting}
-          onSubmit={handleScopeSubmit}
-        />
-        </>
-      );
+        </div>
+        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
+          <ScopeComposer
+            scope={
+              selectedObject && selectedObject.spec_urn === typeSpec && view === paneView
+                ? { kind: 'object', specUrn: typeSpec, objectId: selectedObject.object_id }
+                : { kind: 'type', specUrn: typeSpec }
+            }
+            mentionCandidates={mentionCandidates}
+            submitting={submitting}
+            onSubmit={handleScopeSubmit}
+          />
+        </div>
+      </div>
+    );
     };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex">
+    <div className="h-screen bg-canvas text-ink flex overflow-hidden">
       {/* Progressive Responsive Left Sidebar (Desktop Expanded -> Tablet Icon Rail -> Mobile Drawer) */}
       <ProgressiveSidebar
         items={navItems}
@@ -2617,7 +2623,7 @@ export default function App() {
         {/* Content + Optional Desktop Inspector */}
         <div className="flex-1 flex min-w-0">
           <main
-            className={`flex-1 min-w-0 w-full pb-[var(--sg-composer-space)] ${
+            className={`flex-1 min-w-0 w-full overflow-y-auto ${
               view === 'capture'
                 ? 'flex items-center justify-center px-4 sm:px-6 py-10'
                 : isObjectView

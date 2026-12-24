@@ -105,7 +105,7 @@ export function ScopeComposer({
   return (
       <div
         style={fixedStyle}
-        className={`${isFixed ? 'fixed bottom-3 z-10 max-w-4xl' : 'sticky bottom-3'} z-10 mt-4 ${className}`}
+        className={`${isFixed ? 'fixed bottom-3 z-10 max-w-4xl' : ''} z-10 ${className}`}
         data-scope-kind={bottomScope.kind}
         data-scope-urn={bottomScope.specUrn ?? ''}
         data-scope-object={bottomScope.objectId ?? ''}
