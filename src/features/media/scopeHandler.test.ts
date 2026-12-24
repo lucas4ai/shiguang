@@ -29,6 +29,7 @@ function makeCtx(overrides: {
   objects?: ShiguangObject[];
   target?: ShiguangObject | null;
   patchObject?: ScopeActionContext['patchObject'];
+  patchObjectFields?: ScopeActionContext['patchObjectFields'];
   createObject?: ScopeActionContext['createObject'];
 }): ScopeActionContext {
   const patches: Array<{ id: string; path: string; value: unknown }> = [];
@@ -49,6 +50,9 @@ function makeCtx(overrides: {
       prompt_version: '',
       auto_triage_on_capture: false,
     },
+    patchObjectFields:
+      overrides.patchObjectFields ??
+      (async () => {}),
     patchObject:
       overrides.patchObject ??
       (async (obj, path, value) => {

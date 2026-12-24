@@ -42,7 +42,11 @@ export interface SpecDefinition {
     additionalProperties?: boolean;
   };
   actions: SpecAction[];
-  events: string[];
+  /**
+   * Optional event declarations (ADR-005 定稿 §5): unconsumed declarations
+   * were cut, so events are declared only when a consumer exists.
+   */
+  events?: string[];
   search_index: SpecSearchIndex;
   merge_rules: Record<string, MergeHint>;
 }
@@ -387,6 +391,46 @@ export interface ExportBundle {
   relations: ObjectRelation[];
   sync_ops: SyncOp[];
   snapshots: ObjectSnapshot[];
+  /**
+   * User-defined object recipes (ADR-005 定稿 §4.2). Optional for backward
+   * compatibility with v1 bundles written before custom specs existed.
+   */
+  custom_specs?: SpecDefinition[];
+}
+
+/**
+ * Stored bill status (ADR-005 定稿 §0/§1): only these three values ever hit
+ * the payload; `overdue` is derived from `next_due_at` at render time and is
+ * never persisted.
+ */
+export type BillStatus = 'unpaid' | 'paid' | 'cancelled';
+
+export type BillingCycle = 'one_time' | 'monthly' | 'quarterly' | 'yearly';
+
+export const BILL_STATUSES: readonly BillStatus[] = ['unpaid', 'paid', 'cancelled'];
+
+export const BILLING_CYCLES: readonly BillingCycle[] = [
+  'one_time',
+  'monthly',
+  'quarterly',
+  'yearly',
+];
+
+/** Typed helper for the bill v1 payload (ADR-005 定稿 §1，11 个属性). */
+export interface BillPayload extends Record<string, unknown> {
+  title: string;
+  amount: number;
+  currency?: string;
+  billing_cycle?: BillingCycle;
+  /** Timezone-less due date (`YYYY-MM-DD`, schema format `date`). */
+  next_due_at?: string | null;
+  status?: BillStatus;
+  category?: string;
+  account?: string;
+  auto_renew?: boolean;
+  /** Kept per arbitration but inert in v1 (no system push). */
+  reminder_at?: string | null;
+  notes?: string;
 }
 
 export const SPEC_URNS = {
@@ -396,4 +440,5 @@ export const SPEC_URNS = {
   IDEA: 'urn:shiguang:object:idea:1',
   TASK: 'urn:shiguang:object:task:1',
   CLIP: 'urn:shiguang:object:clip:1',
+  BILL: 'urn:shiguang:object:bill:1',
 } as const;

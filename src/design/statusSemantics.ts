@@ -49,6 +49,12 @@ export const STATUS_SEMANTICS: Record<string, Record<string, StatusSemantic>> = 
     reviewed: { label: '已回看', tone: 'success' },
     unreviewed: { label: '未回看', tone: 'neutral' },
   },
+  [SPEC_URNS.BILL]: {
+    unpaid: { label: '未支付', tone: 'warning' },
+    paid: { label: '已支付', tone: 'success' },
+    overdue: { label: '已逾期', tone: 'danger' },
+    cancelled: { label: '已取消', tone: 'muted' },
+  },
 };
 
 /** Field inside payload that carries the status for each spec. */
@@ -57,6 +63,7 @@ export const STATUS_FIELD_BY_SPEC: Record<string, string> = {
   [SPEC_URNS.NOTE]: 'note_status',
   [SPEC_URNS.IDEA]: 'maturity',
   [SPEC_URNS.TASK]: 'state',
+  [SPEC_URNS.BILL]: 'status',
 };
 
 export function resolveStatus(
@@ -79,6 +86,11 @@ export function getObjectStatus(obj: {
       return { field, value, semantic: resolveStatus(obj.spec_urn, value) };
     }
     return null;
+  }
+  // Custom objects: optional `status` field; unknown values fall back to neutral semantics.
+  if (typeof obj.payload?.status === 'string' && obj.payload.status) {
+    const value = obj.payload.status;
+    return { field: 'status', value, semantic: resolveStatus(obj.spec_urn, value) };
   }
   if (obj.spec_urn === SPEC_URNS.MEDIA || obj.spec_urn === SPEC_URNS.CLIP) {
     const value = typeof obj.payload?.reviewed_at === 'string' && obj.payload.reviewed_at ? 'reviewed' : 'unreviewed';

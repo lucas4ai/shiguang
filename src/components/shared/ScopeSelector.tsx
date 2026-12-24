@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Layers } from 'lucide-react';
 import { getSpecLabel } from '../../utils/format';
 import { DESIGN_TYPE_SCALE, BORDER } from '../../design/designTokens';
-import { SCOPE_SPEC_URNS } from './scopeActions';
+import { getScopeSpecUrns } from './scopeActions';
 
 export interface ScopeSelectorProps {
   /** Selected spec URNs; empty array means 全部 (all object types). */
@@ -42,6 +42,7 @@ export function ScopeSelector({
     };
   }, [open]);
 
+  const scopeSpecUrns = getScopeSpecUrns();
   const isAll = value.length === 0;
   const summary = isAll
     ? '全部'
@@ -105,7 +106,7 @@ export function ScopeSelector({
             </button>
           </div>
           <div className="pt-1 space-y-0.5" role="group" aria-label="对象类型多选">
-            {SCOPE_SPEC_URNS.map((specUrn) => {
+            {scopeSpecUrns.map((specUrn) => {
               const checked = value.includes(specUrn);
               return (
                 <label

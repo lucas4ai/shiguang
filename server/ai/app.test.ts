@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createApp, type ApiErrorBody } from './app';
+import { createApp, isAllowedOrigin, type ApiErrorBody } from './app';
 
 let server: http.Server;
 let base: string;
@@ -131,4 +131,46 @@ test('unknown /api route and oversized JSON body return unified error codes', as
   });
   assert.equal(huge.status, 413);
   assert.equal(((await huge.json()) as ApiErrorBody).code, 'payload_too_large');
+});
+
+// ---------------------------------------------------------------------------
+// 简单 Origin 校验（ADR-005 定稿 §3.1）：服务端持有上游密钥，跨站浏览器请求
+// 必须在进入任何路由前被 403 forbidden 拒绝。
+// ---------------------------------------------------------------------------
+
+test('isAllowedOrigin allows same-host, loopback and configured APP_URL origins', () => {
+  assert.equal(isAllowedOrigin(undefined, 'localhost:3000'), true); // curl / SSR
+  assert.equal(isAllowedOrigin('', 'localhost:3000'), true);
+  assert.equal(isAllowedOrigin('http://localhost:3000', 'localhost:3000'), true);
+  assert.equal(isAllowedOrigin('http://127.0.0.1:5173', 'localhost:3000'), true);
+  assert.equal(isAllowedOrigin('http://myapp.localhost:3000', 'localhost:3000'), true);
+  assert.equal(isAllowedOrigin('http://[::1]:3000', 'localhost:3000'), true);
+  assert.equal(isAllowedOrigin('not a url', 'localhost:3000'), false);
+  assert.equal(isAllowedOrigin('ftp://localhost:3000', 'localhost:3000'), false);
+});
+
+test('cross-site Origin is rejected with 403 forbidden before any route runs', async () => {
+  const evil = await fetch(`${base}/api/ai/triage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+    body: JSON.stringify({ text: 'hi' }),
+  });
+  assert.equal(evil.status, 403);
+  const evilData = (await evil.json()) as ApiErrorBody;
+  assert.equal(evilData.code, 'forbidden');
+
+  const evilGet = await fetch(`${base}/api/health`, {
+    headers: { Origin: 'https://evil.example' },
+  });
+  assert.equal(evilGet.status, 403);
+
+  // 同源（本机回环）请求照常通过：空 body 命中业务校验（400 invalid_request）。
+  const sameOrigin = await fetch(`${base}/api/ai/triage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: `http://localhost:${new URL(base).port}` },
+    body: JSON.stringify({}),
+  });
+  assert.equal(sameOrigin.status, 400);
+  const sameData = (await sameOrigin.json()) as ApiErrorBody;
+  assert.equal(sameData.code, 'invalid_request');
 });

@@ -17,6 +17,12 @@ const PORT =
   !isProduction && envPort && nginxPort && envPort === nginxPort
     ? Number(process.env.DEFAULT_APP_PORT || 3000)
     : Number(process.env.PORT || 3000);
+/**
+ * 默认仅绑定本机回环地址（ADR-005 定稿 §3.1）：AI 代理持有上游密钥，
+ * 不应默认暴露到局域网。部署方可用 HOST 显式覆盖（如 HOST=0.0.0.0），
+ * 并配合 APP_URL 放行跨域来源。
+ */
+const HOST = process.env.HOST || '127.0.0.1';
 
 const app = createApp();
 
@@ -38,8 +44,8 @@ async function startServer() {
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Shiguang server listening on http://localhost:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`Shiguang server listening on http://${HOST}:${PORT}`);
   });
 }
 

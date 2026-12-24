@@ -2,6 +2,7 @@ export * from './types';
 export * from './ai-settings';
 export * from './hlc';
 export * from './spec-registry';
+export * from './spec-validation';
 export * from './sync-merge';
 export * from './repository';
 export * from './ai-adapter';

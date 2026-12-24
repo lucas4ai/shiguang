@@ -4,12 +4,18 @@ import mediaSpec from '../../spec/schemas/media.v1.json';
 import ideaSpec from '../../spec/schemas/idea.v1.json';
 import taskSpec from '../../spec/schemas/task.v1.json';
 import clipSpec from '../../spec/schemas/clip.v1.json';
+import billSpec from '../../spec/schemas/bill.v1.json';
 import type { SearchDoc, SearchHistoryEntry, ShiguangObject, SpecDefinition } from './types';
 
 const registry = new Map<string, SpecDefinition>();
 
 export function registerSpec(spec: SpecDefinition): void {
   registry.set(spec.spec_urn, spec);
+}
+
+/** Removes a runtime-registered spec (used when a user deletes a custom object definition). */
+export function unregisterSpec(specUrn: string): void {
+  registry.delete(specUrn);
 }
 
 // Register built-in Shiguang v1 specs
@@ -19,6 +25,7 @@ registerSpec(mediaSpec as SpecDefinition);
 registerSpec(ideaSpec as SpecDefinition);
 registerSpec(taskSpec as SpecDefinition);
 registerSpec(clipSpec as SpecDefinition);
+registerSpec(billSpec as SpecDefinition);
 
 export function getSpec(specUrn: string): SpecDefinition | undefined {
   return registry.get(specUrn);

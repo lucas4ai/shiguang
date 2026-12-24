@@ -62,8 +62,8 @@ test('Note schema v1.3 adds unified pinned_at and retains v1.2 metadata, renderi
   assert.ok(spec?.actions.some((action) => action.name === 'toggle_pin'));
   assert.ok(spec?.actions.some((action) => action.name === 'set_note_status'));
   assert.ok(spec?.actions.some((action) => action.name === 'restore_note'));
-  assert.ok(spec?.events.includes('note.restored'));
-  assert.ok(spec?.events.includes('note.status_changed'));
+  assert.ok(spec?.events?.includes('note.restored'));
+  assert.ok(spec?.events?.includes('note.status_changed'));
   assert.ok(spec?.search_index.body_fields.includes('category'));
   assert.ok(spec?.search_index.body_fields.includes('aliases'));
   assert.ok(spec?.search_index.facet_fields.includes('note_status'));

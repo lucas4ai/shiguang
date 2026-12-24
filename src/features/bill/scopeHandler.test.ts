@@ -1,0 +1,151 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
+import { registerScopeActionHandler, unregisterScopeActionHandler, type ScopeActionContext } from '../../components/shared/scopeActions';
+import {
+  applyBillMarkPaid,
+  handleBillObjectCommand,
+  handleBillTypeCommand,
+} from './scopeHandler';
+
+const BILL_URN = SPEC_URNS.BILL;
+
+function makeBill(payload: Record<string, unknown>, id = 'obj_bill_1'): ShiguangObject {
+  const now = '2026-12-24T00:00:00.000Z';
+  return {
+    object_id: id,
+    spec_urn: BILL_URN,
+    schema_version: '1.0.0',
+    raw_entry_ids: [],
+    tags: [],
+    privacy: { local_only: false, allow_vector: true },
+    payload: { currency: 'CNY', billing_cycle: 'one_time', status: 'unpaid', ...payload },
+    field_locks: {},
+    version_hlc: '0000000001000-00000-devA',
+    created_at: now,
+    updated_at: now,
+  };
+}
+
+function makeCtx(overrides: Partial<ScopeActionContext> = {}): {
+  ctx: ScopeActionContext;
+  patches: Array<{ id: string; fields: Record<string, unknown> }>;
+  created: Array<{ specUrn: string; payload: Record<string, unknown> }>;
+} {
+  const patches: Array<{ id: string; fields: Record<string, unknown> }> = [];
+  const created: Array<{ specUrn: string; payload: Record<string, unknown> }> = [];
+  const ctx: ScopeActionContext = {
+    scope: { kind: 'type', specUrn: BILL_URN },
+    text: '',
+    extras: {},
+    objects: [],
+    target: null,
+    aiSettings: {
+      mode: 'builtin',
+      provider_label: 'test',
+      base_url: '',
+      model_name: '',
+      prompt_version: 'v1.0',
+      auto_triage_on_capture: false,
+    },
+    patchObject: async () => {},
+    patchObjectFields: async (obj, fields) => {
+      patches.push({ id: obj.object_id, fields });
+    },
+    createObject: async (specUrn, payload) => {
+      created.push({ specUrn, payload });
+      return makeBill(payload, `obj_new_${created.length}`);
+    },
+    triage: async () => [],
+    saveRaw: async () => {
+      throw new Error('not expected in tests');
+    },
+    notify: () => undefined,
+    ...overrides,
+  };
+  return { ctx, patches, created };
+}
+
+test('「新建账单 X 元 每月Y号」creates a monthly bill with a timezone-less due date', async () => {
+  const { ctx, created } = makeCtx();
+  ctx.objects = [];
+  const result = await handleBillTypeCommand(ctx);
+  assert.equal(result?.handled, false);
+
+  ctx.text = '新建账单 房租 3500 每月1号';
+  const createdResult = await handleBillTypeCommand(ctx);
+  assert.equal(createdResult?.handled, true);
+  assert.equal(created.length, 1);
+  const payload = created[0].payload;
+  assert.equal(payload.billing_cycle, 'monthly');
+  assert.match(String(payload.next_due_at), /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(payload.status, 'unpaid');
+  assert.equal(payload.amount, 3500);
+  assert.equal('merchant' in payload, false);
+  assert.equal('paid_at' in payload, false);
+});
+
+test('「把 X 标记已付」lands as ONE atomic batch patch anchored on next_due_at', async () => {
+  const bill = makeBill({
+    title: 'iCloud 家庭版',
+    amount: 68,
+    billing_cycle: 'monthly',
+    next_due_at: '2026-01-31',
+  });
+  const { ctx, patches } = makeCtx({ objects: [bill] });
+  ctx.text = '把 iCloud 家庭版 标记已付';
+  const result = await handleBillTypeCommand(ctx, new Date(2026, 0, 31));
+  assert.equal(result?.handled, true);
+  // 单次 patch 原子写：一次 batch，两个字段，无 paid_at。
+  assert.equal(patches.length, 1);
+  assert.deepEqual(Object.keys(patches[0].fields).sort(), ['next_due_at', 'status']);
+  assert.equal(patches[0].fields.status, 'paid');
+  assert.equal(patches[0].fields.next_due_at, '2026-02-28');
+  assert.equal('paid_at' in patches[0].fields, false);
+});
+
+test('object-scope commands: 标记已付 and 改金额为 X', async () => {
+  const bill = makeBill({ title: 'VPS', amount: 5, next_due_at: null });
+  const { ctx, patches } = makeCtx({
+    scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
+    objects: [bill],
+    target: bill,
+  });
+  ctx.text = '标记为已付';
+  const paidResult = await handleBillObjectCommand(ctx, new Date(2026, 0, 10));
+  assert.equal(paidResult?.handled, true);
+  assert.equal(patches.length, 1);
+  assert.equal(patches[0].fields.status, 'paid');
+  // 一次性账单清空 next_due_at。
+  assert.equal(patches[0].fields.next_due_at, null);
+
+  ctx.text = '改金额为 9.9';
+  patches.length = 0;
+  const amountResult = await handleBillObjectCommand(ctx);
+  assert.equal(amountResult?.handled, true);
+  assert.equal(patches.length, 1);
+  assert.equal(patches[0].fields.amount, 9.9);
+  assert.match(amountResult?.message ?? '', /9\.90/);
+});
+
+test('applyBillMarkPaid uses patchObjectFields (single atomic write)', async () => {
+  const bill = makeBill({ title: '房租', billing_cycle: 'yearly', next_due_at: '2026-01-31' });
+  const { ctx, patches } = makeCtx();
+  const result = await applyBillMarkPaid(ctx, bill, new Date(2026, 0, 31));
+  assert.equal(result?.handled, true);
+  assert.equal(patches.length, 1);
+  assert.equal(patches[0].id, bill.object_id);
+  assert.equal(patches[0].fields.next_due_at, '2027-01-31');
+  assert.match(result?.message ?? '', /下次扣款日 2027-01-31/);
+});
+
+test('bill scope handlers are registered under their scope keys', async () => {
+  const { ctx } = makeCtx();
+  ctx.text = '随便说句话';
+  ctx.scope = { kind: 'type', specUrn: BILL_URN };
+  const result = await handleBillTypeCommand(ctx);
+  assert.equal(result?.handled, false);
+  // 注册键存在（registerScopeActionHandler 幂等覆盖）。
+  assert.doesNotThrow(() => registerScopeActionHandler(`type:${BILL_URN}`, handleBillTypeCommand));
+  unregisterScopeActionHandler(`type:${BILL_URN}`);
+});

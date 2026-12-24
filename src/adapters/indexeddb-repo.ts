@@ -9,8 +9,11 @@ import {
   extractCjkPhrases,
   planHistoryEntries,
   queryInvertedIndex,
+  registerSpec,
   tokenPostingsForDoc,
   tokenizeSearch,
+  validateCustomSpecRow,
+  validateImportBundle,
   type ObjectEmbedding,
   type ActivityLog,
   type BlobRecord,
@@ -29,14 +32,17 @@ import {
   type SearchResult,
   type ShiguangObject,
   type ShiguangRepository,
+  type SpecDefinition,
   type SyncOp,
   type SyncSettings,
 } from '@shiguang/core';
 import { createSeedDataset } from './seed-data';
+import { BUILTIN_SPEC_URNS } from '../utils/objectMenu';
 
 const DB_NAME = 'shiguang_local_hub';
 // v4: adds `activity_log` (authoritative search-action records for the timeline).
-const DB_VERSION = 4;
+// v5: adds `custom_specs` (user-defined object recipes, ADR-005 §4).
+const DB_VERSION = 5;
 
 const STORES = [
   'blobs',
@@ -52,6 +58,7 @@ const STORES = [
   'run_contributions',
   'embeddings',
   'activity_log',
+  'custom_specs',
   'meta',
 ] as const;
 
@@ -118,6 +125,9 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains('activity_log')) {
         db.createObjectStore('activity_log', { keyPath: 'log_id' });
+      }
+      if (!db.objectStoreNames.contains('custom_specs')) {
+        db.createObjectStore('custom_specs', { keyPath: 'spec_urn' });
       }
       if (!db.objectStoreNames.contains('meta')) {
         db.createObjectStore('meta', { keyPath: 'key' });
@@ -574,6 +584,25 @@ export class IndexedDBRepository implements ShiguangRepository {
     );
   }
 
+  // Custom object recipes (ADR-005 §4)
+  async listCustomSpecs(): Promise<SpecDefinition[]> {
+    const db = await this.getDB();
+    const all = await txPromise<SpecDefinition[]>(db, 'custom_specs', 'readonly', (s) =>
+      s.getAll()
+    );
+    return all.sort((a, b) => a.spec_urn.localeCompare(b.spec_urn));
+  }
+
+  async putCustomSpec(spec: SpecDefinition): Promise<void> {
+    const db = await this.getDB();
+    await txPromise(db, 'custom_specs', 'readwrite', (s) => s.put(spec));
+  }
+
+  async removeCustomSpec(specUrn: string): Promise<void> {
+    const db = await this.getDB();
+    await txPromise<undefined>(db, 'custom_specs', 'readwrite', (s) => s.delete(specUrn));
+  }
+
   // SearchIndex
   /** Stores the doc and incrementally diffs it into the inverted index (one transaction). */
   async upsertDoc(doc: SearchDoc): Promise<void> {
@@ -791,7 +820,7 @@ export class IndexedDBRepository implements ShiguangRepository {
 
   // Export & Import
   async exportBundle(deviceId: string): Promise<ExportBundle> {
-    const [raw_entries, blobs, processing_runs, objects, relations, sync_ops, snapshots] =
+    const [raw_entries, blobs, processing_runs, objects, relations, sync_ops, snapshots, custom_specs] =
       await Promise.all([
         this.listRawEntries(),
         this.listBlobs(),
@@ -800,6 +829,7 @@ export class IndexedDBRepository implements ShiguangRepository {
         this.listRelations(),
         this.listOps(),
         this.listSnapshots(),
+        this.listCustomSpecs(),
       ]);
 
     return {
@@ -813,10 +843,36 @@ export class IndexedDBRepository implements ShiguangRepository {
       relations,
       sync_ops,
       snapshots,
+      custom_specs,
     };
   }
 
   async importBundle(bundle: ExportBundle): Promise<{ objects: number; rawEntries: number; ops: number }> {
+    // ADR-005 定稿 §3.2：结构校验 + spec_urn 合法性 + 逐对象 schema 必填字段
+    // 校验 + 拒绝空 objects。校验失败直接拒绝，绝不写入任何一个 store（否则
+    // 空 bundle 会通过 rebuildAll([]) 清空检索索引）。
+    const validation = validateImportBundle(bundle, { builtinUrns: BUILTIN_SPEC_URNS });
+    if (!validation.ok) {
+      throw new Error(
+        `导入包校验失败（${validation.issues.length} 处）：${validation.issues
+          .slice(0, 5)
+          .map((issue) => `${issue.path || '(bundle)'} ${issue.message}`)
+          .join('；')}${validation.issues.length > 5 ? ' …' : ''}`
+      );
+    }
+    // 自定义配方：逐行校验后入库并注册；不合格行隔离（警告并跳过，不落库）。
+    for (const spec of bundle.custom_specs ?? []) {
+      const check = validateCustomSpecRow(spec, BUILTIN_SPEC_URNS);
+      if (!check.valid) {
+        console.warn(
+          '[import] 隔离不合规定义：',
+          JSON.stringify({ spec_urn: (spec as { spec_urn?: string })?.spec_urn, reason: check.reason })
+        );
+        continue;
+      }
+      await this.putCustomSpec(spec);
+      registerSpec(spec);
+    }
     for (const b of bundle.blobs ?? []) await this.putBlob(b);
     for (const r of bundle.raw_entries ?? []) await this.putRawEntry(r);
     for (const run of bundle.processing_runs ?? []) await this.putProcessingRun(run);

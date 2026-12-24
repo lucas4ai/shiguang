@@ -224,6 +224,9 @@ const unregister = registerScopeActionHandler(
 | 灵感 idea | `src/features/idea/**`、`src/components/idea/**`；handler 注册在 `src/features/idea/scopeHandler.ts` |
 | 任务 task | `src/features/task/**`、`src/components/task/**`；handler 注册在 `src/features/task/scopeHandler.ts` |
 | 剪藏 clip | `src/features/clip/**`、`src/components/clip/**`；handler 注册在 `src/features/clip/scopeHandler.ts` |
+| 账单 bill（ADR-005 定稿） | `src/features/bill/**`：`BillView.tsx`（列表 + 页头三行统计 + 待扣横幅，日历已裁决砍除）、`billUtils.ts`（状态派生 / mark_paid 锚定）、`billingCycle.ts`（纯日期数学，月末锚定）、`billStats.ts`（按币种分组统计）、`scopeHandler.ts`；handler 注册在 `src/features/bill/scopeHandler.ts` |
+| 自定义对象 custom（ADR-005 定稿） | `src/features/custom/**`：`GenericObjectView.tsx`（通用列表/表格视图）、`CustomSpecForm.tsx` + `CustomSpecCreateModal.tsx`（创建向导，设置页面板与侧边栏「+ 新建对象」共用）、`CustomObjectPanel.tsx`（设置页管理）、`customSpec.ts`（六类字段配方生成器） |
+| ~~`src/components/modules/`~~（已并入） | 原 `AmountStatModule.tsx` / `BillingCycleHelper.ts` 属账单域模块，且形成 components→features 反向依赖；已按 ADR-005 定稿 §5 迁入 `src/features/bill/`（统计内联进页头、`BillingCycleHelper` 更名 `billingCycle.ts`）。**该目录已删除，禁止重建 objects 层对 features 层的反向依赖。** |
 
 > 新增视图组件由对象 worker 在专属目录导出，最终由 owner 在 `src/App.tsx` 的 `renderObjectPane` 对应分支统一接线；worker 不直接改 `App.tsx`。对象专属 `scopeHandler.ts` 通过 `registerScopeActionHandler` 在模块加载或对应视图挂载时注册、卸载时注销。
 

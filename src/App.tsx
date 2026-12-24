@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
+  Boxes,
   CheckSquare,
   Cpu,
   FileText,
@@ -15,6 +16,7 @@ import {
   Settings,
   Sparkles,
   Sun,
+  Wallet,
   X,
 } from 'lucide-react';
 import {
@@ -30,10 +32,13 @@ import {
   buildTodoStatusPatch,
   normalizeTodoStatus,
   getSpec,
+  listSpecs,
   mergeAISettings,
   matchWikiLinkToNotes,
   parseObjectReferences,
   parseWikiLinks,
+  registerSpec,
+  unregisterSpec,
   routeCapture,
   tickHLC,
   validateObjectPayload,
@@ -50,6 +55,7 @@ import {
   type RawEntry,
   type SearchDoc,
   type ShiguangObject,
+  type SpecDefinition,
   type SubtaskItem,
   type SyncOp,
   type SyncSettings,
@@ -67,6 +73,23 @@ import MediaView from './features/media/MediaView';
 import IdeaView from './features/idea/IdeaView';
 import TaskView from './features/task/TaskView';
 import ClipView from './features/clip/ClipView';
+import BillView from './features/bill/BillView';
+import GenericObjectView from './features/custom/GenericObjectView';
+import CustomSpecCreateModal from './features/custom/CustomSpecCreateModal';
+import {
+  buildBillPaidPatch,
+  buildQuickBillPayload,
+} from './features/bill/billUtils';
+import {
+  BUILTIN_NAV_SPECS,
+  BUILTIN_SPEC_URNS,
+  customViewIdForSpec,
+  deriveObjectMenu,
+  getViewIdForSpec,
+  isCustomSpecUrn,
+  isValidSpecFilterValue,
+} from './utils/objectMenu';
+import { validateCustomSpecRow } from '@shiguang/core';
 import { ProgressiveSidebar, type SidebarNavItem } from './components/ProgressiveSidebar';
 import { ShiguangLogo } from './components/logo/ShiguangLogo';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
@@ -101,80 +124,48 @@ import {
 } from './utils/format';
 import { TYPE_SCALE } from './utils/typography';
 
+type BuiltinObjectView = 'todo' | 'note' | 'media' | 'idea' | 'task' | 'clip' | 'bill';
+
+/**
+ * Object list/detail pane ids (ADR-005 §2.3): the seven built-in dedicated
+ * views + 全部对象 + dynamic custom-object views (`custom:<specUrn>`).
+ * `custom-create` is a sidebar command id (never a rendered view): it opens
+ * the custom-object creation wizard.
+ */
 type NavView =
   | 'capture'
-  | 'todo'
-  | 'note'
-  | 'media'
-  | 'idea'
-  | 'task'
-  | 'clip'
+  | BuiltinObjectView
   | 'objects'
   | 'search'
   | 'history'
-  | 'settings';
+  | 'settings'
+  | 'custom-create'
+  | `custom:${string}`;
 
-type ObjectView = 'todo' | 'note' | 'media' | 'idea' | 'task' | 'clip' | 'objects';
+type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'settings' | 'custom-create'>;
 
-const OBJECT_VIEW_SPEC: Record<ObjectView, string | null> = {
-  todo: SPEC_URNS.TODO,
-  note: SPEC_URNS.NOTE,
-  media: SPEC_URNS.MEDIA,
-  idea: SPEC_URNS.IDEA,
-  task: SPEC_URNS.TASK,
-  clip: SPEC_URNS.CLIP,
-  objects: null,
-};
-
-const OBJECT_VIEW_LIST = Object.keys(OBJECT_VIEW_SPEC) as ObjectView[];
-const OBJECT_VIEWS = new Set<NavView>(OBJECT_VIEW_LIST);
-
-const SPEC_TO_VIEW: Record<string, NavView> = {
-  [SPEC_URNS.TODO]: 'todo',
-  [SPEC_URNS.NOTE]: 'note',
-  [SPEC_URNS.MEDIA]: 'media',
-  [SPEC_URNS.IDEA]: 'idea',
-  [SPEC_URNS.TASK]: 'task',
-  [SPEC_URNS.CLIP]: 'clip',
-};
-
-function getViewForSpec(specUrn: string): NavView {
-  return SPEC_TO_VIEW[specUrn] ?? 'objects';
-}
-
-const SPEC_FILTERS = [
-  { id: 'all', label: '全部' },
-  { id: SPEC_URNS.TODO, label: '待办' },
-  { id: SPEC_URNS.NOTE, label: '笔记' },
-  { id: SPEC_URNS.MEDIA, label: '视觉' },
-  { id: SPEC_URNS.IDEA, label: '灵感' },
-  { id: SPEC_URNS.TASK, label: '任务' },
-  { id: SPEC_URNS.CLIP, label: '剪藏' },
-  { id: 'unknown', label: '扩展' },
-] as const;
-
-const KNOWN_SPEC_SET = new Set<string>(Object.values(SPEC_URNS));
-
-const NAV_ITEMS: Array<SidebarNavItem<NavView>> = [
-  { id: 'capture', label: '记录', icon: PenLine },
-  { id: 'todo', label: '待办', icon: CheckSquare, section: '对象' },
-  { id: 'note', label: '笔记', icon: FileText },
-  { id: 'media', label: '视觉', icon: ImageIcon },
-  { id: 'idea', label: '灵感', icon: Sparkles },
-  { id: 'task', label: '任务', icon: Cpu },
-  { id: 'clip', label: '剪藏', icon: Bookmark },
-  { id: 'objects', label: '全部对象', icon: Layers },
-  { id: 'search', label: '检索', icon: Search, section: '工具' },
-  { id: 'history', label: '历史', icon: History },
-  { id: 'settings', label: '设置', icon: Settings },
-];
-
-const NAV_VIEW_SET = new Set<NavView>(NAV_ITEMS.map((item) => item.id));
+const INITIAL_VIEW_IDS = new Set<string>([
+  'capture',
+  ...BUILTIN_NAV_SPECS.map((entry) => entry.viewId),
+  'objects',
+  'search',
+  'history',
+  'settings',
+]);
 
 function getInitialView(): NavView {
   if (typeof window === 'undefined') return 'capture';
   const saved = window.localStorage.getItem('shiguang_last_view');
-  return saved && NAV_VIEW_SET.has(saved as NavView) ? (saved as NavView) : 'capture';
+  // 自定义视图 id 按形状乐观接受（自定义 spec 在挂载后才注册）；若同步后仍未
+  // 注册，下方的 re-validation effect 会把用户带回「全部对象」。
+  if (
+    saved &&
+    (INITIAL_VIEW_IDS.has(saved) ||
+      /^custom:urn:shiguang:object:custom:[a-z0-9-]+:1$/.test(saved))
+  ) {
+    return saved as NavView;
+  }
+  return 'capture';
 }
 
 /**
@@ -345,11 +336,52 @@ export default function App() {
   const [specFilter, setSpecFilter] = useState<string>(() => {
     if (typeof window === 'undefined') return 'all';
     const saved = window.localStorage.getItem('shiguang_spec_filter');
-    if (saved === 'all' || saved === 'unknown' || (saved && KNOWN_SPEC_SET.has(saved))) {
-      return saved;
-    }
+    if (saved === 'all' || saved === 'unknown') return saved;
+    // Built-in urns are registered at module load; custom urns are accepted
+    // optimistically by shape and re-validated against the registry once the
+    // custom_specs store has synced (see the re-validation effect below).
+    if (saved && (getSpec(saved) || isCustomSpecUrn(saved))) return saved;
     return 'all';
   });
+  const [customSpecs, setCustomSpecs] = useState<SpecDefinition[]>([]);
+  const [specRegistryVersion, setSpecRegistryVersion] = useState(0);
+  const [customSpecModalOpen, setCustomSpecModalOpen] = useState(false);
+  const specs = useMemo(() => {
+    void specRegistryVersion;
+    return listSpecs();
+  }, [specRegistryVersion, customSpecs]);
+  const objectMenu = useMemo(() => deriveObjectMenu(specs), [specs]);
+  const resolveViewForSpec = useCallback(
+    (specUrn: string): NavView => getViewIdForSpec(specUrn, specs) as NavView,
+    [specs]
+  );
+  const navItemsBase = useMemo<Array<SidebarNavItem<NavView>>>(() => {
+    const iconById: Record<string, React.ComponentType<{ className?: string }>> = {
+      todo: CheckSquare,
+      note: FileText,
+      media: ImageIcon,
+      idea: Sparkles,
+      task: Cpu,
+      clip: Bookmark,
+      bill: Wallet,
+    };
+    return [
+      { id: 'capture', label: '记录', icon: PenLine },
+      ...objectMenu.navSpecViews.map((entry, index) => ({
+        id: entry.id as NavView,
+        label: entry.label,
+        icon: entry.custom ? Boxes : (iconById[entry.id] ?? Layers),
+        ...(index === 0 ? { section: '对象' } : {}),
+      })),
+      // 侧边栏「对象」分组末尾的自定义对象创建入口（ADR-005 定稿 §5）。
+      // It is a command id intercepted in handleNavSelect, never a rendered view.
+      { id: 'custom-create', label: '新建对象', icon: Plus },
+      { id: 'objects', label: '全部对象', icon: Layers },
+      { id: 'search', label: '检索', icon: Search, section: '工具' },
+      { id: 'history', label: '历史', icon: History },
+      { id: 'settings', label: '设置', icon: Settings },
+    ];
+  }, [objectMenu]);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [reparseBusyId, setReparseBusyId] = useState<string | null>(null);
@@ -400,6 +432,28 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem('shiguang_spec_filter', specFilter);
   }, [specFilter]);
+
+  /**
+   * Re-validates persisted UI selections (last view / spec filter) once the
+   * custom-spec registry has synced (ADR-005 定稿 §4.4): a saved view whose
+   * spec no longer exists (deleted / quarantined) must never render a blank
+   * pane — the user is moved to 全部对象 and the filter resets to 全部.
+   */
+  useEffect(() => {
+    if (specRegistryVersion === 0) return;
+    if (view.startsWith('custom:')) {
+      const specUrn = view.slice('custom:'.length);
+      if (!listSpecs().some((spec) => spec.spec_urn === specUrn)) {
+        const stale = view;
+        setVisitedViews((prev) => prev.filter((v) => v !== stale));
+        navigateView('objects');
+      }
+    }
+    if (!isValidSpecFilterValue(specFilter, listSpecs())) {
+      setSpecFilter('all');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [specRegistryVersion]);
 
   // Keep-alive scroll memory: record each view's window scroll offset and
   // restore it when the view becomes visible again (before paint).
@@ -492,10 +546,41 @@ export default function App() {
     }
   }, []);
 
+  /**
+   * Re-reads `custom_specs` from the repository, validates every row against
+   * the ADR-005 §4.1 contract and re-syncs the in-memory registry + state.
+   * Invalid rows are quarantined (structured warning, not registered) so a
+   * bad definition can never crash boot. Used by boot / import / reset /
+   * create / delete paths.
+   */
+  const syncCustomSpecsFromRepo = useCallback(async (): Promise<SpecDefinition[]> => {
+    for (const spec of listSpecs()) {
+      if (isCustomSpecUrn(spec.spec_urn)) unregisterSpec(spec.spec_urn);
+    }
+    const stored = await repository.listCustomSpecs();
+    const registered: SpecDefinition[] = [];
+    for (const spec of stored) {
+      const check = validateCustomSpecRow(spec, BUILTIN_SPEC_URNS);
+      if (check.valid) {
+        registerSpec(spec);
+        registered.push(spec);
+      } else {
+        console.warn(
+          '[custom_specs] 隔离不合规定义，未注册：',
+          JSON.stringify({ spec_urn: spec.spec_urn ?? '(missing)', reason: check.reason })
+        );
+      }
+    }
+    setCustomSpecs(registered);
+    setSpecRegistryVersion((v) => v + 1);
+    return registered;
+  }, []);
+
   useEffect(() => {
     let active = true;
     (async () => {
       await repository.ensureSeeded();
+      await syncCustomSpecsFromRepo();
       const [savedAI, savedSync] = await Promise.all([
         repository.getMeta<AISettings>('ai_settings'),
         repository.getMeta<SyncSettings>('sync_settings'),
@@ -513,7 +598,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [refreshState]);
+  }, [refreshState, syncCustomSpecsFromRepo]);
 
   const nextClock = useCallback(() => {
     const hlc = tickHLC(lastHLC, syncSettings.device_id);
@@ -593,7 +678,7 @@ export default function App() {
     setRelations(await repository.listRelations());
   }, [objects]);
 
-  const isObjectView = OBJECT_VIEWS.has(view);
+  const isObjectView = objectMenu.objectViewList.includes(view);
   const selectedObject = selectedObjectId ? objectsById[selectedObjectId] ?? null : null;
   const workspaceObject = isObjectView ? selectedObject : null;
   const workspaceOpCount = useMemo(
@@ -610,13 +695,19 @@ export default function App() {
   const openObjectById = useCallback(
     (objectId: string) => {
       const target = objectsById[objectId];
-      if (target) navigateView(getViewForSpec(target.spec_urn));
+      if (target) navigateView(resolveViewForSpec(target.spec_urn));
       openObject(objectId);
     },
-    [navigateView, objectsById, openObject]
+    [navigateView, objectsById, openObject, resolveViewForSpec]
   );
 
   const handleNavSelect = useCallback((next: NavView) => {
+    // Sidebar 「+ 新建对象」 opens the custom-object creation wizard; it never
+    // becomes a rendered view (ADR-005 定稿 §5).
+    if (next === 'custom-create') {
+      setCustomSpecModalOpen(true);
+      return;
+    }
     setSelectedObjectId(null);
     setMetaOpen(false);
     setTocOpen(false);
@@ -637,22 +728,22 @@ export default function App() {
       specFilter === 'all'
         ? objects
         : specFilter === 'unknown'
-          ? objects.filter((o) => !KNOWN_SPEC_SET.has(o.spec_urn))
+          ? objects.filter((o) => !objectMenu.knownSpecUrns.has(o.spec_urn))
           : objects.filter((o) => o.spec_urn === specFilter);
     return sortPinnedNotes(list);
-  }, [objects, specFilter, sortPinnedNotes]);
+  }, [objects, specFilter, sortPinnedNotes, objectMenu]);
 
   const specCounts = useMemo(() => {
     const counts: Record<string, number> = { all: objects.length, unknown: 0 };
     for (const o of objects) {
-      if (!KNOWN_SPEC_SET.has(o.spec_urn)) {
+      if (!objectMenu.knownSpecUrns.has(o.spec_urn)) {
         counts.unknown = (counts.unknown ?? 0) + 1;
       } else {
         counts[o.spec_urn] = (counts[o.spec_urn] ?? 0) + 1;
       }
     }
     return counts;
-  }, [objects]);
+  }, [objects, objectMenu]);
 
   const todoActiveCount = useMemo(
     () =>
@@ -664,16 +755,26 @@ export default function App() {
     [objects]
   );
 
+  /** Live-object counts per custom spec; drives the delete-confirmation copy. */
+  const customSpecObjectCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const obj of objects) {
+      if (obj.deleted_at || obj.purged_at) continue;
+      if (isCustomSpecUrn(obj.spec_urn)) counts[obj.spec_urn] = (counts[obj.spec_urn] ?? 0) + 1;
+    }
+    return counts;
+  }, [objects]);
+
   const navItems = useMemo(
     () =>
-      NAV_ITEMS.map((item) => {
+      navItemsBase.map((item) => {
         if (item.id === 'todo') return { ...item, count: todoActiveCount };
         if (item.id === 'objects') return { ...item, count: objects.length };
-        const spec = OBJECT_VIEW_SPEC[item.id as ObjectView];
+        const spec = objectMenu.objectViewSpec[item.id];
         if (spec) return { ...item, count: specCounts[spec] ?? 0 };
         return item;
       }),
-    [objects.length, specCounts, todoActiveCount]
+    [navItemsBase, objectMenu, objects.length, specCounts, todoActiveCount]
   );
 
   const runAITriageForRaw = useCallback(
@@ -796,6 +897,28 @@ export default function App() {
             }
             if (item.spec_urn === SPEC_URNS.MEDIA && !safePayload.media_kind) {
               safePayload.media_kind = 'photo';
+            }
+            // 账单：按 bill v1.0.0 契约补默认值（ADR-005 定稿 §1）。
+            if (item.spec_urn === SPEC_URNS.BILL) {
+              const amountNum = Number(safePayload.amount);
+              if (!Number.isFinite(amountNum) || amountNum < 0) safePayload.amount = 0;
+              else safePayload.amount = Math.round(amountNum * 100) / 100;
+              if (typeof safePayload.currency !== 'string' || !safePayload.currency) {
+                safePayload.currency = 'CNY';
+              }
+              if (
+                safePayload.billing_cycle !== 'monthly' &&
+                safePayload.billing_cycle !== 'quarterly' &&
+                safePayload.billing_cycle !== 'yearly'
+              ) {
+                safePayload.billing_cycle = 'one_time';
+              }
+              if (
+                safePayload.status !== 'paid' &&
+                safePayload.status !== 'cancelled'
+              ) {
+                safePayload.status = 'unpaid';
+              }
             }
           }
           if (
@@ -1109,7 +1232,7 @@ export default function App() {
           });
           showNotice('info', '这条输入可能属于已有对象，请确认是合并还是新建。');
         } else if (createdIds.length > 0) {
-          if (firstResultSpec) navigateView(getViewForSpec(firstResultSpec));
+          if (firstResultSpec) navigateView(resolveViewForSpec(firstResultSpec));
           setSelectedObjectId(createdIds[0]);
           showNotice('info', `${options?.noticePrefix ?? ''}${formatTriageOutputsNotice(outputs)}`);
         } else if (rawItemsCount > 0 && items.length === 0) {
@@ -1140,7 +1263,7 @@ export default function App() {
         return affectedIds;
       }
     },
-    [aiSettings, nextClock, refreshState, showNotice, syncSettings.device_id]
+    [aiSettings, nextClock, refreshState, resolveViewForSpec, showNotice, syncSettings.device_id]
   );
 
   const resolveRoutePrompt = async (targetId: string | null) => {
@@ -1179,7 +1302,7 @@ export default function App() {
             created_at: now,
           });
           await refreshState();
-          navigateView(getViewForSpec(target.spec_urn));
+          navigateView(resolveViewForSpec(target.spec_urn));
           setSelectedObjectId(target.object_id);
           showNotice(
             'info',
@@ -1211,7 +1334,7 @@ export default function App() {
           created_at: now,
         });
         await refreshState();
-        navigateView(getViewForSpec(item.spec_urn));
+        navigateView(resolveViewForSpec(item.spec_urn));
         setSelectedObjectId(objectId);
         showNotice('info', '已作为新对象保存。');
       }
@@ -1294,6 +1417,7 @@ export default function App() {
       target,
       aiSettings,
       patchObject: applyHumanFieldPatch,
+      patchObjectFields: applyHumanFieldPatchBatch,
       createObject: createScopedObject,
       triage: async (hintText) => {
         const resp = await fetch('/api/ai/triage', {
@@ -1537,6 +1661,47 @@ export default function App() {
     await refreshObjectSlices(latest.object_id, appliedOps);
   };
 
+  /**
+   * Multi-field variant of `applyHumanFieldPatch` (ADR-005 定稿 §1.4): reads
+   * the freshest object once, applies every field op in-memory with ascending
+   * HLCs, then writes the object once, appends all ops and refreshes the
+   * affected slices a single time. Used by「标记已付」so a bill is never left
+   * in a half-updated (status written, due date stale) state.
+   */
+  const applyHumanFieldPatchBatch = async (
+    obj: ShiguangObject,
+    fields: Record<string, unknown>
+  ) => {
+    const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    let updated = latest;
+    const ops: SyncOp[] = [];
+    for (const [fieldKey, value] of Object.entries(fields)) {
+      if (JSON.stringify(latest.payload[fieldKey]) === JSON.stringify(value)) continue;
+      const hlc = nextClock();
+      const now = new Date().toISOString();
+      const op: SyncOp = {
+        op_id: randomId('op'),
+        object_id: latest.object_id,
+        spec_urn: latest.spec_urn,
+        hlc,
+        device_id: syncSettings.device_id,
+        app_id: 'shiguang-web',
+        actor_kind: 'human',
+        op_type: 'set',
+        path: `payload.${fieldKey}`,
+        merge_hint: 'lww',
+        value_json: JSON.stringify(value),
+        created_at: now,
+      };
+      updated = applySyncOp(updated, op).object;
+      ops.push(op);
+    }
+    if (ops.length === 0) return;
+    await repository.putObject(updated);
+    for (const op of ops) await repository.appendOp(op);
+    await refreshObjectSlices(updated.object_id, ops);
+  };
+
   const handleSaveTags = async (obj: ShiguangObject, tags: string[]) => {
     await applyHumanFieldPatch(obj, 'tags', tags);
   };
@@ -1581,7 +1746,7 @@ export default function App() {
     await repository.putObject(newObj);
     await repository.appendOp(op);
     await refreshObjectSlices(objectId, [op]);
-    navigateView(getViewForSpec(specUrn));
+    navigateView(resolveViewForSpec(specUrn));
     setSelectedObjectId(objectId);
     showNotice('info', `已创建 ${getSpecLabel(specUrn)} 对象，并写入 OpLog。`);
   };
@@ -1631,6 +1796,31 @@ export default function App() {
     await repository.putObject(newObj);
     await repository.appendOp(op);
     await refreshObjectSlices(objectId, [op]);
+  };
+
+  /** Bill list quick add (ADR-005 定稿 §5): title + amount only, no navigation. */
+  const handleQuickCreateBill = async (title: string, amount: number) => {
+    await createScopedObject(SPEC_URNS.BILL, buildQuickBillPayload(title, amount));
+  };
+
+  /**
+   * 「标记已付」(ADR-005 定稿 §1.4): the next due date is derived from the
+   * PREVIOUS next_due_at (never from the payment moment), and both changed
+   * fields land in one atomic batch write.
+   */
+  const handleMarkBillPaid = async (obj: ShiguangObject) => {
+    const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    const patch = buildBillPaidPatch(latest);
+    await applyHumanFieldPatchBatch(latest, {
+      next_due_at: patch.next_due_at,
+      status: patch.status,
+    });
+    showNotice(
+      'info',
+      `已将「${getObjectTitle(latest)}」标记已付${
+        patch.next_due_at ? `，下次扣款日 ${patch.next_due_at}` : '（一次性账单，无下次扣款）'
+      }。`
+    );
   };
 
   const handleSetTodoStatus = async (obj: ShiguangObject, nextStatus: TodoStatus) => {
@@ -1909,6 +2099,10 @@ export default function App() {
 
   const handleImportJSON = async (bundle: ExportBundle) => {
     const res = await repository.importBundle(bundle);
+    // The bundle may carry custom_specs: re-validate + register through the
+    // shared quarantine path before the UI refresh (ADR-005 定稿 §4.2).
+    await syncCustomSpecsFromRepo();
+    leaveStaleCustomViews();
     await refreshState();
     return res;
   };
@@ -1926,25 +2120,72 @@ export default function App() {
   const handleResetSeed = async () => {
     setSelectedObjectId(null);
     await repository.resetAll();
+    // resetAll wipes custom_specs too: unregister removed recipes and leave
+    // any custom view whose definition no longer exists.
+    await syncCustomSpecsFromRepo();
+    leaveStaleCustomViews();
     await refreshState();
+  };
+
+  /** Leaves every view whose custom spec is no longer registered (delete / reset / import). */
+  const leaveStaleCustomViews = useCallback(() => {
+    const isStale = (viewId: string) =>
+      viewId.startsWith('custom:') &&
+      !listSpecs().some((spec) => spec.spec_urn === viewId.slice('custom:'.length));
+    setVisitedViews((prev) => prev.filter((v) => !isStale(v)));
+    if (isStale(viewRef.current)) {
+      navigateView('objects');
+    }
+  }, [navigateView]);
+
+  /** Registers a user-created recipe (settings panel / sidebar wizard). */
+  const handleCreateCustomSpec = async (spec: SpecDefinition) => {
+    await repository.putCustomSpec(spec);
+    registerSpec(spec);
+    setCustomSpecs((prev) => [...prev.filter((s) => s.spec_urn !== spec.spec_urn), spec]);
+    setSpecRegistryVersion((v) => v + 1);
+    showNotice('info', `已创建自定义对象「${spec.title}」，已接入导航、作用域输入与检索。`);
+  };
+
+  /**
+   * Deletes a custom recipe (ADR-005 定稿 §4.3): existing objects keep their
+   * payloads and fall back to the unknown-spec read-only projection, their
+   * SearchDocs are rebuilt immediately, and any open view of that type is
+   * force-closed (the panel asks for confirmation when objects exist).
+   */
+  const handleDeleteCustomSpec = async (specUrn: string) => {
+    await repository.removeCustomSpec(specUrn);
+    unregisterSpec(specUrn);
+    for (const obj of objects.filter((o) => o.spec_urn === specUrn)) {
+      await repository.putObject(obj);
+    }
+    setCustomSpecs((prev) => prev.filter((s) => s.spec_urn !== specUrn));
+    setSpecRegistryVersion((v) => v + 1);
+    if (viewRef.current === customViewIdForSpec(specUrn)) {
+      navigateView('objects');
+    }
+    setVisitedViews((prev) => prev.filter((v) => v !== customViewIdForSpec(specUrn)));
+    await refreshState();
+    showNotice('info', '已删除自定义对象定义，已有对象保留为只读降级并重建检索索引。');
   };
 
   const objectTabOptions = useMemo(
     () =>
-      SPEC_FILTERS.map((f) => ({
+      objectMenu.specFilters.map((f) => ({
         id: f.id,
         label: f.label,
         count: specCounts[f.id] ?? 0,
       })),
-    [specCounts]
+    [specCounts, objectMenu]
   );
 
-  const currentNavLabel = NAV_ITEMS.find((n) => n.id === view)?.label ?? '记录';
+  const currentNavLabel = navItems.find((n) => n.id === view)?.label ?? '记录';
 
   const renderObjectPane = (paneView: ObjectView) => {
-    // media / idea 详情内嵌在各自专属视图中（MediaDetail / IdeaDetailView），不走通用 ObjectWorkspace。
+    // media / idea / task / clip 详情内嵌在各自专属视图中，不走通用 ObjectWorkspace。
+    // note / bill / 自定义对象详情复用 ObjectWorkspace（SchemaPayloadForm 自动渲染表单）。
     if (selectedObject && view === paneView && paneView !== 'media' && paneView !== 'idea' && paneView !== 'task' && paneView !== 'clip') {
-      const paneLabel = NAV_ITEMS.find((n) => n.id === paneView)?.label ?? currentNavLabel;
+      const paneLabel = navItems.find((n) => n.id === paneView)?.label ?? currentNavLabel;
       return (
         <>
         <div className="space-y-4">
@@ -2092,10 +2333,18 @@ export default function App() {
         </div>
       );
     }
-    const typeSpec = OBJECT_VIEW_SPEC[paneView];
+    const typeSpec = objectMenu.objectViewSpec[paneView];
     if (!typeSpec) return null;
     const typeObjects = sortPinnedNotes(objects.filter((o) => o.spec_urn === typeSpec));
-    const hasDedicatedView = paneView === 'note' || paneView === 'media' || paneView === 'idea' || paneView === 'task' || paneView === 'clip';
+    const isCustomType = isCustomSpecUrn(typeSpec);
+    const hasDedicatedView =
+      paneView === 'note' ||
+      paneView === 'media' ||
+      paneView === 'idea' ||
+      paneView === 'task' ||
+      paneView === 'clip' ||
+      paneView === 'bill' ||
+      isCustomType;
     return (
       <>
         <div className="space-y-5">
@@ -2223,6 +2472,24 @@ export default function App() {
             onMarkReviewed={async (o, reviewedAt) => {
               await applyHumanFieldPatch(o, 'payload.reviewed_at', reviewedAt);
             }}
+            onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onGoCapture={() => navigateView('capture')}
+          />
+        ) : paneView === 'bill' ? (
+          <BillView
+            objects={typeObjects}
+            ops={syncOps}
+            onSelect={(o) => openObjectById(o.object_id)}
+            onMarkPaid={handleMarkBillPaid}
+            onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onQuickCreate={handleQuickCreateBill}
+            onGoCapture={() => navigateView('capture')}
+          />
+        ) : isCustomType ? (
+          <GenericObjectView
+            specUrn={typeSpec}
+            objects={typeObjects}
+            onSelect={(o) => openObjectById(o.object_id)}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
             onGoCapture={() => navigateView('capture')}
           />
@@ -2381,18 +2648,18 @@ export default function App() {
                   </KeepAlivePane>
                 )}
 
-                {OBJECT_VIEW_LIST.filter((paneView) => visitedViews.includes(paneView)).map(
-                  (paneView) => (
+                {objectMenu.objectViewList
+                  .filter((paneView) => visitedViews.includes(paneView as NavView))
+                  .map((paneView) => (
                     <KeepAlivePane
                       key={paneView}
                       active={view === paneView}
                       outgoing={outgoingView === paneView}
                       className="w-full min-w-0"
                     >
-                      {renderObjectPane(paneView)}
+                      {renderObjectPane(paneView as ObjectView)}
                     </KeepAlivePane>
-                  )
-                )}
+                  ))}
 
                 {visitedViews.includes('search') && (
                   <KeepAlivePane
@@ -2474,6 +2741,10 @@ export default function App() {
                       onResetSeed={handleResetSeed}
                       deletedObjects={deletedObjects}
                       onRestoreObject={handleRestore}
+                      customSpecs={customSpecs}
+                      customSpecObjectCounts={customSpecObjectCounts}
+                      onCreateCustomSpec={handleCreateCustomSpec}
+                      onDeleteCustomSpec={handleDeleteCustomSpec}
                     />
                   </KeepAlivePane>
                 )}
@@ -2527,6 +2798,14 @@ export default function App() {
           initialPayload={objectForm.initialPayload}
           onClose={() => setObjectForm(null)}
           onCreate={handleCreateObject}
+        />
+      )}
+
+      {customSpecModalOpen && (
+        <CustomSpecCreateModal
+          existingSpecUrns={specs.map((spec) => spec.spec_urn)}
+          onClose={() => setCustomSpecModalOpen(false)}
+          onCreateCustomSpec={handleCreateCustomSpec}
         />
       )}
 

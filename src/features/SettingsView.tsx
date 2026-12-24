@@ -8,6 +8,7 @@ import {
   type EmbeddingSettings,
   type ExportBundle,
   type ShiguangObject,
+  type SpecDefinition,
   type SyncSettings,
 } from '@shiguang/core';
 import {
@@ -18,6 +19,7 @@ import {
   type AIEngineDescription,
 } from '../services/aiClient';
 import { PERMISSION_LABELS, formatFullTime, getObjectTitle, getSpecLabel } from '../utils/format';
+import { CustomObjectPanel } from './custom/CustomObjectPanel';
 
 interface SettingsViewProps {
   aiSettings: AISettings;
@@ -41,6 +43,11 @@ interface SettingsViewProps {
   onExportMarkdown: () => Promise<void>;
   onImportJSON: (bundle: ExportBundle) => Promise<{ objects: number; rawEntries: number; ops: number }>;
   onResetSeed: () => Promise<void>;
+  customSpecs: SpecDefinition[];
+  /** Live-object count per custom spec urn (delete confirmation copy). */
+  customSpecObjectCounts: Record<string, number>;
+  onCreateCustomSpec: (spec: SpecDefinition) => Promise<void>;
+  onDeleteCustomSpec: (specUrn: string) => Promise<void>;
 }
 
 export function SettingsView({
@@ -60,6 +67,10 @@ export function SettingsView({
   onExportMarkdown,
   onImportJSON,
   onResetSeed,
+  customSpecs,
+  customSpecObjectCounts,
+  onCreateCustomSpec,
+  onDeleteCustomSpec,
 }: SettingsViewProps) {
   const specs = listSpecs();
   const [selectedSpecUrn, setSelectedSpecUrn] = useState(specs[0]?.spec_urn ?? '');
@@ -678,6 +689,15 @@ export function SettingsView({
           </button>
         </div>
       </section>
+
+      {/* Custom object recipes (ADR-005 定稿 §4) */}
+      <CustomObjectPanel
+        customSpecs={customSpecs}
+        existingSpecUrns={specs.map((spec) => spec.spec_urn)}
+        objectCounts={customSpecObjectCounts}
+        onCreateCustomSpec={onCreateCustomSpec}
+        onDeleteCustomSpec={onDeleteCustomSpec}
+      />
 
       {/* Spec Registry Browser */}
       <section className="rounded-lg border border-line bg-surface p-5 space-y-4">

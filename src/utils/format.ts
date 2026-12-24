@@ -7,6 +7,7 @@ export const SPEC_LABELS: Record<string, string> = {
   [SPEC_URNS.IDEA]: '灵感',
   [SPEC_URNS.TASK]: '任务',
   [SPEC_URNS.CLIP]: '剪藏',
+  [SPEC_URNS.BILL]: '账单',
 };
 
 export function getSpecLabel(specUrn: string): string {
@@ -80,6 +81,20 @@ export const PERMISSION_LABELS: Record<string, string> = {
   local_write: '本地写入',
   network: '网络请求',
   exec: '受控执行',
+};
+
+export const BILL_STATUS_LABELS: Record<string, string> = {
+  unpaid: '未支付',
+  paid: '已支付',
+  overdue: '已逾期',
+  cancelled: '已取消',
+};
+
+export const BILLING_CYCLE_LABELS: Record<string, string> = {
+  one_time: '一次性',
+  monthly: '每月',
+  quarterly: '每季度',
+  yearly: '每年',
 };
 
 export function formatShortTime(iso: string): string {

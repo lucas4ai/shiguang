@@ -1,0 +1,122 @@
+{
+  "spec_urn": "urn:shiguang:object:bill:1",
+  "schema_version": "1.0.0",
+  "title": "账单",
+  "description": "记账与订阅账号付费提醒：金额、计费周期、下次扣款与支付状态。",
+  "payload_schema": {
+    "type": "object",
+    "required": [
+      "title",
+      "amount"
+    ],
+    "properties": {
+      "title": {
+        "type": "string",
+        "description": "账单 / 订阅名称"
+      },
+      "amount": {
+        "type": "number",
+        "minimum": 0,
+        "multipleOf": 0.01,
+        "description": "金额（>=0，精确到分）"
+      },
+      "currency": {
+        "type": "string",
+        "default": "CNY",
+        "description": "币种，默认 CNY"
+      },
+      "billing_cycle": {
+        "type": "string",
+        "enum": [
+          "one_time",
+          "monthly",
+          "quarterly",
+          "yearly"
+        ],
+        "description": "计费周期"
+      },
+      "next_due_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date",
+        "description": "下次扣款日（无时区 YYYY-MM-DD）"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "unpaid",
+          "paid",
+          "cancelled"
+        ],
+        "description": "支付状态（overdue 由 next_due_at 派生，不落库）"
+      },
+      "category": {
+        "type": "string",
+        "description": "分类（软件订阅 / 房租 / 会员 …）"
+      },
+      "account": {
+        "type": "string",
+        "description": "付费账号 / 支付方式"
+      },
+      "auto_renew": {
+        "type": "boolean",
+        "description": "是否自动续费"
+      },
+      "reminder_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "付费提醒（保留字段，v1 不生效：提醒走应用内待扣横幅）"
+      },
+      "notes": {
+        "type": "string",
+        "description": "备注"
+      }
+    },
+    "additionalProperties": true
+  },
+  "actions": [
+    {
+      "name": "mark_paid",
+      "label": "标记已付",
+      "mode": "sync",
+      "permission": "local_write"
+    },
+    {
+      "name": "edit_amount",
+      "label": "修改金额",
+      "mode": "sync",
+      "permission": "local_write"
+    }
+  ],
+  "search_index": {
+    "title_field": "title",
+    "body_fields": [
+      "notes"
+    ],
+    "facet_fields": [
+      "status",
+      "billing_cycle",
+      "category",
+      "account",
+      "next_due_at",
+      "currency"
+    ]
+  },
+  "merge_rules": {
+    "title": "lww",
+    "amount": "lww",
+    "currency": "lww",
+    "billing_cycle": "lww",
+    "next_due_at": "lww",
+    "status": "lww",
+    "category": "lww",
+    "account": "lww",
+    "auto_renew": "lww",
+    "reminder_at": "lww",
+    "notes": "crdt"
+  }
+}

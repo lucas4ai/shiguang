@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Bot, ChevronDown, ChevronRight, Search, User, Cpu } from 'lucide-react';
 import {
-  SPEC_URNS,
+  listSpecs,
   filterTimelineEntries,
   formatFieldValue,
   type TimelineEntry,
@@ -16,7 +16,6 @@ interface ActivityTimelineViewProps {
 }
 
 const PAGE_SIZE = 200;
-const SPEC_OPTIONS = [SPEC_URNS.TODO, SPEC_URNS.NOTE, SPEC_URNS.MEDIA, SPEC_URNS.IDEA, SPEC_URNS.TASK, SPEC_URNS.CLIP];
 
 function ActorIcon({ actor }: { actor: TimelineEntry['actor_kind'] }) {
   if (actor === 'ai') return <Bot className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />;
@@ -36,6 +35,10 @@ export function ActivityTimelineView({
   const [keyword, setKeyword] = useState('');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  // 硬编码清单统一派生（ADR-005 定稿 §4.4）：类型筛选下拉从 registry 派生，
+  // 覆盖 7 个内置对象与全部已注册自定义对象。
+  const specOptions = useMemo(() => listSpecs().map((spec) => spec.spec_urn), []);
 
   const filtered = useMemo(
     () => filterTimelineEntries(entries, { actor, specUrn, range, keyword }),
@@ -84,7 +87,7 @@ export function ActivityTimelineView({
           className="rounded-md border border-line bg-surface px-2 py-1 text-xs text-ink-secondary"
         >
           <option value="all">全部类型</option>
-          {SPEC_OPTIONS.map((urn) => (
+          {specOptions.map((urn) => (
             <option key={urn} value={urn}>{getSpecLabel(urn)}</option>
           ))}
         </select>

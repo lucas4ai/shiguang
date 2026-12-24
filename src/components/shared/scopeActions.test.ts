@@ -47,7 +47,7 @@ test('status semantics resolve labels and tones across specs', () => {
 });
 
 test('home scope defaults to all specs and honors multi-select', () => {
-  assert.equal(resolveAllowedSpecUrns({ kind: 'home' }).length, 6);
+  assert.equal(resolveAllowedSpecUrns({ kind: 'home' }).length, 7);
   assert.deepEqual(
     resolveAllowedSpecUrns({ kind: 'home' }, [SPEC_URNS.TODO, SPEC_URNS.NOTE]),
     [SPEC_URNS.TODO, SPEC_URNS.NOTE]
@@ -59,7 +59,9 @@ test('scope hints and triage filtering stay inside the locked scope', () => {
   const hint = buildScopeHint({ kind: 'home' }, [SPEC_URNS.TODO]);
   assert.match(hint, /只允许生成或处理以下对象类型：待办/);
   const typeHint = buildScopeHint({ kind: 'type', specUrn: SPEC_URNS.NOTE });
-  assert.match(typeHint, /只针对笔记对象处理/);
+  assert.match(typeHint, /只针对笔记/);
+  // 自定义对象走通用 triage 时，spec_urn 必须随作用域注入（ADR-005 定稿 §4.6）。
+  assert.match(typeHint, /spec_urn 必须为 "urn:shiguang:object:note:1"/);
   const objHint = buildScopeHint(
     { kind: 'object', specUrn: SPEC_URNS.TODO, objectId: 'obj_1' },
     [],

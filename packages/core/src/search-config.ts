@@ -79,6 +79,13 @@ export const SEARCH_FIELD_WEIGHT_OVERRIDES: Record<string, Record<string, number
     source_url: 1.5,
     tags: 2.5,
   },
+  [SPEC_URNS.BILL]: {
+    title: 3,
+    category: 1.5,
+    account: 1.5,
+    notes: 1,
+    tags: 2.5,
+  },
 };
 
 /** Bonus when a query's contiguous >=3 CJK char phrase matches a doc field verbatim. */
@@ -131,6 +138,13 @@ export const SEARCH_FIELD_LABELS: Record<string, string> = {
   render_mode: '格式',
   permission_scope: '权限',
   due_at: '截止',
+  account: '账号',
+  billing_cycle: '周期',
+  next_due_at: '下次扣款',
+  paid_at: '支付时间',
+  amount: '金额',
+  currency: '币种',
+  auto_renew: '自动续费',
 };
 
 export function getSearchFieldLabel(fieldId: string): string {

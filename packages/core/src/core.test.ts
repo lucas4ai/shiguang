@@ -282,8 +282,8 @@ test('Todo schema v1.2 adds lifecycle timestamps + recurrence/location while kee
   assert.ok(spec?.search_index.body_fields.includes('location'));
   assert.ok(spec?.actions.some((action) => action.name === 'start_todo'));
   assert.ok(spec?.actions.some((action) => action.name === 'cancel_todo'));
-  assert.ok(spec?.events.includes('todo.started'));
-  assert.ok(spec?.events.includes('todo.cancelled'));
+  assert.ok(spec?.events?.includes('todo.started'));
+  assert.ok(spec?.events?.includes('todo.cancelled'));
 
   // Legacy 1.0.0 payloads missing started_at / cancelled_at remain valid.
   assert.equal(validateObjectPayload(SPEC_URNS.TODO, { title: '旧待办', status: 'open' }).valid, true);

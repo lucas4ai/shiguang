@@ -1,6 +1,6 @@
 # 拾光 · Schema 契约
 
-> 代码依据：`packages/spec/schemas/envelope.v1.json` 与 6 份 `*.v1.json`、`packages/core/src/{types,spec-registry,sync-merge}.ts`。细化规则见 `docs/adr/002-data-contract.md`。
+> 代码依据：`packages/spec/schemas/envelope.v1.json` 与 7 份 `*.v1.json`、`packages/core/src/{types,spec-registry,spec-validation,sync-merge}.ts`。细化规则见 `docs/adr/002-data-contract.md`。
 
 ## 1. 核心不变式
 
@@ -8,8 +8,22 @@
 2. 未知字段透传：所有对象写入保留未知信封键与 payload 键；`validateObjectPayload` 只校验 `required`。
 3. 未知 spec 只读降级：未注册 `spec_urn` 通过校验，`buildSearchDoc` 回退 `title|name` + JSON 文本，不写结构化字段。
 4. 标签在信封层 `tags: string[]`，不在 payload 另建 `tags`；创建/更新时间在信封层，不在 payload 重复。
-5. 六对象统一 `payload.title` 为展示标题；`merge_rules` 必须覆盖每个 `payload_schema.properties` 键（core 单测守卫）。
+5. 七对象统一 `payload.title` 为展示标题；`merge_rules` 必须覆盖每个 `payload_schema.properties` 键（core 单测守卫）。
 6. `field_locks` 按 `payload.<field>` 记录人工锁；AI 不得覆盖非空人工锁字段；`source_url` 等 `immutable` 字段写入后不变。
+
+## 1.5 自定义 spec 生成约束（ADR-005 定稿 §4.1 / §4.5）
+
+用户自定义对象（`custom_specs`）在注册、落库、导入三条路径上都过同一闸门 `validateCustomSpecRow`（`packages/core/src/spec-validation.ts`），不合格行一律隔离记录、不注册、不落库：
+
+- **URN 规则**：`spec_urn` 必须匹配 `^urn:shiguang:object:custom:[a-z0-9-]+:1$`（全小写 slug，版本固定 `1`）；不得与内置 URN 冲突。
+- **标题**：字符串 1–40 字（trim 后计）。
+- **字段上限**：`payload_schema.properties` 总数 ≤32（含 `title`）；`properties` 不能为空。
+- **merge_rules 派生**：`merge_rules` 与 `properties` 双向全覆盖（漏字段、多字段都拒绝）；生成器把全部字段派生为 `lww`（自定义字段无 textarea/markdown，不需要 crdt）。
+- **字段类型仅 6 类**：text / number / money / date / enum / boolean；生成器映射为 JSON Schema：text→`string`、number→`number`、money→`number`(`format: 'money'`, `minimum: 0`, `multipleOf: 0.01`)、date→`string`(`format: 'date'`)、enum→`string`+`enum`、boolean→`boolean`。
+- **search_index 派生**：文本 / 枚举进 `body_fields`（正文检索）；数值 / 金额 / 日期 / 布尔仅进 `facet_fields`（不进正文索引）。
+- **actions/events**：`events` 为可选声明（未被消费的声明砍除）；自定义生成器只声明实际存在的 `edit` 动作。
+- **导入路径**：`ExportBundle.custom_specs?` 可选携带；`importBundle` 先经 `validateImportBundle` 全量校验（结构、`objects` 非空、逐对象 spec_urn 形状与必填字段、custom_specs 行），再逐行注册入库。
+- **删除语义**：删除定义不删对象——存量对象保留为未知 spec 只读降级投影，SearchDoc 立即重建，打开中的对应视图强制关闭。
 
 ## 2. 新增字段 checklist
 

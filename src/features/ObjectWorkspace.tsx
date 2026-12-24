@@ -77,6 +77,10 @@ const EDITABLE_KEYS: Record<string, string[]> = {
   [SPEC_URNS.IDEA]: ['title', 'maturity', 'body', 'trigger_context', 'next_question'],
   [SPEC_URNS.TASK]: ['title', 'state', 'permission_scope', 'goal', 'summary', 'artifacts', 'logs'],
   [SPEC_URNS.CLIP]: ['title', 'snapshot_md', 'highlights'],
+  [SPEC_URNS.BILL]: [
+    'title', 'amount', 'currency', 'billing_cycle', 'status', 'next_due_at',
+    'category', 'account', 'auto_renew', 'reminder_at', 'notes',
+  ],
 };
 
 function valuesEqual(a: unknown, b: unknown): boolean {
@@ -262,10 +266,15 @@ export function ObjectWorkspace({
   reparseBusy = false,
 }: ObjectWorkspaceProps) {
   const model = useMemo(() => buildSchemaFormModel(obj.spec_urn), [obj.spec_urn]);
-  const editableKeys = useMemo(
-    () => new Set(EDITABLE_KEYS[obj.spec_urn] ?? []),
-    [obj.spec_urn]
-  );
+  const editableKeys = useMemo(() => {
+    const configured = EDITABLE_KEYS[obj.spec_urn];
+    if (configured) return new Set(configured);
+    // User-defined / runtime specs: every schema field except the hero title is editable.
+    if (obj.spec_urn.startsWith('urn:shiguang:object:custom:') && model.spec) {
+      return new Set(model.fields.map((field) => field.key).filter((key) => key !== 'title'));
+    }
+    return new Set<string>();
+  }, [obj.spec_urn, model]);
   const contentFields = useMemo(() => {
     const heroKeys = HERO_KEYS[obj.spec_urn] ?? [];
     return model.fields.filter(

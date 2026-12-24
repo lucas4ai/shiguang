@@ -61,6 +61,7 @@ function makeHarness(objects: ShiguangObject[], target: ShiguangObject | null = 
       prompt_version: 'v1.0',
       auto_triage_on_capture: false,
     },
+    patchObjectFields: async () => {},
     patchObject: async (obj, path, value) => {
       patches.push({ id: obj.object_id, path, value });
       const stored = objects.find((o) => o.object_id === obj.object_id);

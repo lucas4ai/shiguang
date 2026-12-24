@@ -29,6 +29,7 @@ export type ApiErrorCode =
   | 'payload_too_large'
   | 'upstream_timeout'
   | 'upstream_error'
+  | 'forbidden'
   | 'not_found'
   | 'internal_error';
 
@@ -122,9 +123,51 @@ function logError(req: Request, route: string, err: unknown): void {
   );
 }
 
+const ALLOWED_ORIGIN_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
+/**
+ * Simple Origin allowlist (ADR-005 定稿 §3.1): the server holds the upstream
+ * AI keys, so cross-site browser requests must never reach the AI routes.
+ * Same-origin calls (browser same-origin POST still sends Origin), curl /
+ * server-to-server calls (no Origin) and localhost dev origins all pass;
+ * anything else is 403 `forbidden` before any route handler runs.
+ */
+export function isAllowedOrigin(origin: unknown, requestHost?: string): boolean {
+  if (typeof origin !== 'string' || !origin.trim()) return true;
+  let url: URL;
+  try {
+    url = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+  const hostname = url.hostname.toLowerCase();
+  if (ALLOWED_ORIGIN_HOSTNAMES.has(hostname) || hostname.endsWith('.localhost')) return true;
+  if (typeof requestHost === 'string' && requestHost.trim()) {
+    const requestHostname = requestHost.trim().toLowerCase().split(':')[0].replace(/^\[|\]$/g, '');
+    if (hostname === requestHostname) return true;
+  }
+  const appUrl = process.env.APP_URL;
+  if (appUrl) {
+    try {
+      if (new URL(appUrl).hostname.toLowerCase() === hostname) return true;
+    } catch {
+      // invalid APP_URL: ignore
+    }
+  }
+  return false;
+}
+
 export function createApp(): Express {
   const app = express();
   app.use(requestLogger);
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (!isAllowedOrigin(req.headers.origin, req.headers.host)) {
+      sendApiError(res, 403, '跨域来源被拒绝：仅允许本机或 APP_URL 配置的来源。', 'forbidden');
+      return;
+    }
+    next();
+  });
   app.use(express.json({ limit: MAX_JSON_BYTES }));
 
   app.get('/api/health', (_req: Request, res: Response) => {

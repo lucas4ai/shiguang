@@ -14,6 +14,7 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import { getSpecLabel } from '../../utils/format';
+import { BUILTIN_SPEC_URNS, listScopeSpecUrns } from '../../utils/objectMenu';
 import { STATUS_FIELD_BY_SPEC } from '../../design/statusSemantics';
 import { STATUS_SEMANTICS } from '../../design/statusSemantics';
 
@@ -36,14 +37,12 @@ export interface ScopeComposerExtras {
   selectedSpecUrns?: string[];
 }
 
-export const SCOPE_SPEC_URNS: readonly string[] = [
-  SPEC_URNS.TODO,
-  SPEC_URNS.NOTE,
-  SPEC_URNS.MEDIA,
-  SPEC_URNS.IDEA,
-  SPEC_URNS.TASK,
-  SPEC_URNS.CLIP,
-];
+export const SCOPE_SPEC_URNS: readonly string[] = [...BUILTIN_SPEC_URNS];
+
+/** 7 built-in specs + custom specs currently registered (ADR-005 §2.3). */
+export function getScopeSpecUrns(): string[] {
+  return listScopeSpecUrns();
+}
 
 export interface ScopeActionContext {
   scope: ScopeComposerScope;
@@ -56,6 +55,12 @@ export interface ScopeActionContext {
   aiSettings: AISettings;
   /** Shared primitive: patch one field with a human OpLog entry. */
   patchObject: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
+  /**
+   * Shared primitive: patch several payload fields of one object as a single
+   * atomic batch (one read, ascending HLCs, one object write + one slice
+   * refresh). Used by「标记已付」style multi-field transitions.
+   */
+  patchObjectFields: (obj: ShiguangObject, fields: Record<string, unknown>) => Promise<void>;
   /** Shared primitive: create a structured object with an OpLog entry. */
   createObject: (
     specUrn: string,
@@ -140,9 +145,10 @@ export function resolveAllowedSpecUrns(
   selectedSpecUrns: readonly string[] = []
 ): string[] {
   if (scope.kind === 'home') {
-    return selectedSpecUrns.length > 0 ? [...selectedSpecUrns] : [...SCOPE_SPEC_URNS];
+    const all = getScopeSpecUrns();
+    return selectedSpecUrns.length > 0 ? [...selectedSpecUrns] : all;
   }
-  return scope.specUrn ? [scope.specUrn] : [...SCOPE_SPEC_URNS];
+  return scope.specUrn ? [scope.specUrn] : getScopeSpecUrns();
 }
 
 /**
@@ -159,13 +165,18 @@ export function buildScopeHint(
     return '【检索优先】用户正在检索页输入：若是在查找已有内容请返回空 items（客户端会先做词法检索）；若明确是新内容或创建意图，请按全部对象类型自主分流创建新对象。';
   }
   if (scope.kind === 'object') {
-    const label = getSpecLabel(scope.specUrn ?? target?.spec_urn ?? '');
+    const urn = scope.specUrn ?? target?.spec_urn ?? '';
+    const label = getSpecLabel(urn);
     const title = target?.payload?.title;
     const name = typeof title === 'string' && title.trim() ? `「${title.trim()}」` : '';
-    return `【作用域锁定】本次输入只针对当前这一条${label}对象${name}做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。`;
+    // 自定义对象同样需要把 spec_urn 注入提示，AI 输出才能命中目标对象。
+    return `【作用域锁定】本次输入只针对当前这一条${label}对象${name}（spec_urn 必须为 "${urn}"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。`;
   }
   if (scope.kind === 'type') {
-    return `【作用域锁定】本次输入只针对${getSpecLabel(scope.specUrn ?? '')}对象处理：可修改现有对象，或新建${getSpecLabel(scope.specUrn ?? '')}对象；禁止输出其它对象类型。`;
+    const urn = scope.specUrn ?? '';
+    // 自定义对象没有专属 scope handler，AI 需要确切的 spec_urn 才能把输出
+    // 路由到用户的配方（ADR-005 定稿 §4.6）。
+    return `【作用域锁定】本次输入只针对${getSpecLabel(urn)}（spec_urn 必须为 "${urn}"）对象处理：可修改现有对象，或新建该类型对象；禁止输出其它 spec_urn。`;
   }
   if (selectedSpecUrns.length > 0) {
     const names = selectedSpecUrns.map(getSpecLabel).join('、');

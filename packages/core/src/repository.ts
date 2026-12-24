@@ -7,6 +7,7 @@ import type {
   RawEntry,
   SearchDoc,
   ShiguangObject,
+  SpecDefinition,
   SyncOp,
 } from './types';
 import type { SearchResult } from './search-index';
@@ -52,6 +53,10 @@ export interface ShiguangRepository extends ObjectStore, OpLogStore, BlobStore, 
   putProcessingRun(run: ProcessingRun): Promise<void>;
   listRelations(objectId?: string): Promise<ObjectRelation[]>;
   putRelation(relation: ObjectRelation): Promise<void>;
+  /** User-defined object recipes persisted in IndexedDB `custom_specs` (DB v5). */
+  listCustomSpecs(): Promise<SpecDefinition[]>;
+  putCustomSpec(spec: SpecDefinition): Promise<void>;
+  removeCustomSpec(specUrn: string): Promise<void>;
   exportBundle(deviceId: string): Promise<ExportBundle>;
   importBundle(bundle: ExportBundle): Promise<{ objects: number; rawEntries: number; ops: number }>;
   resetAll(): Promise<void>;

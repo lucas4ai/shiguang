@@ -1,0 +1,170 @@
+/**
+ * Dynamic object menu derivation (ADR-005 §2.3 / §4).
+ *
+ * Single source of truth for the "7 built-in + runtime custom specs" lists
+ * consumed by App.tsx navigation/filters, ScopeSelector and scope actions.
+ * Pure function over `listSpecs()` so it is unit-testable without React.
+ */
+import { SPEC_URNS, listSpecs, type SpecDefinition } from '@shiguang/core';
+
+export const CUSTOM_SPEC_PREFIX = 'urn:shiguang:object:custom:';
+
+export interface BuiltinNavSpec {
+  viewId: string;
+  specUrn: string;
+  label: string;
+}
+
+export const BUILTIN_NAV_SPECS: readonly BuiltinNavSpec[] = [
+  { viewId: 'todo', specUrn: SPEC_URNS.TODO, label: '待办' },
+  { viewId: 'note', specUrn: SPEC_URNS.NOTE, label: '笔记' },
+  { viewId: 'media', specUrn: SPEC_URNS.MEDIA, label: '视觉' },
+  { viewId: 'idea', specUrn: SPEC_URNS.IDEA, label: '灵感' },
+  { viewId: 'task', specUrn: SPEC_URNS.TASK, label: '任务' },
+  { viewId: 'clip', specUrn: SPEC_URNS.CLIP, label: '剪藏' },
+  { viewId: 'bill', specUrn: SPEC_URNS.BILL, label: '账单' },
+];
+
+export const BUILTIN_SPEC_URNS: readonly string[] = BUILTIN_NAV_SPECS.map((s) => s.specUrn);
+
+export function isCustomSpecUrn(specUrn: string | null | undefined): boolean {
+  return typeof specUrn === 'string' && specUrn.startsWith(CUSTOM_SPEC_PREFIX);
+}
+
+export function buildCustomSpecUrn(slug: string): string {
+  return `${CUSTOM_SPEC_PREFIX}${slug}:1`;
+}
+
+export function customViewIdForSpec(specUrn: string): string {
+  return `custom:${specUrn}`;
+}
+
+export interface NavSpecEntry {
+  id: string;
+  specUrn: string;
+  label: string;
+  custom: boolean;
+}
+
+export interface DynamicObjectMenu {
+  /** viewId → spec_urn (plus `objects: null` for 全部对象). */
+  objectViewSpec: Record<string, string | null>;
+  /** spec_urn → viewId (built-in dedicated views + custom generic views). */
+  specToView: Record<string, string>;
+  /** Ordered keep-alive view ids. */
+  objectViewList: string[];
+  /** Sidebar object entries: 7 built-in + custom specs. */
+  navSpecViews: NavSpecEntry[];
+  /** 全部对象 tab filters: 全部 + 7 built-in + custom specs + 扩展. */
+  specFilters: Array<{ id: string; label: string }>;
+  /** Home ScopeSelector options: 7 built-in + custom specs. */
+  scopeSpecUrns: string[];
+  /** Every currently registered spec_urn (built-in + custom). */
+  knownSpecUrns: Set<string>;
+}
+
+export function deriveObjectMenu(specs: readonly SpecDefinition[] = listSpecs()): DynamicObjectMenu {
+  const objectViewSpec: Record<string, string | null> = {};
+  const specToView: Record<string, string> = {};
+  const navSpecViews: NavSpecEntry[] = [];
+  for (const entry of BUILTIN_NAV_SPECS) {
+    objectViewSpec[entry.viewId] = entry.specUrn;
+    specToView[entry.specUrn] = entry.viewId;
+    navSpecViews.push({
+      id: entry.viewId,
+      specUrn: entry.specUrn,
+      label: entry.label,
+      custom: false,
+    });
+  }
+  objectViewSpec.objects = null;
+
+  const customSpecs = specs.filter((spec) => isCustomSpecUrn(spec.spec_urn));
+  for (const spec of customSpecs) {
+    const id = customViewIdForSpec(spec.spec_urn);
+    objectViewSpec[id] = spec.spec_urn;
+    specToView[spec.spec_urn] = id;
+    navSpecViews.push({ id, specUrn: spec.spec_urn, label: spec.title, custom: true });
+  }
+
+  const specFilters: Array<{ id: string; label: string }> = [
+    { id: 'all', label: '全部' },
+    ...BUILTIN_NAV_SPECS.map((entry) => ({ id: entry.specUrn, label: entry.label })),
+    ...customSpecs.map((spec) => ({ id: spec.spec_urn, label: spec.title })),
+    { id: 'unknown', label: '扩展' },
+  ];
+
+  return {
+    objectViewSpec,
+    specToView,
+    objectViewList: Object.keys(objectViewSpec),
+    navSpecViews,
+    specFilters,
+    scopeSpecUrns: [
+      ...BUILTIN_SPEC_URNS,
+      ...customSpecs.map((spec) => spec.spec_urn),
+    ],
+    knownSpecUrns: new Set(specs.map((spec) => spec.spec_urn)),
+  };
+}
+
+/** Resolves the pane id for any object spec; unregistered specs fall back to 全部对象. */
+export function getViewIdForSpec(
+  specUrn: string,
+  specs: readonly SpecDefinition[] = listSpecs()
+): string {
+  const builtin = BUILTIN_NAV_SPECS.find((entry) => entry.specUrn === specUrn);
+  if (builtin) return builtin.viewId;
+  if (isCustomSpecUrn(specUrn) && specs.some((spec) => spec.spec_urn === specUrn)) {
+    return customViewIdForSpec(specUrn);
+  }
+  return 'objects';
+}
+
+/** Scope options: 7 built-in + custom specs currently registered. */
+export function listScopeSpecUrns(specs: readonly SpecDefinition[] = listSpecs()): string[] {
+  return [
+    ...BUILTIN_SPEC_URNS,
+    ...specs.filter((spec) => isCustomSpecUrn(spec.spec_urn)).map((spec) => spec.spec_urn),
+  ];
+}
+
+const FIXED_NAV_VIEW_IDS = new Set<string>([
+  'capture',
+  'objects',
+  'search',
+  'history',
+  'settings',
+]);
+
+/**
+ * Registry-membership validation for the persisted `shiguang_last_view`
+ * whitelist (ADR-005 定稿 §4.4): fixed views + built-in dedicated views +
+ * custom views whose spec is still registered. The boot-time read accepts
+ * unknown custom ids optimistically (specs register after mount) and the
+ * post-sync re-validation effect enforces this function.
+ */
+export function isValidSavedNavView(
+  viewId: string,
+  specs: readonly SpecDefinition[] = listSpecs()
+): boolean {
+  if (FIXED_NAV_VIEW_IDS.has(viewId)) return true;
+  if (BUILTIN_NAV_SPECS.some((entry) => entry.viewId === viewId)) return true;
+  if (viewId.startsWith('custom:')) {
+    const specUrn = viewId.slice('custom:'.length);
+    return specs.some((spec) => spec.spec_urn === specUrn);
+  }
+  return false;
+}
+
+/**
+ * Registry-membership validation for the persisted `shiguang_spec_filter`
+ * whitelist (ADR-005 定稿 §4.4): 全部 / 扩展 / any registered spec urn.
+ */
+export function isValidSpecFilterValue(
+  value: string,
+  specs: readonly SpecDefinition[] = listSpecs()
+): boolean {
+  if (value === 'all' || value === 'unknown') return true;
+  return specs.some((spec) => spec.spec_urn === value);
+}

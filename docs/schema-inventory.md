@@ -7,7 +7,7 @@
 
 `object_id`、`spec_urn`、`schema_version`、`raw_entry_ids`、`tags`、`privacy{local_only,allow_vector}`、`payload`、`field_locks{locked_by,hlc,updated_at}`、`version_hlc`、`created_at`、`updated_at`；墓碑：`deleted_at`、`purged_at`、`deleted_by`、`delete_reason`、`restored_at`、`revision`。`additionalProperties: true`，只增不减。
 
-## 1. 六对象总览（完整性机械核对）
+## 1. 七对象总览（完整性机械核对，ADR-005 定稿后）
 
 | Spec | 版本 | 必填 | property 数 | merge_rules 覆盖 | search_index | actions / events |
 |---|---|---|---|---|---|---|
@@ -17,8 +17,33 @@
 | idea | 1.0.0 | `title`, `body` | 9 | 9/9 ✓ | title + 4 body + 1 facet | 3 / 2 |
 | task | 1.1.0 | `title`, `goal`, `state` | 11 | 11/11 ✓ | title + 4 body + 2 facet | 2 / 3 |
 | clip | 1.1.0 | `title`, `source_url` | 8 | 8/8 ✓ | title + 3 body + 1 facet | 2 / 2 |
+| **bill** | 1.0.0 | `title`, `amount` | 11 | 11/11 ✓ | title + 1 body + 6 facet | 2 / 0 |
 
-**机械检查结果**：68 个 payload 字段，merge_rules 覆盖 68/68，0 漏项；六个对象 `title` 统一、`search_index.title_field` 全部为 `title`；`additionalProperties: true` 全部保留；未知 spec 只读降级（`validateObjectPayload` 返回 `unknownSpec: true`）。
+**机械检查结果**：79 个 payload 字段（68 内置六对象 + 11 账单），merge_rules 覆盖 79/79，0 漏项；七个对象 `title` 统一、`search_index.title_field` 全部为 `title`；`additionalProperties: true` 全部保留；未知 spec 只读降级（`validateObjectPayload` 返回 `unknownSpec: true`）。`events` 已改为可选声明（未被消费的声明按 ADR-005 定稿 §5 砍除，bill 无 events）。
+
+### bill v1.0.0（ADR-005 定稿仲裁版）
+
+| 字段 | 类型 | 合并 | 说明 |
+|---|---|---|---|
+| title / amount | string / number(minimum 0, multipleOf 0.01) | lww | 必填 |
+| currency | string, default `"CNY"` | lww | 统计按币种分组，禁止跨币种相加 |
+| billing_cycle | enum(one_time,monthly,quarterly,yearly) | lww | `custom` 枚举值已砍（与 recurrence 重叠） |
+| next_due_at | string\|null, format `date` | lww | **无时区 `YYYY-MM-DD`**；展示/提醒时转本地 |
+| status | enum(unpaid,paid,cancelled) | lww | **overdue 由 next_due_at 派生，不落库** |
+| category / account | string | lww | — |
+| auto_renew | boolean | lww | — |
+| reminder_at | string\|null | lww | **保留字段但 v1 不生效**（提醒走应用内待扣横幅） |
+| notes | string | crdt | — |
+
+按仲裁砍除：`recurrence`（与 billing_cycle 重叠）、`merchant`（与 account 二选一）、`paid_at`（由 OpLog 留痕替代——「本月已付」从 status=paid 操作派生）；`mark_paid` 以上一次 `next_due_at` 为锚点推算下次（月末锚定修复 1/31→2/28→3/28 漂移），且以单次原子 batch patch 落库（`patchObjectFields`）。
+
+## 1.5 自定义 spec（custom_specs）注册机制（ADR-005 定稿 §4）
+
+- 存储：IndexedDB `custom_specs` store（DB v5），`spec_urn` 为主键；导出包 `ExportBundle.custom_specs?` 可选携带（向后兼容）。
+- 注册闸门 `validateCustomSpecRow`（`packages/core/src/spec-validation.ts`）：URN 必须匹配 `^urn:shiguang:object:custom:[a-z0-9-]+:1$`、不得冒用内置 URN、payload properties 与 merge_rules 双向全覆盖、字段数 ≤32、标题 ≤40 字。**不合格行隔离记录（结构化 console.warn）且不注册、不落库。**
+- 生成约束（`src/features/custom/customSpec.ts`）：字段类型仅 text/number/money/date/enum/boolean 六类；文本/枚举进 `body_fields`，数值/金额/日期/布尔仅 `facet_fields`；全部 merge_rules 派生为 `lww`；slug 冲突自动加数字后缀。
+- 启动 / 导入 / 重置统一走 `syncCustomSpecsFromRepo`：先注销全部 custom，再逐行校验注册；导出/导入包在 `importBundle` 前经 `validateImportBundle` 全量校验（含 custom_specs 行）。
+- 删除定义：存量对象保留并降级为未知 spec 只读投影，SearchDoc 立即重建，打开中的视图强制关闭（面板对有存量的定义要求二次确认）。
 
 ## 2. 逐对象字段表
 
@@ -78,10 +103,10 @@
 
 | 公共概念 | 采用字段 | 覆盖对象 |
 |---|---|---|
-| 标题 | `title` | 6/6 |
-| 创建/更新时间 | 信封 `created_at`/`updated_at` | 6/6 |
-| 标签 | 信封 `tags` | 6/6 |
-| 提醒 | `reminder_at` | todo, note, idea, task（media/clip 无，属业务选择） |
+| 标题 | `title` | 7/7 |
+| 创建/更新时间 | 信封 `created_at`/`updated_at` | 7/7 |
+| 标签 | 信封 `tags` | 7/7 |
+| 提醒 | `reminder_at` | todo, note, idea, task, bill（v1 保留不生效）（media/clip 无，属业务选择） |
 | 回看 | `reviewed_at` | note, media, clip |
 | 置顶 | `pinned_at`（note 另有旧 `pinned` 兼容） | note, idea |
 | 地点 | `location` | todo, media |
