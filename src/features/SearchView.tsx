@@ -11,15 +11,7 @@ import {
   Bookmark,
   Layers,
 } from 'lucide-react';
-import {
-  SPEC_URNS,
-  getSearchFieldLabel,
-  type BlobRecord,
-  type SearchDoc,
-  type SearchResult,
-  type SemanticRetriever,
-  type ShiguangObject,
-} from '@shiguang/core';
+import { SPEC_URNS, getSearchFieldLabel, type BlobRecord, type ObjectRelation, type SearchDoc, type SearchResult, type SemanticRetriever, type ShiguangObject } from '@shiguang/core';
 import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import { splitHighlightSegments } from '../utils/searchHighlight';
 import { SEARCH_DEBOUNCE_MS, createLatestOnly, debounce } from '../utils/searchQuery';
@@ -39,6 +31,7 @@ import {
 interface SearchViewProps {
   searchDocs: SearchDoc[];
   objectsById: Record<string, ShiguangObject>;
+  relations?: ObjectRelation[];
   blobsById: Record<string, BlobRecord>;
   initialQuery?: string;
   /** Controlled query shared with the search-scoped bottom composer. */
@@ -124,6 +117,7 @@ function HighlightText({ text, query }: { text: string; query: string }) {
 export function SearchView({
   searchDocs,
   objectsById,
+  relations = [],
   blobsById,
   initialQuery = '',
   active = true,
@@ -618,6 +612,16 @@ export function SearchView({
                 const facetLabels = Object.entries(doc.facets ?? {})
                   .map(([k, v]) => formatFacet(k, v))
                   .filter((x): x is string => Boolean(x));
+                const outgoingRefs = relations.filter(
+                  (r) => r.kind === 'references' && r.src_id === doc.object_id && r.dst_id.startsWith('obj_')
+                );
+                const incomingRefs = relations.filter(
+                  (r) => r.kind === 'references' && r.dst_id === doc.object_id && r.src_id.startsWith('obj_')
+                );
+                const refTitle = (id: string) => {
+                  const title = objectsById[id]?.payload?.title;
+                  return typeof title === 'string' && title.trim() ? title.trim() : id;
+                };
 
                 return (
                   <button
@@ -677,6 +681,55 @@ export function SearchView({
                       {doc.tags.length > 0 && (
                         <p className="text-xs text-ink-muted pt-0.5">
                           <HighlightText text={doc.tags.join(' · ')} query={query} />
+                        </p>
+                      )}
+
+                      {(outgoingRefs.length > 0 || incomingRefs.length > 0) && (
+                        <p className="text-[11px] text-ink-muted pt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                          {outgoingRefs.length > 0 && (
+                            <span>
+                              引用了：
+                              {outgoingRefs.slice(0, 2).map((r, i) => (
+                                <React.Fragment key={`out-${i}`}>
+                                  {i > 0 ? '、' : ''}
+                                  <span
+                                    role="link"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const target = objectsById[r.dst_id];
+                                      if (target) onSelectObject(target);
+                                    }}
+                                    className="text-accent hover:underline cursor-pointer"
+                                  >
+                                    {refTitle(r.dst_id)}
+                                  </span>
+                                </React.Fragment>
+                              ))}
+                              {outgoingRefs.length > 2 ? ` 等 ${outgoingRefs.length}` : ''}
+                            </span>
+                          )}
+                          {incomingRefs.length > 0 && (
+                            <span>
+                              被引用：
+                              {incomingRefs.slice(0, 2).map((r, i) => (
+                                <React.Fragment key={`in-${i}`}>
+                                  {i > 0 ? '、' : ''}
+                                  <span
+                                    role="link"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const target = objectsById[r.src_id];
+                                      if (target) onSelectObject(target);
+                                    }}
+                                    className="text-accent hover:underline cursor-pointer"
+                                  >
+                                    {refTitle(r.src_id)}
+                                  </span>
+                                </React.Fragment>
+                              ))}
+                              {incomingRefs.length > 2 ? ` 等 ${incomingRefs.length}` : ''}
+                            </span>
+                          )}
                         </p>
                       )}
                     </div>

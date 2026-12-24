@@ -12,6 +12,7 @@ import {
   tokenPostingsForDoc,
   tokenizeSearch,
   type ObjectEmbedding,
+  type ActivityLog,
   type BlobRecord,
   type DocTokenRow,
   type ExportBundle,
@@ -34,8 +35,8 @@ import {
 import { createSeedDataset } from './seed-data';
 
 const DB_NAME = 'shiguang_local_hub';
-// v3: adds `embeddings` (lazy cached object vectors for optional semantic recall).
-const DB_VERSION = 3;
+// v4: adds `activity_log` (authoritative search-action records for the timeline).
+const DB_VERSION = 4;
 
 const STORES = [
   'blobs',
@@ -50,6 +51,7 @@ const STORES = [
   'doc_tokens',
   'run_contributions',
   'embeddings',
+  'activity_log',
   'meta',
 ] as const;
 
@@ -113,6 +115,9 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains('embeddings')) {
         db.createObjectStore('embeddings', { keyPath: 'object_id' });
+      }
+      if (!db.objectStoreNames.contains('activity_log')) {
+        db.createObjectStore('activity_log', { keyPath: 'log_id' });
       }
       if (!db.objectStoreNames.contains('meta')) {
         db.createObjectStore('meta', { keyPath: 'key' });
@@ -771,6 +776,17 @@ export class IndexedDBRepository implements ShiguangRepository {
   async listEmbeddings(): Promise<ObjectEmbedding[]> {
     const db = await this.getDB();
     return txPromise<ObjectEmbedding[]>(db, 'embeddings', 'readonly', (s) => s.getAll());
+  }
+
+  // Authoritative search-action log (timeline only; never enters inverted index).
+  async putActivityLog(log: ActivityLog): Promise<void> {
+    const db = await this.getDB();
+    await txPromise(db, 'activity_log', 'readwrite', (s) => s.put(log));
+  }
+
+  async listActivityLogs(): Promise<ActivityLog[]> {
+    const db = await this.getDB();
+    return txPromise<ActivityLog[]>(db, 'activity_log', 'readonly', (s) => s.getAll());
   }
 
   // Export & Import

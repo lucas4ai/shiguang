@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Lock, Search } from 'lucide-react';
 import { CaptureComposer } from '../../features/CaptureComposer';
 import { getSpecLabel } from '../../utils/format';
+import type { MentionCandidate } from './ObjectMentionPopover';
 import { ScopeSelector } from './ScopeSelector';
 import {
   type ScopeComposerExtras,
@@ -29,6 +30,7 @@ export interface ScopeComposerProps {
   /** Controlled draft text for the search scope (shared with the hero input). */
   draftValue?: string;
   onDraftChange?: (value: string) => void;
+  mentionCandidates?: MentionCandidate[];
   className?: string;
 }
 
@@ -51,6 +53,7 @@ export function ScopeComposer({
   placeholder,
   draftValue,
   onDraftChange,
+  mentionCandidates,
   className = '',
 }: ScopeComposerProps) {
   const [selectedSpecUrns, setSelectedSpecUrns] = useState<string[]>([]);
@@ -62,6 +65,7 @@ export function ScopeComposer({
         <CaptureComposer
           variant="full"
           placeholder={placeholder}
+          mentionCandidates={mentionCandidates}
           active={active}
           submitting={submitting}
           autoTriage={autoTriage}
@@ -112,6 +116,7 @@ export function ScopeComposer({
           textValue={isSearch ? draftValue : undefined}
           onTextChange={isSearch ? onDraftChange : undefined}
           clearOnSubmit={!isSearch}
+          mentionCandidates={mentionCandidates}
           active={active}
           submitting={submitting || busy}
           autoTriage={autoTriage}

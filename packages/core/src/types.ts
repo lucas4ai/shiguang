@@ -209,6 +209,20 @@ export interface ObjectEmbedding {
   updated_at: string;
 }
 
+/** Authoritative search-action activity record (B.2); timeline only, never indexed. */
+export interface ActivityLog {
+  log_id: string;
+  kind: 'search';
+  created_at: string;
+  actor_kind: ActorKind;
+  text: string;
+  scope: string;
+  spec_urn?: string;
+  hit_count: number;
+  triggered_ai?: boolean;
+  object_ids?: string[];
+}
+
 export interface SubtaskItem {
   id: string;
   text: string;

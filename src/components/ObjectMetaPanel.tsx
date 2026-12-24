@@ -39,6 +39,7 @@ export interface ObjectMetaPanelProps {
   processingRuns: ProcessingRun[];
   relations: ObjectRelation[];
   ops: SyncOp[];
+  objectsById?: Record<string, ShiguangObject>;
   onClose: () => void;
   onSaveField?: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
   onSaveTags?: (obj: ShiguangObject, tags: string[]) => Promise<void>;
@@ -104,6 +105,7 @@ export function ObjectMetaPanel({
   processingRuns,
   relations,
   ops,
+  objectsById,
   onClose,
   onSaveField,
   onSaveTags,
@@ -135,6 +137,17 @@ export function ObjectMetaPanel({
   const linkedRelations = relations.filter(
     (rel) => rel.src_id === obj.object_id || rel.dst_id === obj.object_id
   );
+  const outgoingRefs = linkedRelations.filter(
+    (rel) => rel.kind === 'references' && rel.src_id === obj.object_id && rel.dst_id.startsWith('obj_')
+  );
+  const incomingRefs = linkedRelations.filter(
+    (rel) => rel.kind === 'references' && rel.dst_id === obj.object_id && rel.src_id.startsWith('obj_')
+  );
+  const refTitle = (id: string) => {
+    const target = objectsById?.[id];
+    const title = target?.payload?.title;
+    return typeof title === 'string' && title.trim() ? title.trim() : id;
+  };
   const lockEntries = Object.entries(obj.field_locks ?? {}).filter(
     ([, lock]) => lock?.locked_by === 'human'
   );
@@ -399,6 +412,39 @@ export function ObjectMetaPanel({
                       {run.error_message && (
                         <p className="text-red-600 dark:text-red-400">{run.error_message}</p>
                       )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+
+            <Section title="引用关系" hint={`引用了 ${outgoingRefs.length} · 被引用 ${incomingRefs.length}`}>
+              {outgoingRefs.length === 0 && incomingRefs.length === 0 ? (
+                <p className="text-[11px] text-ink-muted">暂无 @ 或 [[双链]] 引用。</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {outgoingRefs.map((rel, idx) => (
+                    <li key={`out-${idx}`} className="flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                      <span className="shrink-0 text-ink-muted">引用了</span>
+                      <button
+                        type="button"
+                        onClick={() => onSelectObjectById(rel.dst_id)}
+                        className="truncate text-accent hover:underline"
+                      >
+                        {refTitle(rel.dst_id)}
+                      </button>
+                    </li>
+                  ))}
+                  {incomingRefs.map((rel, idx) => (
+                    <li key={`in-${idx}`} className="flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                      <span className="shrink-0 text-ink-muted">被引用</span>
+                      <button
+                        type="button"
+                        onClick={() => onSelectObjectById(rel.src_id)}
+                        className="truncate text-accent hover:underline"
+                      >
+                        {refTitle(rel.src_id)}
+                      </button>
                     </li>
                   ))}
                 </ul>

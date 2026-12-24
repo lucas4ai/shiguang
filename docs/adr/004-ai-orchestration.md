@@ -42,4 +42,4 @@
 
 - 现有单元测试：`src/components/shared/scopeActions.test.ts`（作用域提示、过滤、命令解析、通知格式）与 `packages/core/src/{capture-router,capture-merge,core}.test.ts` 覆盖决策、合并与锁语义；`pnpm check` 必须全绿。
 - 已实测基线：隔离无头 Chrome 27/27 场景通过（作用域输入 / 原件保存 / AI 落库 / 索引与通知），作为端到端回归的参照清单。
-- **后续实施项（本轮只写 ADR，不动代码）**：在 CI 增加 mock `/api/ai/triage` 端点的端到端测试，断言完整链路「原件 `RawEntry` → `ProcessingRun` → AI items → 作用域过滤 → `routeCapture`/`applySyncOp` 落库 → `search_docs` 索引 → `formatTriageOutputsNotice` 通知」，并加入失败注入用例（超时、5xx、越界 spec、人工锁冲突）以验证兜底不产生脏对象。
+- **已落地（去 mock 化）**：`server/ai/pipeline.test.ts` 以**真实 AI 端点 + fixture 输入数据**跑通「原件 `RawEntry` → `/api/ai/triage` → items 校验 → 作用域过滤 → `routeCapture` → `applySyncOp` → `buildSearchDoc`」全链路；真实 AI 端点不可用时 `test.skip` 并输出原因，绝不伪造 AI 响应。失败注入用例（超时、5xx、越界 spec、人工锁冲突）使用本地故障服务（5xx/挂起）与纯 core 逻辑，不 mock AI 响应内容；`server/ai/app.test.ts` 为本地真实 Express 契约测试（保持）。

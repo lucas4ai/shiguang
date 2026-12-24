@@ -10,6 +10,8 @@ export * from './search-index';
 export * from './search-config';
 export * from './history-index';
 export * from './semantic-retriever';
+export * from './object-references';
+export * from './activity-timeline';
 export * from './capture-merge';
 export * from './todo-transition';
 export * from './object-lifecycle';

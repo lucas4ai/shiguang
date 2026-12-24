@@ -324,7 +324,7 @@ test('rebuildAll repairs a corrupted inverted index and re-derives history', asy
   assert.deepEqual((await repo.query('重建')).length, 1);
 
   // corrupt the index behind the repository's back
-  const db = await openRawDatabase(3);
+  const db = await openRawDatabase(4);
   await rawClear(db, 'inverted_index');
   assert.deepEqual(await repo.query('重建'), []);
 
@@ -453,6 +453,26 @@ test('privacy purge removes object from the search index and its postings', asyn
   assert.deepEqual(await repo.query('敏感内容'), []);
   assert.deepEqual(await repo.query(''), []);
   assert.equal(await repo.getDoc('obj_purge'), null);
+});
+
+test('activity_log store: authoritative search-action trail CRUD', async () => {
+  installIndexedDBMock();
+  const repo = new IndexedDBRepository();
+  assert.deepEqual(await repo.listActivityLogs(), []);
+  await repo.putActivityLog({
+    log_id: 'log_search_1',
+    kind: 'search',
+    created_at: '2026-12-24T10:00:00.000Z',
+    actor_kind: 'human',
+    text: 'FTS5',
+    scope: 'search',
+    hit_count: 4,
+    triggered_ai: false,
+  });
+  const logs = await repo.listActivityLogs();
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0]!.text, 'FTS5');
+  assert.equal(logs[0]!.hit_count, 4);
 });
 
 test('embeddings store: lazy vector cache CRUD', async () => {

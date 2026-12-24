@@ -19,6 +19,8 @@ import { fileToBlobRecord, sha256Hex } from '../utils/crypto';
 import { streamTranscribeAudio } from '../services/aiClient';
 import { formatBytes } from '../utils/format';
 import { IdleDioramaOverlay } from '../components/IdleDioramaOverlay';
+import { formatMention } from '@shiguang/core';
+import { ObjectMentionPopover, type MentionCandidate } from '../components/shared/ObjectMentionPopover';
 import { CameraCaptureModal } from '../components/CameraCaptureModal';
 import {
   blobToDataUrl,
@@ -62,6 +64,8 @@ interface CaptureComposerProps {
   onTextChange?: (value: string) => void;
   /** Keep the text after submit (search scope retains the query). */
   clearOnSubmit?: boolean;
+  /** Enables the `@` object reference picker (ScopeComposer). */
+  mentionCandidates?: MentionCandidate[];
   /** Optional scope selector injected by ScopeComposer (home scope). */
   scopeControl?: React.ReactNode;
   onSubmit: (payload: CaptureSubmitPayload) => Promise<void>;
@@ -122,6 +126,7 @@ export function CaptureComposer({
   textValue,
   onTextChange,
   clearOnSubmit = true,
+  mentionCandidates,
   scopeControl,
   onSubmit,
 }: CaptureComposerProps) {
@@ -136,6 +141,8 @@ export function CaptureComposer({
     if (textValue !== undefined && textValue !== text) setTextState(textValue);
   }, [textValue]);
   const [text, setTextState] = useState('');
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionIndex, setMentionIndex] = useState(0);
   const [attachments, setAttachments] = useState<BlobRecord[]>([]);
   const [dragKind, setDragKind] = useState<DropKind | null>(null);
   const [buttonDropTarget, setButtonDropTarget] = useState<'file' | null>(null);
@@ -507,6 +514,28 @@ export function CaptureComposer({
   const canSubmit =
     !submitting && !recording && !transcribing && (text.trim().length > 0 || attachments.length > 0);
 
+  const mentionFiltered = mentionCandidates && mentionQuery !== null
+    ? mentionCandidates
+        .filter((c) => !mentionQuery.trim() || (c.title || '').toLowerCase().includes(mentionQuery.trim().toLowerCase()))
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .slice(0, 6)
+    : [];
+
+  const insertMention = (obj: MentionCandidate) => {
+    const ta = textareaRef.current;
+    const caret = ta?.selectionStart ?? text.length;
+    const before = text.slice(0, caret);
+    const after = text.slice(caret);
+    const replaced = before.replace(/@([^\s@]{0,40})$/, `${formatMention(obj)} `);
+    setText(replaced + after);
+    setMentionQuery(null);
+    setMentionIndex(0);
+    window.requestAnimationFrame(() => {
+      ta?.focus();
+      ta?.setSelectionRange(replaced.length, replaced.length);
+    });
+  };
+
   const handleSubmit = async () => {
     if (!canSubmit) return;
     setErrorMsg(null);
@@ -524,6 +553,7 @@ export function CaptureComposer({
     setCaretIdx(0);
     setCaretPos(null);
     setTypeBeatParity(null);
+    setMentionQuery(null);
   };
 
   const formatTimer = (sec: number) => {
@@ -675,6 +705,14 @@ export function CaptureComposer({
         void handleDropPayload(e);
       }}
     >
+      {mentionCandidates && mentionQuery !== null && (
+        <ObjectMentionPopover
+          query={mentionQuery}
+          candidates={mentionCandidates}
+          activeIndex={mentionIndex}
+          onPick={insertMention}
+        />
+      )}
       <div
         className="sg-composer-card"
         onMouseDown={(e) => {
@@ -894,7 +932,10 @@ export function CaptureComposer({
               setCaretIdx(textareaRef.current?.selectionStart ?? text.length);
               scheduleCaretSync();
             }}
-            onBlur={() => setFocused(false)}
+            onBlur={() => {
+              setFocused(false);
+              setMentionQuery(null);
+            }}
             onPaste={handlePaste}
             onCompositionStart={() => {
               isComposingRef.current = true;
@@ -920,9 +961,39 @@ export function CaptureComposer({
               }
               setText(e.target.value);
               pulseTyping(!isComposingRef.current);
+              const before = e.target.value.slice(0, e.target.selectionStart ?? e.target.value.length);
+              const mentionMatch = /@([^\s@]{0,40})$/.exec(before);
+              setMentionQuery(mentionMatch ? mentionMatch[1] : null);
+              setMentionIndex(0);
               if (errorMsg) setErrorMsg(null);
             }}
             onKeyDown={(e) => {
+              if (mentionQuery !== null && mentionFiltered.length > 0) {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setMentionIndex((i) => (i + 1) % mentionFiltered.length);
+                  return;
+                }
+                if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setMentionIndex((i) => (i - 1 + mentionFiltered.length) % mentionFiltered.length);
+                  return;
+                }
+                if (e.key === 'Enter' || e.key === 'Tab') {
+                  e.preventDefault();
+                  insertMention(mentionFiltered[mentionIndex] ?? mentionFiltered[0]!);
+                  return;
+                }
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setMentionQuery(null);
+                  return;
+                }
+              } else if (e.key === 'Escape' && mentionQuery !== null) {
+                e.preventDefault();
+                setMentionQuery(null);
+                return;
+              }
               if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
                 e.preventDefault();
                 void handleSubmit();

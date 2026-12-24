@@ -31,10 +31,14 @@ import {
   normalizeTodoStatus,
   getSpec,
   mergeAISettings,
+  matchWikiLinkToNotes,
+  parseObjectReferences,
+  parseWikiLinks,
   routeCapture,
   tickHLC,
   validateObjectPayload,
   type AISettings,
+  type ActivityLog,
   type BlobRecord,
   type CaptureRoute,
   type ExportBundle,
@@ -318,6 +322,7 @@ export default function App() {
   const [rawEntries, setRawEntries] = useState<RawEntry[]>([]);
   const [processingRuns, setProcessingRuns] = useState<ProcessingRun[]>([]);
   const [relations, setRelations] = useState<ObjectRelation[]>([]);
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [syncOps, setSyncOps] = useState<SyncOp[]>([]);
   const [snapshots, setSnapshots] = useState<ObjectSnapshot[]>([]);
   const [searchDocs, setSearchDocs] = useState<SearchDoc[]>([]);
@@ -420,7 +425,7 @@ export default function App() {
   }, []);
 
   const refreshState = useCallback(async () => {
-    const [o, allObjects, b, r, pr, rel, ops, snaps, docs] = await Promise.all([
+    const [o, allObjects, b, r, pr, rel, ops, snaps, docs, logs] = await Promise.all([
       repository.listObjects(),
       repository.listObjects({ includeDeleted: true }),
       repository.listBlobs(),
@@ -430,6 +435,7 @@ export default function App() {
       repository.listOps(),
       repository.listSnapshots(),
       repository.query(''),
+      repository.listActivityLogs(),
     ]);
     setObjects(o);
     setDeletedObjects(allObjects.filter((obj) => obj.deleted_at && !obj.purged_at));
@@ -437,6 +443,7 @@ export default function App() {
     setRawEntries(r);
     setProcessingRuns(pr);
     setRelations(rel);
+    setActivityLogs(logs);
     setSyncOps(ops);
     setSnapshots(snaps);
     setSearchDocs(docs);
@@ -551,6 +558,41 @@ export default function App() {
     return map;
   }, [objects]);
 
+  /** `@` mention candidates for ScopeComposer (title + spec + updated_at). */
+  const mentionCandidates = useMemo(
+    () =>
+      objects.map((o) => ({
+        object_id: o.object_id,
+        title: getObjectTitle(o),
+        spec_urn: o.spec_urn,
+        updated_at: o.updated_at,
+      })),
+    [objects]
+  );
+
+  /** Writes `references` relations from the created/updated objects to @-mentioned objects. */
+  const writeReferenceRelations = useCallback(async (text: string, sourceIds: string[]) => {
+    const refs = parseObjectReferences(
+      text,
+      objects.map((o) => ({ object_id: o.object_id, title: getObjectTitle(o) }))
+    );
+    if (refs.length === 0 || sourceIds.length === 0) return;
+    const now = new Date().toISOString();
+    for (const srcId of sourceIds) {
+      for (const ref of refs) {
+        if (srcId === ref.object_id) continue;
+        await repository.putRelation({
+          src_id: srcId,
+          dst_id: ref.object_id,
+          kind: 'references',
+          actor_kind: 'human',
+          created_at: now,
+        });
+      }
+    }
+    setRelations(await repository.listRelations());
+  }, [objects]);
+
   const isObjectView = OBJECT_VIEWS.has(view);
   const selectedObject = selectedObjectId ? objectsById[selectedObjectId] ?? null : null;
   const workspaceObject = isObjectView ? selectedObject : null;
@@ -646,7 +688,7 @@ export default function App() {
         /** Prepended to the success notice when new objects were created. */
         noticePrefix?: string;
       }
-    ) => {
+    ): Promise<string[]> => {
       const modelTag =
         aiSettings.mode === 'custom_openai' ? aiSettings.model_name || 'custom' : '服务端默认';
       const idempotencyKey = buildIdempotencyKey(
@@ -670,6 +712,7 @@ export default function App() {
         created_at: startTime,
       };
       await repository.putProcessingRun(pendingRun);
+      let affectedIds: string[] = [];
 
       try {
         const resp = await fetch('/api/ai/triage', {
@@ -929,7 +972,8 @@ export default function App() {
               ? formatTriageOutputsNotice(scopedOutputs)
               : '原始输入已保存为原件，AI 未给出可合并到该对象的字段变更（可在「历史」中重新解析）。'
           );
-          return;
+          affectedIds = [current.object_id];
+          return affectedIds;
         }
 
         for (const item of items) {
@@ -1079,6 +1123,7 @@ export default function App() {
             '原始输入已保存为原件，AI 未拆解出新的结构化对象（可在「历史」中重新解析）。'
           );
         }
+        return createdIds;
       } catch (err) {
         const message = err instanceof Error ? err.message : 'AI 分流请求失败';
         await repository.putProcessingRun({
@@ -1092,6 +1137,7 @@ export default function App() {
           'error',
           `${message}（原文已保存为原件，可稍后在「历史」中重新解析）`
         );
+        return affectedIds;
       }
     },
     [aiSettings, nextClock, refreshState, showNotice, syncSettings.device_id]
@@ -1288,11 +1334,22 @@ export default function App() {
   ) => {
     setSubmitting(true);
     try {
-      // Search scope: 检索意图优先，无命中时 AI 兜底建对象。
+      // Search scope: 检索意图优先，无命中时 AI 兜底建对象；检索动作权威留痕。
       if (scope.kind === 'search') {
         const clean = text.trim();
         if (!clean) return;
         const hits = await handleSearchQuery(clean);
+        await repository.putActivityLog({
+          log_id: randomId('log'),
+          kind: 'search',
+          created_at: new Date().toISOString(),
+          actor_kind: 'human',
+          text: clean,
+          scope: 'search',
+          hit_count: hits.length,
+          triggered_ai: hits.length === 0,
+        });
+        setActivityLogs(await repository.listActivityLogs());
         if (hits.length > 0) {
           setSearchQuery(clean);
           recordSearchTerm(clean);
@@ -1338,6 +1395,7 @@ export default function App() {
               ? `已更新「${getObjectTitle(target)}」：${changedFields.join('、')}`
               : `「${getObjectTitle(target)}」无字段变更。`
           );
+          await writeReferenceRelations(text, [target.object_id]);
           return;
         }
       }
@@ -1366,7 +1424,7 @@ export default function App() {
         return;
       }
 
-      await runAITriageForRaw(raw, extras.blobs ?? [], extras.localOnly ?? false, {
+      const affectedIds = await runAITriageForRaw(raw, extras.blobs ?? [], extras.localOnly ?? false, {
         scopeHint: buildScopeHint(scope, extras.selectedSpecUrns, ctx.target),
         allowedSpecUrns:
           scope.kind === 'object'
@@ -1376,6 +1434,7 @@ export default function App() {
         noticePrefix:
           scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
       });
+      await writeReferenceRelations(text, affectedIds);
     } catch (err) {
       showNotice(
         'error',
@@ -1448,6 +1507,29 @@ export default function App() {
         await repository.putObject(applied.object);
         await repository.appendOp(derivedOp);
         appliedOps.push(derivedOp);
+      }
+    }
+
+    // [[双链]] collection on note body_md save (A.3): match existing note
+    // titles/aliases and write `references` relations; misses are silent.
+    if (latest.spec_urn === SPEC_URNS.NOTE && path === 'payload.body_md' && typeof value === 'string') {
+      const links = parseWikiLinks(value);
+      if (links.length > 0) {
+        const notes = objects.filter((o) => o.spec_urn === SPEC_URNS.NOTE && o.object_id !== latest.object_id);
+        const targets = new Set<string>();
+        for (const link of links) {
+          for (const id of matchWikiLinkToNotes(link, notes)) targets.add(id);
+        }
+        for (const dstId of targets) {
+          await repository.putRelation({
+            src_id: latest.object_id,
+            dst_id: dstId,
+            kind: 'references',
+            actor_kind: 'human',
+            created_at: now,
+          });
+        }
+        if (targets.size > 0) setRelations(await repository.listRelations());
       }
     }
 
@@ -1908,6 +1990,7 @@ export default function App() {
               objectId: selectedObject.object_id,
             }}
             scopeLabel={getObjectTitle(selectedObject)}
+            mentionCandidates={mentionCandidates}
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
@@ -1931,6 +2014,7 @@ export default function App() {
         </div>
           <ScopeComposer
             scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
+            mentionCandidates={mentionCandidates}
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
@@ -2165,6 +2249,7 @@ export default function App() {
               ? { kind: 'object', specUrn: typeSpec, objectId: selectedObject.object_id }
               : { kind: 'type', specUrn: typeSpec }
           }
+          mentionCandidates={mentionCandidates}
           submitting={submitting}
           onSubmit={handleScopeSubmit}
         />
@@ -2287,6 +2372,7 @@ export default function App() {
                   >
                     <ScopeComposer
                       scope={{ kind: 'home' }}
+                      mentionCandidates={mentionCandidates}
                       active={view === 'capture'}
                       submitting={submitting}
                       autoTriage={aiSettings.auto_triage_on_capture}
@@ -2320,6 +2406,7 @@ export default function App() {
                       onQueryChange={setSearchQuery}
                       searchDocs={searchDocs}
                       objectsById={objectsById}
+                      relations={relations}
                       blobsById={blobsById}
                       onQuery={handleSearchQuery}
                       semantic={{ enabled: semanticRecall, retriever: semanticRetriever }}
@@ -2331,6 +2418,7 @@ export default function App() {
                       scope={{ kind: 'search' }}
                       draftValue={searchQuery}
                       onDraftChange={setSearchQuery}
+                      mentionCandidates={mentionCandidates}
                       submitting={submitting}
                       onSubmit={handleScopeSubmit}
                     />
@@ -2347,6 +2435,7 @@ export default function App() {
                       rawEntries={rawEntries}
                       processingRuns={processingRuns}
                       syncOps={syncOps}
+                      activityLogs={activityLogs}
                       snapshots={snapshots}
                       objectsById={objectsById}
                       reparseBusyId={reparseBusyId}
@@ -2415,6 +2504,7 @@ export default function App() {
               rawEntries={rawEntries}
               processingRuns={processingRuns}
               relations={relations}
+              objectsById={objectsById}
               ops={syncOps}
               onClose={() => setMetaOpen(false)}
               onSaveField={applyHumanFieldPatch}

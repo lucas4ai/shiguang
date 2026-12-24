@@ -33,16 +33,16 @@ function makeObj(id: string, allowVector = true, localOnly = false): ShiguangObj
   };
 }
 
-test('semanticRecall + fuseSearchResults with a mock SemanticRetriever', async () => {
+test('semanticRecall + fuseSearchResults with a fixture SemanticRetriever', async () => {
   const docsById = new Map([['a', makeDoc('a')], ['b', makeDoc('b')], ['c', makeDoc('c')]]);
-  const mock = {
+  const fixtureRetriever = {
     embedQuery: async (text: string) => (text === '语义' ? [1, 0] : []),
     rankByCosine: async () => [
       { object_id: 'c', similarity: 0.9 },
       { object_id: 'a', similarity: 0.6 },
     ],
   };
-  const semantic = await semanticRecall('语义', ['a', 'b', 'c'], docsById, mock);
+  const semantic = await semanticRecall('语义', ['a', 'b', 'c'], docsById, fixtureRetriever);
   assert.deepEqual(semantic.map((r) => r.object_id), ['c', 'a']);
   assert.equal(semantic[0]!.score, 0.9);
   assert.deepEqual(semantic[0]!.matched_fields, []);
