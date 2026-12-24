@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image as ImageIcon,
   Video,
@@ -21,6 +21,11 @@ import { formatBytes } from '../utils/format';
 import { IdleDioramaOverlay } from '../components/IdleDioramaOverlay';
 import { formatMention } from '@shiguang/core';
 import { ObjectMentionPopover, type MentionCandidate } from '../components/shared/ObjectMentionPopover';
+import {
+  extractMentionChips,
+  removeMentionChip,
+  splitMentionSegments,
+} from '../utils/mentionSegments';
 import { CameraCaptureModal } from '../components/CameraCaptureModal';
 import {
   blobToDataUrl,
@@ -113,6 +118,38 @@ function MiniWaveform() {
       <span className="sg-wave-bar" style={{ animationDelay: '160ms' }} />
       <span className="sg-wave-bar" style={{ animationDelay: '320ms' }} />
       <span className="sg-wave-bar" style={{ animationDelay: '120ms' }} />
+    </span>
+  );
+}
+
+/** 一枚可移除的 @ 引用实体（输入框内「一块」的 chip 条成员）。 */
+function MentionChipToken({
+  chip,
+  onRemove,
+}: {
+  chip: { object_id: string; title: string; spec_urn?: string; raw: string };
+  onRemove: () => void;
+}) {
+  return (
+    <span
+      role="listitem"
+      data-mention-chip={chip.object_id || 'raw'}
+      title={chip.raw}
+      className="inline-flex max-w-[220px] items-center gap-1 rounded-md border border-accent/25 bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent"
+    >
+      <span aria-hidden="true" className="shrink-0 text-[11px] leading-none">@</span>
+      <span className="min-w-0 truncate">{chip.title}</span>
+      <button
+        type="button"
+        aria-label={`移除引用 ${chip.title}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onRemove();
+        }}
+        className="shrink-0 rounded p-0.5 text-accent/70 transition-colors hover:bg-accent/15 hover:text-accent"
+      >
+        <X className="w-2.5 h-2.5" aria-hidden="true" />
+      </button>
     </span>
   );
 }
@@ -536,6 +573,28 @@ export function CaptureComposer({
     });
   };
 
+  /**
+   * @ 引用在输入框内的「一块」呈现：
+   * - `mentionChips`：已引用对象实体（可单独 × 移除），渲染在输入区上方；
+   * - `mentionSegments`：镜像层用，把提及整块高亮成 chip 底色（与正文区分）。
+   * 提交文本保持 `@标题 前缀` 不变，`parseObjectReferences` 链路无需改动。
+   */
+  const mentionChips = useMemo(
+    () => (mentionCandidates?.length ? extractMentionChips(text, mentionCandidates) : []),
+    [text, mentionCandidates]
+  );
+  const mentionSegments = useMemo(
+    () => (mentionCandidates?.length ? splitMentionSegments(text, mentionCandidates) : []),
+    [text, mentionCandidates]
+  );
+  const hasMentionChips = mentionChips.length > 0;
+
+  const removeChip = (chip: (typeof mentionChips)[number]) => {
+    setText(removeMentionChip(text, chip));
+    setMentionQuery(null);
+    window.requestAnimationFrame(() => textareaRef.current?.focus());
+  };
+
   const handleSubmit = async () => {
     if (!canSubmit) return;
     setErrorMsg(null);
@@ -905,6 +964,22 @@ export function CaptureComposer({
             </div>
           )}
 
+          {/* @ 引用 chip 条：已引用的对象在输入区上方以可移除实体呈现（一块），
+              而不是混在正文里的裸文本。提交文本仍保持 `@标题 前缀` 不变。 */}
+          {hasMentionChips && (
+            <div
+              className={`relative z-10 mb-1 flex flex-wrap items-center gap-1.5 ${
+                isBottom ? 'px-4 sm:px-5' : 'px-5 sm:px-6'
+              }`}
+              aria-label="已引用的对象"
+              role="list"
+            >
+              {mentionChips.map((chip) => (
+                <MentionChipToken key={chip.raw} chip={chip} onRemove={() => removeChip(chip)} />
+              ))}
+            </div>
+          )}
+
           {showAnimatedHint && (
             <div
               aria-hidden="true"
@@ -916,7 +991,29 @@ export function CaptureComposer({
             </div>
           )}
 
-          <textarea
+          {/* 输入区：textarea 与高亮镜像层共用这个 relative 容器，两者 padding/字号/
+              行高完全一致，镜像层只负责给 `@标题 前缀` 整块铺上 accent-soft 底色。 */}
+          <div className="relative z-10">
+            {hasMentionChips && (
+              <div
+                aria-hidden="true"
+                className={`sg-mention-layer pointer-events-none absolute inset-0 text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
+                  isBottom ? 'py-1 text-sm' : 'text-base'
+                }`}
+              >
+                {mentionSegments.map((seg, i) =>
+                  seg.kind === 'mention' ? (
+                    <span key={i} className="sg-mention-token">
+                      {seg.text}
+                    </span>
+                  ) : (
+                    <span key={i}>{seg.text}</span>
+                  )
+                )}
+              </div>
+            )}
+
+            <textarea
             ref={textareaRef}
             id="main-capture-input"
             rows={isBottom ? 1 : 3}
@@ -1000,10 +1097,11 @@ export function CaptureComposer({
               }
             }}
             placeholder={isAmbientIdle || showAnimatedHint ? '' : placeholder}
-            className={`relative z-10 w-full resize-none bg-transparent leading-relaxed text-ink placeholder:text-ink-muted focus:outline-none ${
+            className={`relative z-10 w-full resize-none bg-transparent leading-relaxed placeholder:text-ink-muted focus:outline-none ${
               isBottom ? 'py-1 text-sm' : 'text-base'
-            }`}
+            } ${hasMentionChips ? 'sg-mention-textarea' : 'text-ink'}`}
           />
+          </div>
 
           {/* Subtle glowing typing wave beam along the bottom edge of the text area */}
           <div className="sg-typing-beam" aria-hidden="true" />

@@ -1,0 +1,51 @@
+# AGENTS.md — 拾光 Shiguang 工作约定
+
+本文件是给在本仓库工作的 AI agent 的最小入口。动手前请先读完本文件，再读它指向的契约文档。
+
+## 项目定位
+
+拾光是一个 **本地优先（Local-First）的个人多模态中枢**：
+
+- 原始输入（文字 / 图片 / 音频 / 视频 / 链接 / 文件）→ AI 理解分流 → 结构化对象
+  （待办 / 笔记 / 视觉 / 灵感 / 任务 / 剪藏 / 账单 + 用户自定义配方）。
+- 数据全部存在浏览器 IndexedDB（`shiguang_local_hub`）；服务端只做 AI 代理，密钥不出后端。
+- 技术栈：React 19 + TypeScript + Vite + Tailwind CSS 4 + Express，单端口 `3000`（dev 与 prod 同源）。
+- 架构分层：`packages/core`（纯函数内核）→ `src/adapters`（仓储）→ `src/features` + `src/components`（UI）→ `src/App.tsx`（导航骨架）。
+
+## 必读文档清单（改代码前先读契约）
+
+| 文档 | 什么时候必须读 |
+| --- | --- |
+| [docs/adr/](docs/adr/) | 任何架构 / 数据 / 检索 / AI / 对象内核改动 |
+| [docs/schema-contract.md](docs/schema-contract.md) | 改对象字段、合并规则、自定义 spec 生成 |
+| [docs/schema-inventory.md](docs/schema-inventory.md) | 改七对象字段清单 / `custom_specs` 注册机制 |
+| [docs/api-contract.md](docs/api-contract.md) | 改 HTTP API、错误码、Origin 白名单、E2E 场景 |
+| [docs/object-ui-contract.md](docs/object-ui-contract.md) | **改任何 UI / 布局 / 共享组件（§4.4 布局铁律是权威）** |
+
+## 布局铁律（§4.4，改 UI 必看）
+
+**页面骨架固定，只有内容区滚动**：
+
+- 视口外壳 `h-screen overflow-hidden`；沿内容列的每一段 flex 子项都要 `min-h-0`
+  （否则 `min-height: auto` 会被高内容顶出视口 → 双滚动条 / 底部被剪）。
+- **关键信息区（页头 / 返回栏 / 标题栏 / 操作栏）固定**，除整页滚动型视图外不得随内容滚走。
+  详情页（ObjectWorkspace）的「返回X」栏 + 标题固定，只有正文 / 字段表单区域滚动。
+- **底部 composer（type / object 作用域）永远是 flex 列的 `shrink-0` 成员**：不用 sticky、
+  不用 `pb-28` 补白；数据区滚动时它几何不动，且完整落在视口底部（底边 ≤ 视口高度 − 内边距）。
+- **首页 `capture`**：一页呈现不滚动，`ScopeComposer` 在视口内垂直居中（水平 `max-w-2xl`）。
+- **对象类型页 / 详情页**：页头 + 数据区内部滚动 + composer 固定底部。
+- **`objects` / `search` / `history` / `settings`**：`main` 级整页滚动（不锁 h-screen）；
+  只有 `search` 保留 search 作用域 composer。
+- 不要加回已删除的 `.sg-main-grid`（旧 `min-height: calc(100vh - 56px)`）与 `--sg-composer-space`。
+
+完整表格与不变量见 [docs/object-ui-contract.md](docs/object-ui-contract.md) §4.4。
+
+## 工程约束
+
+- **`pnpm check` 必须全绿**（`tsc --noEmit` + 全部单测 + `vite build`）。提交前自己先跑。
+- **零新依赖**：只用 React 19、Tailwind CSS 4、现有 `lucide-react` 与 `@shiguang/core`。
+- **AI 测试禁 mock**：`server/ai/*.test.ts` 走真实端点，端点不可达时自动 skip，不要写 mock。
+- 共享层与 `src/App.tsx` 导航骨架不允许被对象 worker 随意改写（见 object-ui-contract §6）。
+- `@ 引用`：输入框内呈现为可移除 chip（`src/utils/mentionSegments.ts` + `CaptureComposer` 镜像层），
+  提交文本保持 `@标题 前缀` 不变，`parseObjectReferences` / `writeReferenceRelations` 链路不动。
+- 不提交 git（除非用户明确要求）；工作区脏文件保持完整。

@@ -689,6 +689,13 @@ export default function App() {
   }, [objects]);
 
   const isObjectView = objectMenu.objectViewList.includes(view);
+  /**
+   * 布局铁律（object-ui-contract §4.4）：只有「对象类型页 / 详情页」是固定骨架
+   * （页头 + 数据区内部滚动 + composer 固定底部），main 需 overflow-hidden。
+   * 「全部对象」也在 objectViewList 里，但它是整页滚动型视图（无 composer），
+   * 必须归入 main 级滚动，否则内容会被 overflow-hidden 剪掉。
+   */
+  const isFixedSkeletonView = isObjectView && view !== 'objects';
   const selectedObject = selectedObjectId ? objectsById[selectedObjectId] ?? null : null;
   const workspaceObject = isObjectView ? selectedObject : null;
   const workspaceOpCount = useMemo(
@@ -2262,10 +2269,13 @@ export default function App() {
   const renderObjectPane = (paneView: ObjectView) => {
     // media / idea / task / clip 详情内嵌在各自专属视图中，不走通用 ObjectWorkspace。
     // note / bill / 自定义对象详情复用 ObjectWorkspace（SchemaPayloadForm 自动渲染表单）。
+    // 布局契约：详情页与类型页共用同一套「页头/内容 flex-1 内部滚动 + composer shrink-0
+    // 固定底部」外壳，保证底部输入框在任何内容长度下都停在视口底部、不被裁剪。
     if (selectedObject && view === paneView && paneView !== 'media' && paneView !== 'idea' && paneView !== 'task' && paneView !== 'clip') {
       const paneLabel = navItems.find((n) => n.id === paneView)?.label ?? currentNavLabel;
       return (
-        <>
+        <div className="flex flex-col h-full min-h-0">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="space-y-4">
           <EnterOnce key={selectedObject.object_id} className="w-full">
             <ObjectWorkspace
@@ -2303,6 +2313,8 @@ export default function App() {
             />
           </EnterOnce>
         </div>
+        </div>
+        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
           {renderScopeAnswerCard(selectedObject.object_id)}
           <ScopeComposer
             scope={{
@@ -2315,7 +2327,8 @@ export default function App() {
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
-        </>
+        </div>
+        </div>
       );
     }
     if (paneView === 'todo') {
@@ -2713,40 +2726,37 @@ export default function App() {
           </div>
         )}
 
-        {/* Content + Optional Desktop Inspector */}
-        <div className="flex-1 flex min-w-0">
+        {/* Content + Optional Desktop Inspector. min-h-0 is required: this row is a
+            flex item of the shell column, and `min-height:auto` would let tall
+            panes push the row past the viewport height (double scrollbar / clipped
+            composer). */}
+        <div className="flex-1 flex min-w-0 min-h-0">
           <main
-            className={`flex-1 min-w-0 w-full overflow-y-auto ${
+            className={`flex-1 min-w-0 w-full flex flex-col ${
               view === 'capture'
-                ? 'flex items-center justify-center px-4 sm:px-6 py-10'
-                : isObjectView
-                  ? 'px-4 sm:px-6 lg:px-8 py-6'
-                  : 'px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto'
+                ? 'items-center justify-center px-4 sm:px-6 py-10 overflow-hidden'
+                : isFixedSkeletonView
+                  ? 'overflow-hidden'
+                  : 'overflow-y-auto px-4 sm:px-6 lg:px-8 py-6'
             }`}
           >
             {loading ? (
               <div className="w-full max-w-2xl space-y-4">
                 <div className="h-36 rounded-2xl border border-line bg-surface animate-pulse" />
               </div>
+            ) : view === 'capture' ? (
+              <div className="w-full max-w-2xl mx-auto">
+                <ScopeComposer
+                  scope={{ kind: 'home' }}
+                  mentionCandidates={mentionCandidates}
+                  active={view === 'capture'}
+                  submitting={submitting}
+                  autoTriage={aiSettings.auto_triage_on_capture}
+                  onSubmit={handleScopeSubmit}
+                />
+              </div>
             ) : (
-              <div className="grid w-full min-w-0 sg-main-grid">
-                {visitedViews.includes('capture') && (
-                  <KeepAlivePane
-                    active={view === 'capture'}
-                    outgoing={outgoingView === 'capture'}
-                    className="w-full max-w-2xl mx-auto -mt-12 space-y-3"
-                  >
-                    <ScopeComposer
-                      scope={{ kind: 'home' }}
-                      mentionCandidates={mentionCandidates}
-                      active={view === 'capture'}
-                      submitting={submitting}
-                      autoTriage={aiSettings.auto_triage_on_capture}
-                      onSubmit={handleScopeSubmit}
-                    />
-                  </KeepAlivePane>
-                )}
-
+              <div className="flex-1 min-h-0 w-full flex flex-col">
                 {objectMenu.objectViewList
                   .filter((paneView) => visitedViews.includes(paneView as NavView))
                   .map((paneView) => (
@@ -2754,7 +2764,7 @@ export default function App() {
                       key={paneView}
                       active={view === paneView}
                       outgoing={outgoingView === paneView}
-                      className="w-full min-w-0"
+                      className="w-full min-w-0 flex-1 min-h-0"
                     >
                       {renderObjectPane(paneView as ObjectView)}
                     </KeepAlivePane>
@@ -2766,7 +2776,8 @@ export default function App() {
                     outgoing={outgoingView === 'search'}
                     className="w-full min-w-0"
                   >
-                    <SearchView
+                    <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">
+                      <SearchView
                       active={view === 'search'}
                       query={searchQuery}
                       onQueryChange={setSearchQuery}
@@ -2788,6 +2799,7 @@ export default function App() {
                       submitting={submitting}
                       onSubmit={handleScopeSubmit}
                     />
+                    </div>
                   </KeepAlivePane>
                 )}
 
@@ -2797,7 +2809,8 @@ export default function App() {
                     outgoing={outgoingView === 'history'}
                     className="w-full min-w-0"
                   >
-                    <HistoryView
+                    <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">
+                      <HistoryView
                       rawEntries={rawEntries}
                       processingRuns={processingRuns}
                       syncOps={syncOps}
@@ -2809,6 +2822,7 @@ export default function App() {
                       onSelectObject={(o) => openObjectById(o.object_id)}
                       onCreateSnapshot={handleCreateSnapshot}
                     />
+                    </div>
                   </KeepAlivePane>
                 )}
 
@@ -2818,7 +2832,8 @@ export default function App() {
                     outgoing={outgoingView === 'settings'}
                     className="w-full min-w-0"
                   >
-                    <SettingsView
+                    <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">
+                      <SettingsView
                       aiSettings={aiSettings}
                       syncSettings={syncSettings}
                       theme={theme}
@@ -2845,6 +2860,7 @@ export default function App() {
                       onCreateCustomSpec={handleCreateCustomSpec}
                       onDeleteCustomSpec={handleDeleteCustomSpec}
                     />
+                    </div>
                   </KeepAlivePane>
                 )}
               </div>

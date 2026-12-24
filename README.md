@@ -55,7 +55,8 @@ AI 路由由 `.env` 决定（`AI_CHAT_*` / `AI_EMBEDDING_*` / `AI_ASR_*`），�
 | [docs/schema-contract.md](docs/schema-contract.md) | Schema 不变式 + 自定义 spec 生成约束 |
 | [docs/schema-inventory.md](docs/schema-inventory.md) | 七对象字段清单 + custom_specs 注册机制 |
 | [docs/api-contract.md](docs/api-contract.md) | HTTP API 契约（错误码 / Origin 白名单 / prompt 允许清单 / E2E 场景） |
-| [docs/object-ui-contract.md](docs/object-ui-contract.md) | 共享设计层 + 对象专属目录所有权 |
+| [docs/object-ui-contract.md](docs/object-ui-contract.md) | 共享设计层 + 对象专属目录所有权 + 布局铁律（§4.4） |
+| [AGENTS.md](AGENTS.md) | AI agent 入口：项目定位、必读文档、布局铁律、工程约束 |
 | [docs/local-ai-services.md](docs/local-ai-services.md) | 本地 AI 服务（7860/8000）排障 |
 | [CHANGELOG.md](CHANGELOG.md) | 用户可见变更 |
 

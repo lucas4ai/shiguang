@@ -168,23 +168,18 @@
   animation: sg-view-enter 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Keep-alive view panes: stacked in one grid cell so the outgoing pane can
-   cross-fade on top while the incoming pane eases in beneath it. */
+/* Keep-alive view panes: each pane is a flex column that fills the viewport
+   height minus the 56px header, so page-level panes (object list / detail /
+   search / history / settings) size themselves inside `flex-1 min-h-0`.
+   Any child that must not participate in flex layout can override display. */
 .sg-view-pane {
   position: relative;
   background-color: var(--sg-canvas);
 }
 
-/* Single source of bottom clearance for every pane with a sticky composer;
- * the grid is the sticky element's containing block, so one rule replaces the
- * scattered per-page pb-28 compensations. */
-.sg-main-grid {
-  /* Panes must be at least one viewport tall so the sticky composer can pin
-   * to the visible bottom even on short-content pages (search / empty states).
-   * 56px = sticky top header (h-14). Bottom clearance lives on `main`
-   * (OUTSIDE the grid): padding here would extend the panes' containing block
-   * and stop the sticky composer 132px above the viewport bottom. */
-  min-height: calc(100vh - 56px);
+.sg-view-pane:not([hidden]) {
+  display: flex;
+  flex-direction: column;
 }
 
 /* Compact bottom-bar variant: single-line input + toolbar, no idle diorama. */
@@ -243,29 +238,6 @@
   pointer-events: none;
   animation: sg-view-switch-exit 200ms cubic-bezier(0.33, 0, 0.67, 1) both;
   will-change: transform, opacity;
-}
-
-.sg-hover-panel {
-  transform: translate3d(-100%, 0, 0);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 200ms ease-out,
-    visibility 0s linear 240ms;
-  will-change: transform, opacity;
-}
-
-.sg-hover-panel--open {
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transition:
-    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 200ms ease-out,
-    visibility 0s linear 0s;
 }
 
 /* Floating drawers (article TOC + metadata archive) */
@@ -943,6 +915,40 @@
 .sg-composer-content {
   position: relative;
   z-index: 2;
+}
+
+/* @ 引用在输入区里渲染为「一块」：镜像层的高亮 token。
+   与正文同字体与行高，只是铺底色 + 圆角 + 略深的 accent 文字，
+   让 `@标题 前缀` 一眼看出是实体而不是普通文字。 */
+.sg-mention-token {
+  border-radius: 5px;
+  background-color: var(--sg-accent-soft);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sg-accent) 22%, transparent);
+  color: var(--sg-accent);
+  padding: 1px 3px;
+  font-weight: 500;
+}
+
+/* @ 引用在输入区里渲染为「一块」：镜像层的高亮 token。
+   与正文同字体与行高，只是铺底色 + 圆角 + 略深的 accent 文字，
+   让 `@标题 前缀` 一眼看出是实体而不是普通文字。 */
+.sg-mention-token {
+  border-radius: 5px;
+  background-color: var(--sg-accent-soft);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sg-accent) 22%, transparent);
+  color: var(--sg-accent);
+  padding: 1px 3px;
+  font-weight: 500;
+}
+
+/* 存在 @ 提及时：textarea 只负责光标与输入，文字由 .sg-mention-layer 接管，
+   避免两行文字叠在一起（textarea 的 caret-color 不受 color 影响）。 */
+.sg-mention-textarea {
+  color: transparent;
+  caret-color: var(--sg-ink);
+}
+.sg-mention-textarea::selection {
+  background: transparent;
 }
 
 /* Input text snaps legible quickly so typing always feels instantaneous */
@@ -1731,7 +1737,6 @@
   .sg-reveal-toolbar,
   .sg-tab-indicator,
   .sg-sidebar-indicator,
-  .sg-hover-panel,
   .sg-todo-check {
     transition: none !important;
   }

@@ -116,6 +116,44 @@ export interface ScopeComposerExtras {
 
 视觉一致性：type/object 页使用 `sticky bottom-3` 轻量圆角卡片（`bg-surface/95 backdrop-blur-md border-line` + `Lock` 作用域徽标 + 单行输入 + `+` 附件按钮 + `ArrowUp` 提交按钮），Enter 提交且屏蔽中文输入法合成期；各对象 pane 预留 `pb-28` 防止遮挡最后一行。首页复用 `CaptureComposer` 的既有输入样式（含拖拽/拍摄/语音/Idle 水波）与 `aiSettings`。
 
+### 4.4 布局铁律（唯一权威）
+
+布局原则是「**页面骨架固定，只有内容区滚动**」：
+
+```
+视口 (h-screen overflow-hidden)
+├─ 侧边栏 ProgressiveSidebar（文档流，悬停就地变宽）
+└─ 主列 flex-col
+   ├─ 页头 header（h-14 固定，不随内容滚动）
+   └─ main（视图类型二选一：见 4.4.2）
+      ├─ 关键信息区（返回栏 / 标题 / 操作栏）—— 固定
+      ├─ 内容区 flex-1 min-h-0 overflow-y-auto —— **唯一滚动容器**
+      └─ 底部 ScopeComposer —— shrink-0 固定，不参与滚动
+```
+
+1. **除整页滚动型视图（设置 / 历史 / 全部对象）外，关键信息区（页头、返回栏、标题栏、操作栏）不得随内容滚走**。详情页（ObjectWorkspace）的「返回X」栏 + 标题必须固定，只有正文 / 字段表单区域滚动。
+2. **底部 composer（type / object 作用域）永远是 flex 列的 `shrink-0` 成员**，不是 sticky，不用 `pb-28` 补白：数据区滚动时它几何不动，且必须完整落在视口底部（底边 ≤ 视口高度 - 内边距）。
+3. **滚动容器归属（每类视图固定）**：
+
+| 视图 | 滚动容器 | 说明 |
+| --- | --- | --- |
+| 首页 `capture` | **不滚动** | 一页呈现；`ScopeComposer` 在视口内垂直居中（水平 `max-w-2xl mx-auto`），`main` 为 `flex items-center justify-center overflow-hidden` |
+| 对象类型页（todo / note / media / idea / task / clip / bill / 自定义） | 数据区（`flex-1 min-h-0 overflow-y-auto`） | 页头固定 + 数据区内部滚动 + composer 固定在底部（`shrink-0`） |
+| 对象详情页（ObjectWorkspace，note / bill / 自定义对象） | 内容区 | 返回栏固定 + 内容区内部滚动 + composer 固定在底部（object 作用域） |
+| 详情页（media / idea / task / clip 专属视图内嵌） | 所在类型 pane 的数据区 | 同上；详情由专属视图渲染，composer 仍由 pane 底部提供 |
+| 全部对象 `objects` | **`main` 级整页滚动** | 无 composer；`main` 是滚动容器，内容自然流动 |
+| 检索页 `search` | **`main` 级整页滚动** | 保留 search 作用域 composer（底部吸附），不另加固定层 |
+| 历史页 `history` | **`main` 级整页滚动** | 无 composer（输入在此页无意义，避免布局冗余） |
+| 设置页 `settings` | **`main` 级整页滚动** | 无 composer（同上） |
+
+4. **布局不变量（防回归硬检查）：**
+   - 根容器 `h-screen overflow-hidden`；内容列逐段 `min-h-0`（否则 flex item 的 `min-height: auto` 会被高内容顶出视口，导致双滚动条 / composer 被剪）。
+   - `main` 的溢出策略由视图类型决定：`capture` / 所有对象页 `overflow-hidden`（固定骨架）；`objects` / `search` / `history` / `settings` `overflow-y-auto`（整页滚动）。
+   - KeepAlivePane 统一 `flex flex-col`（`.sg-view-pane:not([hidden])`）且 `flex-1 min-h-0`，内部内容才能被限制在一屏内。
+   - 已删除的遗留规则：`.sg-main-grid`（旧 `min-height: calc(100vh - 56px)` 网格）与 `--sg-composer-space`（旧 sticky 补白），不要再加回来。
+   - `ScopeComposer` 的 type/object variant 不自带 `sticky` / `fixed`；`search` variant 例外（`fixed bottom-3`，因为检索页是 `main` 级滚动）。
+5. **移动端（< 1024px）**：抽屉导航 `fixed inset-0 z-50`；页面内不出现横向溢出，composer 不被键盘或底部安全区遮挡（`flex-col` 下自然堆叠即可）。
+
 - **处理中反馈**：提交后输入框/附件按钮禁用，提交按钮切换为 `Loader2` 旋转态，表单带 `aria-busy` 与 `aria-live` 状态。
 - **附件能力**：`+` 按钮支持多选图片/音频/文档（`SUPPORTED_FILE_ACCEPT`，复用 `validateIncomingFiles` + `fileToBlobRecord`），已选附件以可移除小胶囊展示；提交时走 `extras.blobs` / `modality`，图片在 provider 支持视觉时以原图送入 `/api/ai/triage`，媒体/笔记结果自动写入 `media_refs`（对象详情页的附件也会追加 `media_refs`）。
 - **结果与错误通知**：成功时由 `formatTriageOutputsNotice(outputs)` 汇总为「已完成 AI 处理：新建 X 条（明细），更新 X 条（明细）。」；AI 未配置/请求失败时以 `showNotice('error', …)` 提示并明确「原文已保存为原件，可稍后在「历史」中重新解析」。
@@ -252,6 +290,7 @@ const unregister = registerScopeActionHandler(
 - [ ] `curl -o /dev/null -w "%{http_code}" http://localhost:3001` 返回 `200`。
 - [ ] 首页范围选择默认为「全部」，可多选/清空；类型页与详情页作用域徽标带锁且不可改。
 - [ ] 浅/深主题下所有共享组件对比度正常，键盘可达、`aria` 完整。
+- [ ] 布局铁律（§4.4）：首页 composer 垂直居中；对象类型页 / 详情页数据区内部滚动且 composer 固定底部完整可见；`objects` / `search` / `history` / `settings` 为 `main` 级整页滚动。
 - [ ] 不提交 git；原 31 个未提交文件保持完整。
 
 ---
