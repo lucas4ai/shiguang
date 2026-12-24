@@ -128,6 +128,94 @@ test('object-scope commands: 标记已付 and 改金额为 X', async () => {
   assert.match(amountResult?.message ?? '', /9\.90/);
 });
 
+test('object-scope「到期后提醒续费」sets reminder_at on the due day 09:00 local', async () => {
+  const bill = makeBill({
+    title: 'OpenAI会员续费',
+    amount: 145,
+    billing_cycle: 'monthly',
+    next_due_at: '2027-01-20',
+    reminder_at: null,
+  });
+  const { ctx, patches } = makeCtx({
+    scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
+    objects: [bill],
+    target: bill,
+  });
+  ctx.text = 'openai到期后提醒续费';
+  const result = await handleBillObjectCommand(ctx);
+  assert.equal(result?.handled, true);
+  assert.equal(patches.length, 1);
+  assert.deepEqual(Object.keys(patches[0].fields), ['reminder_at']);
+  const reminder = String(patches[0].fields.reminder_at);
+  assert.match(reminder, /^2027-01-20T09:00:00[+-]\d{2}:\d{2}$/);
+  assert.match(result?.message ?? '', /已为「OpenAI会员续费」设置提醒：2027-01-20 09:00/);
+});
+
+test('object-scope reminder understands 提前 N 天 / explicit clock / 设置提醒', async () => {
+  const bill = makeBill({ title: '房租', amount: 3500, next_due_at: '2027-01-20' });
+  const { ctx, patches } = makeCtx({
+    scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
+    objects: [bill],
+    target: bill,
+  });
+  ctx.text = '提前3天提醒我续费';
+  const early = await handleBillObjectCommand(ctx);
+  assert.equal(early?.handled, true);
+  assert.match(String(patches[0].fields.reminder_at), /^2027-01-17T09:00:00[+-]\d{2}:\d{2}$/);
+  assert.match(early?.message ?? '', /2027-01-17 09:00/);
+
+  patches.length = 0;
+  ctx.text = '设置提醒 2027-01-19 20:30';
+  const explicit = await handleBillObjectCommand(ctx);
+  assert.equal(explicit?.handled, true);
+  assert.match(String(patches[0].fields.reminder_at), /^2027-01-19T20:30:00[+-]\d{2}:\d{2}$/);
+
+  patches.length = 0;
+  ctx.text = '到期提醒';
+  const due = await handleBillObjectCommand(ctx);
+  assert.equal(due?.handled, true);
+  assert.match(String(patches[0].fields.reminder_at), /^2027-01-20T09:00:00[+-]\d{2}:\d{2}$/);
+
+  patches.length = 0;
+  ctx.text = '取消提醒';
+  const cancel = await handleBillObjectCommand(ctx);
+  assert.equal(cancel?.handled, true);
+  assert.equal(patches[0].fields.reminder_at, null);
+  assert.match(cancel?.message ?? '', /已取消「房租」的续费提醒/);
+});
+
+test('object-scope reminder without next_due_at asks for a due date instead of guessing', async () => {
+  const bill = makeBill({ title: '一次性会员', amount: 30, next_due_at: null, reminder_at: null });
+  const { ctx, patches } = makeCtx({
+    scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
+    objects: [bill],
+    target: bill,
+  });
+  ctx.text = '到期后提醒我续费';
+  const result = await handleBillObjectCommand(ctx);
+  assert.equal(result?.handled, true);
+  assert.equal(patches.length, 0);
+  assert.match(result?.message ?? '', /还没有下次扣款日/);
+
+  // 显式给出日期时仍可直接落地。
+  ctx.text = '提醒时间 2027-02-01 09:00';
+  const explicit = await handleBillObjectCommand(ctx);
+  assert.equal(explicit?.handled, true);
+  assert.equal(patches.length, 1);
+  assert.match(String(patches[0].fields.reminder_at), /^2027-02-01T09:00:00[+-]\d{2}:\d{2}$/);
+});
+
+test('non-reminder object text is still left to the AI path', async () => {
+  const bill = makeBill({ title: 'VPS', amount: 5, next_due_at: '2027-01-20' });
+  const { ctx } = makeCtx({
+    scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
+    objects: [bill],
+    target: bill,
+  });
+  ctx.text = '这个月花销好像有点多';
+  assert.equal((await handleBillObjectCommand(ctx))?.handled, false);
+});
+
 test('applyBillMarkPaid uses patchObjectFields (single atomic write)', async () => {
   const bill = makeBill({ title: '房租', billing_cycle: 'yearly', next_due_at: '2026-01-31' });
   const { ctx, patches } = makeCtx();

@@ -3,7 +3,7 @@
  *
  * Registered keys:
  * - `type:urn:shiguang:object:bill:1`   → 「新建账单 <名称> <金额> 每月X号」「把 <名称> 标记已付」
- * - `object:urn:shiguang:object:bill:1` → 「标记已付」「改金额为 X」
+ * - `object:urn:shiguang:object:bill:1` → 「标记已付」「改金额为 X」「到期后提醒续费 / 提前 N 天提醒 / 取消提醒」
  *
  * Every write goes through the shared ScopeActionContext primitives so App.tsx
  * stays the single writer. Unmatched text returns `{ handled: false }`.
@@ -15,7 +15,7 @@ import {
   type ScopeActionResult,
 } from '../../components/shared';
 import { getObjectTitle } from '../../utils/format';
-import { nextMonthlyDue } from './billingCycle';
+import { formatReminderLocal, nextMonthlyDue, planBillReminder } from './billingCycle';
 import {
   billAmountOf,
   buildBillPaidPatch,
@@ -48,6 +48,83 @@ function parseDayNumber(raw: string): number | null {
 function parseAmount(raw: string): number | null {
   const n = Number(raw.replace(/,/g, ''));
   return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** 解析「早上 8 点 / 09:30 / 20点」这类显式时刻；没提到返回 null。 */
+function parseExplicitTime(text: string): { hour: number; minute: number } | null {
+  const colon = /(\d{1,2})\s*[:：]\s*(\d{2})/.exec(text);
+  if (colon) {
+    const hour = Number.parseInt(colon[1], 10);
+    const minute = Number.parseInt(colon[2], 10);
+    if (hour <= 23 && minute <= 59) {
+      return { hour, minute };
+    }
+  }
+  const hourMatch =
+    /(凌晨|早上|上午|中午|下午|傍晚|晚上|今晚)?\s*([0-9一二两三四五六七八九十]{1,3})\s*[点时時](?:\s*(半|[0-9一-九]{1,3}\s*分?))?/.exec(
+      text
+    );
+  if (!hourMatch) return null;
+  const raw = hourMatch[2];
+  let hour: number | null = null;
+  if (/^\d+$/.test(raw)) hour = Number.parseInt(raw, 10);
+  else hour = parseDayNumber(raw);
+  if (hour === null || hour > 23) return null;
+  const period = hourMatch[1];
+  if (period === '下午' || period === '傍晚' || period === '晚上' || period === '今晚') {
+    hour = hour < 12 ? hour + 12 : hour;
+  }
+  const minuteRaw = hourMatch[3]?.trim() ?? '';
+  let minute = 0;
+  if (minuteRaw) {
+    if (minuteRaw === '半') {
+      minute = 30;
+    } else {
+      const digits = minuteRaw.replace(/分/g, '').trim();
+      const parsed = /^\d+$/.test(digits) ? Number.parseInt(digits, 10) : parseDayNumber(digits);
+      if (parsed !== null && parsed >= 0 && parsed <= 59) minute = parsed;
+    }
+  }
+  return { hour, minute };
+}
+
+/** 解析「提前 3 天 / 前 3 天」这类提前量；没提到返回 0。 */
+function parseDaysBefore(text: string): number {
+  const m = /(?:提前|前)\s*([0-9]{1,3}|[一二两三四五六七八九十]{1,3})\s*天/.exec(text);
+  if (!m) return 0;
+  const n = /^\d+$/.test(m[1]) ? Number.parseInt(m[1], 10) : parseDayNumber(m[1]);
+  if (n === null || n < 0 || n > 60) return 0;
+  return n;
+}
+
+/** 提醒是否要求清空。 */
+function isCancelReminderText(text: string): boolean {
+  return /(?:取消|清除|删除|关掉|关闭|不要)\s*(?:到期|续费)?\s*提醒|(?:移除|删掉)提醒/.test(text);
+}
+
+/** 提醒是否要求设置。 */
+function isSetReminderText(text: string): boolean {
+  if (/(?:设置|设定|设个|加个|添加|定个|开个|建个)\s*(?:一个|个)?\s*提醒/.test(text)) return true;
+  if (/(?:提醒我|叫我|提示我)/.test(text)) return true;
+  if (/提醒|提示/.test(text) && /(?:到期|续费|扣款|扣费|付费|付款)/.test(text)) return true;
+  if (/到(?:期|点)(?:后|时)?\s*(?:提醒|提示|通知)/.test(text)) return true;
+  // 「提醒时间 2027-01-20 09:00」这类直接给提醒时刻的说法
+  if (/(?:提醒|提示)\s*(?:时间|时刻)/.test(text)) return true;
+  return /(?:提前\s*[0-9一二两三四五六七八九十]{1,3}\s*天).*(?:提醒|提示)/.test(text);
+}
+
+export type BillReminderCommand =
+  | { cancel: true }
+  | { cancel: false; daysBefore: number; atTime: { hour: number; minute: number } | null };
+
+/**
+ * 「提醒」类说法归一：到期后提醒续费 / 到期提醒 / 提前 N 天提醒 / 设置提醒 / 取消提醒。
+ * 非提醒类文本返回 null。
+ */
+export function parseBillReminderCommand(text: string): BillReminderCommand | null {
+  if (isCancelReminderText(text)) return { cancel: true };
+  if (!isSetReminderText(text)) return null;
+  return { cancel: false, daysBefore: parseDaysBefore(text), atTime: parseExplicitTime(text) };
 }
 
 /**
@@ -171,6 +248,49 @@ export async function handleBillObjectCommand(
     return {
       handled: true,
       message: `已将「${getObjectTitle(target)}」金额从 ${formatMoney(billAmountOf(target))} 改为 ${formatMoney(amount)}。`,
+      updatedIds: [target.object_id],
+    };
+  }
+
+  // 3. 「到期后提醒续费」/「提前 3 天提醒我」/「设置提醒」/「取消提醒」
+  const reminderCommand = parseBillReminderCommand(text);
+  if (reminderCommand) {
+    const title = getObjectTitle(target);
+    if (reminderCommand.cancel) {
+      await ctx.patchObjectFields(target, { reminder_at: null });
+      return {
+        handled: true,
+        message: `已取消「${title}」的续费提醒。`,
+        updatedIds: [target.object_id],
+      };
+    }
+    const existingReminder =
+      typeof target.payload.reminder_at === 'string' && target.payload.reminder_at
+        ? target.payload.reminder_at
+        : null;
+    // 用户显式给出日期/时刻（「设置提醒 2027-01-19 20:30」）时，用户说的那个日期优先；
+    // 否则从 next_due_at 派生（到期当天 09:00 或提前 N 天）；两者都没有就不瞎猜，提示先设扣款日。
+    const explicitDay = /(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})/.exec(text);
+    const plan = explicitDay
+      ? planBillReminder(
+          `${explicitDay[1]}-${explicitDay[2].padStart(2, '0')}-${explicitDay[3].padStart(2, '0')}`,
+          { atTime: reminderCommand.atTime ?? undefined }
+        )
+      : planBillReminder(target.payload.next_due_at, {
+          daysBefore: reminderCommand.daysBefore,
+          atTime: reminderCommand.atTime ?? undefined,
+        });
+    if (!plan) {
+      const current = existingReminder ? `（当前提醒：${formatReminderLocal(existingReminder)}）` : '';
+      return {
+        handled: true,
+        message: `「${title}」还没有下次扣款日，无法据此推算提醒时间${current}。请先设置下次扣款日，或直接说「提醒时间 2027-01-20 09:00」。`,
+      };
+    }
+    await ctx.patchObjectFields(target, { reminder_at: plan.reminderAt });
+    return {
+      handled: true,
+      message: `已为「${title}」设置提醒：${plan.localText}`,
       updatedIds: [target.object_id],
     };
   }

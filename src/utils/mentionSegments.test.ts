@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { MentionCandidate } from '../components/shared/ObjectMentionPopover';
 import {
-  extractMentionChips,
-  removeMentionChip,
+  removeMentionRange,
+  removeMentionSegment,
   splitMentionSegments,
 } from './mentionSegments';
 
@@ -57,23 +57,50 @@ test('splitMentionSegments falls back to a bare @token block', () => {
   assert.equal(mentions[0].objectId, obj.object_id);
 });
 
-test('extractMentionChips dedupes repeated mentions of the same object', () => {
+test('splitMentionSegments reports offsets so a repeated mention is two distinct blocks', () => {
   const obj = candidate();
   const text = '提醒 @OpenAI会员续费 todo_01 和 @OpenAI会员续费 todo_01';
-  const chips = extractMentionChips(text, [obj]);
-  assert.equal(chips.length, 1);
-  assert.equal(chips[0].object_id, obj.object_id);
-  assert.equal(chips[0].title, obj.title);
+  const segs = splitMentionSegments(text, [obj]);
+  const mentions = segs.filter((s) => s.kind === 'mention');
+  // 每次出现都是一个独立的块（不再按对象去重成一条 chip 条）。
+  assert.equal(mentions.length, 2);
+  assert.equal(text.slice(mentions[0].start, mentions[0].end), mentions[0].text);
+  assert.equal(text.slice(mentions[1].start, mentions[1].end), mentions[1].text);
+  assert.notEqual(mentions[0].start, mentions[1].start);
+  // text 段不携带偏移。
+  for (const seg of segs.filter((s) => s.kind === 'text')) {
+    assert.equal(seg.start, -1);
+    assert.equal(seg.end, -1);
+  }
 });
 
-test('removeMentionChip drops exactly that block and tidies the spaces', () => {
+test('removeMentionSegment drops exactly that block and tidies the spaces', () => {
   const obj = candidate();
   const text = `提醒我 @${obj.title} todo_01 别忘续费`;
-  const chip = extractMentionChips(text, [obj])[0];
-  assert.equal(removeMentionChip(text, chip), '提醒我 别忘续费');
+  const mention = splitMentionSegments(text, [obj]).find((s) => s.kind === 'mention')!;
+  assert.equal(removeMentionSegment(text, mention), '提醒我 别忘续费');
 });
 
-test('removeMentionChip is a no-op when the chip is not present', () => {
-  const chip = { object_id: 'x', title: 'x', raw: '@x' };
-  assert.equal(removeMentionChip('没有引用', chip), '没有引用');
+test('removeMentionRange removes only the clicked occurrence of a repeated mention', () => {
+  const obj = candidate();
+  const text = '@OpenAI会员续费 todo_01 和 @OpenAI会员续费 todo_01';
+  const mentions = splitMentionSegments(text, [obj]).filter((s) => s.kind === 'mention');
+  assert.equal(removeMentionRange(text, mentions[1].start, mentions[1].end), '@OpenAI会员续费 todo_01 和');
+  assert.equal(removeMentionRange(text, mentions[0].start, mentions[0].end), '和 @OpenAI会员续费 todo_01');
+});
+
+test('removeMentionRange leaves the rest of the text intact for out-of-range input', () => {
+  assert.equal(removeMentionRange('没有引用', 99, 120), '没有引用');
+  assert.equal(removeMentionRange('没有引用', 3, 3), '没有引用');
+  assert.equal(removeMentionRange('', 0, 1), '');
+  // 整段只有这一个引用时收敛为空串。
+  const whole = '@OpenAI会员续费 todo_01';
+  assert.equal(removeMentionRange(whole, 0, whole.length), '');
+});
+
+test('removeMentionSegment ignores plain text segments', () => {
+  const obj = candidate();
+  const text = `提醒我 @${obj.title} todo_01`;
+  const plain = splitMentionSegments(text, [obj]).find((s) => s.kind === 'text')!;
+  assert.equal(removeMentionSegment(text, plain), text);
 });

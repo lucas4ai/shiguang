@@ -22,9 +22,9 @@ import { IdleDioramaOverlay } from '../components/IdleDioramaOverlay';
 import { formatMention } from '@shiguang/core';
 import { ObjectMentionPopover, type MentionCandidate } from '../components/shared/ObjectMentionPopover';
 import {
-  extractMentionChips,
-  removeMentionChip,
+  removeMentionSegment,
   splitMentionSegments,
+  type MentionSegment,
 } from '../utils/mentionSegments';
 import { CameraCaptureModal } from '../components/CameraCaptureModal';
 import {
@@ -122,34 +122,40 @@ function MiniWaveform() {
   );
 }
 
-/** 一枚可移除的 @ 引用实体（输入框内「一块」的 chip 条成员）。 */
-function MentionChipToken({
-  chip,
+/** 一枚内联 @ 引用块：就是正文里的那一个 token（唯一呈现），整块悬停露出 × 可一次性移除。 */
+function MentionInlineToken({
+  segment,
+  pending,
   onRemove,
 }: {
-  chip: { object_id: string; title: string; spec_urn?: string; raw: string };
+  segment: MentionSegment;
+  pending: boolean;
   onRemove: () => void;
 }) {
   return (
-    <span
-      role="listitem"
-      data-mention-chip={chip.object_id || 'raw'}
-      title={chip.raw}
-      className="inline-flex max-w-[220px] items-center gap-1 rounded-md border border-accent/25 bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent"
-    >
-      <span aria-hidden="true" className="shrink-0 text-[11px] leading-none">@</span>
-      <span className="min-w-0 truncate">{chip.title}</span>
-      <button
-        type="button"
-        aria-label={`移除引用 ${chip.title}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          onRemove();
-        }}
-        className="shrink-0 rounded p-0.5 text-accent/70 transition-colors hover:bg-accent/15 hover:text-accent"
-      >
-        <X className="w-2.5 h-2.5" aria-hidden="true" />
-      </button>
+    <span className="sg-mention-token-wrap" data-mention-segment="mention">
+      <span className="sg-mention-token">{segment.text}</span>
+      {!pending && (
+        <button
+          type="button"
+          data-mention-remove={segment.objectId ?? 'raw'}
+          aria-label={`移除引用 ${segment.text.replace(/^@/, '')}`}
+          title={`移除引用 ${segment.text.replace(/^@/, '')}`}
+          onMouseDown={(e) => {
+            // 不让按钮抢走 textarea 的选区 / 焦点
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onRemove();
+          }}
+          className="sg-mention-remove"
+        >
+          <X className="w-2.5 h-2.5" aria-hidden="true" />
+        </button>
+      )}
     </span>
   );
 }
@@ -574,25 +580,30 @@ export function CaptureComposer({
   };
 
   /**
-   * @ 引用在输入框内的「一块」呈现：
-   * - `mentionChips`：已引用对象实体（可单独 × 移除），渲染在输入区上方；
-   * - `mentionSegments`：镜像层用，把提及整块高亮成 chip 底色（与正文区分）。
+   * @ 引用的唯一呈现：正文内联高亮块。
+   * - `mentionSegments`：镜像层把每个 `@标题 前缀` 整块高亮成 chip 底色 + 自带 × 移除按钮；
+   * - 不再有额外的 chip 条，同一引用只渲染一次。
    * 提交文本保持 `@标题 前缀` 不变，`parseObjectReferences` 链路无需改动。
    */
-  const mentionChips = useMemo(
-    () => (mentionCandidates?.length ? extractMentionChips(text, mentionCandidates) : []),
-    [text, mentionCandidates]
-  );
   const mentionSegments = useMemo(
     () => (mentionCandidates?.length ? splitMentionSegments(text, mentionCandidates) : []),
     [text, mentionCandidates]
   );
-  const hasMentionChips = mentionChips.length > 0;
+  const hasMentionSegments = mentionSegments.some((seg) => seg.kind === 'mention');
+  // 语音转写实时叠加时 textarea 显示的是另一个字符串，镜像层映射不上，先关掉高亮。
+  const liveTranscribing = recording && recordMode === 'transcribe';
+  const showMentionLayer = hasMentionSegments && !liveTranscribing;
 
-  const removeChip = (chip: (typeof mentionChips)[number]) => {
-    setText(removeMentionChip(text, chip));
+  const removeMentionBlock = (segment: MentionSegment) => {
+    const next = removeMentionSegment(text, segment);
+    setText(next);
     setMentionQuery(null);
-    window.requestAnimationFrame(() => textareaRef.current?.focus());
+    const caret = Math.max(0, Math.min(segment.start, next.length));
+    window.requestAnimationFrame(() => {
+      const ta = textareaRef.current;
+      ta?.focus();
+      ta?.setSelectionRange(caret, caret);
+    });
   };
 
   const handleSubmit = async () => {
@@ -964,22 +975,6 @@ export function CaptureComposer({
             </div>
           )}
 
-          {/* @ 引用 chip 条：已引用的对象在输入区上方以可移除实体呈现（一块），
-              而不是混在正文里的裸文本。提交文本仍保持 `@标题 前缀` 不变。 */}
-          {hasMentionChips && (
-            <div
-              className={`relative z-10 mb-1 flex flex-wrap items-center gap-1.5 ${
-                isBottom ? 'px-4 sm:px-5' : 'px-5 sm:px-6'
-              }`}
-              aria-label="已引用的对象"
-              role="list"
-            >
-              {mentionChips.map((chip) => (
-                <MentionChipToken key={chip.raw} chip={chip} onRemove={() => removeChip(chip)} />
-              ))}
-            </div>
-          )}
-
           {showAnimatedHint && (
             <div
               aria-hidden="true"
@@ -992,20 +987,25 @@ export function CaptureComposer({
           )}
 
           {/* 输入区：textarea 与高亮镜像层共用这个 relative 容器，两者 padding/字号/
-              行高完全一致，镜像层只负责给 `@标题 前缀` 整块铺上 accent-soft 底色。 */}
+              行高完全一致，镜像层只负责给 `@标题 前缀` 整块铺上 accent-soft 底色。
+              这是 @ 引用的唯一呈现（没有额外的 chip 条）；整块自带 × 可一次性移除。 */}
           <div className="relative z-10">
-            {hasMentionChips && (
+            {showMentionLayer && (
               <div
                 aria-hidden="true"
-                className={`sg-mention-layer pointer-events-none absolute inset-0 text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
+                data-mention-layer="true"
+                className={`sg-mention-layer absolute inset-0 text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
                   isBottom ? 'py-1 text-sm' : 'text-base'
                 }`}
               >
                 {mentionSegments.map((seg, i) =>
                   seg.kind === 'mention' ? (
-                    <span key={i} className="sg-mention-token">
-                      {seg.text}
-                    </span>
+                    <MentionInlineToken
+                      key={`${i}-${seg.start}`}
+                      segment={seg}
+                      pending={mentionQuery !== null}
+                      onRemove={() => removeMentionBlock(seg)}
+                    />
                   ) : (
                     <span key={i}>{seg.text}</span>
                   )
@@ -1099,7 +1099,7 @@ export function CaptureComposer({
             placeholder={isAmbientIdle || showAnimatedHint ? '' : placeholder}
             className={`relative z-10 w-full resize-none bg-transparent leading-relaxed placeholder:text-ink-muted focus:outline-none ${
               isBottom ? 'py-1 text-sm' : 'text-base'
-            } ${hasMentionChips ? 'sg-mention-textarea' : 'text-ink'}`}
+            } ${showMentionLayer ? 'sg-mention-textarea' : 'text-ink'}`}
           />
           </div>
 

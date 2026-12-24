@@ -3,6 +3,31 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { MediaTimestampItem, SubtaskItem, TaskArtifactItem } from '@shiguang/core';
 import { formatFieldValue, parseFieldValue, type SchemaField } from '../utils/schemaForm';
 
+/** ISO 8601（带或不带时区）→ datetime-local 本地钟面值；无法解析返回 ''。 */
+function isoToLocalInput(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
+
+/** datetime-local 值 → 带本地时区偏移的 ISO 8601；空值 → null。 */
+function localInputToIso(value: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const offsetMinutes = -date.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMinutes);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}:00${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+}
+
 export interface SchemaFieldEditorProps {
   field: SchemaField;
   value: unknown;
@@ -351,6 +376,22 @@ export function SchemaFieldEditor({
           const parsed = Number(raw);
           if (Number.isFinite(parsed)) onChange(parsed);
         }}
+        className={`${inputClass} tabular-nums`}
+      />
+    );
+  }
+
+  if (field.kind === 'datetime') {
+    // ISO 8601 带时区 ↔ datetime-local（本地钟面）互转：写入的是带本地偏移的
+    // ISO 字符串（如 2027-01-20T09:00:00+08:00），清空即 null。
+    const localValue = isoToLocalInput(value);
+    return (
+      <input
+        type="datetime-local"
+        readOnly={disabled}
+        autoFocus={autoFocus}
+        value={localValue}
+        onChange={(e) => onChange(localInputToIso(e.target.value))}
         className={`${inputClass} tabular-nums`}
       />
     );

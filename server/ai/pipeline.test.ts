@@ -11,7 +11,7 @@ import {
   type ShiguangObject,
   type SyncOp,
 } from '../../packages/core/src/index';
-import { filterTriageItemsByScope } from '../../src/components/shared/scopeActions';
+import { filterTriageItemsByScope, mergeObjectScopedPayload } from '../../src/components/shared/scopeActions';
 import { createApp } from './app';
 
 /**
@@ -146,6 +146,90 @@ test('real AI endpoint: RawEntry → triage → validate → routeCapture → ap
   assert.equal(doc.spec_urn, scoped[0]!.spec_urn);
   assert.ok(doc.title || doc.body, 'SearchDoc 投影应包含标题或正文');
   assert.ok(doc.fields && Object.keys(doc.fields).length > 0);
+});
+
+/**
+ * Regression: bill 「到期后提醒续费」 in object scope. The real AI must return a
+ * partial update carrying reminder_at derived from next_due_at (due day 09:00
+ * local), not a brand-new object. When the real endpoint is unreachable the
+ * test skips explicitly — the response is never mocked.
+ */
+test('real AI endpoint: bill 到期后提醒续费 returns a reminder_at partial update', async (t) => {
+  const tzOffsetMinutes = -new Date().getTimezoneOffset();
+  const payload = {
+    title: 'OpenAI会员续费',
+    amount: 145,
+    currency: 'CNY',
+    billing_cycle: 'monthly',
+    next_due_at: '2027-01-20',
+    status: 'unpaid',
+    reminder_at: null,
+    notes: '',
+  };
+  const contextBlock = [
+    `【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 "${SPEC_URNS.BILL}"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。`,
+    '如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。',
+    '【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：',
+    `spec_urn: ${SPEC_URNS.BILL}`,
+    'title: OpenAI会员续费',
+    'tags: （无）',
+    `payload: ${JSON.stringify(payload, null, 2)}`,
+  ].join('\n');
+
+  let response: Response;
+  let data: TriageResponse | null = null;
+  try {
+    response = await fetch(`${base}/api/ai/triage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: `${contextBlock}\n\nopenai到期后提醒续费`,
+        modality: 'text',
+        tz_offset_minutes: tzOffsetMinutes,
+        time_zone: 'Asia/Shanghai',
+      }),
+      signal: AbortSignal.timeout(45_000),
+    });
+    data = (await response.json().catch(() => null)) as TriageResponse | null;
+  } catch (err) {
+    t.skip(`真实 AI 端点不可达，跳过账单提醒测试：${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  if (response.status !== 200 || !Array.isArray(data?.items)) {
+    t.skip(`真实 AI 端点不可用（HTTP ${response.status}：${data?.error ?? '无 items'}），跳过账单提醒测试。`);
+    return;
+  }
+
+  const billItems = data.items.filter((item) => item.spec_urn === SPEC_URNS.BILL);
+  assert.ok(billItems.length > 0, '真实 AI 应返回命中当前账单 spec_urn 的 item');
+  const reminderItem = billItems.find((item) => typeof item.payload?.reminder_at === 'string');
+  assert.ok(reminderItem, `真实 AI 的 items 应包含 reminder_at：${JSON.stringify(data.items)}`);
+  const reminderAt = String(reminderItem!.payload.reminder_at);
+  // 到期当天 09:00，带时区偏移（2027-01-20T09:00:00+08:00 或本地偏移）。
+  assert.match(reminderAt, /^2027-01-20T09:00:00[+-]\d{2}:\d{2}$/);
+  // 部分更新：不应新建对象或改掉未要求修改的字段。
+  assert.equal(reminderItem!.payload.billing_cycle, undefined);
+
+  // 合并层：新 reminder_at 覆盖旧 null，其余字段保持。
+  const now = new Date().toISOString();
+  const bill: ShiguangObject = {
+    object_id: 'obj_bill_reminder_real',
+    spec_urn: SPEC_URNS.BILL,
+    schema_version: '1.0.0',
+    raw_entry_ids: [],
+    tags: [],
+    privacy: { local_only: false, allow_vector: true },
+    payload,
+    field_locks: {},
+    version_hlc: '0000000002000-00000-devPipe',
+    created_at: now,
+    updated_at: now,
+  };
+  const merged = mergeObjectScopedPayload(bill, reminderItem!.payload);
+  assert.equal(merged.payload.reminder_at, reminderAt);
+  assert.equal(merged.payload.amount, 145);
+  assert.equal(merged.payload.next_due_at, '2027-01-20');
+  assert.equal(merged.payload.title, 'OpenAI会员续费');
 });
 
 test('failure injection (non-mock): upstream 5xx returns upstream_error', async () => {

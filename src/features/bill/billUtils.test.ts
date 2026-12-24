@@ -179,3 +179,29 @@ test('fuzzy matching still resolves quoted and partial bill titles', () => {
   assert.equal(fuzzyMatchBillTitle(bills, 'icloud')?.payload.title, 'iCloud 家庭版');
   assert.equal(fuzzyMatchBillTitle(bills, '不存在的账单'), null);
 });
+
+test('planBillReminder derives the due day 09:00 local, supports 提前 N 天 and explicit clock', async () => {
+  const { planBillReminder, formatReminderLocal } = await import('./billingCycle');
+  const due = planBillReminder('2027-01-20');
+  assert.ok(due);
+  assert.match(due!.reminderAt, /^2027-01-20T09:00:00[+-]\d{2}:\d{2}$/);
+  assert.equal(due!.localText, '2027-01-20 09:00');
+  assert.equal(due!.dateKey, '2027-01-20');
+
+  const early = planBillReminder('2027-01-20', { daysBefore: 3 });
+  assert.match(early!.reminderAt, /^2027-01-17T09:00:00[+-]\d{2}:\d{2}$/);
+
+  const evening = planBillReminder('2027-01-20', { atTime: { hour: 20, minute: 30 } });
+  assert.match(evening!.reminderAt, /^2027-01-20T20:30:00[+-]\d{2}:\d{2}$/);
+
+  // 跨月回退：2 月 1 日提前 3 天 → 1 月 29 日
+  const crossMonth = planBillReminder('2027-02-01', { daysBefore: 3 });
+  assert.equal(crossMonth!.dateKey, '2027-01-29');
+
+  // 无扣款日 / 非法值 → null（不瞎猜）
+  assert.equal(planBillReminder(null), null);
+  assert.equal(planBillReminder(undefined), null);
+  assert.equal(planBillReminder(''), null);
+  assert.equal(planBillReminder('not-a-date'), null);
+  assert.equal(formatReminderLocal(due!.reminderAt), '2027-01-20 09:00');
+});

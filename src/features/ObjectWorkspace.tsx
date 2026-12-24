@@ -410,7 +410,7 @@ export function ObjectWorkspace({
         return next;
       });
       // Discrete controls have no meaningful blur semantics: persist immediately.
-      if (field.kind === 'enum') {
+      if (field.kind === 'enum' || field.kind === 'datetime') {
         if (field.required && isBlank(value)) {
           setErrors((prev) => ({ ...prev, [field.key]: '必填字段不能为空' }));
           return;

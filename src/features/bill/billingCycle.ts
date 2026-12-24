@@ -112,6 +112,69 @@ export function nextMonthlyDue(dayOfMonth: number, now: Date = new Date()): stri
   return toDueDateKey(candidate);
 }
 
+/** Formats a Date as ISO 8601 with the LOCAL timezone offset (e.g. `2027-01-20T09:00:00+08:00`). */
+export function toLocalOffsetIso(date: Date): string {
+  const offsetMinutes = -date.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMinutes);
+  const offset = `${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(
+    date.getHours()
+  )}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}${offset}`;
+}
+
+/** Formats an ISO timestamp as local wall clock `YYYY-MM-DD HH:mm`. */
+export function formatReminderLocal(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return `${parsed.getFullYear()}-${pad2(parsed.getMonth() + 1)}-${pad2(
+    parsed.getDate()
+  )} ${pad2(parsed.getHours())}:${pad2(parsed.getMinutes())}`;
+}
+
+/** Default reminder wall clock when the user does not name a time: due day 09:00 local. */
+export const BILL_REMINDER_HOUR = 9;
+
+export interface BillReminderPlan {
+  /** ISO 8601 with local offset, e.g. `2027-01-20T09:00:00+08:00`. */
+  reminderAt: string;
+  /** Local wall clock `YYYY-MM-DD HH:mm` (for messages / confirmation copy). */
+  localText: string;
+  /** Local date key `YYYY-MM-DD` the reminder lands on. */
+  dateKey: string;
+}
+
+/**
+ * Plans a bill payment reminder from the bill's next due date (`YYYY-MM-DD`
+ * local, or any parseable date string):
+ * - default: the due day at 09:00 local time;
+ * - `daysBefore`: that many days earlier, same wall clock;
+ * - `atTime`: explicit `HH:mm` overrides the default hour.
+ *
+ * Returns null when the bill has no parseable due date.
+ */
+export function planBillReminder(
+  nextDueAt: unknown,
+  options: { daysBefore?: number; atTime?: { hour: number; minute: number } } = {}
+): BillReminderPlan | null {
+  const parsed = parseBillDate(nextDueAt);
+  if (!parsed) return null;
+  const hour = options.atTime?.hour ?? BILL_REMINDER_HOUR;
+  const minute = options.atTime?.minute ?? 0;
+  const daysBefore = Math.max(0, Math.floor(options.daysBefore ?? 0));
+  const date = new Date(
+    parsed.getFullYear(),
+    parsed.getMonth(),
+    parsed.getDate() - daysBefore,
+    hour,
+    minute,
+    0
+  );
+  if (Number.isNaN(date.getTime())) return null;
+  const reminderAt = toLocalOffsetIso(date);
+  return { reminderAt, localText: formatReminderLocal(reminderAt), dateKey: toDueDateKey(date) };
+}
+
 export const BillingCycleHelper = {
   parseBillDate,
   toDueDateKey,
@@ -119,4 +182,5 @@ export const BillingCycleHelper = {
   addBillingCycle,
   computeNextDueAt,
   nextMonthlyDue,
+  planBillReminder,
 };

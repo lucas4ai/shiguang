@@ -917,9 +917,22 @@
   z-index: 2;
 }
 
-/* @ 引用在输入区里渲染为「一块」：镜像层的高亮 token。
+/* @ 引用在输入区里渲染为「一块」：镜像层的高亮 token（唯一呈现，没有额外的 chip 条）。
    与正文同字体与行高，只是铺底色 + 圆角 + 略深的 accent 文字，
    让 `@标题 前缀` 一眼看出是实体而不是普通文字。 */
+.sg-mention-layer {
+  /* 镜像层默认不拦截鼠标（文本选中仍交给 textarea），只有整块内的 × 按钮可点。 */
+  pointer-events: none;
+  user-select: none;
+}
+
+.sg-mention-token-wrap {
+  /* 整块是行内相对定位容器：× 按钮往右溢出到块尾的间隙里，不改变字形宽度，
+     保证镜像层与 textarea 的文字位置逐像素对齐。 */
+  position: relative;
+  display: inline-block;
+}
+
 .sg-mention-token {
   border-radius: 5px;
   background-color: var(--sg-accent-soft);
@@ -929,16 +942,31 @@
   font-weight: 500;
 }
 
-/* @ 引用在输入区里渲染为「一块」：镜像层的高亮 token。
-   与正文同字体与行高，只是铺底色 + 圆角 + 略深的 accent 文字，
-   让 `@标题 前缀` 一眼看出是实体而不是普通文字。 */
-.sg-mention-token {
-  border-radius: 5px;
+.sg-mention-remove {
+  pointer-events: auto;
+  position: absolute;
+  right: -1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 999px;
+  color: var(--sg-accent);
   background-color: var(--sg-accent-soft);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--sg-accent) 22%, transparent);
-  color: var(--sg-accent);
-  padding: 1px 3px;
-  font-weight: 500;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.sg-mention-token-wrap:hover .sg-mention-remove,
+.sg-mention-remove:focus-visible {
+  opacity: 1;
+  background-color: var(--sg-accent);
+  color: var(--sg-surface, #fff);
 }
 
 /* 存在 @ 提及时：textarea 只负责光标与输入，文字由 .sg-mention-layer 接管，

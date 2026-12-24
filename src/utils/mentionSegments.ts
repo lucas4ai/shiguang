@@ -1,9 +1,10 @@
 /**
- * 输入框内 @ 提及的「一块」呈现（A 方案：受控镜面层）。
+ * 输入框内 @ 提及的「一块」呈现（唯一呈现：正文内联高亮块）。
  *
  * 输入框仍是原生 `<textarea>`，提交文本不变（`@标题 前缀`）；本模块只负责把
  * 文本切成「普通片段 / 提及片段」，供 `CaptureComposer` 渲染一层与 textarea
- * 完全同字体、同换行规则的高亮镜像层，并输出 chip 列表（可单独移除）。
+ * 完全同字体、同换行规则的高亮镜像层。每个提及整块只渲染一次（不再有额外的
+ * chip 条），整块自身可点击（×）一次性移除。
  *
  * 纯函数，零 DOM 依赖 —— 可直接单测。
  */
@@ -16,6 +17,10 @@ export interface MentionSegment {
   text: string;
   /** 命中的对象 id（仅 mention 段）；无法对应到候选对象时为 null。 */
   objectId: string | null;
+  /** 该整块在原文中的起始偏移（移除时据此精确替换）；text 段为 -1。 */
+  start: number;
+  /** 该整块在原文中的结束偏移（exclusive）；text 段为 -1。 */
+  end: number;
 }
 
 /**
@@ -76,57 +81,46 @@ export function splitMentionSegments(
   let cursor = 0;
   for (const m of mentions) {
     if (m.start > cursor) {
-      segments.push({ kind: 'text', text: text.slice(cursor, m.start), objectId: null });
+      segments.push({
+        kind: 'text',
+        text: text.slice(cursor, m.start),
+        objectId: null,
+        start: -1,
+        end: -1,
+      });
     }
-    segments.push({ kind: 'mention', text: text.slice(m.start, m.end), objectId: m.objectId });
+    segments.push({
+      kind: 'mention',
+      text: text.slice(m.start, m.end),
+      objectId: m.objectId,
+      start: m.start,
+      end: m.end,
+    });
     cursor = m.end;
   }
   if (cursor < text.length) {
-    segments.push({ kind: 'text', text: text.slice(cursor), objectId: null });
+    segments.push({ kind: 'text', text: text.slice(cursor), objectId: null, start: -1, end: -1 });
   }
   return segments;
 }
 
-export interface MentionChip {
-  object_id: string;
-  title: string;
-  spec_urn?: string;
-  /** 文本里被识别出的整块（含 `@`），移除时按它精确替换。 */
-  raw: string;
-}
-
-/** 输入框内「已引用」的实体列表（按首次出现去重），用于 chip 条渲染。 */
-export function extractMentionChips(
-  text: string,
-  candidates: readonly MentionCandidate[] = []
-): MentionChip[] {
-  const segments = splitMentionSegments(text, candidates);
-  const chips: MentionChip[] = [];
-  const seen = new Set<string>();
-  for (const seg of segments) {
-    if (seg.kind !== 'mention') continue;
-    const obj = seg.objectId
-      ? candidates.find((c) => c.object_id === seg.objectId)
-      : undefined;
-    const key = seg.objectId ?? `raw:${seg.text}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    chips.push({
-      object_id: obj?.object_id ?? '',
-      title: obj?.title ?? seg.text.replace(/^@/, ''),
-      spec_urn: obj?.spec_urn,
-      raw: seg.text,
-    });
-  }
-  return chips;
-}
-
-/** 从文本里移除某个 chip 对应的那一块（含两侧多余空格收敛）。 */
-export function removeMentionChip(text: string, chip: MentionChip): string {
+/**
+ * 从文本里移除 `[start, end)` 这一块（含两侧多余空格收敛，整段只剩空白时返回 ''）。
+ * 位置优先于字符串查找：同一个对象被引用两次时，移除的就是用户点的那一块。
+ */
+export function removeMentionRange(text: string, start: number, end: number): string {
   if (!text) return text;
-  const idx = text.indexOf(chip.raw);
-  if (idx === -1) return text;
-  const before = text.slice(0, idx).replace(/[ \t]+$/, '');
-  const after = text.slice(idx + chip.raw.length).replace(/^[ \t]+/, '');
-  return [before, after].filter(Boolean).join(' ');
+  if (!Number.isInteger(start) || !Number.isInteger(end)) return text;
+  if (start < 0 || end > text.length || end <= start) return text;
+  const before = text.slice(0, start).replace(/[ \t]+$/, '');
+  const after = text.slice(end).replace(/^[ \t]+/, '');
+  if (!before.trim()) return after.trim();
+  if (!after.trim()) return before.trimEnd();
+  return `${before} ${after}`.trimEnd();
+}
+
+/** 移除某个提及整块（`splitMentionSegments` 产出的 mention 段）。 */
+export function removeMentionSegment(text: string, segment: MentionSegment): string {
+  if (segment.kind !== 'mention') return text;
+  return removeMentionRange(text, segment.start, segment.end);
 }

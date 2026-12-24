@@ -17,6 +17,7 @@ export type FieldKind =
   | 'money'
   | 'enum'
   | 'date'
+  | 'datetime'
   | 'blob_ref'
   | 'stringList'
   | 'subtasks'
@@ -120,6 +121,15 @@ export const CUSTOM_FIELD_LABELS: Record<string, string> = {
 const LONG_TEXT_FIELDS = new Set(['body_md', 'body', 'snapshot_md', 'notes', 'ocr_text', 'caption', 'summary', 'goal']);
 const STRING_LIST_FIELDS = new Set(['key_points', 'highlights', 'media_refs', 'logs', 'aliases']);
 
+const ISO_TIME_FIELDS = new Set([
+  'reminder_at',
+  'due_at',
+  'started_at',
+  'completed_at',
+  'cancelled_at',
+  'reviewed_at',
+]);
+
 function inferFieldKind(key: string, prop: Record<string, unknown>): FieldKind {
   const format = typeof prop.format === 'string' ? prop.format : '';
   if (key === 'subtasks') return 'subtasks';
@@ -131,6 +141,9 @@ function inferFieldKind(key: string, prop: Record<string, unknown>): FieldKind {
     return items?.type === 'object' ? 'json' : 'stringList';
   }
   if (format === 'blob_ref') return 'blob_ref';
+  // 提醒类字段存带时区的 ISO 8601 时刻（YYYY-MM-DDTHH:mm:ss+08:00），用 datetime-local 编辑，
+  // 不能用 date（会把值截成 YYYY-MM-DD 而丢掉时刻）。
+  if (ISO_TIME_FIELDS.has(key)) return 'datetime';
   if (format === 'date') return 'date';
   if (format === 'money') return 'money';
   if (format === 'markdown') return 'markdown';

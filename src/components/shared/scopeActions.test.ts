@@ -259,3 +259,53 @@ test('buildScopePlaceholder advertises AI capability and reacts to attachments',
   });
   assert.match(objectWithFiles, /加到「会议纪要」/);
 });
+
+test('mergeObjectScopedPayload supersedes a null reminder_at on a bill (partial update)', () => {
+  const bill = makeObject(SPEC_URNS.BILL, {
+    title: 'OpenAI会员续费',
+    amount: 145,
+    currency: 'CNY',
+    billing_cycle: 'monthly',
+    next_due_at: '2027-01-20',
+    status: 'unpaid',
+    reminder_at: null,
+  });
+  const merged = mergeObjectScopedPayload(bill, {
+    reminder_at: '2027-01-20T09:00:00+08:00',
+    notes: '到期日 2027-01-20 当天 09:00 提醒续费',
+  });
+  assert.equal(merged.payload.reminder_at, '2027-01-20T09:00:00+08:00');
+  // 未涉及的字段原样保留
+  assert.equal(merged.payload.amount, 145);
+  assert.equal(merged.payload.next_due_at, '2027-01-20');
+  assert.equal(merged.payload.status, 'unpaid');
+  // reminder_at / notes 都不在受保护字段或 append 文本字段里：notes 原为空串时直接落地
+  assert.equal(merged.payload.notes, '到期日 2027-01-20 当天 09:00 提醒续费');
+
+  // 已有提醒时也能被新值覆盖（非 null → 非 null）
+  const second = mergeObjectScopedPayload(
+    { ...bill, payload: { ...bill.payload, reminder_at: '2027-01-20T09:00:00+08:00' } },
+    { reminder_at: '2027-01-17T09:00:00+08:00' }
+  );
+  assert.equal(second.payload.reminder_at, '2027-01-17T09:00:00+08:00');
+});
+
+test('mergeObjectScopedPayload drops AI null reminder_at (cannot cancel by accident) and honors human locks', () => {
+  const bill = makeObject(SPEC_URNS.BILL, {
+    title: 'OpenAI会员续费',
+    amount: 145,
+    next_due_at: '2027-01-20',
+    reminder_at: '2027-01-20T09:00:00+08:00',
+  });
+  // AI 回 null 不会抹掉已有提醒（取消提醒走确定性命令 patchObjectFields）
+  const merged = mergeObjectScopedPayload(bill, { reminder_at: null });
+  assert.equal(merged.payload.reminder_at, '2027-01-20T09:00:00+08:00');
+
+  const locked = makeObject(
+    SPEC_URNS.BILL,
+    { title: '房租', amount: 3500, next_due_at: '2027-01-20', reminder_at: null },
+    { field_locks: { 'payload.reminder_at': { locked_by: 'human', hlc: 'h1', updated_at: '2026-01-01' } } }
+  );
+  const kept = mergeObjectScopedPayload(locked, { reminder_at: '2027-01-20T09:00:00+08:00' });
+  assert.equal(kept.payload.reminder_at, null);
+});
