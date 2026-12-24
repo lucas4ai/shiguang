@@ -179,7 +179,12 @@
  * the grid is the sticky element's containing block, so one rule replaces the
  * scattered per-page pb-28 compensations. */
 .sg-main-grid {
-  padding-bottom: var(--sg-composer-space);
+  /* Panes must be at least one viewport tall so the sticky composer can pin
+   * to the visible bottom even on short-content pages (search / empty states).
+   * 56px = sticky top header (h-14). Bottom clearance lives on `main`
+   * (OUTSIDE the grid): padding here would extend the panes' containing block
+   * and stop the sticky composer 132px above the viewport bottom. */
+  min-height: calc(100vh - 56px);
 }
 
 /* Compact bottom-bar variant: single-line input + toolbar, no idle diorama. */

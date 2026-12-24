@@ -94,9 +94,14 @@ export function ScopeComposer({
         ? `${specLabel} · 仅此对象`
         : '检索 / 新建');
   const searchPlaceholder = '搜索，或输入新内容由 AI 帮你创建…';
+  const isFixed = isSearch;
+  const fixedStyle = isFixed
+    ? { left: 'calc(50% + 32px)', transform: 'translateX(-50%)', width: 'min(56rem, calc(100vw - 96px))' }
+    : undefined;
   return (
       <div
-        className={`sticky bottom-3 z-10 mt-4 ${className}`}
+        style={fixedStyle}
+        className={`${isFixed ? 'fixed bottom-3 z-10 max-w-4xl' : 'sticky bottom-3'} z-10 mt-4 ${className}`}
         data-scope-kind={bottomScope.kind}
         data-scope-urn={bottomScope.specUrn ?? ''}
         data-scope-object={bottomScope.objectId ?? ''}

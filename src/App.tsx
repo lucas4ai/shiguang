@@ -241,6 +241,7 @@ function KeepAlivePane({
     'sg-view-pane',
     'col-start-1',
     'row-start-1',
+    'row-span-full',
     className,
     entering ? 'sg-view-enter' : '',
     active && switching ? 'sg-view-switch-enter' : '',
@@ -2264,7 +2265,7 @@ export default function App() {
         {/* Content + Optional Desktop Inspector */}
         <div className="flex-1 flex min-w-0">
           <main
-            className={`flex-1 min-w-0 w-full ${
+            className={`flex-1 min-w-0 w-full pb-[var(--sg-composer-space)] ${
               view === 'capture'
                 ? 'flex items-center justify-center px-4 sm:px-6 py-10'
                 : isObjectView
