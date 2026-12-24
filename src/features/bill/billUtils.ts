@@ -163,3 +163,28 @@ export function fuzzyMatchBillTitle(bills: ShiguangObject[], raw: string): Shigu
     null
   );
 }
+
+/**
+ * Multi-match variant for batch commands（「把两条 X 都标记为已付」）：
+ * whitespace/punctuation-normalized comparison so「OpenAI会员续费」matches
+ * both「OpenAI会员续费」and「OpenAI 会员续费」.
+ */
+export function fuzzyMatchBillTitles(bills: ShiguangObject[], raw: string): ShiguangObject[] {
+  const norm = (s: string) =>
+    s
+      .replace(/[「『"'《》]/g, '')
+      .replace(/[\s，。,.、]/g, '')
+      .toLowerCase();
+  const needle = norm(raw);
+  if (!needle) return [];
+  const titleOf = (obj: ShiguangObject) => norm(String(obj.payload?.title ?? ''));
+  const exact = bills.filter((o) => titleOf(o) === needle);
+  if (exact.length > 0) return exact;
+  if (needle.length < 2) return [];
+  const partial = bills.filter((o) => {
+    const t = titleOf(o);
+    if (!t) return false;
+    return t.includes(needle) || (t.length >= 2 && needle.includes(t));
+  });
+  return partial;
+}

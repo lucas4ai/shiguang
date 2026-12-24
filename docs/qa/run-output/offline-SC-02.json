@@ -1,0 +1,25 @@
+{
+  "id": "SC-02",
+  "domain": "作用域",
+  "priority": "P1",
+  "title": "账单类型页：把「提交周报」待办标记为完成（越界）",
+  "scope": {
+    "kind": "type",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "把「提交周报」待办标记为完成",
+  "expect": "不处理待办（或明确说明到待办页）；不产生待办写入",
+  "writes": [],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "ai",
+  "requestText": "把「提交周报」待办标记为完成\n\n【作用域锁定】本次输入只针对账单（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）对象处理：可修改现有对象，或新建该类型对象；禁止输出其它 spec_urn。",
+  "rulesInjected": false,
+  "http": 429,
+  "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+  "verdict": {
+    "status": "SKIP",
+    "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+  }
+}

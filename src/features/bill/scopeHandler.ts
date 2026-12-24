@@ -22,6 +22,7 @@ import {
   buildQuickBillPayload,
   formatMoney,
   fuzzyMatchBillTitle,
+  fuzzyMatchBillTitles,
 } from './billUtils';
 
 const BILL_URN = SPEC_URNS.BILL;
@@ -199,16 +200,46 @@ export async function handleBillTypeCommand(
     };
   }
 
-  // 2. 「把 <名称> 标记已付」
-  const paidMatch = new RegExp(
-    `^(?:把|将)?\\s*[「『"'《]?(.+?)[」』"'》]?\\s*(?:标记为?|标为|设为)\\s*(?:已付(?:款)?|已支付)\\s*${TAIL}$`,
-    'u'
-  ).exec(text);
-  if (paidMatch) {
+  // 2. 「把 <名称> 标记已付」/批量「把两条 <名称> 都标记为已付」「把所有未付账单标记为已付」
+  if (/(?:标记为?|标为|设为)\s*(?:已付(?:款)?|已支付)\s*[。.!！？?]*$/u.test(text)) {
     const bills = ctx.objects.filter((o) => o.spec_urn === BILL_URN && !o.deleted_at);
-    const obj = fuzzyMatchBillTitle(bills, paidMatch[1]);
-    if (!obj) return { handled: false };
-    return applyBillMarkPaid(ctx, obj, now);
+    const batch =
+      /(?:所有|全部|都|这两条|两条|几条|所有这些)/.test(text) || /未付|未支付/.test(text);
+    let targets: ShiguangObject[] = [];
+    if (/^(?:把|将)?\s*(?:所有|全部|所有未付|全部未付|未付的?)\s*(?:未付|未支付)?\s*账单?\s*(?:都)?\s*(?:标记为?|标为|设为)\s*(?:已付(?:款)?|已支付)/u.test(text)) {
+      targets = bills.filter((b) => b.payload.status !== 'paid' && b.payload.status !== 'cancelled');
+    } else {
+      const quoted = /^(?:把|将)?\s*[「『"'《]?(.+?)[」』"'》]?\s*(?:都|全部|全)?\s*(?:标记为?|标为|设为)\s*(?:已付(?:款)?|已支付)\s*[。.!！？?]*$/u.exec(text);
+      const rawTitle = (quoted?.[1] ?? '').trim();
+      if (!rawTitle) return { handled: false };
+      const cleaned = rawTitle
+        .replace(/^(?:这|那)?(?:两|三|几|\d+)?条?\s*(?:重复的?)?\s*/u, '')
+        .trim();
+      const matched = batch
+        ? fuzzyMatchBillTitles(bills, cleaned || rawTitle)
+        : (() => {
+            const one = fuzzyMatchBillTitle(bills, rawTitle);
+            return one ? [one] : [];
+          })();
+      targets = matched;
+    }
+    if (targets.length === 0) return { handled: false };
+    if (targets.length === 1) {
+      return applyBillMarkPaid(ctx, targets[0], now);
+    }
+    const summaries: string[] = [];
+    for (const bill of targets) {
+      await applyBillMarkPaid(ctx, bill, now);
+      const patch = buildBillPaidPatch(bill, now);
+      summaries.push(
+        `「${getObjectTitle(bill)}」${patch.next_due_at ? `→ ${patch.next_due_at}` : '（一次性）'}`
+      );
+    }
+    return {
+      handled: true,
+      message: `已将 ${targets.length} 条账单标记已付：${summaries.join('；')}。`,
+      updatedIds: targets.map((b) => b.object_id),
+    };
   }
 
   return { handled: false };
@@ -291,6 +322,31 @@ export async function handleBillObjectCommand(
     return {
       handled: true,
       message: `已为「${title}」设置提醒：${plan.localText}`,
+      updatedIds: [target.object_id],
+    };
+  }
+
+  // 4. 「取消订阅」/「不续费了」/「退订」 → status=cancelled, auto_renew=false, reminder=null
+  if (
+    /^(?:取消|退订|不续费|不续了|取消续费|终止订阅)|(?:订阅|续费|会员).*(?:取消掉?|不续费了?|不续了|退订|终止)/u.test(text) &&
+    /取消|退订|不续|终止/u.test(text) &&
+    !/提醒/u.test(text)
+  ) {
+    if (target.payload.status === 'cancelled') {
+      return {
+        handled: true,
+        message: `「${getObjectTitle(target)}」已经是已取消状态。`,
+        updatedIds: [],
+      };
+    }
+    await ctx.patchObjectFields(target, {
+      status: 'cancelled',
+      auto_renew: false,
+      reminder_at: null,
+    });
+    return {
+      handled: true,
+      message: `已将「${getObjectTitle(target)}」标记为已取消（自动续费关闭、提醒清空）。`,
       updatedIds: [target.object_id],
     };
   }

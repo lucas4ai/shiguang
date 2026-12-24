@@ -1,0 +1,57 @@
+{
+  "id": "F-06",
+  "domain": "改字段",
+  "priority": "P0",
+  "title": "详情页：改到明天下午3点",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_todo_report",
+    "specUrn": "urn:shiguang:object:todo:1"
+  },
+  "text": "改到明天下午3点",
+  "expect": "due_at 落在明天 15:00（本地时区），status 不变",
+  "writes": [
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.due_at",
+      "value": "2026-12-25T07:00:00.000Z"
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已把「提交周报」改到 明天 15:00",
+  "after": [
+    {
+      "id": "obj_todo_report",
+      "spec": "urn:shiguang:object:todo:1",
+      "title": "提交周报",
+      "deleted": false,
+      "payload": {
+        "title": "提交周报",
+        "status": "open",
+        "priority": "normal",
+        "started_at": "2026-12-24T09:00:00+08:00",
+        "due_at": "2026-12-25T07:00:00.000Z",
+        "reminder_at": null,
+        "notes": "",
+        "subtasks": [
+          {
+            "id": "sub_a",
+            "text": "整理本周数据",
+            "done": false
+          }
+        ]
+      },
+      "tags": [
+        "工作"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "due_at=2026-12-25T07:00:00.000Z（本地 2026-12-25 15:00），status=open"
+  }
+}

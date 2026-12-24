@@ -1,0 +1,71 @@
+{
+  "id": "S-04",
+  "domain": "改状态",
+  "priority": "P0",
+  "title": "详情页：待办标记为已完成（确定性）",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_todo_report",
+    "specUrn": "urn:shiguang:object:todo:1"
+  },
+  "text": "标记为已完成",
+  "expect": "status=done + completed_at",
+  "writes": [
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.status",
+      "value": "done"
+    },
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.completed_at",
+      "value": "2026-12-24T14:32:12.812Z"
+    },
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.cancelled_at",
+      "value": null
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已把「提交周报」设为已完成",
+  "after": [
+    {
+      "id": "obj_todo_report",
+      "spec": "urn:shiguang:object:todo:1",
+      "title": "提交周报",
+      "deleted": false,
+      "payload": {
+        "title": "提交周报",
+        "status": "done",
+        "priority": "normal",
+        "started_at": "2026-12-24T09:00:00+08:00",
+        "due_at": "2026-12-25T18:00:00+08:00",
+        "reminder_at": null,
+        "notes": "",
+        "subtasks": [
+          {
+            "id": "sub_a",
+            "text": "整理本周数据",
+            "done": false
+          }
+        ],
+        "completed_at": "2026-12-24T14:32:12.812Z",
+        "cancelled_at": null
+      },
+      "tags": [
+        "工作"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "status=done completed_at=2026-12-24T14:32:12.812Z"
+  }
+}

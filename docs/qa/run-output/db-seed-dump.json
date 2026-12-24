@@ -1,0 +1,246 @@
+{
+  "dbsList": [
+    "shiguang_local_hub"
+  ],
+  "stores": [
+    "activity_log",
+    "blobs",
+    "custom_specs",
+    "doc_tokens",
+    "embeddings",
+    "inverted_index",
+    "meta",
+    "object_relations",
+    "object_snapshots",
+    "objects",
+    "processing_runs",
+    "raw_entries",
+    "run_contributions",
+    "search_docs",
+    "sync_ops"
+  ],
+  "meta": [
+    {
+      "key": "intent_rules",
+      "value": [
+        {
+          "id": "builtin_bill_due_reminder",
+          "name": "账单到期提醒",
+          "enabled": true,
+          "trigger": {
+            "keywords": [
+              "到期",
+              "续费",
+              "扣款",
+              "会员",
+              "订阅",
+              "自动续"
+            ],
+            "scope": "any",
+            "spec_urn": "urn:shiguang:object:bill:1"
+          },
+          "instruction": "按账单（bill）处理，不要拆成待办：补充 next_due_at（下次到期/扣款日）、amount/currency、billing_cycle，并设置 reminder_at 为到期当天 09:00（本地时间）或用户指定的提前天数。",
+          "builtin": true
+        },
+        {
+          "id": "builtin_remind_me",
+          "name": "提醒我",
+          "enabled": true,
+          "trigger": {
+            "keywords": [
+              "提醒我",
+              "提示我",
+              "叫醒",
+              "别忘了提醒"
+            ],
+            "scope": "any",
+            "spec_urn": "urn:shiguang:object:todo:1"
+          },
+          "instruction": "按待办（todo）处理：title 用动词短语（≤12 字），解析出时间后写 due_at 与 reminder_at（ISO 8601），未指定时间则留空。",
+          "builtin": true
+        },
+        {
+          "id": "builtin_amount_bookkeeping",
+          "name": "金额 / 记账",
+          "enabled": true,
+          "trigger": {
+            "keywords": [
+              "元",
+              "¥",
+              "块钱",
+              "每月",
+              "扣款",
+              "会员",
+              "订阅"
+            ],
+            "scope": "any",
+            "spec_urn": "urn:shiguang:object:bill:1"
+          },
+          "instruction": "金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（monthly/yearly/once），出现日期则写 next_due_at。",
+          "builtin": true
+        },
+        {
+          "id": "builtin_url_clip",
+          "name": "网址 / 链接",
+          "enabled": true,
+          "trigger": {
+            "keywords": [
+              "http://",
+              "https://",
+              "www.",
+              "链接",
+              "网址"
+            ],
+            "scope": "any",
+            "spec_urn": "urn:shiguang:object:clip:1"
+          },
+          "instruction": "按剪藏（clip）处理：source_url 保留原始链接，title 用页面主题（≤12 字），正文总结放 summary，不要建 note。",
+          "builtin": true
+        },
+        {
+          "id": "builtin_idea",
+          "name": "灵感 / 想法",
+          "enabled": true,
+          "trigger": {
+            "keywords": [
+              "灵感",
+              "想法",
+              "点子",
+              "突然想到"
+            ],
+            "scope": "any",
+            "spec_urn": "urn:shiguang:object:idea:1"
+          },
+          "instruction": "按灵感（idea）处理：title 概括核心点子，body 保留用户原话，可补 tags 主题词；不要拆成待办或任务。",
+          "builtin": true
+        },
+        {
+          "id": "builtin_media_capture",
+          "name": "截图 / 照片",
+          "enabled": true,
+          "trigger": {
+            "keywords": [
+              "截图",
+              "照片",
+              "拍照",
+              "截屏",
+              "录屏"
+            ],
+            "scope": "any",
+            "spec_urn": "urn:shiguang:object:media:1"
+          },
+          "instruction": "按视觉（media）处理：media_kind 取 photo/screenshot/screen_recording，caption 写一句描述，保留 blob_ids。",
+          "builtin": true
+        },
+        {
+          "id": "builtin_note_article",
+          "name": "文章 / 笔记",
+          "enabled": true,
+          "trigger": {
+            "keywords": [
+              "文章",
+              "笔记",
+              "总结",
+              "整理一下",
+              "读书"
+            ],
+            "scope": "any",
+            "spec_urn": "urn:shiguang:object:note:1"
+          },
+          "instruction": "按笔记（note）处理：title ≤12 字，body_md 放结构化正文（要点/小节），status 默认 draft。",
+          "builtin": true
+        },
+        {
+          "id": "builtin_task_execute",
+          "name": "执行 / 任务",
+          "enabled": true,
+          "trigger": {
+            "keywords": [
+              "帮我执行",
+              "AI任务",
+              "ai 任务",
+              "跑一下",
+              "自动化"
+            ],
+            "scope": "any",
+            "spec_urn": "urn:shiguang:object:task:1"
+          },
+          "instruction": "按任务（task）处理：title 写清目标，goal 写可验证的完成标准，status 默认 open；需要 AI 执行时保留原话细节。",
+          "builtin": true
+        }
+      ]
+    },
+    {
+      "key": "inverted_index_v2_ready",
+      "value": true
+    },
+    {
+      "key": "run_contributions_v2_ready",
+      "value": true
+    },
+    {
+      "key": "seeded_notes_v2",
+      "value": true
+    },
+    {
+      "key": "seeded_v1",
+      "value": true
+    }
+  ],
+  "sampleObj": {
+    "object_id": "obj_clip_01",
+    "spec_urn": "urn:shiguang:object:clip:1",
+    "schema_version": "1.0.0",
+    "raw_entry_ids": [
+      "raw_05"
+    ],
+    "tags": [
+      "SQLite",
+      "文档剪藏"
+    ],
+    "privacy": {
+      "local_only": false,
+      "allow_vector": true
+    },
+    "payload": {
+      "title": "SQLite FTS5 Extension 官方参考",
+      "source_url": "https://www.sqlite.org/fts5.html",
+      "site_name": "sqlite.org",
+      "snapshot_md": "FTS5 是 SQLite 的第五代全文检索虚表模块。通过将业务对象投影到派生表 `search_docs` 并建立 `unicode61` 或 `trigram` 虚表，可以在完全不侵入业务主表结构的前提下实现全类型统一检索，且支持随时一键重建。",
+      "highlights": [
+        "trigram tokenizer 原生支持长度 >= 3 的中文子串匹配",
+        "外部内容表模式可避免正文双重存储并支持全量重建"
+      ]
+    },
+    "field_locks": {},
+    "version_hlc": "1798023481654-00002-dev_web_desktop",
+    "created_at": "2026-12-23T10:58:01.654Z",
+    "updated_at": "2026-12-23T10:58:01.654Z"
+  },
+  "sampleOp": {
+    "op_id": "op_seed_01",
+    "object_id": "obj_todo_01",
+    "spec_urn": "urn:shiguang:object:todo:1",
+    "hlc": "1798095481654-00002-dev_web_desktop",
+    "device_id": "dev_web_desktop",
+    "app_id": "shiguang-web",
+    "actor_kind": "ai",
+    "op_type": "set",
+    "path": "payload.title",
+    "merge_hint": "lww",
+    "value_json": "\"整理白板同步方案与文档\"",
+    "created_at": "2026-12-24T06:58:01.654Z"
+  },
+  "sampleRaw": {
+    "raw_id": "raw_01",
+    "modality": "mixed",
+    "content_text": "周四架构评审的白板拍下来了。接下来两天需要把 OpLog 压缩快照逻辑补齐，另外要确认 WebDAV 增量包加密格式；下周二之前给团队发一版可读的同步协议说明。",
+    "blob_ids": [
+      "blob:sha256:9c8a14f7d2e110a53b7f881e62a01d4f0192b8e4c7a913d6f5b024e8a1c7d301"
+    ],
+    "source_device": "dev_web_desktop",
+    "source_app": "shiguang-web",
+    "captured_at": "2026-12-24T06:58:01.653Z",
+    "hlc": "1798095481653-00001-dev_web_desktop"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "D-05",
+  "domain": "删除/取消",
+  "priority": "P1",
+  "title": "首页：删掉「提交周报」这个待办",
+  "scope": {
+    "kind": "home"
+  },
+  "text": "删掉「提交周报」这个待办",
+  "expect": "找到并软删该待办，不新建",
+  "writes": [
+    {
+      "kind": "delete",
+      "id": "obj_todo_report",
+      "reason": "scope-command: 删掉「提交周报」这个待办"
+    }
+  ],
+  "merges": [],
+  "deletes": [
+    {
+      "id": "obj_todo_report",
+      "title": "提交周报",
+      "reason": "scope-command: 删掉「提交周报」这个待办"
+    }
+  ],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已删除「提交周报」（写入软删除墓碑，可在「全部对象 → 已删除」恢复）。",
+  "after": [
+    {
+      "id": "obj_todo_report",
+      "spec": "urn:shiguang:object:todo:1",
+      "title": "提交周报",
+      "deleted": true,
+      "payload": {
+        "title": "提交周报",
+        "status": "open",
+        "priority": "normal",
+        "started_at": "2026-12-24T09:00:00+08:00",
+        "due_at": "2026-12-25T18:00:00+08:00",
+        "reminder_at": null,
+        "notes": "",
+        "subtasks": [
+          {
+            "id": "sub_a",
+            "text": "整理本周数据",
+            "done": false
+          }
+        ]
+      },
+      "tags": [
+        "工作"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "deletes=[{\"id\":\"obj_todo_report\",\"title\":\"提交周报\",\"reason\":\"scope-command: 删掉「提交周报」这个待办\"}] 新建=0"
+  }
+}

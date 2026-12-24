@@ -24,6 +24,7 @@ import {
   applySyncOp,
   buildCaptureUpdateOps,
   buildIdempotencyKey,
+  buildMergedIntoRelation,
   buildNoteEditPatch,
   buildNotePayload,
   buildPurgeOp,
@@ -34,6 +35,8 @@ import {
   getSpec,
   listSpecs,
   mergeAISettings,
+  mergedIntoReason,
+  mergedIntoTargetId,
   matchWikiLinkToNotes,
   parseObjectReferences,
   parseWikiLinks,
@@ -95,10 +98,12 @@ import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
 import {
   ScopeComposer,
+  buildMergeTargetOps,
   buildScopeHint,
   filterTriageItemsByScope,
   formatTriageOutputsNotice,
   mergeObjectScopedPayload,
+  mergeObjectPayloads,
   parseLocalObjectCommand,
   resolveAllowedSpecUrns,
   runScopeActionHandlers,
@@ -106,6 +111,7 @@ import {
   type ScopeComposerExtras,
   type ScopeComposerScope,
 } from './components/shared';
+import './components/shared/objectCommands';
 import { ObjectFormModal } from './features/ObjectFormModal';
 import { ObjectWorkspace } from './features/ObjectWorkspace';
 import { semanticRetriever } from './services/semanticRetriever';
@@ -891,6 +897,7 @@ export default function App() {
           throw new Error(data.error || `HTTP ${resp.status}`);
         }
 
+        const answerText = typeof data.answer === 'string' ? data.answer.trim() : '';
         const rawItemsCount = (data.items ?? []).length;
         const items = options?.allowedSpecUrns
           ? filterTriageItemsByScope(data.items ?? [], options.allowedSpecUrns)
@@ -1128,7 +1135,6 @@ export default function App() {
             finished_at: new Date().toISOString(),
           });
           await refreshState();
-          const answerText = typeof data.answer === 'string' ? data.answer.trim() : '';
           if (answerText) {
             // 问答（可带字段变更）：展示独立的 AI 回答卡，纯问答不写任何对象字段。
             setScopeAnswer({
@@ -1295,6 +1301,9 @@ export default function App() {
           if (firstResultSpec) navigateView(resolveViewForSpec(firstResultSpec));
           setSelectedObjectId(createdIds[0]);
           showNotice('info', `${options?.noticePrefix ?? ''}${formatTriageOutputsNotice(outputs)}`);
+        } else if (answerText && items.length === 0) {
+          // 非 object 作用域的顶层 answer（如跨对象操作的规范命令句式）直接提示给用户。
+          showNotice('info', answerText);
         } else if (rawItemsCount > 0 && items.length === 0) {
           showNotice(
             'info',
@@ -1409,7 +1418,8 @@ export default function App() {
   const createScopedObject = async (
     specUrn: string,
     rawPayload: Record<string, unknown>,
-    tags: string[] = []
+    tags: string[] = [],
+    rawEntryIds: string[] = []
   ): Promise<ShiguangObject> => {
     const hlc = nextClock();
     const now = new Date().toISOString();
@@ -1419,7 +1429,7 @@ export default function App() {
       object_id: objectId,
       spec_urn: specUrn,
       schema_version: getSpec(specUrn)?.schema_version ?? '1.0.0',
-      raw_entry_ids: [],
+      raw_entry_ids: [...rawEntryIds],
       tags,
       privacy: { local_only: false, allow_vector: true },
       payload,
@@ -1475,6 +1485,9 @@ export default function App() {
       extras,
       objects: scopedObjects,
       target,
+      allObjects: objects,
+      mergeObjects,
+      softDeleteObject: (obj, reason) => softDeleteObject(obj, reason),
       aiSettings,
       patchObject: applyHumanFieldPatch,
       patchObjectFields: applyHumanFieldPatchBatch,
@@ -2066,7 +2079,13 @@ export default function App() {
     await handleReparseRaw(raw);
   };
 
-  const handleSoftDelete = async (obj: ShiguangObject) => {
+  /** Shared primitive: soft-delete one object (tombstone, restorable). */
+  const softDeleteObject = async (
+    obj: ShiguangObject,
+    reason?: string,
+    nextSelectionId?: string | null,
+    actorKind: SyncOp['actor_kind'] = 'human'
+  ) => {
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
     const hlc = nextClock();
     const now = new Date().toISOString();
@@ -2075,14 +2094,68 @@ export default function App() {
       hlc,
       deviceId: syncSettings.device_id,
       createdAt: now,
+      actorKind,
+      reason: reason ?? null,
     });
     const { object: deleted } = applySyncOp(latest, op);
     await repository.putObject(deleted);
     await repository.appendOp(op);
-    setSelectedObjectId(null);
+    setSelectedObjectId((prev) => (prev === latest.object_id ? (nextSelectionId ?? null) : prev));
+    await refreshObjectSlices(latest.object_id, [op]);
+  };
+
+  /**
+   * Shared primitive: merge `source` INTO `target` (field union, text append,
+   * raw lineage union, typed `merged_into` relation) then soft-delete the
+   * source. All target writes + the source tombstone are system derived ops
+   * (`actor_kind: 'system'`), so merging never creates human field locks
+   * (existing human locks are preserved and locked target fields are skipped).
+   */
+  const mergeObjects = async (source: ShiguangObject, target: ShiguangObject) => {
+    if (source.object_id === target.object_id) return { conflicts: [] };
+    const latestSource = (await repository.getObject(source.object_id)) ?? source;
+    const latestTarget = (await repository.getObject(target.object_id)) ?? target;
+    const merged = mergeObjectPayloads(latestTarget, latestSource);
+    const now = new Date().toISOString();
+    const ops = buildMergeTargetOps(latestTarget, latestSource, merged, {
+      deviceId: syncSettings.device_id,
+      createdAt: now,
+      nextHlc: () => nextClock(),
+      nextOpId: () => randomId('op'),
+    });
+    if (ops.length > 0) {
+      let updated = latestTarget;
+      const appliedOps: SyncOp[] = [];
+      for (const op of ops) {
+        const result = applySyncOp(updated, op);
+        if (result.applied) {
+          updated = result.object;
+          appliedOps.push(op);
+        }
+      }
+      if (appliedOps.length > 0) {
+        await repository.putObject(updated);
+        for (const op of appliedOps) await repository.appendOp(op);
+        await refreshObjectSlices(updated.object_id, appliedOps);
+      }
+    }
+    await repository.putRelation(
+      buildMergedIntoRelation(latestSource.object_id, latestTarget.object_id, now)
+    );
+    await softDeleteObject(
+      latestSource,
+      mergedIntoReason(latestTarget.object_id),
+      latestTarget.object_id,
+      'system'
+    );
+    setRelations(await repository.listRelations());
+    return { conflicts: merged.conflicts };
+  };
+
+  const handleSoftDelete = async (obj: ShiguangObject) => {
+    await softDeleteObject(obj, undefined, null);
     setMetaOpen(false);
     setTocOpen(false);
-    await refreshObjectSlices(latest.object_id, [op]);
     showNotice('info', '已写入 deleted_at 软删除墓碑并移出检索索引。');
   };
 
@@ -2096,6 +2169,20 @@ export default function App() {
     });
     const result = applySyncOp(latest, op);
     if (!result.applied) {
+      if (result.reason === 'merged_source_restore_forbidden') {
+        const targetId = mergedIntoTargetId(latest.delete_reason);
+        const target = targetId ? objectsById[targetId] : null;
+        const targetLabel = target
+          ? `「${getObjectTitle(target)}」`
+          : targetId
+            ? `「${targetId}」`
+            : '其它对象';
+        showNotice(
+          'error',
+          `无法恢复「${getObjectTitle(latest)}」：该对象已在合并时并入${targetLabel}，不能单独恢复（merged_source_restore_forbidden）。`
+        );
+        return;
+      }
       showNotice('error', `无法恢复对象：${result.reason}`);
       return;
     }

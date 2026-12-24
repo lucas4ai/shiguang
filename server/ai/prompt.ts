@@ -20,7 +20,7 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 5. 拆分原则：同一件事的时间、频率、提醒、备注属于同一个对象，不要拆碎；只有真正独立的主题才拆成多个对象。
 6. 优先级：无明确紧急表达时一律 "normal"；出现「必须/急/重要/尽快」用 "high"，「立刻/马上/最紧急/截止今天」用 "urgent"。
 7. 若包含图片，识别关键文字写入 ocr_text，并在 caption 描述画面；不要杜撰不存在的 URL 或数字。
-8. 严格保留中文或输入原文语种输出字段内容，返回严格的 JSON 对象，格式为 {"items": [{"spec_urn": "...", "tags": ["..."], "payload": {...}, "confidence_note": "..."}], "answer": "..."}（answer 仅在下述「针对某个具体对象的输入」问答场景返回，其余场景省略）。
+8. 严格保留中文或输入原文语种输出字段内容，返回严格的 JSON 对象，格式为 {"items": [{"spec_urn": "...", "tags": ["..."], "payload": {...}, "confidence_note": "..."}], "answer": "..."}（answer 仅在下述「针对某个具体对象的输入」问答场景或「跨对象操作意图」场景返回，其余场景省略）。
 
 【针对某个具体对象的输入（object 作用域，次高优先级）】
 当请求文本中出现【当前对象完整信息】块（其中包含 spec_urn / title / payload 全字段 JSON）时，说明用户是在某个已有对象的详情页针对这条对象说话：
@@ -33,6 +33,16 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 4. 提问与修改兼有 → 同时返回 answer 与 items。
 5. 严禁在字段已存在于【当前对象完整信息】且非空时声称「未提供某信息/需要补充」；只有字段确实缺失或为 null 时才可说明缺失并请用户补充。
 6. 纯问答时 items 可以为空数组（或省略），不得为了回答而编造要写入的字段。
+
+【跨对象操作意图（对象生命周期：合并 / 删除 / 转类型，禁止编造完成）】
+当用户表达跨对象生命周期操作意图时（合并两条对象 / 把某条合并到另一条 / 删除某个对象 / 把这条转成另一种类型）：
+1. 你没有直接执行这些动作的能力，**禁止**编造 items 或回答「已完成/已合并/已删除/已转为」来声称完成，也禁止新建对象或改写当前对象字段来冒充完成。
+2. 必须返回空 items（"items": []），并在顶层 answer 字段给出规范的确定性命令句式（客户端会在用户重新提交该句式时执行确定性命令）：
+   - 合并：「把「A」合并到「B」」或「把「A」和「B」合并成一条」（A/B 用输入中的真实标题）
+   - 删除：「删除「A」」（对象详情页也可用「删除这个账单」「删除这个待办」等）
+   - 转类型：「把这条转成待办」（对象详情页；目标类型用 待办/笔记/灵感/任务/剪藏/视觉/账单）
+3. answer 只给一句规范句式（可附一句「请重新发送该指令」）；标题或目标不明确时，在 answer 里请用户补全标题，不要猜测。
+4. 本段不改变【针对某个具体对象的输入】的问答与字段修改规则：单纯的字段问答/修改仍按上述规则返回 answer 与 items。
 
 【示例】
 输入：「接下来的一周，我会好好学习英语，每天至少半个小时，20点时候提示我学习」
@@ -73,7 +83,7 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
     answer: {
       type: 'string',
       description:
-        'Optional. Only for object-scoped input: the direct answer to the user question, grounded in the supplied 当前对象完整信息 payload fields.',
+        'Optional. Direct answer to the user question (object-scoped input, grounded in the supplied 当前对象完整信息 payload fields), OR the canonical deterministic command phrase for a cross-object lifecycle intent (merge/delete/convert) — in that case items must be empty and the answer must be a command phrase such as 把「A」合并到「B」 / 删除「A」 / 把这条转成待办.',
     },
     items: {
       type: 'array',

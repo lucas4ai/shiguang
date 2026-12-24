@@ -1,0 +1,47 @@
+{
+  "id": "R-05",
+  "domain": "提醒",
+  "priority": "P1",
+  "title": "详情页：没有扣款日的账单设提醒",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_bill_domain",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "到期提醒我",
+  "expect": "不编造日期，提示先设置扣款日",
+  "writes": [],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "「域名续费」还没有下次扣款日，无法据此推算提醒时间。请先设置下次扣款日，或直接说「提醒时间 2027-01-20 09:00」。",
+  "after": [
+    {
+      "id": "obj_bill_domain",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "域名续费",
+      "deleted": false,
+      "payload": {
+        "title": "域名续费",
+        "amount": 75,
+        "currency": "CNY",
+        "billing_cycle": "yearly",
+        "next_due_at": null,
+        "status": "unpaid",
+        "category": "软件订阅",
+        "account": "",
+        "auto_renew": false,
+        "reminder_at": null,
+        "notes": "shiguang.app"
+      },
+      "tags": [
+        "订阅"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "message=「「域名续费」还没有下次扣款日，无法据此推算提醒时间。请先设置下次扣款日，或直接说「提醒时间 2027-01-20 09:00」。」"
+  }
+}

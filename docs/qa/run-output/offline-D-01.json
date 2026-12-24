@@ -1,0 +1,59 @@
+{
+  "id": "D-01",
+  "domain": "删除/取消",
+  "priority": "P0",
+  "title": "详情页：删除这个账单",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_bill_rent",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "删除这个账单",
+  "expect": "软删当前账单",
+  "writes": [
+    {
+      "kind": "delete",
+      "id": "obj_bill_rent",
+      "reason": "scope-command: 删除这个账单"
+    }
+  ],
+  "merges": [],
+  "deletes": [
+    {
+      "id": "obj_bill_rent",
+      "title": "房租",
+      "reason": "scope-command: 删除这个账单"
+    }
+  ],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已删除「房租」（写入软删除墓碑，可在「全部对象 → 已删除」恢复）。",
+  "after": [
+    {
+      "id": "obj_bill_rent",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "房租",
+      "deleted": true,
+      "payload": {
+        "title": "房租",
+        "amount": 3200,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-01-05",
+        "status": "unpaid",
+        "category": "房租",
+        "account": "微信",
+        "auto_renew": false,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "tags": [
+        "生活"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "deletes=[{\"id\":\"obj_bill_rent\",\"title\":\"房租\",\"reason\":\"scope-command: 删除这个账单\"}]"
+  }
+}

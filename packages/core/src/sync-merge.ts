@@ -1,4 +1,5 @@
 import { compareHLC } from './hlc';
+import { isMergedSource } from './object-lifecycle';
 import { getSpec } from './spec-registry';
 import type { MergeHint, ShiguangObject, SyncOp } from './types';
 
@@ -78,6 +79,11 @@ function applySyncOpInner(obj: ShiguangObject, op: SyncOp): MergeResult {
   if (op.op_type === 'restore') {
     if (next.purged_at) {
       return { object: next, applied: false, reason: 'already_purged' };
+    }
+    // Merge sources were absorbed into a surviving target; restoring them
+    // alone would resurrect duplicate data, so the merge is irreversible here.
+    if (isMergedSource(next)) {
+      return { object: next, applied: false, reason: 'merged_source_restore_forbidden' };
     }
     if (!next.deleted_at) {
       return { object: next, applied: false, reason: 'not_deleted' };

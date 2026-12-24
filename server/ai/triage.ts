@@ -186,9 +186,50 @@ function cleanTodoTitle(value: unknown): string {
 export function sanitizeTodoPayload(
   payload: Record<string, unknown>,
   nowLocalIso: string,
-  offsetSuffix = '+00:00'
+  offsetSuffix = '+00:00',
+  options?: { partial?: boolean }
 ): Record<string, unknown> {
   const next: Record<string, unknown> = { ...payload };
+  const partial = options?.partial === true;
+  if (partial) {
+    // Object-scope partial update: the model only returns the changed fields.
+    // Never inject defaults (title 待办 / status open / started_at now) that
+    // would overwrite the real values of the locked object.
+    if ('title' in next) {
+      if (typeof next.title === 'string' && next.title.trim()) next.title = cleanTodoTitle(next.title);
+      else delete next.title;
+    }
+    if ('status' in next && !(typeof next.status === 'string' && TODO_STATUSES.has(next.status))) {
+      delete next.status;
+    }
+    if (
+      'priority' in next &&
+      !(typeof next.priority === 'string' && TODO_PRIORITIES.has(next.priority))
+    ) {
+      delete next.priority;
+    }
+    for (const key of TODO_TIME_KEYS) {
+      if (!(key in next)) continue;
+      const raw = next[key];
+      if (raw === undefined || raw === null) {
+        delete next[key];
+        continue;
+      }
+      if (isValidIso(raw)) {
+        const trimmed = raw.trim();
+        next[key] = HAS_TZ_SUFFIX_RE.test(trimmed) ? trimmed : `${trimmed}${offsetSuffix}`;
+      } else {
+        delete next[key];
+      }
+    }
+    if (next.status === 'done' && typeof next.completed_at !== 'string') {
+      next.completed_at = nowLocalIso;
+    }
+    if (next.status === 'cancelled' && typeof next.cancelled_at !== 'string') {
+      next.cancelled_at = nowLocalIso;
+    }
+    return next;
+  }
   next.title = cleanTodoTitle(next.title);
   next.status =
     typeof next.status === 'string' && TODO_STATUSES.has(next.status) ? next.status : 'open';
@@ -222,7 +263,12 @@ export function parseTriageAnswer(raw: unknown): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-function sanitizeItems(raw: unknown, nowLocalIso: string, offsetSuffix: string): TriageItem[] {
+function sanitizeItems(
+  raw: unknown,
+  nowLocalIso: string,
+  offsetSuffix: string,
+  partialTodo = false
+): TriageItem[] {
   if (!Array.isArray(raw)) return [];
   const items: TriageItem[] = [];
   for (const entry of raw) {
@@ -243,7 +289,7 @@ function sanitizeItems(raw: unknown, nowLocalIso: string, offsetSuffix: string):
       tags,
       payload:
         specUrn === 'urn:shiguang:object:todo:1'
-          ? sanitizeTodoPayload(payload, nowLocalIso, offsetSuffix)
+          ? sanitizeTodoPayload(payload, nowLocalIso, offsetSuffix, { partial: partialTodo })
           : payload,
       ...(note ? { confidence_note: note } : {}),
     });
@@ -322,7 +368,14 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
     provider_label: provider.label,
     model_name: provider.model,
     latency_ms: result.latency_ms,
-    items: sanitizeItems(parsed.items, nowLocalIso, offsetSuffix),
+    items: sanitizeItems(
+      parsed.items,
+      nowLocalIso,
+      offsetSuffix,
+      // Object-scope input carries the 【当前对象完整信息】 block → todo items are
+      // partial updates; skip default injection so they cannot reopen/downgrade.
+      cleanText.includes('【当前对象完整信息】')
+    ),
     ...(answer ? { answer } : {}),
     source,
     supports_vision: provider.supports_vision,

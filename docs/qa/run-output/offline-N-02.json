@@ -1,0 +1,84 @@
+{
+  "id": "N-02",
+  "domain": "多步复合",
+  "priority": "P0",
+  "title": "类型页：新建账单 iCloud 21 每月15号（确定性）",
+  "scope": {
+    "kind": "type",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "新建账单 iCloud 21 每月15号",
+  "expect": "新建 bill iCloud amount 21 monthly next_due_at=最近的 15 号",
+  "writes": [
+    {
+      "kind": "create",
+      "specUrn": "urn:shiguang:object:bill:1",
+      "payload": {
+        "title": "iCloud",
+        "amount": 21,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-01-15",
+        "status": "unpaid",
+        "category": "",
+        "account": "",
+        "auto_renew": false,
+        "reminder_at": null,
+        "notes": ""
+      }
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已新建账单「iCloud」¥21.00，每月 15 号扣款。",
+  "after": [
+    {
+      "id": "obj_bill_rent",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "房租",
+      "deleted": false,
+      "payload": {
+        "title": "房租",
+        "amount": 3200,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-01-05",
+        "status": "unpaid",
+        "category": "房租",
+        "account": "微信",
+        "auto_renew": false,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "tags": [
+        "生活"
+      ]
+    },
+    {
+      "id": "obj_created_1",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "iCloud",
+      "deleted": false,
+      "payload": {
+        "title": "iCloud",
+        "amount": 21,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-01-15",
+        "status": "unpaid",
+        "category": "",
+        "account": "",
+        "auto_renew": false,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "tags": []
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "payload={\"title\":\"iCloud\",\"amount\":21,\"currency\":\"CNY\",\"billing_cycle\":\"monthly\",\"next_due_at\":\"2027-01-15\",\"status\":\"unpaid\",\"category\":\"\",\"account\":\"\",\"auto_renew\":false,\"reminder_at\":null,\"notes\":\"\"}"
+  }
+}

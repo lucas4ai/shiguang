@@ -237,3 +237,72 @@ test('bill scope handlers are registered under their scope keys', async () => {
   assert.doesNotThrow(() => registerScopeActionHandler(`type:${BILL_URN}`, handleBillTypeCommand));
   unregisterScopeActionHandler(`type:${BILL_URN}`);
 });
+
+test('type scope batch: 把两条 <名称> 都标记为已付 会同时更新两条同名账单', async () => {
+  const a = makeBill(
+    { title: 'OpenAI会员续费', amount: 145, billing_cycle: 'monthly', next_due_at: '2027-01-20' },
+    'obj_bill_a'
+  );
+  const b = makeBill(
+    { title: 'OpenAI 会员续费', amount: 145, billing_cycle: 'monthly', next_due_at: '2027-01-20' },
+    'obj_bill_b'
+  );
+  const rent = makeBill(
+    { title: '房租', amount: 3200, billing_cycle: 'monthly', next_due_at: '2027-01-05' },
+    'obj_bill_rent'
+  );
+  const { ctx, patches } = makeCtx({ objects: [a, b, rent] });
+  ctx.text = '把两条 OpenAI 会员续费都标记为已付';
+  const result = await handleBillTypeCommand(ctx, new Date(2026, 11, 24));
+  assert.equal(result?.handled, true);
+  assert.deepEqual(patches.map((p) => p.id).sort(), ['obj_bill_a', 'obj_bill_b']);
+  for (const p of patches) {
+    assert.equal(p.fields.status, 'paid');
+    assert.equal(p.fields.next_due_at, '2027-02-20');
+  }
+  assert.match(result?.message ?? '', /已将 2 条账单标记已付/);
+});
+
+test('type scope batch: 把所有未付账单标记为已付 只更新未付账单', async () => {
+  const a = makeBill({ title: 'A', amount: 1, status: 'unpaid' }, 'obj_a');
+  const b = makeBill({ title: 'B', amount: 2, status: 'paid' }, 'obj_b');
+  const c = makeBill({ title: 'C', amount: 3, status: 'cancelled' }, 'obj_c');
+  const { ctx, patches } = makeCtx({ objects: [a, b, c] });
+  ctx.text = '把所有未付账单标记为已付';
+  const result = await handleBillTypeCommand(ctx, new Date(2026, 11, 24));
+  assert.equal(result?.handled, true);
+  assert.deepEqual(patches.map((p) => p.id), ['obj_a']);
+});
+
+test('object scope: 不续费了 / 取消订阅 sets cancelled + auto_renew false + clears reminder', async () => {
+  const bill = makeBill(
+    {
+      title: '域名续费',
+      amount: 75,
+      billing_cycle: 'yearly',
+      auto_renew: true,
+      reminder_at: '2027-03-01T09:00:00+08:00',
+    },
+    'obj_domain'
+  );
+  const { ctx, patches } = makeCtx({
+    scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
+    objects: [bill],
+    target: bill,
+  });
+  ctx.text = '这个域名不续费了，取消掉';
+  const result = await handleBillObjectCommand(ctx, new Date(2026, 11, 24));
+  assert.equal(result?.handled, true);
+  assert.equal(patches.length, 1);
+  assert.deepEqual(patches[0].fields, {
+    status: 'cancelled',
+    auto_renew: false,
+    reminder_at: null,
+  });
+  // 「取消提醒」仍由提醒分支处理，不应被取消订阅吞掉。
+  patches.length = 0;
+  ctx.text = '取消提醒';
+  const reminder = await handleBillObjectCommand(ctx, new Date(2026, 11, 24));
+  assert.equal(reminder?.handled, true);
+  assert.deepEqual(patches[0].fields, { reminder_at: null });
+});

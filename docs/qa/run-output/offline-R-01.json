@@ -1,0 +1,56 @@
+{
+  "id": "R-01",
+  "domain": "提醒",
+  "priority": "P0",
+  "title": "详情页：到期后提醒我续费（确定性）",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_bill_openai_a",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "到期后提醒我续费",
+  "expect": "reminder_at=2027-01-20T09:00:00+08:00",
+  "writes": [
+    {
+      "kind": "patchBatch",
+      "id": "obj_bill_openai_a",
+      "fields": {
+        "reminder_at": "2027-01-20T09:00:00+08:00"
+      }
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已为「OpenAI会员续费」设置提醒：2027-01-20 09:00",
+  "after": [
+    {
+      "id": "obj_bill_openai_a",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "OpenAI会员续费",
+      "deleted": false,
+      "payload": {
+        "title": "OpenAI会员续费",
+        "amount": 145,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-01-20",
+        "status": "unpaid",
+        "category": "软件订阅",
+        "account": "team@example.com",
+        "auto_renew": true,
+        "reminder_at": "2027-01-20T09:00:00+08:00",
+        "notes": "团队版，5 人席位"
+      },
+      "tags": [
+        "订阅",
+        "AI"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "reminder_at=2027-01-20T09:00:00+08:00"
+  }
+}

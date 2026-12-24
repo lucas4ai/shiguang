@@ -8,7 +8,7 @@ import {
   resolveTzOffsetMinutes,
   sanitizeTodoPayload,
 } from './triage';
-import { TRIAGE_RESPONSE_SCHEMA, extractJsonObject } from './prompt';
+import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
 
 test('formatOffsetSuffix handles positive, negative, and zero offsets', () => {
   assert.equal(formatOffsetSuffix(480), '+08:00');
@@ -84,4 +84,40 @@ test('triage response schema allows an optional top-level answer string', () => 
   const required = TRIAGE_RESPONSE_SCHEMA.required as string[];
   assert.ok(required.includes('items'));
   assert.ok(!required.includes('answer'));
+});
+
+test('triage prompt routes cross-object intents to canonical command phrases with empty items', () => {
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /【跨对象操作意图/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /禁止.*编造 items/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /把「A」合并到「B」/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /删除「A」/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /把这条转成待办/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /"items": \[\]/);
+  // answer 契约同时覆盖 object 问答与跨对象命令句式
+  const properties = TRIAGE_RESPONSE_SCHEMA.properties as Record<string, Record<string, unknown>>;
+  assert.match(String(properties.answer.description), /canonical deterministic command phrase/);
+  assert.match(String(properties.answer.description), /items must be empty/);
+  // 既有 object 作用域问答/修改规则仍然保持
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /【针对某个具体对象的输入/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /部分更新/);
+});
+
+test('sanitizeTodoPayload partial（对象作用域局部更新）不注入默认 title/status/priority/started_at', () => {
+  const nowLocal = '2026-12-24T20:00:00+08:00';
+  const partial = sanitizeTodoPayload(
+    { reminder_at: '2026-12-25T10:00', status: 'bogus' },
+    nowLocal,
+    '+08:00',
+    { partial: true }
+  );
+  assert.equal(partial.reminder_at, '2026-12-25T10:00+08:00');
+  assert.equal('status' in partial, false);
+  assert.equal('priority' in partial, false);
+  assert.equal('started_at' in partial, false);
+  assert.equal('title' in partial, false);
+  // full（新建）模式仍然补齐默认值
+  const full = sanitizeTodoPayload({ reminder_at: '2026-12-25T10:00' }, nowLocal, '+08:00');
+  assert.equal(full.status, 'open');
+  assert.equal(full.priority, 'normal');
+  assert.equal(full.started_at, nowLocal);
 });

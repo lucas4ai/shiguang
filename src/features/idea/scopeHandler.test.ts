@@ -231,3 +231,17 @@ test('maturity values cover the full enum', () => {
     assert.ok(typeof value === 'string');
   }
 });
+
+test('object scope: 「归档这个灵感」and「推进成熟度」are handled deterministically', async () => {
+  const idea = makeIdea('obj_i', { title: '多Agent协作看板', body: 'x', maturity: 'spark' });
+  const h = makeHarness([idea], idea);
+  const archived = await h.run('归档这个灵感');
+  assert.equal(archived?.handled, true);
+  assert.deepEqual(h.patches.at(-1), { id: 'obj_i', path: 'payload.maturity', value: 'archived' });
+
+  const fresh = makeIdea('obj_j', { title: '灵感A', body: 'x', maturity: 'spark' });
+  const h2 = makeHarness([fresh], fresh);
+  const advanced = await h2.run('推进成熟度');
+  assert.equal(advanced?.handled, true);
+  assert.deepEqual(h2.patches.at(-1), { id: 'obj_j', path: 'payload.maturity', value: 'growing' });
+});

@@ -1,0 +1,54 @@
+{
+  "id": "N-03",
+  "domain": "多步复合",
+  "priority": "P1",
+  "title": "类型页：新建任务：整理年度备份（确定性）",
+  "scope": {
+    "kind": "type",
+    "specUrn": "urn:shiguang:object:task:1"
+  },
+  "text": "新建任务：整理年度备份，目标是把 2026 照片归档到移动硬盘",
+  "expect": "新建 task，state=queued，goal 写入",
+  "writes": [
+    {
+      "kind": "create",
+      "specUrn": "urn:shiguang:object:task:1",
+      "payload": {
+        "title": "整理年度备份，目标是把 2026 照片归档到移动硬盘",
+        "goal": "整理年度备份，目标是把 2026 照片归档到移动硬盘",
+        "state": "queued",
+        "permission_scope": "local_read",
+        "summary": "",
+        "artifacts": [],
+        "logs": []
+      }
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已新建任务「整理年度备份，目标是把 2026 照片归档到移动硬盘」，状态：排队中。",
+  "after": [
+    {
+      "id": "obj_created_1",
+      "spec": "urn:shiguang:object:task:1",
+      "title": "整理年度备份，目标是把 2026 照片归档到移动硬盘",
+      "deleted": false,
+      "payload": {
+        "title": "整理年度备份，目标是把 2026 照片归档到移动硬盘",
+        "goal": "整理年度备份，目标是把 2026 照片归档到移动硬盘",
+        "state": "queued",
+        "permission_scope": "local_read",
+        "summary": "",
+        "artifacts": [],
+        "logs": []
+      },
+      "tags": []
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "payload={\"title\":\"整理年度备份，目标是把 2026 照片归档到移动硬盘\",\"goal\":\"整理年度备份，目标是把 2026 照片归档到移动硬盘\",\"state\":\"queued\",\"permission_scope\":\"local_read\",\"summary\":\"\",\"artifacts\":[],\"logs\":[]"
+  }
+}

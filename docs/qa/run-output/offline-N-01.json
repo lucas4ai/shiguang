@@ -1,0 +1,26 @@
+{
+  "id": "N-01",
+  "domain": "多步复合",
+  "priority": "P1",
+  "title": "详情页：金额改成 150，已经付了，备注写发票号 INV-9",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_bill_openai_a",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "金额改成 150，已经付了，备注写发票号 INV-9",
+  "expect": "amount=150 + status=paid + notes 含 INV-9",
+  "writes": [],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "ai",
+  "requestText": "金额改成 150，已经付了，备注写发票号 INV-9\n\n【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: OpenAI会员续费\ntags: 订阅、AI\npayload: {\n  \"title\": \"OpenAI会员续费\",\n  \"amount\": 145,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-20\",\n  \"status\": \"unpaid\",\n  \"category\": \"软件订阅\",\n  \"account\": \"team@example.com\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"团队版，5 人席位\"\n}",
+  "rulesInjected": false,
+  "http": 429,
+  "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+  "verdict": {
+    "status": "SKIP",
+    "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+  }
+}

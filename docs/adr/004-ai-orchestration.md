@@ -13,6 +13,8 @@
 
 其余动作（AI 分流、路由决策、标签/时间/提醒规划、血缘、索引、墓碑）不暴露多余表单；设置页仅保留 AI 引擎与同步配置。
 
+**human 锁语义澄清（C3）**：`field_locks[...].locked_by='human'` 仅代表「用户直接编辑了该字段」（`applyHumanFieldPatch` / `applyHumanFieldPatchBatch` 的 UI 路径，以及 `handleSoftDelete` 的 UI 删除路径）。跨对象合并（`mergeObjects`）的目标字段并集、标签/raw 血缘并集与源对象墓碑是**系统派生写**，一律使用 `actor_kind:'system'`：不新增 human 锁，目标既有 human 锁原样保留且锁定字段不被合并覆盖（否则合并后 AI 对存活对象的字段会被误判为人工锁定而永久 `blocked_by_human_lock`）。
+
 ## 2. 接管链路（逐阶段对应代码）
 
 | 阶段 | 代码位置 | 契约 |
@@ -42,6 +44,8 @@
 - 提问缺失字段「发票号是多少？」→ `answer` 正确说明现有信息无此字段；
 - 修改「改成每月 20 号扣款」→ `items` 只含 `billing_cycle`/`next_due_at`，无 `answer`；
 - 混合「现在金额多少？顺便把状态改成已付」→ `answer` 引用 145.00 CNY + `items` 只含 `status: paid`。
+
+**proposal→resubmit（跨对象操作契约，C5）**：AI 不输出跨对象 actions（schema 无 merge/delete/convert 动作），也**不直接做 destructive 写**。`TRIAGE_SYSTEM_INSTRUCTION` 的【跨对象操作意图】段要求：遇到合并 / 删除 / 转类型意图时，禁止编造 `items` 或回答「已完成」，必须返回空 `items` 并在顶层 `answer` 给出规范确定性命令句式（「把「A」合并到「B」」「删除「A」」「把这条转成待办」）。客户端将非空 `answer` 以提示展示（object 作用域为回答卡，其他作用域为 notice），用户重新提交该句式即命中确定性命令层（`parseMergeCommand` / `parseDeleteObjectCommand` / `parseConvertCommand` → `objectCommands.ts`）执行。审计仍依赖源 tombstone（`delete_reason`）与 SyncOps，不新增 ActivityLog.kind。
 
 ## 3. 意图规则库（Intent Rule Library，owner 要求：预置规则协助意图分析）
 

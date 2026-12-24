@@ -1,0 +1,16 @@
+{
+  "id": "SC-04",
+  "domain": "作用域",
+  "title": "检索页：查找「牙医」",
+  "priority": "P1",
+  "scope": {
+    "kind": "search"
+  },
+  "text": "牙医",
+  "expect": "词法检索命中已有待办（不调用 AI）",
+  "path": "ai",
+  "verdict": {
+    "status": "PASS",
+    "note": "检索页走 handleSearchQuery 词法检索（见浏览器实测 E2E-07）"
+  }
+}

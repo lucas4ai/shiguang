@@ -37,7 +37,7 @@ const RESCHEDULE_RE =
 const POSTPONE_RE = /(?:把|将)?\s*(.+?)\s*推迟\s*(.+)/u;
 
 const STATUS_RE =
-  /(?:把|将)?\s*(.+?)\s*(?:设为|设置为|标记为|标记成|改成|改为|状态改为|状态设为|变成)\s*(.+)/u;
+  /(?:把|将)?\s*(.+?)\s*(?:设为|设置为|标记为|标记成|设成|改成|改为|状态改为|状态设为|变成)\s*(.+)/u;
 
 const SUBTASK_RE = /^(?:加子任务|添加子任务|新增子任务)[：:，,]?\s*(.+)/u;
 
@@ -49,9 +49,12 @@ async function applyTodoStatus(
   obj: ShiguangObject,
   next: TodoStatus
 ): Promise<void> {
-  await ctx.patchObject(obj, 'payload.status', next);
+  // Compute the derived lifecycle patch BEFORE writing status: the caller
+  // may hand us a live object reference whose payload mutates on the first patch.
   const patch = buildTodoStatusPatch(obj.payload, next, new Date().toISOString());
+  await ctx.patchObject(obj, 'payload.status', next);
   for (const [key, value] of Object.entries(patch)) {
+    if (key === 'status') continue;
     await ctx.patchObject(obj, `payload.${key}`, value);
   }
 }
@@ -197,8 +200,21 @@ async function handleTodoObjectScope(ctx: ScopeActionContext): Promise<ScopeActi
     }
   }
 
+  // 1.5 「取消这个待办 / 取消掉」→ cancelled（带 cancelled_at）
+  if (/^(?:取消|取消掉|作废)(?:这个|这条|该)?\s*(?:待办|任务)?\s*[。.!！？?]*$/u.test(text)) {
+    const current = normalizeTodoStatus(target.payload.status);
+    if (current !== 'cancelled') {
+      await applyTodoStatus(ctx, target, 'cancelled');
+    }
+    return {
+      handled: true,
+      message: `已把「${target.payload.title}」设为${TODO_STATUS_LABELS.cancelled}`,
+      updatedIds: [target.object_id],
+    };
+  }
+
   // 2. 「设为进行中 / 标记为已完成 / 改成取消」
-  const statusCmd = /^(?:把状态改为|改状态为|状态改为|设为|设置为|标记为|标记成|改成|改为|变成)\s*(.+)/u.exec(text);
+  const statusCmd = /^(?:把状态改为|改状态为|状态改为|设为|设置为|标记为|标记成|设成|改成|改为|变成)\s*(.+)/u.exec(text);
   if (statusCmd) {
     const next = resolveTodoStatusWord(statusCmd[1]);
     if (next) {

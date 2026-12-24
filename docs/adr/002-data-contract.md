@@ -25,6 +25,8 @@
 
 **must-fix #3（本次 review 修复）**：spec 的 `append` 默认值过去对无 `merge_hint` 的 `set` 也生效，导致人工删标签/取消子任务/删摘录被旧数组并集回退。现改为：spec 默认 `append` **仅作用于 `op_type === 'add'`**；显式 `op.merge_hint === 'append'`（AI 并集、`media_refs` 追加 op）仍追加；普通 `set` 全量替换，与信封 `tags` 规则一致。回归断言见 `packages/core/src/core.test.ts`。
 
+**合并关系与恢复守卫（C4）**：`mergeObjects` 写入类型化关系 `ObjectRelation{ src_id: source, dst_id: target, kind: 'merged_into', actor_kind: 'system' }`（取代早期 `related_to`），源对象软删墓碑 `delete_reason = 'merged_into:<target_id>'`。`RelationKind` 增 `'merged_into'`（纯 additive，旧数据与导入导出校验兼容）。`applySyncOp` 的 `restore` 分支遇到以 `merged_into:` 开头的 `delete_reason` 一律拒绝（`applied:false, reason:'merged_source_restore_forbidden'`），UI 的 `handleRestore`（含设置页已删列表）给出明确原因提示；合并源不可单独恢复，内容已在存活对象上继续编辑。
+
 ## 3. `schema_version` 递增策略
 
 - 语义化版本 `MAJOR.MINOR.PATCH`；`packages/spec/schemas/*.json` 与 `SPEC_URNS` 的 `:1` 主URN 分离，跨大版本才新增 URN。

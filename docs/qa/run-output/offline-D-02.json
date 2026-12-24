@@ -1,0 +1,57 @@
+{
+  "id": "D-02",
+  "domain": "删除/取消",
+  "priority": "P0",
+  "title": "详情页：这个域名不续费了，取消掉",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_bill_domain",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "这个域名不续费了，取消掉",
+  "expect": "status=cancelled, auto_renew=false, reminder_at=null",
+  "writes": [
+    {
+      "kind": "patchBatch",
+      "id": "obj_bill_domain",
+      "fields": {
+        "status": "cancelled",
+        "auto_renew": false,
+        "reminder_at": null
+      }
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已将「域名续费」标记为已取消（自动续费关闭、提醒清空）。",
+  "after": [
+    {
+      "id": "obj_bill_domain",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "域名续费",
+      "deleted": false,
+      "payload": {
+        "title": "域名续费",
+        "amount": 75,
+        "currency": "CNY",
+        "billing_cycle": "yearly",
+        "next_due_at": "2027-03-01",
+        "status": "cancelled",
+        "category": "软件订阅",
+        "account": "",
+        "auto_renew": false,
+        "reminder_at": null,
+        "notes": "shiguang.app"
+      },
+      "tags": [
+        "订阅"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "status=cancelled auto_renew=false reminder=null"
+  }
+}

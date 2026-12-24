@@ -1,0 +1,108 @@
+{
+  "id": "B-01",
+  "domain": "批量",
+  "priority": "P1",
+  "title": "类型页：把两条 OpenAI 会员续费都标记为已付",
+  "scope": {
+    "kind": "type",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "把两条 OpenAI 会员续费都标记为已付",
+  "expect": "两条都 status=paid 且 next_due_at=2027-02-20",
+  "writes": [
+    {
+      "kind": "patchBatch",
+      "id": "obj_bill_openai_a",
+      "fields": {
+        "next_due_at": "2027-02-20",
+        "status": "paid"
+      }
+    },
+    {
+      "kind": "patchBatch",
+      "id": "obj_bill_openai_b",
+      "fields": {
+        "next_due_at": "2027-02-20",
+        "status": "paid"
+      }
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已将 2 条账单标记已付：「OpenAI会员续费」→ 2027-03-20；「OpenAI 会员续费」→ 2027-03-20。",
+  "after": [
+    {
+      "id": "obj_bill_rent",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "房租",
+      "deleted": false,
+      "payload": {
+        "title": "房租",
+        "amount": 3200,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-01-05",
+        "status": "unpaid",
+        "category": "房租",
+        "account": "微信",
+        "auto_renew": false,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "tags": [
+        "生活"
+      ]
+    },
+    {
+      "id": "obj_bill_openai_a",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "OpenAI会员续费",
+      "deleted": false,
+      "payload": {
+        "title": "OpenAI会员续费",
+        "amount": 145,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-02-20",
+        "status": "paid",
+        "category": "软件订阅",
+        "account": "team@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": "团队版，5 人席位"
+      },
+      "tags": [
+        "订阅",
+        "AI"
+      ]
+    },
+    {
+      "id": "obj_bill_openai_b",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "OpenAI 会员续费",
+      "deleted": false,
+      "payload": {
+        "title": "OpenAI 会员续费",
+        "amount": 145,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-02-20",
+        "status": "paid",
+        "category": "软件订阅",
+        "account": "team@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": "ChatGPT Team 月付"
+      },
+      "tags": [
+        "订阅"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "paid=2/2，房租未动=true，message=已将 2 条账单标记已付：「OpenAI会员续费」→ 2027-03-20；「OpenAI 会员续费」→ 2027-03-20。"
+  }
+}

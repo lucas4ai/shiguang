@@ -4,11 +4,17 @@ import {
   SPEC_URNS,
   applySyncOp,
   buildIdempotencyKey,
+  buildMergedIntoRelation,
+  buildRestoreOp,
   buildSearchDoc,
+  buildSoftDeleteOp,
   buildTodoStatusPatch,
   getSpec,
+  isMergedSource,
   listSpecs,
   compareHLC,
+  mergedIntoReason,
+  mergedIntoTargetId,
   receiveHLC,
   tickHLC,
   validateObjectPayload,
@@ -178,6 +184,70 @@ test('Soft delete writes tombstone and purge prevents resurrection', () => {
   const after = applySyncOp(purged.object, resurrectOp);
   assert.equal(after.applied, false);
   assert.equal(after.reason, 'already_purged');
+});
+
+test('Merge source tombstone cannot be restored; merged_into relation is typed and system-authored', () => {
+  const base = makeTodo();
+  const deleteOp = buildSoftDeleteOp(base, {
+    opId: 'op_merge_del',
+    hlc: '0000000006000-00000-devA',
+    deviceId: 'devA',
+    createdAt: '2026-01-01T00:07:00.000Z',
+    actorKind: 'system',
+    reason: mergedIntoReason('obj_target'),
+  });
+  const deleted = applySyncOp(base, deleteOp);
+  assert.equal(deleted.applied, true);
+  assert.equal(deleted.object.deleted_by, 'system');
+  assert.equal(deleted.object.delete_reason, 'merged_into:obj_target');
+  assert.equal(mergedIntoTargetId(deleted.object.delete_reason), 'obj_target');
+  assert.equal(isMergedSource(deleted.object), true);
+
+  const restoreOp = buildRestoreOp(deleted.object, {
+    opId: 'op_merge_restore',
+    hlc: '0000000007000-00000-devA',
+    deviceId: 'devA',
+    createdAt: '2026-01-01T00:08:00.000Z',
+  });
+  const restored = applySyncOp(deleted.object, restoreOp);
+  assert.equal(restored.applied, false);
+  assert.equal(restored.reason, 'merged_source_restore_forbidden');
+  assert.ok(restored.object.deleted_at);
+
+  const relation = buildMergedIntoRelation(
+    'obj_source',
+    'obj_target',
+    '2026-01-01T00:07:00.000Z'
+  );
+  assert.deepEqual(relation, {
+    src_id: 'obj_source',
+    dst_id: 'obj_target',
+    kind: 'merged_into',
+    actor_kind: 'system',
+    created_at: '2026-01-01T00:07:00.000Z',
+  });
+
+  // Normal (non-merge) soft delete remains restorable.
+  const plainDeleted = applySyncOp(
+    base,
+    buildSoftDeleteOp(base, {
+      opId: 'op_plain_del',
+      hlc: '0000000006000-00000-devA',
+      deviceId: 'devA',
+      createdAt: '2026-01-01T00:07:00.000Z',
+    })
+  ).object;
+  const plainRestored = applySyncOp(
+    plainDeleted,
+    buildRestoreOp(plainDeleted, {
+      opId: 'op_plain_restore',
+      hlc: '0000000007000-00000-devA',
+      deviceId: 'devA',
+      createdAt: '2026-01-01T00:08:00.000Z',
+    })
+  );
+  assert.equal(plainRestored.applied, true);
+  assert.equal(plainRestored.object.deleted_at, null);
 });
 
 test('Spec validation accepts unknown future specs and builds unified SearchDoc projections', () => {

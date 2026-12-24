@@ -1,0 +1,63 @@
+{
+  "id": "F-08",
+  "domain": "改字段",
+  "priority": "P0",
+  "title": "详情页：追加备注：发票号 INV-2026-001（确定性）",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_bill_openai_a",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "追加备注：发票号 INV-2026-001",
+  "expect": "notes 追加一行，原文保留、不重复",
+  "writes": [
+    {
+      "kind": "patch",
+      "id": "obj_bill_openai_a",
+      "path": "payload.notes",
+      "value": "团队版，5 人席位\n\n发票号 INV-2026-001"
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:localCommand",
+  "command": {
+    "merge": "append",
+    "patchKeys": [
+      "notes"
+    ]
+  },
+  "localChanged": [
+    "notes"
+  ],
+  "after": [
+    {
+      "id": "obj_bill_openai_a",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "OpenAI会员续费",
+      "deleted": false,
+      "payload": {
+        "title": "OpenAI会员续费",
+        "amount": 145,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-01-20",
+        "status": "unpaid",
+        "category": "软件订阅",
+        "account": "team@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": "团队版，5 人席位\n\n发票号 INV-2026-001"
+      },
+      "tags": [
+        "订阅",
+        "AI"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "path=deterministic:localCommand notes=「团队版，5 人席位\n\n发票号 INV-2026-001」"
+  }
+}

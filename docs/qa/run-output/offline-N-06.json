@@ -1,0 +1,46 @@
+{
+  "id": "N-06",
+  "domain": "多步复合",
+  "priority": "P2",
+  "title": "详情页：推进成熟度（灵感，确定性）",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_idea_park",
+    "specUrn": "urn:shiguang:object:idea:1"
+  },
+  "text": "推进成熟度",
+  "expect": "maturity spark→growing",
+  "writes": [
+    {
+      "kind": "patch",
+      "id": "obj_idea_park",
+      "path": "payload.maturity",
+      "value": "growing"
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已将「多Agent协作看板」推进到「孵化中」。",
+  "after": [
+    {
+      "id": "obj_idea_park",
+      "spec": "urn:shiguang:object:idea:1",
+      "title": "多Agent协作看板",
+      "deleted": false,
+      "payload": {
+        "title": "多Agent协作看板",
+        "body": "把每个 agent 当作可预约的同事",
+        "maturity": "growing"
+      },
+      "tags": [
+        "产品"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "path=deterministic:handler maturity=growing"
+  }
+}

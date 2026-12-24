@@ -1,0 +1,58 @@
+{
+  "id": "N-07",
+  "domain": "多步复合",
+  "priority": "P2",
+  "title": "详情页：标记为 running（任务，确定性）",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_task_backup",
+    "specUrn": "urn:shiguang:object:task:1"
+  },
+  "text": "标记为 running",
+  "expect": "state=running（或授权门禁提示）",
+  "writes": [
+    {
+      "kind": "patch",
+      "id": "obj_task_backup",
+      "path": "payload.state",
+      "value": "running"
+    },
+    {
+      "kind": "patch",
+      "id": "obj_task_backup",
+      "path": "payload.logs",
+      "value": [
+        "22:32 人工将任务状态设为「执行中」"
+      ]
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已将「整理年度备份」设为「执行中」。",
+  "after": [
+    {
+      "id": "obj_task_backup",
+      "spec": "urn:shiguang:object:task:1",
+      "title": "整理年度备份",
+      "deleted": false,
+      "payload": {
+        "title": "整理年度备份",
+        "goal": "把 2026 年照片按月份归档到移动硬盘",
+        "state": "running",
+        "permission_scope": "local_read",
+        "logs": [
+          "22:32 人工将任务状态设为「执行中」"
+        ]
+      },
+      "tags": [
+        "运维"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "path=deterministic:handler state=running message=已将「整理年度备份」设为「执行中」。"
+  }
+}

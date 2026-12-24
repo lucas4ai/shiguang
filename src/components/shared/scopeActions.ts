@@ -12,6 +12,7 @@ import {
   type Modality,
   type RawEntry,
   type ShiguangObject,
+  type SyncOp,
 } from '@shiguang/core';
 import { getObjectTitle, getSpecLabel } from '../../utils/format';
 import { BUILTIN_SPEC_URNS, listScopeSpecUrns } from '../../utils/objectMenu';
@@ -56,6 +57,23 @@ export interface ScopeActionContext {
   /** Shared primitive: patch one field with a human OpLog entry. */
   patchObject: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
   /**
+   * All live objects of the workspace (optional). Object-scope handlers only
+   * receive `[target]` in `objects`, so cross-object commands (merge / delete
+   * a sibling by title) read this list when App provides it.
+   */
+  allObjects?: ShiguangObject[];
+  /**
+   * Shared primitive: merge `source` into `target` (field union, text append,
+   * lineage) and soft-delete the source. Provided by App.tsx (single writer).
+   * Resolves with the scalar conflicts the target kept over the source.
+   */
+  mergeObjects?: (
+    source: ShiguangObject,
+    target: ShiguangObject
+  ) => Promise<{ conflicts?: MergeConflict[] } | void>;
+  /** Shared primitive: soft-delete an object (restorable tombstone). */
+  softDeleteObject?: (obj: ShiguangObject, reason?: string) => Promise<void>;
+  /**
    * Shared primitive: patch several payload fields of one object as a single
    * atomic batch (one read, ascending HLCs, one object write + one slice
    * refresh). Used by「标记已付」style multi-field transitions.
@@ -65,7 +83,8 @@ export interface ScopeActionContext {
   createObject: (
     specUrn: string,
     payload: Record<string, unknown>,
-    tags?: string[]
+    tags?: string[],
+    rawEntryIds?: string[]
   ) => Promise<ShiguangObject>;
   /** Shared primitive: call `/api/ai/triage` using the current AI settings. */
   triage: (text: string) => Promise<Array<{ spec_urn: string; tags?: string[]; payload: Record<string, unknown> }>>;
@@ -319,7 +338,13 @@ export function mergeObjectScopedPayload(
       value.trim() &&
       JSON.stringify(existing) !== JSON.stringify(value)
     ) {
-      payload[key] = `${existing.trimEnd()}\n\n${value.trim()}`;
+      const prev = existing.trim();
+      const next = value.trim();
+      // AI often echoes the existing text before appending (or re-sends it), so
+      // never concatenate when one side already contains the other.
+      if (next.includes(prev)) payload[key] = next;
+      else if (prev.includes(next)) payload[key] = existing;
+      else payload[key] = `${existing.trimEnd()}\n\n${next}`;
       continue;
     }
     if (JSON.stringify(existing) !== JSON.stringify(value)) {
@@ -335,6 +360,22 @@ export interface LocalObjectCommand {
   merge: 'append' | 'supersede';
 }
 
+/** Common spoken status words → canonical enum value (validated against the spec). */
+const STATUS_LABEL_ALIASES: Record<string, string> = {
+  已付: 'paid',
+  已支付: 'paid',
+  未付: 'unpaid',
+  未支付: 'unpaid',
+  取消: 'cancelled',
+  已完成: 'done',
+  完成: 'done',
+  完成不了: 'failed',
+  进行中: 'in_progress',
+  未开始: 'open',
+  已归档: 'archived',
+  已回看: 'reviewed',
+};
+
 const APPEND_FIELD_BY_SPEC: Record<string, string> = {
   [SPEC_URNS.TODO]: 'notes',
   [SPEC_URNS.NOTE]: 'body_md',
@@ -342,6 +383,7 @@ const APPEND_FIELD_BY_SPEC: Record<string, string> = {
   [SPEC_URNS.MEDIA]: 'caption',
   [SPEC_URNS.TASK]: 'summary',
   [SPEC_URNS.CLIP]: 'snapshot_md',
+  [SPEC_URNS.BILL]: 'notes',
 };
 
 /**
@@ -356,13 +398,21 @@ export function parseLocalObjectCommand(
   const clean = text.trim();
   if (!clean) return null;
 
+  // 0. Explicit title rename（用户明确要改名；AI 路径的 title 仍被 PROTECTED_FIELDS 保护）。
+  const renameMatch = /^(?:把)?(?:标题|title|名称|名字)\s*(?:改为|改成|设为|设置为|换成|为)\s*[:：]?\s*(.+?)\s*$/i.exec(clean);
+  if (renameMatch) {
+    const nextTitle = renameMatch[1].replace(/[。.!！?]+$/u, '').trim();
+    if (nextTitle) return { patch: { title: nextTitle }, merge: 'supersede' };
+  }
+
   // 1. Status change by Chinese label or raw enum value.
-  const statusMatch = /^(?:把状态改为|改状态为|状态改为|标记为|标记成|设为|设置为)\s*([^\s，。！？]+)/.exec(clean);
+  const statusMatch = /^(?:把状态改为|改状态为|状态改为|标记为|标记成|设为|设置为|设成|改成|改为|变成|变更为)\s*([^\s，。！？]+)/.exec(clean);
   if (statusMatch) {
     const raw = statusMatch[1];
     const semantics = STATUS_SEMANTICS[target.spec_urn] ?? {};
+    const alias = STATUS_LABEL_ALIASES[raw];
     const hit = Object.entries(semantics).find(
-      ([value, meta]) => value === raw || meta.label === raw
+      ([value, meta]) => value === raw || value === alias || meta.label === raw
     );
     if (hit) {
       const field = STATUS_FIELD_BY_SPEC[target.spec_urn];
@@ -375,6 +425,15 @@ export function parseLocalObjectCommand(
   if (appendMatch) {
     const field = APPEND_FIELD_BY_SPEC[target.spec_urn];
     if (field) return { patch: { [field]: appendMatch[1].trim() }, merge: 'append' };
+  }
+
+  // 2.5 「取消这个待办 / 取消这个账单 / 取消这条」→ status=cancelled（该 spec 有 cancelled 语义时）。
+  if (/^(?:取消|取消掉|作废)(?:这(?:个|条)|该|当前)?\s*(?:对象|账单|待办|笔记|灵感|任务|剪藏|视觉)?\s*[。.!！？?]*$/u.test(clean)) {
+    const semantics = STATUS_SEMANTICS[target.spec_urn] ?? {};
+    const field = STATUS_FIELD_BY_SPEC[target.spec_urn];
+    if (field && 'cancelled' in semantics) {
+      return { patch: { [field]: 'cancelled' }, merge: 'supersede' };
+    }
   }
 
   // 3. Add a subtask to a todo object.
@@ -449,4 +508,411 @@ export function buildScopePlaceholder(input: {
     return `说明要如何把这 ${count} 个附件加到「${input.lockedLabel}」…`;
   }
   return `对这条${input.specLabel}说点什么，AI 会帮你追加、修改、规划，如「追加备注：先查 SQLite 文档」…`;
+}
+
+/* ------------------------------------------------------------------ *
+ * Object lifecycle commands: merge / de-duplicate / delete / convert
+ * (pure parsers + payload merge; executed by App.tsx / the lifecycle
+ *  scope handler through the shared `mergeObjects` / `softDeleteObject`
+ *  primitives so App.tsx stays the single writer).
+ * ------------------------------------------------------------------ */
+
+const TITLE_PUNCT_RE = /[\s，。！？、：；·…—（）()【】\[\]{}"'`~!@#$%^&*+=|\\/<>?「」『』《》]/gu;
+const COMMAND_TAIL_RE = /[。.!！?？\s]+$/u;
+
+/** Normalizes a title for fuzzy comparison: lowercase + punctuation/space stripped. */
+export function normalizeObjectTitle(raw: unknown): string {
+  return String(raw ?? '').toLowerCase().replace(TITLE_PUNCT_RE, '');
+}
+
+/**
+ * Fuzzy-matches user-supplied titles against a pool of objects.
+ * Exact normalized match wins; otherwise substring containment (either way,
+ * only for titles of length ≥ 2 so a single character never matches everything).
+ */
+export function findObjectsByTitle<T extends ShiguangObject>(
+  objects: readonly T[],
+  rawTitle: string
+): T[] {
+  const needle = normalizeObjectTitle(rawTitle);
+  if (!needle) return [];
+  const exact = objects.filter((o) => normalizeObjectTitle(o.payload?.title) === needle);
+  if (exact.length > 0) return exact;
+  if (needle.length < 2) return [];
+  const partial = objects.filter((o) => {
+    const title = normalizeObjectTitle(o.payload?.title);
+    if (!title) return false;
+    if (title.includes(needle)) return true;
+    return title.length >= 2 && needle.includes(title);
+  });
+  // Prefer the longest contained title (more specific match) before falling back.
+  if (partial.length <= 1) return partial;
+  const longest = Math.max(...partial.map((o) => normalizeObjectTitle(o.payload?.title).length));
+  return partial.filter((o) => normalizeObjectTitle(o.payload?.title).length === longest);
+}
+
+export type ObjectLifecycleCommand =
+  | {
+      kind: 'merge';
+      /** Named source to be merged away (undefined when the current object is the source). */
+      sourceTitle?: string;
+      /** Named survivor object. */
+      targetTitle?: string;
+      /** Object scope: merge the object currently open on the detail page. */
+      useCurrent?: boolean;
+      /** 「合并/删掉重复的 X」 — auto-detect same-title duplicates (optional title hint). */
+      duplicatesHint?: string;
+      /** true when the phrasing was 「删掉重复的…」 (delete duplicates, fields still unioned). */
+      deleteDuplicates?: boolean;
+    }
+  | { kind: 'delete'; title?: string; useCurrent?: boolean }
+  | { kind: 'convert'; targetSpecUrn: string };
+
+const CONVERT_SPEC_WORDS: Array<[RegExp, string]> = [
+  [/待办|todo/i, SPEC_URNS.TODO],
+  [/笔记|note/i, SPEC_URNS.NOTE],
+  [/灵感|idea/i, SPEC_URNS.IDEA],
+  [/任务|task/i, SPEC_URNS.TASK],
+  [/剪藏|收藏|clip/i, SPEC_URNS.CLIP],
+  [/视觉|媒体|media/i, SPEC_URNS.MEDIA],
+  [/账单|bill/i, SPEC_URNS.BILL],
+];
+
+function stripQuotes(raw: string): string {
+  return raw.replace(/^[「『"'《]+|[」』"'》]+$/g, '').trim();
+}
+
+/** 「这个/这条/它/当前…」 → refers to the object currently open (object scope). */
+function isCurrentRef(raw: string): boolean {
+  const t = stripQuotes(raw).replace(/\s+/g, '');
+  return /^(?:这(?:个|条|个对象|条对象)?|当前(?:对象|这条|这个)?|它|该(?:对象|条|个)|此(?:条|对象))$/.test(t);
+}
+
+/**
+ * Parses merge / de-duplicate intents.
+ *
+ * Recognized shapes:
+ *  - 「把这条合并到「X」」「合并到 X」「把它并入 X」（object scope, useCurrent）
+ *  - 「这个和另一条 X 是重复的，合并一下」「这个和另一条是重复的，合并一下」
+ *  - 「把「A」和「B」合并成一条」「把 A 和 B 合并」
+ *  - 「把这两条重复账单合并」「合并重复的 X」「合并重复的账单」「去重」
+ *  - 「删掉重复的 X 账单」「删掉重复的那条」
+ */
+export function parseMergeCommand(text: string): ObjectLifecycleCommand | null {
+  const clean = text.trim().replace(COMMAND_TAIL_RE, '');
+  if (!clean) return null;
+  if (!/合并|并入|并到|去重|重复/.test(clean)) return null;
+
+  // 1. 「把这条合并到 X」/「合并到 X」/「把它并入 X」
+  let m = /^(?:把|将)?\s*(?:这(?:条|个)?|它|当前(?:这条|这个)?|该(?:账单|对象|待办|笔记|灵感|任务|剪藏|视觉)?)?\s*(?:合并|并|并入|并到|并进)(?:到|进|入|至)?\s*(?:另(?:一)?条\s*)?(.+)$/u.exec(clean);
+  if (m && !/^(?:成|为|一下|起来|在一起)/.test(m[1].trim())) {
+    const target = stripQuotes(m[1].replace(/(?:里去|里面|中)$/u, '').trim());
+    if (target && !/^(?:重复|一起|一下|成一条)/.test(target)) {
+      return { kind: 'merge', useCurrent: true, targetTitle: target };
+    }
+  }
+
+  // 2. 「这个和另一条 X 是重复的，合并一下」 → current vs sibling
+  m = /^(?:这(?:个|条)?|它)?\s*(?:和|与|跟|同)\s*(?:另(?:一)?条|另(?:一)?个|别的|其他)?\s*[「『"'《]?(.*?)[」』"'》]?\s*(?:是重复的|重复了|重复|一样|相同的)[，,、\s]*(?:请|帮我|那就)?\s*(?:合并|并|去重)(?:一下|起来|成一条)?$/u.exec(clean);
+  if (m) {
+    const other = stripQuotes(m[1].trim());
+    return { kind: 'merge', useCurrent: true, targetTitle: other || undefined };
+  }
+
+  // 3. 「把 A 和 B 合并成一条」/「A 与 B 合并」
+  m = /^(?:把|将)?\s*[「『"'《]?(.+?)[」』"'》]?\s*(?:和|与|跟|同)\s*[「『"'《]?(.+?)[」』"'》]?\s*(?:这?两?条?)?\s*(?:都|一起|全部)?\s*(?:合并|并)(?:成一条|为一条|在一起|起来|一下)?$/u.exec(clean);
+  if (m) {
+    const a = stripQuotes(m[1].trim());
+    const b = stripQuotes(m[2].trim());
+    if (a && b && a !== b) {
+      if (isCurrentRef(a)) return { kind: 'merge', useCurrent: true, targetTitle: b };
+      if (isCurrentRef(b)) return { kind: 'merge', useCurrent: true, targetTitle: a };
+      // Keep the first mentioned object as the survivor; merge the second into it.
+      return { kind: 'merge', targetTitle: a, sourceTitle: b };
+    }
+  }
+
+  // 4. 「删掉/去掉/清理 重复的 X」 → dedupe (fields unioned into the survivor)
+  m = /^(?:删掉|删除|去掉|清理|合并)\s*(?:这?两?条?)?\s*(?:重复的?|多余的?|相同的)\s*(.*)$/u.exec(clean);
+  if (m) {
+    const hint = stripQuotes(m[1].trim());
+    return {
+      kind: 'merge',
+      duplicatesHint: hint || undefined,
+      deleteDuplicates: /^(?:删掉|删除|去掉|清理)/.test(clean),
+    };
+  }
+
+  // 5. 「把这两条/重复账单合并(成一条)」「合并重复的账单」
+  m = /^(?:把|将)?\s*(?:这?两?条?|几?条?)?\s*(?:重复的?|多余的?|相同的)\s*(.*?)\s*(?:都)?\s*(?:合并|去重)(?:成一条|为一条|一下|起来)?$/u.exec(clean);
+  if (m) {
+    const hint = stripQuotes(m[1].trim());
+    return { kind: 'merge', duplicatesHint: hint || undefined, deleteDuplicates: false };
+  }
+
+  // 6. 裸「合并重复」「去重」「合并一下」 → dedupe of the scope's objects
+  if (/^(?:合并重复的?|去重|重复的去重|合并一下|合并)$/u.test(clean)) {
+    return { kind: 'merge', duplicatesHint: undefined, deleteDuplicates: false };
+  }
+
+  // 7. 句中表达（如「我有两条一样的 OpenAI 会员续费账单，帮我删掉重复的那条」）
+  if (/(?:删掉|删除|去掉|清理|合并|去重)/.test(clean) && /(?:重复|一样|相同|多余)/.test(clean)) {
+    const after = /(?:重复的?|多余的?|相同的?)\s*(.*)$/u.exec(clean)?.[1] ?? '';
+    let hint = stripQuotes(after).replace(/(?:那?[条个]|的)?[。.!！?]*$/u, '').trim();
+    if (/^(?:那?[条个]|的)?$/u.test(hint)) hint = '';
+    return {
+      kind: 'merge',
+      duplicatesHint: hint || undefined,
+      deleteDuplicates: /(?:删掉|删除|去掉|清理)/.test(clean),
+    };
+  }
+  return null;
+}
+
+/**
+ * Parses delete intents. Must run AFTER merge parsing (「删掉重复的X」 is a merge).
+ *  - 「删除这个账单」「删掉这条」「删除当前对象」 → useCurrent (object scope)
+ *  - 「删除「房租」这条账单」「删掉「提交周报」这个待办」 → title
+ */
+export function parseDeleteObjectCommand(text: string): ObjectLifecycleCommand | null {
+  const clean = text.trim().replace(COMMAND_TAIL_RE, '');
+  if (!clean) return null;
+  const TYPE_WORD = '(?:账单|待办|笔记|灵感|任务|剪藏|视觉|媒体|对象|条目|订阅)';
+  if (/重复|多余/.test(clean)) return null;
+
+  // 「删除这个账单」「删掉这条」「删除」
+  if (
+    new RegExp(
+      `^(?:删除|删掉|移除|去掉|干掉)\\s*(?:这(?:个|条)|当前|它|该)?\\s*(?:${TYPE_WORD})?$`,
+      'u'
+    ).test(clean)
+  ) {
+    return { kind: 'delete', useCurrent: true };
+  }
+  // 「把这个账单删掉」
+  if (new RegExp(`^(?:把|将)\\s*这(?:个|条)\\s*${TYPE_WORD}?\\s*(?:删除|删掉|移除|去掉)$`, 'u').test(clean)) {
+    return { kind: 'delete', useCurrent: true };
+  }
+
+  // 「删除「房租」这条账单」「删掉 提交周报 这个待办」
+  const m = new RegExp(
+    `^(?:删除|删掉|移除|去掉)\\s*[「『"'《]?(.+?)[」』"'》]?\\s*(?:这?[条个]?)?\\s*${TYPE_WORD}?$`,
+    'u'
+  ).exec(clean);
+  if (m) {
+    const title = stripQuotes(m[1].trim());
+    if (title) return { kind: 'delete', title };
+  }
+  return null;
+}
+
+/** 「把这条账单转成待办」「转为任务」 → spec conversion (object scope). */
+export function parseConvertCommand(text: string): ObjectLifecycleCommand | null {
+  const clean = text.trim().replace(COMMAND_TAIL_RE, '');
+  // 「这个想法可以立项了，帮我建个任务」→ idea 立项 = 转成任务
+  if (/立项/.test(clean) && /任务|task/i.test(clean)) {
+    return { kind: 'convert', targetSpecUrn: SPEC_URNS.TASK };
+  }
+  if (!/转成|转为|变成|改为|改成/.test(clean)) return null;
+  const m =
+    /^(?:把|将)?\s*(?:这(?:条|个)|它|当前(?:这条|这个)?)?\s*(?:账单|待办|笔记|灵感|任务|剪藏|视觉|媒体|对象|条目)?\s*(?:转成|转为|转成一条|变成|改为|改成)\s*(?:一?条|一?个)?\s*(待办|笔记|灵感|任务|剪藏|视觉|媒体|账单)(?:吧|了)?$/u.exec(clean);
+  if (!m) return null;
+  for (const [re, urn] of CONVERT_SPEC_WORDS) {
+    if (re.test(m[1])) return { kind: 'convert', targetSpecUrn: urn };
+  }
+  return null;
+}
+
+const MERGE_APPEND_FIELDS = new Set([
+  'notes',
+  'body_md',
+  'body',
+  'caption',
+  'summary',
+  'ocr_text',
+  'snapshot_md',
+  'goal',
+  'trigger_context',
+  'next_question',
+]);
+
+const MERGE_KEEP_FIELDS = new Set(['object_id', 'spec_urn']);
+
+/** Identity/derived fields whose differing values are not reported as conflicts. */
+const MERGE_CONFLICT_IGNORED_FIELDS = new Set([
+  'title',
+  'word_count',
+  'reading_minutes',
+  'last_edited_at',
+]);
+
+export interface MergeConflict {
+  field: string;
+  target: unknown;
+  source: unknown;
+}
+
+export interface ObjectMergeResult {
+  payload: Record<string, unknown>;
+  tags: string[];
+  /** Payload keys whose value differs from `target.payload` (already merged). */
+  changedFields: string[];
+  /**
+   * Scalar fields where both sides were non-empty and differed; the target
+   * value won, the source value is reported instead of silently dropped.
+   */
+  conflicts: MergeConflict[];
+}
+
+function isEmptyMergeValue(value: unknown): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === 'string' && !value.trim()) ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+function mergeValuesEqual(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+}
+
+/**
+ * Merges `source` INTO `target` for the deterministic「合并」command.
+ *
+ * - Target wins on scalar conflicts; empty target fields are filled from source.
+ * - Scalar conflicts (both non-empty, different) are reported in `conflicts`
+ *   so the caller can surface them instead of silently dropping the source value.
+ * - `title` and identity-ish fields (account / category / source_url) keep the
+ *   target's value unless the target's is empty.
+ * - Arrays are unioned (JSON-dedupe), free-text prose fields are appended
+ *   without duplicating content already contained in the target.
+ * - Human-locked target fields are never overwritten (and stay locked).
+ */
+export function mergeObjectPayloads(
+  target: ShiguangObject,
+  source: ShiguangObject
+): ObjectMergeResult {
+  const payload: Record<string, unknown> = { ...(target.payload ?? {}) };
+  const changedFields: string[] = [];
+  const conflicts: MergeConflict[] = [];
+  const srcPayload = source.payload ?? {};
+  const keys = new Set<string>([...Object.keys(srcPayload), ...Object.keys(payload)]);
+  for (const key of keys) {
+    if (MERGE_KEEP_FIELDS.has(key)) continue;
+    const s = srcPayload[key];
+    if (s === undefined || s === null) continue;
+    if (typeof s === 'string' && !s.trim()) continue;
+    if (Array.isArray(s) && s.length === 0) continue;
+    const t = payload[key];
+    const tEmpty = isEmptyMergeValue(t);
+    const locked = target.field_locks?.[`payload.${key}`]?.locked_by === 'human';
+
+    if (!locked && Array.isArray(t) && Array.isArray(s)) {
+      const union = [...t];
+      const seen = new Set(union.map((item) => JSON.stringify(item)));
+      let changed = false;
+      for (const item of s) {
+        const serialized = JSON.stringify(item);
+        if (!seen.has(serialized)) {
+          seen.add(serialized);
+          union.push(item);
+          changed = true;
+        }
+      }
+      if (changed) {
+        payload[key] = union;
+        changedFields.push(key);
+      }
+      continue;
+    }
+
+    if (
+      !locked &&
+      MERGE_APPEND_FIELDS.has(key) &&
+      typeof s === 'string' &&
+      typeof t === 'string' &&
+      t.trim() &&
+      s.trim()
+    ) {
+      const prev = t.trim();
+      const next = s.trim();
+      if (next.includes(prev)) {
+        if (next !== t) {
+          payload[key] = next;
+          changedFields.push(key);
+        }
+      } else if (!prev.includes(next)) {
+        payload[key] = `${t.trimEnd()}\n\n${next}`;
+        changedFields.push(key);
+      }
+      continue;
+    }
+
+    if (!locked && tEmpty) {
+      payload[key] = Array.isArray(s) ? [...s] : s;
+      changedFields.push(key);
+      continue;
+    }
+
+    // Both sides carry a value and were not merged: target wins → record conflict.
+    if (!MERGE_CONFLICT_IGNORED_FIELDS.has(key) && !mergeValuesEqual(t, s)) {
+      conflicts.push({ field: key, target: t, source: s });
+    }
+  }
+  const tags = Array.from(new Set([...(target.tags ?? []), ...(source.tags ?? [])]));
+  return { payload, tags, changedFields, conflicts };
+}
+
+export interface MergeTargetOpsOptions {
+  deviceId: string;
+  createdAt: string;
+  appId?: string;
+  nextHlc: () => string;
+  nextOpId: () => string;
+}
+
+/**
+ * Builds the target-side SyncOps for a merge. All ops are `actor_kind: 'system'`
+ * derived writes, so merging never stamps new `field_locks[...].locked_by='human'`
+ * (existing human locks are preserved and locked target fields are skipped).
+ */
+export function buildMergeTargetOps(
+  target: ShiguangObject,
+  source: ShiguangObject,
+  merged: ObjectMergeResult,
+  options: MergeTargetOpsOptions
+): SyncOp[] {
+  const ops: SyncOp[] = [];
+  const makeOp = (path: string, value: unknown): SyncOp => ({
+    op_id: options.nextOpId(),
+    object_id: target.object_id,
+    spec_urn: target.spec_urn,
+    hlc: options.nextHlc(),
+    device_id: options.deviceId,
+    app_id: options.appId ?? 'shiguang-web',
+    actor_kind: 'system',
+    op_type: 'set',
+    path,
+    merge_hint: 'lww',
+    value_json: JSON.stringify(value),
+    created_at: options.createdAt,
+  });
+
+  for (const key of merged.changedFields) {
+    const path = `payload.${key}`;
+    if (target.field_locks?.[path]?.locked_by === 'human') continue;
+    ops.push(makeOp(path, merged.payload[key]));
+  }
+  const currentTags = target.tags ?? [];
+  if (JSON.stringify(currentTags) !== JSON.stringify(merged.tags)) {
+    ops.push(makeOp('tags', merged.tags));
+  }
+  const rawUnion = Array.from(
+    new Set([...(target.raw_entry_ids ?? []), ...(source.raw_entry_ids ?? [])])
+  );
+  if (rawUnion.length !== (target.raw_entry_ids ?? []).length) {
+    ops.push(makeOp('raw_entry_ids', rawUnion));
+  }
+  return ops;
 }

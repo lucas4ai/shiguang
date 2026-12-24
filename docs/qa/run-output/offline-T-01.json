@@ -1,0 +1,86 @@
+{
+  "id": "T-01",
+  "domain": "转类型",
+  "priority": "P0",
+  "title": "详情页：把这条账单转成待办",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_bill_rent",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "把这条账单转成待办",
+  "expect": "新建待办「房租」+ 软删原账单",
+  "writes": [
+    {
+      "kind": "create",
+      "specUrn": "urn:shiguang:object:todo:1",
+      "payload": {
+        "title": "房租",
+        "status": "open",
+        "priority": "normal",
+        "started_at": "2026-12-24T14:32:14.209Z",
+        "notes": ""
+      }
+    },
+    {
+      "kind": "delete",
+      "id": "obj_bill_rent",
+      "reason": "converted_to:obj_created_1"
+    }
+  ],
+  "merges": [],
+  "deletes": [
+    {
+      "id": "obj_bill_rent",
+      "title": "房租",
+      "reason": "converted_to:obj_created_1"
+    }
+  ],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已把「房租」转为待办，原对象已移入已删除（可恢复）。",
+  "after": [
+    {
+      "id": "obj_bill_rent",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "房租",
+      "deleted": true,
+      "payload": {
+        "title": "房租",
+        "amount": 3200,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-01-05",
+        "status": "unpaid",
+        "category": "房租",
+        "account": "微信",
+        "auto_renew": false,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "tags": [
+        "生活"
+      ]
+    },
+    {
+      "id": "obj_created_1",
+      "spec": "urn:shiguang:object:todo:1",
+      "title": "房租",
+      "deleted": false,
+      "payload": {
+        "title": "房租",
+        "status": "open",
+        "priority": "normal",
+        "started_at": "2026-12-24T14:32:14.209Z",
+        "notes": ""
+      },
+      "tags": [
+        "生活"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "created=[\"urn:shiguang:object:todo:1\"] deleted=[{\"id\":\"obj_bill_rent\",\"title\":\"房租\",\"reason\":\"converted_to:obj_created_1\"}]"
+  }
+}

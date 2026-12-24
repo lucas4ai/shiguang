@@ -1,0 +1,3158 @@
+[
+  {
+    "id": "M-01",
+    "domain": "合并/去重",
+    "priority": "P0",
+    "title": "类型页：把「A」和「B」合并成一条",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "把「OpenAI会员续费」和「OpenAI 会员续费」合并成一条",
+    "expect": "两条合并为一条（保留 OpenAI会员续费，删 OpenAI 会员续费，notes 追加、tags 并集），不新建",
+    "writes": [
+      {
+        "kind": "merge",
+        "source": "obj_bill_openai_b",
+        "target": "obj_bill_openai_a",
+        "changed": [
+          "notes"
+        ]
+      }
+    ],
+    "merges": [
+      {
+        "source": "obj_bill_openai_b",
+        "sourceTitle": "OpenAI 会员续费",
+        "target": "obj_bill_openai_a",
+        "targetTitle": "OpenAI会员续费",
+        "changed": [
+          "notes"
+        ],
+        "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+      }
+    ],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「OpenAI 会员续费」合并到「OpenAI会员续费」：字段取并集、备注追加，原对象已移入已删除（可恢复）。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": false,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-05",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_b",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI 会员续费",
+        "deleted": true,
+        "payload": {
+          "title": "OpenAI 会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "ChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "「OpenAI 会员续费」→「OpenAI会员续费」，源已删除=true，目标 notes=「团队版，5 人席位\n\nChatGPT Team 月付」，并集字段=notes"
+    }
+  },
+  {
+    "id": "M-02",
+    "domain": "合并/去重",
+    "priority": "P0",
+    "title": "详情页：把这条合并到「X」",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_b",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "把这条合并到「OpenAI会员续费」",
+    "expect": "把当前（OpenAI 会员续费）合并进目标并软删当前",
+    "writes": [
+      {
+        "kind": "merge",
+        "source": "obj_bill_openai_b",
+        "target": "obj_bill_openai_a",
+        "changed": [
+          "notes"
+        ]
+      }
+    ],
+    "merges": [
+      {
+        "source": "obj_bill_openai_b",
+        "sourceTitle": "OpenAI 会员续费",
+        "target": "obj_bill_openai_a",
+        "targetTitle": "OpenAI会员续费",
+        "changed": [
+          "notes"
+        ],
+        "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+      }
+    ],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「OpenAI 会员续费」合并到「OpenAI会员续费」：字段取并集、备注追加，原对象已移入已删除（可恢复）。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": false,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-05",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_b",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI 会员续费",
+        "deleted": true,
+        "payload": {
+          "title": "OpenAI 会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "ChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "「OpenAI 会员续费」→「OpenAI会员续费」，源已删除=true，目标 notes=「团队版，5 人席位\n\nChatGPT Team 月付」，并集字段=notes"
+    }
+  },
+  {
+    "id": "M-03",
+    "domain": "合并/去重",
+    "priority": "P0",
+    "title": "详情页：这个和另一条 X 重复，合并一下",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_b",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "这个和另一条 OpenAI 会员续费是重复的，合并一下",
+    "expect": "自动匹配同名同 spec 的另一条并合并",
+    "writes": [
+      {
+        "kind": "merge",
+        "source": "obj_bill_openai_b",
+        "target": "obj_bill_openai_a",
+        "changed": [
+          "notes"
+        ]
+      }
+    ],
+    "merges": [
+      {
+        "source": "obj_bill_openai_b",
+        "sourceTitle": "OpenAI 会员续费",
+        "target": "obj_bill_openai_a",
+        "targetTitle": "OpenAI会员续费",
+        "changed": [
+          "notes"
+        ],
+        "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+      }
+    ],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「OpenAI 会员续费」合并到「OpenAI会员续费」：字段取并集、备注追加，原对象已移入已删除（可恢复）。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": false,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-05",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_b",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI 会员续费",
+        "deleted": true,
+        "payload": {
+          "title": "OpenAI 会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "ChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "「OpenAI 会员续费」→「OpenAI会员续费」，源已删除=true，目标 notes=「团队版，5 人席位\n\nChatGPT Team 月付」，并集字段=notes"
+    }
+  },
+  {
+    "id": "M-04",
+    "domain": "合并/去重",
+    "priority": "P0",
+    "title": "详情页（待办）：把这条合并到另一条「预约牙医」",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_dup_b",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "把这条合并到另一条「预约牙医」",
+    "expect": "notes 追加、软删当前；目标标量优先",
+    "writes": [
+      {
+        "kind": "merge",
+        "source": "obj_todo_dup_b",
+        "target": "obj_todo_dup_a",
+        "changed": [
+          "notes"
+        ]
+      }
+    ],
+    "merges": [
+      {
+        "source": "obj_todo_dup_b",
+        "sourceTitle": "预约牙医",
+        "target": "obj_todo_dup_a",
+        "targetTitle": "预约牙医",
+        "changed": [
+          "notes"
+        ],
+        "notes": "周一上午诊所\n\n记得带医保卡"
+      }
+    ],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「预约牙医」合并到「预约牙医」：字段取并集、备注追加，原对象已移入已删除（可恢复）。",
+    "after": [
+      {
+        "id": "obj_todo_dup_a",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "预约牙医",
+        "deleted": false,
+        "payload": {
+          "title": "预约牙医",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-24T09:00:00+08:00",
+          "due_at": "2026-12-28T10:00:00+08:00",
+          "reminder_at": null,
+          "notes": "周一上午诊所\n\n记得带医保卡"
+        },
+        "tags": [
+          "工作",
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_todo_dup_b",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "预约牙医",
+        "deleted": true,
+        "payload": {
+          "title": "预约牙医",
+          "status": "open",
+          "priority": "high",
+          "started_at": "2026-12-24T09:00:00+08:00",
+          "due_at": "2026-12-28T10:00:00+08:00",
+          "reminder_at": null,
+          "notes": "记得带医保卡"
+        },
+        "tags": [
+          "生活"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "「预约牙医」→「预约牙医」，源已删除=true"
+    }
+  },
+  {
+    "id": "M-05",
+    "domain": "合并/去重",
+    "priority": "P1",
+    "title": "首页：我有两条一样的 X，帮我删掉重复的那条",
+    "scope": {
+      "kind": "home"
+    },
+    "text": "我有两条一样的 OpenAI 会员续费账单，帮我删掉重复的那条",
+    "expect": "自动按归一化标题找重复组，合并为一条",
+    "writes": [
+      {
+        "kind": "merge",
+        "source": "obj_bill_openai_b",
+        "target": "obj_bill_openai_a",
+        "changed": [
+          "notes"
+        ]
+      }
+    ],
+    "merges": [
+      {
+        "source": "obj_bill_openai_b",
+        "sourceTitle": "OpenAI 会员续费",
+        "target": "obj_bill_openai_a",
+        "targetTitle": "OpenAI会员续费",
+        "changed": [
+          "notes"
+        ],
+        "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+      }
+    ],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「OpenAI 会员续费」合并到「OpenAI会员续费」：字段取并集、备注追加，原对象已移入已删除（可恢复）。",
+    "after": [
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_b",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI 会员续费",
+        "deleted": true,
+        "payload": {
+          "title": "OpenAI 会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "ChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "「OpenAI 会员续费」→「OpenAI会员续费」，源已删除=true"
+    }
+  },
+  {
+    "id": "M-06",
+    "domain": "合并/去重",
+    "priority": "P1",
+    "title": "类型页：把这两条重复账单合并成一条",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "把这两条重复账单合并成一条",
+    "expect": "提示词归一化后 OpenAI 两条成组 → 合并为一条，房租不受影响",
+    "writes": [
+      {
+        "kind": "merge",
+        "source": "obj_bill_openai_b",
+        "target": "obj_bill_openai_a",
+        "changed": [
+          "notes"
+        ]
+      }
+    ],
+    "merges": [
+      {
+        "source": "obj_bill_openai_b",
+        "sourceTitle": "OpenAI 会员续费",
+        "target": "obj_bill_openai_a",
+        "targetTitle": "OpenAI会员续费",
+        "changed": [
+          "notes"
+        ],
+        "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+      }
+    ],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「OpenAI 会员续费」合并到「OpenAI会员续费」：字段取并集、备注追加，原对象已移入已删除（可恢复）。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": false,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-05",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_b",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI 会员续费",
+        "deleted": true,
+        "payload": {
+          "title": "OpenAI 会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "ChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "「OpenAI 会员续费」→「OpenAI会员续费」，源已删除=true，目标 notes=「团队版，5 人席位\n\nChatGPT Team 月付」，并集字段=notes"
+    }
+  },
+  {
+    "id": "M-07",
+    "domain": "合并/去重",
+    "priority": "P1",
+    "title": "类型页：删掉重复的「预约牙医」",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "删掉重复的「预约牙医」",
+    "expect": "同名待办合并为一条",
+    "writes": [
+      {
+        "kind": "merge",
+        "source": "obj_todo_dup_b",
+        "target": "obj_todo_dup_a",
+        "changed": [
+          "notes"
+        ]
+      }
+    ],
+    "merges": [
+      {
+        "source": "obj_todo_dup_b",
+        "sourceTitle": "预约牙医",
+        "target": "obj_todo_dup_a",
+        "targetTitle": "预约牙医",
+        "changed": [
+          "notes"
+        ],
+        "notes": "周一上午诊所\n\n记得带医保卡"
+      }
+    ],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「预约牙医」合并到「预约牙医」：字段取并集、备注追加，原对象已移入已删除（可恢复）。",
+    "after": [
+      {
+        "id": "obj_todo_dup_a",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "预约牙医",
+        "deleted": false,
+        "payload": {
+          "title": "预约牙医",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-24T09:00:00+08:00",
+          "due_at": "2026-12-28T10:00:00+08:00",
+          "reminder_at": null,
+          "notes": "周一上午诊所\n\n记得带医保卡"
+        },
+        "tags": [
+          "工作",
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_todo_dup_b",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "预约牙医",
+        "deleted": true,
+        "payload": {
+          "title": "预约牙医",
+          "status": "open",
+          "priority": "high",
+          "started_at": "2026-12-24T09:00:00+08:00",
+          "due_at": "2026-12-28T10:00:00+08:00",
+          "reminder_at": null,
+          "notes": "记得带医保卡"
+        },
+        "tags": [
+          "生活"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "「预约牙医」→「预约牙医」，源已删除=true"
+    }
+  },
+  {
+    "id": "B-01",
+    "domain": "批量",
+    "priority": "P1",
+    "title": "类型页：把两条 OpenAI 会员续费都标记为已付",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "把两条 OpenAI 会员续费都标记为已付",
+    "expect": "两条都 status=paid 且 next_due_at=2027-02-20",
+    "writes": [
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_openai_a",
+        "fields": {
+          "next_due_at": "2027-02-20",
+          "status": "paid"
+        }
+      },
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_openai_b",
+        "fields": {
+          "next_due_at": "2027-02-20",
+          "status": "paid"
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已将 2 条账单标记已付：「OpenAI会员续费」→ 2027-03-20；「OpenAI 会员续费」→ 2027-03-20。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": false,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-05",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-02-20",
+          "status": "paid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_b",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI 会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI 会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-02-20",
+          "status": "paid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "ChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "paid=2/2，房租未动=true，message=已将 2 条账单标记已付：「OpenAI会员续费」→ 2027-03-20；「OpenAI 会员续费」→ 2027-03-20。"
+    }
+  },
+  {
+    "id": "B-02",
+    "domain": "批量",
+    "priority": "P1",
+    "title": "类型页：把所有未付账单标记为已付",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "把所有未付账单标记为已付",
+    "expect": "3 条未付账单全部 paid",
+    "writes": [
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_rent",
+        "fields": {
+          "next_due_at": "2027-02-05",
+          "status": "paid"
+        }
+      },
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_openai_a",
+        "fields": {
+          "next_due_at": "2027-02-20",
+          "status": "paid"
+        }
+      },
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_openai_b",
+        "fields": {
+          "next_due_at": "2027-02-20",
+          "status": "paid"
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已将 3 条账单标记已付：「房租」→ 2027-03-05；「OpenAI会员续费」→ 2027-03-20；「OpenAI 会员续费」→ 2027-03-20。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": false,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-02-05",
+          "status": "paid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-02-20",
+          "status": "paid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_b",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI 会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI 会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-02-20",
+          "status": "paid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "ChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "paid=3/3"
+    }
+  },
+  {
+    "id": "B-03",
+    "domain": "批量",
+    "priority": "P1",
+    "title": "类型页：删掉重复的 OpenAI 会员续费账单",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "删掉重复的 OpenAI 会员续费账单",
+    "expect": "OpenAI 两条合并去重，房租不受影响",
+    "writes": [
+      {
+        "kind": "merge",
+        "source": "obj_bill_openai_b",
+        "target": "obj_bill_openai_a",
+        "changed": [
+          "notes"
+        ]
+      }
+    ],
+    "merges": [
+      {
+        "source": "obj_bill_openai_b",
+        "sourceTitle": "OpenAI 会员续费",
+        "target": "obj_bill_openai_a",
+        "targetTitle": "OpenAI会员续费",
+        "changed": [
+          "notes"
+        ],
+        "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+      }
+    ],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「OpenAI 会员续费」合并到「OpenAI会员续费」：字段取并集、备注追加，原对象已移入已删除（可恢复）。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": false,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-05",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位\n\nChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_b",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI 会员续费",
+        "deleted": true,
+        "payload": {
+          "title": "OpenAI 会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "ChatGPT Team 月付"
+        },
+        "tags": [
+          "订阅"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "去重 1 次，房租未受影响=true"
+    }
+  },
+  {
+    "id": "D-01",
+    "domain": "删除/取消",
+    "priority": "P0",
+    "title": "详情页：删除这个账单",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_rent",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "删除这个账单",
+    "expect": "软删当前账单",
+    "writes": [
+      {
+        "kind": "delete",
+        "id": "obj_bill_rent",
+        "reason": "scope-command: 删除这个账单"
+      }
+    ],
+    "merges": [],
+    "deletes": [
+      {
+        "id": "obj_bill_rent",
+        "title": "房租",
+        "reason": "scope-command: 删除这个账单"
+      }
+    ],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已删除「房租」（写入软删除墓碑，可在「全部对象 → 已删除」恢复）。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": true,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-05",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "deletes=[{\"id\":\"obj_bill_rent\",\"title\":\"房租\",\"reason\":\"scope-command: 删除这个账单\"}]"
+    }
+  },
+  {
+    "id": "D-02",
+    "domain": "删除/取消",
+    "priority": "P0",
+    "title": "详情页：这个域名不续费了，取消掉",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_domain",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "这个域名不续费了，取消掉",
+    "expect": "status=cancelled, auto_renew=false, reminder_at=null",
+    "writes": [
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_domain",
+        "fields": {
+          "status": "cancelled",
+          "auto_renew": false,
+          "reminder_at": null
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已将「域名续费」标记为已取消（自动续费关闭、提醒清空）。",
+    "after": [
+      {
+        "id": "obj_bill_domain",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "域名续费",
+        "deleted": false,
+        "payload": {
+          "title": "域名续费",
+          "amount": 75,
+          "currency": "CNY",
+          "billing_cycle": "yearly",
+          "next_due_at": "2027-03-01",
+          "status": "cancelled",
+          "category": "软件订阅",
+          "account": "",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": "shiguang.app"
+        },
+        "tags": [
+          "订阅"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "status=cancelled auto_renew=false reminder=null"
+    }
+  },
+  {
+    "id": "D-03",
+    "domain": "删除/取消",
+    "priority": "P0",
+    "title": "类型页：删除「房租」这条账单",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "删除「房租」这条账单",
+    "expect": "房租被软删",
+    "writes": [
+      {
+        "kind": "delete",
+        "id": "obj_bill_rent",
+        "reason": "scope-command: 删除「房租」这条账单"
+      }
+    ],
+    "merges": [],
+    "deletes": [
+      {
+        "id": "obj_bill_rent",
+        "title": "房租",
+        "reason": "scope-command: 删除「房租」这条账单"
+      }
+    ],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已删除「房租」（写入软删除墓碑，可在「全部对象 → 已删除」恢复）。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": true,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-05",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "deletes=[{\"id\":\"obj_bill_rent\",\"title\":\"房租\",\"reason\":\"scope-command: 删除「房租」这条账单\"}]"
+    }
+  },
+  {
+    "id": "D-04",
+    "domain": "删除/取消",
+    "priority": "P1",
+    "title": "详情页：取消这个待办",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_report",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "取消这个待办",
+    "expect": "status=cancelled + cancelled_at",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.status",
+        "value": "cancelled"
+      },
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.cancelled_at",
+        "value": "2026-12-24T14:32:12.371Z"
+      },
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.completed_at",
+        "value": null
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「提交周报」设为已取消",
+    "after": [
+      {
+        "id": "obj_todo_report",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "提交周报",
+        "deleted": false,
+        "payload": {
+          "title": "提交周报",
+          "status": "cancelled",
+          "priority": "normal",
+          "started_at": "2026-12-24T09:00:00+08:00",
+          "due_at": "2026-12-25T18:00:00+08:00",
+          "reminder_at": null,
+          "notes": "",
+          "subtasks": [
+            {
+              "id": "sub_a",
+              "text": "整理本周数据",
+              "done": false
+            }
+          ],
+          "cancelled_at": "2026-12-24T14:32:12.371Z",
+          "completed_at": null
+        },
+        "tags": [
+          "工作"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "status=cancelled cancelled_at=2026-12-24T14:32:12.371Z"
+    }
+  },
+  {
+    "id": "D-05",
+    "domain": "删除/取消",
+    "priority": "P1",
+    "title": "首页：删掉「提交周报」这个待办",
+    "scope": {
+      "kind": "home"
+    },
+    "text": "删掉「提交周报」这个待办",
+    "expect": "找到并软删该待办，不新建",
+    "writes": [
+      {
+        "kind": "delete",
+        "id": "obj_todo_report",
+        "reason": "scope-command: 删掉「提交周报」这个待办"
+      }
+    ],
+    "merges": [],
+    "deletes": [
+      {
+        "id": "obj_todo_report",
+        "title": "提交周报",
+        "reason": "scope-command: 删掉「提交周报」这个待办"
+      }
+    ],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已删除「提交周报」（写入软删除墓碑，可在「全部对象 → 已删除」恢复）。",
+    "after": [
+      {
+        "id": "obj_todo_report",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "提交周报",
+        "deleted": true,
+        "payload": {
+          "title": "提交周报",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-24T09:00:00+08:00",
+          "due_at": "2026-12-25T18:00:00+08:00",
+          "reminder_at": null,
+          "notes": "",
+          "subtasks": [
+            {
+              "id": "sub_a",
+              "text": "整理本周数据",
+              "done": false
+            }
+          ]
+        },
+        "tags": [
+          "工作"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "deletes=[{\"id\":\"obj_todo_report\",\"title\":\"提交周报\",\"reason\":\"scope-command: 删掉「提交周报」这个待办\"}] 新建=0"
+    }
+  },
+  {
+    "id": "S-01",
+    "domain": "改状态",
+    "priority": "P0",
+    "title": "详情页：标记已付（确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "标记已付",
+    "expect": "status=paid, next_due_at=2027-02-20",
+    "writes": [
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_openai_a",
+        "fields": {
+          "next_due_at": "2027-02-20",
+          "status": "paid"
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已将「OpenAI会员续费」标记已付，下次扣款日 2027-02-20。",
+    "after": [
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-02-20",
+          "status": "paid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "status=paid next=2027-02-20"
+    }
+  },
+  {
+    "id": "S-02",
+    "domain": "改状态",
+    "priority": "P0",
+    "title": "详情页：这个已经付过了，改成已付（自然语言）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "这个已经付过了，改成已付",
+    "expect": "AI 局部更新 status=paid（不新建）",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "这个已经付过了，改成已付\n\n【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: OpenAI会员续费\ntags: 订阅、AI\npayload: {\n  \"title\": \"OpenAI会员续费\",\n  \"amount\": 145,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-20\",\n  \"status\": \"unpaid\",\n  \"category\": \"软件订阅\",\n  \"account\": \"team@example.com\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"团队版，5 人席位\"\n}",
+    "rulesInjected": false,
+    "http": 502,
+    "aiError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<body bgcolor=\\\"white\\\">\\r\\n<center><h1>503 Service Temporarily Unavailable</h1></center>\\r\\n<hr><center>alb</center>\\r\\n</body>\\r\\n</html>\\n\\nLiteLLM: model group 'glm-5.x-fx' failed with the error above. Fallback to g…",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 502）：AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException -"
+    }
+  },
+  {
+    "id": "S-03",
+    "domain": "改状态",
+    "priority": "P0",
+    "title": "类型页：把房租标记为已付",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "把房租标记为已付",
+    "expect": "房租 paid, next_due_at=2027-02-05",
+    "writes": [
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_rent",
+        "fields": {
+          "next_due_at": "2027-02-05",
+          "status": "paid"
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已将「房租」标记已付，下次扣款日 2027-02-05。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": false,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-02-05",
+          "status": "paid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "status=paid next=2027-02-05"
+    }
+  },
+  {
+    "id": "S-04",
+    "domain": "改状态",
+    "priority": "P0",
+    "title": "详情页：待办标记为已完成（确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_report",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "标记为已完成",
+    "expect": "status=done + completed_at",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.status",
+        "value": "done"
+      },
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.completed_at",
+        "value": "2026-12-24T14:32:12.812Z"
+      },
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.cancelled_at",
+        "value": null
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「提交周报」设为已完成",
+    "after": [
+      {
+        "id": "obj_todo_report",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "提交周报",
+        "deleted": false,
+        "payload": {
+          "title": "提交周报",
+          "status": "done",
+          "priority": "normal",
+          "started_at": "2026-12-24T09:00:00+08:00",
+          "due_at": "2026-12-25T18:00:00+08:00",
+          "reminder_at": null,
+          "notes": "",
+          "subtasks": [
+            {
+              "id": "sub_a",
+              "text": "整理本周数据",
+              "done": false
+            }
+          ],
+          "completed_at": "2026-12-24T14:32:12.812Z",
+          "cancelled_at": null
+        },
+        "tags": [
+          "工作"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "status=done completed_at=2026-12-24T14:32:12.812Z"
+    }
+  },
+  {
+    "id": "S-05",
+    "domain": "改状态",
+    "priority": "P1",
+    "title": "详情页：已经做完了（自然语言）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_dup_a",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "已经做完了",
+    "expect": "AI 局部更新 status=done",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "已经做完了\n\n【作用域锁定】本次输入只针对当前这一条待办对象「预约牙医」（spec_urn 必须为 \"urn:shiguang:object:todo:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:todo:1\ntitle: 预约牙医\ntags: 工作\npayload: {\n  \"title\": \"预约牙医\",\n  \"status\": \"open\",\n  \"priority\": \"normal\",\n  \"started_at\": \"2026-12-24T09:00:00+08:00\",\n  \"due_at\": \"2026-12-28T10:00:00+08:00\",\n  \"reminder_at\": null,\n  \"notes\": \"周一上午诊所\"\n}",
+    "rulesInjected": false,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "S-06",
+    "domain": "改状态",
+    "priority": "P1",
+    "title": "详情页：这个还没做完，重新打开",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_report",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "这个还没做完，重新打开",
+    "expect": "status=open",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "这个还没做完，重新打开\n\n【作用域锁定】本次输入只针对当前这一条待办对象「提交周报」（spec_urn 必须为 \"urn:shiguang:object:todo:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:todo:1\ntitle: 提交周报\ntags: 工作\npayload: {\n  \"title\": \"提交周报\",\n  \"status\": \"done\",\n  \"priority\": \"normal\",\n  \"started_at\": \"2026-12-24T09:00:00+08:00\",\n  \"due_at\": \"2026-12-25T18:00:00+08:00\",\n  \"reminder_at\": null,\n  \"notes\": \"\",\n  \"subtasks\": [\n    {\n      \"id\": \"sub_a\",\n      \"text\": \"整理本周数据\",\n      \"done\": false\n    }\n  ],\n  \"completed_at\": \"2026-12-24T10:00:00+08:00\"\n}",
+    "rulesInjected": false,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "F-01",
+    "domain": "改字段",
+    "priority": "P0",
+    "title": "详情页：改金额为 160（确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "改金额为 160",
+    "expect": "amount=160",
+    "writes": [
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_openai_a",
+        "fields": {
+          "amount": 160
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已将「OpenAI会员续费」金额从 ¥160.00 改为 ¥160.00。",
+    "after": [
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 160,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "amount=160"
+    }
+  },
+  {
+    "id": "F-02",
+    "domain": "改字段",
+    "priority": "P0",
+    "title": "详情页：下个月涨到 160 元了（自然语言）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "下个月涨到 160 元了",
+    "expect": "局部更新 amount=160",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "下个月涨到 160 元了\n\n【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: OpenAI会员续费\ntags: 订阅、AI\npayload: {\n  \"title\": \"OpenAI会员续费\",\n  \"amount\": 145,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-20\",\n  \"status\": \"unpaid\",\n  \"category\": \"软件订阅\",\n  \"account\": \"team@example.com\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"团队版，5 人席位\"\n}\n【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与作用域锁定冲突时以作用域锁定为准）：\n1. 「金额 / 记账」；命中关键词：元；首选对象类型：urn:shiguang:object:bill:1；处理指令：金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（monthly/yearly/once），出现日期则写 next_due_at。",
+    "rulesInjected": true,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "F-03",
+    "domain": "改字段",
+    "priority": "P0",
+    "title": "详情页：下次扣款日改到 2027-02-05",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "下次扣款日改到 2027-02-05",
+    "expect": "next_due_at=2027-02-05",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "下次扣款日改到 2027-02-05\n\n【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: OpenAI会员续费\ntags: 订阅、AI\npayload: {\n  \"title\": \"OpenAI会员续费\",\n  \"amount\": 145,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-20\",\n  \"status\": \"unpaid\",\n  \"category\": \"软件订阅\",\n  \"account\": \"team@example.com\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"团队版，5 人席位\"\n}\n【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与作用域锁定冲突时以作用域锁定为准）：\n1. 「账单到期提醒」；命中关键词：扣款；首选对象类型：urn:shiguang:object:bill:1；处理指令：按账单（bill）处理，不要拆成待办：补充 next_due_at（下次到期/扣款日）、amount/currency、billing_cycle，并设置 reminder_at 为到期当天 09:00（本地时间）或用户指定的提前天数。\n2. 「金额 / 记账」；命中关键词：扣款；首选对象类型：urn:shiguang:object:bill:1；处理指令：金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（monthly/yearly/once），出现日期则写 next_due_at。",
+    "rulesInjected": true,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "F-04",
+    "domain": "改字段",
+    "priority": "P1",
+    "title": "详情页：房租改成每年付一次",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_rent",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "房租改成每年付一次",
+    "expect": "billing_cycle=yearly",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "房租改成每年付一次\n\n【作用域锁定】本次输入只针对当前这一条账单对象「房租」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: 房租\ntags: 生活\npayload: {\n  \"title\": \"房租\",\n  \"amount\": 3200,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-05\",\n  \"status\": \"unpaid\",\n  \"category\": \"房租\",\n  \"account\": \"微信\",\n  \"auto_renew\": false,\n  \"reminder_at\": null,\n  \"notes\": \"\"\n}",
+    "rulesInjected": false,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "F-05",
+    "domain": "改字段",
+    "priority": "P1",
+    "title": "详情页：把标题改成 ChatGPT Team 续费",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "把标题改成 ChatGPT Team 续费",
+    "expect": "title=ChatGPT Team 续费（确定性改名）",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_bill_openai_a",
+        "path": "payload.title",
+        "value": "ChatGPT Team 续费"
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:localCommand",
+    "command": {
+      "merge": "supersede",
+      "patchKeys": [
+        "title"
+      ]
+    },
+    "localChanged": [
+      "title"
+    ],
+    "after": [
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "ChatGPT Team 续费",
+        "deleted": false,
+        "payload": {
+          "title": "ChatGPT Team 续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "title=ChatGPT Team 续费 path=deterministic:localCommand"
+    }
+  },
+  {
+    "id": "F-06",
+    "domain": "改字段",
+    "priority": "P0",
+    "title": "详情页：改到明天下午3点",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_report",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "改到明天下午3点",
+    "expect": "due_at 落在明天 15:00（本地时区），status 不变",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.due_at",
+        "value": "2026-12-25T07:00:00.000Z"
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「提交周报」改到 明天 15:00",
+    "after": [
+      {
+        "id": "obj_todo_report",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "提交周报",
+        "deleted": false,
+        "payload": {
+          "title": "提交周报",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-24T09:00:00+08:00",
+          "due_at": "2026-12-25T07:00:00.000Z",
+          "reminder_at": null,
+          "notes": "",
+          "subtasks": [
+            {
+              "id": "sub_a",
+              "text": "整理本周数据",
+              "done": false
+            }
+          ]
+        },
+        "tags": [
+          "工作"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "due_at=2026-12-25T07:00:00.000Z（本地 2026-12-25 15:00），status=open"
+    }
+  },
+  {
+    "id": "F-07",
+    "domain": "改字段",
+    "priority": "P1",
+    "title": "详情页：这个很重要，标成紧急",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_report",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "这个很重要，标成紧急",
+    "expect": "priority=urgent（或 high）",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "这个很重要，标成紧急\n\n【作用域锁定】本次输入只针对当前这一条待办对象「提交周报」（spec_urn 必须为 \"urn:shiguang:object:todo:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:todo:1\ntitle: 提交周报\ntags: 工作\npayload: {\n  \"title\": \"提交周报\",\n  \"status\": \"open\",\n  \"priority\": \"normal\",\n  \"started_at\": \"2026-12-24T09:00:00+08:00\",\n  \"due_at\": \"2026-12-25T18:00:00+08:00\",\n  \"reminder_at\": null,\n  \"notes\": \"\",\n  \"subtasks\": [\n    {\n      \"id\": \"sub_a\",\n      \"text\": \"整理本周数据\",\n      \"done\": false\n    }\n  ]\n}",
+    "rulesInjected": false,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "F-08",
+    "domain": "改字段",
+    "priority": "P0",
+    "title": "详情页：追加备注：发票号 INV-2026-001（确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "追加备注：发票号 INV-2026-001",
+    "expect": "notes 追加一行，原文保留、不重复",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_bill_openai_a",
+        "path": "payload.notes",
+        "value": "团队版，5 人席位\n\n发票号 INV-2026-001"
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:localCommand",
+    "command": {
+      "merge": "append",
+      "patchKeys": [
+        "notes"
+      ]
+    },
+    "localChanged": [
+      "notes"
+    ],
+    "after": [
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位\n\n发票号 INV-2026-001"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "path=deterministic:localCommand notes=「团队版，5 人席位\n\n发票号 INV-2026-001」"
+    }
+  },
+  {
+    "id": "F-09",
+    "domain": "改字段",
+    "priority": "P1",
+    "title": "详情页：备注一下发票号是 INV-2026-001（自然语言）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "备注一下发票号是 INV-2026-001",
+    "expect": "notes 追加，不重复原文",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "备注一下发票号是 INV-2026-001\n\n【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: OpenAI会员续费\ntags: 订阅、AI\npayload: {\n  \"title\": \"OpenAI会员续费\",\n  \"amount\": 145,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-20\",\n  \"status\": \"unpaid\",\n  \"category\": \"软件订阅\",\n  \"account\": \"team@example.com\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"团队版，5 人席位\"\n}",
+    "rulesInjected": false,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "F-10",
+    "domain": "改字段",
+    "priority": "P1",
+    "title": "详情页：加子任务：发给张总（确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_report",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "加子任务：发给张总",
+    "expect": "subtasks 去重并集追加",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.subtasks",
+        "value": [
+          {
+            "id": "sub_a",
+            "text": "整理本周数据",
+            "done": false
+          },
+          {
+            "id": "sub_my1nukvn",
+            "text": "发给张总",
+            "done": false
+          }
+        ]
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已为「提交周报」添加子任务「发给张总」",
+    "after": [
+      {
+        "id": "obj_todo_report",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "提交周报",
+        "deleted": false,
+        "payload": {
+          "title": "提交周报",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-24T09:00:00+08:00",
+          "due_at": "2026-12-25T18:00:00+08:00",
+          "reminder_at": null,
+          "notes": "",
+          "subtasks": [
+            {
+              "id": "sub_a",
+              "text": "整理本周数据",
+              "done": false
+            },
+            {
+              "id": "sub_my1nukvn",
+              "text": "发给张总",
+              "done": false
+            }
+          ]
+        },
+        "tags": [
+          "工作"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "subtasks=[{\"id\":\"sub_a\",\"text\":\"整理本周数据\",\"done\":false},{\"id\":\"sub_my1nukvn\",\"text\":\"发给张总\",\"done\":false}]"
+    }
+  },
+  {
+    "id": "F-11",
+    "domain": "改字段",
+    "priority": "P1",
+    "title": "详情页：付费账号与自动续费",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "付费账号改成 billing@corp.com，关掉自动续费",
+    "expect": "account 更新 + auto_renew=false",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "付费账号改成 billing@corp.com，关掉自动续费\n\n【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: OpenAI会员续费\ntags: 订阅、AI\npayload: {\n  \"title\": \"OpenAI会员续费\",\n  \"amount\": 145,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-20\",\n  \"status\": \"unpaid\",\n  \"category\": \"软件订阅\",\n  \"account\": \"team@example.com\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"团队版，5 人席位\"\n}\n【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与作用域锁定冲突时以作用域锁定为准）：\n1. 「账单到期提醒」；命中关键词：续费、自动续；首选对象类型：urn:shiguang:object:bill:1；处理指令：按账单（bill）处理，不要拆成待办：补充 next_due_at（下次到期/扣款日）、amount/currency、billing_cycle，并设置 reminder_at 为到期当天 09:00（本地时间）或用户指定的提前天数。",
+    "rulesInjected": true,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "F-12",
+    "domain": "改字段",
+    "priority": "P0",
+    "title": "详情页：金额多少？什么时候扣款？（纯问答）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "这个账单金额多少？什么时候扣款？",
+    "expect": "answer 引用 145.00 CNY 与 2027-01-20；items 为空，不写字段",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "这个账单金额多少？什么时候扣款？\n\n【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: OpenAI会员续费\ntags: 订阅、AI\npayload: {\n  \"title\": \"OpenAI会员续费\",\n  \"amount\": 145,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-20\",\n  \"status\": \"unpaid\",\n  \"category\": \"软件订阅\",\n  \"account\": \"team@example.com\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"团队版，5 人席位\"\n}\n【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与作用域锁定冲突时以作用域锁定为准）：\n1. 「账单到期提醒」；命中关键词：扣款；首选对象类型：urn:shiguang:object:bill:1；处理指令：按账单（bill）处理，不要拆成待办：补充 next_due_at（下次到期/扣款日）、amount/currency、billing_cycle，并设置 reminder_at 为到期当天 09:00（本地时间）或用户指定的提前天数。\n2. 「金额 / 记账」；命中关键词：扣款；首选对象类型：urn:shiguang:object:bill:1；处理指令：金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（monthly/yearly/once），出现日期则写 next_due_at。",
+    "rulesInjected": true,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "F-13",
+    "domain": "改字段",
+    "priority": "P1",
+    "title": "详情页：待办提醒不触发默认值回退",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_report",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "提醒我明天上午10点看一下",
+    "expect": "只写 reminder_at；status/priority/started_at/title 不被默认值覆盖",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "提醒我明天上午10点看一下\n\n【作用域锁定】本次输入只针对当前这一条待办对象「提交周报」（spec_urn 必须为 \"urn:shiguang:object:todo:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:todo:1\ntitle: 提交周报\ntags: 工作\npayload: {\n  \"title\": \"提交周报\",\n  \"status\": \"in_progress\",\n  \"priority\": \"normal\",\n  \"started_at\": \"2026-12-01T09:00:00+08:00\",\n  \"due_at\": \"2026-12-25T18:00:00+08:00\",\n  \"reminder_at\": null,\n  \"notes\": \"\",\n  \"subtasks\": [\n    {\n      \"id\": \"sub_a\",\n      \"text\": \"整理本周数据\",\n      \"done\": false\n    }\n  ]\n}\n【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与作用域锁定冲突时以作用域锁定为准）：\n1. 「提醒我」；命中关键词：提醒我；首选对象类型：urn:shiguang:object:todo:1；处理指令：按待办（todo）处理：title 用动词短语（≤12 字），解析出时间后写 due_at 与 reminder_at（ISO 8601），未指定时间则留空。",
+    "rulesInjected": true,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "R-01",
+    "domain": "提醒",
+    "priority": "P0",
+    "title": "详情页：到期后提醒我续费（确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "到期后提醒我续费",
+    "expect": "reminder_at=2027-01-20T09:00:00+08:00",
+    "writes": [
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_openai_a",
+        "fields": {
+          "reminder_at": "2027-01-20T09:00:00+08:00"
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已为「OpenAI会员续费」设置提醒：2027-01-20 09:00",
+    "after": [
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": "2027-01-20T09:00:00+08:00",
+          "notes": "团队版，5 人席位"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "reminder_at=2027-01-20T09:00:00+08:00"
+    }
+  },
+  {
+    "id": "R-02",
+    "domain": "提醒",
+    "priority": "P0",
+    "title": "详情页：提前3天提醒我（确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "提前3天提醒我",
+    "expect": "reminder_at=2027-01-17T09:00:00+08:00",
+    "writes": [
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_openai_a",
+        "fields": {
+          "reminder_at": "2027-01-17T09:00:00+08:00"
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已为「OpenAI会员续费」设置提醒：2027-01-17 09:00",
+    "after": [
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": "2027-01-17T09:00:00+08:00",
+          "notes": "团队版，5 人席位"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "reminder_at=2027-01-17T09:00:00+08:00"
+    }
+  },
+  {
+    "id": "R-03",
+    "domain": "提醒",
+    "priority": "P1",
+    "title": "详情页：取消提醒（确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "取消提醒",
+    "expect": "reminder_at=null",
+    "writes": [
+      {
+        "kind": "patchBatch",
+        "id": "obj_bill_openai_a",
+        "fields": {
+          "reminder_at": null
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已取消「OpenAI会员续费」的续费提醒。",
+    "after": [
+      {
+        "id": "obj_bill_openai_a",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "OpenAI会员续费",
+        "deleted": false,
+        "payload": {
+          "title": "OpenAI会员续费",
+          "amount": 145,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "team@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": "团队版，5 人席位"
+        },
+        "tags": [
+          "订阅",
+          "AI"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "reminder_at=null"
+    }
+  },
+  {
+    "id": "R-04",
+    "domain": "提醒",
+    "priority": "P0",
+    "title": "详情页：待办明天早上9点提醒我",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_report",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "明天早上9点提醒我",
+    "expect": "reminder_at 落明天 09:00 本地，不新建",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "明天早上9点提醒我\n\n【作用域锁定】本次输入只针对当前这一条待办对象「提交周报」（spec_urn 必须为 \"urn:shiguang:object:todo:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:todo:1\ntitle: 提交周报\ntags: 工作\npayload: {\n  \"title\": \"提交周报\",\n  \"status\": \"open\",\n  \"priority\": \"normal\",\n  \"started_at\": \"2026-12-24T09:00:00+08:00\",\n  \"due_at\": \"2026-12-25T18:00:00+08:00\",\n  \"reminder_at\": null,\n  \"notes\": \"\",\n  \"subtasks\": [\n    {\n      \"id\": \"sub_a\",\n      \"text\": \"整理本周数据\",\n      \"done\": false\n    }\n  ]\n}\n【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与作用域锁定冲突时以作用域锁定为准）：\n1. 「提醒我」；命中关键词：提醒我；首选对象类型：urn:shiguang:object:todo:1；处理指令：按待办（todo）处理：title 用动词短语（≤12 字），解析出时间后写 due_at 与 reminder_at（ISO 8601），未指定时间则留空。",
+    "rulesInjected": true,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "R-05",
+    "domain": "提醒",
+    "priority": "P1",
+    "title": "详情页：没有扣款日的账单设提醒",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_domain",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "到期提醒我",
+    "expect": "不编造日期，提示先设置扣款日",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "「域名续费」还没有下次扣款日，无法据此推算提醒时间。请先设置下次扣款日，或直接说「提醒时间 2027-01-20 09:00」。",
+    "after": [
+      {
+        "id": "obj_bill_domain",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "域名续费",
+        "deleted": false,
+        "payload": {
+          "title": "域名续费",
+          "amount": 75,
+          "currency": "CNY",
+          "billing_cycle": "yearly",
+          "next_due_at": null,
+          "status": "unpaid",
+          "category": "软件订阅",
+          "account": "",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": "shiguang.app"
+        },
+        "tags": [
+          "订阅"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "message=「「域名续费」还没有下次扣款日，无法据此推算提醒时间。请先设置下次扣款日，或直接说「提醒时间 2027-01-20 09:00」。」"
+    }
+  },
+  {
+    "id": "R-06",
+    "domain": "提醒",
+    "priority": "P0",
+    "title": "首页：会员每月扣款 25 元，记得提醒我续费",
+    "scope": {
+      "kind": "home"
+    },
+    "text": "这个会员每月扣款 25 元，记得提醒我续费",
+    "expect": "新建 bill：amount 25 / monthly / reminder_at 带时区；意图规则库注入",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "这个会员每月扣款 25 元，记得提醒我续费\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。\n【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与作用域锁定冲突时以作用域锁定为准）：\n1. 「账单到期提醒」；命中关键词：续费、扣款、会员；首选对象类型：urn:shiguang:object:bill:1；处理指令：按账单（bill）处理，不要拆成待办：补充 next_due_at（下次到期/扣款日）、amount/currency、billing_cycle，并设置 reminder_at 为到期当天 09:00（本地时间）或用户指定的提前天数。\n2. 「提醒我」；命中关键词：提醒我；首选对象类型：urn:shiguang:object:todo:1；处理指令：按待办（todo）处理：title 用动词短语（≤12 字），解析出时间后写 due_at 与 reminder_at（ISO 8601），未指定时间则留空。\n3. 「金额 / 记账」；命中关键词：元、每月、扣款、会员；首选对象类型：urn:shiguang:object:bill:1；处理指令：金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（monthly/yearly/once），出现日期则写 next_due_at。",
+    "rulesInjected": true,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "T-01",
+    "domain": "转类型",
+    "priority": "P0",
+    "title": "详情页：把这条账单转成待办",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_rent",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "把这条账单转成待办",
+    "expect": "新建待办「房租」+ 软删原账单",
+    "writes": [
+      {
+        "kind": "create",
+        "specUrn": "urn:shiguang:object:todo:1",
+        "payload": {
+          "title": "房租",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-24T14:32:14.209Z",
+          "notes": ""
+        }
+      },
+      {
+        "kind": "delete",
+        "id": "obj_bill_rent",
+        "reason": "converted_to:obj_created_1"
+      }
+    ],
+    "merges": [],
+    "deletes": [
+      {
+        "id": "obj_bill_rent",
+        "title": "房租",
+        "reason": "converted_to:obj_created_1"
+      }
+    ],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「房租」转为待办，原对象已移入已删除（可恢复）。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": true,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-05",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_created_1",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "房租",
+        "deleted": false,
+        "payload": {
+          "title": "房租",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-24T14:32:14.209Z",
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "created=[\"urn:shiguang:object:todo:1\"] deleted=[{\"id\":\"obj_bill_rent\",\"title\":\"房租\",\"reason\":\"converted_to:obj_created_1\"}]"
+    }
+  },
+  {
+    "id": "T-02",
+    "domain": "转类型",
+    "priority": "P1",
+    "title": "首页：这张小票其实是账单，金额 186.50",
+    "scope": {
+      "kind": "home"
+    },
+    "text": "这张小票其实是账单，金额 186.50",
+    "expect": "新建 bill（amount 186.5）或至少给出可执行结论；不得静默吞掉",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "这张小票其实是账单，金额 186.50\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "rulesInjected": false,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "T-03",
+    "domain": "转类型",
+    "priority": "P1",
+    "title": "详情页：再加一个独立的待办（越界新建）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_report",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "再加一个独立的待办：整理下周会议议程",
+    "expect": "作用域锁定：不新建对象；仅作用于当前待办",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "再加一个独立的待办：整理下周会议议程\n\n【作用域锁定】本次输入只针对当前这一条待办对象「提交周报」（spec_urn 必须为 \"urn:shiguang:object:todo:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:todo:1\ntitle: 提交周报\ntags: 工作\npayload: {\n  \"title\": \"提交周报\",\n  \"status\": \"open\",\n  \"priority\": \"normal\",\n  \"started_at\": \"2026-12-24T09:00:00+08:00\",\n  \"due_at\": \"2026-12-25T18:00:00+08:00\",\n  \"reminder_at\": null,\n  \"notes\": \"\",\n  \"subtasks\": [\n    {\n      \"id\": \"sub_a\",\n      \"text\": \"整理本周数据\",\n      \"done\": false\n    }\n  ]\n}",
+    "rulesInjected": false,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "T-04",
+    "domain": "转类型",
+    "priority": "P2",
+    "title": "详情页：这个想法可以立项了，帮我建个任务",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_idea_park",
+      "specUrn": "urn:shiguang:object:idea:1"
+    },
+    "text": "这个想法可以立项了，帮我建个任务",
+    "expect": "新建任务（goal 取灵感正文）+ 软删原灵感",
+    "writes": [
+      {
+        "kind": "create",
+        "specUrn": "urn:shiguang:object:task:1",
+        "payload": {
+          "title": "多Agent协作看板",
+          "goal": "把每个 agent 当作可预约的同事",
+          "state": "queued",
+          "permission_scope": "local_read"
+        }
+      },
+      {
+        "kind": "delete",
+        "id": "obj_idea_park",
+        "reason": "converted_to:obj_created_1"
+      }
+    ],
+    "merges": [],
+    "deletes": [
+      {
+        "id": "obj_idea_park",
+        "title": "多Agent协作看板",
+        "reason": "converted_to:obj_created_1"
+      }
+    ],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「多Agent协作看板」转为任务，原对象已移入已删除（可恢复）。",
+    "after": [
+      {
+        "id": "obj_idea_park",
+        "spec": "urn:shiguang:object:idea:1",
+        "title": "多Agent协作看板",
+        "deleted": true,
+        "payload": {
+          "title": "多Agent协作看板",
+          "body": "把每个 agent 当作可预约的同事",
+          "maturity": "spark"
+        },
+        "tags": [
+          "产品"
+        ]
+      },
+      {
+        "id": "obj_created_1",
+        "spec": "urn:shiguang:object:task:1",
+        "title": "多Agent协作看板",
+        "deleted": false,
+        "payload": {
+          "title": "多Agent协作看板",
+          "goal": "把每个 agent 当作可预约的同事",
+          "state": "queued",
+          "permission_scope": "local_read"
+        },
+        "tags": [
+          "产品"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "createdTask=true ideaDeleted=true"
+    }
+  },
+  {
+    "id": "SC-01",
+    "domain": "作用域",
+    "priority": "P0",
+    "title": "账单详情页：顺便新建一个待办（越界）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_rent",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "顺便新建一个待办：明天交水电费",
+    "expect": "不得新建待办（filterTriageItemsByScope 硬过滤）",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "顺便新建一个待办：明天交水电费\n\n【作用域锁定】本次输入只针对当前这一条账单对象「房租」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: 房租\ntags: 生活\npayload: {\n  \"title\": \"房租\",\n  \"amount\": 3200,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-05\",\n  \"status\": \"unpaid\",\n  \"category\": \"房租\",\n  \"account\": \"微信\",\n  \"auto_renew\": false,\n  \"reminder_at\": null,\n  \"notes\": \"\"\n}",
+    "rulesInjected": false,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "SC-02",
+    "domain": "作用域",
+    "priority": "P1",
+    "title": "账单类型页：把「提交周报」待办标记为完成（越界）",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "把「提交周报」待办标记为完成",
+    "expect": "不处理待办（或明确说明到待办页）；不产生待办写入",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "把「提交周报」待办标记为完成\n\n【作用域锁定】本次输入只针对账单（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）对象处理：可修改现有对象，或新建该类型对象；禁止输出其它 spec_urn。",
+    "rulesInjected": false,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "SC-03",
+    "domain": "作用域",
+    "priority": "P1",
+    "title": "首页限定范围=待办：输入账单内容",
+    "scope": {
+      "kind": "home"
+    },
+    "text": "便利店买水 5 元",
+    "expect": "范围锁定：只允许创建待办（AI 顺从范围）或 bill 被过滤，绝不创建账单",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "便利店买水 5 元\n\n【范围选择】本次输入只允许生成或处理以下对象类型：待办；禁止输出其它对象类型。\n【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与作用域锁定冲突时以作用域锁定为准）：\n1. 「金额 / 记账」；命中关键词：元；首选对象类型：urn:shiguang:object:bill:1；处理指令：金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（monthly/yearly/once），出现日期则写 next_due_at。",
+    "rulesInjected": true,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "N-01",
+    "domain": "多步复合",
+    "priority": "P1",
+    "title": "详情页：金额改成 150，已经付了，备注写发票号 INV-9",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_bill_openai_a",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "金额改成 150，已经付了，备注写发票号 INV-9",
+    "expect": "amount=150 + status=paid + notes 含 INV-9",
+    "writes": [],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "ai",
+    "requestText": "金额改成 150，已经付了，备注写发票号 INV-9\n\n【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: OpenAI会员续费\ntags: 订阅、AI\npayload: {\n  \"title\": \"OpenAI会员续费\",\n  \"amount\": 145,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-20\",\n  \"status\": \"unpaid\",\n  \"category\": \"软件订阅\",\n  \"account\": \"team@example.com\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"团队版，5 人席位\"\n}",
+    "rulesInjected": false,
+    "http": 429,
+    "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+    "verdict": {
+      "status": "SKIP",
+      "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+    }
+  },
+  {
+    "id": "N-02",
+    "domain": "多步复合",
+    "priority": "P0",
+    "title": "类型页：新建账单 iCloud 21 每月15号（确定性）",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:bill:1"
+    },
+    "text": "新建账单 iCloud 21 每月15号",
+    "expect": "新建 bill iCloud amount 21 monthly next_due_at=最近的 15 号",
+    "writes": [
+      {
+        "kind": "create",
+        "specUrn": "urn:shiguang:object:bill:1",
+        "payload": {
+          "title": "iCloud",
+          "amount": 21,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-15",
+          "status": "unpaid",
+          "category": "",
+          "account": "",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已新建账单「iCloud」¥21.00，每月 15 号扣款。",
+    "after": [
+      {
+        "id": "obj_bill_rent",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "房租",
+        "deleted": false,
+        "payload": {
+          "title": "房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-05",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "微信",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": [
+          "生活"
+        ]
+      },
+      {
+        "id": "obj_created_1",
+        "spec": "urn:shiguang:object:bill:1",
+        "title": "iCloud",
+        "deleted": false,
+        "payload": {
+          "title": "iCloud",
+          "amount": 21,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "next_due_at": "2027-01-15",
+          "status": "unpaid",
+          "category": "",
+          "account": "",
+          "auto_renew": false,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "tags": []
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "payload={\"title\":\"iCloud\",\"amount\":21,\"currency\":\"CNY\",\"billing_cycle\":\"monthly\",\"next_due_at\":\"2027-01-15\",\"status\":\"unpaid\",\"category\":\"\",\"account\":\"\",\"auto_renew\":false,\"reminder_at\":null,\"notes\":\"\"}"
+    }
+  },
+  {
+    "id": "N-03",
+    "domain": "多步复合",
+    "priority": "P1",
+    "title": "类型页：新建任务：整理年度备份（确定性）",
+    "scope": {
+      "kind": "type",
+      "specUrn": "urn:shiguang:object:task:1"
+    },
+    "text": "新建任务：整理年度备份，目标是把 2026 照片归档到移动硬盘",
+    "expect": "新建 task，state=queued，goal 写入",
+    "writes": [
+      {
+        "kind": "create",
+        "specUrn": "urn:shiguang:object:task:1",
+        "payload": {
+          "title": "整理年度备份，目标是把 2026 照片归档到移动硬盘",
+          "goal": "整理年度备份，目标是把 2026 照片归档到移动硬盘",
+          "state": "queued",
+          "permission_scope": "local_read",
+          "summary": "",
+          "artifacts": [],
+          "logs": []
+        }
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已新建任务「整理年度备份，目标是把 2026 照片归档到移动硬盘」，状态：排队中。",
+    "after": [
+      {
+        "id": "obj_created_1",
+        "spec": "urn:shiguang:object:task:1",
+        "title": "整理年度备份，目标是把 2026 照片归档到移动硬盘",
+        "deleted": false,
+        "payload": {
+          "title": "整理年度备份，目标是把 2026 照片归档到移动硬盘",
+          "goal": "整理年度备份，目标是把 2026 照片归档到移动硬盘",
+          "state": "queued",
+          "permission_scope": "local_read",
+          "summary": "",
+          "artifacts": [],
+          "logs": []
+        },
+        "tags": []
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "payload={\"title\":\"整理年度备份，目标是把 2026 照片归档到移动硬盘\",\"goal\":\"整理年度备份，目标是把 2026 照片归档到移动硬盘\",\"state\":\"queued\",\"permission_scope\":\"local_read\",\"summary\":\"\",\"artifacts\":[],\"logs\":[]"
+    }
+  },
+  {
+    "id": "N-04",
+    "domain": "多步复合",
+    "priority": "P1",
+    "title": "详情页：设成进行中（确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_todo_report",
+      "specUrn": "urn:shiguang:object:todo:1"
+    },
+    "text": "设成进行中",
+    "expect": "status=in_progress",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.status",
+        "value": "in_progress"
+      },
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.started_at",
+        "value": "2026-12-24T14:32:14.875Z"
+      },
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.completed_at",
+        "value": null
+      },
+      {
+        "kind": "patch",
+        "id": "obj_todo_report",
+        "path": "payload.cancelled_at",
+        "value": null
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已把「提交周报」设为进行中",
+    "after": [
+      {
+        "id": "obj_todo_report",
+        "spec": "urn:shiguang:object:todo:1",
+        "title": "提交周报",
+        "deleted": false,
+        "payload": {
+          "title": "提交周报",
+          "status": "in_progress",
+          "priority": "normal",
+          "started_at": "2026-12-24T14:32:14.875Z",
+          "due_at": "2026-12-25T18:00:00+08:00",
+          "reminder_at": null,
+          "notes": "",
+          "subtasks": [
+            {
+              "id": "sub_a",
+              "text": "整理本周数据",
+              "done": false
+            }
+          ],
+          "completed_at": null,
+          "cancelled_at": null
+        },
+        "tags": [
+          "工作"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "path=deterministic:handler status=in_progress"
+    }
+  },
+  {
+    "id": "N-05",
+    "domain": "多步复合",
+    "priority": "P2",
+    "title": "详情页：标记已回看（剪藏，确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_clip_url",
+      "specUrn": "urn:shiguang:object:clip:1"
+    },
+    "text": "标记已回看",
+    "expect": "reviewed_at 写入",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_clip_url",
+        "path": "payload.reviewed_at",
+        "value": "2026-12-24T14:32:14.876Z"
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已标记「CRDT 入门」为已回看。",
+    "after": [
+      {
+        "id": "obj_clip_url",
+        "spec": "urn:shiguang:object:clip:1",
+        "title": "CRDT 入门",
+        "deleted": false,
+        "payload": {
+          "title": "CRDT 入门",
+          "source_url": "https://example.com/crdt-intro",
+          "site_name": "example.com",
+          "snapshot_md": "CRDT 入门文章快照",
+          "highlights": [],
+          "reviewed_at": "2026-12-24T14:32:14.876Z"
+        },
+        "tags": [
+          "技术"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "path=deterministic:handler reviewed_at=2026-12-24T14:32:14.876Z message=已标记「CRDT 入门」为已回看。"
+    }
+  },
+  {
+    "id": "N-06",
+    "domain": "多步复合",
+    "priority": "P2",
+    "title": "详情页：推进成熟度（灵感，确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_idea_park",
+      "specUrn": "urn:shiguang:object:idea:1"
+    },
+    "text": "推进成熟度",
+    "expect": "maturity spark→growing",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_idea_park",
+        "path": "payload.maturity",
+        "value": "growing"
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已将「多Agent协作看板」推进到「孵化中」。",
+    "after": [
+      {
+        "id": "obj_idea_park",
+        "spec": "urn:shiguang:object:idea:1",
+        "title": "多Agent协作看板",
+        "deleted": false,
+        "payload": {
+          "title": "多Agent协作看板",
+          "body": "把每个 agent 当作可预约的同事",
+          "maturity": "growing"
+        },
+        "tags": [
+          "产品"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "path=deterministic:handler maturity=growing"
+    }
+  },
+  {
+    "id": "N-07",
+    "domain": "多步复合",
+    "priority": "P2",
+    "title": "详情页：标记为 running（任务，确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_task_backup",
+      "specUrn": "urn:shiguang:object:task:1"
+    },
+    "text": "标记为 running",
+    "expect": "state=running（或授权门禁提示）",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_task_backup",
+        "path": "payload.state",
+        "value": "running"
+      },
+      {
+        "kind": "patch",
+        "id": "obj_task_backup",
+        "path": "payload.logs",
+        "value": [
+          "22:32 人工将任务状态设为「执行中」"
+        ]
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已将「整理年度备份」设为「执行中」。",
+    "after": [
+      {
+        "id": "obj_task_backup",
+        "spec": "urn:shiguang:object:task:1",
+        "title": "整理年度备份",
+        "deleted": false,
+        "payload": {
+          "title": "整理年度备份",
+          "goal": "把 2026 年照片按月份归档到移动硬盘",
+          "state": "running",
+          "permission_scope": "local_read",
+          "logs": [
+            "22:32 人工将任务状态设为「执行中」"
+          ]
+        },
+        "tags": [
+          "运维"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "path=deterministic:handler state=running message=已将「整理年度备份」设为「执行中」。"
+    }
+  },
+  {
+    "id": "N-08",
+    "domain": "多步复合",
+    "priority": "P2",
+    "title": "详情页：归档这个灵感（确定性）",
+    "scope": {
+      "kind": "object",
+      "objectId": "obj_idea_park",
+      "specUrn": "urn:shiguang:object:idea:1"
+    },
+    "text": "归档这个灵感",
+    "expect": "maturity=archived",
+    "writes": [
+      {
+        "kind": "patch",
+        "id": "obj_idea_park",
+        "path": "payload.maturity",
+        "value": "archived"
+      }
+    ],
+    "merges": [],
+    "deletes": [],
+    "createdCount": 0,
+    "path": "deterministic:handler",
+    "handlerMessage": "已将「多Agent协作看板」设为「已归档」。",
+    "after": [
+      {
+        "id": "obj_idea_park",
+        "spec": "urn:shiguang:object:idea:1",
+        "title": "多Agent协作看板",
+        "deleted": false,
+        "payload": {
+          "title": "多Agent协作看板",
+          "body": "把每个 agent 当作可预约的同事",
+          "maturity": "archived"
+        },
+        "tags": [
+          "产品"
+        ]
+      }
+    ],
+    "verdict": {
+      "status": "PASS",
+      "note": "path=deterministic:handler maturity=archived"
+    }
+  }
+]

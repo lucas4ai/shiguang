@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
+import { SPEC_URNS, applySyncOp, type ShiguangObject } from '@shiguang/core';
 import { getObjectViewStorageKey, resolveStatus } from '../../design';
 import {
+  buildMergeTargetOps,
   buildObjectContextBlock,
   buildScopeHint,
   buildScopePlaceholder,
@@ -10,7 +11,12 @@ import {
   formatTriageOutputsNotice,
   getScopeActionHandlers,
   mergeObjectScopedPayload,
+  findObjectsByTitle,
+  mergeObjectPayloads,
+  parseConvertCommand,
+  parseDeleteObjectCommand,
   parseLocalObjectCommand,
+  parseMergeCommand,
   registerScopeActionHandler,
   resolveAllowedSpecUrns,
   runScopeActionHandlers,
@@ -308,4 +314,231 @@ test('mergeObjectScopedPayload drops AI null reminder_at (cannot cancel by accid
   );
   const kept = mergeObjectScopedPayload(locked, { reminder_at: '2027-01-20T09:00:00+08:00' });
   assert.equal(kept.payload.reminder_at, null);
+});
+
+
+test('parseLocalObjectCommand: 设成/改成/取消这个待办/标题改名/账单追加备注', () => {
+  const todo = makeObject(SPEC_URNS.TODO, { title: '提交周报', status: 'open', priority: 'normal', notes: '' });
+  assert.deepEqual(parseLocalObjectCommand('设成进行中', todo), {
+    patch: { status: 'in_progress' },
+    merge: 'supersede',
+  });
+  assert.deepEqual(parseLocalObjectCommand('取消这个待办', todo), {
+    patch: { status: 'cancelled' },
+    merge: 'supersede',
+  });
+  assert.deepEqual(parseLocalObjectCommand('把标题改成 周报终稿', todo), {
+    patch: { title: '周报终稿' },
+    merge: 'supersede',
+  });
+  const bill = makeObject(SPEC_URNS.BILL, { title: '房租', amount: 3200, notes: '原备注' });
+  const append = parseLocalObjectCommand('追加备注：发票号 INV-9', bill);
+  assert.equal(append?.merge, 'append');
+  assert.deepEqual(append?.patch, { notes: '发票号 INV-9' });
+  assert.deepEqual(parseLocalObjectCommand('改成已付', bill), {
+    patch: { status: 'paid' },
+    merge: 'supersede',
+  });
+});
+
+test('mergeObjectScopedPayload: 追加文本不会重复已包含的原文', () => {
+  const bill = makeObject(SPEC_URNS.BILL, { title: '房租', amount: 3200, notes: '团队版，5 人席位' });
+  const merged = mergeObjectScopedPayload(bill, { notes: '团队版，5 人席位；发票号 INV-1' });
+  assert.equal(merged.payload.notes, '团队版，5 人席位；发票号 INV-1');
+  const mergedAgain = mergeObjectScopedPayload(bill, { notes: '发票号 INV-1' });
+  assert.equal(mergedAgain.payload.notes, '团队版，5 人席位\n\n发票号 INV-1');
+});
+
+test('parseMergeCommand covers 合并到 / 重复合并 / 两句合并 / 去重', () => {
+  assert.deepEqual(parseMergeCommand('把这条合并到「OpenAI会员续费」'), {
+    kind: 'merge',
+    useCurrent: true,
+    targetTitle: 'OpenAI会员续费',
+  });
+  assert.deepEqual(parseMergeCommand('合并重复的账单'), {
+    kind: 'merge',
+    duplicatesHint: '账单',
+    deleteDuplicates: false,
+  });
+  const pair = parseMergeCommand('把「OpenAI会员续费」和「OpenAI 会员续费」合并成一条');
+  assert.equal(pair?.kind, 'merge');
+  assert.equal(pair?.targetTitle, 'OpenAI会员续费');
+  assert.equal(pair?.sourceTitle, 'OpenAI 会员续费');
+  const loose = parseMergeCommand('我有两条一样的 OpenAI 会员续费账单，帮我删掉重复的那条');
+  assert.equal(loose?.kind, 'merge');
+  assert.equal(loose?.deleteDuplicates, true);
+  assert.equal(parseMergeCommand('提醒我明天续费'), null);
+  assert.equal(parseMergeCommand('取消提醒'), null);
+});
+
+test('parseDeleteObjectCommand only matches explicit delete verbs', () => {
+  assert.deepEqual(parseDeleteObjectCommand('删除这个账单'), { kind: 'delete', useCurrent: true });
+  assert.deepEqual(parseDeleteObjectCommand('删除「房租」这条账单'), { kind: 'delete', title: '房租' });
+  assert.deepEqual(parseDeleteObjectCommand('删掉「提交周报」这个待办'), { kind: 'delete', title: '提交周报' });
+  assert.equal(parseDeleteObjectCommand('删掉重复的 OpenAI 账单'), null);
+  assert.equal(parseDeleteObjectCommand('取消提醒'), null);
+});
+
+test('parseConvertCommand maps spoken type words to spec urns', () => {
+  assert.deepEqual(parseConvertCommand('把这条账单转成待办'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.TODO,
+  });
+  assert.deepEqual(parseConvertCommand('这个想法可以立项了，帮我建个任务'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.TASK,
+  });
+  assert.equal(parseConvertCommand('这个账单金额多少'), null);
+});
+
+test('mergeObjectPayloads: union arrays/tags, append text, keep target scalars unless empty', () => {
+  const target = makeObject(SPEC_URNS.TODO, {
+    title: '预约牙医',
+    status: 'open',
+    priority: 'normal',
+    notes: '周一上午诊所',
+    subtasks: [{ id: 's1', text: '带医保卡', done: false }],
+  }, { tags: ['工作'] });
+  const source = makeObject(SPEC_URNS.TODO, {
+    title: '预约牙医',
+    status: 'open',
+    priority: 'high',
+    notes: '记得带医保卡号',
+    subtasks: [{ id: 's1', text: '带医保卡', done: false }, { id: 's2', text: '提前十分钟到', done: false }],
+    location: '口腔医院',
+  }, { tags: ['生活'] });
+  const merged = mergeObjectPayloads(target, source);
+  assert.equal(merged.payload.title, '预约牙医');
+  assert.equal(merged.payload.priority, 'normal');
+  assert.equal(merged.payload.location, '口腔医院');
+  assert.equal(merged.payload.notes, '周一上午诊所\n\n记得带医保卡号');
+  assert.equal((merged.payload.subtasks as unknown[]).length, 2);
+  assert.deepEqual(merged.tags.sort(), ['工作', '生活'].sort());
+  assert.ok(merged.changedFields.includes('notes'));
+  assert.ok(!merged.changedFields.includes('title'));
+  // 标量冲突显式记录：目标胜出但不再静默丢弃源值
+  assert.deepEqual(merged.conflicts, [{ field: 'priority', target: 'normal', source: 'high' }]);
+});
+
+test('mergeObjectPayloads reports scalar conflicts and keeps identity fields un-appended', () => {
+  const target = makeObject(
+    SPEC_URNS.BILL,
+    {
+      title: 'OpenAI会员续费',
+      amount: 145,
+      currency: 'CNY',
+      billing_cycle: 'monthly',
+      next_due_at: '2027-01-20',
+      status: 'unpaid',
+      account: 'a@corp.com',
+      category: '订阅',
+      notes: 'A',
+    },
+    { object_id: 'obj_t', tags: ['订阅'] }
+  );
+  const source = makeObject(
+    SPEC_URNS.BILL,
+    {
+      title: 'OpenAI 会员续费',
+      amount: 168,
+      currency: 'CNY',
+      billing_cycle: 'yearly',
+      next_due_at: '2027-07-20',
+      status: 'unpaid',
+      account: 'b@corp.com',
+      category: '工具',
+      notes: 'B',
+    },
+    { object_id: 'obj_s', tags: ['AI'] }
+  );
+  const merged = mergeObjectPayloads(target, source);
+  assert.equal(merged.payload.amount, 145);
+  assert.equal(merged.payload.next_due_at, '2027-01-20');
+  // account / category / source_url 是身份型字段，不得被换行拼接
+  assert.equal(merged.payload.account, 'a@corp.com');
+  assert.equal(merged.payload.category, '订阅');
+  assert.equal(merged.payload.notes, 'A\n\nB');
+  assert.deepEqual(
+    merged.conflicts.map((c) => c.field).sort(),
+    ['account', 'amount', 'billing_cycle', 'category', 'next_due_at'].sort()
+  );
+  assert.deepEqual(
+    merged.conflicts.find((c) => c.field === 'amount'),
+    { field: 'amount', target: 145, source: 168 }
+  );
+  // title 不作为冲突上报（同名/近似同名合并是常态）
+  assert.ok(!merged.conflicts.some((c) => c.field === 'title'));
+});
+
+test('buildMergeTargetOps uses system ops so merge adds no human locks and preserves existing locks', () => {
+  const target = makeObject(
+    SPEC_URNS.TODO,
+    { title: '预约牙医', status: 'open', priority: 'normal', notes: '周一上午诊所', location: '' },
+    {
+      object_id: 'obj_t',
+      tags: ['工作'],
+      raw_entry_ids: ['raw_t'],
+      field_locks: {
+        'payload.status': {
+          locked_by: 'human',
+          hlc: '0000000000500-00000-devA',
+          updated_at: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }
+  );
+  const source = makeObject(
+    SPEC_URNS.TODO,
+    {
+      title: '预约牙医',
+      status: 'in_progress',
+      priority: 'high',
+      notes: '记得带医保卡',
+      location: '口腔医院',
+    },
+    { object_id: 'obj_s', tags: ['生活'], raw_entry_ids: ['raw_s'] }
+  );
+  const merged = mergeObjectPayloads(target, source);
+  let hlcSeq = 0;
+  let opSeq = 0;
+  const ops = buildMergeTargetOps(target, source, merged, {
+    deviceId: 'devA',
+    createdAt: '2026-01-02T00:00:00.000Z',
+    nextHlc: () => `000000000900${hlcSeq++}-00000-devA`,
+    nextOpId: () => `op_merge_${opSeq++}`,
+  });
+  // 目标已有人工锁字段不被合并覆盖
+  assert.ok(!ops.some((op) => op.path === 'payload.status'));
+  assert.ok(ops.length > 0);
+  assert.ok(ops.every((op) => op.actor_kind === 'system'));
+  let updated = target;
+  for (const op of ops) {
+    const result = applySyncOp(updated, op);
+    assert.equal(result.applied, true, op.path);
+    updated = result.object;
+  }
+  // 合并后 field_locks 与合并前完全一致：无新增 human 锁，既有锁保留
+  assert.deepEqual(updated.field_locks, target.field_locks);
+  assert.equal(updated.field_locks['payload.status']?.locked_by, 'human');
+  assert.equal(updated.field_locks['payload.notes'], undefined);
+  assert.equal(updated.payload.status, 'open');
+  assert.equal(updated.payload.notes, '周一上午诊所\n\n记得带医保卡');
+  assert.equal(updated.payload.location, '口腔医院');
+  assert.deepEqual(updated.tags, ['工作', '生活']);
+  assert.deepEqual(updated.raw_entry_ids, ['raw_t', 'raw_s']);
+  assert.deepEqual(
+    merged.conflicts.map((c) => c.field).sort(),
+    ['priority', 'status'].sort()
+  );
+});
+
+test('findObjectsByTitle matches ignoring spaces and punctuation', () => {
+  const a = makeObject(SPEC_URNS.BILL, { title: 'OpenAI会员续费' }, { object_id: 'obj_a' });
+  const b = makeObject(SPEC_URNS.BILL, { title: 'OpenAI 会员续费' }, { object_id: 'obj_b' });
+  // 归一化后两条标题完全一致 → 都命中（调用方据此判定同名重复）
+  assert.deepEqual(findObjectsByTitle([a, b], 'OpenAI会员续费').map((o) => o.object_id).sort(), ['obj_a', 'obj_b']);
+  assert.deepEqual(findObjectsByTitle([a, b], 'openai 会员续费').map((o) => o.object_id).sort(), ['obj_a', 'obj_b']);
+  const c = makeObject(SPEC_URNS.BILL, { title: '域名续费' }, { object_id: 'obj_c' });
+  assert.deepEqual(findObjectsByTitle([a, b, c], '域名').map((o) => o.object_id), ['obj_c']);
+  assert.equal(findObjectsByTitle([a, b], '不存在的东西').length, 0);
 });

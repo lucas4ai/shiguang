@@ -1,0 +1,26 @@
+{
+  "id": "F-03",
+  "domain": "改字段",
+  "priority": "P0",
+  "title": "详情页：下次扣款日改到 2027-02-05",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_bill_openai_a",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "下次扣款日改到 2027-02-05",
+  "expect": "next_due_at=2027-02-05",
+  "writes": [],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "ai",
+  "requestText": "下次扣款日改到 2027-02-05\n\n【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 \"urn:shiguang:object:bill:1\"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: OpenAI会员续费\ntags: 订阅、AI\npayload: {\n  \"title\": \"OpenAI会员续费\",\n  \"amount\": 145,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"next_due_at\": \"2027-01-20\",\n  \"status\": \"unpaid\",\n  \"category\": \"软件订阅\",\n  \"account\": \"team@example.com\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"团队版，5 人席位\"\n}\n【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与作用域锁定冲突时以作用域锁定为准）：\n1. 「账单到期提醒」；命中关键词：扣款；首选对象类型：urn:shiguang:object:bill:1；处理指令：按账单（bill）处理，不要拆成待办：补充 next_due_at（下次到期/扣款日）、amount/currency、billing_cycle，并设置 reminder_at 为到期当天 09:00（本地时间）或用户指定的提前天数。\n2. 「金额 / 记账」；命中关键词：扣款；首选对象类型：urn:shiguang:object:bill:1；处理指令：金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（monthly/yearly/once），出现日期则写 next_due_at。",
+  "rulesInjected": true,
+  "http": 429,
+  "aiError": "AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model=glm-5.x-fx. pre-call-checks=True, cooldown_list=['0e6fba65-e6e8-4f58-8ea5-0c964ab0b45b', 'f8b24e5b-58ee-489c-8126-45833967dc96', 'fca7d9a0-ee02-47ce-8d03-0a468a42b4a3']\",\"type\":\"rate_limit_error\",\"param\":null,\"code\":\"429\"}}",
+  "verdict": {
+    "status": "SKIP",
+    "note": "AI 端点不可用（HTTP 429）：AI 端点返回 HTTP 429：{\"error\":{\"message\":\"No deployments available for selected model, Try again in 30 seconds. Passed model"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "F-01",
+  "domain": "改字段",
+  "priority": "P0",
+  "title": "详情页：改金额为 160（确定性）",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_bill_openai_a",
+    "specUrn": "urn:shiguang:object:bill:1"
+  },
+  "text": "改金额为 160",
+  "expect": "amount=160",
+  "writes": [
+    {
+      "kind": "patchBatch",
+      "id": "obj_bill_openai_a",
+      "fields": {
+        "amount": 160
+      }
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已将「OpenAI会员续费」金额从 ¥160.00 改为 ¥160.00。",
+  "after": [
+    {
+      "id": "obj_bill_openai_a",
+      "spec": "urn:shiguang:object:bill:1",
+      "title": "OpenAI会员续费",
+      "deleted": false,
+      "payload": {
+        "title": "OpenAI会员续费",
+        "amount": 160,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "next_due_at": "2027-01-20",
+        "status": "unpaid",
+        "category": "软件订阅",
+        "account": "team@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": "团队版，5 人席位"
+      },
+      "tags": [
+        "订阅",
+        "AI"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "amount=160"
+  }
+}

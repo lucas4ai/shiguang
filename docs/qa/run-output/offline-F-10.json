@@ -1,0 +1,73 @@
+{
+  "id": "F-10",
+  "domain": "改字段",
+  "priority": "P1",
+  "title": "详情页：加子任务：发给张总（确定性）",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_todo_report",
+    "specUrn": "urn:shiguang:object:todo:1"
+  },
+  "text": "加子任务：发给张总",
+  "expect": "subtasks 去重并集追加",
+  "writes": [
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.subtasks",
+      "value": [
+        {
+          "id": "sub_a",
+          "text": "整理本周数据",
+          "done": false
+        },
+        {
+          "id": "sub_my1nukvn",
+          "text": "发给张总",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已为「提交周报」添加子任务「发给张总」",
+  "after": [
+    {
+      "id": "obj_todo_report",
+      "spec": "urn:shiguang:object:todo:1",
+      "title": "提交周报",
+      "deleted": false,
+      "payload": {
+        "title": "提交周报",
+        "status": "open",
+        "priority": "normal",
+        "started_at": "2026-12-24T09:00:00+08:00",
+        "due_at": "2026-12-25T18:00:00+08:00",
+        "reminder_at": null,
+        "notes": "",
+        "subtasks": [
+          {
+            "id": "sub_a",
+            "text": "整理本周数据",
+            "done": false
+          },
+          {
+            "id": "sub_my1nukvn",
+            "text": "发给张总",
+            "done": false
+          }
+        ]
+      },
+      "tags": [
+        "工作"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "subtasks=[{\"id\":\"sub_a\",\"text\":\"整理本周数据\",\"done\":false},{\"id\":\"sub_my1nukvn\",\"text\":\"发给张总\",\"done\":false}]"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "id": "N-05",
+  "domain": "多步复合",
+  "priority": "P2",
+  "title": "详情页：标记已回看（剪藏，确定性）",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_clip_url",
+    "specUrn": "urn:shiguang:object:clip:1"
+  },
+  "text": "标记已回看",
+  "expect": "reviewed_at 写入",
+  "writes": [
+    {
+      "kind": "patch",
+      "id": "obj_clip_url",
+      "path": "payload.reviewed_at",
+      "value": "2026-12-24T14:32:14.876Z"
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已标记「CRDT 入门」为已回看。",
+  "after": [
+    {
+      "id": "obj_clip_url",
+      "spec": "urn:shiguang:object:clip:1",
+      "title": "CRDT 入门",
+      "deleted": false,
+      "payload": {
+        "title": "CRDT 入门",
+        "source_url": "https://example.com/crdt-intro",
+        "site_name": "example.com",
+        "snapshot_md": "CRDT 入门文章快照",
+        "highlights": [],
+        "reviewed_at": "2026-12-24T14:32:14.876Z"
+      },
+      "tags": [
+        "技术"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "path=deterministic:handler reviewed_at=2026-12-24T14:32:14.876Z message=已标记「CRDT 入门」为已回看。"
+  }
+}

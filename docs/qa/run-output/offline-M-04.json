@@ -1,0 +1,82 @@
+{
+  "id": "M-04",
+  "domain": "合并/去重",
+  "priority": "P0",
+  "title": "详情页（待办）：把这条合并到另一条「预约牙医」",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_todo_dup_b",
+    "specUrn": "urn:shiguang:object:todo:1"
+  },
+  "text": "把这条合并到另一条「预约牙医」",
+  "expect": "notes 追加、软删当前；目标标量优先",
+  "writes": [
+    {
+      "kind": "merge",
+      "source": "obj_todo_dup_b",
+      "target": "obj_todo_dup_a",
+      "changed": [
+        "notes"
+      ]
+    }
+  ],
+  "merges": [
+    {
+      "source": "obj_todo_dup_b",
+      "sourceTitle": "预约牙医",
+      "target": "obj_todo_dup_a",
+      "targetTitle": "预约牙医",
+      "changed": [
+        "notes"
+      ],
+      "notes": "周一上午诊所\n\n记得带医保卡"
+    }
+  ],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已把「预约牙医」合并到「预约牙医」：字段取并集、备注追加，原对象已移入已删除（可恢复）。",
+  "after": [
+    {
+      "id": "obj_todo_dup_a",
+      "spec": "urn:shiguang:object:todo:1",
+      "title": "预约牙医",
+      "deleted": false,
+      "payload": {
+        "title": "预约牙医",
+        "status": "open",
+        "priority": "normal",
+        "started_at": "2026-12-24T09:00:00+08:00",
+        "due_at": "2026-12-28T10:00:00+08:00",
+        "reminder_at": null,
+        "notes": "周一上午诊所\n\n记得带医保卡"
+      },
+      "tags": [
+        "工作",
+        "生活"
+      ]
+    },
+    {
+      "id": "obj_todo_dup_b",
+      "spec": "urn:shiguang:object:todo:1",
+      "title": "预约牙医",
+      "deleted": true,
+      "payload": {
+        "title": "预约牙医",
+        "status": "open",
+        "priority": "high",
+        "started_at": "2026-12-24T09:00:00+08:00",
+        "due_at": "2026-12-28T10:00:00+08:00",
+        "reminder_at": null,
+        "notes": "记得带医保卡"
+      },
+      "tags": [
+        "生活"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "「预约牙医」→「预约牙医」，源已删除=true"
+  }
+}

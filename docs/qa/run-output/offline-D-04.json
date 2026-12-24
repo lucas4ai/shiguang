@@ -1,0 +1,71 @@
+{
+  "id": "D-04",
+  "domain": "删除/取消",
+  "priority": "P1",
+  "title": "详情页：取消这个待办",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_todo_report",
+    "specUrn": "urn:shiguang:object:todo:1"
+  },
+  "text": "取消这个待办",
+  "expect": "status=cancelled + cancelled_at",
+  "writes": [
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.status",
+      "value": "cancelled"
+    },
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.cancelled_at",
+      "value": "2026-12-24T14:32:12.371Z"
+    },
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.completed_at",
+      "value": null
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已把「提交周报」设为已取消",
+  "after": [
+    {
+      "id": "obj_todo_report",
+      "spec": "urn:shiguang:object:todo:1",
+      "title": "提交周报",
+      "deleted": false,
+      "payload": {
+        "title": "提交周报",
+        "status": "cancelled",
+        "priority": "normal",
+        "started_at": "2026-12-24T09:00:00+08:00",
+        "due_at": "2026-12-25T18:00:00+08:00",
+        "reminder_at": null,
+        "notes": "",
+        "subtasks": [
+          {
+            "id": "sub_a",
+            "text": "整理本周数据",
+            "done": false
+          }
+        ],
+        "cancelled_at": "2026-12-24T14:32:12.371Z",
+        "completed_at": null
+      },
+      "tags": [
+        "工作"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "status=cancelled cancelled_at=2026-12-24T14:32:12.371Z"
+  }
+}

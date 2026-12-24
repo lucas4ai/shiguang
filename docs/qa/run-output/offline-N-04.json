@@ -1,0 +1,77 @@
+{
+  "id": "N-04",
+  "domain": "多步复合",
+  "priority": "P1",
+  "title": "详情页：设成进行中（确定性）",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_todo_report",
+    "specUrn": "urn:shiguang:object:todo:1"
+  },
+  "text": "设成进行中",
+  "expect": "status=in_progress",
+  "writes": [
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.status",
+      "value": "in_progress"
+    },
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.started_at",
+      "value": "2026-12-24T14:32:14.875Z"
+    },
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.completed_at",
+      "value": null
+    },
+    {
+      "kind": "patch",
+      "id": "obj_todo_report",
+      "path": "payload.cancelled_at",
+      "value": null
+    }
+  ],
+  "merges": [],
+  "deletes": [],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已把「提交周报」设为进行中",
+  "after": [
+    {
+      "id": "obj_todo_report",
+      "spec": "urn:shiguang:object:todo:1",
+      "title": "提交周报",
+      "deleted": false,
+      "payload": {
+        "title": "提交周报",
+        "status": "in_progress",
+        "priority": "normal",
+        "started_at": "2026-12-24T14:32:14.875Z",
+        "due_at": "2026-12-25T18:00:00+08:00",
+        "reminder_at": null,
+        "notes": "",
+        "subtasks": [
+          {
+            "id": "sub_a",
+            "text": "整理本周数据",
+            "done": false
+          }
+        ],
+        "completed_at": null,
+        "cancelled_at": null
+      },
+      "tags": [
+        "工作"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "path=deterministic:handler status=in_progress"
+  }
+}

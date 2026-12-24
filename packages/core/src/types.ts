@@ -10,7 +10,7 @@ export type LocalBlobState = 'present' | 'remote_only' | 'purged';
 
 export type RunStatus = 'pending' | 'running' | 'succeeded' | 'failed';
 
-export type RelationKind = 'derived_from' | 'related_to' | 'subtask_of' | 'references';
+export type RelationKind = 'derived_from' | 'related_to' | 'subtask_of' | 'references' | 'merged_into';
 
 export type ActionMode = 'sync' | 'async';
 

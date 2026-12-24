@@ -1,0 +1,76 @@
+{
+  "id": "T-04",
+  "domain": "转类型",
+  "priority": "P2",
+  "title": "详情页：这个想法可以立项了，帮我建个任务",
+  "scope": {
+    "kind": "object",
+    "objectId": "obj_idea_park",
+    "specUrn": "urn:shiguang:object:idea:1"
+  },
+  "text": "这个想法可以立项了，帮我建个任务",
+  "expect": "新建任务（goal 取灵感正文）+ 软删原灵感",
+  "writes": [
+    {
+      "kind": "create",
+      "specUrn": "urn:shiguang:object:task:1",
+      "payload": {
+        "title": "多Agent协作看板",
+        "goal": "把每个 agent 当作可预约的同事",
+        "state": "queued",
+        "permission_scope": "local_read"
+      }
+    },
+    {
+      "kind": "delete",
+      "id": "obj_idea_park",
+      "reason": "converted_to:obj_created_1"
+    }
+  ],
+  "merges": [],
+  "deletes": [
+    {
+      "id": "obj_idea_park",
+      "title": "多Agent协作看板",
+      "reason": "converted_to:obj_created_1"
+    }
+  ],
+  "createdCount": 0,
+  "path": "deterministic:handler",
+  "handlerMessage": "已把「多Agent协作看板」转为任务，原对象已移入已删除（可恢复）。",
+  "after": [
+    {
+      "id": "obj_idea_park",
+      "spec": "urn:shiguang:object:idea:1",
+      "title": "多Agent协作看板",
+      "deleted": true,
+      "payload": {
+        "title": "多Agent协作看板",
+        "body": "把每个 agent 当作可预约的同事",
+        "maturity": "spark"
+      },
+      "tags": [
+        "产品"
+      ]
+    },
+    {
+      "id": "obj_created_1",
+      "spec": "urn:shiguang:object:task:1",
+      "title": "多Agent协作看板",
+      "deleted": false,
+      "payload": {
+        "title": "多Agent协作看板",
+        "goal": "把每个 agent 当作可预约的同事",
+        "state": "queued",
+        "permission_scope": "local_read"
+      },
+      "tags": [
+        "产品"
+      ]
+    }
+  ],
+  "verdict": {
+    "status": "PASS",
+    "note": "createdTask=true ideaDeleted=true"
+  }
+}

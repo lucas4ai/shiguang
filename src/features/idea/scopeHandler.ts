@@ -222,11 +222,12 @@ export async function handleIdeaObjectCommand(
     if (targetMaturity) return applyMaturityChange(ctx, target, targetMaturity);
   }
 
-  // 3. 归档。
+  // 3. 归档（容忍「归档这个灵感 / 把这条归档 / 归档」等说法）。
   if (
-    new RegExp(`^(?:把它|将它|把这个|把该对象|把该灵感)?\\s*(?:对象|灵感)?归档\\s*${TAIL}$`).test(
-      text
-    )
+    new RegExp(
+      `^(?:(?:把它|将它|把这个|把该对象|把该灵感|把这条|这条|这个)\\s*)?(?:对象|灵感)?归档(?:这个|这条|该|它)?\\s*(?:灵感|对象)?\\s*${TAIL}$`
+    ).test(text) ||
+    new RegExp(`^归档(?:这个|这条|该)?(?:灵感|对象)?\\s*${TAIL}$`).test(text)
   ) {
     return applyMaturityChange(ctx, target, 'archived');
   }
