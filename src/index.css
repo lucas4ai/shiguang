@@ -43,6 +43,10 @@
   --sg-status-warning: #b57a26;
   --sg-status-danger: #c04b4b;
   --sg-status-muted: #a0a09a;
+
+  /* Unified scroll clearance for the sticky bottom composer (bottom mode
+   * height + bottom-3 offset + breathing room). Change here only. */
+  --sg-composer-space: 132px;
 }
 
 .dark {
@@ -169,6 +173,37 @@
 .sg-view-pane {
   position: relative;
   background-color: var(--sg-canvas);
+}
+
+/* Single source of bottom clearance for every pane with a sticky composer;
+ * the grid is the sticky element's containing block, so one rule replaces the
+ * scattered per-page pb-28 compensations. */
+.sg-main-grid {
+  padding-bottom: var(--sg-composer-space);
+}
+
+/* Compact bottom-bar variant: single-line input + toolbar, no idle diorama. */
+.sg-composer-shell[data-variant='bottom'] .sg-composer-card {
+  min-height: 84px;
+  display: flex;
+  align-items: center;
+}
+.sg-composer-shell[data-variant='bottom'] .sg-composer-content {
+  width: 100%;
+}
+.sg-composer-shell[data-variant='bottom'] .sg-composer-bg,
+.sg-composer-shell[data-variant='bottom'] .sg-diorama-overlay,
+.sg-composer-shell[data-variant='bottom'] .sg-typing-beam {
+  display: none;
+}
+.sg-composer-shell[data-variant='bottom'] .sg-reveal-input {
+  opacity: 1;
+  transform: none;
+}
+.sg-composer-shell[data-variant='bottom'] .sg-reveal-toolbar {
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 
 @keyframes sg-view-switch-enter {

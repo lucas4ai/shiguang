@@ -123,7 +123,7 @@ export function createSeedDataset(): SeedDataset {
       raw_id: 'raw_06',
       modality: 'mixed',
       content_text:
-        '午后在本子上画了拾光 PC 工作台的空间栅格与卡片留白草图：克制的单层边框、去掉彩色胶囊标签，把元数据退成安静的灰阶行内文字。',
+        '把本地优先应用的 IndexedDB 建模笔记整理成文：store 划分、版本迁移、派生索引重建三条主线。',
       blob_ids: [blobs[2].blob_id],
       source_device: DEV_PC,
       source_app: 'shiguang-web',
@@ -213,7 +213,7 @@ export function createSeedDataset(): SeedDataset {
       prompt_version: 'v1.0',
       status: 'succeeded',
       outputs: [
-        { object_id: 'obj_note_01', spec_urn: SPEC_URNS.NOTE, action: 'created', summary: '整理 PC 工作台排版与视觉规范笔记' },
+        { object_id: 'obj_note_01', spec_urn: SPEC_URNS.NOTE, action: 'created', summary: '整理 IndexedDB 数据建模实践笔记' },
       ],
       created_at: t(34),
       finished_at: t(33.97),
@@ -281,18 +281,18 @@ export function createSeedDataset(): SeedDataset {
       tags: ['设计原则', 'Web工作台'],
       privacy: { local_only: false, allow_vector: true },
       payload: buildNotePayload({
-        title: '拾光 PC 工作台界面秩序与留白笔记',
-        summary: '以单层 hairline 边框和安静的灰阶行内元数据取代喧闹的卡片嵌套与彩色胶囊标签。',
+        title: '本地优先应用的 IndexedDB 数据建模实践',
+        summary: '用对象仓库 + 手写倒排索引在浏览器里承载万级记录：从 store 设计、版本迁移到索引自愈的完整路径。',
         body_md:
-          '### 核心判断\n\n个人知识中枢每天被高频打开，视觉噪音会直接消耗注意力。工作台应该像一张整理干净的橡木书桌：\n\n1. **对象为主角**：卡片第一行直接呈现标题与核心内容，来源时间、协议类型与标签退为安静的行内文字。\n2. **单层深度**：不把带阴影的小卡片套在大卡片里面，使用留白与 1px 细线区分层次。\n3. **人机边界清晰**：人工编辑过的字段立即上锁（field_locks），让用户敢于随时让 AI 重新解析原始输入。',
+          '### 核心判断\n\n本地优先应用的数据都在浏览器里，IndexedDB 的建模直接决定检索与同步上限。\n\n1. **一个 store 一类事实**：objects / raw_entries / sync_ops 分开存，杜绝大宽表。\n2. **版本迁移要自愈**：DB 升级时按 meta 标记重建派生索引，而不是要求用户清库。\n3. **派生数据可再生**：倒排索引、search_docs 都是对象仓库的投影，随时可从源数据重建。',
         key_points: [
-          '采用中性的纸面灰白画布与深矿青单一主色',
-          '所有时间戳、计数、HLC 序列严格使用等宽数字',
+          'token 倒排表用 token→postings 两级结构，写放大靠 diff-skip 控制',
+          '升级迁移把 v1 老库按 search_docs 一次性重建索引',
           '保留未知第三方 spec_urn 的通用只读降级卡片',
         ],
         category: '产品设计',
         note_status: 'done',
-        aliases: ['工作台视觉规范', '界面秩序笔记'],
+        aliases: ['IndexedDB 建模', '本地优先数据层'],
         media_refs: [blobs[2].blob_id],
         cover_ref: blobs[2].blob_id,
         pinned: true,
@@ -373,7 +373,7 @@ export function createSeedDataset(): SeedDataset {
         title: '十二月个人复盘与下月计划',
         summary: '回顾十二月的阅读、写作与运动习惯，确定下月的三个重点目标。',
         body_md:
-          '## 本月做得不错的事\n\n- 完成了工作台视觉规范的第一版整理\n- 保持了每周 3 次以上的运动频率\n- 把零散的会议记录统一迁移到了笔记对象里\n\n## 需要调整的地方\n\n> 输出节奏不稳定，常常集中在月底补写。\n\n## 下月三个重点\n\n- [ ] 每周完成一篇 800 字以上的技术笔记\n- [ ] 整理「个人知识管理」分类下的旧笔记\n- [ ] 每天固定 30 分钟运动时间',
+          '## 本月做得不错的事\n\n- 完成了 IndexedDB 数据建模实践笔记的初稿\n- 保持了每周 3 次以上的运动频率\n- 把零散的会议记录统一迁移到了笔记对象里\n\n## 需要调整的地方\n\n> 输出节奏不稳定，常常集中在月底补写。\n\n## 下月三个重点\n\n- [ ] 每周完成一篇 800 字以上的技术笔记\n- [ ] 整理「个人知识管理」分类下的旧笔记\n- [ ] 每天固定 30 分钟运动时间',
         key_points: [
           '保持每周两次长文输出',
           '完成架构笔记系列整理',

@@ -88,6 +88,7 @@ import { HistoryView } from './features/HistoryView';
 import { TodoView } from './features/TodoView';
 import { SettingsView } from './features/SettingsView';
 import { randomId } from './utils/crypto';
+import { recordSearchTerm } from './utils/searchHistory';
 import {
   bundleToMarkdownArchive,
   getObjectTitle,
@@ -323,6 +324,7 @@ export default function App() {
   const [aiSettings, setAiSettings] = useState<AISettings>(DEFAULT_AI_SETTINGS);
   const [syncSettings, setSyncSettings] = useState<SyncSettings>(DEFAULT_SYNC_SETTINGS);
   const [lastHLC, setLastHLC] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [semanticRecall, setSemanticRecall] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem('shiguang_semantic_recall') === '1';
@@ -640,6 +642,8 @@ export default function App() {
         scopeHint?: string;
         allowedSpecUrns?: string[];
         targetObjectId?: string;
+        /** Prepended to the success notice when new objects were created. */
+        noticePrefix?: string;
       }
     ) => {
       const modelTag =
@@ -1062,7 +1066,7 @@ export default function App() {
         } else if (createdIds.length > 0) {
           if (firstResultSpec) navigateView(getViewForSpec(firstResultSpec));
           setSelectedObjectId(createdIds[0]);
-          showNotice('info', formatTriageOutputsNotice(outputs));
+          showNotice('info', `${options?.noticePrefix ?? ''}${formatTriageOutputsNotice(outputs)}`);
         } else if (rawItemsCount > 0 && items.length === 0) {
           showNotice(
             'info',
@@ -1283,6 +1287,20 @@ export default function App() {
   ) => {
     setSubmitting(true);
     try {
+      // Search scope: 检索意图优先，无命中时 AI 兜底建对象。
+      if (scope.kind === 'search') {
+        const clean = text.trim();
+        if (!clean) return;
+        const hits = await handleSearchQuery(clean);
+        if (hits.length > 0) {
+          setSearchQuery(clean);
+          recordSearchTerm(clean);
+          showNotice('info', `检索到 ${hits.length} 条匹配「${clean}」的内容。`);
+          return;
+        }
+        // No lexical hit: clear both inputs and let AI triage create from this intent.
+        setSearchQuery('');
+      }
       const ctx = buildScopeContext(scope, text, extras);
       const handled = await runScopeActionHandlers(ctx);
       if (handled) {
@@ -1354,6 +1372,8 @@ export default function App() {
             ? [ctx.target?.spec_urn ?? scope.specUrn ?? '']
             : resolveAllowedSpecUrns(scope, extras.selectedSpecUrns),
         targetObjectId: scope.kind === 'object' ? scope.objectId : undefined,
+        noticePrefix:
+          scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
       });
     } catch (err) {
       showNotice(
@@ -1843,7 +1863,8 @@ export default function App() {
     if (selectedObject && view === paneView && paneView !== 'media' && paneView !== 'idea' && paneView !== 'task' && paneView !== 'clip') {
       const paneLabel = NAV_ITEMS.find((n) => n.id === paneView)?.label ?? currentNavLabel;
       return (
-        <div className="space-y-4 pb-28">
+        <>
+        <div className="space-y-4">
           <EnterOnce key={selectedObject.object_id} className="w-full">
             <ObjectWorkspace
             obj={selectedObject}
@@ -1878,6 +1899,7 @@ export default function App() {
               )}
             />
           </EnterOnce>
+        </div>
           <ScopeComposer
             scope={{
               kind: 'object',
@@ -1888,12 +1910,13 @@ export default function App() {
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
-        </div>
+        </>
       );
     }
     if (paneView === 'todo') {
       return (
-        <div className="space-y-4 pb-28">
+        <>
+        <div className="space-y-4">
           <TodoView
             objects={objects}
             blobsById={blobsById}
@@ -1904,12 +1927,13 @@ export default function App() {
             onCreateQuickTodo={handleQuickCreateTodo}
             onGoCapture={() => navigateView('capture')}
           />
+        </div>
           <ScopeComposer
             scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
-        </div>
+        </>
       );
     }
     if (paneView === 'objects') {
@@ -1988,7 +2012,8 @@ export default function App() {
     const typeObjects = sortPinnedNotes(objects.filter((o) => o.spec_urn === typeSpec));
     const hasDedicatedView = paneView === 'note' || paneView === 'media' || paneView === 'idea' || paneView === 'task' || paneView === 'clip';
     return (
-      <div className="space-y-5 pb-28">
+      <>
+        <div className="space-y-5">
         {!hasDedicatedView && (
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-1">
@@ -2132,6 +2157,7 @@ export default function App() {
             ))}
           </div>
         )}
+        </div>
         <ScopeComposer
           scope={
             selectedObject && selectedObject.spec_urn === typeSpec && view === paneView
@@ -2141,9 +2167,9 @@ export default function App() {
           submitting={submitting}
           onSubmit={handleScopeSubmit}
         />
-      </div>
-    );
-  };
+        </>
+      );
+    };
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex">
@@ -2251,7 +2277,7 @@ export default function App() {
                 <div className="h-36 rounded-2xl border border-line bg-surface animate-pulse" />
               </div>
             ) : (
-              <div className="grid w-full min-w-0">
+              <div className="grid w-full min-w-0 sg-main-grid">
                 {visitedViews.includes('capture') && (
                   <KeepAlivePane
                     active={view === 'capture'}
@@ -2289,6 +2315,8 @@ export default function App() {
                   >
                     <SearchView
                       active={view === 'search'}
+                      query={searchQuery}
+                      onQueryChange={setSearchQuery}
                       searchDocs={searchDocs}
                       objectsById={objectsById}
                       blobsById={blobsById}
@@ -2297,6 +2325,13 @@ export default function App() {
                       onQueryMeasured={handleSearchMeasured}
                       onSelectObject={(o) => openObjectById(o.object_id)}
                       onRebuildIndex={handleRebuildIndex}
+                    />
+                    <ScopeComposer
+                      scope={{ kind: 'search' }}
+                      draftValue={searchQuery}
+                      onDraftChange={setSearchQuery}
+                      submitting={submitting}
+                      onSubmit={handleScopeSubmit}
                     />
                   </KeepAlivePane>
                 )}

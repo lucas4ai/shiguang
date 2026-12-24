@@ -17,7 +17,7 @@ import { getSpecLabel } from '../../utils/format';
 import { STATUS_FIELD_BY_SPEC } from '../../design/statusSemantics';
 import { STATUS_SEMANTICS } from '../../design/statusSemantics';
 
-export type ScopeKind = 'home' | 'type' | 'object';
+export type ScopeKind = 'home' | 'type' | 'object' | 'search';
 
 export interface ScopeComposerScope {
   kind: ScopeKind;
@@ -155,6 +155,9 @@ export function buildScopeHint(
   selectedSpecUrns: readonly string[] = [],
   target: ShiguangObject | null = null
 ): string {
+  if (scope.kind === 'search') {
+    return '【检索优先】用户正在检索页输入：若是在查找已有内容请返回空 items（客户端会先做词法检索）；若明确是新内容或创建意图，请按全部对象类型自主分流创建新对象。';
+  }
   if (scope.kind === 'object') {
     const label = getSpecLabel(scope.specUrn ?? target?.spec_urn ?? '');
     const title = target?.payload?.title;

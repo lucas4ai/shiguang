@@ -53,6 +53,15 @@ interface CaptureComposerProps {
   autoTriage: boolean;
   /** Whether the capture view is visible; pauses idle animations while hidden. */
   active?: boolean;
+  /** `full` (home page) keeps the full idle diorama; `bottom` is the compact sticky bar. */
+  variant?: 'full' | 'bottom';
+  /** Input placeholder override (e.g. search scope). */
+  placeholder?: string;
+  /** Controlled text value (search scope shares state with the hero input). */
+  textValue?: string;
+  onTextChange?: (value: string) => void;
+  /** Keep the text after submit (search scope retains the query). */
+  clearOnSubmit?: boolean;
   /** Optional scope selector injected by ScopeComposer (home scope). */
   scopeControl?: React.ReactNode;
   onSubmit: (payload: CaptureSubmitPayload) => Promise<void>;
@@ -108,10 +117,25 @@ export function CaptureComposer({
   submitting,
   autoTriage,
   active = true,
+  variant = 'full',
+  placeholder = '记点什么…',
+  textValue,
+  onTextChange,
+  clearOnSubmit = true,
   scopeControl,
   onSubmit,
 }: CaptureComposerProps) {
-  const [text, setText] = useState('');
+  const isBottom = variant === 'bottom';
+  // All internal text updates also notify a controlled parent (search scope).
+  const setText = (next: string | ((prev: string) => string)) => {
+    const resolved = typeof next === 'function' ? next(text) : next;
+    setTextState(resolved);
+    onTextChange?.(resolved);
+  };
+  useEffect(() => {
+    if (textValue !== undefined && textValue !== text) setTextState(textValue);
+  }, [textValue]);
+  const [text, setTextState] = useState('');
   const [attachments, setAttachments] = useState<BlobRecord[]>([]);
   const [dragKind, setDragKind] = useState<DropKind | null>(null);
   const [buttonDropTarget, setButtonDropTarget] = useState<'file' | null>(null);
@@ -163,6 +187,7 @@ export function CaptureComposer({
   const dragCounterRef = useRef(0);
 
   const showAnimatedHint =
+    !isBottom &&
     idlePhase !== 'ambient' &&
     !focused &&
     !text &&
@@ -493,7 +518,7 @@ export function CaptureComposer({
       localOnly: false,
       runTriage: autoTriage,
     });
-    setText('');
+    if (clearOnSubmit) setText('');
     setAttachments([]);
     setIsTyping(false);
     setCaretIdx(0);
@@ -548,7 +573,7 @@ export function CaptureComposer({
     idleDismissed,
   ]);
 
-  const isAmbientIdle = idlePhase === 'ambient';
+  const isAmbientIdle = !isBottom && idlePhase === 'ambient';
 
   const shellState = dragKind
     ? DROP_KIND_META[dragKind].stateAttr
@@ -560,7 +585,7 @@ export function CaptureComposer({
           ? `media-${mediaPulse}`
           : isTyping
             ? 'typing'
-            : !isAmbientIdle
+            : isBottom || !isAmbientIdle
               ? 'active'
               : 'idle';
 
@@ -609,6 +634,7 @@ export function CaptureComposer({
     <div
       ref={shellRef}
       className="sg-composer-shell"
+      data-variant={variant}
       data-state={shellState}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => {
@@ -795,13 +821,17 @@ export function CaptureComposer({
         )}
 
         {/* Minimal text input with calm crossfade idle prompt + real caret spotlight & keystroke ripple */}
-        <div className="sg-reveal-input relative px-5 sm:px-6 pt-5 pb-2.5 overflow-hidden">
+        <div
+          className={`sg-reveal-input relative overflow-hidden ${
+            isBottom ? 'px-4 sm:px-5 pt-2 pb-1' : 'px-5 sm:px-6 pt-5 pb-2.5'
+          }`}
+        >
           <label htmlFor="main-capture-input" className="sr-only">
             输入内容
           </label>
 
           {/* Minimalist GPU-composited caret halo & single-node keybeat pulse (zero per-keystroke DOM churn) */}
-          {focused && caretPos && (
+          {focused && caretPos && !isBottom && (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 bottom-2.5 overflow-hidden"
@@ -826,14 +856,16 @@ export function CaptureComposer({
           )}
 
           {/* Hidden mirror used strictly to measure the real caret coordinate without breaking Chinese IME */}
-          <div
-            ref={mirrorRef}
-            aria-hidden="true"
-            className="pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-base leading-relaxed whitespace-pre-wrap break-words font-sans"
-          >
-            {text.slice(0, caretIdx)}
-            <span ref={mirrorMarkerRef}>{'\u200b'}</span>
-          </div>
+          {!isBottom && (
+            <div
+              ref={mirrorRef}
+              aria-hidden="true"
+              className="pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-base leading-relaxed whitespace-pre-wrap break-words font-sans"
+            >
+              {text.slice(0, caretIdx)}
+              <span ref={mirrorMarkerRef}>{'\u200b'}</span>
+            </div>
+          )}
 
           {showAnimatedHint && (
             <div
@@ -849,7 +881,7 @@ export function CaptureComposer({
           <textarea
             ref={textareaRef}
             id="main-capture-input"
-            rows={3}
+            rows={isBottom ? 1 : 3}
             value={
               recording && recordMode === 'transcribe'
                 ? [baseTextRef.current, liveTranscript].filter(Boolean).join('\n')
@@ -896,8 +928,10 @@ export function CaptureComposer({
                 void handleSubmit();
               }
             }}
-            placeholder={isAmbientIdle || showAnimatedHint ? '' : '记点什么…'}
-            className="relative z-10 w-full resize-none bg-transparent text-base leading-relaxed text-ink placeholder:text-ink-muted focus:outline-none"
+            placeholder={isAmbientIdle || showAnimatedHint ? '' : placeholder}
+            className={`relative z-10 w-full resize-none bg-transparent leading-relaxed text-ink placeholder:text-ink-muted focus:outline-none ${
+              isBottom ? 'py-1 text-sm' : 'text-base'
+            }`}
           />
 
           {/* Subtle glowing typing wave beam along the bottom edge of the text area */}
@@ -912,7 +946,9 @@ export function CaptureComposer({
 
         {/* Clean single-row modality & submit toolbar (fitted cleanly for 390px mobile) */}
         <div
-          className="sg-reveal-toolbar flex items-center justify-between gap-1 px-2.5 sm:px-3.5 pb-3 pt-1"
+          className={`sg-reveal-toolbar flex items-center justify-between gap-1 px-2.5 sm:px-3.5 ${
+            isBottom ? 'pb-1.5 pt-0' : 'pb-3 pt-1'
+          }`}
           onMouseDown={(e) => {
             // Keep textarea focus intact across toolbar clicks so the idle overlay never intercepts mouseup
             if (e.target !== e.currentTarget || focused) {

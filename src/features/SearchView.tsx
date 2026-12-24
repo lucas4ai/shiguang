@@ -23,6 +23,7 @@ import {
 import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import { splitHighlightSegments } from '../utils/searchHighlight';
 import { SEARCH_DEBOUNCE_MS, createLatestOnly, debounce } from '../utils/searchQuery';
+import { loadSearchHistory } from '../utils/searchHistory';
 import { SEMANTIC_CANDIDATE_CAP, fuseSearchResults, semanticRecall } from '../utils/semanticRecall';
 import { extractSuggestedQueries, pickRecommendedDocs } from '../utils/searchRecommend';
 import {
@@ -40,6 +41,9 @@ interface SearchViewProps {
   objectsById: Record<string, ShiguangObject>;
   blobsById: Record<string, BlobRecord>;
   initialQuery?: string;
+  /** Controlled query shared with the search-scoped bottom composer. */
+  query?: string;
+  onQueryChange?: (value: string) => void;
   /** Whether this view is currently visible (keep-alive panes stay mounted). */
   active?: boolean;
   /**
@@ -123,14 +127,18 @@ export function SearchView({
   blobsById,
   initialQuery = '',
   active = true,
+  query: queryProp,
+  onQueryChange,
   onQuery,
   semantic,
   onQueryMeasured,
   onSelectObject,
   onRebuildIndex,
 }: SearchViewProps) {
-  const [query, setQuery] = useState(initialQuery);
-  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
+  const [internalQuery, setInternalQuery] = useState(initialQuery);
+  const query = queryProp ?? internalQuery;
+  const setQuery = onQueryChange ?? setInternalQuery;
+  const [debouncedQuery, setDebouncedQuery] = useState(query);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [historyOnlyCount, setHistoryOnlyCount] = useState(0);
   const [visibleCount, setVisibleCount] = useState(50);
@@ -155,6 +163,22 @@ export function SearchView({
   const runQuery = useMemo(() => createLatestOnly(), []);
 
   useEffect(() => () => scheduleQuery.cancel(), [scheduleQuery]);
+
+  // External query updates (e.g. search-scoped bottom composer) jump straight
+  // to the debounced value; local typing keeps the 200ms trailing debounce.
+  const lastEmittedQueryRef = useRef(query);
+  useEffect(() => {
+    if (queryProp === undefined || queryProp === lastEmittedQueryRef.current) return;
+    lastEmittedQueryRef.current = queryProp;
+    scheduleQuery.cancel();
+    setDebouncedQuery(queryProp);
+  }, [queryProp, scheduleQuery]);
+
+  const handleQueryInput = (value: string) => {
+    if (queryProp !== undefined) lastEmittedQueryRef.current = value;
+    setQuery(value);
+    scheduleQuery(value);
+  };
 
   useEffect(() => {
     if (!active) return;
@@ -256,7 +280,7 @@ export function SearchView({
   );
 
   const suggestedQueries = useMemo(
-    () => extractSuggestedQueries(searchDocs, 5),
+    () => Array.from(new Set([...loadSearchHistory(), ...extractSuggestedQueries(searchDocs, 5)])).slice(0, 5),
     [searchDocs]
   );
 
@@ -321,17 +345,13 @@ export function SearchView({
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
                 if (query) {
-                  setQuery('');
-                  scheduleQuery('');
+                  handleQueryInput('');
                 } else {
                   e.currentTarget.blur();
                 }
               }
             }}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              scheduleQuery(e.target.value);
-            }}
+            onChange={(e) => handleQueryInput(e.target.value)}
             placeholder="搜索笔记、待办、白板图片、音频或剪藏…"
             className="w-full h-12 sm:h-14 bg-transparent px-3.5 text-sm sm:text-base text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
@@ -342,8 +362,7 @@ export function SearchView({
                 type="button"
                 aria-label="清空搜索词"
                 onClick={() => {
-                  setQuery('');
-                  scheduleQuery('');
+                  handleQueryInput('');
                   searchInputRef.current?.focus();
                 }}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
@@ -400,8 +419,7 @@ export function SearchView({
                     key={term}
                     type="button"
                     onClick={() => {
-                      setQuery(term);
-                      scheduleQuery(term);
+                      handleQueryInput(term);
                       searchInputRef.current?.focus();
                     }}
                     className="text-ink-secondary hover:text-accent transition-colors whitespace-nowrap"
@@ -574,8 +592,7 @@ export function SearchView({
                 <button
                   type="button"
                   onClick={() => {
-                    setQuery('');
-                    scheduleQuery('');
+                    handleQueryInput('');
                     searchInputRef.current?.focus();
                   }}
                   className="text-xs font-medium text-accent hover:underline"
