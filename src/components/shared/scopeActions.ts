@@ -13,7 +13,7 @@ import {
   type RawEntry,
   type ShiguangObject,
 } from '@shiguang/core';
-import { getSpecLabel } from '../../utils/format';
+import { getObjectTitle, getSpecLabel } from '../../utils/format';
 import { BUILTIN_SPEC_URNS, listScopeSpecUrns } from '../../utils/objectMenu';
 import { STATUS_FIELD_BY_SPEC } from '../../design/statusSemantics';
 import { STATUS_SEMANTICS } from '../../design/statusSemantics';
@@ -152,6 +152,36 @@ export function resolveAllowedSpecUrns(
 }
 
 /**
+ * Builds the 「当前对象完整信息」 block for object-scoped input (ADR-004 §2).
+ *
+ * The AI must answer questions about the object and produce partial updates
+ * against it from its real values, so the full payload (plus spec_urn, title
+ * and tags) is serialized into the request text. Returns '' when there is no
+ * concrete target object.
+ */
+export function buildObjectContextBlock(target: ShiguangObject | null | undefined): string {
+  if (!target) return '';
+  const payload = target.payload ?? {};
+  const title =
+    typeof payload.title === 'string' && payload.title.trim() ? payload.title.trim() : null;
+  try {
+    const json = JSON.stringify(payload, null, 2);
+    const tags = Array.isArray(target.tags) && target.tags.length > 0
+      ? target.tags.join('、')
+      : '（无）';
+    return [
+      '【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：',
+      `spec_urn: ${target.spec_urn}`,
+      `title: ${title ?? getObjectTitle(target)}`,
+      `tags: ${tags}`,
+      `payload: ${json}`,
+    ].join('\n');
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Builds a client-side scope instruction appended to the triage request text.
  * The stored RawEntry keeps the user's original text untouched; no server
  * changes are required.
@@ -170,7 +200,11 @@ export function buildScopeHint(
     const title = target?.payload?.title;
     const name = typeof title === 'string' && title.trim() ? `「${title.trim()}」` : '';
     // 自定义对象同样需要把 spec_urn 注入提示，AI 输出才能命中目标对象。
-    return `【作用域锁定】本次输入只针对当前这一条${label}对象${name}（spec_urn 必须为 "${urn}"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。`;
+    const lockHint = `【作用域锁定】本次输入只针对当前这一条${label}对象${name}（spec_urn 必须为 "${urn}"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。`;
+    const questionHint =
+      '如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。';
+    const contextBlock = buildObjectContextBlock(target);
+    return contextBlock ? `${lockHint}\n${questionHint}\n${contextBlock}` : `${lockHint}\n${questionHint}`;
   }
   if (scope.kind === 'type') {
     const urn = scope.specUrn ?? '';

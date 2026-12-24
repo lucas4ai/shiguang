@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import { getObjectViewStorageKey, resolveStatus } from '../../design';
 import {
+  buildObjectContextBlock,
   buildScopeHint,
   buildScopePlaceholder,
   filterTriageItemsByScope,
@@ -75,6 +76,49 @@ test('scope hints and triage filtering stay inside the locked scope', () => {
     [SPEC_URNS.TODO]
   );
   assert.deepEqual(filtered, [{ spec_urn: SPEC_URNS.TODO }]);
+});
+
+test('object scope hint injects the full target payload as 当前对象完整信息', () => {
+  const bill = makeObject(SPEC_URNS.BILL, {
+    title: 'OpenAI会员续费',
+    amount: 145,
+    currency: 'CNY',
+    billing_cycle: 'monthly',
+    next_due_at: '2026-07-20',
+    status: 'unpaid',
+    auto_renew: true,
+    notes: '团队版，每月 20 号扣款',
+  });
+  const hint = buildScopeHint(
+    { kind: 'object', specUrn: SPEC_URNS.BILL, objectId: 'obj_1' },
+    [],
+    bill
+  );
+  // 作用域锁定提示仍然存在。
+  assert.match(hint, /【作用域锁定】/);
+  assert.match(hint, /禁止新建对象/);
+  // 问答契约：要求提问时用 answer 回答，纯问答 items 为空。
+  assert.match(hint, /answer/);
+  assert.match(hint, /items 返回空数组/);
+  // 完整对象上下文：spec_urn + title + 全量 payload 字段。
+  assert.match(hint, /【当前对象完整信息】/);
+  assert.match(hint, /spec_urn: urn:shiguang:object:bill:1/);
+  assert.match(hint, /title: OpenAI会员续费/);
+  assert.match(hint, /payload: \{/);
+  for (const field of [
+    '"amount": 145',
+    '"currency": "CNY"',
+    '"billing_cycle": "monthly"',
+    '"next_due_at": "2026-07-20"',
+    '"status": "unpaid"',
+    '"auto_renew": true',
+    '"notes": "团队版，每月 20 号扣款"',
+  ]) {
+    assert.ok(hint.includes(field), `hint 应包含字段 ${field}`);
+  }
+  // 非 object 作用域不注入对象上下文。
+  assert.ok(!buildScopeHint({ kind: 'type', specUrn: SPEC_URNS.BILL }, [], bill).includes('【当前对象完整信息】'));
+  assert.equal(buildObjectContextBlock(null), '');
 });
 
 test('mergeObjectScopedPayload appends text, unions arrays and respects human locks', () => {

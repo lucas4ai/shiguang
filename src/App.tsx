@@ -403,6 +403,17 @@ export default function App() {
     busy: boolean;
   } | null>(null);
   const [notice, setNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
+  /**
+   * AI 对 object 作用域提问的回答卡（ADR-004 §2 answer 契约）：仅在当前
+   * 对象作用域返回了 answer 时展示，可手动关闭或切换对象时自动清空。
+   */
+  const [scopeAnswer, setScopeAnswer] = useState<{
+    objectId: string;
+    objectTitle: string;
+    answer: string;
+    /** 同次返回里已应用的字段变更摘要（有 items 时）。 */
+    changedSummary?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!metaOpen) return;
@@ -844,6 +855,8 @@ export default function App() {
           provider?: string;
           model_name?: string;
           prompt_version?: string;
+          /** object 作用域问答的直接回答（ADR-004 §2 answer 契约）。 */
+          answer?: string;
           items?: Array<{
             spec_urn: string;
             tags?: string[];
@@ -1093,11 +1106,27 @@ export default function App() {
             finished_at: new Date().toISOString(),
           });
           await refreshState();
+          const answerText = typeof data.answer === 'string' ? data.answer.trim() : '';
+          if (answerText) {
+            // 问答（可带字段变更）：展示独立的 AI 回答卡，纯问答不写任何对象字段。
+            setScopeAnswer({
+              objectId: current.object_id,
+              objectTitle: getObjectTitle(current),
+              answer: answerText,
+              ...(scopedOutputs.length > 0
+                ? { changedSummary: formatTriageOutputsNotice(scopedOutputs) }
+                : {}),
+            });
+          } else if (scopedOutputs.length === 0) {
+            setScopeAnswer(null);
+          }
           showNotice(
             'info',
             scopedOutputs.length > 0
               ? formatTriageOutputsNotice(scopedOutputs)
-              : '原始输入已保存为原件，AI 未给出可合并到该对象的字段变更（可在「历史」中重新解析）。'
+              : answerText
+                ? 'AI 已针对当前对象作答（只读回答，未修改对象）。'
+                : '原始输入已保存为原件，AI 未给出可合并到该对象的字段变更（可在「历史」中重新解析）。'
           );
           affectedIds = [current.object_id];
           return affectedIds;
@@ -1466,6 +1495,8 @@ export default function App() {
     extras: ScopeComposerExtras = {}
   ) => {
     setSubmitting(true);
+    // 新的作用域输入开始时先收起上一次的 AI 回答卡，避免跨对象串台。
+    setScopeAnswer(null);
     try {
       // Search scope: 检索意图优先，无命中时 AI 兜底建对象；检索动作权威留痕。
       if (scope.kind === 'search') {
@@ -2195,6 +2226,39 @@ export default function App() {
   const currentNavLabel = navItems.find((n) => n.id === view)?.label ?? '记录';
   const CurrentNavIcon = navItems.find((n) => n.id === view)?.icon ?? Layers;
 
+  /** AI 回答卡（ADR-004 §2 answer 契约）：仅依附于它所属的对象展示。 */
+  const renderScopeAnswerCard = (objectId: string | null | undefined) => {
+    if (!scopeAnswer || !objectId || scopeAnswer.objectId !== objectId) return null;
+    return (
+      <div
+        role="status"
+        aria-label="AI 回答"
+        className="mb-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm text-ink shadow-sm"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-accent min-w-0">
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">AI 回答 · 「{scopeAnswer.objectTitle}」</span>
+          </div>
+          <button
+            type="button"
+            aria-label="关闭 AI 回答"
+            onClick={() => setScopeAnswer(null)}
+            className="shrink-0 rounded p-0.5 text-ink-muted hover:text-ink"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-ink">{scopeAnswer.answer}</p>
+        {scopeAnswer.changedSummary && (
+          <p className="mt-2 border-t border-accent/20 pt-2 text-xs text-ink-muted">
+            {scopeAnswer.changedSummary}
+          </p>
+        )}
+      </div>
+    );
+  };
+
   const renderObjectPane = (paneView: ObjectView) => {
     // media / idea / task / clip 详情内嵌在各自专属视图中，不走通用 ObjectWorkspace。
     // note / bill / 自定义对象详情复用 ObjectWorkspace（SchemaPayloadForm 自动渲染表单）。
@@ -2239,6 +2303,7 @@ export default function App() {
             />
           </EnterOnce>
         </div>
+          {renderScopeAnswerCard(selectedObject.object_id)}
           <ScopeComposer
             scope={{
               kind: 'object',
@@ -2530,6 +2595,11 @@ export default function App() {
         </div>
         </div>
         <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
+          {renderScopeAnswerCard(
+            selectedObject && selectedObject.spec_urn === typeSpec && view === paneView
+              ? selectedObject.object_id
+              : null
+          )}
           <ScopeComposer
             scope={
               selectedObject && selectedObject.spec_urn === typeSpec && view === paneView

@@ -362,6 +362,7 @@ export function createApp(): Express {
         source: result.source,
         latency_ms: result.latency_ms,
         items: result.items,
+        ...(result.answer ? { answer: result.answer } : {}),
       });
     } catch (err) {
       logError(req, '/api/ai/triage', err);

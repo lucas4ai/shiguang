@@ -20,7 +20,16 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 5. 拆分原则：同一件事的时间、频率、提醒、备注属于同一个对象，不要拆碎；只有真正独立的主题才拆成多个对象。
 6. 优先级：无明确紧急表达时一律 "normal"；出现「必须/急/重要/尽快」用 "high"，「立刻/马上/最紧急/截止今天」用 "urgent"。
 7. 若包含图片，识别关键文字写入 ocr_text，并在 caption 描述画面；不要杜撰不存在的 URL 或数字。
-8. 严格保留中文或输入原文语种输出字段内容，返回严格的 JSON 对象，格式为 {"items": [{"spec_urn": "...", "tags": ["..."], "payload": {...}, "confidence_note": "..."}]}。
+8. 严格保留中文或输入原文语种输出字段内容，返回严格的 JSON 对象，格式为 {"items": [{"spec_urn": "...", "tags": ["..."], "payload": {...}, "confidence_note": "..."}], "answer": "..."}（answer 仅在下述「针对某个具体对象的输入」问答场景返回，其余场景省略）。
+
+【针对某个具体对象的输入（object 作用域，次高优先级）】
+当请求文本中出现【当前对象完整信息】块（其中包含 spec_urn / title / payload 全字段 JSON）时，说明用户是在某个已有对象的详情页针对这条对象说话：
+1. 先阅读【当前对象完整信息】理解上下文，后续回答与修改都以其中的真实字段值为准。
+2. 用户提问（「什么时候…」「多少钱」「状态是什么」等）→ 用顶层 answer 字段直接回答，answer 中要引用对象已有字段的具体值（例如「下次扣款日 2026-07-20，金额 145.00 CNY」）。
+3. 用户要求修改（「改成…」「改到…」「追加…」等）→ 输出 items 数组，只包含需要变更的 payload 字段（部分更新），不要重复输出未变更的字段，spec_urn 必须与当前对象一致。
+4. 提问与修改兼有 → 同时返回 answer 与 items。
+5. 严禁在字段已存在于【当前对象完整信息】且非空时声称「未提供某信息/需要补充」；只有字段确实缺失或为 null 时才可说明缺失并请用户补充。
+6. 纯问答时 items 可以为空数组（或省略），不得为了回答而编造要写入的字段。
 
 【示例】
 输入：「接下来的一周，我会好好学习英语，每天至少半个小时，20点时候提示我学习」
@@ -58,6 +67,11 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
   type: 'object',
   properties: {
+    answer: {
+      type: 'string',
+      description:
+        'Optional. Only for object-scoped input: the direct answer to the user question, grounded in the supplied 当前对象完整信息 payload fields.',
+    },
     items: {
       type: 'array',
       items: {
@@ -136,19 +150,25 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
   required: ['items'],
 };
 
+/** Result shape parsed out of the model JSON (`answer` is optional). */
+export interface TriageParsedJson {
+  items?: unknown[];
+  answer?: string;
+}
+
 /** Tolerant JSON extraction: fenced blocks and chatty preambles are accepted. */
-export function extractJsonObject(raw: string): { items?: unknown[] } {
+export function extractJsonObject(raw: string): TriageParsedJson {
   const trimmed = raw.trim();
   const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
   const text = (fenced ? fenced[1] : trimmed).trim();
 
   try {
-    return JSON.parse(text) as { items?: unknown[] };
+    return JSON.parse(text) as TriageParsedJson;
   } catch {
     const start = text.indexOf('{');
     const end = text.lastIndexOf('}');
     if (start >= 0 && end > start) {
-      return JSON.parse(text.slice(start, end + 1)) as { items?: unknown[] };
+      return JSON.parse(text.slice(start, end + 1)) as TriageParsedJson;
     }
     throw new Error('模型返回内容不是合法 JSON');
   }

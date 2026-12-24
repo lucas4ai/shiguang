@@ -4,9 +4,11 @@ import {
   buildNowContext,
   formatLocalIso,
   formatOffsetSuffix,
+  parseTriageAnswer,
   resolveTzOffsetMinutes,
   sanitizeTodoPayload,
 } from './triage';
+import { TRIAGE_RESPONSE_SCHEMA, extractJsonObject } from './prompt';
 
 test('formatOffsetSuffix handles positive, negative, and zero offsets', () => {
   assert.equal(formatOffsetSuffix(480), '+08:00');
@@ -48,4 +50,38 @@ test('sanitizeTodoPayload appends client offset to naive timestamps and preserve
   assert.equal(result.reminder_at, '2026-12-23T20:00:00+08:00');
   assert.equal(result.due_at, '2026-12-30T20:00:00+08:00');
   assert.equal(result.started_at, nowLocal);
+});
+
+test('extractJsonObject keeps the optional top-level answer alongside items', () => {
+  const parsed = extractJsonObject(
+    '{"answer":"下次扣款日 2026-07-20，金额 145.00 CNY。","items":[]}'
+  );
+  assert.equal(parsed.answer, '下次扣款日 2026-07-20，金额 145.00 CNY。');
+  assert.deepEqual(parsed.items, []);
+
+  const withUpdate = extractJsonObject(
+    '```json\n{"answer":"已改为每月 20 号。","items":[{"spec_urn":"urn:shiguang:object:bill:1","tags":[],"payload":{"next_due_at":"2026-07-20"}}]}\n```'
+  );
+  assert.equal(withUpdate.answer, '已改为每月 20 号。');
+  assert.equal((withUpdate.items ?? []).length, 1);
+
+  const withoutAnswer = extractJsonObject('{"items":[]}');
+  assert.equal(withoutAnswer.answer, undefined);
+});
+
+test('parseTriageAnswer trims strings and drops empty or non-string values', () => {
+  assert.equal(parseTriageAnswer('  答案  '), '答案');
+  assert.equal(parseTriageAnswer('   '), undefined);
+  assert.equal(parseTriageAnswer(''), undefined);
+  assert.equal(parseTriageAnswer(undefined), undefined);
+  assert.equal(parseTriageAnswer(null), undefined);
+  assert.equal(parseTriageAnswer({ text: 'x' }), undefined);
+});
+
+test('triage response schema allows an optional top-level answer string', () => {
+  const properties = TRIAGE_RESPONSE_SCHEMA.properties as Record<string, Record<string, unknown>>;
+  assert.equal(properties.answer.type, 'string');
+  const required = TRIAGE_RESPONSE_SCHEMA.required as string[];
+  assert.ok(required.includes('items'));
+  assert.ok(!required.includes('answer'));
 });

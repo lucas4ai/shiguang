@@ -37,6 +37,11 @@ export interface TriageRunResult {
   model_name: string;
   latency_ms: number;
   items: TriageItem[];
+  /**
+   * Optional direct answer to an object-scoped question (ADR-004 §2 输出契约).
+   * Absent unless the model returned a non-empty `answer` string.
+   */
+  answer?: string;
   source: ResolvedChatProvider['source'];
   supports_vision: boolean;
 }
@@ -210,6 +215,13 @@ export function sanitizeTodoPayload(
   return next;
 }
 
+/** Trims the optional top-level `answer` string; empty / non-string → undefined. */
+export function parseTriageAnswer(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return trimmed ? trimmed : undefined;
+}
+
 function sanitizeItems(raw: unknown, nowLocalIso: string, offsetSuffix: string): TriageItem[] {
   if (!Array.isArray(raw)) return [];
   const items: TriageItem[] = [];
@@ -304,12 +316,14 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
   });
 
   const parsed = extractJsonObject(result.text);
+  const answer = parseTriageAnswer(parsed.answer);
   return {
     provider_id: provider.id,
     provider_label: provider.label,
     model_name: provider.model,
     latency_ms: result.latency_ms,
     items: sanitizeItems(parsed.items, nowLocalIso, offsetSuffix),
+    ...(answer ? { answer } : {}),
     source,
     supports_vision: provider.supports_vision,
   };
