@@ -116,6 +116,13 @@ import { SettingsView } from './features/SettingsView';
 import { randomId } from './utils/crypto';
 import { recordSearchTerm } from './utils/searchHistory';
 import {
+  buildIntentRulesHint,
+  cloneDefaultIntentRules,
+  INTENT_RULES_META_KEY,
+  resolveIntentRules,
+  type IntentRule,
+} from './utils/intentRules';
+import {
   bundleToMarkdownArchive,
   getObjectTitle,
   getSpecLabel,
@@ -319,6 +326,8 @@ export default function App() {
 
   const [aiSettings, setAiSettings] = useState<AISettings>(DEFAULT_AI_SETTINGS);
   const [syncSettings, setSyncSettings] = useState<SyncSettings>(DEFAULT_SYNC_SETTINGS);
+  // 意图规则库（ADR-004）：空数组表示尚未从 IndexedDB 读出，渲染前先兜底为预置规则。
+  const [intentRules, setIntentRules] = useState<IntentRule[]>(() => cloneDefaultIntentRules());
   const [lastHLC, setLastHLC] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [semanticRecall, setSemanticRecall] = useState<boolean>(() => {
@@ -591,12 +600,18 @@ export default function App() {
     (async () => {
       await repository.ensureSeeded();
       await syncCustomSpecsFromRepo();
-      const [savedAI, savedSync] = await Promise.all([
+      const [savedAI, savedSync, savedIntentRules] = await Promise.all([
         repository.getMeta<AISettings>('ai_settings'),
         repository.getMeta<SyncSettings>('sync_settings'),
+        repository.getMeta<IntentRule[]>(INTENT_RULES_META_KEY),
       ]);
       if (!active) return;
       if (savedAI) setAiSettings(mergeAISettings(savedAI));
+      // 无记录（首次）用 DEFAULT_INTENT_RULES 并落盘，之后刷新保留用户编辑。
+      setIntentRules(resolveIntentRules(savedIntentRules));
+      if (!savedIntentRules) {
+        await repository.setMeta(INTENT_RULES_META_KEY, cloneDefaultIntentRules());
+      }
       if (savedSync) {
         setSyncSettings(savedSync);
       } else {
@@ -1595,8 +1610,19 @@ export default function App() {
         return;
       }
 
+      // 意图规则库：命中规则拼在 scopeHint 之后（RawEntry 原话不变）。
+      const intentRulesBlock = buildIntentRulesHint(
+        text,
+        intentRules,
+        scope.kind === 'home' ? 'home' : scope.kind
+      );
+      const scopeHintBase = buildScopeHint(scope, extras.selectedSpecUrns, ctx.target);
+      const scopeHint = intentRulesBlock
+        ? `${scopeHintBase}\n${intentRulesBlock}`
+        : scopeHintBase;
+
       const affectedIds = await runAITriageForRaw(raw, extras.blobs ?? [], extras.localOnly ?? false, {
-        scopeHint: buildScopeHint(scope, extras.selectedSpecUrns, ctx.target),
+        scopeHint,
         allowedSpecUrns:
           scope.kind === 'object'
             ? [ctx.target?.spec_urn ?? scope.specUrn ?? '']
@@ -2166,6 +2192,12 @@ export default function App() {
   const handleSaveSyncSettings = async (next: SyncSettings) => {
     setSyncSettings(next);
     await repository.setMeta('sync_settings', next);
+  };
+
+  /** 意图规则库：写入 IndexedDB meta，下次 triage 立即生效。 */
+  const handleSaveIntentRules = async (next: IntentRule[]) => {
+    setIntentRules(next);
+    await repository.setMeta(INTENT_RULES_META_KEY, next);
   };
 
   const handleResetSeed = async () => {
@@ -2848,6 +2880,8 @@ export default function App() {
                       }}
                       onSaveAISettings={handleSaveAISettings}
                       onSaveSyncSettings={handleSaveSyncSettings}
+                      intentRules={intentRules}
+                      onSaveIntentRules={handleSaveIntentRules}
                       onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
                       onExportJSON={handleExportJSON}
                       onExportMarkdown={handleExportMarkdown}

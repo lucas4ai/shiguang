@@ -158,6 +158,16 @@ export interface ScopeComposerExtras {
 - **附件能力**：`+` 按钮支持多选图片/音频/文档（`SUPPORTED_FILE_ACCEPT`，复用 `validateIncomingFiles` + `fileToBlobRecord`），已选附件以可移除小胶囊展示；提交时走 `extras.blobs` / `modality`，图片在 provider 支持视觉时以原图送入 `/api/ai/triage`，媒体/笔记结果自动写入 `media_refs`（对象详情页的附件也会追加 `media_refs`）。
 - **结果与错误通知**：成功时由 `formatTriageOutputsNotice(outputs)` 汇总为「已完成 AI 处理：新建 X 条（明细），更新 X 条（明细）。」；AI 未配置/请求失败时以 `showNotice('error', …)` 提示并明确「原文已保存为原件，可稍后在「历史」中重新解析」。
 
+### 4.5 @ 引用高亮镜像层的度量铁律（owner 截图：奖励块与后续文字重叠）
+
+`CaptureComposer` 的输入区是「透明 textarea + 高亮镜像层」两层叠合：textarea 里的 `@标题 前缀` 是不可见的（`.sg-mention-textarea { color: transparent }`），恰好盖在镜像层的 `.sg-mention-token` 上。所以镜像层里的 token **不得改变任何字符进深**，否则后续文字与 textarea 错位 / 重叠。
+
+- 禁止：`padding`（旧 `1px 3px`）、`font-weight` 变更（旧 `500`）、`display: inline-block`（把整块变成不可断行的原子，与 textarea 的逐字换行不一致）。
+- 允许：`background-color`、`border-radius`、`box-shadow`（外扩 3px 仿留白）、`box-decoration-break: clone`（跨行时两侧都保持圆角）、`color`。
+- 镜像层与 textarea 共用 `px-5/6 pt-5 pb-2.5 / pt-2 pb-1 py-1`、`text-base/sm`、`leading-relaxed`、`whitespace-pre-wrap break-words`；层高与 textarea 一致，超过 3 行后 textarea 内部滚动，镜像层用内层 `translateY(-scrollTop)` 同步平移（外层 `overflow: hidden` 裁剪）。
+- `×` 按钮不参与布局：`position: absolute; left: 1px; top: 1px`（贴块首左上角内侧，完全落在块内，不盖住紧跟引用块之后的文字；不溢出块外，所以不会被镜像层的 `overflow: hidden` 裁剪；尺寸 0.75rem），只在光标落到该块内（`caretIdx ∈ [start, end]`）时出现（`.sg-mention-token-wrap--active`）——镜像层默认 `pointer-events: none`（不干扰 textarea 的点击定位与选区），所以 hover 在镜像层上收不到事件，用光标判断既可靠又能键盘操作。激活块抬到 `z-20` 才能接住 × 的点击（textarea 自身是 `z-10`）。
+- `data-mention-segment` / `data-mention-remove` / `data-mention-layer` 保留，单测与浏览器验证依赖。
+
 ### 4.3 处理链路与 `ScopeActionHandler` 注册约定
 
 `handleScopeSubmit` 的执行顺序：

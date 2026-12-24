@@ -43,7 +43,53 @@
 - 修改「改成每月 20 号扣款」→ `items` 只含 `billing_cycle`/`next_due_at`，无 `answer`；
 - 混合「现在金额多少？顺便把状态改成已付」→ `answer` 引用 145.00 CNY + `items` 只含 `status: paid`。
 
-## 3. 可靠性契约（失败行为与兜底）
+## 3. 意图规则库（Intent Rule Library，owner 要求：预置规则协助意图分析）
+
+**问题**：相似说法（「会员到期提醒」/「提醒我明天续费」/「每月扣款 25 元」）在 AI 分流时容易被错误归类（账单被拆成待办、金额没落到 `billing_cycle`）。确定性命令（`parseLocalObjectCommand` / scope handlers）覆盖不了这种语义层歧义，需要一层可预置、可编辑、可关闭的提示规则。
+
+### 3.1 数据模型与预置（`src/utils/intentRules.ts`）
+
+- `IntentRule { id, name, enabled, trigger: { keywords: string[]; scope?: 'any'|'home'|'type'|'object'|'search'; spec_urn?: string }, instruction: string, builtin: boolean }` —— 关键词触发 + 作用域 + 首选对象类型 + 一句处理指令。
+- `DEFAULT_INTENT_RULES`（8 条内置，`builtin: true`，全部 `enabled: true`、`scope: 'any'`）：
+
+| id | 名称 | 关键词 | spec_urn | 指令要点 |
+| --- | --- | --- | --- | --- |
+| `builtin_bill_due_reminder` | 账单到期提醒 | 到期、续费、扣款、会员、订阅、自动续 | `bill` | 按账单处理（不拆成待办）：`next_due_at`、`amount/currency`、`billing_cycle`，`reminder_at` 到达到当天 09:00 本地或提前 N 天 |
+| `builtin_remind_me` | 提醒我 | 提醒我、提示我、叫醒、别忘了提醒 | `todo` | 按待办处理，title ≤12 字，写 `due_at` + `reminder_at`（ISO 8601） |
+| `builtin_amount_bookkeeping` | 金额 / 记账 | 元、¥、块钱、每月、扣款、会员、订阅 | `bill` | 抽 `amount` + `currency`（默认 CNY）+ `billing_cycle`，有日期写 `next_due_at` |
+| `builtin_url_clip` | 网址 / 链接 | http://、https://、www.、链接、网址 | `clip` | 按剪藏处理：`source_url` 保留原链，title ≤12 字，`summary` |
+| `builtin_idea` | 灵感 / 想法 | 灵感、想法、点子、突然想到 | `idea` | 按灵感处理：title 概括、`body` 留原话、可补 tags |
+| `builtin_media_capture` | 截图 / 照片 | 截图、照片、拍照、截屏、录屏 | `media` | 按视觉处理：`media_kind`、`caption`、保留 `blob_ids` |
+| `builtin_note_article` | 文章 / 笔记 | 文章、笔记、总结、整理一下、读书 | `note` | 按笔记处理：title ≤12 字、`body_md`、`status: draft` |
+| `builtin_task_execute` | 执行 / 任务 | 帮我执行、AI任务、ai 任务、跑一下、自动化 | `task` | 按任务处理：title 目标、`goal` 可验证、`status: open` |
+
+- 纯函数 API：`matchIntentRules(text, rules, scope)` → `IntentRuleMatch[]`（大小写不敏感子串匹配，跳过 `enabled === false` / 作用域不匹配 / 重复 id，同一规则多关键词命中只计一次）；`matchRuleKeywords`；`ruleAppliesToScope`；`buildIntentRulesBlock(matched)` → 以「【意图规则库命中】…」开头、每条规则一行的文本块（无命中返回 ''）；`buildIntentRulesHint(text, rules, scope)` 一步到位；`resolveIntentRules(stored)`（读取时兜底 + 清洗，无效/空列表回落 `DEFAULT_INTENT_RULES` 副本）；`restoreDefaultIntentRules(current)`（还原内置规则、保留自定义）；`parseKeywordsInput` / `formatKeywordsInput`（「、」或逗号分隔）。
+- 单测：`src/utils/intentRules.test.ts`（命中/未命中/禁用/作用域/内置不重复/兜底清洗/恢复预置/关键词往返）。
+
+### 3.2 持久化
+
+- 规则存 IndexedDB meta：`repository.getMeta<IntentRule[]>('intent_rules')` / `setMeta('intent_rules', rules)`（常量 `INTENT_RULES_META_KEY`）；首次无记录时 `App.tsx` 写入 `cloneDefaultIntentRules()`，之后刷新保留用户编辑。
+- `App.tsx`：`intentRules` 状态（初始化即预置副本，避免首帧空列表）；boot 阶段随 `ai_settings` / `sync_settings` 一起读取；`handleSaveIntentRules` 同时更新状态与 meta。
+
+### 3.3 注入链路（与 ADR-004 分层一致）
+
+- **不污染原件**：`RawEntry.content_text` 始终是用户原话；规则块只拼在发往 `/api/ai/triage` 的 `text` 上（`runAITriageForRaw` 的 `options.scopeHint` 分支：`${raw.content_text}\n\n${scopeHint}`）。
+- `handleScopeSubmit` 里规则块的拼接顺序：`buildScopeHint(scope, extras.selectedSpecUrns, ctx.target)` → 追加 `buildIntentRulesHint(text, intentRules, scope.kind)`（`scope.kind` 直接作为 `IntentRuleScope`：`home` / `type` / `object` / `search`）。`buildScopeHint` 签名未变，既有单测不受影响。
+- 优先级：**作用域锁定 > 意图规则库 > AI 自主**。规则块文案显式写明「与作用域锁定冲突时以作用域锁定为准」；`filterTriageItemsByScope` / `targetObjectId` 的硬约束不变。
+- 规则只影响提示，不直接写库；命中多条一并注入（如「会员每月扣款 25 元，记得提醒我续费」同时命中「提醒我」+「金额 / 记账」）。确定性命令（`parseLocalObjectCommand` / scope handlers）仍先于 AI 执行，命中即不走 triage。
+
+### 3.4 设置页 UI（`src/features/custom/IntentRulePanel.tsx`）
+
+- `SettingsView` 在「AI 理解引擎路由（BYO-AI）」之后插入 `IntentRulePanel`（props：`intentRules` / `onSaveIntentRules`）。
+- 每条规则一行卡片（`[data-intent-rule]` / `[data-intent-rule-enabled]`）：启停 checkbox（`[data-intent-rule-toggle]`）、名称输入、预置/自定义徽标、删除按钮（`[data-intent-rule-delete]`）、关键词输入（「、」或逗号分隔）、首选对象类型下拉（`listSpecs()` 标题 + 视觉留空选项）、生效作用域下拉、处理指令文本域。
+- 顶部操作：「新增规则」（`[data-intent-rules-add]`，新增 `custom_rule_<id>`）/「恢复预置规则」；计数行显示「共 N 条 · 已启用 M 条 · 修改即保存到本地 IndexedDB」。改动即存（每次编辑调 `onSave`）。
+
+### 3.5 真实验证（2026-12-24，3000 dev）
+
+- 设置页：8 条预置规则渲染齐全；取消勾选「账单到期提醒」→ 状态持久化（重载后仍为 `enabled: false`）；新增自定义规则「报销发票」（关键词「报销、发票」，指令「按账单处理，notes 写发票号。」）→ 重载后名称/关键词/指令保留；删除自定义规则、恢复预置规则后回到 8 条全启用。
+- 提交「这个会员每月扣款 25 元，记得提醒我续费」：抓到的 `/api/ai/triage` 请求 `text` 为原话 + `【范围选择：全部】…` + `【意图规则库命中】…`（命中「提醒我」与「金额 / 记账」两条，含 `spec_urn` 与指令）；被禁用的「账单到期提醒」未注入；`raw_entries` 中原件文本仍为原话。
+
+## 4. 可靠性契约（失败行为与兜底）
 
 | 契约 | 失败时会怎样 | 怎么兜住 |
 | --- | --- | --- |
@@ -54,7 +100,7 @@
 | 结果可解释 | 用户看不出 AI 改了什么 | `ProcessingRun.outputs` + `formatTriageOutputsNotice` 明细 + `SyncOp` 字段级变更 + `raw_id → run_id → object_id` 血缘（`raw_entry_ids` / `processing_runs` / `relations`） |
 | 失败可恢复 | 错误提示笼统或重试产生脏对象 | `AIProviderError` 保留 `status`/`provider` 映射到 4xx/502；`HistoryView` 与 `ObjectWorkspace` 提供「重新解析原始输入」（`handleReparseRaw` / `handleReparseObject`），只重放原件并尊重人工锁 |
 
-## 4. 可验证性（CI 目标）
+## 5. 可验证性（CI 目标）
 
-- 现有单元测试：`src/components/shared/scopeActions.test.ts`（作用域提示、object 上下文注入、过滤、命令解析、通知格式）与 `packages/core/src/{capture-router,capture-merge,core}.test.ts` 覆盖决策、合并与锁语义；`server/ai/triage.test.ts` 覆盖 `answer` 解析与 schema；`pnpm check` 必须全绿。
+- 现有单元测试：`src/utils/intentRules.test.ts`（意图规则库）、`src/components/shared/scopeActions.test.ts`（作用域提示、object 上下文注入、过滤、命令解析、通知格式）与 `packages/core/src/{capture-router,capture-merge,core}.test.ts` 覆盖决策、合并与锁语义；`server/ai/triage.test.ts` 覆盖 `answer` 解析与 schema；`pnpm check` 必须全绿。
 - **已落地（去 mock 化）**：`server/ai/pipeline.test.ts` 以**真实 AI 端点 + fixture 输入数据**跑通「原件 `RawEntry` → `/api/ai/triage` → items 校验 → 作用域过滤 → `routeCapture` → `applySyncOp` → `buildSearchDoc`」全链路；真实 AI 端点不可用时 `test.skip` 并输出原因，绝不伪造 AI 响应。失败注入用例（超时、5xx、越界 spec、人工锁冲突）使用本地故障服务（5xx/挂起）与纯 core 逻辑，不 mock AI 响应内容；`server/ai/app.test.ts` 为本地真实 Express 契约测试（保持）。

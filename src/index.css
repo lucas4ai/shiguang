@@ -924,49 +924,101 @@
   /* 镜像层默认不拦截鼠标（文本选中仍交给 textarea），只有整块内的 × 按钮可点。 */
   pointer-events: none;
   user-select: none;
+  /* 与 textarea 同字体度量：任何字形撑宽都会让后续文字错位/重叠。 */
+  font-variant: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  /* textarea 超过 3 行后内部滚动：镜像层裁剪到与 textarea 同高的视口，
+     并靠内联 translateY(-scrollTop) 跟随滚动（见 CaptureComposer）。 */
+  overflow: hidden;
+}
+
+.sg-mention-layer-inner {
+  /* 内层与 textarea 同步滚动（内联 translateY(-scrollTop)），外层 .sg-mention-layer 裁剪。 */
+  will-change: transform;
 }
 
 .sg-mention-token-wrap {
-  /* 整块是行内相对定位容器：× 按钮往右溢出到块尾的间隙里，不改变字形宽度，
-     保证镜像层与 textarea 的文字位置逐像素对齐。 */
+  /* 纯 inline 容器（不是 inline-block）：inline-block 会把整个块当成不可断开的
+     原子，textarea 却按字符换行，长引用在窄屏上会整体错位。
+     这里不做任何 padding / margin / 字重改动 —— 每个字符的进深与 textarea
+     完全一致，镜像层与光标逐像素对齐。 */
   position: relative;
-  display: inline-block;
+  display: inline;
 }
 
 .sg-mention-token {
+  /* 视觉留白只用不改布局的手段：圆角底 + 描边 box-shadow 外扩，不加 padding、
+     不改 font-weight（字重会改变字形宽度 → 后续文字与 textarea 错位重叠）。 */
   border-radius: 5px;
   background-color: var(--sg-accent-soft);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sg-accent) 22%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sg-accent) 22%, transparent),
+    3px 0 0 0 var(--sg-accent-soft),
+    -3px 0 0 0 var(--sg-accent-soft);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   color: var(--sg-accent);
-  padding: 1px 3px;
-  font-weight: 500;
+  font-weight: inherit;
 }
 
 .sg-mention-remove {
+  /* × 按钮贴在块首的左上角内侧（完全落在块内，不溢出到块外）：
+     - 不盖住紧跟引用块之后的文字（那些字在块右边）；
+     - 不被镜像层的 overflow: hidden 裁剪（镜像层必须裁剪以支持多行滚动）。
+     尺寸很小（0.75rem），只在光标落入该块时出现。 */
   pointer-events: auto;
   position: absolute;
-  right: -1.25rem;
-  top: 50%;
-  transform: translateY(-50%);
+  left: 1px;
+  top: 1px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 0.75rem;
+  height: 0.75rem;
   border-radius: 999px;
   color: var(--sg-accent);
-  background-color: var(--sg-accent-soft);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sg-accent) 22%, transparent);
-  opacity: 0.55;
+  background-color: var(--sg-surface, #fff);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sg-accent) 32%, transparent);
+  opacity: 0;
   cursor: pointer;
   transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 
 .sg-mention-token-wrap:hover .sg-mention-remove,
+.sg-mention-token-wrap--active .sg-mention-remove,
 .sg-mention-remove:focus-visible {
   opacity: 1;
   background-color: var(--sg-accent);
   color: var(--sg-surface, #fff);
+}
+
+.sg-mention-token-wrap:hover .sg-mention-remove,
+.sg-mention-token-wrap--active .sg-mention-remove,
+.sg-mention-remove:focus-visible {
+  opacity: 1;
+  background-color: var(--sg-accent);
+  color: var(--sg-surface, #fff);
+}
+
+/* 镜像层覆盖在 textarea 之上：文本选中与光标拖拽交给 textarea，
+   只有「光标所在的那一块」接受鼠标（pointer-events: auto），让 × 按钮可点。
+   其余区域一律透传，不会遮挡相邻文字的任何点击/选区。
+   注意：textarea 自身是 relative z-10，所以激活块需要抬到它之上（z-index），
+   否则 × 的点击会被 textarea 接管。 */
+.sg-mention-token-wrap {
+  pointer-events: none;
+}
+.sg-mention-token-wrap--active {
+  pointer-events: auto;
+  position: relative;
+  z-index: 20;
+}
+.sg-mention-token-wrap--active .sg-mention-token {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sg-accent) 40%, transparent),
+    3px 0 0 0 var(--sg-accent-soft),
+    -3px 0 0 0 var(--sg-accent-soft);
 }
 
 /* 存在 @ 提及时：textarea 只负责光标与输入，文字由 .sg-mention-layer 接管，

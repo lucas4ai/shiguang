@@ -122,18 +122,34 @@ function MiniWaveform() {
   );
 }
 
-/** 一枚内联 @ 引用块：就是正文里的那一个 token（唯一呈现），整块悬停露出 × 可一次性移除。 */
+/**
+ * 一枚内联 @ 引用块：就是正文里的那一个 token（唯一呈现），光标落到块内时露出 × 可一次性移除。
+ *
+ * 度量铁律：这个块出现在与 textarea 重叠的镜像层里，所以**不得改变任何字符进深**——
+ * 它只是一串与原文逐个字符相同的文本（padding / 字重 / inline-block 都会破坏对齐，
+ * 导致后续文字与 textarea 错位或重叠）。高亮底色只用 background + box-shadow 外扩。
+ * × 按钮不参与布局（position: absolute，停在块首左上角，不盖住后续文字）。
+ *
+ * 为什么用光标而不用 hover：镜像层默认 pointer-events: none（否则会挡住 textarea 的
+ * 点击定位与选区），所以镜像层里的块根本收不到 mouseenter；改用 textarea 的选区
+ * 判断「光标是否落在本块」既可靠又能键盘操作。
+ */
 function MentionInlineToken({
   segment,
   pending,
+  active,
   onRemove,
 }: {
   segment: MentionSegment;
   pending: boolean;
+  active: boolean;
   onRemove: () => void;
 }) {
   return (
-    <span className="sg-mention-token-wrap" data-mention-segment="mention">
+    <span
+      className={`sg-mention-token-wrap${active ? ' sg-mention-token-wrap--active' : ''}`}
+      data-mention-segment="mention"
+    >
       <span className="sg-mention-token">{segment.text}</span>
       {!pending && (
         <button
@@ -205,6 +221,8 @@ export function CaptureComposer({
     mode: 'photo',
   });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  /** textarea 内部滚动偏移：镜像层取同一个值，超过 3 行的多行输入也能对齐。 */
+  const [mentionScrollTop, setMentionScrollTop] = useState(0);
 
   // Calm crossfading idle prompt & zero-allocation coalesced caret typing telemetry
   const [hintIdx, setHintIdx] = useState(0);
@@ -590,9 +608,32 @@ export function CaptureComposer({
     [text, mentionCandidates]
   );
   const hasMentionSegments = mentionSegments.some((seg) => seg.kind === 'mention');
+  /**
+   * 光标落在哪个引用块里（含紧贴块尾处）就激活那一块，露出 × 按钮。
+   * 只有在焦点位于输入框时激活，避免失焦后残留。
+   */
+  const activeMentionStart = useMemo(() => {
+    if (!focused) return null;
+    const hit = mentionSegments.find(
+      (seg) => seg.kind === 'mention' && caretIdx >= seg.start && caretIdx <= seg.end
+    );
+    return hit ? hit.start : null;
+  }, [focused, caretIdx, mentionSegments]);
   // 语音转写实时叠加时 textarea 显示的是另一个字符串，镜像层映射不上，先关掉高亮。
   const liveTranscribing = recording && recordMode === 'transcribe';
   const showMentionLayer = hasMentionSegments && !liveTranscribing;
+
+  // textarea 内部滚动（超过 3 行的多行输入）时同步镜像层偏移；换行/换字导致
+  // scrollTop 变化也跟着走，避免两个层错行。
+  useEffect(() => {
+    if (!showMentionLayer) {
+      setMentionScrollTop((prev) => (prev === 0 ? prev : 0));
+      return;
+    }
+    const ta = textareaRef.current;
+    if (!ta) return;
+    if (ta.scrollTop !== mentionScrollTop) setMentionScrollTop(ta.scrollTop);
+  }, [showMentionLayer, text, mentionScrollTop]);
 
   const removeMentionBlock = (segment: MentionSegment) => {
     const next = removeMentionSegment(text, segment);
@@ -988,28 +1029,34 @@ export function CaptureComposer({
 
           {/* 输入区：textarea 与高亮镜像层共用这个 relative 容器，两者 padding/字号/
               行高完全一致，镜像层只负责给 `@标题 前缀` 整块铺上 accent-soft 底色。
-              这是 @ 引用的唯一呈现（没有额外的 chip 条）；整块自带 × 可一次性移除。 */}
+              这是 @ 引用的唯一呈现（没有额外的 chip 条）；整块自带 × 可一次性移除。
+              textarea 超过 3 行后内部滚动，镜像层必须跟随同一个 scrollTop，
+              否则多行时会与 textarea 错行。 */}
           <div className="relative z-10">
             {showMentionLayer && (
               <div
                 aria-hidden="true"
                 data-mention-layer="true"
-                className={`sg-mention-layer absolute inset-0 text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
+                className={`sg-mention-layer absolute inset-0 z-20 overflow-hidden text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
                   isBottom ? 'py-1 text-sm' : 'text-base'
                 }`}
               >
+                {/* 内层随 textarea 的 scrollTop 平移；外层只负责裁剪到 textarea 同高。 */}
+                <div className="sg-mention-layer-inner" style={{ transform: `translateY(${-mentionScrollTop}px)` }}>
                 {mentionSegments.map((seg, i) =>
                   seg.kind === 'mention' ? (
                     <MentionInlineToken
                       key={`${i}-${seg.start}`}
                       segment={seg}
                       pending={mentionQuery !== null}
+                      active={activeMentionStart === seg.start}
                       onRemove={() => removeMentionBlock(seg)}
                     />
                   ) : (
                     <span key={i}>{seg.text}</span>
                   )
                 )}
+                </div>
               </div>
             )}
 
@@ -1047,6 +1094,7 @@ export function CaptureComposer({
               scheduleCaretSync();
             }}
             onScroll={() => {
+              if (textareaRef.current) setMentionScrollTop(textareaRef.current.scrollTop);
               if (!focused) return;
               scheduleCaretSync();
             }}

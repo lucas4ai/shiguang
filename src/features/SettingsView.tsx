@@ -20,6 +20,8 @@ import {
 } from '../services/aiClient';
 import { PERMISSION_LABELS, formatFullTime, getObjectTitle, getSpecLabel } from '../utils/format';
 import { CustomObjectPanel } from './custom/CustomObjectPanel';
+import { IntentRulePanel } from './custom/IntentRulePanel';
+import type { IntentRule } from '../utils/intentRules';
 
 interface SettingsViewProps {
   aiSettings: AISettings;
@@ -48,6 +50,9 @@ interface SettingsViewProps {
   customSpecObjectCounts: Record<string, number>;
   onCreateCustomSpec: (spec: SpecDefinition) => Promise<void>;
   onDeleteCustomSpec: (specUrn: string) => Promise<void>;
+  /** 意图规则库（ADR-004）：预置 + 自定义，存在 IndexedDB meta `intent_rules`。 */
+  intentRules: IntentRule[];
+  onSaveIntentRules: (rules: IntentRule[]) => Promise<void>;
 }
 
 export function SettingsView({
@@ -71,6 +76,8 @@ export function SettingsView({
   customSpecObjectCounts,
   onCreateCustomSpec,
   onDeleteCustomSpec,
+  intentRules,
+  onSaveIntentRules,
 }: SettingsViewProps) {
   const specs = listSpecs();
   const [selectedSpecUrn, setSelectedSpecUrn] = useState(specs[0]?.spec_urn ?? '');
@@ -454,6 +461,9 @@ export function SettingsView({
           </button>
         </div>
       </section>
+
+      {/* 意图规则库（ADR-004）：预置规则 + 自定义规则，命中后注入 triage 请求文本 */}
+      <IntentRulePanel rules={intentRules} onSave={onSaveIntentRules} />
 
       {/* Embedding engine routing */}
       <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
