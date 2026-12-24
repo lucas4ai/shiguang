@@ -1,14 +1,26 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Pin, PinOff, X } from 'lucide-react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Pin, PinOff, X } from 'lucide-react';
+import { getNextTabIndex } from '../utils/progressiveNav';
+
+/**
+ * Shared nav metrics so the collapsed rail and the hover overlay panel keep
+ * every item at exactly the same vertical offset (B: icon alignment).
+ * Section rows and item buttons have fixed heights in both trees.
+ */
+const NAV_ITEM_CLASS =
+  'w-full h-10 flex items-center rounded-lg text-sm font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40';
+const NAV_SECTION_CLASS =
+  'h-7 px-3.5 flex items-center text-[10px] font-semibold uppercase tracking-wide text-ink-muted/80';
 import { ShiguangLogo } from './logo/ShiguangLogo';
 
 export interface SidebarNavItem<T extends string = string> {
   id: T;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** Optional section/group heading rendered before this item. */
   section?: string;
+  /** Optional count badge; zero is hidden to keep the rail quiet. */
   count?: number;
-  children?: Array<SidebarNavItem<T>>;
 }
 
 interface ProgressiveSidebarProps<T extends string> {
@@ -29,61 +41,43 @@ export function ProgressiveSidebar<T extends string>({
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const saved = window.localStorage.getItem('shiguang_sidebar_collapsed');
+      // No saved preference: default to the collapsed rail (hover to peek, pin to fix).
       return saved === null ? true : saved === '1';
     }
     return true;
   });
-
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
     if (typeof window !== 'undefined') {
       const saved = Number(window.localStorage.getItem('shiguang_sidebar_width'));
-      if (Number.isFinite(saved) && saved >= 180 && saved <= 340) return saved;
+      if (Number.isFinite(saved) && saved >= 168 && saved <= 340) return saved;
     }
-    return 216;
+    return 208;
   });
-
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       return window.innerWidth >= 1024;
     }
     return true;
   });
-
-  const [isHovered, setIsHovered] = useState(false);
   const [resizingSidebar, setResizingSidebar] = useState(false);
+  const [hoverPanelOpen, setHoverPanelOpen] = useState(false);
   const hoverEnterTimerRef = useRef<number | null>(null);
   const hoverLeaveTimerRef = useRef<number | null>(null);
-
-  // Collapsible sub-menus (keyed by item id, e.g. 'objects')
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = window.localStorage.getItem('shiguang_sidebar_groups');
-        if (saved) return JSON.parse(saved);
-      } catch {
-        // ignore
-      }
-    }
-    return { objects: true };
+  const panelTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const panelNavRef = useRef<HTMLElement>(null);
+  const [panelIndicator, setPanelIndicator] = useState<{ y: number; height: number; ready: boolean }>({
+    y: 0,
+    height: 0,
+    ready: false,
   });
 
-  const toggleGroup = useCallback((id: string, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    setExpandedGroups((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      window.localStorage.setItem('shiguang_sidebar_groups', JSON.stringify(next));
-      return next;
-    });
-  }, []);
-
-  const expandGroup = useCallback((id: string) => {
-    setExpandedGroups((prev) => {
-      if (prev[id]) return prev;
-      const next = { ...prev, [id]: true };
-      window.localStorage.setItem('shiguang_sidebar_groups', JSON.stringify(next));
-      return next;
-    });
-  }, []);
+  const navListRef = useRef<HTMLElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [indicator, setIndicator] = useState<{ y: number; height: number; ready: boolean }>({
+    y: 0,
+    height: 0,
+    ready: false,
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -102,7 +96,7 @@ export function ProgressiveSidebar<T extends string>({
     window.localStorage.setItem('shiguang_sidebar_width', String(sidebarWidth));
   }, [sidebarWidth]);
 
-  // Keyboard shortcut: Ctrl/Cmd+B toggles collapse
+  // Keyboard shortcut: Ctrl/Cmd+B toggles desktop collapse/expand, never while typing.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
@@ -125,11 +119,10 @@ export function ProgressiveSidebar<T extends string>({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isDesktop]);
 
-  // Resizing handler
   useEffect(() => {
     if (!resizingSidebar) return;
     const onMove = (e: MouseEvent) => {
-      const clamped = Math.max(180, Math.min(340, Math.round(e.clientX)));
+      const clamped = Math.max(168, Math.min(340, Math.round(e.clientX)));
       setSidebarWidth(clamped);
     };
     const onUp = () => setResizingSidebar(false);
@@ -145,346 +138,329 @@ export function ProgressiveSidebar<T extends string>({
     };
   }, [resizingSidebar]);
 
+  // Progressive adaptation: full rail on lg+ (unless collapsed), compact 64px icon rail on md (768..1023px)
   const effectiveCollapsed = !isDesktop || sidebarCollapsed;
-  const isVisuallyExpanded = !effectiveCollapsed || isHovered;
 
-  const handleMouseEnter = useCallback(() => {
+  const clearHoverTimers = useCallback(() => {
+    if (hoverEnterTimerRef.current) {
+      window.clearTimeout(hoverEnterTimerRef.current);
+      hoverEnterTimerRef.current = null;
+    }
+    if (hoverLeaveTimerRef.current) {
+      window.clearTimeout(hoverLeaveTimerRef.current);
+      hoverLeaveTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleHoverOpen = useCallback(() => {
     if (!effectiveCollapsed) return;
     if (hoverLeaveTimerRef.current) {
       window.clearTimeout(hoverLeaveTimerRef.current);
       hoverLeaveTimerRef.current = null;
     }
-    if (isHovered) return;
+    if (hoverPanelOpen || hoverEnterTimerRef.current) return;
     hoverEnterTimerRef.current = window.setTimeout(() => {
-      setIsHovered(true);
       hoverEnterTimerRef.current = null;
-    }, 120);
-  }, [effectiveCollapsed, isHovered]);
+      setHoverPanelOpen(true);
+    }, 180);
+  }, [effectiveCollapsed, hoverPanelOpen]);
 
-  const handleMouseLeave = useCallback(() => {
+  const scheduleHoverClose = useCallback(() => {
     if (hoverEnterTimerRef.current) {
       window.clearTimeout(hoverEnterTimerRef.current);
       hoverEnterTimerRef.current = null;
     }
-    if (!effectiveCollapsed || !isHovered) return;
+    if (!hoverPanelOpen && !hoverLeaveTimerRef.current) return;
+    if (hoverLeaveTimerRef.current) window.clearTimeout(hoverLeaveTimerRef.current);
     hoverLeaveTimerRef.current = window.setTimeout(() => {
-      setIsHovered(false);
       hoverLeaveTimerRef.current = null;
-    }, 160);
-  }, [effectiveCollapsed, isHovered]);
+      setHoverPanelOpen(false);
+    }, 200);
+  }, [hoverPanelOpen]);
 
+  const cancelHoverClose = useCallback(() => {
+    if (hoverLeaveTimerRef.current) {
+      window.clearTimeout(hoverLeaveTimerRef.current);
+      hoverLeaveTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!effectiveCollapsed) {
+      clearHoverTimers();
+      setHoverPanelOpen(false);
+    }
+  }, [clearHoverTimers, effectiveCollapsed]);
+
+  useEffect(() => {
+    return () => clearHoverTimers();
+  }, [clearHoverTimers]);
+
+  useEffect(() => {
+    if (!hoverPanelOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      clearHoverTimers();
+      setHoverPanelOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [clearHoverTimers, hoverPanelOpen]);
+
+  // Logo / brand entry: always lands on the capture (记录) view.
   const goHome = useCallback(() => {
-    setIsHovered(false);
+    clearHoverTimers();
+    setHoverPanelOpen(false);
     onSelect(items[0]?.id ?? activeId);
-  }, [activeId, items, onSelect]);
+  }, [activeId, clearHoverTimers, items, onSelect]);
 
-  // Flattened item list to track active indicator offset
-  const flattenedRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const navContainerRef = useRef<HTMLElement>(null);
-  const [indicator, setIndicator] = useState<{ y: number; height: number; ready: boolean }>({
-    y: 0,
-    height: 0,
-    ready: false,
-  });
+  const handlePanelTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const mapped =
+      e.key === 'ArrowDown'
+        ? 'ArrowRight'
+        : e.key === 'ArrowUp'
+          ? 'ArrowLeft'
+          : e.key;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return;
+    const next = getNextTabIndex(index, mapped, items.length);
+    if (next === null) return;
+    e.preventDefault();
+    panelTabRefs.current[next]?.focus();
+  };
 
   const syncIndicator = useCallback(() => {
-    const nav = navContainerRef.current;
-    if (!nav) {
+    const list = navListRef.current;
+    if (!list) return;
+    const idx = items.findIndex((item) => item.id === activeId);
+    const el = idx >= 0 ? tabRefs.current[idx] : null;
+    if (!el) {
       setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
       return;
     }
-    let targetEl = flattenedRefs.current[activeId];
-    if (!targetEl) {
-      for (const item of items) {
-        if (item.children?.some((child) => child.id === activeId)) {
-          targetEl = flattenedRefs.current[item.id] ?? null;
-          break;
-        }
-      }
-    }
-    if (!targetEl) {
-      setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
-      return;
-    }
-    const navRect = nav.getBoundingClientRect();
-    const elRect = targetEl.getBoundingClientRect();
-    const itemHeight = Math.round(elRect.height);
-    const indicatorHeight = 22;
-    const topOffset = elRect.top - navRect.top + nav.scrollTop + (itemHeight - indicatorHeight) / 2;
-    setIndicator({ y: Math.round(topOffset), height: indicatorHeight, ready: true });
+    const y = el.offsetTop + 7;
+    const height = Math.max(16, el.offsetHeight - 14);
+    const ready = height > 0;
+    setIndicator((prev) =>
+      prev.y === y && prev.height === height && prev.ready === ready
+        ? prev
+        : { y, height, ready }
+    );
   }, [activeId, items]);
 
   useLayoutEffect(() => {
     syncIndicator();
-    const rafId = window.requestAnimationFrame(syncIndicator);
-    const list = navContainerRef.current;
-    if (!list || typeof ResizeObserver === 'undefined') {
-      return () => window.cancelAnimationFrame(rafId);
-    }
+    const list = navListRef.current;
+    if (!list || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(syncIndicator);
     ro.observe(list);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      ro.disconnect();
-    };
-  }, [syncIndicator, isVisuallyExpanded, expandedGroups]);
+    return () => ro.disconnect();
+  }, [syncIndicator, effectiveCollapsed]);
 
-  // Check if active item is inside a collapsed group; if so, auto-expand it
-  useEffect(() => {
-    for (const item of items) {
-      if (item.children?.some((child) => child.id === activeId)) {
-        expandGroup(item.id);
-        break;
-      }
+  // Active indicator for the hover overlay panel, matching the expanded aside.
+  useLayoutEffect(() => {
+    if (!hoverPanelOpen) return;
+    const list = panelNavRef.current;
+    if (!list) return;
+    const idx = items.findIndex((item) => item.id === activeId);
+    const el = idx >= 0 ? panelTabRefs.current[idx] : null;
+    if (!el) {
+      setPanelIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
+      return;
     }
-  }, [activeId, expandGroup, items]);
+    const y = el.offsetTop + 7;
+    const height = Math.max(16, el.offsetHeight - 14);
+    const ready = height > 0;
+    setPanelIndicator((prev) =>
+      prev.y === y && prev.height === height && prev.ready === ready
+        ? prev
+        : { y, height, ready }
+    );
+  }, [activeId, hoverPanelOpen, items, sidebarWidth]);
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const mapped =
+      e.key === 'ArrowDown'
+        ? 'ArrowRight'
+        : e.key === 'ArrowUp'
+          ? 'ArrowLeft'
+          : e.key;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return;
+    const next = getNextTabIndex(index, mapped, items.length);
+    if (next === null) return;
+    e.preventDefault();
+    const target = items[next];
+    if (target) {
+      onSelect(target.id);
+      tabRefs.current[next]?.focus();
+    }
+  };
 
   return (
     <>
-      {/* Desktop & Tablet Sidebar */}
+      {/* Desktop & Tablet Progressive Left Sidebar */}
       <aside
         style={{ width: effectiveCollapsed ? 64 : sidebarWidth }}
-        className={`hidden md:block relative shrink-0 sticky top-0 h-screen select-none z-30 ${
+        onMouseEnter={scheduleHoverOpen}
+        onMouseLeave={() => {
+          // While the overlay covers the rail, only the panel's own leave closes it.
+          if (!hoverPanelOpen) scheduleHoverClose();
+        }}
+        className={`hidden md:flex relative shrink-0 flex-col border-r border-line bg-surface sticky top-0 h-screen ${
           resizingSidebar ? '' : 'transition-[width] duration-200 ease-out'
         }`}
       >
-        {/*
-          The inner aside smoothly widens to the right from the fixed 64px base rail on hover.
-          Because it expands directly from the existing rail in place:
-          - Icons remain fixed in their horizontal positions.
-          - It NEVER flies in from -100% off-screen or creates an obstructing overlay.
-        */}
         <div
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          style={{
-            width: isVisuallyExpanded ? sidebarWidth : 64,
-          }}
-          className={`absolute left-0 top-0 bottom-0 flex flex-col bg-surface border-r border-line z-30 transition-[width,box-shadow] duration-200 ease-out overflow-x-hidden ${
-            effectiveCollapsed && isHovered ? 'shadow-2xl ring-1 ring-black/5 dark:ring-white/5' : ''
+          className={`h-14 flex items-center border-b border-line ${
+            effectiveCollapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
-          {/* Header with Logo and Pin button */}
-          <div
-            className={`h-14 flex items-center border-b border-line shrink-0 px-3 ${
-              isVisuallyExpanded ? 'justify-between' : 'justify-center'
-            }`}
-          >
+          {effectiveCollapsed ? (
             <button
               type="button"
               onClick={goHome}
               aria-label="回到记录页"
               title="拾光 · 回到记录页"
-              className={`flex items-center gap-2.5 rounded-lg p-1.5 text-accent hover:bg-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                isVisuallyExpanded ? 'px-2' : ''
-              }`}
+              className="flex items-center justify-center rounded-lg p-1.5 text-accent hover:bg-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
-              <ShiguangLogo size={22} className="shrink-0" />
-              {isVisuallyExpanded && (
-                <span className="font-display text-base font-bold tracking-tight text-ink whitespace-nowrap">
-                  拾光
-                </span>
-              )}
+              <ShiguangLogo size={22} />
             </button>
-
-            {isDesktop && isVisuallyExpanded && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSidebarCollapsed((v) => !v);
-                  setIsHovered(false);
-                }}
-                aria-label={sidebarCollapsed ? '固定侧边栏' : '取消固定侧边栏'}
-                title={sidebarCollapsed ? '固定侧边栏（展开并保留宽度）' : '取消固定（折叠+悬浮伸缩）'}
-                className="rounded-md p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors shrink-0"
-              >
-                {sidebarCollapsed ? (
-                  <Pin className="w-4 h-4" aria-hidden="true" />
-                ) : (
-                  <PinOff className="w-4 h-4" aria-hidden="true" />
-                )}
-              </button>
-            )}
-          </div>
-
-          {/* Navigation list */}
-          <nav
-            ref={navContainerRef}
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label="主导航"
-            className="relative flex-1 py-3 px-2 space-y-1 overflow-y-auto no-scrollbar overflow-x-hidden"
-          >
-            {/* Sliding vertical active bar matched flush to the active item height */}
-            <span
-              aria-hidden="true"
-              className="sg-sidebar-indicator"
-              style={{
-                height: indicator.height,
-                opacity: indicator.ready ? 1 : 0,
-                transform: `translate3d(0, ${indicator.y}px, 0)`,
+          ) : (
+            <button
+              type="button"
+              onClick={goHome}
+              aria-label="回到记录页"
+              title="回到记录页"
+              className="flex items-center gap-2 text-left font-display text-base font-bold tracking-tight text-ink whitespace-nowrap truncate hover:text-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-md"
+            >
+              <ShiguangLogo size={20} className="text-accent shrink-0" />
+              <span>拾光</span>
+            </button>
+          )}
+          {isDesktop && !effectiveCollapsed && (
+            <button
+              type="button"
+              onClick={() => {
+                clearHoverTimers();
+                setHoverPanelOpen(false);
+                setSidebarCollapsed(true);
               }}
-            />
-
-            {items.map((item, index) => {
-              const Icon = item.icon;
-              const hasChildren = Boolean(item.children && item.children.length > 0);
-              const isGroupExpanded = Boolean(expandedGroups[item.id]);
-              const active = activeId === item.id;
-              const isChildActive = Boolean(item.children?.some((child) => child.id === activeId));
-              const showSection = Boolean(item.section) && item.section !== items[index - 1]?.section;
-              const count = item.count;
-
-              return (
-                <React.Fragment key={item.id}>
-                  {showSection && (
-                    <div className="pt-3 pb-1 px-2.5">
-                      {isVisuallyExpanded ? (
-                        <div className="text-[10.5px] font-semibold uppercase tracking-wider text-ink-muted/80">
-                          {item.section}
-                        </div>
-                      ) : (
-                        <div className="h-px bg-line/80 my-1" />
-                      )}
-                    </div>
-                  )}
-
-                  {/* Parent Item */}
-                  <div className="relative flex items-center group">
-                    <button
-                      ref={(el) => {
-                        flattenedRefs.current[item.id] = el;
-                      }}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      aria-label={item.label}
-                      onClick={() => {
-                        onSelect(item.id);
-                        if (hasChildren && !isGroupExpanded) {
-                          expandGroup(item.id);
-                        }
-                      }}
-                      className={`w-full h-10 flex items-center rounded-lg text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                        isVisuallyExpanded ? 'px-3 justify-between' : 'justify-center px-0'
-                      } ${
-                        active
-                          ? 'bg-accent-soft text-accent font-semibold'
-                          : isChildActive && !isGroupExpanded
-                            ? 'bg-surface-muted/80 text-accent'
-                            : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        {isVisuallyExpanded && (
-                          <span className="truncate text-left">{item.label}</span>
-                        )}
-                      </div>
-
-                      {/* Right Slot: Count Badge or Expand Toggle */}
-                      {isVisuallyExpanded && (
-                        <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                          {typeof count === 'number' && count > 0 && (
-                            <span
-                              className={`rounded-full px-1.5 py-0.2 text-[10px] tabular-nums font-normal ${
-                                active
-                                  ? 'bg-accent/15 text-accent'
-                                  : 'bg-surface-muted text-ink-muted'
-                              }`}
-                            >
-                              {count}
-                            </span>
-                          )}
-                          {hasChildren && (
-                            <span
-                              role="button"
-                              tabIndex={0}
-                              aria-label={isGroupExpanded ? `折叠${item.label}` : `展开${item.label}`}
-                              onClick={(e) => toggleGroup(item.id, e)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  toggleGroup(item.id);
-                                }
-                              }}
-                              className="p-1 rounded hover:bg-surface hover:text-ink text-ink-muted transition-colors cursor-pointer"
-                            >
-                              {isGroupExpanded ? (
-                                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                              ) : (
-                                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                              )}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Sub-menu (Children) */}
-                  {hasChildren && isGroupExpanded && isVisuallyExpanded && (
-                    <div className="ml-4 pl-2 space-y-0.5 border-l border-line/70 my-1">
-                      {item.children!.map((child) => {
-                        const ChildIcon = child.icon;
-                        const childActive = activeId === child.id;
-                        return (
-                          <button
-                            key={child.id}
-                            ref={(el) => {
-                              flattenedRefs.current[child.id] = el;
-                            }}
-                            type="button"
-                            role="tab"
-                            aria-selected={childActive}
-                            aria-label={child.label}
-                            onClick={() => onSelect(child.id)}
-                            className={`w-full h-8 flex items-center justify-between rounded-md px-2.5 text-[12.5px] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
-                              childActive
-                                ? 'bg-accent-soft text-accent font-medium'
-                                : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <ChildIcon className="w-3.5 h-3.5 shrink-0 opacity-80" aria-hidden="true" />
-                              <span className="truncate text-left">{child.label}</span>
-                            </div>
-                            {typeof child.count === 'number' && child.count > 0 && (
-                              <span
-                                className={`rounded-full px-1.5 py-0.2 text-[9.5px] tabular-nums ${
-                                  childActive
-                                    ? 'bg-accent/15 text-accent'
-                                    : 'bg-surface-muted text-ink-muted'
-                                }`}
-                              >
-                                {child.count}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </nav>
+              aria-label="取消固定（回到折叠+悬浮）"
+              aria-keyshortcuts="Control+B Meta+B"
+              title="取消固定（回到折叠+悬浮）"
+              className="rounded-md p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors shrink-0"
+            >
+              <PinOff className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
-        {/* Desktop Sidebar Resize Drag Handle */}
+        <nav
+          ref={navListRef}
+          id="sg-sidebar-nav"
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label="主导航"
+          className={`relative flex-1 py-4 space-y-1 overflow-y-auto no-scrollbar ${effectiveCollapsed ? 'px-2' : 'px-3'}`}
+        >
+          {/* GPU-composited sliding active vertical bar */}
+          <span
+            aria-hidden="true"
+            className="sg-sidebar-indicator"
+            style={{
+              left: effectiveCollapsed ? 4 : 6,
+              opacity: indicator.ready ? 1 : 0,
+              transform: `translate3d(0, ${indicator.y}px, 0) scaleY(${Math.max(1, indicator.height)})`,
+            }}
+          />
+
+          {items.map((item, index) => {
+            const Icon = item.icon;
+            const active = activeId === item.id;
+            const showSection = Boolean(item.section) && item.section !== items[index - 1]?.section;
+            const showCount = typeof item.count === 'number' && item.count > 0;
+            return (
+              <React.Fragment key={item.id}>
+                {showSection &&
+                  (effectiveCollapsed ? (
+                    <div
+                      className="h-7 mx-3.5 flex items-center"
+                      role="separator"
+                      aria-hidden="true"
+                    >
+                      <span className="h-px w-full bg-line" />
+                    </div>
+                  ) : (
+                    <div className={NAV_SECTION_CLASS}>{item.section}</div>
+                  ))}
+                <button
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={
+                    showCount ? `${item.label}（${item.count}）` : item.label
+                  }
+                  tabIndex={active ? 0 : -1}
+                  onClick={() => {
+                    clearHoverTimers();
+                    onSelect(item.id);
+                  }}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className={`${NAV_ITEM_CLASS} ${
+                    effectiveCollapsed ? 'justify-center px-0' : 'gap-3 px-3.5'
+                  } ${
+                    active
+                      ? 'bg-accent-soft text-accent'
+                      : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {!effectiveCollapsed && (
+                    <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
+                  )}
+                  {!effectiveCollapsed && showCount && (
+                    <span
+                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                        active ? 'bg-accent/10 text-accent' : 'bg-surface-muted text-ink-muted'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              </React.Fragment>
+            );
+          })}
+        </nav>
+
+        {/* Drag handle to resize desktop expanded sidebar */}
         {!effectiveCollapsed && (
           <div
             role="separator"
             tabIndex={0}
             aria-orientation="vertical"
             aria-label="调整侧边栏宽度"
-            title="拖动调整侧边栏宽度，双击重置"
+            aria-valuemin={168}
+            aria-valuemax={340}
+            aria-valuenow={sidebarWidth}
+            title="拖动调整宽度，双击重置"
             onMouseDown={(e) => {
               e.preventDefault();
               setResizingSidebar(true);
             }}
-            onDoubleClick={() => setSidebarWidth(216)}
-            className="absolute top-0 right-[-3px] h-full w-[6px] cursor-col-resize group z-40 focus:outline-none"
+            onDoubleClick={() => setSidebarWidth(208)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setSidebarWidth((w) => Math.max(168, w - 12));
+              } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                setSidebarWidth((w) => Math.min(340, w + 12));
+              }
+            }}
+            className="absolute top-0 right-[-3px] h-full w-[6px] cursor-col-resize group z-30 focus:outline-none"
           >
             <span
               className={`absolute inset-y-0 left-[2px] w-[2px] transition-colors ${
@@ -497,16 +473,122 @@ export function ProgressiveSidebar<T extends string>({
         )}
       </aside>
 
-      {/* Mobile Drawer (< md) */}
+      {/* Hover-expanded overlay panel: covers the rail from the left edge like the
+          expanded sidebar, but never changes the content column width. */}
+      {effectiveCollapsed && (
+        <div
+          id="sg-hover-nav-panel"
+          onMouseEnter={cancelHoverClose}
+          onMouseLeave={scheduleHoverClose}
+          style={{ width: sidebarWidth }}
+          aria-hidden={!hoverPanelOpen || undefined}
+          inert={!hoverPanelOpen}
+          className={`sg-hover-panel ${
+            hoverPanelOpen ? 'sg-hover-panel--open' : ''
+          } fixed inset-y-0 left-0 z-40 hidden md:flex flex-col border-r border-line bg-surface shadow-2xl`}
+        >
+          <div className="h-14 flex items-center justify-between border-b border-line px-4">
+            <button
+              type="button"
+              onClick={goHome}
+              aria-label="回到记录页"
+              title="回到记录页"
+              className="flex items-center gap-2 text-left font-display text-base font-bold tracking-tight text-ink whitespace-nowrap truncate hover:text-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-md"
+            >
+              <ShiguangLogo size={20} className="text-accent shrink-0" />
+              <span>拾光</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                clearHoverTimers();
+                setHoverPanelOpen(false);
+                setSidebarCollapsed(false);
+              }}
+              aria-label="固定侧边栏（展开并挤压内容）"
+              title="固定侧边栏（展开并挤压内容）"
+              className="rounded-md p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors shrink-0"
+            >
+              <Pin className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+          <nav
+            ref={panelNavRef}
+            role="tablist"
+            aria-orientation="vertical"
+            aria-label="主导航悬浮面板"
+            className="relative flex-1 px-3 py-4 space-y-1 overflow-y-auto no-scrollbar"
+          >
+            <span
+              aria-hidden="true"
+              className="sg-sidebar-indicator"
+              style={{
+                left: 6,
+                opacity: panelIndicator.ready ? 1 : 0,
+                transform: `translate3d(0, ${panelIndicator.y}px, 0) scaleY(${Math.max(1, panelIndicator.height)})`,
+              }}
+            />
+            {items.map((item, index) => {
+              const Icon = item.icon;
+              const active = activeId === item.id;
+              const showSection = Boolean(item.section) && item.section !== items[index - 1]?.section;
+              const showCount = typeof item.count === 'number' && item.count > 0;
+              return (
+                <React.Fragment key={item.id}>
+                  {showSection && (
+                    <div className={NAV_SECTION_CLASS}>
+                      {item.section}
+                    </div>
+                  )}
+                  <button
+                    ref={(el) => {
+                      panelTabRefs.current[index] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-label={showCount ? `${item.label}（${item.count}）` : item.label}
+                    onClick={() => {
+                      clearHoverTimers();
+                      setHoverPanelOpen(false);
+                      onSelect(item.id);
+                    }}
+                    onKeyDown={(e) => handlePanelTabKeyDown(e, index)}
+                    className={`${NAV_ITEM_CLASS} gap-3 px-3.5 ${
+                      active
+                        ? 'bg-accent-soft text-accent'
+                        : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
+                    {showCount && (
+                      <span
+                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                          active ? 'bg-accent/10 text-accent' : 'bg-surface-muted text-ink-muted'
+                        }`}
+                      >
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                </React.Fragment>
+              );
+            })}
+          </nav>
+        </div>
+      )}
+
+      {/* Mobile Navigation Drawer (< md) */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/40"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-surface border-r border-line flex flex-col h-full shadow-2xl">
-            <div className="flex items-center justify-between px-4 py-3.5 border-b border-line">
+          <aside className="relative z-10 w-64 max-w-[80vw] bg-surface border-r border-line flex flex-col h-full">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-line">
               <button
                 type="button"
                 onClick={() => {
@@ -515,121 +597,62 @@ export function ProgressiveSidebar<T extends string>({
                 }}
                 aria-label="回到记录页"
                 title="回到记录页"
-                className="flex items-center gap-2 text-left font-display text-base font-bold tracking-tight text-ink"
+                className="flex items-center gap-2 text-left font-display text-base font-bold tracking-tight text-ink whitespace-nowrap truncate hover:text-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-md"
               >
-                <ShiguangLogo size={22} className="text-accent shrink-0" />
+                <ShiguangLogo size={20} className="text-accent shrink-0" />
                 <span>拾光</span>
               </button>
               <button
                 type="button"
                 aria-label="关闭导航菜单"
                 onClick={onCloseMobile}
-                className="p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted"
+                className="p-1.5 text-ink-muted hover:text-ink"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-
             <nav role="tablist" aria-orientation="vertical" aria-label="移动端导航" className="p-3 space-y-1 overflow-y-auto no-scrollbar">
               {items.map((item, index) => {
                 const Icon = item.icon;
-                const hasChildren = Boolean(item.children && item.children.length > 0);
-                const isGroupExpanded = Boolean(expandedGroups[item.id]);
                 const active = activeId === item.id;
                 const showSection = Boolean(item.section) && item.section !== items[index - 1]?.section;
-
+                const showCount = typeof item.count === 'number' && item.count > 0;
                 return (
                   <React.Fragment key={item.id}>
                     {showSection && (
-                      <div className="px-3 pt-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-ink-muted/80">
+                      <div className="px-3.5 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted/80">
                         {item.section}
                       </div>
                     )}
-                    <div className="flex items-center justify-between rounded-lg">
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => {
-                          onSelect(item.id);
-                          onCloseMobile();
-                        }}
-                        className={`flex-1 flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                          active
-                            ? 'bg-accent-soft text-accent'
-                            : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <Icon className="w-4 h-4 shrink-0" />
-                          <span className="truncate">{item.label}</span>
-                        </div>
-                        {typeof item.count === 'number' && item.count > 0 && (
-                          <span
-                            className={`rounded-full px-1.5 py-0.2 text-[10px] tabular-nums ${
-                              active ? 'bg-accent/15 text-accent' : 'bg-surface-muted text-ink-muted'
-                            }`}
-                          >
-                            {item.count}
-                          </span>
-                        )}
-                      </button>
-
-                      {hasChildren && (
-                        <button
-                          type="button"
-                          aria-label={isGroupExpanded ? `折叠${item.label}` : `展开${item.label}`}
-                          onClick={(e) => toggleGroup(item.id, e)}
-                          className="p-2 text-ink-muted hover:text-ink"
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      aria-label={
+                        showCount ? `${item.label}（${item.count}）` : item.label
+                      }
+                      onClick={() => {
+                        onSelect(item.id);
+                        onCloseMobile();
+                      }}
+                      className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                        active
+                          ? 'bg-accent-soft text-accent'
+                          : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
+                      {showCount && (
+                        <span
+                          className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                            active ? 'bg-accent/10 text-accent' : 'bg-surface-muted text-ink-muted'
+                          }`}
                         >
-                          {isGroupExpanded ? (
-                            <ChevronDown className="w-4 h-4" />
-                          ) : (
-                            <ChevronRight className="w-4 h-4" />
-                          )}
-                        </button>
+                          {item.count}
+                        </span>
                       )}
-                    </div>
-
-                    {hasChildren && isGroupExpanded && (
-                      <div className="ml-5 pl-2 space-y-1 border-l border-line/70 my-1">
-                        {item.children!.map((child) => {
-                          const ChildIcon = child.icon;
-                          const childActive = activeId === child.id;
-                          return (
-                            <button
-                              key={child.id}
-                              type="button"
-                              role="tab"
-                              aria-selected={childActive}
-                              onClick={() => {
-                                onSelect(child.id);
-                                onCloseMobile();
-                              }}
-                              className={`w-full flex items-center justify-between rounded-md px-3 py-2 text-xs transition-colors ${
-                                childActive
-                                  ? 'bg-accent-soft text-accent font-medium'
-                                  : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <ChildIcon className="w-3.5 h-3.5 shrink-0 opacity-80" />
-                                <span className="truncate">{child.label}</span>
-                              </div>
-                              {typeof child.count === 'number' && child.count > 0 && (
-                                <span
-                                  className={`rounded-full px-1.5 py-0.2 text-[9px] tabular-nums ${
-                                    childActive ? 'bg-accent/15 text-accent' : 'bg-surface-muted text-ink-muted'
-                                  }`}
-                                >
-                                  {child.count}
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+                    </button>
                   </React.Fragment>
                 );
               })}

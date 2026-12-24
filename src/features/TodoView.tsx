@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Calendar,
   CalendarDays,
+  Check,
   CheckSquare,
+  ChevronDown,
+  Flag,
   LayoutGrid,
   List as ListIcon,
   ListTodo,
   Plus,
+  X,
 } from 'lucide-react';
 import {
   SPEC_URNS,
@@ -43,8 +48,32 @@ import {
   type TodoStatusFilter,
 } from './todo/todoUtils';
 import { TYPE_SCALE } from '../utils/typography';
+import { formatLocalIsoString } from '../utils/format';
+import {
+  PRIORITY_OPTIONS,
+  buildDuePresetISO,
+  buildNextMondayISO,
+  formatQuickDueLabel,
+  type TodoPriority,
+} from '../utils/todoViewHelpers';
 
 type TodoViewMode = 'list' | 'board' | 'calendar';
+type OpenPopover = 'priority' | 'due' | null;
+
+const PRIORITY_FLAG_CLASS: Record<TodoPriority, string> = {
+  urgent: 'text-rose-600 dark:text-rose-400',
+  high: 'text-amber-600 dark:text-amber-400',
+  normal: 'text-ink-muted',
+  low: 'text-sky-600 dark:text-sky-400',
+};
+
+function toDateInputValue(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
 
 interface TodoViewProps {
   objects: ShiguangObject[];
@@ -92,7 +121,6 @@ export function TodoView({
   onSelect,
   onSetTodoStatus,
   onToggleSubtask,
-  onDeleteTodo,
   onCreate,
   onCreateQuickTodo,
   onGoCapture,
@@ -129,6 +157,9 @@ export function TodoView({
   const [quickPriority, setQuickPriority] = useState<TodoPriority>('normal');
   const [quickDueDate, setQuickDueDate] = useState<string | null>(null);
   const [quickSaving, setQuickSaving] = useState(false);
+  const [openPopover, setOpenPopover] = useState<OpenPopover>(null);
+  const quickInputRef = useRef<HTMLInputElement>(null);
+  const composerRef = useRef<HTMLFormElement>(null);
 
   const todos = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.TODO && !obj.deleted_at),
@@ -193,6 +224,25 @@ export function TodoView({
     window.localStorage.setItem('shiguang_todo_sort', sortBy);
   }, [sortBy]);
 
+  // Close quick-add popovers on outside click or Escape
+  useEffect(() => {
+    if (!openPopover) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (composerRef.current && !composerRef.current.contains(e.target as Node)) {
+        setOpenPopover(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenPopover(null);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openPopover]);
+
   const handleStatusChange = (id: TodoStatusFilter) => {
     if (id === statusFilter) return;
     setStatusFilter(id);
@@ -201,6 +251,19 @@ export function TodoView({
   const handleSortChange = (next: TodoSortKey) => {
     if (next === sortBy) return;
     setSortBy(next);
+  };
+
+  const handleCustomDateChange = (value: string) => {
+    if (!value) {
+      setQuickDueDate(null);
+      setOpenPopover(null);
+      return;
+    }
+    const [y, m, d] = value.split('-').map(Number);
+    if (!y || !m || !d) return;
+    const target = new Date(y, m - 1, d, 18, 0, 0, 0);
+    setQuickDueDate(formatLocalIsoString(target));
+    setOpenPopover(null);
   };
 
   const handleQuickSubmit = async (e: React.FormEvent) => {
@@ -413,10 +476,8 @@ export function TodoView({
     </label>
   );
 
-  const { dateText, weekdayText } = getTodayHeading();
   const activePriorityOption = PRIORITY_OPTIONS.find((opt) => opt.value === quickPriority);
   const quickDueLabel = formatQuickDueLabel(quickDueDate);
-  const activeTotal = counts.all - counts.cancelled;
   const hasDraftTitle = quickTitle.trim().length > 0;
 
   return (

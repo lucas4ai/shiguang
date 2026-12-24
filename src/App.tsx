@@ -91,7 +91,6 @@ import {
 } from './utils/objectMenu';
 import { validateCustomSpecRow } from '@shiguang/core';
 import { ProgressiveSidebar, type SidebarNavItem } from './components/ProgressiveSidebar';
-import { ShiguangLogo } from './components/logo/ShiguangLogo';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
 import {
@@ -2194,6 +2193,7 @@ export default function App() {
   );
 
   const currentNavLabel = navItems.find((n) => n.id === view)?.label ?? '记录';
+  const CurrentNavIcon = navItems.find((n) => n.id === view)?.icon ?? Layers;
 
   const renderObjectPane = (paneView: ObjectView) => {
     // media / idea / task / clip 详情内嵌在各自专属视图中，不走通用 ObjectWorkspace。
@@ -2215,6 +2215,7 @@ export default function App() {
               setSelectedObjectId(null);
             }}
             onSetTodoStatus={handleSetTodoStatus}
+            onDelete={handleSoftDelete}
             onOpenMetadata={() => {
               setTocOpen(false);
               setMetaOpen((open) => !open);

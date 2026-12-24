@@ -19,7 +19,7 @@ import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
 import { SchemaFieldEditor } from '../components/SchemaFieldEditor';
 import { NoteBodyPanel, type NoteBodyMode } from '../features/NoteBodyPanel';
 import { buildSchemaFormModel, type SchemaField } from '../utils/schemaForm';
-import { formatFullTime, getObjectTitle, getSpecLabel, NOTE_STATUS_LABELS } from '../utils/format';
+import { formatFullTime, formatLocalIsoString, getObjectTitle, getSpecLabel, NOTE_STATUS_LABELS } from '../utils/format';
 import { countNoteWords, estimateReadingMinutes } from '../utils/markdown';
 import { safeExternalUrl } from './clip/clipUtils';
 export interface ObjectWorkspaceProps {
@@ -295,6 +295,7 @@ export function ObjectWorkspace({
 
   const objRef = useRef(obj);
   objRef.current = obj;
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const payloadRef = useRef<Record<string, unknown>>(obj.payload);
   const [drafts, setDrafts] = useState<Record<string, unknown>>(() => ({ ...obj.payload }));
   const draftsRef = useRef(drafts);
@@ -886,6 +887,38 @@ export function ObjectWorkspace({
             <Database className="w-3.5 h-3.5" />
             {metaPanelOpen ? '收起元数据' : '元数据'}
           </button>
+          {onDelete && !obj.deleted_at &&
+            (confirmDelete ? (
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDelete(false);
+                    void onDelete(obj);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-100 dark:hover:bg-rose-900/50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  确认删除
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="inline-flex items-center rounded-md border border-line px-2 py-1.5 text-xs text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
+                >
+                  取消
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-800 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                删除
+              </button>
+            ))}
           {!isNote && (
             <span className="text-[11px] text-ink-muted tabular-nums">
               {formatFullTime(obj.updated_at)} · {opCount} 条操作
