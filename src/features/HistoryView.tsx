@@ -1,6 +1,15 @@
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { RefreshCw, Camera } from 'lucide-react';
-import type { ObjectSnapshot, ProcessingRun, RawEntry, ShiguangObject, SyncOp } from '@shiguang/core';
+import {
+  buildTimelineEntries,
+  type ActivityLog,
+  type ObjectSnapshot,
+  type ProcessingRun,
+  type RawEntry,
+  type ShiguangObject,
+  type SyncOp,
+} from '@shiguang/core';
+import { ActivityTimelineView } from './ActivityTimelineView';
 import {
   MODALITY_LABELS,
   RUN_STATUS_LABELS,
@@ -12,6 +21,7 @@ interface HistoryViewProps {
   rawEntries: RawEntry[];
   processingRuns: ProcessingRun[];
   syncOps: SyncOp[];
+  activityLogs: ActivityLog[];
   snapshots: ObjectSnapshot[];
   objectsById: Record<string, ShiguangObject>;
   reparseBusyId: string | null;
@@ -24,6 +34,7 @@ export function HistoryView({
   rawEntries,
   processingRuns,
   syncOps,
+  activityLogs,
   snapshots,
   objectsById,
   reparseBusyId,
@@ -31,9 +42,14 @@ export function HistoryView({
   onSelectObject,
   onCreateSnapshot,
 }: HistoryViewProps) {
-  const [tab, setTab] = useState<'raw' | 'runs' | 'oplog'>('raw');
+  const [tab, setTab] = useState<'timeline' | 'raw' | 'runs' | 'oplog'>('timeline');
   const [actorFilter, setActorFilter] = useState<'all' | 'human' | 'ai'>('all');
   const [snapNote, setSnapNote] = useState<string | null>(null);
+
+  const timelineEntries = useMemo(
+    () => buildTimelineEntries({ rawEntries, processingRuns, syncOps, activityLogs, objectsById }),
+    [rawEntries, processingRuns, syncOps, activityLogs, objectsById]
+  );
 
   const visibleOps = syncOps.filter((op) =>
     actorFilter === 'all' ? true : op.actor_kind === actorFilter
@@ -48,9 +64,9 @@ export function HistoryView({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">输入血缘与同步日志</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-ink">输入血缘与操作留痕</h2>
           <p className="text-sm text-ink-secondary">
-            原始输入只增不改；每次 AI 分流记录为独立的流水线，所有字段变更写入 Append-Only OpLog。
+            所有输入、AI 分流、字段补丁与检索动作统一留痕；原始输入只增不改，留痕不进倒排索引但可基于记录查找。
           </p>
         </div>
         {tab === 'oplog' && (
@@ -72,6 +88,7 @@ export function HistoryView({
       {/* Sub-navigation */}
       <div className="flex items-center gap-6 border-b border-line text-sm overflow-x-auto">
         {[
+          { id: 'timeline', label: `操作时间线 (${timelineEntries.length})` },
           { id: 'raw', label: `原始输入 (${rawEntries.length})` },
           { id: 'runs', label: `AI 流水线 (${processingRuns.length})` },
           { id: 'oplog', label: `OpLog 与快照 (${syncOps.length} / ${snapshots.length})` },
@@ -79,7 +96,7 @@ export function HistoryView({
           <button
             key={item.id}
             type="button"
-            onClick={() => setTab(item.id as 'raw' | 'runs' | 'oplog')}
+            onClick={() => setTab(item.id as 'timeline' | 'raw' | 'runs' | 'oplog')}
             className={`py-2.5 border-b-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${
               tab === item.id
                 ? 'border-accent text-ink font-medium'
@@ -90,6 +107,14 @@ export function HistoryView({
           </button>
         ))}
       </div>
+
+      {tab === 'timeline' && (
+        <ActivityTimelineView
+          entries={timelineEntries}
+          objectsById={objectsById}
+          onSelectObject={onSelectObject}
+        />
+      )}
 
       {tab === 'raw' && (
         <div className="divide-y divide-line rounded-lg border border-line bg-surface">

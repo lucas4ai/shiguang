@@ -1,23 +1,48 @@
 import {
+  SPEC_URNS,
+  applyPhraseBonus,
+  buildDocTokenFields,
+  buildRunContributionRows,
   buildSearchDoc,
-  searchDocMatches,
+  compareSearchResults,
+  diffRunOutputs,
+  extractCjkPhrases,
+  planHistoryEntries,
+  queryInvertedIndex,
+  registerSpec,
+  tokenPostingsForDoc,
+  tokenizeSearch,
+  validateCustomSpecRow,
+  validateImportBundle,
+  type ObjectEmbedding,
+  type ActivityLog,
   type BlobRecord,
+  type DocTokenRow,
   type ExportBundle,
+  type InvertedPosting,
+  type InvertedTokenRow,
   type ObjectRelation,
   type ObjectSnapshot,
   type ProcessingRun,
   type RawEntry,
+  type RunContributionRow,
   type SearchDoc,
   type SearchHistoryEntry,
+  type SearchIndexField,
+  type SearchResult,
   type ShiguangObject,
   type ShiguangRepository,
+  type SpecDefinition,
   type SyncOp,
   type SyncSettings,
 } from '@shiguang/core';
 import { createSeedDataset } from './seed-data';
+import { BUILTIN_SPEC_URNS } from '../utils/objectMenu';
 
 const DB_NAME = 'shiguang_local_hub';
-const DB_VERSION = 1;
+// v4: adds `activity_log` (authoritative search-action records for the timeline).
+// v5: adds `custom_specs` (user-defined object recipes, ADR-005 §4).
+const DB_VERSION = 5;
 
 const STORES = [
   'blobs',
@@ -28,10 +53,20 @@ const STORES = [
   'sync_ops',
   'object_snapshots',
   'search_docs',
+  'inverted_index',
+  'doc_tokens',
+  'run_contributions',
+  'embeddings',
+  'activity_log',
+  'custom_specs',
   'meta',
 ] as const;
 
 type StoreName = (typeof STORES)[number];
+
+const INVERTED_INDEX_READY_KEY = 'inverted_index_v2_ready';
+const RUN_CONTRIBUTIONS_READY_KEY = 'run_contributions_v2_ready';
+const BULK_CHUNK = 500;
 
 // Defaults live in @shiguang/core; re-exported so older imports keep working.
 export {
@@ -76,12 +111,37 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('search_docs')) {
         db.createObjectStore('search_docs', { keyPath: 'object_id' });
       }
+      if (!db.objectStoreNames.contains('inverted_index')) {
+        db.createObjectStore('inverted_index', { keyPath: 'token' });
+      }
+      if (!db.objectStoreNames.contains('doc_tokens')) {
+        db.createObjectStore('doc_tokens', { keyPath: 'object_id' });
+      }
+      if (!db.objectStoreNames.contains('run_contributions')) {
+        db.createObjectStore('run_contributions', { keyPath: 'object_id' });
+      }
+      if (!db.objectStoreNames.contains('embeddings')) {
+        db.createObjectStore('embeddings', { keyPath: 'object_id' });
+      }
+      if (!db.objectStoreNames.contains('activity_log')) {
+        db.createObjectStore('activity_log', { keyPath: 'log_id' });
+      }
+      if (!db.objectStoreNames.contains('custom_specs')) {
+        db.createObjectStore('custom_specs', { keyPath: 'spec_urn' });
+      }
       if (!db.objectStoreNames.contains('meta')) {
         db.createObjectStore('meta', { keyPath: 'key' });
       }
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error('无法打开本地 IndexedDB 数据库'));
+  });
+}
+
+function reqAsPromise<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
   });
 }
 
@@ -100,8 +160,107 @@ function txPromise<T>(
   });
 }
 
+/**
+ * Multi-store transaction whose requests are all issued synchronously inside
+ * `fn`; resolves on transaction completion.
+ */
+function txBulk(
+  db: IDBDatabase,
+  storeNames: StoreName | StoreName[],
+  mode: IDBTransactionMode,
+  fn: (stores: Record<StoreName, IDBObjectStore>) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const names = (Array.isArray(storeNames) ? storeNames : [storeNames]) as StoreName[];
+    const tx = db.transaction(names, mode);
+    const stores = {} as Record<StoreName, IDBObjectStore>;
+    for (const name of names) stores[name] = tx.objectStore(name);
+    try {
+      fn(stores);
+    } catch (err) {
+      reject(err instanceof Error ? err : new Error(String(err)));
+      return;
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error(`IndexedDB transaction failed on ${names.join(',')}`));
+    tx.onabort = () => reject(tx.error ?? new Error(`IndexedDB transaction aborted on ${names.join(',')}`));
+  });
+}
+
+/** Chunked bulk puts so large rebuilds don't hold one huge transaction. */
+async function bulkPut<T>(db: IDBDatabase, storeName: StoreName, rows: T[]): Promise<void> {
+  for (let i = 0; i < rows.length; i += BULK_CHUNK) {
+    const chunk = rows.slice(i, i + BULK_CHUNK);
+    await txBulk(db, storeName, 'readwrite', (stores) => {
+      for (const row of chunk) stores[storeName].put(row as Record<string, unknown>);
+    });
+  }
+}
+
+// db-scoped meta helpers (usable during connection init without touching getDB)
+function metaGet<T>(db: IDBDatabase, key: string): Promise<T | null> {
+  return txPromise<{ key: string; value: T } | undefined>(db, 'meta', 'readonly', (s) =>
+    s.get(key)
+  ).then((row) => (row ? row.value : null));
+}
+
+function metaSet<T>(db: IDBDatabase, key: string, value: T): Promise<void> {
+  return txPromise(db, 'meta', 'readwrite', (s) => s.put({ key, value })).then(() => undefined);
+}
+
+function getAllRequest<T>(db: IDBDatabase, storeName: StoreName): Promise<T[]> {
+  return txPromise<T[]>(db, storeName, 'readonly', (s) => s.getAll());
+}
+
 function relationKey(rel: ObjectRelation): string {
   return `${rel.src_id}::${rel.dst_id}::${rel.kind}`;
+}
+
+function samePostingFields(
+  postings: InvertedPosting[],
+  fields: SearchIndexField[] | undefined
+): boolean {
+  if (postings.length !== (fields?.length ?? 0)) return false;
+  if (postings.length === 0) return true;
+  const oldFields = new Set(postings.map((p) => p.field));
+  const newFields = new Set(fields ?? []);
+  if (oldFields.size !== newFields.size) return false;
+  for (const field of oldFields) {
+    if (!newFields.has(field)) return false;
+  }
+  return true;
+}
+
+function sameTokenList(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  const setB = new Set(b);
+  for (const token of a) {
+    if (!setB.has(token)) return false;
+  }
+  return true;
+}
+
+/** Builds the full inverted-index rows for a set of docs (rebuild path). */
+function accumulateIndexRows(docs: SearchDoc[]): {
+  tokenRows: InvertedTokenRow[];
+  docTokenRows: DocTokenRow[];
+} {
+  const postingsByToken = new Map<string, InvertedPosting[]>();
+  const docTokenRows: DocTokenRow[] = [];
+  for (const doc of docs) {
+    const tokenFields = buildDocTokenFields(doc);
+    docTokenRows.push({ object_id: doc.object_id, tokens: Array.from(tokenFields.keys()) });
+    for (const [token, fields] of tokenFields) {
+      const postings = postingsByToken.get(token) ?? [];
+      postings.push(...tokenPostingsForDoc(doc.spec_urn, doc.object_id, fields));
+      postingsByToken.set(token, postings);
+    }
+  }
+  const tokenRows = Array.from(postingsByToken.entries()).map(([token, postings]) => ({
+    token,
+    postings,
+  }));
+  return { tokenRows, docTokenRows };
 }
 
 export class IndexedDBRepository implements ShiguangRepository {
@@ -109,67 +268,107 @@ export class IndexedDBRepository implements ShiguangRepository {
 
   private getDB(): Promise<IDBDatabase> {
     if (!this.dbPromise) {
-      this.dbPromise = openDatabase();
+      this.dbPromise = openDatabase().then(async (db) => {
+        await this.ensureSearchStructures(db);
+        return db;
+      });
     }
     return this.dbPromise;
   }
 
-  async deduplicateObjects(): Promise<void> {
-    const all = await this.listObjects({ includeDeleted: false });
-    const seenMap = new Map<string, string>();
-    for (const obj of all) {
-      const title = typeof obj.payload?.title === 'string' ? obj.payload.title.trim().toLowerCase() : '';
-      if (!title) continue;
-      const key = `${obj.spec_urn}::${title}`;
-      if (seenMap.has(key)) {
-        const duplicate: ShiguangObject = {
-          ...obj,
-          deleted_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        };
-        await this.putObject(duplicate);
-      } else {
-        seenMap.set(key, obj.object_id);
-      }
+  /**
+   * Self-heal for databases upgraded from v1 (ADR-003 §3.1/3.4): the new
+   * stores start empty, so on first open the inverted index is rebuilt once
+   * from the existing search_docs and the run->object->raw contribution map
+   * from the existing processing_runs. Flags in `meta` keep this one-shot.
+   */
+  private async ensureSearchStructures(db: IDBDatabase): Promise<void> {
+    const invertedReady = await metaGet<boolean>(db, INVERTED_INDEX_READY_KEY);
+    if (!invertedReady) {
+      await this.rebuildInvertedIndexFromDocs(db);
+      await metaSet(db, INVERTED_INDEX_READY_KEY, true);
     }
+    const runsReady = await metaGet<boolean>(db, RUN_CONTRIBUTIONS_READY_KEY);
+    if (!runsReady) {
+      await this.rebuildRunContributions(db);
+      await metaSet(db, RUN_CONTRIBUTIONS_READY_KEY, true);
+    }
+  }
+
+  private async rebuildInvertedIndexFromDocs(db: IDBDatabase): Promise<void> {
+    const docs = await getAllRequest<SearchDoc>(db, 'search_docs');
+    const { tokenRows, docTokenRows } = accumulateIndexRows(docs);
+    await txBulk(db, ['inverted_index', 'doc_tokens'], 'readwrite', (stores) => {
+      stores.inverted_index.clear();
+      stores.doc_tokens.clear();
+    });
+    await bulkPut(db, 'inverted_index', tokenRows);
+    await bulkPut(db, 'doc_tokens', docTokenRows);
+  }
+
+  private async rebuildRunContributions(db: IDBDatabase): Promise<void> {
+    const runs = await getAllRequest<ProcessingRun>(db, 'processing_runs');
+    const rows = buildRunContributionRows(runs);
+    const list: RunContributionRow[] = Array.from(rows.entries()).map(([object_id, ids]) => ({
+      object_id,
+      raw_ids: Array.from(ids),
+    }));
+    await txBulk(db, 'run_contributions', 'readwrite', (stores) => {
+      stores.run_contributions.clear();
+    });
+    await bulkPut(db, 'run_contributions', list);
   }
 
   async ensureSeeded(): Promise<void> {
     const db = await this.getDB();
-    const seeded = await txPromise<{ key: string; value: boolean } | undefined>(
-      db,
-      'meta',
-      'readonly',
-      (s) => s.get('seeded_v1')
-    );
-    if (!seeded?.value) {
-      const existing = await this.listObjects({ includeDeleted: true });
-      if (existing.length === 0) {
-        const seed = createSeedDataset();
-        for (const b of seed.blobs) await this.putBlob(b);
-        for (const r of seed.rawEntries) await this.putRawEntry(r);
-        for (const run of seed.processingRuns) await this.putProcessingRun(run);
-        for (const o of seed.objects) await this.putObject(o);
-        for (const rel of seed.relations) await this.putRelation(rel);
-        for (const op of seed.syncOps) await this.appendOp(op);
-        for (const doc of seed.searchDocs) await this.upsertDoc(doc);
+    const seeded = await metaGet<boolean>(db, 'seeded_v1');
+    if (seeded) {
+      // v2 migration: backfill extra demo notes into existing demo datasets
+      const notesSeeded = await this.getMeta<boolean>('seeded_notes_v2');
+      if (!notesSeeded) {
+        const existing = await this.listObjects({ includeDeleted: true });
+        const hasDemo = existing.some((o) => o.object_id === 'obj_note_01');
+        if (hasDemo) {
+          const seed = createSeedDataset();
+          const existingIds = new Set(existing.map((o) => o.object_id));
+          for (const blob of seed.blobs) {
+            if (!(await this.getBlob(blob.blob_id))) await this.putBlob(blob);
+          }
+          for (const o of seed.objects) {
+            if (o.spec_urn === SPEC_URNS.NOTE && !existingIds.has(o.object_id)) {
+              await this.putObject(o);
+            }
+          }
+        }
+        await this.setMeta('seeded_notes_v2', true);
       }
-      await this.setMeta('seeded_v1', true);
+      return;
     }
-    await this.deduplicateObjects();
+
+    const existing = await this.listObjects({ includeDeleted: true });
+    if (existing.length === 0) {
+      const seed = createSeedDataset();
+      for (const b of seed.blobs) await this.putBlob(b);
+      for (const r of seed.rawEntries) await this.putRawEntry(r);
+      for (const run of seed.processingRuns) await this.putProcessingRun(run);
+      for (const o of seed.objects) await this.putObject(o);
+      for (const rel of seed.relations) await this.putRelation(rel);
+      for (const op of seed.syncOps) await this.appendOp(op);
+      for (const doc of seed.searchDocs) await this.upsertDoc(doc);
+    }
+
+    await this.setMeta('seeded_v1', true);
+    await this.setMeta('seeded_notes_v2', true);
   }
 
   async getMeta<T>(key: string): Promise<T | null> {
     const db = await this.getDB();
-    const row = await txPromise<{ key: string; value: T } | undefined>(db, 'meta', 'readonly', (s) =>
-      s.get(key)
-    );
-    return row ? row.value : null;
+    return metaGet<T>(db, key);
   }
 
   async setMeta<T>(key: string, value: T): Promise<void> {
     const db = await this.getDB();
-    await txPromise(db, 'meta', 'readwrite', (s) => s.put({ key, value }));
+    await metaSet(db, key, value);
   }
 
   // ObjectStore
@@ -193,13 +392,13 @@ export class IndexedDBRepository implements ShiguangRepository {
   async putObject(obj: ShiguangObject): Promise<void> {
     const db = await this.getDB();
     await txPromise(db, 'objects', 'readwrite', (s) => s.put(obj));
-    if (obj.deleted_at) {
+    if (obj.deleted_at || obj.purged_at) {
       await this.removeDoc(obj.object_id);
       return;
     }
     const previous = await this.getStoredDoc(obj.object_id);
     const history = await this.collectHistoryEntries(obj, previous);
-    await this.upsertDoc(buildSearchDoc(obj, { history }));
+    await this.writeDocWithIndex(buildSearchDoc(obj, { history }));
   }
 
   private async getStoredDoc(objectId: string): Promise<SearchDoc | null> {
@@ -212,48 +411,40 @@ export class IndexedDBRepository implements ShiguangRepository {
 
   /**
    * History 只存「用户原始输入文本」：凡是不再属于当前对象的 raw_entries，
-   * 只要曾经贡献过它（由 processing_runs / 旧文档的 lineage 推导），就留一句原文。
+   * 只要曾经贡献过它（由 run_contributions 增量映射推导），就留一句原文。
    * AI 分流出来的结构化字段从不进入历史。
+   *
+   * O(1) per object write (ADR-003 §3.4)：只点查本对象的贡献映射行和对应的
+   * raw_entries，不再全表扫描 processing_runs / raw_entries。
    */
   private async collectHistoryEntries(
     obj: ShiguangObject,
     previous: SearchDoc | null
   ): Promise<SearchHistoryEntry[]> {
-    const existing: SearchHistoryEntry[] = (previous?.history_text ?? []).map((text) => ({
-      raw_id: '',
-      text,
-      captured_at: '',
-      replaced_at: '',
-    }));
+    const db = await this.getDB();
+    const row = await txPromise<RunContributionRow | undefined>(
+      db,
+      'run_contributions',
+      'readonly',
+      (s) => s.get(obj.object_id)
+    );
+    const directIds = new Set(obj.raw_entry_ids ?? []);
+    const contributed = (row?.raw_ids ?? []).filter((id) => !directIds.has(id));
 
-    const runs = await this.listProcessingRuns();
-    const contributingRawIds = new Set<string>();
-    for (const run of runs) {
-      if (run.outputs?.some((out) => out.object_id === obj.object_id)) {
-        contributingRawIds.add(run.raw_id);
-      }
-    }
-    for (const rawId of obj.raw_entry_ids ?? []) contributingRawIds.delete(rawId);
-
-    const raws = await this.listRawEntries();
-    const rawsById = new Map(raws.map((r) => [r.raw_id, r]));
-
-    const seen = new Set(existing.map((entry) => entry.text));
-    const added: SearchHistoryEntry[] = [];
-    for (const rawId of contributingRawIds) {
-      const raw = rawsById.get(rawId);
-      const text = raw?.content_text?.trim();
-      if (!raw || !text || seen.has(text)) continue;
-      seen.add(text);
-      added.push({
-        raw_id: raw.raw_id,
-        text,
-        captured_at: raw.captured_at,
-        replaced_at: obj.updated_at,
+    const rawsById = new Map<string, RawEntry>();
+    if (contributed.length > 0) {
+      const tx = db.transaction('raw_entries', 'readonly');
+      const store = tx.objectStore('raw_entries');
+      const raws = await Promise.all(
+        contributed.map((id) => reqAsPromise<RawEntry | undefined>(store.get(id)))
+      );
+      contributed.forEach((id, i) => {
+        const raw = raws[i];
+        if (raw) rawsById.set(id, raw);
       });
     }
 
-    return [...existing, ...added];
+    return planHistoryEntries(obj, previous, contributed, rawsById);
   }
 
   // OpLogStore
@@ -337,9 +528,40 @@ export class IndexedDBRepository implements ShiguangRepository {
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 
+  /**
+   * Stores the run AND incrementally maintains the `run_contributions` map
+   * (object_id -> raw_ids) for the objects this run's outputs gained/lost
+   * versus the previously stored version of the same run. O(outputs) per put.
+   */
   async putProcessingRun(run: ProcessingRun): Promise<void> {
     const db = await this.getDB();
-    await txPromise(db, 'processing_runs', 'readwrite', (s) => s.put(run));
+    const tx = db.transaction(['processing_runs', 'run_contributions'], 'readwrite');
+    const runsStore = tx.objectStore('processing_runs');
+    const contribStore = tx.objectStore('run_contributions');
+
+    const previous = await reqAsPromise<ProcessingRun | undefined>(runsStore.get(run.run_id));
+    const { added, removed } = diffRunOutputs(previous?.outputs, run.outputs);
+    const touched = Array.from(new Set([...added, ...removed]));
+    if (touched.length > 0) {
+      const rows = await Promise.all(
+        touched.map((objectId) =>
+          reqAsPromise<RunContributionRow | undefined>(contribStore.get(objectId))
+        )
+      );
+      touched.forEach((objectId, i) => {
+        const row = rows[i] ?? { object_id: objectId, raw_ids: [] };
+        const ids = new Set(row.raw_ids);
+        if (added.includes(objectId)) ids.add(run.raw_id);
+        if (removed.includes(objectId)) ids.delete(run.raw_id);
+        if (ids.size === 0) {
+          contribStore.delete(objectId);
+        } else {
+          contribStore.put({ object_id: objectId, raw_ids: Array.from(ids) });
+        }
+      });
+    }
+    runsStore.put(run);
+    await txComplete(tx);
   }
 
   async listRelations(objectId?: string): Promise<ObjectRelation[]> {
@@ -362,52 +584,243 @@ export class IndexedDBRepository implements ShiguangRepository {
     );
   }
 
-  // SearchIndex
-  async upsertDoc(doc: SearchDoc): Promise<void> {
+  // Custom object recipes (ADR-005 §4)
+  async listCustomSpecs(): Promise<SpecDefinition[]> {
     const db = await this.getDB();
-    await txPromise(db, 'search_docs', 'readwrite', (s) => s.put(doc));
+    const all = await txPromise<SpecDefinition[]>(db, 'custom_specs', 'readonly', (s) =>
+      s.getAll()
+    );
+    return all.sort((a, b) => a.spec_urn.localeCompare(b.spec_urn));
+  }
+
+  async putCustomSpec(spec: SpecDefinition): Promise<void> {
+    const db = await this.getDB();
+    await txPromise(db, 'custom_specs', 'readwrite', (s) => s.put(spec));
+  }
+
+  async removeCustomSpec(specUrn: string): Promise<void> {
+    const db = await this.getDB();
+    await txPromise<undefined>(db, 'custom_specs', 'readwrite', (s) => s.delete(specUrn));
+  }
+
+  // SearchIndex
+  /** Stores the doc and incrementally diffs it into the inverted index (one transaction). */
+  async upsertDoc(doc: SearchDoc): Promise<void> {
+    await this.writeDocWithIndex(doc);
   }
 
   async removeDoc(objectId: string): Promise<void> {
-    const db = await this.getDB();
-    await txPromise(db, 'search_docs', 'readwrite', (s) => s.delete(objectId));
+    await this.removeDocWithIndex(objectId);
   }
 
+  async getDoc(objectId: string): Promise<SearchDoc | null> {
+    return this.getStoredDoc(objectId);
+  }
+
+  private async writeDocWithIndex(doc: SearchDoc): Promise<void> {
+    const db = await this.getDB();
+    const tx = db.transaction(['search_docs', 'inverted_index', 'doc_tokens'], 'readwrite');
+    const docsStore = tx.objectStore('search_docs');
+    const indexStore = tx.objectStore('inverted_index');
+    const tokensStore = tx.objectStore('doc_tokens');
+
+    // Remove the old doc's tokens, then write the new doc's tokens (ADR-003 §3.1).
+    const oldRow = await reqAsPromise<DocTokenRow | undefined>(tokensStore.get(doc.object_id));
+    const nextTokenFields = buildDocTokenFields(doc);
+
+    const touched = new Set<string>(oldRow?.tokens ?? []);
+    for (const token of nextTokenFields.keys()) touched.add(token);
+    const tokenList = Array.from(touched);
+    const oldRows = await Promise.all(
+      tokenList.map((token) =>
+        reqAsPromise<InvertedTokenRow | undefined>(indexStore.get(token))
+      )
+    );
+
+    tokenList.forEach((token, i) => {
+      const oldTokenRow = oldRows[i];
+      const oldPostingsForDoc = oldTokenRow
+        ? oldTokenRow.postings.filter((p) => p.object_id === doc.object_id)
+        : [];
+      const fields = nextTokenFields.get(token);
+      // unchanged (doc, token, fields) triple → skip the row write entirely
+      if (samePostingFields(oldPostingsForDoc, fields)) return;
+      const rest = oldTokenRow
+        ? oldTokenRow.postings.filter((p) => p.object_id !== doc.object_id)
+        : [];
+      if (!fields) {
+        if (rest.length === 0) {
+          if (oldTokenRow) indexStore.delete(token);
+        } else {
+          indexStore.put({ token, postings: rest });
+        }
+        return;
+      }
+      indexStore.put({
+        token,
+        postings: [...rest, ...tokenPostingsForDoc(doc.spec_urn, doc.object_id, fields)],
+      });
+    });
+
+    const nextTokens = Array.from(nextTokenFields.keys());
+    if (!oldRow || !sameTokenList(oldRow.tokens, nextTokens)) {
+      tokensStore.put({ object_id: doc.object_id, tokens: nextTokens });
+    }
+    docsStore.put(doc);
+    await txComplete(tx);
+  }
+
+  private async removeDocWithIndex(objectId: string): Promise<void> {
+    const db = await this.getDB();
+    const tx = db.transaction(['search_docs', 'inverted_index', 'doc_tokens'], 'readwrite');
+    const docsStore = tx.objectStore('search_docs');
+    const indexStore = tx.objectStore('inverted_index');
+    const tokensStore = tx.objectStore('doc_tokens');
+
+    const oldRow = await reqAsPromise<DocTokenRow | undefined>(tokensStore.get(objectId));
+    if (oldRow) {
+      const oldRows = await Promise.all(
+        oldRow.tokens.map((token) =>
+          reqAsPromise<InvertedTokenRow | undefined>(indexStore.get(token))
+        )
+      );
+      oldRow.tokens.forEach((token, i) => {
+        const row = oldRows[i];
+        if (!row) return;
+        const rest = row.postings.filter((p) => p.object_id !== objectId);
+        if (rest.length === 0) {
+          indexStore.delete(token);
+        } else {
+          indexStore.put({ token, postings: rest });
+        }
+      });
+      tokensStore.delete(objectId);
+    }
+    docsStore.delete(objectId);
+    await txComplete(tx);
+  }
+
+  /**
+   * Offline repair channel (ADR-003 §3.1/3.4): rebuilds search_docs from the
+   * given objects and reconstructs the full inverted index + doc token tables
+   * in the same pass. `run_contributions` is independent of docs and is
+   * maintained incrementally by putProcessingRun / self-heal.
+   */
   async rebuildAll(objects: ShiguangObject[]): Promise<number> {
     const db = await this.getDB();
-    const previousDocs = await txPromise<SearchDoc[]>(db, 'search_docs', 'readonly', (s) =>
-      s.getAll()
-    );
+    const previousDocs = await getAllRequest<SearchDoc>(db, 'search_docs');
     const previousById = new Map(previousDocs.map((doc) => [doc.object_id, doc]));
 
-    await txPromise(db, 'search_docs', 'readwrite', (s) => s.clear());
+    const docs: SearchDoc[] = [];
     let count = 0;
     for (const obj of objects) {
-      if (!obj.deleted_at) {
-        const previous = previousById.get(obj.object_id) ?? null;
-        const history = await this.collectHistoryEntries(obj, previous);
-        await this.upsertDoc(buildSearchDoc(obj, { history }));
-        count += 1;
-      }
+      if (obj.deleted_at) continue;
+      const previous = previousById.get(obj.object_id) ?? null;
+      const history = await this.collectHistoryEntries(obj, previous);
+      docs.push(buildSearchDoc(obj, { history }));
+      count += 1;
     }
+
+    const { tokenRows, docTokenRows } = accumulateIndexRows(docs);
+    await txBulk(db, ['search_docs', 'inverted_index', 'doc_tokens'], 'readwrite', (stores) => {
+      stores.search_docs.clear();
+      stores.inverted_index.clear();
+      stores.doc_tokens.clear();
+    });
+    await bulkPut(db, 'search_docs', docs);
+    await bulkPut(db, 'inverted_index', tokenRows);
+    await bulkPut(db, 'doc_tokens', docTokenRows);
     return count;
   }
 
+  /**
+   * Lexical query over the bigram inverted index (ADR-003 §3.1/3.2):
+   * tokenize -> AND-intersect candidate docIds from token rows -> score by
+   * field weights -> fetch hit docs -> score desc, updated_at desc.
+   * Empty term keeps the legacy "everything by updated_at desc" behavior.
+   */
   async query(
     term: string,
     options?: { specUrn?: string; includeHistory?: boolean }
-  ): Promise<SearchDoc[]> {
+  ): Promise<SearchResult[]> {
     const db = await this.getDB();
-    const docs = await txPromise<SearchDoc[]>(db, 'search_docs', 'readonly', (s) => s.getAll());
-    return docs
-      .filter((doc) => (options?.specUrn ? doc.spec_urn === options.specUrn : true))
-      .filter((doc) => searchDocMatches(doc, term, { includeHistory: options?.includeHistory }))
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    const specUrn = options?.specUrn;
+    const tokens = tokenizeSearch(term);
+
+    if (tokens.length === 0) {
+      const docs = await getAllRequest<SearchDoc>(db, 'search_docs');
+      return docs
+        .filter((doc) => (specUrn ? doc.spec_urn === specUrn : true))
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .map((doc) => ({ ...doc, score: 0, matched_fields: [] as SearchIndexField[] }));
+    }
+
+    const indexTx = db.transaction('inverted_index', 'readonly');
+    const indexStore = indexTx.objectStore('inverted_index');
+    const rows = await Promise.all(
+      tokens.map((token) => reqAsPromise<InvertedTokenRow | undefined>(indexStore.get(token)))
+    );
+    const candidates = queryInvertedIndex(tokens, rows, {
+      includeHistory: options?.includeHistory ?? false,
+    });
+    if (candidates.length === 0) return [];
+
+    const docsTx = db.transaction('search_docs', 'readonly');
+    const docsStore = docsTx.objectStore('search_docs');
+    const docs = await Promise.all(
+      candidates.map((c) => reqAsPromise<SearchDoc | undefined>(docsStore.get(c.object_id)))
+    );
+
+    const results: SearchResult[] = [];
+    for (let i = 0; i < candidates.length; i += 1) {
+      const candidate = candidates[i];
+      const doc = docs[i];
+      if (!doc) continue;
+      if (specUrn && doc.spec_urn !== specUrn) continue;
+      results.push({ ...doc, score: candidate.score, matched_fields: candidate.matched_fields });
+    }
+    // Exact CJK phrase (>=3 chars) bonus channel (检索粒度最终决策 §2)
+    const phrases = extractCjkPhrases(term);
+    if (phrases.length > 0) {
+      applyPhraseBonus(results, phrases, { includeHistory: options?.includeHistory ?? false });
+    }
+    results.sort(compareSearchResults);
+    return results;
+  }
+
+  // Lazy vector cache for optional semantic recall (ADR-003 §3.6).
+  async getEmbedding(objectId: string): Promise<ObjectEmbedding | null> {
+    const db = await this.getDB();
+    const row = await txPromise<ObjectEmbedding | undefined>(db, 'embeddings', 'readonly', (s) =>
+      s.get(objectId)
+    );
+    return row ?? null;
+  }
+
+  async putEmbedding(record: ObjectEmbedding): Promise<void> {
+    const db = await this.getDB();
+    await txPromise(db, 'embeddings', 'readwrite', (s) => s.put(record));
+  }
+
+  async listEmbeddings(): Promise<ObjectEmbedding[]> {
+    const db = await this.getDB();
+    return txPromise<ObjectEmbedding[]>(db, 'embeddings', 'readonly', (s) => s.getAll());
+  }
+
+  // Authoritative search-action log (timeline only; never enters inverted index).
+  async putActivityLog(log: ActivityLog): Promise<void> {
+    const db = await this.getDB();
+    await txPromise(db, 'activity_log', 'readwrite', (s) => s.put(log));
+  }
+
+  async listActivityLogs(): Promise<ActivityLog[]> {
+    const db = await this.getDB();
+    return txPromise<ActivityLog[]>(db, 'activity_log', 'readonly', (s) => s.getAll());
   }
 
   // Export & Import
   async exportBundle(deviceId: string): Promise<ExportBundle> {
-    const [raw_entries, blobs, processing_runs, objects, relations, sync_ops, snapshots] =
+    const [raw_entries, blobs, processing_runs, objects, relations, sync_ops, snapshots, custom_specs] =
       await Promise.all([
         this.listRawEntries(),
         this.listBlobs(),
@@ -416,6 +829,7 @@ export class IndexedDBRepository implements ShiguangRepository {
         this.listRelations(),
         this.listOps(),
         this.listSnapshots(),
+        this.listCustomSpecs(),
       ]);
 
     return {
@@ -429,10 +843,36 @@ export class IndexedDBRepository implements ShiguangRepository {
       relations,
       sync_ops,
       snapshots,
+      custom_specs,
     };
   }
 
   async importBundle(bundle: ExportBundle): Promise<{ objects: number; rawEntries: number; ops: number }> {
+    // ADR-005 定稿 §3.2：结构校验 + spec_urn 合法性 + 逐对象 schema 必填字段
+    // 校验 + 拒绝空 objects。校验失败直接拒绝，绝不写入任何一个 store（否则
+    // 空 bundle 会通过 rebuildAll([]) 清空检索索引）。
+    const validation = validateImportBundle(bundle, { builtinUrns: BUILTIN_SPEC_URNS });
+    if (!validation.ok) {
+      throw new Error(
+        `导入包校验失败（${validation.issues.length} 处）：${validation.issues
+          .slice(0, 5)
+          .map((issue) => `${issue.path || '(bundle)'} ${issue.message}`)
+          .join('；')}${validation.issues.length > 5 ? ' …' : ''}`
+      );
+    }
+    // 自定义配方：逐行校验后入库并注册；不合格行隔离（警告并跳过，不落库）。
+    for (const spec of bundle.custom_specs ?? []) {
+      const check = validateCustomSpecRow(spec, BUILTIN_SPEC_URNS);
+      if (!check.valid) {
+        console.warn(
+          '[import] 隔离不合规定义：',
+          JSON.stringify({ spec_urn: (spec as { spec_urn?: string })?.spec_urn, reason: check.reason })
+        );
+        continue;
+      }
+      await this.putCustomSpec(spec);
+      registerSpec(spec);
+    }
     for (const b of bundle.blobs ?? []) await this.putBlob(b);
     for (const r of bundle.raw_entries ?? []) await this.putRawEntry(r);
     for (const run of bundle.processing_runs ?? []) await this.putProcessingRun(run);
@@ -455,6 +895,14 @@ export class IndexedDBRepository implements ShiguangRepository {
     }
     await this.ensureSeeded();
   }
+}
+
+function txComplete(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
+  });
 }
 
 export const repository = new IndexedDBRepository();

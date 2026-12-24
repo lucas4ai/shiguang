@@ -34,9 +34,10 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    payload 必须包含: title (string，≤12 字动作标题), status ("open"|"in_progress"|"done"|"cancelled")
    时间字段（ISO 8601 带时区偏移，或 null）: started_at, due_at, reminder_at, completed_at, cancelled_at
    可选: priority ("low"|"normal"|"high"|"urgent", 默认 "normal"), notes (string), subtasks ([{id, text, done}])
-2. urn:shiguang:object:note:1 (笔记)
-   payload 必须包含: title (string), body_md (string)
-   可选: summary (string), key_points (string[]), category (string)
+2. urn:shiguang:object:note:1 (笔记，与 note.v1.1.0 一致)
+   payload 必须包含: title (string), body_md (string，Markdown 正文)
+   可选: summary (string), key_points (string[]), category (string), note_status ("draft"|"writing"|"done"|"archived"), aliases (string[]), media_refs (string[]), cover_ref (string|null), render_mode ("markdown"|"plain")
+   不要输出 pinned / word_count / reading_minutes / last_edited_at（由客户端维护）
 3. urn:shiguang:object:media:1 (视觉/拍照/音视频)
    payload 必须包含: title (string), media_kind ("whiteboard"|"receipt"|"photo"|"audio"|"video"|"document")
    可选: caption (string), ocr_text (string)
@@ -48,7 +49,11 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    可选: permission_scope ("local_read"|"local_write"|"network"|"exec"), summary (string)
 6. urn:shiguang:object:clip:1 (网页剪藏)
    payload 必须包含: title (string), source_url (string)
-   可选: snapshot_md (string), highlights (string[]), site_name (string)`;
+   可选: snapshot_md (string), highlights (string[]), site_name (string)
+7. urn:shiguang:object:bill:1 (账单/订阅，与 bill.v1.0.0 一致)
+   payload 必须包含: title (string，≤12 字动作标题), amount (number，>=0，精确到分)
+   可选: currency (string，默认 "CNY"), billing_cycle ("one_time"|"monthly"|"quarterly"|"yearly"), next_due_at (无时区 "YYYY-MM-DD" 或 null), status ("unpaid"|"paid"|"cancelled"), category (string), account (string，付费账号/支付方式), auto_renew (boolean), notes (string)
+   注意：不要输出 paid_at / merchant / recurrence（已按契约删除）；不要输出 "overdue" 状态（由 next_due_at 派生）；「每月X号」类订阅把扣款日换算成最近的未来日期填入 next_due_at 并把 billing_cycle 设为 monthly。`;
 
 export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
   type: 'object',
@@ -94,9 +99,14 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
               body_md: { type: 'string' },
               key_points: { type: 'array', items: { type: 'string' } },
               category: { type: 'string' },
+              note_status: { type: 'string' },
+              aliases: { type: 'array', items: { type: 'string' } },
               media_kind: { type: 'string' },
               caption: { type: 'string' },
               ocr_text: { type: 'string' },
+              media_refs: { type: 'array', items: { type: 'string' } },
+              cover_ref: { type: 'string' },
+              render_mode: { type: 'string' },
               body: { type: 'string' },
               trigger_context: { type: 'string' },
               maturity: { type: 'string' },
@@ -108,6 +118,12 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
               snapshot_md: { type: 'string' },
               highlights: { type: 'array', items: { type: 'string' } },
               site_name: { type: 'string' },
+              amount: { type: 'number' },
+              currency: { type: 'string' },
+              billing_cycle: { type: 'string' },
+              next_due_at: { type: 'string' },
+              account: { type: 'string' },
+              auto_renew: { type: 'boolean' },
             },
             required: ['title'],
           },

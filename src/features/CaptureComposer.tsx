@@ -19,6 +19,8 @@ import { fileToBlobRecord, sha256Hex } from '../utils/crypto';
 import { streamTranscribeAudio } from '../services/aiClient';
 import { formatBytes } from '../utils/format';
 import { IdleDioramaOverlay } from '../components/IdleDioramaOverlay';
+import { formatMention } from '@shiguang/core';
+import { ObjectMentionPopover, type MentionCandidate } from '../components/shared/ObjectMentionPopover';
 import { CameraCaptureModal } from '../components/CameraCaptureModal';
 import {
   blobToDataUrl,
@@ -53,6 +55,19 @@ interface CaptureComposerProps {
   autoTriage: boolean;
   /** Whether the capture view is visible; pauses idle animations while hidden. */
   active?: boolean;
+  /** `full` (home page) keeps the full idle diorama; `bottom` is the compact sticky bar. */
+  variant?: 'full' | 'bottom';
+  /** Input placeholder override (e.g. search scope). */
+  placeholder?: string;
+  /** Controlled text value (search scope shares state with the hero input). */
+  textValue?: string;
+  onTextChange?: (value: string) => void;
+  /** Keep the text after submit (search scope retains the query). */
+  clearOnSubmit?: boolean;
+  /** Enables the `@` object reference picker (ScopeComposer). */
+  mentionCandidates?: MentionCandidate[];
+  /** Optional scope selector injected by ScopeComposer (home scope). */
+  scopeControl?: React.ReactNode;
   onSubmit: (payload: CaptureSubmitPayload) => Promise<void>;
 }
 
@@ -63,7 +78,7 @@ const IDLE_PROMPTS = [
   '放入视频、音频或任意文件…',
 ];
 
-function detectModality(currentText: string, blobs: BlobRecord[]): Modality {
+export function detectModality(currentText: string, blobs: BlobRecord[]): Modality {
   const hasText = currentText.trim().length > 0;
   const isUrlOnly = /^https?:\/\/\S+$/i.test(currentText.trim());
   if (blobs.length === 0) {
@@ -106,9 +121,28 @@ export function CaptureComposer({
   submitting,
   autoTriage,
   active = true,
+  variant = 'full',
+  placeholder = '记点什么…',
+  textValue,
+  onTextChange,
+  clearOnSubmit = true,
+  mentionCandidates,
+  scopeControl,
   onSubmit,
 }: CaptureComposerProps) {
-  const [text, setText] = useState('');
+  const isBottom = variant === 'bottom';
+  // All internal text updates also notify a controlled parent (search scope).
+  const setText = (next: string | ((prev: string) => string)) => {
+    const resolved = typeof next === 'function' ? next(text) : next;
+    setTextState(resolved);
+    onTextChange?.(resolved);
+  };
+  useEffect(() => {
+    if (textValue !== undefined && textValue !== text) setTextState(textValue);
+  }, [textValue]);
+  const [text, setTextState] = useState('');
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionIndex, setMentionIndex] = useState(0);
   const [attachments, setAttachments] = useState<BlobRecord[]>([]);
   const [dragKind, setDragKind] = useState<DropKind | null>(null);
   const [buttonDropTarget, setButtonDropTarget] = useState<'file' | null>(null);
@@ -160,6 +194,7 @@ export function CaptureComposer({
   const dragCounterRef = useRef(0);
 
   const showAnimatedHint =
+    !isBottom &&
     idlePhase !== 'ambient' &&
     !focused &&
     !text &&
@@ -479,6 +514,28 @@ export function CaptureComposer({
   const canSubmit =
     !submitting && !recording && !transcribing && (text.trim().length > 0 || attachments.length > 0);
 
+  const mentionFiltered = mentionCandidates && mentionQuery !== null
+    ? mentionCandidates
+        .filter((c) => !mentionQuery.trim() || (c.title || '').toLowerCase().includes(mentionQuery.trim().toLowerCase()))
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .slice(0, 6)
+    : [];
+
+  const insertMention = (obj: MentionCandidate) => {
+    const ta = textareaRef.current;
+    const caret = ta?.selectionStart ?? text.length;
+    const before = text.slice(0, caret);
+    const after = text.slice(caret);
+    const replaced = before.replace(/@([^\s@]{0,40})$/, `${formatMention(obj)} `);
+    setText(replaced + after);
+    setMentionQuery(null);
+    setMentionIndex(0);
+    window.requestAnimationFrame(() => {
+      ta?.focus();
+      ta?.setSelectionRange(replaced.length, replaced.length);
+    });
+  };
+
   const handleSubmit = async () => {
     if (!canSubmit) return;
     setErrorMsg(null);
@@ -490,12 +547,13 @@ export function CaptureComposer({
       localOnly: false,
       runTriage: autoTriage,
     });
-    setText('');
+    if (clearOnSubmit) setText('');
     setAttachments([]);
     setIsTyping(false);
     setCaretIdx(0);
     setCaretPos(null);
     setTypeBeatParity(null);
+    setMentionQuery(null);
   };
 
   const formatTimer = (sec: number) => {
@@ -545,7 +603,7 @@ export function CaptureComposer({
     idleDismissed,
   ]);
 
-  const isAmbientIdle = idlePhase === 'ambient';
+  const isAmbientIdle = !isBottom && idlePhase === 'ambient';
 
   const shellState = dragKind
     ? DROP_KIND_META[dragKind].stateAttr
@@ -557,7 +615,7 @@ export function CaptureComposer({
           ? `media-${mediaPulse}`
           : isTyping
             ? 'typing'
-            : !isAmbientIdle
+            : isBottom || !isAmbientIdle
               ? 'active'
               : 'idle';
 
@@ -606,6 +664,7 @@ export function CaptureComposer({
     <div
       ref={shellRef}
       className="sg-composer-shell"
+      data-variant={variant}
       data-state={shellState}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => {
@@ -646,6 +705,14 @@ export function CaptureComposer({
         void handleDropPayload(e);
       }}
     >
+      {mentionCandidates && mentionQuery !== null && (
+        <ObjectMentionPopover
+          query={mentionQuery}
+          candidates={mentionCandidates}
+          activeIndex={mentionIndex}
+          onPick={insertMention}
+        />
+      )}
       <div
         className="sg-composer-card"
         onMouseDown={(e) => {
@@ -792,13 +859,17 @@ export function CaptureComposer({
         )}
 
         {/* Minimal text input with calm crossfade idle prompt + real caret spotlight & keystroke ripple */}
-        <div className="sg-reveal-input relative px-5 sm:px-6 pt-5 pb-2.5 overflow-hidden">
+        <div
+          className={`sg-reveal-input relative overflow-hidden ${
+            isBottom ? 'px-4 sm:px-5 pt-2 pb-1' : 'px-5 sm:px-6 pt-5 pb-2.5'
+          }`}
+        >
           <label htmlFor="main-capture-input" className="sr-only">
             输入内容
           </label>
 
           {/* Minimalist GPU-composited caret halo & single-node keybeat pulse (zero per-keystroke DOM churn) */}
-          {focused && caretPos && (
+          {focused && caretPos && !isBottom && (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 bottom-2.5 overflow-hidden"
@@ -823,14 +894,16 @@ export function CaptureComposer({
           )}
 
           {/* Hidden mirror used strictly to measure the real caret coordinate without breaking Chinese IME */}
-          <div
-            ref={mirrorRef}
-            aria-hidden="true"
-            className="pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-base leading-relaxed whitespace-pre-wrap break-words font-sans"
-          >
-            {text.slice(0, caretIdx)}
-            <span ref={mirrorMarkerRef}>{'\u200b'}</span>
-          </div>
+          {!isBottom && (
+            <div
+              ref={mirrorRef}
+              aria-hidden="true"
+              className="pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-base leading-relaxed whitespace-pre-wrap break-words font-sans"
+            >
+              {text.slice(0, caretIdx)}
+              <span ref={mirrorMarkerRef}>{'\u200b'}</span>
+            </div>
+          )}
 
           {showAnimatedHint && (
             <div
@@ -846,7 +919,7 @@ export function CaptureComposer({
           <textarea
             ref={textareaRef}
             id="main-capture-input"
-            rows={3}
+            rows={isBottom ? 1 : 3}
             value={
               recording && recordMode === 'transcribe'
                 ? [baseTextRef.current, liveTranscript].filter(Boolean).join('\n')
@@ -859,7 +932,10 @@ export function CaptureComposer({
               setCaretIdx(textareaRef.current?.selectionStart ?? text.length);
               scheduleCaretSync();
             }}
-            onBlur={() => setFocused(false)}
+            onBlur={() => {
+              setFocused(false);
+              setMentionQuery(null);
+            }}
             onPaste={handlePaste}
             onCompositionStart={() => {
               isComposingRef.current = true;
@@ -885,16 +961,48 @@ export function CaptureComposer({
               }
               setText(e.target.value);
               pulseTyping(!isComposingRef.current);
+              const before = e.target.value.slice(0, e.target.selectionStart ?? e.target.value.length);
+              const mentionMatch = /@([^\s@]{0,40})$/.exec(before);
+              setMentionQuery(mentionMatch ? mentionMatch[1] : null);
+              setMentionIndex(0);
               if (errorMsg) setErrorMsg(null);
             }}
             onKeyDown={(e) => {
+              if (mentionQuery !== null && mentionFiltered.length > 0) {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setMentionIndex((i) => (i + 1) % mentionFiltered.length);
+                  return;
+                }
+                if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setMentionIndex((i) => (i - 1 + mentionFiltered.length) % mentionFiltered.length);
+                  return;
+                }
+                if (e.key === 'Enter' || e.key === 'Tab') {
+                  e.preventDefault();
+                  insertMention(mentionFiltered[mentionIndex] ?? mentionFiltered[0]!);
+                  return;
+                }
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setMentionQuery(null);
+                  return;
+                }
+              } else if (e.key === 'Escape' && mentionQuery !== null) {
+                e.preventDefault();
+                setMentionQuery(null);
+                return;
+              }
               if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
                 e.preventDefault();
                 void handleSubmit();
               }
             }}
-            placeholder={isAmbientIdle || showAnimatedHint ? '' : '记点什么…'}
-            className="relative z-10 w-full resize-none bg-transparent text-base leading-relaxed text-ink placeholder:text-ink-muted focus:outline-none"
+            placeholder={isAmbientIdle || showAnimatedHint ? '' : placeholder}
+            className={`relative z-10 w-full resize-none bg-transparent leading-relaxed text-ink placeholder:text-ink-muted focus:outline-none ${
+              isBottom ? 'py-1 text-sm' : 'text-base'
+            }`}
           />
 
           {/* Subtle glowing typing wave beam along the bottom edge of the text area */}
@@ -909,7 +1017,9 @@ export function CaptureComposer({
 
         {/* Clean single-row modality & submit toolbar (fitted cleanly for 390px mobile) */}
         <div
-          className="sg-reveal-toolbar flex items-center justify-between gap-1 px-2.5 sm:px-3.5 pb-3 pt-1"
+          className={`sg-reveal-toolbar flex items-center justify-between gap-1 px-2.5 sm:px-3.5 ${
+            isBottom ? 'pb-1.5 pt-0' : 'pb-3 pt-1'
+          }`}
           onMouseDown={(e) => {
             // Keep textarea focus intact across toolbar clicks so the idle overlay never intercepts mouseup
             if (e.target !== e.currentTarget || focused) {
@@ -918,6 +1028,11 @@ export function CaptureComposer({
           }}
         >
           <div className="flex items-center gap-0.5 sm:gap-1 min-w-0">
+            {scopeControl && (
+              <div className="mr-1 pr-1.5 border-r border-line flex items-center shrink-0">
+                {scopeControl}
+              </div>
+            )}
             {/* 1. 拍摄: 仅用于实时拍照与拍视频 */}
             <button
               type="button"
@@ -1022,8 +1137,9 @@ export function CaptureComposer({
               type="button"
               disabled={!canSubmit}
               onClick={() => void handleSubmit()}
-              aria-label={submitting ? (autoTriage ? '正在整理' : '正在保存') : '发送'}
-              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors shrink-0"
+              aria-label={submitting ? '正在保存' : '发送'}
+              aria-busy={submitting}
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

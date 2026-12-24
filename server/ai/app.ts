@@ -1,0 +1,463 @@
+import crypto from 'crypto';
+import dotenv from 'dotenv';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import { runAITriage, type TriageAttachmentInput } from './triage';
+import { readAIEngineConfig } from './config';
+import {
+  describeAIEngines,
+  resolveEmbeddingProvider,
+  resolveTranscriptionProvider,
+} from './registry';
+import { isAllowedProxyUrl } from './net';
+import { parseAudioMultipart } from './transcription/multipart';
+import { streamTranscribeViaOpenAICompatible } from './transcription/openai-compatible';
+import { AIProviderError } from './types';
+
+dotenv.config();
+
+/**
+ * HTTP API contract (docs/api-contract.md):
+ * - every error response is `{ error, code, details?, provider? }`;
+ * - every request logs `method path status duration_ms request_id` and echoes
+ *   `x-request-id` in the response header;
+ * - JSON body cap 10MB, upstream AI timeout 120s (config, env-overridable).
+ * No server-side retrieval endpoints: data stays local-first in IndexedDB.
+ */
+
+export type ApiErrorCode =
+  | 'invalid_request'
+  | 'payload_too_large'
+  | 'upstream_timeout'
+  | 'upstream_error'
+  | 'forbidden'
+  | 'not_found'
+  | 'internal_error';
+
+export interface ApiErrorBody {
+  error: string;
+  code: ApiErrorCode;
+  details?: unknown;
+  provider?: string;
+}
+
+type RequestWithId = Request & { requestId?: string };
+
+const MAX_JSON_BYTES = 10 * 1024 * 1024;
+/** ~25 MB covers well over the 30 minute cap of the local ASR model. */
+const MAX_TRANSCRIBE_BYTES = 25 * 1024 * 1024;
+const MAX_EMBED_TEXTS = 64;
+const MAX_EMBED_CHARS = 8000;
+
+export function isTimeoutError(err: unknown): boolean {
+  if (!err) return false;
+  const name = (err as { name?: string }).name ?? '';
+  const code = (err as { code?: string }).code ?? '';
+  const message = err instanceof Error ? err.message : '';
+  return name === 'TimeoutError' || code === 'ABORT_ERR' || /timeout|timed out|超时/i.test(message);
+}
+
+function sendApiError(
+  res: Response,
+  status: number,
+  error: string,
+  code: ApiErrorCode,
+  extra?: { provider?: string; details?: unknown }
+): void {
+  const body: ApiErrorBody = {
+    error,
+    code,
+    ...(extra?.provider ? { provider: extra.provider } : {}),
+    ...(extra?.details !== undefined ? { details: extra.details } : {}),
+  };
+  res.status(status).json(body);
+}
+
+export function sendAIError(res: Response, err: unknown, fallbackMessage: string): void {
+  const timeout = isTimeoutError(err);
+  if (err instanceof AIProviderError) {
+    const status = timeout ? 504 : err.status >= 400 && err.status <= 599 ? err.status : 502;
+    const code: ApiErrorCode = timeout
+      ? 'upstream_timeout'
+      : status >= 400 && status < 500
+        ? 'invalid_request'
+        : 'upstream_error';
+    sendApiError(res, status, err.message, code, {
+      provider: err.provider,
+      details: err.detail,
+    });
+    return;
+  }
+  const message = err instanceof Error ? err.message : fallbackMessage;
+  sendApiError(res, timeout ? 504 : 502, message, timeout ? 'upstream_timeout' : 'upstream_error');
+}
+
+function requestLogger(req: Request, res: Response, next: NextFunction): void {
+  const requestId = crypto.randomUUID();
+  (req as RequestWithId).requestId = requestId;
+  res.setHeader('x-request-id', requestId);
+  const started = Date.now();
+  res.on('finish', () => {
+    console.log(
+      JSON.stringify({
+        method: req.method,
+        path: req.path,
+        status: res.statusCode,
+        duration_ms: Date.now() - started,
+        request_id: requestId,
+      })
+    );
+  });
+  next();
+}
+
+function logError(req: Request, route: string, err: unknown): void {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(
+    JSON.stringify({
+      method: req.method,
+      path: req.path,
+      route,
+      request_id: (req as RequestWithId).requestId ?? '',
+      error: message,
+    })
+  );
+}
+
+const ALLOWED_ORIGIN_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
+/**
+ * Simple Origin allowlist (ADR-005 定稿 §3.1): the server holds the upstream
+ * AI keys, so cross-site browser requests must never reach the AI routes.
+ * Same-origin calls (browser same-origin POST still sends Origin), curl /
+ * server-to-server calls (no Origin) and localhost dev origins all pass;
+ * anything else is 403 `forbidden` before any route handler runs.
+ */
+export function isAllowedOrigin(origin: unknown, requestHost?: string): boolean {
+  if (typeof origin !== 'string' || !origin.trim()) return true;
+  let url: URL;
+  try {
+    url = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+  const hostname = url.hostname.toLowerCase();
+  if (ALLOWED_ORIGIN_HOSTNAMES.has(hostname) || hostname.endsWith('.localhost')) return true;
+  if (typeof requestHost === 'string' && requestHost.trim()) {
+    const requestHostname = requestHost.trim().toLowerCase().split(':')[0].replace(/^\[|\]$/g, '');
+    if (hostname === requestHostname) return true;
+  }
+  const appUrl = process.env.APP_URL;
+  if (appUrl) {
+    try {
+      if (new URL(appUrl).hostname.toLowerCase() === hostname) return true;
+    } catch {
+      // invalid APP_URL: ignore
+    }
+  }
+  return false;
+}
+
+export function createApp(): Express {
+  const app = express();
+  app.use(requestLogger);
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (!isAllowedOrigin(req.headers.origin, req.headers.host)) {
+      sendApiError(res, 403, '跨域来源被拒绝：仅允许本机或 APP_URL 配置的来源。', 'forbidden');
+      return;
+    }
+    next();
+  });
+  app.use(express.json({ limit: MAX_JSON_BYTES }));
+
+  app.get('/api/health', (_req: Request, res: Response) => {
+    const engines = describeAIEngines();
+    res.json({
+      ok: true,
+      hasBuiltinAI: Boolean(process.env.GEMINI_API_KEY),
+      hasCustomAIKey: Boolean(process.env.BYO_AI_API_KEY),
+      engines: {
+        chat: {
+          default_provider: engines.chat.default_provider,
+          active_provider: engines.chat.active_provider,
+        },
+        embedding: {
+          default_provider: engines.embedding.default_provider,
+          active_provider: engines.embedding.active_provider,
+        },
+        asr: {
+          default_provider: engines.asr.default_provider,
+          active_provider: engines.asr.active_provider,
+        },
+      },
+    });
+  });
+
+  /** Provider descriptors for the settings UI (no secrets). */
+  app.get('/api/ai/providers', (_req: Request, res: Response) => {
+    res.json(describeAIEngines());
+  });
+
+  app.post(
+    '/api/ai/transcribe',
+    express.raw({ type: 'multipart/form-data', limit: MAX_TRANSCRIBE_BYTES }),
+    async (req: Request, res: Response) => {
+      try {
+        const contentType = req.headers['content-type'] ?? '';
+        const body = Buffer.isBuffer(req.body) ? req.body : null;
+        if (!body || !contentType.toLowerCase().startsWith('multipart/form-data')) {
+          sendApiError(res, 400, '请以 multipart/form-data 上传音频文件（字段名 file）。', 'invalid_request');
+          return;
+        }
+
+        const form = parseAudioMultipart(body, contentType);
+        if (!form || form.data.byteLength === 0) {
+          sendApiError(res, 400, '缺少音频数据，请重新录音或上传音频文件。', 'invalid_request');
+          return;
+        }
+
+        const mimeType = (form.mime_type || 'audio/webm').toLowerCase();
+        if (!mimeType.startsWith('audio/')) {
+          sendApiError(res, 400, '音频格式无效，请重新录音。', 'invalid_request');
+          return;
+        }
+
+        const { provider, source } = resolveTranscriptionProvider({
+          model_name: form.fields.model,
+          language: form.fields.language,
+        });
+
+        const result = await provider.transcribe({
+          audio: form.data,
+          mime_type: mimeType,
+          filename: form.filename,
+        });
+
+        res.json({
+          text: result.text,
+          duration_ms: result.duration_ms,
+          provider: result.provider_label,
+          provider_id: result.provider_id,
+          model: result.model,
+          source,
+          latency_ms: result.latency_ms,
+        });
+      } catch (err) {
+        logError(req, '/api/ai/transcribe', err);
+        sendAIError(res, err, '语音转文字失败');
+      }
+    }
+  );
+
+  app.post(
+    '/api/ai/transcribe/stream',
+    express.raw({ type: 'multipart/form-data', limit: MAX_TRANSCRIBE_BYTES }),
+    async (req: Request, res: Response) => {
+      const contentType = req.headers['content-type'] ?? '';
+      const body = Buffer.isBuffer(req.body) ? req.body : null;
+      if (!body || !contentType.toLowerCase().startsWith('multipart/form-data')) {
+        sendApiError(res, 400, '请以 multipart/form-data 上传音频文件（字段名 file）。', 'invalid_request');
+        return;
+      }
+      const form = parseAudioMultipart(body, contentType);
+      if (!form || form.data.byteLength === 0) {
+        sendApiError(res, 400, '缺少音频数据，请重新录音或上传音频文件。', 'invalid_request');
+        return;
+      }
+      const mimeType = (form.mime_type || 'audio/webm').toLowerCase();
+      if (!mimeType.startsWith('audio/')) {
+        sendApiError(res, 400, '音频格式无效，请重新录音。', 'invalid_request');
+        return;
+      }
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      });
+
+      try {
+        const cfg = readAIEngineConfig().transcription;
+        const result = await streamTranscribeViaOpenAICompatible(
+          {
+            base_url: cfg.base_url,
+            api_key: cfg.api_key,
+            model: cfg.model,
+            label: cfg.label,
+            language: cfg.language,
+            timeout_ms: cfg.timeout_ms,
+          },
+          {
+            audio: form.data,
+            mime_type: mimeType,
+            filename: form.filename,
+            model: form.fields.model,
+            language: form.fields.language,
+          },
+          {
+            onPartial: (cumulativeText: string) => {
+              res.write(`data: ${JSON.stringify({ text: cumulativeText })}\n\n`);
+            },
+          }
+        );
+        res.write(
+          `data: ${JSON.stringify({
+            done: true,
+            text: result.text,
+            duration_ms: result.duration_ms,
+            provider: result.provider_label,
+            provider_id: result.provider_id,
+            model: result.model,
+            latency_ms: result.latency_ms,
+          })}\n\n`
+        );
+        res.write('data: [DONE]\n\n');
+        res.end();
+      } catch (err) {
+        logError(req, '/api/ai/transcribe/stream', err);
+        res.write(
+          `data: ${JSON.stringify({
+            error: err instanceof Error ? err.message : '未知服务端错误',
+            code: isTimeoutError(err) ? 'upstream_timeout' : 'upstream_error',
+          })}\n\n`
+        );
+        res.end();
+      }
+    }
+  );
+
+  app.post('/api/ai/triage', async (req: Request, res: Response) => {
+    try {
+      const {
+        text = '',
+        modality = 'text',
+        attachments = [],
+        settings = {},
+      } = req.body ?? {};
+
+      const cleanText = typeof text === 'string' ? text.trim() : '';
+      const safeAttachments: TriageAttachmentInput[] = Array.isArray(attachments) ? attachments : [];
+      if (!cleanText && safeAttachments.length === 0) {
+        sendApiError(res, 400, '输入内容与附件不能同时为空。', 'invalid_request');
+        return;
+      }
+
+      const promptVersion =
+        settings && typeof settings.prompt_version === 'string' && settings.prompt_version
+          ? settings.prompt_version
+          : 'v1.0';
+
+      const result = await runAITriage({
+        text: cleanText,
+        modality: typeof modality === 'string' ? modality : 'text',
+        attachments: safeAttachments,
+        settings,
+      });
+
+      res.json({
+        provider: result.provider_label,
+        provider_id: result.provider_id,
+        model_name: result.model_name,
+        prompt_version: promptVersion,
+        source: result.source,
+        latency_ms: result.latency_ms,
+        items: result.items,
+      });
+    } catch (err) {
+      logError(req, '/api/ai/triage', err);
+      sendAIError(res, err, 'AI 分流失败');
+    }
+  });
+
+  app.post('/api/ai/embed', async (req: Request, res: Response) => {
+    try {
+      const { texts, text, settings = {}, model, dimension } = req.body ?? {};
+
+      // Batch contract: `{ texts: string[] }` -> `{ vectors: number[][] }`.
+      const requested: string[] = Array.isArray(texts)
+        ? texts.filter((item: unknown): item is string => typeof item === 'string')
+        : typeof text === 'string'
+          ? [text]
+          : [];
+      const cleaned = requested.map((item) => item.trim()).filter(Boolean);
+
+      if (cleaned.length === 0) {
+        sendApiError(res, 400, '请提供待向量化的文本（texts 数组或 text 字符串）。', 'invalid_request');
+        return;
+      }
+      if (cleaned.length > MAX_EMBED_TEXTS) {
+        sendApiError(
+          res,
+          400,
+          `单次最多向量化 ${MAX_EMBED_TEXTS} 段文本。`,
+          'invalid_request',
+          { details: { max_texts: MAX_EMBED_TEXTS } }
+        );
+        return;
+      }
+      if (cleaned.some((item) => item.length > MAX_EMBED_CHARS)) {
+        sendApiError(
+          res,
+          400,
+          `单段文本不能超过 ${MAX_EMBED_CHARS} 字符。`,
+          'invalid_request',
+          { details: { max_chars: MAX_EMBED_CHARS } }
+        );
+        return;
+      }
+
+      if (settings && typeof settings.base_url === 'string' && settings.base_url.trim()) {
+        if (!isAllowedProxyUrl(settings.base_url.trim())) {
+          sendApiError(res, 400, '向量端点 Base URL 无效（需 http/https）。', 'invalid_request');
+          return;
+        }
+      }
+
+      const { provider, source } = resolveEmbeddingProvider(settings);
+      const result = await provider.embed({
+        texts: cleaned,
+        ...(typeof model === 'string' && model.trim() ? { model: model.trim() } : {}),
+        ...(Number.isFinite(Number(dimension)) && Number(dimension) > 0
+          ? { dimension: Number(dimension) }
+          : {}),
+      });
+
+      res.json({
+        provider: result.provider_label,
+        provider_id: result.provider_id,
+        model: result.model,
+        dimension: result.dimension,
+        count: result.vectors.length,
+        source,
+        latency_ms: result.latency_ms,
+        vectors: result.vectors,
+      });
+    } catch (err) {
+      logError(req, '/api/ai/embed', err);
+      sendAIError(res, err, '向量化失败');
+    }
+  });
+
+  // Unknown API routes return the unified error contract (before SPA fallback).
+  app.use('/api', (_req: Request, res: Response) => {
+    sendApiError(res, 404, 'API 路由不存在。', 'not_found');
+  });
+
+  // Body-parser / unexpected errors -> unified contract.
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const e = err as { type?: string; status?: number; message?: string };
+    if (e?.type === 'entity.too.large' || e?.status === 413) {
+      sendApiError(res, 413, `请求体超过 ${MAX_JSON_BYTES / (1024 * 1024)}MB 上限。`, 'payload_too_large', {
+        details: { limit_bytes: MAX_JSON_BYTES },
+      });
+      return;
+    }
+    if (e?.type === 'entity.parse.failed' || e?.status === 400) {
+      sendApiError(res, 400, '请求体格式无效。', 'invalid_request');
+      return;
+    }
+    sendApiError(res, 502, e?.message ?? '未知服务端错误', 'internal_error');
+  });
+
+  return app;
+}

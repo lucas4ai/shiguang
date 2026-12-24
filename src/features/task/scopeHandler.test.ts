@@ -1,0 +1,197 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  SPEC_URNS,
+  taskLogsOf,
+  type ShiguangObject,
+} from '@shiguang/core';
+import {
+  taskScopeHandlers,
+} from './scopeHandler';
+import {
+  getScopeActionHandlers,
+  runScopeActionHandlers,
+  type ScopeActionContext,
+  type ScopeActionResult,
+} from '../../components/shared';
+
+const TASK_URN = SPEC_URNS.TASK;
+
+// `./scopeHandler` registers both handlers at module load (see its docstring).
+assert.equal(typeof taskScopeHandlers.handleTaskTypeCommand, 'function');
+
+function makeTask(
+  objectId: string,
+  payload: Record<string, unknown>,
+  extra: Partial<ShiguangObject> = {}
+): ShiguangObject {
+  const now = '2026-02-01T08:00:00.000Z';
+  return {
+    object_id: objectId,
+    spec_urn: TASK_URN,
+    schema_version: '1.0.0',
+    raw_entry_ids: [],
+    tags: [],
+    privacy: { local_only: false, allow_vector: true },
+    payload: {
+      title: `任务 ${objectId}`,
+      goal: '执行目标',
+      state: 'queued',
+      permission_scope: 'local_read',
+      summary: '',
+      artifacts: [],
+      logs: [],
+      ...payload,
+    },
+    field_locks: {},
+    version_hlc: '0000000001000-00000-devA',
+    created_at: now,
+    updated_at: now,
+    ...extra,
+  };
+}
+
+interface Harness {
+  ctx: ScopeActionContext;
+  patches: Array<{ id: string; path: string; value: unknown }>;
+  created: Array<{ specUrn: string; payload: Record<string, unknown> }>;
+  run(text: string, scope?: ScopeActionContext['scope']): Promise<ScopeActionResult | null>;
+}
+
+function makeHarness(objects: ShiguangObject[], target: ShiguangObject | null = null): Harness {
+  const patches: Array<{ id: string; path: string; value: unknown }> = [];
+  const created: Array<{ specUrn: string; payload: Record<string, unknown> }> = [];
+  const ctx: ScopeActionContext = {
+    scope: target
+      ? { kind: 'object', specUrn: TASK_URN, objectId: target.object_id }
+      : { kind: 'type', specUrn: TASK_URN },
+    text: '',
+    extras: {},
+    objects: target ? [target] : objects,
+    target,
+    aiSettings: {
+      mode: 'builtin',
+      provider_label: '',
+      base_url: '',
+      model_name: '',
+      prompt_version: '',
+      auto_triage_on_capture: false,
+    },
+    patchObjectFields: async () => {},
+    patchObject: async (obj, path, value) => {
+      patches.push({ id: obj.object_id, path, value });
+    },
+    createObject: async (specUrn, payload) => {
+      created.push({ specUrn, payload });
+      return makeTask(`created_${created.length}`, payload);
+    },
+    triage: async () => [],
+    saveRaw: async () => {
+      throw new Error('not expected');
+    },
+    notify: () => undefined,
+  };
+  return {
+    ctx,
+    patches,
+    created,
+    run: async (text, scope) =>
+      runScopeActionHandlers({ ...ctx, text, scope: scope ?? ctx.scope }),
+  };
+}
+
+test('handlers are registered for type and object task scopes', () => {
+  assert.equal(getScopeActionHandlers({ kind: 'type', specUrn: TASK_URN }).length >= 1, true);
+  assert.equal(getScopeActionHandlers({ kind: 'object', specUrn: TASK_URN }).length >= 1, true);
+});
+
+test('type scope: 新建任务 X creates a queued task with title and goal', async () => {
+  const h = makeHarness([]);
+  const res = await h.run('新建任务 调研 FTS5：对比三种中文分词器');
+  assert.equal(res?.handled, true);
+  assert.equal(h.created.length, 1);
+  assert.equal(h.created[0].specUrn, TASK_URN);
+  assert.equal(h.created[0].payload.title, '调研 FTS5');
+  assert.equal(h.created[0].payload.goal, '对比三种中文分词器');
+  assert.equal(h.created[0].payload.state, 'queued');
+  assert.ok(res?.createdIds?.length);
+});
+
+test('type scope: 「<标题> 设为 running/完成/失败」 patches state + completed_at + log', async () => {
+  const obj = makeTask('t1', { title: '调研 FTS5' });
+  const h = makeHarness([obj]);
+  const running = await h.run('把调研 FTS5 设为 running');
+  assert.equal(running?.handled, true);
+  assert.equal(h.patches[0].path, 'payload.state');
+  assert.equal(h.patches[0].value, 'running');
+  assert.ok(h.patches.some((p) => p.path === 'payload.logs'));
+
+  const completed = await h.run('把调研 FTS5 标记为完成');
+  assert.equal(completed?.handled, true);
+  assert.equal(h.patches.some((p) => p.path === 'payload.completed_at' && typeof p.value === 'string'), true);
+  obj.payload.state = 'completed';
+
+  const failed = await h.run('把调研 FTS5 设为失败');
+  assert.equal(failed?.handled, true);
+  assert.equal(h.patches.some((p) => p.path === 'payload.completed_at' && p.value === null), true);
+});
+
+test('type scope: 授权 <标题> moves awaiting_approval to running and logs the permission', async () => {
+  const obj = makeTask('t2', { title: '联网抓取资料', state: 'awaiting_approval', permission_scope: 'network' });
+  const h = makeHarness([obj]);
+  const res = await h.run('授权 联网抓取资料');
+  assert.equal(res?.handled, true);
+  assert.equal(h.patches.some((p) => p.path === 'payload.state' && p.value === 'running'), true);
+  const logPatch = h.patches.find((p) => p.path === 'payload.logs');
+  assert.ok(logPatch && Array.isArray(logPatch.value));
+  assert.match((logPatch.value as string[]).at(-1) ?? '', /人工已授权执行权限（network/);
+});
+
+test('object scope: 追加执行说明 X appends to summary', async () => {
+  const target = makeTask('t3', { summary: '已有摘要' });
+  const h = makeHarness([], target);
+  const res = await h.run('追加执行说明：已确认 trigram 支持中文子串');
+  assert.equal(res?.handled, true);
+  assert.deepEqual(h.patches, [
+    { id: 't3', path: 'payload.summary', value: '已有摘要\n\n已确认 trigram 支持中文子串' },
+  ]);
+});
+
+test('object scope: 追加日志 X appends a timestamped line to logs', async () => {
+  const target = makeTask('t4', { logs: ['01:12 解析任务目标'] });
+  const h = makeHarness([], target);
+  const res = await h.run('追加日志 请求权限：network');
+  assert.equal(res?.handled, true);
+  assert.equal(h.patches.length, 1);
+  assert.equal(h.patches[0].path, 'payload.logs');
+  const lines = taskLogsOf({ payload: { logs: h.patches[0].value } });
+  assert.equal(lines.length, 2);
+  assert.match(lines[1], /^\d{2}:\d{2} 请求权限：network$/);
+});
+
+test('object scope: 标记完成 / 标记失败 / 授权执行 work on the locked target', async () => {
+  const target = makeTask('t5', { state: 'awaiting_approval' });
+  const h1 = makeHarness([], target);
+  const approve = await h1.run('授权执行');
+  assert.equal(approve?.handled, true);
+  assert.equal(h1.patches.some((p) => p.path === 'payload.state' && p.value === 'running'), true);
+
+  const h2 = makeHarness([], target);
+  const done = await h2.run('标记完成');
+  assert.equal(done?.handled, true);
+  assert.equal(h2.patches.some((p) => p.path === 'payload.state' && p.value === 'completed'), true);
+  assert.equal(h2.patches.some((p) => p.path === 'payload.completed_at'), true);
+
+  const h3 = makeHarness([], target);
+  const failed = await h3.run('标记失败');
+  assert.equal(failed?.handled, true);
+  assert.equal(h3.patches.some((p) => p.path === 'payload.state' && p.value === 'failed'), true);
+});
+
+test('unmatched commands fall through to the generic path', async () => {
+  const target = makeTask('t6', { state: 'queued' });
+  const h = makeHarness([], target);
+  const res = await h.run('把车辆保养改到明天');
+  assert.equal(res, null);
+  assert.equal(h.patches.length, 0);
+});

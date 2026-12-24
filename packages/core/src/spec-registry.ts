@@ -4,12 +4,18 @@ import mediaSpec from '../../spec/schemas/media.v1.json';
 import ideaSpec from '../../spec/schemas/idea.v1.json';
 import taskSpec from '../../spec/schemas/task.v1.json';
 import clipSpec from '../../spec/schemas/clip.v1.json';
+import billSpec from '../../spec/schemas/bill.v1.json';
 import type { SearchDoc, SearchHistoryEntry, ShiguangObject, SpecDefinition } from './types';
 
 const registry = new Map<string, SpecDefinition>();
 
 export function registerSpec(spec: SpecDefinition): void {
   registry.set(spec.spec_urn, spec);
+}
+
+/** Removes a runtime-registered spec (used when a user deletes a custom object definition). */
+export function unregisterSpec(specUrn: string): void {
+  registry.delete(specUrn);
 }
 
 // Register built-in Shiguang v1 specs
@@ -19,6 +25,7 @@ registerSpec(mediaSpec as SpecDefinition);
 registerSpec(ideaSpec as SpecDefinition);
 registerSpec(taskSpec as SpecDefinition);
 registerSpec(clipSpec as SpecDefinition);
+registerSpec(billSpec as SpecDefinition);
 
 export function getSpec(specUrn: string): SpecDefinition | undefined {
   return registry.get(specUrn);
@@ -56,6 +63,20 @@ export function validateObjectPayload(specUrn: string, payload: Record<string, u
   };
 }
 
+function flattenText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(flattenText).filter(Boolean).join(' ');
+  if (typeof value === 'object') {
+    return Object.values(value as Record<string, unknown>)
+      .map(flattenText)
+      .filter(Boolean)
+      .join(' ');
+  }
+  return '';
+}
+
 function extractFieldStrings(payload: Record<string, unknown>, path: string): string[] {
   // Support array projection syntax like "subtasks[].text" or "artifacts[].name"
   const arrayMatch = /^([^[]+)\[\]\.(.+)$/.exec(path);
@@ -66,8 +87,7 @@ function extractFieldStrings(payload: Record<string, unknown>, path: string): st
     return arr
       .map((item) => {
         if (item && typeof item === 'object') {
-          const v = (item as Record<string, unknown>)[nestedKey];
-          return typeof v === 'string' ? v : '';
+          return flattenText((item as Record<string, unknown>)[nestedKey]);
         }
         return '';
       })
@@ -77,10 +97,15 @@ function extractFieldStrings(payload: Record<string, unknown>, path: string): st
   const value = payload[path];
   if (typeof value === 'string') return [value];
   if (Array.isArray(value)) {
-    return value.filter((x): x is string => typeof x === 'string');
+    return value.map(flattenText).filter(Boolean);
   }
   if (typeof value === 'number' || typeof value === 'boolean') {
     return [String(value)];
+  }
+  if (value && typeof value === 'object') {
+    // e.g. media.extracted_meta — flattened to searchable plain text
+    const flat = flattenText(value);
+    return flat ? [flat] : [];
   }
   return [];
 }
@@ -103,6 +128,11 @@ export function buildSearchDoc(
     .map((entry) => entry.text?.trim())
     .filter((text): text is string => Boolean(text));
   const historyField = history.length > 0 ? { history_text: history } : {};
+  const envelopeFields: Record<string, string> = {
+    tags: (obj.tags ?? []).join(' '),
+    spec: obj.spec_urn,
+    ...(history.length > 0 ? { history: history.join(' ') } : {}),
+  };
 
   if (!spec) {
     const fallbackTitle =
@@ -110,25 +140,36 @@ export function buildSearchDoc(
       (typeof payload.name === 'string' && payload.name) ||
       obj.spec_urn;
     const fallbackBody = JSON.stringify(payload);
+    const fallbackBodyText = `${fallbackBody} ${(obj.tags ?? []).join(' ')}`.trim();
     return {
       object_id: obj.object_id,
       spec_urn: obj.spec_urn,
       title: fallbackTitle,
-      body: `${fallbackBody} ${(obj.tags ?? []).join(' ')}`.trim(),
+      body: fallbackBodyText,
       facets: { spec: obj.spec_urn },
       media_refs: Array.isArray(payload.media_refs)
         ? payload.media_refs.filter((r): r is string => typeof r === 'string')
         : [],
       tags: obj.tags ?? [],
       updated_at: obj.updated_at,
+      fields: { title: fallbackTitle, body: fallbackBodyText, ...envelopeFields },
       ...historyField,
     };
   }
 
   const title = extractFieldStrings(payload, spec.search_index.title_field)[0] ?? '';
   const bodyParts: string[] = [];
+  // Per-field text map drives per-object field weighting in the inverted index;
+  // schema search_index stays the single source of truth for which fields exist.
+  const fields: Record<string, string> = {
+    [spec.search_index.title_field]: title,
+  };
   for (const field of spec.search_index.body_fields) {
-    bodyParts.push(...extractFieldStrings(payload, field));
+    const text = extractFieldStrings(payload, field).join(' ');
+    if (text) {
+      bodyParts.push(text);
+      fields[field] = text;
+    }
   }
   if (obj.tags?.length) {
     bodyParts.push(...obj.tags);
@@ -137,7 +178,10 @@ export function buildSearchDoc(
   const facets: Record<string, string> = {};
   for (const f of spec.search_index.facet_fields) {
     const vals = extractFieldStrings(payload, f);
-    if (vals[0]) facets[f] = vals[0];
+    if (vals[0]) {
+      facets[f] = vals[0];
+      if (!fields[f]) fields[f] = vals.join(' ');
+    }
   }
 
   const mediaRefs = spec.search_index.media_refs_field
@@ -153,6 +197,7 @@ export function buildSearchDoc(
     media_refs: mediaRefs,
     tags: obj.tags ?? [],
     updated_at: obj.updated_at,
+    fields: { ...fields, ...envelopeFields },
     ...historyField,
   };
 }

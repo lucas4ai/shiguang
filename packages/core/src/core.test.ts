@@ -7,6 +7,7 @@ import {
   buildSearchDoc,
   buildTodoStatusPatch,
   getSpec,
+  listSpecs,
   compareHLC,
   receiveHLC,
   tickHLC,
@@ -107,6 +108,41 @@ test('Append merge deduplicates tags and preserves existing items', () => {
   };
   const res = applySyncOp(base, tagOp);
   assert.deepEqual(res.object.tags, ['工作', '同步']);
+});
+
+test('Human full-array set replaces list fields while add ops keep appending', () => {
+  const base = makeTodo();
+  const toggleOp: SyncOp = {
+    op_id: 'op_toggle',
+    object_id: base.object_id,
+    spec_urn: base.spec_urn,
+    hlc: '0000000003100-00000-devB',
+    device_id: 'devB',
+    app_id: 'web',
+    actor_kind: 'human',
+    op_type: 'set',
+    path: 'payload.subtasks',
+    value_json: JSON.stringify([{ id: 's1', text: '第一步', done: true }]),
+    created_at: '2026-01-01T00:04:00.000Z',
+  };
+  const replaced = applySyncOp(base, toggleOp);
+  assert.deepEqual(replaced.object.payload.subtasks, [{ id: 's1', text: '第一步', done: true }]);
+
+  const addOp: SyncOp = {
+    op_id: 'op_add',
+    object_id: base.object_id,
+    spec_urn: base.spec_urn,
+    hlc: '0000000003200-00000-devB',
+    device_id: 'devB',
+    app_id: 'ai',
+    actor_kind: 'ai',
+    op_type: 'add',
+    path: 'payload.subtasks',
+    value_json: JSON.stringify([{ id: 's2', text: '第二步', done: false }]),
+    created_at: '2026-01-01T00:05:00.000Z',
+  };
+  const appended = applySyncOp(base, addOp);
+  assert.equal((appended.object.payload.subtasks as unknown[]).length, 2);
 });
 
 test('Soft delete writes tombstone and purge prevents resurrection', () => {
@@ -230,17 +266,24 @@ test('Workspace field patches touch only the addressed payload key', () => {
   assert.equal(result.object.field_locks['payload.notes']?.locked_by, 'human');
 });
 
-test('Todo schema v1.1 adds lifecycle timestamps while keeping legacy payloads valid', () => {
+test('Todo schema v1.2 adds lifecycle timestamps + recurrence/location while keeping legacy payloads valid', () => {
   const spec = getSpec(SPEC_URNS.TODO);
-  assert.equal(spec?.schema_version, '1.1.0');
+  assert.equal(spec?.schema_version, '1.2.0');
   assert.ok(spec?.payload_schema.properties.started_at);
   assert.ok(spec?.payload_schema.properties.cancelled_at);
   assert.equal(spec?.merge_rules.started_at, 'lww');
   assert.equal(spec?.merge_rules.cancelled_at, 'lww');
+  // v1.2 optional fields (backward compatible)
+  assert.ok(spec?.payload_schema.properties.recurrence);
+  assert.ok(spec?.payload_schema.properties.location);
+  assert.equal(spec?.merge_rules.recurrence, 'lww');
+  assert.equal(spec?.merge_rules.location, 'lww');
+  assert.ok(spec?.search_index.body_fields.includes('recurrence'));
+  assert.ok(spec?.search_index.body_fields.includes('location'));
   assert.ok(spec?.actions.some((action) => action.name === 'start_todo'));
   assert.ok(spec?.actions.some((action) => action.name === 'cancel_todo'));
-  assert.ok(spec?.events.includes('todo.started'));
-  assert.ok(spec?.events.includes('todo.cancelled'));
+  assert.ok(spec?.events?.includes('todo.started'));
+  assert.ok(spec?.events?.includes('todo.cancelled'));
 
   // Legacy 1.0.0 payloads missing started_at / cancelled_at remain valid.
   assert.equal(validateObjectPayload(SPEC_URNS.TODO, { title: '旧待办', status: 'open' }).valid, true);
@@ -270,4 +313,18 @@ test('Todo status transitions write and clear lifecycle timestamps deterministic
     { started_at: null, completed_at: null, cancelled_at: null }
   );
   assert.deepEqual(buildTodoStatusPatch({ status: 'open' }, 'open', now), {});
+});
+
+test('all known specs declare a merge rule for every payload property', () => {
+  const specs = listSpecs();
+  assert.ok(specs.length >= 6, 'expected built-in specs to be registered');
+  for (const spec of specs) {
+    const properties = Object.keys(spec.payload_schema.properties ?? {});
+    const missing = properties.filter((key) => !(key in spec.merge_rules));
+    assert.deepEqual(
+      missing,
+      [],
+      `${spec.spec_urn} is missing merge_rules for: ${missing.join(', ')}`
+    );
+  }
 });

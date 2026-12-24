@@ -1,13 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Upload, RotateCcw, Sun, Moon } from 'lucide-react';
 import {
   DEFAULT_EMBEDDING_SETTINGS,
   EMBEDDING_PROVIDER_LABELS,
   listSpecs,
-  mergeEmbeddingSettings,
   type AISettings,
   type EmbeddingSettings,
   type ExportBundle,
+  type ShiguangObject,
+  type SpecDefinition,
   type SyncSettings,
 } from '@shiguang/core';
 import {
@@ -17,7 +18,8 @@ import {
   transcribeAudio,
   type AIEngineDescription,
 } from '../services/aiClient';
-import { PERMISSION_LABELS } from '../utils/format';
+import { PERMISSION_LABELS, formatFullTime, getObjectTitle, getSpecLabel } from '../utils/format';
+import { CustomObjectPanel } from './custom/CustomObjectPanel';
 
 interface SettingsViewProps {
   aiSettings: AISettings;
@@ -29,6 +31,11 @@ interface SettingsViewProps {
     blobs: number;
     ops: number;
   };
+  deletedObjects: ShiguangObject[];
+  semanticRecall: boolean;
+  searchPerf: { p95Ms: number | null; lastMs: number | null; samples: number };
+  onToggleSemanticRecall: (next: boolean) => void;
+  onRestoreObject: (obj: ShiguangObject) => Promise<void>;
   onSaveAISettings: (next: AISettings) => Promise<void>;
   onSaveSyncSettings: (next: SyncSettings) => Promise<void>;
   onToggleTheme: () => void;
@@ -36,6 +43,11 @@ interface SettingsViewProps {
   onExportMarkdown: () => Promise<void>;
   onImportJSON: (bundle: ExportBundle) => Promise<{ objects: number; rawEntries: number; ops: number }>;
   onResetSeed: () => Promise<void>;
+  customSpecs: SpecDefinition[];
+  /** Live-object count per custom spec urn (delete confirmation copy). */
+  customSpecObjectCounts: Record<string, number>;
+  onCreateCustomSpec: (spec: SpecDefinition) => Promise<void>;
+  onDeleteCustomSpec: (specUrn: string) => Promise<void>;
 }
 
 export function SettingsView({
@@ -43,6 +55,11 @@ export function SettingsView({
   syncSettings,
   theme,
   stats,
+  deletedObjects,
+  semanticRecall,
+  searchPerf,
+  onToggleSemanticRecall,
+  onRestoreObject,
   onSaveAISettings,
   onSaveSyncSettings,
   onToggleTheme,
@@ -50,6 +67,10 @@ export function SettingsView({
   onExportMarkdown,
   onImportJSON,
   onResetSeed,
+  customSpecs,
+  customSpecObjectCounts,
+  onCreateCustomSpec,
+  onDeleteCustomSpec,
 }: SettingsViewProps) {
   const specs = listSpecs();
   const [selectedSpecUrn, setSelectedSpecUrn] = useState(specs[0]?.spec_urn ?? '');
@@ -270,6 +291,62 @@ export function SettingsView({
             </div>
           )}
         </div>
+
+        {deletedObjects.length > 0 && (
+          <div className="border-t border-line pt-3 space-y-2">
+            <p className="text-xs font-medium text-ink-secondary tabular-nums">
+              软删除墓碑（{deletedObjects.length}）· 已从列表与检索中移除，可在此恢复
+            </p>
+            <ul className="divide-y divide-line rounded-md border border-line bg-canvas px-3">
+              {deletedObjects.map((obj) => (
+                <li key={obj.object_id} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-ink">{getObjectTitle(obj)}</p>
+                    <p className="font-mono text-[10px] text-ink-muted tabular-nums">
+                      {getSpecLabel(obj.spec_urn)} · {formatFullTime(obj.deleted_at ?? obj.updated_at)}
+                      {obj.delete_reason ? ` · ${obj.delete_reason}` : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onRestoreObject(obj)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-[11px] font-medium text-ink hover:bg-surface-muted transition-colors"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    恢复
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      {/* Retrieval performance & experimental semantic recall */}
+      <section className="rounded-lg border border-line bg-surface p-5 space-y-3">
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold text-ink">检索与语义召回（实验）</h3>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            默认仅启用中文 bigram 倒排 + 字段加权检索。开启后追加语义召回（余弦
+            top-K + RRF 融合），文档向量按需懒建并缓存于本地 IndexedDB，仅对
+            privacy.allow_vector 的对象生效；失败静默跳过。
+          </p>
+        </div>
+        <label className="inline-flex items-center gap-2 text-xs text-ink cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={semanticRecall}
+            onChange={(e) => onToggleSemanticRecall(e.target.checked)}
+            className="h-4 w-4 accent-[var(--sg-accent)]"
+          />
+          <span>语义召回（实验）</span>
+          <span className="text-[11px] text-ink-muted">默认关闭 · 本地偏好</span>
+        </label>
+        <p className="text-xs text-ink-muted tabular-nums">
+          最近词法查询：{searchPerf.samples} 次采样 · p95{' '}
+          {searchPerf.p95Ms === null ? '—' : `${searchPerf.p95Ms.toFixed(2)}ms`} · 最近一次{' '}
+          {searchPerf.lastMs === null ? '—' : `${searchPerf.lastMs.toFixed(2)}ms`}
+        </p>
       </section>
 
       {/* AI Engine Routing (no Gemini API key UI input) */}
@@ -612,6 +689,15 @@ export function SettingsView({
           </button>
         </div>
       </section>
+
+      {/* Custom object recipes (ADR-005 定稿 §4) */}
+      <CustomObjectPanel
+        customSpecs={customSpecs}
+        existingSpecUrns={specs.map((spec) => spec.spec_urn)}
+        objectCounts={customSpecObjectCounts}
+        onCreateCustomSpec={onCreateCustomSpec}
+        onDeleteCustomSpec={onDeleteCustomSpec}
+      />
 
       {/* Spec Registry Browser */}
       <section className="rounded-lg border border-line bg-surface p-5 space-y-4">

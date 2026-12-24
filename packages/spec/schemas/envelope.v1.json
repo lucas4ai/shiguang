@@ -47,7 +47,11 @@
     "created_at": { "type": "string" },
     "updated_at": { "type": "string" },
     "deleted_at": { "type": ["string", "null"] },
-    "purged_at": { "type": ["string", "null"] }
+    "purged_at": { "type": ["string", "null"] },
+    "deleted_by": { "type": ["string", "null"], "enum": ["human", "ai", "system", "plugin", null] },
+    "delete_reason": { "type": ["string", "null"] },
+    "restored_at": { "type": ["string", "null"] },
+    "revision": { "type": "integer", "minimum": 0 }
   },
   "additionalProperties": true
 }

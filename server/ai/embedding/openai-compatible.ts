@@ -78,10 +78,14 @@ export function createOpenAICompatibleEmbeddingProvider(
           });
         } catch (err) {
           const reason = err instanceof Error ? err.message : '网络错误';
+          const timedOut = err instanceof Error &&
+            (err.name === 'TimeoutError' || /timeout|timed out|aborted/i.test(err.message));
           throw new AIProviderError(
             'openai_compatible',
-            `无法连接向量端点 ${baseUrl}：${truncate(reason, 200)}`,
-            502
+            timedOut
+              ? `向量端点请求超时（${timeoutMs}ms）：${baseUrl}`
+              : `无法连接向量端点 ${baseUrl}：${truncate(reason, 200)}`,
+            timedOut ? 504 : 502
           );
         }
 

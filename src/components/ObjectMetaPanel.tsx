@@ -11,8 +11,10 @@ import {
   Check,
   Unlock,
   Database,
+  RotateCcw,
 } from 'lucide-react';
 import {
+  SPEC_URNS,
   getSpec,
   type BlobRecord,
   type ObjectRelation,
@@ -21,11 +23,11 @@ import {
   type ShiguangObject,
   type SyncOp,
 } from '@shiguang/core';
+import { NotePropertiesEditor } from './NotePropertiesEditor';
 import {
   MODALITY_LABELS,
   RUN_STATUS_LABELS,
   formatFullTime,
-  getSpecLabel,
   objectToMarkdown,
   triggerFileDownload,
 } from '../utils/format';
@@ -37,11 +39,15 @@ export interface ObjectMetaPanelProps {
   processingRuns: ProcessingRun[];
   relations: ObjectRelation[];
   ops: SyncOp[];
+  objectsById?: Record<string, ShiguangObject>;
   onClose: () => void;
+  onSaveField?: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
+  onSaveTags?: (obj: ShiguangObject, tags: string[]) => Promise<void>;
   onToggleFieldLock: (obj: ShiguangObject, fieldPath: string) => Promise<void>;
   onReparseRaw: (raw: RawEntry) => Promise<void>;
   onSimulateAIMerge: (obj: ShiguangObject) => Promise<string>;
   onSoftDelete: (obj: ShiguangObject) => Promise<void>;
+  onRestore: (obj: ShiguangObject) => Promise<void>;
   onPurge: (obj: ShiguangObject) => Promise<void>;
   onSelectObjectById: (id: string) => void;
 }
@@ -99,11 +105,15 @@ export function ObjectMetaPanel({
   processingRuns,
   relations,
   ops,
+  objectsById,
   onClose,
+  onSaveField,
+  onSaveTags,
   onToggleFieldLock,
   onReparseRaw,
   onSimulateAIMerge,
   onSoftDelete,
+  onRestore,
   onPurge,
   onSelectObjectById,
 }: ObjectMetaPanelProps) {
@@ -119,12 +129,25 @@ export function ObjectMetaPanel({
   }, [obj.object_id]);
 
   const spec = getSpec(obj.spec_urn);
+  const isNote = obj.spec_urn === SPEC_URNS.NOTE;
+  const canEditNoteProps = isNote && Boolean(onSaveField && onSaveTags);
   const linkedRaws = rawEntries.filter((r) => obj.raw_entry_ids.includes(r.raw_id));
   const linkedRuns = processingRuns.filter((run) => obj.raw_entry_ids.includes(run.raw_id));
   const linkedOps = ops.filter((op) => op.object_id === obj.object_id);
   const linkedRelations = relations.filter(
     (rel) => rel.src_id === obj.object_id || rel.dst_id === obj.object_id
   );
+  const outgoingRefs = linkedRelations.filter(
+    (rel) => rel.kind === 'references' && rel.src_id === obj.object_id && rel.dst_id.startsWith('obj_')
+  );
+  const incomingRefs = linkedRelations.filter(
+    (rel) => rel.kind === 'references' && rel.dst_id === obj.object_id && rel.src_id.startsWith('obj_')
+  );
+  const refTitle = (id: string) => {
+    const target = objectsById?.[id];
+    const title = target?.payload?.title;
+    return typeof title === 'string' && title.trim() ? title.trim() : id;
+  };
   const lockEntries = Object.entries(obj.field_locks ?? {}).filter(
     ([, lock]) => lock?.locked_by === 'human'
   );
@@ -157,7 +180,9 @@ export function ObjectMetaPanel({
           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
             <Database className="w-3 h-3" />
             元数据档案
-            <span className="font-normal normal-case tracking-normal">只读</span>
+            <span className="font-normal normal-case tracking-normal">
+              {canEditNoteProps ? '笔记属性可编辑' : '只读'}
+            </span>
           </p>
           <div className="flex items-center gap-1.5">
             <p className="truncate font-mono text-[11px] text-ink-secondary">{obj.object_id}</p>
@@ -228,6 +253,17 @@ export function ObjectMetaPanel({
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
         {tab === 'envelope' && (
           <>
+            {canEditNoteProps && onSaveField && onSaveTags && (
+              <Section title="笔记属性" hint="失焦保存">
+                <NotePropertiesEditor
+                  obj={obj}
+                  blobsById={blobsById}
+                  onSaveField={onSaveField}
+                  onSaveTags={onSaveTags}
+                />
+              </Section>
+            )}
+
             {!spec && (
               <p className="rounded-md border border-dashed border-line-strong bg-surface-muted p-2.5 text-[11px] leading-relaxed text-ink-secondary">
                 未注册的扩展协议，字段按 Protobuf 规则原样保留。
@@ -239,9 +275,13 @@ export function ObjectMetaPanel({
                 <MetaRow label="spec_urn">{obj.spec_urn}</MetaRow>
                 <MetaRow label="schema">v{obj.schema_version}</MetaRow>
                 <MetaRow label="HLC">{obj.version_hlc}</MetaRow>
+                <MetaRow label="版本">{obj.revision ?? 0}</MetaRow>
                 <MetaRow label="创建">{formatFullTime(obj.created_at)}</MetaRow>
                 <MetaRow label="更新">{formatFullTime(obj.updated_at)}</MetaRow>
                 {obj.deleted_at && <MetaRow label="软删除">{formatFullTime(obj.deleted_at)}</MetaRow>}
+                {obj.deleted_by && <MetaRow label="删除者">{obj.deleted_by}</MetaRow>}
+                {obj.delete_reason && <MetaRow label="删除原因">{obj.delete_reason}</MetaRow>}
+                {obj.restored_at && <MetaRow label="已恢复">{formatFullTime(obj.restored_at)}</MetaRow>}
                 {obj.purged_at && <MetaRow label="抹除">{formatFullTime(obj.purged_at)}</MetaRow>}
                 <MetaRow label="隐私">
                   {obj.privacy?.local_only ? '仅本地' : '可同步'} ·{' '}
@@ -378,6 +418,39 @@ export function ObjectMetaPanel({
               )}
             </Section>
 
+            <Section title="引用关系" hint={`引用了 ${outgoingRefs.length} · 被引用 ${incomingRefs.length}`}>
+              {outgoingRefs.length === 0 && incomingRefs.length === 0 ? (
+                <p className="text-[11px] text-ink-muted">暂无 @ 或 [[双链]] 引用。</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {outgoingRefs.map((rel, idx) => (
+                    <li key={`out-${idx}`} className="flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                      <span className="shrink-0 text-ink-muted">引用了</span>
+                      <button
+                        type="button"
+                        onClick={() => onSelectObjectById(rel.dst_id)}
+                        className="truncate text-accent hover:underline"
+                      >
+                        {refTitle(rel.dst_id)}
+                      </button>
+                    </li>
+                  ))}
+                  {incomingRefs.map((rel, idx) => (
+                    <li key={`in-${idx}`} className="flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                      <span className="shrink-0 text-ink-muted">被引用</span>
+                      <button
+                        type="button"
+                        onClick={() => onSelectObjectById(rel.src_id)}
+                        className="truncate text-accent hover:underline"
+                      >
+                        {refTitle(rel.src_id)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+
             <Section title="关系图" hint={`${linkedRelations.length} 条`}>
               {linkedRelations.length === 0 ? (
                 <p className="text-[11px] text-ink-muted">暂无关系。</p>
@@ -465,44 +538,60 @@ export function ObjectMetaPanel({
       </div>
 
       <div className="shrink-0 border-t border-line px-4 py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <button
-            type="button"
-            onClick={() => onSoftDelete(obj)}
-            className="inline-flex items-center gap-1 text-ink-muted hover:text-ink transition-colors"
-          >
-            <Trash2 className="w-3 h-3" />
-            软删除
-          </button>
-          {!confirmPurge ? (
+        {obj.deleted_at && !obj.purged_at ? (
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-ink-muted">已软删除，不在列表与检索中显示</span>
             <button
               type="button"
-              onClick={() => setConfirmPurge(true)}
-              className="inline-flex items-center gap-1 text-red-600 dark:text-red-400 hover:underline"
+              onClick={() => onRestore(obj)}
+              className="inline-flex items-center gap-1 rounded-md border border-line-strong px-2 py-1 font-medium text-ink hover:bg-surface-muted transition-colors"
             >
-              <ShieldOff className="w-3 h-3" />
-              彻底抹除
+              <RotateCcw className="w-3 h-3" />
+              恢复对象
             </button>
-          ) : (
-            <span className="flex items-center gap-1.5">
-              <span className="text-red-600 dark:text-red-400">确认清空？</span>
+          </div>
+        ) : !obj.purged_at ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <button
+              type="button"
+              onClick={() => onSoftDelete(obj)}
+              className="inline-flex items-center gap-1 text-ink-muted hover:text-ink transition-colors"
+            >
+              <Trash2 className="w-3 h-3" />
+              软删除
+            </button>
+            {!confirmPurge ? (
               <button
                 type="button"
-                onClick={() => onPurge(obj)}
-                className="rounded bg-red-600 px-2 py-0.5 font-medium text-white hover:bg-red-700"
+                onClick={() => setConfirmPurge(true)}
+                className="inline-flex items-center gap-1 text-red-600 dark:text-red-400 hover:underline"
               >
-                抹除
+                <ShieldOff className="w-3 h-3" />
+                彻底抹除
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirmPurge(false)}
-                className="text-ink-muted hover:text-ink"
-              >
-                取消
-              </button>
-            </span>
-          )}
-        </div>
+            ) : (
+              <span className="flex items-center gap-1.5">
+                <span className="text-red-600 dark:text-red-400">确认清空？</span>
+                <button
+                  type="button"
+                  onClick={() => onPurge(obj)}
+                  className="rounded bg-red-600 px-2 py-0.5 font-medium text-white hover:bg-red-700"
+                >
+                  抹除
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmPurge(false)}
+                  className="text-ink-muted hover:text-ink"
+                >
+                  取消
+                </button>
+              </span>
+            )}
+          </div>
+        ) : (
+          <p className="text-[11px] text-ink-muted">内容已彻底抹除，不可恢复。</p>
+        )}
       </div>
     </aside>
   );

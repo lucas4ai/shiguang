@@ -1,8 +1,8 @@
 {
   "spec_urn": "urn:shiguang:object:media:1",
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "title": "视觉",
-  "description": "白板、票据、照片、音视频片段与 OCR 识别文本。",
+  "description": "白板、票据、照片、音视频片段与 OCR 识别文本；v1.1 增补拍摄时间、地点与音视频时长。",
   "payload_schema": {
     "type": "object",
     "required": [
@@ -66,6 +66,28 @@
           "null"
         ],
         "description": "回看时间（ISO 8601）"
+      },
+      "captured_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "拍摄时间（ISO 8601）；区别于信封 created_at，表示内容实际产生的时间。缺失时回退到信封 created_at。"
+      },
+      "location": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "拍摄地点（自由文本）"
+      },
+      "duration_s": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 0,
+        "description": "音视频时长（秒）"
       }
     },
     "additionalProperties": true
@@ -92,7 +114,9 @@
     "title_field": "title",
     "body_fields": [
       "caption",
-      "ocr_text"
+      "ocr_text",
+      "location",
+      "extracted_meta"
     ],
     "facet_fields": [
       "media_kind"
@@ -101,10 +125,15 @@
   },
   "merge_rules": {
     "title": "lww",
+    "media_kind": "lww",
     "caption": "lww",
     "ocr_text": "lww",
     "media_refs": "append",
     "timestamps": "append",
-    "reviewed_at": "lww"
+    "extracted_meta": "lww",
+    "reviewed_at": "lww",
+    "captured_at": "lww",
+    "location": "lww",
+    "duration_s": "lww"
   }
 }

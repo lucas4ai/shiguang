@@ -7,6 +7,7 @@ export const SPEC_LABELS: Record<string, string> = {
   [SPEC_URNS.IDEA]: '灵感',
   [SPEC_URNS.TASK]: '任务',
   [SPEC_URNS.CLIP]: '剪藏',
+  [SPEC_URNS.BILL]: '账单',
 };
 
 export function getSpecLabel(specUrn: string): string {
@@ -18,6 +19,13 @@ export const TODO_STATUS_LABELS: Record<string, string> = {
   in_progress: '进行中',
   done: '已完成',
   cancelled: '已取消',
+};
+
+export const NOTE_STATUS_LABELS: Record<string, string> = {
+  draft: '草稿',
+  writing: '撰写中',
+  done: '已定稿',
+  archived: '已归档',
 };
 
 export const PRIORITY_LABELS: Record<string, string> = {
@@ -73,6 +81,20 @@ export const PERMISSION_LABELS: Record<string, string> = {
   local_write: '本地写入',
   network: '网络请求',
   exec: '受控执行',
+};
+
+export const BILL_STATUS_LABELS: Record<string, string> = {
+  unpaid: '未支付',
+  paid: '已支付',
+  overdue: '已逾期',
+  cancelled: '已取消',
+};
+
+export const BILLING_CYCLE_LABELS: Record<string, string> = {
+  one_time: '一次性',
+  monthly: '每月',
+  quarterly: '每季度',
+  yearly: '每年',
 };
 
 export function formatShortTime(iso: string): string {
@@ -207,6 +229,10 @@ export function objectToMarkdown(obj: ShiguangObject): string {
 
   if (typeof p.ocr_text === 'string' && p.ocr_text) {
     lines.push('## 识别文本（OCR）', '', p.ocr_text, '');
+  }
+
+  if (Array.isArray(p.key_points) && p.key_points.length > 0) {
+    lines.push('## 关键要点', '', ...p.key_points.map((point) => `- ${String(point)}`), '');
   }
 
   if (Array.isArray(p.subtasks) && p.subtasks.length > 0) {

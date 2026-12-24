@@ -2,13 +2,27 @@ import { getSpec, SPEC_URNS, type SpecDefinition } from '@shiguang/core';
 import {
   MATURITY_LABELS,
   MEDIA_KIND_LABELS,
+  NOTE_STATUS_LABELS,
   PERMISSION_LABELS,
   PRIORITY_LABELS,
   TASK_STATE_LABELS,
   TODO_STATUS_LABELS,
 } from './format';
 
-export type FieldKind = 'text' | 'textarea' | 'enum' | 'stringList' | 'subtasks' | 'timestamps' | 'artifacts' | 'json';
+export type FieldKind =
+  | 'text'
+  | 'textarea'
+  | 'markdown'
+  | 'number'
+  | 'money'
+  | 'enum'
+  | 'date'
+  | 'blob_ref'
+  | 'stringList'
+  | 'subtasks'
+  | 'timestamps'
+  | 'artifacts'
+  | 'json';
 
 export interface SchemaField {
   key: string;
@@ -35,6 +49,9 @@ export const ENUM_LABELS: Record<string, Record<string, string>> = {
   state: TASK_STATE_LABELS,
   permission_scope: PERMISSION_LABELS,
   media_kind: MEDIA_KIND_LABELS,
+  pinned: { true: '已置顶', false: '未置顶' },
+  render_mode: { markdown: 'Markdown 排版', plain: '纯文本' },
+  note_status: NOTE_STATUS_LABELS,
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -53,7 +70,15 @@ const FIELD_LABELS: Record<string, string> = {
   summary: '核心摘要',
   key_points: '关键要点',
   category: '笔记主题',
+  note_status: '整理状态',
+  aliases: '别名',
   media_refs: '媒体引用（blob_id）',
+  cover_ref: '封面附件（blob_id）',
+  pinned: '置顶',
+  render_mode: '正文渲染模式',
+  word_count: '正文字数',
+  reading_minutes: '预计阅读时长（分钟）',
+  last_edited_at: '最近编辑时间',
   body: '核心想法',
   trigger_context: '触发场景',
   maturity: '成熟度',
@@ -71,12 +96,32 @@ const FIELD_LABELS: Record<string, string> = {
   snapshot_md: '离线快照 Markdown',
   highlights: '高亮摘录',
   site_name: '站点名称',
+  amount: '金额',
+  currency: '币种',
+  billing_cycle: '计费周期',
+  next_due_at: '下次扣款日',
+  account: '付费账号',
+  auto_renew: '自动续费',
+};
+
+export const CUSTOM_FIELD_LABELS: Record<string, string> = {
+  text: '文本',
+  textarea: '多行文本',
+  markdown: 'Markdown 正文',
+  number: '数值',
+  money: '金额',
+  enum: '枚举',
+  boolean: '布尔',
+  date: '日期',
+  stringList: '字符串列表',
+  blob_ref: '附件引用',
 };
 
 const LONG_TEXT_FIELDS = new Set(['body_md', 'body', 'snapshot_md', 'notes', 'ocr_text', 'caption', 'summary', 'goal']);
-const STRING_LIST_FIELDS = new Set(['key_points', 'highlights', 'media_refs', 'logs']);
+const STRING_LIST_FIELDS = new Set(['key_points', 'highlights', 'media_refs', 'logs', 'aliases']);
 
 function inferFieldKind(key: string, prop: Record<string, unknown>): FieldKind {
+  const format = typeof prop.format === 'string' ? prop.format : '';
   if (key === 'subtasks') return 'subtasks';
   if (key === 'timestamps') return 'timestamps';
   if (key === 'artifacts') return 'artifacts';
@@ -85,6 +130,12 @@ function inferFieldKind(key: string, prop: Record<string, unknown>): FieldKind {
     const items = prop.items as Record<string, unknown> | undefined;
     return items?.type === 'object' ? 'json' : 'stringList';
   }
+  if (format === 'blob_ref') return 'blob_ref';
+  if (format === 'date') return 'date';
+  if (format === 'money') return 'money';
+  if (format === 'markdown') return 'markdown';
+  if (format === 'textarea') return 'textarea';
+  if (prop.type === 'number' || prop.type === 'integer') return 'number';
   if (Array.isArray(prop.enum)) return 'enum';
   if (prop.type === 'boolean') return 'enum';
   if (key === 'due_at') return 'text';
@@ -108,7 +159,10 @@ export function buildSchemaFormModel(specUrn: string): SchemaFormModel {
     return {
       key,
       path: `payload.${key}`,
-      label: FIELD_LABELS[key] ?? key,
+      label:
+        typeof prop.title === 'string' && prop.title.trim()
+          ? prop.title.trim()
+          : (FIELD_LABELS[key] ?? key),
       description: typeof prop.description === 'string' ? prop.description : undefined,
       kind: inferFieldKind(key, prop),
       required: required.includes(key),
@@ -121,11 +175,19 @@ export function buildSchemaFormModel(specUrn: string): SchemaFormModel {
 
   const primaryFields: Record<string, string[]> = {
     [SPEC_URNS.TODO]: ['title', 'status', 'priority', 'due_at', 'notes', 'subtasks', 'started_at', 'completed_at', 'cancelled_at', 'reminder_at'],
-    [SPEC_URNS.NOTE]: ['title', 'summary', 'category', 'body_md', 'key_points', 'media_refs'],
+    [SPEC_URNS.NOTE]: [
+      'title', 'summary', 'body_md', 'key_points', 'category', 'note_status', 'aliases',
+      'media_refs', 'cover_ref', 'pinned', 'render_mode', 'reviewed_at', 'reminder_at',
+      'word_count', 'reading_minutes', 'last_edited_at',
+    ],
     [SPEC_URNS.MEDIA]: ['title', 'media_kind', 'caption', 'ocr_text', 'media_refs', 'timestamps', 'extracted_meta'],
     [SPEC_URNS.IDEA]: ['title', 'maturity', 'body', 'trigger_context', 'next_question'],
     [SPEC_URNS.TASK]: ['title', 'state', 'permission_scope', 'goal', 'summary', 'artifacts', 'logs'],
     [SPEC_URNS.CLIP]: ['title', 'source_url', 'site_name', 'snapshot_md', 'highlights'],
+    [SPEC_URNS.BILL]: [
+      'title', 'amount', 'currency', 'billing_cycle', 'status', 'next_due_at',
+      'category', 'account', 'auto_renew', 'reminder_at', 'notes',
+    ],
   };
   const preferred = primaryFields[specUrn];
   if (preferred) {
@@ -149,7 +211,13 @@ export function getDefaultPayload(specUrn: string): Record<string, unknown> {
     case SPEC_URNS.TODO:
       return { title: '', status: 'open', priority: 'normal', due_at: null, notes: '', subtasks: [] };
     case SPEC_URNS.NOTE:
-      return { title: '', summary: '', body_md: '', key_points: [], category: '', media_refs: [] };
+      return {
+        title: '', summary: '', body_md: '', key_points: [], category: '',
+        note_status: 'draft', aliases: [], media_refs: [],
+        cover_ref: null, pinned: false, render_mode: 'markdown',
+        reviewed_at: null, reminder_at: null,
+        word_count: 0, reading_minutes: 0, last_edited_at: null,
+      };
     case SPEC_URNS.MEDIA:
       return { title: '', media_kind: 'photo', caption: '', ocr_text: '', media_refs: [], timestamps: [] };
     case SPEC_URNS.IDEA:
@@ -158,8 +226,33 @@ export function getDefaultPayload(specUrn: string): Record<string, unknown> {
       return { title: '', goal: '', state: 'queued', permission_scope: 'local_read', summary: '', artifacts: [], logs: [] };
     case SPEC_URNS.CLIP:
       return { title: '', source_url: '', snapshot_md: '', highlights: [], site_name: '' };
-    default:
-      return { title: '' };
+    case SPEC_URNS.BILL:
+      return {
+        title: '',
+        amount: 0,
+        currency: 'CNY',
+        billing_cycle: 'one_time',
+        next_due_at: null,
+        status: 'unpaid',
+        category: '',
+        account: '',
+        auto_renew: false,
+        reminder_at: null,
+        notes: '',
+      };
+    default: {
+      // Custom / runtime specs: derive safe defaults from their schema properties.
+      const spec = getSpec(specUrn);
+      const defaults: Record<string, unknown> = { title: '' };
+      const props = (spec?.payload_schema?.properties ?? {}) as Record<string, Record<string, unknown>>;
+      for (const [key, prop] of Object.entries(props)) {
+        if (key === 'title') continue;
+        if (prop.type === 'boolean') defaults[key] = false;
+        else if (prop.type === 'array') defaults[key] = [];
+        else if (Array.isArray(prop.enum) && prop.enum.length > 0) defaults[key] = prop.enum[0];
+      }
+      return defaults;
+    }
   }
 }
 

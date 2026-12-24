@@ -40,9 +40,19 @@ export interface MergeResult {
  * - `immutable` fields cannot be overwritten once set.
  * - `append` merges deduplicated unions.
  * - `lww` uses HLC causal ordering.
- * - `delete_soft` writes tombstone `deleted_at`; `purge` clears content permanently.
+ * - `delete_soft` writes tombstone `deleted_at`; `restore` reverses a tombstone;
+ *   `purge` clears content permanently and can never be restored.
  */
 export function applySyncOp(obj: ShiguangObject, op: SyncOp): MergeResult {
+  const result = applySyncOpInner(obj, op);
+  if (!result.applied) return result;
+  return {
+    ...result,
+    object: { ...result.object, revision: (obj.revision ?? 0) + 1 },
+  };
+}
+
+function applySyncOpInner(obj: ShiguangObject, op: SyncOp): MergeResult {
   const next: ShiguangObject = {
     ...obj,
     raw_entry_ids: [...(obj.raw_entry_ids ?? [])],
@@ -54,6 +64,9 @@ export function applySyncOp(obj: ShiguangObject, op: SyncOp): MergeResult {
   if (op.op_type === 'delete_soft') {
     if (!next.deleted_at || compareHLC(op.hlc, next.version_hlc) >= 0) {
       next.deleted_at = op.created_at;
+      next.deleted_by = op.actor_kind;
+      next.delete_reason = op.reason ?? obj.delete_reason ?? null;
+      next.restored_at = null;
       next.updated_at = op.created_at;
       next.version_hlc = op.hlc;
       return { object: next, applied: true, reason: 'soft_deleted' };
@@ -61,11 +74,33 @@ export function applySyncOp(obj: ShiguangObject, op: SyncOp): MergeResult {
     return { object: next, applied: false, reason: 'stale_hlc' };
   }
 
+  // Soft-delete reversal: restores the tombstone without resurrecting purged content.
+  if (op.op_type === 'restore') {
+    if (next.purged_at) {
+      return { object: next, applied: false, reason: 'already_purged' };
+    }
+    if (!next.deleted_at) {
+      return { object: next, applied: false, reason: 'not_deleted' };
+    }
+    if (compareHLC(op.hlc, next.version_hlc) < 0) {
+      return { object: next, applied: false, reason: 'stale_hlc' };
+    }
+    next.deleted_at = null;
+    next.deleted_by = null;
+    next.delete_reason = null;
+    next.restored_at = op.created_at;
+    next.updated_at = op.created_at;
+    next.version_hlc = op.hlc;
+    return { object: next, applied: true, reason: 'restored' };
+  }
+
   if (op.op_type === 'purge') {
     next.payload = { title: '已彻底抹除的内容' };
     next.tags = [];
     next.purged_at = op.created_at;
     next.deleted_at = op.created_at;
+    next.deleted_by = op.actor_kind;
+    next.delete_reason = op.reason ?? obj.delete_reason ?? null;
     next.updated_at = op.created_at;
     next.version_hlc = op.hlc;
     return { object: next, applied: true, reason: 'purged' };
@@ -137,7 +172,11 @@ export function applySyncOp(obj: ShiguangObject, op: SyncOp): MergeResult {
   }
 
   // Append merge does not discard concurrent additions
-  if (op.op_type === 'add' || hint === 'append') {
+  // Spec-level "append" defaults only apply to additive ops: a full-array
+  // `set` (human form edit) must replace, exactly like the envelope tags rule.
+  // Ops that explicitly carry merge_hint "append" (AI unions) keep appending.
+  const explicitAppend = op.merge_hint === 'append';
+  if (op.op_type === 'add' || (explicitAppend && hint === 'append')) {
     const merged = mergeArrayAppend(currentValue, parsedValue);
     if (isPayloadField) {
       next.payload[fieldKey] = merged;

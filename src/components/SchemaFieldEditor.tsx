@@ -311,15 +311,74 @@ export function SchemaFieldEditor({
     );
   }
 
-  if (field.kind === 'textarea') {
+  if (field.kind === 'textarea' || field.kind === 'markdown') {
     return (
       <textarea
         readOnly={disabled}
         autoFocus={autoFocus}
-        rows={field.rows ?? 4}
+        rows={field.rows ?? (field.kind === 'markdown' ? 7 : 4)}
         value={typeof value === 'string' ? value : ''}
         onChange={(e) => onChange(e.target.value)}
-        className={`${inputClass} leading-relaxed resize-y`}
+        className={`${inputClass} leading-relaxed resize-y ${field.kind === 'markdown' ? 'font-mono text-xs' : ''}`}
+      />
+    );
+  }
+
+  if (field.kind === 'number' || field.kind === 'money') {
+    const display =
+      typeof value === 'number' && Number.isFinite(value)
+        ? String(value)
+        : typeof value === 'string' && value !== '' && Number.isFinite(Number(value))
+          ? value
+          : '';
+    return (
+      <input
+        type="number"
+        inputMode="decimal"
+        step={field.kind === 'money' ? '0.01' : 'any'}
+        min={field.kind === 'money' ? 0 : undefined}
+        readOnly={disabled}
+        autoFocus={autoFocus}
+        value={display}
+        onChange={(e) => {
+          const raw = e.target.value;
+          if (raw === '') {
+            // ADR-005 定稿 §1.3：清空一律写 null，不写 undefined（undefined 的
+            // value_json 无法 JSON.stringify，op 会直接崩溃）。
+            onChange(null);
+            return;
+          }
+          const parsed = Number(raw);
+          if (Number.isFinite(parsed)) onChange(parsed);
+        }}
+        className={`${inputClass} tabular-nums`}
+      />
+    );
+  }
+
+  if (field.kind === 'date') {
+    return (
+      <input
+        type="date"
+        readOnly={disabled}
+        autoFocus={autoFocus}
+        value={typeof value === 'string' ? value.slice(0, 10) : ''}
+        onChange={(e) => onChange(e.target.value || null)}
+        className={`${inputClass} tabular-nums`}
+      />
+    );
+  }
+
+  if (field.kind === 'blob_ref') {
+    return (
+      <input
+        type="text"
+        readOnly={disabled}
+        autoFocus={autoFocus}
+        value={typeof value === 'string' ? value : ''}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="blob_id（附件引用）"
+        className={`${inputClass} font-mono text-xs`}
       />
     );
   }

@@ -1,10 +1,11 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { getNextTabIndex } from '../utils/progressiveNav';
 
 export interface TabOption {
   id: string;
   label: string;
   count?: number;
+  icon?: ComponentType<{ className?: string }>;
 }
 
 interface UnderlineTabBarProps {
@@ -95,7 +96,10 @@ export function UnderlineTabBar({
                 active ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              <span>{item.label}</span>
+              <span className="inline-flex items-center gap-1.5">
+                {item.icon && <item.icon className="w-3.5 h-3.5 shrink-0" />}
+                <span>{item.label}</span>
+              </span>
               {typeof item.count === 'number' && (
                 <span
                   className={`text-[11px] tabular-nums ${

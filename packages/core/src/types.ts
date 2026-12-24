@@ -2,7 +2,7 @@ export type ActorKind = 'human' | 'ai' | 'system' | 'plugin';
 
 export type MergeHint = 'lww' | 'append' | 'crdt' | 'immutable';
 
-export type OpType = 'set' | 'add' | 'remove' | 'delete_soft' | 'purge' | 'crdt_delta';
+export type OpType = 'set' | 'add' | 'remove' | 'delete_soft' | 'restore' | 'purge' | 'crdt_delta';
 
 export type Modality = 'text' | 'voice' | 'image' | 'video' | 'file' | 'url' | 'mixed';
 
@@ -42,7 +42,11 @@ export interface SpecDefinition {
     additionalProperties?: boolean;
   };
   actions: SpecAction[];
-  events: string[];
+  /**
+   * Optional event declarations (ADR-005 定稿 §5): unconsumed declarations
+   * were cut, so events are declared only when a consumer exists.
+   */
+  events?: string[];
   search_index: SpecSearchIndex;
   merge_rules: Record<string, MergeHint>;
 }
@@ -73,6 +77,14 @@ export interface ShiguangObject<TPayload extends Record<string, unknown> = Recor
   updated_at: string;
   deleted_at?: string | null;
   purged_at?: string | null;
+  /** Who wrote the soft-delete tombstone (absent for legacy tombstones). */
+  deleted_by?: ActorKind | null;
+  /** Optional reason attached to the soft-delete / purge op. */
+  delete_reason?: string | null;
+  /** Timestamp of the last soft-delete reversal (restore op). */
+  restored_at?: string | null;
+  /** Monotonic edit revision, incremented on each applied SyncOp. */
+  revision?: number;
   // Preserve unknown envelope fields for forward compatibility (Protobuf rule)
   [extra: string]: unknown;
 }
@@ -154,6 +166,8 @@ export interface SyncOp {
   merge_hint?: MergeHint;
   value_json?: string | null;
   base_op_id?: string | null;
+  /** Free-form reason for delete_soft / restore / purge ops. */
+  reason?: string | null;
   created_at: string;
 }
 
@@ -181,6 +195,36 @@ export interface SearchDoc {
    * they surface only when the caller explicitly asks for history.
    */
   history_text?: string[];
+  /**
+   * Per-payload-field extracted text (key = schema search_index path, e.g.
+   * `body_md`, `subtasks[].text`, plus envelope `tags`, `spec`, `history`).
+   * Drives per-object field weighting in the inverted index. Absent on docs
+   * written before the per-field configuration upgrade (legacy fallback).
+   */
+  fields?: Record<string, string>;
+}
+
+/** Cached document vector for optional semantic recall (ADR-003 §3.6). */
+export interface ObjectEmbedding {
+  object_id: string;
+  vector: number[];
+  model: string;
+  dimension: number;
+  updated_at: string;
+}
+
+/** Authoritative search-action activity record (B.2); timeline only, never indexed. */
+export interface ActivityLog {
+  log_id: string;
+  kind: 'search';
+  created_at: string;
+  actor_kind: ActorKind;
+  text: string;
+  scope: string;
+  spec_urn?: string;
+  hit_count: number;
+  triggered_ai?: boolean;
+  object_ids?: string[];
 }
 
 export interface SubtaskItem {
@@ -208,6 +252,80 @@ export interface TodoPayload extends Record<string, unknown> {
   completed_at?: string | null;
   cancelled_at?: string | null;
   reminder_at?: string | null;
+  /** v1.2: repeat rule — an RFC3339 interval (e.g. `P1W`) or a free-form
+   * description like `每天` / `每周一`. Optional so 1.0/1.1 payloads stay valid. */
+  recurrence?: string | null;
+  /** v1.2: free-form location. Optional for backward compatibility. */
+  location?: string | null;
+}
+
+export type NoteRenderMode = 'markdown' | 'plain';
+
+export type NoteStatus = 'draft' | 'writing' | 'done' | 'archived';
+
+export const NOTE_STATUSES: readonly NoteStatus[] = ['draft', 'writing', 'done', 'archived'];
+
+/**
+ * Typed helper for the note v1.1 payload. `word_count`, `reading_minutes` and
+ * `last_edited_at` are derived fields maintained by the client on human edits;
+ * legacy 1.0.0 payloads without them remain valid.
+ */
+export interface NotePayload extends Record<string, unknown> {
+  title: string;
+  body_md: string;
+  summary?: string;
+  key_points?: string[];
+  category?: string;
+  note_status?: NoteStatus;
+  aliases?: string[];
+  media_refs?: string[];
+  reviewed_at?: string | null;
+  reminder_at?: string | null;
+  pinned?: boolean;
+  /** v1.3: unified pinned-at timestamp (ISO 8601 / null); legacy `pinned` stays readable. */
+  pinned_at?: string | null;
+  cover_ref?: string | null;
+  render_mode?: NoteRenderMode;
+  word_count?: number;
+  reading_minutes?: number;
+  last_edited_at?: string | null;
+}
+
+export type MediaKind = 'whiteboard' | 'receipt' | 'photo' | 'audio' | 'video' | 'document';
+
+export const MEDIA_KINDS: readonly MediaKind[] = [
+  'whiteboard',
+  'receipt',
+  'photo',
+  'audio',
+  'video',
+  'document',
+];
+
+export function isMediaKind(value: unknown): value is MediaKind {
+  return typeof value === 'string' && (MEDIA_KINDS as readonly string[]).includes(value);
+}
+
+/**
+ * Typed helper for the media v1.1 payload. `captured_at` / `location` /
+ * `duration_s` were added in v1.1 and stay optional so legacy 1.0.0
+ * payloads (media_kind / title / refs only) remain valid.
+ */
+export interface MediaPayload extends Record<string, unknown> {
+  title: string;
+  media_kind: MediaKind;
+  caption?: string;
+  ocr_text?: string;
+  media_refs?: string[];
+  timestamps?: Array<{ start_ms: number; end_ms: number; label?: string }>;
+  extracted_meta?: Record<string, unknown>;
+  reviewed_at?: string | null;
+  /** v1.1: capture time (when the photo/audio/video was actually taken). */
+  captured_at?: string | null;
+  /** v1.1: free-form location. */
+  location?: string | null;
+  /** v1.1: audio/video duration in seconds. */
+  duration_s?: number | null;
 }
 
 export interface TaskArtifactItem {
@@ -273,6 +391,46 @@ export interface ExportBundle {
   relations: ObjectRelation[];
   sync_ops: SyncOp[];
   snapshots: ObjectSnapshot[];
+  /**
+   * User-defined object recipes (ADR-005 定稿 §4.2). Optional for backward
+   * compatibility with v1 bundles written before custom specs existed.
+   */
+  custom_specs?: SpecDefinition[];
+}
+
+/**
+ * Stored bill status (ADR-005 定稿 §0/§1): only these three values ever hit
+ * the payload; `overdue` is derived from `next_due_at` at render time and is
+ * never persisted.
+ */
+export type BillStatus = 'unpaid' | 'paid' | 'cancelled';
+
+export type BillingCycle = 'one_time' | 'monthly' | 'quarterly' | 'yearly';
+
+export const BILL_STATUSES: readonly BillStatus[] = ['unpaid', 'paid', 'cancelled'];
+
+export const BILLING_CYCLES: readonly BillingCycle[] = [
+  'one_time',
+  'monthly',
+  'quarterly',
+  'yearly',
+];
+
+/** Typed helper for the bill v1 payload (ADR-005 定稿 §1，11 个属性). */
+export interface BillPayload extends Record<string, unknown> {
+  title: string;
+  amount: number;
+  currency?: string;
+  billing_cycle?: BillingCycle;
+  /** Timezone-less due date (`YYYY-MM-DD`, schema format `date`). */
+  next_due_at?: string | null;
+  status?: BillStatus;
+  category?: string;
+  account?: string;
+  auto_renew?: boolean;
+  /** Kept per arbitration but inert in v1 (no system push). */
+  reminder_at?: string | null;
+  notes?: string;
 }
 
 export const SPEC_URNS = {
@@ -282,4 +440,5 @@ export const SPEC_URNS = {
   IDEA: 'urn:shiguang:object:idea:1',
   TASK: 'urn:shiguang:object:task:1',
   CLIP: 'urn:shiguang:object:clip:1',
+  BILL: 'urn:shiguang:object:bill:1',
 } as const;

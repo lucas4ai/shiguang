@@ -2,20 +2,26 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   Database,
   ExternalLink,
+  Folder,
   Lock,
+  Pin,
   RefreshCw,
   ShieldAlert,
   Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
-import { SPEC_URNS, type BlobRecord, type ShiguangObject, type TodoStatus } from '@shiguang/core';
+import { SPEC_URNS, type BlobRecord, type NoteRenderMode, type ShiguangObject, type TodoStatus } from '@shiguang/core';
+import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
 import { SchemaFieldEditor } from '../components/SchemaFieldEditor';
+import { NoteBodyPanel, type NoteBodyMode } from '../features/NoteBodyPanel';
 import { buildSchemaFormModel, type SchemaField } from '../utils/schemaForm';
-import { formatFullTime, formatLocalIsoString, getObjectTitle, getSpecLabel } from '../utils/format';
-
+import { formatFullTime, getObjectTitle, getSpecLabel, NOTE_STATUS_LABELS } from '../utils/format';
+import { countNoteWords, estimateReadingMinutes } from '../utils/markdown';
+import { safeExternalUrl } from './clip/clipUtils';
 export interface ObjectWorkspaceProps {
   obj: ShiguangObject;
   blobsById: Record<string, BlobRecord>;
@@ -28,6 +34,12 @@ export interface ObjectWorkspaceProps {
   onPromoteIdeaToNote: (obj: ShiguangObject) => Promise<void>;
   onApproveTask: (obj: ShiguangObject) => Promise<void>;
   onOpenMetadata: () => void;
+  /** Whether the floating metadata archive drawer is currently open. */
+  metaPanelOpen?: boolean;
+  /** Floating article outline (TOC) overlay for notes; mutually exclusive with metadata. */
+  tocOpen?: boolean;
+  onOpenToc?: () => void;
+  onCloseToc?: () => void;
   /** Optional: rerun the latest AI triage on the object's first raw entry. */
   onReparseObject?: (obj: ShiguangObject) => void | Promise<void>;
   reparseBusy?: boolean;
@@ -60,11 +72,17 @@ const HERO_KEYS: Record<string, string[]> = {
  */
 const EDITABLE_KEYS: Record<string, string[]> = {
   [SPEC_URNS.TODO]: ['title', 'status', 'priority', 'due_at', 'reminder_at', 'completed_at', 'notes', 'subtasks'],
-  [SPEC_URNS.NOTE]: ['title', 'summary', 'category', 'body_md', 'key_points', 'media_refs'],
-  [SPEC_URNS.MEDIA]: ['title', 'media_kind', 'caption', 'ocr_text', 'media_refs', 'timestamps'],
+  [SPEC_URNS.NOTE]: [
+    'title', 'summary', 'category', 'note_status', 'aliases', 'body_md', 'key_points', 'media_refs',
+    'pinned', 'cover_ref', 'render_mode', 'reviewed_at', 'reminder_at',
+  ],  [SPEC_URNS.MEDIA]: ['title', 'media_kind', 'caption', 'ocr_text', 'media_refs', 'timestamps'],
   [SPEC_URNS.IDEA]: ['title', 'maturity', 'body', 'trigger_context', 'next_question'],
   [SPEC_URNS.TASK]: ['title', 'state', 'permission_scope', 'goal', 'summary', 'artifacts', 'logs'],
   [SPEC_URNS.CLIP]: ['title', 'snapshot_md', 'highlights'],
+  [SPEC_URNS.BILL]: [
+    'title', 'amount', 'currency', 'billing_cycle', 'status', 'next_due_at',
+    'category', 'account', 'auto_renew', 'reminder_at', 'notes',
+  ],
 };
 
 function valuesEqual(a: unknown, b: unknown): boolean {
@@ -242,15 +260,24 @@ export function ObjectWorkspace({
   onPromoteIdeaToNote,
   onApproveTask,
   onOpenMetadata,
+  metaPanelOpen = false,
+  tocOpen = false,
+  onOpenToc,
+  onCloseToc,
   onReparseObject,
   reparseBusy = false,
   onDelete,
 }: ObjectWorkspaceProps) {
   const model = useMemo(() => buildSchemaFormModel(obj.spec_urn), [obj.spec_urn]);
-  const editableKeys = useMemo(
-    () => new Set(EDITABLE_KEYS[obj.spec_urn] ?? []),
-    [obj.spec_urn]
-  );
+  const editableKeys = useMemo(() => {
+    const configured = EDITABLE_KEYS[obj.spec_urn];
+    if (configured) return new Set(configured);
+    // User-defined / runtime specs: every schema field except the hero title is editable.
+    if (obj.spec_urn.startsWith('urn:shiguang:object:custom:') && model.spec) {
+      return new Set(model.fields.map((field) => field.key).filter((key) => key !== 'title'));
+    }
+    return new Set<string>();
+  }, [obj.spec_urn, model]);
   const contentFields = useMemo(() => {
     const heroKeys = HERO_KEYS[obj.spec_urn] ?? [];
     return model.fields.filter(
@@ -280,7 +307,11 @@ export function ObjectWorkspace({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [tagsBusy, setTagsBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [noteMode, setNoteMode] = useState<NoteBodyMode>(() =>
+    typeof obj.payload.body_md === 'string' && obj.payload.body_md.trim().length > 0
+      ? 'read'
+      : 'edit'
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -745,10 +776,11 @@ export function ObjectWorkspace({
     if (obj.spec_urn === SPEC_URNS.CLIP) {
       const sourceUrl =
         typeof drafts.source_url === 'string' ? drafts.source_url.trim() : '';
-      if (!sourceUrl) return null;
+      const safeUrl = safeExternalUrl(sourceUrl);
+      if (!sourceUrl || !safeUrl) return null;
       return (
         <a
-          href={sourceUrl}
+          href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-surface-muted px-3 py-1.5 text-xs text-accent hover:bg-accent-soft transition-colors"
@@ -774,8 +806,45 @@ export function ObjectWorkspace({
   };
 
   const titleField = fieldByKey('title');
-  const isEditable = (key: string) => editableKeys.has(key);
   const hero = model.spec ? renderHero() : null;
+
+  // Note content-first branch: body panel + title + derived line only.
+  const isNote = obj.spec_urn === SPEC_URNS.NOTE && Boolean(model.spec);
+  const noteBodyField = fieldByKey('body_md');
+  const noteBody = typeof drafts.body_md === 'string' ? drafts.body_md : '';
+  const noteRenderMode: NoteRenderMode = drafts.render_mode === 'plain' ? 'plain' : 'markdown';
+
+  // Article header metadata (Notion / Obsidian / Wolai page structure).
+  const noteStatus = typeof drafts.note_status === 'string' ? drafts.note_status : 'draft';
+  const noteStatusLabel = NOTE_STATUS_LABELS[noteStatus] ?? NOTE_STATUS_LABELS.draft;
+  const noteCategory = typeof drafts.category === 'string' ? drafts.category.trim() : '';
+  const notePinned = drafts.pinned === true;
+  const noteTags = obj.tags ?? [];
+  const noteAliases = Array.isArray(drafts.aliases)
+    ? (drafts.aliases as unknown[]).filter(
+        (item): item is string => typeof item === 'string' && Boolean(item.trim())
+      )
+    : [];
+  const noteSummary = typeof drafts.summary === 'string' ? drafts.summary.trim() : '';
+  const noteKeyPoints = Array.isArray(drafts.key_points)
+    ? (drafts.key_points as unknown[]).filter(
+        (item): item is string => typeof item === 'string' && Boolean(item.trim())
+      )
+    : [];
+  const noteMediaRefs = Array.isArray(drafts.media_refs)
+    ? (drafts.media_refs as unknown[]).filter((item): item is string => typeof item === 'string')
+    : [];
+  const noteWords = countNoteWords(noteBody);
+  const noteMinutes = estimateReadingMinutes(noteWords);
+  const noteReviewedAt = typeof drafts.reviewed_at === 'string' ? drafts.reviewed_at : null;
+  const noteLastEditedAt = typeof drafts.last_edited_at === 'string' ? drafts.last_edited_at : null;
+  const noteCoverRef =
+    typeof drafts.cover_ref === 'string' && drafts.cover_ref
+      ? drafts.cover_ref
+      : ((Array.isArray(drafts.media_refs) ? (drafts.media_refs as string[]) : []).find((id) =>
+          blobsById[id]?.mime_type.startsWith('image/')
+        ) ?? null);
+  const noteCoverBlob = noteCoverRef ? blobsById[noteCoverRef] : undefined;
 
   return (
     <div className="space-y-6">
@@ -807,149 +876,312 @@ export function ObjectWorkspace({
           <button
             type="button"
             onClick={onOpenMetadata}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors xl:hidden"
+            aria-expanded={metaPanelOpen}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              metaPanelOpen
+                ? 'border-accent/50 bg-accent-soft text-accent'
+                : 'border-line text-ink-secondary hover:bg-surface-muted hover:text-ink'
+            }`}
           >
             <Database className="w-3.5 h-3.5" />
-            元数据
+            {metaPanelOpen ? '收起元数据' : '元数据'}
           </button>
-          {onDelete && !obj.deleted_at && (
-            confirmDelete ? (
-              <div className="inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirmDelete(false);
-                    void onDelete(obj);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-100 dark:hover:bg-rose-900/50"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  确认删除
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="inline-flex items-center rounded-md border border-line px-2 py-1.5 text-xs text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
-                >
-                  取消
-                </button>
+          {!isNote && (
+            <span className="text-[11px] text-ink-muted tabular-nums">
+              {formatFullTime(obj.updated_at)} · {opCount} 条操作
+            </span>
+          )}
+        </div>
+      </div>
+
+      {isNote ? (
+        <article
+          className={`mx-auto w-full transition-[max-width] duration-200 ${
+            noteMode === 'edit' ? 'max-w-6xl' : 'max-w-[70ch]'
+          }`}
+        >
+          <div className="space-y-6">
+            {noteCoverBlob?.data_url && (
+              <div className="overflow-hidden rounded-2xl border border-line bg-surface-muted">
+                <img
+                  src={noteCoverBlob.data_url}
+                  alt={noteCoverBlob.filename || getObjectTitle(obj)}
+                  referrerPolicy="no-referrer"
+                  className="max-h-[300px] w-full object-cover"
+                />
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-800 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-              >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                删除
-              </button>
-            )
-          )}
-          <span className="hidden sm:inline text-[11px] text-ink-muted tabular-nums">
-            {formatFullTime(obj.updated_at)} · {opCount} 条操作
-          </span>
-        </div>
-      </div>
+            )}
 
-      <div className="rounded-xl border border-line bg-surface px-5 py-6 sm:px-7 sm:py-7 space-y-6">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
-            <span className="rounded-full border border-line px-2 py-0.5 font-medium text-ink-secondary">
-              {getSpecLabel(obj.spec_urn)}
-            </span>
-            <span className="font-mono">v{obj.schema_version}</span>
-          </div>
+            <header className="space-y-4">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-muted">
+                {noteCategory && (
+                  <span className="inline-flex items-center gap-1">
+                    <Folder className="w-3 h-3" />
+                    {noteCategory}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1">
+                  {notePinned && <Pin className="w-3 h-3 text-accent" aria-label="已置顶" />}
+                  {noteStatusLabel}
+                </span>
+                {noteTags.map((tag) => (
+                  <span key={tag}>#{tag}</span>
+                ))}
+                {noteAliases.length > 0 && <span>又名 {noteAliases.join(' / ')}</span>}
+              </div>
 
-          {titleField ? (
-            <div
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(titleField);
-              }}
-            >
-              <input
-                id="workspace-title"
-                aria-label="标题"
-                value={typeof drafts.title === 'string' ? drafts.title : ''}
-                placeholder="未命名"
-                onChange={(e) => changeField(titleField, e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
-                }}
-                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-2xl font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted hover:border-line focus:border-accent focus:outline-none sm:text-3xl"
-              />
-              {(errors.title || savingKeys.includes('title')) && (
-                <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">
-                  {errors.title || '保存中…'}
-                </p>
-              )}
-            </div>
-          ) : (
-            <h1 className="font-display text-2xl font-bold leading-tight text-ink sm:text-3xl">
-              {getObjectTitle(obj)}
-            </h1>
-          )}
-
-          <TagEditor tags={obj.tags ?? []} onCommit={handleTags} />
-          {tagsBusy && <p className="text-[11px] text-ink-muted">标签同步中…</p>}
-        </div>
-
-        {!model.spec && (
-          <div className="space-y-3 rounded-lg border border-dashed border-line-strong bg-surface-muted p-4 text-xs text-ink-secondary leading-relaxed">
-            <p>
-              未注册的扩展协议（{obj.spec_urn}），当前视图按只读降级渲染，所有未知字段原样保留。
-            </p>
-            <pre className="overflow-x-auto font-mono text-[11px] text-ink">
-              {JSON.stringify(obj.payload, null, 2)}
-            </pre>
-          </div>
-        )}
-
-        {hero && <div className="space-y-3">{hero}</div>}
-
-        {model.spec && editableFields.length > 0 && (
-          <div className="space-y-5">{editableFields.map(renderField)}</div>
-        )}
-
-        {model.spec && readonlyFields.length > 0 && (
-          <section className="space-y-2 border-t border-line pt-4">
-            <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              自动生成与协议字段（只读）
-            </h4>
-            <dl className="divide-y divide-line/70 rounded-md border border-line bg-canvas px-3">
-              {readonlyFields.map((field) => (
-                <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
-                  <dt className="text-[11px] text-ink-muted">
-                    {field.label}
-                    <span className="ml-1.5 font-mono text-[10px]">{field.key}</span>
-                  </dt>
-                  <dd className="min-w-0 text-xs leading-relaxed text-ink-secondary break-words">
-                    {obj.field_locks[field.path]?.locked_by === 'human' ? (
-                      <span className="text-ink-muted">（已人工锁定）</span>
-                    ) : null}
-                    {readonlyValue(field)}
-                  </dd>
+              {titleField ? (
+                <div
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(titleField);
+                  }}
+                >
+                  <input
+                    id="workspace-title"
+                    aria-label="笔记标题"
+                    value={typeof drafts.title === 'string' ? drafts.title : ''}
+                    placeholder="未命名笔记"
+                    onChange={(e) => changeField(titleField, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
+                    }}
+                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-3xl font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[2.5rem]"
+                  />
+                  {(errors.title || savingKeys.includes('title')) && (
+                    <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">
+                      {errors.title || '保存中…'}
+                    </p>
+                  )}
                 </div>
-              ))}
-            </dl>
-            <p className="text-[11px] text-ink-muted">
-              这些字段由 AI 分流或协议约定产生，工作台不直接修改；需要改内容请重新输入一条信息。
-            </p>
-          </section>
-        )}
+              ) : (
+                <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-[2.5rem]">
+                  {getObjectTitle(obj)}
+                </h1>
+              )}
 
-        {model.spec && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-ink-muted">
-            <span className="inline-flex items-center gap-1">
-              <Database className="w-3 h-3" />
-              改动失焦即写入人工 SyncOp，可在右侧元数据档案中核对
-            </span>
-            <span className="tabular-nums">{model.fields.length} 个协议字段</span>
+              {noteSummary && (
+                <p className="text-[15px] leading-7 text-ink-secondary sm:text-base">{noteSummary}</p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums text-ink-muted">
+                <span>
+                  {noteWords} 字 · 约 {noteMinutes} 分钟
+                </span>
+                <span>更新于 {formatFullTime(obj.updated_at)}</span>
+                <span>创建于 {formatFullTime(obj.created_at)}</span>
+                {noteReviewedAt && <span>回看于 {formatFullTime(noteReviewedAt)}</span>}
+                {noteLastEditedAt && <span>最近编辑 {formatFullTime(noteLastEditedAt)}</span>}
+              </div>
+            </header>
+
+            <div className="h-px bg-line" aria-hidden="true" />
+
+            {noteBodyField && (
+              <NoteBodyPanel
+                value={noteBody}
+                onChange={(value) => changeField(noteBodyField, value)}
+                onCommit={() => commit(noteBodyField)}
+                renderMode={noteRenderMode}
+                blobsById={blobsById}
+                saving={savingKeys.includes(noteBodyField.key)}
+                error={errors[noteBodyField.key]}
+                saved={savedKey === noteBodyField.key}
+                dirty={!valuesEqual(drafts.body_md, obj.payload.body_md)}
+                mode={noteMode}
+                onModeChange={(next) => {
+                  setNoteMode(next);
+                  if (next === 'edit' && tocOpen) onCloseToc?.();
+                }}
+                tocOpen={tocOpen}
+                onOpenToc={onOpenToc}
+                onCloseToc={onCloseToc}
+              />
+            )}
+
+            {(noteKeyPoints.length > 0 || noteMediaRefs.length > 0 || readonlyFields.length > 0) && (
+              <details className="group border-t border-line pt-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    附录
+                    <span className="font-normal tabular-nums text-ink-muted">
+                      {[
+                        noteKeyPoints.length > 0 ? `关键要点 ${noteKeyPoints.length}` : null,
+                        noteMediaRefs.length > 0 ? `附件 ${noteMediaRefs.length}` : null,
+                        readonlyFields.length > 0 ? `协议字段 ${readonlyFields.length}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="mt-4 space-y-5">
+                  {noteKeyPoints.length > 0 && (
+                    <section className="space-y-2">
+                      <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                        关键要点
+                      </h4>
+                      <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-6 text-ink-secondary marker:text-ink-muted">
+                        {noteKeyPoints.map((point, idx) => (
+                          <li key={`${idx}-${point}`}>{point}</li>
+                        ))}
+                      </ol>
+                    </section>
+                  )}
+
+                  {noteMediaRefs.length > 0 && (
+                    <section className="space-y-2">
+                      <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                        附件
+                      </h4>
+                      <MediaPreview refs={noteMediaRefs} blobsById={blobsById} />
+                    </section>
+                  )}
+
+                  {readonlyFields.length > 0 && (
+                    <section className="space-y-2">
+                      <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                        协议字段（只读）
+                      </h4>
+                      <dl className="divide-y divide-line/60 rounded-lg border border-line/70 bg-surface px-3">
+                        {readonlyFields.map((field) => (
+                          <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
+                            <dt className="text-[11px] text-ink-muted">
+                              {field.label}
+                              <span className="ml-1.5 font-mono text-[10px]">{field.key}</span>
+                            </dt>
+                            <dd className="min-w-0 break-words text-xs leading-relaxed text-ink-secondary">
+                              {obj.field_locks[field.path]?.locked_by === 'human' ? (
+                                <span className="text-ink-muted">（已人工锁定）</span>
+                              ) : null}
+                              {readonlyValue(field)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+                  )}
+                </div>
+              </details>
+            )}
           </div>
-        )}
-      </div>
+        </article>
+      ) : (
+        <div className="rounded-xl border border-line bg-surface px-5 py-6 sm:px-7 sm:py-7 space-y-6">
+          <>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
+                <span className="rounded-full border border-line px-2 py-0.5 font-medium text-ink-secondary">
+                  {getSpecLabel(obj.spec_urn)}
+                </span>
+                <span className="font-mono">v{obj.schema_version}</span>
+              </div>
+
+              {titleField ? (
+                <div
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(titleField);
+                  }}
+                >
+                  <input
+                    id="workspace-title"
+                    aria-label="标题"
+                    value={typeof drafts.title === 'string' ? drafts.title : ''}
+                    placeholder="未命名"
+                    onChange={(e) => changeField(titleField, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
+                    }}
+                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-2xl font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted hover:border-line focus:border-accent focus:outline-none sm:text-3xl"
+                  />
+                  {(errors.title || savingKeys.includes('title')) && (
+                    <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">
+                      {errors.title || '保存中…'}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <h1 className="font-display text-2xl font-bold leading-tight text-ink sm:text-3xl">
+                  {getObjectTitle(obj)}
+                </h1>
+              )}
+
+              <TagEditor tags={obj.tags ?? []} onCommit={handleTags} />
+              {tagsBusy && <p className="text-[11px] text-ink-muted">标签同步中…</p>}
+            </div>
+
+            {!model.spec && (
+              <div className="space-y-3 rounded-lg border border-dashed border-line-strong bg-surface-muted p-4 text-xs text-ink-secondary leading-relaxed">
+                <p>
+                  未注册的扩展协议（{obj.spec_urn}），当前视图按只读降级渲染，所有未知字段原样保留。
+                </p>
+                <pre className="overflow-x-auto font-mono text-[11px] text-ink">
+                  {JSON.stringify(obj.payload, null, 2)}
+                </pre>
+              </div>
+            )}
+
+            {hero && <div className="space-y-3">{hero}</div>}
+
+            {model.spec && editableFields.length > 0 && (
+              <div className="space-y-5">{editableFields.map(renderField)}</div>
+            )}
+
+            {model.spec && readonlyFields.length > 0 && (
+              <section className="space-y-2 border-t border-line pt-4">
+                <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                  自动生成与协议字段（只读）
+                </h4>
+                <dl className="divide-y divide-line/70 rounded-md border border-line bg-canvas px-3">
+                  {readonlyFields.map((field) => (
+                    <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
+                      <dt className="text-[11px] text-ink-muted">
+                        {field.label}
+                        <span className="ml-1.5 font-mono text-[10px]">{field.key}</span>
+                      </dt>
+                      <dd className="min-w-0 text-xs leading-relaxed text-ink-secondary break-words">
+                        {obj.field_locks[field.path]?.locked_by === 'human' ? (
+                          <span className="text-ink-muted">（已人工锁定）</span>
+                        ) : null}
+                        {readonlyValue(field)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="text-[11px] text-ink-muted">
+                  这些字段由 AI 分流或协议约定产生，工作台不直接修改；需要改内容请重新输入一条信息。
+                </p>
+              </section>
+            )}
+
+            {model.spec && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-ink-muted">
+                <span className="inline-flex items-center gap-1">
+                  <Database className="w-3 h-3" />
+                  改动失焦即写入人工 SyncOp，可在元数据档案中核对
+                </span>
+                <span className="tabular-nums">{model.fields.length} 个协议字段</span>
+              </div>
+            )}
+          </>
+        </div>
+      )}
 
       {obj.deleted_at && (
         <p className="text-xs text-ink-muted">该对象已软删除（{formatFullTime(obj.deleted_at)}）。</p>
+      )}
+
+      {isNote && tocOpen && (
+        <ArticleInfoPanel
+          obj={obj}
+          blobsById={blobsById}
+          markdown={noteBody}
+          onClose={() => onCloseToc?.()}
+          onOpenMetadata={() => {
+            onCloseToc?.();
+            onOpenMetadata();
+          }}
+        />
       )}
     </div>
   );

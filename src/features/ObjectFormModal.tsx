@@ -11,6 +11,8 @@ import { getSpecLabel } from '../utils/format';
 
 export interface ObjectFormModalProps {
   initialSpecUrn?: string;
+  /** 按指定 spec 预填的字段（如看板列头「+」预填 state）；仅 initialSpecUrn 命中时生效。 */
+  initialPayload?: Record<string, unknown>;
   onClose: () => void;
   onCreate: (specUrn: string, payload: Record<string, unknown>, tags: string[]) => Promise<void>;
 }
@@ -19,12 +21,19 @@ export interface ObjectFormModalProps {
  * Create-only dialog. Once an object exists, all editing happens in the
  * ObjectWorkspace; this modal never reopens an existing record.
  */
-export function ObjectFormModal({ initialSpecUrn, onClose, onCreate }: ObjectFormModalProps) {
+export function ObjectFormModal({
+  initialSpecUrn,
+  initialPayload,
+  onClose,
+  onCreate,
+}: ObjectFormModalProps) {
   const specs = useMemo(() => listSpecs(), []);
   const [specUrn, setSpecUrn] = useState(initialSpecUrn ?? specs[0]?.spec_urn ?? '');
-  const [payload, setPayload] = useState<Record<string, unknown>>(() =>
-    getDefaultPayload(initialSpecUrn ?? specs[0]?.spec_urn ?? '')
-  );
+  const [payload, setPayload] = useState<Record<string, unknown>>(() => ({
+    ...getDefaultPayload(initialSpecUrn ?? specs[0]?.spec_urn ?? ''),
+    // 预填字段只在初始 spec 上生效；切换 spec 后回退到默认值。
+    ...(initialPayload ?? {}),
+  }));
   const [tagsRaw, setTagsRaw] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
