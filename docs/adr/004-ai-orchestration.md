@@ -141,3 +141,7 @@
    - **30s 自动消失 = 接受**：toast 倒计时结束、点关闭、点「查看对象」或被新 toast 挤出上限时，`undoBatchesRef` 中对应批次被丢弃（不可再拒绝），不产生任何回滚。
    - **输入恢复**：提交时保存 `text` 与 `blobs`；拒绝后经 `ScopeComposer` 的 `draftHandleRef`（`CaptureComposer` 的 `ComposerDraftHandle.restoreDraft`）把原文回填 textarea 并恢复附件（含 `@` mention 原文），toast 替换为「已拒绝本次处理…并恢复输入」短提示。
 5. **可验证性**：`src/utils/undoBatch.test.ts` 覆盖新建回滚（硬删+清理）、修改字段/标签/锁/关系回滚、合并墓碑回滚、并发跳过；`src/components/shared/toastState.test.ts` 覆盖并排不吞/同 id 替换/超限丢最旧；`pnpm check` 全绿。
+
+---
+
+> 关联：AI 助理的能力范围分级（L0–L5）、Tool 注册表与 Plan→Act→Observe 循环设计见 [ADR-007：AI 助理 = 执行型 Agent](007-assistant-agent.md)；本文的 C5 两段式、30s 拒绝撤销与作用域/人工锁契约是 ADR-007 的底座，不因 Agent 化而改变。

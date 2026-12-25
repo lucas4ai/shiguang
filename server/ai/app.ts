@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { runAITriage, type TriageAttachmentInput } from './triage';
+import { runAIAgent } from './agent';
 import { readAIEngineConfig } from './config';
 import {
   describeAIEngines,
@@ -373,6 +374,74 @@ export function createApp(): Express {
     } catch (err) {
       logError(req, '/api/ai/triage', err);
       sendAIError(res, err, 'AI 分流失败');
+    }
+  });
+
+  /**
+   * A1 最小 Agent（ADR-007 Phase A）：工具清单已注入模型 → 输出 steps[] →
+   * 客户端 Orchestrator 顺序执行。服务端不存对象，只做推理与形状清洗。
+   */
+  app.post('/api/ai/agent', async (req: Request, res: Response) => {
+    try {
+      const {
+        text = '',
+        scope = '',
+        candidates = '',
+        schema_digest = '',
+        rules_hint = '',
+        settings = {},
+        tz_offset_minutes,
+        time_zone,
+        allowed_spec_urns,
+        target_object_id,
+      } = req.body ?? {};
+
+      const cleanText = typeof text === 'string' ? text.trim() : '';
+      if (!cleanText) {
+        sendApiError(res, 400, '输入内容不能为空。', 'invalid_request');
+        return;
+      }
+
+      const promptVersion =
+        settings && typeof settings.prompt_version === 'string' && settings.prompt_version
+          ? settings.prompt_version
+          : 'v1.0';
+
+      const result = await runAIAgent({
+        text: cleanText,
+        scope: typeof scope === 'string' ? scope : '',
+        candidates: typeof candidates === 'string' ? candidates : '',
+        schema_digest: typeof schema_digest === 'string' ? schema_digest : '',
+        rules_hint: typeof rules_hint === 'string' ? rules_hint : '',
+        settings,
+        ...(typeof tz_offset_minutes === 'number' ? { tz_offset_minutes } : {}),
+        ...(typeof time_zone === 'string' ? { time_zone } : {}),
+        ...(Array.isArray(allowed_spec_urns)
+          ? {
+              allowed_spec_urns: allowed_spec_urns.filter(
+                (urn: unknown): urn is string => typeof urn === 'string' && Boolean(urn.trim())
+              ),
+            }
+          : {}),
+        ...(typeof target_object_id === 'string' && target_object_id.trim()
+          ? { target_object_id: target_object_id.trim() }
+          : {}),
+      });
+
+      res.json({
+        provider: result.provider_label,
+        provider_id: result.provider_id,
+        model_name: result.model_name,
+        prompt_version: promptVersion,
+        source: result.source,
+        latency_ms: result.latency_ms,
+        steps: result.steps,
+        ...(result.answer ? { answer: result.answer } : {}),
+        ...(result.corrections.length > 0 ? { corrections: result.corrections } : {}),
+      });
+    } catch (err) {
+      logError(req, '/api/ai/agent', err);
+      sendAIError(res, err, 'AI 助理执行规划失败');
     }
   });
 

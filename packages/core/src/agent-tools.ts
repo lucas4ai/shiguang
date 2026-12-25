@@ -1,0 +1,445 @@
+/**
+ * A1 最小 Agent 工具注册表（单一定义来源）。
+ *
+ * `@shiguang/core` 是服务端 prompt 构建与客户端 Orchestrator 共享的纯模块：
+ * - 服务端用它生成 `AGENT_SYSTEM_INSTRUCTION` 里的工具清单（JSON schema）与
+ *   输出契约（`steps[].tool` 白名单）；
+ * - 客户端用它校验模型输出的 steps，并按白名单调用执行器。
+ *
+ * 硬约束（C5 红线不变）：注册表里**没有** merge / delete / convert / purge /
+ * exec / network 工具。对象生命周期动作仍由「规范句式 + 确定性命令」处理。
+ */
+
+/** Side-effect classification (ADR-006 §2.1.3 风格的权限分级). */
+export type AgentToolSideEffect = 'none' | 'write' | 'destructive' | 'external';
+
+/** Permission scope mirroring `SpecAction.permission`. */
+export type AgentToolPermission = 'local_read' | 'local_write' | 'network' | 'exec';
+
+/** Relation kinds the agent may write (ADR-006 §2.3). `derived_from` is client-owned. */
+export const AGENT_RELATION_KINDS = ['attendee', 'references', 'related_to'] as const;
+export type AgentRelationKind = (typeof AGENT_RELATION_KINDS)[number];
+
+/** Hard cap of steps accepted from one model answer. */
+export const AGENT_MAX_STEPS = 5;
+
+/**
+ * Tool names that must never exist (C5): listed here so tests can assert the
+ * registry stays compliant, and so sanitizers can record an explicit reason.
+ */
+export const AGENT_FORBIDDEN_TOOLS = [
+  'merge_objects',
+  'delete_object',
+  'convert_object',
+  'purge_object',
+  'exec',
+  'network',
+  'http_request',
+  'run_command',
+] as const;
+
+export interface AgentToolSpec {
+  name: string;
+  description: string;
+  /** JSON schema of the tool arguments (object). */
+  input_schema: Record<string, unknown>;
+  side_effect: AgentToolSideEffect;
+  permission: AgentToolPermission;
+  /** Whether the step can be rolled back by the 30s UndoBatch. */
+  undoable: boolean;
+}
+
+const OBJECT_REF_DESCRIPTION =
+  '对象引用：已有对象用 object_id（必须逐字照抄【候选对象】块的方括号 id）；本次 create_object/create_task 新建的对象用 temp_id；也可用 title(+spec_urn) 兜底（客户端要求同 spec 唯一命中）。';
+
+export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
+  {
+    name: 'search_objects',
+    description:
+      '按关键词/标题在本机已有对象里检索候选对象（返回 object_id、类型、标题与少量关键字段）。检索到的 id 才可以在后续步骤里引用。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: '检索关键词（人物姓名 / 标题 / 主题）' },
+        spec_urn: {
+          type: 'string',
+          description: '可选：只在某一对象类型里检索，如 urn:shiguang:object:contact:1',
+        },
+        limit: { type: 'integer', description: '最多返回条数（1-8，默认 5）' },
+      },
+      required: ['query'],
+    },
+    side_effect: 'none',
+    permission: 'local_read',
+    undoable: false,
+  },
+  {
+    name: 'get_object',
+    description: '按 object_id 读取一个已有对象的标题、类型与 payload 全字段。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        object_id: { type: 'string', description: '已有对象的 object_id（来自候选或检索结果）' },
+      },
+      required: ['object_id'],
+    },
+    side_effect: 'none',
+    permission: 'local_read',
+    undoable: false,
+  },
+  {
+    name: 'create_object',
+    description:
+      '按 spec_urn 新建一个结构化对象（payload 必须按该 spec 的 schema 全字段输出，ADR-004 §2.2）。可选 temp_id 供本轮后续步骤引用。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        spec_urn: { type: 'string', description: '目标对象类型，如 urn:shiguang:object:event:1' },
+        payload: { type: 'object', description: '符合目标 spec schema 的全字段 payload' },
+        tags: { type: 'array', items: { type: 'string' }, description: '标签（≤12 个）' },
+        temp_id: { type: 'string', description: '本轮临时标识（≤64 字），供后续步骤引用' },
+        confidence_note: { type: 'string', description: '可选：一句说明' },
+      },
+      required: ['spec_urn', 'payload'],
+    },
+    side_effect: 'write',
+    permission: 'local_write',
+    undoable: true,
+  },
+  {
+    name: 'patch_object',
+    description:
+      '对已有对象做部分更新：只给要修改/追加的 payload 字段（不重写未变更字段），尊重人工字段锁（field_locks）。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        object_id: { type: 'string', description: '要更新的已有对象 object_id（必须来自候选或检索）' },
+        payload: { type: 'object', description: '只含要修改的 payload 字段' },
+        tags: { type: 'array', items: { type: 'string' }, description: '可选：追加标签' },
+        confidence_note: { type: 'string' },
+      },
+      required: ['object_id', 'payload'],
+    },
+    side_effect: 'write',
+    permission: 'local_write',
+    undoable: true,
+  },
+  {
+    name: 'set_relation',
+    description:
+      '在两个对象之间写一条关系：kind ∈ attendee / references / related_to。attendee 仅允许 日程(event) → 联系人(contact)。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        src: { type: 'object', description: OBJECT_REF_DESCRIPTION },
+        dst: { type: 'object', description: OBJECT_REF_DESCRIPTION },
+        kind: { type: 'string', enum: [...AGENT_RELATION_KINDS] },
+      },
+      required: ['src', 'dst', 'kind'],
+    },
+    side_effect: 'write',
+    permission: 'local_write',
+    undoable: true,
+  },
+  {
+    name: 'set_reminder',
+    description: '为已有对象设置或取消提醒时刻：reminder_at 为 ISO 8601（带时区偏移），或 null 表示取消提醒。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        object_id: { type: 'string', description: '要设置提醒的对象 object_id' },
+        reminder_at: { type: ['string', 'null'], description: 'ISO 8601 带时区偏移，或 null 取消提醒' },
+      },
+      required: ['object_id', 'reminder_at'],
+    },
+    side_effect: 'write',
+    permission: 'local_write',
+    undoable: true,
+  },
+  {
+    name: 'create_task',
+    description: '新建一条长任务（task 对象，status=queued，content=执行目标），用于需要后续异步执行的目标。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        content: { type: 'string', description: '执行目标（必填）' },
+        title: { type: 'string', description: '任务名称（缺省用 content 提炼）' },
+        tags: { type: 'array', items: { type: 'string' } },
+        temp_id: { type: 'string', description: '本轮临时标识（≤64 字），供后续步骤引用' },
+        permission_scope: {
+          type: 'string',
+          enum: ['local_read', 'local_write'],
+          description: '默认 local_read（Agent v1 不授予 network/exec）',
+        },
+      },
+      required: ['content'],
+    },
+    side_effect: 'write',
+    permission: 'local_write',
+    undoable: true,
+  },
+  {
+    name: 'answer',
+    description: '纯文本回答用户（不做任何写入时使用，例如提问 / 解释 / 请用户补充信息）。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: '给用户的回答' },
+      },
+      required: ['text'],
+    },
+    side_effect: 'none',
+    permission: 'local_read',
+    undoable: false,
+  },
+];
+
+const TOOL_BY_NAME = new Map<string, AgentToolSpec>(AGENT_TOOL_SPECS.map((spec) => [spec.name, spec]));
+
+/** Whitelist of tool names the agent may emit. */
+export const AGENT_TOOL_NAMES: readonly string[] = AGENT_TOOL_SPECS.map((spec) => spec.name);
+
+export function getAgentToolSpec(name: string): AgentToolSpec | undefined {
+  return TOOL_BY_NAME.get(name);
+}
+
+export function isAgentToolName(name: unknown): name is string {
+  return typeof name === 'string' && TOOL_BY_NAME.has(name);
+}
+
+/** True when the tool writes to the local store (and therefore needs the UndoBatch). */
+export function isAgentWriteTool(name: string): boolean {
+  const spec = TOOL_BY_NAME.get(name);
+  return Boolean(spec && spec.side_effect === 'write');
+}
+
+/**
+ * Renders the tool catalogue (name / side effect / permission / undoable /
+ * description / input schema) for prompt injection — the single source of
+ * truth for what the model is allowed to call.
+ */
+export function renderAgentToolCatalog(specs: readonly AgentToolSpec[] = AGENT_TOOL_SPECS): string {
+  const lines: string[] = [];
+  specs.forEach((spec, index) => {
+    lines.push(
+      `${index + 1}. ${spec.name}（side_effect=${spec.side_effect}, permission=${spec.permission}, undoable=${
+        spec.undoable ? 'true' : 'false'
+      }）`
+    );
+    lines.push(`   说明：${spec.description}`);
+    lines.push(`   参数 schema：${JSON.stringify(spec.input_schema)}`);
+  });
+  return lines.join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// Step sanitizer (shared by server output cleaning and the client orchestrator)
+// ---------------------------------------------------------------------------
+
+/** One planned tool call: `tool` ∈ whitelist, `args` shape-checked per tool. */
+export interface AgentStep {
+  tool: string;
+  args: Record<string, unknown>;
+}
+
+const MAX_ARG_STRING = 2000;
+const MAX_REF_LENGTH = 64;
+
+function cleanRefField(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_REF_LENGTH) return undefined;
+  return trimmed;
+}
+
+function cleanRefString(raw: unknown): string | null {
+  const ref = cleanRefField(raw);
+  return ref ?? null;
+}
+
+function cleanTags(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return raw
+    .filter((tag): tag is string => typeof tag === 'string')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .slice(0, 12);
+}
+
+function cleanPayload(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  try {
+    const json = JSON.stringify(raw);
+    if (json.length > 20_000) return null;
+    return JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/** Allowed object reference shapes: `{object_id}`, `{temp_id}`, or `{title, spec_urn?}`. */
+function cleanObjectRef(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  const objectId = cleanRefField(record.object_id);
+  if (objectId) return { object_id: objectId };
+  const tempId = cleanRefField(record.temp_id);
+  if (tempId) return { temp_id: tempId };
+  const title = typeof record.title === 'string' ? record.title.trim() : '';
+  if (title) {
+    const specUrn = typeof record.spec_urn === 'string' ? record.spec_urn.trim() : '';
+    return { title: title.slice(0, 120), ...(specUrn ? { spec_urn: specUrn } : {}) };
+  }
+  return null;
+}
+
+type StepArgResult = { args: Record<string, unknown> } | { reason: string };
+
+function cleanStepArgs(tool: string, args: Record<string, unknown>): StepArgResult {
+  switch (tool) {
+    case 'search_objects': {
+      const query = typeof args.query === 'string' ? args.query.trim().slice(0, MAX_ARG_STRING) : '';
+      if (!query) return { reason: '缺少 query' };
+      const next: Record<string, unknown> = { query };
+      const specUrn = typeof args.spec_urn === 'string' ? args.spec_urn.trim() : '';
+      if (specUrn) next.spec_urn = specUrn;
+      const limit = Number(args.limit);
+      if (Number.isFinite(limit) && limit > 0) next.limit = Math.min(8, Math.max(1, Math.round(limit)));
+      return { args: next };
+    }
+    case 'get_object': {
+      const objectId = cleanRefString(args.object_id);
+      if (!objectId) return { reason: '缺少合法 object_id' };
+      return { args: { object_id: objectId } };
+    }
+    case 'create_object': {
+      const specUrn = typeof args.spec_urn === 'string' ? args.spec_urn.trim() : '';
+      if (!specUrn) return { reason: '缺少 spec_urn' };
+      const payload = cleanPayload(args.payload);
+      if (!payload) return { reason: '缺少合法 payload' };
+      const next: Record<string, unknown> = { spec_urn: specUrn, payload };
+      const tags = cleanTags(args.tags);
+      if (tags) next.tags = tags;
+      const tempId = cleanRefField(args.temp_id);
+      if (tempId) next.temp_id = tempId;
+      if (typeof args.confidence_note === 'string') {
+        next.confidence_note = args.confidence_note.trim().slice(0, 200);
+      }
+      return { args: next };
+    }
+    case 'patch_object': {
+      const objectId = cleanRefString(args.object_id);
+      if (!objectId) return { reason: '缺少 object_id' };
+      const payload = cleanPayload(args.payload);
+      if (!payload) return { reason: '缺少合法 payload' };
+      const next: Record<string, unknown> = { object_id: objectId, payload };
+      const tags = cleanTags(args.tags);
+      if (tags) next.tags = tags;
+      if (typeof args.confidence_note === 'string') {
+        next.confidence_note = args.confidence_note.trim().slice(0, 200);
+      }
+      return { args: next };
+    }
+    case 'set_relation': {
+      const kind = typeof args.kind === 'string' ? args.kind.trim() : '';
+      if (!(AGENT_RELATION_KINDS as readonly string[]).includes(kind)) {
+        return { reason: `kind=${kind || '(空)'} 不在白名单` };
+      }
+      const src = cleanObjectRef(args.src);
+      if (!src) return { reason: 'src 引用形状非法' };
+      const dst = cleanObjectRef(args.dst);
+      if (!dst) return { reason: 'dst 引用形状非法' };
+      return { args: { src, dst, kind } };
+    }
+    case 'set_reminder': {
+      const objectId = cleanRefString(args.object_id);
+      if (!objectId) return { reason: '缺少 object_id' };
+      const rawAt = args.reminder_at;
+      if (rawAt === null) return { args: { object_id: objectId, reminder_at: null } };
+      if (typeof rawAt !== 'string') {
+        return { reason: 'reminder_at 必须是 ISO 8601 字符串或 null' };
+      }
+      const trimmed = rawAt.trim();
+      if (!trimmed || Number.isNaN(Date.parse(trimmed))) {
+        return { reason: 'reminder_at 不是合法时间' };
+      }
+      return { args: { object_id: objectId, reminder_at: trimmed } };
+    }
+    case 'create_task': {
+      const content = typeof args.content === 'string' ? args.content.trim().slice(0, MAX_ARG_STRING) : '';
+      if (!content) return { reason: '缺少 content' };
+      const next: Record<string, unknown> = { content };
+      const title = typeof args.title === 'string' ? args.title.trim() : '';
+      if (title) next.title = title.slice(0, 60);
+      const tags = cleanTags(args.tags);
+      if (tags) next.tags = tags;
+      const tempId = cleanRefField(args.temp_id);
+      if (tempId) next.temp_id = tempId;
+      if (args.permission_scope === 'local_read' || args.permission_scope === 'local_write') {
+        next.permission_scope = args.permission_scope;
+      } else if (args.permission_scope !== undefined) {
+        return { reason: 'permission_scope 越界（Agent v1 不授予 network/exec）' };
+      }
+      return { args: next };
+    }
+    case 'answer': {
+      const text = typeof args.text === 'string' ? args.text.trim().slice(0, MAX_ARG_STRING) : '';
+      if (!text) return { reason: '缺少 text' };
+      return { args: { text } };
+    }
+    default:
+      return { reason: '不在工具白名单（C5：无 merge/delete/convert/purge/exec/network）' };
+  }
+}
+
+/**
+ * Shape-only sanitizer for model-emitted `steps[]` (ADR-007 §3.1.3):
+ * - `tool` must be in the registry whitelist (C5 tools do not exist);
+ * - `args` must be an object and pass the per-tool arg whitelist;
+ * - at most `AGENT_MAX_STEPS` steps are kept; extra / illegal steps are
+ *   dropped and reported in `corrections` (never silently forwarded).
+ */
+export function sanitizeAgentSteps(raw: unknown): {
+  steps: AgentStep[];
+  corrections: string[];
+} {
+  const corrections: string[] = [];
+  if (!Array.isArray(raw)) {
+    return { steps: [], corrections: ['steps 不是数组，已忽略'] };
+  }
+  const steps: AgentStep[] = [];
+  let index = 0;
+  for (const entry of raw) {
+    index += 1;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      corrections.push(`step#${index} 不是对象，已丢弃`);
+      continue;
+    }
+    const record = entry as Record<string, unknown>;
+    const tool = typeof record.tool === 'string' ? record.tool.trim() : '';
+    if (!tool) {
+      corrections.push(`step#${index} 缺少 tool，已丢弃`);
+      continue;
+    }
+    if (!isAgentToolName(tool)) {
+      corrections.push(`step#${index} ${tool} 不在工具白名单（C5），已丢弃`);
+      continue;
+    }
+    if (steps.length >= AGENT_MAX_STEPS) {
+      corrections.push(`step#${index} ${tool} 超出步数上限 ${AGENT_MAX_STEPS}，已丢弃`);
+      continue;
+    }
+    const argsRaw = record.args;
+    if (argsRaw !== undefined && (typeof argsRaw !== 'object' || argsRaw === null || Array.isArray(argsRaw))) {
+      corrections.push(`step#${index} ${tool} 的 args 不是对象，已丢弃`);
+      continue;
+    }
+    const cleaned = cleanStepArgs(tool, { ...((argsRaw as Record<string, unknown>) ?? {}) });
+    if ('reason' in cleaned) {
+      corrections.push(`step#${index} ${tool} ${cleaned.reason}，已丢弃`);
+      continue;
+    }
+    steps.push({ tool, args: cleaned.args });
+  }
+  return { steps, corrections };
+}

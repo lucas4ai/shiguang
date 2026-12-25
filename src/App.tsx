@@ -133,6 +133,13 @@ import {
   type UndoBatch,
 } from './utils/undoBatch';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
+import {
+  buildAgentSchemaDigest,
+  detectAgentIntent,
+  executeAgentPlan,
+  formatAgentOutcomeNotice,
+  type AgentPlanContext,
+} from './utils/agentOrchestrator';
 
 /** Result of one AI triage write pass (caller turns it into a toast). */
 interface TriageRunOutcome {
@@ -1908,6 +1915,293 @@ export default function App() {
     return newObj;
   };
 
+  /**
+   * A1 最小 Agent（ADR-007 Phase A）：仅复合/多步意图走 `/api/ai/agent`。
+   * 拉取失败 / 空计划 → 返回 null，由调用方回退既有 `/api/ai/triage`。
+   * 执行器复用 App 持有的单一写路径 + 同一个 30s UndoBatch（整批可拒绝）。
+   */
+  const runAIAgentForRaw = async (
+    raw: RawEntry,
+    input: {
+      scopeHint: string;
+      candidateBlock: string;
+      candidateIds: string[];
+      rulesHint: string;
+      allowedSpecUrns: string[];
+      targetObjectId?: string;
+    },
+    undoBatch: UndoBatch
+  ): Promise<{ outcome: TriageRunOutcome } | null> => {
+    const modelTag =
+      aiSettings.mode === 'custom_openai' ? aiSettings.model_name || 'custom' : '服务端默认';
+    const idempotencyKey = buildIdempotencyKey(raw.raw_id, aiSettings.prompt_version, 'agent', modelTag);
+    const runId = randomId('run');
+    const startTime = new Date().toISOString();
+    let data: {
+      steps?: unknown;
+      answer?: string;
+      corrections?: unknown;
+      provider?: string;
+      model_name?: string;
+      error?: string;
+    } | null = null;
+
+    try {
+      const resp = await fetch('/api/ai/agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: raw.content_text ?? '',
+          scope: input.scopeHint,
+          candidates: input.candidateBlock,
+          schema_digest: buildAgentSchemaDigest(input.allowedSpecUrns),
+          rules_hint: input.rulesHint,
+          settings: aiSettings,
+          tz_offset_minutes: -new Date().getTimezoneOffset(),
+          time_zone:
+            typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined,
+          allowed_spec_urns: input.allowedSpecUrns,
+          ...(input.targetObjectId ? { target_object_id: input.targetObjectId } : {}),
+        }),
+      });
+      const json = (await resp.json().catch(() => null)) as typeof data;
+      if (!resp.ok || !json) return null;
+      data = json;
+    } catch {
+      return null;
+    }
+
+    const payload = data as unknown as {
+      steps?: unknown;
+      answer?: string;
+      corrections?: unknown;
+      provider?: string;
+      model_name?: string;
+    };
+    const stepsRaw = payload.steps;
+    const steps = Array.isArray(stepsRaw) ? stepsRaw : [];
+    const answerText = typeof payload.answer === 'string' ? payload.answer.trim() : '';
+    const serverCorrections = Array.isArray(payload.corrections)
+      ? payload.corrections.filter((item: unknown): item is string => typeof item === 'string')
+      : [];
+    // 没有任何可执行步骤（含问答也给不出答案）→ 回退单轮 triage（兼容兜底）。
+    if (steps.length === 0 && !answerText) return null;
+
+    const pendingRun: ProcessingRun = {
+      run_id: runId,
+      raw_id: raw.raw_id,
+      idempotency_key: `${idempotencyKey}::${Date.now().toString(36).slice(-4)}`,
+      provider: payload.provider || aiSettings.provider_label,
+      model_name: payload.model_name || modelTag,
+      prompt_version: aiSettings.prompt_version,
+      status: 'running',
+      outputs: [],
+      created_at: startTime,
+    };
+    undoBatch.runIds.push(runId);
+    await repository.putProcessingRun(pendingRun);
+
+    if (steps.length === 0) {
+      await repository.putProcessingRun({
+        ...pendingRun,
+        status: 'succeeded',
+        outputs: [],
+        ...(serverCorrections.length > 0 ? { output_corrections: serverCorrections } : {}),
+        finished_at: new Date().toISOString(),
+      });
+      await refreshState();
+      return { outcome: { affectedIds: [], kind: 'info', message: answerText } };
+    }
+
+    // 对象局部更新原语（patch_object / set_reminder）：mergeObjectScopedPayload
+    // 尊重 field_locks / PROTECTED_FIELDS → buildCaptureUpdateOps supersede →
+    // 写对象 + OpLog + derived_from 血缘，全部记入同一个 UndoBatch。
+    const patchAgentTarget = async (
+      target: ShiguangObject,
+      incoming: Record<string, unknown>,
+      tags: string[],
+      summaryPrefix: string
+    ): Promise<{ object: ShiguangObject; changed: boolean }> => {
+      const merged = mergeObjectScopedPayload(target, incoming, tags);
+      if (target.spec_urn === SPEC_URNS.NOTE) {
+        for (const key of [
+          'word_count',
+          'reading_minutes',
+          'last_edited_at',
+          'pinned_at',
+          'render_mode',
+        ]) {
+          delete merged.payload[key];
+        }
+      }
+      const now = new Date().toISOString();
+      const nextStatus =
+        target.spec_urn === SPEC_URNS.TODO && typeof merged.payload.status === 'string'
+          ? normalizeTodoStatus(merged.payload.status)
+          : null;
+      const lifecyclePatch = nextStatus
+        ? buildTodoStatusPatch(target.payload, nextStatus, now)
+        : {};
+      const regularPayload = { ...merged.payload };
+      for (const key of Object.keys(lifecyclePatch)) delete regularPayload[key];
+      const result = buildCaptureUpdateOps({
+        target,
+        incomingPayload: regularPayload,
+        incomingTags: merged.tags,
+        action: 'supersede',
+        allowNullClear: true,
+        hlc: nextClock(),
+        deviceId: syncSettings.device_id,
+        createdAt: now,
+        opIdPrefix: `op_${raw.raw_id}_${Date.now().toString(36).slice(-4)}`,
+      });
+      let updated = result.object;
+      const ops: SyncOp[] = [...result.ops];
+      if (target.spec_urn === SPEC_URNS.NOTE && typeof updated.payload.content === 'string') {
+        const derivedPatch = buildNoteEditPatch(
+          target.payload as NotePayload,
+          { content: updated.payload.content },
+          now
+        );
+        for (const [key, value] of Object.entries(derivedPatch)) {
+          if (JSON.stringify(updated.payload[key]) === JSON.stringify(value)) continue;
+          const derivedOp: SyncOp = {
+            op_id: randomId('op'),
+            object_id: updated.object_id,
+            spec_urn: updated.spec_urn,
+            hlc: nextClock(),
+            device_id: syncSettings.device_id,
+            app_id: 'shiguang-web',
+            actor_kind: 'system',
+            op_type: 'set',
+            path: `payload.${key}`,
+            merge_hint: 'lww',
+            value_json: JSON.stringify(value),
+            created_at: now,
+          };
+          updated = applySyncOp(updated, derivedOp).object;
+          ops.push(derivedOp);
+        }
+      }
+      for (const [key, value] of Object.entries(lifecyclePatch)) {
+        const path = `payload.${key}`;
+        if (updated.field_locks?.[path]?.locked_by === 'human') continue;
+        if (JSON.stringify(updated.payload[key]) === JSON.stringify(value)) continue;
+        const derivedOp: SyncOp = {
+          op_id: randomId('op'),
+          object_id: updated.object_id,
+          spec_urn: updated.spec_urn,
+          hlc: nextClock(),
+          device_id: syncSettings.device_id,
+          app_id: 'shiguang-web',
+          actor_kind: 'system',
+          op_type: 'set',
+          path,
+          merge_hint: 'lww',
+          value_json: JSON.stringify(value),
+          created_at: now,
+        };
+        updated = applySyncOp(updated, derivedOp).object;
+        ops.push(derivedOp);
+      }
+      if (ops.length === 0) return { object: target, changed: false };
+      await recordUndoObjectBefore(repository, undoBatch, target.object_id);
+      const persisted: ShiguangObject = {
+        ...updated,
+        raw_entry_ids: Array.from(new Set([...(updated.raw_entry_ids ?? []), raw.raw_id])),
+      };
+      await repository.putObject(persisted);
+      for (const op of ops) await repository.appendOp(op);
+      await repository.putRelation({
+        src_id: target.object_id,
+        dst_id: raw.raw_id,
+        kind: 'derived_from',
+        actor_kind: 'ai',
+        created_at: now,
+      });
+      void summaryPrefix;
+      return { object: persisted, changed: true };
+    };
+
+    const createAgentObject = async (
+      specUrn: string,
+      payload: Record<string, unknown>,
+      tags: string[]
+    ): Promise<ShiguangObject> => {
+      const normalized =
+        specUrn === SPEC_URNS.NOTE ? payload : applySpecCreationDefaults(specUrn, payload);
+      const created = await createScopedObject(specUrn, normalized, tags, [raw.raw_id], undoBatch);
+      await repository.putRelation({
+        src_id: created.object_id,
+        dst_id: raw.raw_id,
+        kind: 'derived_from',
+        actor_kind: 'ai',
+        created_at: new Date().toISOString(),
+      });
+      return created;
+    };
+
+    const planCtx: AgentPlanContext = {
+      allowedIds: new Set(input.candidateIds),
+      allowedSpecUrns: input.allowedSpecUrns,
+      listObjects: () => repository.listObjects(),
+      getObject: (objectId) => repository.getObject(objectId),
+      createObject: ({ specUrn, payload, tags }) => createAgentObject(specUrn, payload, tags),
+      patchObject: ({ target, payload, tags, summaryPrefix }) =>
+        patchAgentTarget(target, payload, tags, summaryPrefix ?? '更新已有对象'),
+      createTask: async ({ content, title, tags, permissionScope }) => {
+        const derivedTitle = title?.trim() || content.trim().slice(0, 12) || 'AI 任务';
+        const payload = applySpecCreationDefaults(SPEC_URNS.TASK, {
+          title: derivedTitle,
+          content,
+          status: 'queued',
+          permission_scope: permissionScope ?? 'local_read',
+          requested_by: 'human',
+        });
+        return createAgentObject(SPEC_URNS.TASK, payload, tags);
+      },
+      putRelation: async ({ srcId, dstId, kind }) => {
+        await repository.putRelation({
+          src_id: srcId,
+          dst_id: dstId,
+          kind,
+          actor_kind: 'ai',
+          created_at: new Date().toISOString(),
+        });
+      },
+    };
+
+    const plan = await executeAgentPlan({ steps, answer: answerText, ctx: planCtx });
+    const corrections = [...serverCorrections, ...plan.corrections];
+    await repository.putProcessingRun({
+      ...pendingRun,
+      status: 'succeeded',
+      outputs: plan.outputs,
+      ...(corrections.length > 0 ? { output_corrections: corrections } : {}),
+      finished_at: new Date().toISOString(),
+    });
+    await refreshState();
+
+    //「查看对象」优先落到最后一步产出的对象（多步计划的结果通常在那里）。
+    const lastOutputId = plan.outputs.length > 0
+      ? plan.outputs[plan.outputs.length - 1].object_id
+      : plan.affectedIds[plan.affectedIds.length - 1];
+    const affectedIds = lastOutputId
+      ? [lastOutputId, ...plan.affectedIds.filter((id) => id !== lastOutputId)]
+      : plan.affectedIds;
+    const message = formatAgentOutcomeNotice(plan);
+    return {
+      outcome: {
+        affectedIds,
+        kind: plan.outputs.length === 0 && !plan.answer ? 'error' : 'info',
+        message:
+          corrections.length > 0 && plan.outputs.length === 0 && !plan.answer
+            ? `${message}（${corrections[0]}）`
+            : message,
+      },
+    };
+  };
+
   const buildScopeContext = (
     scope: ScopeComposerScope,
     text: string,
@@ -2158,18 +2452,50 @@ export default function App() {
         ? `${scopeHintBase}\n${intentRulesBlock}`
         : scopeHintBase;
 
-      const outcome = await runAITriageForRaw(raw, extras.blobs ?? [], extras.localOnly ?? false, {
-        scopeHint,
-        allowedSpecUrns:
-          scope.kind === 'object'
-            ? [ctx.target?.spec_urn ?? scope.specUrn ?? '']
-            : resolveAllowedSpecUrns(scope, extras.selectedSpecUrns),
-        targetObjectId: scope.kind === 'object' ? scope.objectId : undefined,
-        candidateIds: candidateBlock.ids,
-        noticePrefix:
-          scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
-        undoBatch,
-      });
+      const allowedSpecUrns =
+        scope.kind === 'object'
+          ? [ctx.target?.spec_urn ?? scope.specUrn ?? '']
+          : resolveAllowedSpecUrns(scope, extras.selectedSpecUrns);
+
+      // A1 最小 Agent（ADR-007 Phase A）：仅复合/多步意图走 /api/ai/agent；
+      // 失败或空计划 → 回退既有 /api/ai/triage 单轮路径（零回归）。
+      let outcome: TriageRunOutcome | null = null;
+      if (scope.kind === 'home' || scope.kind === 'type') {
+        const candidateIdsSet = new Set(candidateBlock.ids);
+        const intentCandidates = objects
+          .filter((o) => candidateIdsSet.has(o.object_id))
+          .map((o) => ({
+            object_id: o.object_id,
+            title: getObjectTitle(o),
+            spec_urn: o.spec_urn,
+          }));
+        if (detectAgentIntent(text, intentCandidates)) {
+          const agentResult = await runAIAgentForRaw(
+            raw,
+            {
+              scopeHint: buildScopeHint(scope, extras.selectedSpecUrns, ctx.target),
+              candidateBlock: candidateBlock.block,
+              candidateIds: candidateBlock.ids,
+              rulesHint: intentRulesBlock,
+              allowedSpecUrns,
+            },
+            undoBatch
+          );
+          if (agentResult) outcome = agentResult.outcome;
+        }
+      }
+
+      if (!outcome) {
+        outcome = await runAITriageForRaw(raw, extras.blobs ?? [], extras.localOnly ?? false, {
+          scopeHint,
+          allowedSpecUrns,
+          targetObjectId: scope.kind === 'object' ? scope.objectId : undefined,
+          candidateIds: candidateBlock.ids,
+          noticePrefix:
+            scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
+          undoBatch,
+        });
+      }
       await writeReferenceRelations(text, outcome.affectedIds);
       await notifyBatchOutcome(outcome.kind, outcome.message, outcome.affectedIds[0] ?? null);
     } catch (err) {

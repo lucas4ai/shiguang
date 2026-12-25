@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  AGENT_FORBIDDEN_TOOLS,
+  AGENT_MAX_STEPS,
+  AGENT_RELATION_KINDS,
+  AGENT_TOOL_NAMES,
+  AGENT_TOOL_SPECS,
+  getAgentToolSpec,
+  isAgentToolName,
+  isAgentWriteTool,
+  renderAgentToolCatalog,
+  sanitizeAgentSteps,
+} from './agent-tools';
+
+test('tool registry: v1 whitelist is 8 deterministic tools, no C5/exec/network tools', () => {
+  assert.deepEqual(
+    [...AGENT_TOOL_NAMES].sort(),
+    [
+      'answer',
+      'create_object',
+      'create_task',
+      'get_object',
+      'patch_object',
+      'search_objects',
+      'set_relation',
+      'set_reminder',
+    ]
+  );
+  for (const forbidden of AGENT_FORBIDDEN_TOOLS) {
+    assert.equal(isAgentToolName(forbidden), false, `${forbidden} 不得在工具白名单里`);
+  }
+  for (const name of ['merge_objects', 'delete_object', 'convert_object', 'purge_object', 'fetch_url', 'run_exec']) {
+    assert.equal(isAgentToolName(name), false);
+  }
+  for (const spec of AGENT_TOOL_SPECS) {
+    assert.ok(['none', 'write'].includes(spec.side_effect), `${spec.name} 只能 none/write`);
+    assert.ok(['local_read', 'local_write'].includes(spec.permission), `${spec.name} 不得授予 network/exec`);
+    assert.equal(spec.undoable, spec.side_effect === 'write', `${spec.name} undoable 必须与副作用一致`);
+    assert.ok(spec.description.length > 0 && spec.input_schema && typeof spec.input_schema === 'object');
+  }
+  assert.equal(isAgentWriteTool('create_object'), true);
+  assert.equal(isAgentWriteTool('search_objects'), false);
+  assert.equal(getAgentToolSpec('set_reminder')?.undoable, true);
+});
+
+test('renderAgentToolCatalog injects the whole registry as the single source of truth', () => {
+  const catalog = renderAgentToolCatalog();
+  for (const name of AGENT_TOOL_NAMES) {
+    assert.ok(catalog.includes(name), `catalog 应包含 ${name}`);
+  }
+  for (const forbidden of ['merge_objects', 'delete_object', 'convert_object', 'purge_object']) {
+    assert.equal(catalog.includes(forbidden), false, `catalog 不得出现 ${forbidden}`);
+  }
+  assert.match(catalog, /side_effect=write, permission=local_write, undoable=true/);
+});
+
+test('sanitizeAgentSteps keeps legal steps and records corrections for illegal ones', () => {
+  const { steps, corrections } = sanitizeAgentSteps([
+    { tool: 'search_objects', args: { query: '会议纪要', limit: 99 } },
+    { tool: 'create_object', args: { spec_urn: 'urn:shiguang:object:event:1', payload: { title: '开会' }, temp_id: 'ev1', tags: ['会议'] } },
+    { tool: 'set_relation', args: { src: { temp_id: 'ev1' }, dst: { object_id: 'obj_contact_1' }, kind: 'attendee' } },
+    { tool: 'merge_objects', args: { source_ids: ['a'], target_id: 'b' } },
+    { tool: 'set_relation', args: { src: { object_id: 'a' }, dst: { object_id: 'b' }, kind: 'derived_from' } },
+    { tool: 'get_object', args: { object_id: '' } },
+    { tool: 'answer', args: { text: '补充说明' } },
+  ]);
+  assert.equal(steps.length, 4);
+  assert.deepEqual(steps[0], { tool: 'search_objects', args: { query: '会议纪要', limit: 8 } });
+  assert.equal(steps[1].tool, 'create_object');
+  assert.equal(steps[1].args.temp_id, 'ev1');
+  assert.deepEqual(steps[2], {
+    tool: 'set_relation',
+    args: { src: { temp_id: 'ev1' }, dst: { object_id: 'obj_contact_1' }, kind: 'attendee' },
+  });
+  assert.deepEqual(steps[3], { tool: 'answer', args: { text: '补充说明' } });
+  assert.ok(corrections.some((line) => line.includes('merge_objects') && line.includes('白名单')));
+  assert.ok(corrections.some((line) => line.includes('derived_from')));
+  assert.ok(corrections.some((line) => line.includes('get_object') && line.includes('object_id')));
+});
+
+test('sanitizeAgentSteps drops steps beyond AGENT_MAX_STEPS and non-array input', () => {
+  const raw = Array.from({ length: AGENT_MAX_STEPS + 2 }, (_, i) => ({
+    tool: 'search_objects',
+    args: { query: `q${i}` },
+  }));
+  const { steps, corrections } = sanitizeAgentSteps(raw);
+  assert.equal(steps.length, AGENT_MAX_STEPS);
+  assert.equal(corrections.length, 2);
+  assert.ok(corrections.every((line) => line.includes('步数上限')));
+
+  assert.deepEqual(sanitizeAgentSteps(null), { steps: [], corrections: ['steps 不是数组，已忽略'] });
+  assert.deepEqual(sanitizeAgentSteps('oops'), { steps: [], corrections: ['steps 不是数组，已忽略'] });
+});
+
+test('sanitizeAgentSteps enforces arg shape and create_task permission scope', () => {
+  const { steps, corrections } = sanitizeAgentSteps([
+    { tool: 'create_object', args: { spec_urn: 'urn:shiguang:object:event:1', payload: 'not-an-object' } },
+    { tool: 'set_relation', args: { src: { object_id: 'a' }, dst: { object_id: 'b' }, kind: 'attendee' } },
+    { tool: 'set_reminder', args: { object_id: 'obj_1', reminder_at: 'not-a-date' } },
+    { tool: 'set_reminder', args: { object_id: 'obj_1', reminder_at: null } },
+    { tool: 'create_task', args: { content: '整理账单', permission_scope: 'network' } },
+    { tool: 'create_task', args: { content: '整理账单', permission_scope: 'local_write' } },
+  ]);
+  assert.equal(steps.length, 3);
+  assert.equal(steps[0].tool, 'set_relation');
+  assert.deepEqual(steps[1], { tool: 'set_reminder', args: { object_id: 'obj_1', reminder_at: null } });
+  assert.equal(steps[2].tool, 'create_task');
+  assert.equal(steps[2].args.permission_scope, 'local_write');
+  assert.equal(corrections.length, 3);
+  assert.ok(corrections.some((line) => line.includes('payload')));
+  assert.ok(corrections.some((line) => line.includes('permission_scope')));
+  assert.deepEqual([...AGENT_RELATION_KINDS].sort(), ['attendee', 'references', 'related_to']);
+});
