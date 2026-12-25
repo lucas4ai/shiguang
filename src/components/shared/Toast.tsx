@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Check, Info, X } from 'lucide-react';
+import { AlertTriangle, Check, Info, MessageSquarePlus, X } from 'lucide-react';
+import { DebugFeedbackPanel } from './DebugFeedbackPanel';
+import type { AiDebugLogFeedback, DebugLogVerdict } from '@shiguang/core';
 
 export type ToastKind = 'info' | 'error';
 
@@ -13,6 +15,14 @@ export interface ToastItem {
   objectId?: string;
   /** When true, shows「拒绝」+ countdown; expiry / close means accept. */
   rejectable?: boolean;
+  /**
+   * AI debug log id for this submission (ADR-008 §5). When set, the card
+   * shows a「反馈」button that opens the inline three-state + note panel.
+   * Absent when debug logging is switched off — no dangling button.
+   */
+  debugLogId?: string;
+  /** Feedback already saved for that log (panel re-opens with current values). */
+  debugFeedback?: AiDebugLogFeedback;
 }
 
 export interface ToastHostProps {
@@ -21,6 +31,12 @@ export interface ToastHostProps {
   onDismiss: (id: string) => void;
   onViewObject: (toastId: string, objectId: string) => void;
   onReject: (toastId: string) => void;
+  /** Saves feedback for the toast's debug log (ADR-008 §5). */
+  onSaveFeedback?: (
+    toastId: string,
+    logId: string,
+    patch: { verdict?: DebugLogVerdict; note?: string }
+  ) => void | Promise<void>;
 }
 
 interface ToastCardProps {
@@ -29,13 +45,27 @@ interface ToastCardProps {
   onDismiss: (id: string) => void;
   onViewObject: (toastId: string, objectId: string) => void;
   onReject: (toastId: string) => void;
+  onSaveFeedback?: ToastHostProps['onSaveFeedback'];
 }
 
-function ToastCard({ toast, onExpire, onDismiss, onViewObject, onReject }: ToastCardProps) {
+function ToastCard({
+  toast,
+  onExpire,
+  onDismiss,
+  onViewObject,
+  onReject,
+  onSaveFeedback,
+}: ToastCardProps) {
   const duration = Math.max(0, toast.durationMs);
   const [remaining, setRemaining] = useState(duration);
   const [paused, setPaused] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const remainingRef = useRef(duration);
+
+  // 反馈面板打开时不倒计时（用户正在写问题说明，不能被自动关闭吃掉）。
+  useEffect(() => {
+    if (feedbackOpen) setPaused(true);
+  }, [feedbackOpen]);
 
   // Reset countdown when this card is reused for a different toast payload.
   useEffect(() => {
@@ -92,7 +122,7 @@ function ToastCard({ toast, onExpire, onDismiss, onViewObject, onReject }: Toast
         </span>
         <div className="min-w-0 flex-1 space-y-2">
           <p className="text-xs leading-relaxed whitespace-pre-wrap break-words">{toast.text}</p>
-          {(toast.objectId || toast.rejectable) && (
+          {(toast.objectId || toast.rejectable || toast.debugLogId) && (
             <div className="flex flex-wrap items-center gap-2">
               {toast.objectId && (
                 <button
@@ -115,6 +145,18 @@ function ToastCard({ toast, onExpire, onDismiss, onViewObject, onReject }: Toast
                   拒绝
                 </button>
               )}
+              {toast.debugLogId && onSaveFeedback && (
+                <button
+                  type="button"
+                  data-toast-feedback
+                  aria-expanded={feedbackOpen}
+                  onClick={() => setFeedbackOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-md border border-line-strong px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                >
+                  <MessageSquarePlus className="w-3 h-3" aria-hidden="true" />
+                  反馈
+                </button>
+              )}
               {toast.rejectable && (
                 <span
                   data-toast-countdown
@@ -124,6 +166,18 @@ function ToastCard({ toast, onExpire, onDismiss, onViewObject, onReject }: Toast
                 </span>
               )}
             </div>
+          )}
+          {feedbackOpen && toast.debugLogId && onSaveFeedback && (
+            <DebugFeedbackPanel
+              compact
+              summary={toast.text}
+              feedback={toast.debugFeedback}
+              onSave={(patch) => onSaveFeedback(toast.id, toast.debugLogId!, patch)}
+              onCancel={() => {
+                setFeedbackOpen(false);
+                setPaused(false);
+              }}
+            />
           )}
         </div>
         <button
@@ -146,6 +200,7 @@ export function ToastHost({
   onDismiss,
   onViewObject,
   onReject,
+  onSaveFeedback,
 }: ToastHostProps) {
   if (toasts.length === 0) return null;
   return (
@@ -162,6 +217,7 @@ export function ToastHost({
           onDismiss={onDismiss}
           onViewObject={onViewObject}
           onReject={onReject}
+          onSaveFeedback={onSaveFeedback}
         />
       ))}
     </div>

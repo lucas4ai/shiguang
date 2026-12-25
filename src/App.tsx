@@ -67,13 +67,15 @@ import {
   type SyncOp,
   type SyncSettings,
   type TodoStatus,
+  type AiDebugLog,
+  type AiDebugLogFeedback,
+  type DebugLogVerdict,
 } from '@shiguang/core';
 import {
   DEFAULT_AI_SETTINGS,
   DEFAULT_SYNC_SETTINGS,
   repository,
-} from './adapters/indexeddb-repo';
-import { ObjectCard } from './components/ObjectCard';
+} from './adapters/indexeddb-repo';import { ObjectCard } from './components/ObjectCard';
 import { ObjectMetaPanel } from './components/ObjectMetaPanel';
 import { NotesView } from './features/NotesView';
 import MediaView from './features/media/MediaView';
@@ -173,6 +175,15 @@ import {
   getSpecLabel,
   triggerFileDownload,
 } from './utils/format';
+import {
+  AI_DEBUG_LOGS_META_KEY,
+  REJECT_AUTO_NOTE,
+  createDebugLogRecorder,
+  describeDebugScope,
+  readDebugLogsEnabled,
+  writeDebugLogsEnabledLocal,
+  type DebugLogRecorder,
+} from './utils/aiDebugLog';
 import { TYPE_SCALE } from './utils/typography';
 
 type BuiltinObjectView =
@@ -444,6 +455,17 @@ export default function App() {
   const undoBatchesRef = useRef<Map<string, UndoBatch>>(new Map());
   /** Last submitted composer handle so「拒绝」can restore its draft text/blobs. */
   const draftHandleRef = useRef<ComposerDraftHandle | null>(null);
+  /**
+   * AI 调试日志（ADR-008）：开关默认开（首屏从 localStorage 同步读，
+   * 权威值以 IndexedDB meta `ai_debug_logs_enabled` 为准）。
+   */
+  const [debugLogsEnabled, setDebugLogsEnabled] = useState<boolean>(() => readDebugLogsEnabled());
+  /** 设置页列表数据（time desc）。提交路径写完会增量刷新。 */
+  const [aiDebugLogs, setAiDebugLogs] = useState<AiDebugLog[]>([]);
+  /** toast id → 该次提交的日志 id / 反馈（打开面板时用当前值回填）。 */
+  const toastDebugRef = useRef<Map<string, { logId: string; feedback?: AiDebugLogFeedback }>>(
+    new Map()
+  );
   const [reparseBusyId, setReparseBusyId] = useState<string | null>(null);
   const [objectForm, setObjectForm] = useState<{
     initialSpecUrn?: string;
@@ -567,11 +589,96 @@ export default function App() {
 
   const handleToastExpire = useCallback((id: string) => {
     setToasts((prev) => removeToast(prev, id));
+    toastDebugRef.current.delete(id);
   }, []);
 
   const handleToastDismiss = useCallback((id: string) => {
     setToasts((prev) => removeToast(prev, id));
+    toastDebugRef.current.delete(id);
   }, []);
+
+  /* ---------------------------------------------------------------------- *
+   * AI 调试日志（ADR-008）
+   *
+   * 一次提交 = 一条 `ai_debug_logs` 行：用户输入 → 系统处理（intent/steps/
+   * 工具/写入对象/耗时/answer/corrections/错误）→ 用户反馈（三态 + 说明）。
+   * 开关关闭时 `createDebugLogRecorder({ enabled: false })` 是空实现，
+   * 提交路径不需要任何分支，也就不会多写一行。
+   * ---------------------------------------------------------------------- */
+
+  const reloadDebugLogs = useCallback(async () => {
+    try {
+      setAiDebugLogs(await repository.listAiDebugLogs());
+    } catch {
+      // 日志是旁路数据：读失败不影响主流程。
+    }
+  }, []);
+
+  /** 开关：localStorage（首屏快读）+ IndexedDB meta（权威值）。 */
+  const handleToggleDebugLogs = useCallback(async (next: boolean) => {
+    setDebugLogsEnabled(next);
+    writeDebugLogsEnabledLocal(next);
+    try {
+      await repository.setMeta(AI_DEBUG_LOGS_META_KEY, next);
+    } catch {
+      // meta 写失败时 localStorage 仍然是有效偏好，下次启动照样生效。
+    }
+  }, []);
+
+  const handleDeleteDebugLog = useCallback(async (logId: string) => {
+    await repository.deleteAiDebugLog(logId);
+    await reloadDebugLogs();
+  }, [reloadDebugLogs]);
+
+  const handleClearDebugLogs = useCallback(async () => {
+    await repository.clearAiDebugLogs();
+    toastDebugRef.current.clear();
+    await reloadDebugLogs();
+    // 已经弹出来的 toast 上的「反馈」按钮要跟着消失（避免点开一条已删除的日志）。
+    setToasts((prev) =>
+      prev.map((toast) =>
+        toast.debugLogId ? { ...toast, debugLogId: undefined, debugFeedback: undefined } : toast
+      )
+    );
+  }, [reloadDebugLogs]);
+
+  /** 反馈保存（设置页详情 / toast 面板共用）：编辑即存，只合并本次字段。 */
+  const persistDebugFeedback = useCallback(
+    async (
+      logId: string,
+      patch: { verdict?: DebugLogVerdict; note?: string }
+    ): Promise<AiDebugLogFeedback | undefined> => {
+      const updated = await repository.updateAiDebugLogFeedback(logId, patch);
+      await reloadDebugLogs();
+      // 同步到已经弹出的 toast（面板重新打开时显示最新值）。
+      for (const [toastId, entry] of toastDebugRef.current) {
+        if (entry.logId !== logId) continue;
+        toastDebugRef.current.set(toastId, { logId, feedback: updated?.feedback });
+        setToasts((prev) =>
+          prev.map((toast) =>
+            toast.id === toastId ? { ...toast, debugFeedback: updated?.feedback } : toast
+          )
+        );
+      }
+      return updated?.feedback;
+    },
+    [reloadDebugLogs]
+  );
+
+  const handleSaveDebugFeedback = useCallback(
+    async (logId: string, patch: { verdict?: DebugLogVerdict; note?: string }) => {
+      await persistDebugFeedback(logId, patch);
+    },
+    [persistDebugFeedback]
+  );
+
+  const handleToastSaveFeedback = useCallback(
+    async (toastId: string, logId: string, patch: { verdict?: DebugLogVerdict; note?: string }) => {
+      await persistDebugFeedback(logId, patch);
+      void toastId;
+    },
+    [persistDebugFeedback]
+  );
 
   /** Toast expiry / dismiss / overflow silently accepts pending undo batches. */
   useEffect(() => {
@@ -693,10 +800,11 @@ export default function App() {
     (async () => {
       await repository.ensureSeeded();
       await syncCustomSpecsFromRepo();
-      const [savedAI, savedSync, savedIntentRules] = await Promise.all([
+      const [savedAI, savedSync, savedIntentRules, savedDebugLogsEnabled] = await Promise.all([
         repository.getMeta<AISettings>('ai_settings'),
         repository.getMeta<SyncSettings>('sync_settings'),
         repository.getMeta<IntentRule[]>(INTENT_RULES_META_KEY),
+        repository.getMeta<boolean>(AI_DEBUG_LOGS_META_KEY).catch(() => null),
       ]);
       if (!active) return;
       if (savedAI) setAiSettings(mergeAISettings(savedAI));
@@ -705,6 +813,14 @@ export default function App() {
       if (!savedIntentRules) {
         await repository.setMeta(INTENT_RULES_META_KEY, cloneDefaultIntentRules());
       }
+      // AI 调试日志开关（ADR-008）：meta 是权威值，缺失时沿用 localStorage 默认（开）。
+      if (typeof savedDebugLogsEnabled === 'boolean') {
+        setDebugLogsEnabled(savedDebugLogsEnabled);
+        writeDebugLogsEnabledLocal(savedDebugLogsEnabled);
+      } else {
+        await repository.setMeta(AI_DEBUG_LOGS_META_KEY, debugLogsEnabled).catch(() => undefined);
+      }
+      await reloadDebugLogs();
       if (savedSync) {
         setSyncSettings(savedSync);
       } else {
@@ -716,7 +832,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [refreshState, syncCustomSpecsFromRepo]);
+  }, [refreshState, syncCustomSpecsFromRepo, reloadDebugLogs, debugLogsEnabled]);
 
   const nextClock = useCallback(() => {
     const hlc = tickHLC(lastHLC, syncSettings.device_id);
@@ -851,12 +967,32 @@ export default function App() {
   const handleRejectToast = useCallback(
     async (toastId: string) => {
       const batch = undoBatchesRef.current.get(toastId);
+      const debugEntry = toastDebugRef.current.get(toastId);
       if (!batch) {
         setToasts((prev) => removeToast(prev, toastId));
+        toastDebugRef.current.delete(toastId);
         return;
       }
       undoBatchesRef.current.delete(toastId);
+      toastDebugRef.current.delete(toastId);
       setToasts((prev) => removeToast(prev, toastId));
+      /**
+       * AI 调试日志（ADR-008 §5）：「拒绝」本身就是一条最强反馈 —— 自动标
+       * `verdict: 'wrong'` 并写说明；用户已经写过的 note 绝不被覆盖。
+       */
+      if (debugEntry) {
+        try {
+          const existing = (await repository.listAiDebugLogs()).find(
+            (log) => log.log_id === debugEntry.logId
+          );
+          await persistDebugFeedback(debugEntry.logId, {
+            verdict: 'wrong',
+            note: existing?.feedback?.note ? existing.feedback.note : REJECT_AUTO_NOTE,
+          });
+        } catch {
+          // 反馈写入失败不能阻断回滚
+        }
+      }
       // A user rejection inside the 30s undo window clears the possibly
       // already-expired composer ref so it cannot hijack a later composer.
       const restoreHandle = draftHandleRef.current;
@@ -888,7 +1024,7 @@ export default function App() {
         });
       }
     },
-    [nextClock, pushToast, refreshState, syncSettings.device_id]
+    [nextClock, persistDebugFeedback, pushToast, refreshState, syncSettings.device_id]
   );
 
   /**
@@ -1035,6 +1171,12 @@ export default function App() {
         noticePrefix?: string;
         /** Undo batch recorder active during a composer submission. */
         undoBatch?: UndoBatch | null;
+        /**
+         * AI 调试日志记录器（ADR-008）：由提交入口（handleScopeSubmit /
+         * 历史重解析）传入，本条会写入 request/response/steps/result。
+         * 不传则不记录（例如后台重建路径）。
+         */
+        debugRecorder?: DebugLogRecorder;
       }
     ): Promise<TriageRunOutcome> => {
       const modelTag =
@@ -1064,28 +1206,32 @@ export default function App() {
       let affectedIds: string[] = [];
 
       try {
+        const requestStartedMs = Date.now();
+        const requestBody = {
+          raw_id: raw.raw_id,
+          text: options?.scopeHint
+            ? `${raw.content_text ?? ''}\n\n${options.scopeHint}`
+            : (raw.content_text ?? ''),
+          modality: raw.modality,
+          attachments: attachedBlobs.map((b) => ({
+            blob_id: b.blob_id,
+            mime_type: b.mime_type,
+            filename: b.filename,
+            data_url: b.data_url,
+          })),
+          settings: aiSettings,
+          tz_offset_minutes: -new Date().getTimezoneOffset(),
+          time_zone:
+            typeof Intl !== 'undefined'
+              ? Intl.DateTimeFormat().resolvedOptions().timeZone
+              : undefined,
+        };
+        // AI 调试日志（ADR-008）：只记路径与体量，不重复存大段上下文。
+        options?.debugRecorder?.noteRequest('/api/ai/triage', requestBody, requestStartedMs);
         const resp = await fetch('/api/ai/triage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            raw_id: raw.raw_id,
-            text: options?.scopeHint
-              ? `${raw.content_text ?? ''}\n\n${options.scopeHint}`
-              : (raw.content_text ?? ''),
-            modality: raw.modality,
-            attachments: attachedBlobs.map((b) => ({
-              blob_id: b.blob_id,
-              mime_type: b.mime_type,
-              filename: b.filename,
-              data_url: b.data_url,
-            })),
-            settings: aiSettings,
-            tz_offset_minutes: -new Date().getTimezoneOffset(),
-            time_zone:
-              typeof Intl !== 'undefined'
-                ? Intl.DateTimeFormat().resolvedOptions().timeZone
-                : undefined,
-          }),
+          body: JSON.stringify(requestBody),
         });
 
         const data = (await resp.json()) as {
@@ -1109,6 +1255,11 @@ export default function App() {
         if (!resp.ok) {
           throw new Error(data.error || `HTTP ${resp.status}`);
         }
+        options?.debugRecorder?.noteResponse({
+          provider: data.provider,
+          model: data.model_name,
+          answer: data.answer,
+        });
 
         const answerText = typeof data.answer === 'string' ? data.answer.trim() : '';
         const rawItemsCount = (data.items ?? []).length;
@@ -1122,7 +1273,10 @@ export default function App() {
         const corrections: string[] = [];
         const pushCorrection = (message: string) => {
           const trimmed = message.trim().slice(0, 120);
-          if (trimmed) corrections.push(trimmed);
+          if (trimmed) {
+            corrections.push(trimmed);
+            options?.debugRecorder?.noteCorrection(trimmed);
+          }
         };
         let updatedCount = 0;
         let pendingRoute: {
@@ -1420,6 +1574,24 @@ export default function App() {
             setScopeAnswer(null);
           }
           affectedIds = [current.object_id];
+          // AI 调试日志（ADR-008）：对象作用域问答/局部更新也留下可审计记录。
+          options?.debugRecorder?.noteStep(
+            scopedOutputs.length > 0
+              ? `对象作用域写入 ${scopedOutputs.length} 处变更`
+              : answerText
+                ? '对象作用域问答（未修改对象）'
+                : '对象作用域无字段变更'
+          );
+          options?.debugRecorder?.noteResult({
+            createdIds: [],
+            updatedIds: scopedOutputs.length > 0 ? [current.object_id] : [],
+            summary:
+              scopedOutputs.length > 0
+                ? formatTriageOutputsNotice(scopedOutputs)
+                : answerText
+                  ? '只读回答'
+                  : '无写入',
+          });
           return {
             affectedIds,
             kind: 'info',
@@ -1692,6 +1864,31 @@ export default function App() {
           finished_at: new Date().toISOString(),
         });
 
+        // AI 调试日志（ADR-008）：把本次处理链路浓缩进 steps + 写入对象。
+        const debugRecorder = options?.debugRecorder;
+        if (debugRecorder) {
+          for (const output of outputs) debugRecorder.noteStep(output.summary ?? '');
+          if (pendingRoute) {
+            debugRecorder.noteStep('触发合并确认（等用户选择合并或新建）');
+          }
+          if (attendeeNames.length > 0) {
+            debugRecorder.noteStep(`关联参与人：${attendeeNames.join('、')}`);
+          }
+          const updatedIds = outputs
+            .filter((output) => output.action === 'updated')
+            .map((output) => output.object_id);
+          debugRecorder.noteResult({
+            createdIds,
+            updatedIds,
+            summary:
+              outputs.length > 0
+                ? formatTriageOutputsNotice(outputs)
+                : answerText
+                  ? '只读回答（未写入对象）'
+                  : '未产生对象变更',
+          });
+        }
+
         await refreshState();
 
         if (pendingRoute) {
@@ -1737,6 +1934,8 @@ export default function App() {
         };
       } catch (err) {
         const message = err instanceof Error ? err.message : 'AI 分流请求失败';
+        // AI 调试日志（ADR-008）：失败也要留一条（排查时最能定位的就是这条）。
+        options?.debugRecorder?.noteError(err);
         await repository.putProcessingRun({
           ...pendingRun,
           status: 'failed',
@@ -1931,43 +2130,54 @@ export default function App() {
       allowedSpecUrns: string[];
       targetObjectId?: string;
     },
-    undoBatch: UndoBatch
+    undoBatch: UndoBatch,
+    /** AI 调试日志记录器（ADR-008）：回退为单轮 triage 时由调用方继续写。 */
+    debugRecorder?: DebugLogRecorder
   ): Promise<{ outcome: TriageRunOutcome } | null> => {
-    const modelTag =
-      aiSettings.mode === 'custom_openai' ? aiSettings.model_name || 'custom' : '服务端默认';
-    const idempotencyKey = buildIdempotencyKey(raw.raw_id, aiSettings.prompt_version, 'agent', modelTag);
-    const runId = randomId('run');
-    const startTime = new Date().toISOString();
-    let data: {
+    type AgentPlanJson = {
       steps?: unknown;
       answer?: string;
       corrections?: unknown;
       provider?: string;
       model_name?: string;
       error?: string;
-    } | null = null;
+    };
+    const modelTag =
+      aiSettings.mode === 'custom_openai' ? aiSettings.model_name || 'custom' : '服务端默认';
+    const idempotencyKey = buildIdempotencyKey(raw.raw_id, aiSettings.prompt_version, 'agent', modelTag);
+    const runId = randomId('run');
+    const startTime = new Date().toISOString();
+    let data: AgentPlanJson | null = null;
 
     try {
+      const requestBody = {
+        text: raw.content_text ?? '',
+        scope: input.scopeHint,
+        candidates: input.candidateBlock,
+        schema_digest: buildAgentSchemaDigest(input.allowedSpecUrns),
+        rules_hint: input.rulesHint,
+        settings: aiSettings,
+        tz_offset_minutes: -new Date().getTimezoneOffset(),
+        time_zone:
+          typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined,
+        allowed_spec_urns: input.allowedSpecUrns,
+        ...(input.targetObjectId ? { target_object_id: input.targetObjectId } : {}),
+      };
+      const requestStartedMs = Date.now();
+      debugRecorder?.noteRequest('/api/ai/agent', requestBody, requestStartedMs);
       const resp = await fetch('/api/ai/agent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: raw.content_text ?? '',
-          scope: input.scopeHint,
-          candidates: input.candidateBlock,
-          schema_digest: buildAgentSchemaDigest(input.allowedSpecUrns),
-          rules_hint: input.rulesHint,
-          settings: aiSettings,
-          tz_offset_minutes: -new Date().getTimezoneOffset(),
-          time_zone:
-            typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined,
-          allowed_spec_urns: input.allowedSpecUrns,
-          ...(input.targetObjectId ? { target_object_id: input.targetObjectId } : {}),
-        }),
+        body: JSON.stringify(requestBody),
       });
-      const json = (await resp.json().catch(() => null)) as typeof data;
+      const json = (await resp.json().catch(() => null)) as AgentPlanJson | null;
       if (!resp.ok || !json) return null;
       data = json;
+      debugRecorder?.noteResponse({
+        provider: typeof json.provider === 'string' ? json.provider : undefined,
+        model: typeof json.model_name === 'string' ? json.model_name : undefined,
+        answer: typeof json.answer === 'string' ? json.answer : undefined,
+      });
     } catch {
       return null;
     }
@@ -2010,6 +2220,10 @@ export default function App() {
         ...(serverCorrections.length > 0 ? { output_corrections: serverCorrections } : {}),
         finished_at: new Date().toISOString(),
       });
+      // 纯问答（无步骤）：日志里只留一个 answer。
+      debugRecorder?.noteStep('模型直接作答（无执行步骤）');
+      debugRecorder?.noteCorrections(serverCorrections);
+      debugRecorder?.noteResult({ summary: '只读回答（未写入对象）' });
       await refreshState();
       return { outcome: { affectedIds: [], kind: 'info', message: answerText } };
     }
@@ -2181,6 +2395,29 @@ export default function App() {
       ...(corrections.length > 0 ? { output_corrections: corrections } : {}),
       finished_at: new Date().toISOString(),
     });
+
+    // AI 调试日志（ADR-008）：agent 的步骤/产出/纠正全部摘要化入日志。
+    if (debugRecorder) {
+      for (const output of plan.outputs) debugRecorder.noteStep(output.summary ?? '');
+      for (const note of plan.relationNotes) debugRecorder.noteStep(`关系：${note}`);
+      debugRecorder.noteCorrections(serverCorrections);
+      debugRecorder.noteCorrections(plan.corrections);
+      if (plan.affectedIds.length === 0 && plan.outputs.length === 0 && !plan.answer) {
+        debugRecorder.noteStep('计划未产生可执行变更');
+      }
+      const createdIds = plan.outputs
+        .filter((output) => output.action === 'created')
+        .map((output) => output.object_id);
+      const updatedIds = plan.outputs
+        .filter((output) => output.action === 'updated')
+        .map((output) => output.object_id);
+      debugRecorder.noteResult({
+        createdIds,
+        updatedIds,
+        summary: formatAgentOutcomeNotice(plan),
+      });
+    }
+
     await refreshState();
 
     //「查看对象」优先落到最后一步产出的对象（多步计划的结果通常在那里）。
@@ -2287,14 +2524,55 @@ export default function App() {
     });
     await recordUndoRelationSnapshot(repository, undoBatch);
 
+    /**
+     * AI 调试日志（ADR-008）：先建记录器（开关关时是空实现），
+     * 真正落库在 finally 里 —— 无论成功/失败/被命令处理器接管都留一条。
+     */
+    const debugRecorder = createDebugLogRecorder({
+      enabled: debugLogsEnabled,
+      logId: randomId('aidbg'),
+      mode: 'triage',
+      scope: describeDebugScope({
+        kind: scope.kind,
+        specUrn: scope.specUrn,
+        objectId: scope.objectId,
+        target: objectsById[scope.objectId ?? ''] ?? selectedObject,
+        selectedSpecUrns: extras.selectedSpecUrns,
+      }),
+      inputText: text,
+      attachments: extras.blobs?.length ?? 0,
+    });
+
+    /** 把记录器结果落库并返回日志 id（开关关闭时返回 undefined）。 */
+    const flushDebugLog = async (): Promise<string | undefined> => {
+      if (!debugRecorder.enabled) return undefined;
+      try {
+        const log = debugRecorder.finish();
+        if (!log) return undefined;
+        await repository.putAiDebugLog(log);
+        await reloadDebugLogs();
+        return log.log_id;
+      } catch {
+        // 日志是旁路数据：写失败不能影响提交结果。
+        return undefined;
+      }
+    };
+
     const notifyBatchOutcome = async (
       kind: 'info' | 'error',
       message: string,
       preferredObjectId?: string | null
     ) => {
       if (!message) return;
+      // 先落日志再弹 toast：toast 上的「反馈」按钮需要 log_id。
+      const debugLogId = await flushDebugLog();
       if (undoBatch.objects.size === 0) {
-        showNotice(kind, message);
+        pushToast({
+          kind,
+          text: message,
+          durationMs: 5000,
+          ...(debugLogId ? { debugLogId } : {}),
+        });
         return;
       }
       await finalizeUndoBatch(repository, undoBatch);
@@ -2320,6 +2598,7 @@ export default function App() {
           }
         }
       }
+      if (debugLogId) toastDebugRef.current.set(undoBatch.id, { logId: debugLogId });
       undoBatchesRef.current.set(undoBatch.id, undoBatch);
       pushToast({
         id: undoBatch.id,
@@ -2328,6 +2607,7 @@ export default function App() {
         durationMs: UNDO_WINDOW_MS,
         rejectable: true,
         ...(viewId ? { objectId: viewId } : {}),
+        ...(debugLogId ? { debugLogId } : {}),
       });
     };
 
@@ -2360,12 +2640,23 @@ export default function App() {
       const ctx = buildScopeContext(scope, text, extras, undoBatch);
       const handled = await runScopeActionHandlers(ctx);
       if (handled) {
+        debugRecorder.setMode('scope-command');
+        debugRecorder.noteStep(
+          handled.message ? `命令处理器：${handled.message}` : '命令处理器已接管（无消息）'
+        );
+        debugRecorder.noteResult({
+          createdIds: handled.createdIds ?? [],
+          updatedIds: handled.updatedIds ?? [],
+          summary: handled.message,
+        });
         if (handled.message) {
           await notifyBatchOutcome(
             'info',
             handled.message,
             handled.createdIds?.[0] ?? handled.updatedIds?.[0] ?? null
           );
+        } else {
+          await flushDebugLog();
         }
         return;
       }
@@ -2394,6 +2685,16 @@ export default function App() {
             changedFields.push(key);
           }
           await writeReferenceRelations(text, [target.object_id]);
+          debugRecorder.setMode('local-command');
+          debugRecorder.noteStep(
+            changedFields.length > 0
+              ? `本地命令写入字段：${changedFields.join('、')}`
+              : '本地命令无字段变更'
+          );
+          debugRecorder.noteResult({
+            updatedIds: changedFields.length > 0 ? [target.object_id] : [],
+            summary: changedFields.length > 0 ? `已更新字段 ${changedFields.join('、')}` : '无变更',
+          });
           await notifyBatchOutcome(
             'info',
             changedFields.length > 0
@@ -2426,6 +2727,9 @@ export default function App() {
       if (extras.runTriage === false) {
         // 仅写入了一个 raw：只刷新 rawEntries 切片，不动其它八个切片。
         setRawEntries(await repository.listRawEntries());
+        debugRecorder.setMode('local-command');
+        debugRecorder.noteStep('仅保存原件（未调用 AI）');
+        await flushDebugLog();
         showNotice('info', '已保存原件。');
         return;
       }
@@ -2470,6 +2774,7 @@ export default function App() {
             spec_urn: o.spec_urn,
           }));
         if (detectAgentIntent(text, intentCandidates)) {
+          debugRecorder.setMode('agent');
           const agentResult = await runAIAgentForRaw(
             raw,
             {
@@ -2479,9 +2784,14 @@ export default function App() {
               rulesHint: intentRulesBlock,
               allowedSpecUrns,
             },
-            undoBatch
+            undoBatch,
+            debugRecorder
           );
+          // agent 没跑起来（端点不可用 / 空计划）→ 回退单轮 triage，日志模式改回来。
           if (agentResult) outcome = agentResult.outcome;
+          else debugRecorder.setMode('triage');
+        } else {
+          debugRecorder.setMode('triage');
         }
       }
 
@@ -2494,15 +2804,18 @@ export default function App() {
           noticePrefix:
             scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
           undoBatch,
+          debugRecorder,
         });
       }
       await writeReferenceRelations(text, outcome.affectedIds);
       await notifyBatchOutcome(outcome.kind, outcome.message, outcome.affectedIds[0] ?? null);
     } catch (err) {
       const message = err instanceof Error ? err.message : '作用域输入处理失败，请稍后重试。';
+      debugRecorder.noteError(err);
       try {
         await notifyBatchOutcome('error', message);
       } catch {
+        await flushDebugLog();
         showNotice('error', message);
       }
     } finally {
@@ -2986,11 +3299,35 @@ export default function App() {
 
   const handleReparseRaw = async (raw: RawEntry) => {
     setReparseBusyId(raw.raw_id);
+    // AI 调试日志（ADR-008）：历史重解析也是一次完整链路，同样留痕。
+    const debugRecorder = createDebugLogRecorder({
+      enabled: debugLogsEnabled,
+      logId: randomId('aidbg'),
+      mode: 'triage',
+      scope: { scope_kind: 'none', scope_label: '历史重解析' },
+      inputText: raw.content_text ?? '',
+      attachments: raw.blob_ids.length,
+    });
     try {
       const attached = raw.blob_ids.map((id) => blobsById[id]).filter(Boolean);
-      const outcome = await runAITriageForRaw(raw, attached);
-      showNotice(outcome.kind, outcome.message, {
-        objectId: outcome.affectedIds[0],
+      const outcome = await runAITriageForRaw(raw, attached, false, { debugRecorder });
+      let debugLogId: string | undefined;
+      try {
+        const log = debugRecorder.finish();
+        if (log) {
+          await repository.putAiDebugLog(log);
+          await reloadDebugLogs();
+          debugLogId = log.log_id;
+        }
+      } catch {
+        // 日志写失败不影响重解析结果
+      }
+      pushToast({
+        kind: outcome.kind,
+        text: outcome.message,
+        durationMs: 6000,
+        ...(outcome.affectedIds[0] ? { objectId: outcome.affectedIds[0] } : {}),
+        ...(debugLogId ? { debugLogId } : {}),
       });
     } finally {
       setReparseBusyId(null);
@@ -3899,6 +4236,14 @@ export default function App() {
                       onReparseRaw={handleReparseRaw}
                       onSelectObject={(o) => openObjectById(o.object_id)}
                       onCreateSnapshot={handleCreateSnapshot}
+                      onOpenAiDebugLogs={() => {
+                        navigateView('settings');
+                        window.setTimeout(() => {
+                          document
+                            .querySelector('[data-ai-debug-log-panel]')
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }, 60);
+                      }}
                     />
                     </div>
                   </KeepAlivePane>
@@ -3938,6 +4283,15 @@ export default function App() {
                       customSpecObjectCounts={customSpecObjectCounts}
                       onCreateCustomSpec={handleCreateCustomSpec}
                       onDeleteCustomSpec={handleDeleteCustomSpec}
+                      debugLogsEnabled={debugLogsEnabled}
+                      onToggleDebugLogs={handleToggleDebugLogs}
+                      aiDebugLogs={aiDebugLogs}
+                      objectsById={objectsById}
+                      onReloadDebugLogs={reloadDebugLogs}
+                      onDeleteDebugLog={handleDeleteDebugLog}
+                      onClearDebugLogs={handleClearDebugLogs}
+                      onSaveDebugFeedback={handleSaveDebugFeedback}
+                      onOpenObjectById={(objectId) => void openObjectById(objectId)}
                     />
                     </div>
                   </KeepAlivePane>
@@ -4014,6 +4368,7 @@ export default function App() {
         onDismiss={handleToastDismiss}
         onViewObject={handleToastViewObject}
         onReject={(toastId) => void handleRejectToast(toastId)}
+        onSaveFeedback={handleToastSaveFeedback}
       />
     </div>
   );

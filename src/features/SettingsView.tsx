@@ -5,6 +5,8 @@ import {
   EMBEDDING_PROVIDER_LABELS,
   listSpecs,
   type AISettings,
+  type AiDebugLog,
+  type DebugLogVerdict,
   type EmbeddingSettings,
   type ExportBundle,
   type ShiguangObject,
@@ -21,6 +23,7 @@ import {
 import { PERMISSION_LABELS, formatFullTime, getObjectTitle, getSpecLabel } from '../utils/format';
 import { CustomObjectPanel } from './custom/CustomObjectPanel';
 import { IntentRulePanel } from './custom/IntentRulePanel';
+import { AiDebugLogPanel } from './settings/AiDebugLogPanel';
 import type { IntentRule } from '../utils/intentRules';
 
 interface SettingsViewProps {
@@ -53,6 +56,19 @@ interface SettingsViewProps {
   /** 意图规则库（ADR-004）：预置 + 自定义，存在 IndexedDB meta `intent_rules`。 */
   intentRules: IntentRule[];
   onSaveIntentRules: (rules: IntentRule[]) => Promise<void>;
+  /** AI 调试日志开关（ADR-008）：localStorage + meta `ai_debug_logs_enabled`。 */
+  debugLogsEnabled: boolean;
+  onToggleDebugLogs: (next: boolean) => void | Promise<void>;
+  aiDebugLogs: AiDebugLog[];
+  objectsById: Record<string, ShiguangObject>;
+  onReloadDebugLogs: () => Promise<void>;
+  onDeleteDebugLog: (logId: string) => Promise<void>;
+  onClearDebugLogs: () => Promise<void>;
+  onSaveDebugFeedback: (
+    logId: string,
+    patch: { verdict?: DebugLogVerdict; note?: string }
+  ) => Promise<void>;
+  onOpenObjectById: (objectId: string) => void;
 }
 
 export function SettingsView({
@@ -78,6 +94,15 @@ export function SettingsView({
   onDeleteCustomSpec,
   intentRules,
   onSaveIntentRules,
+  debugLogsEnabled,
+  onToggleDebugLogs,
+  aiDebugLogs,
+  objectsById,
+  onReloadDebugLogs,
+  onDeleteDebugLog,
+  onClearDebugLogs,
+  onSaveDebugFeedback,
+  onOpenObjectById,
 }: SettingsViewProps) {
   const specs = listSpecs();
   const [selectedSpecUrn, setSelectedSpecUrn] = useState(specs[0]?.spec_urn ?? '');
@@ -355,6 +380,19 @@ export function SettingsView({
           {searchPerf.lastMs === null ? '—' : `${searchPerf.lastMs.toFixed(2)}ms`}
         </p>
       </section>
+
+      {/* AI 调试日志（ADR-008）：用户输入 → 系统处理 → 用户反馈 → 可导出审计。 */}
+      <AiDebugLogPanel
+        enabled={debugLogsEnabled}
+        onToggleEnabled={onToggleDebugLogs}
+        logs={aiDebugLogs}
+        objectsById={objectsById}
+        onReload={onReloadDebugLogs}
+        onDeleteLog={onDeleteDebugLog}
+        onClearLogs={onClearDebugLogs}
+        onSaveFeedback={onSaveDebugFeedback}
+        onSelectObject={onOpenObjectById}
+      />
 
       {/* AI Engine Routing (no Gemini API key UI input) */}
       <section className="rounded-lg border border-line bg-surface p-5 space-y-4">

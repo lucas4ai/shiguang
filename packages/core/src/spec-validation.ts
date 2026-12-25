@@ -47,6 +47,7 @@ interface BundleLike {
   sync_ops?: unknown;
   snapshots?: unknown;
   custom_specs?: unknown;
+  ai_debug_logs?: unknown;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -149,6 +150,13 @@ export function validateImportBundle(
       b.custom_specs.forEach((spec, index) =>
         validateCustomSpecEntry(spec, index, builtinUrns, issues)
       );
+    }
+  }
+  if (b.ai_debug_logs !== undefined && b.ai_debug_logs !== null) {
+    // ADR-008 §4：AI 调试日志是排查用的旁路数据，校验宽松 —— 必须是数组；
+    // 单行缺 log_id / input_text 时由 repository 逐行跳过，不让它拖死整个导入包。
+    if (!isRecordArray(b.ai_debug_logs)) {
+      issues.push({ path: 'ai_debug_logs', message: 'ai_debug_logs 必须是对象数组' });
     }
   }
   return { ok: issues.length === 0, issues };

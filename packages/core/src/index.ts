@@ -13,6 +13,7 @@ export * from './history-index';
 export * from './semantic-retriever';
 export * from './object-references';
 export * from './activity-timeline';
+export * from './ai-debug-log';
 export * from './capture-merge';
 export * from './todo-transition';
 export * from './object-lifecycle';
