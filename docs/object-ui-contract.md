@@ -310,7 +310,7 @@ const unregister = registerScopeActionHandler(
 | 视觉 media | **Google Photos**（按时间线的沉浸网格、大图优先）、**Lightroom**（按 kind/拍摄信息筛选与细节检视） | 网格 / 瀑布流 / 时间线 | 以 `media_refs` 缩略图为主角，OCR 文本与 `caption` 作为次级信息；`media_kind` 用 `MetaChip` 而非彩色胶囊；`SectionGroup` 做月份分组 |
 | 灵感 idea | **Flomo**（轻量卡片流、触发场景）、**Bear**（标签与成熟的孵化状态） | 卡片 / 列表 | 突出 `content` 与 `trigger_context`，`status` 用 `StatusBadge` 表达「火花→孵化中→可立项」；详情页支持快速推进成熟度 |
 | 任务 task | **Linear**（状态列、执行日志与权限边界）、**GitHub Issues**（标签/状态筛选、可追溯产物） | 列表 / 看板 | 强调 `status` 与 `permission_scope`，`awaiting_approval` 用 warning 色点；`SectionGroup` 做执行日志/产物分组；详情输入框可追加执行说明 |
-| 剪藏 clip | **Readwise**（高亮摘录与回看）、**Pocket**（离线快照与稍后读列表） | 列表 / 卡片 | `source_url` / `site_name` 用 `MetaChip`，`key_points`（UI 文案「高亮摘录」）以摘录块呈现；`reviewed_at` 联动 `StatusBadge` 的已/未回看语义 |
+| 剪藏 clip | **Readwise**（高亮摘录与回看）、**Pocket**（离线快照与稍后读列表） | 列表 / 卡片 | `source_url` / `site_name` 用 `MetaChip`，`key_points`（UI 文案「高亮摘录」）以摘录块呈现；`reviewed_at` 联动 `StatusBadge` 的已/未回看语义；**存档状态徽标**（ADR-010）：列表行 / 卡片 / 详情页显示「已存档」（`content` 非空且非抓取失败占位）或「仅链接」；详情页顶部保留「查看原链接」，快照头部提供「重新抓取」按钮（调 `/api/clip/capture` 后以 human patch 更新 `content`）；新建剪藏（确定性命令 / AI triage / agent steps）自动服务端抓取回填，抓取失败写 `> ⚠️ 原文抓取失败（reason）…` 警告行 + 仅链接降级（不静默） |
 
 ---
 
@@ -335,6 +335,6 @@ const unregister = registerScopeActionHandler(
 | media | Immich、PhotoPrism | Immich 年/月/日时间线粒度切换；PhotoPrism cards/mosaic/list 视图按钮组 + 月份导航（已落地：时间线 年/月/日 SegmentedControl，`shiguang_media_timeline_granularity`） |
 | idea | Memos（65k★，flomo 开源对应） | 全局常驻输入框任意页面可写；1/2/3 列自动 + compact 模式；pin 置顶；inline 行内编辑；Relations（已落地：卡片流 1/2/3 列切换 `shiguang_idea_columns` + 紧凑开关 `shiguang_idea_compact` + `payload.pinned_at` 置顶） |
 | task | Plane（54k★，Linear 克隆）、Vikunja | Backlog/Todo/In Progress/Done 四列看板；列头「…菜单 + 加号」；Cmd/Ctrl+B 切换布局（已落地：任务页 ⌘/Ctrl+B 切换 列表⇄看板，列头「+」按列状态预填） |
-| clip | Readeck、Linkwarden、Karakeep | Readeck 阅读+高亮/标注+EPUB 导出；Linkwarden 截图/PDF/全文归档；Karakeep AI 自动标签（已落地：列表/详情「导出 Markdown」，`buildClipMarkdown` 零依赖 Blob 下载） |
+| clip | Readeck、Linkwarden、Karakeep | Readeck 阅读+高亮/标注+EPUB 导出；Linkwarden 截图/PDF/全文归档；Karakeep AI 自动标签（已落地：列表/详情「导出 Markdown」，`buildClipMarkdown` 零依赖 Blob 下载；**ADR-010：服务端抓取正文 Markdown + 原始 HTML Blob 存档 + 已存档/仅链接徽标 + 重新抓取**） |
 
 来源：linear.app/docs/board-layout、docs.photoprism.app（Result Views）、usememos.com、immich #12022、openorchstr（Readeck vs Linkwarden vs Karakeep）等。

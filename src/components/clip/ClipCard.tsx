@@ -1,4 +1,4 @@
-import { BookmarkCheck, Globe, Quote } from 'lucide-react';
+import { Archive, BookmarkCheck, Globe, Quote } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { MetaChip, StatusBadge } from '../shared';
 import { formatShortTime } from '../../utils/format';
@@ -7,6 +7,7 @@ import {
   clipCapturedAtOf,
   clipKeyPointsOf,
   clipSiteNameOf,
+  isClipArchived,
 } from '../../features/clip/clipUtils';
 
 export interface ClipCardProps {
@@ -25,6 +26,7 @@ export function ClipCard({ obj, onSelect, className = '' }: ClipCardProps) {
   const capturedAt = clipCapturedAtOf(obj).capturedAt;
   const siteName = clipSiteNameOf(obj);
   const reviewed = typeof obj.payload?.reviewed_at === 'string' && obj.payload.reviewed_at;
+  const archived = isClipArchived(obj);
 
   return (
     <article
@@ -39,7 +41,25 @@ export function ClipCard({ obj, onSelect, className = '' }: ClipCardProps) {
       aria-label={`打开剪藏「${title || '未命名'}」，${reviewed ? '已回看' : '未回看'}，${keyPoints.length} 条摘录`}
     >
       <div className="flex items-center justify-between gap-2">
-        <StatusBadge specUrn={obj.spec_urn} status={reviewed ? 'reviewed' : 'unreviewed'} />
+        <div className="flex min-w-0 items-center gap-2">
+          <StatusBadge specUrn={obj.spec_urn} status={reviewed ? 'reviewed' : 'unreviewed'} />
+          {/* ADR-010 存档徽标 */}
+          <span
+            title={archived ? '已保存离线正文快照' : '仅存链接，无离线快照'}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] leading-4 ${
+              archived
+                ? 'border-status-success/40 bg-status-success/10 text-status-success'
+                : 'border-line bg-surface-muted text-ink-muted'
+            }`}
+          >
+            {archived ? (
+              <Archive className="h-3 w-3" aria-hidden="true" />
+            ) : (
+              <Globe className="h-3 w-3" aria-hidden="true" />
+            )}
+            {archived ? '已存档' : '仅链接'}
+          </span>
+        </div>
         <span className={`${DESIGN_TYPE_SCALE.meta} tabular-nums shrink-0`}>
           {formatShortTime(capturedAt)}
         </span>

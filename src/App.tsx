@@ -80,6 +80,16 @@ import MediaView from './features/media/MediaView';
 import IdeaView from './features/idea/IdeaView';
 import TaskView from './features/task/TaskView';
 import ClipView from './features/clip/ClipView';
+import {
+  clipContentOf,
+  clipHostnameOf,
+  clipSourceUrlOf,
+} from './features/clip/clipUtils';
+import {
+  buildCaptureFallbackNote,
+  captureClip,
+  type ClipCaptureSuccess,
+} from './services/clipCaptureClient';
 import BillView from './features/bill/BillView';
 import EventView from './features/event/EventView';
 import ContactView from './features/contact/ContactView';
@@ -2496,6 +2506,19 @@ export default function App() {
           undoBatch,
         });
       }
+      // ADR-010：URL 输入新建剪藏后自动补抓正文（仅链接 → 已存档）。
+      if (outcome.kind !== 'error' && outcome.affectedIds.length > 0) {
+        const captureNote = await enrichCreatedClipsWithCapture(outcome.affectedIds, undoBatch, {
+          // 纯 URL 输入（modality='url'）：AI 标题只能从链接猜，页面标题更可信。
+          preferCapturedTitle: extras.modality === 'url',
+        });
+        if (captureNote) {
+          outcome = {
+            ...outcome,
+            message: `${outcome.message}${captureNote}`,
+          };
+        }
+      }
       await writeReferenceRelations(text, outcome.affectedIds);
       await notifyBatchOutcome(outcome.kind, outcome.message, outcome.affectedIds[0] ?? null);
     } catch (err) {
@@ -2705,6 +2728,86 @@ export default function App() {
     for (const op of ops) await repository.appendOp(op);
     await refreshObjectSlices(updated.object_id, ops);
   };
+
+  /**
+   * ADR-010：AI triage / agent 新建的剪藏自动补抓正文。输入是 URL 时
+   * （modality 'url' 或文本含链接），新建 clip 的 content 往往为空或被模型
+   * 编造——这里用服务端 /api/clip/capture 的真实抓取结果回填（只填空白
+   * 字段，尊重 crdt）；抓取失败写入警告行（仅链接降级，不静默）。
+   * 返回补充提示文案（拼进 toast），无剪藏时返回 null。
+   */
+  const enrichCreatedClipsWithCapture = useCallback(
+    async (
+      objectIds: readonly string[],
+      undo?: UndoBatch | null,
+      opts?: { preferCapturedTitle?: boolean }
+    ): Promise<string | null> => {
+      const clipIds: string[] = [];
+      for (const id of objectIds) {
+        const obj = await repository.getObject(id);
+        if (obj && obj.spec_urn === SPEC_URNS.CLIP && !obj.deleted_at && !obj.purged_at) {
+          if (!clipContentOf(obj).trim()) clipIds.push(obj.object_id);
+        }
+      }
+      if (clipIds.length === 0) return null;
+      let archived = 0;
+      let linkOnly = 0;
+      for (const id of clipIds) {
+        const obj = await repository.getObject(id);
+        if (!obj) continue;
+        const url = clipSourceUrlOf(obj);
+        if (!clipHostnameOf(url)) continue;
+        const patch: Record<string, unknown> = {};
+        try {
+          const capture = await captureClip(url);
+          if (capture.ok) {
+            const data: ClipCaptureSuccess = capture;
+            const currentTitle = typeof obj.payload?.title === 'string' ? String(obj.payload.title).trim() : '';
+            const currentSite = typeof obj.payload?.site_name === 'string' ? String(obj.payload.site_name).trim() : '';
+            // 页面标题比 AI 从 URL 猜的标题更真实：URL-only 输入或 hostname 兑底时替换。
+            if (
+              data.title &&
+              (opts?.preferCapturedTitle || !currentTitle || currentTitle === clipHostnameOf(url))
+            ) {
+              patch.title = data.title.slice(0, 120);
+            }
+            if (data.site_name && !currentSite) patch.site_name = data.site_name.slice(0, 120);
+            if (data.content_extracted && data.content_markdown.trim()) {
+              patch.content = data.content_markdown;
+              archived += 1;
+            } else {
+              patch.content = buildCaptureFallbackNote('no_content', '页面没有可提取的正文（可能是非文章页）');
+              linkOnly += 1;
+            }
+          } else {
+            patch.content = buildCaptureFallbackNote(capture.reason, capture.message);
+            linkOnly += 1;
+          }
+        } catch (err) {
+          patch.content = buildCaptureFallbackNote(
+            'network_error',
+            err instanceof Error ? err.message : '抓取服务不可达'
+          );
+          linkOnly += 1;
+        }
+        if (Object.keys(patch).length > 0) {
+          await applyHumanFieldPatch(obj, 'payload.content', patch.content, 'set', undo);
+          if (typeof patch.title === 'string') {
+            await applyHumanFieldPatch(obj, 'payload.title', patch.title, 'set', undo);
+          }
+          if (typeof patch.site_name === 'string') {
+            await applyHumanFieldPatch(obj, 'payload.site_name', patch.site_name, 'set', undo);
+          }
+        }
+      }
+      if (archived > 0) return `已存档正文（${archived} 条剪藏）`;
+      if (linkOnly > 0) return `原文抓取失败：仅存链接（${linkOnly} 条，可在详情页重新抓取）`;
+      return null;
+    },
+    // applyHumanFieldPatch 每渲染重建，但仅在提交事件时调用；deps 保持最新绑定。
+    [applyHumanFieldPatch]
+  );
+
 
   const handleSaveTags = async (obj: ShiguangObject, tags: string[]) => {
     await applyHumanFieldPatch(obj, 'tags', tags);
@@ -3648,6 +3751,7 @@ export default function App() {
             onMarkReviewed={async (o, reviewedAt) => {
               await applyHumanFieldPatch(o, 'payload.reviewed_at', reviewedAt);
             }}
+            onSaveField={applyHumanFieldPatch}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
             onGoCapture={() => navigateView('capture')}
           />

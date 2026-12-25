@@ -10,6 +10,7 @@ import {
   Globe,
   Link as LinkIcon,
   Plus,
+  RefreshCw,
   X,
 } from 'lucide-react';
 import { type ShiguangObject } from '@shiguang/core';
@@ -28,10 +29,15 @@ import {
   clipSiteNameOf,
   clipSlugOf,
   clipSourceUrlOf,
+  isClipArchived,
   removeClipKeyPointAt,
   safeExternalUrl,
 } from '../../features/clip/clipUtils';
 import { triggerFileDownload } from '../../utils/format';
+import {
+  captureClip,
+  type ClipCaptureSuccess,
+} from '../../services/clipCaptureClient';
 
 export interface ClipDetailViewProps {
   obj: ShiguangObject;
@@ -47,8 +53,10 @@ export interface ClipDetailViewProps {
  * Clip detail page (对标 Readwise 的摘录阅读 + Pocket 的来源/快照感):
  * - 来源区：站点 / 原文链接（仅 http/https，rel noopener 安全外链）
  * - 高亮摘录：完整引用块列表，可逐条删除 / 追加（走 patchObject 全量数组）
- * - 离线快照：共享 MarkdownRenderer 只读渲染
+ * - 离线快照：共享 MarkdownRenderer 只读渲染 + 「已存档 / 仅链接」徽标（ADR-010）
  * - 「标记已回看」按钮：reviewed_at 走信封允许的 human patch 语义
+ * - 「重新抓取」：对当前 URL 重新调 /api/clip/capture 更新 content（用户触发，
+ *   human op，尊重 crdt——source_url 不可变不受影响）
  */
 export function ClipDetailView({
   obj,
@@ -60,6 +68,8 @@ export function ClipDetailView({
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const [captureHint, setCaptureHint] = useState<string | null>(null);
 
   const title = getObjectTitle(obj);
   const siteName = clipSiteNameOf(obj);
@@ -72,6 +82,7 @@ export function ClipDetailView({
   const captured = clipCapturedAtOf(obj);
   const progress = clipProgressOf(obj);
   const editable = typeof onSaveField === 'function';
+  const archived = isClipArchived(obj);
 
   const patchField = async (path: string, value: unknown) => {
     if (!onSaveField || busy) return;
@@ -80,6 +91,53 @@ export function ClipDetailView({
       await onSaveField(obj, path, value);
     } finally {
       setBusy(false);
+    }
+  };
+
+  /**
+   * 重新抓取（ADR-010）：对 source_url 重新调 /api/clip/capture，成功则
+   * 用抓到的正文/标题/站点覆盖（用户显式触发 → human patch，crdt 语义下
+   * 允许覆盖）；失败写入警告行并提示原因。
+   */
+  const refetchContent = async () => {
+    if (capturing || !onSaveField) return;
+    const url = clipSourceUrlOf(obj);
+    if (!safeExternalUrl(url)) {
+      setCaptureHint('这条剪藏的链接不是有效的 http/https 地址，无法重新抓取。');
+      return;
+    }
+    setCapturing(true);
+    setCaptureHint(null);
+    try {
+      const capture = await captureClip(url);
+      if (capture.ok) {
+        const data: ClipCaptureSuccess = capture;
+        if (data.content_extracted && data.content_markdown.trim()) {
+          await onSaveField(obj, 'payload.content', data.content_markdown);
+          if (data.title) {
+            // 仅当当前标题是 hostname 兜底时替换，避免覆盖用户手写标题。
+            const currentTitle = typeof obj.payload?.title === 'string' ? String(obj.payload.title).trim() : '';
+            const host = clipSiteNameOf(obj);
+            if (host && currentTitle === host) {
+              await onSaveField(obj, 'payload.title', data.title.slice(0, 120));
+            }
+          }
+          if (data.site_name && !siteName.trim()) {
+            await onSaveField(obj, 'payload.site_name', data.site_name.slice(0, 120));
+          }
+          setCaptureHint('已重新抓取并更新离线快照。');
+        } else {
+          setCaptureHint('抓取成功，但页面没有可提取的正文（可能是非文章页）。');
+        }
+      } else {
+        setCaptureHint(`重新抓取失败（${capture.reason}）：${capture.message}`);
+      }
+    } catch (err) {
+      setCaptureHint(
+        `重新抓取失败：${err instanceof Error ? err.message : '抓取服务不可达'}`
+      );
+    } finally {
+      setCapturing(false);
     }
   };
 
@@ -217,6 +275,31 @@ export function ClipDetailView({
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <StatusBadge specUrn={obj.spec_urn} status={reviewed ? 'reviewed' : 'unreviewed'} />
+          {/* ADR-010 存档徽标：已存档（content 非空）vs 仅链接 */}
+          <span
+            title={
+              archived
+                ? '已保存离线正文快照，原文变更/下线不影响回看'
+                : '仅存了链接，没有离线快照：可在下方「重新抓取」或手动编辑正文'
+            }
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] leading-4 font-medium ${
+              archived
+                ? 'border-status-success/40 bg-status-success/10 text-status-success'
+                : 'border-line bg-surface-muted text-ink-muted'
+            }`}
+          >
+            {archived ? (
+              <>
+                <BookOpen className="h-3 w-3" aria-hidden="true" />
+                已存档
+              </>
+            ) : (
+              <>
+                <LinkIcon className="h-3 w-3" aria-hidden="true" />
+                仅链接
+              </>
+            )}
+          </span>
           <span className="text-[11px] leading-4 text-ink-muted tabular-nums">
             创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
           </span>
@@ -298,12 +381,45 @@ export function ClipDetailView({
         )}
       </section>
 
-      {/* Snapshot: read-only shared markdown rendering */}
+      {/* Snapshot: read-only shared markdown rendering + ADR-010 重新抓取 */}
       <section className="space-y-2">
-        <h3 className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
-          <BookOpen className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
-          离线快照
-        </h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+            <BookOpen className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
+            离线快照
+          </h3>
+          <div className="flex items-center gap-2">
+            {captureHint && (
+              <span
+                className={`max-w-[280px] truncate text-[11px] ${
+                  captureHint.startsWith('已重新抓取') ? 'text-status-success' : 'text-ink-muted'
+                }`}
+                title={captureHint}
+              >
+                {captureHint}
+              </span>
+            )}
+            {editable && safeUrl && (
+              <button
+                type="button"
+                onClick={() => void refetchContent()}
+                disabled={capturing || busy}
+                title="重新抓取原文并更新离线快照（正文用最新抓取结果替换）"
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50 ${
+                  archived
+                    ? 'border-line bg-surface text-ink-secondary hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
+                    : 'border-accent/50 bg-accent-soft text-accent hover:border-accent'
+                }`}
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${capturing ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                重新抓取
+              </button>
+            )}
+          </div>
+        </div>
         {content.trim() ? (
           <div
             className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-4 py-3 max-h-[720px] overflow-y-auto`}
@@ -311,9 +427,18 @@ export function ClipDetailView({
             <MarkdownRenderer markdown={content} />
           </div>
         ) : (
-          <p className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-xs text-ink-muted`}>
-            该剪藏还没有离线快照，原文请通过上方链接打开。
-          </p>
+          <div
+            className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-xs text-ink-muted space-y-2`}
+          >
+            <p className="flex items-center gap-1.5">
+              <LinkIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              这条剪藏只有链接，还没有离线快照：点上方「重新抓取」存档正文，或
+              通过字段编辑手动粘贴正文。
+            </p>
+            {safeUrl && (
+              <p className="text-ink-muted/80">原文可在新窗口打开：{safeUrl}</p>
+            )}
+          </div>
         )}
       </section>
     </div>

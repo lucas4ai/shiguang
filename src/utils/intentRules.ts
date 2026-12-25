@@ -96,7 +96,7 @@ export const DEFAULT_INTENT_RULES: IntentRule[] = [
       spec_urn: SPEC_URNS.CLIP,
     },
     instruction:
-      '按剪藏（clip）处理：source_url 保留原始链接，title 用页面主题（≤12 字），正文总结放 summary，不要建 note。',
+      '按剪藏（clip）处理：source_url 保留原始链接，title 用页面主题（≤12 字），正文总结放 summary，不要建 note。正文内容以用户输入可见文本为准，严禁凭链接编造网页内容；服务端抓取的正文会由客户端自动回填。',
     builtin: true,
   },
   {

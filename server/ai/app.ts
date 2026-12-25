@@ -16,6 +16,7 @@ import { AIProviderError } from './types';
 import { ServerRepository } from '../repo/engine';
 import { PersistentStore, resolveDataDir } from '../repo/store';
 import { createRepoRouter } from '../repo/routes';
+import { mountClipCaptureRoutes } from '../clip/routes';
 
 dotenv.config();
 
@@ -537,6 +538,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
     return repository;
   };
   app.use('/api/repo', createRepoRouter({ getRepository }));
+
+  // 剪藏服务端抓取（ADR-010）：POST /api/clip/capture。与 /api/repo 共享
+  // 同一 repository 实例，HTML 存档 Blob 落在同一个数据目录。
+  mountClipCaptureRoutes(app, { getRepository: () => getRepository() });
 
   // Unknown API routes return the unified error contract (before SPA fallback).
   app.use('/api', (_req: Request, res: Response) => {

@@ -8,12 +8,14 @@ import {
   clipHostnameOf,
   clipProgressOf,
   clipReviewCounts,
+  clipArchiveStatusOf,
   clipCapturedAtOf,
   clipSiteNameOf,
   clipSourceUrlOf,
   extractClipUrl,
   fuzzyMatchClipTitle,
   groupClipsBySite,
+  isClipArchived,
   isClipReviewed,
   matchesClipReviewFilter,
   normalizeClipTitle,
@@ -190,4 +192,24 @@ test('normalizeClipTitle strips punctuation and lowercases', () => {
 test('clipSourceUrlOf tolerates missing payloads', () => {
   assert.equal(clipSourceUrlOf(makeClip({ source_url: ' https://a.com ' })), 'https://a.com');
   assert.equal(clipSourceUrlOf(makeClip({})), '');
+});
+
+test('clipArchiveStatusOf distinguishes archived vs link-only (ADR-010)', () => {
+  const archived = makeClip({ source_url: 'https://a.com', content: '# 正文\n\n段落内容。' });
+  assert.equal(isClipArchived(archived), true);
+  assert.equal(clipArchiveStatusOf(archived), 'archived');
+
+  const empty = makeClip({ source_url: 'https://a.com', content: '' });
+  assert.equal(isClipArchived(empty), false);
+
+  const missing = makeClip({ source_url: 'https://a.com' });
+  assert.equal(clipArchiveStatusOf(missing), 'link_only');
+
+  // 抓取失败警告行是占位不是正文：仍算仅链接。
+  const warned = makeClip({
+    source_url: 'https://a.com',
+    content: '> ⚠️ 原文抓取失败（http_error）：目标网页返回 HTTP 404。\n> 此条仅存链接。',
+  });
+  assert.equal(clipArchiveStatusOf(warned), 'link_only');
+  assert.equal(isClipArchived(warned), false);
 });
