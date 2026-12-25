@@ -79,6 +79,8 @@
 | `GET /api/repo/search-docs/:object_id` · `POST /api/repo/search-docs`（需 `object_id`）· `DELETE /api/repo/search-docs/:object_id` | `SearchDoc` | 实体 / `{ ok: true }` | `getDoc` / `upsertDoc` / `removeDoc` |
 | `POST /api/repo/search-docs/rebuild` | `{ objects: ShiguangObject[] }` | `{ count }` | `rebuildAll`（重建 docs + 倒排 + doc_tokens，保留 history） |
 | `GET /api/repo/query?term=&spec_urn=&include_history=1` | — | `SearchResult[]` | `query`（bigram 倒排 AND + 字段权重 + CJK 短语加分） |
+| `GET /api/repo/reminders/due?now=<ISO>` | — | `{ reminders: DueReminder[], seen: Record<object_id, reminder_at> }` | `listDueReminders`（ADR-015，**只读**：`now` 缺省 = 服务端时钟，非法 → 400 `invalid_request`；命中规则 = `reminder_at` 非空且 `<= now` 且 `>= now−24h`，bill `due_at` 当天本地 09:00 且无 `reminder_at`；跳过 `deleted_at`/`purged_at`/终态 `status`；`reminder_at` 升序；不写任何集合） |
+| `POST /api/repo/reminders/ack` | `{ items: [{ object_id, reminder_at }], now? }`（`items` ≤ 500，字段非空字符串） | `{ ok: true }` | `ackDueReminders`（ADR-015，幂等写：更新 meta `reminder_seen_v1`（`object_id → reminder_at`，≤1000 条）+ 每项写一行 `kind:'system'`/`actor_kind:'system'`/`scope:'due_reminder'`/文案「提醒：…」的 ActivityLog（行 id 确定性，重复 ack 无害覆写）；`now` 可选（ISO），让服务端日志行的「已过 N 分钟」与客户端一致；**永不写对象字段**；非法入参 400 且零写入） |
 | `GET /api/repo/export?device_id=` | — | `ExportBundle` | `exportBundle` |
 | `POST /api/repo/import` | `{ bundle: ExportBundle }` | `{ objects, rawEntries, ops }` | `importBundle`（`@shiguang/core` 校验，非法包 400 `invalid_request` 且零写入） |
 | `POST /api/repo/reset` | — | `{ ok: true }` | 清空所有集合（客户端随后重新播种演示数据） |
@@ -87,6 +89,8 @@
 - 完整方案、迁移策略与 Phase 2/3（多用户 / 离线同步）见 `docs/adr/008-server-side-persistence.md`。
 
 - **AI 调试日志的导出形状（ADR-009）**：调试日志是纯本地数据，不新增 HTTP 路由；离开设备的两条通道均为客户端本地文件 —— ① 设置页「AI 调试日志」专用导出 `{ format: 'shiguang-ai-debug-log-v1', exported_at, schema: { store, fields, verdicts, limits }, logs: AiDebugLog[] }`（含字段说明，供开发排查）；② 全量备份包 `ExportBundle` 可选带 `ai_debug_logs?: AiDebugLog[]`（向后兼容：旧包缺失 / 空数组合法；导入校验宽松，仅要求「必须是数组」，行缺 `log_id` 时跳过该行）。
+
+- **到点提醒（ADR-015）的持久化影响**：**零新集合、零新依赖**。只读查询 `GET /api/repo/reminders/due` 逐次重放同一答案（纯函数内核 `@shiguang/core` 的 `collectDueReminders` 在服务端跑，语义由 `due-reminders.test.ts` 钉死）；唯一的写入是 ack：meta `reminder_seen_v1`（幂等表）+ `activity_log`（`kind:'system'` 审计行，不入倒排索引）。客户端（`src/App.tsx` + `src/utils/dueReminders.ts`）在启动与变可见时查询 → 写日志 → toast → ack，30s 冷却、失败静默；对象字段零改动（D3：提醒不自动改对象，系统通知默认不做）。IndexedDB 逃生阀用同一 meta key 本地跑同一内核，切换仓储不重复响铃。
 
 - **每日结算（ADR-012）的持久化影响**：同样**不新增 HTTP 路由 / 不新增集合**。一次 sweep 只走已有写入路径：① `POST /api/repo/ops` 追加 `actor_kind: 'system'`、`reason: 'daily_sweep'` 的 ops（与人工编辑同一 `applySyncOp` 通道）；② `POST /api/repo/objects` 落盘对象；③ `POST /api/repo/activity-logs` 写 `kind: 'system'` 的审计行（`ActivityLog.kind` 从 `'search'` 扩为 `'search' | 'system'`，旧记录完全兼容；时间线渲染为系统行，不入倒排索引）；④ `PUT /api/repo/meta/:key` 写三个既有 meta：`daily_sweep_enabled`（boolean）、`daily_sweep_last_at`（ISO string）、`daily_sweep_last_summary`（`DailySweepSummary`）。服务端不主动调度：是否扫描由浏览器决定（ADR-012 §1.5）。
 

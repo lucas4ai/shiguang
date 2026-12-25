@@ -25,6 +25,7 @@ export * from './task-fields';
 export * from './payload-migration';
 export * from './contact-reminder';
 export * from './daily-sweep';
+export * from './due-reminders';
 export * from './attendee-relations';
 export * from './agent-tools';
 export * from './fetch-gate';

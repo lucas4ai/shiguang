@@ -19,6 +19,13 @@ import {
   type AiDebugLog,
   applyFeedbackToLog,
   sortAiDebugLogs,
+  collectDueReminders,
+  DUE_REMINDER_DEFAULTS,
+  markReminderSeen,
+  REMINDER_SEEN_META_KEY,
+  reminderFromRef,
+  reminderLogId,
+  toReminderActivityLog,
   type BlobRecord,
   type DocTokenRow,
   type ExportBundle,
@@ -29,6 +36,9 @@ import {
   type ObjectSnapshot,
   type ProcessingRun,
   type RawEntry,
+  type DueReminder,
+  type ReminderAckInput,
+  type ReminderSeenMap,
   type RunContributionRow,
   type SearchDoc,
   type SearchHistoryEntry,
@@ -561,6 +571,75 @@ export class ServerRepository implements ShiguangRepository {
 
   async listActivityLogs(): Promise<ActivityLog[]> {
     return this.store.getAll<ActivityLog>('activity_log');
+  }
+
+  // ---- Due reminders (ADR-015: the server is the authoritative reader) ----
+
+  /**
+   * Read-only: objects + `meta.reminder_seen_v1` -> the reminders that are due
+   * at `now`. Nothing is written, so any number of clients (and any number of
+   * re-queries) observe the same answer until someone acks.
+   */
+  async listDueReminders(
+    now: Date = new Date()
+  ): Promise<{ reminders: DueReminder[]; seen: ReminderSeenMap }> {
+    const seen = (this.store.get<ReminderSeenMap>('meta', REMINDER_SEEN_META_KEY) ?? {}) as
+      | ReminderSeenMap
+      | null;
+    const safeSeen: ReminderSeenMap =
+      seen && typeof seen === 'object' && !Array.isArray(seen) ? seen : {};
+    const reminders = collectDueReminders({
+      now,
+      objects: this.store.getAll<ShiguangObject>('objects'),
+      seen: safeSeen,
+      options: {
+        // Server-side has no browser timezone: write the reminder's own offset
+        // through the pure kernel by using the local offset of `now`.
+        tzOffsetMinutes: -now.getTimezoneOffset(),
+        silenceWindowHours: DUE_REMINDER_DEFAULTS.silenceWindowHours,
+      },
+    });
+    return { reminders, seen: safeSeen };
+  }
+
+  /**
+   * Acks reminders: `meta.reminder_seen_v1` grows by one entry per item and one
+   * `kind: 'system'` ActivityLog row is appended per item. Objects are never
+   * touched (ADR-015 §4 — a reminder must not mutate what it reminds about).
+   */
+  async ackDueReminders(items: ReadonlyArray<ReminderAckInput>, now: Date = new Date()): Promise<void> {
+    const accepted = (items ?? []).filter(
+      (item): item is ReminderAckInput =>
+        Boolean(item) && typeof item.object_id === 'string' && Boolean(item.object_id.trim()) &&
+        typeof item.reminder_at === 'string' && Boolean(item.reminder_at.trim())
+    );
+    if (accepted.length === 0) return;
+
+    const previous = (this.store.get<ReminderSeenMap>('meta', REMINDER_SEEN_META_KEY) ?? {}) as
+      | ReminderSeenMap
+      | null;
+    const safePrevious: ReminderSeenMap =
+      previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : {};
+    const next = markReminderSeen(safePrevious, accepted);
+    this.store.put('meta', REMINDER_SEEN_META_KEY, next);
+
+    for (const item of accepted) {
+      const object = this.store.get<ShiguangObject>('objects', item.object_id);
+      const reminder = reminderFromRef(
+        {
+          object_id: item.object_id,
+          reminder_at: item.reminder_at,
+          ...(object ? { spec_urn: object.spec_urn } : {}),
+          ...(object ? { title: typeof object.payload?.title === 'string' ? object.payload.title : '' } : {}),
+        },
+        now
+      );
+      this.store.put(
+        'activity_log',
+        reminderLogId(reminder),
+        toReminderActivityLog(reminder, now)
+      );
+    }
   }
 
   // ---- AI debug logs (ADR-009; local audit trail, never enters search) ----

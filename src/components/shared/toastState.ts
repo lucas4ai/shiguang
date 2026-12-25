@@ -32,10 +32,11 @@ export function removeToast<T extends ToastIdentity>(
  * 多对象结果 toast 的「按对象分行」条目（ADR-006/ADR-004 §6）。
  * 有 lines 时 ToastCard 一行渲染一个对象，每行末尾各自带「查看」按钮。
  */
-export type ToastLineAction = 'created' | 'updated' | 'deleted';
+export type ToastLineAction = 'created' | 'updated' | 'deleted' | 'reminded';
 
 export interface ToastLine {
-  /** 分组动作：created→新增 / updated→更新 / deleted→删除。 */
+  /** 分组动作：created→新增 / updated→更新 / deleted→删除 / reminded→提醒（ADR-015）。
+   * `deleted` 与 `reminded` 的分组标题在 Toast 层复用（`ToastLineGroup.action`）。 */
   action: ToastLineAction;
   /** 对象类型标签（待办 / 联系人 / 账单…）。 */
   specLabel: string;
@@ -49,10 +50,16 @@ export const TOAST_LINE_GROUP_LABELS: Record<ToastLineAction, string> = {
   created: '新增',
   updated: '更新',
   deleted: '删除',
+  reminded: '到点提醒',
 };
 
 /** Canonical action-group order used for rendering. */
-export const TOAST_LINE_GROUP_ORDER: readonly ToastLineAction[] = ['created', 'updated', 'deleted'];
+export const TOAST_LINE_GROUP_ORDER: readonly ToastLineAction[] = [
+  'created',
+  'updated',
+  'deleted',
+  'reminded',
+];
 
 export interface ToastLineGroup<T extends ToastLine = ToastLine> {
   action: ToastLineAction;

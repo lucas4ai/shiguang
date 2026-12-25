@@ -1,7 +1,7 @@
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import type { ApiErrorCode } from '../ai/app';
 import type { ServerRepository } from './engine';
-import type { ShiguangRepository } from '../../packages/core/src/index';
+import type { ReminderAckInput, ShiguangRepository } from '../../packages/core/src/index';
 
 /**
  * `/api/repo/*` — data-plane HTTP API over the server-side repository (ADR-008).
@@ -336,6 +336,99 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
       const entity = requireEntity(res, req.body, 'log_id', '活动日志');
       if (!entity) return;
       await repo().putActivityLog(entity as never);
+      ok(res);
+    })
+  );
+
+  // ---- due reminders (ADR-015) ----
+
+  /** Max ack items per request (a burst is capped; clients ack what they showed). */
+  const REMINDER_ACK_LIMIT = 500;
+
+  /**
+   * Read-only: everything that should ring at `now` (default: server clock).
+   * Never marks anything as seen — the client decides when to ack, so a
+   * re-query (another tab / another device) still sees the same reminders.
+   */
+  router.get(
+    '/reminders/due',
+    wrap(async (req, res) => {
+      const raw = queryString(req.query.now);
+      let now = new Date();
+      if (raw !== undefined) {
+        const ms = Date.parse(raw.trim());
+        if (!Number.isFinite(ms)) {
+          sendApiError(res, 400, 'now 必须是合法的 ISO 8601 时间。', 'invalid_request');
+          return;
+        }
+        now = new Date(ms);
+      }
+      res.json(await repo().listDueReminders(now));
+    })
+  );
+
+  /**
+   * Acks reminders: `meta.reminder_seen_v1` + one `kind:'system'` ActivityLog
+   * row per item. Objects are never written (ADR-015 §4).
+   */
+  router.post(
+    '/reminders/ack',
+    wrap(async (req, res) => {
+      const body = req.body;
+      if (!isPlainObject(body) || !Array.isArray(body.items)) {
+        sendApiError(res, 400, '请求体必须为 { items: [{ object_id, reminder_at }] }。', 'invalid_request');
+        return;
+      }
+      if (body.items.length > REMINDER_ACK_LIMIT) {
+        sendApiError(
+          res,
+          400,
+          `items 一次最多 ${REMINDER_ACK_LIMIT} 条。`,
+          'invalid_request'
+        );
+        return;
+      }
+      // Optional `now` (ISO): lets the client ring time flow through so the
+      // server's authoritative log row carries the same「已过 N 分钟」as the
+      // client's own row. Absent → server clock.
+      let now = new Date();
+      if (body.now !== undefined) {
+        if (typeof body.now !== 'string') {
+          sendApiError(res, 400, 'now 必须是 ISO 8601 字符串。', 'invalid_request');
+          return;
+        }
+        const ms = Date.parse(body.now);
+        if (!Number.isFinite(ms)) {
+          sendApiError(res, 400, 'now 必须是合法的 ISO 8601 时间。', 'invalid_request');
+          return;
+        }
+        now = new Date(ms);
+      }
+      const items: ReminderAckInput[] = [];
+      for (const item of body.items) {
+        if (!isPlainObject(item)) {
+          sendApiError(res, 400, 'items 的每一项必须是 JSON 对象。', 'invalid_request');
+          return;
+        }
+        const objectId = item.object_id;
+        const reminderAt = item.reminder_at;
+        if (
+          typeof objectId !== 'string' ||
+          !objectId.trim() ||
+          typeof reminderAt !== 'string' ||
+          !reminderAt.trim()
+        ) {
+          sendApiError(
+            res,
+            400,
+            'items 的每一项必须包含非空的 object_id 与 reminder_at。',
+            'invalid_request'
+          );
+          return;
+        }
+        items.push({ object_id: objectId, reminder_at: reminderAt });
+      }
+      await repo().ackDueReminders(items, now);
       ok(res);
     })
   );

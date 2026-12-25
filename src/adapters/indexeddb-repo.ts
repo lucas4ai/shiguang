@@ -13,13 +13,21 @@ import {
   registerSpec,
   tokenPostingsForDoc,
   tokenizeSearch,
+  collectDueReminders,
+  markReminderSeen,
   normalizeLegacyBundle,
   normalizeLegacyObject,
+  reminderFromRef,
   sortAiDebugLogs,
+  toReminderActivityLog,
+  REMINDER_SEEN_META_KEY,
   validateCustomSpecRow,
   validateImportBundle,
   type AiDebugLog,
   type DebugLogVerdict,
+  type DueReminder,
+  type ReminderAckInput,
+  type ReminderSeenMap,
   type ObjectEmbedding,
   type ActivityLog,
   type BlobRecord,
@@ -983,6 +991,59 @@ export class IndexedDBRepository implements ShiguangRepository {
   async listActivityLogs(): Promise<ActivityLog[]> {
     const db = await this.getDB();
     return txPromise<ActivityLog[]>(db, 'activity_log', 'readonly', (s) => s.getAll());
+  }
+
+  // Due reminders (ADR-015) — the IndexedDB escape hatch runs the same pure
+  // kernel over the local objects and keeps the same `meta.reminder_seen_v1`
+  // map, so switching repositories never re-rings an already-acked reminder.
+  async listDueReminders(
+    now: Date = new Date()
+  ): Promise<{ reminders: DueReminder[]; seen: ReminderSeenMap }> {
+    const [objects, seen] = await Promise.all([
+      this.listObjects(),
+      this.getMeta<ReminderSeenMap>(REMINDER_SEEN_META_KEY).catch(() => null),
+    ]);
+    const safeSeen: ReminderSeenMap =
+      seen && typeof seen === 'object' && !Array.isArray(seen) ? seen : {};
+    const reminders = collectDueReminders({
+      now,
+      objects,
+      seen: safeSeen,
+      options: { tzOffsetMinutes: -now.getTimezoneOffset() },
+    });
+    return { reminders, seen: safeSeen };
+  }
+
+  /** Acks reminders locally: seen map + one `kind:'system'` ActivityLog row. */
+  async ackDueReminders(items: ReadonlyArray<ReminderAckInput>, now: Date = new Date()): Promise<void> {
+    const accepted = (items ?? []).filter(
+      (item) =>
+        Boolean(item) &&
+        typeof item.object_id === 'string' &&
+        Boolean(item.object_id.trim()) &&
+        typeof item.reminder_at === 'string' &&
+        Boolean(item.reminder_at.trim())
+    );
+    if (accepted.length === 0) return;
+    const previous = await this.getMeta<ReminderSeenMap>(REMINDER_SEEN_META_KEY);
+    const safePrevious: ReminderSeenMap =
+      previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : {};
+    await this.setMeta(REMINDER_SEEN_META_KEY, markReminderSeen(safePrevious, accepted));
+    for (const item of accepted) {
+      const object = await this.getObject(item.object_id);
+      const reminder = reminderFromRef(
+        {
+          object_id: item.object_id,
+          reminder_at: item.reminder_at,
+          ...(object ? { spec_urn: object.spec_urn } : {}),
+          ...(object && typeof object.payload?.title === 'string'
+            ? { title: object.payload.title }
+            : {}),
+        },
+        now
+      );
+      await this.putActivityLog(toReminderActivityLog(reminder, now));
+    }
   }
 
   // AI debug / feedback logs (ADR-008): one row per submission. Rows are
