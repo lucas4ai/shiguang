@@ -287,6 +287,17 @@ test('detectAgentIntent: compound multi-object inputs route to the agent, simple
   assert.equal(detectAgentIntent('   ', candidates), false);
 });
 
+test('detectAgentIntent: note/media clue words cover 草稿 / 清单 / 图片 / 语音 / 附件', () => {
+  // note + event：纪要类草稿与日程混说 → 多对象 agent 路径。
+  assert.equal(detectAgentIntent('把明天的日程顺便写进会议纪要草稿', []), true);
+  // note + todo：清单 + 提醒 → 多对象。
+  assert.equal(detectAgentIntent('帮我整理采购清单同时提醒我下单', []), true);
+  // media + note：截图 + 笔记 → 多对象。
+  assert.equal(detectAgentIntent('把这张截图的文字整理成笔记', []), true);
+  // 只有 media 单一类型线索（语音 / 附件）仍留在 triage。
+  assert.equal(detectAgentIntent('帮我整理这份语音附件', []), false);
+});
+
 test('buildAgentSchemaDigest marks required fields and formatAgentOutcomeNotice handles answers', async () => {
   const digest = buildAgentSchemaDigest([SPEC_URNS.EVENT, SPEC_URNS.NOTE]);
   assert.match(digest, /urn:shiguang:object:event:1（日程；\* 为必填）: title\*, content, status, priority, start_at\*/);

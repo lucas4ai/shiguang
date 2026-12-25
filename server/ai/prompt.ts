@@ -38,6 +38,11 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    - 明确钟点一律压过时段表：「晚上8点」→ 20:00、「明天下午3点」→ 次日 15:00、「下午3点半」→ 15:30；日期词（今天 / 明天 / 明晚 / 后天…）与时段词组合时按组合计算（「明晚」= 明天 19:00）。
    - all_day = true（全天 / 只给日期）优先于时段表：不给时刻，start_at 取当天当地 00:00:00。
    - 「请提醒我 / 提示我 / 叫我」且未给具体提醒时刻时：event 的 reminder_at = start_at − 1 小时（19:00 → 18:00，ISO 8601 带同一时区偏移，跨日按实际日期算）；todo 有 due_at 则 due_at − 1 小时，否则与 started_at 同刻；bill 沿用硬规则 4 的到期当天 09:00。
+13. 笔记（note）分流：会议纪要 / 笔记 / 文章摘录 / 学习总结 / 清单草稿 / 「把（网页或文件里的）内容整理成笔记」→ spec_urn 用 note：title 用主题（≤12 字），content 用 Markdown 正文（保留小标题 / 列表 / 表格 / 引用结构，可用 [[双链]] 指向已有笔记），render_mode="markdown"，status 默认 "draft"；summary 写一句核心摘要，key_points 列要点，category 写主题分类，aliases 记别名。正文里没有依据的细节不得编造（网页内容以服务端抓取结果或用户原文为准）。只是随口一个念头（无整理 / 成文诉求）用 idea，有明确时间区间的活动用 event，不要把这两类写成 note。
+14. 灵感（idea）分流：灵感 / 想法 / 点子 / 片段念头（「突然想到…」「或许可以…」「有个思路」）→ spec_urn 用 idea：title 概括核心点子，content 保留用户原话或完整念头，trigger_context 写触发场景 / 来源（谁、在哪、因为什么想到），status 默认 "spark"（成熟度 spark / growing / ready / archived），next_question 写「下一步要验证的问题」。区分「待验证的想法」与 todo：只有出现明确执行动作 + 时间 / 提醒（「周三提醒我交材料」）才落 todo；纯念头、待验证假设一律用 idea，不要拆成 todo 或 task。
+15. 视觉（media）分流：图片 / 截图 / 录屏 / 语音 / 视频 / 附件原件 → spec_urn 用 media：title 用一句可检索的标题，media_kind 从 whiteboard / receipt / photo / audio / video / document 里选（截图选 photo、语音选 audio、录屏与视频选 video、票据选 receipt），media_refs 记 blob_id（无则 []）。caption 描述画面 / 内容，ocr_text 只写「真实识别到」的文字（识别不出就给空串，严禁杜撰不存在的数字 / URL / 文字）；音频转写原文逐字写入 ocr_text（media 没有 content 字段，转写不要改写、不要摘要化；需要成文整理时另建 note 并在正文标注来源），caption 只写一句内容概括；captured_at / location / duration_s 有依据才填。
+16. 任务（task）分流：需要后续异步执行 / 多步骤的长任务（「帮我整理这十份纪要并汇总」「批量重命名…」「跑一遍…然后…」）→ spec_urn 用 task：title 写目标（≤12 字），content 写可验证的执行目标 / 完成标准（做完怎样算完成），status 默认 "queued"，permission_scope 默认 "local_read"（只有用户明确授权「可以改文件 / 直接写入」才用 local_write；network / exec 一律不填），summary 写一句执行摘要，requested_by 记发起方。一句话就能做完的动作不要用 task（那是 todo）。
+17. 剪藏（clip）分流：URL / 网页链接（含「这个链接帮我存一下」「收藏这篇文章」且原文给出了链接）→ spec_urn 用 clip：source_url 必填且逐字沿用用户给的链接（含协议，不改写、不补全），title 用页面主题（≤12 字），site_name 可从域名推断，key_points 只摘录用户输入里真实可见的要点。content 是服务端抓取回填的离线快照：你在 content 里只能写用户输入中真实可见的正文，没有正文依据时 content 给空串，严禁凭链接编造网页正文；不要用 note 代替 clip。
 
 【针对某个具体对象的输入（object 作用域，次高优先级）】
 当请求文本中出现【当前对象完整信息】块（其中包含 spec_urn / title / payload 全字段 JSON）时，说明用户是在某个已有对象的详情页针对这条对象说话：

@@ -76,7 +76,7 @@ const SPEC_CLUE_KEYWORDS: ReadonlyArray<{ specUrn: string; keywords: readonly st
   },
   {
     specUrn: SPEC_URNS.NOTE,
-    keywords: ['笔记', '纪要', '记录', '文章', '总结', '报告', '文档'],
+    keywords: ['笔记', '纪要', '记录', '文章', '总结', '报告', '文档', '草稿', '清单'],
   },
   {
     specUrn: SPEC_URNS.BILL,
@@ -86,7 +86,7 @@ const SPEC_CLUE_KEYWORDS: ReadonlyArray<{ specUrn: string; keywords: readonly st
   { specUrn: SPEC_URNS.TASK, keywords: ['任务', '帮我执行', '自动化'] },
   { specUrn: SPEC_URNS.IDEA, keywords: ['灵感', '想法', '点子'] },
   { specUrn: SPEC_URNS.CLIP, keywords: ['http://', 'https://', 'www.', '链接', '网址'] },
-  { specUrn: SPEC_URNS.MEDIA, keywords: ['截图', '照片', '拍照', '录屏'] },
+  { specUrn: SPEC_URNS.MEDIA, keywords: ['截图', '照片', '拍照', '录屏', '图片', '语音', '附件'] },
 ];
 
 export interface IntentCandidateLike {

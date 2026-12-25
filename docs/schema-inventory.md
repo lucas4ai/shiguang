@@ -2,6 +2,11 @@
 
 > 生成日期：2026-12-24（统一 schema 重构后更新） · 事实来源：`packages/spec/schemas/*.v1.json` 与 `packages/core/src/`
 > 关联文档：`docs/schema-contract.md`、`docs/schema-core.md`、`docs/adr/002-data-contract.md`、`docs/adr/003-retrieval.md`
+>
+> **边界说明**：本文件只回答「字段 / 枚举 / 合并 / 检索声明是什么」——逐字段清单与迁移。
+> 「**按对象类型到底有哪些后端接口**」（AI 分流规则编号 / 确定性命令 / Agent 工具语义 /
+> 时间与提醒 / 关系合法组合 / 检索权重 / 生命周期动作 / 已知缺口）见
+> [`docs/object-api-contract.md`](object-api-contract.md)；按对象的能力矩阵以那份文档为权威。
 
 ## 0. 信封层 `envelope.v1.json`（v1.0.1，所有对象共有）
 

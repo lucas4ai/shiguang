@@ -83,7 +83,7 @@ export const DEFAULT_INTENT_RULES: IntentRule[] = [
       spec_urn: SPEC_URNS.BILL,
     },
     instruction:
-      '金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（monthly/yearly/once），出现日期则写 due_at（无时区 YYYY-MM-DD）。',
+      '金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（one_time/monthly/quarterly/yearly），出现日期则写 due_at（无时区 YYYY-MM-DD）。',
     builtin: true,
   },
   {
@@ -122,7 +122,7 @@ export const DEFAULT_INTENT_RULES: IntentRule[] = [
       spec_urn: SPEC_URNS.MEDIA,
     },
     instruction:
-      '按视觉（media）处理：media_kind 取 photo/screenshot/screen_recording，caption 写一句描述，保留 blob_ids。',
+      '按视觉（media）处理：media_kind 只能取 whiteboard / receipt / photo / audio / video / document（截图 / 照片选 photo，票据选 receipt，白板选 whiteboard，录屏 / 视频选 video），caption 写一句描述，附件引用写 media_refs（blob_id 数组）；ocr_text 只写真实识别到的文字，识别不出就给空串，不得杜撰。',
     builtin: true,
   },
   {

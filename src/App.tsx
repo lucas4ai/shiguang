@@ -189,6 +189,7 @@ interface TriageRunOutcome {
 import './components/shared/objectCommands';
 import './features/event/scopeHandler';
 import './features/contact/scopeHandler';
+import './features/note/scopeHandler';
 import { ObjectFormModal } from './features/ObjectFormModal';
 import { ObjectWorkspace } from './features/ObjectWorkspace';
 import { semanticRetriever } from './services/semanticRetriever';
