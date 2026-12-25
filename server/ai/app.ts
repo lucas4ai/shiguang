@@ -1,8 +1,7 @@
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
-import { runAITriage, type TriageAttachmentInput } from './triage';
-import { AGENT_MAX_ROUNDS } from '../../packages/core/src/agent-tools';
+import { runAITriage, type TriageAttachmentInput } from './triage';import { AGENT_MAX_ROUNDS } from '../../packages/core/src/agent-tools';
 import { runAIAgent } from './agent';
 import { readAIEngineConfig } from './config';
 import {
@@ -11,6 +10,7 @@ import {
   resolveTranscriptionProvider,
 } from './registry';
 import { isAllowedProxyUrl } from './net';
+import { runPreferenceDistill } from './preferences';
 import { parseAudioMultipart } from './transcription/multipart';
 import { streamTranscribeViaOpenAICompatible } from './transcription/openai-compatible';
 import { AIProviderError } from './types';
@@ -485,6 +485,36 @@ export function createApp(options: CreateAppOptions = {}): Express {
     } catch (err) {
       logError(req, '/api/ai/agent', err);
       sendAIError(res, err, 'AI 助理执行规划失败');
+    }
+  });
+
+  /**
+   * 反馈驱动的偏好提炼（ADR-014）：客户端把本地 AI 调试日志里**带反馈**的记录
+   * 裁剪后传上来，由真实模型归纳候选偏好。服务端不存偏好、不写 system prompt；
+   * `evidence_log_ids` 必须命中入参日志 id，上游不可达 → 502 `upstream_error`，
+   * 绝不返回编造的偏好。
+   */
+  app.post('/api/ai/preferences/distill', async (req: Request, res: Response) => {
+    try {
+      const { feedback_logs = [], settings = {} } = req.body ?? {};
+      const result = await runPreferenceDistill({
+        feedbackLogs: feedback_logs,
+        settings,
+      });
+
+      res.json({
+        provider: result.provider_label,
+        provider_id: result.provider_id,
+        model_name: result.model_name,
+        source: result.source,
+        latency_ms: result.latency_ms,
+        considered: result.considered,
+        rejected: result.rejected,
+        preferences: result.preferences,
+      });
+    } catch (err) {
+      logError(req, '/api/ai/preferences/distill', err);
+      sendAIError(res, err, '偏好提炼失败');
     }
   });
 

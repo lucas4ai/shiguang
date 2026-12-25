@@ -47,6 +47,12 @@ export interface AiDebugLogPanelProps {
     patch: { verdict?: DebugLogVerdict; note?: string }
   ) => Promise<void>;
   onSelectObject: (objectId: string) => void;
+  /**
+   * 外部（偏好学习的「依据」展开）请求定位并展开某条日志（ADR-014）：
+   * 会重置筛选并把该行滚进视野，便于回答「这条偏好到底依据哪几条反馈」。
+   */
+  focusLogId?: string | null;
+  onFocusHandled?: () => void;
 }
 
 const MODE_LABELS: Record<AiDebugLog['mode'], string> = {
@@ -113,6 +119,8 @@ export function AiDebugLogPanel({
   onClearLogs,
   onSaveFeedback,
   onSelectObject,
+  focusLogId,
+  onFocusHandled,
 }: AiDebugLogPanelProps) {
   const [feedbackFilter, setFeedbackFilter] = useState<FeedbackFilter>('all');
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
@@ -126,6 +134,25 @@ export function AiDebugLogPanel({
     void onReload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 偏好学习的「依据 → 某条日志」跳转（ADR-014）：重置筛选并展开定位。
+  // 该行可能落在当前筛选之外，所以先回到「全部 / 全部时间」再展开。
+  useEffect(() => {
+    if (!focusLogId) return;
+    setFeedbackFilter('all');
+    setTimeFilter('all');
+    setExpandedId(focusLogId);
+    onFocusHandled?.();
+    // 等列表渲染出来再滚动；元素用 data 属性定位（不引入额外 ref 表）。
+    const handle = setTimeout(() => {
+      const node = document.querySelector(
+        `[data-ai-debug-log-row="${focusLogId}"]`
+      );
+      node?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 0);
+    return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusLogId]);
 
   const filter = useMemo<DebugLogFilter>(
     () => ({
@@ -446,6 +473,15 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
               候选对象 {log.context.candidates.length} 个（
               {log.context.candidates.slice(0, 3).join(', ')}
               {log.context.candidates.length > 3 ? ' …' : ''}）
+            </p>
+          )}
+          {log.context?.preference_ids && log.context.preference_ids.length > 0 && (
+            <p
+              data-ai-debug-log-preferences
+              className="text-[10px] text-ink-muted tabular-nums"
+            >
+              本轮注入偏好 {log.context.preference_ids.length} 条（
+              {log.context.preference_ids.join(', ')}）——可在设置「偏好学习」里按这些 id 追溯/停用
             </p>
           )}
           {log.user_note_at_creation && (

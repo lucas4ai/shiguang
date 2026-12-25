@@ -27,3 +27,4 @@ export * from './contact-reminder';
 export * from './attendee-relations';
 export * from './agent-tools';
 export * from './fetch-gate';
+export * from './preference-learning';

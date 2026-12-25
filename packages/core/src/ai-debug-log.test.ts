@@ -64,7 +64,11 @@ test('buildAiDebugLog：截断输入/answer、摘要化 steps、丢弃空集合'
     inputText: 'x'.repeat(AI_DEBUG_LOG_LIMITS.inputText + 100),
     createdAt: '2026-01-02T00:00:00.000Z',
     attachments: 2,
-    context: { candidates: ['obj_a', 'obj_a', 'obj_b'], spec_urn: 'urn:shiguang:object:note:1' },
+    context: {
+      candidates: ['obj_a', 'obj_a', 'obj_b'],
+      spec_urn: 'urn:shiguang:object:note:1',
+      preference_ids: ['pref_1', 'pref_1', ' ', 'pref_2'],
+    },
     request: { path: '/api/ai/agent', payload_chars: 1234.7 },
     response: {
       provider: 'google',
@@ -85,6 +89,8 @@ test('buildAiDebugLog：截断输入/answer、摘要化 steps、丢弃空集合'
   assert.equal(log.attachments, 2);
   assert.deepEqual(log.context?.candidates, ['obj_a', 'obj_b']);
   assert.equal(log.context?.object_id, undefined);
+  // ADR-014：实际注入的偏好 id 去重保存，便于追溯「哪条偏好影响了这次回答」。
+  assert.deepEqual(log.context?.preference_ids, ['pref_1', 'pref_2']);
   assert.equal(log.request?.payload_chars, 1235);
   assert.equal(Array.from(log.response?.answer ?? '').length, AI_DEBUG_LOG_LIMITS.answer);
   assert.deepEqual(log.response?.steps, ['create todo "买菜"']);
