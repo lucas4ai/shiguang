@@ -4,9 +4,14 @@ import http from 'node:http';
 import { SPEC_URNS, type ShiguangObject } from '../../packages/core/src/index';
 import { buildCandidateBlock } from '../../src/utils/candidateObjects';
 import { buildAgentSchemaDigest } from '../../src/utils/agentOrchestrator';
-import { AGENT_TOOL_NAMES } from '../../packages/core/src/agent-tools';
+import { AGENT_MAX_ROUNDS, AGENT_TOOL_NAMES } from '../../packages/core/src/agent-tools';
 import { createApp } from './app';
-import { AGENT_SYSTEM_INSTRUCTION, sanitizeAgentSteps, type AgentStep } from './agent';
+import {
+  AGENT_SYSTEM_INSTRUCTION,
+  sanitizeAgentObservations,
+  sanitizeAgentSteps,
+  type AgentStep,
+} from './agent';
 import { formatOffsetSuffix, resolveTzOffsetMinutes } from './triage';
 
 /**
@@ -71,6 +76,9 @@ const EXAMPLE_TEXT = '明天下午3点和张三开会，顺便把上次的会议
 interface AgentResponse {
   steps?: AgentStep[];
   answer?: string;
+  done?: boolean;
+  round?: number;
+  observations?: Array<{ step_index: number; tool: string; ok: boolean; result_summary: string }>;
   corrections?: string[];
   provider?: string;
   model_name?: string;
@@ -216,5 +224,117 @@ test('real AI endpoint: 明天下午3点和张三开会，顺便把上次的会�
   // 4) 不允许出现 C5 破坏性工具
   for (const step of steps) {
     assert.ok(!['merge_objects', 'delete_object', 'convert_object', 'purge_object'].includes(step.tool));
+  }
+});
+
+test('agent instruction describes the observation loop and its caps (≤3 rounds / ≤5 steps)', () => {
+  assert.match(AGENT_SYSTEM_INSTRUCTION, /最多 3 轮规划/);
+  assert.match(AGENT_SYSTEM_INSTRUCTION, /跨轮总步数 ≤ 5 步/);
+  assert.match(AGENT_SYSTEM_INSTRUCTION, /【上轮执行结果】/);
+  assert.match(AGENT_SYSTEM_INSTRUCTION, /"done":true/);
+});
+
+test('POST /api/ai/agent rejects an out-of-range round with invalid_request', async () => {
+  const tooBig = await callAgent({ text: '明天下午3点和张三开会', round: AGENT_MAX_ROUNDS + 1 });
+  assert.equal(tooBig.status, 400);
+  assert.equal(tooBig.data.code, 'invalid_request');
+  assert.deepEqual((tooBig.data as unknown as { details?: unknown }).details, {
+    max_rounds: AGENT_MAX_ROUNDS,
+  });
+
+  for (const bad of [0, -1, 1.5, '2']) {
+    const res = await callAgent({ text: '明天下午3点和张三开会', round: bad });
+    assert.equal(res.status, 400, `round=${String(bad)} 应被拒绝`);
+    assert.equal(res.data.code, 'invalid_request');
+  }
+});
+
+test('server sanitizes observations shape before echoing them back', () => {
+  const { observations, corrections } = sanitizeAgentObservations([
+    { step_index: 1, tool: 'search_objects', ok: true, result_summary: '命中 2 条', junk: 'x' },
+    { step_index: 'x', tool: 'create_object', ok: true, result_summary: 'bad index' },
+  ]);
+  assert.deepEqual(observations, [
+    { step_index: 1, tool: 'search_objects', ok: true, result_summary: '命中 2 条' },
+  ]);
+  assert.equal(corrections.length, 1);
+});
+
+test('real AI endpoint: observation round 2 sees the previous round results', async (t) => {
+  const candidateBlock = buildCandidateBlock(EXAMPLE_TEXT, CANDIDATE_OBJECTS, { kind: 'home' });
+  const allowedSpecUrns = Object.values(SPEC_URNS);
+  const now = new Date();
+
+  let first: { status: number; data: AgentResponse };
+  try {
+    first = await callAgent({
+      text: EXAMPLE_TEXT,
+      scope: '【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。',
+      candidates: candidateBlock.block,
+      schema_digest: buildAgentSchemaDigest(allowedSpecUrns),
+      rules_hint: '',
+      settings: {},
+      tz_offset_minutes: -now.getTimezoneOffset(),
+      time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      allowed_spec_urns: allowedSpecUrns,
+      round: 1,
+    });
+  } catch (err) {
+    t.skip(`真实 AI 端点不可达，跳过观察回路用例：${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  if (first.status !== 200 || (first.data.steps ?? []).length === 0) {
+    t.skip(
+      `真实 AI 端点不可用或未返回 steps（HTTP ${first.status}：${first.data.error ?? 'empty steps'}），不伪造响应。`
+    );
+    return;
+  }
+  assert.equal(first.data.round, 1);
+
+  // 用第一轮真实输出构造 observation（不伪造模型输出，只回传执行结果摘要）
+  const observations = (first.data.steps ?? []).map((step, index) => ({
+    step_index: index + 1,
+    tool: step.tool,
+    ok: true,
+    result_summary: `已完成 ${step.tool}（客户端执行成功）`,
+  }));
+
+  let second: { status: number; data: AgentResponse };
+  try {
+    second = await callAgent({
+      text: EXAMPLE_TEXT,
+      scope: '【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。',
+      candidates: candidateBlock.block,
+      schema_digest: buildAgentSchemaDigest(allowedSpecUrns),
+      rules_hint: '',
+      settings: {},
+      tz_offset_minutes: -now.getTimezoneOffset(),
+      time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      allowed_spec_urns: allowedSpecUrns,
+      observations,
+      round: 2,
+    });
+  } catch (err) {
+    t.skip(`真实 AI 端点不可达，跳过第二轮：${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  if (second.status !== 200) {
+    t.skip(`第二轮真实端点不可用（HTTP ${second.status}），不伪造响应。`);
+    return;
+  }
+  assert.equal(second.data.round, 2);
+  // 第二轮：模型要么结束（空 steps / done），要么给出补充步骤（仍 ≤5 步，且无 C5 工具）
+  const secondSteps = second.data.steps ?? [];
+  assert.ok(secondSteps.length <= 5, `第二轮 steps 不超过 5 步，实际 ${secondSteps.length}`);
+  for (const step of secondSteps) {
+    assert.ok(
+      !['merge_objects', 'delete_object', 'convert_object', 'purge_object', 'exec', 'network'].includes(
+        step.tool
+      ),
+      `观察回路不得解锁 C5/exec 工具：${step.tool}`
+    );
+  }
+  if (Array.isArray(second.data.observations)) {
+    assert.equal(second.data.observations.length, observations.length);
   }
 });

@@ -15,13 +15,20 @@
  * 纯逻辑、零 DOM/网络依赖：单测用内存实现注入 `AgentPlanContext` 即可。
  */
 import {
+  AGENT_MAX_OBSERVATION_CHARS,
+  AGENT_MAX_ROUNDS,
   AGENT_MAX_STEPS,
   AGENT_RELATION_KINDS,
+  AGENT_STEP_TIMEOUT_MS,
+  AGENT_TOTAL_TIMEOUT_MS,
   SPEC_URNS,
   getSpec,
+  isToolAllowedForPermission,
   sanitizeAgentSteps,
   validateObjectPayload,
+  type AgentObservation,
   type AgentRelationKind,
+  type AgentToolPermission,
   type AgentToolSpec,
   type AgentStep,
   type ProcessingOutputRef,
@@ -161,12 +168,28 @@ export interface AgentPlanContext {
   allowedIds: ReadonlySet<string>;
   /** Scope-locked spec urns for new objects (empty = no extra restriction). */
   allowedSpecUrns?: readonly string[];
+  /** L4 task permission scope: tools outside TOOLS_BY_PERMISSION are refused. */
+  permissionScope?: AgentToolPermission;
+  /**
+ * Shared temp_id → object_id map across observation-loop rounds, so a later
+ * round can reference `{temp_id:'ev1'}` created in an earlier round.
+ */
+  tempIds?: Map<string, string>;
   listObjects(): Promise<ShiguangObject[]>;
   getObject(objectId: string): Promise<ShiguangObject | null>;
   createObject(input: AgentCreateObjectInput): Promise<ShiguangObject>;
   patchObject(input: AgentPatchObjectInput): Promise<{ object: ShiguangObject; changed: boolean }>;
   createTask(input: AgentCreateTaskInput): Promise<ShiguangObject>;
   putRelation(input: { srcId: string; dstId: string; kind: AgentRelationKind }): Promise<void>;
+}
+
+export interface AgentStepResult {
+  /** 1-based global step index (across loop rounds when offset is given). */
+  step_index: number;
+  tool: string;
+  ok: boolean;
+  /** Clipped human/model-readable summary (≤600 chars). */
+  result_summary: string;
 }
 
 export interface AgentPlanOutcome {
@@ -184,6 +207,8 @@ export interface AgentPlanOutcome {
   answer?: string;
   executedSteps: number;
   skippedSteps: number;
+  /** Per-step observation records (feed into the next planning round). */
+  stepResults: AgentStepResult[];
 }
 
 interface ResolvedRef {
@@ -209,10 +234,57 @@ function summarizePayloadFields(payload: Record<string, unknown>): string {
   return keys.slice(0, 4).join('、');
 }
 
+function clipSummary(text: string): string {
+  return text.trim().slice(0, AGENT_MAX_OBSERVATION_CHARS);
+}
+
 export interface ExecuteAgentPlanInput {
   steps: readonly AgentStep[];
   answer?: string;
   ctx: AgentPlanContext;
+  /** Global step index offset when this plan is a later observation-loop round. */
+  stepIndexOffset?: number;
+  /** Per tool-call timeout (ADR-007 D5: 20s per step). */
+  stepTimeoutMs?: number;
+}
+
+/**
+ * Wraps every async write/read primitive with a per-call timeout so one hung
+ * tool call degrades into a `correction` instead of stalling the whole loop.
+ */
+function withStepTimeouts(ctx: AgentPlanContext, timeoutMs: number): AgentPlanContext {
+  const guard = <T>(fn: () => Promise<T>, label: string): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        reject(new Error(`${label} 执行超时（>${Math.round(timeoutMs / 1000)}s）`));
+      }, timeoutMs);
+      fn().then(
+        (value) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (err) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(err);
+        }
+      );
+    });
+  return {
+    ...ctx,
+    listObjects: () => guard(() => ctx.listObjects(), 'listObjects'),
+    getObject: (objectId) => guard(() => ctx.getObject(objectId), 'getObject'),
+    createObject: (input) => guard(() => ctx.createObject(input), 'createObject'),
+    patchObject: (input) => guard(() => ctx.patchObject(input), 'patchObject'),
+    createTask: (input) => guard(() => ctx.createTask(input), 'createTask'),
+    putRelation: (input) => guard(() => ctx.putRelation(input), 'putRelation'),
+  };
 }
 
 /**
@@ -221,12 +293,15 @@ export interface ExecuteAgentPlanInput {
  * safe steps still run.
  */
 export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<AgentPlanOutcome> {
-  const { ctx } = input;
+  const stepTimeoutMs = input.stepTimeoutMs ?? AGENT_STEP_TIMEOUT_MS;
+  const ctx = stepTimeoutMs > 0 ? withStepTimeouts(input.ctx, stepTimeoutMs) : input.ctx;
   const outputs: ProcessingOutputRef[] = [];
   const relationNotes: string[] = [];
   const corrections: string[] = [];
   const createdIds: string[] = [];
   const affectedIds: string[] = [];
+  const stepResults: AgentStepResult[] = [];
+  const stepOffset = input.stepIndexOffset ?? 0;
   const rememberAffected = (id: string) => {
     if (id && !affectedIds.includes(id)) affectedIds.push(id);
   };
@@ -241,7 +316,7 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
 
   /** Ids the model is allowed to resolve (candidates ∪ search hits ∪ created). */
   const allowedIds = new Set<string>(ctx.allowedIds);
-  const tempIds = new Map<string, string>();
+  const tempIds = input.ctx.tempIds ?? new Map<string, string>();
   const liveObjects = new Map<string, ShiguangObject>();
   const refreshLive = async () => {
     const list = await ctx.listObjects();
@@ -309,6 +384,28 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
   for (let index = 0; index < sanitized.steps.length; index += 1) {
     const step = sanitized.steps[index]!;
     const stepLabel = `step#${index + 1} ${step.tool}`;
+    const stepIndex = stepOffset + index + 1;
+    let stepOk = false;
+    let stepSummary = '';
+    const correctionsBefore = corrections.length;
+
+    // L4 task permission_scope whitelist (ADR-007 §3.3): tool must be inside
+    // TOOLS_BY_PERMISSION[scope]; network/exec scopes are not opened in v1.
+    if (ctx.permissionScope && !isToolAllowedForPermission(step.tool, ctx.permissionScope)) {
+      pushCorrection(
+        corrections,
+        `${stepLabel} 工具 ${step.tool} 超出任务权限范围 ${ctx.permissionScope}，已跳过`
+      );
+      skippedSteps += 1;
+      stepResults.push({
+        step_index: stepIndex,
+        tool: step.tool,
+        ok: false,
+        result_summary: clipSummary(`权限不足：${ctx.permissionScope} 不允许 ${step.tool}`),
+      });
+      continue;
+    }
+
     try {
       switch (step.tool) {
         case 'search_objects': {
@@ -341,6 +438,13 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
           if (hits.length === 0) {
             pushCorrection(corrections, `${stepLabel}「${step.args.query}」未检索到已有对象`);
           }
+          stepOk = true;
+          stepSummary =
+            hits.length > 0
+              ? `检索「${String(step.args.query ?? '').trim()}」命中 ${hits.length} 条：${hits
+                  .map((hit) => `${hit.object_id} ${objectTitleOrId(hit)}`)
+                  .join('；')}`
+              : `检索「${String(step.args.query ?? '').trim()}」未命中已有对象`;
           executedSteps += 1;
           break;
         }
@@ -361,6 +465,8 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
             break;
           }
           rememberAffected(fresh.object_id);
+          stepOk = true;
+          stepSummary = `读取${getSpecLabel(fresh.spec_urn)}「${objectTitleOrId(fresh)}」(${fresh.object_id})`;
           executedSteps += 1;
           break;
         }
@@ -395,6 +501,8 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
             action: 'created',
             summary: `新建${getSpecLabel(created.spec_urn)}「${objectTitleOrId(created)}」`,
           });
+          stepOk = true;
+          stepSummary = `新建${getSpecLabel(created.spec_urn)}「${objectTitleOrId(created)}」(${created.object_id})`;
           executedSteps += 1;
           break;
         }
@@ -427,13 +535,14 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
             action: 'created',
             summary: `新建任务「${objectTitleOrId(created)}」`,
           });
+          stepOk = true;
+          stepSummary = `新建任务「${objectTitleOrId(created)}」(${created.object_id})`;
           executedSteps += 1;
           break;
         }
         case 'patch_object':
         case 'set_reminder': {
-          const rawRef =
-            step.tool === 'patch_object' ? { object_id: step.args.object_id } : { object_id: step.args.object_id };
+          const rawRef = { object_id: step.args.object_id };
           const resolved = await resolveRef(rawRef, stepLabel);
           if ('reason' in resolved) {
             pushCorrection(corrections, `${stepLabel} ${resolved.reason}`);
@@ -463,19 +572,22 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
           liveObjects.set(applied.object.object_id, applied.object);
           rememberAffected(applied.object.object_id);
           const changedFields = summarizePayloadFields(payload);
+          const outSummary =
+            step.tool === 'set_reminder'
+              ? `设置${getSpecLabel(applied.object.spec_urn)}「${objectTitleOrId(applied.object)}」提醒${
+                  step.args.reminder_at ? '' : '（取消）'
+                }`
+              : `更新${getSpecLabel(applied.object.spec_urn)}「${objectTitleOrId(applied.object)}」${
+                  changedFields ? `（${changedFields}）` : ''
+                }`;
           outputs.push({
             object_id: applied.object.object_id,
             spec_urn: applied.object.spec_urn,
             action: 'updated',
-            summary:
-              step.tool === 'set_reminder'
-                ? `设置${getSpecLabel(applied.object.spec_urn)}「${objectTitleOrId(applied.object)}」提醒${
-                    step.args.reminder_at ? '' : '（取消）'
-                  }`
-                : `更新${getSpecLabel(applied.object.spec_urn)}「${objectTitleOrId(applied.object)}」${
-                    changedFields ? `（${changedFields}）` : ''
-                  }`,
+            summary: outSummary,
           });
+          stepOk = true;
+          stepSummary = `${outSummary}(${applied.object.object_id})`;
           executedSteps += 1;
           break;
         }
@@ -529,12 +641,16 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
                 ? `关联引用「${dstTitle}」`
                 : `关联「${dstTitle}」`;
           if (!relationNotes.includes(note)) relationNotes.push(note);
+          stepOk = true;
+          stepSummary = `写入关系 ${kind}：${objectTitleOrId(srcObject)} → ${dstTitle}`;
           executedSteps += 1;
           break;
         }
         case 'answer': {
           const text = String(step.args.text ?? '').trim();
           if (text) answerText = answerText ? `${answerText}\n${text}` : text;
+          stepOk = true;
+          stepSummary = text ? `回答：${text}` : '回答（空）';
           executedSteps += 1;
           break;
         }
@@ -550,6 +666,20 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
       );
       skippedSteps += 1;
     }
+
+    if (!stepOk && !stepSummary) {
+      const lastCorrection = corrections[corrections.length - 1];
+      stepSummary =
+        corrections.length > correctionsBefore && lastCorrection
+          ? lastCorrection
+          : `${stepLabel} 未执行`;
+    }
+    stepResults.push({
+      step_index: stepIndex,
+      tool: step.tool,
+      ok: stepOk,
+      result_summary: clipSummary(stepSummary || `${stepLabel} ${stepOk ? '完成' : '未执行'}`),
+    });
   }
 
   if (sanitized.steps.length < input.steps.length) {
@@ -568,6 +698,7 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
     ...(answerText ? { answer: answerText } : {}),
     executedSteps,
     skippedSteps,
+    stepResults,
   };
 }
 
@@ -605,3 +736,349 @@ export function formatAgentOutcomeNotice(outcome: AgentPlanOutcome): string {
 
 /** Re-exported for tests that want to assert the shared tool catalogue. */
 export type { AgentToolSpec, AgentStep };
+
+// ---------------------------------------------------------------------------
+// Observation loop (ADR-007 §3.2 Plan → Act → Observe, max 3 rounds / 5 steps / 90s)
+// ---------------------------------------------------------------------------
+
+export interface AgentLoopPlanResponse {
+  steps?: unknown;
+  answer?: string;
+  done?: boolean;
+  corrections?: string[];
+  provider?: string;
+  model_name?: string;
+}
+
+export interface AgentLoopRequestInput {
+  /** 1-based round (1 = initial plan, ≥2 = replan with observations). */
+  round: number;
+  /** Observations from all previous rounds (shape: step_index/tool/ok/result_summary). */
+  observations: AgentObservation[];
+  /** Remaining total step budget (AGENT_MAX_STEPS minus already consumed steps). */
+  remainingSteps: number;
+  /** Aborted when the per-round timeout fires. */
+  signal?: AbortSignal;
+}
+
+export interface AgentLoopRoundRecord {
+  round: number;
+  steps: AgentStep[];
+  outcome: AgentPlanOutcome;
+  observations: AgentObservation[];
+}
+
+export type AgentLoopStopReason =
+  | 'done'
+  | 'empty'
+  | 'round_limit'
+  | 'step_limit'
+  | 'timeout'
+  | 'failed'
+  | 'request_failed';
+
+export interface AgentLoopOutcome extends AgentPlanOutcome {
+  roundsRequested: number;
+  stopReason: AgentLoopStopReason;
+  observations: AgentObservation[];
+  roundRecords: AgentLoopRoundRecord[];
+  /** True when no usable plan was obtained (caller may fall back to triage). */
+  unavailable: boolean;
+}
+
+export interface ExecuteAgentLoopInput {
+  requestPlan: (req: AgentLoopRequestInput) => Promise<AgentLoopPlanResponse | null>;
+  ctx: AgentPlanContext;
+  maxRounds?: number;
+  maxSteps?: number;
+  /** Whole-loop budget (ADR-007 D5: 90s). */
+  totalTimeoutMs?: number;
+  /** Per tool-call timeout (ADR-007 D5: 20s). */
+  stepTimeoutMs?: number;
+  /** Per planning request timeout; clamped to the remaining loop budget. */
+  planTimeoutMs?: number;
+  now?: () => number;
+  /** Called after each round executes (used by task runtime to append logs/artifacts). */
+  onPlanExecuted?: (record: AgentLoopRoundRecord) => Promise<void> | void;
+}
+
+class AgentLoopTimeoutError extends Error {}
+
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map((item) => stableStringify(item)).join(',')}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
+    .join(',')}}`;
+}
+
+/** Stable call signature for cross-round duplicate detection. */
+export function agentCallSignature(tool: string, args: unknown): string {
+  return `${tool}:${stableStringify(args ?? {})}`;
+}
+
+async function withRoundTimeout<T>(
+  fn: (signal?: AbortSignal) => Promise<T>,
+  timeoutMs: number
+): Promise<{ timedOut: true } | { timedOut: false; value: T }> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const value = await Promise.race([
+      fn(controller?.signal),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          controller?.abort();
+          reject(new AgentLoopTimeoutError('agent round timeout'));
+        }, timeoutMs);
+      }),
+    ]);
+    return { timedOut: false, value };
+  } catch (err) {
+    if (err instanceof AgentLoopTimeoutError) return { timedOut: true };
+    throw err;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/**
+ * Plan → Act → Observe loop (client side):
+ * - each round calls `requestPlan({round, observations, remainingSteps})`;
+ * - a round with `done: true` or empty steps ends the loop;
+ * - whole loop shares the injected `AgentPlanContext` (hence one UndoBatch);
+ * - total steps ≤ maxSteps (default 5), rounds ≤ maxRounds (default 3),
+ *   per-round timeout 20s, whole-loop timeout 90s;
+ * - duplicate (tool,args) calls from earlier rounds are skipped with a correction;
+ * - a round where every step failed stops the loop (`failed`).
+ */
+export async function executeAgentLoop(input: ExecuteAgentLoopInput): Promise<AgentLoopOutcome> {
+  const maxRounds = Math.max(
+    1,
+    Math.min(AGENT_MAX_ROUNDS, input.maxRounds ?? AGENT_MAX_ROUNDS)
+  );
+  const maxSteps = Math.max(1, Math.min(AGENT_MAX_STEPS, input.maxSteps ?? AGENT_MAX_STEPS));
+  const totalTimeoutMs = input.totalTimeoutMs ?? AGENT_TOTAL_TIMEOUT_MS;
+  const stepTimeoutMs = input.stepTimeoutMs ?? AGENT_STEP_TIMEOUT_MS;
+  // One planning request may take tens of seconds (real endpoints do); it is
+  // bounded by the remaining part of the whole-loop budget instead of 20s.
+  const planTimeoutMs = input.planTimeoutMs ?? AGENT_TOTAL_TIMEOUT_MS;
+  const now = input.now ?? (() => Date.now());
+  const startedAt = now();
+
+  const outputs: ProcessingOutputRef[] = [];
+  const relationNotes: string[] = [];
+  const corrections: string[] = [];
+  const createdIds: string[] = [];
+  const affectedIds: string[] = [];
+  const stepResults: AgentStepResult[] = [];
+  const observations: AgentObservation[] = [];
+  const roundRecords: AgentLoopRoundRecord[] = [];
+  const priorSignatures = new Set<string>();
+  const baseAllowedIds = new Set(input.ctx.allowedIds);
+  // Shared with every round so `{temp_id}` created earlier still resolves.
+  const sharedTempIds = input.ctx.tempIds ?? new Map<string, string>();
+  let answerText = '';
+  let executedSteps = 0;
+  let skippedSteps = 0;
+  let consumed = 0;
+  let roundsRequested = 0;
+  let stopReason: AgentLoopStopReason = 'round_limit';
+
+  const appendAnswer = (text: string | undefined) => {
+    const clean = (text ?? '').trim();
+    if (!clean) return;
+    if (!answerText) {
+      answerText = clean;
+      return;
+    }
+    if (!answerText.includes(clean)) answerText = `${answerText}\n${clean}`;
+  };
+
+  for (let round = 1; round <= maxRounds; round += 1) {
+    if (now() - startedAt > totalTimeoutMs) {
+      stopReason = 'timeout';
+      break;
+    }
+    const remainingSteps = maxSteps - consumed;
+    if (remainingSteps <= 0) {
+      stopReason = 'step_limit';
+      break;
+    }
+
+    roundsRequested += 1;
+    let response: AgentLoopPlanResponse | null = null;
+    const roundDeadline = Math.max(
+      1,
+      Math.min(planTimeoutMs, totalTimeoutMs - (now() - startedAt))
+    );
+    try {
+      const result = await withRoundTimeout(
+        (signal) =>
+          input.requestPlan({
+            round,
+            observations: observations.map((item) => ({ ...item })),
+            remainingSteps,
+            ...(signal ? { signal } : {}),
+          }),
+        roundDeadline
+      );
+      if (result.timedOut) {
+        pushCorrection(corrections, `第 ${round} 轮规划超时（>${Math.round(roundDeadline / 1000)}s）`);
+        stopReason = 'timeout';
+        break;
+      }
+      response = result.value;
+    } catch (err) {
+      pushCorrection(
+        corrections,
+        `第 ${round} 轮规划失败：${err instanceof Error ? err.message : String(err)}`
+      );
+      stopReason = 'request_failed';
+      break;
+    }
+    if (!response) {
+      stopReason = roundsRequested === 1 ? 'empty' : 'request_failed';
+      break;
+    }
+    if (Array.isArray(response.corrections)) {
+      for (const message of response.corrections) {
+        if (typeof message === 'string' && message.trim()) pushCorrection(corrections, message);
+      }
+    }
+
+    const rawHadSteps = Array.isArray(response.steps) && response.steps.length > 0;
+    const doneFlag = response.done === true;
+    const sanitized = sanitizeAgentSteps(response.steps ?? [], remainingSteps);
+    for (const message of sanitized.corrections) pushCorrection(corrections, message);
+    const validSteps = sanitized.steps;
+
+    if (validSteps.length === 0) {
+      appendAnswer(response.answer);
+      if (rawHadSteps) {
+        stopReason = 'failed';
+      } else {
+        stopReason = doneFlag ? 'done' : 'empty';
+      }
+      break;
+    }
+
+    // Cross-round duplicate call dedup (within one round the same call may be
+    // intentional, e.g. a batch of patch_object on several fields).
+    const stepsToRun: AgentStep[] = [];
+    for (const step of validSteps) {
+      const signature = agentCallSignature(step.tool, step.args);
+      if (priorSignatures.has(signature)) {
+        pushCorrection(corrections, `第 ${round} 轮 ${step.tool} 与上一轮重复调用，已跳过`);
+        skippedSteps += 1;
+        continue;
+      }
+      stepsToRun.push(step);
+    }
+    if (stepsToRun.length === 0) {
+      appendAnswer(response.answer);
+      stopReason = doneFlag ? 'done' : 'empty';
+      break;
+    }
+
+    const roundCtx: AgentPlanContext = {
+      ...input.ctx,
+      allowedIds: new Set<string>([
+        ...baseAllowedIds,
+        ...createdIds,
+        ...affectedIds,
+      ]),
+      tempIds: sharedTempIds,
+    };
+    const planOutcome = await executeAgentPlan({
+      steps: stepsToRun,
+      answer: response.answer,
+      ctx: roundCtx,
+      stepIndexOffset: consumed,
+      stepTimeoutMs,
+    });
+
+    for (const step of stepsToRun) {
+      priorSignatures.add(agentCallSignature(step.tool, step.args));
+    }
+    consumed += validSteps.length;
+    executedSteps += planOutcome.executedSteps;
+    skippedSteps += planOutcome.skippedSteps;
+    for (const output of planOutcome.outputs) outputs.push(output);
+    for (const note of planOutcome.relationNotes) {
+      if (!relationNotes.includes(note)) relationNotes.push(note);
+    }
+    for (const correction of planOutcome.corrections) pushCorrection(corrections, correction);
+    for (const id of planOutcome.createdIds) {
+      if (!createdIds.includes(id)) createdIds.push(id);
+    }
+    for (const id of planOutcome.affectedIds) {
+      if (!affectedIds.includes(id)) affectedIds.push(id);
+    }
+    for (const result of planOutcome.stepResults) stepResults.push(result);
+    const roundObservations: AgentObservation[] = planOutcome.stepResults.map((result) => ({
+      step_index: result.step_index,
+      tool: result.tool,
+      ok: result.ok,
+      result_summary: result.result_summary,
+    }));
+    observations.push(...roundObservations);
+    appendAnswer(planOutcome.answer);
+
+    const record: AgentLoopRoundRecord = {
+      round,
+      steps: stepsToRun,
+      outcome: planOutcome,
+      observations: roundObservations,
+    };
+    roundRecords.push(record);
+    if (input.onPlanExecuted) {
+      try {
+        await input.onPlanExecuted(record);
+      } catch {
+        // Progress persistence must never abort the execution loop itself.
+      }
+    }
+
+    if (planOutcome.stepResults.length > 0 && planOutcome.stepResults.every((item) => !item.ok)) {
+      stopReason = 'failed';
+      break;
+    }
+    if (doneFlag) {
+      stopReason = 'done';
+      break;
+    }
+    if (consumed >= maxSteps) {
+      stopReason = 'step_limit';
+      break;
+    }
+    if (round >= maxRounds) {
+      stopReason = 'round_limit';
+      break;
+    }
+  }
+
+  const unavailable =
+    roundsRequested === 0 ||
+    stopReason === 'request_failed' ||
+    (stopReason === 'empty' && roundsRequested <= 1 && roundRecords.length === 0 && !answerText);
+
+  return {
+    outputs,
+    relationNotes,
+    corrections,
+    createdIds,
+    affectedIds,
+    ...(answerText ? { answer: answerText } : {}),
+    executedSteps,
+    skippedSteps,
+    stepResults,
+    roundsRequested,
+    stopReason,
+    observations,
+    roundRecords,
+    unavailable,
+  };
+}

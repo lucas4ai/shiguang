@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { runAITriage, type TriageAttachmentInput } from './triage';
+import { AGENT_MAX_ROUNDS } from '../../packages/core/src/agent-tools';
 import { runAIAgent } from './agent';
 import { readAIEngineConfig } from './config';
 import {
@@ -407,12 +408,34 @@ export function createApp(options: CreateAppOptions = {}): Express {
         time_zone,
         allowed_spec_urns,
         target_object_id,
+        observations,
+        round,
       } = req.body ?? {};
 
       const cleanText = typeof text === 'string' ? text.trim() : '';
       if (!cleanText) {
         sendApiError(res, 400, '输入内容不能为空。', 'invalid_request');
         return;
+      }
+
+      let roundValue: number | undefined;
+      if (round !== undefined && round !== null) {
+        if (
+          typeof round !== 'number' ||
+          !Number.isInteger(round) ||
+          round < 1 ||
+          round > AGENT_MAX_ROUNDS
+        ) {
+          sendApiError(
+            res,
+            400,
+            `round 必须是 1..${AGENT_MAX_ROUNDS} 的整数。`,
+            'invalid_request',
+            { details: { max_rounds: AGENT_MAX_ROUNDS } }
+          );
+          return;
+        }
+        roundValue = round;
       }
 
       const promptVersion =
@@ -439,6 +462,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
         ...(typeof target_object_id === 'string' && target_object_id.trim()
           ? { target_object_id: target_object_id.trim() }
           : {}),
+        ...(observations !== undefined ? { observations } : {}),
+        ...(roundValue !== undefined ? { round: roundValue } : {}),
       });
 
       res.json({
@@ -449,6 +474,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
         source: result.source,
         latency_ms: result.latency_ms,
         steps: result.steps,
+        round: result.round,
+        ...(result.done === true ? { done: true } : {}),
+        ...(result.observations ? { observations: result.observations } : {}),
         ...(result.answer ? { answer: result.answer } : {}),
         ...(result.corrections.length > 0 ? { corrections: result.corrections } : {}),
       });

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   AGENT_FORBIDDEN_TOOLS,
+  AGENT_MAX_OBSERVATION_CHARS,
+  AGENT_MAX_ROUNDS,
   AGENT_MAX_STEPS,
   AGENT_RELATION_KINDS,
   AGENT_TOOL_NAMES,
@@ -10,7 +12,11 @@ import {
   isAgentToolName,
   isAgentWriteTool,
   renderAgentToolCatalog,
+  sanitizeAgentObservations,
   sanitizeAgentSteps,
+  isToolAllowedForPermission,
+  TOOLS_BY_PERMISSION,
+  visibleAgentToolSpecs,
 } from './agent-tools';
 
 test('tool registry: v1 whitelist is 8 deterministic tools, no C5/exec/network tools', () => {
@@ -111,4 +117,81 @@ test('sanitizeAgentSteps enforces arg shape and create_task permission scope', (
   assert.ok(corrections.some((line) => line.includes('payload')));
   assert.ok(corrections.some((line) => line.includes('permission_scope')));
   assert.deepEqual([...AGENT_RELATION_KINDS].sort(), ['attendee', 'references', 'related_to']);
+});
+
+test('TOOLS_BY_PERMISSION maps local_read/local_write and keeps network/exec closed (D4)', () => {
+  assert.deepEqual([...TOOLS_BY_PERMISSION.local_read].sort(), ['answer', 'get_object', 'search_objects']);
+  assert.ok(TOOLS_BY_PERMISSION.local_write.includes('create_object'));
+  assert.ok(TOOLS_BY_PERMISSION.local_write.includes('patch_object'));
+  assert.ok(TOOLS_BY_PERMISSION.local_write.includes('set_relation'));
+  assert.ok(TOOLS_BY_PERMISSION.local_write.includes('create_task'));
+  assert.equal(isToolAllowedForPermission('create_object', 'local_read'), false);
+  assert.equal(isToolAllowedForPermission('create_object', 'local_write'), true);
+  assert.equal(isToolAllowedForPermission('search_objects', 'local_write'), true);
+  // network / exec 在 Agent v1 不开放（D4）：白名单为空
+  assert.deepEqual([...TOOLS_BY_PERMISSION.network], []);
+  assert.deepEqual([...TOOLS_BY_PERMISSION.exec], []);
+  assert.equal(isToolAllowedForPermission('search_objects', 'network'), false);
+  assert.equal(isToolAllowedForPermission('search_objects', 'exec'), false);
+  assert.deepEqual(
+    visibleAgentToolSpecs('local_read').map((spec) => spec.name).sort(),
+    [...TOOLS_BY_PERMISSION.local_read].sort()
+  );
+  assert.equal(visibleAgentToolSpecs('exec').length, 0);
+});
+
+test('sanitizeAgentSteps honours a caller-supplied step budget', () => {
+  const raw = [
+    { tool: 'search_objects', args: { query: 'a' } },
+    { tool: 'search_objects', args: { query: 'b' } },
+    { tool: 'search_objects', args: { query: 'c' } },
+  ];
+  const limited = sanitizeAgentSteps(raw, 2);
+  assert.equal(limited.steps.length, 2);
+  assert.ok(limited.corrections.some((line) => line.includes('步数上限 2')));
+  assert.equal(sanitizeAgentSteps(raw, 0).steps.length, 0);
+  // 越界的预算被钳制到 AGENT_MAX_STEPS
+  const huge = sanitizeAgentSteps(
+    Array.from({ length: AGENT_MAX_STEPS + 1 }, (_, i) => ({
+      tool: 'search_objects',
+      args: { query: `q${i}` },
+    })),
+    99
+  );
+  assert.equal(huge.steps.length, AGENT_MAX_STEPS);
+});
+
+test('loop caps are 3 rounds / 5 steps (ADR-007 D5)', () => {
+  assert.equal(AGENT_MAX_ROUNDS, 3);
+  assert.equal(AGENT_MAX_STEPS, 5);
+});
+
+test('sanitizeAgentObservations shape-cleans observations and clips summaries', () => {
+  const { observations, corrections } = sanitizeAgentObservations([
+    { step_index: 1, tool: 'search_objects', ok: true, result_summary: 'x'.repeat(900), extra: 'drop me' },
+    { step_index: 2, tool: 'create_object', ok: false, result_summary: '缺少必填字段' },
+    { step_index: 2, tool: 'patch_object', ok: true, result_summary: '重复 step_index' },
+    { step_index: 0, tool: 'answer', ok: true, result_summary: '非法 step_index' },
+    { step_index: 3, tool: '', ok: true, result_summary: '缺少 tool' },
+    { step_index: 4, tool: 'answer', ok: 'yes', result_summary: 'ok 不是布尔值' },
+    'not-an-object',
+  ]);
+  assert.equal(observations.length, 2);
+  assert.equal(observations[0]!.step_index, 1);
+  assert.equal(observations[0]!.ok, true);
+  assert.equal(observations[0]!.result_summary.length, AGENT_MAX_OBSERVATION_CHARS);
+  assert.deepEqual(observations[1], {
+    step_index: 2,
+    tool: 'create_object',
+    ok: false,
+    result_summary: '缺少必填字段',
+  });
+  assert.equal('extra' in (observations[0] as unknown as Record<string, unknown>), false);
+  assert.equal(corrections.length, 5);
+
+  assert.deepEqual(sanitizeAgentObservations(undefined), { observations: [], corrections: [] });
+  assert.deepEqual(sanitizeAgentObservations('oops'), {
+    observations: [],
+    corrections: ['observations 不是数组，已忽略'],
+  });
 });

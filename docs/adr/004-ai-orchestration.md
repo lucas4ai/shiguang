@@ -45,6 +45,22 @@
 - 修改「改成每月 20 号扣款」→ `items` 只含 `billing_cycle`/`due_at`，无 `answer`；
 - 混合「现在金额多少？顺便把状态改成已付」→ `answer` 引用 145.00 CNY + `items` 只含 `status: paid`。
 
+### 2.1.1 object 作用域 = 默认目标、允许跨对象（owner 需求）
+
+**问题**：用户在某个对象详情页输入的内容可能与其他对象有关（「顺便把『张三』的生日提醒一下」「给『张三』加电话」「明天和张三开会」），旧契约把 object 作用域硬锁在 `[target.spec_urn]`，`filterTriageItemsByScope` 丢掉其他 spec 的输出，AI 无法跳出当前对象交互。
+
+**契约（默认目标 ≠ 硬锁定；跨对象 ≠ 乱改）**：
+
+1. **提示词**（`buildScopeHintCore` object 分支）：【默认目标对象】默认优先处理当前这一条 `{label}` 对象「`title`」（追加/修改、部分更新、不改 title）；但用户明确提到其他对象或跨对象关系时（提到别的对象名称、给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），**可以跨对象处理**：输出对应的 items（含其他 `spec_urn`，或 `object_id` 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不得无依据改动其他对象，也不得重复创建已有对象（优先命中候选里的同义对象）。问答 answer 规则与 C5 跨对象 merge/delete/convert 规范句式保持不变。
+2. **允许范围**：object 作用域的 `resolveAllowedSpecUrns` = 全部已注册 spec（不再 `[target.spec_urn]`）；`targetObjectId` 仍指向默认目标对象。
+3. **候选注入**：object 作用域也注入【候选对象】块（`buildCandidateBlock` 候选池 = 全部 live 对象，默认目标行标 `（默认目标）`），AI 可引用其他对象真实 `object_id`；同时仍注入【当前对象完整信息】全字段。
+4. **写入路由**（`runAITriageForRaw` 统一 items 循环）：
+   - 同 spec 且无独立 `object_id` → 合并/局部更新默认目标对象（原 `applyAIPartialUpdate` 路径，默认行为不变）；
+   - 带 `object_id`（白名单：本次候选 ∪ target）→ 更新该对象（复用 `applyAIPartialUpdate`，spec 不符/已删/越界则丢弃 object_id 走新建 + corrections）；
+   - 其他 spec（或同 spec 明确新建）→ 走正常新建路径（`normalizeItem` 全字段 + `applySpecCreationDefaults` + `routeCapture`）；`affectedIds` / `outputs` 覆盖所有 touched 对象；未提及的默认目标不写（仅纯问答/无其他输出时保留 raw 血缘）。
+5. **Agent 路径**：`detectAgentIntent` 触发与 `runAIAgentForRaw` 同样允许 object 作用域（复合/多步线索时），allowedSpecUrns 放开，candidateIds 含默认目标，`target_object_id` 传入默认目标。
+6. **约束**：AI 只能改/建用户明确提到的对象；人工锁与 30s 整批撤销不变。真实端点验收（`server/ai/pipeline.test.ts`）：bill 上下文 + 联系人候选下输入「顺便把『张三』的生日提醒一下」/「给『张三』加电话 138…」→ items 含 contact 且 bill 不被乱改；「跟『张三』明天下午3点开会」→ event + attendee。
+
 ### 2.2 新建 / 转换对象全字段赋值（含显式 null）
 
 **问题**（owner 反馈）：新建对象时 AI 只填「关键信息」。实测 `text="OpenAI"` 的 todo payload 只有 title/status/priority/started_at/due_at/notes，`reminder_at`/`completed_at`/`cancelled_at`/`subtasks`/`recurrence`/`location` 被直接省略，详情页出现大片空字段；同时还凭空造了无依据的 `due_at`。
@@ -132,9 +148,12 @@
 
 **契约**：
 
-1. **输入后不自动跳转**：`runAITriageForRaw` 成功分支不再 `navigateView` / `setSelectedObjectId`；`handleScopeSubmit` 及确定性命令（scope handlers / `parseLocalObjectCommand`）成功路径同样不跳转、不选中、不改滚动位置。仅用户显式操作（点击卡片、按钮、弹窗确认，或点击 toast 的「查看对象」）才跳转。
+1. **输入后不自动跳转**：`runAITriageForRaw` 成功分支不再 `navigateView` / `setSelectedObjectId`；`handleScopeSubmit` 及确定性命令（scope handlers / `parseLocalObjectCommand`）成功路径同样不跳转、不选中、不改滚动位置。仅用户显式操作（点击卡片、按钮、弹窗确认，或点击 toast 的「查看」）才跳转。
 2. **统一右下角 Toast**：删除顶栏 notice banner 与 `notice` 状态；`showNotice(kind, text, options?)` 统一驱动 `src/components/shared/Toast.tsx` 的 `ToastHost`（`fixed right-6 bottom-6 z-[70] w-[360px]`，不占文档流、不影响 §4.4 布局铁律）。支持 `info` / `error` 配色、关闭按钮、淡入上移 140ms 轻量动画（reduced-motion 关闭）。所有视图（含 capture 首页）共用同一 host；同时到达的 toast 不吞并，最多叠 4 条（`toastState.ts` 纯函数 `appendToast/removeToast`，超限丢最旧）。
-3. **「查看对象」**：toast 可携带 `objectId`（本次新建/更新/合并目标；已软删除/已合并源不显示该按钮）。点击后关闭 toast 并 `openObjectById(objectId)`（`navigateView(resolveViewForSpec(spec_urn))` + 选中对象）。不点击不跳。
+3. **「查看」与按动作分组的分行**（owner：「新增 `待办` … `联系人` … 一行一个；查看是对对象，而不是仅一个查看」+ 摘要模板改为「动作分组」）：
+   - `ToastItem.lines?: ToastLine[]`（`{ action: 'created'|'updated'|'deleted', specLabel, text: '标题（关键字段摘要）', objectId? }`）。无 lines 的 toast 保持原 `text` 渲染；有 lines 时按「**新增：/更新：/删除：**」三组归类渲染（`groupToastLines`，created→updated→deleted）：每组标题行加粗，其下每行一个对象 = 反引号式类型标签 + ≤60 字摘要（按 spec 抽取关键字段：todo due_at/priority/status、contact birthday/phone/category、bill amount/currency/due_at、event start_at/location、note 摘要/字数、idea/task status、clip source_url、media media_kind）；组内最多 4 行，超出显示「等 N 条」（`sliceToastLines`）。
+   - 单对象结果也走同格式（一行）。摘要由纯函数 `formatTriageOutputLines`（`scopeActions.ts`）生成，`runAITriageForRaw` 与 Agent 路径把 outputs 对应的写入后对象汇总为 lines（含每对象 `objectId`）；确定性 scope-command（合并/删除/转类型）由 `parseTriageMessageLines` 从 message 文案提取「新增/更新/删除「标题」」句子归组（其余文案留在 toast 正文）。`notifyBatchOutcome` 统一传入 `pushToast({ lines, rejectable })`。
+   - 每行末尾跟「查看」「拒绝」两个小按钮：查看 = `onViewObject(toastId, objectId)` → `openObjectById(objectId)`（`navigateView(resolveViewForSpec(spec_urn))` + 选中对象）；多行时只关闭该行（全部看完才移除 toast 并放弃撤销批）。拒绝 = 所有组共用同一个 UndoBatch，任意「拒绝」按钮触发同一次整批 30s 回滚 + 恢复草稿（重复的拒绝按钮点击等价）。无 lines 的旧 toast 仍显示单个「查看对象」按钮。倒计时逻辑不变。
 4. **「拒绝」= 30 秒内撤销**：提交时创建 `UndoBatch`（`src/utils/undoBatch.ts`）并快照关系表；所有写路径（`applyHumanFieldPatch` / `applyHumanFieldPatchBatch` / `createScopedObject` / `mergeObjects` / `softDeleteObject` / `handleSetTodoStatus` 及 `runAITriageForRaw` 的三条写入分支）在写入前经 `recordUndoObjectBefore` 记录对象 BEFORE 快照（`null`=本次新建），提交结束由 `finalizeUndoBatch` 记录 AFTER 快照；`rawIds` / `runIds` 一并登记。AI 结果与确定性命令（如「标记已付」「合并」「删除」「转类型」）的 toast 均带「拒绝」+ 倒计时。
    - 拒绝时 `rollbackUndoBatch`：本次新建对象经 `IndexedDBRepository.hardDeleteObject` 硬删并清理其 search_docs / inverted index / doc_tokens / ops / relations / run_contributions / embeddings；本次修改/删除/合并的已有对象写回 BEFORE 状态（生成 `actor_kind:'system'`、`reason:'undo:<batchId>'` 的补偿 SyncOp，恢复 payload / tags / field_locks / raw_entry_ids / 墓碑字段）；关系按提交前快照恢复/删除；`deleteProcessingRun` / `deleteRawEntry` 清理本次原件与运行记录。
    - **并发保护**：回滚前用 `isSameObjectState(current, after)` 比对对象是否仍等于本次写入后的状态；已被后续修改的对象跳过并在结果 toast 里说明，不静默覆盖用户新编辑。

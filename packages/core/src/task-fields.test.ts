@@ -66,6 +66,25 @@ test('appendTaskLog / appendTaskArtifact preserve order and deduplicate', () => 
   assert.deepEqual(appendTaskArtifact([a], { name: 'b.md', kind: 'markdown' }), [a, { name: 'b.md', kind: 'markdown' }]);
 });
 
+test('task artifacts carry the produced object_id (A2 task runtime) through read/append', () => {
+  const produced = { name: '新建笔记「郭飞相关日程」', kind: 'urn:shiguang:object:note:1', object_id: 'obj_note_1' };
+  const withObject = appendTaskArtifact([], produced);
+  assert.deepEqual(withObject, [produced]);
+  // 同形状（含 object_id）去重
+  assert.deepEqual(appendTaskArtifact(withObject, produced), [produced]);
+  // 读回时 object_id 被保留，非法值被丢弃
+  const read = taskArtifactsOf({
+    payload: {
+      artifacts: [produced, { name: 'bad', kind: 'x', object_id: 123 }, { name: 'blob', kind: 'image', blob_id: 'blob_1' }],
+    },
+  });
+  assert.equal(read.length, 3);
+  assert.equal(read[0]!.object_id, 'obj_note_1');
+  assert.equal('object_id' in read[1]!, false);
+  assert.equal(read[2]!.blob_id, 'blob_1');
+  assert.equal('object_id' in read[2]!, false);
+});
+
 test('buildTaskLogLine / splitTaskLogTimestamp handle the timeline format', () => {
   const line = buildTaskLogLine('人工已授权执行权限', new Date(2026, 1, 1, 9, 5));
   assert.equal(line, '09:05 人工已授权执行权限');

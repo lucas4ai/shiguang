@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Check, Info, X } from 'lucide-react';
+import { AlertTriangle, Check, Eye, Info, X } from 'lucide-react';
+import { groupToastLines, type ToastLine } from './toastState';
 
 export type ToastKind = 'info' | 'error';
 
@@ -11,6 +12,11 @@ export interface ToastItem {
   durationMs: number;
   /** When set, shows a「查看对象」action (user-initiated navigation only). */
   objectId?: string;
+  /**
+   * 多对象结果按对象分行（每行一个对象 + 各自「查看」）。存在时替代 `text` 渲染；
+   * 最多显示 4 行，其余显示「等 N 条」。
+   */
+  lines?: ToastLine[];
   /** When true, shows「拒绝」+ countdown; expiry / close means accept. */
   rejectable?: boolean;
 }
@@ -19,7 +25,7 @@ export interface ToastHostProps {
   toasts: ToastItem[];
   onExpire: (id: string) => void;
   onDismiss: (id: string) => void;
-  onViewObject: (toastId: string, objectId: string) => void;
+  onViewObject: (toastId: string, objectId: string, lineIndex?: number) => void;
   onReject: (toastId: string) => void;
 }
 
@@ -27,7 +33,7 @@ interface ToastCardProps {
   toast: ToastItem;
   onExpire: (id: string) => void;
   onDismiss: (id: string) => void;
-  onViewObject: (toastId: string, objectId: string) => void;
+  onViewObject: (toastId: string, objectId: string, lineIndex?: number) => void;
   onReject: (toastId: string) => void;
 }
 
@@ -63,6 +69,8 @@ function ToastCard({ toast, onExpire, onDismiss, onViewObject, onReject }: Toast
   }, [paused, toast.id, duration, onExpire]);
 
   const isError = toast.kind === 'error';
+  const hasLines = Boolean(toast.lines && toast.lines.length > 0);
+  const lineGroups = hasLines ? groupToastLines(toast.lines!) : [];
   return (
     <div
       role={isError ? 'alert' : 'status'}
@@ -91,10 +99,69 @@ function ToastCard({ toast, onExpire, onDismiss, onViewObject, onReject }: Toast
           {isError ? <AlertTriangle className="w-4 h-4" /> : <Info className="w-4 h-4" />}
         </span>
         <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-xs leading-relaxed whitespace-pre-wrap break-words">{toast.text}</p>
-          {(toast.objectId || toast.rejectable) && (
+          {hasLines ? (
+            <div className="space-y-1.5" data-toast-lines>
+              {lineGroups.map((group) => (
+                <div key={group.action} data-toast-line-group={group.action} className="space-y-1">
+                  <p data-toast-line-group-label className="text-[11px] font-semibold text-ink">
+                    {group.label}：
+                  </p>
+                  {group.lines.map((line) => (
+                    <div
+                      key={`${line.objectId ?? line.specLabel}-${line.text.slice(0, 8)}`}
+                      data-toast-line
+                      data-toast-line-action={line.action}
+                      className="flex items-start gap-2 text-xs leading-relaxed"
+                    >
+                      <div className="min-w-0 flex-1 break-words">
+                        <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[10px] text-ink-secondary">
+                          {line.specLabel}
+                        </code>{' '}
+                        <span className="text-ink">{line.text}</span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        {line.objectId && (
+                          <button
+                            type="button"
+                            data-toast-view
+                            data-toast-view-line={line.objectId}
+                            onClick={() => onViewObject(toast.id, line.objectId!)}
+                            className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                          >
+                            <Eye className="w-3 h-3" aria-hidden="true" />
+                            查看
+                          </button>
+                        )}
+                        {toast.rejectable && (
+                          <button
+                            type="button"
+                            data-toast-reject
+                            data-toast-reject-line={line.objectId}
+                            onClick={() => onReject(toast.id)}
+                            className="inline-flex items-center rounded-md border border-line-strong px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                          >
+                            拒绝
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {group.hiddenCount > 0 && (
+                    <p data-toast-lines-overflow className="text-[11px] text-ink-muted">
+                      等 {group.hiddenCount} 条
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs leading-relaxed whitespace-pre-wrap break-words">{toast.text}</p>
+          )}
+          {(hasLines
+            ? toast.rejectable
+            : toast.objectId || toast.rejectable) && (
             <div className="flex flex-wrap items-center gap-2">
-              {toast.objectId && (
+              {!hasLines && toast.objectId && (
                 <button
                   type="button"
                   data-toast-view

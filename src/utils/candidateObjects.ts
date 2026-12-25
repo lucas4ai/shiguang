@@ -27,7 +27,7 @@ import { getObjectTitle, getSpecLabel } from './format';
 /** Per-spec key fields shown in the candidate summary (ADR-006 §2.0 whitelist). */
 export const CANDIDATE_FIELD_WHITELIST: Record<string, readonly string[]> = {
   [SPEC_URNS.EVENT]: ['start_at', 'location', 'status'],
-  [SPEC_URNS.CONTACT]: ['phone', 'organization', 'category'],
+  [SPEC_URNS.CONTACT]: ['birthday', 'phone', 'organization', 'category'],
   [SPEC_URNS.BILL]: ['amount', 'currency', 'status', 'due_at'],
   [SPEC_URNS.TODO]: ['status', 'due_at', 'priority'],
   [SPEC_URNS.NOTE]: ['category', 'status'],
@@ -96,8 +96,9 @@ function candidatePool(
   const live = objects.filter(isLive);
   if (scope.kind === 'search') return [];
   if (scope.kind === 'object') {
-    // The current object is already injected in full via 【当前对象完整信息】.
-    return [];
+    // 默认目标对象已在【当前对象完整信息】注入，但 object 作用域允许跨对象：
+    // 其他对象（联系人/笔记/日程…）仍作为候选注入，供 AI 引用 object_id 更新。
+    return live;
   }
   if (scope.kind === 'type') {
     const urn = scope.specUrn ?? '';
@@ -225,13 +226,18 @@ export function summarizeCandidateFields(object: ShiguangObject): string {
   return parts.join(', ');
 }
 
-/** One candidate line: `- [object_id] 类型：标题 ｜ 关键字段摘要` (≤140 chars). */
-export function formatCandidateLine(object: ShiguangObject): string {
+/**
+ * One candidate line: `- [object_id] 类型：标题 ｜ 关键字段摘要` (≤140 chars).
+ * In object scope the default target carries a「（默认目标）」marker.
+ */
+export function formatCandidateLine(object: ShiguangObject, scope?: ScopeComposerScope): string {
   const id = object.object_id;
   const label = getSpecLabel(object.spec_urn);
   const title = truncate(getObjectTitle(object) || '（无标题）', CANDIDATE_LIMITS.title);
+  const defaultMark =
+    scope?.kind === 'object' && scope.objectId === object.object_id ? '（默认目标）' : '';
   const summary = summarizeCandidateFields(object);
-  const head = `- [${id}] ${label}：${title}`;
+  const head = `- [${id}] ${label}：${title}${defaultMark}`;
   const line = summary ? `${head} ｜ ${summary}` : head;
   return truncate(line, CANDIDATE_LIMITS.line);
 }
@@ -263,7 +269,7 @@ export function buildCandidateBlock(
   const ids: string[] = [];
   let length = CANDIDATE_BLOCK_HEADER.length;
   for (const candidate of candidates) {
-    const line = formatCandidateLine(candidate.object);
+    const line = formatCandidateLine(candidate.object, scope);
     const nextLength = length + 1 + line.length;
     if (nextLength > CANDIDATE_LIMITS.block) break;
     lines.push(line);

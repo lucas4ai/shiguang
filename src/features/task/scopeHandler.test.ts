@@ -188,6 +188,42 @@ test('object scope: 标记完成 / 标记失败 / 授权执行 work on the locke
   assert.equal(h3.patches.some((p) => p.path === 'payload.status' && p.value === 'failed'), true);
 });
 
+test('type scope: 取消 <标题> writes failed + 用户取消 + output_corrections', async () => {
+  const obj = makeTask('t7', { title: '整理本月账单', status: 'awaiting_approval', permission_scope: 'local_write' });
+  const h = makeHarness([obj]);
+  const res = await h.run('取消 整理本月账单');
+  assert.equal(res?.handled, true);
+  assert.equal(h.patches.some((p) => p.path === 'payload.status' && p.value === 'failed'), true);
+  assert.equal(
+    h.patches.some((p) => p.path === 'payload.error_message' && p.value === '用户取消'),
+    true
+  );
+  const corrections = h.patches.find((p) => p.path === 'payload.output_corrections');
+  assert.deepEqual(corrections?.value, ['user cancelled approval']);
+  // 枚举不变：取消只写 failed，不新增状态
+  assert.equal(h.patches.some((p) => p.path === 'payload.status' && p.value === 'cancelled'), false);
+  assert.ok(res?.updatedIds?.includes('t7'));
+});
+
+test('object scope: 取消 task writes the same cancel semantics', async () => {
+  const target = makeTask('t8', { status: 'awaiting_approval' });
+  const h = makeHarness([], target);
+  const res = await h.run('取消任务');
+  assert.equal(res?.handled, true);
+  assert.equal(h.patches.some((p) => p.path === 'payload.status' && p.value === 'failed'), true);
+  assert.equal(h.patches.some((p) => p.path === 'payload.error_message' && p.value === '用户取消'), true);
+  const logPatch = h.patches.find((p) => p.path === 'payload.logs');
+  assert.match((logPatch?.value as string[]).at(-1) ?? '', /用户取消授权，任务终止/);
+});
+
+test('type scope: 取消 on an unknown title falls through instead of guessing', async () => {
+  const obj = makeTask('t9', { title: '整理本月账单', status: 'awaiting_approval' });
+  const h = makeHarness([obj]);
+  const res = await h.run('取消 完全无关的标题');
+  assert.equal(res, null);
+  assert.equal(h.patches.length, 0);
+});
+
 test('unmatched commands fall through to the generic path', async () => {
   const target = makeTask('t6', { status: 'queued' });
   const h = makeHarness([], target);

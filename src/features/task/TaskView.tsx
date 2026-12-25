@@ -50,6 +50,8 @@ export interface TaskViewProps {
   onBack?: () => void;
   /** 授权并继续执行（等价现有 handleApproveTask）。 */
   onApproveTask?: (obj: ShiguangObject) => void | Promise<void>;
+  /** 取消待授权任务（写 status:'failed' + error_message:'用户取消'）。 */
+  onCancelTask?: (obj: ShiguangObject) => void | Promise<void>;
   /** 显式设置任务状态（含 completed_at 派生；建议接 applyHumanFieldPatch）。 */
   onSetState?: (obj: ShiguangObject, next: TaskState) => void | Promise<void>;
   /** 详情字段保存（同 ObjectWorkspace 的 onSaveField）。缺省时详情只读。 */
@@ -111,6 +113,7 @@ export default function TaskView({
   selectedObjectId,
   onBack,
   onApproveTask,
+  onCancelTask,
   onSetState,
   onSaveField,
   onSaveTags,
@@ -341,6 +344,7 @@ export default function TaskView({
           blobsById={blobsById}
           onBack={onBack ?? (() => onSelect(selected))}
           onApproveTask={onApproveTask}
+          onCancelTask={onCancelTask}
           onSetState={onSetState}
           onSaveField={onSaveField}
           onSaveTags={onSaveTags}

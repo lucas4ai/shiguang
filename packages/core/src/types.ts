@@ -344,6 +344,8 @@ export interface TaskArtifactItem {
   name: string;
   kind: string;
   blob_id?: string;
+  /** Object produced by the task runtime (created/updated object id). */
+  object_id?: string;
 }
 
 export interface MediaTimestampItem {

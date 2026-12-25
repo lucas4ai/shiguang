@@ -9,7 +9,9 @@ import {
   buildScopeHint,
   buildScopePlaceholder,
   filterTriageItemsByScope,
+  formatTriageOutputLines,
   formatTriageOutputsNotice,
+  parseTriageMessageLines,
   getScopeActionHandlers,
   mergeObjectScopedPayload,
   findObjectsByTitle,
@@ -67,6 +69,11 @@ test('home scope defaults to all specs and honors multi-select', () => {
     [SPEC_URNS.TODO, SPEC_URNS.NOTE]
   );
   assert.deepEqual(resolveAllowedSpecUrns({ kind: 'type', specUrn: SPEC_URNS.MEDIA }), [SPEC_URNS.MEDIA]);
+  // object scope = 默认目标 + 允许跨对象：允许范围放开为全部已注册 spec。
+  assert.equal(
+    resolveAllowedSpecUrns({ kind: 'object', specUrn: SPEC_URNS.BILL, objectId: 'obj_1' }).length,
+    9
+  );
 });
 
 test('scope hints and triage filtering stay inside the locked scope', () => {
@@ -82,7 +89,9 @@ test('scope hints and triage filtering stay inside the locked scope', () => {
     makeObject(SPEC_URNS.TODO, { title: '车辆保养' })
   );
   assert.match(objHint, /车辆保养/);
-  assert.match(objHint, /不新建对象/);
+  assert.match(objHint, /可以跨对象处理/);
+  assert.match(objHint, /不要重复创建已有对象/);
+  assert.ok(!objHint.includes('作用域锁定'));
 
   const filtered = filterTriageItemsByScope(
     [{ spec_urn: SPEC_URNS.TODO }, { spec_urn: SPEC_URNS.NOTE }],
@@ -109,7 +118,8 @@ test('object scope hint injects the full target payload as 当前对象完整信
   );
   // 默认目标对象提示仍然存在。
   assert.match(hint, /【默认目标对象】/);
-  assert.match(hint, /不新建对象/);
+  assert.match(hint, /可以跨对象处理/);
+  assert.match(hint, /只更新\/新建用户确实提到的对象/);
   assert.ok(!hint.includes('作用域锁定'));
   // 问答契约：要求提问时用 answer 回答，纯问答 items 为空。
   assert.match(hint, /answer/);
@@ -323,6 +333,128 @@ test('formatTriageOutputsNotice summarizes created and updated outputs', () => {
     { action: 'created', summary: 'C' },
   ]);
   assert.match(many, /新建 3 条（A；B 等 3 项）/);
+});
+
+test('parseTriageMessageLines extracts per-object lines from scope-command messages', () => {
+  const parsed = parseTriageMessageLines(
+    '已删除「重复账单A」（写入软删除墓碑，可在「全部对象 → 已删除」恢复）。'
+  );
+  assert.equal(parsed.lines.length, 1);
+  assert.equal(parsed.lines[0]!.action, 'deleted');
+  assert.equal(parsed.lines[0]!.text, '重复账单A');
+  assert.ok(parsed.remainingMessage.includes('写入软删除墓碑'));
+  assert.ok(!parsed.remainingMessage.includes('重复账单A）'));
+
+  const none = parseTriageMessageLines('识别到删除意图，但当前环境不支持删除写入。');
+  assert.equal(none.lines.length, 0);
+
+  // 合并 → 更新(目标) + 删除(来源) 两组。
+  const merged = parseTriageMessageLines(
+    '已把「账单A」、「账单B」合并到「账单A」：字段取并集、备注追加，原对象已移入已删除（可恢复）。'
+  );
+  assert.deepEqual(
+    merged.lines.map((l) => [l.action, l.text]),
+    [
+      ['updated', '账单A'],
+      ['deleted', '账单B'],
+    ]
+  );
+  assert.ok(merged.remainingMessage.includes('字段取并集'));
+
+  // 转类型 → 新增(目标类型) + 删除(原对象)。
+  const converted = parseTriageMessageLines('已把「想法X」转为任务，原对象已移入已删除（可恢复）。');
+  assert.deepEqual(
+    converted.lines.map((l) => [l.action, l.specLabel]),
+    [
+      ['created', '任务'],
+      ['deleted', '对象'],
+    ]
+  );
+  assert.equal(converted.lines[0]!.text, '想法X');
+});
+
+test('formatTriageOutputLines: one line per object with per-spec key fields and ≤60 chars', () => {
+  const todo = makeObject(
+    SPEC_URNS.TODO,
+    {
+      title: '提交周报',
+      status: 'open',
+      priority: 'urgent',
+      due_at: '2026-12-28',
+    },
+    { object_id: 'obj_todo_1' }
+  );
+  const contact = makeObject(
+    SPEC_URNS.CONTACT,
+    { title: '张三', birthday: '1990-03-05', phone: '13800001111', category: '大学同学' },
+    { object_id: 'obj_contact_1' }
+  );
+  const bill = makeObject(
+    SPEC_URNS.BILL,
+    { title: 'OpenAI会员续费', amount: 145, currency: 'CNY', due_at: '2027-01-20' },
+    { object_id: 'obj_bill_1' }
+  );
+  const lines = formatTriageOutputLines([
+    { action: 'created', spec_urn: SPEC_URNS.TODO, object_id: todo.object_id, object: todo },
+    { action: 'updated', spec_urn: SPEC_URNS.CONTACT, object_id: contact.object_id, object: contact },
+    { action: 'created', spec_urn: SPEC_URNS.BILL, object_id: bill.object_id, object: bill },
+    { action: 'deleted', spec_urn: SPEC_URNS.TODO, object_id: 'obj_dup', title: '重复待办' },
+  ]);
+  assert.equal(lines.length, 4);
+  assert.equal(lines[0]!.action, 'created');
+  assert.equal(lines[0]!.specLabel, '待办');
+  assert.equal(lines[3]!.action, 'deleted');
+  assert.equal(lines[3]!.specLabel, '待办');
+  assert.equal(lines[3]!.text, '重复待办');
+  assert.equal(lines[0]!.objectId, 'obj_todo_1');
+  assert.match(lines[0]!.text, /提交周报/);
+  assert.match(lines[0]!.text, /截止 12-28 周一/);
+  assert.match(lines[0]!.text, /紧急/);
+
+  assert.equal(lines[1]!.action, 'updated');
+  assert.equal(lines[1]!.specLabel, '联系人');
+  assert.match(lines[1]!.text, /张三/);
+  assert.match(lines[1]!.text, /生日 03-05/);
+  assert.match(lines[1]!.text, /电话 13800001111/);
+  assert.match(lines[1]!.text, /大学同学/);
+
+  assert.equal(lines[2]!.specLabel, '账单');
+  assert.match(lines[2]!.text, /OpenAI会员续费/);
+  assert.match(lines[2]!.text, /145 CNY/);
+  assert.match(lines[2]!.text, /到期 01-20 周三/);
+
+  // 单对象也走同格式（一行）。
+  const single = formatTriageOutputLines([
+    {
+      action: 'created',
+      spec_urn: SPEC_URNS.NOTE,
+      object_id: 'obj_note_1',
+      object: makeObject(SPEC_URNS.NOTE, { title: '会议纪要', summary: '周会讨论' }, { object_id: 'obj_note_1' }),
+    },
+  ]);
+  assert.equal(single.length, 1);
+  assert.equal(single[0]!.specLabel, '笔记');
+  assert.equal(single[0]!.text, '会议纪要（周会讨论）');
+  assert.equal(single[0]!.objectId, 'obj_note_1');
+
+  // 超长多字段摘要整行截断到 ≤60 字。
+  const longContact = makeObject(
+    SPEC_URNS.CONTACT,
+    {
+      title: '超长标题'.repeat(10),
+      phone: '1380000000013800000000',
+      category: '很长很长的关系分类描述'.repeat(3),
+      birthday: '1990-03-05',
+    },
+    { object_id: 'obj_long_contact' }
+  );
+  const capped = formatTriageOutputLines([
+    { action: 'created', spec_urn: SPEC_URNS.CONTACT, object: longContact },
+  ]);
+  assert.ok(capped[0]!.text.length <= 60, `单行摘要应 ≤60 字，实际 ${capped[0]!.text.length}`);
+  assert.ok(capped[0]!.text.endsWith('…'));
+  assert.equal(capped[0]!.objectId, 'obj_long_contact');
+  assert.deepEqual(formatTriageOutputLines([]), []);
 });
 
 test('buildScopePlaceholder advertises AI capability and reacts to attachments', () => {

@@ -19,6 +19,7 @@ import { getObjectTitle, getSpecLabel } from '../../utils/format';
 import { BUILTIN_SPEC_URNS, listScopeSpecUrns } from '../../utils/objectMenu';
 import { STATUS_FIELD_BY_SPEC } from '../../design/statusSemantics';
 import { STATUS_SEMANTICS } from '../../design/statusSemantics';
+import type { ToastLine } from './toastState';
 
 export type ScopeKind = 'home' | 'type' | 'object' | 'search';
 
@@ -168,6 +169,9 @@ export function resolveAllowedSpecUrns(
     const all = getScopeSpecUrns();
     return selectedSpecUrns.length > 0 ? [...selectedSpecUrns] : all;
   }
+  // object 作用域 = 默认目标可切换 + 允许跨对象：不再把输出硬锁在 target.spec_urn，
+  // 默认目标仍由 `targetObjectId` 指定（同 spec 且无独立 object_id 的 items 合并到它）。
+  if (scope.kind === 'object') return getScopeSpecUrns();
   return scope.specUrn ? [scope.specUrn] : getScopeSpecUrns();
 }
 
@@ -261,8 +265,9 @@ function buildScopeHintCore(
     const title = target?.payload?.title;
     const name = typeof title === 'string' && title.trim() ? `「${title.trim()}」` : '';
     // 自定义对象同样需要把 spec_urn 注入提示，AI 输出才能命中目标对象。
-    // 默认目标对象（旧称「作用域锁定」）：客户端可切换输入目标，切换后 scope.kind 会变成 type/home，提示随之变更。
-    const lockHint = `【默认目标对象】本次输入默认只针对当前这一条${label}对象${name}（spec_urn 必须为 "${urn}"）做追加或修改，请直接输出该对象需要变更的 payload 字段，不新建对象，也不要改写 title（除非用户明确要求改名）。`;
+    // 默认目标对象（旧称「作用域锁定」）：客户端可切换输入目标；且默认目标 != 硬锁定，
+    // 用户明确提到其他对象/跨对象关系时可以跨对象处理（owner：系统始终是跨对象操作的）。
+    const lockHint = `【默认目标对象】本次输入默认优先针对当前这一条${label}对象${name}（spec_urn 为 "${urn}"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。`;
     const questionHint =
       '如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。';
     const contextBlock = buildObjectContextBlock(target);
@@ -544,6 +549,286 @@ export function formatTriageOutputsNotice(
   const others = outputs.length - created.length - updated.length;
   if (others > 0) parts.push(`其它 ${others} 条`);
   return `已完成 AI 处理：${parts.join('，')}。`;
+}
+
+export interface TriageOutputToastSource {
+  /** 'created' | 'updated' | 'deleted' (ProcessingOutputRef.action). */
+  action?: string;
+  spec_urn?: string;
+  object_id?: string;
+  /** Applied object after the write (preferred: title + payload for the summary). */
+  object?: ShiguangObject | null;
+  payload?: Record<string, unknown> | null;
+  title?: string;
+}
+
+const TOAST_LINE_MAX_CHARS = 60;
+const TOAST_SUMMARY_FIELD_MAX = 18;
+const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
+
+const PRIORITY_TOAST_LABELS: Record<string, string> = {
+  urgent: '紧急',
+  high: '重要',
+  low: '低',
+};
+
+const MEDIA_KIND_TOAST_LABELS: Record<string, string> = {
+  whiteboard: '白板',
+  receipt: '票据',
+  photo: '照片',
+  audio: '音频',
+  video: '视频',
+  document: '文档',
+};
+
+function truncateToastText(text: string, max: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, Math.max(0, max - 1))}…`;
+}
+
+function weekdayLabelOf(year: number, month: number, day: number): string {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return WEEKDAY_LABELS[date.getUTCDay()] ?? '';
+}
+
+/** `YYYY-MM-DD` → `MM-DD 周X` (keeps the written date, no timezone conversion). */
+export function formatToastDateShort(raw: string): string {
+  const clean = (raw ?? '').trim();
+  if (!clean) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(clean);
+  if (!m) return truncateToastText(clean, TOAST_SUMMARY_FIELD_MAX);
+  const [, y, mo, d] = m;
+  const weekday = weekdayLabelOf(Number(y), Number(mo), Number(d));
+  return `${mo}-${d}${weekday ? ` ${weekday}` : ''}`;
+}
+
+/** ISO datetime → `MM-DD HH:mm` (date-only falls back to formatToastDateShort). */
+export function formatToastDateTimeShort(raw: string): string {
+  const clean = (raw ?? '').trim();
+  if (!clean) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(clean);
+  if (!m) return formatToastDateShort(clean);
+  return `${m[2]}-${m[3]} ${m[4]}:${m[5]}`;
+}
+
+function compactText(value: unknown): string {
+  return typeof value === 'string' ? truncateToastText(value, TOAST_SUMMARY_FIELD_MAX) : '';
+}
+
+function statusLabelOf(specUrn: string, value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  const key = value.trim();
+  return STATUS_SEMANTICS[specUrn]?.[key]?.label ?? key;
+}
+
+/** Concise per-spec key-field summary for one toast line (no title). */
+export function summarizeToastPayload(
+  specUrn: string,
+  payload: Record<string, unknown>
+): string[] {
+  const parts: string[] = [];
+  const push = (value: string) => {
+    if (value) parts.push(value);
+  };
+  switch (specUrn) {
+    case SPEC_URNS.TODO: {
+      const due = formatToastDateTimeShort(String(payload.due_at ?? ''));
+      if (due) push(`截止 ${due}`);
+      const priority =
+        typeof payload.priority === 'string' ? PRIORITY_TOAST_LABELS[payload.priority] : '';
+      if (priority) push(priority);
+      const status =
+        typeof payload.status === 'string' && payload.status !== 'open'
+          ? statusLabelOf(specUrn, payload.status)
+          : '';
+      if (status) push(status);
+      break;
+    }
+    case SPEC_URNS.CONTACT: {
+      const birthday = formatToastDateShort(String(payload.birthday ?? ''));
+      if (birthday) push(`生日 ${birthday}`);
+      const phone = compactText(payload.phone);
+      if (phone) push(`电话 ${phone}`);
+      const category = compactText(payload.category);
+      if (category) push(category);
+      break;
+    }
+    case SPEC_URNS.BILL: {
+      const amount = payload.amount;
+      if (typeof amount === 'number' && Number.isFinite(amount)) {
+        const currency = typeof payload.currency === 'string' && payload.currency.trim()
+          ? payload.currency.trim()
+          : 'CNY';
+        push(`${amount} ${currency}`);
+      }
+      const due = formatToastDateShort(String(payload.due_at ?? ''));
+      if (due) push(`到期 ${due}`);
+      break;
+    }
+    case SPEC_URNS.EVENT: {
+      const start = formatToastDateTimeShort(String(payload.start_at ?? ''));
+      if (start) push(`开始 ${start}`);
+      const location = compactText(payload.location);
+      if (location) push(location);
+      break;
+    }
+    case SPEC_URNS.NOTE: {
+      const summary = compactText(payload.summary);
+      if (summary) push(summary);
+      else if (typeof payload.content === 'string' && payload.content.trim()) {
+        push(`${payload.content.trim().length} 字`);
+      }
+      break;
+    }
+    case SPEC_URNS.IDEA:
+    case SPEC_URNS.TASK: {
+      const status = statusLabelOf(specUrn, payload.status);
+      if (status) push(status);
+      break;
+    }
+    case SPEC_URNS.CLIP: {
+      const url = compactText(payload.source_url);
+      if (url) push(url);
+      break;
+    }
+    case SPEC_URNS.MEDIA: {
+      const raw = typeof payload.media_kind === 'string' ? payload.media_kind : '';
+      if (raw) push(MEDIA_KIND_TOAST_LABELS[raw] ?? raw);
+      break;
+    }
+    default: {
+      const summary = compactText(payload.summary);
+      if (summary) push(summary);
+      else {
+        const content = compactText(payload.content);
+        if (content) push(content);
+      }
+    }
+  }
+  return parts;
+}
+
+/**
+ * Builds one per-object toast line per output (ADR-004 §6):
+ * `{新增|更新} {specLabel} {标题}（关键字段摘要）` — ≤60 chars per line.
+ * Each line keeps its `objectId` so the toast can show per-line「查看」.
+ */
+/**
+ * One toast line per output, keyed by action (created / updated / deleted) so
+ * the renderer can group them into「新增：/更新：/删除：」sections.
+ */
+export function formatTriageOutputLines(
+  sources: readonly TriageOutputToastSource[]
+): ToastLine[] {
+  const lines: ToastLine[] = [];
+  for (const source of sources) {
+    const object = source.object ?? null;
+    const specUrn = source.spec_urn ?? object?.spec_urn ?? '';
+    const payload = (object?.payload ?? source.payload ?? {}) as Record<string, unknown>;
+    const specLabel = getSpecLabel(specUrn) || '对象';
+    const rawTitle =
+      object ? getObjectTitle(object) : typeof source.title === 'string' ? source.title : '';
+    const title = truncateToastText(
+      rawTitle || (typeof payload.title === 'string' ? payload.title : '') || specLabel,
+      18
+    );
+    const summary = summarizeToastPayload(specUrn, payload).join('、');
+    const text = truncateToastText(
+      summary ? `${title}（${summary}）` : title,
+      TOAST_LINE_MAX_CHARS
+    );
+    const objectId = source.object_id ?? object?.object_id;
+    const action: ToastLine['action'] =
+      source.action === 'created' || source.action === 'deleted'
+        ? source.action
+        : 'updated';
+    lines.push({
+      action,
+      specLabel,
+      text,
+      ...(objectId ? { objectId } : {}),
+    });
+  }
+  return lines;
+}
+
+export interface TriageLineMessageResult {
+  /** Lines extracted from a message (de-duplicated by objectId + action). */
+  lines: ToastLine[];
+  /** The message with all recognized line sentences removed ('' when fully consumed). */
+  remainingMessage: string;
+}
+
+const LINE_SENTENCE_RE =
+  /(新增|更新|删除)(?:了)?(?:(待办|笔记|灵感|任务|剪藏|视觉|账单|日程|联系人))?[「]([^」]+)[」]/gu;
+const MERGE_SENTENCE_RE =
+  /已把((?:[「][^」]+[」][、\s]?)+)合并到[「]([^」]+)[」]/u;
+const CONVERT_SENTENCE_RE = /已把[「]([^」]+)[」]转为(待办|笔记|灵感|任务|剪藏|视觉|账单|日程|联系人)/u;
+
+/**
+ * Best-effort parse of deterministic scope-command messages into per-object
+ * toast lines（动作分组）：「删除「房租」这条账单」→ 删除组；「已把「A」合并到「B」」
+ * → 更新(B) + 删除(A)；「已把「X」转为任务」→ 新增(任务) + 删除(X)。
+ * Unrecognized sentences stay in `remainingMessage` and render as plain text.
+ */
+export function parseTriageMessageLines(message: string): TriageLineMessageResult {
+  const clean = (message ?? '').trim();
+  if (!clean) return { lines: [], remainingMessage: '' };
+  const lines: ToastLine[] = [];
+  const seen = new Set<string>();
+  let remaining = clean;
+  const pushLine = (action: ToastLine['action'], specLabel: string, title: string) => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return;
+    const key = `${action}::${specLabel}::${cleanTitle}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    lines.push({
+      action,
+      specLabel: specLabel || '对象',
+      text: truncateToastText(cleanTitle, TOAST_LINE_MAX_CHARS),
+    });
+  };
+  const stripLine = (fragment: string) => {
+    remaining = remaining.replace(fragment, '');
+  };
+
+  // 合并：「已把「A」（和「B」…）合并到「B」」→ 更新目标 + 删除来源。
+  const mergeMatch = MERGE_SENTENCE_RE.exec(clean);
+  if (mergeMatch) {
+    const names = Array.from(mergeMatch[1].matchAll(/[「]([^」]+)[」]/gu)).map((m) => m[1] ?? '');
+    const targetTitle = mergeMatch[2] ?? '';
+    pushLine('updated', '对象', targetTitle);
+    stripLine(mergeMatch[0]);
+    for (const name of names) {
+      if (name !== targetTitle) pushLine('deleted', '对象', name);
+    }
+  }
+
+  // 转类型：「已把「X」转为任务」→ 新增(任务 X) + 删除(X)。
+  const convertMatch = CONVERT_SENTENCE_RE.exec(clean);
+  if (convertMatch) {
+    pushLine('created', convertMatch[2] ?? '对象', convertMatch[1] ?? '');
+    pushLine('deleted', '对象', convertMatch[1] ?? '');
+    stripLine(convertMatch[0]);
+  }
+
+  for (const match of clean.matchAll(LINE_SENTENCE_RE)) {
+    const verb = match[1] ?? '';
+    const specLabel = match[2] ?? '';
+    const title = (match[3] ?? '').trim();
+    if (!title) continue;
+    const action: ToastLine['action'] =
+      verb === '新增' ? 'created' : verb === '删除' ? 'deleted' : 'updated';
+    pushLine(action, specLabel, title);
+    stripLine(match[0]);
+  }
+  remaining = remaining
+    .replace(/[。．\s]+/gu, (part) => (part.trim() ? '，' : ' '))
+    .replace(/^，+|，+$/gu, '')
+    .trim();
+  return { lines, remainingMessage: remaining };
 }
 
 /**

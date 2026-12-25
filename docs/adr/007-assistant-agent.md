@@ -597,6 +597,23 @@ Step 1（落任务对象，不直接写业务对象）：
 3. 直调 `merge_objects`（若开启）必须先经确认卡 + 30s 拒绝撤销；`purge` 在工具清单中永远不存在；
 4. `pnpm check` 全绿。
 
+### Phase A/B 实施进度（A2，main 40bf702 + A2 改动）
+
+A2 在 A1（单轮 5 步 / 8 工具 / 整批 UndoBatch）上补完 **观察回路** 与 **task 对象化执行 + 门禁**，D1–D5 全部按裁决落地：
+
+| 交付项 | 实现位置 | 说明 |
+| --- | --- | --- |
+| 观察回路（Plan→Act→Observe） | `src/utils/agentOrchestrator.ts:executeAgentLoop`、`server/ai/agent.ts`（`observations` / `round` / `done`）、`server/ai/app.ts` | 首轮 + 最多 2 轮带 observation 的再规划（`AGENT_MAX_ROUNDS=3`）；跨轮总步数 ≤5（`sanitizeAgentSteps(steps, remainingSteps)`）；单轮规划受剩余 90s 总预算约束，**每步工具调用** 20s 超时（`withStepTimeouts`）；跨轮 `(tool, stable args)` 去重；空 `steps` / `done` / 步数或轮次触顶 / 单轮全失败 / 超时全部显式 `stopReason` |
+| 整批撤销与单条 toast | `src/App.tsx:runAgentLoopCore` / `runAIAgentForRaw` | 多轮共享同一个 `UndoBatch` 与一条 toast（拒绝 = 整批回滚 + 恢复草稿）；`ProcessingRun` 只在有可用计划时懒创建，结束时一次落 `outputs` + `output_corrections` |
+| task 对象化运行时 | `src/utils/taskRuntime.ts`（纯函数）+ `src/App.tsx:runLongTaskForRaw` / `runTaskBody` | 「帮我把…整理成…」类长任务落 `task`（`status: queued`，`runtime:'agent'`，`logs` 起始行），`queued→running→completed/failed` 由运行时驱动；每步摘要 + 每轮汇总追加 `logs`，新建对象写入 `artifacts`（含 `object_id`），完成写 `summary` + `completed_at`（ISO 8601），失败写 `error_message` |
+| `permission_scope ↔ 工具白名单` | `packages/core/src/agent-tools.ts:TOOLS_BY_PERMISSION` / `isToolAllowedForPermission`；执行期校验在 `executeAgentPlan` | `local_read` = 只读工具；`local_write` = 读 + 写；`network` / `exec` **白名单为空**（D4 永久不开放）；越权调用记 `correction` + 记为 failed step 并跳过 |
+| `awaiting_approval` 门禁与取消语义 | `src/utils/taskRuntime.ts:assessTaskImpact` / `buildTaskCancelUpdate`、`src/components/task/TaskDetailView.tsx`、`src/features/ObjectWorkspace.tsx`、`src/App.tsx:handleApproveTask` / `handleCancelTask`、`src/features/task/scopeHandler.ts:取消 <标题>` | 高影响但非 C5 禁止的操作（**批量更新 ≥5 个对象**，或计划命中 ≥5 个已有对象，或请求 `network`/`exec`）先落 `awaiting_approval`；任务详情 / 对象工作台提供「批准并继续执行 / 取消」；批准 → `running` + 恢复观察回路（新 UndoBatch + 单条 toast），取消 → `failed` + `error_message:'用户取消'` + `output_corrections:['user cancelled approval']`，**枚举不变**（不新增 `cancelled`） |
+| D1（L3 永久两段式） | `AGENT_TOOL_SPECS` / `AGENT_FORBIDDEN_TOOLS` | 观察回路与任务运行时都不注册 merge/delete/convert/purge；`AGENT_FORBIDDEN_TOOLS` 的 8 个名字在单测中断言不存在 |
+| D2（提醒落 todo） | 既有 triage / agent `create_task` 路径不变 | 「提醒我看笔记」仍按 `todo` + `references → note` 处理，note schema 与 prompt 禁令未改 |
+| D4（exec 不开放） | `TOOLS_BY_PERMISSION.exec = []`、`create_task.permission_scope` 仍限制在 `local_read/local_write` | schema 枚举保留 `network`/`exec`，运行时永远不可用 |
+
+> Phase B 原计划的独立 `src/components/AgentApprovalCard.tsx` 未新建：授权/取消入口复用了既有的任务详情（`TaskDetailView`）与对象工作台（`ObjectWorkspace`）操作栏 + `handleApproveTask`，避免出现两套确认 UI；C5 规范句式两段式路径完全未改。
+
 ### Phase C —— 记忆 + 主动 + 外部工具
 
 **目标**：L5 主动代理与画像；受控 network/exec。

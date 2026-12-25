@@ -12,13 +12,17 @@
  * merge / delete / convert / purge / exec / network）。
  */
 import {
+  AGENT_MAX_ROUNDS,
   AGENT_MAX_STEPS,
   AGENT_RELATION_KINDS,
   renderAgentToolCatalog,
+  sanitizeAgentObservations,
   sanitizeAgentSteps,
+  type AgentObservation,
   type AgentStep,
 } from '../../packages/core/src/agent-tools';
 import { resolveChatProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
+import { normalizeEventTimes } from './time-normalize';
 import { TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
 import {
   buildNowContext,
@@ -28,7 +32,7 @@ import {
 import type { ChatContentPart } from './types';
 
 export type { AgentStep };
-export { sanitizeAgentSteps };
+export { sanitizeAgentSteps, sanitizeAgentObservations };
 
 export interface AgentRunInput {
   text?: string;
@@ -46,6 +50,10 @@ export interface AgentRunInput {
   /** Object-scope inputs update the current object instead of creating one. */
   allowed_spec_urns?: string[];
   target_object_id?: string;
+  /** Observations from previous execution rounds (observation loop, ADR-007 §3.2). */
+  observations?: unknown;
+  /** 1-based planning round (1 = initial plan, ≥2 = replan with observations). */
+  round?: number;
 }
 
 export interface AgentRunResult {
@@ -57,6 +65,12 @@ export interface AgentRunResult {
   steps: AgentStep[];
   answer?: string;
   corrections: string[];
+  /** Echoed 1-based planning round (1 = initial plan). */
+  round: number;
+  /** Sanitized observations echoed when the caller supplied any. */
+  observations?: AgentObservation[];
+  /** Model signaled the goal is complete (observation loop ends without replanning). */
+  done?: boolean;
 }
 
 /**
@@ -79,7 +93,8 @@ ${renderAgentToolCatalog()}
 6. 新建对象（create_object）仍然遵守上面的「全字段新建契约」：按目标 spec schema 输出全部 payload 字段，可空字段显式 null，数组给 []；时间沿用注入的时区偏移与口语时段表（「晚上」19:00、「下午3点」15:00，提醒默认提前 1 小时）。
 7. create_task 只用于需要后续异步执行的长任务（status=queued，content=可验证的执行目标，默认 permission_scope=local_read）。
 8. 纯问答 / 信息不足 / 跨对象生命周期意图（合并、删除、转类型）：steps 给空数组 []，answer 给出回答或规范句式（「把「A」合并到「B」」/「删除「A」」/「把这条转成待办」），禁止编造完成。
-9. 只输出上述 JSON 对象，不要输出任何 items[] 或额外解释。`;
+9. 观察回路（最多 3 轮规划）：客户端执行完本轮 steps 后会把结果以【上轮执行结果】块回传给你，你可以据此补充剩余步骤；已经成功的步骤不要重复执行，若目标已经完成则输出 {"steps":[],"done":true} 结束；跨轮总步数 ≤ 5 步（本轮只能使用剩余的步数预算）。
+10. 只输出上述 JSON 对象，不要输出任何 items[] 或额外解释。`;
 
 /** Best-effort JSON schema hint for providers with native structured output. */
 export const AGENT_RESPONSE_SCHEMA: Record<string, unknown> = {
@@ -97,6 +112,7 @@ export const AGENT_RESPONSE_SCHEMA: Record<string, unknown> = {
       },
     },
     answer: { type: 'string' },
+    done: { type: 'boolean' },
   },
   required: ['steps'],
 };
@@ -112,6 +128,16 @@ export async function runAIAgent(input: AgentRunInput): Promise<AgentRunResult> 
   if (!cleanText) {
     throw new Error('输入内容不能为空。');
   }
+
+  const observed = sanitizeAgentObservations(input.observations);
+  const observations = observed.observations;
+  const round =
+    typeof input.round === 'number' &&
+    Number.isInteger(input.round) &&
+    input.round >= 1 &&
+    input.round <= AGENT_MAX_ROUNDS
+      ? input.round
+      : 1;
 
   const { provider, source } = resolveChatProvider(input.settings);
   const now = new Date();
@@ -143,9 +169,17 @@ export async function runAIAgent(input: AgentRunInput): Promise<AgentRunResult> 
   if (typeof input.schema_digest === 'string' && input.schema_digest.trim()) {
     lines.push(`【对象 schema 速查】\n${input.schema_digest.trim()}`);
   }
+  if (observations.length > 0) {
+    const obsLines = observations.map(
+      (o) => `${o.step_index}. ${o.tool} ${o.ok ? '成功' : '失败'} — ${o.result_summary}`
+    );
+    lines.push(`【上轮执行结果】\n${obsLines.join('\n')}`);
+  }
   lines.push(
     `请基于上述当前时间与上下文，输出 {"steps":[{"tool","args"}],"answer"}` +
-      `（steps 最多 ${AGENT_MAX_STEPS} 步；时间沿用当前时区偏移 ${offsetSuffix}；object_id 只能来自候选或当前对象）。`
+      `（第 ${round}/${AGENT_MAX_ROUNDS} 轮规划；steps 最多 ${AGENT_MAX_STEPS} 步；` +
+      `时间沿用当前时区偏移 ${offsetSuffix}；object_id 只能来自候选或当前对象；` +
+      `目标已完成时输出 {"steps":[],"done":true}）。`
   );
 
   const content: ChatContentPart[] = [{ type: 'text', text: lines.join('\n\n') }];
@@ -157,9 +191,35 @@ export async function runAIAgent(input: AgentRunInput): Promise<AgentRunResult> 
     temperature: 0.2,
   });
 
-  const parsed = extractJsonObject(result.text) as { steps?: unknown; items?: unknown; answer?: unknown };
+  const parsed = extractJsonObject(result.text) as {
+    steps?: unknown;
+    items?: unknown;
+    answer?: unknown;
+    done?: unknown;
+  };
   const sanitized = sanitizeAgentSteps(parsed.steps ?? []);
-  const corrections = [...sanitized.corrections];
+  const askedReminder = /提醒/.test(cleanText);
+  const steps = sanitized.steps.map((step) => {
+    const args = (step as { args?: Record<string, unknown> }).args;
+    if (!args || typeof args !== 'object') return step;
+    const tool = (step as { tool?: string }).tool;
+    if (tool === 'create_object') {
+      const specUrn = typeof args.spec_urn === 'string' ? args.spec_urn.trim() : '';
+      const payload = args.payload;
+      if (specUrn === 'urn:shiguang:object:event:1' && payload && typeof payload === 'object' && !Array.isArray(payload)) {
+        const nextPayload = normalizeEventTimes(payload as Record<string, unknown>, cleanText, askedReminder);
+        if (nextPayload !== payload) return { ...step, args: { ...args, payload: nextPayload } };
+      }
+    } else if (tool === 'patch_object') {
+      const payload = args.payload;
+      if (payload && typeof payload === 'object' && !Array.isArray(payload) && 'start_at' in (payload as Record<string, unknown>)) {
+        const nextPayload = normalizeEventTimes(payload as Record<string, unknown>, cleanText, askedReminder);
+        if (nextPayload !== payload) return { ...step, args: { ...args, payload: nextPayload } };
+      }
+    }
+    return step;
+  });
+  const corrections = [...observed.corrections, ...sanitized.corrections];
   if (parsed.steps === undefined && parsed.items !== undefined) {
     corrections.push('模型返回了 items[] 而非 steps[]，已忽略（客户端将回退 /api/ai/triage）');
   }
@@ -170,9 +230,12 @@ export async function runAIAgent(input: AgentRunInput): Promise<AgentRunResult> 
     model_name: provider.model,
     latency_ms: result.latency_ms,
     source,
-    steps: sanitized.steps,
+    steps,
     ...(answer ? { answer } : {}),
+    ...(parsed.done === true ? { done: true } : {}),
     corrections,
+    round,
+    ...(observations.length > 0 ? { observations } : {}),
   };
 }
 

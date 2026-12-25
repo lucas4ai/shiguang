@@ -112,12 +112,14 @@ export interface ScopeComposerExtras {
 | --- | --- | --- |
 | 首页 / 记录页 `capture` | `{ kind: 'home' }` | 复用 `CaptureComposer` 输入面 + 注入 `ScopeSelector`：**默认「全部」**，可不选（=全部）或多选对象类型；输入针对所选范围分流写入 |
 | 对象列表页（待办 / 笔记 / 视觉 / 灵感 / 任务 / 剪藏 / 账单 / 日程 / 联系人 / 自定义） | `{ kind: 'type', specUrn }` | 底部轻量输入框，**默认范围为该对象类型（可切换）**：`ScopeTargetSelector` 可切到其他类型、或「全部对象（自由输入）」；不操作时行为与默认一致（自然语言如「把车辆保养改到明天」「新建 明天下午3点 开会」或快速新建均针对该类型的所有对象） |
-| 具体对象详情页 | `{ kind: 'object', specUrn, objectId }` | 底部轻量输入框，**默认目标为当前对象（可切换）**：`ScopeTargetSelector` 可切到同 spec 的其他 live 对象（`objectId` 变化）、其他类型，或「全部对象（自由输入）」（`kind: 'home'`，不再绑对象、允许 AI 自由分流 / 新建）；不操作时追加备注、改状态、加子任务、补内容等只作用于默认对象 |
+| 具体对象详情页 | `{ kind: 'object', specUrn, objectId }` | 底部轻量输入框，**默认目标为当前对象（可切换）且允许跨对象**：`ScopeTargetSelector` 可切到同 spec 的其他 live 对象（`objectId` 变化）、其他类型，或「全部对象（自由输入）」（`kind: 'home'`，不再绑对象、允许 AI 自由分流 / 新建）；不操作时追加备注、改状态、加子任务、补内容等只作用于默认对象；用户明确提到其他对象/跨对象关系时，AI 可输出其他 spec 的 items 或命中候选 `object_id` 的 items 同时处理 |
 
-**默认目标 ≠ 硬锁定**（owner：「解锁一下对话时候的对象，不是锁定而是默认值，也可以切换到其他对象」）：
+**默认目标 ≠ 硬锁定**（owner：「解锁一下对话时候的对象，不是锁定而是默认值，也可以切换到其他对象」/「输入内容可能跟其他对象有关系，可以跨对象处理」）：
 - 选择器状态由 `ScopeComposer` 内部保存（`scopeOverride` 绑定页面默认 scope key，切页 / 换对象自动回到新的默认值）；切换后传给 `onSubmit` 的 `scope`、展示标签、title、placeholder、`buildScopeHint` 文案与快捷推荐均随之变化。
-- `scope.kind === 'object'` 时 `buildScopeContext` 以 `scope.objectId` 解析 `ctx.target`（`resolveScopeTarget`，未带 id 才回退当前详情对象），`runAITriageForRaw` 的 `targetObjectId` 同样取 `scope.objectId`；切为 `type` / `home` 时不走 `targetObjectId` 锁定分支，正常允许新建 / 分流。
-- 提示词措辞：`object` 作用域为【默认目标对象】、`type` 作用域为【默认范围】（旧文案【作用域锁定】已废止）；客户端过滤（`filterTriageItemsByScope` / `allowedSpecUrns`）与 `targetObjectId` 只合并不新建等硬约束不变。
+- `scope.kind === 'object'` 时 `buildScopeContext` 以 `scope.objectId` 解析 `ctx.target`（`resolveScopeTarget`，未带 id 才回退当前详情对象），`runAITriageForRaw` 的 `targetObjectId` 同样取 `scope.objectId`；切为 `type` / `home` 时不走 `targetObjectId` 分支，正常允许新建 / 分流。
+- 提示词措辞：`object` 作用域为【默认目标对象】（明确默认优先处理当前对象，但用户明确提到其他对象/跨对象关系/新建另一类对象时可以跨对象输出 items/relations；只改用户确实提到的对象，不无依据改动其他对象，也不重复创建已有对象）、`type` 作用域为【默认范围】（旧文案【作用域锁定】已废止）。
+- **object 作用域的 AI 输出约束**：`resolveAllowedSpecUrns` 放开为全部已注册 spec（`filterTriageItemsByScope` 不再硬丢其他 spec）；`buildCandidateBlock` 同样注入【候选对象】（含全部 live 对象，默认目标标 `（默认目标）`）供 `object_id` 命中；`targetObjectId` 分支中：同 spec 且无独立 `object_id` 的 items 仍按原逻辑合并到默认目标，`object_id` 在白名单（候选 ∪ target）的 items 更新对应对象，其他 spec / 同 spec 明确新建的 items 走正常新建路径（`routeCapture` / `applySpecCreationDefaults`）；`affectedIds` / outputs 汇总所有 touched 对象。
+- 不越界原则仍成立：AI 只能更新/新建用户明确提到的对象；未提及的已有对象不修改；人工锁 `field_locks` 与 C5 合并/删除/转类型两段式不变。
 
 视觉一致性：type/object 页使用轻量圆角卡片（`bg-surface/95 backdrop-blur-md border-line` + `ScopeTargetSelector` 目标徽标 + 单行输入 + 附件按钮 + `ArrowUp` 提交按钮），Enter 提交且屏蔽中文输入法合成期；各对象 pane 的 composer 为 `shrink-0` 固定底部。首页复用 `CaptureComposer` 的既有输入样式（含拖拽/拍摄/语音/Idle 水波）与 `aiSettings`。
 
@@ -178,6 +180,7 @@ export interface ScopeComposerExtras {
 - **处理中反馈**：提交后输入框/附件按钮禁用，提交按钮切换为 `Loader2` 旋转态，表单带 `aria-busy` 与 `aria-live` 状态。
 - **附件能力**：`+` 按钮支持多选图片/音频/文档（`SUPPORTED_FILE_ACCEPT`，复用 `validateIncomingFiles` + `fileToBlobRecord`），已选附件以可移除小胶囊展示；提交时走 `extras.blobs` / `modality`，图片在 provider 支持视觉时以原图送入 `/api/ai/triage`，媒体/笔记结果自动写入 `media_refs`（对象详情页的附件也会追加 `media_refs`）。
 - **结果与错误通知**：成功时由 `formatTriageOutputsNotice(outputs)` 汇总为「已完成 AI 处理：新建 X 条（明细），更新 X 条（明细）。」；AI 未配置/请求失败时以 `showNotice('error', …)` 提示并明确「原文已保存为原件，可稍后在「历史」中重新解析」。
+- **多对象结果 toast（动作分组）**：`ToastItem.lines`（`{ action: 'created'|'updated'|'deleted', specLabel, text, objectId? }`）按「**新增：/更新：/删除：**」三组渲染（`groupToastLines`），每组标题行加粗、组内每行一个对象（反引号类型标签 + ≤60 字 per-spec 摘要，组内最多 4 行，超出「等 N 条」）；每行末尾「查看」（跳该行对象并只关闭该行）与「拒绝」（所有组共用同一 UndoBatch，整批 30s 回滚）两个小按钮。摘要由 `formatTriageOutputLines` 生成；确定性 scope-command 由 `parseTriageMessageLines` 从 message 提取归组。详见 ADR-004 §6。
 
 ### 4.5 @ 引用高亮镜像层的度量铁律（owner 截图：奖励块与后续文字重叠）
 

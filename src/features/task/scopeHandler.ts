@@ -30,6 +30,7 @@ import {
   type ScopeActionResult,
 } from '../../components/shared';
 import { buildTaskCreatePayload, fuzzyMatchTaskTitle } from './taskUtils';
+import { buildTaskCancelUpdate } from '../../utils/taskRuntime';
 
 const TASK_URN = SPEC_URNS.TASK;
 const TAIL = String.raw`[。.!！？?]*`;
@@ -103,6 +104,29 @@ async function approveTask(
   };
 }
 
+/** Cancels a pending/running task: status=failed + error_message=用户取消 + output_corrections. */
+async function cancelTask(ctx: ScopeActionContext, obj: ShiguangObject): Promise<ScopeActionResult> {
+  const title = getObjectTitle(obj);
+  const current = normalizeTaskState(obj.payload.status);
+  if (current === 'completed') {
+    return {
+      handled: true,
+      message: `「${title}」已完成，无法取消。`,
+      updatedIds: [],
+    };
+  }
+  const update = buildTaskCancelUpdate(obj.payload);
+  await ctx.patchObject(obj, 'payload.status', update.status);
+  await ctx.patchObject(obj, 'payload.error_message', update.error_message);
+  await ctx.patchObject(obj, 'payload.output_corrections', update.output_corrections);
+  await ctx.patchObject(obj, 'payload.logs', update.logs);
+  return {
+    handled: true,
+    message: `已取消任务「${title}」（用户取消）。`,
+    updatedIds: [obj.object_id],
+  };
+}
+
 /** Splits a task creation input into a concise title and a richer content (执行目标). */
 function splitTaskTitleAndContent(content: string): { title: string; content: string } {
   const firstLine = content.split('\n')[0].trim();
@@ -157,6 +181,17 @@ export async function handleTaskTypeCommand(
     const obj = fuzzyMatchTaskTitle(tasks, approveMatch[1]);
     if (!obj) return { handled: false };
     return approveTask(ctx, obj);
+  }
+
+  // 2.5 取消 / 拒绝 <标题> [任务] → failed(用户取消) + output_corrections。
+  const cancelMatch = new RegExp(
+    `^(?:取消|拒绝|放弃)(?:执行|任务)?\\s*[「『]?(.+?)[」』]?\\s*(?:任务|执行)?\\s*${TAIL}$`,
+    'u'
+  ).exec(text);
+  if (cancelMatch) {
+    const obj = fuzzyMatchTaskTitle(tasks, cancelMatch[1]);
+    if (!obj) return { handled: false };
+    return cancelTask(ctx, obj);
   }
 
   // 3. 把 <标题> 设为 / 标记为 <状态>。
@@ -224,6 +259,11 @@ export async function handleTaskObjectCommand(
   // 2. 授权执行。
   if (new RegExp(`^(?:把它|将它)?\\s*(?:授权(?:执行)?|批准(?:执行)?|允许执行)\\s*${TAIL}$`, 'u').test(text)) {
     return approveTask(ctx, target);
+  }
+
+  // 2.5 取消 / 拒绝授权 → failed(用户取消) + output_corrections。
+  if (new RegExp(`^(?:取消(?:任务|执行)?|拒绝(?:授权)?|放弃执行)\\s*${TAIL}$`, 'u').test(text)) {
+    return cancelTask(ctx, target);
   }
 
   // 3. 标记完成 / 标记失败 / 直接设状态。

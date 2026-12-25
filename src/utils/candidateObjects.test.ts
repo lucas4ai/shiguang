@@ -118,11 +118,22 @@ test('pickCandidates: home sees everything, type is locked to that spec, object/
   });
   assert.ok(typeNote.every((h) => h.object.spec_urn === SPEC_URNS.NOTE));
 
-  // object scope: the current object is already injected in full elsewhere.
-  assert.deepEqual(
-    pickCandidates('郭飞', objects, { kind: 'object', specUrn: SPEC_URNS.CONTACT, objectId: 'obj_guofei' }),
-    []
-  );
+  // object scope: default target is injected in full, but cross-object
+  // candidates are still surfaced (other objects may be referenced by id).
+  const objectHits = pickCandidates('郭飞', objects, {
+    kind: 'object',
+    specUrn: SPEC_URNS.CONTACT,
+    objectId: 'obj_guofei',
+  });
+  assert.ok(objectHits.some((h) => h.object.object_id === 'obj_guofei'));
+  assert.ok(objectHits.some((h) => h.object.spec_urn !== SPEC_URNS.CONTACT));
+  const objectBlock = buildCandidateBlock('郭飞', objects, {
+    kind: 'object',
+    specUrn: SPEC_URNS.CONTACT,
+    objectId: 'obj_guofei',
+  });
+  assert.ok(objectBlock.ids.includes('obj_guofei'));
+  assert.match(objectBlock.block, /- \[obj_guofei\] 联系人：郭飞（默认目标）/);
   assert.deepEqual(pickCandidates('郭飞', objects, { kind: 'search' }), []);
 });
 

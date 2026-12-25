@@ -23,6 +23,24 @@ export type AgentRelationKind = (typeof AGENT_RELATION_KINDS)[number];
 /** Hard cap of steps accepted from one model answer. */
 export const AGENT_MAX_STEPS = 5;
 
+/** Hard cap of Plan→Act→Observe rounds per goal (initial plan + up to 2 replans). */
+export const AGENT_MAX_ROUNDS = 3;
+
+/** Per tool-call (one executed step) timeout and whole-goal (loop) timeout (ADR-007 D5). */
+export const AGENT_STEP_TIMEOUT_MS = 20_000;
+export const AGENT_TOTAL_TIMEOUT_MS = 90_000;
+
+/** Clipped observation summary limit sent back to the model (ADR-007 §6). */
+export const AGENT_MAX_OBSERVATION_CHARS = 600;
+
+/** Observation of one executed agent step, fed back for the next planning round. */
+export interface AgentObservation {
+  step_index: number;
+  tool: string;
+  ok: boolean;
+  result_summary: string;
+}
+
 /**
  * Tool names that must never exist (C5): listed here so tests can assert the
  * registry stays compliant, and so sanitizers can record an explicit reason.
@@ -198,6 +216,35 @@ const TOOL_BY_NAME = new Map<string, AgentToolSpec>(AGENT_TOOL_SPECS.map((spec) 
 
 /** Whitelist of tool names the agent may emit. */
 export const AGENT_TOOL_NAMES: readonly string[] = AGENT_TOOL_SPECS.map((spec) => spec.name);
+
+/**
+ * Tool whitelist per task `permission_scope` (ADR-007 §3.3):
+ * - `local_read`: read-only tools (`side_effect: none`);
+ * - `local_write`: read + write tools (`side_effect: none | write`);
+ * - `network` / `exec`: not opened in Agent v1 (D4) → empty whitelist.
+ */
+export const TOOLS_BY_PERMISSION: Readonly<Record<AgentToolPermission, readonly string[]>> = {
+  local_read: AGENT_TOOL_SPECS.filter((spec) => spec.side_effect === 'none').map((spec) => spec.name),
+  local_write: AGENT_TOOL_SPECS.filter(
+    (spec) => spec.side_effect === 'none' || spec.side_effect === 'write'
+  ).map((spec) => spec.name),
+  network: [],
+  exec: [],
+};
+
+/** True when `toolName` is inside the whitelist granted by `permissionScope`. */
+export function isToolAllowedForPermission(
+  toolName: string,
+  permissionScope: AgentToolPermission
+): boolean {
+  return TOOLS_BY_PERMISSION[permissionScope]?.includes(toolName) ?? false;
+}
+
+/** Tool specs visible under a permission scope (prompt / validation single source). */
+export function visibleAgentToolSpecs(permissionScope: AgentToolPermission): AgentToolSpec[] {
+  const allowed = new Set(TOOLS_BY_PERMISSION[permissionScope] ?? []);
+  return AGENT_TOOL_SPECS.filter((spec) => allowed.has(spec.name));
+}
 
 export function getAgentToolSpec(name: string): AgentToolSpec | undefined {
   return TOOL_BY_NAME.get(name);
@@ -399,7 +446,10 @@ function cleanStepArgs(tool: string, args: Record<string, unknown>): StepArgResu
  * - at most `AGENT_MAX_STEPS` steps are kept; extra / illegal steps are
  *   dropped and reported in `corrections` (never silently forwarded).
  */
-export function sanitizeAgentSteps(raw: unknown): {
+export function sanitizeAgentSteps(
+  raw: unknown,
+  maxSteps: number = AGENT_MAX_STEPS
+): {
   steps: AgentStep[];
   corrections: string[];
 } {
@@ -407,6 +457,7 @@ export function sanitizeAgentSteps(raw: unknown): {
   if (!Array.isArray(raw)) {
     return { steps: [], corrections: ['steps 不是数组，已忽略'] };
   }
+  const budget = Math.max(0, Math.min(AGENT_MAX_STEPS, Math.floor(maxSteps)));
   const steps: AgentStep[] = [];
   let index = 0;
   for (const entry of raw) {
@@ -425,8 +476,8 @@ export function sanitizeAgentSteps(raw: unknown): {
       corrections.push(`step#${index} ${tool} 不在工具白名单（C5），已丢弃`);
       continue;
     }
-    if (steps.length >= AGENT_MAX_STEPS) {
-      corrections.push(`step#${index} ${tool} 超出步数上限 ${AGENT_MAX_STEPS}，已丢弃`);
+    if (steps.length >= budget) {
+      corrections.push(`step#${index} ${tool} 超出步数上限 ${budget}，已丢弃`);
       continue;
     }
     const argsRaw = record.args;
@@ -442,4 +493,58 @@ export function sanitizeAgentSteps(raw: unknown): {
     steps.push({ tool, args: cleaned.args });
   }
   return { steps, corrections };
+}
+
+/**
+ * Shape-only sanitizer for client-reported execution observations
+ * (`observations?: Array<{step_index, tool, ok, result_summary}>`).
+ * Never trusts the wire: unknown keys are dropped, summaries clipped ≤600 chars.
+ */
+export function sanitizeAgentObservations(raw: unknown): {
+  observations: AgentObservation[];
+  corrections: string[];
+} {
+  const corrections: string[] = [];
+  if (raw === undefined || raw === null) return { observations: [], corrections };
+  if (!Array.isArray(raw)) {
+    return { observations: [], corrections: ['observations 不是数组，已忽略'] };
+  }
+  const observations: AgentObservation[] = [];
+  const seen = new Set<number>();
+  let index = 0;
+  for (const entry of raw) {
+    index += 1;
+    if (observations.length >= 32) {
+      corrections.push(`observation#${index} 超出观察条数上限 32，已丢弃`);
+      continue;
+    }
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      corrections.push(`observation#${index} 不是对象，已忽略`);
+      continue;
+    }
+    const record = entry as Record<string, unknown>;
+    const stepIndex = Number(record.step_index);
+    if (!Number.isInteger(stepIndex) || stepIndex < 1 || stepIndex > 100) {
+      corrections.push(`observation#${index} step_index 非法，已忽略`);
+      continue;
+    }
+    if (seen.has(stepIndex)) {
+      corrections.push(`observation#${index} step_index=${stepIndex} 重复，已忽略`);
+      continue;
+    }
+    const tool = typeof record.tool === 'string' ? record.tool.trim().slice(0, 64) : '';
+    if (!tool) {
+      corrections.push(`observation#${index} 缺少 tool，已忽略`);
+      continue;
+    }
+    if (typeof record.ok !== 'boolean') {
+      corrections.push(`observation#${index} ok 不是布尔值，已忽略`);
+      continue;
+    }
+    const summaryRaw = typeof record.result_summary === 'string' ? record.result_summary.trim() : '';
+    const result_summary = summaryRaw.slice(0, AGENT_MAX_OBSERVATION_CHARS);
+    seen.add(stepIndex);
+    observations.push({ step_index: stepIndex, tool, ok: record.ok, result_summary });
+  }
+  return { observations, corrections };
 }

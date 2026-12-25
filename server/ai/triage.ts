@@ -2,6 +2,7 @@
  * Multi-modal triage runner: turns one raw capture into structured objects
  * through whichever chat engine the registry resolved.
  */
+import { normalizeEventTimes } from './time-normalize';
 import { resolveChatProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
 import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
 import type { ChatContentPart } from './types';
@@ -290,7 +291,8 @@ export function sanitizeItems(
   raw: unknown,
   nowLocalIso: string,
   offsetSuffix: string,
-  partialTodo = false
+  partialTodo = false,
+  rawText = ''
 ): TriageItem[] {
   if (!Array.isArray(raw)) return [];
   const items: TriageItem[] = [];
@@ -309,13 +311,17 @@ export function sanitizeItems(
     const note = typeof record.confidence_note === 'string' ? record.confidence_note.trim() : '';
     const objectId = sanitizeRefField(record.object_id);
     const tempId = sanitizeRefField(record.temp_id);
+    const normalizedPayload =
+      specUrn === 'urn:shiguang:object:event:1'
+        ? normalizeEventTimes(payload, rawText, /提醒/.test(rawText))
+        : payload;
     items.push({
       spec_urn: specUrn,
       tags,
       payload:
         specUrn === 'urn:shiguang:object:todo:1'
-          ? sanitizeTodoPayload(payload, nowLocalIso, offsetSuffix, { partial: partialTodo })
-          : payload,
+          ? sanitizeTodoPayload(normalizedPayload, nowLocalIso, offsetSuffix, { partial: partialTodo })
+          : normalizedPayload,
       ...(objectId ? { object_id: objectId } : {}),
       ...(tempId ? { temp_id: tempId } : {}),
       ...(note ? { confidence_note: note } : {}),
@@ -401,7 +407,8 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
       offsetSuffix,
       // Object-scope input carries the 【当前对象完整信息】 block → todo items are
       // partial updates; skip default injection so they cannot reopen/downgrade.
-      cleanText.includes('【当前对象完整信息】')
+      cleanText.includes('【当前对象完整信息】'),
+      cleanText
     ),
     ...(answer ? { answer } : {}),
     source,

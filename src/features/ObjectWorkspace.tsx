@@ -42,6 +42,7 @@ export interface ObjectWorkspaceProps {
   onSaveTags: (obj: ShiguangObject, tags: string[]) => Promise<void>;
   onPromoteIdeaToNote: (obj: ShiguangObject) => Promise<void>;
   onApproveTask: (obj: ShiguangObject) => Promise<void>;
+  onCancelTask?: (obj: ShiguangObject) => Promise<void>;
   onOpenMetadata: () => void;
   /** Whether the floating metadata archive drawer is currently open. */
   metaPanelOpen?: boolean;
@@ -286,6 +287,7 @@ export function ObjectWorkspace({
   onSaveTags,
   onPromoteIdeaToNote,
   onApproveTask,
+  onCancelTask,
   onOpenMetadata,
   metaPanelOpen = false,
   tocOpen = false,
@@ -759,14 +761,25 @@ export function ObjectWorkspace({
             </select>
           </label>
           {taskStatus === 'awaiting_approval' && (
-            <button
-              type="button"
-              onClick={() => onApproveTask(obj)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
-            >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              授权并继续执行
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => onApproveTask(obj)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+              >
+                <ShieldAlert className="w-3.5 h-3.5" />
+                批准并继续执行
+              </button>
+              {onCancelTask && (
+                <button
+                  type="button"
+                  onClick={() => onCancelTask(obj)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-status-danger/50 hover:text-status-danger"
+                >
+                  取消
+                </button>
+              )}
+            </>
           )}
         </div>
       );

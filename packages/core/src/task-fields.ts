@@ -110,6 +110,7 @@ export function taskArtifactsOf(obj: { payload: Record<string, unknown> }): Task
       kind: typeof record.kind === 'string' ? record.kind : '',
     };
     if (typeof record.blob_id === 'string' && record.blob_id) artifact.blob_id = record.blob_id;
+    if (typeof record.object_id === 'string' && record.object_id) artifact.object_id = record.object_id;
     result.push(artifact);
   }
   return result;
@@ -139,6 +140,7 @@ export function appendTaskArtifact(current: unknown, item: TaskArtifactItem): Ta
     name: item.name,
     kind: typeof item.kind === 'string' ? item.kind : '',
     ...(typeof item.blob_id === 'string' && item.blob_id ? { blob_id: item.blob_id } : {}),
+    ...(typeof item.object_id === 'string' && item.object_id ? { object_id: item.object_id } : {}),
   };
   const serialized = JSON.stringify(next);
   if (base.some((existing) => JSON.stringify(existing) === serialized)) return base;

@@ -108,7 +108,9 @@ import {
   buildMergeTargetOps,
   buildScopeHint,
   filterTriageItemsByScope,
+  formatTriageOutputLines,
   formatTriageOutputsNotice,
+  parseTriageMessageLines,
   mergeObjectScopedPayload,
   mergeObjectPayloads,
   parseLocalObjectCommand,
@@ -118,10 +120,12 @@ import {
   ToastHost,
   appendToast,
   removeToast,
+  removeToastLine,
   type ScopeActionContext,
   type ScopeComposerExtras,
   type ScopeComposerScope,
   type ToastItem,
+  type ToastLine,
 } from './components/shared';
 import type { ComposerDraftHandle } from './features/CaptureComposer';
 import {
@@ -147,6 +151,8 @@ interface TriageRunOutcome {
   affectedIds: string[];
   kind: 'info' | 'error';
   message: string;
+  /** 多对象结果按对象分行的 toast 摘要（每行带 objectId）。 */
+  lines?: ToastLine[];
 }
 import './components/shared/objectCommands';
 import './features/event/scopeHandler';
@@ -837,12 +843,23 @@ export default function App() {
     [navigateView, objectsById, openObject, resolveViewForSpec]
   );
 
-  /** Toast「查看对象」: the ONLY automatic-result navigation, user-initiated. */
+  /**
+   * Toast「查看」: the ONLY automatic-result navigation, user-initiated.
+   * 多对象分行时只关闭对应那一行（全部看完才移除 toast 并放弃撤销批）。
+   */
   const handleToastViewObject = useCallback(
-    (toastId: string, objectId: string) => {
-      setToasts((prev) => removeToast(prev, toastId));
-      undoBatchesRef.current.delete(toastId);
+    (toastId: string, objectId: string, lineIndex?: number) => {
       openObjectById(objectId);
+      setToasts((prev) =>
+        prev.flatMap((toast) => {
+          if (toast.id !== toastId) return [toast];
+          if (toast.lines && toast.lines.length > 0) {
+            const nextLines = removeToastLine(toast.lines, { index: lineIndex, objectId });
+            if (nextLines.length > 0) return [{ ...toast, lines: nextLines }];
+          }
+          return [];
+        })
+      );
     },
     [openObjectById]
   );
@@ -1117,6 +1134,12 @@ export default function App() {
           : (data.items ?? []);
 
         const outputs: ProcessingOutputRef[] = [];
+        const toastSources: Array<{
+          action?: string;
+          spec_urn?: string;
+          object_id?: string;
+          object?: ShiguangObject | null;
+        }> = [];
         const createdIds: string[] = [];
         /** Audit trail of AI claims the client refused to execute (ADR-006 §2.5). */
         const corrections: string[] = [];
@@ -1367,70 +1390,55 @@ export default function App() {
           return { object: updated, ops, output };
         };
 
-        // Object-detail scope: merge AI output into the one locked object,
-        // never create a new object and never navigate away from the detail view.
-        if (options?.targetObjectId) {
-          const initialTarget = await repository.getObject(options.targetObjectId);
-          if (!initialTarget) throw new Error('找不到当前对象，无法应用作用域输入');
+        /**
+         * Persists one existing-object partial update (default target / candidate
+         * object_id): undo snapshot → merge → object + ops + derived_from lineage.
+         */
+        const persistPartialUpdate = async (
+          targetObject: ShiguangObject,
+          item: {
+            spec_urn: string;
+            tags?: string[];
+            payload: Record<string, unknown>;
+            confidence_note?: string;
+          },
+          opts?: { summaryPrefix?: string }
+        ): Promise<{ object: ShiguangObject; output: ProcessingOutputRef | null }> => {
           if (options?.undoBatch) {
-            await recordUndoObjectBefore(repository, options.undoBatch, initialTarget.object_id);
+            await recordUndoObjectBefore(repository, options.undoBatch, targetObject.object_id);
           }
-          let current = initialTarget;
-          const scopedOutputs: ProcessingOutputRef[] = [];
-          for (const item of items) {
-            if (item.spec_urn !== initialTarget.spec_urn) continue;
-            const applied = await applyAIPartialUpdate(current, item);
-            current = applied.object;
-            for (const op of applied.ops) await repository.appendOp(op);
-            if (applied.output) scopedOutputs.push(applied.output);
-          }
+          const applied = await applyAIPartialUpdate(targetObject, item, opts);
+          if (applied.ops.length === 0) return { object: targetObject, output: null };
           const now = new Date().toISOString();
-          current = {
-            ...current,
-            raw_entry_ids: Array.from(new Set([...(current.raw_entry_ids ?? []), raw.raw_id])),
+          const persisted: ShiguangObject = {
+            ...applied.object,
+            raw_entry_ids: Array.from(
+              new Set([...(applied.object.raw_entry_ids ?? []), raw.raw_id])
+            ),
           };
-          await repository.putObject(current);
+          await repository.putObject(persisted);
+          for (const op of applied.ops) await repository.appendOp(op);
           await repository.putRelation({
-            src_id: current.object_id,
+            src_id: targetObject.object_id,
             dst_id: raw.raw_id,
             kind: 'derived_from',
             actor_kind: 'ai',
             created_at: now,
           });
-          await repository.putProcessingRun({
-            ...pendingRun,
-            provider: data.provider || pendingRun.provider,
-            model_name: data.model_name || pendingRun.model_name,
-            status: 'succeeded',
-            outputs: scopedOutputs,
-            finished_at: new Date().toISOString(),
-          });
-          await refreshState();
-          if (answerText) {
-            // 问答（可带字段变更）：展示独立的 AI 回答卡，纯问答不写任何对象字段。
-            setScopeAnswer({
-              objectId: current.object_id,
-              objectTitle: getObjectTitle(current),
-              answer: answerText,
-              ...(scopedOutputs.length > 0
-                ? { changedSummary: formatTriageOutputsNotice(scopedOutputs) }
-                : {}),
-            });
-          } else if (scopedOutputs.length === 0) {
-            setScopeAnswer(null);
-          }
-          affectedIds = [current.object_id];
-          return {
-            affectedIds,
-            kind: 'info',
-            message:
-              scopedOutputs.length > 0
-                ? formatTriageOutputsNotice(scopedOutputs)
-                : answerText
-                  ? 'AI 已针对当前对象作答（只读回答，未修改对象）。'
-                  : '原始输入已保存为原件，AI 未给出可合并到该对象的字段变更（可在「历史」中重新解析）。',
-          };
+          return { object: persisted, output: applied.output };
+        };
+
+        // Object-detail scope: default target object for same-spec items without
+        // an explicit object_id, while allowing cross-object items (other specs,
+        // or object_id hit in 【候选对象】) through the shared write paths.
+        const initialTarget = options?.targetObjectId
+          ? await repository.getObject(options.targetObjectId)
+          : null;
+        if (options?.targetObjectId && !initialTarget) {
+          throw new Error('找不到当前对象，无法应用作用域输入');
         }
+        let targetCurrent: ShiguangObject | null = initialTarget;
+        let targetTouched = false;
 
         const createdEventIds: string[] = [];
         for (const item of items) {
@@ -1451,36 +1459,30 @@ export default function App() {
               !claimedTarget.purged_at &&
               claimedTarget.spec_urn === item.spec_urn
             ) {
-              if (options?.undoBatch) {
-                await recordUndoObjectBefore(
-                  repository,
-                  options.undoBatch,
-                  claimedTarget.object_id
-                );
-              }
-              const applied = await applyAIPartialUpdate(claimedTarget, item, {
-                summaryPrefix: '更新已有对象',
-              });
-              if (applied.ops.length > 0) {
-                const now = new Date().toISOString();
-                const updatedObject = {
-                  ...applied.object,
-                  raw_entry_ids: Array.from(
-                    new Set([...(applied.object.raw_entry_ids ?? []), raw.raw_id])
-                  ),
-                };
-                await repository.putObject(updatedObject);
-                for (const op of applied.ops) await repository.appendOp(op);
-                await repository.putRelation({
-                  src_id: claimedTarget.object_id,
-                  dst_id: raw.raw_id,
-                  kind: 'derived_from',
-                  actor_kind: 'ai',
-                  created_at: now,
-                });
+              const isDefaultTarget =
+                Boolean(options?.targetObjectId) &&
+                claimedTarget.object_id === options?.targetObjectId;
+              const applied = await persistPartialUpdate(
+                claimedTarget,
+                item,
+                isDefaultTarget ? undefined : { summaryPrefix: '更新已有对象' }
+              );
+              if (applied.output) {
                 updatedCount += 1;
-                if (applied.output) outputs.push(applied.output);
+                outputs.push(applied.output);
+                toastSources.push({
+                  action: applied.output.action,
+                  spec_urn: applied.output.spec_urn,
+                  object_id: applied.output.object_id,
+                  object: applied.object,
+                });
                 createdIds.push(claimedTarget.object_id);
+                if (isDefaultTarget) {
+                  targetCurrent = applied.object;
+                  targetTouched = true;
+                }
+              } else if (isDefaultTarget) {
+                // 默认目标对象的局部更新（无可变字段）不写 corrections。
               } else {
                 pushCorrection(
                   `item#${items.indexOf(item) + 1} object_id=${claimedObjectId} produced no changes`
@@ -1492,6 +1494,32 @@ export default function App() {
               `item#${items.indexOf(item) + 1} object_id=${claimedObjectId} not in candidates → created instead`
             );
           }
+          // Object-detail scope default target: same-spec item without an
+          // explicit object_id merges into the default target object.
+          if (
+            options?.targetObjectId &&
+            initialTarget &&
+            !claimedObjectId &&
+            item.spec_urn === initialTarget.spec_urn
+          ) {
+            const currentTarget = targetCurrent ?? initialTarget;
+            const applied = await persistPartialUpdate(currentTarget, item);
+            if (applied.output) {
+              updatedCount += 1;
+              outputs.push(applied.output);
+              toastSources.push({
+                action: applied.output.action,
+                spec_urn: applied.output.spec_urn,
+                object_id: applied.output.object_id,
+                object: applied.object,
+              });
+              createdIds.push(currentTarget.object_id);
+              targetCurrent = applied.object;
+              targetTouched = true;
+            }
+            continue;
+          }
+
           const safePayload = normalizeItem(item);
           const incomingTitle = typeof safePayload.title === 'string' ? safePayload.title : '';
           const route = routeCapture(
@@ -1575,6 +1603,12 @@ export default function App() {
                 action: 'updated',
                 summary: `追加到已有对象「${getObjectTitle(target)}」`,
               });
+              toastSources.push({
+                action: 'updated',
+                spec_urn: target.spec_urn,
+                object_id: target.object_id,
+                object: updatedObject,
+              });
               createdIds.push(target.object_id);
               continue;
             }
@@ -1641,6 +1675,12 @@ export default function App() {
             action: 'created',
             summary: `新建${getSpecLabel(item.spec_urn)}「${getObjectTitle(newObj)}」`,
           });
+          toastSources.push({
+            action: 'created',
+            spec_urn: item.spec_urn,
+            object_id: objectId,
+            object: newObj,
+          });
           createdIds.push(objectId);
           if (item.spec_urn === SPEC_URNS.EVENT) createdEventIds.push(objectId);
         }
@@ -1682,6 +1722,39 @@ export default function App() {
           }
         }
 
+        // Pure Q&A / no-op on the default target keeps the original raw lineage
+        // on the target; cross-object-only submissions never touch the target.
+        if (options?.targetObjectId && initialTarget && !targetTouched) {
+          const hasOtherOutputs = createdIds.some((id) => id !== initialTarget.object_id);
+          if (!hasOtherOutputs) {
+            const currentTarget = targetCurrent ?? initialTarget;
+            if (!(currentTarget.raw_entry_ids ?? []).includes(raw.raw_id)) {
+              if (options?.undoBatch) {
+                await recordUndoObjectBefore(
+                  repository,
+                  options.undoBatch,
+                  currentTarget.object_id
+                );
+              }
+              const nextTarget: ShiguangObject = {
+                ...currentTarget,
+                raw_entry_ids: Array.from(
+                  new Set([...(currentTarget.raw_entry_ids ?? []), raw.raw_id])
+                ),
+              };
+              await repository.putObject(nextTarget);
+              await repository.putRelation({
+                src_id: nextTarget.object_id,
+                dst_id: raw.raw_id,
+                kind: 'derived_from',
+                actor_kind: 'ai',
+                created_at: new Date().toISOString(),
+              });
+              targetCurrent = nextTarget;
+            }
+          }
+        }
+
         await repository.putProcessingRun({
           ...pendingRun,
           provider: data.provider || pendingRun.provider,
@@ -1708,15 +1781,46 @@ export default function App() {
             message: '这条输入可能属于已有对象，请确认是合并还是新建。',
           };
         }
+        if (options?.targetObjectId && initialTarget) {
+          const currentTarget = targetCurrent ?? initialTarget;
+          const lines = formatTriageOutputLines(toastSources);
+          if (answerText) {
+            // 问答（可带字段变更）：展示独立的 AI 回答卡，纯问答不写任何对象字段。
+            setScopeAnswer({
+              objectId: currentTarget.object_id,
+              objectTitle: getObjectTitle(currentTarget),
+              answer: answerText,
+              ...(outputs.length > 0
+                ? { changedSummary: formatTriageOutputsNotice(outputs) }
+                : {}),
+            });
+          } else if (outputs.length === 0) {
+            setScopeAnswer(null);
+          }
+          affectedIds = createdIds.length > 0 ? createdIds : [currentTarget.object_id];
+          return {
+            affectedIds,
+            kind: 'info',
+            message:
+              outputs.length > 0
+                ? formatTriageOutputsNotice(outputs)
+                : answerText
+                  ? 'AI 已针对当前对象作答（只读回答，未修改对象）。'
+                  : '原始输入已保存为原件，AI 未给出可合并到该对象的字段变更（可在「历史」中重新解析）。',
+            ...(lines.length > 0 ? { lines } : {}),
+          };
+        }
         if (createdIds.length > 0) {
           // 输入提交后不自动跳转/不选中对象（避免离开当前视图与滚动位置）；
-          // 需要查看结果时由 toast 上的「查看对象」按钮触发。
+          // 需要查看结果时由 toast 上的每行「查看」按钮触发。
+          const lines = formatTriageOutputLines(toastSources);
           return {
             affectedIds: createdIds,
             kind: 'info',
             message: `${options?.noticePrefix ?? ''}${formatTriageOutputsNotice(outputs)}${
               attendeeNames.length > 0 ? `关联参与人：${attendeeNames.join('、')}。` : ''
             }`,
+            ...(lines.length > 0 ? { lines } : {}),
           };
         }
         if (answerText && items.length === 0) {
@@ -2191,6 +2295,15 @@ export default function App() {
       ? [lastOutputId, ...plan.affectedIds.filter((id) => id !== lastOutputId)]
       : plan.affectedIds;
     const message = formatAgentOutcomeNotice(plan);
+    const agentToastSources = await Promise.all(
+      plan.outputs.map(async (entry) => ({
+        action: entry.action,
+        spec_urn: entry.spec_urn,
+        object_id: entry.object_id,
+        object: await repository.getObject(entry.object_id),
+      }))
+    );
+    const lines = formatTriageOutputLines(agentToastSources);
     return {
       outcome: {
         affectedIds,
@@ -2199,6 +2312,7 @@ export default function App() {
           corrections.length > 0 && plan.outputs.length === 0 && !plan.answer
             ? `${message}（${corrections[0]}）`
             : message,
+        ...(lines.length > 0 ? { lines } : {}),
       },
     };
   };
@@ -2290,11 +2404,35 @@ export default function App() {
     const notifyBatchOutcome = async (
       kind: 'info' | 'error',
       message: string,
-      preferredObjectId?: string | null
+      preferredObjectId?: string | null,
+      lines?: ToastLine[]
     ) => {
       if (!message) return;
+      // Scope-command messages（合并/删除/转类型）没有结构化 outputs：从文案里
+      // 提取「新增/更新/删除「标题」」句子归入对应动作组；其余保持纯文本。
+      const effectiveLines =
+        lines && lines.length > 0
+          ? lines
+          : (() => {
+              const parsed = parseTriageMessageLines(message);
+              if (parsed.lines.length === 0) return undefined;
+              const resolved = parsed.lines.map((line) => {
+                if (line.objectId) return line;
+                const hit = Array.from(undoBatch.objects.entries()).find(([, entry]) => {
+                  const obj = entry?.after ?? entry?.before;
+                  return obj ? getObjectTitle(obj) === line.text : false;
+                });
+                return hit ? { ...line, objectId: hit[0] } : line;
+              });
+              return resolved;
+            })();
+      const hasLines = Boolean(effectiveLines && effectiveLines.length > 0);
       if (undoBatch.objects.size === 0) {
-        showNotice(kind, message);
+        if (hasLines) {
+          pushToast({ kind, text: message, durationMs: 6000, lines: effectiveLines });
+        } else {
+          showNotice(kind, message);
+        }
         return;
       }
       await finalizeUndoBatch(repository, undoBatch);
@@ -2327,7 +2465,7 @@ export default function App() {
         text: message,
         durationMs: UNDO_WINDOW_MS,
         rejectable: true,
-        ...(viewId ? { objectId: viewId } : {}),
+        ...(hasLines ? { lines: effectiveLines } : viewId ? { objectId: viewId } : {}),
       });
     };
 
@@ -2436,12 +2574,12 @@ export default function App() {
         intentRules,
         scope.kind === 'home' ? 'home' : scope.kind
       );
-      // ADR-006 §6 P0：候选对象注入（home / type 作用域），拼在 scope 锁定提示之后。
-      // object 作用域已通过【当前对象完整信息】注入全字段，无需重复候选块。
+      // ADR-006 §6 P0：候选对象注入（home / type / object 作用域），拼在 scope 提示之后。
+      // object 作用域除【当前对象完整信息】外也注入候选（允许跨对象引用已有 object_id）。
       const candidateBlock =
-        scope.kind === 'home' || scope.kind === 'type'
-          ? buildCandidateBlock(text, objects, scope)
-          : { block: '', ids: [] as string[] };
+        scope.kind === 'search'
+          ? { block: '', ids: [] as string[] }
+          : buildCandidateBlock(text, objects, scope);
       const scopeHintBase = buildScopeHint(
         scope,
         extras.selectedSpecUrns,
@@ -2452,16 +2590,21 @@ export default function App() {
         ? `${scopeHintBase}\n${intentRulesBlock}`
         : scopeHintBase;
 
-      const allowedSpecUrns =
-        scope.kind === 'object'
-          ? [ctx.target?.spec_urn ?? scope.specUrn ?? '']
-          : resolveAllowedSpecUrns(scope, extras.selectedSpecUrns);
+      // object 作用域 = 默认目标 + 允许跨对象：allowedSpecUrns 放开为全部已注册 spec，
+      // 默认目标仍由 targetObjectId 指定（同 spec 且无独立 object_id 的 items 合并到它）。
+      const allowedSpecUrns = resolveAllowedSpecUrns(scope, extras.selectedSpecUrns);
+      const targetObjectId =
+        scope.kind === 'object' ? ctx.target?.object_id ?? scope.objectId : undefined;
+      const candidateIds =
+        scope.kind === 'object' && targetObjectId
+          ? Array.from(new Set([...candidateBlock.ids, targetObjectId]))
+          : candidateBlock.ids;
 
       // A1 最小 Agent（ADR-007 Phase A）：仅复合/多步意图走 /api/ai/agent；
-      // 失败或空计划 → 回退既有 /api/ai/triage 单轮路径（零回归）。
+      // object 作用域同样可走（跨对象多步）；失败或空计划 → 回退既有 triage。
       let outcome: TriageRunOutcome | null = null;
-      if (scope.kind === 'home' || scope.kind === 'type') {
-        const candidateIdsSet = new Set(candidateBlock.ids);
+      if (scope.kind === 'home' || scope.kind === 'type' || scope.kind === 'object') {
+        const candidateIdsSet = new Set(candidateIds);
         const intentCandidates = objects
           .filter((o) => candidateIdsSet.has(o.object_id))
           .map((o) => ({
@@ -2475,9 +2618,10 @@ export default function App() {
             {
               scopeHint: buildScopeHint(scope, extras.selectedSpecUrns, ctx.target),
               candidateBlock: candidateBlock.block,
-              candidateIds: candidateBlock.ids,
+              candidateIds,
               rulesHint: intentRulesBlock,
               allowedSpecUrns,
+              ...(targetObjectId ? { targetObjectId } : {}),
             },
             undoBatch
           );
@@ -2489,15 +2633,20 @@ export default function App() {
         outcome = await runAITriageForRaw(raw, extras.blobs ?? [], extras.localOnly ?? false, {
           scopeHint,
           allowedSpecUrns,
-          targetObjectId: scope.kind === 'object' ? scope.objectId : undefined,
-          candidateIds: candidateBlock.ids,
+          targetObjectId,
+          candidateIds,
           noticePrefix:
             scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
           undoBatch,
         });
       }
       await writeReferenceRelations(text, outcome.affectedIds);
-      await notifyBatchOutcome(outcome.kind, outcome.message, outcome.affectedIds[0] ?? null);
+      await notifyBatchOutcome(
+        outcome.kind,
+        outcome.message,
+        outcome.affectedIds[0] ?? null,
+        outcome.lines
+      );
     } catch (err) {
       const message = err instanceof Error ? err.message : '作用域输入处理失败，请稍后重试。';
       try {

@@ -39,6 +39,8 @@ export interface TaskDetailViewProps {
   onBack: () => void;
   /** 授权并继续执行（等价 App 的 handleApproveTask）。 */
   onApproveTask?: (obj: ShiguangObject) => void | Promise<void>;
+  /** 取消待授权任务（写 status:'failed' + error_message:'用户取消'）。 */
+  onCancelTask?: (obj: ShiguangObject) => void | Promise<void>;
   /** 显式设置任务状态（App 侧建议接 applyHumanFieldPatch 并派生 completed_at）。 */
   onSetState?: (obj: ShiguangObject, next: TaskState) => void | Promise<void>;
   /** 详情字段保存（同 ObjectWorkspace 的 onSaveField）；缺省时只读。 */
@@ -151,6 +153,7 @@ export function TaskDetailView({
   blobsById,
   onBack,
   onApproveTask,
+  onCancelTask,
   onSetState,
   onSaveField,
   onSaveTags,
@@ -245,6 +248,13 @@ export function TaskDetailView({
       'payload.logs',
       [...logs, buildTaskLogLine(`人工将任务状态设为「${TASK_STATE_LABELS[next]}」`)]
     );
+  };
+
+  const handleCancel = async () => {
+    if (onCancelTask) {
+      await onCancelTask(obj);
+      return;
+    }
   };
 
   const handleApprove = async () => {
@@ -383,7 +393,17 @@ export function TaskDetailView({
               }`}
             >
               <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
-              授权并继续执行
+              {status === 'awaiting_approval' ? '批准并继续执行' : '授权并继续执行'}
+            </button>
+          )}
+          {status === 'awaiting_approval' && (onCancelTask || onSaveField) && (
+            <button
+              type="button"
+              onClick={() => void handleCancel()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-status-danger/50 hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+              取消
             </button>
           )}
           {status !== 'completed' && (

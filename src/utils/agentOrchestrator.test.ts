@@ -6,11 +6,14 @@ import {
   type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
+import { AGENT_MAX_ROUNDS } from '@shiguang/core';
 import {
   buildAgentSchemaDigest,
   detectAgentIntent,
+  executeAgentLoop,
   executeAgentPlan,
   formatAgentOutcomeNotice,
+  type AgentLoopRequestInput,
   type AgentPlanContext,
 } from './agentOrchestrator';
 
@@ -289,4 +292,295 @@ test('buildAgentSchemaDigest marks required fields and formatAgentOutcomeNotice 
   const plan = await executeAgentPlan({ steps: [{ tool: 'answer', args: { text: '你好' } }], answer: '好的', ctx });
   assert.equal(plan.answer, '好的\n你好');
   assert.equal(formatAgentOutcomeNotice(plan), '好的\n你好');
+});
+
+// ---------------------------------------------------------------------------
+// A2 observation loop
+// ---------------------------------------------------------------------------
+
+function makeLoopCtx(env: FakeEnv, overrides: Partial<AgentPlanContext> = {}): AgentPlanContext {
+  return makeCtx(env, overrides);
+}
+
+test('executeAgentLoop: round 1 executes, round 2 replans with observations and stops on done', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  env.objects.set('obj_zhangsan', makeObj('obj_zhangsan', SPEC_URNS.CONTACT, { title: '张三' }));
+  const requests: AgentLoopRequestInput[] = [];
+  const outcome = await executeAgentLoop({
+    ctx: makeLoopCtx(env, { allowedIds: new Set(['obj_zhangsan']) }),
+    requestPlan: async (req) => {
+      requests.push({ ...req, observations: req.observations.map((o) => ({ ...o })) });
+      if (req.round === 1) {
+        return {
+          steps: [
+            {
+              tool: 'create_object',
+              args: {
+                spec_urn: SPEC_URNS.EVENT,
+                temp_id: 'ev1',
+                payload: { title: '和张三开会', start_at: '2026-12-26T15:00:00+08:00' },
+              },
+            },
+          ],
+          answer: '先建日程',
+        };
+      }
+      return {
+        steps: [
+          { tool: 'set_relation', args: { src: { temp_id: 'ev1' }, dst: { object_id: 'obj_zhangsan' }, kind: 'attendee' } },
+        ],
+        answer: '已关联参与人',
+        done: true,
+      };
+    },
+  });
+
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0]!.round, 1);
+  assert.equal(requests[0]!.observations.length, 0);
+  assert.equal(requests[0]!.remainingSteps, 5);
+  // 第 2 轮带上第 1 轮 observation，且预算已扣减
+  assert.equal(requests[1]!.round, 2);
+  assert.equal(requests[1]!.observations.length, 1);
+  assert.deepEqual(
+    {
+      step_index: requests[1]!.observations[0]!.step_index,
+      tool: requests[1]!.observations[0]!.tool,
+      ok: requests[1]!.observations[0]!.ok,
+    },
+    { step_index: 1, tool: 'create_object', ok: true }
+  );
+  assert.match(requests[1]!.observations[0]!.result_summary, /新建日程「和张三开会」/);
+  assert.equal(requests[1]!.remainingSteps, 4);
+
+  assert.equal(outcome.stopReason, 'done');
+  assert.equal(outcome.roundsRequested, 2);
+  assert.equal(outcome.outputs.length, 1);
+  assert.equal(outcome.relationNotes.length, 1);
+  assert.equal(env.relations.length, 1);
+  // 第 2 轮的 temp_id 引用仍解析到第 1 轮创建的日程
+  assert.equal(env.relations[0]!.src_id, outcome.createdIds[0]);
+  assert.match(outcome.answer ?? '', /先建日程/);
+  assert.match(outcome.answer ?? '', /已关联参与人/);
+  assert.equal(outcome.roundRecords.length, 2);
+  assert.deepEqual(
+    outcome.observations.map((o) => o.step_index),
+    [1, 2]
+  );
+});
+
+test('executeAgentLoop: empty steps end the loop without a second request', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  let calls = 0;
+  const outcome = await executeAgentLoop({
+    ctx: makeLoopCtx(env),
+    requestPlan: async () => {
+      calls += 1;
+      return { steps: [], answer: '没有相关日程', done: false };
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(outcome.stopReason, 'empty');
+  assert.equal(outcome.outputs.length, 0);
+  assert.equal(outcome.answer, '没有相关日程');
+  assert.equal(outcome.unavailable, false);
+});
+
+test('executeAgentLoop: total step budget is 5 across rounds (D5)', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  env.objects.set('obj_note', makeObj('obj_note', SPEC_URNS.NOTE, { title: '笔记', content: 'x' }));
+  let calls = 0;
+  const seenBudgets: number[] = [];
+  const outcome = await executeAgentLoop({
+    ctx: makeLoopCtx(env, { allowedIds: new Set(['obj_note']) }),
+    requestPlan: async (req) => {
+      calls += 1;
+      seenBudgets.push(req.remainingSteps);
+      const steps = Array.from({ length: req.remainingSteps }, (_, i) => ({
+        tool: 'patch_object',
+        args: { object_id: 'obj_note', payload: { content: `r${req.round}-${i}` } },
+      }));
+      return { steps, answer: '', done: false };
+    },
+  });
+  assert.equal(calls, 1, '首轮耗尽 5 步预算后不再请求下一轮');
+  assert.deepEqual(seenBudgets, [5]);
+  assert.equal(outcome.outputs.length, 5);
+  assert.equal(outcome.stopReason, 'step_limit');
+});
+
+test('executeAgentLoop: round cap is 3 rounds even when steps remain', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  env.objects.set('obj_note', makeObj('obj_note', SPEC_URNS.NOTE, { title: '笔记', content: 'x' }));
+  let calls = 0;
+  const outcome = await executeAgentLoop({
+    ctx: makeLoopCtx(env, { allowedIds: new Set(['obj_note']) }),
+    requestPlan: async (req) => {
+      calls += 1;
+      return {
+        steps: [{ tool: 'patch_object', args: { object_id: 'obj_note', payload: { content: `round-${req.round}` } } }],
+        answer: '',
+        done: false,
+      };
+    },
+  });
+  assert.equal(calls, AGENT_MAX_ROUNDS);
+  assert.equal(outcome.stopReason, 'round_limit');
+  assert.equal(outcome.roundsRequested, AGENT_MAX_ROUNDS);
+  assert.equal(outcome.outputs.length, AGENT_MAX_ROUNDS);
+});
+
+test('executeAgentLoop: duplicate calls from earlier rounds are skipped with a correction', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  env.objects.set('obj_note', makeObj('obj_note', SPEC_URNS.NOTE, { title: '笔记', content: 'x' }));
+  let calls = 0;
+  const outcome = await executeAgentLoop({
+    ctx: makeLoopCtx(env, { allowedIds: new Set(['obj_note']) }),
+    requestPlan: async () => {
+      calls += 1;
+      return {
+        steps: [{ tool: 'set_relation', args: { src: { object_id: 'obj_note' }, dst: { object_id: 'obj_note2' }, kind: 'related_to' } }],
+        answer: '',
+        done: false,
+      };
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(outcome.stopReason, 'failed');
+  assert.ok(outcome.corrections.some((line) => line.includes('obj_note2')));
+  assert.equal(env.relations.length, 0);
+});
+
+test('executeAgentLoop: no usable plan marks the loop unavailable (triage fallback)', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const outcome = await executeAgentLoop({
+    ctx: makeLoopCtx(env),
+    requestPlan: async () => null,
+  });
+  assert.equal(outcome.unavailable, true);
+  assert.equal(outcome.stopReason, 'empty');
+  // 一次请求尝试被记录，但没有可用计划 → 调用方回退 /api/ai/triage
+  assert.equal(outcome.roundsRequested, 1);
+  assert.equal(outcome.roundRecords.length, 0);
+});
+
+test('executeAgentLoop: title-only steps are dropped by the sanitizer and reported as failed', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const outcome = await executeAgentLoop({
+    ctx: makeLoopCtx(env),
+    requestPlan: async () => ({
+      steps: [{ tool: 'merge_objects', args: { source_ids: ['a'], target_id: 'b' } }],
+      answer: '',
+    }),
+  });
+  assert.equal(outcome.stopReason, 'failed');
+  assert.ok(outcome.corrections.some((line) => line.includes('merge_objects')));
+  assert.equal(outcome.outputs.length, 0);
+});
+
+test('executeAgentLoop: permissionScope blocks write tools for local_read tasks (awaiting_approval guard)', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  env.objects.set('obj_note', makeObj('obj_note', SPEC_URNS.NOTE, { title: '笔记', content: 'x' }));
+  const outcome = await executeAgentLoop({
+    ctx: makeLoopCtx(env, { allowedIds: new Set(['obj_note']), permissionScope: 'local_read' }),
+    requestPlan: async () => ({
+      steps: [
+        { tool: 'search_objects', args: { query: '笔记' } },
+        { tool: 'patch_object', args: { object_id: 'obj_note', payload: { content: 'y' } } },
+      ],
+      answer: '',
+      done: true,
+    }),
+  });
+  assert.equal(outcome.outputs.length, 0);
+  assert.ok(outcome.corrections.some((line) => line.includes('超出任务权限范围 local_read')));
+  assert.deepEqual(
+    outcome.observations.map((o) => ({ tool: o.tool, ok: o.ok })),
+    [
+      { tool: 'search_objects', ok: true },
+      { tool: 'patch_object', ok: false },
+    ]
+  );
+  // network/exec 完全不开放：任何工具都被拒
+  const closed = await executeAgentLoop({
+    ctx: makeLoopCtx(env, { allowedIds: new Set(['obj_note']), permissionScope: 'exec' }),
+    requestPlan: async () => ({ steps: [{ tool: 'search_objects', args: { query: '笔记' } }], answer: '' }),
+  });
+  assert.equal(closed.outputs.length, 0);
+  assert.ok(closed.corrections.some((line) => line.includes('超出任务权限范围 exec')));
+});
+
+test('executeAgentLoop: per-round timeout and request failure stop the loop without throwing', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const timedOut = await executeAgentLoop({
+    ctx: makeLoopCtx(env),
+    planTimeoutMs: 5,
+    requestPlan: () => new Promise(() => undefined),
+  });
+  assert.equal(timedOut.stopReason, 'timeout');
+  assert.ok(timedOut.corrections.some((line) => line.includes('超时')));
+
+  const fails = await executeAgentLoop({
+    ctx: makeLoopCtx(env),
+    requestPlan: async () => {
+      throw new Error('boom');
+    },
+  });
+  assert.equal(fails.stopReason, 'request_failed');
+  assert.ok(fails.corrections.some((line) => line.includes('boom')));
+});
+
+test('executeAgentLoop: onPlanExecuted receives every round (task logs hook)', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  env.objects.set('obj_note', makeObj('obj_note', SPEC_URNS.NOTE, { title: '笔记', content: 'x' }));
+  const rounds: number[] = [];
+  await executeAgentLoop({
+    ctx: makeLoopCtx(env, { allowedIds: new Set(['obj_note']) }),
+    requestPlan: async (req) =>
+      req.round === 1
+        ? { steps: [{ tool: 'patch_object', args: { object_id: 'obj_note', payload: { content: 'a' } } }], answer: '' }
+        : { steps: [], answer: '完成', done: true },
+    onPlanExecuted: (record) => {
+      rounds.push(record.round);
+    },
+  });
+  assert.deepEqual(rounds, [1]);
+});
+
+test('executeAgentLoop: a slow planning round is allowed past 20s but bounded by the 90s budget', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  let clock = 0;
+  const outcome = await executeAgentLoop({
+    ctx: makeLoopCtx(env),
+    // 真实端点一轮规划可达 70s+：不应被 20s 的「每步」上限砍掉
+    stepTimeoutMs: 20,
+    totalTimeoutMs: 90_000,
+    now: () => clock,
+    requestPlan: async () => {
+      clock += 70_000;
+      return { steps: [], answer: '信息不足', done: true };
+    },
+  });
+  assert.equal(outcome.roundsRequested, 1);
+  assert.equal(outcome.stopReason, 'done');
+  assert.equal(outcome.answer, '信息不足');
+});
+
+test('executeAgentPlan: a hung write primitive times out into a correction instead of stalling', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const ctx = makeCtx(env, {
+    createObject: () => new Promise<ShiguangObject>(() => undefined),
+  });
+  const plan = await executeAgentPlan({
+    steps: [
+      { tool: 'create_object', args: { spec_urn: SPEC_URNS.NOTE, payload: { title: '卡住' } } },
+      { tool: 'answer', args: { text: '仍继续' } },
+    ],
+    ctx,
+    stepTimeoutMs: 10,
+  });
+  assert.ok(plan.corrections.some((line) => line.includes('执行超时')));
+  assert.equal(plan.stepResults[0]!.ok, false);
+  assert.equal(plan.stepResults[1]!.ok, true);
+  assert.equal(plan.answer, '仍继续');
 });

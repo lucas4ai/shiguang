@@ -11,7 +11,11 @@ import {
   type ShiguangObject,
   type SyncOp,
 } from '../../packages/core/src/index';
-import { filterTriageItemsByScope, mergeObjectScopedPayload } from '../../src/components/shared/scopeActions';
+import {
+  buildScopeHint,
+  filterTriageItemsByScope,
+  mergeObjectScopedPayload,
+} from '../../src/components/shared/scopeActions';
 import { createApp } from './app';
 
 /**
@@ -551,7 +555,7 @@ test('E2E ⑤ 失败原文保留：上游 5xx 时 triage 返回错误契约，�
 // 依旧不 mock AI 响应：端点不可达 / 输出不合契约时显式 skip。
 // ---------------------------------------------------------------------------
 
-import { buildCandidateBlock } from '../../src/utils/candidateObjects';
+import { buildCandidateBlock, matchAttendeeContacts } from '../../src/utils/candidateObjects';
 
 interface CandidateTriageItem {
   spec_urn: string;
@@ -733,4 +737,150 @@ test('ADR-006 P0-c: 无候选（空库）时原例仍能建 event', async (t) =>
   assert.ok(event, '空库时仍应产出 event');
   assert.equal(event!.object_id, undefined, '无候选时不得出现 object_id');
   assert.match(String(event!.payload.start_at ?? ''), /T19:00:00[+-]\d{2}:\d{2}$/);
+});
+
+
+// ---------------------------------------------------------------------------
+// object 作用域 = 默认目标 + 允许跨对象（真实端点验收，不可达显式 skip）。
+// ---------------------------------------------------------------------------
+
+const ZHANGSAN_CONTACT: ShiguangObject = {
+  object_id: 'obj_zhangsan_001',
+  spec_urn: SPEC_URNS.CONTACT,
+  schema_version: '1.0.0',
+  raw_entry_ids: [],
+  tags: ['同学'],
+  privacy: { local_only: false, allow_vector: true },
+  payload: {
+    title: '张三',
+    summary: '大学同学',
+    content: '',
+    status: 'active',
+    category: '同学',
+    phone: null,
+    email: null,
+    organization: null,
+    location: null,
+    birthday: '1990-03-05',
+    anniversaries: [],
+    reminder_at: null,
+    media_refs: [],
+    key_points: [],
+  },
+  field_locks: {},
+  version_hlc: '0000000001000-00000-devPipe',
+  created_at: '2026-12-20T00:00:00.000Z',
+  updated_at: '2026-12-20T00:00:00.000Z',
+};
+
+function buildObjectScopeCrossText(
+  text: string,
+  bill: ShiguangObject,
+  contacts: ShiguangObject[]
+): string {
+  const block = buildCandidateBlock(text, [bill, ...contacts], {
+    kind: 'object',
+    specUrn: bill.spec_urn,
+    objectId: bill.object_id,
+  });
+  const hint = buildScopeHint(
+    { kind: 'object', specUrn: bill.spec_urn, objectId: bill.object_id },
+    [],
+    bill,
+    block.block
+  );
+  return `${text}\n\n${hint}`;
+}
+
+test('object 跨对象 a：账单上下文 + 「顺便把张三的生日提醒一下」→ contact 新建/更新且 bill 不被乱改', async (t) => {
+  const tzOffset = -new Date().getTimezoneOffset();
+  const text = '顺便把「张三」的生日提醒一下';
+  const requestText = buildObjectScopeCrossText(text, OPENAI_BILL, [ZHANGSAN_CONTACT]);
+
+  let res: { status: number; data: CandidateTriageResponse | null };
+  try {
+    res = await callTriageWithText(requestText, { tz_offset_minutes: tzOffset });
+  } catch (err) {
+    t.skip(`真实 AI 端点不可达，跳过 object 跨对象 a：${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  const items = res.data?.items ?? [];
+  if (res.status !== 200 || items.length === 0) {
+    t.skip(`真实 AI 端点不可用（HTTP ${res.status}：${res.data?.error ?? '无 items'}），不伪造响应。`);
+    return;
+  }
+  const contactItem = items.find((item) => item.spec_urn === SPEC_URNS.CONTACT);
+  assert.ok(
+    contactItem,
+    `应输出 contact item（实际 spec=${items.map((i) => i.spec_urn).join(',')}）`
+  );
+  if (contactItem!.object_id) {
+    assert.equal(contactItem!.object_id, ZHANGSAN_CONTACT.object_id, '命中候选联系人应带其 object_id');
+  }
+  const billItems = items.filter((item) => item.spec_urn === SPEC_URNS.BILL);
+  assert.equal(billItems.length, 0, '未提及当前账单时不应对 bill 输出修改 items');
+});
+
+test('object 跨对象 b：账单上下文 + 「给张三加电话 13800001111」→ contact 含 phone 且 bill 不被乱改', async (t) => {
+  const text = '给「张三」加电话 13800001111';
+  const requestText = buildObjectScopeCrossText(text, OPENAI_BILL, [ZHANGSAN_CONTACT]);
+  let res: { status: number; data: CandidateTriageResponse | null };
+  try {
+    res = await callTriageWithText(requestText);
+  } catch (err) {
+    t.skip(`真实 AI 端点不可达，跳过 object 跨对象 b：${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  const items = res.data?.items ?? [];
+  if (res.status !== 200 || items.length === 0) {
+    t.skip(`真实 AI 端点不可用（HTTP ${res.status}：${res.data?.error ?? '无 items'}），不伪造响应。`);
+    return;
+  }
+  const contactItem = items.find((item) => item.spec_urn === SPEC_URNS.CONTACT);
+  assert.ok(
+    contactItem,
+    `应输出 contact item（实际 spec=${items.map((i) => i.spec_urn).join(',')}）`
+  );
+  const phone = String(contactItem!.payload.phone ?? '');
+  assert.match(phone, /13800001111/);
+  if (contactItem!.object_id) {
+    assert.equal(contactItem!.object_id, ZHANGSAN_CONTACT.object_id);
+  }
+  assert.equal(
+    items.filter((item) => item.spec_urn === SPEC_URNS.BILL).length,
+    0,
+    '未提及当前账单时不应对 bill 输出修改 items'
+  );
+});
+
+test('object 跨对象 c：账单上下文 + 「跟张三明天下午3点开会」→ event + attendee', async (t) => {
+  const tzOffset = -new Date().getTimezoneOffset();
+  const text = '跟「张三」明天下午3点开会';
+  const requestText = buildObjectScopeCrossText(text, OPENAI_BILL, [ZHANGSAN_CONTACT]);
+  let res: { status: number; data: CandidateTriageResponse | null };
+  try {
+    res = await callTriageWithText(requestText, { tz_offset_minutes: tzOffset });
+  } catch (err) {
+    t.skip(`真实 AI 端点不可达，跳过 object 跨对象 c：${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  const items = res.data?.items ?? [];
+  if (res.status !== 200 || items.length === 0) {
+    t.skip(`真实 AI 端点不可用（HTTP ${res.status}：${res.data?.error ?? '无 items'}），不伪造响应。`);
+    return;
+  }
+  const eventItem = items.find((item) => item.spec_urn === SPEC_URNS.EVENT);
+  assert.ok(
+    eventItem,
+    `应输出 event item（实际 spec=${items.map((i) => i.spec_urn).join(',')}）`
+  );
+  assert.match(String(eventItem!.payload.start_at ?? ''), /T15:00:00[+-]\d{2}:\d{2}$/);
+  // 客户端 attendee 兜底：新建 event + 输入文本命中唯一联系人标题 → attendee relation。
+  const matched = matchAttendeeContacts(text, [ZHANGSAN_CONTACT]);
+  assert.deepEqual(matched.map((c) => c.object_id), [ZHANGSAN_CONTACT.object_id]);
+  assert.equal(
+    items.filter((item) => item.spec_urn === SPEC_URNS.BILL).length,
+    0,
+    '未提及当前账单时不应对 bill 输出修改 items'
+  );
 });
