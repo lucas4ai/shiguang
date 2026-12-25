@@ -15,17 +15,20 @@ import {
   sanitizeAgentObservations,
   sanitizeAgentSteps,
   isToolAllowedForPermission,
+  isToolAllowedForScopes,
+  toolWhitelistForScopes,
   TOOLS_BY_PERMISSION,
   visibleAgentToolSpecs,
 } from './agent-tools';
 
-test('tool registry: v1 whitelist is 8 deterministic tools, no C5/exec/network tools', () => {
+test('tool registry: 9 tools (8 local + controlled fetch_page), no C5/exec/generic-network tools', () => {
   assert.deepEqual(
     [...AGENT_TOOL_NAMES].sort(),
     [
       'answer',
       'create_object',
       'create_task',
+      'fetch_page',
       'get_object',
       'patch_object',
       'search_objects',
@@ -40,11 +43,30 @@ test('tool registry: v1 whitelist is 8 deterministic tools, no C5/exec/network t
     assert.equal(isAgentToolName(name), false);
   }
   for (const spec of AGENT_TOOL_SPECS) {
-    assert.ok(['none', 'write'].includes(spec.side_effect), `${spec.name} 只能 none/write`);
-    assert.ok(['local_read', 'local_write'].includes(spec.permission), `${spec.name} 不得授予 network/exec`);
-    assert.equal(spec.undoable, spec.side_effect === 'write', `${spec.name} undoable 必须与副作用一致`);
+    assert.ok(
+      ['none', 'write', 'network_read'].includes(spec.side_effect),
+      `${spec.name} 只能 none/write/network_read`
+    );
+    assert.ok(
+      ['local_read', 'local_write', 'network_read'].includes(spec.permission),
+      `${spec.name} 不得授予通用 network/exec`
+    );
+    assert.equal(
+      spec.undoable,
+      spec.side_effect === 'write',
+      `${spec.name} undoable 必须与副作用一致（network_read 不可撤销）`
+    );
     assert.ok(spec.description.length > 0 && spec.input_schema && typeof spec.input_schema === 'object');
   }
+  // fetch_page 是唯一联网工具：network_read 副作用、不可撤销、参数只有 url/purpose
+  const fetchSpec = getAgentToolSpec('fetch_page');
+  assert.ok(fetchSpec, 'fetch_page 必须在注册表里');
+  assert.equal(fetchSpec.side_effect, 'network_read');
+  assert.equal(fetchSpec.permission, 'network_read');
+  assert.equal(fetchSpec.undoable, false);
+  assert.deepEqual(fetchSpec.input_schema.required, ['url']);
+  assert.deepEqual(Object.keys(fetchSpec.input_schema.properties as object).sort(), ['purpose', 'url']);
+  assert.equal(isAgentWriteTool('fetch_page'), false);
   assert.equal(isAgentWriteTool('create_object'), true);
   assert.equal(isAgentWriteTool('search_objects'), false);
   assert.equal(getAgentToolSpec('set_reminder')?.undoable, true);
@@ -119,8 +141,26 @@ test('sanitizeAgentSteps enforces arg shape and create_task permission scope', (
   assert.deepEqual([...AGENT_RELATION_KINDS].sort(), ['attendee', 'references', 'related_to']);
 });
 
-test('TOOLS_BY_PERMISSION maps local_read/local_write and keeps network/exec closed (D4)', () => {
+test('TOOLS_BY_PERMISSION: local_read/local_write have no fetch_page, network_read adds only fetch_page, network/exec stay closed (D4)', () => {
   assert.deepEqual([...TOOLS_BY_PERMISSION.local_read].sort(), ['answer', 'get_object', 'search_objects']);
+  // 本地档位绝不包含联网工具（ADR-013）
+  assert.equal(TOOLS_BY_PERMISSION.local_read.includes('fetch_page'), false);
+  assert.equal(TOOLS_BY_PERMISSION.local_write.includes('fetch_page'), false);
+  // network_read = 只读工具 + fetch_page（唯一联网工具）
+  assert.deepEqual(
+    [...TOOLS_BY_PERMISSION.network_read].sort(),
+    ['answer', 'fetch_page', 'get_object', 'search_objects']
+  );
+  assert.equal(isToolAllowedForPermission('fetch_page', 'network_read'), true);
+  assert.equal(isToolAllowedForPermission('fetch_page', 'local_write'), false);
+  assert.equal(isToolAllowedForPermission('fetch_page', 'local_read'), false);
+  assert.equal(isToolAllowedForPermission('create_object', 'network_read'), false);
+  // 并集授予：对话路径 = local_write + network_read
+  const union = [...toolWhitelistForScopes(['local_write', 'network_read'])].sort();
+  assert.ok(union.includes('fetch_page'));
+  assert.ok(union.includes('create_object'));
+  assert.equal(isToolAllowedForScopes('fetch_page', ['local_write', 'network_read']), true);
+  assert.equal(isToolAllowedForScopes('fetch_page', ['local_write']), false);
   assert.ok(TOOLS_BY_PERMISSION.local_write.includes('create_object'));
   assert.ok(TOOLS_BY_PERMISSION.local_write.includes('patch_object'));
   assert.ok(TOOLS_BY_PERMISSION.local_write.includes('set_relation'));
@@ -138,6 +178,22 @@ test('TOOLS_BY_PERMISSION maps local_read/local_write and keeps network/exec clo
     [...TOOLS_BY_PERMISSION.local_read].sort()
   );
   assert.equal(visibleAgentToolSpecs('exec').length, 0);
+});
+
+test('sanitizeAgentSteps cleans fetch_page args (url required, purpose clipped, no local payload keys)', () => {
+  const { steps, corrections } = sanitizeAgentSteps([
+    { tool: 'fetch_page', args: { url: '  https://example.com/a  ', purpose: '  取正文写笔记  ' } },
+    { tool: 'fetch_page', args: { url: 'https://b.com', purpose: 'x', payload: { secret: 'local' } } },
+    { tool: 'fetch_page', args: { url: '   ' } },
+  ]);
+  assert.equal(steps.length, 2);
+  assert.deepEqual(steps[0], {
+    tool: 'fetch_page',
+    args: { url: 'https://example.com/a', purpose: '取正文写笔记' },
+  });
+  // 模型多塞的本地 payload 字段被丢弃（出站门禁：只有 url / purpose）
+  assert.deepEqual(Object.keys(steps[1]!.args).sort(), ['purpose', 'url']);
+  assert.ok(corrections.some((line) => line.includes('fetch_page') && line.includes('url')));
 });
 
 test('sanitizeAgentSteps honours a caller-supplied step budget', () => {

@@ -3,6 +3,8 @@
  * through whichever chat engine the registry resolved.
  */
 import { normalizeEventTimes } from './time-normalize';
+import { sanitizeAnswer } from '../../packages/core/src/answer-citations';
+import type { AnswerPayload } from '../../packages/core/src/types';
 import { resolveChatProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
 import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
 import type { ChatContentPart } from './types';
@@ -47,10 +49,11 @@ export interface TriageRunResult {
   latency_ms: number;
   items: TriageItem[];
   /**
-   * Optional direct answer to an object-scoped question (ADR-004 §2 输出契约).
-   * Absent unless the model returned a non-empty `answer` string.
+   * Optional direct answer to an object-scoped question (ADR-004 §2 + ADR-011):
+   * `{ text }` or `{ text, citations }`. Absent when the model returned no
+   * usable answer; citations are shape-cleaned only (whitelist is client-side).
    */
-  answer?: string;
+  answer?: AnswerPayload;
   source: ResolvedChatProvider['source'];
   supports_vision: boolean;
 }
@@ -268,11 +271,12 @@ export function sanitizeTodoPayload(
   return next;
 }
 
-/** Trims the optional top-level `answer` string; empty / non-string → undefined. */
-export function parseTriageAnswer(raw: unknown): string | undefined {
-  if (typeof raw !== 'string') return undefined;
-  const trimmed = raw.trim();
-  return trimmed ? trimmed : undefined;
+/**
+ * answer 形状清洗（ADR-011）：接受字符串或 `{ text, citations? }`。
+ * 保留旧名字以便已有调用方 / 测试继续可用。
+ */
+export function parseTriageAnswer(raw: unknown): AnswerPayload | undefined {
+  return sanitizeAnswer(raw);
 }
 
 function sanitizeRefField(raw: unknown): string | undefined {
@@ -395,8 +399,7 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
   });
 
   const parsed = extractJsonObject(result.text);
-  const answer = parseTriageAnswer(parsed.answer);
-  return {
+  const answer = parseTriageAnswer(parsed.answer);  return {
     provider_id: provider.id,
     provider_label: provider.label,
     model_name: provider.model,

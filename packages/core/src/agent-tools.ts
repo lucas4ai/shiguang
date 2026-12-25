@@ -11,10 +11,16 @@
  */
 
 /** Side-effect classification (ADR-006 §2.1.3 风格的权限分级). */
-export type AgentToolSideEffect = 'none' | 'write' | 'destructive' | 'external';
+export type AgentToolSideEffect = 'none' | 'write' | 'destructive' | 'external' | 'network_read';
 
-/** Permission scope mirroring `SpecAction.permission`. */
-export type AgentToolPermission = 'local_read' | 'local_write' | 'network' | 'exec';
+/**
+ * Permission scope mirroring `SpecAction.permission`.
+ *
+ * `network_read` 是 ADR-013 新增的**受控只读联网**档位：只放行「按用户原文里
+ * 出现的 URL 抓取一个网页」这一件事（`fetch_page`），不含任何通用网络请求；
+ * `network` / `exec` 仍然为空（D4 不开放）。
+ */
+export type AgentToolPermission = 'local_read' | 'local_write' | 'network_read' | 'network' | 'exec';
 
 /** Relation kinds the agent may write (ADR-006 §2.3). `derived_from` is client-owned. */
 export const AGENT_RELATION_KINDS = ['attendee', 'references', 'related_to'] as const;
@@ -54,6 +60,7 @@ export const AGENT_FORBIDDEN_TOOLS = [
   'network',
   'http_request',
   'run_command',
+  'fetch_url',
 ] as const;
 
 export interface AgentToolSpec {
@@ -197,6 +204,22 @@ export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
     undoable: true,
   },
   {
+    name: 'fetch_page',
+    description:
+      '抓取一个网页正文（唯一联网工具，ADR-013）：url 必须逐字出现在用户原文里，服务端会在本地校验后才出站；只按 URL 抓取公开网页，绝不外发任何本地对象内容、文件名或用户信息。返回标题、站点名与 Markdown 正文（摘要 ≤600 字供后续步骤参考，可用于 create_object(note) 的 content）。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: '用户原文里原样出现的 http(s) URL（逐字照抄）' },
+        purpose: { type: 'string', description: '可选：这一步要拿网页做什么（仅本地日志，不外发）' },
+      },
+      required: ['url'],
+    },
+    side_effect: 'network_read',
+    permission: 'network_read',
+    undoable: false,
+  },
+  {
     name: 'answer',
     description: '纯文本回答用户（不做任何写入时使用，例如提问 / 解释 / 请用户补充信息）。',
     input_schema: {
@@ -218,15 +241,21 @@ const TOOL_BY_NAME = new Map<string, AgentToolSpec>(AGENT_TOOL_SPECS.map((spec) 
 export const AGENT_TOOL_NAMES: readonly string[] = AGENT_TOOL_SPECS.map((spec) => spec.name);
 
 /**
- * Tool whitelist per task `permission_scope` (ADR-007 §3.3):
- * - `local_read`: read-only tools (`side_effect: none`);
- * - `local_write`: read + write tools (`side_effect: none | write`);
+ * Tool whitelist per task `permission_scope` (ADR-007 §3.3 / ADR-013):
+ * - `local_read`: read-only local tools (`side_effect: none`);
+ * - `local_write`: read + write local tools (`side_effect: none | write`);
+ * - `network_read`: 只读工具 + `fetch_page`（受控联网抓取，ADR-013）；
  * - `network` / `exec`: not opened in Agent v1 (D4) → empty whitelist.
+ *
+ * `local_read` / `local_write` **不含** `fetch_page`：处理本地数据时禁止任何联网。
  */
 export const TOOLS_BY_PERMISSION: Readonly<Record<AgentToolPermission, readonly string[]>> = {
   local_read: AGENT_TOOL_SPECS.filter((spec) => spec.side_effect === 'none').map((spec) => spec.name),
   local_write: AGENT_TOOL_SPECS.filter(
     (spec) => spec.side_effect === 'none' || spec.side_effect === 'write'
+  ).map((spec) => spec.name),
+  network_read: AGENT_TOOL_SPECS.filter(
+    (spec) => spec.side_effect === 'none' || spec.side_effect === 'network_read'
   ).map((spec) => spec.name),
   network: [],
   exec: [],
@@ -238,6 +267,30 @@ export function isToolAllowedForPermission(
   permissionScope: AgentToolPermission
 ): boolean {
   return TOOLS_BY_PERMISSION[permissionScope]?.includes(toolName) ?? false;
+}
+
+/**
+ * Union whitelist of several granted scopes (ADR-013): the controlled-fetch
+ * conversation path grants `local_write` + `network_read` together so a single
+ * plan can 抓取网页 → 写笔记 without ever turning on generic `network`.
+ */
+export function toolWhitelistForScopes(
+  scopes: readonly AgentToolPermission[]
+): readonly string[] {
+  const union = new Set<string>();
+  for (const scope of scopes) {
+    for (const name of TOOLS_BY_PERMISSION[scope] ?? []) union.add(name);
+  }
+  return [...union];
+}
+
+/** True when the tool is inside the union of the granted scopes. */
+export function isToolAllowedForScopes(
+  toolName: string,
+  scopes: readonly AgentToolPermission[]
+): boolean {
+  if (scopes.length === 0) return false;
+  return scopes.some((scope) => isToolAllowedForPermission(toolName, scope));
 }
 
 /** Tool specs visible under a permission scope (prompt / validation single source). */
@@ -426,6 +479,17 @@ function cleanStepArgs(tool: string, args: Record<string, unknown>): StepArgResu
         next.permission_scope = args.permission_scope;
       } else if (args.permission_scope !== undefined) {
         return { reason: 'permission_scope 越界（Agent v1 不授予 network/exec）' };
+      }
+      return { args: next };
+    }
+    case 'fetch_page': {
+      const url = typeof args.url === 'string' ? args.url.trim() : '';
+      if (!url) return { reason: '缺少 url' };
+      if (url.length > MAX_ARG_STRING) return { reason: 'url 过长' };
+      const next: Record<string, unknown> = { url };
+      if (typeof args.purpose === 'string') {
+        const purpose = args.purpose.trim().slice(0, 200);
+        if (purpose) next.purpose = purpose;
       }
       return { args: next };
     }

@@ -70,13 +70,40 @@ test('extractJsonObject keeps the optional top-level answer alongside items', ()
   assert.equal(withoutAnswer.answer, undefined);
 });
 
-test('parseTriageAnswer trims strings and drops empty or non-string values', () => {
-  assert.equal(parseTriageAnswer('  答案  '), '答案');
+test('parseTriageAnswer sanitizes both the string and the citation-object shape', () => {
+  assert.deepEqual(parseTriageAnswer('  答案  '), { text: '答案' });
   assert.equal(parseTriageAnswer('   '), undefined);
   assert.equal(parseTriageAnswer(''), undefined);
   assert.equal(parseTriageAnswer(undefined), undefined);
   assert.equal(parseTriageAnswer(null), undefined);
-  assert.equal(parseTriageAnswer({ text: 'x' }), undefined);
+  // `{ text }` 现在是合法形状（ADR-011）；只有缺 text / 非对象的才被丢弃。
+  assert.deepEqual(parseTriageAnswer({ text: 'x' }), { text: 'x' });
+  assert.equal(parseTriageAnswer({ text: '  ' }), undefined);
+  assert.equal(parseTriageAnswer(42), undefined);
+});
+
+test('parseTriageAnswer keeps citations through shape cleaning only (no existence check)', () => {
+  const answer = parseTriageAnswer({
+    text: '这个账单 2027-01-20 到期。',
+    citations: [
+      {
+        object_id: 'obj_bill_1',
+        spec_urn: 'urn:shiguang:object:bill:1',
+        title: 'OpenAI 会员续费',
+        fields: ['due_at', 'amount'],
+      },
+      // 形状非法 → 丢弃；存在性不由服务端校验（客户端白名单负责）。
+      { object_id: '', spec_urn: 'urn:shiguang:object:bill:1' },
+      { object_id: 'obj_not_in_store', spec_urn: 'urn:shiguang:object:todo:1' },
+    ],
+  });
+  assert.ok(answer);
+  assert.equal(answer!.text, '这个账单 2027-01-20 到期。');
+  assert.deepEqual(
+    answer!.citations?.map((citation) => citation.object_id),
+    ['obj_bill_1', 'obj_not_in_store']
+  );
+  assert.deepEqual(answer!.citations![0]!.fields, ['due_at', 'amount']);
 });
 
 test('triage response schema allows an optional top-level answer string', () => {
@@ -98,9 +125,30 @@ test('triage prompt routes cross-object intents to canonical command phrases wit
   const properties = TRIAGE_RESPONSE_SCHEMA.properties as Record<string, Record<string, unknown>>;
   assert.match(String(properties.answer.description), /canonical deterministic command phrase/);
   assert.match(String(properties.answer.description), /items must be empty/);
+  // ADR-011：schema 提示仍为 string（Gemini 不支持 oneOf），但描述里写明带 citations 的对象形状。
+  assert.match(String(properties.answer.description), /citations/);
+  assert.match(String(properties.answer.description), /\{ text, citations/);
   // 既有 object 作用域问答/修改规则仍然保持
   assert.match(TRIAGE_SYSTEM_INSTRUCTION, /【针对某个具体对象的输入/);
   assert.match(TRIAGE_SYSTEM_INSTRUCTION, /部分更新/);
+});
+
+test('triage prompt carries the citation + read-only red line rules (ADR-011)', () => {
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /【回答引用与只读红线/);
+  // 引用只能来自候选块或当前对象，没依据就不给引用。
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /只能\*\*来自请求里的【候选对象】块/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /没有依据就不要给 citations/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /最多 12 项/);
+  // 只读红线：敏感信息 / 明确说别记下来 → items 必须为空。
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /只读红线/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /密码/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /银行卡号/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /医疗结论/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /法律结论/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /财务敏感数据/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /别记下来/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /不要保存/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /items 必须为空数组 \[\]/);
 });
 
 test('triage prompt requires full-schema payload on object creation (explicit null included)', () => {

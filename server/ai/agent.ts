@@ -21,6 +21,8 @@ import {
   type AgentObservation,
   type AgentStep,
 } from '../../packages/core/src/agent-tools';
+import { sanitizeAnswer } from '../../packages/core/src/answer-citations';
+import type { AnswerPayload } from '../../packages/core/src/types';
 import { resolveChatProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
 import { normalizeEventTimes } from './time-normalize';
 import { TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
@@ -63,7 +65,8 @@ export interface AgentRunResult {
   latency_ms: number;
   source: ResolvedChatProvider['source'];
   steps: AgentStep[];
-  answer?: string;
+  /** `{ text }` or `{ text, citations }` — same contract as triage (ADR-011). */
+  answer?: AnswerPayload;
   corrections: string[];
   /** Echoed 1-based planning round (1 = initial plan). */
   round: number;
@@ -93,6 +96,14 @@ ${renderAgentToolCatalog()}
 6. 新建对象（create_object）仍然遵守上面的「全字段新建契约」：按目标 spec schema 输出全部 payload 字段，可空字段显式 null，数组给 []；时间沿用注入的时区偏移与口语时段表（「晚上」19:00、「下午3点」15:00，提醒默认提前 1 小时）。
 7. create_task 只用于需要后续异步执行的长任务（status=queued，content=可验证的执行目标，默认 permission_scope=local_read）。
 8. 纯问答 / 信息不足 / 跨对象生命周期意图（合并、删除、转类型）：steps 给空数组 []，answer 给出回答或规范句式（「把「A」合并到「B」」/「删除「A」」/「把这条转成待办」），禁止编造完成。
+8.1 回答类输出在 answer 里给 citations（与 triage 同一契约）：answer 可以是字符串，也可以是 {"text": "<正文>", "citations": [{"object_id": "<逐字照抄的真实 id>", "spec_urn": "...", "title": "...", "fields": ["..."]}]}；citations 的 object_id 只能来自【候选对象】块或【当前对象完整信息】，没有依据就只给字符串正文（引擎对 answer 的 schema 提示是字符串，带 citations 时请直接输出对象形状，服务端会做形状清洗）。
+8.2 只读红线（确定性要求）：涉及密码 / 验证码 / 私钥、证件号、银行卡号 / CVV、医疗结论、法律结论、财务敏感数据，或用户说「只问我 / 别记下来 / 不要保存」→ 只返回 answer，steps 必须为空数组 []，不得为了「显得有用」而新建或修改任何对象；这类回答也不要引用敏感字段。
+8.3 联网硬规则（ADR-013，最高优先级，与 8.2 同级）：
+   - fetch_page 是唯一联网工具，**只有用户原文里逐字出现的 URL** 才能抓取；不能自己拼、改写、猜测或从记忆里补网址（服务端会拒绝并返回 correction）。
+   - 上传本地文件 / 图片 / 语音，或处理已有对象（整理、汇总、改写、问答）时，**禁止** fetch_page 与任何联网：这类情况下只用手上的本地数据。
+   - 抓取只为了「拿网页内容进来」：抓取失败时如实说明失败原因（不要假装抓到了），不得凭链接或标题编造网页内容。
+   - 使用了抓取结果的对象（create_object(note/clip)）必须在正文或 answer 里标注来源 URL；正文只写网页里真实存在的内容，自己的推断要明确标为推断。
+   - 一次对话最多抓取 2 个 URL；要更多就让用户分开提交。
 9. 观察回路（最多 3 轮规划）：客户端执行完本轮 steps 后会把结果以【上轮执行结果】块回传给你，你可以据此补充剩余步骤；已经成功的步骤不要重复执行，若目标已经完成则输出 {"steps":[],"done":true} 结束；跨轮总步数 ≤ 5 步（本轮只能使用剩余的步数预算）。
 10. 只输出上述 JSON 对象，不要输出任何 items[] 或额外解释。`;
 
@@ -111,16 +122,20 @@ export const AGENT_RESPONSE_SCHEMA: Record<string, unknown> = {
         required: ['tool', 'args'],
       },
     },
-    answer: { type: 'string' },
+    answer: {
+      // Gemini rejects `oneOf`: the hint stays a string and the citation shape is
+      // described in the system instruction + sanitized by `sanitizeAnswer`.
+      type: 'string',
+      description:
+        'Optional. One-line explanation for the user, OR the canonical deterministic command phrase for a lifecycle intent. May be a plain string or { text, citations: [{ object_id, spec_urn, title?, fields? }] } where every object_id comes from the 【候选对象】 block or the current object.',
+    },
     done: { type: 'boolean' },
   },
   required: ['steps'],
 };
 
-export function parseAgentAnswer(raw: unknown): string | undefined {
-  if (typeof raw !== 'string') return undefined;
-  const trimmed = raw.trim();
-  return trimmed ? trimmed : undefined;
+export function parseAgentAnswer(raw: unknown): AnswerPayload | undefined {
+  return sanitizeAnswer(raw);
 }
 
 export async function runAIAgent(input: AgentRunInput): Promise<AgentRunResult> {

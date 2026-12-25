@@ -1,5 +1,6 @@
 export * from './types';
 export * from './ai-settings';
+export * from './answer-citations';
 export * from './hlc';
 export * from './spec-registry';
 export * from './spec-validation';
@@ -25,3 +26,4 @@ export * from './payload-migration';
 export * from './contact-reminder';
 export * from './attendee-relations';
 export * from './agent-tools';
+export * from './fetch-gate';

@@ -106,3 +106,83 @@ export function buildCaptureFallbackNote(reason: string, message: string): strin
     '',
   ].join('\n');
 }
+
+// ---------------------------------------------------------------------------
+// Agent 受控联网抓取（ADR-013）：POST /api/ai/fetch-page
+// ---------------------------------------------------------------------------
+
+/**
+ * 抓取一个网页供 agent 步骤使用（`fetch_page` 工具的唯一出口）。
+ *
+ * 出站门禁：请求体只有 `url` + `expected_text`（用户原文，服务端仅本地校验
+ * URL 是否真的出现在原文里），**不含任何本地对象字段**。`purpose` 之类只进
+ * 本地日志，永远不出站。
+ *
+ * 契约：
+ * - 成功 `{ ok: true, url, final_url, title, site_name, content_markdown, content_chars, fetched_at }`；
+ * - 业务失败（网络 / 404 / 非 HTML）HTTP 200 + `{ ok:false, reason, message }`；
+ * - URL 不在原文 / 非法 URL / SSRF：400 → 抛 `ClipCaptureError`（`reason` 机器可读）。
+ */
+export type FetchPageResult =
+  | {
+      ok: true;
+      url: string;
+      final_url: string;
+      title: string;
+      site_name: string;
+      content_markdown: string;
+      content_chars: number;
+      fetched_at: string;
+    }
+  | {
+      ok: false;
+      url: string;
+      reason: string;
+      message: string;
+      status?: number;
+    };
+
+export interface FetchPageOptions {
+  /** 注入 fetch（测试）；默认全局。 */
+  fetchImpl?: typeof fetch;
+  /** 客户端兜底超时（服务端本身 15s）。 */
+  timeoutMs?: number;
+}
+
+/**
+ * 请求 `/api/ai/fetch-page`。请求体严格为 `{ url, expected_text }`
+ * （单测断言键集合），抛错与 `captureClip` 同一 `ClipCaptureError` 类型。
+ */
+export async function fetchPageForAgent(
+  url: string,
+  expectedText: string,
+  options: FetchPageOptions = {}
+): Promise<FetchPageResult> {
+  const doFetch = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? 25_000;
+  try {
+    const response = await doFetch('/api/ai/fetch-page', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, expected_text: expectedText }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const data = (await response.json()) as
+      | FetchPageResult
+      | { error: string; code: string; details?: { reason?: string } };
+    if (!response.ok) {
+      const errorBody = data as { error?: string; code?: string; details?: { reason?: string } };
+      throw new ClipCaptureError(
+        errorBody.error || `抓取请求失败（HTTP ${response.status}）`,
+        errorBody.details?.reason ?? 'request_failed'
+      );
+    }
+    return data as FetchPageResult;
+  } catch (err) {
+    if (err instanceof ClipCaptureError) throw err;
+    throw new ClipCaptureError(
+      err instanceof Error ? err.message : '抓取请求失败',
+      'network_error'
+    );
+  }
+}

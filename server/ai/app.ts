@@ -18,6 +18,7 @@ import { ServerRepository } from '../repo/engine';
 import { PersistentStore, resolveDataDir } from '../repo/store';
 import { createRepoRouter } from '../repo/routes';
 import { mountClipCaptureRoutes } from '../clip/routes';
+import { mountFetchPageRoute } from './fetch-page';
 
 dotenv.config();
 
@@ -570,6 +571,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
   // 剪藏服务端抓取（ADR-010）：POST /api/clip/capture。与 /api/repo 共享
   // 同一 repository 实例，HTML 存档 Blob 落在同一个数据目录。
   mountClipCaptureRoutes(app, { getRepository: () => getRepository() });
+
+  // Agent 受控联网抓取（ADR-013）：POST /api/ai/fetch-page。唯一联网出口；
+  // URL 必须逐字出现在用户原文里，且出站只带 URL（不带任何本地数据）。
+  mountFetchPageRoute(app, { sendApiError });
 
   // Unknown API routes return the unified error contract (before SPA fallback).
   app.use('/api', (_req: Request, res: Response) => {

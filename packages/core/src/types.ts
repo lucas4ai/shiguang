@@ -145,6 +145,31 @@ export interface ProcessingRun {
   finished_at?: string | null;
 }
 
+/**
+ * 回答引用（A3 / ADR-011）：AI 的 answer 说明「依据了哪条对象、哪些字段」。
+ *
+ * 分工：服务端只做形状清洗（见 `answer-citations.ts`），**不做存在性校验**；
+ * 客户端用候选白名单（候选 ids ∪ object 作用域当前对象）过滤越界 id。
+ */
+export interface AnswerCitation {
+  /** 被引用的对象 id（≤64 字，客户端必须命中白名单才算有效）。 */
+  object_id: string;
+  spec_urn: string;
+  title?: string;
+  /** 命中字段名（≤12 项、每项 ≤64 字），用于回答卡「依据」区块的 chips。 */
+  fields?: string[];
+}
+
+/**
+ * answer 的两态契约（向后兼容）：
+ * - 字符串 = 只有正文（旧客户端 / 旧模型）；
+ * - `{ text, citations? }` = 正文 + 对象数据来源引用。
+ */
+export interface AnswerPayload {
+  text: string;
+  citations?: AnswerCitation[];
+}
+
 export interface ObjectRelation {
   src_id: string;
   dst_id: string;

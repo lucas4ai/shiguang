@@ -8,14 +8,19 @@ import {
 } from '@shiguang/core';
 import { AGENT_MAX_ROUNDS } from '@shiguang/core';
 import {
+  applyFetchedContentFallback,
   buildAgentSchemaDigest,
+  decideAgentFetchPermission,
   detectAgentIntent,
   executeAgentLoop,
   executeAgentPlan,
   formatAgentOutcomeNotice,
+  resolveAgentPermissionScopes,
   type AgentLoopRequestInput,
   type AgentPlanContext,
+  type FetchedPageRecord,
 } from './agentOrchestrator';
+import { buildFetchPageRequestBody } from '@shiguang/core';
 
 function makeObj(
   object_id: string,
@@ -583,4 +588,238 @@ test('executeAgentPlan: a hung write primitive times out into a correction inste
   assert.equal(plan.stepResults[0]!.ok, false);
   assert.equal(plan.stepResults[1]!.ok, true);
   assert.equal(plan.answer, '仍继续');
+});
+
+// ---------------------------------------------------------------------------
+// ADR-013：受控联网抓取（fetch_page）在 Orchestrator 里的执行与门禁
+// ---------------------------------------------------------------------------
+
+const FETCH_SOURCE = '帮我把这篇 https://example.com/blog/agent-loop 抓下来整理成笔记';
+
+function fetchedOk(url: string) {
+  return {
+    ok: true as const,
+    url,
+    final_url: url,
+    title: 'Agent Loop',
+    site_name: 'example.com',
+    content_markdown: '# Agent Loop\n\n' + '正文'.repeat(400),
+    content_chars: 800,
+    fetched_at: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+test('executeAgentPlan: fetch_page 结果摘要 ≤600 字并写进 stepResults（下一轮规划可见）', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const seenUrls: string[] = [];
+  const outcome = await executeAgentPlan({
+    steps: [{ tool: 'fetch_page', args: { url: 'https://example.com/blog/agent-loop', purpose: '写笔记' } }],
+    ctx: makeCtx(env, {
+      permissionScopes: ['local_write', 'network_read'],
+      networkSourceText: FETCH_SOURCE,
+      fetchPage: async (url) => {
+        seenUrls.push(url);
+        return fetchedOk(url);
+      },
+    }),
+  });
+  assert.deepEqual(seenUrls, ['https://example.com/blog/agent-loop']);
+  assert.equal(outcome.executedSteps, 1);
+  const summary = outcome.stepResults[0]!.result_summary;
+  assert.equal(outcome.stepResults[0]!.ok, true);
+  assert.ok(summary.length <= 600, `摘要应 ≤600 字，实际 ${summary.length}`);
+  // 来源 URL 在前（模型必须能在一轮之后标注来源）
+  assert.ok(summary.startsWith('来源：https://example.com/blog/agent-loop'));
+  assert.ok(summary.includes('Agent Loop'));
+  assert.ok(summary.includes('正文：'));
+});
+
+test('executeAgentPlan: fetch_page 被拒的三种情况（未授权 / URL 不在原文 / 抓取失败）', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+
+  // 1) 没有注入 fetchPage（本地数据路径 / 长任务）→ 跳过且不联网
+  const local = await executeAgentPlan({
+    steps: [{ tool: 'fetch_page', args: { url: 'https://example.com/blog/agent-loop' } }],
+    ctx: makeCtx(env, { permissionScopes: ['local_write', 'network_read'], networkSourceText: FETCH_SOURCE }),
+  });
+  assert.equal(local.executedSteps, 0);
+  assert.ok(local.corrections.some((line) => line.includes('未授予受控联网权限')));
+  assert.equal(local.stepResults[0]!.ok, false);
+
+  // 2) 模型编造 URL（不在用户原文）→ 本地就拒绝，fetchPage 根本不被调用
+  let calls = 0;
+  const fabricated = await executeAgentPlan({
+    steps: [{ tool: 'fetch_page', args: { url: 'https://evil.example.org/x' } }],
+    ctx: makeCtx(env, {
+      permissionScopes: ['local_write', 'network_read'],
+      networkSourceText: FETCH_SOURCE,
+      fetchPage: async (url) => {
+        calls += 1;
+        return fetchedOk(url);
+      },
+    }),
+  });
+  assert.equal(calls, 0);
+  assert.equal(fabricated.executedSteps, 0);
+  assert.ok(fabricated.corrections.some((line) => line.includes('不在用户原文里')));
+
+  // 3) 抓取业务失败 → correction 里带 reason / message，不产生对象
+  const failed = await executeAgentPlan({
+    steps: [{ tool: 'fetch_page', args: { url: 'https://example.com/blog/agent-loop' } }],
+    ctx: makeCtx(env, {
+      permissionScopes: ['local_write', 'network_read'],
+      networkSourceText: FETCH_SOURCE,
+      fetchPage: async () => ({
+        ok: false as const,
+        url: 'https://example.com/blog/agent-loop',
+        reason: 'timeout',
+        message: '抓取超时（15 秒）。',
+      }),
+    }),
+  });
+  assert.equal(failed.executedSteps, 0);
+  assert.ok(failed.corrections.some((line) => line.includes('timeout')));
+  assert.equal(env.objects.size, 0);
+});
+
+test('executeAgentPlan: 权限档位边界——local_write / network / exec 都不放行 fetch_page', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const step = { tool: 'fetch_page', args: { url: 'https://example.com/blog/agent-loop' } };
+  for (const scopes of [['local_write'], ['local_read'], ['network'], ['exec']] as const) {
+    const outcome = await executeAgentPlan({
+      steps: [step],
+      ctx: makeCtx(env, {
+        permissionScopes: [...scopes],
+        networkSourceText: FETCH_SOURCE,
+        fetchPage: async (url) => fetchedOk(url),
+      }),
+    });
+    assert.equal(outcome.executedSteps, 0, `${scopes.join('+')} 不应执行 fetch_page`);
+    assert.ok(
+      outcome.corrections.some((line) => line.includes('超出任务权限范围')),
+      `${scopes.join('+')} 应给出权限 correction`
+    );
+  }
+  // network_read 单独也放行（只读 + fetch_page）
+  const granted = await executeAgentPlan({
+    steps: [step],
+    ctx: makeCtx(env, {
+      permissionScopes: ['network_read'],
+      networkSourceText: FETCH_SOURCE,
+      fetchPage: async (url) => fetchedOk(url),
+    }),
+  });
+  assert.equal(granted.executedSteps, 1);
+});
+
+test('executeAgentLoop: 跨轮抓取结果可回填 create_object(note) 正文，且请求体不带本地对象内容', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const sourceText = FETCH_SOURCE;
+  // 模拟 App 注入的 fetchPage：断言出站请求体只有 url + expected_text
+  const outboundBodies: unknown[] = [];
+  const fetchPage = async (url: string) => {
+    const body = buildFetchPageRequestBody(url, sourceText);
+    outboundBodies.push(body);
+    return fetchedOk(url);
+  };
+
+  const outcome = await executeAgentLoop({
+    ctx: makeLoopCtx(env, {
+      permissionScopes: ['local_write', 'network_read'],
+      networkSourceText: sourceText,
+      fetchPage,
+    }),
+    requestPlan: async (req) => {
+      if (req.round === 1) {
+        return {
+          steps: [{ tool: 'fetch_page', args: { url: 'https://example.com/blog/agent-loop' } }],
+          done: false,
+        };
+      }
+      // 第二轮：观测到摘要后写笔记（content 留空 → 由抓取原文回填）
+      return {
+        steps: [
+          {
+            tool: 'create_object',
+            args: {
+              spec_urn: SPEC_URNS.NOTE,
+              payload: { title: 'Agent Loop 笔记', content: '' },
+            },
+          },
+        ],
+        done: true,
+      };
+    },
+  });
+
+  assert.equal(outcome.createdIds.length, 1);
+  const note = env.objects.get(outcome.createdIds[0]!)!;
+  const content = String(note.payload.content);
+  assert.ok(content.includes('# Agent Loop'), `笔记正文应回填抓取原文，实际 ${content.slice(0, 80)}`);
+  assert.ok(content.includes('来源：https://example.com/blog/agent-loop'));
+  // 出站门禁：请求体只有 url + expected_text，绝不带本地对象字段
+  assert.equal(outboundBodies.length, 1);
+  assert.deepEqual(Object.keys(outboundBodies[0] as object).sort(), ['expected_text', 'url']);
+  const serialized = JSON.stringify(outboundBodies[0]);
+  assert.equal(serialized.includes('Agent Loop 笔记'), false);
+  assert.equal(serialized.includes(note.object_id), false);
+});
+
+test('applyFetchedContentFallback only fills empty content and matches clip by source_url', () => {
+  const pages = new Map<string, FetchedPageRecord>([
+    [
+      'https://example.com/blog/agent-loop',
+      {
+        url: 'https://example.com/blog/agent-loop',
+        finalUrl: 'https://example.com/blog/agent-loop',
+        title: 'Agent Loop',
+        siteName: 'example.com',
+        contentMarkdown: '真实正文',
+        fetchedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ],
+  ]);
+  // note：content 为空 → 回填 + 来源
+  const note = applyFetchedContentFallback(SPEC_URNS.NOTE, { title: 't', content: '' }, pages);
+  assert.match(String(note.content), /真实正文/);
+  assert.match(String(note.content), /来源：https:\/\/example\.com\/blog\/agent-loop/);
+  // note：模型自己写了正文 → 不覆盖
+  const kept = applyFetchedContentFallback(SPEC_URNS.NOTE, { title: 't', content: '模型写的' }, pages);
+  assert.equal(kept.content, '模型写的');
+  // clip：按 source_url 命中才回填
+  const clip = applyFetchedContentFallback(
+    SPEC_URNS.CLIP,
+    { title: 't', source_url: 'https://example.com/blog/agent-loop', content: null },
+    pages
+  );
+  assert.match(String(clip.content), /真实正文/);
+  const otherClip = applyFetchedContentFallback(
+    SPEC_URNS.CLIP,
+    { title: 't', source_url: 'https://other.example/x', content: '' },
+    pages
+  );
+  assert.equal(otherClip.content, '');
+  // 非 note / clip 类型不注入
+  const todo = applyFetchedContentFallback(SPEC_URNS.TODO, { title: 't' }, pages);
+  assert.equal('content' in todo, false);
+});
+
+test('decideAgentFetchPermission / resolveAgentPermissionScopes gate network_read to the URL conversation path', () => {
+  const granted = decideAgentFetchPermission(FETCH_SOURCE);
+  assert.equal(granted.allowed, true);
+  assert.equal(granted.url, 'https://example.com/blog/agent-loop');
+  // 本地处理：无 URL → 不授予
+  assert.equal(decideAgentFetchPermission('帮我把这些本地笔记整理成报告').allowed, false);
+  // 长任务运行时不授予
+  assert.equal(decideAgentFetchPermission(FETCH_SOURCE, { longTask: true }).allowed, false);
+  // 权限档位并集
+  assert.deepEqual(resolveAgentPermissionScopes({ text: FETCH_SOURCE }).sort(), [
+    'local_write',
+    'network_read',
+  ]);
+  assert.deepEqual(resolveAgentPermissionScopes({ text: '整理本地笔记' }), ['local_write']);
+  assert.deepEqual(
+    resolveAgentPermissionScopes({ text: FETCH_SOURCE, longTask: true }),
+    ['local_write']
+  );
 });

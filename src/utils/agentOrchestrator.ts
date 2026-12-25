@@ -23,8 +23,11 @@ import {
   AGENT_TOTAL_TIMEOUT_MS,
   SPEC_URNS,
   getSpec,
-  isToolAllowedForPermission,
+  isToolAllowedForScopes,
+  isUrlInSourceText,
+  decideControlledFetch,
   sanitizeAgentSteps,
+  summarizeFetchedPage,
   validateObjectPayload,
   type AgentObservation,
   type AgentRelationKind,
@@ -35,6 +38,7 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import { getObjectTitle, getSpecLabel } from './format';
+import type { FetchPageResult } from '../services/clipCaptureClient';
 
 // ---------------------------------------------------------------------------
 // Intent detection: only compound / multi-step inputs take the agent route
@@ -94,7 +98,61 @@ export interface IntentCandidateLike {
  * 标题)。简单单目标输入（「明天下午3点和张三开会」「把这个账单金额改成 168」）
  * 一律返回 false，保留既有 `/api/ai/triage` 路径，避免每次输入多一次调用。
  */
-export type { AgentObservation } from '@shiguang/core';
+/**
+ * 受控联网抓取的对话级授权（ADR-013）：直接复用 `@shiguang/core` 的
+ * `decideControlledFetch`（单一事实来源）。
+ *
+ * 三个条件同时成立才授予 `network_read`（`fetch_page`）：
+ * 1. 用户原文里有一个 http(s) URL（这里只校协议；完整 SSRF 红线
+ *    ——禁内网 / 回环 / 云元数据 / 逐跳重定向复验——在服务端
+ *    `server/clip/url-guard.ts` 与 `server/clip/capture.ts` 执行）；
+ * 2. 原文明确表达「获取 / 查 / 看 / 总结 / 写笔记」意图；
+ * 3. 不是 task 运行时的长任务路径。
+ */
+function isHttpUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export type ControlledFetchDecision = ReturnType<typeof decideControlledFetch>;
+
+export function decideAgentFetchPermission(
+  text: string,
+  options: { longTask?: boolean } = {}
+): ControlledFetchDecision {
+  return decideControlledFetch(text, { ...options, isSafeUrl: isHttpUrl });
+}
+
+/** 本次对话是否授权 `fetch_page`（`network_read`）——仅受控对话路径。 */
+export function allowsControlledFetch(
+  text: string,
+  options: { longTask?: boolean } = {}
+): boolean {
+  return decideAgentFetchPermission(text, options).allowed;
+}
+
+/**
+ * task 运行时 / 对话路径的权限档位解析（ADR-013）：
+ * - `local_read` 长任务 → `local_read`；
+ * - 其它长任务 → `local_write`（任务运行**不**联网）；
+ * - 对话路径命中受控抓取 → `local_write` + `network_read`（并集授予）。
+ */
+export function resolveAgentPermissionScopes(input: {
+  text: string;
+  longTask?: boolean;
+  base?: readonly AgentToolPermission[];
+}): AgentToolPermission[] {
+  const base = input.base ?? ['local_write'];
+  const scopes = new Set<AgentToolPermission>(base);
+  if (!input.longTask && decideAgentFetchPermission(input.text).allowed) {
+    scopes.add('network_read');
+  }
+  return [...scopes];
+}
 
 export function detectAgentIntent(
   text: string,
@@ -162,6 +220,22 @@ export interface AgentCreateTaskInput {
 }
 
 /**
+ * 受控联网抓取的单步上限（ADR-013）：服务端抓取本身 15s 超时 + 逐跳重定向，
+ * 这里比 20s 的本地工具上限宽一点，避免正常抓取被误判成超时。
+ */
+export const AGENT_FETCH_STEP_TIMEOUT_MS = 40_000;
+
+/** 一次成功抓取在本地保留的原文（供本轮 create_object(note) 使用，不外发）。 */
+export interface FetchedPageRecord {
+  url: string;
+  finalUrl: string;
+  title: string;
+  siteName: string;
+  contentMarkdown: string;
+  fetchedAt: string;
+}
+
+/**
  * Write primitives injected by App.tsx (single writer): every method must
  * record undo snapshots into the active UndoBatch and respect `field_locks`.
  */
@@ -173,6 +247,23 @@ export interface AgentPlanContext {
   /** L4 task permission scope: tools outside TOOLS_BY_PERMISSION are refused. */
   permissionScope?: AgentToolPermission;
   /**
+   * 多档位并集（ADR-013）：对话路径可同时授予 `local_write` + `network_read`。
+   * 给定本字段时它与 `permissionScope` 取并集（任一档位放行即通过）。
+   */
+  permissionScopes?: readonly AgentToolPermission[];
+  /**
+   * 受控联网抓取执行器（ADR-013）：只有 `network_read` 档位才注入。未注入时
+   * `fetch_page` 步骤一律被拒（处理本地数据 / 长任务运行时不联网）。
+   */
+  fetchPage?: (url: string) => Promise<FetchPageResult>;
+  /**
+   * 用户原始输入：`fetch_page` 的 url 必须逐字出现在这里（客户端二次校验，
+   * 服务端还会再校验一次）。只在本地比对，不外发。
+   */
+  networkSourceText?: string;
+  /** 本轮已抓取的原文本地缓存（跨轮共享；供 create_object(note) 用全文）。 */
+  fetchedPages?: Map<string, FetchedPageRecord>;
+  /**
  * Shared temp_id → object_id map across observation-loop rounds, so a later
  * round can reference `{temp_id:'ev1'}` created in an earlier round.
  */
@@ -183,6 +274,42 @@ export interface AgentPlanContext {
   patchObject(input: AgentPatchObjectInput): Promise<{ object: ShiguangObject; changed: boolean }>;
   createTask(input: AgentCreateTaskInput): Promise<ShiguangObject>;
   putRelation(input: { srcId: string; dstId: string; kind: AgentRelationKind }): Promise<void>;
+}
+
+/**
+ * 把本轮抓取到的原文回填到新建对象里（ADR-013）：
+ * - note：`payload.content` 为空时用最近一次抓取的 Markdown 正文（末尾标来源 URL）；
+ * - clip：`payload.content` 为空且 `payload.source_url` 命中本次抓取时回填（避免模型
+ *   只能看到 ≤600 字摘要而无正文）。
+ *
+ * 只在正文为空时生效：模型自己写了正文就尊重模型的（不覆盖已有内容）。
+ */
+export function applyFetchedContentFallback(
+  specUrn: string,
+  payload: Record<string, unknown>,
+  fetchedPages: ReadonlyMap<string, FetchedPageRecord>
+): Record<string, unknown> {
+  if (fetchedPages.size === 0) return payload;
+  const existing = typeof payload.content === 'string' ? payload.content.trim() : '';
+  if (existing) return payload;
+  const pages = Array.from(fetchedPages.values());
+  let page: FetchedPageRecord | undefined;
+  if (specUrn === SPEC_URNS.CLIP) {
+    const sourceUrl = typeof payload.source_url === 'string' ? payload.source_url.trim() : '';
+    page = sourceUrl
+      ? pages.find((item) => item.url === sourceUrl || item.finalUrl === sourceUrl)
+      : undefined;
+  } else if (specUrn === SPEC_URNS.NOTE) {
+    page = pages[pages.length - 1];
+  }
+  if (!page) return payload;
+  const body = page.contentMarkdown.trim();
+  if (!body) return payload;
+  const source = page.finalUrl || page.url;
+  return {
+    ...payload,
+    content: `${body}\n\n---\n来源：${source}`,
+  };
 }
 
 export interface AgentStepResult {
@@ -255,14 +382,14 @@ export interface ExecuteAgentPlanInput {
  * tool call degrades into a `correction` instead of stalling the whole loop.
  */
 function withStepTimeouts(ctx: AgentPlanContext, timeoutMs: number): AgentPlanContext {
-  const guard = <T>(fn: () => Promise<T>, label: string): Promise<T> =>
+  const guard = <T>(fn: () => Promise<T>, label: string, budgetMs = timeoutMs): Promise<T> =>
     new Promise<T>((resolve, reject) => {
       let settled = false;
       const timer = setTimeout(() => {
         if (settled) return;
         settled = true;
-        reject(new Error(`${label} 执行超时（>${Math.round(timeoutMs / 1000)}s）`));
-      }, timeoutMs);
+        reject(new Error(`${label} 执行超时（>${Math.round(budgetMs / 1000)}s）`));
+      }, budgetMs);
       fn().then(
         (value) => {
           if (settled) return;
@@ -286,6 +413,18 @@ function withStepTimeouts(ctx: AgentPlanContext, timeoutMs: number): AgentPlanCo
     patchObject: (input) => guard(() => ctx.patchObject(input), 'patchObject'),
     createTask: (input) => guard(() => ctx.createTask(input), 'createTask'),
     putRelation: (input) => guard(() => ctx.putRelation(input), 'putRelation'),
+    ...(ctx.fetchPage
+      ? {
+          // 联网抓取比本地工具慢：单独放宽到 AGENT_FETCH_STEP_TIMEOUT_MS
+          //（本地默认仍为 min(timeoutMs, AGENT_STEP_TIMEOUT_MS) 语义）。
+          fetchPage: (url: string) =>
+            guard(
+              () => ctx.fetchPage!(url),
+              'fetchPage',
+              Math.max(timeoutMs, AGENT_FETCH_STEP_TIMEOUT_MS)
+            ),
+        }
+      : {}),
   };
 }
 
@@ -319,6 +458,8 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
   /** Ids the model is allowed to resolve (candidates ∪ search hits ∪ created). */
   const allowedIds = new Set<string>(ctx.allowedIds);
   const tempIds = input.ctx.tempIds ?? new Map<string, string>();
+  /** 本轮抓取到的原文（ADR-013）：create_object(note/clip) 可回填。 */
+  const fetchedPages = input.ctx.fetchedPages ?? new Map<string, FetchedPageRecord>();
   const liveObjects = new Map<string, ShiguangObject>();
   const refreshLive = async () => {
     const list = await ctx.listObjects();
@@ -391,19 +532,25 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
     let stepSummary = '';
     const correctionsBefore = corrections.length;
 
-    // L4 task permission_scope whitelist (ADR-007 §3.3): tool must be inside
-    // TOOLS_BY_PERMISSION[scope]; network/exec scopes are not opened in v1.
-    if (ctx.permissionScope && !isToolAllowedForPermission(step.tool, ctx.permissionScope)) {
+    // L4 task permission_scope whitelist (ADR-007 §3.3 / ADR-013): tool must be
+    // inside TOOLS_BY_PERMISSION[scope]; `network`/`exec` stay closed, 受控联网
+    // 只在 `network_read` 档位（且仅 `fetch_page`）。
+    const grantedScopes: AgentToolPermission[] = [
+      ...(ctx.permissionScope ? [ctx.permissionScope] : []),
+      ...(ctx.permissionScopes ?? []),
+    ];
+    if (grantedScopes.length > 0 && !isToolAllowedForScopes(step.tool, grantedScopes)) {
+      const scopeLabel = grantedScopes.join('+');
       pushCorrection(
         corrections,
-        `${stepLabel} 工具 ${step.tool} 超出任务权限范围 ${ctx.permissionScope}，已跳过`
+        `${stepLabel} 工具 ${step.tool} 超出任务权限范围 ${scopeLabel}，已跳过`
       );
       skippedSteps += 1;
       stepResults.push({
         step_index: stepIndex,
         tool: step.tool,
         ok: false,
-        result_summary: clipSummary(`权限不足：${ctx.permissionScope} 不允许 ${step.tool}`),
+        result_summary: clipSummary(`权限不足：${scopeLabel} 不允许 ${step.tool}`),
       });
       continue;
     }
@@ -474,7 +621,11 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
         }
         case 'create_object': {
           const specUrn = String(step.args.spec_urn ?? '').trim();
-          const payload = step.args.payload as Record<string, unknown>;
+          const payload = applyFetchedContentFallback(
+            specUrn,
+            step.args.payload as Record<string, unknown>,
+            fetchedPages
+          );
           const tags = Array.isArray(step.args.tags) ? (step.args.tags as string[]) : [];
           const tempId = typeof step.args.temp_id === 'string' ? step.args.temp_id.trim() : '';
           const spec = getSpec(specUrn);
@@ -645,6 +796,63 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
           if (!relationNotes.includes(note)) relationNotes.push(note);
           stepOk = true;
           stepSummary = `写入关系 ${kind}：${objectTitleOrId(srcObject)} → ${dstTitle}`;
+          executedSteps += 1;
+          break;
+        }
+        case 'fetch_page': {
+          const url = String(step.args.url ?? '').trim();
+          if (!url) {
+            pushCorrection(corrections, `${stepLabel} 缺少 url`);
+            skippedSteps += 1;
+            break;
+          }
+          if (!ctx.fetchPage) {
+            pushCorrection(
+              corrections,
+              `${stepLabel} 本次对话未授予受控联网权限（network_read），已跳过抓取`
+            );
+            skippedSteps += 1;
+            break;
+          }
+          // 客户端二次校验（服务端在 /api/ai/fetch-page 还会再校验一次）：
+          // url 必须逐字出现在用户原文里。
+          if (!isUrlInSourceText(url, ctx.networkSourceText ?? '')) {
+            pushCorrection(
+              corrections,
+              `${stepLabel} url=${url} 不在用户原文里（疑似编造），已跳过`
+            );
+            skippedSteps += 1;
+            break;
+          }
+          const fetched = await ctx.fetchPage(url);
+          if (!fetched.ok) {
+            pushCorrection(
+              corrections,
+              `${stepLabel} 抓取失败（${fetched.reason}）：${fetched.message}`
+            );
+            skippedSteps += 1;
+            break;
+          }
+          const record: FetchedPageRecord = {
+            url: fetched.url || url,
+            finalUrl: fetched.final_url || fetched.url || url,
+            title: fetched.title,
+            siteName: fetched.site_name,
+            contentMarkdown: fetched.content_markdown,
+            fetchedAt: fetched.fetched_at,
+          };
+          fetchedPages.set(url, record);
+          fetchedPages.set(record.finalUrl, record);
+          stepOk = true;
+          stepSummary = summarizeFetchedPage(
+            {
+              title: record.title,
+              site_name: record.siteName,
+              final_url: record.finalUrl,
+              content_markdown: record.contentMarkdown,
+            },
+            AGENT_MAX_OBSERVATION_CHARS
+          );
           executedSteps += 1;
           break;
         }
@@ -882,6 +1090,9 @@ export async function executeAgentLoop(input: ExecuteAgentLoopInput): Promise<Ag
   const baseAllowedIds = new Set(input.ctx.allowedIds);
   // Shared with every round so `{temp_id}` created earlier still resolves.
   const sharedTempIds = input.ctx.tempIds ?? new Map<string, string>();
+  // Shared with every round so a `fetch_page` in round 1 is visible to a
+  // `create_object(note)` in round 2 (ADR-013).
+  const sharedFetchedPages = input.ctx.fetchedPages ?? new Map<string, FetchedPageRecord>();
   let answerText = '';
   let executedSteps = 0;
   let skippedSteps = 0;
@@ -993,6 +1204,7 @@ export async function executeAgentLoop(input: ExecuteAgentLoopInput): Promise<Ag
         ...affectedIds,
       ]),
       tempIds: sharedTempIds,
+      fetchedPages: sharedFetchedPages,
     };
     const planOutcome = await executeAgentPlan({
       steps: stepsToRun,

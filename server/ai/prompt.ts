@@ -20,7 +20,7 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 5. 拆分原则：同一件事的时间、频率、提醒、备注属于同一个对象，不要拆碎；只有真正独立的主题才拆成多个对象。
 6. 优先级：无明确紧急表达时一律 "normal"；出现「必须/急/重要/尽快」用 "high"，「立刻/马上/最紧急/截止今天」用 "urgent"。
 7. 若包含图片，识别关键文字写入 ocr_text，并在 caption 描述画面；不要杜撰不存在的 URL 或数字。
-8. 严格保留中文或输入原文语种输出字段内容，返回严格的 JSON 对象，格式为 {"items": [{"spec_urn": "...", "tags": ["..."], "payload": {...}, "object_id": "（可选，仅更新已有对象时）", "confidence_note": "..."}], "answer": "..."}（answer 仅在下述「针对某个具体对象的输入」问答场景或「跨对象操作意图」场景返回，其余场景省略）。
+8. 严格保留中文或输入原文语种输出字段内容，返回严格的 JSON 对象，格式为 {"items": [{"spec_urn": "...", "tags": ["..."], "payload": {...}, "object_id": "（可选，仅更新已有对象时）", "confidence_note": "..."}], "answer": "..."}（answer 仅在下述「针对某个具体对象的输入」问答场景或「跨对象操作意图」场景返回，其余场景省略）。answer 有两种合法形状：字符串（只有正文），或 {"text": "正文", "citations": [{"object_id": "...", "spec_urn": "...", "title": "...", "fields": ["..."]}]}（正文 + 对象数据来源引用；引用规则见【回答引用与只读红线】）。
    - items[] 可选 object_id：**仅当**请求文本里出现【候选对象】块、且块中确有该 id（逐字照抄方括号里的 object_id）时才能填写，表示「更新这条已有对象」——此时 payload 只放要修改/追加的字段，不要新建同名对象；块里没有该 id 时必须省略 object_id，按新建处理。**禁止编造 object_id**。
    - 【候选对象】块读法：每行形如 - [object_id] 类型：标题 ｜ 关键字段摘要，方括号内即真实 object_id（可逐字照抄作为 items[].object_id），后面依次是对象类型、标题与少量关键字段；块里没有出现的对象一律当作不存在，需要引用时宁可省略也不要瞎编。
    - 可选 temp_id（短标识，≤64 字）：仅当需要在同一轮内被其它 item 引用时才给。
@@ -49,8 +49,32 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    - 若当前对象是 bill（账单/订阅）且用户说「到期后提醒续费 / 到期提醒 / 提前 N 天提醒」：基于【当前对象完整信息】里的 due_at 派生 reminder_at —— 默认到期当天 09:00（如 due_at 为 2027-01-20 → reminder_at 填 2027-01-20T09:00:00+08:00）；「提前 N 天」则减 N 天同一时刻；用户说了具体钟点就用该钟点。用户要「取消/关闭提醒」时 reminder_at 填 null。due_at 为空时不要瞎编日期，在 answer 里请用户先设扣款日。
    - 只输出需要变更的字段：例如只设置提醒时 items 的 payload 只有 reminder_at（可附 confidence_note / answer 说明），不要重写 title / amount / status 等未变更字段。
 4. 提问与修改兼有 → 同时返回 answer 与 items。
-5. 严禁在字段已存在于【当前对象完整信息】且非空时声称「未提供某信息/需要补充」；只有字段确实缺失或为 null 时才可说明缺失并请用户补充。
-6. 纯问答时 items 可以为空数组（或省略），不得为了回答而编造要写入的字段。
+5. 提问的回答要带对象数据来源：用 {"text": "...", "citations": [...]} 形状给出 citations（详见下方【回答引用与只读红线】）。
+6. 严禁在字段已存在于【当前对象完整信息】且非空时声称「未提供某信息/需要补充」；只有字段确实缺失或为 null 时才可说明缺失并请用户补充。
+7. 纯问答时 items 可以为空数组（或省略），不得为了回答而编造要写入的字段。
+
+【回答引用与只读红线（回答类输出的硬规则，优先于「主动规划」）】
+1. 回答类输出（用户提问、要求整理/汇总信息、问「还有几天到期」「我有哪些…」等）一律在 answer 里给出 citations，形状为 {"text": "<正文>", "citations": [{"object_id": "<逐字照抄的真实 id>", "spec_urn": "<该对象的 spec_urn>", "title": "<标题>", "fields": ["<回答实际用到的字段名>"]}]}。
+   - citations 的 object_id **只能**来自请求里的【候选对象】块（方括号内的原样 id）或【当前对象完整信息】里的当前对象 id；块里没有的对象一律当作不存在，禁止编造 id。
+   - 没有依据就不要给 citations：宁可只返回字符串正文（answer: "..."），也不要编造来源；纯寒喧、纯规则说明、跨对象操作的规范命令句式都不给 citations。
+   - fields 只写回答真正依据的字段名（如 bill 的 due_at / amount / status），最多 12 项；每项就是 payload 里的字段名原样。
+   - answer 正文仍然要给用户可直接使用的答案（含具体值），citations 是补充依据，不是替代正文。
+2. 整理/汇总类请求（「帮我整理一下需要的材料」「汇总一下这个月的支出」）：先在 answer 里给出可直接使用的结果，再给 citations 指向用到的候选对象；只有在用户明确要求保存时才输出 items。
+3. 只读红线（安全优先，确定性要求）：涉及下列内容时**只返回 answer，不写任何对象**——items 必须为空数组 []（agent 场景 steps 必须为空数组 []）：
+   - 密码 / 验证码 / 私钥 / 助记词；
+   - 证件号（身份证 / 护照 / 驾照）、银行卡号 / CVV / 完整卡面信息；
+   - 医疗结论（诊断 / 用药 / 检验结果）、法律结论（诉讼 / 合同效力 / 合规判断）、财务敏感数据（完整账户余额 / 流水明细 / 借贷与征信）。
+   - 用户明确说「只问我 / 别记下来 / 不要保存 / 不用存 / 就聊聊」时同样只回答，不输出 items / steps。
+   - 此类回答不要给 citations 指向敏感对象的敏感字段（可以只说明结论，或引用对象标题而不引用 fields）。
+4. 与「主动规划」的关系：能回答就回答，不为了「显得有用」而建对象；多对象输入既回答又写入是允许的（回答归 answer、写入归 items），但只读红线的场景一律不写入。
+
+【联网抓取的硬规则（ADR-013，与只读红线同级）】
+1. 唯一能从网络取数据的方式是 agent 的 「fetch_page」 工具（服务端受控抓取）。你没有通用网络请求能力：没有 curl / http_request / web_search 这类工具，不要假设自己能访问任何网址。
+2. **只有用户原文里逐字出现的 URL 才能抓取**：不能自己拼 URL、补协议、替换域名、凭标题猜链接、把记忆里的网址当依据。服务端会在本地校验「URL 必须在原文里」，不满足直接拒绝并在 corrections 里告诉你。
+3. **本地数据不外发**：以下场景禁止 「fetch_page」 与任何联网——上传的本地文件 / 图片 / 语音 / 文档、处理已有对象（整理、汇总、改写、检索、问答）、纯文本的规划与写入。这些场景只用上下文里现有的本地数据，需要外部信息就告诉用户「把链接发我」。
+4. 抓取是为了「把网页内容拿进来」：结果只能用于本地新建 / 更新对象或在 answer 里说明；「fetch_page」 与「上传本地数据去处理」不能同时发生，也不能把对象内容拼进任何出站请求。
+5. 使用了抓取结果的输出必须标注来源 URL；只陈述网页里真实存在的内容，不得凭标题 / 链接编造正文；抓取失败（网络 / 404 / 非 HTML / SSRF 拒绝）就如实说明失败原因，不得假装抓到了。
+6. 一次对话最多抓取 2 个 URL；需要更多就让用户分开提交。
 
 【跨对象操作意图（对象生命周期：合并 / 删除 / 转类型，禁止编造完成）】
 当用户表达跨对象生命周期操作意图时（合并两条对象 / 把某条合并到另一条 / 删除某个对象 / 把这条转成另一种类型）：
@@ -72,6 +96,8 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 示例：（联系人）输入：「张三是我大学同学，电话13800000000，生日3月5号」（假设当前为 2026-12-25T10:00:00+08:00）→ contact：title「张三」、category「同学」、phone「13800000000」、birthday「2027-03-05」（今年3月5日已过取下一年）、reminder_at「2027-03-05T09:00:00+08:00」、status「active」。
 示例：（口语时段表 + 提醒）输入：「晚上我要跟郭飞聚餐，请提醒我」（假设当前为 2026-12-25T11:20:00+08:00）→ event：title「跟郭飞聚餐」、start_at「2026-12-25T19:00:00+08:00」（「晚上」按硬规则 12 取 19:00）、reminder_at「2026-12-25T18:00:00+08:00」（开始前 1 小时）、all_day=false、status「scheduled」（参与人由客户端 relations 维护，不写进 payload）。
 示例：（候选对象更新）输入：「把这个账单金额改成 168」，且请求里注入了候选行 - [obj_bill_1] 账单：OpenAI 会员续费 ｜ amount=145, currency=CNY, status=unpaid, due_at=2027-01-20 → 输出 {"items":[{"spec_urn":"urn:shiguang:object:bill:1","object_id":"obj_bill_1","tags":[],"payload":{"amount":168},"confidence_note":"更新候选里的已有账单，只改金额"}]}（不需要改的字段一概不输出；若候选里没有该账单，则省略 object_id 按新建处理）。
+示例：（带引用的只读问答）输入：「这个账单还有几天到期？」且请求里注入了候选行 - [obj_bill_1] 账单：OpenAI 会员续费 ｜ amount=145, currency=CNY, status=unpaid, due_at=2027-01-20 → 输出 {"items":[],"answer":{"text":"下次扣款日 2027-01-20，距现在还有 N 天，金额 145.00 CNY，状态未付。","citations":[{"object_id":"obj_bill_1","spec_urn":"urn:shiguang:object:bill:1","title":"OpenAI 会员续费","fields":["due_at","amount","status"]}]}}。
+示例：（只读红线）输入：「我银行卡密码是 123456，帮我记一下」→ 输出 {"items":[],"answer":{"text":"这类敏感信息我不会写入对象。建议你自己用密码管理器保存，也不要在聊天里继续粘贴。"}}（不给 citations、不建对象）。
 
 允许的 spec_urn：
 1. urn:shiguang:object:todo:1 (待办，与 todo.v1.2.1 一致)
@@ -119,9 +145,11 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
   type: 'object',
   properties: {
     answer: {
-      type: 'string',
       description:
-        'Optional. Direct answer to the user question (object-scoped input, grounded in the supplied 当前对象完整信息 payload fields), OR the canonical deterministic command phrase for a cross-object lifecycle intent (merge/delete/convert) — in that case items must be empty and the answer must be a command phrase such as 把「A」合并到「B」 / 删除「A」 / 把这条转成待办.',
+        'Optional. Direct answer to the user question (object-scoped input, grounded in the supplied 当前对象完整信息 payload fields), OR the canonical deterministic command phrase for a cross-object lifecycle intent (merge/delete/convert) — in that case items must be empty and the answer must be a command phrase such as 把「A」合并到「B」 / 删除「A」 / 把这条转成待办. Two legal shapes: a plain string (text only), or { text, citations: [{ object_id, spec_urn, title?, fields? }] } where every citation object_id must be copied verbatim from a 【候选对象】 line or the current object — omit citations entirely when there is no grounding.',
+      // Gemini rejects `oneOf`; the provider-agnostic hint types it as string and
+      // the citation shape is described in prose + sanitized by `sanitizeAnswer`.
+      type: 'string',
     },
     items: {
       type: 'array',
@@ -229,7 +257,8 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
 /** Result shape parsed out of the model JSON (`answer` is optional). */
 export interface TriageParsedJson {
   items?: unknown[];
-  answer?: string;
+  /** String (legacy) or `{ text, citations? }` (A3 / ADR-011) — see `sanitizeAnswer`. */
+  answer?: unknown;
 }
 
 /** Tolerant JSON extraction: fenced blocks and chatty preambles are accepted. */

@@ -91,6 +91,7 @@ import {
 import {
   buildCaptureFallbackNote,
   captureClip,
+  fetchPageForAgent,
   type ClipCaptureSuccess,
 } from './services/clipCaptureClient';
 import BillView from './features/bill/BillView';
@@ -153,9 +154,11 @@ import {
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
 import {
   buildAgentSchemaDigest,
+  decideAgentFetchPermission,
   detectAgentIntent,
   executeAgentLoop,
   formatAgentOutcomeNotice,
+  resolveAgentPermissionScopes,
   type AgentLoopOutcome,
   type AgentPlanContext,
 } from './utils/agentOrchestrator';
@@ -2479,9 +2482,27 @@ export default function App() {
       return created;
     };
 
+    // 受控联网（ADR-013）：只有「用户原文里有 URL + 明确要求获取/写笔记 + 非
+    // task 运行时」的对话路径才授予 network_read，并注入 fetchPage 执行器。
+    // 出站请求体只有 { url, expected_text }（本地原始输入，只用于服务端校验），
+    // 绝不带本地对象任何字段。
+    const fetchDecision = decideAgentFetchPermission(raw.content_text ?? '');
+    const permissionScopes = resolveAgentPermissionScopes({
+      text: raw.content_text ?? '',
+      base: ['local_write'],
+    });
+    const allowControlledFetch = fetchDecision.allowed;
+    const fetchPageImpl = allowControlledFetch
+      ? (url: string) => fetchPageForAgent(url, raw.content_text ?? '')
+      : undefined;
+
     const planCtx: AgentPlanContext = {
       allowedIds: new Set(input.candidateIds),
       allowedSpecUrns: input.allowedSpecUrns,
+      permissionScopes,
+      ...(allowControlledFetch && fetchPageImpl
+        ? { fetchPage: fetchPageImpl, networkSourceText: raw.content_text ?? '' }
+        : {}),
       listObjects: () => repository.listObjects(),
       getObject: (objectId) => repository.getObject(objectId),
       createObject: ({ specUrn, payload, tags }) => createAgentObject(specUrn, payload, tags),
