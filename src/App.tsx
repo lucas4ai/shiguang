@@ -72,7 +72,7 @@ import {
   DEFAULT_AI_SETTINGS,
   DEFAULT_SYNC_SETTINGS,
   repository,
-} from './adapters/indexeddb-repo';
+} from './adapters/repository';
 import { ObjectCard } from './components/ObjectCard';
 import { ObjectMetaPanel } from './components/ObjectMetaPanel';
 import { NotesView } from './features/NotesView';

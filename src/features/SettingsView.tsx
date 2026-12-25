@@ -276,7 +276,9 @@ export function SettingsView({
             </button>
           ) : (
             <div className="ml-auto flex items-center gap-2 text-xs">
-              <span className="text-red-600 dark:text-red-400">将清空本地记录并重新加载示例</span>
+              <span className="text-red-600 dark:text-red-400">
+                将清空全部记录（服务端数据目录 / 浏览器本地库）并重新加载示例
+              </span>
               <button
                 type="button"
                 onClick={async () => {

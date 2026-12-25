@@ -1,0 +1,502 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { SPEC_URNS, type ShiguangObject } from '../../packages/core/src/index';
+import { createApp } from '../ai/app';
+import { ServerRepository } from './engine';
+import { PersistentStore } from './store';
+
+/**
+ * `/api/repo/*` HTTP contract tests (ADR-008): real Express app on an
+ * ephemeral port, real JSON-file store in a temp data dir.
+ */
+
+const dirs: string[] = [];
+const tempRepo = (label: string): { repo: ServerRepository; dir: string } => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `shiguang-routes-${label}-`));
+  dirs.push(dir);
+  return { repo: new ServerRepository(new PersistentStore({ dataDir: dir, debounceMs: 5 })), dir };
+};
+
+interface TestServer {
+  base: string;
+  repo: ServerRepository;
+  dir: string;
+  close: () => Promise<void>;
+}
+
+async function start(label: string): Promise<TestServer> {
+  const { repo, dir } = tempRepo(label);
+  const server = http.createServer(createApp({ repository: repo }));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address();
+  assert.ok(addr && typeof addr === 'object');
+  return {
+    base: `http://127.0.0.1:${addr.port}`,
+    repo,
+    dir,
+    close: async () => {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await repo.close();
+    },
+  };
+}
+
+test.after(() => {
+  for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+async function call(
+  base: string,
+  method: string,
+  route: string,
+  body?: unknown
+): Promise<{ status: number; headers: Headers; data: any }> {
+  const init: RequestInit = { method };
+  if (body !== undefined) {
+    init.headers = { 'Content-Type': 'application/json' };
+    init.body = JSON.stringify(body);
+  }
+  const response = await fetch(`${base}${route}`, init);
+  const text = await response.text();
+  return {
+    status: response.status,
+    headers: response.headers,
+    data: text ? JSON.parse(text) : null,
+  };
+}
+
+let stampCounter = 0;
+function noteObject(id: string, title: string, content: string): ShiguangObject {
+  stampCounter += 1;
+  const stamp = `2026-01-01T00:00:${String(stampCounter).padStart(2, '0')}.000Z`;
+  return {
+    object_id: id,
+    spec_urn: SPEC_URNS.NOTE,
+    schema_version: '1.0.0',
+    raw_entry_ids: [],
+    tags: [],
+    privacy: { local_only: false, allow_vector: true },
+    payload: { title, content },
+    field_locks: {},
+    version_hlc: '0000000001000-00000-devA',
+    created_at: stamp,
+    updated_at: stamp,
+  };
+}
+
+test('/api/repo/health reports data dir, backend and collection counts', async () => {
+  const srv = await start('health');
+  try {
+    const health = await call(srv.base, 'GET', '/api/repo/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.data.ok, true);
+    assert.equal(health.data.backend, 'json');
+    assert.equal(health.data.data_dir, srv.dir);
+    assert.equal(health.data.collections.objects, 0);
+    assert.match(health.headers.get('x-request-id') ?? '', /^[0-9a-f-]{36}$/);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('objects CRUD over HTTP: put, list (filters), get, hard delete, unified 404', async () => {
+  const srv = await start('objects');
+  try {
+    const put = await call(srv.base, 'POST', '/api/repo/objects', noteObject('obj_a', '同步协议笔记', 'protocol'));
+    assert.equal(put.status, 200);
+    assert.deepEqual(put.data, { ok: true });
+
+    const second = await call(
+      srv.base,
+      'POST',
+      '/api/repo/objects',
+      noteObject('obj_b', 'weekend plan', 'shopping list')
+    );
+    assert.equal(second.status, 200);
+
+    const list = await call(srv.base, 'GET', '/api/repo/objects');
+    assert.equal(list.status, 200);
+    assert.deepEqual(list.data.map((o: ShiguangObject) => o.object_id), ['obj_b', 'obj_a']);
+
+    const bySpec = await call(srv.base, 'GET', `/api/repo/objects?spec_urn=${encodeURIComponent(SPEC_URNS.TODO)}`);
+    assert.deepEqual(bySpec.data, []);
+
+    const deleted = await call(srv.base, 'POST', '/api/repo/objects', {
+      ...noteObject('obj_del', '已删除', ''),
+      deleted_at: '2026-01-02T00:00:00.000Z',
+    });
+    assert.equal(deleted.status, 200);
+    const visible = await call(srv.base, 'GET', '/api/repo/objects');
+    assert.deepEqual(visible.data.map((o: ShiguangObject) => o.object_id), ['obj_b', 'obj_a']);
+    const withDeleted = await call(srv.base, 'GET', '/api/repo/objects?include_deleted=1');
+    assert.equal(withDeleted.data.length, 3);
+
+    const one = await call(srv.base, 'GET', '/api/repo/objects/obj_a');
+    assert.equal(one.status, 200);
+    assert.equal(one.data.payload.title, '同步协议笔记');
+
+    const missing = await call(srv.base, 'GET', '/api/repo/objects/obj_nope');
+    assert.equal(missing.status, 404);
+    assert.equal(missing.data.code, 'not_found');
+    assert.equal(typeof missing.data.error, 'string');
+
+    const hardDelete = await call(srv.base, 'DELETE', '/api/repo/objects/obj_a');
+    assert.equal(hardDelete.status, 200);
+    assert.equal((await call(srv.base, 'GET', '/api/repo/objects/obj_a')).status, 404);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('write endpoints validate bodies with invalid_request', async () => {
+  const srv = await start('validation');
+  try {
+    const badObject = await call(srv.base, 'POST', '/api/repo/objects', { spec_urn: SPEC_URNS.NOTE });
+    assert.equal(badObject.status, 400);
+    assert.equal(badObject.data.code, 'invalid_request');
+
+    const notObject = await call(srv.base, 'POST', '/api/repo/objects', [1, 2]);
+    assert.equal(notObject.status, 400);
+
+    const badMeta = await call(srv.base, 'PUT', '/api/repo/meta/foo', { nope: 1 });
+    assert.equal(badMeta.status, 400);
+
+    const badRelation = await call(srv.base, 'POST', '/api/repo/relations', { src_id: 'a' });
+    assert.equal(badRelation.status, 400);
+
+    const badDeleteRelation = await call(srv.base, 'DELETE', '/api/repo/relations?src_id=a');
+    assert.equal(badDeleteRelation.status, 400);
+
+    const badRebuild = await call(srv.base, 'POST', '/api/repo/search-docs/rebuild', { objects: 'nope' });
+    assert.equal(badRebuild.status, 400);
+
+    const badEmbedding = await call(srv.base, 'POST', '/api/repo/embeddings', { object_id: 'obj_e' });
+    assert.equal(badEmbedding.status, 400);
+
+    const badImport = await call(srv.base, 'POST', '/api/repo/import', { bundle: { format: 'nope' } });
+    assert.equal(badImport.status, 400);
+    assert.equal(badImport.data.code, 'invalid_request');
+
+    const noBundle = await call(srv.base, 'POST', '/api/repo/import', {});
+    assert.equal(noBundle.status, 400);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('query endpoint serves lexical search with CJK, spec filter and history flag', async () => {
+  const srv = await start('query');
+  try {
+    await call(srv.base, 'POST', '/api/repo/objects', noteObject('obj_q', '同步协议笔记', 'protocol design'));
+    await call(srv.base, 'POST', '/api/repo/objects', noteObject('obj_other', 'weekend plan', 'shopping'));
+
+    const cjk = await call(srv.base, 'GET', `/api/repo/query?term=${encodeURIComponent('同步')}`);
+    assert.equal(cjk.status, 200);
+    assert.deepEqual(cjk.data.map((r: { object_id: string }) => r.object_id), ['obj_q']);
+    assert.ok(cjk.data[0].score > 0);
+
+    const latin = await call(srv.base, 'GET', '/api/repo/query?term=protocol');
+    assert.deepEqual(latin.data.map((r: { object_id: string }) => r.object_id), ['obj_q']);
+
+    const all = await call(srv.base, 'GET', '/api/repo/query?term=');
+    assert.deepEqual(all.data.map((r: { object_id: string }) => r.object_id), ['obj_other', 'obj_q']);
+
+    const filtered = await call(
+      srv.base,
+      'GET',
+      `/api/repo/query?term=&spec_urn=${encodeURIComponent(SPEC_URNS.TODO)}`
+    );
+    assert.deepEqual(filtered.data, []);
+
+    // history: raw contributes via a processing run, object no longer references it
+    await call(srv.base, 'POST', '/api/repo/raw-entries', {
+      raw_id: 'raw_h',
+      modality: 'text',
+      content_text: '被改写的原始输入',
+      blob_ids: [],
+      source_device: 'dev_test',
+      source_app: 'test',
+      captured_at: '2026-01-01T00:00:00.000Z',
+      hlc: '0000000001000-00000-devA',
+    });
+    await call(srv.base, 'POST', '/api/repo/processing-runs', {
+      run_id: 'run_h',
+      raw_id: 'raw_h',
+      idempotency_key: 'k',
+      provider: 'builtin',
+      model_name: 'test',
+      prompt_version: 'v1',
+      status: 'succeeded',
+      outputs: [{ object_id: 'obj_hist', spec_urn: SPEC_URNS.NOTE, action: 'updated' }],
+      created_at: '2026-01-01T00:00:00.000Z',
+    });
+    await call(srv.base, 'POST', '/api/repo/objects', noteObject('obj_hist', '历史对象', '正文'));
+
+    const withoutHistory = await call(srv.base, 'GET', `/api/repo/query?term=${encodeURIComponent('被改写')}`);
+    assert.deepEqual(withoutHistory.data, []);
+    const withHistory = await call(
+      srv.base,
+      'GET',
+      `/api/repo/query?term=${encodeURIComponent('被改写')}&include_history=1`
+    );
+    assert.deepEqual(withHistory.data.map((r: { object_id: string }) => r.object_id), ['obj_hist']);
+
+    // rollback channel: deleting the run drops its contribution for future writes
+    const deleteRun = await call(srv.base, 'DELETE', '/api/repo/processing-runs/run_h');
+    assert.equal(deleteRun.status, 200);
+    assert.deepEqual((await call(srv.base, 'GET', '/api/repo/processing-runs')).data, []);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('meta, relations, blobs, ops, snapshots, activity logs, custom specs, embeddings endpoints', async () => {
+  const srv = await start('misc');
+  try {
+    // meta
+    const metaPut = await call(srv.base, 'PUT', '/api/repo/meta/ai_settings', { value: { provider: 'x' } });
+    assert.equal(metaPut.status, 200);
+    const metaGet = await call(srv.base, 'GET', '/api/repo/meta/ai_settings');
+    assert.deepEqual(metaGet.data, { value: { provider: 'x' } });
+    const metaMissing = await call(srv.base, 'GET', '/api/repo/meta/nope');
+    assert.deepEqual(metaMissing.data, { value: null });
+
+    // relations
+    const rel = {
+      src_id: 'obj_event',
+      dst_id: 'obj_contact',
+      kind: 'attendee',
+      actor_kind: 'human',
+      created_at: '2026-01-01T00:00:00.000Z',
+    };
+    assert.equal((await call(srv.base, 'POST', '/api/repo/relations', rel)).status, 200);
+    const rels = await call(srv.base, 'GET', '/api/repo/relations?object_id=obj_event');
+    assert.equal(rels.data.length, 1);
+    const del = await call(
+      srv.base,
+      'DELETE',
+      `/api/repo/relations?src_id=obj_event&dst_id=obj_contact&kind=attendee`
+    );
+    assert.equal(del.status, 200);
+    assert.deepEqual((await call(srv.base, 'GET', '/api/repo/relations')).data, []);
+
+    // blobs
+    await call(srv.base, 'POST', '/api/repo/blobs', {
+      blob_id: 'blob:1',
+      mime_type: 'image/png',
+      size_bytes: 10,
+      data_url: 'data:image/png;base64,AAAA',
+      local_state: 'present',
+      created_at: '2026-01-01T00:00:00.000Z',
+    });
+    const blob = await call(srv.base, 'GET', '/api/repo/blobs/blob%3A1');
+    assert.equal(blob.data.size_bytes, 10);
+    const purge = await call(srv.base, 'POST', '/api/repo/blobs/blob%3A1/purge');
+    assert.equal(purge.status, 200);
+    const purged = await call(srv.base, 'GET', '/api/repo/blobs/blob%3A1');
+    assert.equal(purged.data.local_state, 'purged');
+    assert.equal((await call(srv.base, 'GET', '/api/repo/blobs/missing')).status, 404);
+
+    // ops
+    await call(srv.base, 'POST', '/api/repo/ops', {
+      op_id: 'op_1',
+      object_id: 'obj_x',
+      spec_urn: SPEC_URNS.NOTE,
+      hlc: '0000000001000-00000-devA',
+      device_id: 'devA',
+      app_id: 'shiguang-web',
+      actor_kind: 'human',
+      op_type: 'add',
+      path: 'payload.title',
+      merge_hint: 'lww',
+      value_json: '"x"',
+      created_at: '2026-01-01T00:00:00.000Z',
+    });
+    assert.equal((await call(srv.base, 'GET', '/api/repo/ops?object_id=obj_x')).data.length, 1);
+
+    // snapshots
+    await call(srv.base, 'POST', '/api/repo/snapshots', {
+      snapshot_id: 'snap_1',
+      object_id: 'obj_x',
+      through_hlc: '0000000001000-00000-devA',
+      payload_json: '{}',
+      created_at: '2026-01-01T00:00:00.000Z',
+    });
+    assert.equal((await call(srv.base, 'GET', '/api/repo/snapshots?object_id=obj_x')).data.length, 1);
+
+    // activity logs
+    await call(srv.base, 'POST', '/api/repo/activity-logs', {
+      log_id: 'log_1',
+      kind: 'search',
+      created_at: '2026-01-01T00:00:00.000Z',
+      actor_kind: 'human',
+      text: 'FTS5',
+      scope: 'search',
+      hit_count: 2,
+    });
+    assert.equal((await call(srv.base, 'GET', '/api/repo/activity-logs')).data.length, 1);
+
+    // custom specs (URN contains ':' → URL-encoded delete)
+    const spec = {
+      spec_urn: 'urn:shiguang:object:custom:books:1',
+      title: '藏书',
+      schema_version: '1.0.0',
+      payload_schema: { type: 'object', required: ['title'], properties: { title: { type: 'string' } } },
+      search_index: { title_field: 'title', body_fields: [], facet_fields: [], sort_default: 'updated_at_desc' },
+      merge_rules: [],
+    };
+    await call(srv.base, 'POST', '/api/repo/custom-specs', spec);
+    assert.equal((await call(srv.base, 'GET', '/api/repo/custom-specs')).data.length, 1);
+    const delSpec = await call(
+      srv.base,
+      'DELETE',
+      `/api/repo/custom-specs/${encodeURIComponent(spec.spec_urn)}`
+    );
+    assert.equal(delSpec.status, 200);
+    assert.deepEqual((await call(srv.base, 'GET', '/api/repo/custom-specs')).data, []);
+
+    // embeddings
+    assert.equal((await call(srv.base, 'GET', '/api/repo/embeddings/obj_e')).status, 404);
+    await call(srv.base, 'POST', '/api/repo/embeddings', {
+      object_id: 'obj_e',
+      vector: [0.1, 0.2],
+      model: 'test',
+      dimension: 2,
+      updated_at: '2026-01-01T00:00:00.000Z',
+    });
+    assert.deepEqual((await call(srv.base, 'GET', '/api/repo/embeddings/obj_e')).data.vector, [0.1, 0.2]);
+    assert.equal((await call(srv.base, 'GET', '/api/repo/embeddings')).data.length, 1);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('search-docs endpoints: getDoc 404 when absent, upsert, rebuild, remove', async () => {
+  const srv = await start('searchdocs');
+  try {
+    const miss = await call(srv.base, 'GET', '/api/repo/search-docs/obj_s');
+    assert.equal(miss.status, 404);
+
+    const obj = noteObject('obj_s', '索引文档', 'body');
+    await call(srv.base, 'POST', '/api/repo/objects', obj);
+    const doc = await call(srv.base, 'GET', '/api/repo/search-docs/obj_s');
+    assert.equal(doc.status, 200);
+    assert.equal(doc.data.object_id, 'obj_s');
+
+    // rebuild from the authoritative objects list
+    const rebuild = await call(srv.base, 'POST', '/api/repo/search-docs/rebuild', { objects: [obj] });
+    assert.equal(rebuild.status, 200);
+    assert.equal(rebuild.data.count, 1);
+    assert.equal((await call(srv.base, 'GET', '/api/repo/search-docs/obj_s')).status, 200);
+
+    const remove = await call(srv.base, 'DELETE', '/api/repo/search-docs/obj_s');
+    assert.equal(remove.status, 200);
+    assert.equal((await call(srv.base, 'GET', '/api/repo/search-docs/obj_s')).status, 404);
+
+    // manual upsert of a hand-built doc (fields drive the token map)
+    const upsert = await call(srv.base, 'POST', '/api/repo/search-docs', {
+      ...doc.data,
+      title: '手工索引标题',
+      fields: { ...(doc.data.fields ?? {}), title: '手工索引标题' },
+    });
+    assert.equal(upsert.status, 200);
+    const hits = await call(srv.base, 'GET', `/api/repo/query?term=${encodeURIComponent('手工索引')}`);
+    assert.deepEqual(hits.data.map((r: { object_id: string }) => r.object_id), ['obj_s']);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('export / import round-trip across two servers; reset wipes the dataset', async () => {
+  const source = await start('export');
+  const target = await start('import');
+  try {
+    await call(source.base, 'POST', '/api/repo/objects', noteObject('obj_exp', '导出对象', '正文'));
+    await call(source.base, 'PUT', '/api/repo/meta/seeded_v1', { value: true });
+    const exported = await call(source.base, 'GET', '/api/repo/export?device_id=dev_http');
+    assert.equal(exported.status, 200);
+    assert.equal(exported.data.format, 'shiguang-export-v1');
+    assert.equal(exported.data.device_id, 'dev_http');
+    assert.equal(exported.data.objects.length, 1);
+
+    const imported = await call(target.base, 'POST', '/api/repo/import', { bundle: exported.data });
+    assert.equal(imported.status, 200);
+    assert.equal(imported.data.objects, 1);
+    const targetObj = await call(target.base, 'GET', '/api/repo/objects/obj_exp');
+    assert.equal(targetObj.data.payload.title, '导出对象');
+    const hits = await call(target.base, 'GET', `/api/repo/query?term=${encodeURIComponent('导出对象')}`);
+    assert.deepEqual(hits.data.map((r: { object_id: string }) => r.object_id), ['obj_exp']);
+
+    const reset = await call(source.base, 'POST', '/api/repo/reset');
+    assert.equal(reset.status, 200);
+    assert.deepEqual((await call(source.base, 'GET', '/api/repo/objects?include_deleted=1')).data, []);
+    assert.deepEqual((await call(source.base, 'GET', '/api/repo/meta/seeded_v1')).data, { value: null });
+    const health = await call(source.base, 'GET', '/api/repo/health');
+    assert.equal(health.data.collections.objects, 0);
+    assert.equal(health.data.collections.search_docs, 0);
+  } finally {
+    await source.close();
+    await target.close();
+  }
+});
+
+test('origin allowlist and unknown-route contract still apply to /api/repo', async () => {
+  const srv = await start('security');
+  try {
+    const evil = await fetch(`${srv.base}/api/repo/objects`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'http://evil.example' },
+      body: JSON.stringify(noteObject('obj_evil', 'x', 'y')),
+    });
+    assert.equal(evil.status, 403);
+    const evilBody = (await evil.json()) as { code: string };
+    assert.equal(evilBody.code, 'forbidden');
+    assert.deepEqual((await call(srv.base, 'GET', '/api/repo/objects')).data, []);
+
+    const localOrigin = await fetch(`${srv.base}/api/repo/health`, {
+      headers: { Origin: `http://127.0.0.1:${new URL(srv.base).port}` },
+    });
+    assert.equal(localOrigin.status, 200);
+
+    const unknown = await call(srv.base, 'GET', '/api/repo/does-not-exist');
+    assert.equal(unknown.status, 404);
+    assert.equal(unknown.data.code, 'not_found');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('lazy default repository: createApp() without options opens SHIGUANG_DATA_DIR on first /api/repo hit', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shiguang-lazy-'));
+  dirs.push(dir);
+  const previous = process.env.SHIGUANG_DATA_DIR;
+  process.env.SHIGUANG_DATA_DIR = dir;
+  const server = http.createServer(createApp());
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address();
+  assert.ok(addr && typeof addr === 'object');
+  const base = `http://127.0.0.1:${addr.port}`;
+  try {
+    // AI-only routes never touch the data dir
+    const health = await call(base, 'GET', '/api/health');
+    assert.equal(health.status, 200);
+    assert.deepEqual(fs.readdirSync(dir), []);
+
+    const repoHealth = await call(base, 'GET', '/api/repo/health');
+    assert.equal(repoHealth.status, 200);
+    assert.equal(repoHealth.data.data_dir, dir);
+    const put = await call(base, 'POST', '/api/repo/objects', noteObject('obj_lazy', '懒加载', ''));
+    assert.equal(put.status, 200);
+    // debounce (default 80ms) lands the file on disk
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.ok(fs.existsSync(path.join(dir, 'objects.json')));
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    if (previous === undefined) delete process.env.SHIGUANG_DATA_DIR;
+    else process.env.SHIGUANG_DATA_DIR = previous;
+  }
+});

@@ -13,6 +13,9 @@ import { isAllowedProxyUrl } from './net';
 import { parseAudioMultipart } from './transcription/multipart';
 import { streamTranscribeViaOpenAICompatible } from './transcription/openai-compatible';
 import { AIProviderError } from './types';
+import { ServerRepository } from '../repo/engine';
+import { PersistentStore, resolveDataDir } from '../repo/store';
+import { createRepoRouter } from '../repo/routes';
 
 dotenv.config();
 
@@ -22,7 +25,8 @@ dotenv.config();
  * - every request logs `method path status duration_ms request_id` and echoes
  *   `x-request-id` in the response header;
  * - JSON body cap 10MB, upstream AI timeout 120s (config, env-overridable).
- * No server-side retrieval endpoints: data stays local-first in IndexedDB.
+ * Data persistence lives behind `/api/repo/*` (ADR-008): the browser uses the
+ * server-side repository as its primary store for local deployments.
  */
 
 export type ApiErrorCode =
@@ -159,7 +163,16 @@ export function isAllowedOrigin(origin: unknown, requestHost?: string): boolean 
   return false;
 }
 
-export function createApp(): Express {
+export interface CreateAppOptions {
+  /**
+   * Explicit repository instance (tests / server.ts shutdown flushing). When
+   * omitted, the `/api/repo/*` router lazily opens `SHIGUANG_DATA_DIR` on the
+   * first data-plane request so AI-only usage never touches disk.
+   */
+  repository?: ServerRepository;
+}
+
+export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
   app.use(requestLogger);
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -513,6 +526,17 @@ export function createApp(): Express {
       sendAIError(res, err, '向量化失败');
     }
   });
+
+  // Data-plane API (ADR-008): server-side persistence for objects / raw entries /
+  // search index / meta … backed by JSON files under SHIGUANG_DATA_DIR.
+  let repository = options.repository ?? null;
+  const getRepository = (): ServerRepository => {
+    if (!repository) {
+      repository = new ServerRepository(new PersistentStore({ dataDir: resolveDataDir() }));
+    }
+    return repository;
+  };
+  app.use('/api/repo', createRepoRouter({ getRepository }));
 
   // Unknown API routes return the unified error contract (before SPA fallback).
   app.use('/api', (_req: Request, res: Response) => {

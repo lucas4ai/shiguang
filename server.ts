@@ -4,6 +4,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createApp } from './server/ai/app';
+import { ServerRepository } from './server/repo/engine';
+import { PersistentStore, resolveDataDir } from './server/repo/store';
 
 dotenv.config();
 
@@ -24,7 +26,33 @@ const PORT =
  */
 const HOST = process.env.HOST || '127.0.0.1';
 
-const app = createApp();
+/**
+ * 服务端持久化（ADR-008）：数据落盘在 SHIGUANG_DATA_DIR（默认 ~/.shiguang/data），
+ * 单实例单用户。启动时创建目录并加载现有集合，进程退出前刷新到盘。
+ */
+const DATA_DIR = resolveDataDir();
+const repository = new ServerRepository(new PersistentStore({ dataDir: DATA_DIR }));
+const app = createApp({ repository });
+
+async function shutdown(reason: string): Promise<void> {
+  try {
+    await repository.close();
+  } catch (err) {
+    console.error('Failed to flush repository before exit:', err);
+  }
+  console.log(`Shiguang server stopped (${reason}); data flushed to ${DATA_DIR}`);
+  process.exit(0);
+}
+
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('exit', () => {
+  try {
+    repository.flushSync();
+  } catch {
+    // best effort on hard exit
+  }
+});
 
 async function startServer() {
   if (!isProduction) {
@@ -45,7 +73,11 @@ async function startServer() {
   }
 
   app.listen(PORT, HOST, () => {
+    const stats = repository.stats();
     console.log(`Shiguang server listening on http://${HOST}:${PORT}`);
+    console.log(
+      `Shiguang data dir: ${stats.data_dir} (objects=${stats.collections.objects}, search_docs=${stats.collections.search_docs})`
+    );
   });
 }
 

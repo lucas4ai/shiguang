@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { PersistentStore, REPO_COLLECTIONS, resolveDataDir } from './store';
+
+function tempDir(label: string): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), `shiguang-store-${label}-`));
+}
+
+const dirs: string[] = [];
+function makeDir(label: string): string {
+  const dir = tempDir(label);
+  dirs.push(dir);
+  return dir;
+}
+
+test.after(() => {
+  for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('resolveDataDir honors SHIGUANG_DATA_DIR and defaults to ~/.shiguang/data', () => {
+  assert.equal(resolveDataDir({ SHIGUANG_DATA_DIR: '/tmp/sg-custom' }), path.resolve('/tmp/sg-custom'));
+  const fallback = resolveDataDir({});
+  assert.equal(fallback, path.join(os.homedir(), '.shiguang', 'data'));
+});
+
+test('put/get/delete/clear operate per collection without crosstalk', () => {
+  const store = new PersistentStore({ dataDir: makeDir('crud'), debounceMs: 5 });
+  store.put('objects', 'obj_a', { object_id: 'obj_a', payload: { title: 'A' } });
+  store.put('meta', 'seeded_v1', true);
+  store.put('objects', 'obj_b', { object_id: 'obj_b', payload: { title: 'B' } });
+
+  assert.deepEqual(store.get<{ payload: { title: string } }>('objects', 'obj_a')?.payload, {
+    title: 'A',
+  });
+  assert.equal(store.get('objects', 'missing'), undefined);
+  assert.equal(store.get('meta', 'seeded_v1'), true);
+  assert.equal(store.getAll('objects').length, 2);
+  assert.equal(store.size('objects'), 2);
+  assert.equal(store.stats().collections.objects, 2);
+
+  assert.equal(store.delete('objects', 'obj_a'), true);
+  assert.equal(store.delete('objects', 'obj_a'), false);
+  assert.equal(store.size('objects'), 1);
+
+  store.clear('objects');
+  assert.equal(store.size('objects'), 0);
+  assert.equal(store.get('meta', 'seeded_v1'), true);
+});
+
+test('flush writes one atomic JSON file per dirty collection and reloads', async () => {
+  const dir = makeDir('roundtrip');
+  const store = new PersistentStore({ dataDir: dir, debounceMs: 5000 });
+  store.put('objects', 'obj_1', { object_id: 'obj_1', updated_at: '2026-01-01T00:00:00.000Z' });
+  store.put('meta', 'seeded_v1', true);
+  await store.flush();
+
+  const files = fs.readdirSync(dir).sort();
+  assert.deepEqual(files, ['meta.json', 'objects.json']);
+  assert.ok(!files.some((f) => f.endsWith('.tmp')), 'no temp files left behind');
+
+  const parsed = JSON.parse(fs.readFileSync(path.join(dir, 'objects.json'), 'utf8'));
+  assert.equal(parsed.version, 1);
+  assert.equal(parsed.collection, 'objects');
+  assert.equal(parsed.rows.obj_1.object_id, 'obj_1');
+
+  // A fresh store instance (server restart) sees the persisted rows.
+  const reloaded = new PersistentStore({ dataDir: dir });
+  assert.equal(reloaded.get<{ object_id: string }>('objects', 'obj_1')?.object_id, 'obj_1');
+  assert.equal(reloaded.get('meta', 'seeded_v1'), true);
+  assert.equal(reloaded.getAll('objects').length, 1);
+  await reloaded.close();
+  await store.close();
+});
+
+test('writes are debounced and land on disk without an explicit flush', async () => {
+  const dir = makeDir('debounce');
+  const store = new PersistentStore({ dataDir: dir, debounceMs: 5 });
+  store.put('raw_entries', 'raw_1', { raw_id: 'raw_1' });
+  assert.equal(fs.existsSync(path.join(dir, 'raw_entries.json')), false);
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  assert.equal(fs.existsSync(path.join(dir, 'raw_entries.json')), true);
+  const parsed = JSON.parse(fs.readFileSync(path.join(dir, 'raw_entries.json'), 'utf8'));
+  assert.equal(parsed.rows.raw_1.raw_id, 'raw_1');
+  await store.close();
+});
+
+test('flushSync persists dirty collections synchronously (shutdown path)', () => {
+  const dir = makeDir('flushsync');
+  const store = new PersistentStore({ dataDir: dir, debounceMs: 60_000 });
+  store.put('custom_specs', 'urn:shiguang:object:custom:books:1', { spec_urn: 'urn:shiguang:object:custom:books:1' });
+  store.flushSync();
+  const reloaded = new PersistentStore({ dataDir: dir });
+  assert.equal(reloaded.size('custom_specs'), 1);
+  // flushSync(all) rewrites every collection (used on hard exit).
+  store.clear('custom_specs');
+  store.flushSync(true);
+  const reloadedAgain = new PersistentStore({ dataDir: dir });
+  assert.equal(reloadedAgain.size('custom_specs'), 0);
+});
+
+test('a corrupt collection file is quarantined and the store still boots', () => {
+  const dir = makeDir('corrupt');
+  fs.writeFileSync(path.join(dir, 'objects.json'), '{ not-json', 'utf8');
+  const store = new PersistentStore({ dataDir: dir });
+  assert.equal(store.size('objects'), 0);
+  const quarantined = fs.readdirSync(dir).filter((f) => f.startsWith('objects.json.corrupt-'));
+  assert.equal(quarantined.length, 1);
+  assert.equal(fs.readFileSync(path.join(dir, quarantined[0]!), 'utf8'), '{ not-json');
+  // store stays usable after quarantine
+  store.put('objects', 'obj_after', { object_id: 'obj_after' });
+  assert.equal(store.size('objects'), 1);
+  store.flushSync();
+});
+
+test('every repository collection has its own file after flush', async () => {
+  const dir = makeDir('all-collections');
+  const store = new PersistentStore({ dataDir: dir });
+  for (const collection of REPO_COLLECTIONS) {
+    store.put(collection, 'k', { id: 'k' });
+  }
+  await store.flush();
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+  assert.deepEqual(
+    files,
+    [...REPO_COLLECTIONS].map((c) => `${c}.json`).sort()
+  );
+  await store.close();
+});

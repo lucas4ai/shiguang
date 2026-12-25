@@ -8,9 +8,13 @@
 
 - 原始输入（文字 / 图片 / 音频 / 视频 / 链接 / 文件）→ AI 理解分流 → 结构化对象
   （待办 / 笔记 / 视觉 / 灵感 / 任务 / 剪藏 / 账单 + 用户自定义配方）。
-- 数据全部存在浏览器 IndexedDB（`shiguang_local_hub`）；服务端只做 AI 代理，密钥不出后端。
+- 数据存储（阶段 1，ADR-008）：默认由本机**服务端落盘**到 `SHIGUANG_DATA_DIR`（默认 `~/.shiguang/data`），
+  浏览器走 `/api/repo/*` HTTP 仓储（`src/adapters/http-repo.ts`）——访问同一服务即共享同一份数据。
+  浏览器 IndexedDB（`shiguang_local_hub`）保留为一次性迁移来源 + 逃生阀（`VITE_USE_HTTP_REPO=0`）。
+  多用户 / 认证 / 离线同步留后续（ADR-008 §7）。服务端 AI 密钥不出后端。
 - 技术栈：React 19 + TypeScript + Vite + Tailwind CSS 4 + Express，单端口 `3000`（dev 与 prod 同源）。
-- 架构分层：`packages/core`（纯函数内核）→ `src/adapters`（仓储）→ `src/features` + `src/components`（UI）→ `src/App.tsx`（导航骨架）。
+- 架构分层：`packages/core`（纯函数内核）→ `src/adapters`（仓储）→ `src/features` + `src/components`（UI）→ `src/App.tsx`（导航骨架）；
+  服务端 `server/ai`（AI 代理）+ `server/repo`（持久化：`PersistentStore` → `ServerRepository` → `/api/repo` 路由）。
 
 ## 必读文档清单（改代码前先读契约）
 
@@ -20,7 +24,8 @@
 | [docs/schema-core.md](docs/schema-core.md) | 统一核心字段 / 类型调色板 / 对象×核心字段覆盖表 / 自定义字段扩展 |
 | [docs/schema-contract.md](docs/schema-contract.md) | 改对象字段、合并规则、自定义 spec 生成（阶段规则：上线前允许破坏性重构） |
 | [docs/schema-inventory.md](docs/schema-inventory.md) | 改七对象字段清单 / `custom_specs` 注册机制 |
-| [docs/api-contract.md](docs/api-contract.md) | 改 HTTP API、错误码、Origin 白名单、E2E 场景 |
+| [docs/api-contract.md](docs/api-contract.md) | 改 HTTP API、错误码、Origin 白名单、E2E 场景；`/api/repo/*` 数据面见 §5 |
+| [docs/adr/008-server-side-persistence.md](docs/adr/008-server-side-persistence.md) | 改仓储 / 持久化 / `SHIGUANG_DATA_DIR` / `/api/repo` / 仓储选择与迁移 |
 | [docs/object-ui-contract.md](docs/object-ui-contract.md) | **改任何 UI / 布局 / 共享组件（§4.4 布局铁律是权威）** |
 
 ## 布局铁律（§4.4，改 UI 必看）
@@ -50,3 +55,9 @@
 - `@ 引用`：输入框内呈现为可移除 chip（`src/utils/mentionSegments.ts` + `CaptureComposer` 镜像层），
   提交文本保持 `@标题 前缀` 不变，`parseObjectReferences` / `writeReferenceRelations` 链路不动。
 - 不提交 git（除非用户明确要求）；工作区脏文件保持完整。
+- **持久化（ADR-008）**：`ShiguangRepository` 接口（`packages/core/src/repository.ts`）有三个实现
+  （`IndexedDBRepository` / `ServerRepository` / `HttpRepository`）——新增或改变 repository 方法时
+  三处 + `server/repo/routes.ts` 路由 + `docs/api-contract.md` §5 必须同步；检索派生状态
+  （`search_docs` / `inverted_index` / `doc_tokens` / `run_contributions`）由服务端用 `@shiguang/core`
+  纯函数维护，语义必须与 `server/repo/engine.test.ts` 的对齐断言一致。服务端代码引用 `@shiguang/core`
+  必须用相对路径（`../../packages/core/src/index`），不能写裸包名（`--packages=external` 会漏打包）。

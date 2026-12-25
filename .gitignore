@@ -7,3 +7,6 @@ coverage/
 server.js
 .env*
 !.env.example
+
+# server-side persistence data dir (ADR-008)
+/data/

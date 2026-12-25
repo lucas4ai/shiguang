@@ -1,0 +1,499 @@
+import express, { type NextFunction, type Request, type Response, type Router } from 'express';
+import type { ApiErrorCode } from '../ai/app';
+import type { ServerRepository } from './engine';
+import type { ShiguangRepository } from '../../packages/core/src/index';
+
+/**
+ * `/api/repo/*` — data-plane HTTP API over the server-side repository (ADR-008).
+ *
+ * Trust model (Phase 1): single user, local deployment. There is no token /
+ * login; protection relies on (a) the server binding `127.0.0.1` by default
+ * (`HOST` overrides) and (b) the global Origin allowlist in `server/ai/app.ts`
+ * rejecting cross-site browser requests before any route runs. Anyone who can
+ * reach the port and talk HTTP without an `Origin` header (curl, local
+ * processes) is trusted by design — do not expose `HOST=0.0.0.0` to untrusted
+ * networks until Phase 2 auth lands.
+ *
+ * Every handler returns the bare domain entity / array (or `{ ok: true }` for
+ * writes); errors use the unified `{ error, code, details? }` contract.
+ */
+
+export interface RepoRouterDeps {
+  /** Lazily resolved repository so `createApp()` without a data dir never touches disk. */
+  getRepository: () => ServerRepository;
+}
+
+function sendApiError(
+  res: Response,
+  status: number,
+  error: string,
+  code: ApiErrorCode,
+  details?: unknown
+): void {
+  res.status(status).json({ error, code, ...(details !== undefined ? { details } : {}) });
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function requireEntity(res: Response, body: unknown, idField: string, label: string): Record<string, unknown> | null {
+  if (!isPlainObject(body)) {
+    sendApiError(res, 400, `${label}必须是 JSON 对象。`, 'invalid_request');
+    return null;
+  }
+  const id = body[idField];
+  if (typeof id !== 'string' || !id.trim()) {
+    sendApiError(res, 400, `${label}缺少合法的 ${idField}。`, 'invalid_request');
+    return null;
+  }
+  return body;
+}
+
+function queryString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
+function queryFlag(value: unknown): boolean {
+  return value === '1' || value === 'true' || value === 'yes';
+}
+
+export function createRepoRouter(deps: RepoRouterDeps): Router {
+  const router = express.Router();
+  const repo = () => deps.getRepository();
+
+  type Handler = (req: Request, res: Response) => Promise<void> | void;
+  const wrap =
+    (fn: Handler) =>
+    (req: Request, res: Response, next: NextFunction): void => {
+      Promise.resolve()
+        .then(() => fn(req, res))
+        .catch(next);
+    };
+
+  const ok = (res: Response): void => {
+    res.json({ ok: true });
+  };
+
+  // ---- health / introspection ----
+
+  router.get('/health', (_req: Request, res: Response) => {
+    const stats = repo().stats();
+    res.json({ ok: true, ...stats });
+  });
+
+  // ---- meta ----
+
+  router.get(
+    '/meta/:key',
+    wrap(async (req, res) => {
+      const value = await repo().getMeta<unknown>(String(req.params.key));
+      res.json({ value });
+    })
+  );
+
+  router.put(
+    '/meta/:key',
+    wrap(async (req, res) => {
+      const body = req.body;
+      if (!isPlainObject(body) || !('value' in body)) {
+        sendApiError(res, 400, '请求体必须为 { value } 形状。', 'invalid_request');
+        return;
+      }
+      await repo().setMeta(String(req.params.key), body.value);
+      ok(res);
+    })
+  );
+
+  // ---- objects ----
+
+  router.get(
+    '/objects',
+    wrap(async (req, res) => {
+      const objects = await repo().listObjects({
+        ...(queryString(req.query.spec_urn) ? { specUrn: String(req.query.spec_urn) } : {}),
+        ...(queryFlag(req.query.include_deleted) ? { includeDeleted: true } : {}),
+      });
+      res.json(objects);
+    })
+  );
+
+  router.get(
+    '/objects/:id',
+    wrap(async (req, res) => {
+      const object = await repo().getObject(String(req.params.id));
+      if (!object) {
+        sendApiError(res, 404, '对象不存在。', 'not_found');
+        return;
+      }
+      res.json(object);
+    })
+  );
+
+  router.post(
+    '/objects',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'object_id', '对象');
+      if (!entity) return;
+      await repo().putObject(entity as never);
+      ok(res);
+    })
+  );
+
+  router.delete(
+    '/objects/:id',
+    wrap(async (req, res) => {
+      await repo().hardDeleteObject(String(req.params.id));
+      ok(res);
+    })
+  );
+
+  // ---- raw entries ----
+
+  router.get(
+    '/raw-entries',
+    wrap(async (_req, res) => {
+      res.json(await repo().listRawEntries());
+    })
+  );
+
+  router.post(
+    '/raw-entries',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'raw_id', '原始输入');
+      if (!entity) return;
+      await repo().putRawEntry(entity as never);
+      ok(res);
+    })
+  );
+
+  router.delete(
+    '/raw-entries/:id',
+    wrap(async (req, res) => {
+      await repo().deleteRawEntry(String(req.params.id));
+      ok(res);
+    })
+  );
+
+  // ---- processing runs ----
+
+  router.get(
+    '/processing-runs',
+    wrap(async (req, res) => {
+      res.json(await repo().listProcessingRuns(queryString(req.query.raw_id)));
+    })
+  );
+
+  router.post(
+    '/processing-runs',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'run_id', '处理记录');
+      if (!entity) return;
+      await repo().putProcessingRun(entity as never);
+      ok(res);
+    })
+  );
+
+  router.delete(
+    '/processing-runs/:id',
+    wrap(async (req, res) => {
+      await repo().deleteProcessingRun(String(req.params.id));
+      ok(res);
+    })
+  );
+
+  // ---- relations ----
+
+  router.get(
+    '/relations',
+    wrap(async (req, res) => {
+      res.json(await repo().listRelations(queryString(req.query.object_id)));
+    })
+  );
+
+  router.post(
+    '/relations',
+    wrap(async (req, res) => {
+      const body = req.body;
+      if (
+        !isPlainObject(body) ||
+        typeof body.src_id !== 'string' ||
+        typeof body.dst_id !== 'string' ||
+        typeof body.kind !== 'string'
+      ) {
+        sendApiError(res, 400, '关系必须包含 src_id / dst_id / kind。', 'invalid_request');
+        return;
+      }
+      await repo().putRelation(body as never);
+      ok(res);
+    })
+  );
+
+  router.delete(
+    '/relations',
+    wrap(async (req, res) => {
+      const src_id = queryString(req.query.src_id);
+      const dst_id = queryString(req.query.dst_id);
+      const kind = queryString(req.query.kind);
+      if (!src_id || !dst_id || !kind) {
+        sendApiError(res, 400, '缺少查询参数 src_id / dst_id / kind。', 'invalid_request');
+        return;
+      }
+      await repo().deleteRelation({
+        src_id,
+        dst_id,
+        kind: kind as Parameters<ShiguangRepository['deleteRelation']>[0]['kind'],
+      });
+      ok(res);
+    })
+  );
+
+  // ---- blobs ----
+
+  router.get(
+    '/blobs',
+    wrap(async (_req, res) => {
+      res.json(await repo().listBlobs());
+    })
+  );
+
+  router.get(
+    '/blobs/:id',
+    wrap(async (req, res) => {
+      const blob = await repo().getBlob(String(req.params.id));
+      if (!blob) {
+        sendApiError(res, 404, '附件不存在。', 'not_found');
+        return;
+      }
+      res.json(blob);
+    })
+  );
+
+  router.post(
+    '/blobs',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'blob_id', '附件');
+      if (!entity) return;
+      await repo().putBlob(entity as never);
+      ok(res);
+    })
+  );
+
+  router.post(
+    '/blobs/:id/purge',
+    wrap(async (req, res) => {
+      await repo().purgeBlob(String(req.params.id));
+      ok(res);
+    })
+  );
+
+  // ---- sync ops / snapshots / activity log ----
+
+  router.get(
+    '/ops',
+    wrap(async (req, res) => {
+      res.json(await repo().listOps(queryString(req.query.object_id)));
+    })
+  );
+
+  router.post(
+    '/ops',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'op_id', '操作记录');
+      if (!entity) return;
+      await repo().appendOp(entity as never);
+      ok(res);
+    })
+  );
+
+  router.get(
+    '/snapshots',
+    wrap(async (req, res) => {
+      res.json(await repo().listSnapshots(queryString(req.query.object_id)));
+    })
+  );
+
+  router.post(
+    '/snapshots',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'snapshot_id', '快照');
+      if (!entity) return;
+      await repo().putSnapshot(entity as never);
+      ok(res);
+    })
+  );
+
+  router.get(
+    '/activity-logs',
+    wrap(async (_req, res) => {
+      res.json(await repo().listActivityLogs());
+    })
+  );
+
+  router.post(
+    '/activity-logs',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'log_id', '活动日志');
+      if (!entity) return;
+      await repo().putActivityLog(entity as never);
+      ok(res);
+    })
+  );
+
+  // ---- custom specs ----
+
+  router.get(
+    '/custom-specs',
+    wrap(async (_req, res) => {
+      res.json(await repo().listCustomSpecs());
+    })
+  );
+
+  router.post(
+    '/custom-specs',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'spec_urn', '自定义对象定义');
+      if (!entity) return;
+      await repo().putCustomSpec(entity as never);
+      ok(res);
+    })
+  );
+
+  router.delete(
+    '/custom-specs/:urn',
+    wrap(async (req, res) => {
+      await repo().removeCustomSpec(String(req.params.urn));
+      ok(res);
+    })
+  );
+
+  // ---- embeddings ----
+
+  router.get(
+    '/embeddings',
+    wrap(async (_req, res) => {
+      res.json(await repo().listEmbeddings());
+    })
+  );
+
+  router.get(
+    '/embeddings/:object_id',
+    wrap(async (req, res) => {
+      const row = await repo().getEmbedding(String(req.params.object_id));
+      if (!row) {
+        sendApiError(res, 404, '向量不存在。', 'not_found');
+        return;
+      }
+      res.json(row);
+    })
+  );
+
+  router.post(
+    '/embeddings',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'object_id', '向量记录');
+      if (!entity) return;
+      if (!Array.isArray(entity.vector)) {
+        sendApiError(res, 400, '向量记录缺少 vector 数组。', 'invalid_request');
+        return;
+      }
+      await repo().putEmbedding(entity as never);
+      ok(res);
+    })
+  );
+
+  // ---- search index ----
+
+  router.get(
+    '/search-docs/:object_id',
+    wrap(async (req, res) => {
+      const doc = await repo().getDoc(String(req.params.object_id));
+      if (!doc) {
+        sendApiError(res, 404, '检索文档不存在。', 'not_found');
+        return;
+      }
+      res.json(doc);
+    })
+  );
+
+  router.post(
+    '/search-docs',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'object_id', '检索文档');
+      if (!entity) return;
+      await repo().upsertDoc(entity as never);
+      ok(res);
+    })
+  );
+
+  router.post(
+    '/search-docs/rebuild',
+    wrap(async (req, res) => {
+      const body = req.body;
+      if (!isPlainObject(body) || !Array.isArray(body.objects)) {
+        sendApiError(res, 400, '请求体必须为 { objects: ShiguangObject[] }。', 'invalid_request');
+        return;
+      }
+      const count = await repo().rebuildAll(body.objects as never);
+      res.json({ count });
+    })
+  );
+
+  router.delete(
+    '/search-docs/:object_id',
+    wrap(async (req, res) => {
+      await repo().removeDoc(String(req.params.object_id));
+      ok(res);
+    })
+  );
+
+  router.get(
+    '/query',
+    wrap(async (req, res) => {
+      const term = queryString(req.query.term) ?? '';
+      const results = await repo().query(term, {
+        ...(queryString(req.query.spec_urn) ? { specUrn: String(req.query.spec_urn) } : {}),
+        ...(queryFlag(req.query.include_history) ? { includeHistory: true } : {}),
+      });
+      res.json(results);
+    })
+  );
+
+  // ---- export / import / reset ----
+
+  router.get(
+    '/export',
+    wrap(async (req, res) => {
+      const deviceId = queryString(req.query.device_id) ?? 'dev_unknown';
+      res.json(await repo().exportBundle(deviceId));
+    })
+  );
+
+  router.post(
+    '/import',
+    wrap(async (req, res) => {
+      const body = req.body;
+      if (!isPlainObject(body) || !isPlainObject(body.bundle)) {
+        sendApiError(res, 400, '请求体必须为 { bundle: ExportBundle }。', 'invalid_request');
+        return;
+      }
+      try {
+        const result = await repo().importBundle(body.bundle as never);
+        res.json(result);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        sendApiError(res, 400, message, 'invalid_request');
+      }
+    })
+  );
+
+  router.post(
+    '/reset',
+    wrap(async (_req, res) => {
+      await repo().resetAll();
+      ok(res);
+    })
+  );
+
+  return router;
+}

@@ -7,7 +7,7 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import { embedTexts } from './aiClient';
-import { repository } from '../adapters/indexeddb-repo';
+import { repository } from '../adapters/repository';
 
 /**
  * Browser SemanticRetriever implementation (ADR-003 §3.6 + 前端混合检索决策).

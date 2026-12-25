@@ -34,3 +34,39 @@
 - **prompt 允许清单（ADR-005 定稿 §4.6）**：system instruction 声明 9 个内置 spec（todo / note / media / idea / task / clip / **bill** / **event** / **contact**）。event 要求必填 `title` + `start_at`（ISO 8601 带时区），支持 `end_at`/`all_day`/`location`/`recurrence`/`reminder_at`/`priority`/`status`（默认 scheduled）；contact 要求必填 `title`，支持 `phone`/`email`/`organization`/`category`/`birthday`(无时区 `YYYY-MM-DD`)/`anniversaries`/`reminder_at`（生日纪念日派生）/`status`（默认 active）。账单输出约束：`amount` ≥0 两位小数、`due_at` 为无时区 `YYYY-MM-DD`、`billing_cycle ∈ one_time/monthly/quarterly/yearly`、`status ∈ unpaid/paid/cancelled`；禁止输出 `paid_at` / `merchant` / `recurrence` 与 `overdue` 状态。**自定义对象不在服务端白名单**——用户自定义配方经作用域输入框走通用 triage：`buildScopeHint` 把确切的 `spec_urn` 注入提示词，客户端 `filterTriageItemsByScope` 硬过滤 + `validateObjectPayload`（自定义 spec 已注册，校验必填 `title`）后写入。
 - **AI 接管 E2E 场景清单**（`server/ai/pipeline.test.ts`，真实端点 + fixture 快照，不 mock AI 响应；端点不可达显式 skip）：① 原件落库（fixture 原文全程保留、对象回链 raw_id）② 幂等（同 raw+prompt_version+model 的 idempotency key 稳定）③ targetObjectId 合并（作用域输出并入既有对象、人工标签保留、不新建）④ 锁不覆盖（人工锁字段拒绝 AI 写入 `blocked_by_human_lock`）⑤ 失败原文保留（上游 5xx → 502 `upstream_error`，原件不受影响）⑥ ADR-006 P0-a 口语时段表（「晚上我要跟郭飞聚餐，请提醒我」+ 候选块 → event `start_at` 当地 19:00 / `reminder_at` 18:00）⑦ P0-b 候选对象更新（候选给 bill → 「把这个账单金额改成 168」→ `items[].object_id` = 该 bill 真实 id，且只回传变更字段）⑧ P0-c 无候选（空库）仍能建 event。
 - 上游端点由 `server/ai/config.ts` 与 `.env.example` 控制（`AI_CHAT_*`、`AI_EMBEDDING_*`、`AI_ASR_*`），默认 WeMM embedding `http://localhost:7860/v1/embeddings`、Qwen3-ASR `http://localhost:8000/v1`；`BYO_AI_API_KEY` / `BYO_EMBEDDING_API_KEY` 不进入前端包。
+
+## 5. 数据面 `/api/repo/*`（服务端持久化，ADR-008）
+
+> 代码依据：`server/repo/{store,engine,routes}.ts`、`server/ai/app.ts`（`createApp({ repository? })` 挂载）、`server.ts`（`SHIGUANG_DATA_DIR`、优雅刷盘）、`src/adapters/http-repo.ts`。默认仓储 = `HttpRepository`（`VITE_USE_HTTP_REPO=0` 回退浏览器 IndexedDB）。
+
+- **信任模型（阶段 1，单用户本地部署）**：无登录 / 无 token；依赖 `HOST` 默认 `127.0.0.1` 回环绑定 + 第 1 节全局 Origin 白名单（跨站浏览器请求在路由前 403 `forbidden`）。无 `Origin` 的调用（curl / 本机进程）按设计被信任——加认证前不要 `HOST=0.0.0.0` 暴露到不可信网络。
+- **响应约定**：读接口返回裸实体 / 数组；写接口返回 `{ "ok": true }`；单值读取不存在返回 404 `not_found`（客户端映射为 `null`）；错误体同第 1 节 `{ error, code, details? }`；请求日志与 `x-request-id` 同第 1 节。
+- **落盘**：`SHIGUANG_DATA_DIR`（默认 `~/.shiguang/data`）下每集合一个 `*.json`，内存 Map 为读写权威，80ms 防抖 + `tmp + rename` 原子写；`SIGINT`/`SIGTERM` 时 flush。`blobs.json` 含 base64 `data_url`。
+
+| 路由 | 请求 | 响应（200） | 说明 |
+| --- | --- | --- | --- |
+| `GET /api/repo/health` | — | `{ ok, backend: 'json', data_dir, collections: { <name>: <count> } }` | 连通性 / 集合计数（含 `objects`、`search_docs` 等 15 个集合） |
+| `GET /api/repo/meta/:key` | — | `{ value: T \| null }` | 对应 `getMeta` |
+| `PUT /api/repo/meta/:key` | `{ value }` | `{ ok: true }` | 对应 `setMeta` |
+| `GET /api/repo/objects?spec_urn=&include_deleted=1` | — | `ShiguangObject[]`（`updated_at` desc） | `listObjects` |
+| `GET /api/repo/objects/:id` | — | `ShiguangObject` / 404 | `getObject` |
+| `POST /api/repo/objects` | `ShiguangObject`（需 `object_id`） | `{ ok: true }` | `putObject`（服务端同步维护 search_docs / inverted_index） |
+| `DELETE /api/repo/objects/:id` | — | `{ ok: true }` | `hardDeleteObject`（30s 撤销回滚专用，非用户软删） |
+| `GET /api/repo/raw-entries` · `POST /api/repo/raw-entries`（需 `raw_id`）· `DELETE /api/repo/raw-entries/:id` | `RawEntry` | 列表 / `{ ok: true }` | `listRawEntries` / `putRawEntry` / `deleteRawEntry` |
+| `GET /api/repo/processing-runs?raw_id=` · `POST`（需 `run_id`）· `DELETE /:id` | `ProcessingRun` | 列表 / `{ ok: true }` | `listProcessingRuns` / `putProcessingRun` / `deleteProcessingRun`（维护 `run_contributions`） |
+| `GET /api/repo/relations?object_id=` · `POST`（`src_id`/`dst_id`/`kind`）· `DELETE ?src_id=&dst_id=&kind=` | `ObjectRelation` | 列表 / `{ ok: true }` | `listRelations` / `putRelation` / `deleteRelation` |
+| `GET /api/repo/blobs` · `GET /api/repo/blobs/:id` · `POST /api/repo/blobs`（需 `blob_id`）· `POST /api/repo/blobs/:id/purge` | `BlobRecord` | 列表 / 实体 / `{ ok: true }` | `listBlobs` / `getBlob` / `putBlob` / `purgeBlob` |
+| `GET /api/repo/ops?object_id=` · `POST /api/repo/ops`（需 `op_id`） | `SyncOp` | 列表 / `{ ok: true }` | `listOps` / `appendOp` |
+| `GET /api/repo/snapshots?object_id=` · `POST /api/repo/snapshots`（需 `snapshot_id`） | `ObjectSnapshot` | 列表 / `{ ok: true }` | `listSnapshots` / `putSnapshot` |
+| `GET /api/repo/activity-logs` · `POST /api/repo/activity-logs`（需 `log_id`） | `ActivityLog` | 列表 / `{ ok: true }` | `listActivityLogs` / `putActivityLog` |
+| `GET /api/repo/custom-specs` · `POST /api/repo/custom-specs`（需 `spec_urn`）· `DELETE /api/repo/custom-specs/:urn` | `SpecDefinition` | 列表 / `{ ok: true }` | `listCustomSpecs` / `putCustomSpec` / `removeCustomSpec` |
+| `GET /api/repo/embeddings` · `GET /api/repo/embeddings/:object_id` · `POST /api/repo/embeddings`（需 `object_id` + `vector[]`） | `ObjectEmbedding` | 列表 / 实体 / `{ ok: true }` | `listEmbeddings` / `getEmbedding` / `putEmbedding` |
+| `GET /api/repo/search-docs/:object_id` · `POST /api/repo/search-docs`（需 `object_id`）· `DELETE /api/repo/search-docs/:object_id` | `SearchDoc` | 实体 / `{ ok: true }` | `getDoc` / `upsertDoc` / `removeDoc` |
+| `POST /api/repo/search-docs/rebuild` | `{ objects: ShiguangObject[] }` | `{ count }` | `rebuildAll`（重建 docs + 倒排 + doc_tokens，保留 history） |
+| `GET /api/repo/query?term=&spec_urn=&include_history=1` | — | `SearchResult[]` | `query`（bigram 倒排 AND + 字段权重 + CJK 短语加分） |
+| `GET /api/repo/export?device_id=` | — | `ExportBundle` | `exportBundle` |
+| `POST /api/repo/import` | `{ bundle: ExportBundle }` | `{ objects, rawEntries, ops }` | `importBundle`（`@shiguang/core` 校验，非法包 400 `invalid_request` 且零写入） |
+| `POST /api/repo/reset` | — | `{ ok: true }` | 清空所有集合（客户端随后重新播种演示数据） |
+
+- 校验：写接口只做形状校验（主键字段必填，缺失 → 400 `invalid_request`）；业务校验（`validateObjectPayload` / `validateCustomSpecRow` / `validateImportBundle`）留在客户端与服务端 `importBundle`。
+- 完整方案、迁移策略与 Phase 2/3（多用户 / 离线同步）见 `docs/adr/008-server-side-persistence.md`。
