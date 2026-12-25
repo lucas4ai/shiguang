@@ -36,6 +36,7 @@ export const REPO_COLLECTIONS = [
   'activity_log',
   'custom_specs',
   'blobs',
+  'ai_debug_logs',
   'meta',
 ] as const;
 

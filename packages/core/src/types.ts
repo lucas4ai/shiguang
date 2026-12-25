@@ -410,7 +410,96 @@ export interface ExportBundle {
    * compatibility with v1 bundles written before custom specs existed.
    */
   custom_specs?: SpecDefinition[];
+  /**
+   * AI debug / feedback logs (ADR-008). Optional: bundles written before the
+   * store existed simply omit it, and `importBundle` treats missing or empty
+   * as "nothing to import".
+   */
+  ai_debug_logs?: AiDebugLog[];
 }
+
+/**
+ * User verdict on one AI debug log. Three-state on purpose: `unsure` records
+ * "I cannot tell whether this was right", which is a useful signal when the
+ * user is reviewing a batch of past AI actions.
+ */
+export type DebugLogVerdict = 'ok' | 'wrong' | 'unsure';
+
+/** Which submission path produced the log (drives the detail header). */
+export type AiDebugLogMode = 'triage' | 'agent' | 'scope-command' | 'local-command';
+
+/** Caps that keep one log row small enough to stay in IndexedDB comfortably. */
+export const AI_DEBUG_LOG_LIMITS = {
+  inputText: 4000,
+  answer: 2000,
+  steps: 40,
+  stepText: 160,
+  corrections: 20,
+  correctionText: 160,
+  note: 2000,
+} as const;
+
+/**
+ * One auditable AI session record (ADR-008): user input → system processing →
+ * user feedback. Local-first: stored only in the browser, exported only when
+ * the user asks for it, and freely disableable from Settings.
+ */
+export interface AiDebugLog {
+  log_id: string;
+  created_at: string;
+  /** Which AI/command path handled the input. */
+  mode: AiDebugLogMode;
+  scope_kind: 'home' | 'type' | 'object' | 'search' | 'none';
+  scope_label?: string;
+  /** Verbatim user input, truncated to `AI_DEBUG_LOG_LIMITS.inputText`. */
+  input_text: string;
+  attachments?: number;
+  context?: {
+    /** Candidate object ids injected into the request (ADR-006 §2.1.1). */
+    candidates?: string[];
+    spec_urn?: string;
+    object_id?: string;
+  };
+  request?: {
+    path: string;
+    /** Approximate serialized request size, for perf triage. */
+    payload_chars?: number;
+  };
+  response?: {
+    provider?: string;
+    model?: string;
+    latency_ms?: number;
+    /** Model answer text, truncated to `AI_DEBUG_LOG_LIMITS.answer`. */
+    answer?: string;
+    /** Human-readable step / output summary lines (already compacted). */
+    steps?: string[];
+    /** Fields the client refused to apply (ADR-006 §2.5 audit trail). */
+    corrections?: string[];
+    error?: string;
+  };
+  result?: {
+    created_ids?: string[];
+    updated_ids?: string[];
+    summary?: string;
+  };
+  feedback?: AiDebugLogFeedback;
+  /** Note the user typed while submitting (optional, free-form). */
+  user_note_at_creation?: string;
+}
+
+export interface AiDebugLogFeedback {
+  verdict?: DebugLogVerdict;
+  note?: string;
+  updated_at?: string;
+}
+
+export const DEBUG_LOG_VERDICTS: readonly DebugLogVerdict[] = ['ok', 'wrong', 'unsure'];
+
+export const DEBUG_LOG_VERDICT_LABELS: Record<DebugLogVerdict, string> = {
+  ok: '还行',
+  wrong: '不对',
+  unsure: '不确定',
+};
 
 /**
  * Stored bill status (ADR-005 定稿 §0/§1): only these three values ever hit

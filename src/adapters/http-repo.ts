@@ -1,6 +1,7 @@
 import {
   SPEC_URNS,
   type ActivityLog,
+  type AiDebugLog,
   type BlobRecord,
   type ExportBundle,
   type ObjectEmbedding,
@@ -259,6 +260,35 @@ export class HttpRepository implements ShiguangRepository {
 
   async removeCustomSpec(specUrn: string): Promise<void> {
     await this.write('DELETE', `/custom-specs/${encodeURIComponent(specUrn)}`);
+  }
+
+  // ---- AI debug logs (ADR-009) ----
+
+  async putAiDebugLog(log: AiDebugLog): Promise<void> {
+    await this.write('POST', '/ai-debug-logs', log);
+  }
+
+  async listAiDebugLogs(): Promise<AiDebugLog[]> {
+    return (await this.request<AiDebugLog[]>('GET', '/ai-debug-logs')) ?? [];
+  }
+
+  async deleteAiDebugLog(logId: string): Promise<void> {
+    await this.write('DELETE', `/ai-debug-logs/${encodeURIComponent(logId)}`);
+  }
+
+  async clearAiDebugLogs(): Promise<void> {
+    await this.write('DELETE', '/ai-debug-logs');
+  }
+
+  async updateAiDebugLogFeedback(
+    logId: string,
+    patch: { verdict?: 'ok' | 'wrong' | 'unsure'; note?: string }
+  ): Promise<AiDebugLog | null> {
+    return this.request<AiDebugLog | null>(
+      'POST',
+      `/ai-debug-logs/${encodeURIComponent(logId)}/feedback`,
+      patch
+    );
   }
 
   // ---- SearchIndex (server-maintained inverted index) ----

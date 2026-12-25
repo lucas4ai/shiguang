@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   SPEC_URNS,
   buildAttendeeRelation,
+  type AiDebugLog,
+  type ExportBundle,
   type ProcessingOutputRef,
   type ProcessingRun,
   type RawEntry,
@@ -691,4 +693,160 @@ test('importBundle accepts a legacy export bundle and normalizes old payload fie
   assert.equal(task?.payload.content, '旧目标字段');
   assert.equal(task?.payload.status, 'queued');
   assert.deepEqual((await repo.query('旧字段正文')).map((r) => r.object_id), ['obj_import_note']);
+});
+
+function makeDebugLog(overrides: Partial<AiDebugLog> = {}): AiDebugLog {
+  return {
+    log_id: 'log_dbg_1',
+    created_at: '2026-01-01T10:00:00.000Z',
+    mode: 'triage',
+    scope_kind: 'home',
+    input_text: '明天下午三点和张博士开会',
+    ...overrides,
+  };
+}
+
+test('ai_debug_logs store (DB v6): put / list newest-first / delete / clear', async () => {
+  installIndexedDBMock();
+  const repo = new IndexedDBRepository();
+  assert.deepEqual(await repo.listAiDebugLogs(), []);
+  assert.equal(await repo.updateAiDebugLogFeedback('missing', { verdict: 'ok' }), null);
+
+  await repo.putAiDebugLog(makeDebugLog({ log_id: 'log_old', created_at: '2026-01-01T00:00:00.000Z' }));
+  await repo.putAiDebugLog(makeDebugLog({ log_id: 'log_new', created_at: '2026-01-03T00:00:00.000Z' }));
+  await repo.putAiDebugLog(
+    makeDebugLog({
+      log_id: 'log_mid',
+      created_at: '2026-01-02T00:00:00.000Z',
+      response: { steps: ['create todo'], answer: '好的', latency_ms: 12 },
+      result: { created_ids: ['obj_x'], summary: '新建 1 条' },
+    })
+  );
+
+  // 列表时间倒序（设置页直接按这个顺序渲染）
+  assert.deepEqual(
+    (await repo.listAiDebugLogs()).map((log) => log.log_id),
+    ['log_new', 'log_mid', 'log_old']
+  );
+
+  // 同 id 再 put = 覆盖（keyPath log_id 更新，不产生第二行）
+  await repo.putAiDebugLog(
+    makeDebugLog({ log_id: 'log_mid', created_at: '2026-01-02T00:00:00.000Z', input_text: '改写后的输入' })
+  );
+  assert.equal((await repo.listAiDebugLogs()).length, 3);
+  assert.equal(
+    (await repo.listAiDebugLogs()).find((log) => log.log_id === 'log_mid')?.input_text,
+    '改写后的输入'
+  );
+
+  // 反馈编辑（三态 / 说明）：只合并本次给出的字段并刷新 updated_at
+  const rated = await repo.updateAiDebugLogFeedback('log_mid', { verdict: 'wrong' });
+  assert.equal(rated?.feedback?.verdict, 'wrong');
+  assert.equal(typeof rated?.feedback?.updated_at, 'string');
+  const noted = await repo.updateAiDebugLogFeedback('log_mid', { note: '应该关联到另一篇笔记' });
+  assert.equal(noted?.feedback?.verdict, 'wrong');
+  assert.equal(noted?.feedback?.note, '应该关联到另一篇笔记');
+
+  // 删除单条
+  await repo.deleteAiDebugLog('log_old');
+  assert.deepEqual(
+    (await repo.listAiDebugLogs()).map((log) => log.log_id),
+    ['log_new', 'log_mid']
+  );
+
+  // 清空全部
+  await repo.clearAiDebugLogs();
+  assert.deepEqual(await repo.listAiDebugLogs(), []);
+});
+
+test('exportBundle carries ai_debug_logs; importBundle accepts bundles without it', async () => {
+  installIndexedDBMock();
+  const repo = new IndexedDBRepository();
+  const obj = makeObj({ object_id: 'obj_export_note', payload: { title: '笔记', content: '正文' } });
+  await repo.putObject(obj);
+  await repo.putRawEntry(makeRaw('raw_export_1', '明天下午三点和张博士开会'));
+
+  // 无日志时导出字段为空数组（形状稳定，消费方可直接 .length）
+  const emptyExport = await repo.exportBundle('dev_test');
+  assert.deepEqual(emptyExport.ai_debug_logs, []);
+
+  await repo.putAiDebugLog(
+    makeDebugLog({
+      log_id: 'log_with_feedback',
+      created_at: '2026-01-05T00:00:00.000Z',
+      feedback: { verdict: 'wrong', note: '应该关联到另一篇笔记', updated_at: '2026-01-05T01:00:00.000Z' },
+      response: { steps: ['create note'], corrections: ['item#1 object_id=obj_z not in candidates → created instead'] },
+      result: { created_ids: ['obj_export_note'] },
+    })
+  );
+  const bundled = await repo.exportBundle('dev_test');
+  assert.equal(bundled.ai_debug_logs?.length, 1);
+  assert.equal(bundled.ai_debug_logs?.[0].feedback?.verdict, 'wrong');
+  assert.equal(bundled.ai_debug_logs?.[0].feedback?.note, '应该关联到另一篇笔记');
+  // 导出包是 JSON 可序列化的（反馈随包走）
+  const roundTrip = JSON.parse(JSON.stringify(bundled)) as ExportBundle;
+  assert.equal(roundTrip.ai_debug_logs?.[0].log_id, 'log_with_feedback');
+
+  // 旧包（没有 ai_debug_logs 字段）仍可导入，且不会清掉已有日志
+  const legacyBundle: ExportBundle = {
+    format: 'shiguang-export-v1',
+    exported_at: '2026-01-01T00:00:00.000Z',
+    device_id: 'dev_legacy',
+    raw_entries: [],
+    blobs: [],
+    processing_runs: [],
+    objects: [
+      {
+        object_id: 'obj_legacy_import',
+        spec_urn: SPEC_URNS.NOTE,
+        schema_version: '1.0.0',
+        raw_entry_ids: [],
+        tags: [],
+        privacy: { local_only: false, allow_vector: true },
+        payload: { title: '旧笔记', content: '正文' },
+        field_locks: {},
+        version_hlc: '0000000001000-00000-devA',
+        created_at: '2026-01-01T00:00:00.000Z',
+        updated_at: '2026-01-01T00:00:00.000Z',
+      },
+    ],
+    relations: [],
+    sync_ops: [],
+    snapshots: [],
+  };
+  delete (legacyBundle as { ai_debug_logs?: unknown }).ai_debug_logs;
+  const result = await repo.importBundle(legacyBundle);
+  assert.equal(result.objects, 1);
+  assert.equal((await repo.listAiDebugLogs()).length, 1);
+
+  // 带日志的包：日志随之回灌（同 id 覆盖）
+  const withLogs: ExportBundle = {
+    ...legacyBundle,
+    ai_debug_logs: [
+      makeDebugLog({
+        log_id: 'log_from_bundle',
+        created_at: '2026-02-01T00:00:00.000Z',
+        feedback: { verdict: 'ok', note: '来自导出包' },
+      }),
+    ],
+  };
+  await repo.importBundle(withLogs);
+  const afterImport = await repo.listAiDebugLogs();
+  assert.equal(afterImport.length, 2);
+  assert.equal(afterImport[0].log_id, 'log_from_bundle');
+  assert.equal(afterImport[0].feedback?.verdict, 'ok');
+
+  // 空 ai_debug_logs 数组合法
+  const emptyLogs: ExportBundle = { ...legacyBundle, ai_debug_logs: [] };
+  const emptyResult = await repo.importBundle(emptyLogs);
+  assert.equal(emptyResult.objects, 1);
+  // 结构非法（非数组）才拒绝导入
+  await assert.rejects(
+    () =>
+      repo.importBundle({
+        ...legacyBundle,
+        ai_debug_logs: { not: 'an array' } as unknown as AiDebugLog[],
+      }),
+    /ai_debug_logs 必须是对象数组/
+  );
 });

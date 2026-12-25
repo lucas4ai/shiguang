@@ -1,5 +1,7 @@
 import type {
+  AiDebugLog,
   BlobRecord,
+  DebugLogVerdict,
   ExportBundle,
   ObjectRelation,
   ObjectSnapshot,
@@ -70,6 +72,22 @@ export interface ShiguangRepository extends ObjectStore, OpLogStore, BlobStore, 
   listCustomSpecs(): Promise<SpecDefinition[]>;
   putCustomSpec(spec: SpecDefinition): Promise<void>;
   removeCustomSpec(specUrn: string): Promise<void>;
+  /**
+   * AI debug / feedback logs persisted in IndexedDB `ai_debug_logs` (DB v6,
+   * ADR-008). One row = one submission: user input → system processing →
+   * user feedback. Writes are gated by the Settings switch, reads are not
+   * (an old row stays readable / exportable after the switch is turned off).
+   */
+  putAiDebugLog(log: AiDebugLog): Promise<void>;
+  /** All logs, newest `created_at` first. */
+  listAiDebugLogs(): Promise<AiDebugLog[]>;
+  deleteAiDebugLog(logId: string): Promise<void>;
+  clearAiDebugLogs(): Promise<void>;
+  /** Feedback edits go through this so `updated_at` is always consistent. */
+  updateAiDebugLogFeedback(
+    logId: string,
+    patch: { verdict?: DebugLogVerdict | undefined; note?: string | undefined }
+  ): Promise<AiDebugLog | null>;
   exportBundle(deviceId: string): Promise<ExportBundle>;
   importBundle(bundle: ExportBundle): Promise<{ objects: number; rawEntries: number; ops: number }>;
   resetAll(): Promise<void>;

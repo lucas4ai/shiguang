@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RefreshCw, Camera } from 'lucide-react';
+import { RefreshCw, Camera, MessageSquarePlus } from 'lucide-react';
 import {
   buildTimelineEntries,
   type ActivityLog,
@@ -28,6 +28,8 @@ interface HistoryViewProps {
   onReparseRaw: (raw: RawEntry) => Promise<void>;
   onSelectObject: (obj: ShiguangObject) => void;
   onCreateSnapshot: () => Promise<number>;
+  /** 跳转设置页 AI 调试日志区块（ADR-008 §4，最小入口）。 */
+  onOpenAiDebugLogs: () => void;
 }
 
 export function HistoryView({
@@ -41,6 +43,7 @@ export function HistoryView({
   onReparseRaw,
   onSelectObject,
   onCreateSnapshot,
+  onOpenAiDebugLogs,
 }: HistoryViewProps) {
   const [tab, setTab] = useState<'timeline' | 'raw' | 'runs' | 'oplog'>('timeline');
   const [actorFilter, setActorFilter] = useState<'all' | 'human' | 'ai'>('all');
@@ -77,6 +80,17 @@ export function HistoryView({
           >
             <Camera className="w-3.5 h-3.5" />
             写入压缩快照
+          </button>
+        )}
+        {tab === 'runs' && (
+          <button
+            type="button"
+            data-history-ai-debug-link
+            onClick={onOpenAiDebugLogs}
+            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
+          >
+            <MessageSquarePlus className="w-3.5 h-3.5" />
+            AI 调试日志（含反馈）
           </button>
         )}
       </div>

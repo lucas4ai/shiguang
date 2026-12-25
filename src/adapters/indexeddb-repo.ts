@@ -1,5 +1,6 @@
 import {
   SPEC_URNS,
+  applyFeedbackToLog,
   applyPhraseBonus,
   buildDocTokenFields,
   buildRunContributionRows,
@@ -14,8 +15,11 @@ import {
   tokenizeSearch,
   normalizeLegacyBundle,
   normalizeLegacyObject,
+  sortAiDebugLogs,
   validateCustomSpecRow,
   validateImportBundle,
+  type AiDebugLog,
+  type DebugLogVerdict,
   type ObjectEmbedding,
   type ActivityLog,
   type BlobRecord,
@@ -44,7 +48,8 @@ import { BUILTIN_SPEC_URNS } from '../utils/objectMenu';
 const DB_NAME = 'shiguang_local_hub';
 // v4: adds `activity_log` (authoritative search-action records for the timeline).
 // v5: adds `custom_specs` (user-defined object recipes, ADR-005 §4).
-const DB_VERSION = 5;
+// v6: adds `ai_debug_logs` (AI debug / feedback logs, ADR-008 §2).
+const DB_VERSION = 6;
 
 const STORES = [
   'blobs',
@@ -61,6 +66,7 @@ const STORES = [
   'embeddings',
   'activity_log',
   'custom_specs',
+  'ai_debug_logs',
   'meta',
 ] as const;
 
@@ -131,6 +137,9 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains('custom_specs')) {
         db.createObjectStore('custom_specs', { keyPath: 'spec_urn' });
+      }
+      if (!db.objectStoreNames.contains('ai_debug_logs')) {
+        db.createObjectStore('ai_debug_logs', { keyPath: 'log_id' });
       }
       if (!db.objectStoreNames.contains('meta')) {
         db.createObjectStore('meta', { keyPath: 'key' });
@@ -976,19 +985,69 @@ export class IndexedDBRepository implements ShiguangRepository {
     return txPromise<ActivityLog[]>(db, 'activity_log', 'readonly', (s) => s.getAll());
   }
 
+  // AI debug / feedback logs (ADR-008): one row per submission. Rows are
+  // capped by `buildAiDebugLog`; listing is newest-first for the settings list.
+  async putAiDebugLog(log: AiDebugLog): Promise<void> {
+    const db = await this.getDB();
+    await txPromise(db, 'ai_debug_logs', 'readwrite', (s) => s.put(log));
+  }
+
+  async listAiDebugLogs(): Promise<AiDebugLog[]> {
+    const db = await this.getDB();
+    const rows = await txPromise<AiDebugLog[]>(db, 'ai_debug_logs', 'readonly', (s) =>
+      s.getAll()
+    );
+    return sortAiDebugLogs(rows ?? []);
+  }
+
+  async deleteAiDebugLog(logId: string): Promise<void> {
+    const db = await this.getDB();
+    await txPromise<undefined>(db, 'ai_debug_logs', 'readwrite', (s) => s.delete(logId));
+  }
+
+  async clearAiDebugLogs(): Promise<void> {
+    const db = await this.getDB();
+    await txPromise<undefined>(db, 'ai_debug_logs', 'readwrite', (s) => s.clear());
+  }
+
+  /** Feedback edit (三态 / 说明): read-modify-write so `updated_at` stays truthful. */
+  async updateAiDebugLogFeedback(
+    logId: string,
+    patch: { verdict?: DebugLogVerdict | undefined; note?: string | undefined }
+  ): Promise<AiDebugLog | null> {
+    const db = await this.getDB();
+    const existing = await txPromise<AiDebugLog | undefined>(db, 'ai_debug_logs', 'readonly', (s) =>
+      s.get(logId)
+    );
+    if (!existing) return null;
+    const next = applyFeedbackToLog(existing, patch, new Date().toISOString());
+    await txPromise(db, 'ai_debug_logs', 'readwrite', (s) => s.put(next));
+    return next;
+  }
+
   // Export & Import
   async exportBundle(deviceId: string): Promise<ExportBundle> {
-    const [raw_entries, blobs, processing_runs, objects, relations, sync_ops, snapshots, custom_specs] =
-      await Promise.all([
-        this.listRawEntries(),
-        this.listBlobs(),
-        this.listProcessingRuns(),
-        this.listObjects({ includeDeleted: true }),
-        this.listRelations(),
-        this.listOps(),
-        this.listSnapshots(),
-        this.listCustomSpecs(),
-      ]);
+    const [
+      raw_entries,
+      blobs,
+      processing_runs,
+      objects,
+      relations,
+      sync_ops,
+      snapshots,
+      custom_specs,
+      ai_debug_logs,
+    ] = await Promise.all([
+      this.listRawEntries(),
+      this.listBlobs(),
+      this.listProcessingRuns(),
+      this.listObjects({ includeDeleted: true }),
+      this.listRelations(),
+      this.listOps(),
+      this.listSnapshots(),
+      this.listCustomSpecs(),
+      this.listAiDebugLogs(),
+    ]);
 
     return {
       format: 'shiguang-export-v1',
@@ -1002,6 +1061,7 @@ export class IndexedDBRepository implements ShiguangRepository {
       sync_ops,
       snapshots,
       custom_specs,
+      ai_debug_logs,
     };
   }
 
@@ -1041,6 +1101,11 @@ export class IndexedDBRepository implements ShiguangRepository {
     for (const rel of normalizedBundle.relations ?? []) await this.putRelation(rel);
     for (const op of normalizedBundle.sync_ops ?? []) await this.appendOp(op);
     for (const sn of normalizedBundle.snapshots ?? []) await this.putSnapshot(sn);
+    // ADR-008：AI 调试日志随包回灌；缺字段 / 空数组合法（旧包没有这个 store）。
+    for (const log of normalizedBundle.ai_debug_logs ?? []) {
+      if (!log || typeof log.log_id !== 'string' || !log.log_id) continue;
+      await this.putAiDebugLog(log);
+    }
     await this.rebuildAll(normalizedBundle.objects ?? []);
     return {
       objects: (normalizedBundle.objects ?? []).length,

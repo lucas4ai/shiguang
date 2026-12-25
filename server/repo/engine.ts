@@ -16,6 +16,9 @@ import {
   validateCustomSpecRow,
   validateImportBundle,
   type ActivityLog,
+  type AiDebugLog,
+  applyFeedbackToLog,
+  sortAiDebugLogs,
   type BlobRecord,
   type DocTokenRow,
   type ExportBundle,
@@ -560,6 +563,35 @@ export class ServerRepository implements ShiguangRepository {
     return this.store.getAll<ActivityLog>('activity_log');
   }
 
+  // ---- AI debug logs (ADR-009; local audit trail, never enters search) ----
+
+  async putAiDebugLog(log: AiDebugLog): Promise<void> {
+    this.store.put('ai_debug_logs', log.log_id, log);
+  }
+
+  async listAiDebugLogs(): Promise<AiDebugLog[]> {
+    return sortAiDebugLogs(this.store.getAll<AiDebugLog>('ai_debug_logs'));
+  }
+
+  async deleteAiDebugLog(logId: string): Promise<void> {
+    this.store.delete('ai_debug_logs', logId);
+  }
+
+  async clearAiDebugLogs(): Promise<void> {
+    this.store.clear('ai_debug_logs');
+  }
+
+  async updateAiDebugLogFeedback(
+    logId: string,
+    patch: { verdict?: 'ok' | 'wrong' | 'unsure'; note?: string }
+  ): Promise<AiDebugLog | null> {
+    const existing = this.store.get<AiDebugLog>('ai_debug_logs', logId);
+    if (!existing) return null;
+    const next = applyFeedbackToLog(existing, patch, new Date().toISOString());
+    this.store.put('ai_debug_logs', logId, next);
+    return next;
+  }
+
   // ---- Export / import ----
 
   async exportBundle(deviceId: string): Promise<ExportBundle> {
@@ -575,6 +607,7 @@ export class ServerRepository implements ShiguangRepository {
       sync_ops: await this.listOps(),
       snapshots: await this.listSnapshots(),
       custom_specs: await this.listCustomSpecs(),
+      ai_debug_logs: await this.listAiDebugLogs(),
     };
   }
 
@@ -614,6 +647,10 @@ export class ServerRepository implements ShiguangRepository {
     for (const rel of normalizedBundle.relations ?? []) await this.putRelation(rel);
     for (const op of normalizedBundle.sync_ops ?? []) await this.appendOp(op);
     for (const sn of normalizedBundle.snapshots ?? []) await this.putSnapshot(sn);
+    for (const log of normalizedBundle.ai_debug_logs ?? []) {
+      if (!log || typeof log.log_id !== 'string' || !log.log_id) continue;
+      await this.putAiDebugLog(log);
+    }
     await this.rebuildAll(normalizedBundle.objects ?? []);
     return {
       objects: (normalizedBundle.objects ?? []).length,
@@ -643,6 +680,7 @@ export class ServerRepository implements ShiguangRepository {
       'activity_log',
       'custom_specs',
       'blobs',
+      'ai_debug_logs',
       'meta',
     ];
     for (const collection of collections) this.store.clear(collection);

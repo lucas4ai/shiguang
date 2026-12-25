@@ -45,6 +45,14 @@
 - 启动 / 导入 / 重置统一走 `syncCustomSpecsFromRepo`：先注销全部 custom，再逐行校验注册；导出/导入包在 `importBundle` 前经 `normalizeLegacyBundle` 迁移旧字段，再经 `validateImportBundle` 全量校验（含 custom_specs 行）。
 - 删除定义：存量对象保留并降级为未知 spec 只读投影，SearchDoc 立即重建，打开中的视图强制关闭（面板对有存量的定义要求二次确认）。
 
+## 1.6 AI 调试日志（ai_debug_logs，ADR-008）
+
+- 存储：IndexedDB `ai_debug_logs` store（**DB v6**），`log_id` 为主键；类型 `AiDebugLog` / `DebugLogVerdict` 在 `packages/core/src/types.ts`，纯函数内核在 `packages/core/src/ai-debug-log.ts`（截断 / 反馈合并 / 筛选 / 摘要 / 导出包）。
+- 一次提交 = 一条：`input_text`（用户原话，截断 4000）→ `response`（provider/model/latency/answer ≤2000/steps ≤40 条/corrections ≤20 条/error）→ `result`（created_ids / updated_ids / summary）→ `feedback`（三态 `ok`/`wrong`/`unsure` + note，编辑即存）。
+- 开关：localStorage `shiguang_ai_debug_logs_enabled` + meta `ai_debug_logs_enabled` 双写，默认**开**；关闭后不写新行，旧行保留；上线可改默认值下线（详见 ADR-008 §3）。
+- 导出包：设置页专用导出 `format: 'shiguang-ai-debug-log-v1'`（含字段说明）；全量备份 `ExportBundle.ai_debug_logs?` 可选携带，`importBundle` 宽松校验（缺字段 / 空数组合法）。
+- 覆盖路径：单轮 triage / 多步 agent / scope-command / 本地命令 / 历史重解析；30s「拒绝」自动写 `feedback.verdict='wrong'`（不覆盖已写 note）。
+
 ## 2. 逐对象字段表
 
 ### todo v1.2.1

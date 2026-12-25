@@ -340,6 +340,53 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
     })
   );
 
+  // ---- AI debug logs (ADR-009) ----
+
+  router.get(
+    '/ai-debug-logs',
+    wrap(async (_req, res) => {
+      res.json(await repo().listAiDebugLogs());
+    })
+  );
+
+  router.post(
+    '/ai-debug-logs',
+    wrap(async (req, res) => {
+      const entity = requireEntity(res, req.body, 'log_id', 'AI 调试日志');
+      if (!entity) return;
+      await repo().putAiDebugLog(entity as never);
+      ok(res);
+    })
+  );
+
+  router.delete(
+    '/ai-debug-logs',
+    wrap(async (_req, res) => {
+      await repo().clearAiDebugLogs();
+      ok(res);
+    })
+  );
+
+  router.delete(
+    '/ai-debug-logs/:id',
+    wrap(async (req, res) => {
+      await repo().deleteAiDebugLog(String(req.params.id));
+      ok(res);
+    })
+  );
+
+  router.post(
+    '/ai-debug-logs/:id/feedback',
+    wrap(async (req, res) => {
+      const body = (req.body ?? {}) as { verdict?: unknown; note?: unknown };
+      const patch: { verdict?: 'ok' | 'wrong' | 'unsure'; note?: string } = {};
+      if (body.verdict !== undefined) patch.verdict = body.verdict as never;
+      if (body.note !== undefined) patch.note = String(body.note);
+      const updated = await repo().updateAiDebugLogFeedback(String(req.params.id), patch);
+      res.json(updated);
+    })
+  );
+
   // ---- custom specs ----
 
   router.get(

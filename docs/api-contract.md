@@ -36,7 +36,6 @@
 - **prompt 允许清单（ADR-005 定稿 §4.6）**：system instruction 声明 9 个内置 spec（todo / note / media / idea / task / clip / **bill** / **event** / **contact**）。event 要求必填 `title` + `start_at`（ISO 8601 带时区），支持 `end_at`/`all_day`/`location`/`recurrence`/`reminder_at`/`priority`/`status`（默认 scheduled）；contact 要求必填 `title`，支持 `phone`/`email`/`organization`/`category`/`birthday`(无时区 `YYYY-MM-DD`)/`anniversaries`/`reminder_at`（生日纪念日派生）/`status`（默认 active）。账单输出约束：`amount` ≥0 两位小数、`due_at` 为无时区 `YYYY-MM-DD`、`billing_cycle ∈ one_time/monthly/quarterly/yearly`、`status ∈ unpaid/paid/cancelled`；禁止输出 `paid_at` / `merchant` / `recurrence` 与 `overdue` 状态。**自定义对象不在服务端白名单**——用户自定义配方经作用域输入框走通用 triage：`buildScopeHint` 把确切的 `spec_urn` 注入提示词，客户端 `filterTriageItemsByScope` 硬过滤 + `validateObjectPayload`（自定义 spec 已注册，校验必填 `title`）后写入。
 - **AI 接管 E2E 场景清单**（`server/ai/pipeline.test.ts`，真实端点 + fixture 快照，不 mock AI 响应；端点不可达显式 skip）：① 原件落库（fixture 原文全程保留、对象回链 raw_id）② 幂等（同 raw+prompt_version+model 的 idempotency key 稳定）③ targetObjectId 合并（作用域输出并入既有对象、人工标签保留、不新建）④ 锁不覆盖（人工锁字段拒绝 AI 写入 `blocked_by_human_lock`）⑤ 失败原文保留（上游 5xx → 502 `upstream_error`，原件不受影响）⑥ ADR-006 P0-a 口语时段表（「晚上我要跟郭飞聚餐，请提醒我」+ 候选块 → event `start_at` 当地 19:00 / `reminder_at` 18:00）⑦ P0-b 候选对象更新（候选给 bill → 「把这个账单金额改成 168」→ `items[].object_id` = 该 bill 真实 id，且只回传变更字段）⑧ P0-c 无候选（空库）仍能建 event。
 - 上游端点由 `server/ai/config.ts` 与 `.env.example` 控制（`AI_CHAT_*`、`AI_EMBEDDING_*`、`AI_ASR_*`），默认 WeMM embedding `http://localhost:7860/v1/embeddings`、Qwen3-ASR `http://localhost:8000/v1`；`BYO_AI_API_KEY` / `BYO_EMBEDDING_API_KEY` 不进入前端包。
-
 ## 5. 数据面 `/api/repo/*`（服务端持久化，ADR-008）
 
 > 代码依据：`server/repo/{store,engine,routes}.ts`、`server/ai/app.ts`（`createApp({ repository? })` 挂载）、`server.ts`（`SHIGUANG_DATA_DIR`、优雅刷盘）、`src/adapters/http-repo.ts`。默认仓储 = `HttpRepository`（`VITE_USE_HTTP_REPO=0` 回退浏览器 IndexedDB）。
@@ -72,3 +71,6 @@
 
 - 校验：写接口只做形状校验（主键字段必填，缺失 → 400 `invalid_request`）；业务校验（`validateObjectPayload` / `validateCustomSpecRow` / `validateImportBundle`）留在客户端与服务端 `importBundle`。
 - 完整方案、迁移策略与 Phase 2/3（多用户 / 离线同步）见 `docs/adr/008-server-side-persistence.md`。
+
+- **AI 调试日志的导出形状（ADR-009）**：调试日志是纯本地数据，不新增 HTTP 路由；离开设备的两条通道均为客户端本地文件 —— ① 设置页「AI 调试日志」专用导出 `{ format: 'shiguang-ai-debug-log-v1', exported_at, schema: { store, fields, verdicts, limits }, logs: AiDebugLog[] }`（含字段说明，供开发排查）；② 全量备份包 `ExportBundle` 可选带 `ai_debug_logs?: AiDebugLog[]`（向后兼容：旧包缺失 / 空数组合法；导入校验宽松，仅要求「必须是数组」，行缺 `log_id` 时跳过该行）。
+
