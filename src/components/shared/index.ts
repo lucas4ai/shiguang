@@ -7,3 +7,5 @@ export * from './SectionGroup';
 export * from './ScopeSelector';
 export * from './scopeActions';
 export * from './ScopeComposer';
+export * from './Toast';
+export * from './toastState';

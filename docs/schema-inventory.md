@@ -124,7 +124,7 @@
 | all_day | boolean | lww | 默认 false；true 时 start_at 取当天 00:00，end_at 取结束日次日 00:00 |
 | location / recurrence | string\|null | lww | 地点 / 重复规则（复用 todo 语义） |
 | key_points / media_refs | array | append | 要点 / 议程、附件引用 |
-| 参与人 | relations store | append | `attendee` 关系指向 contact（不写 payload）；`RelationKind` 已增 `attendee` |
+| 参与人 | relations store | append | `attendee` 关系指向 contact（不写 payload）；`RelationKind` 已增 `attendee`；统一约定 `src_id` = event、`dst_id` = contact、`kind` = `'attendee'`；UI 增删走 `putRelation` / `deleteRelation`（验证见 ADR-005 §7.7） |
 
 ### contact v1.0.0（联系人，第 9 个内置对象，已注册接线）
 | 字段 | 类型 | 合并 | 说明 |

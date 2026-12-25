@@ -1,8 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
+import {
+  SPEC_URNS,
+  buildAttendeeRelation,
+  type ObjectRelation,
+  type ShiguangObject,
+} from '@shiguang/core';
 import { handleEventObjectCommand } from './scopeHandler';
-import { buildMonthCells, eventsOnLocalDay, formatEventTimeRange, groupEventsByTime } from './eventUtils';
+import {
+  buildMonthCells,
+  eventsForContact,
+  eventsOnLocalDay,
+  formatAttendeeSummary,
+  formatEventTimeRange,
+  groupEventsByTime,
+  summarizeEventAttendees,
+} from './eventUtils';
 import type { ScopeActionContext } from '../../components/shared';
 
 function makeEvent(payload: Record<string, unknown>, id = 'obj_e1'): ShiguangObject {
@@ -14,6 +27,22 @@ function makeEvent(payload: Record<string, unknown>, id = 'obj_e1'): ShiguangObj
     tags: [],
     privacy: { local_only: false, allow_vector: true },
     payload: { title: '开会', start_at: '2026-12-26T15:00:00+08:00', status: 'scheduled', ...payload },
+    field_locks: {},
+    version_hlc: '0000000001000-00000-devA',
+    created_at: '2026-12-25T00:00:00.000Z',
+    updated_at: '2026-12-25T00:00:00.000Z',
+  };
+}
+
+function makeContact(id: string, title: string): ShiguangObject {
+  return {
+    object_id: id,
+    spec_urn: SPEC_URNS.CONTACT,
+    schema_version: '1.0.0',
+    raw_entry_ids: [],
+    tags: [],
+    privacy: { local_only: false, allow_vector: true },
+    payload: { title, status: 'active' },
     field_locks: {},
     version_hlc: '0000000001000-00000-devA',
     created_at: '2026-12-25T00:00:00.000Z',
@@ -91,4 +120,55 @@ test('eventUtils groups today / upcoming / past and formats ranges', () => {
   assert.equal(cells.length, 42);
   assert.equal(cells.some((c) => c.isToday && c.date.getDate() === 25), true);
   assert.deepEqual(eventsOnLocalDay([todayEvent, upcomingEvent], now).map((o) => o.object_id), ['e_today']);
+});
+
+test('eventUtils summarizes attendees and lists contact attended events', () => {
+  const contacts = [
+    makeContact('ct_1', '张三'),
+    makeContact('ct_2', '李四'),
+    makeContact('ct_3', '王五'),
+  ];
+  const relations: ObjectRelation[] = [
+    buildAttendeeRelation('e_today', 'ct_1', 'human', '2026-12-25T01:00:00.000Z'),
+    buildAttendeeRelation('e_today', 'ct_2', 'human', '2026-12-25T02:00:00.000Z'),
+    buildAttendeeRelation('e_today', 'ct_3', 'human', '2026-12-25T03:00:00.000Z'),
+    buildAttendeeRelation('e_today', 'ct_1', 'human', '2026-12-25T04:00:00.000Z'),
+    // non-contact / other kind / reverse direction are ignored
+    buildAttendeeRelation('e_today', 'obj_missing', 'human', '2026-12-25T05:00:00.000Z'),
+    {
+      src_id: 'e_today',
+      dst_id: 'ct_1',
+      kind: 'references',
+      actor_kind: 'human',
+      created_at: '2026-12-25T06:00:00.000Z',
+    },
+  ];
+  const summary = summarizeEventAttendees('e_today', relations, contacts);
+  assert.deepEqual(summary.attendeeIds, ['ct_1', 'ct_2', 'ct_3']);
+  assert.deepEqual(summary.names, ['张三', '李四', '王五']);
+  assert.equal(summary.count, 3);
+  assert.equal(summary.label, '张三、李四 +1');
+
+  assert.equal(formatAttendeeSummary([], 2), '');
+  assert.equal(formatAttendeeSummary(['张三'], 2), '张三');
+  assert.equal(formatAttendeeSummary(['张三', '李四'], 2), '张三、李四');
+  assert.equal(formatAttendeeSummary([' 张三 ', '', '李四', '王五'], 1), '张三 +2');
+  assert.equal(summarizeEventAttendees('e_none', relations, contacts).count, 0);
+
+  const early = makeEvent({ title: '早会', start_at: '2026-12-25T09:00:00+08:00' }, 'e_early');
+  const late = makeEvent({ title: '晚会', start_at: '2026-12-26T09:00:00+08:00' }, 'e_late');
+  const attendedRelations = [
+    buildAttendeeRelation('e_early', 'ct_2', 'human', '2026-12-25T07:00:00.000Z'),
+    buildAttendeeRelation('e_late', 'ct_2', 'human', '2026-12-25T08:00:00.000Z'),
+    buildAttendeeRelation('e_late', 'ct_3', 'human', '2026-12-25T09:00:00.000Z'),
+  ];
+  assert.deepEqual(
+    eventsForContact('ct_2', attendedRelations, [late, early]).map((o) => o.object_id),
+    ['e_early', 'e_late']
+  );
+  assert.deepEqual(
+    eventsForContact('ct_3', attendedRelations, [late, early]).map((o) => o.object_id),
+    ['e_late']
+  );
+  assert.deepEqual(eventsForContact('ct_3', relations, []), []);
 });

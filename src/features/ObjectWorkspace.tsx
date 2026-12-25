@@ -14,10 +14,19 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { SPEC_URNS, type BlobRecord, type NoteRenderMode, type ShiguangObject, type TodoStatus } from '@shiguang/core';
+import {
+  SPEC_URNS,
+  type BlobRecord,
+  type NoteRenderMode,
+  type ObjectRelation,
+  type ShiguangObject,
+  type TodoStatus,
+} from '@shiguang/core';
 import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
 import { SchemaFieldEditor } from '../components/SchemaFieldEditor';
 import { NoteBodyPanel, type NoteBodyMode } from '../features/NoteBodyPanel';
+import { EventAttendeeSection } from './event/EventAttendeeSection';
+import { ContactEventsSection } from './contact/ContactEventsSection';
 import { buildSchemaFormModel, type SchemaField } from '../utils/schemaForm';
 import { formatFullTime, formatLocalIsoString, getObjectTitle, getSpecLabel, NOTE_STATUS_LABELS } from '../utils/format';
 import { countNoteWords, estimateReadingMinutes } from '../utils/markdown';
@@ -44,6 +53,14 @@ export interface ObjectWorkspaceProps {
   onReparseObject?: (obj: ShiguangObject) => void | Promise<void>;
   reparseBusy?: boolean;
   onDelete?: (obj: ShiguangObject) => void | Promise<void>;
+  /** Relations store snapshot (event attendees / contact attended events). */
+  relations?: ObjectRelation[];
+  /** All contact objects for the event attendee picker. */
+  contacts?: ShiguangObject[];
+  /** All event objects for the contact "参与日程" section. */
+  events?: ShiguangObject[];
+  onSetEventAttendees?: (eventId: string, contactIds: string[]) => void | Promise<void>;
+  onOpenObjectById?: (objectId: string) => void;
 }
 
 /**
@@ -277,6 +294,11 @@ export function ObjectWorkspace({
   onReparseObject,
   reparseBusy = false,
   onDelete,
+  relations,
+  contacts,
+  events,
+  onSetEventAttendees,
+  onOpenObjectById,
 }: ObjectWorkspaceProps) {
   const model = useMemo(() => buildSchemaFormModel(obj.spec_urn), [obj.spec_urn]);
   const editableKeys = useMemo(() => {
@@ -1165,6 +1187,25 @@ export function ObjectWorkspace({
             )}
 
             {hero && <div className="space-y-3">{hero}</div>}
+
+            {obj.spec_urn === SPEC_URNS.EVENT && (
+              <EventAttendeeSection
+                eventId={obj.object_id}
+                relations={relations ?? []}
+                contacts={contacts ?? []}
+                onSetAttendees={onSetEventAttendees}
+                onOpenObjectById={onOpenObjectById}
+              />
+            )}
+
+            {obj.spec_urn === SPEC_URNS.CONTACT && (
+              <ContactEventsSection
+                contactId={obj.object_id}
+                relations={relations ?? []}
+                events={events ?? []}
+                onOpenObjectById={onOpenObjectById}
+              />
+            )}
 
             {model.spec && editableFields.length > 0 && (
               <div className="space-y-5">{editableFields.map(renderField)}</div>

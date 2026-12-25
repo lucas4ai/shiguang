@@ -161,7 +161,7 @@
 | `key_points` | list\<string\> | append | 要点 / 议程条目 |
 | `media_refs` | list\<string\>（blob_id） | append | 附件引用 |
 
-- **参与人**：走 `relations` store，新增关系 `kind: 'attendee'`（`src_id` = event 的 `object_id`，`dst_id` = contact 的 `object_id`；在接线阶段给 `RelationKind` 追加 `attendee` 为纯 additive 变更）；schema 不声明 `attendee_ids`，不写 payload。
+- **参与人**：走 `relations` store，新增关系 `kind: 'attendee'`（**统一约定：`src_id` = event 的 `object_id`，`dst_id` = contact 的 `object_id`**；在接线阶段给 `RelationKind` 追加 `attendee` 为纯 additive 变更）；schema 不声明 `attendee_ids`，不写 payload。参与者增删由 human 写入 / `deleteRelation` 删除，UI 约定见 §7.7。
 - `search_index`：`title_field: title`；`body_fields: [content, key_points, location, recurrence]`；`facet_fields: [status, priority, start_at, all_day]`；`media_refs_field: media_refs`。
 - **差异化交互**：日历视图（按月/周网格落格，按 `start_at`/`end_at` 跨天铺条）+ 列表视图；**上午 / 下午时段**由 `start_at` 的本地时间派生分组（不落库）；**「全天」**由 `all_day` 标识并在日历顶部横条展示。
 - `actions`：`mark_done`（标记完成，sync/local_write）、`reschedule`（改期，sync/local_write）；`events` 暂不声明（遵循 ADR-005 §6.2 未被消费的声明砍除）。
@@ -215,4 +215,24 @@
 ### 7.6 实施状态（第二波接线 · 2026-12-25）
 
 - **已完成**：`SPEC_URNS.EVENT/CONTACT` 与 `EventPayload` / `ContactPayload` / `Anniversary` 类型，`RelationKind` 增 `attendee`；两份 schema 注册；`search-config` 权重/分面与标签；`contact-reminder.ts`（`deriveContactReminderAt` + `listUpcomingContactCelebrations`，含跨年/当天/2-29/多纪念日单测）；`objectMenu` 9 内置 + 侧边栏二级菜单；`App.tsx` 导航/图标/专属视图分支；`EventView`（今天/即将/已过 + 月历）与 `ContactView`（category 分组 + 近期生日/纪念日横幅 + 倒计时）；`statusSemantics` / `objectDefaults` / `schemaForm` / `format`；`parseConvertCommand` / `convertedPayload` 支持日程/联系人；`event/scopeHandler.ts`（完成/开始/取消/恢复安排）与 `contact/scopeHandler.ts`（生日/纪念日设日期并派生 reminder_at、归档/恢复）；联系人写入路径（AI 新建/合并/人工编辑/scope handler）自动派生 `reminder_at`（尊重人工锁）；`server/ai/prompt.ts` 允许清单/硬规则/响应 schema 增 event/contact；`intentRules` 预置规则 8 → 10 条；文档覆盖表去掉「下一版」。
-- **未做 / 后续**：event↔contact `attendee` 关系的 UI 写入与展示（类型已就绪，等待参与者选择器）；系统级推送（仍为应用内横幅）；`event` 复杂重复规则展开。
+- **第三波收尾（2026-12-25）**：event↔contact `attendee` 关系已接通 UI —— 事件详情「参与者」区块（搜索/多选添加、移除、点姓名跳转联系人）、`EventView` 列表与月历条目参与者姓名摘要 / 人数、联系人详情「参与日程」反查列表；新增 core 纯函数 `attendee-relations.ts`、repository `deleteRelation` 与对应单测。详见 §7.7。
+- **未做 / 后续**：系统级推送（仍为应用内横幅）；`event` 复杂重复规则展开。
+
+### 7.7 event ↔ contact `attendee` 关系约定与 UI（2026-12-25）
+
+**唯一约定**：给定 event `object_id` 与 contact `object_id`，参与者关系固定为
+
+| 字段 | 值 |
+|---|---|
+| `src_id` | event 的 `object_id` |
+| `dst_id` | contact 的 `object_id` |
+| `kind` | `'attendee'` |
+| `actor_kind` | `'human'`（UI 添加/移除） |
+
+- **只存 relations store**：event / contact 的 payload 都不存 `attendee_ids` 或 `event_ids`；不新增 payload 字段、不改 schema。自然键 `src_id::dst_id::kind` 由 `putRelation` 去重；移除使用 `ShiguangRepository.deleteRelation({ src_id, dst_id, kind })`（IndexedDB `object_relations` 删除对应键，不影响其他 kind / 其他对象）。
+- **纯函数内核**（`packages/core/src/attendee-relations.ts`，经 `@shiguang/core` 导出）：`ATTENDEE_RELATION_KIND`、`buildAttendeeRelation`、`isAttendeeRelation`、`listEventAttendeeRelations` / `listEventAttendeeIds`（按 event 正查，去重、按 `created_at` 排序）、`listContactAttendeeRelations` / `listContactAttendeeEventIds`（按 contact 反查）、`diffAttendeeSelection`、`planAttendeeRelationSync`（比较当前关系与目标 contact 列表，产出待 `put` / 待 `delete` 关系）。
+- **事件详情（`ObjectWorkspace` → `EventAttendeeSection`）**：`spec_urn === SPEC_URNS.EVENT` 时展示「参与者」区块。已有参与者以 chip 呈现（点击姓名跳转联系人详情，`×` 移除）；「添加参与者」展开选择器，可按姓名 / 分类 / 机构 / 电话搜索联系人，多选勾选即时写/删关系；选择集合在写入队列完成前做乐观展示。
+- **EventView**：列表行展示参与者摘要 `MetaChip`（如「张三、李四 +1」，`title` 为完整姓名列表）；月历格子里的事件条目展示 `Users` 图标 + 人数。汇总逻辑在 `src/features/event/eventUtils.ts`：`summarizeEventAttendees` / `formatAttendeeSummary`。
+- **联系人详情（`ObjectWorkspace` → `ContactEventsSection`）**：`spec_urn === SPEC_URNS.CONTACT` 时展示「参与日程」区块，从 `attendee` 关系反查 event 对象，按 `start_at` 升序排列，点条目跳转对应日程详情（`eventsForContact`）。
+- **App 接线**：`handleSetEventAttendees(eventId, contactIds)` 串行队列中调用 `planAttendeeRelationSync` → 逐条 `putRelation` / `deleteRelation` → `setRelations(await listRelations())`；`ObjectWorkspace` 接收 `relations / contacts / events / onSetEventAttendees / onOpenObjectById`，`EventView` 接收 `relations / contacts`。
+- **单测**：`packages/core/src/attendee-relations.test.ts`（约定构造、正/反查去重、计划增删/去重/清空、diff）；`src/adapters/indexeddb-repo.test.ts`（`putRelation` 自然键去重 + `deleteRelation` 只删目标 pair，不影响同 pair 其他 kind）；`src/features/event/eventUtils.test.ts`（参与者摘要格式与联系人参与日程排序/过滤）。

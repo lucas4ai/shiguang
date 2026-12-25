@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { Lock, Search } from 'lucide-react';
-import { CaptureComposer } from '../../features/CaptureComposer';
+import { CaptureComposer, type ComposerDraftHandle } from '../../features/CaptureComposer';
 import { getSpecLabel } from '../../utils/format';
 import type { MentionCandidate } from './ObjectMentionPopover';
 import { ScopeSelector } from './ScopeSelector';
@@ -31,6 +32,8 @@ export interface ScopeComposerProps {
   draftValue?: string;
   onDraftChange?: (value: string) => void;
   mentionCandidates?: MentionCandidate[];
+  /** Shared ref updated on submit so the toast「拒绝」restores the right composer. */
+  draftHandleRef?: RefObject<ComposerDraftHandle | null>;
   className?: string;
 }
 
@@ -54,10 +57,12 @@ export function ScopeComposer({
   draftValue,
   onDraftChange,
   mentionCandidates,
+  draftHandleRef,
   className = '',
 }: ScopeComposerProps) {
   const [selectedSpecUrns, setSelectedSpecUrns] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const composerRef = useRef<ComposerDraftHandle | null>(null);
 
   if (scope.kind === 'home') {
     return (
@@ -69,10 +74,12 @@ export function ScopeComposer({
           active={active}
           submitting={submitting}
           autoTriage={autoTriage}
+          controllerRef={composerRef}
           scopeControl={
             <ScopeSelector value={selectedSpecUrns} onChange={setSelectedSpecUrns} disabled={submitting} />
           }
           onSubmit={async (payload) => {
+            if (draftHandleRef) draftHandleRef.current = composerRef.current;
             await onSubmit(payload.text, scope, {
               blobs: payload.blobs,
               modality: payload.modality,
@@ -120,6 +127,7 @@ export function ScopeComposer({
           active={active}
           submitting={submitting || busy}
           autoTriage={autoTriage}
+          controllerRef={composerRef}
           scopeControl={
             <span
               className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium ${
@@ -142,6 +150,7 @@ export function ScopeComposer({
             </span>
           }
           onSubmit={async (payload) => {
+            if (draftHandleRef) draftHandleRef.current = composerRef.current;
             setBusy(true);
             try {
               await onSubmit(payload.text, bottomScope, {

@@ -21,3 +21,4 @@ export * from './idea-fields';
 export * from './task-fields';
 export * from './payload-migration';
 export * from './contact-reminder';
+export * from './attendee-relations';

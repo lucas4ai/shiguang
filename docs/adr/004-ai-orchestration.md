@@ -125,3 +125,19 @@
 
 - 现有单元测试：`src/utils/intentRules.test.ts`（意图规则库）、`src/components/shared/scopeActions.test.ts`（作用域提示、object 上下文注入、过滤、命令解析、通知格式）与 `packages/core/src/{capture-router,capture-merge,core}.test.ts` 覆盖决策、合并与锁语义；`server/ai/triage.test.ts` 覆盖 `answer` 解析与 schema；`pnpm check` 必须全绿。
 - **已落地（去 mock 化）**：`server/ai/pipeline.test.ts` 以**真实 AI 端点 + fixture 输入数据**跑通「原件 `RawEntry` → `/api/ai/triage` → items 校验 → 作用域过滤 → `routeCapture` → `applySyncOp` → `buildSearchDoc`」全链路；真实 AI 端点不可用时 `test.skip` 并输出原因，绝不伪造 AI 响应。失败注入用例（超时、5xx、越界 spec、人工锁冲突）使用本地故障服务（5xx/挂起）与纯 core 逻辑，不 mock AI 响应内容；`server/ai/app.test.ts` 为本地真实 Express 契约测试（保持）。
+
+## 6. 输入结果反馈契约（右下角 toast + 30s 拒绝撤销 + 提交后不跳转）
+
+**问题**（owner 反馈）：提交输入后 AI 成功即自动 `navigateView` + `setSelectedObjectId`，用户被带离当前视图/滚动位置；提示是 header 下的整条 notice banner（capture 首页还看不到），且处理结果无法撤回。
+
+**契约**：
+
+1. **输入后不自动跳转**：`runAITriageForRaw` 成功分支不再 `navigateView` / `setSelectedObjectId`；`handleScopeSubmit` 及确定性命令（scope handlers / `parseLocalObjectCommand`）成功路径同样不跳转、不选中、不改滚动位置。仅用户显式操作（点击卡片、按钮、弹窗确认，或点击 toast 的「查看对象」）才跳转。
+2. **统一右下角 Toast**：删除顶栏 notice banner 与 `notice` 状态；`showNotice(kind, text, options?)` 统一驱动 `src/components/shared/Toast.tsx` 的 `ToastHost`（`fixed right-6 bottom-6 z-[70] w-[360px]`，不占文档流、不影响 §4.4 布局铁律）。支持 `info` / `error` 配色、关闭按钮、淡入上移 140ms 轻量动画（reduced-motion 关闭）。所有视图（含 capture 首页）共用同一 host；同时到达的 toast 不吞并，最多叠 4 条（`toastState.ts` 纯函数 `appendToast/removeToast`，超限丢最旧）。
+3. **「查看对象」**：toast 可携带 `objectId`（本次新建/更新/合并目标；已软删除/已合并源不显示该按钮）。点击后关闭 toast 并 `openObjectById(objectId)`（`navigateView(resolveViewForSpec(spec_urn))` + 选中对象）。不点击不跳。
+4. **「拒绝」= 30 秒内撤销**：提交时创建 `UndoBatch`（`src/utils/undoBatch.ts`）并快照关系表；所有写路径（`applyHumanFieldPatch` / `applyHumanFieldPatchBatch` / `createScopedObject` / `mergeObjects` / `softDeleteObject` / `handleSetTodoStatus` 及 `runAITriageForRaw` 的三条写入分支）在写入前经 `recordUndoObjectBefore` 记录对象 BEFORE 快照（`null`=本次新建），提交结束由 `finalizeUndoBatch` 记录 AFTER 快照；`rawIds` / `runIds` 一并登记。AI 结果与确定性命令（如「标记已付」「合并」「删除」「转类型」）的 toast 均带「拒绝」+ 倒计时。
+   - 拒绝时 `rollbackUndoBatch`：本次新建对象经 `IndexedDBRepository.hardDeleteObject` 硬删并清理其 search_docs / inverted index / doc_tokens / ops / relations / run_contributions / embeddings；本次修改/删除/合并的已有对象写回 BEFORE 状态（生成 `actor_kind:'system'`、`reason:'undo:<batchId>'` 的补偿 SyncOp，恢复 payload / tags / field_locks / raw_entry_ids / 墓碑字段）；关系按提交前快照恢复/删除；`deleteProcessingRun` / `deleteRawEntry` 清理本次原件与运行记录。
+   - **并发保护**：回滚前用 `isSameObjectState(current, after)` 比对对象是否仍等于本次写入后的状态；已被后续修改的对象跳过并在结果 toast 里说明，不静默覆盖用户新编辑。
+   - **30s 自动消失 = 接受**：toast 倒计时结束、点关闭、点「查看对象」或被新 toast 挤出上限时，`undoBatchesRef` 中对应批次被丢弃（不可再拒绝），不产生任何回滚。
+   - **输入恢复**：提交时保存 `text` 与 `blobs`；拒绝后经 `ScopeComposer` 的 `draftHandleRef`（`CaptureComposer` 的 `ComposerDraftHandle.restoreDraft`）把原文回填 textarea 并恢复附件（含 `@` mention 原文），toast 替换为「已拒绝本次处理…并恢复输入」短提示。
+5. **可验证性**：`src/utils/undoBatch.test.ts` 覆盖新建回滚（硬删+清理）、修改字段/标签/锁/关系回滚、合并墓碑回滚、并发跳过；`src/components/shared/toastState.test.ts` 覆盖并排不吞/同 id 替换/超限丢最旧；`pnpm check` 全绿。

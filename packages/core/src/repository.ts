@@ -16,6 +16,13 @@ export interface ObjectStore {
   getObject(objectId: string): Promise<ShiguangObject | null>;
   listObjects(options?: { specUrn?: string; includeDeleted?: boolean }): Promise<ShiguangObject[]>;
   putObject(obj: ShiguangObject): Promise<void>;
+  /**
+   * Hard-deletes one object and everything derived from it (search docs /
+   * inverted index / ops / relations / run contributions / embeddings).
+   * Only used to roll back an object created moments ago by a rejected undo
+   * batch; normal user deletion stays a restorable soft-delete tombstone.
+   */
+  hardDeleteObject?(objectId: string): Promise<void>;
 }
 
 export interface OpLogStore {
@@ -49,10 +56,16 @@ export interface SearchIndex {
 export interface ShiguangRepository extends ObjectStore, OpLogStore, BlobStore, SearchIndex {
   listRawEntries(): Promise<RawEntry[]>;
   putRawEntry(entry: RawEntry): Promise<void>;
+  /** Removes a raw entry (undo of a rejected capture submission). */
+  deleteRawEntry?(rawId: string): Promise<void>;
   listProcessingRuns(rawId?: string): Promise<ProcessingRun[]>;
   putProcessingRun(run: ProcessingRun): Promise<void>;
+  /** Removes a processing run and its run_contributions rows (undo rollback). */
+  deleteProcessingRun?(runId: string): Promise<void>;
   listRelations(objectId?: string): Promise<ObjectRelation[]>;
   putRelation(relation: ObjectRelation): Promise<void>;
+  /** Removes one relation by its natural key (`src_id`, `dst_id`, `kind`). */
+  deleteRelation(relation: Pick<ObjectRelation, 'src_id' | 'dst_id' | 'kind'>): Promise<void>;
   /** User-defined object recipes persisted in IndexedDB `custom_specs` (DB v5). */
   listCustomSpecs(): Promise<SpecDefinition[]>;
   putCustomSpec(spec: SpecDefinition): Promise<void>;

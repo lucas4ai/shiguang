@@ -2,7 +2,13 @@
  * Pure helpers for the 日程 / 事件 (event) dedicated view.
  * Everything groups by the local calendar day of `start_at` (派生，不落库).
  */
-import type { ShiguangObject } from '@shiguang/core';
+import {
+  SPEC_URNS,
+  listContactAttendeeEventIds,
+  listEventAttendeeIds,
+  type ObjectRelation,
+  type ShiguangObject,
+} from '@shiguang/core';
 
 export function parseEventDate(value: unknown): Date | null {
   if (typeof value !== 'string' || !value.trim()) return null;
@@ -142,4 +148,75 @@ export function eventsOnLocalDay(
     const start = eventStartDate(obj);
     return start ? sameLocalDay(start, date) : false;
   });
+}
+
+export function contactDisplayName(
+  obj: ShiguangObject | undefined,
+  fallbackId = ''
+): string {
+  const title = obj?.payload?.title;
+  if (typeof title === 'string' && title.trim()) return title.trim();
+  return fallbackId || '未命名联系人';
+}
+
+/** 「张三、李四 +1」；空列表返回空串，max 至少显示 1 人。 */
+export function formatAttendeeSummary(names: readonly string[], max = 2): string {
+  const clean = names.map((name) => name.trim()).filter(Boolean);
+  if (clean.length === 0) return '';
+  const limit = Math.max(1, Math.floor(max));
+  const shown = clean.slice(0, limit).join('、');
+  const rest = clean.length - limit;
+  return rest > 0 ? `${shown} +${rest}` : shown;
+}
+
+export interface EventAttendeeSummary {
+  /** Existing (non-deleted) contact object ids linked via attendee relations. */
+  attendeeIds: string[];
+  names: string[];
+  count: number;
+  /** Compact display label, e.g. `张三、李四 +1`; empty when no attendees. */
+  label: string;
+}
+
+/**
+ * Resolves an event's attendee summary from relations (src=event, dst=contact,
+ * kind='attendee') + the available contact objects.
+ */
+export function summarizeEventAttendees(
+  eventId: string,
+  relations: readonly ObjectRelation[] | undefined,
+  contacts: readonly ShiguangObject[] | undefined,
+  maxNames = 2
+): EventAttendeeSummary {
+  const ids = listEventAttendeeIds(relations ?? [], eventId);
+  const byId = new Map((contacts ?? []).map((contact) => [contact.object_id, contact]));
+  const attendeeIds: string[] = [];
+  const names: string[] = [];
+  for (const id of ids) {
+    const contact = byId.get(id);
+    if (!contact || contact.deleted_at) continue;
+    attendeeIds.push(id);
+    names.push(contactDisplayName(contact, id));
+  }
+  return {
+    attendeeIds,
+    names,
+    count: names.length,
+    label: formatAttendeeSummary(names, maxNames),
+  };
+}
+
+/** Reverse lookup for contact detail: attended events ordered by start_at asc. */
+export function eventsForContact(
+  contactId: string,
+  relations: readonly ObjectRelation[] | undefined,
+  events: readonly ShiguangObject[] | undefined
+): ShiguangObject[] {
+  const ids = new Set(listContactAttendeeEventIds(relations ?? [], contactId));
+  if (ids.size === 0) return [];
+  return sortEventsAsc(
+    (events ?? []).filter(
+      (obj) => ids.has(obj.object_id) && obj.spec_urn === SPEC_URNS.EVENT && !obj.deleted_at
+    )
+  );
 }

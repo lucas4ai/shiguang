@@ -215,7 +215,7 @@ function getAllRequest<T>(db: IDBDatabase, storeName: StoreName): Promise<T[]> {
   return txPromise<T[]>(db, storeName, 'readonly', (s) => s.getAll());
 }
 
-function relationKey(rel: ObjectRelation): string {
+function relationKey(rel: Pick<ObjectRelation, 'src_id' | 'dst_id' | 'kind'>): string {
   return `${rel.src_id}::${rel.dst_id}::${rel.kind}`;
 }
 
@@ -450,6 +450,35 @@ export class IndexedDBRepository implements ShiguangRepository {
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   }
 
+  /** Undo support: hard-deletes an object created within an undo batch. */
+  async hardDeleteObject(objectId: string): Promise<void> {
+    const db = await this.getDB();
+    const tx = db.transaction(
+      ['objects', 'sync_ops', 'object_relations', 'run_contributions', 'embeddings'],
+      'readwrite'
+    );
+    const objectsStore = tx.objectStore('objects');
+    const opsStore = tx.objectStore('sync_ops');
+    const relStore = tx.objectStore('object_relations');
+    const [ops, rels] = await Promise.all([
+      reqAsPromise<Array<Record<string, unknown>>>(opsStore.getAll()),
+      reqAsPromise<Array<Record<string, unknown>>>(relStore.getAll()),
+    ]);
+    objectsStore.delete(objectId);
+    for (const op of ops) {
+      if (op.object_id === objectId) opsStore.delete(String(op.op_id));
+    }
+    for (const rel of rels) {
+      if (rel.src_id === objectId || rel.dst_id === objectId) {
+        relStore.delete(String(rel.id));
+      }
+    }
+    tx.objectStore('run_contributions').delete(objectId);
+    tx.objectStore('embeddings').delete(objectId);
+    await txComplete(tx);
+    await this.removeDocWithIndex(objectId);
+  }
+
   async putObject(obj: ShiguangObject): Promise<void> {
     const db = await this.getDB();
     await txPromise(db, 'objects', 'readwrite', (s) => s.put(obj));
@@ -579,6 +608,65 @@ export class IndexedDBRepository implements ShiguangRepository {
     await txPromise(db, 'raw_entries', 'readwrite', (s) => s.put(entry));
   }
 
+  /** Undo support: removes a raw entry and drops it from contribution rows. */
+  async deleteRawEntry(rawId: string): Promise<void> {
+    const db = await this.getDB();
+    const tx = db.transaction(['raw_entries', 'run_contributions'], 'readwrite');
+    const rawStore = tx.objectStore('raw_entries');
+    const contribStore = tx.objectStore('run_contributions');
+    const rows = await reqAsPromise<RunContributionRow[]>(contribStore.getAll());
+    for (const row of rows) {
+      if (!row.raw_ids.includes(rawId)) continue;
+      const next = row.raw_ids.filter((id) => id !== rawId);
+      if (next.length === 0) contribStore.delete(row.object_id);
+      else contribStore.put({ ...row, raw_ids: next });
+    }
+    rawStore.delete(rawId);
+    await txComplete(tx);
+  }
+
+  /**
+   * Undo support: removes a processing run and rolls back its
+   * run_contributions rows (keeping raw_ids still produced by other runs of
+   * the same raw entry).
+   */
+  async deleteProcessingRun(runId: string): Promise<void> {
+    const db = await this.getDB();
+    const tx = db.transaction(['processing_runs', 'run_contributions'], 'readwrite');
+    const runsStore = tx.objectStore('processing_runs');
+    const contribStore = tx.objectStore('run_contributions');
+    const run = await reqAsPromise<ProcessingRun | undefined>(runsStore.get(runId));
+    if (!run) {
+      await txComplete(tx);
+      return;
+    }
+    const allRuns = await reqAsPromise<ProcessingRun[]>(runsStore.getAll());
+    const remainingOutputs = new Set<string>();
+    for (const other of allRuns) {
+      if (other.run_id === runId) continue;
+      if (other.raw_id !== run.raw_id) continue;
+      if (other.status !== 'succeeded') continue;
+      for (const out of other.outputs ?? []) remainingOutputs.add(out.object_id);
+    }
+    const affected = Array.from(
+      new Set((run.outputs ?? []).map((out) => out.object_id))
+    ).filter((objectId) => !remainingOutputs.has(objectId));
+    const rows = await Promise.all(
+      affected.map((objectId) =>
+        reqAsPromise<RunContributionRow | undefined>(contribStore.get(objectId))
+      )
+    );
+    affected.forEach((objectId, i) => {
+      const row = rows[i];
+      if (!row) return;
+      const next = row.raw_ids.filter((id) => id !== run.raw_id);
+      if (next.length === 0) contribStore.delete(objectId);
+      else contribStore.put({ ...row, raw_ids: next });
+    });
+    runsStore.delete(runId);
+    await txComplete(tx);
+  }
+
   async listProcessingRuns(rawId?: string): Promise<ProcessingRun[]> {
     const db = await this.getDB();
     const all = await txPromise<ProcessingRun[]>(db, 'processing_runs', 'readonly', (s) =>
@@ -642,6 +730,15 @@ export class IndexedDBRepository implements ShiguangRepository {
     const db = await this.getDB();
     await txPromise(db, 'object_relations', 'readwrite', (s) =>
       s.put({ ...relation, id: relationKey(relation) })
+    );
+  }
+
+  async deleteRelation(
+    relation: Pick<ObjectRelation, 'src_id' | 'dst_id' | 'kind'>
+  ): Promise<void> {
+    const db = await this.getDB();
+    await txPromise<undefined>(db, 'object_relations', 'readwrite', (s) =>
+      s.delete(relationKey(relation))
     );
   }
 

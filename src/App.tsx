@@ -43,6 +43,7 @@ import {
   matchWikiLinkToNotes,
   parseObjectReferences,
   parseWikiLinks,
+  planAttendeeRelationSync,
   registerSpec,
   unregisterSpec,
   routeCapture,
@@ -113,10 +114,31 @@ import {
   parseLocalObjectCommand,
   resolveAllowedSpecUrns,
   runScopeActionHandlers,
+  ToastHost,
+  appendToast,
+  removeToast,
   type ScopeActionContext,
   type ScopeComposerExtras,
   type ScopeComposerScope,
+  type ToastItem,
 } from './components/shared';
+import type { ComposerDraftHandle } from './features/CaptureComposer';
+import {
+  UNDO_WINDOW_MS,
+  createUndoBatch,
+  finalizeUndoBatch,
+  recordUndoObjectBefore,
+  recordUndoRelationSnapshot,
+  rollbackUndoBatch,
+  type UndoBatch,
+} from './utils/undoBatch';
+
+/** Result of one AI triage write pass (caller turns it into a toast). */
+interface TriageRunOutcome {
+  affectedIds: string[];
+  kind: 'info' | 'error';
+  message: string;
+}
 import './components/shared/objectCommands';
 import './features/event/scopeHandler';
 import './features/contact/scopeHandler';
@@ -407,6 +429,12 @@ export default function App() {
   }, [objectMenu]);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  /** Bottom-right toast stack (replaces the old top notice banner). */
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  /** Active 30s undo batches keyed by their toast id (removed = accepted). */
+  const undoBatchesRef = useRef<Map<string, UndoBatch>>(new Map());
+  /** Last submitted composer handle so「拒绝」can restore its draft text/blobs. */
+  const draftHandleRef = useRef<ComposerDraftHandle | null>(null);
   const [reparseBusyId, setReparseBusyId] = useState<string | null>(null);
   const [objectForm, setObjectForm] = useState<{
     initialSpecUrn?: string;
@@ -426,7 +454,6 @@ export default function App() {
     }>;
     busy: boolean;
   } | null>(null);
-  const [notice, setNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
   /**
    * AI 对 object 作用域提问的回答卡（ADR-004 §2 answer 契约）：仅在当前
    * 对象作用域返回了 answer 时展示，可手动关闭或切换对象时自动清空。
@@ -505,12 +532,45 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const showNotice = useCallback((kind: 'info' | 'error', text: string) => {
-    setNotice({ kind, text });
-    window.setTimeout(() => {
-      setNotice((curr) => (curr?.text === text ? null : curr));
-    }, 5000);
+  const pushToast = useCallback(
+    (toast: Omit<ToastItem, 'id'> & { id?: string }) => {
+      const item: ToastItem = {
+        ...toast,
+        id: toast.id ?? randomId('toast'),
+      };
+      setToasts((prev) => appendToast(prev, item).list);
+    },
+    []
+  );
+
+  /** Replaces the old top notice banner: every notice is now a bottom-right toast. */
+  const showNotice = useCallback(
+    (kind: 'info' | 'error', text: string, options?: { objectId?: string; durationMs?: number }) => {
+      pushToast({
+        kind,
+        text,
+        durationMs: options?.durationMs ?? 5000,
+        ...(options?.objectId ? { objectId: options.objectId } : {}),
+      });
+    },
+    [pushToast]
+  );
+
+  const handleToastExpire = useCallback((id: string) => {
+    setToasts((prev) => removeToast(prev, id));
   }, []);
+
+  const handleToastDismiss = useCallback((id: string) => {
+    setToasts((prev) => removeToast(prev, id));
+  }, []);
+
+  /** Toast expiry / dismiss / overflow silently accepts pending undo batches. */
+  useEffect(() => {
+    const live = new Set(toasts.map((toast) => toast.id));
+    for (const id of Array.from(undoBatchesRef.current.keys())) {
+      if (!live.has(id)) undoBatchesRef.current.delete(id);
+    }
+  }, [toasts]);
 
   const refreshState = useCallback(async () => {
     const [o, allObjects, b, r, pr, rel, ops, snaps, docs, logs] = await Promise.all([
@@ -692,6 +752,17 @@ export default function App() {
     return map;
   }, [objects]);
 
+  /** Contact objects for the event attendee picker / summaries. */
+  const contactObjects = useMemo(
+    () => objects.filter((o) => o.spec_urn === SPEC_URNS.CONTACT),
+    [objects]
+  );
+  /** Event objects for the contact "参与日程" reverse lookup. */
+  const eventObjects = useMemo(
+    () => objects.filter((o) => o.spec_urn === SPEC_URNS.EVENT),
+    [objects]
+  );
+
   /** `@` mention candidates for ScopeComposer (title + spec + updated_at). */
   const mentionCandidates = useMemo(
     () =>
@@ -755,6 +826,96 @@ export default function App() {
       openObject(objectId);
     },
     [navigateView, objectsById, openObject, resolveViewForSpec]
+  );
+
+  /** Toast「查看对象」: the ONLY automatic-result navigation, user-initiated. */
+  const handleToastViewObject = useCallback(
+    (toastId: string, objectId: string) => {
+      setToasts((prev) => removeToast(prev, toastId));
+      undoBatchesRef.current.delete(toastId);
+      openObjectById(objectId);
+    },
+    [openObjectById]
+  );
+
+  /** Toast「拒绝」: roll back this submission and restore the composer draft. */
+  const handleRejectToast = useCallback(
+    async (toastId: string) => {
+      const batch = undoBatchesRef.current.get(toastId);
+      if (!batch) {
+        setToasts((prev) => removeToast(prev, toastId));
+        return;
+      }
+      undoBatchesRef.current.delete(toastId);
+      setToasts((prev) => removeToast(prev, toastId));
+      // A user rejection inside the 30s undo window clears the possibly
+      // already-expired composer ref so it cannot hijack a later composer.
+      const restoreHandle = draftHandleRef.current;
+      draftHandleRef.current = null;
+      try {
+        const result = await rollbackUndoBatch(repository, batch, {
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+        });
+        await refreshState();
+        restoreHandle?.restoreDraft(batch.text, batch.blobs);
+        const conflictCount = result.skippedIds.length;
+        pushToast({
+          kind: conflictCount > 0 ? 'error' : 'info',
+          text:
+            conflictCount > 0
+              ? `已恢复输入，但 ${conflictCount} 个对象已被后续修改，未回滚。`
+              : result.deletedIds.length > 0
+                ? '已拒绝本次处理：已删除新建对象并恢复输入。'
+                : '已拒绝本次处理：已恢复修改前的字段与输入。',
+          durationMs: conflictCount > 0 ? 6000 : 4000,
+        });
+      } catch (err) {
+        restoreHandle?.restoreDraft(batch.text, batch.blobs);
+        pushToast({
+          kind: 'error',
+          text: `拒绝失败：${err instanceof Error ? err.message : String(err)}（输入已恢复）`,
+          durationMs: 6000,
+        });
+      }
+    },
+    [nextClock, pushToast, refreshState, syncSettings.device_id]
+  );
+
+  /**
+   * Writes/removes event↔contact attendee relations (src=event, dst=contact,
+   * kind='attendee', actor_kind='human'). Queued so rapid multi-select
+   * toggles apply in order against the latest persisted relations snapshot.
+   */
+  const attendeeWriteQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const handleSetEventAttendees = useCallback(
+    (eventId: string, contactIds: string[]) => {
+      const run = attendeeWriteQueueRef.current.then(async () => {
+        const now = new Date().toISOString();
+        const allRelations = await repository.listRelations();
+        const plan = planAttendeeRelationSync(
+          eventId,
+          allRelations,
+          contactIds,
+          'human',
+          now
+        );
+        for (const relation of plan.put) await repository.putRelation(relation);
+        for (const relation of plan.remove) await repository.deleteRelation(relation);
+        setRelations(await repository.listRelations());
+      });
+      attendeeWriteQueueRef.current = run.catch(() => undefined);
+      return run.catch(async (error) => {
+        const latest = await repository.listRelations().catch(() => null);
+        if (latest) setRelations(latest);
+        showNotice(
+          'error',
+          `保存参与者失败：${error instanceof Error ? error.message : String(error)}`
+        );
+        throw error;
+      });
+    },
+    [showNotice]
   );
 
   const handleNavSelect = useCallback((next: NavView) => {
@@ -858,8 +1019,10 @@ export default function App() {
         targetObjectId?: string;
         /** Prepended to the success notice when new objects were created. */
         noticePrefix?: string;
+        /** Undo batch recorder active during a composer submission. */
+        undoBatch?: UndoBatch | null;
       }
-    ): Promise<string[]> => {
+    ): Promise<TriageRunOutcome> => {
       const modelTag =
         aiSettings.mode === 'custom_openai' ? aiSettings.model_name || 'custom' : '服务端默认';
       const idempotencyKey = buildIdempotencyKey(
@@ -870,6 +1033,7 @@ export default function App() {
       );
       const runId = randomId('run');
       const startTime = new Date().toISOString();
+      options?.undoBatch?.runIds.push(runId);
 
       const pendingRun: ProcessingRun = {
         run_id: runId,
@@ -938,7 +1102,6 @@ export default function App() {
         const outputs: ProcessingOutputRef[] = [];
         const createdIds: string[] = [];
         let updatedCount = 0;
-        let firstResultSpec: string | null = null;
         let pendingRoute: {
           route: CaptureRoute;
           item: {
@@ -1027,6 +1190,9 @@ export default function App() {
         if (options?.targetObjectId) {
           const initialTarget = await repository.getObject(options.targetObjectId);
           if (!initialTarget) throw new Error('找不到当前对象，无法应用作用域输入');
+          if (options?.undoBatch) {
+            await recordUndoObjectBefore(repository, options.undoBatch, initialTarget.object_id);
+          }
           let current = initialTarget;
           const scopedOutputs: ProcessingOutputRef[] = [];
           for (const item of items) {
@@ -1202,16 +1368,17 @@ export default function App() {
           } else if (scopedOutputs.length === 0) {
             setScopeAnswer(null);
           }
-          showNotice(
-            'info',
-            scopedOutputs.length > 0
-              ? formatTriageOutputsNotice(scopedOutputs)
-              : answerText
-                ? 'AI 已针对当前对象作答（只读回答，未修改对象）。'
-                : '原始输入已保存为原件，AI 未给出可合并到该对象的字段变更（可在「历史」中重新解析）。'
-          );
           affectedIds = [current.object_id];
-          return affectedIds;
+          return {
+            affectedIds,
+            kind: 'info',
+            message:
+              scopedOutputs.length > 0
+                ? formatTriageOutputsNotice(scopedOutputs)
+                : answerText
+                  ? 'AI 已针对当前对象作答（只读回答，未修改对象）。'
+                  : '原始输入已保存为原件，AI 未给出可合并到该对象的字段变更（可在「历史」中重新解析）。',
+          };
         }
 
         for (const item of items) {
@@ -1272,6 +1439,9 @@ export default function App() {
                   mergedOps.push(derivedOp);
                 }
               }
+              if (options?.undoBatch) {
+                await recordUndoObjectBefore(repository, options.undoBatch, target.object_id);
+              }
               await repository.putObject({
                 ...updatedObject,
                 raw_entry_ids: Array.from(
@@ -1296,7 +1466,6 @@ export default function App() {
                 summary: `追加到已有对象「${getObjectTitle(target)}」`,
               });
               createdIds.push(target.object_id);
-              if (!firstResultSpec) firstResultSpec = target.spec_urn;
               continue;
             }
           }
@@ -1330,6 +1499,9 @@ export default function App() {
             updated_at: now,
           };
 
+          if (options?.undoBatch) {
+            await recordUndoObjectBefore(repository, options.undoBatch, objectId);
+          }
           await repository.putObject(newObj);
           await repository.putRelation({
             src_id: objectId,
@@ -1360,7 +1532,6 @@ export default function App() {
             summary: `新建${getSpecLabel(item.spec_urn)}「${getObjectTitle(newObj)}」`,
           });
           createdIds.push(objectId);
-          if (!firstResultSpec) firstResultSpec = item.spec_urn;
         }
 
         await repository.putProcessingRun({
@@ -1382,26 +1553,37 @@ export default function App() {
             items: [pendingRoute.item],
             busy: false,
           });
-          showNotice('info', '这条输入可能属于已有对象，请确认是合并还是新建。');
-        } else if (createdIds.length > 0) {
-          if (firstResultSpec) navigateView(resolveViewForSpec(firstResultSpec));
-          setSelectedObjectId(createdIds[0]);
-          showNotice('info', `${options?.noticePrefix ?? ''}${formatTriageOutputsNotice(outputs)}`);
-        } else if (answerText && items.length === 0) {
-          // 非 object 作用域的顶层 answer（如跨对象操作的规范命令句式）直接提示给用户。
-          showNotice('info', answerText);
-        } else if (rawItemsCount > 0 && items.length === 0) {
-          showNotice(
-            'info',
-            'AI 返回的结果超出当前作用域，未写入任何对象（原文已保存为原件）。'
-          );
-        } else {
-          showNotice(
-            'info',
-            '原始输入已保存为原件，AI 未拆解出新的结构化对象（可在「历史」中重新解析）。'
-          );
+          return {
+            affectedIds,
+            kind: 'info',
+            message: '这条输入可能属于已有对象，请确认是合并还是新建。',
+          };
         }
-        return createdIds;
+        if (createdIds.length > 0) {
+          // 输入提交后不自动跳转/不选中对象（避免离开当前视图与滚动位置）；
+          // 需要查看结果时由 toast 上的「查看对象」按钮触发。
+          return {
+            affectedIds: createdIds,
+            kind: 'info',
+            message: `${options?.noticePrefix ?? ''}${formatTriageOutputsNotice(outputs)}`,
+          };
+        }
+        if (answerText && items.length === 0) {
+          // 非 object 作用域的顶层 answer（如跨对象操作的规范命令句式）直接提示给用户。
+          return { affectedIds, kind: 'info', message: answerText };
+        }
+        if (rawItemsCount > 0 && items.length === 0) {
+          return {
+            affectedIds,
+            kind: 'info',
+            message: 'AI 返回的结果超出当前作用域，未写入任何对象（原文已保存为原件）。',
+          };
+        }
+        return {
+          affectedIds,
+          kind: 'info',
+          message: '原始输入已保存为原件，AI 未拆解出新的结构化对象（可在「历史」中重新解析）。',
+        };
       } catch (err) {
         const message = err instanceof Error ? err.message : 'AI 分流请求失败';
         await repository.putProcessingRun({
@@ -1411,14 +1593,14 @@ export default function App() {
           finished_at: new Date().toISOString(),
         });
         await refreshState();
-        showNotice(
-          'error',
-          `${message}（原文已保存为原件，可稍后在「历史」中重新解析）`
-        );
-        return affectedIds;
+        return {
+          affectedIds,
+          kind: 'error',
+          message: `${message}（原文已保存为原件，可稍后在「历史」中重新解析）`,
+        };
       }
     },
-    [aiSettings, nextClock, refreshState, resolveViewForSpec, showNotice, syncSettings.device_id]
+    [aiSettings, nextClock, refreshState, syncSettings.device_id]
   );
 
   const resolveRoutePrompt = async (targetId: string | null) => {
@@ -1537,7 +1719,8 @@ export default function App() {
     specUrn: string,
     rawPayload: Record<string, unknown>,
     tags: string[] = [],
-    rawEntryIds: string[] = []
+    rawEntryIds: string[] = [],
+    undo?: UndoBatch | null
   ): Promise<ShiguangObject> => {
     const hlc = nextClock();
     const now = new Date().toISOString();
@@ -1575,6 +1758,7 @@ export default function App() {
       value_json: JSON.stringify(payload),
       created_at: now,
     };
+    if (undo) await recordUndoObjectBefore(repository, undo, objectId);
     await repository.putObject(newObj);
     await repository.appendOp(op);
     await refreshObjectSlices(objectId, [op]);
@@ -1584,7 +1768,8 @@ export default function App() {
   const buildScopeContext = (
     scope: ScopeComposerScope,
     text: string,
-    extras: ScopeComposerExtras
+    extras: ScopeComposerExtras,
+    undo?: UndoBatch | null
   ): ScopeActionContext => {
     const specUrn = scope.specUrn ?? (scope.kind === 'object' ? selectedObject?.spec_urn : undefined);
     const target =
@@ -1609,12 +1794,13 @@ export default function App() {
       objects: scopedObjects,
       target,
       allObjects: objects,
-      mergeObjects,
-      softDeleteObject: (obj, reason) => softDeleteObject(obj, reason),
+      mergeObjects: (source, target) => mergeObjects(source, target, undo),
+      softDeleteObject: (obj, reason) => softDeleteObject(obj, reason, undefined, 'human', undo),
       aiSettings,
-      patchObject: applyHumanFieldPatch,
-      patchObjectFields: applyHumanFieldPatchBatch,
-      createObject: createScopedObject,
+      patchObject: (obj, path, value) => applyHumanFieldPatch(obj, path, value, 'set', undo),
+      patchObjectFields: (obj, fields) => applyHumanFieldPatchBatch(obj, fields, undo),
+      createObject: (specUrn, payload, tags, rawEntryIds) =>
+        createScopedObject(specUrn, payload, tags, rawEntryIds, undo),
       triage: async (hintText) => {
         const resp = await fetch('/api/ai/triage', {
           method: 'POST',
@@ -1655,6 +1841,59 @@ export default function App() {
     setSubmitting(true);
     // 新的作用域输入开始时先收起上一次的 AI 回答卡，避免跨对象串台。
     setScopeAnswer(null);
+    // Undo batch: every write of this submission records its BEFORE snapshot
+    // so the 30s toast「拒绝」can roll back precisely.
+    const undoBatch = createUndoBatch({
+      id: randomId('undo'),
+      text,
+      blobs: extras.blobs ?? [],
+    });
+    await recordUndoRelationSnapshot(repository, undoBatch);
+
+    const notifyBatchOutcome = async (
+      kind: 'info' | 'error',
+      message: string,
+      preferredObjectId?: string | null
+    ) => {
+      if (!message) return;
+      if (undoBatch.objects.size === 0) {
+        showNotice(kind, message);
+        return;
+      }
+      await finalizeUndoBatch(repository, undoBatch);
+      const isViewable = (id: string | null | undefined): id is string => {
+        if (!id) return false;
+        const entry = undoBatch.objects.get(id);
+        return Boolean(entry?.after && !entry.after.deleted_at);
+      };
+      let viewId: string | null = isViewable(preferredObjectId) ? preferredObjectId : null;
+      if (!viewId) {
+        for (const [id, entry] of undoBatch.objects) {
+          if (entry.before === null && isViewable(id)) {
+            viewId = id;
+            break;
+          }
+        }
+      }
+      if (!viewId) {
+        for (const id of undoBatch.objects.keys()) {
+          if (isViewable(id)) {
+            viewId = id;
+            break;
+          }
+        }
+      }
+      undoBatchesRef.current.set(undoBatch.id, undoBatch);
+      pushToast({
+        id: undoBatch.id,
+        kind,
+        text: message,
+        durationMs: UNDO_WINDOW_MS,
+        rejectable: true,
+        ...(viewId ? { objectId: viewId } : {}),
+      });
+    };
+
     try {
       // Search scope: 检索意图优先，无命中时 AI 兜底建对象；检索动作权威留痕。
       if (scope.kind === 'search') {
@@ -1681,10 +1920,16 @@ export default function App() {
         // No lexical hit: clear both inputs and let AI triage create from this intent.
         setSearchQuery('');
       }
-      const ctx = buildScopeContext(scope, text, extras);
+      const ctx = buildScopeContext(scope, text, extras, undoBatch);
       const handled = await runScopeActionHandlers(ctx);
       if (handled) {
-        if (handled.message) showNotice('info', handled.message);
+        if (handled.message) {
+          await notifyBatchOutcome(
+            'info',
+            handled.message,
+            handled.createdIds?.[0] ?? handled.updatedIds?.[0] ?? null
+          );
+        }
         return;
       }
 
@@ -1702,22 +1947,23 @@ export default function App() {
             command.merge === 'supersede' &&
             typeof merged.status === 'string'
           ) {
-            await handleSetTodoStatus(target, normalizeTodoStatus(merged.status));
+            await handleSetTodoStatus(target, normalizeTodoStatus(merged.status), undoBatch);
           }
           const changedFields: string[] = [];
           for (const [key, value] of Object.entries(merged)) {
             if (key === 'status' && command.merge === 'supersede') continue;
             if (JSON.stringify(value) === JSON.stringify(target.payload[key])) continue;
-            await applyHumanFieldPatch(target, `payload.${key}`, value);
+            await applyHumanFieldPatch(target, `payload.${key}`, value, 'set', undoBatch);
             changedFields.push(key);
           }
-          showNotice(
+          await writeReferenceRelations(text, [target.object_id]);
+          await notifyBatchOutcome(
             'info',
             changedFields.length > 0
               ? `已更新「${getObjectTitle(target)}」：${changedFields.join('、')}`
-              : `「${getObjectTitle(target)}」无字段变更。`
+              : `「${getObjectTitle(target)}」无字段变更。`,
+            target.object_id
           );
-          await writeReferenceRelations(text, [target.object_id]);
           return;
         }
       }
@@ -1738,6 +1984,7 @@ export default function App() {
         hlc,
       };
       await repository.putRawEntry(raw);
+      undoBatch.rawIds.push(raw.raw_id);
 
       if (extras.runTriage === false) {
         // 仅写入了一个 raw：只刷新 rawEntries 切片，不动其它八个切片。
@@ -1757,7 +2004,7 @@ export default function App() {
         ? `${scopeHintBase}\n${intentRulesBlock}`
         : scopeHintBase;
 
-      const affectedIds = await runAITriageForRaw(raw, extras.blobs ?? [], extras.localOnly ?? false, {
+      const outcome = await runAITriageForRaw(raw, extras.blobs ?? [], extras.localOnly ?? false, {
         scopeHint,
         allowedSpecUrns:
           scope.kind === 'object'
@@ -1766,13 +2013,17 @@ export default function App() {
         targetObjectId: scope.kind === 'object' ? scope.objectId : undefined,
         noticePrefix:
           scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
+        undoBatch,
       });
-      await writeReferenceRelations(text, affectedIds);
+      await writeReferenceRelations(text, outcome.affectedIds);
+      await notifyBatchOutcome(outcome.kind, outcome.message, outcome.affectedIds[0] ?? null);
     } catch (err) {
-      showNotice(
-        'error',
-        err instanceof Error ? err.message : '作用域输入处理失败，请稍后重试。'
-      );
+      const message = err instanceof Error ? err.message : '作用域输入处理失败，请稍后重试。';
+      try {
+        await notifyBatchOutcome('error', message);
+      } catch {
+        showNotice('error', message);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -1782,8 +2033,10 @@ export default function App() {
     obj: ShiguangObject,
     path: string,
     value: unknown,
-    opType: SyncOp['op_type'] = 'set'
+    opType: SyncOp['op_type'] = 'set',
+    undo?: UndoBatch | null
   ) => {
+    if (undo) await recordUndoObjectBefore(repository, undo, obj.object_id);
     // Always patch the freshest persisted copy so concurrent field edits from the
     // workspace queue never resurrect a stale payload snapshot.
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
@@ -1911,7 +2164,8 @@ export default function App() {
    */
   const applyHumanFieldPatchBatch = async (
     obj: ShiguangObject,
-    fields: Record<string, unknown>
+    fields: Record<string, unknown>,
+    undo?: UndoBatch | null
   ) => {
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
     let updated = latest;
@@ -1965,6 +2219,7 @@ export default function App() {
       }
     }
     if (ops.length === 0) return;
+    if (undo) await recordUndoObjectBefore(repository, undo, latest.object_id);
     await repository.putObject(updated);
     for (const op of ops) await repository.appendOp(op);
     await refreshObjectSlices(updated.object_id, ops);
@@ -2100,7 +2355,11 @@ export default function App() {
     );
   };
 
-  const handleSetTodoStatus = async (obj: ShiguangObject, nextStatus: TodoStatus) => {
+  const handleSetTodoStatus = async (
+    obj: ShiguangObject,
+    nextStatus: TodoStatus,
+    undo?: UndoBatch | null
+  ) => {
     // Always transition from the freshest copy; every timestamp update is
     // derived in @shiguang/core so list view, board view and workspace agree.
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
@@ -2108,9 +2367,9 @@ export default function App() {
     if (currentStatus === nextStatus) return;
     const now = new Date().toISOString();
     const patch = buildTodoStatusPatch(latest.payload, nextStatus, now);
-    await applyHumanFieldPatch(latest, 'payload.status', nextStatus);
+    await applyHumanFieldPatch(latest, 'payload.status', nextStatus, 'set', undo);
     for (const [key, value] of Object.entries(patch)) {
-      await applyHumanFieldPatch(latest, `payload.${key}`, value);
+      await applyHumanFieldPatch(latest, `payload.${key}`, value, 'set', undo);
     }
   };
 
@@ -2248,7 +2507,10 @@ export default function App() {
     setReparseBusyId(raw.raw_id);
     try {
       const attached = raw.blob_ids.map((id) => blobsById[id]).filter(Boolean);
-      await runAITriageForRaw(raw, attached);
+      const outcome = await runAITriageForRaw(raw, attached);
+      showNotice(outcome.kind, outcome.message, {
+        objectId: outcome.affectedIds[0],
+      });
     } finally {
       setReparseBusyId(null);
     }
@@ -2271,9 +2533,11 @@ export default function App() {
     obj: ShiguangObject,
     reason?: string,
     nextSelectionId?: string | null,
-    actorKind: SyncOp['actor_kind'] = 'human'
+    actorKind: SyncOp['actor_kind'] = 'human',
+    undo?: UndoBatch | null
   ) => {
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    if (undo) await recordUndoObjectBefore(repository, undo, latest.object_id);
     const hlc = nextClock();
     const now = new Date().toISOString();
     const op = buildSoftDeleteOp(latest, {
@@ -2298,7 +2562,11 @@ export default function App() {
    * (`actor_kind: 'system'`), so merging never creates human field locks
    * (existing human locks are preserved and locked target fields are skipped).
    */
-  const mergeObjects = async (source: ShiguangObject, target: ShiguangObject) => {
+  const mergeObjects = async (
+    source: ShiguangObject,
+    target: ShiguangObject,
+    undo?: UndoBatch | null
+  ) => {
     if (source.object_id === target.object_id) return { conflicts: [] };
     const latestSource = (await repository.getObject(source.object_id)) ?? source;
     const latestTarget = (await repository.getObject(target.object_id)) ?? target;
@@ -2310,6 +2578,10 @@ export default function App() {
       nextHlc: () => nextClock(),
       nextOpId: () => randomId('op'),
     });
+    if (undo) {
+      if (ops.length > 0) await recordUndoObjectBefore(repository, undo, latestTarget.object_id);
+      await recordUndoObjectBefore(repository, undo, latestSource.object_id);
+    }
     if (ops.length > 0) {
       let updated = latestTarget;
       const appliedOps: SyncOp[] = [];
@@ -2333,7 +2605,8 @@ export default function App() {
       latestSource,
       mergedIntoReason(latestTarget.object_id),
       latestTarget.object_id,
-      'system'
+      'system',
+      undo
     );
     setRelations(await repository.listRelations());
     return { conflicts: merged.conflicts };
@@ -2624,6 +2897,11 @@ export default function App() {
                 selectedObject.raw_entry_ids?.[0] &&
                   reparseBusyId === selectedObject.raw_entry_ids[0]
               )}
+            relations={relations}
+            contacts={contactObjects}
+            events={eventObjects}
+            onSetEventAttendees={handleSetEventAttendees}
+            onOpenObjectById={openObjectById}
             />
           </EnterOnce>
         </div>
@@ -2638,6 +2916,7 @@ export default function App() {
             }}
             scopeLabel={getObjectTitle(selectedObject)}
             mentionCandidates={mentionCandidates}
+            draftHandleRef={draftHandleRef}
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
@@ -2664,6 +2943,7 @@ export default function App() {
             <ScopeComposer
               scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
               mentionCandidates={mentionCandidates}
+              draftHandleRef={draftHandleRef}
               submitting={submitting}
               onSubmit={handleScopeSubmit}
             />
@@ -2901,6 +3181,8 @@ export default function App() {
         ) : paneView === 'event' ? (
           <EventView
             objects={typeObjects}
+            relations={relations}
+            contacts={contactObjects}
             onSelect={(o) => openObjectById(o.object_id)}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
             onGoCapture={() => navigateView('capture')}
@@ -2952,6 +3234,7 @@ export default function App() {
                 : { kind: 'type', specUrn: typeSpec }
             }
             mentionCandidates={mentionCandidates}
+            draftHandleRef={draftHandleRef}
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
@@ -3036,28 +3319,6 @@ export default function App() {
             </button>
           </div>
         </header>
-        {/* Notice banner for non-capture views */}
-        {notice && view !== 'capture' && (
-          <div
-            role={notice.kind === 'error' ? 'alert' : 'status'}
-            className={`px-4 sm:px-6 py-2 text-xs border-b border-line flex items-center justify-between gap-4 ${
-              notice.kind === 'error'
-                ? 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300'
-                : 'bg-accent-soft text-accent'
-            }`}
-          >
-            <span className="mx-auto max-w-5xl w-full">{notice.text}</span>
-            <button
-              type="button"
-              aria-label="关闭提示"
-              onClick={() => setNotice(null)}
-              className="shrink-0 p-0.5 opacity-80 hover:opacity-100"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
         {/* Content + Optional Desktop Inspector. min-h-0 is required: this row is a
             flex item of the shell column, and `min-height:auto` would let tall
             panes push the row past the viewport height (double scrollbar / clipped
@@ -3081,6 +3342,7 @@ export default function App() {
                 <ScopeComposer
                   scope={{ kind: 'home' }}
                   mentionCandidates={mentionCandidates}
+                  draftHandleRef={draftHandleRef}
                   active={view === 'capture'}
                   submitting={submitting}
                   autoTriage={aiSettings.auto_triage_on_capture}
@@ -3128,6 +3390,7 @@ export default function App() {
                       draftValue={searchQuery}
                       onDraftChange={setSearchQuery}
                       mentionCandidates={mentionCandidates}
+                      draftHandleRef={draftHandleRef}
                       submitting={submitting}
                       onSubmit={handleScopeSubmit}
                     />
@@ -3259,6 +3522,15 @@ export default function App() {
           onDismiss={() => setRoutePrompt(null)}
         />
       )}
+
+      {/* Bottom-right toast host: notices + AI result「查看对象」/「拒绝」 */}
+      <ToastHost
+        toasts={toasts}
+        onExpire={handleToastExpire}
+        onDismiss={handleToastDismiss}
+        onViewObject={handleToastViewObject}
+        onReject={(toastId) => void handleRejectToast(toastId)}
+      />
     </div>
   );
 }

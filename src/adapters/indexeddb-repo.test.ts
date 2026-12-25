@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SPEC_URNS,
+  buildAttendeeRelation,
   type ProcessingOutputRef,
   type ProcessingRun,
   type RawEntry,
@@ -575,6 +576,67 @@ test('local dev data migration: legacy payload fields are normalized and written
     req.onerror = () => reject(req.error);
   });
   assert.equal(metaRow?.value, true);
+});
+
+test('attendee relations persist, dedupe by key, and deleteRelation removes only the targeted pair', async () => {
+  installIndexedDBMock();
+  const repo = new IndexedDBRepository();
+  const first = buildAttendeeRelation(
+    'obj_event_1',
+    'obj_contact_a',
+    'human',
+    '2026-12-25T01:00:00.000Z'
+  );
+  const second = buildAttendeeRelation(
+    'obj_event_1',
+    'obj_contact_b',
+    'human',
+    '2026-12-25T02:00:00.000Z'
+  );
+  const otherKind = {
+    src_id: 'obj_event_1',
+    dst_id: 'obj_contact_a',
+    kind: 'references' as const,
+    actor_kind: 'human' as const,
+    created_at: '2026-12-25T03:00:00.000Z',
+  };
+  await repo.putRelation(first);
+  // Same natural key (src_id::dst_id::kind) overwrites instead of duplicating.
+  await repo.putRelation({ ...first, created_at: '2026-12-25T04:00:00.000Z' });
+  await repo.putRelation(second);
+  await repo.putRelation(otherKind);
+
+  const before = await repo.listRelations('obj_event_1');
+  const attendees = before.filter((r) => r.kind === 'attendee');
+  assert.equal(attendees.length, 2);
+  assert.equal(
+    attendees.find((r) => r.dst_id === 'obj_contact_a')?.created_at,
+    '2026-12-25T04:00:00.000Z'
+  );
+
+  await repo.deleteRelation({
+    src_id: 'obj_event_1',
+    dst_id: 'obj_contact_a',
+    kind: 'attendee',
+  });
+  const after = await repo.listRelations('obj_event_1');
+  assert.deepEqual(
+    after.filter((r) => r.kind === 'attendee').map((r) => r.dst_id),
+    ['obj_contact_b']
+  );
+  // Deleting the attendee pair must not touch the same pair's other kind.
+  assert.ok(
+    after.some(
+      (r) => r.dst_id === 'obj_contact_a' && r.kind === 'references'
+    )
+  );
+  // Deleting a non-existent relation is a harmless no-op.
+  await repo.deleteRelation({
+    src_id: 'obj_event_1',
+    dst_id: 'obj_missing',
+    kind: 'attendee',
+  });
+  assert.equal((await repo.listRelations('obj_event_1')).length, 2);
 });
 
 test('importBundle accepts a legacy export bundle and normalizes old payload fields', async () => {

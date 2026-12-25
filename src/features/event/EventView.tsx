@@ -12,8 +12,13 @@ import {
   MapPin,
   Plus,
   Repeat,
+  Users,
 } from 'lucide-react';
-import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
+import {
+  SPEC_URNS,
+  type ObjectRelation,
+  type ShiguangObject,
+} from '@shiguang/core';
 import {
   EmptyState,
   MetaChip,
@@ -34,12 +39,18 @@ import {
   groupEventsByTime,
   isEventAllDay,
   sortEventsAsc,
+  summarizeEventAttendees,
+  type EventAttendeeSummary,
 } from './eventUtils';
 
 type EventViewId = 'list' | 'calendar';
 
 export interface EventViewProps {
   objects: ShiguangObject[];
+  /** Relations store snapshot (attendee: src=event, dst=contact). */
+  relations?: ObjectRelation[];
+  /** Contact objects used to resolve attendee names. */
+  contacts?: ShiguangObject[];
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
   onGoCapture?: () => void;
@@ -68,10 +79,12 @@ const PRIORITY_LABELS: Record<string, string> = {
 
 function EventRow({
   obj,
+  attendeeSummary,
   onSelect,
   onSetStatus,
 }: {
   obj: ShiguangObject;
+  attendeeSummary?: EventAttendeeSummary;
   onSelect: (obj: ShiguangObject) => void;
   onSetStatus?: (obj: ShiguangObject, next: string) => void | Promise<void>;
 }) {
@@ -129,6 +142,16 @@ function EventRow({
                 {recurrence}
               </MetaChip>
             )}
+            {attendeeSummary && attendeeSummary.count > 0 && (
+              <MetaChip
+                icon={Users}
+                tone="muted"
+                label={`参与者 ${attendeeSummary.count} 人`}
+                title={attendeeSummary.names.join('、')}
+              >
+                {attendeeSummary.label}
+              </MetaChip>
+            )}
             {Array.isArray(obj.tags) &&
               obj.tags.slice(0, 3).map((tag) => (
                 <span key={tag} className="text-[11px] text-ink-muted">
@@ -153,10 +176,12 @@ function EventRow({
 
 function EventList({
   objects,
+  attendeeSummaries,
   onSelect,
   onSetStatus,
 }: {
   objects: ShiguangObject[];
+  attendeeSummaries?: Map<string, EventAttendeeSummary>;
   onSelect: (obj: ShiguangObject) => void;
   onSetStatus?: (obj: ShiguangObject, next: string) => void | Promise<void>;
 }) {
@@ -164,7 +189,13 @@ function EventList({
     <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
       <div className="divide-y divide-line/60">
         {objects.map((obj) => (
-          <EventRow key={obj.object_id} obj={obj} onSelect={onSelect} onSetStatus={onSetStatus} />
+          <EventRow
+            key={obj.object_id}
+            obj={obj}
+            attendeeSummary={attendeeSummaries?.get(obj.object_id)}
+            onSelect={onSelect}
+            onSetStatus={onSetStatus}
+          />
         ))}
       </div>
     </div>
@@ -175,6 +206,8 @@ type EventBucketKey = 'today' | 'upcoming' | 'past';
 
 export default function EventView({
   objects,
+  relations,
+  contacts,
   onSelect,
   onCreate,
   onGoCapture,
@@ -191,6 +224,16 @@ export default function EventView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [events]
   );
+  const attendeeSummaries = useMemo(() => {
+    const map = new Map<string, EventAttendeeSummary>();
+    for (const event of events) {
+      map.set(
+        event.object_id,
+        summarizeEventAttendees(event.object_id, relations, contacts)
+      );
+    }
+    return map;
+  }, [events, relations, contacts]);
 
   const [monthCursor, setMonthCursor] = useState(() => ({
     year: now.getFullYear(),
@@ -228,6 +271,7 @@ export default function EventView({
               <div className="pt-1">
                 <EventList
                   objects={section.items}
+                  attendeeSummaries={attendeeSummaries}
                   onSelect={onSelect}
                   onSetStatus={onSetStatus}
                 />
@@ -314,13 +358,19 @@ export default function EventView({
                       const status =
                         typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
                       const closed = status === 'done' || status === 'cancelled';
+                      const attendeeSummary = attendeeSummaries.get(obj.object_id);
+                      const attendeeCount = attendeeSummary?.count ?? 0;
                       return (
                         <button
                           key={obj.object_id}
                           type="button"
                           onClick={() => onSelect(obj)}
-                          title={`${String(obj.payload?.title ?? '')} · ${formatEventTimeRange(obj)}`}
-                          className={`block w-full truncate rounded px-1 py-0.5 text-left text-[10.5px] transition-colors ${
+                          title={`${String(obj.payload?.title ?? '')} · ${formatEventTimeRange(obj)}${
+                            attendeeCount > 0
+                              ? ` · 参与者 ${attendeeSummary?.names.join('、') ?? ''}`
+                              : ''
+                          }`}
+                          className={`block w-full rounded px-1 py-0.5 text-left text-[10.5px] transition-colors ${
                             closed
                               ? 'bg-surface-muted text-ink-muted line-through'
                               : isEventAllDay(obj)
@@ -328,7 +378,20 @@ export default function EventView({
                                 : 'bg-accent-soft text-accent hover:brightness-95'
                           }`}
                         >
-                          {String(obj.payload?.title ?? '未命名日程')}
+                          <span className="flex items-center gap-1">
+                            <span className="min-w-0 flex-1 truncate">
+                              {String(obj.payload?.title ?? '未命名日程')}
+                            </span>
+                            {attendeeCount > 0 && (
+                              <span
+                                className="inline-flex shrink-0 items-center gap-0.5 tabular-nums opacity-80"
+                                aria-label={`${attendeeCount} 位参与者`}
+                              >
+                                <Users className="h-2.5 w-2.5" aria-hidden="true" />
+                                {attendeeCount}
+                              </span>
+                            )}
+                          </span>
                         </button>
                       );
                     })}

@@ -55,6 +55,12 @@ export interface CaptureSubmitPayload {
   runTriage: boolean;
 }
 
+/** Imperative draft controller used by the toast「拒绝」action to restore input. */
+export interface ComposerDraftHandle {
+  restoreDraft: (text: string, blobs: BlobRecord[]) => void;
+  focus: () => void;
+}
+
 interface CaptureComposerProps {
   submitting: boolean;
   autoTriage: boolean;
@@ -73,6 +79,8 @@ interface CaptureComposerProps {
   mentionCandidates?: MentionCandidate[];
   /** Optional scope selector injected by ScopeComposer (home scope). */
   scopeControl?: React.ReactNode;
+  /** Exposes restoreDraft/focus for the toast「拒绝」undo action. */
+  controllerRef?: React.RefObject<ComposerDraftHandle | null>;
   onSubmit: (payload: CaptureSubmitPayload) => Promise<void>;
 }
 
@@ -187,6 +195,7 @@ export function CaptureComposer({
   clearOnSubmit = true,
   mentionCandidates,
   scopeControl,
+  controllerRef,
   onSubmit,
 }: CaptureComposerProps) {
   const isBottom = variant === 'bottom';
@@ -201,6 +210,30 @@ export function CaptureComposer({
   }, [textValue]);
   const [text, setTextState] = useState('');
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+
+  // Expose imperative draft restoration (rejecting an AI result puts the
+  // original text + attachments back into this composer).
+  useEffect(() => {
+    if (!controllerRef) return;
+    const handle: ComposerDraftHandle = {
+      restoreDraft: (nextText, nextBlobs) => {
+        setTextState(nextText);
+        onTextChange?.(nextText);
+        setAttachments(nextBlobs.map((blob) => ({ ...blob })));
+        setErrorMsg(null);
+        setMentionQuery(null);
+        setIsTyping(false);
+        setCaretIdx(nextText.length);
+        setCaretPos(null);
+        setTypeBeatParity(null);
+      },
+      focus: () => textareaRef.current?.focus(),
+    };
+    controllerRef.current = handle;
+    return () => {
+      if (controllerRef.current === handle) controllerRef.current = null;
+    };
+  }, [controllerRef, onTextChange]);
   const [mentionIndex, setMentionIndex] = useState(0);
   const [attachments, setAttachments] = useState<BlobRecord[]>([]);
   const [dragKind, setDragKind] = useState<DropKind | null>(null);
