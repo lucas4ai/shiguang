@@ -6,6 +6,7 @@ import {
   formatOffsetSuffix,
   parseTriageAnswer,
   resolveTzOffsetMinutes,
+  sanitizeItems,
   sanitizeTodoPayload,
 } from './triage';
 import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
@@ -191,4 +192,88 @@ test('sanitizeTodoPayload partial（对象作用域局部更新）不注入默�
   assert.equal(full.status, 'open');
   assert.equal(full.priority, 'normal');
   assert.equal(full.started_at, nowLocal);
+});
+
+test('sanitizeItems keeps object_id / temp_id references and drops malformed ones (ADR-006 §2.1.1)', () => {
+  const nowLocal = '2026-12-25T11:20:00+08:00';
+  const items = sanitizeItems(
+    [
+      {
+        spec_urn: 'urn:shiguang:object:bill:1',
+        object_id: '  obj_bill_1  ',
+        temp_id: 't1',
+        tags: ['订阅'],
+        payload: { amount: 168 },
+        confidence_note: '更新已有账单',
+      },
+      {
+        spec_urn: 'urn:shiguang:object:event:1',
+        object_id: '   ',
+        temp_id: '',
+        payload: { title: '跟郭飞聚餐' },
+      },
+      {
+        spec_urn: 'urn:shiguang:object:note:1',
+        object_id: 42,
+        temp_id: 'x'.repeat(65),
+        payload: { title: '长标识丢弃' },
+      },
+      {
+        spec_urn: 'urn:shiguang:object:todo:1',
+        object_id: 'x'.repeat(64),
+        tags: [],
+        payload: { title: '64 字保留', status: 'open' },
+      },
+    ],
+    nowLocal,
+    '+08:00'
+  );
+  assert.equal(items.length, 4);
+  assert.equal(items[0]!.object_id, 'obj_bill_1');
+  assert.equal(items[0]!.temp_id, 't1');
+  assert.equal('object_id' in items[1]!, false);
+  assert.equal('temp_id' in items[1]!, false);
+  assert.equal('object_id' in items[2]!, false);
+  assert.equal('temp_id' in items[2]!, false);
+  assert.equal(items[3]!.object_id?.length, 64);
+});
+
+test('sanitizeItems: responses without object_id stay byte-identical to the old shape', () => {
+  const items = sanitizeItems(
+    [{ spec_urn: 'urn:shiguang:object:event:1', tags: [], payload: { title: '开会' } }],
+    '2026-12-25T11:20:00+08:00',
+    '+08:00'
+  );
+  assert.deepEqual(items, [
+    { spec_urn: 'urn:shiguang:object:event:1', tags: [], payload: { title: '开会' } },
+  ]);
+});
+
+test('triage prompt hard rule 12 declares the spoken time-of-day table + reminder rule', () => {
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /口语时段默认时刻表/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /晚上 \/ 今晚 19:00/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /早上 \/ 清早 08:00/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /中午 12:00/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /下午 14:00/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /傍晚 18:00/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /深夜 22:00/);
+  // 明确钟点优先于时段表 + 提醒 = 开始前 1 小时
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /明确钟点一律压过时段表/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /「晚上8点」→ 20:00/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /reminder_at = start_at − 1 小时/);
+});
+
+test('triage prompt + schema declare the optional items[].object_id / temp_id update contract', () => {
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /【候选对象】块读法/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /禁止编造 object_id/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /- \[object_id\] 类型：标题/);
+  const rootProps = TRIAGE_RESPONSE_SCHEMA.properties as Record<string, Record<string, unknown>>;
+  const itemProps = (rootProps.items.items as Record<string, Record<string, unknown>>)
+    .properties as Record<string, Record<string, unknown>>;
+  assert.equal(itemProps.object_id.type, 'string');
+  assert.equal(itemProps.temp_id.type, 'string');
+  assert.match(String(itemProps.object_id.description), /候选对象/);
+  // 两个字段都是 optional（required 仍只有 spec_urn/tags/payload）。
+  const itemRequired = (rootProps.items.items as Record<string, unknown>).required as string[];
+  assert.deepEqual(itemRequired, ['spec_urn', 'tags', 'payload']);
 });

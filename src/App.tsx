@@ -132,6 +132,7 @@ import {
   rollbackUndoBatch,
   type UndoBatch,
 } from './utils/undoBatch';
+import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
 
 /** Result of one AI triage write pass (caller turns it into a toast). */
 interface TriageRunOutcome {
@@ -1017,6 +1018,11 @@ export default function App() {
         scopeHint?: string;
         allowedSpecUrns?: string[];
         targetObjectId?: string;
+        /**
+         * Whitelist of candidate object_ids injected into this request
+         * (ADR-006 §2.1.1): `items[].object_id` may only update one of these.
+         */
+        candidateIds?: string[];
         /** Prepended to the success notice when new objects were created. */
         noticePrefix?: string;
         /** Undo batch recorder active during a composer submission. */
@@ -1086,6 +1092,9 @@ export default function App() {
             tags?: string[];
             payload: Record<string, unknown>;
             confidence_note?: string;
+            /** ADR-006 §2.1.1: update this existing candidate object. */
+            object_id?: string;
+            temp_id?: string;
           }>;
         };
 
@@ -1101,6 +1110,12 @@ export default function App() {
 
         const outputs: ProcessingOutputRef[] = [];
         const createdIds: string[] = [];
+        /** Audit trail of AI claims the client refused to execute (ADR-006 §2.5). */
+        const corrections: string[] = [];
+        const pushCorrection = (message: string) => {
+          const trimmed = message.trim().slice(0, 120);
+          if (trimmed) corrections.push(trimmed);
+        };
         let updatedCount = 0;
         let pendingRoute: {
           route: CaptureRoute;
@@ -1185,6 +1200,165 @@ export default function App() {
           return safePayload;
         };
 
+        /**
+         * Shared partial-update writer (ADR-006 §3.2 / §6 P0): both the
+         * object-detail scope (`targetObjectId`) and the `items[].object_id`
+         * update path run through this ONE implementation —
+         * normalizeItem(partial) → mergeObjectScopedPayload →
+         * buildCaptureUpdateOps(action:'supersede', allowNullClear) + derived
+         * ops, respecting human field locks. Returns ops without writing;
+         * callers persist the object + append the ops.
+         */
+        const applyAIPartialUpdate = async (
+          target: ShiguangObject,
+          item: {
+            spec_urn: string;
+            tags?: string[];
+            payload: Record<string, unknown>;
+            confidence_note?: string;
+          },
+          opts?: { summaryPrefix?: string }
+        ): Promise<{
+          object: ShiguangObject;
+          ops: SyncOp[];
+          output: ProcessingOutputRef | null;
+        }> => {
+          const safePayload = normalizeItem(item, { partial: true });
+          const now = new Date().toISOString();
+          const merged = mergeObjectScopedPayload(target, safePayload, item.tags ?? []);
+          if (target.spec_urn === SPEC_URNS.NOTE) {
+            // AI 不得改写人工维护的笔记派生字段与展示开关。
+            for (const key of [
+              'word_count',
+              'reading_minutes',
+              'last_edited_at',
+              'pinned_at',
+              'render_mode',
+            ]) {
+              delete merged.payload[key];
+            }
+            if (typeof merged.payload.content === 'string') {
+              Object.assign(
+                merged.payload,
+                buildNoteEditPatch(
+                  target.payload as NotePayload,
+                  { content: merged.payload.content },
+                  now
+                )
+              );
+            }
+          }
+          if (target.spec_urn === SPEC_URNS.CONTACT) {
+            const derived = deriveContactReminderFor(merged.payload);
+            if (derived && target.field_locks?.['payload.reminder_at']?.locked_by !== 'human') {
+              merged.payload.reminder_at = derived;
+            }
+          }
+          const nextStatus =
+            target.spec_urn === SPEC_URNS.TODO && typeof merged.payload.status === 'string'
+              ? normalizeTodoStatus(merged.payload.status)
+              : null;
+          const lifecyclePatch = nextStatus
+            ? buildTodoStatusPatch(target.payload, nextStatus, now)
+            : {};
+          if (attachedBlobs.length > 0) {
+            const existingRefs = Array.isArray(target.payload.media_refs)
+              ? (target.payload.media_refs as string[])
+              : [];
+            merged.payload.media_refs = Array.from(
+              new Set([...existingRefs, ...attachedBlobs.map((b) => b.blob_id)])
+            );
+          }
+          const mediaRefsChanged =
+            JSON.stringify(merged.payload.media_refs) !==
+            JSON.stringify(target.payload.media_refs ?? []);
+          const regularPayload = { ...merged.payload };
+          for (const key of Object.keys(lifecyclePatch)) delete regularPayload[key];
+          // media_refs 属于 schema-owned 字段，buildCaptureUpdateOps 会跳过，单独追加 op。
+          delete regularPayload.media_refs;
+          const result = buildCaptureUpdateOps({
+            target,
+            incomingPayload: regularPayload,
+            incomingTags: merged.tags,
+            action: 'supersede',
+            // 局部更新：mergeObjectScopedPayload 已过滤 required /
+            // human-locked 字段，这里允许显式 null 落库清空（reminder_at 置空）。
+            allowNullClear: true,
+            hlc: nextClock(),
+            deviceId: syncSettings.device_id,
+            createdAt: now,
+            opIdPrefix: `op_${raw.raw_id}_${Date.now().toString(36).slice(-4)}`,
+          });
+          let updated = result.object;
+          const ops: SyncOp[] = [...result.ops];
+          if (
+            mediaRefsChanged &&
+            merged.payload.media_refs !== undefined &&
+            !updated.field_locks?.['payload.media_refs']?.locked_by
+          ) {
+            const mediaOp: SyncOp = {
+              op_id: randomId('op'),
+              object_id: updated.object_id,
+              spec_urn: updated.spec_urn,
+              hlc: nextClock(),
+              device_id: syncSettings.device_id,
+              app_id: 'shiguang-web',
+              actor_kind: 'ai',
+              op_type: 'set',
+              path: 'payload.media_refs',
+              merge_hint: 'append',
+              value_json: JSON.stringify(merged.payload.media_refs),
+              created_at: now,
+            };
+            updated = applySyncOp(updated, mediaOp).object;
+            ops.push(mediaOp);
+          }
+          for (const [key, value] of Object.entries(lifecyclePatch)) {
+            const path = `payload.${key}`;
+            if (updated.field_locks?.[path]?.locked_by === 'human') continue;
+            if (JSON.stringify(updated.payload[key]) === JSON.stringify(value)) continue;
+            const derivedOp: SyncOp = {
+              op_id: randomId('op'),
+              object_id: updated.object_id,
+              spec_urn: updated.spec_urn,
+              hlc: nextClock(),
+              device_id: syncSettings.device_id,
+              app_id: 'shiguang-web',
+              actor_kind: 'system',
+              op_type: 'set',
+              path,
+              merge_hint: 'lww',
+              value_json: JSON.stringify(value),
+              created_at: now,
+            };
+            updated = applySyncOp(updated, derivedOp).object;
+            ops.push(derivedOp);
+          }
+          let output: ProcessingOutputRef | null = null;
+          if (ops.length > 0) {
+            const changedFields = Array.from(
+              new Set(
+                ops
+                  .filter((op) => op.path.startsWith('payload.'))
+                  .map((op) => op.path.slice('payload.'.length))
+              )
+            );
+            output = {
+              object_id: updated.object_id,
+              spec_urn: updated.spec_urn,
+              action: 'updated',
+              summary: `${opts?.summaryPrefix ?? '按作用域更新'}「${getObjectTitle(updated)}」：${
+                ops.length
+              } 处变更${
+                changedFields.length > 0
+                  ? `（${changedFields.slice(0, 4).join('、')}${changedFields.length > 4 ? ' 等' : ''}）`
+                  : ''
+              }`,
+            };
+          }
+          return { object: updated, ops, output };
+        };
+
         // Object-detail scope: merge AI output into the one locked object,
         // never create a new object and never navigate away from the detail view.
         if (options?.targetObjectId) {
@@ -1197,141 +1371,10 @@ export default function App() {
           const scopedOutputs: ProcessingOutputRef[] = [];
           for (const item of items) {
             if (item.spec_urn !== initialTarget.spec_urn) continue;
-            const safePayload = normalizeItem(item, { partial: true });
-            const now = new Date().toISOString();
-            const merged = mergeObjectScopedPayload(current, safePayload, item.tags ?? []);
-            if (current.spec_urn === SPEC_URNS.NOTE) {
-              // AI 不得改写人工维护的笔记派生字段与展示开关。
-              for (const key of [
-                'word_count',
-                'reading_minutes',
-                'last_edited_at',
-                'pinned_at',
-                'render_mode',
-              ]) {
-                delete merged.payload[key];
-              }
-              if (typeof merged.payload.content === 'string') {
-                Object.assign(
-                  merged.payload,
-                  buildNoteEditPatch(
-                    current.payload as NotePayload,
-                    { content: merged.payload.content },
-                    now
-                  )
-                );
-              }
-            }
-            if (current.spec_urn === SPEC_URNS.CONTACT) {
-              const derived = deriveContactReminderFor(merged.payload);
-              if (
-                derived &&
-                current.field_locks?.['payload.reminder_at']?.locked_by !== 'human'
-              ) {
-                merged.payload.reminder_at = derived;
-              }
-            }
-            const nextStatus =
-              current.spec_urn === SPEC_URNS.TODO && typeof merged.payload.status === 'string'
-                ? normalizeTodoStatus(merged.payload.status)
-                : null;
-            const lifecyclePatch = nextStatus
-              ? buildTodoStatusPatch(current.payload, nextStatus, now)
-              : {};
-            if (attachedBlobs.length > 0) {
-              const existingRefs = Array.isArray(current.payload.media_refs)
-                ? (current.payload.media_refs as string[])
-                : [];
-              merged.payload.media_refs = Array.from(
-                new Set([...existingRefs, ...attachedBlobs.map((b) => b.blob_id)])
-              );
-            }
-            const mediaRefsChanged =
-              JSON.stringify(merged.payload.media_refs) !==
-              JSON.stringify(current.payload.media_refs ?? []);
-            const regularPayload = { ...merged.payload };
-            for (const key of Object.keys(lifecyclePatch)) delete regularPayload[key];
-            // media_refs 属于 schema-owned 字段，buildCaptureUpdateOps 会跳过，单独追加 op。
-            delete regularPayload.media_refs;
-            const result = buildCaptureUpdateOps({
-              target: current,
-              incomingPayload: regularPayload,
-              incomingTags: merged.tags,
-              action: 'supersede',
-              // 对象作用域局部更新：mergeObjectScopedPayload 已过滤 required /
-              // human-locked 字段，这里允许显式 null 落库清空（reminder_at 置空）。
-              allowNullClear: true,
-              hlc: nextClock(),
-              deviceId: syncSettings.device_id,
-              createdAt: now,
-              opIdPrefix: `op_${raw.raw_id}_${Date.now().toString(36).slice(-4)}`,
-            });
-            let updated = result.object;
-            const ops: SyncOp[] = [...result.ops];
-            if (
-              mediaRefsChanged &&
-              merged.payload.media_refs !== undefined &&
-              !updated.field_locks?.['payload.media_refs']?.locked_by
-            ) {
-              const mediaOp: SyncOp = {
-                op_id: randomId('op'),
-                object_id: updated.object_id,
-                spec_urn: updated.spec_urn,
-                hlc: nextClock(),
-                device_id: syncSettings.device_id,
-                app_id: 'shiguang-web',
-                actor_kind: 'ai',
-                op_type: 'set',
-                path: 'payload.media_refs',
-                merge_hint: 'append',
-                value_json: JSON.stringify(merged.payload.media_refs),
-                created_at: now,
-              };
-              updated = applySyncOp(updated, mediaOp).object;
-              ops.push(mediaOp);
-            }
-            for (const [key, value] of Object.entries(lifecyclePatch)) {
-              const path = `payload.${key}`;
-              if (updated.field_locks?.[path]?.locked_by === 'human') continue;
-              if (JSON.stringify(updated.payload[key]) === JSON.stringify(value)) continue;
-              const derivedOp: SyncOp = {
-                op_id: randomId('op'),
-                object_id: updated.object_id,
-                spec_urn: updated.spec_urn,
-                hlc: nextClock(),
-                device_id: syncSettings.device_id,
-                app_id: 'shiguang-web',
-                actor_kind: 'system',
-                op_type: 'set',
-                path,
-                merge_hint: 'lww',
-                value_json: JSON.stringify(value),
-                created_at: now,
-              };
-              updated = applySyncOp(updated, derivedOp).object;
-              ops.push(derivedOp);
-            }
-            current = updated;
-            for (const op of ops) await repository.appendOp(op);
-            if (ops.length > 0) {
-              const changedFields = Array.from(
-                new Set(
-                  ops
-                    .filter((op) => op.path.startsWith('payload.'))
-                    .map((op) => op.path.slice('payload.'.length))
-                )
-              );
-              scopedOutputs.push({
-                object_id: current.object_id,
-                spec_urn: current.spec_urn,
-                action: 'updated',
-                summary: `按作用域更新「${getObjectTitle(current)}」：${ops.length} 处变更${
-                  changedFields.length > 0
-                    ? `（${changedFields.slice(0, 4).join('、')}${changedFields.length > 4 ? ' 等' : ''}）`
-                    : ''
-                }`,
-              });
-            }
+            const applied = await applyAIPartialUpdate(current, item);
+            current = applied.object;
+            for (const op of applied.ops) await repository.appendOp(op);
+            if (applied.output) scopedOutputs.push(applied.output);
           }
           const now = new Date().toISOString();
           current = {
@@ -1381,7 +1424,66 @@ export default function App() {
           };
         }
 
+        const createdEventIds: string[] = [];
         for (const item of items) {
+          // ADR-006 §2.1.1: items[].object_id = update this existing object.
+          // The id must be in the candidate whitelist (candidates ∪ object-scope
+          // target); anything else is dropped and the item falls back to the
+          // new-object path (never write to an unknown id).
+          const claimedObjectId = typeof item.object_id === 'string' ? item.object_id.trim() : '';
+          if (claimedObjectId) {
+            const whitelisted =
+              claimedObjectId === options?.targetObjectId ||
+              (options?.candidateIds ?? []).includes(claimedObjectId);
+            const claimedTarget = whitelisted ? await repository.getObject(claimedObjectId) : null;
+            if (
+              whitelisted &&
+              claimedTarget &&
+              !claimedTarget.deleted_at &&
+              !claimedTarget.purged_at &&
+              claimedTarget.spec_urn === item.spec_urn
+            ) {
+              if (options?.undoBatch) {
+                await recordUndoObjectBefore(
+                  repository,
+                  options.undoBatch,
+                  claimedTarget.object_id
+                );
+              }
+              const applied = await applyAIPartialUpdate(claimedTarget, item, {
+                summaryPrefix: '更新已有对象',
+              });
+              if (applied.ops.length > 0) {
+                const now = new Date().toISOString();
+                const updatedObject = {
+                  ...applied.object,
+                  raw_entry_ids: Array.from(
+                    new Set([...(applied.object.raw_entry_ids ?? []), raw.raw_id])
+                  ),
+                };
+                await repository.putObject(updatedObject);
+                for (const op of applied.ops) await repository.appendOp(op);
+                await repository.putRelation({
+                  src_id: claimedTarget.object_id,
+                  dst_id: raw.raw_id,
+                  kind: 'derived_from',
+                  actor_kind: 'ai',
+                  created_at: now,
+                });
+                updatedCount += 1;
+                if (applied.output) outputs.push(applied.output);
+                createdIds.push(claimedTarget.object_id);
+              } else {
+                pushCorrection(
+                  `item#${items.indexOf(item) + 1} object_id=${claimedObjectId} produced no changes`
+                );
+              }
+              continue;
+            }
+            pushCorrection(
+              `item#${items.indexOf(item) + 1} object_id=${claimedObjectId} not in candidates → created instead`
+            );
+          }
           const safePayload = normalizeItem(item);
           const incomingTitle = typeof safePayload.title === 'string' ? safePayload.title : '';
           const route = routeCapture(
@@ -1532,6 +1634,44 @@ export default function App() {
             summary: `新建${getSpecLabel(item.spec_urn)}「${getObjectTitle(newObj)}」`,
           });
           createdIds.push(objectId);
+          if (item.spec_urn === SPEC_URNS.EVENT) createdEventIds.push(objectId);
+        }
+
+        // ADR-006 §6 P0: client-side attendee fallback — a newly created event
+        // links the contacts whose title appears in the raw text (unique match
+        // only, so two same-named contacts never get attached by guesswork).
+        const attendeeNames: string[] = [];
+        if (createdEventIds.length > 0) {
+          try {
+            const liveContacts = (await repository.listObjects()).filter(
+              (o) => o.spec_urn === SPEC_URNS.CONTACT && !o.deleted_at && !o.purged_at
+            );
+            const matchedContacts = matchAttendeeContacts(
+              raw.content_text ?? '',
+              liveContacts
+            );
+            if (matchedContacts.length > 0) {
+              const now = new Date().toISOString();
+              for (const eventId of createdEventIds) {
+                for (const contact of matchedContacts) {
+                  await repository.putRelation({
+                    src_id: eventId,
+                    dst_id: contact.object_id,
+                    kind: 'attendee',
+                    actor_kind: 'ai',
+                    created_at: now,
+                  });
+                }
+              }
+              for (const contact of matchedContacts) {
+                const name = getObjectTitle(contact);
+                if (name && !attendeeNames.includes(name)) attendeeNames.push(name);
+              }
+            }
+          } catch {
+            // The event itself is already written; attendee linking is best-effort.
+            pushCorrection('attendee fallback failed: relations not written');
+          }
         }
 
         await repository.putProcessingRun({
@@ -1540,6 +1680,7 @@ export default function App() {
           model_name: data.model_name || pendingRun.model_name,
           status: 'succeeded',
           outputs,
+          ...(corrections.length > 0 ? { output_corrections: corrections } : {}),
           finished_at: new Date().toISOString(),
         });
 
@@ -1565,7 +1706,9 @@ export default function App() {
           return {
             affectedIds: createdIds,
             kind: 'info',
-            message: `${options?.noticePrefix ?? ''}${formatTriageOutputsNotice(outputs)}`,
+            message: `${options?.noticePrefix ?? ''}${formatTriageOutputsNotice(outputs)}${
+              attendeeNames.length > 0 ? `关联参与人：${attendeeNames.join('、')}。` : ''
+            }`,
           };
         }
         if (answerText && items.length === 0) {
@@ -1999,7 +2142,18 @@ export default function App() {
         intentRules,
         scope.kind === 'home' ? 'home' : scope.kind
       );
-      const scopeHintBase = buildScopeHint(scope, extras.selectedSpecUrns, ctx.target);
+      // ADR-006 §6 P0：候选对象注入（home / type 作用域），拼在 scope 锁定提示之后。
+      // object 作用域已通过【当前对象完整信息】注入全字段，无需重复候选块。
+      const candidateBlock =
+        scope.kind === 'home' || scope.kind === 'type'
+          ? buildCandidateBlock(text, objects, scope)
+          : { block: '', ids: [] as string[] };
+      const scopeHintBase = buildScopeHint(
+        scope,
+        extras.selectedSpecUrns,
+        ctx.target,
+        candidateBlock.block
+      );
       const scopeHint = intentRulesBlock
         ? `${scopeHintBase}\n${intentRulesBlock}`
         : scopeHintBase;
@@ -2011,6 +2165,7 @@ export default function App() {
             ? [ctx.target?.spec_urn ?? scope.specUrn ?? '']
             : resolveAllowedSpecUrns(scope, extras.selectedSpecUrns),
         targetObjectId: scope.kind === 'object' ? scope.objectId : undefined,
+        candidateIds: candidateBlock.ids,
         noticePrefix:
           scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
         undoBatch,

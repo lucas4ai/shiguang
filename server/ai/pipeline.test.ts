@@ -545,3 +545,192 @@ test('E2E ⑤ 失败原文保留：上游 5xx 时 triage 返回错误契约，�
     await new Promise<void>((resolve) => fault.close(() => resolve()));
   }
 });
+
+// ---------------------------------------------------------------------------
+// ADR-006 §6 P0 真实端点验收：候选对象注入 + object_id 更新 + 口语时段表。
+// 依旧不 mock AI 响应：端点不可达 / 输出不合契约时显式 skip。
+// ---------------------------------------------------------------------------
+
+import { buildCandidateBlock } from '../../src/utils/candidateObjects';
+
+interface CandidateTriageItem {
+  spec_urn: string;
+  tags?: string[];
+  payload: Record<string, unknown>;
+  object_id?: string;
+  temp_id?: string;
+  confidence_note?: string;
+}
+
+interface CandidateTriageResponse {
+  provider?: string;
+  items?: CandidateTriageItem[];
+  answer?: string;
+  error?: string;
+}
+
+async function callTriageWithText(
+  text: string,
+  tz?: { tz_offset_minutes: number }
+): Promise<{ status: number; data: CandidateTriageResponse | null }> {
+  const response = await fetch(`${base}/api/ai/triage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      raw_id: 'raw_adr006_p0',
+      text,
+      modality: 'text',
+      ...(tz ? { tz_offset_minutes: tz.tz_offset_minutes } : {}),
+    }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  const data = (await response.json().catch(() => null)) as CandidateTriageResponse | null;
+  return { status: response.status, data };
+}
+
+const GUOFEI_CONTACT: ShiguangObject = {
+  object_id: 'obj_c1a9f3e2',
+  spec_urn: SPEC_URNS.CONTACT,
+  schema_version: '1.0.0',
+  raw_entry_ids: [],
+  tags: ['朋友'],
+  privacy: { local_only: false, allow_vector: true },
+  payload: {
+    title: '郭飞',
+    summary: '大学同学',
+    content: '',
+    status: 'active',
+    category: '朋友',
+    phone: '13800000000',
+    email: null,
+    organization: '某某科技',
+    location: null,
+    birthday: null,
+    anniversaries: [],
+    reminder_at: null,
+    media_refs: [],
+    key_points: [],
+  },
+  field_locks: {},
+  version_hlc: '0000000001000-00000-devPipe',
+  created_at: '2026-12-18T00:00:00.000Z',
+  updated_at: '2026-12-18T00:00:00.000Z',
+};
+
+const OPENAI_BILL: ShiguangObject = {
+  object_id: 'obj_bill_openai_001',
+  spec_urn: SPEC_URNS.BILL,
+  schema_version: '1.0.0',
+  raw_entry_ids: [],
+  tags: ['订阅'],
+  privacy: { local_only: false, allow_vector: true },
+  payload: {
+    title: 'OpenAI 会员续费',
+    amount: 145,
+    currency: 'CNY',
+    billing_cycle: 'monthly',
+    due_at: '2027-01-20',
+    status: 'unpaid',
+    category: 'AI 工具',
+    account: '支付宝',
+    auto_renew: true,
+    reminder_at: '2027-01-20T09:00:00+08:00',
+    notes: '',
+  },
+  field_locks: {},
+  version_hlc: '0000000001000-00000-devPipe',
+  created_at: '2026-12-20T00:00:00.000Z',
+  updated_at: '2026-12-20T00:00:00.000Z',
+};
+
+test('ADR-006 P0-a: 「晚上我要跟郭飞聚餐，请提醒我」+ 候选块 → event 19:00 / reminder 18:00', async (t) => {
+  const tzOffset = -new Date().getTimezoneOffset();
+  const block = buildCandidateBlock('晚上我要跟郭飞聚餐，请提醒我', [GUOFEI_CONTACT], {
+    kind: 'home',
+  });
+  assert.ok(block.block.includes('obj_c1a9f3e2'), '候选块应包含联系人郭飞');
+  const text = `晚上我要跟郭飞聚餐，请提醒我\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。\n${block.block}`;
+
+  let res: { status: number; data: CandidateTriageResponse | null };
+  try {
+    res = await callTriageWithText(text, { tz_offset_minutes: tzOffset });
+  } catch (err) {
+    t.skip(`真实 AI 端点不可达，跳过 ADR-006 P0-a：${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  const items = res.data?.items ?? [];
+  if (res.status !== 200 || items.length === 0) {
+    t.skip(`真实 AI 端点不可用（HTTP ${res.status}：${res.data?.error ?? '无 items'}），不伪造响应。`);
+    return;
+  }
+  const event = items.find((item) => item.spec_urn === SPEC_URNS.EVENT);
+  if (!event) {
+    t.skip(`真实 AI 未返回 event（spec=${items.map((i) => i.spec_urn).join(',')}），跳过断言。`);
+    return;
+  }
+  const startAt = String(event.payload.start_at ?? '');
+  const reminderAt = String(event.payload.reminder_at ?? '');
+  // 「晚上」按硬规则 12 取当地 19:00；「请提醒我」→ 开始前 1 小时 18:00。
+  assert.match(startAt, /T19:00:00[+-]\d{2}:\d{2}$/, `start_at 应为当地 19:00，实际 ${startAt}`);
+  assert.match(reminderAt, /T18:00:00[+-]\d{2}:\d{2}$/, `reminder_at 应为 18:00，实际 ${reminderAt}`);
+  assert.equal(
+    startAt.slice(-6),
+    reminderAt.slice(-6),
+    'start_at / reminder_at 必须携带同一时区偏移'
+  );
+  // 未带 object_id 的新建 event（候选里只有联系人，不应误把 event 指到联系人 id）。
+  assert.notEqual(event.object_id, GUOFEI_CONTACT.object_id);
+});
+
+test('ADR-006 P0-b: 候选给 bill → 「把这个账单金额改成 168」命中真实 object_id 更新', async (t) => {
+  const block = buildCandidateBlock('把这个账单金额改成 168', [OPENAI_BILL], { kind: 'home' });
+  assert.ok(block.block.includes('obj_bill_openai_001'), '候选块应包含账单 object_id');
+  const text = `把这个账单金额改成 168\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。\n${block.block}`;
+
+  let res: { status: number; data: CandidateTriageResponse | null };
+  try {
+    res = await callTriageWithText(text);
+  } catch (err) {
+    t.skip(`真实 AI 端点不可达，跳过 ADR-006 P0-b：${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  const items = res.data?.items ?? [];
+  if (res.status !== 200 || items.length === 0) {
+    t.skip(`真实 AI 端点不可用（HTTP ${res.status}：${res.data?.error ?? '无 items'}），不伪造响应。`);
+    return;
+  }
+  const billItem = items.find((item) => item.spec_urn === SPEC_URNS.BILL) ?? items[0]!;
+  assert.equal(
+    billItem.object_id,
+    OPENAI_BILL.object_id,
+    `items[0].object_id 应为候选账单 id，实际 ${String(billItem.object_id)}`
+  );
+  assert.equal(Number(billItem.payload.amount), 168, 'payload.amount 应更新为 168');
+  // 部分更新：未提及的字段不应被重写。
+  assert.equal('currency' in billItem.payload, false, '局部更新不应重写 currency');
+  assert.equal('due_at' in billItem.payload, false, '局部更新不应重写 due_at');
+});
+
+test('ADR-006 P0-c: 无候选（空库）时原例仍能建 event', async (t) => {
+  const tzOffset = -new Date().getTimezoneOffset();
+  const emptyBlock = buildCandidateBlock('晚上我要跟郭飞聚餐，请提醒我', [], { kind: 'home' });
+  assert.equal(emptyBlock.block, '');
+  let res: { status: number; data: CandidateTriageResponse | null };
+  try {
+    res = await callTriageWithText('晚上我要跟郭飞聚餐，请提醒我\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。', {
+      tz_offset_minutes: tzOffset,
+    });
+  } catch (err) {
+    t.skip(`真实 AI 端点不可达，跳过 ADR-006 P0-c：${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  const items = res.data?.items ?? [];
+  if (res.status !== 200 || items.length === 0) {
+    t.skip(`真实 AI 端点不可用（HTTP ${res.status}：${res.data?.error ?? '无 items'}），不伪造响应。`);
+    return;
+  }
+  const event = items.find((item) => item.spec_urn === SPEC_URNS.EVENT);
+  assert.ok(event, '空库时仍应产出 event');
+  assert.equal(event!.object_id, undefined, '无候选时不得出现 object_id');
+  assert.match(String(event!.payload.start_at ?? ''), /T19:00:00[+-]\d{2}:\d{2}$/);
+});

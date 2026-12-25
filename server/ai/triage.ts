@@ -28,6 +28,14 @@ export interface TriageItem {
   spec_urn: string;
   tags: string[];
   payload: Record<string, unknown>;
+  /**
+   * ADR-006 §2.1.1: when present the item UPDATES this existing object
+   * instead of creating a new one. Only ever a whitelisted candidate id — the
+   * server keeps the shape, the client does the existence check.
+   */
+  object_id?: string;
+  /** Optional per-item temp name so later items can reference a new object. */
+  temp_id?: string;
   confidence_note?: string;
 }
 
@@ -266,7 +274,19 @@ export function parseTriageAnswer(raw: unknown): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-function sanitizeItems(
+function sanitizeRefField(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 64) return undefined;
+  return trimmed;
+}
+
+/**
+ * Shape-only item sanitizer (ADR-006 §2.1.1): keeps the optional `object_id` /
+ * `temp_id` references (non-empty string, ≤ 64 chars) alongside the existing
+ * fields. Unknown / malformed references are dropped, never passed through.
+ */
+export function sanitizeItems(
   raw: unknown,
   nowLocalIso: string,
   offsetSuffix: string,
@@ -287,6 +307,8 @@ function sanitizeItems(
       ? record.tags.filter((tag): tag is string => typeof tag === 'string').slice(0, 12)
       : [];
     const note = typeof record.confidence_note === 'string' ? record.confidence_note.trim() : '';
+    const objectId = sanitizeRefField(record.object_id);
+    const tempId = sanitizeRefField(record.temp_id);
     items.push({
       spec_urn: specUrn,
       tags,
@@ -294,6 +316,8 @@ function sanitizeItems(
         specUrn === 'urn:shiguang:object:todo:1'
           ? sanitizeTodoPayload(payload, nowLocalIso, offsetSuffix, { partial: partialTodo })
           : payload,
+      ...(objectId ? { object_id: objectId } : {}),
+      ...(tempId ? { temp_id: tempId } : {}),
       ...(note ? { confidence_note: note } : {}),
     });
   }

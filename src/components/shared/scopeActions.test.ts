@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SPEC_URNS, applySyncOp, type ShiguangObject } from '@shiguang/core';
 import { getObjectViewStorageKey, resolveStatus } from '../../design';
 import {
+  appendCandidateBlock,
   buildMergeTargetOps,
   buildObjectContextBlock,
   buildScopeHint,
@@ -21,6 +22,7 @@ import {
   resolveAllowedSpecUrns,
   runScopeActionHandlers,
 } from './scopeActions';
+import { CANDIDATE_BLOCK_HEADER } from '../../utils/candidateObjects';
 
 function makeObject(specUrn: string, payload: Record<string, unknown>, extra: Partial<ShiguangObject> = {}): ShiguangObject {
   return {
@@ -129,6 +131,27 @@ test('object scope hint injects the full target payload as 当前对象完整信
   // 非 object 作用域不注入对象上下文。
   assert.ok(!buildScopeHint({ kind: 'type', specUrn: SPEC_URNS.BILL }, [], bill).includes('【当前对象完整信息】'));
   assert.equal(buildObjectContextBlock(null), '');
+});
+
+test('scope hint appends the 候选对象 block after the scope lock hint (ADR-006 P0)', () => {
+  const block = CANDIDATE_BLOCK_HEADER + '\n- [obj_9] 联系人：郭飞';
+  const hint = buildScopeHint({ kind: 'home' }, [], null, block);
+  // 块拼在 scope 锁定提示之后。
+  const lockIndex = hint.indexOf('【范围选择：全部】');
+  const blockIndex = hint.indexOf('【候选对象】');
+  assert.ok(lockIndex >= 0);
+  assert.ok(blockIndex > lockIndex);
+  assert.ok(hint.includes('- [obj_9] 联系人：郭飞'));
+
+  const typeHint = buildScopeHint({ kind: 'type', specUrn: SPEC_URNS.EVENT }, [], null, block);
+  assert.ok(typeHint.indexOf('【候选对象】') > typeHint.indexOf('【作用域锁定】'));
+
+  // 空块 / 省略参数与既有调用逐字节一致。
+  const plain = buildScopeHint({ kind: 'home' }, [], null);
+  assert.equal(buildScopeHint({ kind: 'home' }, [], null, ''), plain);
+  assert.equal(appendCandidateBlock(plain, ''), plain);
+  assert.equal(appendCandidateBlock(plain, undefined), plain);
+  assert.equal(appendCandidateBlock(plain, block), `${plain}\n${block}`);
 });
 
 test('mergeObjectScopedPayload appends text, unions arrays and respects human locks', () => {

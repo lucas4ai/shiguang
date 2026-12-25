@@ -134,6 +134,12 @@ export interface ProcessingRun {
   prompt_version: string;
   status: RunStatus;
   outputs: ProcessingOutputRef[];
+  /**
+   * Optional audit trail (ADR-006 §2.5): what the AI asked for but the client
+   * refused to execute (unknown object_id dropped, out-of-scope updates…).
+   * Each entry ≤ 120 chars; absent when nothing was corrected.
+   */
+  output_corrections?: string[];
   error_message?: string | null;
   created_at: string;
   finished_at?: string | null;

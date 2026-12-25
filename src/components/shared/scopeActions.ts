@@ -202,11 +202,36 @@ export function buildObjectContextBlock(target: ShiguangObject | null | undefine
 }
 
 /**
+ * Appends the client-built 【候选对象】 block after a scope hint (ADR-006 §2.0).
+ * An empty block is a no-op so old callers stay byte-identical.
+ */
+export function appendCandidateBlock(hint: string, candidateBlock?: string | null): string {
+  const block = (candidateBlock ?? '').trim();
+  if (!block) return hint;
+  return hint ? `${hint}\n${block}` : block;
+}
+
+/**
  * Builds a client-side scope instruction appended to the triage request text.
  * The stored RawEntry keeps the user's original text untouched; no server
  * changes are required.
+ *
+ * `candidateBlock` (optional, ADR-006 §6 P0) is appended AFTER the scope lock
+ * hint — home / type scopes only; object scope already injects the full object.
  */
 export function buildScopeHint(
+  scope: ScopeComposerScope,
+  selectedSpecUrns: readonly string[] = [],
+  target: ShiguangObject | null = null,
+  candidateBlock = ''
+): string {
+  return appendCandidateBlock(
+    buildScopeHintCore(scope, selectedSpecUrns, target),
+    candidateBlock
+  );
+}
+
+function buildScopeHintCore(
   scope: ScopeComposerScope,
   selectedSpecUrns: readonly string[] = [],
   target: ShiguangObject | null = null

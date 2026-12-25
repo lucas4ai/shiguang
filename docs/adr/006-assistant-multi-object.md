@@ -1,6 +1,6 @@
 # ADR-006：AI 助手「多对象交叉」能力（候选注入 + 关系编排 + 复合场景）
 
-- 状态：Accepted（设计稿；**实施进度**：撤销批 30s + 右下角 ToastHost 已落（`src/utils/undoBatch.ts`、`src/components/shared/Toast.tsx`，与本文 §3.4 同步更新）；P0 候选对象注入 + relations 契约 + 时段表按 §6 实施）
+- 状态：Accepted（设计稿；**实施进度**：撤销批 30s + 右下角 ToastHost 已落（`src/utils/undoBatch.ts`、`src/components/shared/Toast.tsx`，与本文 §3.4 同步更新）；**§6 P0 已实施**（候选对象注入 `src/utils/candidateObjects.ts`、口语时段表 `src/utils/timeOfDay.ts`、`items[].object_id` 更新 + `applyAIPartialUpdate`、attendee 客户端兜底 + 撤销批关系回滚，均带单测与真实端点用例）；P1（`relations[]` 契约 / 编排器 / 多对象 toast 摘要）与 P2 未实施）
 - 代码依据：`server/ai/prompt.ts`、`server/ai/triage.ts`、`server/ai/app.ts`、`src/App.tsx`、`src/components/shared/scopeActions.ts`、`src/utils/intentRules.ts`、`src/utils/semanticRecall.ts`、`src/adapters/indexeddb-repo.ts`、`packages/core/src/{search-index,capture-router,object-references,types}.ts`、`packages/spec/schemas/*.json`
 - 关联：`docs/adr/004-ai-orchestration.md`（C5 跨对象操作契约、§2 answer 契约）、`docs/adr/003-retrieval.md`（倒排/语义召回）、`docs/adr/005-object-recipes.md`（event / contact / `attendee` 关系）、`docs/schema-contract.md`、`docs/api-contract.md`
 - 日期：2026-12-25
@@ -216,15 +216,17 @@ user text (拼接顺序，向后兼容既有三段):
 
 | 说法 | 默认 `start_at` 当地时刻 | 说明 |
 | --- | --- | --- |
-| 凌晨 | 00:30 | |
+| 凌晨 | 00:00 | P0 实施值（`TIME_OF_DAY_TABLE` / 硬规则 12） |
 | 早上 / 清早 | 08:00 | |
-| 上午 | 09:30 | |
+| 上午 | 09:00 | |
 | 中午 | 12:00 | |
-| 下午 | 15:00 | |
+| 下午 | 14:00 | |
 | 傍晚 | 18:00 | |
 | 晚上 / 今晚 | **19:00** | owner 原例「晚上聚餐」→ 19:00 |
-| 深夜 | 23:00 | |
+| 深夜 | 22:00 | |
 | 全天/某日无时段 | `all_day = true`（`00:00:00` 起） | 沿用硬规则 10 |
+
+> P0 实施值以上表为准，代码镜像见 `src/utils/timeOfDay.ts`（`TIME_OF_DAY_TABLE` / `resolveDefaultStart` / `deriveReminderFromStart`），prompt 硬规则 12 与之一字对应（`server/ai/prompt.ts`）。
 
 - **带钟点就照钟点**（「晚上8点」→ 20:00，硬规则 4 不变）；时段表只在**无明确钟点**时生效。
 - **`reminder_at` 派生**（仅当用户说了「提醒我/提示我/叫我」且未给具体提醒时刻）：event → `start_at − 1h`（取整到半点：19:00 → 18:00）；todo → 若 `due_at` 有值则 `−1h`，否则与 `start_at` 同刻；bill → 沿用既有 `due_at 当天 09:00` 规则（硬规则 4 补充段，不变）。
@@ -476,6 +478,15 @@ src/App.tsx                    ← 执行器：按 plan 逐条写库（复用既
 
 ### P0 —— 候选注入 + `object_id` 更新 + 口语时段表 + attendee 客户端兜底（**不改 prompt 关系契约**）
 
+> **状态：已实施（2026-12-25）**。落地与上表的差异 / 补充说明：
+> - 候选块行格式按「`- [object_id] 类型：标题 ｜ 关键字段摘要`」落地（`CANDIDATE_BLOCK_HEADER` 说明块读法），作用域窗口按 **home 全量 / type 仅该 spec / object & search 不注入**（object 作用域已由【当前对象完整信息】给全字段）；单条 ≤140 字、整块 ≤1800 字、命中 top-8 + 每 spec 最近 1 条补位 ≤4、总 ≤10。
+> - `buildScopeHint(scope, selectedSpecUrns, target, candidateBlock?)` 增可选第 4 参（另有 `appendCandidateBlock(hint, block)`），空块时与旧调用逐字节一致。
+> - `runAITriageForRaw` 新增 `applyAIPartialUpdate` 共用函数（object 作用域与 `items[].object_id` 更新共用同一套 `mergeObjectScopedPayload` + `buildCaptureUpdateOps(action:'supersede', allowNullClear)` + 人工锁）；`object_id` 白名单 = 本次候选 `ids` ∪ object 作用域 target，越界/已删/spec 不符 → 丢弃该 `object_id` 按新建处理并写 `ProcessingRun.output_corrections`（`ProcessingRun.output_corrections?: string[]` 已加入 `packages/core/src/types.ts`）。
+> - attendee 兜底：新建 event × 全库 live contact 标题子串唯一命中（同名不唯一跳过、标题 <2 字跳过、长标题遮蔽其前缀）→ `putRelation(attendee, actor_kind:'ai')`；toast 追加「关联参与人：X。」；同批新建 event + attendee 关系走既有 UndoBatch 的 relations 快照/回滚（拒绝时一并删除）。
+> - `server/ai/triage.ts` 的 `sanitizeItems` 导出并保留 `object_id` / `temp_id`（非空字符串 ≤64 字，否则丢弃字段）；`/api/ai/triage` 现在也透传客户端 `tz_offset_minutes` / `time_zone`（此前被忽略）。
+> - 单测：`src/utils/candidateObjects.test.ts`、`src/utils/timeOfDay.test.ts`、`server/ai/triage.test.ts`（sanitize + prompt 硬规则 12 / object_id 契约）、`src/components/shared/scopeActions.test.ts`（候选块注入）；真实端点：`server/ai/pipeline.test.ts` 的 P0-a/b/c。
+> - 浏览器冒烟（临时实例，新 server 代码 + 全新 IndexedDB）：建 contact「郭飞」→ 首页提交「晚上我要跟郭飞聚餐，请提醒我」→ event（`start_at` 19:00 / `reminder_at` 18:00）+ `object_relations` 里 `(event, contact, attendee, ai)`+ toast「…新建日程「跟郭飞聚餐」。关联参与人：郭飞。」；「拒绝」删新建 event 且连带删除其 attendee 关系（不误删其它 event 的关系）；「查看对象」跳转事件详情；无应用层 console 错误。
+
 **目标**：owner 原例能跑通（event 建出来 + 郭飞自动关联），不需要模型学会输出 `relations`。
 
 | 改动文件 | 内容 |
@@ -496,6 +507,8 @@ src/App.tsx                    ← 执行器：按 plan 逐条写库（复用既
 3. 真实 AI 端点：带候选块的「改成… / 改到…」能命中 `object_id` 更新已有对象（而不是新建同名对象）；
 4. 浏览器：原例后 `event` 详情页 `relations` 出现 `attendee → 郭飞`（用 IndexedDB 检查或 meta 面板）；`relations` store 里 `(event, contact, attendee)` 一行；
 5. 无候选（空库）时原例仍建 event（不因缺候选而失败）。
+
+> **验收结果（2026-12-25 实施）**：1 ✅ `pnpm check` 全绿（445 tests，含新增 30+ 条单测与 3 条真实端点用例）；2 ✅ `server/ai/pipeline.test.ts` P0-a（event `start_at` 当地 19:00 / `reminder_at` 18:00）；3 ✅ P0-b（候选 bill → `items[0].object_id` = 该 bill 真实 id，只回传 `amount` 部分更新）；4 ✅ 浏览器冒烟：`object_relations` 有 `(event, contact, attendee, ai)` 一行，「拒绝」时随新建 event 一并删除；5 ✅ P0-c 空库仍建 event。
 
 ### P1 —— `relations` 契约 + 多对象 toast 摘要 + 撤销批 + 编排器
 

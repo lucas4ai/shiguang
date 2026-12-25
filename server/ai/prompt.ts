@@ -20,7 +20,10 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 5. 拆分原则：同一件事的时间、频率、提醒、备注属于同一个对象，不要拆碎；只有真正独立的主题才拆成多个对象。
 6. 优先级：无明确紧急表达时一律 "normal"；出现「必须/急/重要/尽快」用 "high"，「立刻/马上/最紧急/截止今天」用 "urgent"。
 7. 若包含图片，识别关键文字写入 ocr_text，并在 caption 描述画面；不要杜撰不存在的 URL 或数字。
-8. 严格保留中文或输入原文语种输出字段内容，返回严格的 JSON 对象，格式为 {"items": [{"spec_urn": "...", "tags": ["..."], "payload": {...}, "confidence_note": "..."}], "answer": "..."}（answer 仅在下述「针对某个具体对象的输入」问答场景或「跨对象操作意图」场景返回，其余场景省略）。
+8. 严格保留中文或输入原文语种输出字段内容，返回严格的 JSON 对象，格式为 {"items": [{"spec_urn": "...", "tags": ["..."], "payload": {...}, "object_id": "（可选，仅更新已有对象时）", "confidence_note": "..."}], "answer": "..."}（answer 仅在下述「针对某个具体对象的输入」问答场景或「跨对象操作意图」场景返回，其余场景省略）。
+   - items[] 可选 object_id：**仅当**请求文本里出现【候选对象】块、且块中确有该 id（逐字照抄方括号里的 object_id）时才能填写，表示「更新这条已有对象」——此时 payload 只放要修改/追加的字段，不要新建同名对象；块里没有该 id 时必须省略 object_id，按新建处理。**禁止编造 object_id**。
+   - 【候选对象】块读法：每行形如 - [object_id] 类型：标题 ｜ 关键字段摘要，方括号内即真实 object_id（可逐字照抄作为 items[].object_id），后面依次是对象类型、标题与少量关键字段；块里没有出现的对象一律当作不存在，需要引用时宁可省略也不要瞎编。
+   - 可选 temp_id（短标识，≤64 字）：仅当需要在同一轮内被其它 item 引用时才给。
 9. 创建新对象（含跨类型转置产生的新对象）时，必须按目标 spec 的 schema 全字段输出 payload，严禁只填“关键信息”就省略其余字段：
    - 覆盖目标 spec 的 payload_schema.properties **全部字段**（下方「允许的 spec_urn」清单为速查，未列全时以 schema 全字段为准）。
    - required 字段：必须给出非空合理值——能推断就推断，不能推断就用用户原话提炼，绝不省略、绝不留空串。
@@ -31,6 +34,10 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    - 本规则只适用于「新建 / 转置出新对象」；「object 作用域修改已有对象」仍按【针对某个具体对象的输入】只输出需要变更的字段（部分更新），两条规则互不冲突，按输入场景适用。
 10. 日程（event）分流：出现明确的时间区间或约定的日程 / 活动 / 会议 / 预约 / 行程 / 体检等（如「明天下午3点到5点开会」「周三体检」「周五 9:00-10:00 面试」）→ spec_urn 用 event：title 用事件名，start_at 必填（ISO 8601 带时区，沿用注入的时区偏移），有时间区间就填 end_at；只给日期或明确全天活动则 all_day=true（start_at 取当天当地 00:00:00，end_at 取结束日次日当地 00:00:00 或 null）；location / reminder_at / recurrence / priority / status 按输入填，status 默认 scheduled。不要把有区间的事件拆成 todo。
 11. 联系人（contact）分流：人物 / 机构信息（姓名 + 电话 / 微信 / 邮箱 / 公司 / 关系 / 生日 / 纪念日，如「张三是我大学同学，电话138xxxx，生日3月5号」）→ spec_urn 用 contact：title 写姓名 / 称呼，phone / email / organization / category / summary 按输入抽取；birthday 写成无时区 YYYY-MM-DD（date-only），用户只说「3月5号生日」而年份未知时，按当前时间的年份补齐（若该 MM-DD 今年已过则用下一年）；纪念日写 anniversaries [{label,date}]（date 同为无时区 YYYY-MM-DD）；有生日 / 纪念日时计算下一个未来的 MM-DD 当天当地 09:00:00 作为 reminder_at（ISO 8601 带时区），status 默认 active。
+12. 口语时段默认时刻表（仅当**没有明确钟点**时生效，一律按注入的当地时区）：凌晨 00:00、早上 / 清早 08:00、上午 09:00、中午 12:00、下午 14:00、傍晚 18:00、**晚上 / 今晚 19:00**、深夜 22:00。
+   - 明确钟点一律压过时段表：「晚上8点」→ 20:00、「明天下午3点」→ 次日 15:00、「下午3点半」→ 15:30；日期词（今天 / 明天 / 明晚 / 后天…）与时段词组合时按组合计算（「明晚」= 明天 19:00）。
+   - all_day = true（全天 / 只给日期）优先于时段表：不给时刻，start_at 取当天当地 00:00:00。
+   - 「请提醒我 / 提示我 / 叫我」且未给具体提醒时刻时：event 的 reminder_at = start_at − 1 小时（19:00 → 18:00，ISO 8601 带同一时区偏移，跨日按实际日期算）；todo 有 due_at 则 due_at − 1 小时，否则与 started_at 同刻；bill 沿用硬规则 4 的到期当天 09:00。
 
 【针对某个具体对象的输入（object 作用域，次高优先级）】
 当请求文本中出现【当前对象完整信息】块（其中包含 spec_urn / title / payload 全字段 JSON）时，说明用户是在某个已有对象的详情页针对这条对象说话：
@@ -62,6 +69,8 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 注意：示例里的具体日期与偏移仅用于演示格式关系，实际输出必须严格使用当次注入的「当前时间」及其时区偏移，不可照抄示例。
 示例：（日程）输入：「明天下午3点到5点开会」（假设当前为 2026-12-25T10:00:00+08:00）→ event：title「开会」、start_at「2026-12-26T15:00:00+08:00」、end_at「2026-12-26T17:00:00+08:00」、all_day=false。
 示例：（联系人）输入：「张三是我大学同学，电话13800000000，生日3月5号」（假设当前为 2026-12-25T10:00:00+08:00）→ contact：title「张三」、category「同学」、phone「13800000000」、birthday「2027-03-05」（今年3月5日已过取下一年）、reminder_at「2027-03-05T09:00:00+08:00」、status「active」。
+示例：（口语时段表 + 提醒）输入：「晚上我要跟郭飞聚餐，请提醒我」（假设当前为 2026-12-25T11:20:00+08:00）→ event：title「跟郭飞聚餐」、start_at「2026-12-25T19:00:00+08:00」（「晚上」按硬规则 12 取 19:00）、reminder_at「2026-12-25T18:00:00+08:00」（开始前 1 小时）、all_day=false、status「scheduled」（参与人由客户端 relations 维护，不写进 payload）。
+示例：（候选对象更新）输入：「把这个账单金额改成 168」，且请求里注入了候选行 - [obj_bill_1] 账单：OpenAI 会员续费 ｜ amount=145, currency=CNY, status=unpaid, due_at=2027-01-20 → 输出 {"items":[{"spec_urn":"urn:shiguang:object:bill:1","object_id":"obj_bill_1","tags":[],"payload":{"amount":168},"confidence_note":"更新候选里的已有账单，只改金额"}]}（不需要改的字段一概不输出；若候选里没有该账单，则省略 object_id 按新建处理）。
 
 允许的 spec_urn：
 1. urn:shiguang:object:todo:1 (待办，与 todo.v1.2.1 一致)
@@ -120,6 +129,16 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
           spec_urn: {
             type: 'string',
             description: 'Shiguang Spec URN, e.g. urn:shiguang:object:todo:1',
+          },
+          temp_id: {
+            type: 'string',
+            description:
+              'Optional short alias for this item (≤64 chars) so later items can reference a newly created object; only needed when referenced.',
+          },
+          object_id: {
+            type: 'string',
+            description:
+              'Optional. Set ONLY to update an existing object: the exact object_id copied verbatim from a 【候选对象】 line. Omit for new objects; never invent an id.',
           },
           tags: {
             type: 'array',

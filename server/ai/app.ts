@@ -333,6 +333,8 @@ export function createApp(): Express {
         modality = 'text',
         attachments = [],
         settings = {},
+        tz_offset_minutes,
+        time_zone,
       } = req.body ?? {};
 
       const cleanText = typeof text === 'string' ? text.trim() : '';
@@ -352,6 +354,10 @@ export function createApp(): Express {
         modality: typeof modality === 'string' ? modality : 'text',
         attachments: safeAttachments,
         settings,
+        // Client local timezone (ADR-004 §2 时间规划): keep the model's
+        // relative-time math anchored on the user's wall clock, not server UTC.
+        ...(typeof tz_offset_minutes === 'number' ? { tz_offset_minutes } : {}),
+        ...(typeof time_zone === 'string' ? { time_zone } : {}),
       });
 
       res.json({
