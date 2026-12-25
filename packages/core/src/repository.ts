@@ -13,6 +13,16 @@ import type {
   SyncOp,
 } from './types';
 import type { SearchResult } from './search-index';
+import type { DueReminder, ReminderSeenMap } from './due-reminders';
+
+/**
+ * One ack entry: `object_id` + the reminder identity that actually rang
+ * (`reminder_at` value, or the bill's date-only `due_at`). ADR-015 §3.
+ */
+export interface ReminderAckInput {
+  object_id: string;
+  reminder_at: string;
+}
 
 export interface ObjectStore {
   getObject(objectId: string): Promise<ShiguangObject | null>;
@@ -88,6 +98,21 @@ export interface ShiguangRepository extends ObjectStore, OpLogStore, BlobStore, 
     logId: string,
     patch: { verdict?: DebugLogVerdict | undefined; note?: string | undefined }
   ): Promise<AiDebugLog | null>;
+  /**
+   * Due reminders that should ring right now (ADR-015): a read-only query over
+   * the objects + the `reminder_seen_v1` idempotency map. `now` defaults to the
+   * caller's clock; the pure kernel (`collectDueReminders`) does the deciding.
+   * Implementations must NOT mutate any object or mark anything as seen.
+   */
+  listDueReminders?(now?: Date): Promise<{ reminders: DueReminder[]; seen: ReminderSeenMap }>;
+  /**
+   * Marks reminders as rung: updates `reminder_seen_v1` and appends one
+   * `kind: 'system'` ActivityLog row per item (ADR-015 §3). No object field is
+   * ever written — a reminder never changes what it reminds about. `now`
+   * defaults to the caller's clock; passing the ring time keeps the log copy
+   * byte-identical between the client row and the authoritative server row.
+   */
+  ackDueReminders?(items: ReadonlyArray<ReminderAckInput>, now?: Date): Promise<void>;
   exportBundle(deviceId: string): Promise<ExportBundle>;
   importBundle(bundle: ExportBundle): Promise<{ objects: number; rawEntries: number; ops: number }>;
   resetAll(): Promise<void>;

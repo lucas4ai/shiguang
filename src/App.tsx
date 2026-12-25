@@ -238,6 +238,11 @@ import {
   shouldRunSweep,
   type DailySweepSummary,
 } from './utils/dailySweep';
+import {
+  runDueReminderPass,
+  shouldRunReminderPass,
+  type DueReminderToastPayload,
+} from './utils/dueReminders';
 import { TYPE_SCALE } from './utils/typography';
 
 type BuiltinObjectView =
@@ -1276,6 +1281,60 @@ export default function App() {
       // meta 写失败不影响本次会话的开关状态
     }
   }, [repository]);
+
+  /* ---------------------------------------------------------------------- *
+   * 到点提醒（ADR-015）：reminder_at / 账单 due_at 真正“响”起来。
+   *
+   * - 服务端是权威读者（GET /api/repo/reminders/due，只读）；客户端收到
+   *   非空清单后：每条写一行 ActivityLog（kind:'system'）→ 弹一条汇总 toast
+ *   （每行「查看」跳对象）→ POST /reminders/ack 幂等确认；
+ *   - ref 防重入 + 30s 冷却，启动与 visibilitychange 变可见各尝试一次；
+ *   - 失败全部静默：提醒是旁路功能，不能影响应用启动主流程；
+ *   - 不改任何对象字段（D3：提醒只记录 + 提示，不自动改对象）。
+   * ---------------------------------------------------------------------- */
+  const dueReminderBusyRef = useRef(false);
+  const dueReminderLastRunRef = useRef<number | null>(null);
+
+  const handleCheckDueReminders = useCallback(async (): Promise<DueReminderToastPayload | null> => {
+    if (dueReminderBusyRef.current) return null;
+    const nowMs = Date.now();
+    if (!shouldRunReminderPass(dueReminderLastRunRef.current, nowMs)) return null;
+    dueReminderBusyRef.current = true;
+    dueReminderLastRunRef.current = nowMs;
+    try {
+      const pass = await runDueReminderPass({ repository, now: new Date() });
+      if (pass.toast) {
+        pushToast({
+          kind: 'info',
+          text: pass.toast.message,
+          durationMs: 12000,
+          lines: pass.toast.lines.map((line) => ({
+            action: 'reminded' as const,
+            specLabel: line.specLabel,
+            text: line.text,
+            objectId: line.objectId,
+          })),
+        });
+      }
+      return pass.toast;
+    } catch {
+      // 失败静默（ADR-015 §5）：仓储不可达 / 网络断开都不打扰用户。
+      return null;
+    } finally {
+      dueReminderBusyRef.current = false;
+    }
+  }, [repository, pushToast]);
+
+  /** 启动 + 每次变回可见时各尝试一次（30s 冷却内不重复弹）。 */
+  useEffect(() => {
+    if (loading) return;
+    void handleCheckDueReminders();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void handleCheckDueReminders();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [loading, handleCheckDueReminders]);
 
   /**
    * Writes/removes event↔contact attendee relations (src=event, dst=contact,

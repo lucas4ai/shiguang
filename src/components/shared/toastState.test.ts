@@ -95,11 +95,12 @@ test('groupToastLines groups by action in canonical order with per-group overflo
     { action: 'created', specLabel: '待办', text: '待办B（截止 12-28 周一、紧急）', objectId: 'obj_2' },
     { action: 'created', specLabel: '联系人', text: '张三（生日 03-05）', objectId: 'obj_3' },
     { action: 'deleted', specLabel: '待办', text: '重复C', objectId: 'obj_4' },
+    { action: 'reminded', specLabel: '待办', text: '提醒：待办「交周报」已到提醒时间', objectId: 'obj_5' },
   ];
   const groups = groupToastLines(lines);
   assert.deepEqual(
     groups.map((g) => g.label),
-    ['新增', '更新', '删除']
+    ['新增', '更新', '删除', '到点提醒']
   );
   assert.equal(groups[0]!.lines.length, 2);
   assert.equal(groups[1]!.lines.length, 1);

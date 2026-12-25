@@ -9,6 +9,9 @@ import {
   type ObjectSnapshot,
   type ProcessingRun,
   type RawEntry,
+  type ReminderAckInput,
+  type ReminderSeenMap,
+  type DueReminder,
   type SearchDoc,
   type SearchResult,
   type ShiguangObject,
@@ -354,6 +357,27 @@ export class HttpRepository implements ShiguangRepository {
 
   async listActivityLogs(): Promise<ActivityLog[]> {
     return (await this.request<ActivityLog[]>('GET', '/activity-logs')) ?? [];
+  }
+
+  // ---- due reminders (ADR-015; server is the authoritative reader) ----
+
+  async listDueReminders(
+    now: Date = new Date()
+  ): Promise<{ reminders: DueReminder[]; seen: ReminderSeenMap }> {
+    const params = new URLSearchParams({ now: now.toISOString() });
+    const result = await this.request<{ reminders: DueReminder[]; seen: ReminderSeenMap }>(
+      'GET',
+      `/reminders/due?${params.toString()}`
+    );
+    return { reminders: result?.reminders ?? [], seen: result?.seen ?? {} };
+  }
+
+  async ackDueReminders(
+    items: ReadonlyArray<ReminderAckInput>,
+    now: Date = new Date()
+  ): Promise<void> {
+    if (!items || items.length === 0) return;
+    await this.write('POST', '/reminders/ack', { items, now: now.toISOString() });
   }
 
   // ---- export / import / reset ----
