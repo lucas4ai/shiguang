@@ -94,6 +94,8 @@ export interface IntentCandidateLike {
  * 标题)。简单单目标输入（「明天下午3点和张三开会」「把这个账单金额改成 168」）
  * 一律返回 false，保留既有 `/api/ai/triage` 路径，避免每次输入多一次调用。
  */
+export type { AgentObservation } from '@shiguang/core';
+
 export function detectAgentIntent(
   text: string,
   candidates: readonly IntentCandidateLike[] = []

@@ -154,10 +154,18 @@ import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObj
 import {
   buildAgentSchemaDigest,
   detectAgentIntent,
-  executeAgentPlan,
+  executeAgentLoop,
   formatAgentOutcomeNotice,
+  type AgentLoopOutcome,
   type AgentPlanContext,
 } from './utils/agentOrchestrator';
+import {
+  buildTaskCompletionUpdate,
+  buildTaskRoundUpdate,
+  buildTaskRuntimeCreatePayload,
+  buildTaskStartUpdate,
+  planTaskIntent,
+} from './utils/taskRuntime';
 
 /** Result of one AI triage write pass (caller turns it into a toast). */
 interface TriageRunOutcome {
@@ -2263,9 +2271,7 @@ export default function App() {
     const runId = randomId('run');
     const startTime = new Date().toISOString();
     let data: AgentPlanJson | null = null;
-
-    try {
-      const requestBody = {
+    const requestBody = {
         text: raw.content_text ?? '',
         scope: input.scopeHint,
         candidates: input.candidateBlock,
@@ -2278,6 +2284,8 @@ export default function App() {
         allowed_spec_urns: input.allowedSpecUrns,
         ...(input.targetObjectId ? { target_object_id: input.targetObjectId } : {}),
       };
+
+    try {
       const requestStartedMs = Date.now();
       debugRecorder?.noteRequest('/api/ai/agent', requestBody, requestStartedMs);
       const resp = await fetch('/api/ai/agent', {
@@ -2501,7 +2509,79 @@ export default function App() {
       },
     };
 
-    const plan = await executeAgentPlan({ steps, answer: answerText, ctx: planCtx });
+    // A2（ADR-007 §3.2）：观察回路 Plan→Act→Observe，最多 3 轮 / 跨轮 5 步 / 90s。
+    // 第 1 轮复用上面已经拿到的首份计划（不再多打一次请求）；后续轮由
+    // requestPlan 携带 observations 再问模型。
+    const agentLoop: AgentLoopOutcome = await executeAgentLoop({
+      requestPlan: async ({ round, observations, signal }) => {
+        if (round === 1 && steps.length > 0) {
+          return {
+            steps,
+            ...(answerText ? { answer: answerText } : {}),
+            ...(serverCorrections.length > 0 ? { corrections: serverCorrections } : {}),
+          };
+        }
+        const roundBody = {
+          ...requestBody,
+          round,
+          ...(observations.length > 0 ? { observations } : {}),
+        };
+        const requestStartedMs = Date.now();
+        debugRecorder?.noteRequest('/api/ai/agent', roundBody, requestStartedMs);
+        const resp = await fetch('/api/ai/agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(roundBody),
+          ...(signal ? { signal } : {}),
+        });
+        const json = (await resp.json().catch(() => null)) as AgentPlanJson | null;
+        if (!resp.ok || !json) return null;
+        debugRecorder?.noteResponse({
+          provider: typeof json.provider === 'string' ? json.provider : undefined,
+          model: typeof json.model_name === 'string' ? json.model_name : undefined,
+          answer: typeof json.answer === 'string' ? json.answer : undefined,
+        });
+        return {
+          steps: Array.isArray(json.steps) ? json.steps : [],
+          ...(typeof json.answer === 'string' ? { answer: json.answer } : {}),
+          ...(Array.isArray(json.corrections)
+            ? { corrections: json.corrections.filter((c): c is string => typeof c === 'string') }
+            : {}),
+        };
+      },
+      ctx: planCtx,
+    });
+    // 回路完全没跑起来（第 1 轮请求失败且没有首份计划）→ 回退单轮 triage。
+    if (agentLoop.unavailable && steps.length === 0) return null;
+
+    /**
+     * 任务对象化执行（ADR-007 §3.3 / A2）：长任务意图（「帮我把…整理成…」）
+     * 先在对象世界里落一个 task 对象，再按状态机跑：queued → running →
+     * completed/failed；高影响（批量 ≥5 或请求 network/exec）→ awaiting_approval
+     * 不执行，等用户在详情页授权。运行日志与产物写回 task 对象本身。
+     */
+    const taskPlan = planTaskIntent({
+      text: raw.content_text ?? '',
+      candidateCount: input.candidateIds.length,
+      plannedSteps: [],
+      permissionScope: 'local_write',
+    });
+    let taskRuntimeTask: ShiguangObject | null = null;
+    if (taskPlan.isLongTask) {
+      const created = await createAgentObject(
+        SPEC_URNS.TASK,
+        buildTaskRuntimeCreatePayload(taskPlan),
+        ['AI 任务']
+      );
+      taskRuntimeTask = created;
+      if (!taskPlan.requiresApproval) {
+        // 授权通过 → 直接进 running，记录开始日志后执行本轮计划。
+        const started = buildTaskStartUpdate(created.payload);
+        await patchAgentTarget(created, started, [], '任务执行中');
+      }
+    }
+
+    const plan = agentLoop;
     const corrections = [...serverCorrections, ...plan.corrections];
     await repository.putProcessingRun({
       ...pendingRun,
@@ -2517,6 +2597,9 @@ export default function App() {
       for (const note of plan.relationNotes) debugRecorder.noteStep(`关系：${note}`);
       debugRecorder.noteCorrections(serverCorrections);
       debugRecorder.noteCorrections(plan.corrections);
+      debugRecorder.noteStep(
+        `观察回路：${plan.roundsRequested} 轮 / 止于 ${plan.stopReason} / 步骤成功 ${plan.executedSteps} 跳过 ${plan.skippedSteps}`
+      );
       if (plan.affectedIds.length === 0 && plan.outputs.length === 0 && !plan.answer) {
         debugRecorder.noteStep('计划未产生可执行变更');
       }
@@ -2531,6 +2614,52 @@ export default function App() {
         updatedIds,
         summary: formatAgentOutcomeNotice(plan),
       });
+    }
+
+    // 任务对象化：把每轮观测、产物、终态写回 task 对象（失败/成功都留痕）。
+    if (taskRuntimeTask) {
+      const latest = (await repository.getObject(taskRuntimeTask.object_id)) ?? taskRuntimeTask;
+      const ran = taskPlan.requiresApproval === false;
+      let taskPatch: Record<string, unknown> = {};
+      for (const record of plan.roundRecords) {
+        const roundPatch = buildTaskRoundUpdate(
+          { ...latest.payload, ...taskPatch },
+          {
+            round: record.round,
+            stepResults: record.outcome.stepResults,
+            outputs: record.outcome.outputs,
+          }
+        );
+        taskPatch = { ...taskPatch, ...roundPatch };
+      }
+      if (ran) {
+        const ok = plan.outputs.length > 0 || Boolean(plan.answer);
+        taskPatch = {
+          ...taskPatch,
+          ...buildTaskCompletionUpdate(
+            { ...latest.payload, ...taskPatch },
+            {
+              ok,
+              ...(ok ? { summary: formatAgentOutcomeNotice(plan) } : {}),
+              ...(ok ? {} : { errorMessage: plan.corrections[0] ?? '计划未产生可执行变更' }),
+            }
+          ),
+        };
+      }
+      if (Object.keys(taskPatch).length > 0) {
+        await patchAgentTarget(
+          latest,
+          taskPatch,
+          [],
+          ran ? '任务执行完成' : '任务等待授权'
+        );
+        await refreshState();
+      }
+      debugRecorder?.noteStep(
+        `任务对象化：创建 task「${taskPlan.title}」→ ${
+          taskPlan.requiresApproval ? '等待授权' : plan.stopReason
+        }`
+      );
     }
 
     await refreshState();

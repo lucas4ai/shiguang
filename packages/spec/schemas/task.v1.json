@@ -2,7 +2,7 @@
   "spec_urn": "urn:shiguang:object:task:1",
   "schema_version": "1.2.0",
   "title": "任务",
-  "description": "AI 写代码、调研、草拟文档等异步受控执行任务。主内容字段统一为 content（crdt），状态字段统一为 status；v1.1 增补发起人（requested_by）与预估时长（estimate_minutes）。",
+  "description": "AI 写代码、调研、草拟文档等异步受控执行任务。主内容字段统一为 content（crdt），状态字段统一为 status；v1.1 增补发起人（requested_by）与预估时长（estimate_minutes）；v1.2 增补 runtime / approval_reasons / error_message（Agent 任务运行时）。",
   "payload_schema": {
     "type": "object",
     "required": [
@@ -96,6 +96,24 @@
           "null"
         ],
         "description": "预估时长（分钟；v1.1 可选字段）"
+      },
+      "runtime": {
+        "type": "string",
+        "description": "执行引擎（v1.2：agent = 客户端 Agent 观察回路）"
+      },
+      "approval_reasons": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "进入 awaiting_approval 的原因列表（影响评估门禁输出）"
+      },
+      "error_message": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "失败原因（status=failed 时可读说明）"
       }
     },
     "additionalProperties": true
@@ -143,6 +161,9 @@
     "completed_at": "lww",
     "reminder_at": "lww",
     "requested_by": "lww",
-    "estimate_minutes": "lww"
+    "estimate_minutes": "lww",
+    "runtime": "lww",
+    "approval_reasons": "lww",
+    "error_message": "lww"
   }
 }

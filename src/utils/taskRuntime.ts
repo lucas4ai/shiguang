@@ -32,6 +32,8 @@ import {
 
 export { TOOLS_BY_PERMISSION, isToolAllowedForPermission };
 
+export type { TaskPermissionScope } from '@shiguang/core';
+
 export const TASK_RUNTIME_AGENT = 'agent';
 export const TASK_CANCEL_ERROR_MESSAGE = '用户取消';
 export const TASK_CANCEL_CORRECTION = 'user cancelled approval';
