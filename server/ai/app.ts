@@ -14,8 +14,9 @@ import { runPreferenceDistill } from './preferences';
 import { parseAudioMultipart } from './transcription/multipart';
 import { streamTranscribeViaOpenAICompatible } from './transcription/openai-compatible';
 import { AIProviderError } from './types';
-import { ServerRepository } from '../repo/engine';
+import { ServerRepository, createStoreBlobRecordPort } from '../repo/engine';
 import { PersistentStore, resolveDataDir } from '../repo/store';
+import { createBlobStoreFromEnv } from '../../packages/core/src/index';
 import { createRepoRouter } from '../repo/routes';
 import { mountClipCaptureRoutes } from '../clip/routes';
 import { mountFetchPageRoute } from './fetch-page';
@@ -593,7 +594,13 @@ export function createApp(options: CreateAppOptions = {}): Express {
   let repository = options.repository ?? null;
   const getRepository = (): ServerRepository => {
     if (!repository) {
-      repository = new ServerRepository(new PersistentStore({ dataDir: resolveDataDir() }));
+      const store = new PersistentStore({ dataDir: resolveDataDir() });
+      // 二进制后端按 env 选择（ADR-017：默认 local，SHIGUANG_BLOB_STORE=s3 切对象存储）。
+      repository = new ServerRepository(store, {
+        blobStore: createBlobStoreFromEnv(process.env, {
+          local_records: createStoreBlobRecordPort(store),
+        }),
+      });
     }
     return repository;
   };

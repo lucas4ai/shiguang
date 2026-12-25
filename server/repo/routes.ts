@@ -248,7 +248,7 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
     })
   );
 
-  // ---- blobs ----
+  // ---- blobs (ADR-017: 元数据在 blobs 集合，二进制在 BlobStore) ----
 
   router.get(
     '/blobs',
@@ -260,12 +260,43 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
   router.get(
     '/blobs/:id',
     wrap(async (req, res) => {
-      const blob = await repo().getBlob(String(req.params.id));
+      const blobId = String(req.params.id);
+      const blob = await repo().getBlob(blobId);
       if (!blob) {
         sendApiError(res, 404, '附件不存在。', 'not_found');
         return;
       }
+      // API 契约不变（ADR-008）：这里仍返回 BlobRecord JSON；s3 模式下 data_url
+      // 由 engine 按需回填（服务端代理拉取，不暴露对象存储 URL）。
+      // 需要原始字节（零 base64 开销）用 GET /blobs/:id/raw。
       res.json(blob);
+    })
+  );
+
+  router.get(
+    '/blobs/:id/raw',
+    wrap(async (req, res) => {
+      const blobId = String(req.params.id);
+      const blob = await repo().getBlob(blobId);
+      if (!blob) {
+        sendApiError(res, 404, '附件不存在。', 'not_found');
+        return;
+      }
+      const resolved = await repo().getBlobBytesWithFallback(blobId);
+      if (!resolved) {
+        // purged 墓碑 / 对象存储拉不回：明确的 404，不打半截流。
+        sendApiError(res, 404, blob.local_state === 'purged' ? '附件原件已被清理。' : '附件原件不可用。', 'not_found');
+        return;
+      }
+      res.setHeader('Content-Type', resolved.mime_type || 'application/octet-stream');
+      res.setHeader('Content-Length', String(resolved.bytes.byteLength));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Blob-Source', resolved.source);
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename="${encodeURIComponent(blob.filename || 'attachment')}"`
+      );
+      res.end(Buffer.from(resolved.bytes));
     })
   );
 

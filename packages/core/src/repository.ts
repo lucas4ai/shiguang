@@ -44,7 +44,13 @@ export interface OpLogStore {
   listSnapshots(objectId?: string): Promise<ObjectSnapshot[]>;
 }
 
-export interface BlobStore {
+/**
+ * BlobRecord 元数据 CRUD（`blobs` 集合契约）。
+ *
+ * 注意与 `blob-store.ts` 的 `BlobStore`（二进制字节 put/get/delete/exists，
+ * ADR-017 的二进制后端）区分：这里只管业务元数据行的读写。
+ */
+export interface BlobRecordStore {
   getBlob(blobId: string): Promise<BlobRecord | null>;
   listBlobs(): Promise<BlobRecord[]>;
   putBlob(blob: BlobRecord): Promise<void>;
@@ -65,7 +71,7 @@ export interface SearchIndex {
   query(term: string, options?: { specUrn?: string; includeHistory?: boolean }): Promise<SearchResult[]>;
 }
 
-export interface ShiguangRepository extends ObjectStore, OpLogStore, BlobStore, SearchIndex {
+export interface ShiguangRepository extends ObjectStore, OpLogStore, BlobRecordStore, SearchIndex {
   listRawEntries(): Promise<RawEntry[]>;
   putRawEntry(entry: RawEntry): Promise<void>;
   /** Removes a raw entry (undo of a rejected capture submission). */
