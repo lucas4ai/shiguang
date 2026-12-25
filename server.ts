@@ -4,8 +4,9 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createApp } from './server/ai/app';
-import { ServerRepository } from './server/repo/engine';
+import { ServerRepository, createStoreBlobRecordPort } from './server/repo/engine';
 import { PersistentStore, resolveDataDir } from './server/repo/store';
+import { createBlobStoreFromEnv } from './packages/core/src/index';
 
 dotenv.config();
 
@@ -31,7 +32,16 @@ const HOST = process.env.HOST || '127.0.0.1';
  * 单实例单用户。启动时创建目录并加载现有集合，进程退出前刷新到盘。
  */
 const DATA_DIR = resolveDataDir();
-const repository = new ServerRepository(new PersistentStore({ dataDir: DATA_DIR }));
+const store = new PersistentStore({ dataDir: DATA_DIR });
+/**
+ * 二进制存储（ADR-017）：默认 local（`blobs.json` 内嵌 base64，行为不变）；
+ * `SHIGUANG_BLOB_STORE=s3` 时切到对象存储——必需 env 缺失直接启动失败，
+ * 绝不静默降级（凭证不出后端，也不回显密钥）。
+ */
+const blobStore = createBlobStoreFromEnv(process.env, {
+  local_records: createStoreBlobRecordPort(store),
+});
+const repository = new ServerRepository(store, { blobStore });
 const app = createApp({ repository });
 
 async function shutdown(reason: string): Promise<void> {
@@ -78,6 +88,7 @@ async function startServer() {
     console.log(
       `Shiguang data dir: ${stats.data_dir} (objects=${stats.collections.objects}, search_docs=${stats.collections.search_docs})`
     );
+    console.log(`Shiguang blob store: ${repository.describeBlobStore()}`);
   });
 }
 

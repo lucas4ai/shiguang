@@ -49,6 +49,14 @@ import {
   type SpecDefinition,
   type SyncOp,
 } from '../../packages/core/src/index';
+import {
+  LocalBlobStore,
+  describeBlobStore,
+  parseBlobDataUrl,
+  toBlobDataUrl,
+  type BlobRecordPort,
+  type BlobStore,
+} from '../../packages/core/src/index';
 import type { PersistentStore, RepoCollection } from './store';
 
 /**
@@ -73,6 +81,30 @@ import type { PersistentStore, RepoCollection } from './store';
  */
 
 const CUSTOM_URN_PREFIX = 'urn:shiguang:object:custom:';
+
+/**
+ * `LocalBlobStore` 的元数据端口：直接读写 `PersistentStore` 的 `blobs` 集合，
+ * 因此本地模式的落盘形状与 ADR-008 完全一致（`blobs.json` 里一行一个
+ * `BlobRecord`，二进制仍是 base64 `data_url`）。
+ */
+export function createStoreBlobRecordPort(store: PersistentStore): BlobRecordPort {
+  return {
+    async get(blobId) {
+      return store.get<BlobRecord>('blobs', blobId) ?? null;
+    },
+    async put(record) {
+      store.put('blobs', record.blob_id, record);
+    },
+  };
+}
+
+export interface ServerRepositoryOptions {
+  /**
+   * 二进制后端（ADR-017）。缺省 = `LocalBlobStore` 绑定同一 `PersistentStore`，
+   * 与改造前的行为逐字节一致（`blobs.json` 一行即二进制 + 元数据）。
+   */
+  blobStore?: BlobStore;
+}
 
 function relationKey(rel: Pick<ObjectRelation, 'src_id' | 'dst_id' | 'kind'>): string {
   return `${rel.src_id}::${rel.dst_id}::${rel.kind}`;
@@ -133,7 +165,21 @@ function builtinSpecUrns(): string[] {
 }
 
 export class ServerRepository implements ShiguangRepository {
-  constructor(private readonly store: PersistentStore) {}
+  private readonly blobStore: BlobStore;
+
+  constructor(
+    private readonly store: PersistentStore,
+    options: ServerRepositoryOptions = {}
+  ) {
+    this.blobStore =
+      options.blobStore ??
+      new LocalBlobStore({ records: createStoreBlobRecordPort(store) });
+  }
+
+  /** 二进制后端实例（路由层流式代理用）。 */
+  get blob_store(): BlobStore {
+    return this.blobStore;
+  }
 
   // ---- persistence helpers ----
 
@@ -150,8 +196,8 @@ export class ServerRepository implements ShiguangRepository {
     await this.store.close();
   }
 
-  stats(): ReturnType<PersistentStore['stats']> {
-    return this.store.stats();
+  stats(): ReturnType<PersistentStore['stats']> & { blob_store: string } {
+    return { ...this.store.stats(), blob_store: describeBlobStore(this.blobStore) };
   }
 
   // ---- meta ----
@@ -233,30 +279,172 @@ export class ServerRepository implements ShiguangRepository {
       .sort((a, b) => b.through_hlc.localeCompare(a.through_hlc));
   }
 
-  // ---- BlobStore ----
+  // ---- Blob 元数据 + 二进制（ADR-017） ----
 
+  /** 元数据行（s3 模式下行内无 base64 时，按需从 BlobStore 回填 `data_url`）。 */
   async getBlob(blobId: string): Promise<BlobRecord | null> {
-    return this.store.get<BlobRecord>('blobs', blobId) ?? null;
+    const row = this.store.get<BlobRecord>('blobs', blobId) ?? null;
+    if (!row) return null;
+    if (row.local_state === 'purged' || row.data_url) return row;
+    // s3 模式：服务端代理拉取二进制并回填 data_url，调用方（文档解析 / JSON
+    // 路由 / 导出包）看到的形状与 local 模式完全一致，且不暴露对象存储 URL。
+    try {
+      const bytes = await this.blobStore.get(blobId);
+      if (bytes) return { ...row, data_url: toBlobDataUrl(bytes, row.mime_type) };
+    } catch (err) {
+      console.warn(
+        `[repo] BlobStore 读取 ${blobId} 失败，返回元数据：${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+    return row;
   }
 
   async listBlobs(): Promise<BlobRecord[]> {
-    return this.store.getAll<BlobRecord>('blobs');
+    const rows = this.store.getAll<BlobRecord>('blobs');
+    if (this.blobStore.describe?.().backend !== 's3') return rows;
+    // s3 模式：回填 data_url，让 /api/repo/blobs 的响应形状与 local 模式完全
+    // 一致（前端仍用 blob_id 引用 + data_url 渲染，零改动；local 模式本就
+    // 返回全量 base64，只是这里多一跳对象存储）。逐条 best-effort，单行
+    // 失败不拖垮列表。分批限流，避免一次打满连接池。
+    const backfilled: BlobRecord[] = new Array(rows.length);
+    const pending = rows
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => row.local_state !== 'purged' && !row.data_url);
+    const batchSize = 8;
+    for (let offset = 0; offset < pending.length; offset += batchSize) {
+      const batch = pending.slice(offset, offset + batchSize);
+      const settled = await Promise.all(
+        batch.map(async ({ row }) => {
+          try {
+            const bytes = await this.blobStore.get(row.blob_id);
+            return bytes ? { ...row, data_url: toBlobDataUrl(bytes, row.mime_type) } : row;
+          } catch {
+            return row;
+          }
+        })
+      );
+      batch.forEach(({ index }, position) => {
+        backfilled[index] = settled[position]!;
+      });
+    }
+    rows.forEach((row, index) => {
+      if (!backfilled[index]) backfilled[index] = row;
+    });
+    return backfilled;
   }
 
+  /**
+   * 写 blob：二进制交给注入的 `BlobStore`，元数据（`filename` / `local_state` /
+   * `created_at` / 缩略图 id）留在 `blobs` 集合。
+   *
+   * - local 模式：`LocalBlobStore` 写的就是同一行（含 base64 `data_url`），
+   *   结果与改造前逐字节一致；
+   * - s3 模式：二进制进对象存储，行内 `local_state` 记为 `remote_only`、
+   *   不再保留 `data_url`（避免把大 base64 塞回 JSON）。
+   *
+   * `data_url` 解码失败（历史 / 异常行）时只落元数据，不阻断写入。
+   */
   async putBlob(blob: BlobRecord): Promise<void> {
-    this.store.put('blobs', blob.blob_id, blob);
+    const decoded = parseBlobDataUrl(blob.data_url);
+    const existing = this.store.get<BlobRecord>('blobs', blob.blob_id) ?? null;
+    if (decoded) {
+      await this.blobStore.put(blob.blob_id, decoded.bytes, blob.mime_type);
+    }
+    const s3Mode = this.blobStore.describe?.().backend === 's3';
+    const next: BlobRecord = {
+      ...(existing ?? {}),
+      ...blob,
+      blob_id: blob.blob_id,
+      size_bytes:
+        typeof blob.size_bytes === 'number' && blob.size_bytes > 0
+          ? blob.size_bytes
+          : decoded
+            ? decoded.bytes.byteLength
+            : (existing?.size_bytes ?? 0),
+      local_state:
+        s3Mode && decoded
+          ? 'remote_only'
+          : (blob.local_state ?? existing?.local_state ?? 'present'),
+    };
+    if ((s3Mode && decoded) || (!decoded && !blob.data_url)) {
+      delete next.data_url;
+    }
+    this.store.put('blobs', next.blob_id, next);
   }
 
+  /**
+   * 读二进制（路由层流式代理 / 文档解析用）：
+   * 本地有 base64 就先返回本地（零网络）；否则问 `BlobStore`（s3 模式下即
+   * 对象存储）。两边都没有返回 null。
+   */
+  async getBlobBytes(
+    blobId: string
+  ): Promise<{ bytes: Uint8Array; mime_type: string; source: 'local' | 'blob_store' } | null> {
+    // 注意：这里读「落盘行」而不是 getBlob()——s3 模式下 getBlob 会按需回填
+    // data_url，那会让来源语义失真（明明从对象存储拉的，却报成 local）。
+    const stored = this.store.get<BlobRecord>('blobs', blobId) ?? null;
+    const localDecoded = parseBlobDataUrl(stored?.data_url);
+    if (localDecoded) {
+      return {
+        bytes: localDecoded.bytes,
+        mime_type: stored?.mime_type || localDecoded.contentType,
+        source: 'local',
+      };
+    }
+    const bytes = await this.blobStore.get(blobId);
+    if (!bytes) return null;
+    return {
+      bytes,
+      mime_type: stored?.mime_type || 'application/octet-stream',
+      source: 'blob_store',
+    };
+  }
+
+  /**
+   * 读二进制失败时**回退本地**（s3 模式漂移 / 迁移未完成 / 对象存储短暂不可用）：
+   * 只读本地 `blobs.json`，绝不因网络问题让预览与解析整体失败。
+   */
+  async getBlobBytesWithFallback(
+    blobId: string
+  ): Promise<{ bytes: Uint8Array; mime_type: string; source: 'local' | 'blob_store' } | null> {
+    try {
+      return await this.getBlobBytes(blobId);
+    } catch (err) {
+      console.warn(
+        `[repo] BlobStore 读取 ${blobId} 失败，回退本地：${err instanceof Error ? err.message : String(err)}`
+      );
+      const record = await this.getBlob(blobId);
+      const localDecoded = parseBlobDataUrl(record?.data_url);
+      if (!localDecoded) return null;
+      return {
+        bytes: localDecoded.bytes,
+        mime_type: record?.mime_type || localDecoded.contentType,
+        source: 'local',
+      };
+    }
+  }
+
+  /**
+   * 清理 blob：二进制两边都删（对象存储 + 本地 base64），元数据行保留为
+   * `local_state: 'purged'` 墓碑（与改造前一致，引用它的对象不受影响）。
+   */
   async purgeBlob(blobId: string): Promise<void> {
     const existing = await this.getBlob(blobId);
     if (!existing) return;
+    try {
+      await this.blobStore.delete(blobId);
+    } catch (err) {
+      console.warn(
+        `[repo] 清理 blob ${blobId} 二进制失败（元数据仍标记 purged）：${err instanceof Error ? err.message : String(err)}`
+      );
+    }
     const purged: BlobRecord = {
       ...existing,
       local_state: 'purged',
       size_bytes: 0,
     };
     delete purged.data_url;
-    await this.putBlob(purged);
+    this.store.put('blobs', purged.blob_id, purged);
   }
 
   // ---- Raw entries / processing runs / relations ----
@@ -674,12 +862,25 @@ export class ServerRepository implements ShiguangRepository {
   // ---- Export / import ----
 
   async exportBundle(deviceId: string): Promise<ExportBundle> {
+    // 导出包必须自包含：s3 模式下逐个回填 data_url（失败时保留元数据并继续）。
+    const blobRows = await this.listBlobs();
+    const blobs = await Promise.all(
+      blobRows.map(async (row) => {
+        if (row.data_url || row.local_state === 'purged') return row;
+        try {
+          const bytes = await this.blobStore.get(row.blob_id);
+          return bytes ? { ...row, data_url: toBlobDataUrl(bytes, row.mime_type) } : row;
+        } catch {
+          return row;
+        }
+      })
+    );
     return {
       format: 'shiguang-export-v1',
       exported_at: new Date().toISOString(),
       device_id: deviceId,
       raw_entries: await this.listRawEntries(),
-      blobs: await this.listBlobs(),
+      blobs,
       processing_runs: await this.listProcessingRuns(),
       objects: await this.listObjects({ includeDeleted: true }),
       relations: await this.listRelations(),
@@ -763,6 +964,11 @@ export class ServerRepository implements ShiguangRepository {
       'meta',
     ];
     for (const collection of collections) this.store.clear(collection);
+  }
+
+  /** 启动日志用：`local` 或 `s3 (endpoint=…, bucket=…, prefix=…)`，不含密钥。 */
+  describeBlobStore(): string {
+    return describeBlobStore(this.blobStore);
   }
 
   /** Self-heal entry: rebuild run_contributions from processing_runs (used on boot/tests). */

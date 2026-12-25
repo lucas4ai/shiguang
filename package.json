@@ -17,7 +17,8 @@
     "test": "tsx --test --test-concurrency=1 \"src/**/*.test.ts\" \"packages/**/*.test.ts\" \"server/**/*.test.ts\"",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "lint": "pnpm typecheck",
-    "bench": "tsx scripts/bench-search.mjs"
+    "bench": "tsx scripts/bench-search.mjs",
+    "blob:migrate": "tsx scripts/blob-migrate.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

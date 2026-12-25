@@ -2,6 +2,14 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — Blob 二进制存储分层（ADR-017，2026-12-25）
+
+### Added
+
+- **Blob 二进制可存 NAS MinIO（S3）**：默认仍是本地 `blobs.json`（行为字节级不变）；设置 `SHIGUANG_BLOB_STORE=s3` 即把二进制迁到 path-style S3/MinIO（手写 SigV4，零新依赖），`blobs.json` 只留元数据。读取两级回退（先本地后对象存储），服务端代理拉取，前端零改动；API 契约不变，另增运维路由 `GET /api/repo/blobs/:id/raw`。
+- **迁移脚本** `pnpm blob:migrate`：默认 dry-run，`--apply` 写 S3 + sha256 校验 + 断点续跑，`--delete-local` 二次确认后才删本地（先自动备份）。回滚 = env 切回 `local`（未删本地时数据双份）。
+- 真机集成测试（endpoint 不可达自动 skip）+ AWS 官方 SigV4 向量单测；`pnpm check` 全绿。
+
 ## [Unreleased] — 到点提醒 due reminders（ADR-015，2026-12-25）
 
 ### Added

@@ -56,6 +56,7 @@
 - **信任模型（阶段 1，单用户本地部署）**：无登录 / 无 token；依赖 `HOST` 默认 `127.0.0.1` 回环绑定 + 第 1 节全局 Origin 白名单（跨站浏览器请求在路由前 403 `forbidden`）。无 `Origin` 的调用（curl / 本机进程）按设计被信任——加认证前不要 `HOST=0.0.0.0` 暴露到不可信网络。
 - **响应约定**：读接口返回裸实体 / 数组；写接口返回 `{ "ok": true }`；单值读取不存在返回 404 `not_found`（客户端映射为 `null`）；错误体同第 1 节 `{ error, code, details? }`；请求日志与 `x-request-id` 同第 1 节。
 - **落盘**：`SHIGUANG_DATA_DIR`（默认 `~/.shiguang/data`）下每集合一个 `*.json`，内存 Map 为读写权威，80ms 防抖 + `tmp + rename` 原子写；`SIGINT`/`SIGTERM` 时 flush。`blobs.json` 含 base64 `data_url`。
+- **Blob 二进制后端（ADR-017）**：默认 local（`blobs.json` 行内 base64，字节级兼容现状）；`SHIGUANG_BLOB_STORE=s3` 切到 path-style S3/MinIO（手写 SigV4，零新依赖），`blobs.json` 只存元数据 + `local_state: 'remote_only'`，读路径两级回退（先本地 base64，再对象存储），`purgeBlob` 两边都删。启动日志打印 `blob_store: local|s3 (endpoint, bucket, prefix)`（无密钥）；迁移见 `pnpm blob:migrate`（ADR-017 §6）。
 
 | 路由 | 请求 | 响应（200） | 说明 |
 | --- | --- | --- | --- |
@@ -69,7 +70,7 @@
 | `GET /api/repo/raw-entries` · `POST /api/repo/raw-entries`（需 `raw_id`）· `DELETE /api/repo/raw-entries/:id` | `RawEntry` | 列表 / `{ ok: true }` | `listRawEntries` / `putRawEntry` / `deleteRawEntry` |
 | `GET /api/repo/processing-runs?raw_id=` · `POST`（需 `run_id`）· `DELETE /:id` | `ProcessingRun` | 列表 / `{ ok: true }` | `listProcessingRuns` / `putProcessingRun` / `deleteProcessingRun`（维护 `run_contributions`） |
 | `GET /api/repo/relations?object_id=` · `POST`（`src_id`/`dst_id`/`kind`）· `DELETE ?src_id=&dst_id=&kind=` | `ObjectRelation` | 列表 / `{ ok: true }` | `listRelations` / `putRelation` / `deleteRelation` |
-| `GET /api/repo/blobs` · `GET /api/repo/blobs/:id` · `POST /api/repo/blobs`（需 `blob_id`）· `POST /api/repo/blobs/:id/purge` | `BlobRecord` | 列表 / 实体 / `{ ok: true }` | `listBlobs` / `getBlob` / `putBlob` / `purgeBlob` |
+| `GET /api/repo/blobs` · `GET /api/repo/blobs/:id` · `POST /api/repo/blobs`（需 `blob_id`）· `POST /api/repo/blobs/:id/purge` | `BlobRecord` | 列表 / 实体 / `{ ok: true }` | `listBlobs` / `getBlob` / `putBlob` / `purgeBlob`（ADR-017：行为不变；二进制后端由 `SHIGUANG_BLOB_STORE` 选择，s3 模式下 `data_url` 由服务端按需回填，URL 不出后端；另增 `GET /api/repo/blobs/:id/raw` 直接流式返回原始字节，见 §5） |
 | `GET /api/repo/ops?object_id=` · `POST /api/repo/ops`（需 `op_id`） | `SyncOp` | 列表 / `{ ok: true }` | `listOps` / `appendOp` |
 | `GET /api/repo/snapshots?object_id=` · `POST /api/repo/snapshots`（需 `snapshot_id`） | `ObjectSnapshot` | 列表 / `{ ok: true }` | `listSnapshots` / `putSnapshot` |
 | `GET /api/repo/activity-logs` · `POST /api/repo/activity-logs`（需 `log_id`） | `ActivityLog` | 列表 / `{ ok: true }` | `listActivityLogs` / `putActivityLog` |
@@ -94,3 +95,5 @@
 
 - **每日结算（ADR-012）的持久化影响**：同样**不新增 HTTP 路由 / 不新增集合**。一次 sweep 只走已有写入路径：① `POST /api/repo/ops` 追加 `actor_kind: 'system'`、`reason: 'daily_sweep'` 的 ops（与人工编辑同一 `applySyncOp` 通道）；② `POST /api/repo/objects` 落盘对象；③ `POST /api/repo/activity-logs` 写 `kind: 'system'` 的审计行（`ActivityLog.kind` 从 `'search'` 扩为 `'search' | 'system'`，旧记录完全兼容；时间线渲染为系统行，不入倒排索引）；④ `PUT /api/repo/meta/:key` 写三个既有 meta：`daily_sweep_enabled`（boolean）、`daily_sweep_last_at`（ISO string）、`daily_sweep_last_summary`（`DailySweepSummary`）。服务端不主动调度：是否扫描由浏览器决定（ADR-012 §1.5）。
 
+
+- **Blob 原始字节路由（ADR-017）**：`GET /api/repo/blobs/:id/raw` —— 200 时直接返回二进制（`Content-Type` 取 BlobRecord `mime_type`，`X-Blob-Source: local|blob_store` 标明来源，`Content-Disposition: inline`）；blob 不存在 → 404 `not_found`；已 purge 或两边都拉不到原件 → 404 `not_found`（错误文案区分「已被清理」与「不可用」）。该路由是纯服务端代理（local 直读 / s3 从对象存储拉取），对象存储 URL 不暴露给前端。前端主路径仍是 `GET /blobs/:id` 的 BlobRecord JSON（`data_url` 服务端按需回填），`:raw` 供运维与大文件场景直用。
