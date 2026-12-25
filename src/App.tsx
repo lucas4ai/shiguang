@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import {
   SPEC_URNS,
+  answerTextOf,
   applySyncOp,
   buildCaptureUpdateOps,
   buildIdempotencyKey,
@@ -47,9 +48,11 @@ import {
   registerSpec,
   unregisterSpec,
   routeCapture,
+  sanitizeAnswer,
   tickHLC,
   validateObjectPayload,
   type AISettings,
+  type AnswerCitation,
   type ActivityLog,
   type BlobRecord,
   type CaptureRoute,
@@ -152,6 +155,10 @@ import {
   type UndoBatch,
 } from './utils/undoBatch';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
+import {
+  collectAnswerAllowedIds,
+  resolveClientAnswer,
+} from './utils/answerDisplay';
 import {
   buildAgentSchemaDigest,
   decideAgentFetchPermission,
@@ -521,6 +528,8 @@ export default function App() {
     objectId: string;
     objectTitle: string;
     answer: string;
+    /** ADR-011：已过白名单的回答引用（无引用时不占位）。 */
+    citations?: AnswerCitation[];
     /** 同次返回里已应用的字段变更摘要（有 items 时）。 */
     changedSummary?: string;
   } | null>(null);
@@ -1278,8 +1287,8 @@ export default function App() {
           provider?: string;
           model_name?: string;
           prompt_version?: string;
-          /** object 作用域问答的直接回答（ADR-004 §2 answer 契约）。 */
-          answer?: string;
+          /** object 作用域问答的直接回答（ADR-004 §2 / ADR-011 answer 契约）。 */
+          answer?: unknown;
           items?: Array<{
             spec_urn: string;
             tags?: string[];
@@ -1294,13 +1303,16 @@ export default function App() {
         if (!resp.ok) {
           throw new Error(data.error || `HTTP ${resp.status}`);
         }
+        // ADR-011：answer 形状兼容（string / { text, citations? }）统一经 core
+        // sanitizeAnswer 清洗；引用白名单过滤在下方拿全本轮 outputs 后做。
+        const parsedAnswer = sanitizeAnswer(data.answer);
         options?.debugRecorder?.noteResponse({
           provider: data.provider,
           model: data.model_name,
-          answer: data.answer,
+          answer: parsedAnswer?.text,
         });
 
-        const answerText = typeof data.answer === 'string' ? data.answer.trim() : '';
+        
         const rawItemsCount = (data.items ?? []).length;
         const items = options?.allowedSpecUrns
           ? filterTriageItemsByScope(data.items ?? [], options.allowedSpecUrns)
@@ -1931,6 +1943,20 @@ export default function App() {
           }
         }
 
+        // ADR-011：回答引用白名单 = 候选 ids ∪ object 作用域当前对象 id ∪
+        // 本轮新建/更新对象 id；越界引用丢弃并记入 output_corrections + 调试日志。
+        const resolvedAnswer = resolveClientAnswer(
+          parsedAnswer,
+          collectAnswerAllowedIds({
+            candidateIds: options?.candidateIds,
+            targetObjectId: options?.targetObjectId,
+            outputIds: [...createdIds, ...outputs.map((output) => output.object_id)],
+          })
+        );
+        for (const citationCorrection of resolvedAnswer.corrections) {
+          pushCorrection(citationCorrection);
+        }
+
         await repository.putProcessingRun({
           ...pendingRun,
           provider: data.provider || pendingRun.provider,
@@ -1951,6 +1977,9 @@ export default function App() {
           if (attendeeNames.length > 0) {
             debugRecorder.noteStep(`关联参与人：${attendeeNames.join('、')}`);
           }
+          if (resolvedAnswer.debugSummary) {
+            debugRecorder.noteStep(resolvedAnswer.debugSummary);
+          }
           const updatedIds = outputs
             .filter((output) => output.action === 'updated')
             .map((output) => output.object_id);
@@ -1960,7 +1989,7 @@ export default function App() {
             summary:
               outputs.length > 0
                 ? formatTriageOutputsNotice(outputs)
-                : answerText
+                : resolvedAnswer.text
                   ? '只读回答（未写入对象）'
                   : '未产生对象变更',
           });
@@ -1985,12 +2014,15 @@ export default function App() {
         if (options?.targetObjectId && initialTarget) {
           const currentTarget = targetCurrent ?? initialTarget;
           const lines = formatTriageOutputLines(toastSources);
-          if (answerText) {
+          if (resolvedAnswer.text) {
             // 问答（可带字段变更）：展示独立的 AI 回答卡，纯问答不写任何对象字段。
             setScopeAnswer({
               objectId: currentTarget.object_id,
               objectTitle: getObjectTitle(currentTarget),
-              answer: answerText,
+              answer: resolvedAnswer.text,
+              ...(resolvedAnswer.citations.length > 0
+                ? { citations: resolvedAnswer.citations }
+                : {}),
               ...(outputs.length > 0
                 ? { changedSummary: formatTriageOutputsNotice(outputs) }
                 : {}),
@@ -2003,7 +2035,7 @@ export default function App() {
           options?.debugRecorder?.noteStep(
             outputs.length > 0
               ? `对象作用域写入 ${outputs.length} 处变更`
-              : answerText
+              : resolvedAnswer.text
                 ? '对象作用域问答（未修改对象）'
                 : '对象作用域无字段变更'
           );
@@ -2013,7 +2045,7 @@ export default function App() {
             summary:
               outputs.length > 0
                 ? formatTriageOutputsNotice(outputs)
-                : answerText
+                : resolvedAnswer.text
                   ? '只读回答'
                   : '无写入',
           });
@@ -2023,7 +2055,7 @@ export default function App() {
             message:
               outputs.length > 0
                 ? formatTriageOutputsNotice(outputs)
-                : answerText
+                : resolvedAnswer.text
                   ? 'AI 已针对当前对象作答（只读回答，未修改对象）。'
                   : '原始输入已保存为原件，AI 未给出可合并到该对象的字段变更（可在「历史」中重新解析）。',
             ...(lines.length > 0 ? { lines } : {}),
@@ -2042,9 +2074,9 @@ export default function App() {
             ...(lines.length > 0 ? { lines } : {}),
           };
         }
-        if (answerText && items.length === 0) {
+        if (resolvedAnswer.text && items.length === 0) {
           // 非 object 作用域的顶层 answer（如跨对象操作的规范命令句式）直接提示给用户。
-          return { affectedIds, kind: 'info', message: answerText };
+          return { affectedIds, kind: 'info', message: resolvedAnswer.text };
         }
         if (rawItemsCount > 0 && items.length === 0) {
           return {
@@ -2262,7 +2294,8 @@ export default function App() {
   ): Promise<{ outcome: TriageRunOutcome } | null> => {
     type AgentPlanJson = {
       steps?: unknown;
-      answer?: string;
+      /** ADR-011：string 或 `{ text, citations? }`。 */
+      answer?: unknown;
       corrections?: unknown;
       provider?: string;
       model_name?: string;
@@ -2299,10 +2332,11 @@ export default function App() {
       const json = (await resp.json().catch(() => null)) as AgentPlanJson | null;
       if (!resp.ok || !json) return null;
       data = json;
+      const parsedAnswer = sanitizeAnswer(json.answer);
       debugRecorder?.noteResponse({
         provider: typeof json.provider === 'string' ? json.provider : undefined,
         model: typeof json.model_name === 'string' ? json.model_name : undefined,
-        answer: typeof json.answer === 'string' ? json.answer : undefined,
+        answer: parsedAnswer?.text,
       });
     } catch {
       return null;
@@ -2310,14 +2344,15 @@ export default function App() {
 
     const payload = data as unknown as {
       steps?: unknown;
-      answer?: string;
+      answer?: unknown;
       corrections?: unknown;
       provider?: string;
       model_name?: string;
     };
     const stepsRaw = payload.steps;
     const steps = Array.isArray(stepsRaw) ? stepsRaw : [];
-    const answerText = typeof payload.answer === 'string' ? payload.answer.trim() : '';
+    const parsedAnswer = sanitizeAnswer(payload.answer);
+    const answerText = answerTextOf(parsedAnswer);
     const serverCorrections = Array.isArray(payload.corrections)
       ? payload.corrections.filter((item: unknown): item is string => typeof item === 'string')
       : [];
@@ -2339,19 +2374,42 @@ export default function App() {
     await repository.putProcessingRun(pendingRun);
 
     if (steps.length === 0) {
+      const resolvedAnswer = resolveClientAnswer(
+        parsedAnswer,
+        collectAnswerAllowedIds({
+          candidateIds: input.candidateIds,
+          targetObjectId: input.targetObjectId,
+        })
+      );
+      const allCorrections = [...serverCorrections, ...resolvedAnswer.corrections];
       await repository.putProcessingRun({
         ...pendingRun,
         status: 'succeeded',
         outputs: [],
-        ...(serverCorrections.length > 0 ? { output_corrections: serverCorrections } : {}),
+        ...(allCorrections.length > 0 ? { output_corrections: allCorrections } : {}),
         finished_at: new Date().toISOString(),
       });
       // 纯问答（无步骤）：日志里只留一个 answer。
       debugRecorder?.noteStep('模型直接作答（无执行步骤）');
+      if (resolvedAnswer.debugSummary) debugRecorder?.noteStep(resolvedAnswer.debugSummary);
       debugRecorder?.noteCorrections(serverCorrections);
+      debugRecorder?.noteCorrections(resolvedAnswer.corrections);
       debugRecorder?.noteResult({ summary: '只读回答（未写入对象）' });
+      if (input.targetObjectId && resolvedAnswer.text) {
+        const target = await repository.getObject(input.targetObjectId);
+        if (target) {
+          setScopeAnswer({
+            objectId: target.object_id,
+            objectTitle: getObjectTitle(target),
+            answer: resolvedAnswer.text,
+            ...(resolvedAnswer.citations.length > 0
+              ? { citations: resolvedAnswer.citations }
+              : {}),
+          });
+        }
+      }
       await refreshState();
-      return { outcome: { affectedIds: [], kind: 'info', message: answerText } };
+      return { outcome: { affectedIds: [], kind: 'info', message: resolvedAnswer.text } };
     }
 
     // 对象局部更新原语（patch_object / set_reminder）：mergeObjectScopedPayload
@@ -2538,7 +2596,7 @@ export default function App() {
         if (round === 1 && steps.length > 0) {
           return {
             steps,
-            ...(answerText ? { answer: answerText } : {}),
+            ...(parsedAnswer ? { answer: parsedAnswer } : {}),
             ...(serverCorrections.length > 0 ? { corrections: serverCorrections } : {}),
           };
         }
@@ -2557,14 +2615,15 @@ export default function App() {
         });
         const json = (await resp.json().catch(() => null)) as AgentPlanJson | null;
         if (!resp.ok || !json) return null;
+        const roundAnswer = sanitizeAnswer(json.answer);
         debugRecorder?.noteResponse({
           provider: typeof json.provider === 'string' ? json.provider : undefined,
           model: typeof json.model_name === 'string' ? json.model_name : undefined,
-          answer: typeof json.answer === 'string' ? json.answer : undefined,
+          answer: roundAnswer?.text,
         });
         return {
           steps: Array.isArray(json.steps) ? json.steps : [],
-          ...(typeof json.answer === 'string' ? { answer: json.answer } : {}),
+          ...(roundAnswer ? { answer: roundAnswer } : {}),
           ...(Array.isArray(json.corrections)
             ? { corrections: json.corrections.filter((c): c is string => typeof c === 'string') }
             : {}),
@@ -2603,7 +2662,20 @@ export default function App() {
     }
 
     const plan = agentLoop;
-    const corrections = [...serverCorrections, ...plan.corrections];
+    // ADR-011：回答引用白名单 = 候选 ids ∪ object 作用域当前对象 id ∪ 本轮新建/更新对象 id。
+    const resolvedAnswer = resolveClientAnswer(
+      plan.answer,
+      collectAnswerAllowedIds({
+        candidateIds: input.candidateIds,
+        targetObjectId: input.targetObjectId,
+        outputIds: [...plan.createdIds, ...plan.outputs.map((output) => output.object_id)],
+      })
+    );
+    const corrections = [
+      ...serverCorrections,
+      ...plan.corrections,
+      ...resolvedAnswer.corrections,
+    ];
     await repository.putProcessingRun({
       ...pendingRun,
       status: 'succeeded',
@@ -2618,10 +2690,14 @@ export default function App() {
       for (const note of plan.relationNotes) debugRecorder.noteStep(`关系：${note}`);
       debugRecorder.noteCorrections(serverCorrections);
       debugRecorder.noteCorrections(plan.corrections);
+      debugRecorder.noteCorrections(resolvedAnswer.corrections);
       debugRecorder.noteStep(
         `观察回路：${plan.roundsRequested} 轮 / 止于 ${plan.stopReason} / 步骤成功 ${plan.executedSteps} 跳过 ${plan.skippedSteps}`
       );
-      if (plan.affectedIds.length === 0 && plan.outputs.length === 0 && !plan.answer) {
+      if (resolvedAnswer.debugSummary) {
+        debugRecorder.noteStep(resolvedAnswer.debugSummary);
+      }
+      if (plan.affectedIds.length === 0 && plan.outputs.length === 0 && !resolvedAnswer.text) {
         debugRecorder.noteStep('计划未产生可执行变更');
       }
       const createdIds = plan.outputs
@@ -2654,7 +2730,7 @@ export default function App() {
         taskPatch = { ...taskPatch, ...roundPatch };
       }
       if (ran) {
-        const ok = plan.outputs.length > 0 || Boolean(plan.answer);
+        const ok = plan.outputs.length > 0 || Boolean(resolvedAnswer.text);
         taskPatch = {
           ...taskPatch,
           ...buildTaskCompletionUpdate(
@@ -2683,6 +2759,27 @@ export default function App() {
       );
     }
 
+    if (input.targetObjectId) {
+      if (resolvedAnswer.text) {
+        const target = await repository.getObject(input.targetObjectId);
+        if (target) {
+          setScopeAnswer({
+            objectId: target.object_id,
+            objectTitle: getObjectTitle(target),
+            answer: resolvedAnswer.text,
+            ...(resolvedAnswer.citations.length > 0
+              ? { citations: resolvedAnswer.citations }
+              : {}),
+            ...(plan.outputs.length > 0
+              ? { changedSummary: formatTriageOutputsNotice(plan.outputs) }
+              : {}),
+          });
+        }
+      } else if (plan.outputs.length === 0) {
+        setScopeAnswer(null);
+      }
+    }
+
     await refreshState();
 
     //「查看对象」优先落到最后一步产出的对象（多步计划的结果通常在那里）。
@@ -2705,9 +2802,9 @@ export default function App() {
     return {
       outcome: {
         affectedIds,
-        kind: plan.outputs.length === 0 && !plan.answer ? 'error' : 'info',
+        kind: plan.outputs.length === 0 && !resolvedAnswer.text ? 'error' : 'info',
         message:
-          corrections.length > 0 && plan.outputs.length === 0 && !plan.answer
+          corrections.length > 0 && plan.outputs.length === 0 && !resolvedAnswer.text
             ? `${message}（${corrections[0]}）`
             : message,
         ...(lines.length > 0 ? { lines } : {}),
@@ -4073,6 +4170,47 @@ export default function App() {
           </button>
         </div>
         <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-ink">{scopeAnswer.answer}</p>
+        {scopeAnswer.citations && scopeAnswer.citations.length > 0 && (
+          <div className="mt-2 border-t border-accent/20 pt-2" aria-label="回答依据">
+            <div className="text-xs font-medium text-accent">依据</div>
+            <ul className="mt-1 space-y-1">
+              {scopeAnswer.citations.map((citation) => {
+                const target = objectsById[citation.object_id];
+                const title =
+                  citation.title?.trim() || (target ? getObjectTitle(target) : '') || citation.object_id;
+                return (
+                  <li key={citation.object_id}>
+                    <button
+                      type="button"
+                      onClick={() => openObjectById(citation.object_id)}
+                      aria-label={`查看引用对象 ${title}`}
+                      className="flex w-full flex-col gap-1 rounded-md px-1.5 py-1 text-left hover:bg-accent/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                          {getSpecLabel(citation.spec_urn)}
+                        </span>
+                        <span className="truncate text-xs font-medium text-ink">{title}</span>
+                      </span>
+                      {citation.fields && citation.fields.length > 0 && (
+                        <span className="flex flex-wrap gap-1">
+                          {citation.fields.map((field) => (
+                            <span
+                              key={field}
+                              className="rounded bg-ink/5 px-1.5 py-0.5 text-[10px] text-ink-muted dark:bg-white/10"
+                            >
+                              {field}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
         {scopeAnswer.changedSummary && (
           <p className="mt-2 border-t border-accent/20 pt-2 text-xs text-ink-muted">
             {scopeAnswer.changedSummary}

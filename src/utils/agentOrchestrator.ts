@@ -27,6 +27,7 @@ import {
   isUrlInSourceText,
   decideControlledFetch,
   sanitizeAgentSteps,
+  sanitizeAnswer,
   summarizeFetchedPage,
   validateObjectPayload,
   type AgentObservation,
@@ -34,6 +35,8 @@ import {
   type AgentToolPermission,
   type AgentToolSpec,
   type AgentStep,
+  type AnswerCitation,
+  type AnswerPayload,
   type ProcessingOutputRef,
   type ShiguangObject,
 } from '@shiguang/core';
@@ -332,8 +335,12 @@ export interface AgentPlanOutcome {
   createdIds: string[];
   /** All objects written or referenced (for「查看对象」/ @ 引用串联). */
   affectedIds: string[];
-  /** Model-provided answer text (top-level or `answer` step). */
-  answer?: string;
+  /**
+   * Model-provided answer (ADR-011): `{ text }` or `{ text, citations }`
+   * (top-level or `answer` step). **Not** whitelist-filtered here — the
+   * client entry (`resolveClientAnswer`) filters citations with allowedIds.
+   */
+  answer?: AnswerPayload;
   executedSteps: number;
   skippedSteps: number;
   /** Per-step observation records (feed into the next planning round). */
@@ -369,7 +376,8 @@ function clipSummary(text: string): string {
 
 export interface ExecuteAgentPlanInput {
   steps: readonly AgentStep[];
-  answer?: string;
+  /** `{ text, citations? }` or legacy plain string (sanitized via `sanitizeAnswer`). */
+  answer?: AnswerPayload | string;
   ctx: AgentPlanContext;
   /** Global step index offset when this plan is a later observation-loop round. */
   stepIndexOffset?: number;
@@ -446,7 +454,9 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
   const rememberAffected = (id: string) => {
     if (id && !affectedIds.includes(id)) affectedIds.push(id);
   };
-  let answerText = typeof input.answer === 'string' ? input.answer.trim() : '';
+  const initialAnswer = sanitizeAnswer(input.answer);
+  let answerText = initialAnswer?.text ?? '';
+  const answerCitations: AnswerCitation[] = [...(initialAnswer?.citations ?? [])];
   let executedSteps = 0;
   let skippedSteps = 0;
 
@@ -905,7 +915,14 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
     corrections,
     createdIds,
     affectedIds,
-    ...(answerText ? { answer: answerText } : {}),
+    ...(answerText
+      ? {
+          answer: {
+            text: answerText,
+            ...(answerCitations.length > 0 ? { citations: answerCitations } : {}),
+          },
+        }
+      : {}),
     executedSteps,
     skippedSteps,
     stepResults,
@@ -937,7 +954,7 @@ export function formatAgentOutcomeNotice(outcome: AgentPlanOutcome): string {
     parts.push(`关联 ${outcome.relationNotes.length} 条（${outcome.relationNotes.join('、')}）`);
   }
   const head = parts.length > 0 ? `已完成 AI 处理：${parts.join('，')}。` : '';
-  const answer = (outcome.answer ?? '').trim();
+  const answer = (outcome.answer?.text ?? '').trim();
   if (head && answer) return `${head}${answer}`;
   if (head) return head;
   if (answer) return answer;
@@ -953,7 +970,8 @@ export type { AgentToolSpec, AgentStep };
 
 export interface AgentLoopPlanResponse {
   steps?: unknown;
-  answer?: string;
+  /** `{ text, citations? }` or legacy plain string (sanitized via `sanitizeAnswer`). */
+  answer?: AnswerPayload | string;
   done?: boolean;
   corrections?: string[];
   provider?: string;
@@ -1094,20 +1112,27 @@ export async function executeAgentLoop(input: ExecuteAgentLoopInput): Promise<Ag
   // `create_object(note)` in round 2 (ADR-013).
   const sharedFetchedPages = input.ctx.fetchedPages ?? new Map<string, FetchedPageRecord>();
   let answerText = '';
+  const answerCitations: AnswerCitation[] = [];
   let executedSteps = 0;
   let skippedSteps = 0;
   let consumed = 0;
   let roundsRequested = 0;
   let stopReason: AgentLoopStopReason = 'round_limit';
 
-  const appendAnswer = (text: string | undefined) => {
-    const clean = (text ?? '').trim();
-    if (!clean) return;
-    if (!answerText) {
-      answerText = clean;
-      return;
+  const appendAnswer = (answer: AnswerPayload | undefined) => {
+    const clean = (answer?.text ?? '').trim();
+    if (clean) {
+      if (!answerText) {
+        answerText = clean;
+      } else if (!answerText.includes(clean)) {
+        answerText = `${answerText}\n${clean}`;
+      }
     }
-    if (!answerText.includes(clean)) answerText = `${answerText}\n${clean}`;
+    for (const citation of answer?.citations ?? []) {
+      if (!citation) continue;
+      if (answerCitations.some((item) => item.object_id === citation.object_id)) continue;
+      answerCitations.push(citation);
+    }
   };
 
   for (let round = 1; round <= maxRounds; round += 1) {
@@ -1161,6 +1186,9 @@ export async function executeAgentLoop(input: ExecuteAgentLoopInput): Promise<Ag
         if (typeof message === 'string' && message.trim()) pushCorrection(corrections, message);
       }
     }
+    // ADR-011：每轮 answer 先经 core 清洗（字符串 / {text,citations} 兼容），
+    // 白名单过滤由 App 的 `resolveClientAnswer` 统一做。
+    const responseAnswer = sanitizeAnswer(response.answer);
 
     const rawHadSteps = Array.isArray(response.steps) && response.steps.length > 0;
     const doneFlag = response.done === true;
@@ -1169,7 +1197,7 @@ export async function executeAgentLoop(input: ExecuteAgentLoopInput): Promise<Ag
     const validSteps = sanitized.steps;
 
     if (validSteps.length === 0) {
-      appendAnswer(response.answer);
+      appendAnswer(responseAnswer);
       if (rawHadSteps) {
         stopReason = 'failed';
       } else {
@@ -1191,7 +1219,7 @@ export async function executeAgentLoop(input: ExecuteAgentLoopInput): Promise<Ag
       stepsToRun.push(step);
     }
     if (stepsToRun.length === 0) {
-      appendAnswer(response.answer);
+      appendAnswer(responseAnswer);
       stopReason = doneFlag ? 'done' : 'empty';
       break;
     }
@@ -1208,7 +1236,7 @@ export async function executeAgentLoop(input: ExecuteAgentLoopInput): Promise<Ag
     };
     const planOutcome = await executeAgentPlan({
       steps: stepsToRun,
-      answer: response.answer,
+      answer: responseAnswer,
       ctx: roundCtx,
       stepIndexOffset: consumed,
       stepTimeoutMs,
@@ -1285,7 +1313,14 @@ export async function executeAgentLoop(input: ExecuteAgentLoopInput): Promise<Ag
     corrections,
     createdIds,
     affectedIds,
-    ...(answerText ? { answer: answerText } : {}),
+    ...(answerText
+      ? {
+          answer: {
+            text: answerText,
+            ...(answerCitations.length > 0 ? { citations: answerCitations } : {}),
+          },
+        }
+      : {}),
     executedSteps,
     skippedSteps,
     stepResults,

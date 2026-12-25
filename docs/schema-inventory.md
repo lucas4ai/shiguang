@@ -53,6 +53,14 @@
 - 导出包：设置页专用导出 `format: 'shiguang-ai-debug-log-v1'`（含字段说明）；全量备份 `ExportBundle.ai_debug_logs?` 可选携带，`importBundle` 宽松校验（缺字段 / 空数组合法）。
 - 覆盖路径：单轮 triage / 多步 agent / scope-command / 本地命令 / 历史重解析；30s「拒绝」自动写 `feedback.verdict='wrong'`（不覆盖已写 note）。
 
+## 1.7 回答引用与受控联网类型（`packages/core/src/types.ts` / `answer-citations.ts` / `fetch-gate.ts`，ADR-011 / ADR-013）
+
+- `AnswerCitation`：`{ object_id(≤64), spec_urn(≤64), title?(≤80，截断), fields?(≤12 项，每项 ≤64) }`——回答引用的对象来源（不落库，只在 `/api/ai/triage`、`/api/ai/agent` 响应与调试日志中出现）。
+- `AnswerPayload`：`{ text: string, citations?: AnswerCitation[] }`——`answer` 的两态契约，与旧字符串形状兼容；清洗纯函数 `sanitizeAnswer` / `sanitizeAnswerCitation` / `filterAnswerCitations` / `describeAnswerCitations`，客户端白名单 = 候选 ids ∪ 当前对象 id ∪ 本轮新建/更新对象 ids（`content` 以外的回答引用永远不写对象）。
+- `FetchPageRequestBody`：`{ url: string, expected_text: string }`——`/api/ai/fetch-page` 的严格出站白名单（`expected_text` 仅服务端本地校验 URL 是否在原文，不外发；抓取只带 URL 与固定 UA/Accept 头）。响应 `FetchPageSuccess | FetchPageFailure`（`{ ok: true, …, content_markdown, fetched_at }` / `{ ok: false, url, reason, message, status? }`）。
+- `AgentToolPermission` 新增运行期档位 `network_read`（只放行 `fetch_page`；`TOOLS_BY_PERMISSION.network` / `.exec` 仍为空）。task 对象的 `payload.permission_scope` 枚举保持不变的声明性元数据（`local_read/local_write/network/exec`），不因本 ADR 改 schema。
+- **无对象 payload schema 变更**：回答引用与抓取结果都不新增对象字段（抓取正文只通过既有 `note.content` / `clip.content` 回填并标注来源 URL）。
+
 ## 2. 逐对象字段表
 
 ### todo v1.2.1

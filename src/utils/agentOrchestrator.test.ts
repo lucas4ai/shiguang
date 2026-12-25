@@ -295,7 +295,7 @@ test('buildAgentSchemaDigest marks required fields and formatAgentOutcomeNotice 
   const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
   const ctx = makeCtx(env);
   const plan = await executeAgentPlan({ steps: [{ tool: 'answer', args: { text: '你好' } }], answer: '好的', ctx });
-  assert.equal(plan.answer, '好的\n你好');
+  assert.equal(plan.answer?.text, '好的\n你好');
   assert.equal(formatAgentOutcomeNotice(plan), '好的\n你好');
 });
 
@@ -365,8 +365,8 @@ test('executeAgentLoop: round 1 executes, round 2 replans with observations and 
   assert.equal(env.relations.length, 1);
   // 第 2 轮的 temp_id 引用仍解析到第 1 轮创建的日程
   assert.equal(env.relations[0]!.src_id, outcome.createdIds[0]);
-  assert.match(outcome.answer ?? '', /先建日程/);
-  assert.match(outcome.answer ?? '', /已关联参与人/);
+  assert.match(outcome.answer?.text ?? '', /先建日程/);
+  assert.match(outcome.answer?.text ?? '', /已关联参与人/);
   assert.equal(outcome.roundRecords.length, 2);
   assert.deepEqual(
     outcome.observations.map((o) => o.step_index),
@@ -387,7 +387,7 @@ test('executeAgentLoop: empty steps end the loop without a second request', asyn
   assert.equal(calls, 1);
   assert.equal(outcome.stopReason, 'empty');
   assert.equal(outcome.outputs.length, 0);
-  assert.equal(outcome.answer, '没有相关日程');
+  assert.equal(outcome.answer?.text, '没有相关日程');
   assert.equal(outcome.unavailable, false);
 });
 
@@ -568,7 +568,7 @@ test('executeAgentLoop: a slow planning round is allowed past 20s but bounded by
   });
   assert.equal(outcome.roundsRequested, 1);
   assert.equal(outcome.stopReason, 'done');
-  assert.equal(outcome.answer, '信息不足');
+  assert.equal(outcome.answer?.text, '信息不足');
 });
 
 test('executeAgentPlan: a hung write primitive times out into a correction instead of stalling', async () => {
@@ -587,7 +587,7 @@ test('executeAgentPlan: a hung write primitive times out into a correction inste
   assert.ok(plan.corrections.some((line) => line.includes('执行超时')));
   assert.equal(plan.stepResults[0]!.ok, false);
   assert.equal(plan.stepResults[1]!.ok, true);
-  assert.equal(plan.answer, '仍继续');
+  assert.equal(plan.answer?.text, '仍继续');
 });
 
 // ---------------------------------------------------------------------------
@@ -821,5 +821,61 @@ test('decideAgentFetchPermission / resolveAgentPermissionScopes gate network_rea
   assert.deepEqual(
     resolveAgentPermissionScopes({ text: FETCH_SOURCE, longTask: true }),
     ['local_write']
+  );
+});
+
+test('answer contract (ADR-011): executeAgentPlan keeps { text, citations } and merges multi-round answers', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  env.objects.set(
+    'obj_zhangsan',
+    makeObj('obj_zhangsan', SPEC_URNS.CONTACT, { title: '张三', status: 'active' })
+  );
+  env.objects.set(
+    'obj_note',
+    makeObj('obj_note', SPEC_URNS.NOTE, { title: '周会纪要', content: '…', status: 'draft' })
+  );
+  const citation = {
+    object_id: 'obj_zhangsan',
+    spec_urn: SPEC_URNS.CONTACT,
+    title: '张三',
+    fields: ['title'],
+  };
+  const noteCitation = {
+    object_id: 'obj_note',
+    spec_urn: SPEC_URNS.NOTE,
+    title: '周会纪要',
+    fields: ['content'],
+  };
+
+  const plan = await executeAgentPlan({
+    steps: [{ tool: 'answer', args: { text: '补充说明' } }],
+    answer: { text: '张三的联系人信息。', citations: [citation] },
+    ctx: makeCtx(env, { allowedIds: new Set(['obj_zhangsan', 'obj_note']) }),
+  });
+  assert.equal(plan.answer?.text, '张三的联系人信息。\n补充说明');
+  assert.deepEqual(plan.answer?.citations, [citation]);
+
+  const loop = await executeAgentLoop({
+    requestPlan: async ({ round }) => {
+      if (round === 1) {
+        return {
+          steps: [{ tool: 'get_object', args: { object_id: 'obj_zhangsan' } }],
+          answer: { text: '第一轮回答', citations: [citation] },
+          done: false,
+        };
+      }
+      return {
+        steps: [],
+        answer: { text: '第二轮回答', citations: [citation, noteCitation] },
+        done: true,
+      };
+    },
+    ctx: makeCtx(env, { allowedIds: new Set(['obj_zhangsan', 'obj_note']) }),
+  });
+  assert.equal(loop.answer?.text, '第一轮回答\n第二轮回答');
+  // 同一 object_id 只保留第一条引用（回答卡一行一个来源）
+  assert.deepEqual(
+    loop.answer?.citations?.map((item) => item.object_id),
+    ['obj_zhangsan', 'obj_note']
   );
 });

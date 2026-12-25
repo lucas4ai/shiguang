@@ -7,6 +7,7 @@ import {
   buildIdempotencyKey,
   buildSearchDoc,
   routeCapture,
+  sanitizeAnswer,
   validateObjectPayload,
   type ShiguangObject,
   type SyncOp,
@@ -569,7 +570,7 @@ interface CandidateTriageItem {
 interface CandidateTriageResponse {
   provider?: string;
   items?: CandidateTriageItem[];
-  answer?: string;
+  answer?: unknown;
   error?: string;
 }
 
@@ -883,4 +884,40 @@ test('object 跨对象 c：账单上下文 + 「跟张三明天下午3点开会�
     0,
     '未提及当前账单时不应对 bill 输出修改 items'
   );
+});
+
+// ---------------------------------------------------------------------------
+// ADR-011 真实端点验收：object 作用域提问 → answer 有 text；若带 citations
+// 则每个 object_id 必须在 allowedIds（候选 ∪ 当前对象）内。
+// ---------------------------------------------------------------------------
+
+test('ADR-011 real AI: object 作用域问答返回 answer.text，citations 全部命中白名单', async (t) => {
+  const text = '这个账单金额多少？什么时候扣款？';
+  const requestText = buildObjectScopeCrossText(text, OPENAI_BILL, [ZHANGSAN_CONTACT]);
+  let res: { status: number; data: CandidateTriageResponse | null };
+  try {
+    res = await callTriageWithText(requestText);
+  } catch (err) {
+    t.skip(`真实 AI 端点不可达，跳过 ADR-011 object 问答：${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  if (res.status !== 200 || !res.data) {
+    t.skip(
+      `真实 AI 端点不可用（HTTP ${res.status}：${res.data?.error ?? '无响应'}），不伪造响应。`
+    );
+    return;
+  }
+  const parsed = sanitizeAnswer(res.data.answer);
+  if (!parsed) {
+    t.skip('真实 AI 端点未返回可用 answer（无 answer / 形状非法），跳过断言。');
+    return;
+  }
+  assert.ok(parsed.text.trim().length > 0, 'answer.text 应为非空正文');
+  const allowed = new Set([OPENAI_BILL.object_id, ZHANGSAN_CONTACT.object_id]);
+  for (const citation of parsed.citations ?? []) {
+    assert.ok(
+      allowed.has(citation.object_id),
+      `citation object_id=${citation.object_id} 必须命中 allowedIds（候选 ∪ 当前对象）`
+    );
+  }
 });
