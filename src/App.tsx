@@ -923,10 +923,14 @@ export default function App() {
           tags?: string[];
           payload: Record<string, unknown>;
           confidence_note?: string;
-        }): Record<string, unknown> => {
+        }, opts?: { partial?: boolean }): Record<string, unknown> => {
+          const partial = opts?.partial === true;
           const validCheck = validateObjectPayload(item.spec_urn, item.payload ?? {});
           const safePayload: Record<string, unknown> = { ...(item.payload ?? {}) };
-          if (!validCheck.valid) {
+          // `partial`（object 作用域局部更新）：AI 只返回要改的字段，缺失 required
+          // 并不代表新建/转置，此处不得注入默认值（否则会把 bill.amount 抹成 0、
+          // 把 status 改成 unpaid、把 note 派生字段改成默认值）。
+          if (!validCheck.valid && !partial) {
             if (item.spec_urn === SPEC_URNS.TODO && !safePayload.status) {
               safePayload.status = 'open';
             }
@@ -976,7 +980,9 @@ export default function App() {
             safePayload.media_refs = attachedBlobs.map((b) => b.blob_id);
           }
           if (item.spec_urn === SPEC_URNS.NOTE) {
-            return buildNotePayload(safePayload);
+            // 局部更新不得用 buildNotePayload 的默认值（reminder_at/cover_ref/
+            // note_status 等）覆盖既有值；派生字段由下方笔记分支自己维护。
+            return partial ? safePayload : buildNotePayload(safePayload);
           }
           return safePayload;
         };
@@ -990,7 +996,7 @@ export default function App() {
           const scopedOutputs: ProcessingOutputRef[] = [];
           for (const item of items) {
             if (item.spec_urn !== initialTarget.spec_urn) continue;
-            const safePayload = normalizeItem(item);
+            const safePayload = normalizeItem(item, { partial: true });
             const now = new Date().toISOString();
             const merged = mergeObjectScopedPayload(current, safePayload, item.tags ?? []);
             if (current.spec_urn === SPEC_URNS.NOTE) {
@@ -1042,6 +1048,9 @@ export default function App() {
               incomingPayload: regularPayload,
               incomingTags: merged.tags,
               action: 'supersede',
+              // 对象作用域局部更新：mergeObjectScopedPayload 已过滤 required /
+              // human-locked 字段，这里允许显式 null 落库清空（reminder_at 置空）。
+              allowNullClear: true,
               hlc: nextClock(),
               deviceId: syncSettings.device_id,
               createdAt: now,

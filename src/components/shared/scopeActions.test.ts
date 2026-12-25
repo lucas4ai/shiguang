@@ -296,24 +296,79 @@ test('mergeObjectScopedPayload supersedes a null reminder_at on a bill (partial 
   assert.equal(second.payload.reminder_at, '2027-01-17T09:00:00+08:00');
 });
 
-test('mergeObjectScopedPayload drops AI null reminder_at (cannot cancel by accident) and honors human locks', () => {
+test('mergeObjectScopedPayload: 显式 null 清空可空字段（reminder_at 置空），required / human-locked 忽略', () => {
   const bill = makeObject(SPEC_URNS.BILL, {
     title: 'OpenAI会员续费',
     amount: 145,
-    next_due_at: '2027-01-20',
-    reminder_at: '2027-01-20T09:00:00+08:00',
+    currency: 'CNY',
+    billing_cycle: 'yearly',
+    next_due_at: '2027-12-25',
+    status: 'unpaid',
+    auto_renew: true,
+    reminder_at: '2027-12-25T09:00:00+08:00',
+    notes: '团队版',
   });
-  // AI 回 null 不会抹掉已有提醒（取消提醒走确定性命令 patchObjectFields）
-  const merged = mergeObjectScopedPayload(bill, { reminder_at: null });
-  assert.equal(merged.payload.reminder_at, '2027-01-20T09:00:00+08:00');
+  // AI 显式给 null = 清空该可空字段（「到期不再续费 → reminder_at 置空」）。
+  const cleared = mergeObjectScopedPayload(bill, {
+    auto_renew: false,
+    reminder_at: null,
+  });
+  assert.equal(cleared.payload.reminder_at, null);
+  assert.equal(cleared.payload.auto_renew, false);
+  // 未涉及的字段原样保留。
+  assert.equal(cleared.payload.amount, 145);
+  assert.equal(cleared.payload.billing_cycle, 'yearly');
+  assert.equal(cleared.payload.notes, '团队版');
 
+  // bill.amount 是 required：null 被忽略，不得清空。
+  const reqBill = mergeObjectScopedPayload(bill, { amount: null, title: null });
+  assert.equal(reqBill.payload.amount, 145);
+  assert.equal(reqBill.payload.title, 'OpenAI会员续费');
+
+  // todo.title / todo.status 也是 required：null 被忽略。
+  const todo = makeObject(SPEC_URNS.TODO, { title: '提交周报', status: 'open', notes: '原备注' });
+  const reqTodo = mergeObjectScopedPayload(todo, { title: null, status: null, notes: null });
+  assert.equal(reqTodo.payload.title, '提交周报');
+  assert.equal(reqTodo.payload.status, 'open');
+  // notes 对 todo 非 required 且未锁：null 清空生效。
+  assert.equal(reqTodo.payload.notes, null);
+
+  // human-locked 字段：null 被忽略。
   const locked = makeObject(
     SPEC_URNS.BILL,
-    { title: '房租', amount: 3500, next_due_at: '2027-01-20', reminder_at: null },
-    { field_locks: { 'payload.reminder_at': { locked_by: 'human', hlc: 'h1', updated_at: '2026-01-01' } } }
+    {
+      title: '房租',
+      amount: 3500,
+      next_due_at: '2027-01-20',
+      reminder_at: '2027-01-20T09:00:00+08:00',
+    },
+    {
+      field_locks: {
+        'payload.reminder_at': { locked_by: 'human', hlc: 'h1', updated_at: '2026-01-01' },
+      },
+    }
   );
-  const kept = mergeObjectScopedPayload(locked, { reminder_at: '2027-01-20T09:00:00+08:00' });
-  assert.equal(kept.payload.reminder_at, null);
+  const lockedKept = mergeObjectScopedPayload(locked, { reminder_at: null });
+  assert.equal(lockedKept.payload.reminder_at, '2027-01-20T09:00:00+08:00');
+
+  // 非 null 值的写入也依然受 human lock 保护。
+  const lockedWrite = mergeObjectScopedPayload(locked, { reminder_at: '2027-01-25T09:00:00+08:00' });
+  assert.equal(lockedWrite.payload.reminder_at, '2027-01-20T09:00:00+08:00');
+
+  // existing 已为 null：null 保持 no-op，不报错不新增字段。
+  const noReminder = mergeObjectScopedPayload(
+    { ...bill, payload: { ...bill.payload, reminder_at: null } },
+    { reminder_at: null }
+  );
+  assert.equal(noReminder.payload.reminder_at, null);
+
+  // 未知 spec：保守跳过 null 清空。
+  const custom = makeObject('urn:shiguang:object:recipe:9', {
+    title: '自定义',
+    reminder_at: '2027-01-20T09:00:00+08:00',
+  });
+  const unknown = mergeObjectScopedPayload(custom, { reminder_at: null });
+  assert.equal(unknown.payload.reminder_at, '2027-01-20T09:00:00+08:00');
 });
 
 

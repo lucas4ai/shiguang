@@ -103,6 +103,27 @@ function isCancelReminderText(text: string): boolean {
   return /(?:取消|清除|删除|关掉|关闭|不要)\s*(?:到期|续费)?\s*提醒|(?:移除|删掉)提醒/.test(text);
 }
 
+/**
+ * 是否在说「取消订阅 / 不再续费」。
+ * 覆盖「取消订阅」「退订」「不续费了」以及「不再续费」「不自动续费」「到期不续费」
+ * 「到期后不再续费」「以后不续费」「停掉自动续费」「关闭自动续费」等表达。
+ * 带「提醒」的句子一律不走此分支（留给提醒分支：设置 / 取消提醒）。
+ */
+function isCancelSubscriptionText(text: string): boolean {
+  if (/提醒/u.test(text)) return false;
+  const patterns: RegExp[] = [
+    // 取消/退订/终止/停掉/关闭 +（自动）续费/订阅/会员
+    /(?:取消|退订|终止|停止|停掉|关掉|关闭|干掉|撤掉)(?:掉)?\s*(?:这个|该|当前|本)?\s*(?:自动)?\s*(?:续费|续订|自动续订|订阅|会员)/u,
+    // （自动）续费/订阅/会员 + 取消/终止/关闭/不再/不续…（如「把这个自动续费关掉」）
+    /(?:自动)?(?:续费|续订|自动续订|订阅|会员)[^，。,.!！?？]{0,8}?(?:取消|退订|终止|停止|停掉|关掉|关闭|不再|不续|不自动)/u,
+    // 不再续费 / 不自动续费 / 到期不续费 / 以后不续费 / 不续了
+    /(?:不再|不|别|无需|不用|不需要)\s*(?:自动)?\s*(?:续费|续订|订阅|续下去|续了)/u,
+    // 裸开头：取消 / 退订 / 终止订阅 / 不续了
+    /^(?:取消|退订|终止订阅|不续费|不续了)/u,
+  ];
+  return patterns.some((re) => re.test(text));
+}
+
 /** 提醒是否要求设置。 */
 function isSetReminderText(text: string): boolean {
   if (/(?:设置|设定|设个|加个|添加|定个|开个|建个)\s*(?:一个|个)?\s*提醒/.test(text)) return true;
@@ -326,12 +347,9 @@ export async function handleBillObjectCommand(
     };
   }
 
-  // 4. 「取消订阅」/「不续费了」/「退订」 → status=cancelled, auto_renew=false, reminder=null
-  if (
-    /^(?:取消|退订|不续费|不续了|取消续费|终止订阅)|(?:订阅|续费|会员).*(?:取消掉?|不续费了?|不续了|退订|终止)/u.test(text) &&
-    /取消|退订|不续|终止/u.test(text) &&
-    !/提醒/u.test(text)
-  ) {
+  // 4. 「取消订阅」/「不续费了」/「不再续费」/「关闭自动续费」/「退订」
+  //    → status=cancelled, auto_renew=false, reminder=null
+  if (isCancelSubscriptionText(text)) {
     if (target.payload.status === 'cancelled') {
       return {
         handled: true,

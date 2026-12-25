@@ -123,6 +123,55 @@ test('Human-locked fields are skipped by an AI capture update', () => {
   assert.ok(result.skippedFields.includes('notes'));
 });
 
+test('Supersede drops incoming nulls by default, but allowNullClear lets an object-scope update clear them', () => {
+  const target = makeTodo({
+    spec_urn: 'urn:shiguang:object:bill:1',
+    payload: {
+      title: 'OpenAI 会员订阅',
+      amount: 145,
+      auto_renew: true,
+      reminder_at: '2027-12-25T09:00:00+08:00',
+    },
+  });
+
+  // 默认（通用 capture 路径）：null 不落库，不会误删已有字段。
+  const guarded = buildCaptureUpdateOps({
+    ...BASE_INPUT,
+    target,
+    action: 'supersede',
+    incomingPayload: { auto_renew: false, reminder_at: null },
+  });
+  assert.equal(guarded.object.payload.auto_renew, false);
+  assert.equal(guarded.object.payload.reminder_at, '2027-12-25T09:00:00+08:00');
+
+  // allowNullClear（object 作用域局部更新）：显式 null 清空已有非空字段并落 set op。
+  const cleared = buildCaptureUpdateOps({
+    ...BASE_INPUT,
+    target,
+    action: 'supersede',
+    allowNullClear: true,
+    incomingPayload: { auto_renew: false, reminder_at: null, notes: null },
+  });
+  assert.equal(cleared.object.payload.auto_renew, false);
+  assert.equal(cleared.object.payload.reminder_at, null);
+  assert.equal(cleared.object.payload.amount, 145);
+  const reminderOp = cleared.ops.find((op) => op.path === 'payload.reminder_at');
+  assert.ok(reminderOp);
+  assert.equal(reminderOp?.op_type, 'set');
+  assert.equal(reminderOp?.value_json, 'null');
+  // target 本来没有 notes：null 不新建字段、不产生 op。
+  assert.equal(cleared.ops.some((op) => op.path === 'payload.notes'), false);
+  // 已为 null 的字段：no-op。
+  const again = buildCaptureUpdateOps({
+    ...BASE_INPUT,
+    target: cleared.object,
+    action: 'supersede',
+    allowNullClear: true,
+    incomingPayload: { reminder_at: null },
+  });
+  assert.equal(again.ops.length, 0);
+});
+
 test('Schema-owned fields are never written by an AI update', () => {
   const target = makeTodo({
     spec_urn: 'urn:shiguang:object:note:1',

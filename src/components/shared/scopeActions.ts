@@ -6,6 +6,7 @@
  */
 import {
   SPEC_URNS,
+  getSpec,
   normalizeTodoStatus,
   type AISettings,
   type BlobRecord,
@@ -275,6 +276,9 @@ const PROTECTED_FIELDS = new Set(['title', 'object_id', 'spec_urn', 'source_url'
 /**
  * Merges AI-supplied fields into an existing object without clobbering text,
  * user tags or human-locked fields — used for the generic object-detail path.
+ *
+ * Explicit `null` clears a nullable field (e.g.「到期不再续费」→ `reminder_at: null`),
+ * except for required / human-locked fields and unknown specs (conservative skip).
  */
 export function mergeObjectScopedPayload(
   target: ShiguangObject,
@@ -283,9 +287,22 @@ export function mergeObjectScopedPayload(
 ): { payload: Record<string, unknown>; tags: string[] } {
   const payload: Record<string, unknown> = { ...target.payload };
   const nowMs = Date.now();
+  const spec = getSpec(target.spec_urn);
+  const requiredFields = new Set(spec?.payload_schema?.required ?? []);
   for (const [key, value] of Object.entries(incoming)) {
     if (PROTECTED_FIELDS.has(key)) continue;
-    if (value === undefined || value === null) continue;
+    if (value === undefined) continue;
+    if (value === null) {
+      // 显式 null = 清空可空字段（如「到期不再续费 → reminder_at 置空」）。
+      // 未知 spec 保守跳过；required 字段与 human-locked 字段永不清空。
+      if (!spec) continue;
+      if (requiredFields.has(key)) continue;
+      if (target.field_locks?.[`payload.${key}`]?.locked_by === 'human') continue;
+      const existingNull = payload[key] === null || payload[key] === undefined;
+      if (existingNull) continue;
+      payload[key] = null;
+      continue;
+    }
     if (target.field_locks?.[`payload.${key}`]?.locked_by === 'human') continue;
     // The triage server sanitizes every todo item with defaults (`status: open`,
     // `priority: normal`, `started_at: now`). For object-scope partial updates

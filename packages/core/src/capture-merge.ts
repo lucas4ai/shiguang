@@ -11,6 +11,14 @@ export interface CaptureUpdateOpInput {
   action: UpdateAction;
   /** Fields the AI must never write, e.g. user-locked or schema-critical keys. */
   protectedFields?: string[];
+  /**
+   * When true, an explicit `null` in `incomingPayload` clears an existing
+   * non-null field in `supersede` mode (object-scope partial updates).
+   * Callers are responsible for filtering out required / human-locked fields
+   * (e.g. `mergeObjectScopedPayload` does). Off by default: generic capture
+   * updates must never accidentally wipe fields because the AI emitted nulls.
+   */
+  allowNullClear?: boolean;
   hlc: string;
   deviceId: string;
   createdAt: string;
@@ -102,7 +110,13 @@ export function buildCaptureUpdateOps(input: CaptureUpdateOpInput): CaptureUpdat
     }
 
     // supersede: only non-empty incoming values replace the existing field.
-    if (incoming === undefined || incoming === null) continue;
+    if (incoming === undefined) continue;
+    if (incoming === null) {
+      if (!input.allowNullClear) continue;
+      if (existing === null || existing === undefined) continue;
+      ops.push(makeOp(target, `payload.${key}`, null, hlc, deviceId, createdAt, opIdPrefix, index++));
+      continue;
+    }
     if (typeof incoming === 'string' && !incoming.trim()) continue;
     if (JSON.stringify(incoming) === JSON.stringify(existing)) continue;
     ops.push(makeOp(target, `payload.${key}`, incoming, hlc, deviceId, createdAt, opIdPrefix, index++));

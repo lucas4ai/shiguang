@@ -306,3 +306,73 @@ test('object scope: 不续费了 / 取消订阅 sets cancelled + auto_renew fals
   assert.equal(reminder?.handled, true);
   assert.deepEqual(patches[0].fields, { reminder_at: null });
 });
+
+test('object scope: 到期不再续费 / 关闭自动续费 / 不自动续费 / 停掉自动续费命中取消订阅并清空 reminder_at', async () => {
+  const texts = [
+    '这个到期后不再自动续费了',
+    '到期不再续费',
+    '到期不续费',
+    '到期后不再续费',
+    '关闭自动续费',
+    '帮我停掉自动续费',
+    '以后不续费了',
+    '不自动续费',
+  ];
+  for (const text of texts) {
+    const bill = makeBill(
+      {
+        title: 'OpenAI 会员订阅',
+        amount: 145,
+        billing_cycle: 'yearly',
+        next_due_at: '2027-12-25',
+        auto_renew: true,
+        reminder_at: '2027-12-25T09:00:00+08:00',
+      },
+      'obj_openai'
+    );
+    const { ctx, patches } = makeCtx({
+      scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
+      objects: [bill],
+      target: bill,
+    });
+    ctx.text = text;
+    const result = await handleBillObjectCommand(ctx, new Date(2026, 11, 24));
+    assert.equal(result?.handled, true, `「${text}」应命中取消订阅`);
+    assert.equal(patches.length, 1, `「${text}」应只写一次字段`);
+    assert.deepEqual(patches[0].fields, {
+      status: 'cancelled',
+      auto_renew: false,
+      reminder_at: null,
+    }, `「${text}」patch 字段`);
+  }
+});
+
+test('object scope: 「取消提醒」「到期提醒我」仍走提醒分支而非取消订阅', async () => {
+  const bill = makeBill(
+    {
+      title: 'OpenAI 会员订阅',
+      amount: 145,
+      billing_cycle: 'yearly',
+      next_due_at: '2027-12-25',
+      auto_renew: true,
+      reminder_at: '2027-12-25T09:00:00+08:00',
+    },
+    'obj_openai'
+  );
+  const { ctx, patches } = makeCtx({
+    scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
+    objects: [bill],
+    target: bill,
+  });
+  ctx.text = '取消到期提醒，但别关自动续费';
+  const cancelledReminder = await handleBillObjectCommand(ctx, new Date(2026, 11, 24));
+  assert.equal(cancelledReminder?.handled, true);
+  assert.deepEqual(patches[0].fields, { reminder_at: null });
+
+  patches.length = 0;
+  ctx.text = '到期提醒我续费';
+  const setReminder = await handleBillObjectCommand(ctx, new Date(2026, 11, 24));
+  assert.equal(setReminder?.handled, true);
+  assert.equal(patches[0].fields.reminder_at, '2027-12-25T09:00:00+08:00');
+  assert.equal('status' in patches[0].fields, false);
+});
