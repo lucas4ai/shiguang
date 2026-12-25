@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import type { BlobRecord, ShiguangObject } from '@shiguang/core';
 import { MetaChip, StatusBadge, TagRow } from '../shared';
+import { DocPreviewModal } from '../shared/DocPreviewModal';
+import { isParseableDoc } from '../../services/docParseClient';
 import { MediaLightbox } from './MediaLightbox';
 import { MediaKindGlyph } from './MediaTile';
 import {
@@ -41,6 +43,7 @@ export interface MediaDetailProps {
 
 export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: MediaDetailProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [previewBlob, setPreviewBlob] = useState<BlobRecord | null>(null);
 
   const kind = mediaKindOf(obj);
   const kindLabel = mediaKindLabelOf(kind);
@@ -255,6 +258,15 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
                   <span className="max-w-[160px] truncate text-[11px] text-ink-muted">
                     {blob?.filename || '附件缺失'}
                   </span>
+                  {blob && isParseableDoc(blob) && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewBlob(blob)}
+                      className="shrink-0 text-[11px] text-accent hover:underline"
+                    >
+                      预览
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -262,6 +274,9 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
         </section>
       )}
 
+      {previewBlob && (
+        <DocPreviewModal blob={previewBlob} onClose={() => setPreviewBlob(null)} />
+      )}
       {lightboxIndex !== null && imageRefs.length > 0 && (
         <MediaLightbox
           imageRefs={imageRefs}

@@ -211,6 +211,7 @@ export function looksLikeFetchIntent(text: string): boolean {
 export type ControlledFetchReason =
   | 'no_url'
   | 'long_task'
+  | 'has_attachments'
   | 'not_explicitly_requested'
   | 'unsafe_url';
 
@@ -218,15 +219,16 @@ export type ControlledFetchReason =
  * **唯一**的“本次对话能不能联网抓取”判定（服务端 prompt 规则与客户端权限档位共用）：
  * 1. 用户原文里必须有一个安全的 http(s) URL（不当参数 / 本地路径不接受）；
  * 2. 用户必须明确表达「获取 / 查 / 看 / 总结 / 写笔记 …」意图；
- * 3. task 运行时（长任务）一律不授予。
+ * 3. task 运行时（长任务）或本次输入带附件（本地数据不外发）一律不授予。
  *
  * 任一不成立 → 不调任何接口（尤其是「上传本地数据做处理」的路径）。
  */
 export function decideControlledFetch(
   text: string,
-  options: { longTask?: boolean; isSafeUrl?: (url: string) => boolean } = {}
+  options: { longTask?: boolean; hasAttachments?: boolean; isSafeUrl?: (url: string) => boolean } = {}
 ): { allowed: boolean; url?: string; reason?: ControlledFetchReason } {
   if (options.longTask) return { allowed: false, reason: 'long_task' };
+  if (options.hasAttachments) return { allowed: false, reason: 'has_attachments' };
   const clean = (text ?? '').trim();
   if (!clean) return { allowed: false, reason: 'no_url' };
   const url = extractSourceUrl(clean);

@@ -17,6 +17,8 @@ import {
 import type { BlobRecord, Modality } from '@shiguang/core';
 import { fileToBlobRecord, sha256Hex } from '../utils/crypto';
 import { streamTranscribeAudio } from '../services/aiClient';
+import { isParseableDoc, parseDoc, rememberExtractedText } from '../services/docParseClient';
+import { DocPreviewModal } from '../components/shared/DocPreviewModal';
 import { formatBytes } from '../utils/format';
 import { IdleDioramaOverlay } from '../components/IdleDioramaOverlay';
 import { formatMention } from '@shiguang/core';
@@ -264,6 +266,7 @@ export function CaptureComposer({
     mode: 'photo',
   });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [previewBlob, setPreviewBlob] = useState<BlobRecord | null>(null);
   /** textarea 内部滚动偏移：镜像层取同一个值，超过 3 行的多行输入也能对齐。 */
   const [mentionScrollTop, setMentionScrollTop] = useState(0);
 
@@ -436,6 +439,17 @@ export function CaptureComposer({
       }
       return merged;
     });
+    // ADR-016：添加文档附件后自动在本机解析正文，供本轮 triage 注入；失败静默。
+    for (const item of next) {
+      if (!isParseableDoc(item)) continue;
+      void parseDoc(item.blob_id)
+        .then((result) => {
+          if (result.ok && result.text_markdown) {
+            rememberExtractedText(item.blob_id, result.text_markdown);
+          }
+        })
+        .catch(() => undefined);
+    }
     wokeByHoverRef.current = false;
     textareaRef.current?.focus();
   };
@@ -1045,6 +1059,15 @@ export function CaptureComposer({
                         <p className="text-[11px] text-ink-muted tabular-nums">
                           {formatBytes(att.size_bytes)}
                         </p>
+                        {isParseableDoc(att) && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewBlob(att)}
+                            className="text-[11px] text-accent hover:underline"
+                          >
+                            在线阅读
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}
@@ -1411,6 +1434,9 @@ export function CaptureComposer({
         }}
       />
       </div>
+      {previewBlob && (
+        <DocPreviewModal blob={previewBlob} onClose={() => setPreviewBlob(null)} />
+      )}
     </div>
   );
 }

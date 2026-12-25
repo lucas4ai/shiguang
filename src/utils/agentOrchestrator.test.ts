@@ -812,11 +812,18 @@ test('decideAgentFetchPermission / resolveAgentPermissionScopes gate network_rea
   assert.equal(decideAgentFetchPermission('帮我把这些本地笔记整理成报告').allowed, false);
   // 长任务运行时不授予
   assert.equal(decideAgentFetchPermission(FETCH_SOURCE, { longTask: true }).allowed, false);
+  // ADR-016：本地文件 / 文档正文与 fetch_page 不可同时出现
+  assert.equal(decideAgentFetchPermission(FETCH_SOURCE, { hasAttachments: true }).allowed, false);
+  assert.equal(decideAgentFetchPermission(FETCH_SOURCE, { hasAttachments: true }).reason, 'has_attachments');
   // 权限档位并集
   assert.deepEqual(resolveAgentPermissionScopes({ text: FETCH_SOURCE }).sort(), [
     'local_write',
     'network_read',
   ]);
+  assert.deepEqual(
+    resolveAgentPermissionScopes({ text: FETCH_SOURCE, hasAttachments: true }),
+    ['local_write']
+  );
   assert.deepEqual(resolveAgentPermissionScopes({ text: '整理本地笔记' }), ['local_write']);
   assert.deepEqual(
     resolveAgentPermissionScopes({ text: FETCH_SOURCE, longTask: true }),

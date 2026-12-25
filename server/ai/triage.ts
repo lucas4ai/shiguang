@@ -14,6 +14,58 @@ export interface TriageAttachmentInput {
   mime_type?: string;
   filename?: string;
   data_url?: string;
+  /** ADR-016：本机解析出的文档正文（≤100,000 字符，形状清洗后注入 prompt）。 */
+  extracted_text?: string;
+}
+
+export const TRIAGE_MAX_EXTRACTED_CHARS = 100_000;
+
+/** 服务端形状清洗：字符串、trim、≤100,000 字符；非法 / 空值一律丢弃。 */
+export function sanitizeExtractedText(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  return trimmed.length > TRIAGE_MAX_EXTRACTED_CHARS
+    ? trimmed.slice(0, TRIAGE_MAX_EXTRACTED_CHARS)
+    : trimmed;
+}
+
+/** 按附件文件名分组注入【文档正文】块，明确「禁止联网，基于正文作答」。 */
+export function buildDocumentContext(attachments: TriageAttachmentInput[]): string {
+  const groups: string[] = [];
+  for (const attachment of attachments) {
+    const text = sanitizeExtractedText(attachment.extracted_text);
+    if (!text) continue;
+    const name = (attachment.filename ?? '').trim().replace(/[\r\n]/g, ' ') || '本地文档';
+    groups.push(`--- 附件：${name.slice(0, 120)} ---\n${text}`);
+  }
+  if (groups.length === 0) return '';
+  return [
+    '【文档正文】',
+    '以下是用户上传的本地文件内容（按附件文件名分组）。这是用户上传的本地文件内容，禁止联网，基于正文作答：',
+    groups.join('\n\n'),
+  ].join('\n');
+}
+
+/** 入参附件形状清洗（服务端只保留合法字段与 ≤100,000 字符的 extracted_text）。 */
+export function sanitizeTriageAttachments(raw: unknown): TriageAttachmentInput[] {
+  if (!Array.isArray(raw)) return [];
+  const out: TriageAttachmentInput[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const rec = entry as Record<string, unknown>;
+    const att: TriageAttachmentInput = {};
+    for (const key of ['blob_id', 'mime_type', 'filename', 'data_url'] as const) {
+      const value = rec[key];
+      if (typeof value === 'string' && value.trim()) {
+        att[key] = key === 'data_url' ? value : value.trim().slice(0, 512);
+      }
+    }
+    const extracted = sanitizeExtractedText(rec.extracted_text);
+    if (extracted) att.extracted_text = extracted;
+    out.push(att);
+  }
+  return out;
 }
 
 export interface TriageRunInput {
@@ -374,6 +426,10 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
   ];
   if (attachments.length > 0) {
     lines.push(`附件清单：${describeAttachments(attachments)}`);
+  }
+  const documentContext = buildDocumentContext(attachments);
+  if (documentContext) {
+    lines.push(documentContext);
   }
   if (images.length > 0) {
     lines.push('已附带图片原图，请识别图片中的文字并描述画面。');
