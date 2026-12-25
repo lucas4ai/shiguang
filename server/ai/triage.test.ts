@@ -2,14 +2,62 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildNowContext,
+  buildDocumentContext,
   formatLocalIso,
   formatOffsetSuffix,
   parseTriageAnswer,
   resolveTzOffsetMinutes,
+  sanitizeExtractedText,
   sanitizeItems,
   sanitizeTodoPayload,
+  sanitizeTriageAttachments,
 } from './triage';
 import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
+import { AGENT_SYSTEM_INSTRUCTION } from './agent';
+
+test('extracted_text shape cleaning caps at 100,000 chars and drops invalid values', () => {
+  assert.equal(sanitizeExtractedText('  正文  '), '正文');
+  assert.equal(sanitizeExtractedText('  '), undefined);
+  assert.equal(sanitizeExtractedText(null), undefined);
+  assert.equal(sanitizeExtractedText(42), undefined);
+  assert.equal(sanitizeExtractedText({ text: 'x' }), undefined);
+  const long = sanitizeExtractedText('a'.repeat(100_010));
+  assert.ok(long);
+  assert.equal(long!.length, 100_000);
+});
+
+test('sanitizeTriageAttachments keeps extracted_text and drops malformed fields', () => {
+  const cleaned = sanitizeTriageAttachments([
+    { blob_id: 'blob:1', filename: 'report.pdf', mime_type: 'application/pdf', extracted_text: '  合同金额 168 元  ' },
+    { blob_id: 'blob:2', extracted_text: 123 },
+    null,
+  ]);
+  assert.equal(cleaned.length, 2);
+  assert.equal(cleaned[0]!.extracted_text, '合同金额 168 元');
+  assert.equal(cleaned[1]!.extracted_text, undefined);
+});
+
+test('buildDocumentContext groups by filename and forbids network access', () => {
+  const context = buildDocumentContext([
+    { filename: 'a.pdf', extracted_text: '第一条：预算 100' },
+    { filename: 'b.md', extracted_text: '第二条：下周三交付' },
+    { filename: 'c.png' },
+  ]);
+  assert.match(context, /【文档正文】/);
+  assert.match(context, /--- 附件：a\.pdf ---\n第一条：预算 100/);
+  assert.match(context, /--- 附件：b\.md ---\n第二条：下周三交付/);
+  assert.match(context, /禁止联网，基于正文作答/);
+  assert.ok(!context.includes('c.png'));
+  assert.equal(buildDocumentContext([{ filename: 'a.pdf' }]), '');
+});
+
+test('triage and agent hard rules forbid fetch_page together with local documents', () => {
+  const rules = TRIAGE_SYSTEM_INSTRUCTION + '\n' + AGENT_SYSTEM_INSTRUCTION;
+  assert.match(rules, /本地数据不外发/);
+  assert.match(rules, /上传的本地文件 \/ 图片 \/ 语音 \/ 文档/);
+  assert.match(rules, /禁止 ?「fetch_page」 ?与任何联网/);
+  assert.match(rules, /「fetch_page」 ?与「上传本地数据去处理」不能同时发生/);
+});
 
 test('formatOffsetSuffix handles positive, negative, and zero offsets', () => {
   assert.equal(formatOffsetSuffix(480), '+08:00');

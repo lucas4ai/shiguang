@@ -156,6 +156,7 @@ import {
   type UndoBatch,
 } from './utils/undoBatch';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
+import { getExtractedText } from './services/docParseClient';
 import {
   collectAnswerAllowedIds,
   resolveClientAnswer,
@@ -1463,12 +1464,16 @@ export default function App() {
             ? `${raw.content_text ?? ''}\n\n${options.scopeHint}`
             : (raw.content_text ?? ''),
           modality: raw.modality,
-          attachments: attachedBlobs.map((b) => ({
-            blob_id: b.blob_id,
-            mime_type: b.mime_type,
-            filename: b.filename,
-            data_url: b.data_url,
-          })),
+          attachments: attachedBlobs.map((b) => {
+            const extracted = getExtractedText(b.blob_id);
+            return {
+              blob_id: b.blob_id,
+              mime_type: b.mime_type,
+              filename: b.filename,
+              data_url: b.data_url,
+              ...(extracted ? { extracted_text: extracted } : {}),
+            };
+          }),
           settings: aiSettings,
           tz_offset_minutes: -new Date().getTimezoneOffset(),
           time_zone:
@@ -2746,10 +2751,14 @@ export default function App() {
     // task 运行时」的对话路径才授予 network_read，并注入 fetchPage 执行器。
     // 出站请求体只有 { url, expected_text }（本地原始输入，只用于服务端校验），
     // 绝不带本地对象任何字段。
-    const fetchDecision = decideAgentFetchPermission(raw.content_text ?? '');
+    const hasAttachments = raw.blob_ids.length > 0;
+    const fetchDecision = decideAgentFetchPermission(raw.content_text ?? '', {
+      hasAttachments,
+    });
     const permissionScopes = resolveAgentPermissionScopes({
       text: raw.content_text ?? '',
       base: ['local_write'],
+      hasAttachments,
     });
     const allowControlledFetch = fetchDecision.allowed;
     const fetchPageImpl = allowControlledFetch

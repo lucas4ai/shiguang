@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
-import { runAITriage, type TriageAttachmentInput } from './triage';import { AGENT_MAX_ROUNDS } from '../../packages/core/src/agent-tools';
+import { runAITriage, sanitizeTriageAttachments } from './triage';import { AGENT_MAX_ROUNDS } from '../../packages/core/src/agent-tools';
 import { runAIAgent } from './agent';
 import { readAIEngineConfig } from './config';
 import {
@@ -19,6 +19,7 @@ import { PersistentStore, resolveDataDir } from '../repo/store';
 import { createRepoRouter } from '../repo/routes';
 import { mountClipCaptureRoutes } from '../clip/routes';
 import { mountFetchPageRoute } from './fetch-page';
+import { mountDocRoutes } from '../doc/routes';
 
 dotenv.config();
 
@@ -355,7 +356,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
       } = req.body ?? {};
 
       const cleanText = typeof text === 'string' ? text.trim() : '';
-      const safeAttachments: TriageAttachmentInput[] = Array.isArray(attachments) ? attachments : [];
+      const safeAttachments = sanitizeTriageAttachments(attachments);
       if (!cleanText && safeAttachments.length === 0) {
         sendApiError(res, 400, '输入内容与附件不能同时为空。', 'invalid_request');
         return;
@@ -605,6 +606,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
   // Agent 受控联网抓取（ADR-013）：POST /api/ai/fetch-page。唯一联网出口；
   // URL 必须逐字出现在用户原文里，且出站只带 URL（不带任何本地数据）。
   mountFetchPageRoute(app, { sendApiError });
+
+  // 本地文档解析与在线阅读（ADR-016）：POST /api/doc/parse、
+  // GET /api/doc/preview/:blob_id；只碰本机 /api/repo Blob 与可选本机工具。
+  mountDocRoutes(app, { getRepository: () => getRepository(), sendApiError });
 
   // Unknown API routes return the unified error contract (before SPA fallback).
   app.use('/api', (_req: Request, res: Response) => {

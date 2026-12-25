@@ -125,7 +125,7 @@ export type ControlledFetchDecision = ReturnType<typeof decideControlledFetch>;
 
 export function decideAgentFetchPermission(
   text: string,
-  options: { longTask?: boolean } = {}
+  options: { longTask?: boolean; hasAttachments?: boolean } = {}
 ): ControlledFetchDecision {
   return decideControlledFetch(text, { ...options, isSafeUrl: isHttpUrl });
 }
@@ -133,7 +133,7 @@ export function decideAgentFetchPermission(
 /** 本次对话是否授权 `fetch_page`（`network_read`）——仅受控对话路径。 */
 export function allowsControlledFetch(
   text: string,
-  options: { longTask?: boolean } = {}
+  options: { longTask?: boolean; hasAttachments?: boolean } = {}
 ): boolean {
   return decideAgentFetchPermission(text, options).allowed;
 }
@@ -142,16 +142,18 @@ export function allowsControlledFetch(
  * task 运行时 / 对话路径的权限档位解析（ADR-013）：
  * - `local_read` 长任务 → `local_read`；
  * - 其它长任务 → `local_write`（任务运行**不**联网）；
- * - 对话路径命中受控抓取 → `local_write` + `network_read`（并集授予）。
+ * - 对话路径命中受控抓取 → `local_write` + `network_read`（并集授予）；
+ * - 带本地附件（含解析出的文档正文）→ 一律不授予 `network_read`。
  */
 export function resolveAgentPermissionScopes(input: {
   text: string;
   longTask?: boolean;
+  hasAttachments?: boolean;
   base?: readonly AgentToolPermission[];
 }): AgentToolPermission[] {
   const base = input.base ?? ['local_write'];
   const scopes = new Set<AgentToolPermission>(base);
-  if (!input.longTask && decideAgentFetchPermission(input.text).allowed) {
+  if (!input.longTask && !input.hasAttachments && decideAgentFetchPermission(input.text).allowed) {
     scopes.add('network_read');
   }
   return [...scopes];
