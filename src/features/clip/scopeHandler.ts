@@ -9,6 +9,10 @@
  * `notify`) so every write lands as a human SyncOp and never touches the
  * server. Unmatched commands return `handled: false` and fall through to the
  * generic local fallback (`追加备注 X` → content) / AI triage path.
+ *
+ * ADR-010：新建剪藏（含 URL）后自动调服务端 `/api/clip/capture` 抓取正文，
+ * 成功用抓到的 title / site_name / content Markdown 预填（尊重 crdt：只在
+ * 空白字段写入），失败写入 content 头部警告行（仅链接降级，不静默）。
  */
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import {
@@ -25,6 +29,7 @@ import {
   fuzzyMatchClipTitle,
   isClipReviewed,
 } from './clipUtils';
+import { captureClip, buildCaptureFallbackNote, type ClipCaptureSuccess } from '../../services/clipCaptureClient';
 
 const CLIP_URN = SPEC_URNS.CLIP;
 
@@ -77,8 +82,73 @@ async function unmarkClipReviewed(
 }
 
 /**
+ * ADR-010：新建剪藏后自动抓取正文并回填（确定性命令链路）。
+ * - 抓取成功：title / site_name / content 用服务端提取结果回填空白字段
+ *   （content 为 crdt，只填空白不覆盖）；「重新抓取」在详情页由用户触发。
+ * - 业务失败（网络 / 404 / 反爬）：content 头部写警告行，不静默。
+ * - 请求异常（服务不可达）：警告行 + network_error 原因。
+ * 返回回填是否成功，供提示文案区分「已存档」/「仅链接」。
+ */
+async function enrichClipWithCapture(
+  ctx: ScopeActionContext,
+  created: ShiguangObject,
+  url: string
+): Promise<{ outcome: 'archived' | 'link_only'; title: string }> {
+  const originalTitle =
+    typeof created.payload?.title === 'string' ? created.payload.title.trim() : '';
+  let finalTitle = originalTitle;
+  let capture: Awaited<ReturnType<typeof captureClip>>;
+  try {
+    capture = await captureClip(url);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : '抓取服务不可达';
+    await ctx.patchObject(created, 'payload.content', buildCaptureFallbackNote('network_error', message));
+    return { outcome: 'link_only', title: finalTitle };
+  }
+  if (!capture.ok) {
+    await ctx.patchObject(
+      created,
+      'payload.content',
+      buildCaptureFallbackNote(capture.reason, capture.message)
+    );
+    return { outcome: 'link_only', title: finalTitle };
+  }
+  const data: ClipCaptureSuccess = capture;
+  const patch: Record<string, unknown> = {};
+  const payload = created.payload ?? {};
+  const currentTitle = typeof payload.title === 'string' ? payload.title.trim() : '';
+  const currentSite = typeof payload.site_name === 'string' ? payload.site_name.trim() : '';
+  const currentContent = typeof payload.content === 'string' ? payload.content : '';
+  // 标题：抓到页面标题且当前标题是 hostname 兜底值时替换（用户显式给的标题优先）。
+  const hostFallback = (() => {
+    try {
+      return new URL(url).hostname.replace(/^www\./i, '');
+    } catch {
+      return null;
+    }
+  })();
+  if (data.title && currentTitle && hostFallback && currentTitle === hostFallback) {
+    patch.title = data.title.slice(0, 120);
+  } else if (data.title && !currentTitle) {
+    patch.title = data.title.slice(0, 120);
+  }
+  if (data.site_name && !currentSite) patch.site_name = data.site_name.slice(0, 120);
+  if (data.content_extracted && data.content_markdown.trim() && !currentContent.trim()) {
+    patch.content = data.content_markdown;
+  } else if (!currentContent.trim()) {
+    // 抓到了页面但正文过短（非文章页）：仍提示未存档。
+    patch.content = buildCaptureFallbackNote('no_content', '页面没有可提取的正文（可能是非文章页）');
+  }
+  if (Object.keys(patch).length > 0) {
+    await ctx.patchObjectFields(created, patch);
+    if (typeof patch.title === 'string') finalTitle = patch.title;
+  }
+  return { outcome: data.content_extracted ? 'archived' : 'link_only', title: finalTitle };
+}
+
+/**
  * 剪藏列表页（type scope）：
- * - 「新建剪藏 <url> [标题]」/「收藏 <url>」「剪藏 <url>」/ 直接粘贴 URL → 确定性新建
+ * - 「新建剪藏 <url> [标题]」/「收藏 <url>」「剪藏 <url>」/ 直接粘贴 URL → 确定性新建 + 自动抓取正文
  * - 「把 <标题> 标记已回看」/「标记 <标题> 已回看」→ 标记回看
  */
 export async function handleClipTypeScope(ctx: ScopeActionContext): Promise<ScopeActionResult> {
@@ -111,10 +181,14 @@ export async function handleClipTypeScope(ctx: ScopeActionContext): Promise<Scop
       const titleSource = remainder.replace(url, ' ').replace(/^[\s，,、：:；;。.]*/u, '');
       const title = stripQuotes(titleSource).replace(/\s+/g, ' ');
       const created = await ctx.createObject(CLIP_URN, buildClipCreatePayload(url, title || null));
-      const savedTitle = String(created.payload.title);
+      const { outcome: captureOutcome, title: finalTitle } = await enrichClipWithCapture(ctx, created, url);
+      const savedTitle = finalTitle || url;
       return {
         handled: true,
-        message: `已收藏剪藏「${savedTitle}」，来源 ${url}`,
+        message:
+          captureOutcome === 'archived'
+            ? `已收藏剪藏「${savedTitle}」，已存档正文（${url}）`
+            : `已收藏剪藏「${savedTitle}」，仅存链接（原文抓取失败，可在详情页重新抓取）`,
         createdIds: [created.object_id],
       };
     }

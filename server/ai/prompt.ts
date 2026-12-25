@@ -100,6 +100,7 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    payload 必须包含: title (string), source_url (string)
    可选: content (string，离线快照 Markdown), key_points (string[]，摘录要点，无则 []), site_name (string), reviewed_at (string|null), captured_at (string|null，保存时间), progress (number|null，阅读进度 0-1)
    以 clip schema 全字段为准：输入未涉及的可空字段给 null。
+   注意：输入是 URL 时，客户端可能会自动抓取网页正文并回填 content（服务端抓取结果优先）；你在 content 里给出的正文必须是用户输入中真实可见的内容，严禁凭链接凭空编造网页内容——没有正文依据时 content 给空串，tags 可从链接域名/路径推断主题。
 7. urn:shiguang:object:bill:1 (账单/订阅，与 bill.v1.1.0 一致)
    payload 必须包含: title (string，≤12 字动作标题), amount (number，>=0，精确到分)
    可选: currency (string，默认 "CNY"), billing_cycle ("one_time"|"monthly"|"quarterly"|"yearly"), due_at (无时区 "YYYY-MM-DD" 或 null), status ("unpaid"|"paid"|"cancelled"), category (string), account (string，付费账号/支付方式), auto_renew (boolean), reminder_at (付费/续费提醒时刻，ISO 8601 **带时区偏移** 如 "2027-01-20T09:00:00+08:00"，或 null；规则参考硬规则第 4 条「提醒规划」：默认到期当天 09:00 本地时间，「提前 N 天」则往前推 N 天同一时刻；注意它和 due_at 不同，必须带时刻与时区), notes (string)

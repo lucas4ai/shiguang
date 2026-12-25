@@ -106,6 +106,26 @@ export function clipContentOf(obj: ShiguangObject): string {
   return typeof raw === 'string' ? raw : '';
 }
 
+/**
+ * ADR-010 剪藏存档状态：content 非空（且不是「抓取失败」警告占位）→ 已存档；
+ * 否则仅存链接。警告占位行由 `buildCaptureFallbackNote` 生成，以
+ * `> ⚠️ 原文抓取失败` 开头——它不是正文，不应点亮「已存档」徽标。
+ */
+export type ClipArchiveStatus = 'archived' | 'link_only';
+
+const CAPTURE_FALLBACK_NOTE_PREFIX = '> ⚠️ 原文抓取失败';
+
+export function clipArchiveStatusOf(obj: ShiguangObject): ClipArchiveStatus {
+  const content = clipContentOf(obj).trim();
+  if (!content) return 'link_only';
+  if (content.startsWith(CAPTURE_FALLBACK_NOTE_PREFIX)) return 'link_only';
+  return 'archived';
+}
+
+export function isClipArchived(obj: ShiguangObject): boolean {
+  return clipArchiveStatusOf(obj) === 'archived';
+}
+
 /** Reviewed timestamp from payload.reviewed_at; null when unset. */
 export function clipReviewedAtOf(obj: ShiguangObject): string | null {
   const raw = obj.payload?.reviewed_at;
