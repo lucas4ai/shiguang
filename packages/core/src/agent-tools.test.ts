@@ -83,6 +83,36 @@ test('renderAgentToolCatalog injects the whole registry as the single source of 
   assert.match(catalog, /side_effect=write, permission=local_write, undoable=true/);
 });
 
+test('tool descriptions carry per-object applicability notes (9 built-ins + custom objects)', () => {
+  // 不新增工具：仍然是 9 个白名单工具，C5 工具无处可寻。
+  assert.equal(AGENT_TOOL_NAMES.length, 9);
+  for (const name of [
+    'search_objects',
+    'get_object',
+    'create_object',
+    'patch_object',
+    'set_relation',
+    'set_reminder',
+    'create_task',
+    'answer',
+  ]) {
+    const spec = getAgentToolSpec(name);
+    assert.ok(spec, `${name} 必须在注册表里`);
+    assert.match(spec.description, /适用对象/, `${name} 描述需含「适用对象」说明`);
+  }
+  // create_object 的描述逐个点名 9 个内置对象与自定义对象 URN 形状。
+  const createDescription = getAgentToolSpec('create_object')?.description ?? '';
+  for (const word of ['todo', 'note', 'media', 'idea', 'task', 'clip', 'bill', 'event', 'contact', 'custom']) {
+    assert.ok(createDescription.includes(word), `create_object 描述应覆盖 ${word}`);
+  }
+  // set_relation 描述守住 attendee 的唯一合法组合（event → contact）。
+  const relationDescription = getAgentToolSpec('set_relation')?.description ?? '';
+  assert.match(relationDescription, /attendee 仅 日程\(event\) → 联系人\(contact\)/);
+  assert.match(relationDescription, /references 任意类型/);
+  // set_reminder 描述点名无 reminder_at 字段的 media / clip。
+  assert.match(getAgentToolSpec('set_reminder')?.description ?? '', /media 与 clip 无此字段/);
+});
+
 test('sanitizeAgentSteps keeps legal steps and records corrections for illegal ones', () => {
   const { steps, corrections } = sanitizeAgentSteps([
     { tool: 'search_objects', args: { query: '会议纪要', limit: 99 } },

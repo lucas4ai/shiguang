@@ -81,7 +81,7 @@ export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
   {
     name: 'search_objects',
     description:
-      '按关键词/标题在本机已有对象里检索候选对象（返回 object_id、类型、标题与少量关键字段）。检索到的 id 才可以在后续步骤里引用。',
+      '按关键词/标题在本机已有对象里检索候选对象（返回 object_id、类型、标题与少量关键字段）。检索到的 id 才可以在后续步骤里引用。适用对象：全部 9 类内置对象与自定义对象（命中结果可能来自不同类型，后续引用请用 spec_urn 或标题确认类型）。',
     input_schema: {
       type: 'object',
       properties: {
@@ -100,7 +100,8 @@ export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
   },
   {
     name: 'get_object',
-    description: '按 object_id 读取一个已有对象的标题、类型与 payload 全字段。',
+    description:
+      '按 object_id 读取一个已有对象的标题、类型与 payload 全字段。适用对象：全部类型与自定义对象（note 看 content/summary/status，clip 看 source_url/content，bill 看 amount/due_at/status，event 看 start_at/end_at，contact 看 phone/birthday）。',
     input_schema: {
       type: 'object',
       properties: {
@@ -115,7 +116,7 @@ export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
   {
     name: 'create_object',
     description:
-      '按 spec_urn 新建一个结构化对象（payload 必须按该 spec 的 schema 全字段输出，ADR-004 §2.2）。可选 temp_id 供本轮后续步骤引用。',
+      '按 spec_urn 新建一个结构化对象（payload 必须按该 spec 的 schema 全字段输出，ADR-004 §2.2）。可选 temp_id 供本轮后续步骤引用。适用对象：全部 9 类内置对象 + 已注册自定义对象（自定义对象 URN 形如 urn:shiguang:object:custom:<slug>:1）；必填字段：todo(title,status)、note(title,content)、media(title,media_kind)、idea(title,content)、task(title,content,status)、clip(title,source_url)、bill(title,amount)、event(title,start_at)、contact(title)。',
     input_schema: {
       type: 'object',
       properties: {
@@ -134,7 +135,7 @@ export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
   {
     name: 'patch_object',
     description:
-      '对已有对象做部分更新：只给要修改/追加的 payload 字段（不重写未变更字段），尊重人工字段锁（field_locks）。',
+      '对已有对象做部分更新：只给要修改/追加的 payload 字段（不重写未变更字段），尊重人工字段锁（field_locks）。适用对象：全部类型与自定义对象——note 追加正文改写 content（客户端自动派生 word_count / reading_minutes / last_edited_at 并收集 [[双链]] 关系），clip 的 source_url、以及任何 field_locks.locked_by=human 的字段不可改写（被跳过）。',
     input_schema: {
       type: 'object',
       properties: {
@@ -152,7 +153,7 @@ export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
   {
     name: 'set_relation',
     description:
-      '在两个对象之间写一条关系：kind ∈ attendee / references / related_to。attendee 仅允许 日程(event) → 联系人(contact)。',
+      '在两个对象之间写一条关系：kind ∈ attendee / references / related_to。适用对象矩阵：attendee 仅 日程(event) → 联系人(contact)；references 任意类型 → 任意类型（note 的 [[双链]]、@引用都落到它，含自定义对象）；related_to 任意类型 → 任意类型。derived_from / merged_into 由客户端维护，不得写入。',
     input_schema: {
       type: 'object',
       properties: {
@@ -168,7 +169,8 @@ export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
   },
   {
     name: 'set_reminder',
-    description: '为已有对象设置或取消提醒时刻：reminder_at 为 ISO 8601（带时区偏移），或 null 表示取消提醒。',
+    description:
+      '为已有对象设置或取消提醒时刻：reminder_at 为 ISO 8601（带时区偏移），或 null 表示取消提醒。适用对象：有 reminder_at 字段的 todo / note / idea / task / bill / event / contact（media 与 clip 无此字段，不可调用）；bill 的提醒默认到期当天 09:00，contact 由 birthday/anniversaries 派生。',
     input_schema: {
       type: 'object',
       properties: {
@@ -183,7 +185,8 @@ export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
   },
   {
     name: 'create_task',
-    description: '新建一条长任务（task 对象，status=queued，content=执行目标），用于需要后续异步执行的目标。',
+    description:
+      '新建一条长任务（task 对象，status=queued，content=执行目标），用于需要后续异步执行的目标。适用对象：只产出 task（其它对象类型走 create_object）；permission_scope 默认 local_read，只有用户明确授权时才传 local_write。',
     input_schema: {
       type: 'object',
       properties: {
@@ -221,7 +224,7 @@ export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
   },
   {
     name: 'answer',
-    description: '纯文本回答用户（不做任何写入时使用，例如提问 / 解释 / 请用户补充信息）。',
+    description: '纯文本回答用户（不做任何写入时使用，例如提问 / 解释 / 请用户补充信息）。适用对象：任意类型（引用对象字段时只能引用候选 / 检索 / 当前对象里真实存在的值）。',
     input_schema: {
       type: 'object',
       properties: {
