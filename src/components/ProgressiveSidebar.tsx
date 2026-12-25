@@ -364,7 +364,7 @@ export function ProgressiveSidebar<T extends string>({
                       className={`w-full h-10 flex items-center justify-between pl-4 pr-3 rounded-lg text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                         active
                           ? 'bg-accent-soft text-accent font-semibold'
-                          : isChildActive && !isGroupExpanded
+                          : isChildActive && (!isGroupExpanded || !isVisuallyExpanded)
                             ? 'bg-surface-muted/80 text-accent'
                             : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                       }`}
@@ -395,6 +395,7 @@ export function ProgressiveSidebar<T extends string>({
                               role="button"
                               tabIndex={0}
                               aria-label={isGroupExpanded ? `折叠${item.label}` : `展开${item.label}`}
+                              aria-expanded={isGroupExpanded}
                               onClick={(e) => toggleGroup(item.id, e)}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter' || e.key === ' ') {
@@ -530,6 +531,7 @@ export function ProgressiveSidebar<T extends string>({
                 const hasChildren = Boolean(item.children && item.children.length > 0);
                 const isGroupExpanded = Boolean(expandedGroups[item.id]);
                 const active = activeId === item.id;
+                const isChildActive = Boolean(item.children?.some((child) => child.id === activeId));
                 const showSection = Boolean(item.section) && item.section !== items[index - 1]?.section;
 
                 return (
@@ -549,7 +551,7 @@ export function ProgressiveSidebar<T extends string>({
                           onCloseMobile();
                         }}
                         className={`flex-1 flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                          active
+                          active || (isChildActive && !isGroupExpanded)
                             ? 'bg-accent-soft text-accent'
                             : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                         }`}

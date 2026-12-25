@@ -33,7 +33,7 @@ function newRow(): FieldRow {
 /**
  * 自定义对象配方创建表单（ADR-005 定稿 §4.5）：显示名 + 逐行字段
  * （text / number / money / date / enum / boolean 六类）。
- * 设置页面板与侧边栏「+ 新建对象」向导共用。
+ * 设置页「自定义对象」面板（`CustomObjectPanel`）内嵌使用。
  */
 export function CustomSpecForm({
   existingSpecUrns,
@@ -72,7 +72,7 @@ export function CustomSpecForm({
       );
       setSaving(true);
       await onCreateCustomSpec(spec);
-      setFeedback(`已创建自定义对象「${spec.title}」（${spec.spec_urn}），已出现在左侧导航与作用域范围中。`);
+      setFeedback(`已创建自定义对象「${spec.title}」（${spec.spec_urn}），已出现在侧边栏「对象」二级菜单与作用域范围中。`);
       setName('');
       setSlug('');
       setRows([newRow()]);

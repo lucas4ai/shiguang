@@ -4,6 +4,7 @@ import { validateCustomSpecRow } from '@shiguang/core';
 import {
   BUILTIN_SPEC_URNS,
   buildCustomSpecUrn,
+  buildSidebarNavSkeleton,
   deriveObjectMenu,
   isValidSavedNavView,
   isValidSpecFilterValue,
@@ -40,6 +41,58 @@ test('deriveObjectMenu appends custom specs after the built-in group', () => {
   assert.equal(last.specUrn, custom.spec_urn);
   assert.equal(menu.specToView[custom.spec_urn], `custom:${custom.spec_urn}`);
   assert.ok(menu.knownSpecUrns.has(custom.spec_urn));
+});
+
+test('buildSidebarNavSkeleton nests object types under the 对象 parent (no top-level types, no custom-create)', () => {
+  const custom = generateCustomSpec({
+    name: '书单',
+    fields: [{ name: 'author', label: '作者', type: 'text' }],
+  });
+  const menu = deriveObjectMenu([custom]);
+  const skeleton = buildSidebarNavSkeleton(menu.navSpecViews);
+
+  // 一级：记录 → 对象（带 children）→ 工具区（检索 / 历史 / 设置）。
+  assert.deepEqual(
+    skeleton.map((item) => item.id),
+    ['capture', 'objects', 'search', 'history', 'settings']
+  );
+  assert.equal(skeleton[0].label, '记录');
+  assert.equal(skeleton[1].label, '对象');
+  assert.equal(skeleton[1].section, undefined);
+  assert.equal(skeleton[2].section, '工具');
+  // 具体对象类型不再平铺为一级项，也不再有「+ 新建对象」命令项。
+  for (const legacyId of ['todo', 'note', 'bill', 'custom-create']) {
+    assert.equal(
+      skeleton.some((item) => item.id === legacyId),
+      false,
+      legacyId
+    );
+  }
+
+  // 二级：7 内置 + 自定义，顺序与 deriveObjectMenu 一致。
+  const children = skeleton[1].children ?? [];
+  assert.equal(children.length, 8);
+  assert.deepEqual(
+    children.map((child) => child.id),
+    menu.navSpecViews.map((entry) => entry.id)
+  );
+  assert.deepEqual(
+    children.slice(0, 7).map((child) => child.label),
+    ['待办', '笔记', '视觉', '灵感', '任务', '剪藏', '账单']
+  );
+  assert.deepEqual(
+    children.slice(0, 7).map((child) => child.custom),
+    Array(7).fill(false)
+  );
+  const customChild = children[7];
+  assert.equal(customChild.id, `custom:${custom.spec_urn}`);
+  assert.equal(customChild.label, '书单');
+  assert.equal(customChild.custom, true);
+  // 只有「对象」父项带 children。
+  assert.equal(
+    skeleton.filter((item) => item.children && item.children.length > 0).length,
+    1
+  );
 });
 
 test('saved-view / spec-filter whitelists validate against the registry', () => {

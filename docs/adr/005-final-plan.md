@@ -13,7 +13,7 @@
 | 账单视图 | **列表 + 页头三行统计**；日历删除（产品模型裁决，180 行无增量价值） |
 | 账单字段 | **砍到 9 个**：删 `recurrence`（与 billing_cycle 重叠）、`merchant`（与 account 二选一）、`paid_at`（由留痕替代）；`status` 只存 unpaid/paid/cancelled，**overdue 由 next_due_at 派生不落库** |
 | 提醒 | 第一版**应用内待扣横幅**（未来 7 天 + 逾期），不做系统推送；`reminder_at` 保留字段但标注 v1 不生效 |
-| 自定义向导 | 字段类型 **6 种**（text/number/money/date/enum/boolean，砍 markdown/stringList/blob_ref）；**不做视图/能力选择**；入口放侧边栏「+ 新建对象」 |
+| 自定义向导 | 字段类型 **6 种**（text/number/money/date/enum/boolean，砍 markdown/stringList/blob_ref）；**不做视图/能力选择**；入口在设置页「新建对象 · 自定义对象配方」（侧边栏不再有「+ 新建对象」项） |
 | Must fix 顺序 | **先修 3 条 Must fix → 再收尾账单/自定义**（质量模型裁决，防止爆炸半径放大） |
 
 ## 1. P0 — 数据契约修正（账单）
@@ -47,7 +47,7 @@
 ## 5. P1 — 产品收敛
 
 - 删 `BillView` 日历（约 180 行）；统计改页头三行（本月已付/未来 7 天待扣/年化）
-- 自定义创建入口：侧边栏「对象」分组末尾「+ 新建对象」
+- 自定义创建入口：设置页「新建对象 · 自定义对象配方」（`CustomObjectPanel` 内嵌 `CustomSpecForm`）；侧边栏收敛为二级菜单（「对象」父项展开出 7 内置 + 自定义对象类型），不再有「+ 新建对象」项
 - `BillView.tsx` 的 `now` 不冻结（去掉 `useMemo []`）
 - 砍未被消费的 `components/modules/` 反向依赖、未被消费的 `actions/events` 声明、`resolveStatusField` 死代码
 

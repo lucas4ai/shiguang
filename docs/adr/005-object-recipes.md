@@ -82,7 +82,7 @@
 ### 6.1 已实现
 
 **P0 编译修复与接线**
-- `App.tsx` 补齐 `handleMarkBillPaid` / `handleQuickCreateBill` 与 `SettingsView` 三 prop（customSpecs / onCreateCustomSpec / onDeleteCustomSpec）；删除未使用 import；`NavView` / `ObjectView` 恢复字面量联合类型（自定义视图用 `custom:${string}` 模板字面量保留补全，`custom-create` 为侧边栏命令 id）。
+- `App.tsx` 补齐 `handleMarkBillPaid` / `handleQuickCreateBill` 与 `SettingsView` 三 prop（customSpecs / onCreateCustomSpec / onDeleteCustomSpec）；删除未使用 import；`NavView` / `ObjectView` 恢复字面量联合类型（自定义视图用 `custom:${string}` 模板字面量保留补全；侧边栏命令 id `custom-create` 已随二级菜单改造删除，自定义对象创建入口移至设置页）
 
 **P0 数据契约（账单）**
 - `currency` 落 `default: "CNY"`；统计按币种分组（`billStats.ts`），禁止跨币种相加。
@@ -107,7 +107,7 @@
 
 **P1 产品收敛**
 - 删 `BillView` 日历（约 180 行）；统计改页头三行（本月已付 / 未来 7 天待扣 / 年化）；第一版提醒为应用内待扣横幅（未来 7 天 + 逾期），不做系统推送；`now` 不冻结。
-- 自定义创建入口：侧边栏「对象」分组末尾「+ 新建对象」（向导模态，与设置页面板共用 `CustomSpecForm`）。
+- 自定义创建入口：设置页「新建对象 · 自定义对象配方」面板（`CustomObjectPanel` 内嵌 `CustomSpecForm`，原侧边栏向导模态 `CustomSpecCreateModal` 已删除）；侧边栏改为二级菜单——一级「对象」（= 全部对象页，带 chevron 可展开/收起）+ 7 内置与自定义对象类型子项（结构由 `buildSidebarNavSkeleton` 纯函数派生）。
 - 砍 `src/components/modules/` 反向依赖（模块迁入 `src/features/bill/`，目录删除）；砍未被消费的 bill events 声明（`events` 改为可选）；删 `resolveStatusField` 死代码。
 
 **P2 技术文档**

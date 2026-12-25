@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import type { SpecDefinition } from '@shiguang/core';
 import { CustomSpecForm } from './CustomSpecForm';
 
@@ -13,8 +13,10 @@ export interface CustomObjectPanelProps {
 }
 
 /**
- * 设置页「自定义对象」面板（ADR-005 定稿 §4）：创建向导 + 已有定义管理。
- * 删除定义时若存在存量对象需二次确认（§4.3），确认后由 App 强制离开视图。
+ * 设置页「新建对象 · 自定义对象配方」面板（ADR-005 定稿 §4/§5）：
+ * 侧边栏不再有「+ 新建对象」入口，自定义对象的创建只在设置页此处；
+ * 面板同时管理已有定义。删除定义时若存在存量对象需二次确认（§4.3），
+ * 确认后由 App 强制离开视图。
  */
 export function CustomObjectPanel({
   customSpecs,
@@ -27,21 +29,28 @@ export function CustomObjectPanel({
   const [deletingUrn, setDeletingUrn] = useState<string | null>(null);
 
   return (
-    <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
-      <div className="space-y-1">
-        <h3 className="text-base font-semibold text-ink">自定义对象</h3>
-        <p className="text-xs text-ink-muted leading-relaxed">
-          用声明式配方创建自己的对象类型：填写显示名并逐行添加字段（文本 / 数值 / 金额 /
-          日期 / 枚举 / 布尔六类），自动生成{' '}
-          <code className="font-mono text-[11px]">urn:shiguang:object:custom:&lt;slug&gt;:1</code>{' '}
-          并接入导航、作用域输入、检索与操作留痕。也可点击左侧导航「对象」分组末尾的「+ 新建对象」。
-        </p>
+    <section className="rounded-lg border border-accent/40 bg-surface p-5 space-y-4">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+          <Plus className="w-4 h-4" aria-hidden="true" />
+        </span>
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold text-ink">新建对象 · 自定义对象配方</h3>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            用声明式配方创建自己的对象类型：填写显示名并逐行添加字段（文本 / 数值 / 金额 /
+            日期 / 枚举 / 布尔六类），自动生成{' '}
+            <code className="font-mono text-[11px]">urn:shiguang:object:custom:&lt;slug&gt;:1</code>{' '}
+            并接入侧边栏「对象」二级菜单、作用域输入、检索与操作留痕。新建对象只在设置页此处创建。
+          </p>
+        </div>
       </div>
 
-      <CustomSpecForm
-        existingSpecUrns={existingSpecUrns}
-        onCreateCustomSpec={onCreateCustomSpec}
-      />
+      <div className="rounded-md border border-line bg-canvas/60 p-4">
+        <CustomSpecForm
+          existingSpecUrns={existingSpecUrns}
+          onCreateCustomSpec={onCreateCustomSpec}
+        />
+      </div>
 
       {customSpecs.length > 0 && (
         <div className="space-y-2 border-t border-line pt-4">

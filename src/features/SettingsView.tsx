@@ -700,7 +700,8 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Custom object recipes (ADR-005 定稿 §4) */}
+      {/* 自定义对象创建与管理（ADR-005 定稿 §4）：侧边栏不再有「+ 新建对象」，
+          创建入口就在此处；新建的定义出现在侧边栏「对象」二级菜单里。 */}
       <CustomObjectPanel
         customSpecs={customSpecs}
         existingSpecUrns={specs.map((spec) => spec.spec_urn)}

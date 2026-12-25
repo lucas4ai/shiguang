@@ -78,7 +78,6 @@ import TaskView from './features/task/TaskView';
 import ClipView from './features/clip/ClipView';
 import BillView from './features/bill/BillView';
 import GenericObjectView from './features/custom/GenericObjectView';
-import CustomSpecCreateModal from './features/custom/CustomSpecCreateModal';
 import {
   buildBillPaidPatch,
   buildQuickBillPayload,
@@ -86,6 +85,7 @@ import {
 import {
   BUILTIN_NAV_SPECS,
   BUILTIN_SPEC_URNS,
+  buildSidebarNavSkeleton,
   customViewIdForSpec,
   deriveObjectMenu,
   getViewIdForSpec,
@@ -142,8 +142,8 @@ type BuiltinObjectView = 'todo' | 'note' | 'media' | 'idea' | 'task' | 'clip' | 
 /**
  * Object list/detail pane ids (ADR-005 §2.3): the seven built-in dedicated
  * views + 全部对象 + dynamic custom-object views (`custom:<specUrn>`).
- * `custom-create` is a sidebar command id (never a rendered view): it opens
- * the custom-object creation wizard.
+ * Sidebar 二级菜单：具体对象类型项挂在「对象」父项的 children 下；自定义对象
+ * 创建入口在设置页（不再有 `custom-create` 命令 id）。
  */
 type NavView =
   | 'capture'
@@ -152,10 +152,26 @@ type NavView =
   | 'search'
   | 'history'
   | 'settings'
-  | 'custom-create'
   | `custom:${string}`;
 
-type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'settings' | 'custom-create'>;
+type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'settings'>;
+
+/** 侧边栏图标按 id 映射（一级项与二级对象类型共用一张表）。 */
+const NAV_ICON_BY_ID: Record<string, React.ComponentType<{ className?: string }>> = {
+  capture: PenLine,
+  objects: Layers,
+  search: Search,
+  history: History,
+  settings: Settings,
+  todo: CheckSquare,
+  note: FileText,
+  media: ImageIcon,
+  idea: Sparkles,
+  task: Cpu,
+  clip: Bookmark,
+  bill: Wallet,
+};
+const CUSTOM_SPEC_ICON = Boxes;
 
 const INITIAL_VIEW_IDS = new Set<string>([
   'capture',
@@ -360,7 +376,6 @@ export default function App() {
   });
   const [customSpecs, setCustomSpecs] = useState<SpecDefinition[]>([]);
   const [specRegistryVersion, setSpecRegistryVersion] = useState(0);
-  const [customSpecModalOpen, setCustomSpecModalOpen] = useState(false);
   const specs = useMemo(() => {
     void specRegistryVersion;
     return listSpecs();
@@ -371,31 +386,25 @@ export default function App() {
     [specs]
   );
   const navItemsBase = useMemo<Array<SidebarNavItem<NavView>>>(() => {
-    const iconById: Record<string, React.ComponentType<{ className?: string }>> = {
-      todo: CheckSquare,
-      note: FileText,
-      media: ImageIcon,
-      idea: Sparkles,
-      task: Cpu,
-      clip: Bookmark,
-      bill: Wallet,
-    };
-    return [
-      { id: 'capture', label: '记录', icon: PenLine },
-      ...objectMenu.navSpecViews.map((entry, index) => ({
-        id: entry.id as NavView,
-        label: entry.label,
-        icon: entry.custom ? Boxes : (iconById[entry.id] ?? Layers),
-        ...(index === 0 ? { section: '对象' } : {}),
-      })),
-      // 侧边栏「对象」分组末尾的自定义对象创建入口（ADR-005 定稿 §5）。
-      // It is a command id intercepted in handleNavSelect, never a rendered view.
-      { id: 'custom-create', label: '新建对象', icon: Plus },
-      { id: 'objects', label: '全部对象', icon: Layers },
-      { id: 'search', label: '检索', icon: Search, section: '工具' },
-      { id: 'history', label: '历史', icon: History },
-      { id: 'settings', label: '设置', icon: Settings },
-    ];
+    // 二级菜单（ADR-005 定稿 §5 修订）：具体对象类型收进「对象」父项的 children，
+    // 新建自定义对象的入口在设置页（CustomObjectPanel），侧边栏无命令项。
+    return buildSidebarNavSkeleton(objectMenu.navSpecViews).map((entry) => ({
+      id: entry.id as NavView,
+      label: entry.label,
+      icon: entry.custom ? CUSTOM_SPEC_ICON : (NAV_ICON_BY_ID[entry.id] ?? Layers),
+      ...(entry.section ? { section: entry.section } : {}),
+      ...(entry.children
+        ? {
+            children: entry.children.map((child) => ({
+              id: child.id as NavView,
+              label: child.label,
+              icon: child.custom
+                ? CUSTOM_SPEC_ICON
+                : (NAV_ICON_BY_ID[child.id] ?? Layers),
+            })),
+          }
+        : {}),
+    }));
   }, [objectMenu]);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -741,12 +750,6 @@ export default function App() {
   );
 
   const handleNavSelect = useCallback((next: NavView) => {
-    // Sidebar 「+ 新建对象」 opens the custom-object creation wizard; it never
-    // becomes a rendered view (ADR-005 定稿 §5).
-    if (next === 'custom-create') {
-      setCustomSpecModalOpen(true);
-      return;
-    }
     setSelectedObjectId(null);
     setMetaOpen(false);
     setTocOpen(false);
@@ -804,17 +807,29 @@ export default function App() {
     return counts;
   }, [objects]);
 
-  const navItems = useMemo(
-    () =>
-      navItemsBase.map((item) => {
-        if (item.id === 'todo') return { ...item, count: todoActiveCount };
-        if (item.id === 'objects') return { ...item, count: objects.length };
-        const spec = objectMenu.objectViewSpec[item.id];
-        if (spec) return { ...item, count: specCounts[spec] ?? 0 };
-        return item;
-      }),
-    [navItemsBase, objectMenu, objects.length, specCounts, todoActiveCount]
-  );
+  const navItems = useMemo(() => {
+    const countForChild = (id: string): number | undefined => {
+      if (id === 'todo') return todoActiveCount;
+      const spec = objectMenu.objectViewSpec[id];
+      return spec ? specCounts[spec] ?? 0 : undefined;
+    };
+    return navItemsBase.map((item) => {
+      if (item.children && item.children.length > 0) {
+        return {
+          ...item,
+          // 父项「对象」的角标是全部对象数，子项各自按类型计数。
+          count: item.id === 'objects' ? objects.length : item.count,
+          children: item.children.map((child) => {
+            const count = countForChild(child.id);
+            return typeof count === 'number' ? { ...child, count } : child;
+          }),
+        };
+      }
+      if (item.id === 'objects') return { ...item, count: objects.length };
+      const count = countForChild(item.id);
+      return typeof count === 'number' ? { ...item, count } : item;
+    });
+  }, [navItemsBase, objectMenu, objects.length, specCounts, todoActiveCount]);
 
   const runAITriageForRaw = useCallback(
     async (
@@ -3048,14 +3063,6 @@ export default function App() {
           initialPayload={objectForm.initialPayload}
           onClose={() => setObjectForm(null)}
           onCreate={handleCreateObject}
-        />
-      )}
-
-      {customSpecModalOpen && (
-        <CustomSpecCreateModal
-          existingSpecUrns={specs.map((spec) => spec.spec_urn)}
-          onClose={() => setCustomSpecModalOpen(false)}
-          onCreateCustomSpec={handleCreateCustomSpec}
         />
       )}
 

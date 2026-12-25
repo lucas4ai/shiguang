@@ -108,6 +108,42 @@ export function deriveObjectMenu(specs: readonly SpecDefinition[] = listSpecs())
   };
 }
 
+/**
+ * Sidebar 结构骨架（二级菜单，ADR-005 定稿 §5 修订）：一级是「记录」+「对象」
+ * （带 children：7 内置 + 自定义对象类型）+ 工具区（检索 / 历史 / 设置）。
+ * 具体对象类型不再平铺为一级项；新建自定义对象的入口在设置页
+ * （`CustomObjectPanel`），侧边栏不再有 `custom-create` 命令项。
+ * 纯函数，图标由渲染层按 id 映射，便于单测。
+ */
+export interface SidebarNavSkeletonItem {
+  id: string;
+  label: string;
+  section?: string;
+  /** 仅二级对象类型项携带：true 表示运行时注册的自定义 spec。 */
+  custom?: boolean;
+  children?: SidebarNavSkeletonItem[];
+}
+
+export function buildSidebarNavSkeleton(
+  navSpecViews: readonly NavSpecEntry[]
+): SidebarNavSkeletonItem[] {
+  return [
+    { id: 'capture', label: '记录' },
+    {
+      id: 'objects',
+      label: '对象',
+      children: navSpecViews.map((entry) => ({
+        id: entry.id,
+        label: entry.label,
+        custom: entry.custom,
+      })),
+    },
+    { id: 'search', label: '检索', section: '工具' },
+    { id: 'history', label: '历史' },
+    { id: 'settings', label: '设置' },
+  ];
+}
+
 /** Resolves the pane id for any object spec; unregistered specs fall back to 全部对象. */
 export function getViewIdForSpec(
   specUrn: string,
