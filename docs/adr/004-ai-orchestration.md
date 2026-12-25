@@ -53,7 +53,7 @@
 
 1. **新建 / 跨类型转置出新对象 → 全字段**：`TRIAGE_SYSTEM_INSTRUCTION` 硬规则 9 要求 payload 覆盖目标 spec `payload_schema.properties` 全部字段——required 给非空合理值；optional 能推断就推断、有默认值用默认值（bill.currency=CNY、bill.billing_cycle=one_time、bill.status=unpaid、todo.status=open、todo.priority=normal、note.status=draft、note.render_mode=markdown）；输入完全没提到且语义不适用的可空字段**显式给 `null`**，数组给 `[]`，**不得省略字段**；不新增 schema 外字段、不写客户端维护的派生字段（note 的 word_count / reading_minutes / last_edited_at / pinned_at）。**时间类字段无依据不得编造**（用户没说就不给 due_at / reminder_at 的具体时刻，只填得出来的；`started_at` 例外，按硬规则 2 默认当前时间）。
 2. **object 作用域修改已有对象 → 部分更新**：仍按 §2.1 只输出需变更字段，不被全字段规则影响。
-3. **客户端兜底**：新建路径（`src/App.tsx` 两处 `newObj`）在 `normalizeItem` 之后调用 `applySpecCreationDefaults(spec_urn, payload)`，对七个内置 spec 补齐缺失字段（可空 → `null`、数组 → `[]`、文本 → `''`、枚举 → schema 默认值；bill amount 仍按分取整）。已给出的值（含显式 `null`）一律保留，未知 / 自定义 spec 原样透传。
+3. **客户端兜底**：新建路径（`src/App.tsx` 两处 `newObj`）在 `normalizeItem` 之后调用 `applySpecCreationDefaults(spec_urn, payload)`，对九个内置 spec 补齐缺失字段（可空 → `null`、数组 → `[]`、文本 → `''`、枚举 → schema 默认值；bill amount 仍按分取整）。已给出的值（含显式 `null`）一律保留，未知 / 自定义 spec 原样透传。
 4. **server 侧语义**：`sanitizeTodoPayload` 的 full（新建）分支不再 `delete` 可空时间字段的显式 `null`（仅非法时间串仍清理），`started_at` 为 null 时仍补当前时间；partial（object 作用域）分支行为不变。
 
 **真实验证（2026-12-25，`llm-api.fuxinsoft.cn · glm-5.x-fx`，`runAITriage` 直连）**：

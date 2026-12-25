@@ -7,7 +7,7 @@
 
 `object_id`、`spec_urn`、`schema_version`、`raw_entry_ids`、`tags`、`privacy{local_only,allow_vector}`、`payload`、`field_locks{locked_by,hlc,updated_at}`、`version_hlc`、`created_at`、`updated_at`；墓碑：`deleted_at`、`purged_at`、`deleted_by`、`delete_reason`、`restored_at`、`revision`。`additionalProperties: true`，上线后只增不减（上线前允许破坏性重构，见 ADR-002 §0）。
 
-## 1. 七对象总览（统一重构后机械核对）
+## 1. 九对象总览（统一重构后机械核对；event / contact 第二波接线已注册）
 
 | Spec | 版本 | 必填 | property 数 | merge_rules 覆盖 | search_index | actions / events |
 |---|---|---|---|---|---|---|
@@ -18,8 +18,10 @@
 | task | 1.2.0 | `title`, `content`, `status` | 11 | 11/11 ✓ | title + 4 body + 2 facet | 2 / 3 |
 | clip | 1.2.0 | `title`, `source_url` | 8 | 8/8 ✓ | title + 3 body + 1 facet | 2 / 2 |
 | **bill** | 1.1.0 | `title`, `amount` | 11 | 11/11 ✓ | title + 1 body + 6 facet | 2 / 0 |
+| **event** | 1.0.0 | `title`, `start_at` | 14 | 14/14 ✓ | title + 4 body + 4 facet + media_refs | 2 / 0 |
+| **contact** | 1.0.0 | `title` | 14 | 14/14 ✓ | title + 9 body + 4 facet + media_refs | 1 / 0 |
 
-**机械检查结果**：76 个 payload 字段，merge_rules 覆盖 76/76，0 漏项；七个对象 `title` 统一、`search_index.title_field` 全部为 `title`；主内容统一 `content`（note/idea/task/clip，crdt）、状态统一 `status`（todo/note/idea/task/bill）；`additionalProperties: true` 全部保留；未知 spec 只读降级（`validateObjectPayload` 返回 `unknownSpec: true`）。`events` 为可选声明（未被消费的声明按 ADR-005 定稿 §5 砍除，bill 无 events）。
+**机械检查结果**：104 个 payload 字段，merge_rules 覆盖 104/104，0 漏项；九个对象 `title` 统一、`search_index.title_field` 全部为 `title`；主内容统一 `content`（note/idea/task/clip/event/contact，crdt）、状态统一 `status`（todo/note/idea/task/bill/event/contact）；`additionalProperties: true` 全部保留；未知 spec 只读降级（`validateObjectPayload` 返回 `unknownSpec: true`）。`events` 为可选声明（未被消费的声明按 ADR-005 定稿 §5 砍除，bill/event/contact 无 events）。
 
 ### 统一字段映射（破坏性重构，不保留旧字段）
 
@@ -111,28 +113,53 @@
 
 按仲裁砍除：`recurrence`（与 billing_cycle 重叠）、`merchant`（与 account 二选一）、`paid_at`（由 OpLog 留痕替代——「本月已付」从 status=paid 操作派生）；`mark_paid` 以上一次 `due_at` 为锚点推算下次（月末锚定修复 1/31→2/28→3/28 漂移），且以单次原子 batch patch 落库（`patchObjectFields`）。
 
+### event v1.0.0（日程 / 事件，第 8 个内置对象，已注册接线）
+| 字段 | 类型 | 合并 | 说明 |
+|---|---|---|---|
+| title / start_at | string | lww | 必填；start_at 为 ISO 8601 带时区 |
+| content | string | crdt | 描述 / 议程 |
+| status | enum(scheduled,in_progress,done,cancelled) | lww | 默认 scheduled |
+| priority | enum(low,normal,high,urgent) | lww | 默认 normal |
+| end_at / reminder_at / captured_at / reviewed_at | string\|null (ISO 8601 带时区) | lww | end_at 区间 `[start_at, end_at)` |
+| all_day | boolean | lww | 默认 false；true 时 start_at 取当天 00:00，end_at 取结束日次日 00:00 |
+| location / recurrence | string\|null | lww | 地点 / 重复规则（复用 todo 语义） |
+| key_points / media_refs | array | append | 要点 / 议程、附件引用 |
+| 参与人 | relations store | append | `attendee` 关系指向 contact（不写 payload）；`RelationKind` 已增 `attendee` |
+
+### contact v1.0.0（联系人，第 9 个内置对象，已注册接线）
+| 字段 | 类型 | 合并 | 说明 |
+|---|---|---|---|
+| title | string | lww | 必填（姓名 / 称呼） |
+| summary / content | string | lww / crdt | 关系摘要 / 备注简介 |
+| status | enum(active,archived) | lww | 默认 active |
+| category / phone / email / organization / location | string\|null | lww | 关系分类 / 联系方式 / 机构 / 所在地 |
+| birthday | string\|null, format date | lww | 无时区 `YYYY-MM-DD`，每年按 MM-DD 重复 |
+| anniversaries | array\<{label,date(date)}\> | **lww** | 纪念日列表，整组替换 |
+| reminder_at | string\|null (ISO 8601 带时区) | lww | 由 `deriveContactReminderAt` 派生（下一个未来 MM-DD 当地 09:00；平年 02-29 按 02-28） |
+| media_refs / key_points | array | append | 头像/名片附件、沟通要点 |
+
 ## 3. 一致性核对（跨对象）
 
 | 公共概念 | 采用字段 | 覆盖对象 |
 |---|---|---|
-| 标题 | `title` | 7/7 |
-| 主内容 | `content`（crdt） | note, idea, task, clip |
-| 创建/更新时间 | 信封 `created_at`/`updated_at` | 7/7 |
-| 标签 | 信封 `tags` | 7/7 |
-| 状态 | `status`（枚举按 spec） | todo, note, idea, task, bill |
-| 提醒 | `reminder_at` | todo, note, idea, task, bill（media/clip 无，属业务选择） |
+| 标题 | `title` | 9/9 |
+| 主内容 | `content`（crdt） | note, idea, task, clip, event, contact |
+| 创建/更新时间 | 信封 `created_at`/`updated_at` | 9/9 |
+| 标签 | 信封 `tags` | 9/9 |
+| 状态 | `status`（枚举按 spec） | todo, note, idea, task, bill, event, contact |
+| 提醒 | `reminder_at` | todo, note, idea, task, bill, event, contact（media/clip 无，属业务选择） |
 | 截止 / 扣款日 | `due_at` | todo（datetime）、bill（date-only） |
-| 回看 | `reviewed_at` | note, media, clip |
-| 采集/保存 | `captured_at` | media, clip |
+| 回看 | `reviewed_at` | note, media, clip, event |
+| 采集/保存 | `captured_at` | media, clip, event |
 | 置顶 | `pinned_at` | note, idea |
-| 要点/摘录 | `key_points` | note, clip |
+| 要点/摘录 | `key_points` | note, clip, event, contact |
 | 触发场景/来源 | `trigger_context` | idea |
 | 进度 | `progress` | clip（预留 task） |
 | 地点 | `location` | todo, media |
 | 附件引用 | `media_refs` | note, media |
-| 关联关系 | `relations` store | 7/7 |
+| 关联关系 | `relations` store | 9/9 |
 
-**命名约定**：时间 `*_at` 统一 ISO 8601 带时区（唯一 date-only 例外 `bill.due_at`）；`*_s` 秒、`*_minutes` 分钟；主内容 `content`，备注 `notes`；关联关系不落 payload。
+**命名约定**：时间 `*_at` 统一 ISO 8601 带时区（唯一 date-only 例外：`bill.due_at`、`contact.birthday`、`contact.anniversaries[].date`）；`*_s` 秒、`*_minutes` 分钟；主内容 `content`，备注 `notes`；关联关系不落 payload。
 
 ## 4. 完整性的边界（刻意不补）
 

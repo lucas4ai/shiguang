@@ -24,3 +24,20 @@ test('todo reminder_at / due_at use datetime while plain date format fields stay
   const idea = buildSchemaFormModel(SPEC_URNS.IDEA);
   assert.equal(idea.fields.find((f) => f.key === 'reminder_at')?.kind, 'datetime');
 });
+
+test('event / contact fields map to datetime / date / enum labels', () => {
+  const event = buildSchemaFormModel(SPEC_URNS.EVENT);
+  const eventKinds = Object.fromEntries(event.fields.map((f) => [f.key, f.kind]));
+  assert.equal(eventKinds.start_at, 'datetime');
+  assert.equal(eventKinds.end_at, 'datetime');
+  assert.equal(eventKinds.reminder_at, 'datetime');
+  assert.equal(eventKinds.status, 'enum');
+  assert.ok(event.fields.find((f) => f.key === 'status')?.enumOptions?.some((o) => o.value === 'scheduled' && o.label === '已安排'));
+
+  const contact = buildSchemaFormModel(SPEC_URNS.CONTACT);
+  const contactKinds = Object.fromEntries(contact.fields.map((f) => [f.key, f.kind]));
+  assert.equal(contactKinds.birthday, 'date');
+  assert.equal(contactKinds.reminder_at, 'datetime');
+  assert.equal(contactKinds.anniversaries, 'json');
+  assert.ok(contact.fields.find((f) => f.key === 'status')?.enumOptions?.some((o) => o.value === 'active' && o.label === '活跃'));
+});

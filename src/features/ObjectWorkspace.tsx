@@ -83,6 +83,16 @@ const EDITABLE_KEYS: Record<string, string[]> = {
     'title', 'amount', 'currency', 'billing_cycle', 'status', 'due_at',
     'category', 'account', 'auto_renew', 'reminder_at', 'notes',
   ],
+  [SPEC_URNS.EVENT]: [
+    'title', 'content', 'status', 'priority', 'start_at', 'end_at', 'all_day',
+    'location', 'reminder_at', 'recurrence', 'captured_at', 'reviewed_at',
+    'key_points', 'media_refs',
+  ],
+  [SPEC_URNS.CONTACT]: [
+    'title', 'summary', 'content', 'status', 'category', 'phone', 'email',
+    'organization', 'location', 'birthday', 'anniversaries', 'reminder_at',
+    'media_refs', 'key_points',
+  ],
 };
 
 function valuesEqual(a: unknown, b: unknown): boolean {

@@ -1,7 +1,7 @@
 /**
  * Dynamic object menu derivation (ADR-005 §2.3 / §4).
  *
- * Single source of truth for the "7 built-in + runtime custom specs" lists
+ * Single source of truth for the "9 built-in + runtime custom specs" lists
  * consumed by App.tsx navigation/filters, ScopeSelector and scope actions.
  * Pure function over `listSpecs()` so it is unit-testable without React.
  */
@@ -23,6 +23,8 @@ export const BUILTIN_NAV_SPECS: readonly BuiltinNavSpec[] = [
   { viewId: 'task', specUrn: SPEC_URNS.TASK, label: '任务' },
   { viewId: 'clip', specUrn: SPEC_URNS.CLIP, label: '剪藏' },
   { viewId: 'bill', specUrn: SPEC_URNS.BILL, label: '账单' },
+  { viewId: 'event', specUrn: SPEC_URNS.EVENT, label: '日程' },
+  { viewId: 'contact', specUrn: SPEC_URNS.CONTACT, label: '联系人' },
 ];
 
 export const BUILTIN_SPEC_URNS: readonly string[] = BUILTIN_NAV_SPECS.map((s) => s.specUrn);
@@ -53,11 +55,11 @@ export interface DynamicObjectMenu {
   specToView: Record<string, string>;
   /** Ordered keep-alive view ids. */
   objectViewList: string[];
-  /** Sidebar object entries: 7 built-in + custom specs. */
+  /** Sidebar object entries: 9 built-in + custom specs. */
   navSpecViews: NavSpecEntry[];
-  /** 全部对象 tab filters: 全部 + 7 built-in + custom specs + 扩展. */
+  /** 全部对象 tab filters: 全部 + 9 built-in + custom specs + 扩展. */
   specFilters: Array<{ id: string; label: string }>;
-  /** Home ScopeSelector options: 7 built-in + custom specs. */
+  /** Home ScopeSelector options: 9 built-in + custom specs. */
   scopeSpecUrns: string[];
   /** Every currently registered spec_urn (built-in + custom). */
   knownSpecUrns: Set<string>;
@@ -110,7 +112,7 @@ export function deriveObjectMenu(specs: readonly SpecDefinition[] = listSpecs())
 
 /**
  * Sidebar 结构骨架（二级菜单，ADR-005 定稿 §5 修订）：一级是「记录」+「对象」
- * （带 children：7 内置 + 自定义对象类型）+ 工具区（检索 / 历史 / 设置）。
+ * （带 children：9 内置 + 自定义对象类型）+ 工具区（检索 / 历史 / 设置）。
  * 具体对象类型不再平铺为一级项；新建自定义对象的入口在设置页
  * （`CustomObjectPanel`），侧边栏不再有 `custom-create` 命令项。
  * 纯函数，图标由渲染层按 id 映射，便于单测。
@@ -157,7 +159,7 @@ export function getViewIdForSpec(
   return 'objects';
 }
 
-/** Scope options: 7 built-in + custom specs currently registered. */
+/** Scope options: 9 built-in + custom specs currently registered. */
 export function listScopeSpecUrns(specs: readonly SpecDefinition[] = listSpecs()): string[] {
   return [
     ...BUILTIN_SPEC_URNS,

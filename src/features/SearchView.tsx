@@ -5,11 +5,14 @@ import {
   Image as ImageIcon,
   X,
   CheckSquare,
+  CalendarDays,
   FileText,
   Sparkles,
   Cpu,
   Bookmark,
   Layers,
+  Users,
+  Wallet,
 } from 'lucide-react';
 import { SPEC_URNS, getSearchFieldLabel, type BlobRecord, type ObjectRelation, type SearchDoc, type SearchResult, type SemanticRetriever, type ShiguangObject } from '@shiguang/core';
 import { UnderlineTabBar } from '../components/UnderlineTabBar';
@@ -20,6 +23,8 @@ import { SEMANTIC_CANDIDATE_CAP, fuseSearchResults, semanticRecall } from '../ut
 import { extractSuggestedQueries, pickRecommendedDocs } from '../utils/searchRecommend';
 import {
   BILL_STATUS_LABELS,
+  CONTACT_STATUS_LABELS,
+  EVENT_STATUS_LABELS,
   MEDIA_KIND_LABELS,
   MATURITY_LABELS,
   NOTE_STATUS_LABELS,
@@ -65,6 +70,9 @@ const FILTER_TABS = [
   { id: SPEC_URNS.IDEA, label: '灵感' },
   { id: SPEC_URNS.TASK, label: '任务' },
   { id: SPEC_URNS.CLIP, label: '剪藏' },
+  { id: SPEC_URNS.BILL, label: '账单' },
+  { id: SPEC_URNS.EVENT, label: '日程' },
+  { id: SPEC_URNS.CONTACT, label: '联系人' },
   { id: 'unknown', label: '扩展' },
 ];
 
@@ -75,6 +83,9 @@ function getSpecIcon(specUrn: string) {
   if (specUrn === SPEC_URNS.IDEA) return Sparkles;
   if (specUrn === SPEC_URNS.TASK) return Cpu;
   if (specUrn === SPEC_URNS.CLIP) return Bookmark;
+  if (specUrn === SPEC_URNS.BILL) return Wallet;
+  if (specUrn === SPEC_URNS.EVENT) return CalendarDays;
+  if (specUrn === SPEC_URNS.CONTACT) return Users;
   return Layers;
 }
 
@@ -90,6 +101,10 @@ function statusFacetLabel(specUrn: string, rawValue: string): string {
       return TASK_STATE_LABELS[rawValue] ?? rawValue;
     case SPEC_URNS.BILL:
       return BILL_STATUS_LABELS[rawValue] ?? rawValue;
+    case SPEC_URNS.EVENT:
+      return EVENT_STATUS_LABELS[rawValue] ?? rawValue;
+    case SPEC_URNS.CONTACT:
+      return CONTACT_STATUS_LABELS[rawValue] ?? rawValue;
     default:
       return rawValue;
   }
@@ -101,6 +116,14 @@ function formatFacet(specUrn: string, key: string, rawValue: string): string | n
   if (key === 'priority') return rawValue === 'normal' ? null : `优先级${PRIORITY_LABELS[rawValue] ?? rawValue}`;
   if (key === 'media_kind') return MEDIA_KIND_LABELS[rawValue] ?? rawValue;
   if (key === 'permission_scope') return `权限 ${rawValue}`;
+  if (key === 'all_day') return rawValue === 'true' ? '全天' : null;
+  if (key === 'start_at') {
+    const d = new Date(rawValue);
+    return Number.isNaN(d.getTime())
+      ? `开始 ${rawValue}`
+      : `开始 ${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  if (key === 'birthday') return `生日 ${rawValue.slice(5)}`;
   if (key === 'due_at') {
     const prefix = specUrn === SPEC_URNS.BILL ? '扣款' : '截止';
     if (/^\d{4}-\d{2}-\d{2}$/.test(rawValue)) {

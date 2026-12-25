@@ -54,6 +54,16 @@ export const STATUS_SEMANTICS: Record<string, Record<string, StatusSemantic>> = 
     overdue: { label: '已逾期', tone: 'danger' },
     cancelled: { label: '已取消', tone: 'muted' },
   },
+  [SPEC_URNS.EVENT]: {
+    scheduled: { label: '已安排', tone: 'info' },
+    in_progress: { label: '进行中', tone: 'info' },
+    done: { label: '已完成', tone: 'success' },
+    cancelled: { label: '已取消', tone: 'muted' },
+  },
+  [SPEC_URNS.CONTACT]: {
+    active: { label: '活跃', tone: 'success' },
+    archived: { label: '已归档', tone: 'muted' },
+  },
 };
 
 /** Field inside payload that carries the status for each spec. */
@@ -63,6 +73,8 @@ export const STATUS_FIELD_BY_SPEC: Record<string, string> = {
   [SPEC_URNS.IDEA]: 'status',
   [SPEC_URNS.TASK]: 'status',
   [SPEC_URNS.BILL]: 'status',
+  [SPEC_URNS.EVENT]: 'status',
+  [SPEC_URNS.CONTACT]: 'status',
 };
 
 export function resolveStatus(

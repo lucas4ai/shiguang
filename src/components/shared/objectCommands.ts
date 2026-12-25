@@ -11,7 +11,7 @@
  * App.tsx, which stays the single writer.
  */
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
-import { getObjectTitle, getSpecLabel } from '../../utils/format';
+import { formatLocalIsoString, getObjectTitle, getSpecLabel } from '../../utils/format';
 import {
   findObjectsByTitle,
   mergeObjectPayloads,
@@ -139,6 +139,24 @@ function describeSourceFields(source: ShiguangObject): string {
     case SPEC_URNS.MEDIA:
       if (text(p.media_kind)) parts.push(`类型 ${text(p.media_kind)}`);
       return parts.length ? `原视觉：${parts.join('｜')}` : '';
+    case SPEC_URNS.EVENT: {
+      if (text(p.start_at)) parts.push(`开始 ${text(p.start_at)}`);
+      if (text(p.end_at)) parts.push(`结束 ${text(p.end_at)}`);
+      if (p.all_day === true) parts.push('全天');
+      if (text(p.location)) parts.push(`地点 ${text(p.location)}`);
+      if (text(p.status)) parts.push(`状态 ${text(p.status)}`);
+      if (text(p.recurrence)) parts.push(`重复 ${text(p.recurrence)}`);
+      return parts.length ? `原日程：${parts.join('｜')}` : '';
+    }
+    case SPEC_URNS.CONTACT: {
+      if (text(p.category)) parts.push(`关系 ${text(p.category)}`);
+      if (text(p.organization)) parts.push(`机构 ${text(p.organization)}`);
+      if (text(p.phone)) parts.push(`电话 ${text(p.phone)}`);
+      if (text(p.email)) parts.push(`邮箱 ${text(p.email)}`);
+      if (text(p.birthday)) parts.push(`生日 ${text(p.birthday)}`);
+      if (text(p.status)) parts.push(`状态 ${text(p.status)}`);
+      return parts.length ? `原联系人：${parts.join('｜')}` : '';
+    }
     default:
       return '';
   }
@@ -214,6 +232,50 @@ function convertedPayload(
         notes: notesText,
       };
     }
+    case SPEC_URNS.EVENT: {
+      const startSource =
+        typeof source.payload?.start_at === 'string' && source.payload.start_at
+          ? source.payload.start_at
+          : typeof source.payload?.due_at === 'string' && source.payload.due_at
+            ? source.payload.due_at
+            : null;
+      return {
+        title,
+        content: notesText,
+        status: 'scheduled',
+        priority:
+          typeof source.payload?.priority === 'string' ? source.payload.priority : 'normal',
+        start_at: startSource ?? formatLocalIsoString(new Date()),
+        end_at: null,
+        all_day: false,
+        location: typeof source.payload?.location === 'string' ? source.payload.location : null,
+        reminder_at:
+          typeof source.payload?.reminder_at === 'string' ? source.payload.reminder_at : null,
+        recurrence:
+          typeof source.payload?.recurrence === 'string' ? source.payload.recurrence : null,
+        captured_at: formatLocalIsoString(new Date()),
+        reviewed_at: null,
+        key_points: [],
+        media_refs: [],
+      };
+    }
+    case SPEC_URNS.CONTACT:
+      return {
+        title,
+        summary: notesText,
+        content: notesText,
+        status: 'active',
+        category: '',
+        phone: null,
+        email: null,
+        organization: null,
+        location: typeof source.payload?.location === 'string' ? source.payload.location : null,
+        birthday: null,
+        anniversaries: [],
+        reminder_at: null,
+        media_refs: [],
+        key_points: [],
+      };
     default:
       return { title };
   }

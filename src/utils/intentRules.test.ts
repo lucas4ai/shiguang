@@ -28,8 +28,9 @@ const custom = (over: Partial<IntentRule> = {}): IntentRule => ({
   ...over,
 });
 
-test('DEFAULT_INTENT_RULES ships 5-8 unique builtin rules with keywords and instructions', () => {
-  assert.ok(DEFAULT_INTENT_RULES.length >= 5 && DEFAULT_INTENT_RULES.length <= 8);
+test('DEFAULT_INTENT_RULES ships 10 unique builtin rules with keywords and instructions', () => {
+  assert.ok(DEFAULT_INTENT_RULES.length >= 5 && DEFAULT_INTENT_RULES.length <= 10);
+  assert.equal(DEFAULT_INTENT_RULES.length, 10);
   const ids = new Set(DEFAULT_INTENT_RULES.map((r) => r.id));
   assert.equal(ids.size, DEFAULT_INTENT_RULES.length);
   for (const rule of DEFAULT_INTENT_RULES) {
@@ -39,7 +40,7 @@ test('DEFAULT_INTENT_RULES ships 5-8 unique builtin rules with keywords and inst
     assert.ok(rule.instruction.trim().length > 0, `${rule.id} has instruction`);
     assert.ok(rule.trigger.spec_urn, `${rule.id} maps to a spec urn`);
   }
-  // 预置规则覆盖账单 / 待办 / 剪藏 / 灵感 / 视觉 / 笔记 / 任务。
+  // 预置规则覆盖账单 / 待办 / 剪藏 / 灵感 / 视觉 / 笔记 / 任务 / 日程 / 联系人。
   const specUrns = new Set(DEFAULT_INTENT_RULES.map((r) => r.trigger.spec_urn));
   for (const urn of [
     SPEC_URNS.BILL,
@@ -49,9 +50,14 @@ test('DEFAULT_INTENT_RULES ships 5-8 unique builtin rules with keywords and inst
     SPEC_URNS.MEDIA,
     SPEC_URNS.NOTE,
     SPEC_URNS.TASK,
+    SPEC_URNS.EVENT,
+    SPEC_URNS.CONTACT,
   ]) {
     assert.ok(specUrns.has(urn), `预置规则覆盖 ${urn}`);
   }
+  // 新规则关键词命中
+  assert.ok(matchIntentRules('明天下午开会', DEFAULT_INTENT_RULES).some((m) => m.rule.trigger.spec_urn === SPEC_URNS.EVENT));
+  assert.ok(matchIntentRules('张三生日是3月5号', DEFAULT_INTENT_RULES).some((m) => m.rule.trigger.spec_urn === SPEC_URNS.CONTACT));
 });
 
 test('meta key stays stable for IndexedDB persistence', () => {

@@ -5,6 +5,8 @@ import ideaSpec from '../../spec/schemas/idea.v1.json';
 import taskSpec from '../../spec/schemas/task.v1.json';
 import clipSpec from '../../spec/schemas/clip.v1.json';
 import billSpec from '../../spec/schemas/bill.v1.json';
+import eventSpec from '../../spec/schemas/event.v1.json';
+import contactSpec from '../../spec/schemas/contact.v1.json';
 import type { SearchDoc, SearchHistoryEntry, ShiguangObject, SpecDefinition } from './types';
 
 const registry = new Map<string, SpecDefinition>();
@@ -26,6 +28,8 @@ registerSpec(ideaSpec as SpecDefinition);
 registerSpec(taskSpec as SpecDefinition);
 registerSpec(clipSpec as SpecDefinition);
 registerSpec(billSpec as SpecDefinition);
+registerSpec(eventSpec as SpecDefinition);
+registerSpec(contactSpec as SpecDefinition);
 
 export function getSpec(specUrn: string): SpecDefinition | undefined {
   return registry.get(specUrn);

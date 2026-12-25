@@ -116,6 +116,35 @@ test('triage prompt requires full-schema payload on object creation (explicit nu
   assert.match(TRIAGE_SYSTEM_INSTRUCTION, /bill schema 全字段为准/);
 });
 
+test('triage prompt and schema cover event / contact built-ins', () => {
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /urn:shiguang:object:event:1/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /urn:shiguang:object:contact:1/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /日程（event）分流/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /联系人（contact）分流/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /生日.*YYYY-MM-DD|birthday.*YYYY-MM-DD/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /anniversaries/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /all_day/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /reminder_at「2027-03-05T09:00:00\+08:00」/);
+  const rootProps = TRIAGE_RESPONSE_SCHEMA.properties as Record<string, Record<string, unknown>>;
+  const itemsSchema = rootProps.items;
+  const itemSchema = itemsSchema.items as Record<string, Record<string, unknown>>;
+  const itemProps = itemSchema.properties as Record<string, Record<string, unknown>>;
+  const payloadProps = (itemProps.payload.properties ?? {}) as Record<string, Record<string, unknown>>;
+  for (const key of [
+    'start_at',
+    'end_at',
+    'all_day',
+    'recurrence',
+    'phone',
+    'email',
+    'organization',
+    'birthday',
+    'anniversaries',
+  ]) {
+    assert.ok(payloadProps[key], `payload schema declares ${key}`);
+  }
+});
+
 test('sanitizeTodoPayload full（新建）保留可空字段的显式 null，不再删字段', () => {
   const nowLocal = '2026-12-25T10:00:00+08:00';
   const full = sanitizeTodoPayload(

@@ -99,6 +99,47 @@ test('applySpecCreationDefaults 为 media / idea / task / clip 补齐可选字�
   assert.equal(clip.progress, null);
 });
 
+test('applySpecCreationDefaults 为 event / contact 补齐默认值与可空字段', () => {
+  const event = applySpecCreationDefaults(SPEC_URNS.EVENT, {
+    title: '开会',
+    start_at: '2027-01-20T15:00:00+08:00',
+  });
+  assert.equal(event.status, 'scheduled');
+  assert.equal(event.priority, 'normal');
+  assert.equal(event.all_day, false);
+  assert.equal(event.content, '');
+  for (const key of ['end_at', 'location', 'reminder_at', 'recurrence', 'captured_at', 'reviewed_at']) {
+    assert.equal(key in event, true, `${key} 应出现`);
+    assert.equal(event[key], null, `${key} 应为 null`);
+  }
+  assert.deepEqual(event.key_points, []);
+  assert.deepEqual(event.media_refs, []);
+  // 保留 AI 已给值
+  const customEvent = applySpecCreationDefaults(SPEC_URNS.EVENT, {
+    title: '体检',
+    start_at: '2027-02-01T00:00:00+08:00',
+    all_day: true,
+    status: 'done',
+    priority: 'high',
+  });
+  assert.equal(customEvent.all_day, true);
+  assert.equal(customEvent.status, 'done');
+  assert.equal(customEvent.priority, 'high');
+
+  const contact = applySpecCreationDefaults(SPEC_URNS.CONTACT, { title: '张三' });
+  assert.equal(contact.status, 'active');
+  assert.equal(contact.summary, '');
+  assert.equal(contact.content, '');
+  assert.equal(contact.category, '');
+  for (const key of ['phone', 'email', 'organization', 'location', 'birthday', 'reminder_at']) {
+    assert.equal(key in contact, true, `${key} 应出现`);
+    assert.equal(contact[key], null, `${key} 应为 null`);
+  }
+  assert.deepEqual(contact.anniversaries, []);
+  assert.deepEqual(contact.media_refs, []);
+  assert.deepEqual(contact.key_points, []);
+});
+
 test('applySpecCreationDefaults 不动未知 / 自定义 spec（forward-compatibility）', () => {
   const custom = { title: '抹茶拿铁', steps: ['摇匀'] };
   assert.deepEqual(

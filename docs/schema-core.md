@@ -28,8 +28,8 @@
    task: permission_scope / artifacts / logs / requested_by / estimate_minutes
    clip: site_name（+ 摘录 key_points 复用核心）
    bill: amount / currency / billing_cycle / account / auto_renew
-   event: start_at / end_at / all_day / recurrence（下一版）
-   contact: birthday / anniversaries / phone / email / organization（下一版）
+   event: start_at / end_at / all_day / recurrence
+   contact: birthday / anniversaries / phone / email / organization
 ```
 
 - 信封层承载身份、标签、隐私、锁、版本与墓碑；`tags` 只在信封层。
@@ -41,32 +41,32 @@
 
 | 字段 | 类型 | merge | 语义 | 适用对象 |
 | --- | --- | --- | --- | --- |
-| `title` | text | lww | 展示标题（所有对象必填） | 全部对象（现有 7 + 下一版 event / contact） |
-| `summary` | text | lww | 摘要 / 执行摘要 | note（摘要）、task（执行摘要）、contact（下一版） |
-| `content` | markdown / text | **crdt** | 主内容字段 | note（Markdown 正文，必填）、idea（想法，必填）、task（执行目标，必填）、clip（离线快照，可选）、event（描述/议程，可选，下一版）、contact（备注/简介，可选，下一版） |
+| `title` | text | lww | 展示标题（所有对象必填） | 全部对象（9 内置） |
+| `summary` | text | lww | 摘要 / 执行摘要 | note（摘要）、task（执行摘要）、contact |
+| `content` | markdown / text | **crdt** | 主内容字段 | note（Markdown 正文，必填）、idea（想法，必填）、task（执行目标，必填）、clip（离线快照，可选）、event（描述/议程，可选）、contact（备注/简介，可选） |
 | `notes` | markdown / text | crdt | 补充备注（不并入 content） | todo、bill |
-| `status` | enum | lww | 状态（枚举按 spec 区分，见 §2.1） | todo（必填）、note、idea、task（必填）、bill、event（下一版，默认 scheduled）、contact（下一版，默认 active） |
-| `priority` | enum | lww | 优先级 low/normal/high/urgent | todo、event（下一版） |
-| `due_at` | datetime（todo）/ date（bill） | lww | 截止时间 / 下次扣款日；**bill 为现有 7 对象中唯一 date-only 字段** | todo（ISO 8601 带时区）、bill（无时区 `YYYY-MM-DD`） |
-| `reminder_at` | datetime | lww | 到期/续费/计划提醒时刻（ISO 8601 带时区） | todo、note、idea、task、bill、event（下一版）、contact（下一版，生日/纪念日派生） |
+| `status` | enum | lww | 状态（枚举按 spec 区分，见 §2.1） | todo（必填）、note、idea、task（必填）、bill、event（默认 scheduled）、contact（默认 active） |
+| `priority` | enum | lww | 优先级 low/normal/high/urgent | todo、event |
+| `due_at` | datetime（todo）/ date（bill） | lww | 截止时间 / 下次扣款日；**date-only 白名单：bill.due_at、contact.birthday、contact.anniversaries[].date** | todo（ISO 8601 带时区）、bill（无时区 `YYYY-MM-DD`） |
+| `reminder_at` | datetime | lww | 到期/续费/计划提醒时刻（ISO 8601 带时区） | todo、note、idea、task、bill、event、contact（生日/纪念日派生） |
 | `started_at` | datetime | lww | 开始时间 | todo |
 | `completed_at` | datetime | lww | 完成时间 | todo、task |
 | `cancelled_at` | datetime | lww | 取消时间 | todo |
-| `reviewed_at` | datetime | lww | 回看时间；media/clip 也用它派生已/未回看 | note、media、clip、event（下一版） |
-| `captured_at` | datetime | lww | 源内容采集/保存时间（拍摄/收藏） | media（拍摄）、clip（保存，缺省回退信封 created_at）、event（下一版） |
+| `reviewed_at` | datetime | lww | 回看时间；media/clip 也用它派生已/未回看 | note、media、clip、event |
+| `captured_at` | datetime | lww | 源内容采集/保存时间（拍摄/收藏） | media（拍摄）、clip（保存，缺省回退信封 created_at）、event |
 | `pinned_at` | datetime | lww | 置顶时间；判据 `pinned_at != null` | note、idea |
 | `last_edited_at` | datetime | lww | 最近人工编辑时间（系统派生） | note |
-| `category` | text | lww | 分类 / 主题 | note、bill、contact（下一版：关系分类） |
-| `location` | text | lww | 地点（自由文本） | todo、media、event（下一版）、contact（下一版） |
-| `media_refs` | list\<ref\> | append | 附件 blob_id 列表（去重并集） | note、media、event（下一版）、contact（下一版） |
-| `key_points` | list\<string\> | append | 要点 / 摘录（note 关键要点；clip 摘录，UI 文案「高亮摘录」） | note、clip、event（下一版）、contact（下一版） |
+| `category` | text | lww | 分类 / 主题 | note、bill、contact（关系分类） |
+| `location` | text | lww | 地点（自由文本） | todo、media、event、contact |
+| `media_refs` | list\<ref\> | append | 附件 blob_id 列表（去重并集） | note、media、event、contact |
+| `key_points` | list\<string\> | append | 要点 / 摘录（note 关键要点；clip 摘录，UI 文案「高亮摘录」） | note、clip、event、contact |
 | `trigger_context` | text | lww | 触发来源/场景（由谁/何事/何物触发；原 `source_trigger` 已并入） | idea |
 | `progress` | number (0–1) | lww | 进度（0–1，null 未开始/未知） | clip（阅读进度；预留 task 进度） |
 | `source_url` | ref（url） | **immutable** | 来源链接（写入后不可变，经 `safeExternalUrl` 校验） | clip（必填） |
-| `tags` | list\<string\> | append（信封） | 标签集合（不在 payload 重复） | 全部对象（现有 7 + 下一版 event / contact，信封层） |
-| `relations` | ref（关系表） | append / set（store） | 关联对象（`related_to` / `references` / `derived_from` / `merged_into`；下一版增 `attendee`） | 全部对象（现有 7 + 下一版 event / contact，`relations` store） |
+| `tags` | list\<string\> | append（信封） | 标签集合（不在 payload 重复） | 全部对象（9 内置，信封层） |
+| `relations` | ref（关系表） | append / set（store） | 关联对象（`related_to` / `references` / `derived_from` / `merged_into` / `attendee`） | 全部对象（9 内置，`relations` store） |
 
-> 说明：`common.v1.json` / `custom_fields` 容器仍不做；核心字段以各 spec 的 `payload_schema.properties` 实际声明为准（覆盖表见 §4），未声明该字段的对象不受影响。`event` / `contact` 为下一版内置对象，schema 已落盘但尚未注册接线（见 ADR-005 §7）。
+> 说明：`common.v1.json` / `custom_fields` 容器仍不做；核心字段以各 spec 的 `payload_schema.properties` 实际声明为准（覆盖表见 §4），未声明该字段的对象不受影响。`event` / `contact` 已作为第 8 / 9 个内置对象注册接线（`listSpecs()` 共 9 个内置 spec，见 ADR-005 §7 实施状态）。
 
 ### 2.1 `status` 枚举（统一字段名，保留各类型语义）
 
@@ -77,8 +77,8 @@
 | idea | `spark` / `growing` / `ready` / `archived` | `spark` | 成熟度阶梯；标签映射见 `STATUS_SEMANTICS` |
 | task | `queued` / `awaiting_approval` / `running` / `completed` / `failed` | `queued` | 异步执行工作流 |
 | bill | `unpaid` / `paid` / `cancelled` | `unpaid` | `overdue` 由 `due_at` 派生，不落库 |
-| event（下一版） | `scheduled` / `in_progress` / `done` / `cancelled` | `scheduled` | 日程状态；时间区间由 `start_at` / `end_at` 表达 |
-| contact（下一版） | `active` / `archived` | `active` | 活跃 / 已归档 |
+| event | `scheduled` / `in_progress` / `done` / `cancelled` | `scheduled` | 日程状态；时间区间由 `start_at` / `end_at` 表达 |
+| contact | `active` / `archived` | `active` | 活跃 / 已归档 |
 | media / clip | 无 `status` 字段 | — | 已/未回看由 `reviewed_at != null` 派生 |
 
 `STATUS_FIELD_BY_SPEC` 对所有有状态对象统一返回 `'status'`；`STATUS_SEMANTICS` 负责各 spec 的中文标签与色调。
@@ -94,7 +94,7 @@
 | `money` | `{type:'number', minimum:0, multipleOf:0.01, format:'money'}` | lww | 金额（分精度） | `bill.amount` |
 | `boolean` | `{type:'boolean'}` | lww | 开关 | `bill.auto_renew`、`subtasks[].done` |
 | `enum` | `{type:'string', enum:[...]}` | lww | 下拉/徽章 | `status`、`priority`、`media_kind`、`billing_cycle`、`permission_scope` |
-| `date` | `{type:['string','null'], format:'date'}` | lww | 日期选择（无时区 `YYYY-MM-DD`） | `bill.due_at`（现有 7 对象唯一 date-only）；下一版 `contact.birthday` / `anniversaries[].date` |
+| `date` | `{type:['string','null'], format:'date'}` | lww | 日期选择（无时区 `YYYY-MM-DD`） | `bill.due_at`、`contact.birthday`、`contact.anniversaries[].date`（date-only 白名单） |
 | `datetime` | `{type:['string','null']}`（ISO 8601 **带时区**） | lww | `datetime-local` → 带时区 ISO | `due_at`（todo）、`reminder_at`、`captured_at`、`pinned_at`、`reviewed_at`、`completed_at` |
 | `list<string>` | `{type:'array', items:{type:'string'}}` | append | 标签/列表编辑 | `key_points`、`aliases`、`logs` |
 | `list<object>` | `{type:'array', items:{type:'object', properties:{...}}}` | append | 结构化列表 | `todo.subtasks`、`task.artifacts`、`media.timestamps` |
@@ -103,7 +103,7 @@
 
 **类型约定**
 
-- `*_at` 一律 ISO 8601 带时区（`YYYY-MM-DDTHH:mm:ss+08:00`）；现有 7 对象中 date-only 例外仅 `bill.due_at`（`format: 'date'`，**绝不**用 `datetime` 语义写入）；下一版新增 `contact.birthday`、`contact.anniversaries[].date`（同为 `format: 'date'`，见 ADR-005 §7.4）。
+- `*_at` 一律 ISO 8601 带时区（`YYYY-MM-DDTHH:mm:ss+08:00`）；date-only 白名单仅 `bill.due_at`、`contact.birthday`、`contact.anniversaries[].date`（`format: 'date'`，**绝不**用 `datetime` 语义写入，见 ADR-005 §7.4）。
 - `*_s` = 秒（`media.duration_s`）；`*_ms` = 毫秒（`timestamps[].start_ms`/`end_ms`）；`*_minutes` = 分钟（`reading_minutes`、`estimate_minutes`）。
 - `content` 统一 crdt；`status`、`*_at`、标量统一 lww；数组语义字段默认 append；`source_url` 为 immutable。
 - 可空字段用 `type: ['string','null']` 且缺失时显式 `null`（新建路径由 `applySpecCreationDefaults` 补齐）；数组缺失补 `[]`。
@@ -112,7 +112,7 @@
 
 ✓ = 该 spec 声明该核心字段；`必` = required；`—` = 未声明（按 `additionalProperties: true` 不主动写入）。
 
-| 核心字段 | todo | note | media | idea | task | clip | bill | event（下一版） | contact（下一版） |
+| 核心字段 | todo | note | media | idea | task | clip | bill | event | contact |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `title` | ✓ 必 | ✓ 必 | ✓ 必 | ✓ 必 | ✓ 必 | ✓ 必 | ✓ 必 | ✓ 必 | ✓ 必 |
 | `summary` | — | ✓ | — | — | ✓ | — | — | — | ✓ |
@@ -139,7 +139,7 @@
 | `tags`（信封） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `relations`（store） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-> `event` / `contact` 两列为**下一版**内置对象：schema 已落盘（`event.v1.json` / `contact.v1.json`），尚未注册进 `listSpecs()`；接线前不计入现有 7 对象的搜索权重 / 状态语义 / 默认填充。
+> `event` / `contact` 已注册进 `listSpecs()`（第 8 / 9 个内置对象），已纳入搜索权重 / 状态语义 / 默认填充 / AI 分流 / 导航视图。
 
 ## 5. 各对象独有字段表
 
@@ -165,10 +165,10 @@
 ### bill v1.1.0（11 属性）
 `title`、`amount`(money, 必)、`currency`（默认 CNY）、`billing_cycle`(enum: one_time/monthly/quarterly/yearly)、`due_at`（**无时区 `YYYY-MM-DD`**，唯一 date-only）、`status`(enum: unpaid/paid/cancelled；overdue 派生不落库)、`category`、`account`、`auto_renew`、`reminder_at`（到期/续费提醒时刻，ISO 8601 带时区）、`notes`。
 
-### event v1.0.0（下一版 · 14 属性，未接线）
+### event v1.0.0（14 属性，已接线）
 `title`(必)、`content`（描述/议程，可选，crdt）、`status`(enum: scheduled/in_progress/done/cancelled，默认 scheduled)、`priority`(enum, 默认 normal)、`start_at`（必，ISO 8601 带时区）、`end_at`（string\|null，区间 `[start_at, end_at)`）、`all_day`（boolean，默认 false）、`location`、`reminder_at`、`recurrence`（复用 todo 重复规则语义）、`captured_at`、`reviewed_at`、`key_points`（append）、`media_refs`（append）。参与人走 `relations` store 的 `attendee` 关系，不在 payload 存 id 列表。完整字段表与视图约定见 ADR-005 §7.2。
 
-### contact v1.0.0（下一版 · 14 属性，未接线）
+### contact v1.0.0（14 属性，已接线）
 `title`(必，姓名/称呼)、`summary`、`content`（备注/简介，可选，crdt）、`status`(enum: active/archived，默认 active)、`category`（关系分类自由文本）、`phone`、`email`、`organization`、`location`、`birthday`（string\|null，`format: date`，`YYYY-MM-DD`）、`anniversaries`（array\<{label, date(date)}\>，lww）、`reminder_at`（生日/纪念日派生提醒，ISO 8601 带时区）、`media_refs`（append）、`key_points`（append）。生日/纪念日每年按 `MM-DD` 重复，由应用派生 `reminder_at`（下一个未来日期当地 09:00）并提前 7 天进入待办横幅，不另建对象或待办；详见 ADR-005 §7.3–7.4。
 
 ## 6. 保留为差异的字段（不强行统一）
@@ -185,8 +185,8 @@
 | 时间单位 | `*_s` 秒（`duration_s`）、`*_ms` 毫秒（`timestamps[].start_ms`）、`*_minutes` 分钟（`reading_minutes` / `estimate_minutes`） |
 | `due_at` 双语义 | todo 为带时区 datetime；bill 保持 date-only `YYYY-MM-DD`（同名字段不同 format，在 schema description 与本文注明） |
 | media/clip 无 `status` | 已/未回看是 `reviewed_at` 派生语义，不新增持久化状态字段 |
-| event 专用（下一版） | `start_at` / `end_at` / `all_day` / `recurrence`（时间区间 + 全天 + 重复；参与人走 `relations` store 的 `attendee`，不在 payload 存 id 数组） |
-| contact 专用（下一版） | `phone` / `email` / `organization` / `birthday` / `anniversaries`（生日/纪念日为 date-only；`anniversaries` 用 lww 整组替换避免重复；派生 `reminder_at`，不另建对象/待办） |
+| event 专用 | `start_at` / `end_at` / `all_day` / `recurrence`（时间区间 + 全天 + 重复；参与人走 `relations` store 的 `attendee`，不在 payload 存 id 数组） |
+| contact 专用 | `phone` / `email` / `organization` / `birthday` / `anniversaries`（生日/纪念日为 date-only；`anniversaries` 用 lww 整组替换避免重复；派生 `reminder_at`，不另建对象/待办） |
 
 ## 7. 自定义对象类型扩展计划
 
@@ -209,7 +209,7 @@
 
 | 语义 | 约定 | 示例 |
 | --- | --- | --- |
-| 时间点 | `*_at`（ISO 8601 带时区，或 null）；现有 date-only 例外 `bill.due_at`，下一版 `contact.birthday` / `contact.anniversaries[].date` | `due_at`、`reminder_at`、`captured_at`、`pinned_at`、`reviewed_at`、`completed_at`、`start_at`、`end_at` |
+| 时间点 | `*_at`（ISO 8601 带时区，或 null）；date-only 白名单：`bill.due_at`、`contact.birthday`、`contact.anniversaries[].date` | `due_at`、`reminder_at`、`captured_at`、`pinned_at`、`reviewed_at`、`completed_at`、`start_at`、`end_at` |
 | 时长 | 秒 `*_s`、毫秒 `*_ms`、分钟 `*_minutes` | `duration_s`、`start_ms`、`estimate_minutes`、`reading_minutes` |
 | 主内容 / 备注 | 统一 `content`；补充备注 `notes` | `note.content`、`todo.notes`、`bill.notes` |
 | 状态 / 布尔 | 状态统一 `status`（枚举）；布尔用形容词或 `is_*`，避免 `*_flag` | `status`、`done`、`auto_renew` |

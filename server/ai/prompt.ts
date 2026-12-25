@@ -24,11 +24,13 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 9. 创建新对象（含跨类型转置产生的新对象）时，必须按目标 spec 的 schema 全字段输出 payload，严禁只填“关键信息”就省略其余字段：
    - 覆盖目标 spec 的 payload_schema.properties **全部字段**（下方「允许的 spec_urn」清单为速查，未列全时以 schema 全字段为准）。
    - required 字段：必须给出非空合理值——能推断就推断，不能推断就用用户原话提炼，绝不省略、绝不留空串。
-   - optional 字段：输入能推断出就填推断值；schema／下方清单标注了默认值的填默认值（如 bill.currency="CNY"、bill.billing_cycle="one_time"、bill.status="unpaid"、todo.status="open"、todo.priority="normal"、note.status="draft"、note.render_mode="markdown"）。
-   - 输入完全没提到、语义上也不适用的字段：可空字段**显式给 null**（如 todo 的 due_at / reminder_at / completed_at / cancelled_at / recurrence / location，bill 的 due_at / reminder_at），数组字段给空数组 []（如 subtasks / key_points / aliases），**不要省略字段**。
+   - optional 字段：输入能推断出就填推断值；schema／下方清单标注了默认值的填默认值（如 bill.currency="CNY"、bill.billing_cycle="one_time"、bill.status="unpaid"、todo.status="open"、todo.priority="normal"、note.status="draft"、note.render_mode="markdown"、event.status="scheduled"、event.priority="normal"、event.all_day=false、contact.status="active"）。
+   - 输入完全没提到、语义上也不适用的字段：可空字段**显式给 null**（如 todo 的 due_at / reminder_at / completed_at / cancelled_at / recurrence / location，bill 的 due_at / reminder_at，event 的 end_at / location / reminder_at / recurrence / captured_at / reviewed_at，contact 的 phone / email / organization / location / birthday / reminder_at），数组字段给空数组 []（如 subtasks / key_points / aliases / event.key_points / event.media_refs / contact.anniversaries / contact.media_refs），**不要省略字段**。
    - 时间类字段无依据不得编造：用户没给日期/时刻时，due_at / reminder_at / due_at 等其他时间字段一律给 null，不得凭推测虚构具体时刻或时长（例如「下午3点回电话」不能编出 15:30 的 due_at）；只有能从输入解析出时间才填写。started_at 例外：按硬规则 2，无明确说明时填当前时间。
    - 只输出属于该 spec properties 的字段：不新增 schema 外字段，不写客户端维护的派生字段（如 note 的 word_count / reading_minutes / last_edited_at / pinned_at）。
    - 本规则只适用于「新建 / 转置出新对象」；「object 作用域修改已有对象」仍按【针对某个具体对象的输入】只输出需要变更的字段（部分更新），两条规则互不冲突，按输入场景适用。
+10. 日程（event）分流：出现明确的时间区间或约定的日程 / 活动 / 会议 / 预约 / 行程 / 体检等（如「明天下午3点到5点开会」「周三体检」「周五 9:00-10:00 面试」）→ spec_urn 用 event：title 用事件名，start_at 必填（ISO 8601 带时区，沿用注入的时区偏移），有时间区间就填 end_at；只给日期或明确全天活动则 all_day=true（start_at 取当天当地 00:00:00，end_at 取结束日次日当地 00:00:00 或 null）；location / reminder_at / recurrence / priority / status 按输入填，status 默认 scheduled。不要把有区间的事件拆成 todo。
+11. 联系人（contact）分流：人物 / 机构信息（姓名 + 电话 / 微信 / 邮箱 / 公司 / 关系 / 生日 / 纪念日，如「张三是我大学同学，电话138xxxx，生日3月5号」）→ spec_urn 用 contact：title 写姓名 / 称呼，phone / email / organization / category / summary 按输入抽取；birthday 写成无时区 YYYY-MM-DD（date-only），用户只说「3月5号生日」而年份未知时，按当前时间的年份补齐（若该 MM-DD 今年已过则用下一年）；纪念日写 anniversaries [{label,date}]（date 同为无时区 YYYY-MM-DD）；有生日 / 纪念日时计算下一个未来的 MM-DD 当天当地 09:00:00 作为 reminder_at（ISO 8601 带时区），status 默认 active。
 
 【针对某个具体对象的输入（object 作用域，次高优先级）】
 当请求文本中出现【当前对象完整信息】块（其中包含 spec_urn / title / payload 全字段 JSON）时，说明用户是在某个已有对象的详情页针对这条对象说话：
@@ -48,7 +50,7 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 2. 必须返回空 items（"items": []），并在顶层 answer 字段给出规范的确定性命令句式（客户端会在用户重新提交该句式时执行确定性命令）：
    - 合并：「把「A」合并到「B」」或「把「A」和「B」合并成一条」（A/B 用输入中的真实标题）
    - 删除：「删除「A」」（对象详情页也可用「删除这个账单」「删除这个待办」等）
-   - 转类型：「把这条转成待办」（对象详情页；目标类型用 待办/笔记/灵感/任务/剪藏/视觉/账单）
+   - 转类型：「把这条转成待办」（对象详情页；目标类型用 待办/笔记/灵感/任务/剪藏/视觉/账单/日程/联系人）
 3. answer 只给一句规范句式（可附一句「请重新发送该指令」）；标题或目标不明确时，在 answer 里请用户补全标题，不要猜测。
 4. 本段不改变【针对某个具体对象的输入】的问答与字段修改规则：单纯的字段问答/修改仍按上述规则返回 answer 与 items。
 
@@ -58,6 +60,8 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 输出：
 {"items":[{"spec_urn":"urn:shiguang:object:todo:1","tags":["学习","英语"],"payload":{"title":"英语学习","status":"open","priority":"normal","started_at":"2026-12-23T12:04:00+00:00","due_at":"2026-12-30T12:04:00+00:00","reminder_at":"2026-12-23T20:00:00+00:00","completed_at":null,"cancelled_at":null,"recurrence":"每天","location":null,"subtasks":[],"notes":"每天至少半小时，持续一周；每天20:00提醒"},"confidence_note":"已规划为一周学习待办并安排今天20:00提醒"}]}
 注意：示例里的具体日期与偏移仅用于演示格式关系，实际输出必须严格使用当次注入的「当前时间」及其时区偏移，不可照抄示例。
+示例：（日程）输入：「明天下午3点到5点开会」（假设当前为 2026-12-25T10:00:00+08:00）→ event：title「开会」、start_at「2026-12-26T15:00:00+08:00」、end_at「2026-12-26T17:00:00+08:00」、all_day=false。
+示例：（联系人）输入：「张三是我大学同学，电话13800000000，生日3月5号」（假设当前为 2026-12-25T10:00:00+08:00）→ contact：title「张三」、category「同学」、phone「13800000000」、birthday「2027-03-05」（今年3月5日已过取下一年）、reminder_at「2027-03-05T09:00:00+08:00」、status「active」。
 
 允许的 spec_urn：
 1. urn:shiguang:object:todo:1 (待办，与 todo.v1.2.1 一致)
@@ -90,7 +94,15 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    payload 必须包含: title (string，≤12 字动作标题), amount (number，>=0，精确到分)
    可选: currency (string，默认 "CNY"), billing_cycle ("one_time"|"monthly"|"quarterly"|"yearly"), due_at (无时区 "YYYY-MM-DD" 或 null), status ("unpaid"|"paid"|"cancelled"), category (string), account (string，付费账号/支付方式), auto_renew (boolean), reminder_at (付费/续费提醒时刻，ISO 8601 **带时区偏移** 如 "2027-01-20T09:00:00+08:00"，或 null；规则参考硬规则第 4 条「提醒规划」：默认到期当天 09:00 本地时间，「提前 N 天」则往前推 N 天同一时刻；注意它和 due_at 不同，必须带时刻与时区), notes (string)
    以 bill schema 全字段为准：新建账单必须覆盖 title/amount/currency/billing_cycle/due_at/status/category/account/auto_renew/reminder_at/notes 全部字段（无依据的 due_at / reminder_at 给 null，category / account / notes 无依据可给简短说明或空串，但字段必须出现）。
-   注意：不要输出 paid_at / merchant / recurrence（已按契约删除）；不要输出 "overdue" 状态（由 due_at 派生）；「每月X号」类订阅把扣款日换算成最近的未来日期填入 due_at 并把 billing_cycle 设为 monthly。`;
+   注意：不要输出 paid_at / merchant / recurrence（已按契约删除）；不要输出 "overdue" 状态（由 due_at 派生）；「每月X号」类订阅把扣款日换算成最近的未来日期填入 due_at 并把 billing_cycle 设为 monthly。
+8. urn:shiguang:object:event:1 (日程 / 事件，与 event.v1.0.0 一致)
+   payload 必须包含: title (string), start_at (ISO 8601 带时区，必填)
+   可选: content (string，描述 / 议程), status ("scheduled"|"in_progress"|"done"|"cancelled"，默认 "scheduled"), priority ("low"|"normal"|"high"|"urgent"，默认 "normal"), end_at (ISO 8601 带时区或 null；区间 [start_at, end_at)), all_day (boolean，默认 false), location (string|null), reminder_at (ISO 8601 带时区或 null), recurrence (string|null，如 P1W / 每天 / 每周一), captured_at (ISO 8601 带时区或 null), reviewed_at (string|null), key_points (string[]，无则 []), media_refs (string[]，无则 [])
+   以 event schema 全字段为准：上述字段即使输入没提到也必须出现（可空字段给 null，数组给 []）。参与人不要写进 payload（由客户端 relations 的 attendee 关系维护）。
+9. urn:shiguang:object:contact:1 (联系人 / 人物档案，与 contact.v1.0.0 一致)
+   payload 必须包含: title (string，姓名 / 称呼)
+   可选: summary (string，一句话关系简介), content (string，备注 / 简介), status ("active"|"archived"，默认 "active"), category (string，关系分类如 家人/朋友/同事/同学), phone (string|null), email (string|null), organization (string|null，公司 / 机构), location (string|null), birthday (无时区 "YYYY-MM-DD" 或 null；只记月日时年份用当年或下一年), anniversaries (array<{label,date}>，date 为无时区 "YYYY-MM-DD"，无则 []), reminder_at (生日 / 纪念日派生的下一个未来 MM-DD 当天当地 09:00:00，ISO 8601 带时区，或 null), media_refs (string[]，无则 []), key_points (string[]，无则 [])
+   以 contact schema 全字段为准：上述字段即使输入没提到也必须出现（可空字段给 null，数组给 []）。不要把生日 / 纪念日另建 todo 或 event。`;
 
 export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
   type: 'object',
@@ -160,6 +172,27 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
               billing_cycle: { type: 'string' },
               account: { type: 'string' },
               auto_renew: { type: 'boolean' },
+              start_at: { type: 'string', description: 'event 开始时间（ISO 8601 带时区，必填）' },
+              end_at: { type: 'string', description: 'event 结束时间（ISO 8601 带时区或 null）' },
+              all_day: { type: 'boolean', description: 'event 是否全天' },
+              location: { type: 'string', description: '地点（event / contact / media）' },
+              recurrence: { type: 'string', description: '重复规则（RFC3339 间隔或自然语言）' },
+              phone: { type: 'string', description: 'contact 电话' },
+              email: { type: 'string', description: 'contact 邮箱' },
+              organization: { type: 'string', description: 'contact 公司 / 机构' },
+              birthday: { type: 'string', description: 'contact 生日（无时区 YYYY-MM-DD）' },
+              anniversaries: {
+                type: 'array',
+                description: 'contact 纪念日列表（date 为无时区 YYYY-MM-DD）',
+                items: {
+                  type: 'object',
+                  properties: {
+                    label: { type: 'string' },
+                    date: { type: 'string' },
+                  },
+                  required: ['label', 'date'],
+                },
+              },
             },
             required: ['title'],
           },

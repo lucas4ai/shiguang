@@ -15,7 +15,7 @@
 2. 未知字段透传：所有对象写入保留未知信封键与 payload 键；`validateObjectPayload` 只校验 `required`。
 3. 未知 spec 只读降级：未注册 `spec_urn` 通过校验，`buildSearchDoc` 回退 `title|name` + JSON 文本，不写结构化字段。
 4. 标签在信封层 `tags: string[]`，不在 payload 另建 `tags`；创建/更新时间在信封层，不在 payload 重复。
-5. 七对象统一 `payload.title` 为展示标题、主内容统一 `payload.content`、状态统一 `payload.status`（枚举保留各类型语义）；`merge_rules` 必须覆盖每个 `payload_schema.properties` 键（core 单测守卫）。
+5. 九对象统一 `payload.title` 为展示标题、主内容统一 `payload.content`、状态统一 `payload.status`（枚举保留各类型语义）；`merge_rules` 必须覆盖每个 `payload_schema.properties` 键（core 单测守卫）。
 6. `field_locks` 按 `payload.<field>` 记录人工锁；AI 不得覆盖非空人工锁字段；`source_url` 等 `immutable` 字段写入后不变。
 7. 时间字段：`*_at` 统一 ISO 8601 **带时区**（如 `2027-01-20T09:00:00+08:00`）；全库唯一 date-only 例外为 `bill.due_at`（`YYYY-MM-DD`, `format: 'date'`）。
 8. 置顶只用 `pinned_at != null`（note/idea）；关联关系统一写 `relations` store（不再存 payload 的关联 id 列表）。

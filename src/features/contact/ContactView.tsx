@@ -1,0 +1,288 @@
+/**
+ * 联系人（contact）专属视图：按 category 分组的卡片流 + 顶部「近期生日 / 纪念日」
+ * 提示条（7 天内，沿用 bill 待扣横幅风格）+ 每张卡的下一次生日/纪念日倒计时。
+ * 详情走通用 ObjectWorkspace。
+ */
+import { useMemo } from 'react';
+import {
+  BellRing,
+  Cake,
+  MapPin,
+  Phone,
+  Plus,
+  User,
+  Users,
+} from 'lucide-react';
+import {
+  SPEC_URNS,
+  listUpcomingContactCelebrations,
+  type ContactCelebration,
+  type ShiguangObject,
+} from '@shiguang/core';
+import {
+  EmptyState,
+  MetaChip,
+  ObjectPageHeader,
+  SectionGroup,
+  StatusBadge,
+  TagRow,
+} from '../../components/shared';
+import { TYPE_SCALE } from '../../utils/typography';
+import './scopeHandler';
+
+export interface ContactViewProps {
+  objects: ShiguangObject[];
+  onSelect: (obj: ShiguangObject) => void;
+  onCreate?: () => void;
+  onGoCapture?: () => void;
+}
+
+interface CelebrationEntry extends ContactCelebration {
+  obj: ShiguangObject;
+}
+
+function contactTitle(obj: ShiguangObject): string {
+  const title = obj.payload?.title;
+  return typeof title === 'string' && title.trim() ? title.trim() : '未命名联系人';
+}
+
+function textOf(obj: ShiguangObject, key: string): string {
+  const value = obj.payload?.[key];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function ContactCard({
+  obj,
+  nextCelebration,
+  onSelect,
+}: {
+  obj: ShiguangObject;
+  nextCelebration: ContactCelebration | null;
+  onSelect: (obj: ShiguangObject) => void;
+}) {
+  const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'active';
+  const category = textOf(obj, 'category');
+  const organization = textOf(obj, 'organization');
+  const phone = textOf(obj, 'phone');
+  const location = textOf(obj, 'location');
+  const summary = textOf(obj, 'summary');
+  const archived = status === 'archived';
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(obj)}
+      className={`flex h-full flex-col gap-2 rounded-lg border border-line bg-surface p-3.5 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+        archived ? 'opacity-75' : ''
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-secondary">
+            <User className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className={`block truncate ${TYPE_SCALE.cardTitle} text-ink`}>
+              {contactTitle(obj)}
+            </span>
+            {(category || organization) && (
+              <span className="block truncate text-[11px] text-ink-muted">
+                {[category, organization].filter(Boolean).join(' · ')}
+              </span>
+            )}
+          </span>
+        </span>
+        <StatusBadge specUrn={SPEC_URNS.CONTACT} status={status} />
+      </div>
+
+      {summary && <p className="line-clamp-2 text-xs leading-5 text-ink-secondary">{summary}</p>}
+
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {category && <MetaChip tone="muted">{category}</MetaChip>}
+        {phone && (
+          <MetaChip icon={Phone} tone="default">
+            {phone}
+          </MetaChip>
+        )}
+        {location && (
+          <MetaChip icon={MapPin} tone="muted">
+            {location}
+          </MetaChip>
+        )}
+        {nextCelebration && (
+          <MetaChip icon={Cake} tone={nextCelebration.daysUntil <= 7 ? 'accent' : 'muted'}>
+            {nextCelebration.label}
+            {nextCelebration.daysUntil === 0
+              ? ' 今天'
+              : nextCelebration.daysUntil <= 30
+                ? ` 还有 ${nextCelebration.daysUntil} 天`
+                : ` ${nextCelebration.date.slice(5)}`}
+          </MetaChip>
+        )}
+      </div>
+
+      <TagRow tags={obj.tags ?? []} max={3} className="mt-auto" />
+    </button>
+  );
+}
+
+export default function ContactView({
+  objects,
+  onSelect,
+  onCreate,
+  onGoCapture,
+}: ContactViewProps) {
+  const now = new Date();
+  const tzOffset = -now.getTimezoneOffset();
+  const contacts = useMemo(
+    () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.CONTACT && !obj.deleted_at),
+    [objects]
+  );
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, ShiguangObject[]>();
+    for (const obj of contacts) {
+      const category = textOf(obj, 'category') || '未分类';
+      const list = map.get(category) ?? [];
+      list.push(obj);
+      map.set(category, list);
+    }
+    const groups = Array.from(map.entries()).map(([category, items]) => ({
+      category,
+      items: [...items].sort((a, b) => {
+        if (a.spec_urn !== b.spec_urn) return 0;
+        return contactTitle(a).localeCompare(contactTitle(b), 'zh-CN');
+      }),
+    }));
+    groups.sort((a, b) => {
+      if (a.category === '未分类') return 1;
+      if (b.category === '未分类') return -1;
+      return a.category.localeCompare(b.category, 'zh-CN');
+    });
+    return groups;
+  }, [contacts]);
+
+  const upcoming = useMemo<CelebrationEntry[]>(() => {
+    const entries: CelebrationEntry[] = [];
+    for (const obj of contacts) {
+      if (obj.payload?.status === 'archived') continue;
+      for (const item of listUpcomingContactCelebrations(obj.payload, now, tzOffset, 7)) {
+        entries.push({ ...item, obj });
+      }
+    }
+    entries.sort((a, b) =>
+      a.reminderAt === b.reminderAt
+        ? contactTitle(a.obj).localeCompare(contactTitle(b.obj), 'zh-CN')
+        : a.reminderAt.localeCompare(b.reminderAt)
+    );
+    return entries;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contacts]);
+
+  const nextByObject = useMemo(() => {
+    const map = new Map<string, ContactCelebration>();
+    for (const obj of contacts) {
+      const next = listUpcomingContactCelebrations(obj.payload, now, tzOffset, 400)[0];
+      if (next) map.set(obj.object_id, next);
+    }
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contacts]);
+
+  const renderBanner = () => {
+    if (upcoming.length === 0) return null;
+    const parts = upcoming.slice(0, 4).map((entry) => {
+      const who = contactTitle(entry.obj);
+      const when =
+        entry.daysUntil === 0 ? '今天' : entry.daysUntil === 1 ? '明天' : `${entry.daysUntil} 天后`;
+      return `${who} · ${entry.label}（${when}）`;
+    });
+    return (
+      <div
+        role="status"
+        className="flex items-start gap-2 rounded-lg border border-line bg-accent-soft px-3.5 py-2.5 text-xs text-ink"
+      >
+        <BellRing className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+        <span className="leading-5">
+          <span className="font-medium text-accent">近期生日 / 纪念日</span>
+          {' · '}
+          {parts.join('；')}
+          {upcoming.length > 4 ? ` 等 ${upcoming.length} 项` : ''}
+        </span>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      <ObjectPageHeader
+        icon={Users}
+        title="联系人"
+        description="人物 / 机构档案：联系方式、关系分类、生日与纪念日；生日/纪念日按 MM-DD 每年重复并派生提醒。"
+        meta={`${contacts.length} 位联系人`}
+        actions={
+          onCreate ? (
+            <button
+              type="button"
+              onClick={onCreate}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              新建联系人
+            </button>
+          ) : undefined
+        }
+      />
+
+      {renderBanner()}
+
+      {contacts.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title="还没有联系人"
+          description="点击「新建联系人」填写姓名、电话、关系分类与生日，或在「记录」里直接说「张三是我大学同学，电话138xxxx，生日3月5号」。"
+          action={
+            <>
+              {onCreate && (
+                <button
+                  type="button"
+                  onClick={onCreate}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  新建联系人
+                </button>
+              )}
+              {onGoCapture && (
+                <button
+                  type="button"
+                  onClick={onGoCapture}
+                  className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                >
+                  去记录
+                </button>
+              )}
+            </>
+          }
+        />
+      ) : (
+        <div className="space-y-5">
+          {grouped.map((group) => (
+            <SectionGroup key={group.category} title={group.category} count={group.items.length}>
+              <div className="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-3">
+                {group.items.map((obj) => (
+                  <ContactCard
+                    key={obj.object_id}
+                    obj={obj}
+                    nextCelebration={nextByObject.get(obj.object_id) ?? null}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </div>
+            </SectionGroup>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

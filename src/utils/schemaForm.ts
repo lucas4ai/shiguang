@@ -1,6 +1,8 @@
 import { getSpec, SPEC_URNS, type SpecDefinition } from '@shiguang/core';
 import {
   BILL_STATUS_LABELS,
+  CONTACT_STATUS_LABELS,
+  EVENT_STATUS_LABELS,
   MATURITY_LABELS,
   MEDIA_KIND_LABELS,
   NOTE_STATUS_LABELS,
@@ -58,6 +60,8 @@ const STATUS_ENUM_LABELS_BY_SPEC: Record<string, Record<string, string>> = {
   [SPEC_URNS.IDEA]: MATURITY_LABELS,
   [SPEC_URNS.TASK]: TASK_STATE_LABELS,
   [SPEC_URNS.BILL]: BILL_STATUS_LABELS,
+  [SPEC_URNS.EVENT]: EVENT_STATUS_LABELS,
+  [SPEC_URNS.CONTACT]: CONTACT_STATUS_LABELS,
 };
 
 function enumLabelsFor(specUrn: string, key: string): Record<string, string> | undefined {
@@ -108,6 +112,16 @@ const FIELD_LABELS: Record<string, string> = {
   account: '付费账号',
   auto_renew: '自动续费',
   progress: '进度（0-1）',
+  start_at: '开始时间',
+  end_at: '结束时间',
+  all_day: '全天',
+  location: '地点',
+  recurrence: '重复规则',
+  phone: '电话',
+  email: '邮箱',
+  organization: '公司 / 机构',
+  birthday: '生日',
+  anniversaries: '纪念日',
 };
 
 /** 同名字段在不同 spec 下的含义不同（统一字段名，按对象类型给标签）。 */
@@ -124,6 +138,20 @@ const FIELD_LABEL_OVERRIDES: Record<string, Record<string, string>> = {
     progress: '阅读进度',
   },
   [SPEC_URNS.BILL]: { status: '支付状态', due_at: '下次扣款日', reminder_at: '到期/续费提醒' },
+  [SPEC_URNS.EVENT]: {
+    status: '日程状态',
+    content: '描述 / 议程',
+    start_at: '开始时间',
+    end_at: '结束时间',
+    key_points: '要点 / 议程',
+  },
+  [SPEC_URNS.CONTACT]: {
+    status: '联系人状态',
+    content: '备注 / 简介',
+    summary: '关系摘要',
+    category: '关系分类',
+    anniversaries: '纪念日（JSON 数组）',
+  },
 };
 
 export const CUSTOM_FIELD_LABELS: Record<string, string> = {
@@ -152,6 +180,8 @@ const ISO_TIME_FIELDS = new Set([
   'captured_at',
   'last_edited_at',
   'pinned_at',
+  'start_at',
+  'end_at',
 ]);
 
 function inferFieldKind(key: string, prop: Record<string, unknown>): FieldKind {
@@ -226,6 +256,16 @@ export function buildSchemaFormModel(specUrn: string): SchemaFormModel {
       'title', 'amount', 'currency', 'billing_cycle', 'status', 'due_at',
       'category', 'account', 'auto_renew', 'reminder_at', 'notes',
     ],
+    [SPEC_URNS.EVENT]: [
+      'title', 'start_at', 'end_at', 'all_day', 'status', 'priority', 'location',
+      'reminder_at', 'recurrence', 'content', 'key_points', 'media_refs',
+      'captured_at', 'reviewed_at',
+    ],
+    [SPEC_URNS.CONTACT]: [
+      'title', 'status', 'category', 'phone', 'email', 'organization', 'location',
+      'birthday', 'anniversaries', 'reminder_at', 'summary', 'content',
+      'key_points', 'media_refs',
+    ],
   };
   const preferred = primaryFields[specUrn];
   if (preferred) {
@@ -277,6 +317,40 @@ export function getDefaultPayload(specUrn: string): Record<string, unknown> {
         auto_renew: false,
         reminder_at: null,
         notes: '',
+      };
+    case SPEC_URNS.EVENT:
+      return {
+        title: '',
+        content: '',
+        status: 'scheduled',
+        priority: 'normal',
+        start_at: '',
+        end_at: null,
+        all_day: false,
+        location: null,
+        reminder_at: null,
+        recurrence: null,
+        captured_at: null,
+        reviewed_at: null,
+        key_points: [],
+        media_refs: [],
+      };
+    case SPEC_URNS.CONTACT:
+      return {
+        title: '',
+        summary: '',
+        content: '',
+        status: 'active',
+        category: '',
+        phone: null,
+        email: null,
+        organization: null,
+        location: null,
+        birthday: null,
+        anniversaries: [],
+        reminder_at: null,
+        media_refs: [],
+        key_points: [],
       };
     default: {
       // Custom / runtime specs: derive safe defaults from their schema properties.

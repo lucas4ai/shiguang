@@ -85,6 +85,27 @@ export const SEARCH_FIELD_WEIGHT_OVERRIDES: Record<string, Record<string, number
     notes: 1,
     tags: 2.5,
   },
+  [SPEC_URNS.EVENT]: {
+    title: 3,
+    content: 1,
+    key_points: 1.2,
+    location: 1.5,
+    recurrence: 0.5,
+    tags: 2.5,
+  },
+  [SPEC_URNS.CONTACT]: {
+    title: 3,
+    summary: 2,
+    content: 1,
+    key_points: 1.2,
+    organization: 2,
+    category: 1.5,
+    phone: 2,
+    email: 1.8,
+    location: 1,
+    'anniversaries[].label': 1.5,
+    tags: 2.5,
+  },
 };
 
 /** Bonus when a query's contiguous >=3 CJK char phrase matches a doc field verbatim. */
@@ -136,6 +157,15 @@ export const SEARCH_FIELD_LABELS: Record<string, string> = {
   amount: '金额',
   currency: '币种',
   auto_renew: '自动续费',
+  start_at: '开始时间',
+  end_at: '结束时间',
+  all_day: '全天',
+  organization: '公司/机构',
+  phone: '电话',
+  email: '邮箱',
+  birthday: '生日',
+  anniversaries: '纪念日',
+  'anniversaries[].label': '纪念日',
 };
 
 export function getSearchFieldLabel(fieldId: string): string {

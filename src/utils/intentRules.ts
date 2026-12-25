@@ -43,7 +43,7 @@ export interface IntentRuleMatch {
 export const INTENT_RULES_META_KEY = 'intent_rules';
 
 /**
- * 预置规则（8 条）。`spec_urn` 决定首选对象类型，instruction 说明字段落点。
+ * 预置规则（10 条）。`spec_urn` 决定首选对象类型，instruction 说明字段落点。
  * 关键词刻意互斥性弱，允许多条同时命中（AI 侧按语义取舍）。
  */
 export const DEFAULT_INTENT_RULES: IntentRule[] = [
@@ -149,6 +149,32 @@ export const DEFAULT_INTENT_RULES: IntentRule[] = [
     },
     instruction:
       '按任务（task）处理：title 写清目标，content 写可验证的完成标准（执行目标），status 默认 queued；需要 AI 执行时保留原话细节。',
+    builtin: true,
+  },
+  {
+    id: 'builtin_event_schedule',
+    name: '日程 / 事件',
+    enabled: true,
+    trigger: {
+      keywords: ['日程', '会议', '开会', '预约', '行程', '活动', '体检'],
+      scope: 'any',
+      spec_urn: SPEC_URNS.EVENT,
+    },
+    instruction:
+      '按日程（event）处理：必填 start_at（ISO 8601 带时区），有时间区间就补 end_at；全天或只给日期时 all_day=true；location 写地点，reminder_at 写提醒时间，status 默认 scheduled，priority 默认 normal；不要把有区间的事件拆成 todo。',
+    builtin: true,
+  },
+  {
+    id: 'builtin_contact_profile',
+    name: '联系人',
+    enabled: true,
+    trigger: {
+      keywords: ['联系人', '朋友', '同事', '电话', '微信', '生日', '纪念日'],
+      scope: 'any',
+      spec_urn: SPEC_URNS.CONTACT,
+    },
+    instruction:
+      '按联系人（contact）处理：title 写姓名/称呼，提取 phone/email/organization/category/summary；生日写 birthday（无时区 YYYY-MM-DD，只说月日时用当年或下一年补齐）；纪念日写 anniversaries [{label,date}]；有生日/纪念日时按下一个未来的 MM-DD 当天当地 09:00 派生 reminder_at（ISO 8601 带时区）；status 默认 active。',
     builtin: true,
   },
 ];

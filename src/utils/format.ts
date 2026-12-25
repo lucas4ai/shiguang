@@ -8,6 +8,8 @@ export const SPEC_LABELS: Record<string, string> = {
   [SPEC_URNS.TASK]: '任务',
   [SPEC_URNS.CLIP]: '剪藏',
   [SPEC_URNS.BILL]: '账单',
+  [SPEC_URNS.EVENT]: '日程',
+  [SPEC_URNS.CONTACT]: '联系人',
 };
 
 export function getSpecLabel(specUrn: string): string {
@@ -95,6 +97,18 @@ export const BILLING_CYCLE_LABELS: Record<string, string> = {
   monthly: '每月',
   quarterly: '每季度',
   yearly: '每年',
+};
+
+export const EVENT_STATUS_LABELS: Record<string, string> = {
+  scheduled: '已安排',
+  in_progress: '进行中',
+  done: '已完成',
+  cancelled: '已取消',
+};
+
+export const CONTACT_STATUS_LABELS: Record<string, string> = {
+  active: '活跃',
+  archived: '已归档',
 };
 
 export function formatShortTime(iso: string): string {

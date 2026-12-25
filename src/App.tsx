@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import {
   Bookmark,
   Boxes,
+  CalendarDays,
   CheckSquare,
   Cpu,
   FileText,
@@ -16,6 +17,7 @@ import {
   Settings,
   Sparkles,
   Sun,
+  Users,
   Wallet,
   X,
 } from 'lucide-react';
@@ -31,6 +33,7 @@ import {
   buildRestoreOp,
   buildSoftDeleteOp,
   buildTodoStatusPatch,
+  deriveContactReminderAt,
   normalizeTodoStatus,
   getSpec,
   listSpecs,
@@ -77,6 +80,8 @@ import IdeaView from './features/idea/IdeaView';
 import TaskView from './features/task/TaskView';
 import ClipView from './features/clip/ClipView';
 import BillView from './features/bill/BillView';
+import EventView from './features/event/EventView';
+import ContactView from './features/contact/ContactView';
 import GenericObjectView from './features/custom/GenericObjectView';
 import {
   buildBillPaidPatch,
@@ -113,6 +118,8 @@ import {
   type ScopeComposerScope,
 } from './components/shared';
 import './components/shared/objectCommands';
+import './features/event/scopeHandler';
+import './features/contact/scopeHandler';
 import { ObjectFormModal } from './features/ObjectFormModal';
 import { ObjectWorkspace } from './features/ObjectWorkspace';
 import { semanticRetriever } from './services/semanticRetriever';
@@ -137,10 +144,19 @@ import {
 } from './utils/format';
 import { TYPE_SCALE } from './utils/typography';
 
-type BuiltinObjectView = 'todo' | 'note' | 'media' | 'idea' | 'task' | 'clip' | 'bill';
+type BuiltinObjectView =
+  | 'todo'
+  | 'note'
+  | 'media'
+  | 'idea'
+  | 'task'
+  | 'clip'
+  | 'bill'
+  | 'event'
+  | 'contact';
 
 /**
- * Object list/detail pane ids (ADR-005 §2.3): the seven built-in dedicated
+ * Object list/detail pane ids (ADR-005 §2.3): the nine built-in dedicated
  * views + 全部对象 + dynamic custom-object views (`custom:<specUrn>`).
  * Sidebar 二级菜单：具体对象类型项挂在「对象」父项的 children 下；自定义对象
  * 创建入口在设置页（不再有 `custom-create` 命令 id）。
@@ -170,6 +186,8 @@ const NAV_ICON_BY_ID: Record<string, React.ComponentType<{ className?: string }>
   task: Cpu,
   clip: Bookmark,
   bill: Wallet,
+  event: CalendarDays,
+  contact: Users,
 };
 const CUSTOM_SPEC_ICON = Boxes;
 
@@ -274,6 +292,22 @@ function KeepAlivePane({
       {children}
     </div>
   );
+}
+
+function deriveContactReminderFor(
+  payload: Record<string, unknown>,
+  now: Date = new Date()
+): string | null {
+  return deriveContactReminderAt(payload, now, -now.getTimezoneOffset());
+}
+
+/** Contact payloads get a derived reminder_at on create when a celebration exists. */
+function withContactReminderDerived(
+  payload: Record<string, unknown>,
+  now: Date = new Date()
+): Record<string, unknown> {
+  const derived = deriveContactReminderFor(payload, now);
+  return derived ? { ...payload, reminder_at: derived } : payload;
 }
 
 export default function App() {
@@ -981,6 +1015,10 @@ export default function App() {
             // status 等）覆盖既有值；派生字段由下方笔记分支自己维护。
             return partial ? safePayload : buildNotePayload(safePayload);
           }
+          if (item.spec_urn === SPEC_URNS.CONTACT) {
+            const derived = deriveContactReminderFor(safePayload);
+            if (derived) safePayload.reminder_at = derived;
+          }
           return safePayload;
         };
 
@@ -1016,6 +1054,15 @@ export default function App() {
                     now
                   )
                 );
+              }
+            }
+            if (current.spec_urn === SPEC_URNS.CONTACT) {
+              const derived = deriveContactReminderFor(merged.payload);
+              if (
+                derived &&
+                current.field_locks?.['payload.reminder_at']?.locked_by !== 'human'
+              ) {
+                merged.payload.reminder_at = derived;
               }
             }
             const nextStatus =
@@ -1199,13 +1246,39 @@ export default function App() {
                 createdAt: now,
                 opIdPrefix: `op_${raw.raw_id}_${Date.now().toString(36).slice(-4)}`,
               });
+              let updatedObject = merged.object;
+              const mergedOps: SyncOp[] = [...merged.ops];
+              if (
+                target.spec_urn === SPEC_URNS.CONTACT &&
+                target.field_locks?.['payload.reminder_at']?.locked_by !== 'human'
+              ) {
+                const derived = deriveContactReminderFor(updatedObject.payload);
+                if (derived && derived !== updatedObject.payload.reminder_at) {
+                  const derivedOp: SyncOp = {
+                    op_id: randomId('op'),
+                    object_id: target.object_id,
+                    spec_urn: target.spec_urn,
+                    hlc: nextClock(),
+                    device_id: syncSettings.device_id,
+                    app_id: 'shiguang-web',
+                    actor_kind: 'system',
+                    op_type: 'set',
+                    path: 'payload.reminder_at',
+                    merge_hint: 'lww',
+                    value_json: JSON.stringify(derived),
+                    created_at: now,
+                  };
+                  updatedObject = applySyncOp(updatedObject, derivedOp).object;
+                  mergedOps.push(derivedOp);
+                }
+              }
               await repository.putObject({
-                ...merged.object,
+                ...updatedObject,
                 raw_entry_ids: Array.from(
-                  new Set([...(merged.object.raw_entry_ids ?? []), raw.raw_id])
+                  new Set([...(updatedObject.raw_entry_ids ?? []), raw.raw_id])
                 ),
               });
-              for (const op of merged.ops) {
+              for (const op of mergedOps) {
                 await repository.appendOp(op);
               }
               await repository.putRelation({
@@ -1245,7 +1318,12 @@ export default function App() {
             tags: Array.isArray(item.tags) ? item.tags : [],
             privacy: { local_only: localOnly, allow_vector: !localOnly },
             // 新建对象：补齐内置 spec 缺失的可选字段（显式 null / [] / 默认值）。
-            payload: applySpecCreationDefaults(item.spec_urn, safePayload),
+            payload:
+              item.spec_urn === SPEC_URNS.CONTACT
+                ? withContactReminderDerived(
+                    applySpecCreationDefaults(item.spec_urn, safePayload)
+                  )
+                : applySpecCreationDefaults(item.spec_urn, safePayload),
             field_locks: {},
             version_hlc: hlc,
             created_at: now,
@@ -1364,11 +1442,37 @@ export default function App() {
             createdAt: now,
             opIdPrefix: `op_${rawId}_${Date.now().toString(36).slice(-4)}`,
           });
+          let updatedTarget = merged.object;
+          const mergedOps: SyncOp[] = [...merged.ops];
+          if (
+            target.spec_urn === SPEC_URNS.CONTACT &&
+            target.field_locks?.['payload.reminder_at']?.locked_by !== 'human'
+          ) {
+            const derived = deriveContactReminderFor(updatedTarget.payload);
+            if (derived && derived !== updatedTarget.payload.reminder_at) {
+              const derivedOp: SyncOp = {
+                op_id: randomId('op'),
+                object_id: target.object_id,
+                spec_urn: target.spec_urn,
+                hlc: nextClock(),
+                device_id: syncSettings.device_id,
+                app_id: 'shiguang-web',
+                actor_kind: 'system',
+                op_type: 'set',
+                path: 'payload.reminder_at',
+                merge_hint: 'lww',
+                value_json: JSON.stringify(derived),
+                created_at: now,
+              };
+              updatedTarget = applySyncOp(updatedTarget, derivedOp).object;
+              mergedOps.push(derivedOp);
+            }
+          }
           await repository.putObject({
-            ...merged.object,
-            raw_entry_ids: Array.from(new Set([...(merged.object.raw_entry_ids ?? []), rawId])),
+            ...updatedTarget,
+            raw_entry_ids: Array.from(new Set([...(updatedTarget.raw_entry_ids ?? []), rawId])),
           });
-          for (const op of merged.ops) {
+          for (const op of mergedOps) {
             await repository.appendOp(op);
           }
           await repository.putRelation({
@@ -1396,10 +1500,13 @@ export default function App() {
           raw_entry_ids: [rawId],
           tags: item.tags ?? [],
           privacy: { local_only: false, allow_vector: true },
-          payload: applySpecCreationDefaults(
-            item.spec_urn,
-            item.spec_urn === SPEC_URNS.NOTE ? buildNotePayload(item.payload) : item.payload
-          ),
+          payload:
+            item.spec_urn === SPEC_URNS.CONTACT
+              ? withContactReminderDerived(applySpecCreationDefaults(item.spec_urn, item.payload))
+              : applySpecCreationDefaults(
+                  item.spec_urn,
+                  item.spec_urn === SPEC_URNS.NOTE ? buildNotePayload(item.payload) : item.payload
+                ),
           field_locks: {},
           version_hlc: hlc,
           created_at: now,
@@ -1435,7 +1542,12 @@ export default function App() {
     const hlc = nextClock();
     const now = new Date().toISOString();
     const objectId = randomId('obj');
-    const payload = specUrn === SPEC_URNS.NOTE ? buildNotePayload(rawPayload) : rawPayload;
+    const basePayload =
+      specUrn === SPEC_URNS.NOTE ? buildNotePayload(rawPayload) : rawPayload;
+    const payload =
+      specUrn === SPEC_URNS.CONTACT
+        ? withContactReminderDerived(applySpecCreationDefaults(specUrn, basePayload))
+        : basePayload;
     const newObj: ShiguangObject = {
       object_id: objectId,
       spec_urn: specUrn,
@@ -1731,6 +1843,38 @@ export default function App() {
       }
     }
 
+    // Contact birthday / anniversaries: derive reminder_at (local 09:00) via a
+    // system op so the human field-lock list stays clean.
+    if (
+      latest.spec_urn === SPEC_URNS.CONTACT &&
+      (path === 'payload.birthday' || path === 'payload.anniversaries')
+    ) {
+      const current = (await repository.getObject(latest.object_id)) ?? updated;
+      if (current.field_locks?.['payload.reminder_at']?.locked_by !== 'human') {
+        const derived = deriveContactReminderFor(current.payload);
+        if (JSON.stringify(derived) !== JSON.stringify(current.payload.reminder_at ?? null)) {
+          const reminderOp: SyncOp = {
+            op_id: randomId('op'),
+            object_id: latest.object_id,
+            spec_urn: latest.spec_urn,
+            hlc: nextClock(),
+            device_id: syncSettings.device_id,
+            app_id: 'shiguang-web',
+            actor_kind: 'system',
+            op_type: 'set',
+            path: 'payload.reminder_at',
+            merge_hint: 'lww',
+            value_json: JSON.stringify(derived),
+            created_at: now,
+          };
+          const applied = applySyncOp(current, reminderOp);
+          await repository.putObject(applied.object);
+          await repository.appendOp(reminderOp);
+          appliedOps.push(reminderOp);
+        }
+      }
+    }
+
     // [[双链]] collection on note content save (A.3): match existing note
     // titles/aliases and write `references` relations; misses are silent.
     if (latest.spec_urn === SPEC_URNS.NOTE && path === 'payload.content' && typeof value === 'string') {
@@ -1772,7 +1916,12 @@ export default function App() {
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
     let updated = latest;
     const ops: SyncOp[] = [];
+    const derivesContactReminder =
+      latest.spec_urn === SPEC_URNS.CONTACT &&
+      ('birthday' in fields || 'anniversaries' in fields) &&
+      latest.field_locks?.['payload.reminder_at']?.locked_by !== 'human';
     for (const [fieldKey, value] of Object.entries(fields)) {
+      if (derivesContactReminder && fieldKey === 'reminder_at') continue;
       if (JSON.stringify(latest.payload[fieldKey]) === JSON.stringify(value)) continue;
       const hlc = nextClock();
       const now = new Date().toISOString();
@@ -1793,6 +1942,28 @@ export default function App() {
       updated = applySyncOp(updated, op).object;
       ops.push(op);
     }
+    if (derivesContactReminder) {
+      const derived = deriveContactReminderFor(updated.payload);
+      if (JSON.stringify(derived) !== JSON.stringify(updated.payload.reminder_at ?? null)) {
+        const now = new Date().toISOString();
+        const reminderOp: SyncOp = {
+          op_id: randomId('op'),
+          object_id: latest.object_id,
+          spec_urn: latest.spec_urn,
+          hlc: nextClock(),
+          device_id: syncSettings.device_id,
+          app_id: 'shiguang-web',
+          actor_kind: 'system',
+          op_type: 'set',
+          path: 'payload.reminder_at',
+          merge_hint: 'lww',
+          value_json: JSON.stringify(derived),
+          created_at: now,
+        };
+        updated = applySyncOp(updated, reminderOp).object;
+        ops.push(reminderOp);
+      }
+    }
     if (ops.length === 0) return;
     await repository.putObject(updated);
     for (const op of ops) await repository.appendOp(op);
@@ -1812,7 +1983,12 @@ export default function App() {
     const now = new Date().toISOString();
     const spec = getSpec(specUrn);
     const objectId = randomId('obj');
-    const payload = specUrn === SPEC_URNS.NOTE ? buildNotePayload(rawPayload) : rawPayload;
+    const basePayload =
+      specUrn === SPEC_URNS.NOTE
+        ? buildNotePayload(rawPayload)
+        : applySpecCreationDefaults(specUrn, rawPayload);
+    const payload =
+      specUrn === SPEC_URNS.CONTACT ? withContactReminderDerived(basePayload) : basePayload;
     const newObj: ShiguangObject = {
       object_id: objectId,
       spec_urn: specUrn,
@@ -2360,8 +2536,16 @@ export default function App() {
     [specCounts, objectMenu]
   );
 
-  const currentNavLabel = navItems.find((n) => n.id === view)?.label ?? '记录';
-  const CurrentNavIcon = navItems.find((n) => n.id === view)?.icon ?? Layers;
+  const findNavEntry = (id: string) => {
+    for (const item of navItems) {
+      if (item.id === id) return item;
+      const child = item.children?.find((entry) => entry.id === id);
+      if (child) return child;
+    }
+    return undefined;
+  };
+  const currentNavLabel = findNavEntry(view)?.label ?? '记录';
+  const CurrentNavIcon = findNavEntry(view)?.icon ?? Layers;
 
   /** AI 回答卡（ADR-004 §2 answer 契约）：仅依附于它所属的对象展示。 */
   const renderScopeAnswerCard = (objectId: string | null | undefined) => {
@@ -2402,7 +2586,7 @@ export default function App() {
     // 布局契约：详情页与类型页共用同一套「页头/内容 flex-1 内部滚动 + composer shrink-0
     // 固定底部」外壳，保证底部输入框在任何内容长度下都停在视口底部、不被裁剪。
     if (selectedObject && view === paneView && paneView !== 'media' && paneView !== 'idea' && paneView !== 'task' && paneView !== 'clip') {
-      const paneLabel = navItems.find((n) => n.id === paneView)?.label ?? currentNavLabel;
+      const paneLabel = findNavEntry(paneView)?.label ?? currentNavLabel;
       return (
         <div className="flex flex-col h-full min-h-0">
         <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -2569,6 +2753,8 @@ export default function App() {
       paneView === 'task' ||
       paneView === 'clip' ||
       paneView === 'bill' ||
+      paneView === 'event' ||
+      paneView === 'contact' ||
       isCustomType;
     return (
       <div className="flex flex-col h-full min-h-0">
@@ -2595,7 +2781,7 @@ export default function App() {
           </div>
         )}
 
-        {typeObjects.length === 0 ? (
+        {typeObjects.length === 0 && paneView !== 'event' && paneView !== 'contact' ? (
           <div className="rounded-lg border border-line bg-surface py-16 px-6 text-center space-y-2">
             <p className="text-sm font-medium text-ink">
               暂无{getSpecLabel(typeSpec)}
@@ -2710,6 +2896,21 @@ export default function App() {
             onMarkPaid={handleMarkBillPaid}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
             onQuickCreate={handleQuickCreateBill}
+            onGoCapture={() => navigateView('capture')}
+          />
+        ) : paneView === 'event' ? (
+          <EventView
+            objects={typeObjects}
+            onSelect={(o) => openObjectById(o.object_id)}
+            onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onGoCapture={() => navigateView('capture')}
+            onSetStatus={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
+          />
+        ) : paneView === 'contact' ? (
+          <ContactView
+            objects={typeObjects}
+            onSelect={(o) => openObjectById(o.object_id)}
+            onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
             onGoCapture={() => navigateView('capture')}
           />
         ) : isCustomType ? (

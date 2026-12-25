@@ -10,7 +10,13 @@ export type LocalBlobState = 'present' | 'remote_only' | 'purged';
 
 export type RunStatus = 'pending' | 'running' | 'succeeded' | 'failed';
 
-export type RelationKind = 'derived_from' | 'related_to' | 'subtask_of' | 'references' | 'merged_into';
+export type RelationKind =
+  | 'derived_from'
+  | 'related_to'
+  | 'subtask_of'
+  | 'references'
+  | 'merged_into'
+  | 'attendee';
 
 export type ActionMode = 'sync' | 'async';
 
@@ -433,6 +439,61 @@ export interface BillPayload extends Record<string, unknown> {
   notes?: string;
 }
 
+export type EventStatus = 'scheduled' | 'in_progress' | 'done' | 'cancelled';
+
+export const EVENT_STATUSES: readonly EventStatus[] = [
+  'scheduled',
+  'in_progress',
+  'done',
+  'cancelled',
+];
+
+/** Typed helper for the event v1 payload (日程 / 事件). */
+export interface EventPayload extends Record<string, unknown> {
+  title: string;
+  content?: string;
+  status?: EventStatus;
+  priority?: TodoPriority;
+  start_at: string;
+  end_at?: string | null;
+  all_day?: boolean;
+  location?: string | null;
+  reminder_at?: string | null;
+  recurrence?: string | null;
+  captured_at?: string | null;
+  reviewed_at?: string | null;
+  key_points?: string[];
+  media_refs?: string[];
+}
+
+export type ContactStatus = 'active' | 'archived';
+
+export const CONTACT_STATUSES: readonly ContactStatus[] = ['active', 'archived'];
+
+export interface Anniversary {
+  label: string;
+  date: string;
+}
+
+/** Typed helper for the contact v1 payload (联系人). */
+export interface ContactPayload extends Record<string, unknown> {
+  title: string;
+  summary?: string;
+  content?: string;
+  status?: ContactStatus;
+  category?: string;
+  phone?: string | null;
+  email?: string | null;
+  organization?: string | null;
+  location?: string | null;
+  /** date-only `YYYY-MM-DD`; only MM-DD repeats yearly. */
+  birthday?: string | null;
+  anniversaries?: Anniversary[];
+  reminder_at?: string | null;
+  media_refs?: string[];
+  key_points?: string[];
+}
+
 export const SPEC_URNS = {
   TODO: 'urn:shiguang:object:todo:1',
   NOTE: 'urn:shiguang:object:note:1',
@@ -441,4 +502,6 @@ export const SPEC_URNS = {
   TASK: 'urn:shiguang:object:task:1',
   CLIP: 'urn:shiguang:object:clip:1',
   BILL: 'urn:shiguang:object:bill:1',
+  EVENT: 'urn:shiguang:object:event:1',
+  CONTACT: 'urn:shiguang:object:contact:1',
 } as const;

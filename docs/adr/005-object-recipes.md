@@ -8,7 +8,7 @@
 
 **不采用纯组合式，也不采用纯特例化；采用「统一内核 + 固定内置对象（共享模块拼装 + 少量专属交互）+ 用户自定义对象（声明式配方 + 通用对象页）」。**
 
-- 固定内置对象：待办 / 笔记 / 视觉 / 灵感 / 任务 / 剪藏 / **账单（新增）**，共 7 个，提供精心打磨的专属体验
+- 固定内置对象：待办 / 笔记 / 视觉 / 灵感 / 任务 / 剪藏 / **账单（新增）**，共 7 个（第二波扩展 event / contact 至 9 个，见 §7），提供精心打磨的专属体验
 - 用户自定义对象：用户选择字段类型、视图、能力后生成新 spec，存入本地 `custom_specs`，由通用对象页渲染，无需写代码
 
 两者共享同一 envelope、SyncOp/HLC、作用域输入体系、倒排检索、操作留痕与引用关系。
@@ -125,9 +125,9 @@
 
 ---
 
-## 7. 下一版新增内置对象（event / contact）
+## 7. 新增内置对象（event / contact，已接入）
 
-> 状态：**设计定稿（owner 拍板）**；本轮只落 schema（`packages/spec/schemas/event.v1.json`、`packages/spec/schemas/contact.v1.json`）与本 ADR / `docs/schema-core.md` 增量，**未注册、未接线**。内置对象从 7 个扩到 9 个。
+> 状态：**已接线（第二波，2026-12-25）**。`event.v1.json` / `contact.v1.json` 已注册进 `listSpecs()`（内置对象从 7 个扩到 9 个），并完成导航 / 专属视图（EventView / ContactView）/ 通用详情 / 作用域输入与确定性命令 / AI 分流 prompt / 检索权重 / 默认填充 / 状态语义 / 生日纪念日派生提醒（`deriveContactReminderAt`）接入。
 
 ### 7.1 定位与边界
 
@@ -201,7 +201,7 @@
 - **展示**：应用内待办横幅在到期前 **7 天**（`[next - 7d, next]`，含当天）展示（文案「距离生日/纪念日还有 N 天」），沿用 bill「应用内待扣横幅」模式，不做系统推送（系统推送为后续能力）。
 - **边界**：`overdue` / `approaching` 均由日期派生不落库；不向 todo/task 写入记录，不在 payload 存派生状态。
 
-### 7.5 实施待办（留给 schema 统一完成后的接线工单）
+### 7.5 实施待办（第二波接线已全部完成，以下为原工单清单）
 
 1. **注册与类型**：`packages/core/src/spec-registry.ts` 导入并 `registerSpec` 两个新 spec；`types.ts` 的 `SPEC_URNS` 增 `EVENT` / `CONTACT`，新增 `EventPayload` / `ContactPayload`，`RelationKind` 增 `attendee`（同步 `object-references` 校验与单测）。
 2. **默认填充与状态语义**：`src/utils/schemaForm.ts`（`objectDefaults.ts` 的 `applySpecCreationDefaults`、`BUILTIN_SPEC_URNS`）补齐新对象默认值（event：`status=scheduled`、`priority=normal`、`all_day=false`、可空字段 null、数组 []；contact：`status=active`、可空字段 null、数组 []）；`src/design/statusSemantics.ts` 增 event/contact 中文标签与色调。
@@ -210,3 +210,9 @@
 5. **视图与导航**：`src/App.tsx` 的 `NavView` / `ObjectView` / `OBJECT_VIEW_SPEC` / `SPEC_FILTERS` / `NAV_ITEMS` 增两对象；新建 `src/features/event/`（日历视图 + 列表视图：全天横条、上午/下午分组、跨天区间）与 `src/features/contact/`（列表 + 详情：联系方式、关系标签、生日/纪念日、参与日程时间线）。
 6. **关系与派生提醒**：实现 event↔contact 的 `attendee` 关系写入与展示；实现 7.4 的生日/纪念日派生器 + 7 天待办横幅（可复用 bill 横幅位置与交互风格）。
 7. **校验与文档**：补 `validateObjectPayload`/导入导出/单测；更新 `docs/schema-contract.md`、`docs/schema-inventory.md`、`docs/adr/002-data-contract.md` 版本与 date-only 白名单、`docs/api-contract.md` prompt 允许清单、`CHANGELOG.md`；`docs/schema-core.md` 覆盖表去掉「下一版」标注。
+
+
+### 7.6 实施状态（第二波接线 · 2026-12-25）
+
+- **已完成**：`SPEC_URNS.EVENT/CONTACT` 与 `EventPayload` / `ContactPayload` / `Anniversary` 类型，`RelationKind` 增 `attendee`；两份 schema 注册；`search-config` 权重/分面与标签；`contact-reminder.ts`（`deriveContactReminderAt` + `listUpcomingContactCelebrations`，含跨年/当天/2-29/多纪念日单测）；`objectMenu` 9 内置 + 侧边栏二级菜单；`App.tsx` 导航/图标/专属视图分支；`EventView`（今天/即将/已过 + 月历）与 `ContactView`（category 分组 + 近期生日/纪念日横幅 + 倒计时）；`statusSemantics` / `objectDefaults` / `schemaForm` / `format`；`parseConvertCommand` / `convertedPayload` 支持日程/联系人；`event/scopeHandler.ts`（完成/开始/取消/恢复安排）与 `contact/scopeHandler.ts`（生日/纪念日设日期并派生 reminder_at、归档/恢复）；联系人写入路径（AI 新建/合并/人工编辑/scope handler）自动派生 `reminder_at`（尊重人工锁）；`server/ai/prompt.ts` 允许清单/硬规则/响应 schema 增 event/contact；`intentRules` 预置规则 8 → 10 条；文档覆盖表去掉「下一版」。
+- **未做 / 后续**：event↔contact `attendee` 关系的 UI 写入与展示（类型已就绪，等待参与者选择器）；系统级推送（仍为应用内横幅）；`event` 复杂重复规则展开。

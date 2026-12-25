@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Ban,
+  CalendarDays,
   Check,
   Clock,
   Flag,
@@ -8,11 +9,14 @@ import {
   ExternalLink,
   ArrowUpRight,
   Image as ImageIcon,
+  MapPin,
+  Phone,
   Pin,
   Play,
   RotateCcw,
   ShieldAlert,
   Trash2,
+  Users,
 } from 'lucide-react';
 import {
   SPEC_URNS,
@@ -24,6 +28,8 @@ import {
   type TodoStatus,
 } from '@shiguang/core';
 import {
+  CONTACT_STATUS_LABELS,
+  EVENT_STATUS_LABELS,
   MEDIA_KIND_LABELS,
   MATURITY_LABELS,
   NOTE_STATUS_LABELS,
@@ -722,6 +728,82 @@ function UnknownSpecFallbackCard({ obj, onSelect }: ObjectCardProps) {
   );
 }
 
+function EventCard({ obj, onSelect }: ObjectCardProps) {
+  const p = obj.payload;
+  const status = typeof p.status === 'string' ? p.status : 'scheduled';
+  const allDay = p.all_day === true;
+  const location = typeof p.location === 'string' ? p.location.trim() : '';
+  const startRaw = typeof p.start_at === 'string' ? p.start_at : '';
+  const endRaw = typeof p.end_at === 'string' ? p.end_at : '';
+  const closed = status === 'done' || status === 'cancelled';
+  return (
+    <article
+      className="cursor-pointer space-y-2 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong sm:p-5"
+      onClick={() => onSelect(obj)}
+    >
+      <CardMetaHeader obj={obj} extra={[EVENT_STATUS_LABELS[status] ?? status]} />
+      <div className="flex items-start justify-between gap-3">
+        <h3 className={`${TYPE_SCALE.cardTitle} ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}>
+          {getObjectTitle(obj)}
+        </h3>
+        <CalendarDays className="mt-0.5 w-4 h-4 shrink-0 text-ink-muted" aria-hidden="true" />
+      </div>
+      <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 ${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums`}>
+        {startRaw && (
+          <span className="inline-flex items-center gap-1">
+            <Clock className="w-3 h-3" aria-hidden="true" />
+            {allDay ? '全天' : formatShortTime(startRaw)}
+            {endRaw && !allDay ? ` – ${formatShortTime(endRaw)}` : ''}
+          </span>
+        )}
+        {location && (
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="w-3 h-3" aria-hidden="true" />
+            {location}
+          </span>
+        )}
+      </div>
+      <TagLine tags={obj.tags} />
+    </article>
+  );
+}
+
+function ContactCard({ obj, onSelect }: ObjectCardProps) {
+  const p = obj.payload;
+  const status = typeof p.status === 'string' ? p.status : 'active';
+  const category = typeof p.category === 'string' ? p.category.trim() : '';
+  const organization = typeof p.organization === 'string' ? p.organization.trim() : '';
+  const phone = typeof p.phone === 'string' ? p.phone.trim() : '';
+  const birthday = typeof p.birthday === 'string' ? p.birthday.trim() : '';
+  return (
+    <article
+      className="cursor-pointer space-y-2 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong sm:p-5"
+      onClick={() => onSelect(obj)}
+    >
+      <CardMetaHeader obj={obj} extra={[CONTACT_STATUS_LABELS[status] ?? status]} />
+      <div className="flex items-start justify-between gap-3">
+        <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
+        <Users className="mt-0.5 w-4 h-4 shrink-0 text-ink-muted" aria-hidden="true" />
+      </div>
+      <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 ${TYPE_SCALE.rowMeta} text-ink-muted`}>
+        {category && <span>{category}</span>}
+        {organization && <span>{organization}</span>}
+        {phone && (
+          <span className="inline-flex items-center gap-1 tabular-nums">
+            <Phone className="w-3 h-3" aria-hidden="true" />
+            {phone}
+          </span>
+        )}
+        {birthday && <span className="tabular-nums">生日 {birthday.slice(5)}</span>}
+      </div>
+      {typeof p.summary === 'string' && p.summary && (
+        <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2">{p.summary}</p>
+      )}
+      <TagLine tags={obj.tags} />
+    </article>
+  );
+}
+
 const RENDERER_REGISTRY: Record<string, React.ComponentType<ObjectCardProps>> = {
   [SPEC_URNS.TODO]: TodoCard,
   [SPEC_URNS.NOTE]: NoteCard,
@@ -729,6 +811,8 @@ const RENDERER_REGISTRY: Record<string, React.ComponentType<ObjectCardProps>> = 
   [SPEC_URNS.IDEA]: IdeaCard,
   [SPEC_URNS.TASK]: TaskCard,
   [SPEC_URNS.CLIP]: ClipCard,
+  [SPEC_URNS.EVENT]: EventCard,
+  [SPEC_URNS.CONTACT]: ContactCard,
 };
 
 export function ObjectCard(props: ObjectCardProps) {

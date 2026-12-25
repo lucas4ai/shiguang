@@ -387,6 +387,8 @@ const STATUS_LABEL_ALIASES: Record<string, string> = {
   未开始: 'open',
   已归档: 'archived',
   已回看: 'reviewed',
+  已安排: 'scheduled',
+  活跃: 'active',
 };
 
 const APPEND_FIELD_BY_SPEC: Record<string, string> = {
@@ -397,6 +399,8 @@ const APPEND_FIELD_BY_SPEC: Record<string, string> = {
   [SPEC_URNS.TASK]: 'summary',
   [SPEC_URNS.CLIP]: 'content',
   [SPEC_URNS.BILL]: 'notes',
+  [SPEC_URNS.EVENT]: 'content',
+  [SPEC_URNS.CONTACT]: 'content',
 };
 
 /**
@@ -589,6 +593,8 @@ const CONVERT_SPEC_WORDS: Array<[RegExp, string]> = [
   [/剪藏|收藏|clip/i, SPEC_URNS.CLIP],
   [/视觉|媒体|media/i, SPEC_URNS.MEDIA],
   [/账单|bill/i, SPEC_URNS.BILL],
+  [/日程|事件|event/i, SPEC_URNS.EVENT],
+  [/联系人|contact/i, SPEC_URNS.CONTACT],
 ];
 
 function stripQuotes(raw: string): string {
@@ -690,7 +696,7 @@ export function parseMergeCommand(text: string): ObjectLifecycleCommand | null {
 export function parseDeleteObjectCommand(text: string): ObjectLifecycleCommand | null {
   const clean = text.trim().replace(COMMAND_TAIL_RE, '');
   if (!clean) return null;
-  const TYPE_WORD = '(?:账单|待办|笔记|灵感|任务|剪藏|视觉|媒体|对象|条目|订阅)';
+  const TYPE_WORD = '(?:账单|待办|笔记|灵感|任务|剪藏|视觉|媒体|日程|事件|联系人|对象|条目|订阅)';
   if (/重复|多余/.test(clean)) return null;
 
   // 「删除这个账单」「删掉这条」「删除」
@@ -728,7 +734,7 @@ export function parseConvertCommand(text: string): ObjectLifecycleCommand | null
   }
   if (!/转成|转为|变成|改为|改成/.test(clean)) return null;
   const m =
-    /^(?:把|将)?\s*(?:这(?:条|个)|它|当前(?:这条|这个)?)?\s*(?:账单|待办|笔记|灵感|任务|剪藏|视觉|媒体|对象|条目)?\s*(?:转成|转为|转成一条|变成|改为|改成)\s*(?:一?条|一?个)?\s*(待办|笔记|灵感|任务|剪藏|视觉|媒体|账单)(?:吧|了)?$/u.exec(clean);
+    /^(?:把|将)?\s*(?:这(?:条|个)|它|当前(?:这条|这个)?)?\s*(?:账单|待办|笔记|灵感|任务|剪藏|视觉|媒体|日程|事件|联系人|记录|对象|条目)?\s*(?:转成|转为|转成一条|变成|改为|改成)\s*(?:一?条|一?个)?\s*(待办|笔记|灵感|任务|剪藏|视觉|媒体|账单|日程|事件|联系人)(?:吧|了)?$/u.exec(clean);
   if (!m) return null;
   for (const [re, urn] of CONVERT_SPEC_WORDS) {
     if (re.test(m[1])) return { kind: 'convert', targetSpecUrn: urn };

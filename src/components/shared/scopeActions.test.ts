@@ -51,10 +51,14 @@ test('status semantics resolve labels and tones across specs', () => {
   assert.deepEqual(resolveStatus(SPEC_URNS.NOTE, 'writing'), { label: '撰写中', tone: 'info' });
   assert.deepEqual(resolveStatus(SPEC_URNS.TASK, 'failed'), { label: '失败', tone: 'danger' });
   assert.deepEqual(resolveStatus(SPEC_URNS.IDEA, 'spark'), { label: '火花', tone: 'warning' });
+  assert.deepEqual(resolveStatus(SPEC_URNS.EVENT, 'scheduled'), { label: '已安排', tone: 'info' });
+  assert.deepEqual(resolveStatus(SPEC_URNS.EVENT, 'done'), { label: '已完成', tone: 'success' });
+  assert.deepEqual(resolveStatus(SPEC_URNS.CONTACT, 'active'), { label: '活跃', tone: 'success' });
+  assert.deepEqual(resolveStatus(SPEC_URNS.CONTACT, 'archived'), { label: '已归档', tone: 'muted' });
 });
 
 test('home scope defaults to all specs and honors multi-select', () => {
-  assert.equal(resolveAllowedSpecUrns({ kind: 'home' }).length, 7);
+  assert.equal(resolveAllowedSpecUrns({ kind: 'home' }).length, 9);
   assert.deepEqual(
     resolveAllowedSpecUrns({ kind: 'home' }, [SPEC_URNS.TODO, SPEC_URNS.NOTE]),
     [SPEC_URNS.TODO, SPEC_URNS.NOTE]
@@ -442,6 +446,22 @@ test('parseConvertCommand maps spoken type words to spec urns', () => {
   assert.deepEqual(parseConvertCommand('这个想法可以立项了，帮我建个任务'), {
     kind: 'convert',
     targetSpecUrn: SPEC_URNS.TASK,
+  });
+  assert.deepEqual(parseConvertCommand('把这条转成日程'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.EVENT,
+  });
+  assert.deepEqual(parseConvertCommand('把这条记录转成联系人'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.CONTACT,
+  });
+  assert.deepEqual(parseConvertCommand('把这条事件转成待办'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.TODO,
+  });
+  assert.deepEqual(parseConvertCommand('把这个联系人改成笔记'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.NOTE,
   });
   assert.equal(parseConvertCommand('这个账单金额多少'), null);
 });

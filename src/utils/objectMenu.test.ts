@@ -15,13 +15,17 @@ import {
   slugifyCustomSpecName,
 } from '../features/custom/customSpec';
 
-test('deriveObjectMenu covers 7 built-in specs and registered custom specs', () => {
+test('deriveObjectMenu covers 9 built-in specs and registered custom specs', () => {
   const menu = deriveObjectMenu();
-  // 7 个内置对象（含账单）+ 全部对象。
-  assert.equal(menu.navSpecViews.length, 7);
+  // 9 个内置对象（含账单 / 日程 / 联系人）+ 全部对象。
+  assert.equal(menu.navSpecViews.length, 9);
   assert.ok(menu.navSpecViews.some((entry) => entry.id === 'bill'));
   assert.equal(menu.objectViewSpec['bill'], 'urn:shiguang:object:bill:1');
+  assert.equal(menu.objectViewSpec['event'], 'urn:shiguang:object:event:1');
+  assert.equal(menu.objectViewSpec['contact'], 'urn:shiguang:object:contact:1');
   assert.ok(menu.specFilters.some((f) => f.id === 'urn:shiguang:object:bill:1'));
+  assert.ok(menu.specFilters.some((f) => f.id === 'urn:shiguang:object:event:1'));
+  assert.ok(menu.specFilters.some((f) => f.id === 'urn:shiguang:object:contact:1'));
   // scope 范围包含全部内置 URN。
   for (const urn of BUILTIN_SPEC_URNS) {
     assert.ok(menu.knownSpecUrns.has(urn));
@@ -35,7 +39,7 @@ test('deriveObjectMenu appends custom specs after the built-in group', () => {
     fields: [{ name: 'author', label: '作者', type: 'text' }],
   });
   const menu = deriveObjectMenu([custom]);
-  assert.equal(menu.navSpecViews.length, 8);
+  assert.equal(menu.navSpecViews.length, 10);
   const last = menu.navSpecViews[menu.navSpecViews.length - 1];
   assert.equal(last.custom, true);
   assert.equal(last.specUrn, custom.spec_urn);
@@ -69,22 +73,22 @@ test('buildSidebarNavSkeleton nests object types under the 对象 parent (no top
     );
   }
 
-  // 二级：7 内置 + 自定义，顺序与 deriveObjectMenu 一致。
+  // 二级：9 内置 + 自定义，顺序与 deriveObjectMenu 一致。
   const children = skeleton[1].children ?? [];
-  assert.equal(children.length, 8);
+  assert.equal(children.length, 10);
   assert.deepEqual(
     children.map((child) => child.id),
     menu.navSpecViews.map((entry) => entry.id)
   );
   assert.deepEqual(
-    children.slice(0, 7).map((child) => child.label),
-    ['待办', '笔记', '视觉', '灵感', '任务', '剪藏', '账单']
+    children.slice(0, 9).map((child) => child.label),
+    ['待办', '笔记', '视觉', '灵感', '任务', '剪藏', '账单', '日程', '联系人']
   );
   assert.deepEqual(
-    children.slice(0, 7).map((child) => child.custom),
-    Array(7).fill(false)
+    children.slice(0, 9).map((child) => child.custom),
+    Array(9).fill(false)
   );
-  const customChild = children[7];
+  const customChild = children[9];
   assert.equal(customChild.id, `custom:${custom.spec_urn}`);
   assert.equal(customChild.label, '书单');
   assert.equal(customChild.custom, true);
@@ -102,7 +106,7 @@ test('saved-view / spec-filter whitelists validate against the registry', () => 
   });
   const specs = [custom];
   // 固定视图与内置视图始终合法。
-  for (const view of ['capture', 'objects', 'search', 'history', 'settings', 'todo', 'bill']) {
+  for (const view of ['capture', 'objects', 'search', 'history', 'settings', 'todo', 'bill', 'event', 'contact']) {
     assert.equal(isValidSavedNavView(view, specs), true, view);
   }
   // 自定义视图：注册后合法，注销后非法（registry 成员校验，非前缀判断）。

@@ -6,7 +6,7 @@
  * 缺失字段，让详情页字段编辑区不出现大片空字段；已给出的值（含显式 null）
  * 原样保留。
  *
- * 只处理七个内置 spec：未知 / 自定义 spec 原样返回（forward-compatibility）。
+ * 只处理九个内置 spec：未知 / 自定义 spec 原样返回（forward-compatibility）。
  */
 import { SPEC_URNS } from '@shiguang/core';
 
@@ -122,6 +122,45 @@ export function applySpecCreationDefaults(
       assureText(next, 'category');
       assureArray(next, 'media_refs');
       assureNullable(next, 'pinned_at');
+      return next;
+    }
+    case SPEC_URNS.EVENT: {
+      fillDefault(next, 'status', 'scheduled');
+      fillDefault(next, 'priority', 'normal');
+      if (typeof next.all_day !== 'boolean') next.all_day = false;
+      assureText(next, 'content');
+      for (const key of [
+        'end_at',
+        'location',
+        'reminder_at',
+        'recurrence',
+        'captured_at',
+        'reviewed_at',
+      ]) {
+        assureNullable(next, key);
+      }
+      assureArray(next, 'key_points');
+      assureArray(next, 'media_refs');
+      return next;
+    }
+    case SPEC_URNS.CONTACT: {
+      fillDefault(next, 'status', 'active');
+      assureText(next, 'summary');
+      assureText(next, 'content');
+      assureText(next, 'category');
+      for (const key of [
+        'phone',
+        'email',
+        'organization',
+        'location',
+        'birthday',
+        'reminder_at',
+      ]) {
+        assureNullable(next, key);
+      }
+      assureArray(next, 'anniversaries');
+      assureArray(next, 'media_refs');
+      assureArray(next, 'key_points');
       return next;
     }
     default:
