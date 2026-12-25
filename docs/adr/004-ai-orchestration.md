@@ -22,7 +22,7 @@
 | 原件先行落库 | `src/App.tsx` `handleScopeSubmit` → `repository.putRawEntry` | 用户原话完整保存为 `RawEntry`（`raw_id`、`modality`、`blob_ids`、`captured_at`、`hlc`） |
 | 幂等键与运行记录 | `packages/core/src/ai-adapter.ts:buildIdempotencyKey`；`putProcessingRun` | `${raw_id}::${prompt_version}::${targetSpec}::${modelTag}`，`ProcessingRun` 记 `status: running → succeeded/failed` 与 `outputs` |
 | AI 分流 | `POST /api/ai/triage`；`server/ai/triage.ts`；`server/ai/prompt.ts` | `TRIAGE_SYSTEM_INSTRUCTION` 强制主动规划（≤12 字标题、ISO 8601 时间、状态/优先级/提醒、同主题不拆碎），输出 `{"items":[...]} `；顶层可选 `answer`（对象作用域问答） |
-| 输出契约校验 | `validateObjectPayload`（`spec-registry.ts`） | 只校 `required`，缺字段由 `normalizeItem` 按 spec 兜底（`status:'open'`、`body_md`/`body`/`goal` 回退原文、`media_kind:'photo'`）；未知字段透传 |
+| 输出契约校验 | `validateObjectPayload`（`spec-registry.ts`）+ `applySpecCreationDefaults`（`src/utils/objectDefaults.ts`） | 只校 `required`；新建 / 转置出新对象时 prompt 要求按 spec schema 全字段输出（可空字段显式 `null`、数组给 `[]`），再由 `applySpecCreationDefaults` 补齐内置 spec 缺失字段；`normalizeItem` 保留既有兜底（`status:'open'`、`body_md`/`body`/`goal` 回退原文、`media_kind:'photo'`）；未知字段透传 |
 | 作用域硬约束 | `buildScopeHint` / `buildObjectContextBlock` / `resolveAllowedSpecUrns` / `filterTriageItemsByScope` / `targetObjectId` | `scopeHint` 仅追加请求文本，不污染原件；object 作用域额外注入【当前对象完整信息】（spec_urn + title + tags + payload 全字段 JSON，见 §2.1）；`allowedSpecUrns` 客户端过滤；`targetObjectId` 只合并不新建 |
 | 路由决策 | `routeCapture`（`capture-router.ts`）+ `CaptureRoutePrompt` | `append`（≥0.36）→ `buildCaptureUpdateOps`；`confirm`（≥0.2）→ 用户确认；`new` → 新建对象 |
 | 一致性写入 | `SyncOp + tickHLC + applySyncOp + appendOp + putObject`（`src/App.tsx`、`sync-merge.ts`） | 字段级 op 写 `field_locks` / `version_hlc` / `revision`；`set` 替换、`add`/显式 `append` 去重并集；`putRelation(derived_from)` 记录血缘 |
@@ -44,6 +44,23 @@
 - 提问缺失字段「发票号是多少？」→ `answer` 正确说明现有信息无此字段；
 - 修改「改成每月 20 号扣款」→ `items` 只含 `billing_cycle`/`next_due_at`，无 `answer`；
 - 混合「现在金额多少？顺便把状态改成已付」→ `answer` 引用 145.00 CNY + `items` 只含 `status: paid`。
+
+### 2.2 新建 / 转换对象全字段赋值（含显式 null）
+
+**问题**（owner 反馈）：新建对象时 AI 只填「关键信息」。实测 `text="OpenAI"` 的 todo payload 只有 title/status/priority/started_at/due_at/notes，`reminder_at`/`completed_at`/`cancelled_at`/`subtasks`/`recurrence`/`location` 被直接省略，详情页出现大片空字段；同时还凭空造了无依据的 `due_at`。
+
+**契约（与 object 作用域「部分更新」互不冲突，按场景适用）**：
+
+1. **新建 / 跨类型转置出新对象 → 全字段**：`TRIAGE_SYSTEM_INSTRUCTION` 硬规则 9 要求 payload 覆盖目标 spec `payload_schema.properties` 全部字段——required 给非空合理值；optional 能推断就推断、有默认值用默认值（bill.currency=CNY、bill.billing_cycle=one_time、bill.status=unpaid、todo.status=open、todo.priority=normal、note.note_status=draft、note.render_mode=markdown）；输入完全没提到且语义不适用的可空字段**显式给 `null`**，数组给 `[]`，**不得省略字段**；不新增 schema 外字段、不写客户端维护的派生字段（note 的 word_count / reading_minutes / last_edited_at / pinned / pinned_at）。**时间类字段无依据不得编造**（用户没说就不给 due_at / reminder_at / next_due_at 的具体时刻，只填得出来的；`started_at` 例外，按硬规则 2 默认当前时间）。
+2. **object 作用域修改已有对象 → 部分更新**：仍按 §2.1 只输出需变更字段，不被全字段规则影响。
+3. **客户端兜底**：新建路径（`src/App.tsx` 两处 `newObj`）在 `normalizeItem` 之后调用 `applySpecCreationDefaults(spec_urn, payload)`，对七个内置 spec 补齐缺失字段（可空 → `null`、数组 → `[]`、文本 → `''`、枚举 → schema 默认值；bill amount 仍按分取整）。已给出的值（含显式 `null`）一律保留，未知 / 自定义 spec 原样透传。
+4. **server 侧语义**：`sanitizeTodoPayload` 的 full（新建）分支不再 `delete` 可空时间字段的显式 `null`（仅非法时间串仍清理），`started_at` 为 null 时仍补当前时间；partial（object 作用域）分支行为不变。
+
+**真实验证（2026-12-25，`llm-api.fuxinsoft.cn · glm-5.x-fx`，`runAITriage` 直连）**：
+- `text="OpenAI"` → 规划为 note，payload 覆盖 note 全部非派生字段（summary / key_points / category / note_status / aliases / media_refs / cover_ref / render_mode 均在，无省略）；
+- `text="新建账单 OpenAI会员续费 145 每月20号扣款"` → bill 11 个字段齐全（currency=CNY / billing_cycle=monthly / next_due_at=2027-01-20 / status=unpaid / category=订阅 / account="" / auto_renew=true / reminder_at=2027-01-20T09:00:00+08:00 / notes 均在）；
+- `text="提醒我明天下午3点给客户回电话"` → todo 12 个字段齐全（completed_at / cancelled_at / recurrence / location = null，subtasks = []），且不再虚构 15:30 的 due_at；
+- `text="把这条转成待办"` → `items: []` + 规范命令句式 `answer`（C5 契约不变）。
 
 **proposal→resubmit（跨对象操作契约，C5）**：AI 不输出跨对象 actions（schema 无 merge/delete/convert 动作），也**不直接做 destructive 写**。`TRIAGE_SYSTEM_INSTRUCTION` 的【跨对象操作意图】段要求：遇到合并 / 删除 / 转类型意图时，禁止编造 `items` 或回答「已完成」，必须返回空 `items` 并在顶层 `answer` 给出规范确定性命令句式（「把「A」合并到「B」」「删除「A」」「把这条转成待办」）。客户端将非空 `answer` 以提示展示（object 作用域为回答卡，其他作用域为 notice），用户重新提交该句式即命中确定性命令层（`parseMergeCommand` / `parseDeleteObjectCommand` / `parseConvertCommand` → `objectCommands.ts`）执行。审计仍依赖源 tombstone（`delete_reason`）与 SyncOps，不新增 ActivityLog.kind。
 

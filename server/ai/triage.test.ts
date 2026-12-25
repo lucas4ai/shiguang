@@ -102,6 +102,48 @@ test('triage prompt routes cross-object intents to canonical command phrases wit
   assert.match(TRIAGE_SYSTEM_INSTRUCTION, /部分更新/);
 });
 
+test('triage prompt requires full-schema payload on object creation (explicit null included)', () => {
+  // 新建 / 转置出新对象 → 按目标 spec 的 schema 全字段赋值
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /全字段/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /payload_schema\.properties/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /显式给 null/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /不要省略字段/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /不得编造/);
+  // 两条规则互不冲突：新建=全字段，object 作用域=部分更新
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /部分更新[\s\S]*互不冲突|互不冲突[\s\S]*部分更新/);
+  // 各 spec 说明标注「以 schema 全字段为准」
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /todo schema 全字段为准/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /bill schema 全字段为准/);
+});
+
+test('sanitizeTodoPayload full（新建）保留可空字段的显式 null，不再删字段', () => {
+  const nowLocal = '2026-12-25T10:00:00+08:00';
+  const full = sanitizeTodoPayload(
+    {
+      title: 'OpenAI',
+      status: 'open',
+      reminder_at: null,
+      due_at: null,
+      recurrence: null,
+      location: null,
+      subtasks: [],
+    },
+    nowLocal,
+    '+08:00'
+  );
+  assert.equal(full.reminder_at, null);
+  assert.equal(full.due_at, null);
+  assert.equal('reminder_at' in full, true);
+  assert.equal('due_at' in full, true);
+  assert.equal(full.recurrence, null);
+  assert.equal(full.location, null);
+  assert.deepEqual(full.subtasks, []);
+  assert.equal(full.started_at, nowLocal);
+  // 非法时间串仍然被清理
+  const invalid = sanitizeTodoPayload({ title: 'x', due_at: '不是时间' }, nowLocal, '+08:00');
+  assert.equal('due_at' in invalid, false);
+});
+
 test('sanitizeTodoPayload partial（对象作用域局部更新）不注入默认 title/status/priority/started_at', () => {
   const nowLocal = '2026-12-24T20:00:00+08:00';
   const partial = sanitizeTodoPayload(

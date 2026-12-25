@@ -235,10 +235,13 @@ export function sanitizeTodoPayload(
     typeof next.status === 'string' && TODO_STATUSES.has(next.status) ? next.status : 'open';
   next.priority =
     typeof next.priority === 'string' && TODO_PRIORITIES.has(next.priority) ? next.priority : 'normal';
+  // 新建对象按 schema 全字段输出（ADR-004 §2.2）：可空时间字段的显式 null 原样保留，
+  // 不再删字段，避免详情页出现大片缺字段；仅非法值才删除。
   for (const key of TODO_TIME_KEYS) {
     const raw = next[key];
-    if (raw === undefined || raw === null) {
-      delete next[key];
+    if (raw === undefined) continue;
+    if (raw === null) {
+      if (key === 'started_at') next[key] = nowLocalIso;
       continue;
     }
     if (isValidIso(raw)) {

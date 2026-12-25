@@ -93,6 +93,7 @@ import {
   isValidSpecFilterValue,
 } from './utils/objectMenu';
 import { validateCustomSpecRow } from '@shiguang/core';
+import { applySpecCreationDefaults } from './utils/objectDefaults';
 import { ProgressiveSidebar, type SidebarNavItem } from './components/ProgressiveSidebar';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
@@ -1237,7 +1238,8 @@ export default function App() {
             raw_entry_ids: [raw.raw_id],
             tags: Array.isArray(item.tags) ? item.tags : [],
             privacy: { local_only: localOnly, allow_vector: !localOnly },
-            payload: safePayload,
+            // 新建对象：补齐内置 spec 缺失的可选字段（显式 null / [] / 默认值）。
+            payload: applySpecCreationDefaults(item.spec_urn, safePayload),
             field_locks: {},
             version_hlc: hlc,
             created_at: now,
@@ -1388,7 +1390,10 @@ export default function App() {
           raw_entry_ids: [rawId],
           tags: item.tags ?? [],
           privacy: { local_only: false, allow_vector: true },
-          payload: item.spec_urn === SPEC_URNS.NOTE ? buildNotePayload(item.payload) : item.payload,
+          payload: applySpecCreationDefaults(
+            item.spec_urn,
+            item.spec_urn === SPEC_URNS.NOTE ? buildNotePayload(item.payload) : item.payload
+          ),
           field_locks: {},
           version_hlc: hlc,
           created_at: now,
