@@ -82,7 +82,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
           <p className="text-xs text-ink-muted leading-relaxed">
             规则在 AI 意图分析时注入（附在原件之后、随 triage 请求发送），帮助区分相似说法：
             例如「会员到期提醒」按账单处理并写 reminder_at，而不是新建待办。
-            命中多条规则会一并注入；规则只影响提示，不直接改数据，且以作用域锁定为准。
+            命中多条规则会一并注入；规则只影响提示，不直接改数据，且以当前输入目标为准。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

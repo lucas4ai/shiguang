@@ -302,7 +302,7 @@ export function matchIntentRules(
 export function buildIntentRulesBlock(matches: readonly IntentRuleMatch[]): string {
   if (matches.length === 0) return '';
   const lines: string[] = [
-    '【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与作用域锁定冲突时以作用域锁定为准）：',
+    '【意图规则库命中】用户输入命中了以下预置/自定义意图规则，请优先按规则约束分流与字段处理（与当前作用域冲突时以作用域为准）：',
   ];
   matches.forEach(({ rule, matchedKeywords }, idx) => {
     const parts = [

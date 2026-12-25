@@ -5,6 +5,7 @@ export * from './EmptyState';
 export * from './StatusBadge';
 export * from './SectionGroup';
 export * from './ScopeSelector';
+export * from './ScopeTargetSelector';
 export * from './scopeActions';
 export * from './ScopeComposer';
 export * from './Toast';

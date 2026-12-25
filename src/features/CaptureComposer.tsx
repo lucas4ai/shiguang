@@ -46,6 +46,10 @@ import {
   validateIncomingFiles,
   type DropKind,
 } from '../utils/dropFormats';
+import {
+  applyComposerSuggestion,
+  type ComposerSuggestion,
+} from '../utils/composerSuggestions';
 
 export interface CaptureSubmitPayload {
   text: string;
@@ -79,6 +83,11 @@ interface CaptureComposerProps {
   mentionCandidates?: MentionCandidate[];
   /** Optional scope selector injected by ScopeComposer (home scope). */
   scopeControl?: React.ReactNode;
+  /**
+   * Quick-suggestion chips rendered in front of the toolbar. Clicking a chip
+   * only fills the input with its template (never auto-submits).
+   */
+  suggestions?: readonly ComposerSuggestion[];
   /** Exposes restoreDraft/focus for the toast「拒绝」undo action. */
   controllerRef?: React.RefObject<ComposerDraftHandle | null>;
   onSubmit: (payload: CaptureSubmitPayload) => Promise<void>;
@@ -195,6 +204,7 @@ export function CaptureComposer({
   clearOnSubmit = true,
   mentionCandidates,
   scopeControl,
+  suggestions,
   controllerRef,
   onSubmit,
 }: CaptureComposerProps) {
@@ -668,6 +678,24 @@ export function CaptureComposer({
     if (ta.scrollTop !== mentionScrollTop) setMentionScrollTop(ta.scrollTop);
   }, [showMentionLayer, text, mentionScrollTop]);
 
+  /**
+   * 快捷推荐 chip：只把模板写入输入框并聚焦（用户可继续编辑，不自动提交）。
+   * 模板以「：」结尾时光标落在冒号后（= 文本末尾）。
+   */
+  const applySuggestion = (template: string) => {
+    const next = applyComposerSuggestion(text, template);
+    setText(next.text);
+    setMentionQuery(null);
+    if (errorMsg) setErrorMsg(null);
+    wokeByHoverRef.current = false;
+    pulseTyping(true);
+    window.requestAnimationFrame(() => {
+      const ta = textareaRef.current;
+      ta?.focus();
+      ta?.setSelectionRange(next.caret, next.caret);
+    });
+  };
+
   const removeMentionBlock = (segment: MentionSegment) => {
     const next = removeMentionSegment(text, segment);
     setText(next);
@@ -806,10 +834,7 @@ export function CaptureComposer({
 
   return (
     <div
-      ref={shellRef}
-      className="sg-composer-shell"
-      data-variant={variant}
-      data-state={shellState}
+      className="sg-composer-stack flex flex-col"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => {
         setHovered(false);
@@ -825,7 +850,45 @@ export function CaptureComposer({
           textareaRef.current?.blur();
         }
       }}
-      onDragEnter={(e) => {
+    >
+      {/* 快捷推荐 chips：紧贴输入框上沿、在输入框外部上方（不叠进输入框内部）。 */}
+      {suggestions && suggestions.length > 0 && (
+        <div
+          data-composer-suggestions="true"
+          role="group"
+          aria-label="快捷指令推荐"
+          className={`mb-1.5 flex gap-1.5 px-1.5 sm:px-2 ${
+            isBottom
+              ? 'flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+              : 'flex-wrap'
+          }`}
+        >
+          {suggestions.map((item) => (
+            <button
+              key={`${item.label}-${item.template}`}
+              type="button"
+              data-suggestion={item.label}
+              data-suggestion-template={item.template}
+              disabled={submitting || recording || transcribing}
+              title={`填入：${item.template}`}
+              onMouseDown={(e) => {
+                // 不让按钮抢走 textarea 的焦点 / 选区
+                e.preventDefault();
+              }}
+              onClick={() => applySuggestion(item.template)}
+              className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-ink-secondary shadow-sm hover:border-accent/40 hover:bg-accent-soft hover:text-accent disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div
+        ref={shellRef}
+        className="sg-composer-shell"
+        data-variant={variant}
+        data-state={shellState}
+        onDragEnter={(e) => {
         e.preventDefault();
         dragCounterRef.current += 1;
         const preview = detectDragPreview(e.dataTransfer.items, e.dataTransfer.types);
@@ -1347,6 +1410,7 @@ export function CaptureComposer({
           textareaRef.current?.focus();
         }}
       />
+      </div>
     </div>
   );
 }

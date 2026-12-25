@@ -167,7 +167,7 @@ test('real AI endpoint: bill 到期后提醒续费 returns a reminder_at partial
     notes: '',
   };
   const contextBlock = [
-    `【作用域锁定】本次输入只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 "${SPEC_URNS.BILL}"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。`,
+    `【默认目标对象】本次输入默认只针对当前这一条账单对象「OpenAI会员续费」（spec_urn 必须为 "${SPEC_URNS.BILL}"）做追加或修改，请直接输出该对象需要变更的 payload 字段，不新建对象，也不要改写 title（除非用户明确要求改名）。`,
     '如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。',
     '【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：',
     `spec_urn: ${SPEC_URNS.BILL}`,

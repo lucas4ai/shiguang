@@ -113,6 +113,7 @@ import {
   mergeObjectPayloads,
   parseLocalObjectCommand,
   resolveAllowedSpecUrns,
+  resolveScopeTarget,
   runScopeActionHandlers,
   ToastHost,
   appendToast,
@@ -2209,10 +2210,9 @@ export default function App() {
     undo?: UndoBatch | null
   ): ScopeActionContext => {
     const specUrn = scope.specUrn ?? (scope.kind === 'object' ? selectedObject?.spec_urn : undefined);
-    const target =
-      scope.kind === 'object'
-        ? (scope.objectId ? objectsById[scope.objectId] ?? null : selectedObject)
-        : null;
+    // 输入目标以 scope.objectId 为准（客户端可在选择器里切到其他对象），
+    // 未带 id 时才回退到当前详情对象。
+    const target = resolveScopeTarget(scope, objectsById, selectedObject);
     const scopedObjects =
       scope.kind === 'object'
         ? target
@@ -3397,6 +3397,7 @@ export default function App() {
             }}
             scopeLabel={getObjectTitle(selectedObject)}
             mentionCandidates={mentionCandidates}
+            objects={objects}
             draftHandleRef={draftHandleRef}
             submitting={submitting}
             onSubmit={handleScopeSubmit}
@@ -3424,6 +3425,7 @@ export default function App() {
             <ScopeComposer
               scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
               mentionCandidates={mentionCandidates}
+              objects={objects}
               draftHandleRef={draftHandleRef}
               submitting={submitting}
               onSubmit={handleScopeSubmit}
@@ -3715,6 +3717,7 @@ export default function App() {
                 : { kind: 'type', specUrn: typeSpec }
             }
             mentionCandidates={mentionCandidates}
+            objects={objects}
             draftHandleRef={draftHandleRef}
             submitting={submitting}
             onSubmit={handleScopeSubmit}

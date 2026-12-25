@@ -110,11 +110,32 @@ export interface ScopeComposerExtras {
 
 | 页面 | scope | 行为 |
 | --- | --- | --- |
-| 首页 / 记录页 `capture` | `{ kind: 'home' }` | 复用 `CaptureComposer` 输入面 + 注入 `ScopeSelector`：**默认「全部」**，可不选（=全部）或多选 6 类对象；输入针对所选范围分流写入 |
-| 对象列表页（待办 / 笔记 / 视觉 / 灵感 / 任务 / 剪藏） | `{ kind: 'type', specUrn }` | 底部吸附轻量输入框，**作用域锁定为该对象类型、不可改**；自然语言（如「把车辆保养改到明天」「新建 明天下午3点 开会」）或快速新建均针对该类型的所有对象 |
-| 具体对象详情页 | `{ kind: 'object', specUrn, objectId }` | 底部吸附轻量输入框，**作用域锁定为该具体对象、不可改**；追加备注、改状态、加子任务、补内容等只作用于该对象 |
+| 首页 / 记录页 `capture` | `{ kind: 'home' }` | 复用 `CaptureComposer` 输入面 + 注入 `ScopeSelector`：**默认「全部」**，可不选（=全部）或多选对象类型；输入针对所选范围分流写入 |
+| 对象列表页（待办 / 笔记 / 视觉 / 灵感 / 任务 / 剪藏 / 账单 / 日程 / 联系人 / 自定义） | `{ kind: 'type', specUrn }` | 底部轻量输入框，**默认范围为该对象类型（可切换）**：`ScopeTargetSelector` 可切到其他类型、或「全部对象（自由输入）」；不操作时行为与默认一致（自然语言如「把车辆保养改到明天」「新建 明天下午3点 开会」或快速新建均针对该类型的所有对象） |
+| 具体对象详情页 | `{ kind: 'object', specUrn, objectId }` | 底部轻量输入框，**默认目标为当前对象（可切换）**：`ScopeTargetSelector` 可切到同 spec 的其他 live 对象（`objectId` 变化）、其他类型，或「全部对象（自由输入）」（`kind: 'home'`，不再绑对象、允许 AI 自由分流 / 新建）；不操作时追加备注、改状态、加子任务、补内容等只作用于默认对象 |
 
-视觉一致性：type/object 页使用 `sticky bottom-3` 轻量圆角卡片（`bg-surface/95 backdrop-blur-md border-line` + `Lock` 作用域徽标 + 单行输入 + `+` 附件按钮 + `ArrowUp` 提交按钮），Enter 提交且屏蔽中文输入法合成期；各对象 pane 预留 `pb-28` 防止遮挡最后一行。首页复用 `CaptureComposer` 的既有输入样式（含拖拽/拍摄/语音/Idle 水波）与 `aiSettings`。
+**默认目标 ≠ 硬锁定**（owner：「解锁一下对话时候的对象，不是锁定而是默认值，也可以切换到其他对象」）：
+- 选择器状态由 `ScopeComposer` 内部保存（`scopeOverride` 绑定页面默认 scope key，切页 / 换对象自动回到新的默认值）；切换后传给 `onSubmit` 的 `scope`、展示标签、title、placeholder、`buildScopeHint` 文案与快捷推荐均随之变化。
+- `scope.kind === 'object'` 时 `buildScopeContext` 以 `scope.objectId` 解析 `ctx.target`（`resolveScopeTarget`，未带 id 才回退当前详情对象），`runAITriageForRaw` 的 `targetObjectId` 同样取 `scope.objectId`；切为 `type` / `home` 时不走 `targetObjectId` 锁定分支，正常允许新建 / 分流。
+- 提示词措辞：`object` 作用域为【默认目标对象】、`type` 作用域为【默认范围】（旧文案【作用域锁定】已废止）；客户端过滤（`filterTriageItemsByScope` / `allowedSpecUrns`）与 `targetObjectId` 只合并不新建等硬约束不变。
+
+视觉一致性：type/object 页使用轻量圆角卡片（`bg-surface/95 backdrop-blur-md border-line` + `ScopeTargetSelector` 目标徽标 + 单行输入 + 附件按钮 + `ArrowUp` 提交按钮），Enter 提交且屏蔽中文输入法合成期；各对象 pane 的 composer 为 `shrink-0` 固定底部。首页复用 `CaptureComposer` 的既有输入样式（含拖拽/拍摄/语音/Idle 水波）与 `aiSettings`。
+
+### 4.2.1 输入框前置快捷推荐（suggestion chips）
+
+**位置**：chips 渲染在输入框（`.sg-composer-shell`）**外部上方、紧贴其顶部边缘**（`CaptureComposer` 外层 `.sg-composer-stack` 内，`[data-composer-suggestions]` 是 `.sg-composer-shell` 的前一个兄弟，不叠在输入框内部；`mb-1.5` 与顶部圆角对齐）。`full`（首页）与 `bottom`（类型页/详情页）两种变体一致。
+
+数据来源是纯函数 `src/utils/composerSuggestions.ts`：`getComposerSuggestions(scope, specUrn?, target?) → { label, template }[]`（2–4 个；`label` ≤ 8 字，`template` 为写入输入框的指令模板）。
+
+| 作用域 | 推荐（按 spec / 状态差异化） |
+| --- | --- |
+| 首页 `home` | 记一笔账单 / 明天提醒我 / 新建日程 / 整理成笔记 |
+| 类型页 `type` | todo 加子任务·改截止日；bill 标记已付·到期提醒；event 加参与者·设提醒；contact 记生日·记电话；note 加摘要·追加备注；idea 推进成熟度；task 设为进行中；clip 加摘录；media 记 OCR；自定义对象 新增记录 |
+| 详情页 `object` | 与当前对象可执行的确定性命令对齐：bill 标记已付 / 改金额 / 到期提醒（已付时改为改金额 / 追加备注 / 取消订阅）；todo 标记完成 / 加子任务 / 追加备注（已完成时重新打开）；event 标记已完成·进行中·取消日程；contact 记生日 / 记电话；idea 推进成熟度 / 追加想法 / 孵化笔记；task 标记完成 / 追加日志 / 授权执行；clip 加摘录 / 标记已回看；note 追加备注 / 转成待办 / 转成灵感 |
+
+- 点击 chip **只把模板写入输入框并聚焦**（`applyComposerSuggestion`：空输入则替换，非空则空格追接；模板以「：」结尾时光标落在冒号后），**不自动提交**，用户可继续编辑再发送。
+- 样式克制（小圆角浅底、hover 高亮）：`full` 变体可换行，`bottom` 变体单行横向滚动（隐藏滚动条），不撑破 composer 高度；`search` 作用域不给推荐。
+- `data-composer-suggestions` / `data-suggestion`（chip 文案）/ `data-suggestion-template` 供单测与浏览器验证使用。
 
 ### 4.4 布局铁律（唯一权威）
 

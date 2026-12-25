@@ -172,6 +172,22 @@ export function resolveAllowedSpecUrns(
 }
 
 /**
+ * Resolves the concrete target object for an object-scoped input.
+ * `scope.objectId` wins (the client can switch the input target to a sibling
+ * object); the page's current object is only the fallback when the scope
+ * carries no id. Non-object scopes never resolve a target.
+ */
+export function resolveScopeTarget(
+  scope: ScopeComposerScope,
+  objectsById: Record<string, ShiguangObject>,
+  fallback?: ShiguangObject | null
+): ShiguangObject | null {
+  if (scope.kind !== 'object') return null;
+  const direct = scope.objectId ? objectsById[scope.objectId] : undefined;
+  return direct ?? fallback ?? null;
+}
+
+/**
  * Builds the 「当前对象完整信息」 block for object-scoped input (ADR-004 §2).
  *
  * The AI must answer questions about the object and produce partial updates
@@ -245,7 +261,8 @@ function buildScopeHintCore(
     const title = target?.payload?.title;
     const name = typeof title === 'string' && title.trim() ? `「${title.trim()}」` : '';
     // 自定义对象同样需要把 spec_urn 注入提示，AI 输出才能命中目标对象。
-    const lockHint = `【作用域锁定】本次输入只针对当前这一条${label}对象${name}（spec_urn 必须为 "${urn}"）做追加或修改，请直接输出该对象需要变更的 payload 字段，禁止新建对象，也不要改写 title（除非用户明确要求改名）。`;
+    // 默认目标对象（旧称「作用域锁定」）：客户端可切换输入目标，切换后 scope.kind 会变成 type/home，提示随之变更。
+    const lockHint = `【默认目标对象】本次输入默认只针对当前这一条${label}对象${name}（spec_urn 必须为 "${urn}"）做追加或修改，请直接输出该对象需要变更的 payload 字段，不新建对象，也不要改写 title（除非用户明确要求改名）。`;
     const questionHint =
       '如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。';
     const contextBlock = buildObjectContextBlock(target);
@@ -255,7 +272,7 @@ function buildScopeHintCore(
     const urn = scope.specUrn ?? '';
     // 自定义对象没有专属 scope handler，AI 需要确切的 spec_urn 才能把输出
     // 路由到用户的配方（ADR-005 定稿 §4.6）。
-    return `【作用域锁定】本次输入只针对${getSpecLabel(urn)}（spec_urn 必须为 "${urn}"）对象处理：可修改现有对象，或新建该类型对象；禁止输出其它 spec_urn。`;
+    return `【默认范围】本次输入默认只针对${getSpecLabel(urn)}（spec_urn 必须为 "${urn}"）对象处理：可修改现有对象，或新建该类型对象；不要输出其它 spec_urn。`;
   }
   if (selectedSpecUrns.length > 0) {
     const names = selectedSpecUrns.map(getSpecLabel).join('、');

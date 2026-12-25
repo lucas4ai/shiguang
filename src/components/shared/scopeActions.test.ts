@@ -20,6 +20,7 @@ import {
   parseMergeCommand,
   registerScopeActionHandler,
   resolveAllowedSpecUrns,
+  resolveScopeTarget,
   runScopeActionHandlers,
 } from './scopeActions';
 import { CANDIDATE_BLOCK_HEADER } from '../../utils/candidateObjects';
@@ -81,7 +82,7 @@ test('scope hints and triage filtering stay inside the locked scope', () => {
     makeObject(SPEC_URNS.TODO, { title: '车辆保养' })
   );
   assert.match(objHint, /车辆保养/);
-  assert.match(objHint, /禁止新建对象/);
+  assert.match(objHint, /不新建对象/);
 
   const filtered = filterTriageItemsByScope(
     [{ spec_urn: SPEC_URNS.TODO }, { spec_urn: SPEC_URNS.NOTE }],
@@ -106,9 +107,10 @@ test('object scope hint injects the full target payload as 当前对象完整信
     [],
     bill
   );
-  // 作用域锁定提示仍然存在。
-  assert.match(hint, /【作用域锁定】/);
-  assert.match(hint, /禁止新建对象/);
+  // 默认目标对象提示仍然存在。
+  assert.match(hint, /【默认目标对象】/);
+  assert.match(hint, /不新建对象/);
+  assert.ok(!hint.includes('作用域锁定'));
   // 问答契约：要求提问时用 answer 回答，纯问答 items 为空。
   assert.match(hint, /answer/);
   assert.match(hint, /items 返回空数组/);
@@ -144,7 +146,7 @@ test('scope hint appends the 候选对象 block after the scope lock hint (ADR-0
   assert.ok(hint.includes('- [obj_9] 联系人：郭飞'));
 
   const typeHint = buildScopeHint({ kind: 'type', specUrn: SPEC_URNS.EVENT }, [], null, block);
-  assert.ok(typeHint.indexOf('【候选对象】') > typeHint.indexOf('【作用域锁定】'));
+  assert.ok(typeHint.indexOf('【候选对象】') > typeHint.indexOf('【默认范围】'));
 
   // 空块 / 省略参数与既有调用逐字节一致。
   const plain = buildScopeHint({ kind: 'home' }, [], null);
@@ -152,6 +154,70 @@ test('scope hint appends the 候选对象 block after the scope lock hint (ADR-0
   assert.equal(appendCandidateBlock(plain, ''), plain);
   assert.equal(appendCandidateBlock(plain, undefined), plain);
   assert.equal(appendCandidateBlock(plain, block), `${plain}\n${block}`);
+});
+
+test('switched scope changes buildScopeHint accordingly (default target vs switched object / type / home)', () => {
+  const billA = makeObject(SPEC_URNS.BILL, { title: '房租', amount: 3200 }, { object_id: 'obj_a' });
+  const billB = makeObject(
+    SPEC_URNS.BILL,
+    { title: 'OpenAI会员续费', amount: 145 },
+    { object_id: 'obj_b' }
+  );
+  // 切到另一条同类对象：提示以切换后的 target 为准（不是原详情对象）。
+  const switched = buildScopeHint(
+    { kind: 'object', specUrn: SPEC_URNS.BILL, objectId: 'obj_b' },
+    [],
+    billB
+  );
+  assert.match(switched, /【默认目标对象】/);
+  assert.match(switched, /OpenAI会员续费/);
+  assert.ok(switched.includes('"amount": 145'));
+  assert.ok(!switched.includes('房租'));
+  assert.ok(!switched.includes('作用域锁定'));
+  // 默认对象（原详情页）：仍是原对象自己的上下文，不受切换后的提示影响。
+  const original = buildScopeHint(
+    { kind: 'object', specUrn: SPEC_URNS.BILL, objectId: 'obj_a' },
+    [],
+    billA
+  );
+  assert.match(original, /房租/);
+  assert.ok(original.includes('"amount": 3200'));
+  assert.ok(!original.includes('OpenAI会员续费'));
+
+  // 切到「全部对象 / 自由输入」：不再锁对象、不再注入对象上下文。
+  const homeHint = buildScopeHint({ kind: 'home' }, [], billB);
+  assert.match(homeHint, /【范围选择：全部】/);
+  assert.ok(!homeHint.includes('【当前对象完整信息】'));
+
+  // 切到其他类型：按该类型注入默认范围，而不是原对象。
+  const eventHint = buildScopeHint({ kind: 'type', specUrn: SPEC_URNS.EVENT }, [], null);
+  assert.match(eventHint, /【默认范围】/);
+  assert.match(eventHint, /日程/);
+  assert.ok(!eventHint.includes('【当前对象完整信息】'));
+});
+
+test('resolveScopeTarget follows scope.objectId before the page fallback object', () => {
+  const billA = makeObject(SPEC_URNS.BILL, { title: '房租' }, { object_id: 'obj_a' });
+  const billB = makeObject(SPEC_URNS.BILL, { title: '会员' }, { object_id: 'obj_b' });
+  const map = { obj_a: billA, obj_b: billB };
+  // 切换后的 objectId 优先于当前详情对象。
+  assert.equal(
+    resolveScopeTarget({ kind: 'object', specUrn: SPEC_URNS.BILL, objectId: 'obj_b' }, map, billA),
+    billB
+  );
+  // 未带 objectId 时回退到当前详情对象。
+  assert.equal(
+    resolveScopeTarget({ kind: 'object', specUrn: SPEC_URNS.BILL }, map, billA),
+    billA
+  );
+  // 未知 objectId 也回退，不会返回 undefined。
+  assert.equal(
+    resolveScopeTarget({ kind: 'object', specUrn: SPEC_URNS.BILL, objectId: 'missing' }, map, billA),
+    billA
+  );
+  // 非 object 作用域不解析 target（type / home 允许新建 / 分流）。
+  assert.equal(resolveScopeTarget({ kind: 'type', specUrn: SPEC_URNS.BILL }, map, billA), null);
+  assert.equal(resolveScopeTarget({ kind: 'home' }, map, billA), null);
 });
 
 test('mergeObjectScopedPayload appends text, unions arrays and respects human locks', () => {
