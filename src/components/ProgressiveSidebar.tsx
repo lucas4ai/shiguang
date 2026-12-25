@@ -264,20 +264,16 @@ export function ProgressiveSidebar<T extends string>({
             effectiveCollapsed && isHovered ? 'shadow-2xl ring-1 ring-black/5 dark:ring-white/5' : ''
           }`}
         >
-          {/* Header with Logo and Pin button */}
-          <div
-            className={`h-14 flex items-center border-b border-line shrink-0 px-3 ${
-              isVisuallyExpanded ? 'justify-between' : 'justify-center'
-            }`}
-          >
+          {/* Header with Logo and Pin button.
+              Fixed left geometry: pl-3 (12) + pl-[9px] => logo left edge at x=21 in both
+              collapsed and expanded states, so the logo never shifts on hover expand. */}
+          <div className="h-14 flex items-center border-b border-line shrink-0 justify-between pl-3 pr-2">
             <button
               type="button"
               onClick={goHome}
               aria-label="回到记录页"
               title="拾光 · 回到记录页"
-              className={`flex items-center gap-2.5 rounded-lg p-1.5 text-accent hover:bg-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                isVisuallyExpanded ? 'px-2' : ''
-              }`}
+              className="flex items-center gap-2.5 h-10 pl-[9px] pr-2 rounded-lg text-accent hover:bg-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               <ShiguangLogo size={22} className="shrink-0" />
               {isVisuallyExpanded && (
@@ -338,13 +334,13 @@ export function ProgressiveSidebar<T extends string>({
               return (
                 <React.Fragment key={item.id}>
                   {showSection && (
-                    <div className="pt-3 pb-1 px-2.5">
+                    <div className="h-7 flex items-center px-2.5">
                       {isVisuallyExpanded ? (
                         <div className="text-[10.5px] font-semibold uppercase tracking-wider text-ink-muted/80">
                           {item.section}
                         </div>
                       ) : (
-                        <div className="h-px bg-line/80 my-1" />
+                        <div className="w-full h-px bg-line/80" />
                       )}
                     </div>
                   )}
@@ -365,9 +361,7 @@ export function ProgressiveSidebar<T extends string>({
                           expandGroup(item.id);
                         }
                       }}
-                      className={`w-full h-10 flex items-center rounded-lg text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                        isVisuallyExpanded ? 'px-3 justify-between' : 'justify-center px-0'
-                      } ${
+                      className={`w-full h-10 flex items-center justify-between pl-4 pr-3 rounded-lg text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                         active
                           ? 'bg-accent-soft text-accent font-semibold'
                           : isChildActive && !isGroupExpanded
