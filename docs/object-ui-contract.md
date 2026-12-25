@@ -232,6 +232,21 @@ const unregister = registerScopeActionHandler(
 
 `ScopeActionContext` 提供的共享原语：`patchObject(obj, path, value)`、`createObject(specUrn, payload, tags)`、`triage(text)`、`saveRaw(text, modality)`、`notify(message, kind)`，以及 `objects`（作用域内对象）、`target`（详情对象）、`aiSettings`。
 
+### 4.6 设置页功能区块约定（每日结算 / AI 调试日志）
+
+设置页是 **`main` 级整页滚动**视图（无 composer），新功能按「一个自洽的 `<section>` 卡片」挂载，不改骨架、不加固定层：
+
+| 区块 | 组件 | 标题 | 交互约定 |
+| --- | --- | --- | --- |
+| 每日结算（ADR-012） | `src/features/settings/DailySweepPanel.tsx` | 「每日结算」 | 右上角 checkbox 开关（`data-daily-sweep-toggle`，`checked` 文案「已开启 / 已关闭」）；「立即扫描」按钮（`data-daily-sweep-run`，busy 时 `disabled` + `aria-busy` + `Loader2` 旋转）；一行「上次扫描：YYYY-MM-DD HH:mm · 手动 / 启动自动」；摘要块（`data-daily-sweep-summary` 一行汇总 + 逐条 notice + 写入/跳过计数）；说明文案必须写清「账单不会被自动置已付」「整批 30 秒可撤销」「一天最多一次」 |
+| AI 调试日志（ADR-008/009） | `src/features/settings/AiDebugLogPanel.tsx` | 「AI 调试日志（开发/反馈）」 | 开关 `data-ai-debug-log-toggle`；导出 / 刷新 / 清空 + 筛选 + 详情 |
+
+约定：
+
+1. 面板只接收 props（开关值、摘要、busy、回调），**不在面板内部读写仓储**；meta 读写一律由 `src/App.tsx` 的 handler 完成。
+2. 自动推进类功能必须在设置页可见且**可关闭**（开关为 meta 权威值），并显示「上次执行时间 + 上次结果」——用户不需要去日志里找系统改了什么。
+3. 自动写入必须成批（一个 `UndoBatch`）+ 一条可「拒绝」的 toast；提示文案与设置页摘要文案同源（`buildDailySweepSummary` / `summary.text`），不允许两套措辞。
+
 ---
 
 ## 5. Schema 公共字段规范

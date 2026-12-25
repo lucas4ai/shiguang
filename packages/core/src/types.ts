@@ -250,10 +250,14 @@ export interface ObjectEmbedding {
   updated_at: string;
 }
 
-/** Authoritative search-action activity record (B.2); timeline only, never indexed. */
+/** Authoritative activity record (B.2); timeline only, never indexed. */
 export interface ActivityLog {
   log_id: string;
-  kind: 'search';
+  /**
+   * `search` = a user search action (B.2), `system` = an automatic sweep /
+   * derived write explained for the timeline (ADR-012: daily sweep).
+   */
+  kind: 'search' | 'system';
   created_at: string;
   actor_kind: ActorKind;
   text: string;

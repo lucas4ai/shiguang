@@ -27,7 +27,9 @@ import { CustomObjectPanel } from './custom/CustomObjectPanel';
 import { IntentRulePanel } from './custom/IntentRulePanel';
 import { AiDebugLogPanel } from './settings/AiDebugLogPanel';
 import { PreferenceLearningPanel } from './settings/PreferenceLearningPanel';
+import { DailySweepPanel } from './settings/DailySweepPanel';
 import type { IntentRule } from '../utils/intentRules';
+import type { DailySweepSummary } from '../utils/dailySweep';
 
 interface SettingsViewProps {
   aiSettings: AISettings;
@@ -93,6 +95,12 @@ interface SettingsViewProps {
   debugLogFocusId: string | null;
   onDebugLogFocusHandled: () => void;
   onDebugLogFocus: (logId: string) => void;
+  /** 每日结算（ADR-012）：开关 + 上次摘要 + 「立即扫描」。 */
+  dailySweepEnabled: boolean;
+  dailySweepSummary: DailySweepSummary | null;
+  dailySweepBusy: boolean;
+  onToggleDailySweep: (next: boolean) => void | Promise<void>;
+  onRunDailySweepNow: () => void;
 }
 
 export function SettingsView({
@@ -134,6 +142,11 @@ export function SettingsView({
   debugLogFocusId,
   onDebugLogFocusHandled,
   onDebugLogFocus,
+  dailySweepEnabled,
+  dailySweepSummary,
+  dailySweepBusy,
+  onToggleDailySweep,
+  onRunDailySweepNow,
 }: SettingsViewProps) {
   const specs = listSpecs();
   const [selectedSpecUrn, setSelectedSpecUrn] = useState(specs[0]?.spec_urn ?? '');
@@ -437,6 +450,15 @@ export function SettingsView({
         onDistill={onDistillPreferences}
         onClusterOffline={onClusterPreferencesOffline}
         onOpenDebugLog={(logId) => onDebugLogFocus(logId)}
+      />
+
+      {/* 每日结算（ADR-012）：一天一次的时间状态推进，开关 + 上次摘要 + 立即扫描。 */}
+      <DailySweepPanel
+        enabled={dailySweepEnabled}
+        onToggleEnabled={onToggleDailySweep}
+        summary={dailySweepSummary}
+        busy={dailySweepBusy}
+        onRunNow={onRunDailySweepNow}
       />
 
       {/* AI Engine Routing (no Gemini API key UI input) */}
