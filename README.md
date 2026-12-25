@@ -67,6 +67,9 @@ AI 路由由 `.env` 决定（`AI_CHAT_*` / `AI_EMBEDDING_*` / `AI_ASR_*`），�
 | [docs/adr/004-ai-orchestration.md](docs/adr/004-ai-orchestration.md) | AI 分流链路与幂等 |
 | [docs/adr/005-object-recipes.md](docs/adr/005-object-recipes.md) | 对象内核 + 固定/自定义对象（§6 实施状态） |
 | [docs/adr/008-server-side-persistence.md](docs/adr/008-server-side-persistence.md) | 服务端持久化（落盘 / `/api/repo` / 迁移 / Phase 2–3） |
+| [docs/adr/009-ai-debug-log.md](docs/adr/009-ai-debug-log.md) | AI 调试日志（输入 → 处理 → 反馈 → 可导出审计，可关闭） |
+| [docs/adr/010-clip-capture.md](docs/adr/010-clip-capture.md) | 剪存档（服务端抓取正文 Markdown + HTML Blob 存档） |
+| [docs/adr/012-daily-sweep.md](docs/adr/012-daily-sweep.md) | 每日结算（一天一次的时间派生状态：规则表 / 幂等 / 整批撤销） |
 | [docs/schema-core.md](docs/schema-core.md) | 统一核心字段表 + 类型调色板 + 对象×核心字段覆盖表 + 自定义扩展计划 |
 | [docs/schema-contract.md](docs/schema-contract.md) | Schema 不变式 + 阶段规则（上线前破坏性重构 / 上线后只增不减） + 自定义 spec 生成约束 |
 | [docs/schema-inventory.md](docs/schema-inventory.md) | 九对象字段清单 + custom_specs 注册机制 |

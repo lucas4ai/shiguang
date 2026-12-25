@@ -78,3 +78,5 @@
 
 - **AI 调试日志的导出形状（ADR-009）**：调试日志是纯本地数据，不新增 HTTP 路由；离开设备的两条通道均为客户端本地文件 —— ① 设置页「AI 调试日志」专用导出 `{ format: 'shiguang-ai-debug-log-v1', exported_at, schema: { store, fields, verdicts, limits }, logs: AiDebugLog[] }`（含字段说明，供开发排查）；② 全量备份包 `ExportBundle` 可选带 `ai_debug_logs?: AiDebugLog[]`（向后兼容：旧包缺失 / 空数组合法；导入校验宽松，仅要求「必须是数组」，行缺 `log_id` 时跳过该行）。
 
+- **每日结算（ADR-012）的持久化影响**：同样**不新增 HTTP 路由 / 不新增集合**。一次 sweep 只走已有写入路径：① `POST /api/repo/ops` 追加 `actor_kind: 'system'`、`reason: 'daily_sweep'` 的 ops（与人工编辑同一 `applySyncOp` 通道）；② `POST /api/repo/objects` 落盘对象；③ `POST /api/repo/activity-logs` 写 `kind: 'system'` 的审计行（`ActivityLog.kind` 从 `'search'` 扩为 `'search' | 'system'`，旧记录完全兼容；时间线渲染为系统行，不入倒排索引）；④ `PUT /api/repo/meta/:key` 写三个既有 meta：`daily_sweep_enabled`（boolean）、`daily_sweep_last_at`（ISO string）、`daily_sweep_last_summary`（`DailySweepSummary`）。服务端不主动调度：是否扫描由浏览器决定（ADR-012 §1.5）。
+

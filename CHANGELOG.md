@@ -2,6 +2,16 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — 每日结算 daily sweep（ADR-012，2026-12-25）
+
+### Added
+
+- **每日结算（daily sweep）**：一天最多跑一次的时间派生状态推进 —— 日程结束后自动归档（`status='done'` + `reviewed_at`，默认 6h 宽限，缺 `end_at` 时按 `start_at + 2h`）；逾期待办提示（默认 24h 宽限，**默认不自动完成**）；未付账单逾期提醒（**永不自动置已付**，>30 天时改问「是否标记已付？」）；联系人 `reminder_at` 按今天重算到下一次生日/纪念日；剪藏久拖未读提示（7 天）。
+- **设置页「每日结算」区块**：开关（meta `daily_sweep_enabled`，默认开）+ 上次扫描时间 + 上次摘要 +「立即扫描」按钮 + 边界说明。
+- **启动自动扫描**：一天里第一次打开应用且距上次 ≥20h（`shouldRunSweep`）时静默跑一次；无前台常驻定时器、无系统通知。
+- **整批撤销 + 审计**：一项扫描的全部写入共用一个 `UndoBatch`（30s 内点「拒绝」整批还原），每个写入对象一条 `kind:'system'` `ActivityLog`（时间线渲染为「系统自动」行，不进倒排索引）。
+- 单测：`packages/core/src/daily-sweep.test.ts`（47 例，逐条规则 + 边界 + 人工锁 + 删除 + 幂等 + 确定性）、`src/utils/dailySweep.test.ts`（20 例，调度窗口 / meta / ActivityLog 去重 / 整批撤销 / 并发删除与改类型）。
+
 ## [Unreleased] — 统一对象 Schema 重构（开发期破坏性，2026-12-24）
 
 > 阶段规则：上线前允许破坏性 schema 重构（直接改名/删除/收紧，不保留旧字段）；上线后冻结为只增不减 + 新 URN 主版本（见 `docs/adr/002-data-contract.md` §0）。

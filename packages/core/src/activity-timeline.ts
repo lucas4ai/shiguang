@@ -15,7 +15,7 @@ import type {
  * Timeline entries are NOT fed into the inverted index (留痕不用于检索，但可基于记录查找).
  */
 
-export type TimelineKind = 'raw' | 'run' | 'op' | 'search';
+export type TimelineKind = 'raw' | 'run' | 'op' | 'search' | 'system';
 
 export interface FieldChange {
   path: string;
@@ -132,7 +132,7 @@ export function titleOfObject(objectId: string, objectsById: Record<string, Shig
   return typeof title === 'string' && title.trim() ? title.trim() : objectId;
 }
 
-const KIND_ORDER: Record<TimelineKind, number> = { op: 0, run: 1, raw: 2, search: 3 };
+const KIND_ORDER: Record<TimelineKind, number> = { op: 0, run: 1, raw: 2, search: 3, system: 4 };
 
 export interface TimelineInput {
   rawEntries: readonly RawEntry[];
@@ -217,16 +217,25 @@ export function buildTimelineEntries(input: TimelineInput): TimelineEntry[] {
   }
 
   for (const log of activityLogs) {
+    // `system` rows explain an automatic derived write (ADR-012 daily sweep);
+    // they are NOT searches, so they never claim a hit count or an AI trigger.
+    const isSystem = log.kind === 'system';
     entries.push({
       id: `log:${log.log_id}`,
-      kind: 'search',
+      kind: isSystem ? 'system' : 'search',
       at: log.created_at,
       actor_kind: log.actor_kind,
-      summary: `检索『${formatFieldValue(log.text, 48)}』命中 ${log.hit_count} 条${log.triggered_ai ? ' → 触发 AI 创建' : ''}`,
-      raw_text: log.text,
+      summary: isSystem
+        ? `${formatFieldValue(log.text, 96)}${
+            log.object_ids && log.object_ids.length > 0
+              ? `（${log.object_ids.length} 个对象）`
+              : ''
+          }`
+        : `检索『${formatFieldValue(log.text, 48)}』命中 ${log.hit_count} 条${log.triggered_ai ? ' → 触发 AI 创建' : ''}`,
+      raw_text: isSystem ? undefined : log.text,
       object_ids: log.object_ids ?? [],
       spec_urn: log.spec_urn,
-      details: `范围：${log.scope}`,
+      details: isSystem ? `系统自动·${log.scope}` : `范围：${log.scope}`,
     });
   }
 

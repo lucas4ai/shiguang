@@ -23,5 +23,6 @@ export * from './idea-fields';
 export * from './task-fields';
 export * from './payload-migration';
 export * from './contact-reminder';
+export * from './daily-sweep';
 export * from './attendee-relations';
 export * from './agent-tools';

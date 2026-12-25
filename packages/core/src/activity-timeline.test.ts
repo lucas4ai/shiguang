@@ -95,6 +95,39 @@ test('buildTimelineEntries: cross-store merge sorted desc with summaries and fie
   assert.match(entries[3]!.summary, /输入『明天10点提醒车辆保养』/);
 });
 
+test('buildTimelineEntries: a system ActivityLog (ADR-012 daily sweep) is not rendered as a search', () => {
+  const entries = buildTimelineEntries({
+    rawEntries: [],
+    processingRuns: [],
+    syncOps: [],
+    activityLogs: [
+      {
+        log_id: 'log_sweep',
+        kind: 'system',
+        created_at: '2026-12-25T10:00:00.000Z',
+        actor_kind: 'system',
+        text: '每日结算：日程已结束，自动归档「周会」',
+        scope: 'daily_sweep',
+        hit_count: 2,
+        spec_urn: SPEC_URNS.EVENT,
+        object_ids: ['obj_ev'],
+      },
+    ],
+    objectsById: { obj_ev: makeObj('obj_ev', '周会') },
+  });
+  assert.equal(entries.length, 1);
+  const entry = entries[0]!;
+  assert.equal(entry.kind, 'system');
+  // 不是检索：无「命中 N 条」、不是『』引用式摘要。
+  assert.doesNotMatch(entry.summary, /命中/);
+  assert.match(entry.summary, /每日结算：日程已结束/);
+  assert.match(entry.summary, /（1 个对象）/);
+  assert.equal(entry.details, '系统自动·daily_sweep');
+  // 不参与关键词检索（raw_text 不写入）。
+  assert.equal(entry.raw_text, undefined);
+  assert.deepEqual(entry.object_ids, ['obj_ev']);
+});
+
 test('filterTimelineEntries: actor, spec, time range and local keyword', () => {
   const objectsById = { obj_todo: makeObj('obj_todo', '车辆保养') };
   const entries = buildTimelineEntries({

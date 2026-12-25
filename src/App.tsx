@@ -209,6 +209,16 @@ import {
   writeDebugLogsEnabledLocal,
   type DebugLogRecorder,
 } from './utils/aiDebugLog';
+import {
+  DAILY_SWEEP_ENABLED_KEY,
+  DAILY_SWEEP_LAST_AT_KEY,
+  DAILY_SWEEP_LAST_SUMMARY_KEY,
+  dailySweepSpecLabel,
+  hasDailySweepReport,
+  runDailySweep,
+  shouldRunSweep,
+  type DailySweepSummary,
+} from './utils/dailySweep';
 import { TYPE_SCALE } from './utils/typography';
 
 type BuiltinObjectView =
@@ -487,6 +497,21 @@ export default function App() {
   const [debugLogsEnabled, setDebugLogsEnabled] = useState<boolean>(() => readDebugLogsEnabled());
   /** 设置页列表数据（time desc）。提交路径写完会增量刷新。 */
   const [aiDebugLogs, setAiDebugLogs] = useState<AiDebugLog[]>([]);
+  /**
+   * 每日结算（ADR-012）：开关默认开（meta `daily_sweep_enabled` 为准），
+   * 上次摘要来自 meta `daily_sweep_last_summary`（设置页展示）。
+   */
+  const [dailySweepEnabled, setDailySweepEnabled] = useState(true);
+  const [dailySweepSummary, setDailySweepSummary] = useState<DailySweepSummary | null>(null);
+  /** 设置页「立即扫描」按钮的禁用态（ref 防重入，state 供 UI）。 */
+  const [dailySweepBusy, setDailySweepBusy] = useState(false);
+  const dailySweepBusyRef = useRef(false);
+  /** 启动自动结算只允许触发一次（StrictMode 双挂载不会跑两次）。 */
+  const dailySweepBootRef = useRef(false);
+  /** 启动初始化完成（meta 已读回）后才允许自动结算。 */
+  const [dailySweepBootReady, setDailySweepBootReady] = useState(false);
+  /** `meta.daily_sweep_last_at`（`shouldRunSweep` 的输入）。 */
+  const dailySweepLastAtRef = useRef<string | null>(null);
   /** toast id → 该次提交的日志 id / 反馈（打开面板时用当前值回填）。 */
   const toastDebugRef = useRef<Map<string, { logId: string; feedback?: AiDebugLogFeedback }>>(
     new Map()
@@ -825,11 +850,24 @@ export default function App() {
     (async () => {
       await repository.ensureSeeded();
       await syncCustomSpecsFromRepo();
-      const [savedAI, savedSync, savedIntentRules, savedDebugLogsEnabled] = await Promise.all([
+      const [
+        savedAI,
+        savedSync,
+        savedIntentRules,
+        savedDebugLogsEnabled,
+        savedSweepEnabled,
+        savedSweepLastAt,
+        savedSweepSummary,
+      ] = await Promise.all([
         repository.getMeta<AISettings>('ai_settings'),
         repository.getMeta<SyncSettings>('sync_settings'),
         repository.getMeta<IntentRule[]>(INTENT_RULES_META_KEY),
         repository.getMeta<boolean>(AI_DEBUG_LOGS_META_KEY).catch(() => null),
+        repository.getMeta<boolean>(DAILY_SWEEP_ENABLED_KEY).catch(() => null),
+        repository.getMeta<string>(DAILY_SWEEP_LAST_AT_KEY).catch(() => null),
+        repository
+          .getMeta<DailySweepSummary>(DAILY_SWEEP_LAST_SUMMARY_KEY)
+          .catch(() => null),
       ]);
       if (!active) return;
       if (savedAI) setAiSettings(mergeAISettings(savedAI));
@@ -846,6 +884,14 @@ export default function App() {
         await repository.setMeta(AI_DEBUG_LOGS_META_KEY, debugLogsEnabled).catch(() => undefined);
       }
       await reloadDebugLogs();
+      // 每日结算（ADR-012）：默认开；缺失时落默认值，上次摘要回填设置页。
+      const sweepEnabled = typeof savedSweepEnabled === 'boolean' ? savedSweepEnabled : true;
+      setDailySweepEnabled(sweepEnabled);
+      if (typeof savedSweepEnabled !== 'boolean') {
+        await repository.setMeta(DAILY_SWEEP_ENABLED_KEY, sweepEnabled).catch(() => undefined);
+      }
+      if (savedSweepSummary) setDailySweepSummary(savedSweepSummary);
+      dailySweepLastAtRef.current = savedSweepLastAt;
       if (savedSync) {
         setSyncSettings(savedSync);
       } else {
@@ -853,6 +899,8 @@ export default function App() {
       }
       await refreshState();
       if (active) setLoading(false);
+      // 交给下方启动自动结算的 effect（handler 声明在它之后，不在这里直跑）。
+      if (active) setDailySweepBootReady(true);
     })();
     return () => {
       active = false;
@@ -1062,6 +1110,113 @@ export default function App() {
     },
     [nextClock, persistDebugFeedback, pushToast, refreshState, syncSettings.device_id]
   );
+
+  /**
+   * 每日结算（ADR-012）：把与时间有关的状态一天推进一次。
+   *
+   * 设计约束：
+   * - 只在启动（`shouldRunSweep` 为真）与设置页「立即扫描」时跑，不做前台常驻定时器；
+   * - 写入全部 `actor_kind:'system'` 且整批归一到一个 UndoBatch，复用现有 toast
+   *   「拒绝 = 整批撤销」；
+   * - 结果非空时按现有分组模板弹一条汇总（日程/待办/联系人归「更新」，账单/剪藏
+   *   归「更新」组的注意事项行仍由纯函数的 notice 文案给出）。
+   */
+  const handleRunDailySweep = useCallback(
+    async (trigger: 'scheduled' | 'manual' = 'manual'): Promise<DailySweepSummary | null> => {
+      if (dailySweepBusyRef.current) return null;
+      dailySweepBusyRef.current = true;
+      setDailySweepBusy(true);
+      try {
+        const run = await runDailySweep({
+          repository,
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+          now: new Date(),
+          trigger,
+        });
+        setDailySweepSummary(run.summary);
+        // 同步「上次扫描时间」：开关重新打开时 `shouldRunSweep` 立刻看到最新值，
+        // 不会因为启动时读到的旧值而多扫一次。
+        dailySweepLastAtRef.current = run.summary.at;
+        await refreshState();
+        if (!hasDailySweepReport(run)) return run.summary;
+
+        // 分组模板：只有**真正写过字段**的对象进「更新」组；纯提醒（逾期待办 /
+        // 账单 / 剪藏）不伪造对象行，只以文本行出现在 message 里（否则会把真实
+        // 写入挤出 4 行上限）。
+        const lines: ToastLine[] = run.landed.map((patch) => ({
+          action: 'updated' as const,
+          specLabel: dailySweepSpecLabel(patch.spec_urn),
+          text:
+            patch.reason === 'event_ended'
+              ? '已归档（日程结束）'
+              : patch.reason === 'todo_overdue_autocomplete'
+                ? '逾期自动完成'
+                : '生日/纪念日提醒已重算',
+          objectId: patch.object_id,
+        }));
+        const message =
+          run.result.notices.length > 0
+            ? `${run.summary.text}\n${run.result.notices.map((n) => `· ${n.text}`).join('\n')}`
+            : run.summary.text;
+
+        if (run.batch) {
+          undoBatchesRef.current.set(run.batch.id, run.batch);
+          pushToast({
+            id: run.batch.id,
+            kind: 'info',
+            text: message,
+            durationMs: UNDO_WINDOW_MS,
+            rejectable: true,
+            ...(lines.length > 0 ? { lines } : {}),
+          });
+        } else {
+          pushToast({ kind: 'info', text: message, durationMs: 8000 });
+        }
+        return run.summary;
+      } catch (err) {
+        if (trigger === 'manual') {
+          pushToast({
+            kind: 'error',
+            text: `每日结算失败：${err instanceof Error ? err.message : String(err)}`,
+            durationMs: 6000,
+          });
+        }
+        return null;
+      } finally {
+        dailySweepBusyRef.current = false;
+        setDailySweepBusy(false);
+      }
+    },
+    [nextClock, pushToast, refreshState, syncSettings.device_id]
+  );
+
+  /**
+   * 启动自动结算（ADR-012 §3）：开关打开 + 距上次满 20h（`shouldRunSweep`）才跑一次。
+   *
+   * 细节：
+   * - 依赖 `dailySweepBootReady`（meta 已读回），不阻塞启动；
+   * - `dailySweepBootRef` 保证 StrictMode 双挂载 / effect 重跑也只扫一次；
+   * - 失败静默：`handleRunDailySweep('scheduled')` 自己吞掉错误，不影响启动；
+   * - 不做前台常驻定时器：一天一次的状态推进不需要后台唤醒（ADR-012 §1.5）。
+   */
+  useEffect(() => {
+    if (!dailySweepBootReady || !dailySweepEnabled) return;
+    if (dailySweepBootRef.current) return;
+    if (!shouldRunSweep(dailySweepLastAtRef.current, new Date())) return;
+    dailySweepBootRef.current = true;
+    void handleRunDailySweep('scheduled');
+  }, [dailySweepBootReady, dailySweepEnabled, handleRunDailySweep]);
+
+  /** 设置页开关：meta `daily_sweep_enabled` 为权威值。 */
+  const handleToggleDailySweep = useCallback(async (next: boolean) => {
+    setDailySweepEnabled(next);
+    try {
+      await repository.setMeta(DAILY_SWEEP_ENABLED_KEY, next);
+    } catch {
+      // meta 写失败不影响本次会话的开关状态
+    }
+  }, [repository]);
 
   /**
    * Writes/removes event↔contact attendee relations (src=event, dst=contact,
@@ -4683,6 +4838,11 @@ export default function App() {
                       onClearDebugLogs={handleClearDebugLogs}
                       onSaveDebugFeedback={handleSaveDebugFeedback}
                       onOpenObjectById={(objectId) => void openObjectById(objectId)}
+                      dailySweepEnabled={dailySweepEnabled}
+                      dailySweepSummary={dailySweepSummary}
+                      dailySweepBusy={dailySweepBusy}
+                      onToggleDailySweep={handleToggleDailySweep}
+                      onRunDailySweepNow={() => void handleRunDailySweep('manual')}
                     />
                     </div>
                   </KeepAlivePane>
