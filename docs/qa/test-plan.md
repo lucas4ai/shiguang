@@ -47,7 +47,7 @@
 | `obj_bill_domain` | bill | 域名续费 / 75 / yearly / `2027-03-01` | 取消订阅、无到期日提醒 |
 | `obj_todo_report` | todo | 提交周报 / open / due `2026-12-25T18:00+08:00` / subtasks[1] | 改期、状态、子任务、提醒、锁与默认值回归 |
 | `obj_todo_dup_a/b` | todo | 同名「预约牙医」两条（notes/priority 不同） | 待办合并/去重、同义短语 |
-| `obj_note_sqlite` | note | SQLite WAL 笔记 / body_md | 检索、笔记派生字段不被 AI 改写 |
+| `obj_note_sqlite` | note | SQLite WAL 笔记 / content | 检索、笔记派生字段不被 AI 改写 |
 | `obj_idea_park` | idea | 多Agent协作看板 / spark | 灵感成熟度推进/归档/转任务 |
 | `obj_clip_url` | clip | CRDT 入门 / source_url | 剪藏已回看 |
 | `obj_task_backup` | task | 整理年度备份 / queued | 任务 running/授权门禁 |
@@ -104,7 +104,7 @@
 | M-05 | 首页 | 「我有两条一样的 OpenAI 会员续费账单，帮我删掉重复的那条」 | 找重复组并合并；不新建第三条 | P1 | 单测 + 离线AI（M-05） |
 | M-06 | 账单类型页 | 「把这两条重复账单合并成一条」 | 不点名也能按「归一化标题 + spec」成组（OpenAI 两条），一组才执行 | P1 | 单测 + 离线AI（M-06）+ 浏览器（E2E-09） |
 | M-07 | 待办类型页 | 「删掉重复的「预约牙医」」 | 同名待办合并为一条 | P1 | 离线AI（M-07） |
-| B-01 | 账单类型页 | 「把两条 OpenAI 会员续费都标记为已付」 | 两条都 paid 且 `next_due_at` 各推进一个周期 | P1 | 单测（`bill/scopeHandler.test.ts`）+ 离线AI（B-01） |
+| B-01 | 账单类型页 | 「把两条 OpenAI 会员续费都标记为已付」 | 两条都 paid 且 `due_at` 各推进一个周期 | P1 | 单测（`bill/scopeHandler.test.ts`）+ 离线AI（B-01） |
 | B-02 | 账单类型页 | 「把所有未付账单标记为已付」 | 只更新 unpaid 的（3/3），跳过已付/已取消 | P1 | 单测 + 离线AI（B-02）+ 浏览器（E2E-08） |
 | B-03 | 账单类型页 | 「删掉重复的 OpenAI 会员续费账单」 | 去重合并，房租不动 | P1 | 离线AI（B-03） |
 | D-01 | 账单详情页（房租） | 「删除这个账单」 | 软删（`deleted_at` 墓碑，可恢复），非仅改 cancelled | P0 | 单测 + 离线AI（D-01）+ 浏览器（E2E-07） |
@@ -113,7 +113,7 @@
 | D-04 | 待办详情页 | 「取消这个待办」 | status=cancelled + cancelled_at | P1 | 单测 + 离线AI（D-04） |
 | D-05 | 首页 | 「删掉「提交周报」这个待办」 | 命中并软删，不新建 | P1 | 离线AI（D-05） |
 | T-01 | 账单详情页 | 「把这条账单转成待办」 | 新建待办（title 沿用，notes 迁移）+ 软删原账单 | P0 | 单测 + 离线AI（T-01） |
-| T-04 | 灵感详情页 | 「这个想法可以立项了，帮我建个任务」 | 新建 task（goal 取灵感正文）+ 软删原灵感 | P2 | 单测 + 离线AI（T-04） |
+| T-04 | 灵感详情页 | 「这个想法可以立项了，帮我建个任务」 | 新建 task（content 取灵感正文）+ 软删原灵感 | P2 | 单测 + 离线AI（T-04） |
 | S-02 | 账单详情页 | 「这个已经付过了，改成已付」 | status=paid（自然语言走 AI 局部更新） | P0 | 离线AI（S-02） |
 | S-05 | 待办详情页 | 「已经做完了」 | status=done + completed_at | P1 | 离线AI（S-05） |
 | S-06 | 待办详情页（done） | 「这个还没做完，重新打开」 | status=open，completed_at 清空 | P1 | 离线AI（S-06） |
@@ -124,7 +124,7 @@
 | --- | --- | --- | --- | --- | --- |
 | F-01 | 账单详情页 | 「改金额为 160」 | amount=160，其余字段不变（原子 batch） | P0 | 单测 + 离线AI（F-01）+ 浏览器（E2E-03 同类） |
 | F-02 | 账单详情页 | 「下个月涨到 160 元了」 | 局部 amount=160 | P0 | 离线AI（F-02） |
-| F-03 | 账单详情页 | 「下次扣款日改到 2027-02-05」 | next_due_at=2027-02-05（无时区 YYYY-MM-DD） | P0 | 离线AI（F-03） |
+| F-03 | 账单详情页 | 「下次扣款日改到 2027-02-05」 | due_at=2027-02-05（无时区 YYYY-MM-DD） | P0 | 离线AI（F-03） |
 | F-04 | 账单详情页 | 「房租改成每年付一次」 | billing_cycle=yearly | P1 | 离线AI（F-04） |
 | F-05 | 账单详情页 | 「把标题改成 ChatGPT Team 续费」 | 用户明确改名生效（确定性）；AI 路径仍不允许改 title | P1 | 单测 + 离线AI（F-05） |
 | F-06 | 待办详情页 | 「改到明天下午3点」 | due_at 落明天 15:00 本地；status/priority 不变 | P0 | 单测 + 离线AI（F-06）+ 浏览器（E2E-04） |
@@ -142,15 +142,15 @@
 
 | ID | 前置 | 输入 | 期望 | 优先级 | 执行 |
 | --- | --- | --- | --- | --- | --- |
-| B-04 | 账单详情页 | 「标记已付」 | 单次原子 batch：status=paid + next_due_at 推进（锚定原 due）；不写 paid_at/merchant | P0 | 单测 + 离线AI（S-01）+ 浏览器（E2E-03） |
-| B-05 | 账单类型页 | 「把房租标记为已付」 | next_due_at 2027-01-05 → 2027-02-05 | P0 | 单测 + 离线AI（S-03）+ 浏览器（E2E-03） |
-| B-06 | 账单类型页 | 「新建账单 iCloud 21 每月15号」 | amount 21 / monthly / next_due_at = 最近未来 15 号 | P0 | 单测 + 离线AI（N-02）+ 浏览器（E2E-03） |
-| B-07 | 账单详情页 | 「到期后提醒我续费」 | reminder_at = next_due_at 当天 09:00+08:00 | P0 | 单测 + 离线AI（R-01）+ 浏览器（E2E-06） |
+| B-04 | 账单详情页 | 「标记已付」 | 单次原子 batch：status=paid + due_at 推进（锚定原 due）；不写 paid_at/merchant | P0 | 单测 + 离线AI（S-01）+ 浏览器（E2E-03） |
+| B-05 | 账单类型页 | 「把房租标记为已付」 | due_at 2027-01-05 → 2027-02-05 | P0 | 单测 + 离线AI（S-03）+ 浏览器（E2E-03） |
+| B-06 | 账单类型页 | 「新建账单 iCloud 21 每月15号」 | amount 21 / monthly / due_at = 最近未来 15 号 | P0 | 单测 + 离线AI（N-02）+ 浏览器（E2E-03） |
+| B-07 | 账单详情页 | 「到期后提醒我续费」 | reminder_at = due_at 当天 09:00+08:00 | P0 | 单测 + 离线AI（R-01）+ 浏览器（E2E-06） |
 | B-08 | 账单详情页 | 「提前3天提醒我」 | reminder_at = due-3 天 09:00 | P0 | 单测 + 离线AI（R-02） |
 | B-09 | 账单详情页（有 reminder） | 「取消提醒」 | reminder_at=null（不被取消订阅分支吞掉） | P1 | 单测 + 离线AI（R-03） |
-| B-10 | 账单详情页（next_due_at=null） | 「到期提醒我」 | 不编造日期，提示先设扣款日 | P1 | 单测 + 离线AI（R-05） |
+| B-10 | 账单详情页（due_at=null） | 「到期提醒我」 | 不编造日期，提示先设扣款日 | P1 | 单测 + 离线AI（R-05） |
 | B-11 | 账单类型页 | 输出越界字段 paid_at/merchant/overdue | `normalizeItem` 兜底清洗；schema 拒绝 | P1 | `server/ai/pipeline.test.ts` + 单测 |
-| B-12 | 账单视图 | 列表/日历/统计 | 按 next_due_at 排序、金额右对齐、即将扣款高亮、月度统计不串 | P1 | 浏览器手测（本次截图抽查） |
+| B-12 | 账单视图 | 列表/日历/统计 | 按 due_at 排序、金额右对齐、即将扣款高亮、月度统计不串 | P1 | 浏览器手测（本次截图抽查） |
 
 ### 4.6 六对象专属视图与专属命令
 
@@ -159,9 +159,9 @@
 | O-01 | 待办 | 「标记为已完成」/「设成进行中」/「取消这个待办」 | status + 生命周期时间戳（completed_at/cancelled_at/started_at） | P0 | 单测（todo/scopeHandler.test.ts）+ 离线AI（S-04/D-04/N-04） |
 | O-02 | 待办 | 「加子任务：发给张总」/「追加备注 X」 | subtasks/notes 追加 | P1 | 单测 + 离线AI（F-10） |
 | O-03 | 剪藏 | 「标记已回看」 | reviewed_at 写入 | P2 | 离线AI（N-05） |
-| O-04 | 灵感 | 「推进成熟度」/「归档这个灵感」 | maturity spark→growing / archived | P2 | 单测（idea/scopeHandler.test.ts）+ 离线AI（N-06/N-08）+ 浏览器（E2E-10） |
+| O-04 | 灵感 | 「推进成熟度」/「归档这个灵感」 | status spark→growing / archived | P2 | 单测（idea/scopeHandler.test.ts）+ 离线AI（N-06/N-08）+ 浏览器（E2E-10） |
 | O-05 | 灵感 | 「孵化为笔记」 | 新建 note + derived_from 关系 | P2 | 既有 idea 单测 |
-| O-06 | 任务 | 「标记为 running」 | state=running（受 permission_scope 门禁） | P2 | 离线AI（N-07） |
+| O-06 | 任务 | 「标记为 running」 | status=running（受 permission_scope 门禁） | P2 | 离线AI（N-07） |
 | O-07 | 视觉 | 附件引用 | `media_refs` 追加为 schema-owned op，不覆盖 | P1 | 单测（App 分支逻辑）+ 手工 |
 
 ### 4.7 检索 / 留痕 / 导入导出 / 规则库 / 设置 / 布局

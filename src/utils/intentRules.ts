@@ -57,7 +57,7 @@ export const DEFAULT_INTENT_RULES: IntentRule[] = [
       spec_urn: SPEC_URNS.BILL,
     },
     instruction:
-      '按账单（bill）处理，不要拆成待办：补充 next_due_at（下次到期/扣款日）、amount/currency、billing_cycle，并设置 reminder_at 为到期当天 09:00（本地时间）或用户指定的提前天数。',
+      '按账单（bill）处理，不要拆成待办：补充 due_at（下次到期/扣款日，无时区 YYYY-MM-DD）、amount/currency、billing_cycle，并设置 reminder_at 为到期当天 09:00（本地时间）或用户指定的提前天数。',
     builtin: true,
   },
   {
@@ -83,7 +83,7 @@ export const DEFAULT_INTENT_RULES: IntentRule[] = [
       spec_urn: SPEC_URNS.BILL,
     },
     instruction:
-      '金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（monthly/yearly/once），出现日期则写 next_due_at。',
+      '金额相关内容按账单（bill）处理：抽取 amount（数字）+ currency（默认 CNY）+ billing_cycle（monthly/yearly/once），出现日期则写 due_at（无时区 YYYY-MM-DD）。',
     builtin: true,
   },
   {
@@ -109,7 +109,7 @@ export const DEFAULT_INTENT_RULES: IntentRule[] = [
       spec_urn: SPEC_URNS.IDEA,
     },
     instruction:
-      '按灵感（idea）处理：title 概括核心点子，body 保留用户原话，可补 tags 主题词；不要拆成待办或任务。',
+      '按灵感（idea）处理：title 概括核心点子，content 保留用户原话，可补 tags 主题词；不要拆成待办或任务。',
     builtin: true,
   },
   {
@@ -135,7 +135,7 @@ export const DEFAULT_INTENT_RULES: IntentRule[] = [
       spec_urn: SPEC_URNS.NOTE,
     },
     instruction:
-      '按笔记（note）处理：title ≤12 字，body_md 放结构化正文（要点/小节），status 默认 draft。',
+      '按笔记（note）处理：title ≤12 字，content 放结构化正文（要点/小节），status 默认 draft。',
     builtin: true,
   },
   {
@@ -148,7 +148,7 @@ export const DEFAULT_INTENT_RULES: IntentRule[] = [
       spec_urn: SPEC_URNS.TASK,
     },
     instruction:
-      '按任务（task）处理：title 写清目标，goal 写可验证的完成标准，status 默认 open；需要 AI 执行时保留原话细节。',
+      '按任务（task）处理：title 写清目标，content 写可验证的完成标准（执行目标），status 默认 queued；需要 AI 执行时保留原话细节。',
     builtin: true,
   },
 ];

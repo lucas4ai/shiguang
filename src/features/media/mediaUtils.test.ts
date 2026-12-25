@@ -43,7 +43,7 @@ function makeMedia(
 
 test('media schema v1.1 adds captured_at / location / duration_s while keeping legacy payloads valid', () => {
   const spec = getSpec(SPEC_URNS.MEDIA);
-  assert.equal(spec?.schema_version, '1.1.0');
+  assert.equal(spec?.schema_version, '1.1.1');
   assert.ok(spec?.payload_schema.properties.captured_at);
   assert.ok(spec?.payload_schema.properties.location);
   assert.ok(spec?.payload_schema.properties.duration_s);

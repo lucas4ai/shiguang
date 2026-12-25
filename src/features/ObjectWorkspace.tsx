@@ -60,8 +60,8 @@ const HERO_KEYS: Record<string, string[]> = {
     'completed_at',
     'cancelled_at',
   ],
-  [SPEC_URNS.IDEA]: ['maturity'],
-  [SPEC_URNS.TASK]: ['state', 'permission_scope'],
+  [SPEC_URNS.IDEA]: ['status'],
+  [SPEC_URNS.TASK]: ['status', 'permission_scope'],
   [SPEC_URNS.MEDIA]: ['media_kind', 'media_refs'],
   [SPEC_URNS.CLIP]: ['source_url'],
 };
@@ -73,14 +73,14 @@ const HERO_KEYS: Record<string, string[]> = {
 const EDITABLE_KEYS: Record<string, string[]> = {
   [SPEC_URNS.TODO]: ['title', 'status', 'priority', 'due_at', 'reminder_at', 'completed_at', 'notes', 'subtasks'],
   [SPEC_URNS.NOTE]: [
-    'title', 'summary', 'category', 'note_status', 'aliases', 'body_md', 'key_points', 'media_refs',
-    'pinned', 'cover_ref', 'render_mode', 'reviewed_at', 'reminder_at',
+    'title', 'summary', 'category', 'status', 'aliases', 'content', 'key_points', 'media_refs',
+    'pinned_at', 'cover_ref', 'render_mode', 'reviewed_at', 'reminder_at',
   ],  [SPEC_URNS.MEDIA]: ['title', 'media_kind', 'caption', 'ocr_text', 'media_refs', 'timestamps'],
-  [SPEC_URNS.IDEA]: ['title', 'maturity', 'body', 'trigger_context', 'next_question'],
-  [SPEC_URNS.TASK]: ['title', 'state', 'permission_scope', 'goal', 'summary', 'artifacts', 'logs'],
-  [SPEC_URNS.CLIP]: ['title', 'snapshot_md', 'highlights'],
+  [SPEC_URNS.IDEA]: ['title', 'status', 'content', 'trigger_context', 'next_question'],
+  [SPEC_URNS.TASK]: ['title', 'status', 'permission_scope', 'content', 'summary', 'artifacts', 'logs'],
+  [SPEC_URNS.CLIP]: ['title', 'content', 'key_points', 'captured_at', 'progress'],
   [SPEC_URNS.BILL]: [
-    'title', 'amount', 'currency', 'billing_cycle', 'status', 'next_due_at',
+    'title', 'amount', 'currency', 'billing_cycle', 'status', 'due_at',
     'category', 'account', 'auto_renew', 'reminder_at', 'notes',
   ],
 };
@@ -309,7 +309,7 @@ export function ObjectWorkspace({
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [tagsBusy, setTagsBusy] = useState(false);
   const [noteMode, setNoteMode] = useState<NoteBodyMode>(() =>
-    typeof obj.payload.body_md === 'string' && obj.payload.body_md.trim().length > 0
+    typeof obj.payload.content === 'string' && obj.payload.content.trim().length > 0
       ? 'read'
       : 'edit'
   );
@@ -663,7 +663,7 @@ export function ObjectWorkspace({
     }
 
     if (obj.spec_urn === SPEC_URNS.IDEA) {
-      const maturity = String(pendingHeroValue('maturity') ?? 'spark');
+      const status = String(pendingHeroValue('status') ?? 'spark');
       return (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex overflow-hidden rounded-md border border-line">
@@ -671,10 +671,10 @@ export function ObjectWorkspace({
               <button
                 key={step}
                 type="button"
-                onClick={() => setHeroValue('maturity', step)}
-                aria-pressed={maturity === step}
+                onClick={() => setHeroValue('status', step)}
+                aria-pressed={status === step}
                 className={`px-3 py-1.5 text-xs transition-colors ${
-                  maturity === step
+                  status === step
                     ? 'bg-accent text-white dark:text-slate-950'
                     : 'bg-surface text-ink-secondary hover:bg-surface-muted'
                 }`}
@@ -696,16 +696,16 @@ export function ObjectWorkspace({
     }
 
     if (obj.spec_urn === SPEC_URNS.TASK) {
-      const state = String(pendingHeroValue('state') ?? 'queued');
+      const taskStatus = String(pendingHeroValue('status') ?? 'queued');
       return (
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="任务状态"
-            value={state}
-            onChange={(e) => setHeroValue('state', e.target.value)}
+            value={taskStatus}
+            onChange={(e) => setHeroValue('status', e.target.value)}
             className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
           >
-            {enumOptions('state').map((opt) => (
+            {enumOptions('status').map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
@@ -726,7 +726,7 @@ export function ObjectWorkspace({
               ))}
             </select>
           </label>
-          {state === 'awaiting_approval' && (
+          {taskStatus === 'awaiting_approval' && (
             <button
               type="button"
               onClick={() => onApproveTask(obj)}
@@ -811,15 +811,15 @@ export function ObjectWorkspace({
 
   // Note content-first branch: body panel + title + derived line only.
   const isNote = obj.spec_urn === SPEC_URNS.NOTE && Boolean(model.spec);
-  const noteBodyField = fieldByKey('body_md');
-  const noteBody = typeof drafts.body_md === 'string' ? drafts.body_md : '';
+  const noteBodyField = fieldByKey('content');
+  const noteBody = typeof drafts.content === 'string' ? drafts.content : '';
   const noteRenderMode: NoteRenderMode = drafts.render_mode === 'plain' ? 'plain' : 'markdown';
 
   // Article header metadata (Notion / Obsidian / Wolai page structure).
-  const noteStatus = typeof drafts.note_status === 'string' ? drafts.note_status : 'draft';
+  const noteStatus = typeof drafts.status === 'string' ? drafts.status : 'draft';
   const noteStatusLabel = NOTE_STATUS_LABELS[noteStatus] ?? NOTE_STATUS_LABELS.draft;
   const noteCategory = typeof drafts.category === 'string' ? drafts.category.trim() : '';
-  const notePinned = drafts.pinned === true;
+  const notePinned = typeof drafts.pinned_at === 'string' && drafts.pinned_at.length > 0;
   const noteTags = obj.tags ?? [];
   const noteAliases = Array.isArray(drafts.aliases)
     ? (drafts.aliases as unknown[]).filter(
@@ -1019,7 +1019,7 @@ export function ObjectWorkspace({
                 saving={savingKeys.includes(noteBodyField.key)}
                 error={errors[noteBodyField.key]}
                 saved={savedKey === noteBodyField.key}
-                dirty={!valuesEqual(drafts.body_md, obj.payload.body_md)}
+                dirty={!valuesEqual(drafts.content, obj.payload.content)}
                 mode={noteMode}
                 onModeChange={(next) => {
                   setNoteMode(next);

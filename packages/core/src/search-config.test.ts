@@ -37,11 +37,11 @@ test('schema search_index covers all decision fields (media location/extracted_m
 
 test('getSearchFieldWeight: per-object overrides win, bucket defaults fill the gaps', () => {
   assert.equal(getSearchFieldWeight(SPEC_URNS.NOTE, 'aliases'), 2.5);
-  assert.equal(getSearchFieldWeight(SPEC_URNS.NOTE, 'body_md'), 1);
+  assert.equal(getSearchFieldWeight(SPEC_URNS.NOTE, 'content'), 1);
   assert.equal(getSearchFieldWeight(SPEC_URNS.NOTE, 'history'), 0.5);
   assert.equal(getSearchFieldWeight(SPEC_URNS.TODO, 'subtasks[].text'), 1.2);
   assert.equal(getSearchFieldWeight(SPEC_URNS.TASK, 'logs'), 0.8);
-  assert.equal(getSearchFieldWeight(SPEC_URNS.CLIP, 'snapshot_md'), 0.8);
+  assert.equal(getSearchFieldWeight(SPEC_URNS.CLIP, 'content'), 0.8);
   // facet not overridden falls back to bucket default, unknown field to body-level 1
   assert.equal(getSearchFieldWeight(SPEC_URNS.TODO, 'status'), SEARCH_FIELD_WEIGHTS.facets);
   assert.equal(getSearchFieldWeight('urn:shiguang:object:custom:1', 'anything'), 1);

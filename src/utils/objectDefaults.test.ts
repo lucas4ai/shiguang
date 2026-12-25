@@ -32,7 +32,7 @@ test('applySpecCreationDefaults 为 bill 补齐默认值与可空字段', () => 
   assert.equal(payload.currency, 'CNY');
   assert.equal(payload.billing_cycle, 'one_time');
   assert.equal(payload.status, 'unpaid');
-  assert.equal(payload.next_due_at, null);
+  assert.equal(payload.due_at, null);
   assert.equal(payload.reminder_at, null);
   assert.equal(payload.category, '');
   assert.equal(payload.account, '');
@@ -47,14 +47,14 @@ test('applySpecCreationDefaults 保留 AI 已给出的值（含显式 null）', 
     currency: 'USD',
     billing_cycle: 'monthly',
     status: 'paid',
-    next_due_at: '2027-01-20',
+    due_at: '2027-01-20',
     reminder_at: null,
     auto_renew: true,
   });
   assert.equal(payload.currency, 'USD');
   assert.equal(payload.billing_cycle, 'monthly');
   assert.equal(payload.status, 'paid');
-  assert.equal(payload.next_due_at, '2027-01-20');
+  assert.equal(payload.due_at, '2027-01-20');
   assert.equal(payload.reminder_at, null);
   assert.equal(payload.auto_renew, true);
 
@@ -77,13 +77,13 @@ test('applySpecCreationDefaults 为 media / idea / task / clip 补齐可选字�
   assert.equal(media.captured_at, null);
   assert.equal(media.duration_s, null);
 
-  const idea = applySpecCreationDefaults(SPEC_URNS.IDEA, { title: '灵感', body: '原话' });
-  assert.equal(idea.maturity, 'spark');
-  assert.deepEqual(idea.linked_object_ids, []);
-  assert.equal(idea.source_trigger, null);
+  const idea = applySpecCreationDefaults(SPEC_URNS.IDEA, { title: '灵感', content: '原话' });
+  assert.equal(idea.status, 'spark');
+  assert.equal(idea.trigger_context, '');
+  assert.equal(idea.pinned_at, null);
 
   const task = applySpecCreationDefaults(SPEC_URNS.TASK, { title: '跑一下' });
-  assert.equal(task.state, 'queued');
+  assert.equal(task.status, 'queued');
   assert.equal(task.permission_scope, 'local_read');
   assert.deepEqual(task.artifacts, []);
   assert.deepEqual(task.logs, []);
@@ -93,10 +93,10 @@ test('applySpecCreationDefaults 为 media / idea / task / clip 补齐可选字�
     title: '文章',
     source_url: 'https://example.com',
   });
-  assert.equal(clip.snapshot_md, '');
+  assert.equal(clip.content, '');
   assert.equal(clip.site_name, '');
-  assert.deepEqual(clip.highlights, []);
-  assert.equal(clip.reading_progress, null);
+  assert.deepEqual(clip.key_points, []);
+  assert.equal(clip.progress, null);
 });
 
 test('applySpecCreationDefaults 不动未知 / 自定义 spec（forward-compatibility）', () => {

@@ -17,7 +17,8 @@
 | 文档 | 什么时候必须读 |
 | --- | --- |
 | [docs/adr/](docs/adr/) | 任何架构 / 数据 / 检索 / AI / 对象内核改动 |
-| [docs/schema-contract.md](docs/schema-contract.md) | 改对象字段、合并规则、自定义 spec 生成 |
+| [docs/schema-core.md](docs/schema-core.md) | 统一核心字段 / 类型调色板 / 对象×核心字段覆盖表 / 自定义字段扩展 |
+| [docs/schema-contract.md](docs/schema-contract.md) | 改对象字段、合并规则、自定义 spec 生成（阶段规则：上线前允许破坏性重构） |
 | [docs/schema-inventory.md](docs/schema-inventory.md) | 改七对象字段清单 / `custom_specs` 注册机制 |
 | [docs/api-contract.md](docs/api-contract.md) | 改 HTTP API、错误码、Origin 白名单、E2E 场景 |
 | [docs/object-ui-contract.md](docs/object-ui-contract.md) | **改任何 UI / 布局 / 共享组件（§4.4 布局铁律是权威）** |

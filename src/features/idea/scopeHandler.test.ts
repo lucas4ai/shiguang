@@ -36,7 +36,7 @@ function makeIdea(
     raw_entry_ids: [],
     tags: [],
     privacy: { local_only: false, allow_vector: true },
-    payload: { maturity: 'spark', ...payload },
+    payload: { status: 'spark', ...payload },
     field_locks: {},
     version_hlc: '0000000001000-00000-devA',
     created_at: now,
@@ -108,41 +108,41 @@ test('type scope: 新建灵感 creates a spark idea via createObject', async () 
   assert.equal(h.created.length, 1);
   assert.equal(h.created[0].specUrn, IDEA_URN);
   assert.equal(h.created[0].payload.title, '车载多模态时间轴聚合');
-  assert.equal(h.created[0].payload.maturity, 'spark');
+  assert.equal(h.created[0].payload.status, 'spark');
   assert.equal(h.patches.length, 0);
 });
 
 test('type scope: 把 <标题> 推进 advances spark → growing', async () => {
-  const idea = makeIdea('obj_a', { title: '车位占用检测', body: '用摄像头判断', maturity: 'spark' });
+  const idea = makeIdea('obj_a', { title: '车位占用检测', content: '用摄像头判断', status: 'spark' });
   const h = makeHarness([idea]);
   const result = await h.run('把 车位占用检测 推进');
   assert.equal(result?.handled, true);
-  assert.deepEqual(h.patches, [{ id: 'obj_a', path: 'payload.maturity', value: 'growing' }]);
+  assert.deepEqual(h.patches, [{ id: 'obj_a', path: 'payload.status', value: 'growing' }]);
 });
 
 test('type scope: 把 <标题> 推进到可立项 jumps states', async () => {
-  const idea = makeIdea('obj_a', { title: '车位占用检测', body: 'x', maturity: 'growing' });
+  const idea = makeIdea('obj_a', { title: '车位占用检测', content: 'x', status: 'growing' });
   const h = makeHarness([idea]);
   const result = await h.run('把车位占用检测推进到可立项。');
   assert.equal(result?.handled, true);
-  assert.deepEqual(h.patches, [{ id: 'obj_a', path: 'payload.maturity', value: 'ready' }]);
+  assert.deepEqual(h.patches, [{ id: 'obj_a', path: 'payload.status', value: 'ready' }]);
 });
 
-test('type scope: 设为/归档 target exact maturity values', async () => {
-  const idea = makeIdea('obj_a', { title: '旧灵感', body: 'x' });
+test('type scope: 设为/归档 target exact status values', async () => {
+  const idea = makeIdea('obj_a', { title: '旧灵感', content: 'x' });
   const h = makeHarness([idea]);
   const set = await h.run('把 旧灵感 设为 已归档');
   assert.equal(set?.handled, true);
-  assert.deepEqual(h.patches, [{ id: 'obj_a', path: 'payload.maturity', value: 'archived' }]);
+  assert.deepEqual(h.patches, [{ id: 'obj_a', path: 'payload.status', value: 'archived' }]);
 
-  const h2 = makeHarness([makeIdea('obj_b', { title: '恢复测试', maturity: 'archived' })]);
+  const h2 = makeHarness([makeIdea('obj_b', { title: '恢复测试', status: 'archived' })]);
   const restore = await h2.run('把 恢复测试 设为 火花');
   assert.equal(restore?.handled, true);
-  assert.deepEqual(h2.patches, [{ id: 'obj_b', path: 'payload.maturity', value: 'spark' }]);
+  assert.deepEqual(h2.patches, [{ id: 'obj_b', path: 'payload.status', value: 'spark' }]);
 });
 
 test('type scope: unknown title or non-idea phrasing falls through', async () => {
-  const idea = makeIdea('obj_a', { title: '车位占用检测', body: 'x' });
+  const idea = makeIdea('obj_a', { title: '车位占用检测', content: 'x' });
   const h = makeHarness([idea]);
   assert.equal((await h.run('把 不存在的灵感 推进'))?.handled ?? false, false);
   assert.equal((await h.run('新建 明天下午3点 开会'))?.handled ?? false, false);
@@ -150,13 +150,13 @@ test('type scope: unknown title or non-idea phrasing falls through', async () =>
 });
 
 test('object scope: 推进成熟度 advances and explains when already ready', async () => {
-  const idea = makeIdea('obj_a', { title: '想法A', body: 'x', maturity: 'growing' });
+  const idea = makeIdea('obj_a', { title: '想法A', content: 'x', status: 'growing' });
   const h = makeHarness([idea], idea);
   const result = await h.run('推进成熟度');
   assert.equal(result?.handled, true);
-  assert.deepEqual(h.patches, [{ id: 'obj_a', path: 'payload.maturity', value: 'ready' }]);
+  assert.deepEqual(h.patches, [{ id: 'obj_a', path: 'payload.status', value: 'ready' }]);
 
-  const ready = makeIdea('obj_b', { title: '想法B', maturity: 'ready' });
+  const ready = makeIdea('obj_b', { title: '想法B', status: 'ready' });
   const h2 = makeHarness([ready], ready);
   const done = await h2.run('推进成熟度');
   assert.equal(done?.handled, true);
@@ -164,25 +164,25 @@ test('object scope: 推进成熟度 advances and explains when already ready', a
   assert.match(done?.message ?? '', /可立项/);
 });
 
-test('object scope: 追加 appends to body with blank-line separator', async () => {
-  const idea = makeIdea('obj_a', { title: '想法A', body: '第一段', maturity: 'spark' });
+test('object scope: 追加 appends to content with blank-line separator', async () => {
+  const idea = makeIdea('obj_a', { title: '想法A', content: '第一段', status: 'spark' });
   const h = makeHarness([idea], idea);
   const result = await h.run('追加 补充摄像头夜视角度的约束');
   assert.equal(result?.handled, true);
   assert.deepEqual(h.patches, [
-    { id: 'obj_a', path: 'payload.body', value: '第一段\n\n补充摄像头夜视角度的约束' },
+    { id: 'obj_a', path: 'payload.content', value: '第一段\n\n补充摄像头夜视角度的约束' },
   ]);
 
-  const h2 = makeHarness([makeIdea('obj_b', { title: 'B', body: 'x' })], makeIdea('obj_b', { title: 'B', body: 'x' }));
+  const h2 = makeHarness([makeIdea('obj_b', { title: 'B', content: 'x' })], makeIdea('obj_b', { title: 'B', content: 'x' }));
   const withLabel = await h2.run('追加备注：来自评审会的口头反馈');
   assert.equal(withLabel?.handled, true);
-  assert.deepEqual(h2.patches, [{ id: 'obj_b', path: 'payload.body', value: 'x\n\n来自评审会的口头反馈' }]);
+  assert.deepEqual(h2.patches, [{ id: 'obj_b', path: 'payload.content', value: 'x\n\n来自评审会的口头反馈' }]);
 });
 
 test('object scope: idea-specific fields and 孵化为笔记 work on primitives', async () => {
   const idea = makeIdea('obj_a', {
     title: '想法A',
-    body: '核心内容',
+    content: '核心内容',
     trigger_context: '',
     next_question: '',
   });
@@ -200,8 +200,8 @@ test('object scope: idea-specific fields and 孵化为笔记 work on primitives'
   assert.equal(promote?.handled, true);
   assert.equal(h.created.length, 1);
   assert.equal(h.created[0].specUrn, SPEC_URNS.NOTE);
-  assert.match(String(h.created[0].payload.body_md), /核心内容/);
-  assert.match(String(h.created[0].payload.body_md), /待验证问题/);
+  assert.match(String(h.created[0].payload.content), /核心内容/);
+  assert.match(String(h.created[0].payload.content), /待验证问题/);
 });
 
 test('object scope: non-idea targets fall through to the generic path', async () => {
@@ -225,7 +225,7 @@ test('registerIdeaScopeHandlers installs handlers at type and object priority', 
   assert.equal(objectHandlers[0], handleIdeaObjectCommand);
 });
 
-test('maturity values cover the full enum', () => {
+test('status values cover the full enum', () => {
   const values: IdeaMaturity[] = ['spark', 'growing', 'ready', 'archived'];
   for (const value of values) {
     assert.ok(typeof value === 'string');
@@ -233,15 +233,15 @@ test('maturity values cover the full enum', () => {
 });
 
 test('object scope: 「归档这个灵感」and「推进成熟度」are handled deterministically', async () => {
-  const idea = makeIdea('obj_i', { title: '多Agent协作看板', body: 'x', maturity: 'spark' });
+  const idea = makeIdea('obj_i', { title: '多Agent协作看板', content: 'x', status: 'spark' });
   const h = makeHarness([idea], idea);
   const archived = await h.run('归档这个灵感');
   assert.equal(archived?.handled, true);
-  assert.deepEqual(h.patches.at(-1), { id: 'obj_i', path: 'payload.maturity', value: 'archived' });
+  assert.deepEqual(h.patches.at(-1), { id: 'obj_i', path: 'payload.status', value: 'archived' });
 
-  const fresh = makeIdea('obj_j', { title: '灵感A', body: 'x', maturity: 'spark' });
+  const fresh = makeIdea('obj_j', { title: '灵感A', content: 'x', status: 'spark' });
   const h2 = makeHarness([fresh], fresh);
   const advanced = await h2.run('推进成熟度');
   assert.equal(advanced?.handled, true);
-  assert.deepEqual(h2.patches.at(-1), { id: 'obj_j', path: 'payload.maturity', value: 'growing' });
+  assert.deepEqual(h2.patches.at(-1), { id: 'obj_j', path: 'payload.status', value: 'growing' });
 });

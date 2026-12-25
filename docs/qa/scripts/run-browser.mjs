@@ -24,13 +24,13 @@ const fx = (id, spec, tags, payload) => ({
 });
 const U = 'urn:shiguang:object:';
 const SEED = [
-  fx('obj_bill_openai_a', U + 'bill:1', ['订阅', 'AI'], { title: 'OpenAI会员续费', amount: 145, currency: 'CNY', billing_cycle: 'monthly', next_due_at: '2027-01-20', status: 'unpaid', category: '软件订阅', account: 'team@example.com', auto_renew: true, reminder_at: null, notes: '团队版，5 人席位' }),
-  fx('obj_bill_openai_b', U + 'bill:1', ['订阅'], { title: 'OpenAI 会员续费', amount: 145, currency: 'CNY', billing_cycle: 'monthly', next_due_at: '2027-01-20', status: 'unpaid', category: '软件订阅', account: 'team@example.com', auto_renew: true, reminder_at: null, notes: 'ChatGPT Team 月付' }),
-  fx('obj_bill_rent', U + 'bill:1', ['生活'], { title: '房租', amount: 3200, currency: 'CNY', billing_cycle: 'monthly', next_due_at: '2027-01-05', status: 'unpaid', category: '房租', account: '微信', auto_renew: false, reminder_at: null, notes: '' }),
+  fx('obj_bill_openai_a', U + 'bill:1', ['订阅', 'AI'], { title: 'OpenAI会员续费', amount: 145, currency: 'CNY', billing_cycle: 'monthly', due_at: '2027-01-20', status: 'unpaid', category: '软件订阅', account: 'team@example.com', auto_renew: true, reminder_at: null, notes: '团队版，5 人席位' }),
+  fx('obj_bill_openai_b', U + 'bill:1', ['订阅'], { title: 'OpenAI 会员续费', amount: 145, currency: 'CNY', billing_cycle: 'monthly', due_at: '2027-01-20', status: 'unpaid', category: '软件订阅', account: 'team@example.com', auto_renew: true, reminder_at: null, notes: 'ChatGPT Team 月付' }),
+  fx('obj_bill_rent', U + 'bill:1', ['生活'], { title: '房租', amount: 3200, currency: 'CNY', billing_cycle: 'monthly', due_at: '2027-01-05', status: 'unpaid', category: '房租', account: '微信', auto_renew: false, reminder_at: null, notes: '' }),
   fx('obj_todo_report', U + 'todo:1', ['工作'], { title: '提交周报', status: 'open', priority: 'normal', started_at: '2026-12-24T09:00:00+08:00', due_at: '2026-12-25T18:00:00+08:00', reminder_at: null, notes: '', subtasks: [{ id: 'sub_a', text: '整理本周数据', done: false }] }),
   fx('obj_todo_dup_a', U + 'todo:1', ['工作'], { title: '预约牙医', status: 'open', priority: 'normal', started_at: '2026-12-24T09:00:00+08:00', due_at: '2026-12-28T10:00:00+08:00', reminder_at: null, notes: '周一上午诊所' }),
-  fx('obj_idea_park', U + 'idea:1', ['产品'], { title: '多Agent协作看板', body: '把每个 agent 当作可预约的同事', maturity: 'spark' }),
-  fx('obj_note_sqlite', U + 'note:1', ['技术'], { title: 'SQLite WAL 笔记', body_md: '# WAL\n\n- 读写可并发\n- checkpoint 自动触发', note_status: 'writing' }),
+  fx('obj_idea_park', U + 'idea:1', ['产品'], { title: '多Agent协作看板', content: '把每个 agent 当作可预约的同事', status: 'spark' }),
+  fx('obj_note_sqlite', U + 'note:1', ['技术'], { title: 'SQLite WAL 笔记', content: '# WAL\n\n- 读写可并发\n- checkpoint 自动触发', status: 'writing' }),
 ];
 
 const results = [];
@@ -260,9 +260,9 @@ await run('E2E-03-bill-type-markpaid-create', async () => {
   await submitComposer('新建账单 iCloud 21 每月15号', 1500);
   s = await readState();
   const icloud = live(s, U + 'bill:1').find((o) => o.title === 'iCloud');
-  const ok = rent?.payload?.status === 'paid' && rent?.payload?.next_due_at === '2027-02-05' && !!icloud && icloud.payload.billing_cycle === 'monthly';
+  const ok = rent?.payload?.status === 'paid' && rent?.payload?.due_at === '2027-02-05' && !!icloud && icloud.payload.billing_cycle === 'monthly';
   await shot('E2E-03-after');
-  return { pass: ok, verdict: ok ? 'PASS' : 'FAIL', rent: rent?.payload, icloud: icloud?.payload, note: `rent=${rent?.payload?.status}/${rent?.payload?.next_due_at} iCloud=${JSON.stringify(icloud?.payload ?? null).slice(0, 120)}` };
+  return { pass: ok, verdict: ok ? 'PASS' : 'FAIL', rent: rent?.payload, icloud: icloud?.payload, note: `rent=${rent?.payload?.status}/${rent?.payload?.due_at} iCloud=${JSON.stringify(icloud?.payload ?? null).slice(0, 120)}` };
 });
 
 await run('E2E-04-todo-object-reschedule', async () => {
@@ -327,7 +327,7 @@ await run('E2E-08-bill-type-batch-paid', async () => {
   const paid = bills.filter((o) => o.payload?.status === 'paid');
   const ok = paid.length === 3;
   await shot('E2E-08-after');
-  return { pass: ok, verdict: ok ? 'PASS' : 'FAIL', paid: paid.map((o) => `${o.title}→${o.payload.next_due_at}`), notice: await noticeText(), note: `paid=${paid.length}/3 ${JSON.stringify(paid.map((o) => `${o.title}→${o.payload.next_due_at}`))}` };
+  return { pass: ok, verdict: ok ? 'PASS' : 'FAIL', paid: paid.map((o) => `${o.title}→${o.payload.due_at}`), notice: await noticeText(), note: `paid=${paid.length}/3 ${JSON.stringify(paid.map((o) => `${o.title}→${o.payload.due_at}`))}` };
 });
 
 await run('E2E-09-bill-type-dedupe', async () => {
@@ -350,9 +350,9 @@ await run('E2E-10-idea-object-archive', async () => {
   await submitComposer('归档这个灵感', 2000);
   const s = await readState();
   const idea = find(s, 'obj_idea_park');
-  const ok = idea?.payload?.maturity === 'archived';
+  const ok = idea?.payload?.status === 'archived';
   await shot('E2E-10-after');
-  return { pass: ok, verdict: ok ? 'PASS' : 'FAIL', maturity: idea?.payload?.maturity, notice: await noticeText(), note: `maturity=${idea?.payload?.maturity} notice=${(await noticeText()).slice(0, 80)}` };
+  return { pass: ok, verdict: ok ? 'PASS' : 'FAIL', status: idea?.payload?.status, notice: await noticeText(), note: `status=${idea?.payload?.status} notice=${(await noticeText()).slice(0, 80)}` };
 });
 
 await run('E2E-11-mention', async () => {

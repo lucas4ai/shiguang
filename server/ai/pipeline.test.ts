@@ -150,7 +150,7 @@ test('real AI endpoint: RawEntry → triage → validate → routeCapture → ap
 
 /**
  * Regression: bill 「到期后提醒续费」 in object scope. The real AI must return a
- * partial update carrying reminder_at derived from next_due_at (due day 09:00
+ * partial update carrying reminder_at derived from due_at (due day 09:00
  * local), not a brand-new object. When the real endpoint is unreachable the
  * test skips explicitly — the response is never mocked.
  */
@@ -161,7 +161,7 @@ test('real AI endpoint: bill 到期后提醒续费 returns a reminder_at partial
     amount: 145,
     currency: 'CNY',
     billing_cycle: 'monthly',
-    next_due_at: '2027-01-20',
+    due_at: '2027-01-20',
     status: 'unpaid',
     reminder_at: null,
     notes: '',
@@ -228,7 +228,7 @@ test('real AI endpoint: bill 到期后提醒续费 returns a reminder_at partial
   const merged = mergeObjectScopedPayload(bill, reminderItem!.payload);
   assert.equal(merged.payload.reminder_at, reminderAt);
   assert.equal(merged.payload.amount, 145);
-  assert.equal(merged.payload.next_due_at, '2027-01-20');
+  assert.equal(merged.payload.due_at, '2027-01-20');
   assert.equal(merged.payload.title, 'OpenAI会员续费');
 });
 

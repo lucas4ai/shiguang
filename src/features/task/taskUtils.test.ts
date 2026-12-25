@@ -28,7 +28,7 @@ function makeTask(
     raw_entry_ids: [],
     tags: [],
     privacy: { local_only: false, allow_vector: true },
-    payload: { title: `任务 ${objectId}`, goal: '目标', state: 'queued', ...payload },
+    payload: { title: `任务 ${objectId}`, content: '目标', status: 'queued', ...payload },
     field_locks: {},
     version_hlc: '0000000001000-00000-devA',
     created_at: now,
@@ -46,10 +46,10 @@ test('TASK_STATE_FILTERS covers all + 5 states in workflow order', () => {
 
 test('taskStateCounts / taskPermissionCounts count scoped tasks', () => {
   const list = [
-    makeTask('1', { state: 'awaiting_approval', permission_scope: 'network' }),
-    makeTask('2', { state: 'running', permission_scope: 'exec' }),
-    makeTask('3', { state: 'running', permission_scope: 'exec' }),
-    makeTask('4', { state: 'queued' }),
+    makeTask('1', { status: 'awaiting_approval', permission_scope: 'network' }),
+    makeTask('2', { status: 'running', permission_scope: 'exec' }),
+    makeTask('3', { status: 'running', permission_scope: 'exec' }),
+    makeTask('4', { status: 'queued' }),
   ];
   assert.deepEqual(taskStateCounts(list), {
     all: 4,
@@ -69,7 +69,7 @@ test('taskStateCounts / taskPermissionCounts count scoped tasks', () => {
 });
 
 test('matchesTaskStateFilter / matchesTaskPermissionFilter + isTaskObject', () => {
-  const task = makeTask('1', { state: 'failed', permission_scope: 'local_write' });
+  const task = makeTask('1', { status: 'failed', permission_scope: 'local_write' });
   const deleted = makeTask('2', {}, { deleted_at: '2026-02-02T00:00:00.000Z' });
   assert.equal(isTaskObject(task), true);
   assert.equal(isTaskObject(deleted), false);
@@ -79,17 +79,17 @@ test('matchesTaskStateFilter / matchesTaskPermissionFilter + isTaskObject', () =
   assert.equal(matchesTaskPermissionFilter(task, 'all'), true);
   assert.equal(matchesTaskPermissionFilter(task, 'local_write'), true);
   assert.equal(matchesTaskPermissionFilter(task, 'exec'), false);
-  assert.equal(taskStateOfObject(makeTask('3', { state: 'bogus' })), 'queued');
+  assert.equal(taskStateOfObject(makeTask('3', { status: 'bogus' })), 'queued');
 });
 
 test('sortTasks prioritizes awaiting_approval then running and leaves input untouched', () => {
-  const queued = makeTask('q', { state: 'queued' }, { updated_at: '2026-02-03T00:00:00.000Z' });
-  const done = makeTask('d', { state: 'completed' }, { updated_at: '2026-02-04T00:00:00.000Z' });
-  const approval = makeTask('a', { state: 'awaiting_approval' }, { updated_at: '2026-02-02T00:00:00.000Z' });
-  const running = makeTask('r', { state: 'running' });
+  const queued = makeTask('q', { status: 'queued' }, { updated_at: '2026-02-03T00:00:00.000Z' });
+  const done = makeTask('d', { status: 'completed' }, { updated_at: '2026-02-04T00:00:00.000Z' });
+  const approval = makeTask('a', { status: 'awaiting_approval' }, { updated_at: '2026-02-02T00:00:00.000Z' });
+  const running = makeTask('r', { status: 'running' });
   const input = [done, queued, running, approval];
   assert.deepEqual(
-    sortTasks(input, 'state').map((o) => o.object_id),
+    sortTasks(input, 'status').map((o) => o.object_id),
     ['a', 'r', 'q', 'd']
   );
   assert.deepEqual(
@@ -116,10 +116,10 @@ test('normalizeTaskTitle / fuzzyMatchTaskTitle ignore punctuation and match part
 test('buildTaskCreatePayload creates a safe queued task with local_read scope', () => {
   const payload = buildTaskCreatePayload('调研 FTS5', '对比三种分词器');
   assert.equal(payload.title, '调研 FTS5');
-  assert.equal(payload.goal, '对比三种分词器');
-  assert.equal(payload.state, 'queued');
+  assert.equal(payload.content, '对比三种分词器');
+  assert.equal(payload.status, 'queued');
   assert.equal(payload.permission_scope, 'local_read');
   assert.deepEqual(payload.artifacts, []);
   assert.deepEqual(payload.logs, []);
-  assert.equal(buildTaskCreatePayload('X', '').goal, 'X');
+  assert.equal(buildTaskCreatePayload('X', '').content, 'X');
 });

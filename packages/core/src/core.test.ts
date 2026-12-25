@@ -338,7 +338,7 @@ test('Workspace field patches touch only the addressed payload key', () => {
 
 test('Todo schema v1.2 adds lifecycle timestamps + recurrence/location while keeping legacy payloads valid', () => {
   const spec = getSpec(SPEC_URNS.TODO);
-  assert.equal(spec?.schema_version, '1.2.0');
+  assert.equal(spec?.schema_version, '1.2.1');
   assert.ok(spec?.payload_schema.properties.started_at);
   assert.ok(spec?.payload_schema.properties.cancelled_at);
   assert.equal(spec?.merge_rules.started_at, 'lww');

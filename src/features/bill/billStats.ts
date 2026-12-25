@@ -103,7 +103,7 @@ export function computeBillStats(
       overdueCount += 1;
       addCurrency(overdueByCurrency, billCurrencyOf(obj), billAmountOf(obj));
     }
-    const due = parseBillDate(obj.payload?.next_due_at);
+    const due = parseBillDate(obj.payload?.due_at);
     if (due) {
       const dueDay = startOfDayMs(due);
       // [today start, today + 7 days) → today through the next 6 days.

@@ -1,25 +1,25 @@
 {
   "spec_urn": "urn:shiguang:object:task:1",
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "title": "任务",
-  "description": "AI 写代码、调研、草拟文档等异步受控执行任务。v1.1 增补发起人（requested_by）与预估时长（estimate_minutes）。",
+  "description": "AI 写代码、调研、草拟文档等异步受控执行任务。主内容字段统一为 content（crdt），状态字段统一为 status；v1.1 增补发起人（requested_by）与预估时长（estimate_minutes）。",
   "payload_schema": {
     "type": "object",
     "required": [
       "title",
-      "goal",
-      "state"
+      "content",
+      "status"
     ],
     "properties": {
       "title": {
         "type": "string",
         "description": "任务名称"
       },
-      "goal": {
+      "content": {
         "type": "string",
-        "description": "执行目标"
+        "description": "执行目标（merge 规则 crdt）"
       },
-      "state": {
+      "status": {
         "type": "string",
         "enum": [
           "queued",
@@ -28,7 +28,7 @@
           "completed",
           "failed"
         ],
-        "description": "任务状态"
+        "description": "任务状态：queued / awaiting_approval / running / completed / failed（merge 规则 lww）"
       },
       "permission_scope": {
         "type": "string",
@@ -71,14 +71,14 @@
           "string",
           "null"
         ],
-        "description": "完成时间（ISO 8601）"
+        "description": "完成时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）"
       },
       "reminder_at": {
         "type": [
           "string",
           "null"
         ],
-        "description": "提醒时间（ISO 8601）"
+        "description": "提醒时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）"
       },
       "requested_by": {
         "type": [
@@ -119,20 +119,20 @@
   "search_index": {
     "title_field": "title",
     "body_fields": [
-      "goal",
+      "content",
       "summary",
       "artifacts[].name",
       "logs"
     ],
     "facet_fields": [
-      "state",
+      "status",
       "permission_scope"
     ]
   },
   "merge_rules": {
     "title": "lww",
-    "goal": "lww",
-    "state": "lww",
+    "content": "crdt",
+    "status": "lww",
     "permission_scope": "lww",
     "summary": "lww",
     "artifacts": "append",

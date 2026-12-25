@@ -10,12 +10,12 @@ export interface IdeaListRowProps {
 }
 
 /**
- * Compact idea row: maturity color dot + title (or body first line) + time.
+ * Compact idea row: status color dot + title (or content first line) + time.
  * Built for the dense 列表 view; opening happens via click / Enter.
  */
 export function IdeaListRow({ obj, onSelect }: IdeaListRowProps) {
-  const maturity = ideaMaturityOf(obj);
-  const label = IDEA_MATURITY_LABELS[maturity];
+  const status = ideaMaturityOf(obj);
+  const label = IDEA_MATURITY_LABELS[status];
   const title = ideaDisplayTitle(obj);
   return (
     <div
@@ -32,11 +32,11 @@ export function IdeaListRow({ obj, onSelect }: IdeaListRowProps) {
     >
       <span
         aria-hidden="true"
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${ideaMaturityDotClass(maturity)}`}
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${ideaMaturityDotClass(status)}`}
       />
       <span
         className={`min-w-0 flex-1 truncate ${TYPE_SCALE.cardTitle} ${
-          maturity === 'archived' ? 'text-ink-muted' : 'text-ink'
+          status === 'archived' ? 'text-ink-muted' : 'text-ink'
         }`}
         title={title}
       >

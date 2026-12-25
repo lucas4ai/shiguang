@@ -1,8 +1,8 @@
 {
   "spec_urn": "urn:shiguang:object:bill:1",
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "title": "账单",
-  "description": "记账与订阅账号付费提醒：金额、计费周期、下次扣款与支付状态。",
+  "description": "记账与订阅账号付费提醒：金额、计费周期、扣款日与支付状态。下次扣款日统一为 due_at（date-only），提醒时刻为 reminder_at（带时区）。",
   "payload_schema": {
     "type": "object",
     "required": [
@@ -35,13 +35,13 @@
         ],
         "description": "计费周期"
       },
-      "next_due_at": {
+      "due_at": {
         "type": [
           "string",
           "null"
         ],
         "format": "date",
-        "description": "下次扣款日（无时区 YYYY-MM-DD）"
+        "description": "下次扣款/到期日（无时区 YYYY-MM-DD，schema format: date；全库唯一 date-only 字段例外；todo.due_at 为带时区 datetime）"
       },
       "status": {
         "type": "string",
@@ -50,7 +50,7 @@
           "paid",
           "cancelled"
         ],
-        "description": "支付状态（overdue 由 next_due_at 派生，不落库）"
+        "description": "支付状态（overdue 由 due_at 派生，不落库）"
       },
       "category": {
         "type": "string",
@@ -69,7 +69,7 @@
           "string",
           "null"
         ],
-        "description": "付费提醒（保留字段，v1 不生效：提醒走应用内待扣横幅）"
+        "description": "到期/续费提醒时刻（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）；due_at 为无时区日期"
       },
       "notes": {
         "type": "string",
@@ -102,7 +102,7 @@
       "billing_cycle",
       "category",
       "account",
-      "next_due_at",
+      "due_at",
       "currency"
     ]
   },
@@ -111,7 +111,7 @@
     "amount": "lww",
     "currency": "lww",
     "billing_cycle": "lww",
-    "next_due_at": "lww",
+    "due_at": "lww",
     "status": "lww",
     "category": "lww",
     "account": "lww",

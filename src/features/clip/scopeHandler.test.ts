@@ -99,7 +99,7 @@ test('type scope: 新建剪藏 <url> <标题> creates a clip with derived site n
   assert.equal(h.created[0].payload.title, 'SQLite FTS5 官方参考');
   assert.equal(h.created[0].payload.site_name, 'sqlite.org');
   assert.equal(h.created[0].payload.reviewed_at, null);
-  assert.deepEqual(h.created[0].payload.highlights, []);
+  assert.deepEqual(h.created[0].payload.key_points, []);
   assert.equal(h.patches.length, 0);
 });
 
@@ -150,11 +150,11 @@ test('type scope: unknown title / non-clip phrasing falls through', async () => 
   assert.equal((await h.run('新建剪藏 随便说点什么没有链接'))?.handled ?? false, false);
 });
 
-test('object scope: 追加高亮 appends to the highlights array', async () => {
+test('object scope: 追加高亮 appends to the key_points array', async () => {
   const clip = makeClip('obj_a', {
     title: 'SQLite 参考',
     source_url: 'https://sqlite.org/fts5.html',
-    highlights: ['外部内容表模式可避免正文双重存储'],
+    key_points: ['外部内容表模式可避免正文双重存储'],
   });
   const h = makeHarness([clip], clip);
   const result = await h.run('追加高亮 trigram tokenizer 原生支持中文子串匹配');
@@ -162,7 +162,7 @@ test('object scope: 追加高亮 appends to the highlights array', async () => {
   assert.deepEqual(h.patches, [
     {
       id: 'obj_a',
-      path: 'payload.highlights',
+      path: 'payload.key_points',
       value: ['外部内容表模式可避免正文双重存储', 'trigram tokenizer 原生支持中文子串匹配'],
     },
   ]);
@@ -178,7 +178,7 @@ test('object scope: 追加高亮 appends to the highlights array', async () => {
 test('object scope: duplicate highlight explains without patching', async () => {
   const clip = makeClip('obj_a', {
     title: 'SQLite 参考',
-    highlights: ['已有摘录'],
+    key_points: ['已有摘录'],
   });
   const h = makeHarness([clip], clip);
   const result = await h.run('添加高亮 已有摘录');

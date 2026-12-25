@@ -2,6 +2,36 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — 统一对象 Schema 重构（开发期破坏性，2026-12-24）
+
+> 阶段规则：上线前允许破坏性 schema 重构（直接改名/删除/收紧，不保留旧字段）；上线后冻结为只增不减 + 新 URN 主版本（见 `docs/adr/002-data-contract.md` §0）。
+
+### Changed（破坏性字段统一，不保留旧字段）
+
+- **主内容统一为 `content`（merge `crdt`）**：`note.body_md` / `idea.body` / `task.goal` / `clip.snapshot_md` → `content`（note/idea/task 必填，clip 可选；task 由 lww 改为 crdt）；`todo.notes` / `bill.notes` 保留为补充备注。
+- **状态统一为 `status`（merge `lww`）**：`note.note_status` / `idea.maturity` / `task.state` → `status`，枚举保留各类型语义；`STATUS_FIELD_BY_SPEC` 全部为 `status`，`STATUS_SEMANTICS` / `StatusBadge` / 筛选 / 统计 / search facet / prompt 同步。
+- **置顶**：删除 `note.pinned`，只留 `pinned_at`（`pinned_at != null` 即置顶）；排序、卡片、筛选、属性编辑器、helpers、测试同步。
+- **采集/保存时间**：`clip.saved_at` → `captured_at`（与 `media.captured_at` 统一，ISO 8601 带时区）。
+- **进度**：`clip.reading_progress` → `progress`（0–1，预留 task 进度）。
+- **截止/扣款日**：`bill.next_due_at` → `due_at`（bill 仍为无时区 `YYYY-MM-DD`，全库唯一 date-only 例外；todo.due_at 为带时区 datetime）。
+- **要点/摘录**：`clip.highlights` → `key_points`（与 `note.key_points` 统一；UI 文案「高亮摘录」保留）。
+- **触发场景/来源**：`idea.source_trigger` 并入 `trigger_context`（一个字段表达触发来源/场景）。
+- **关联对象复用 relations store**：删除 `idea.linked_object_ids`，关系统一走 `relations`（`related_to` / `references` / `derived_from`）。
+- **`*_at` 描述统一**：所有 `*_at` 标注 ISO 8601 带时区（唯一 date-only 例外 `bill.due_at`）；`bill.reminder_at` 移除「v1 不生效」过时文案。
+- **schema 版本**：`note 1.3.0→1.4.0`、`idea 1.0.0→1.1.0`、`task 1.1.0→1.2.0`、`clip 1.1.0→1.2.0`、`bill 1.0.0→1.1.0`、`todo 1.2.0→1.2.1`、`media 1.1.0→1.1.1`、`envelope 1.0.0→1.0.1`（后三者仅描述/版本微调）。
+- **文档**：新增 `docs/schema-core.md`（三层结构、核心字段表、类型调色板、对象×核心字段覆盖表、差异字段、自定义类型扩展计划）；同步 `schema-contract` / `schema-inventory` / `object-ui-contract` / ADR-002/003/004/005 / README。
+
+### Added（本地开发数据一次性迁移，不是保留旧 schema）
+
+- `packages/core/src/payload-migration.ts`：`normalizeLegacyObject` / `normalizeLegacyBundle` —— 旧字段名归一化、`note.pinned===true` 且无 `pinned_at` 时以迁移时刻（`now`）写入 `pinned_at`、`idea.linked_object_ids` 转为 `relations` 记录、`field_locks` 键随字段改名。
+- `IndexedDBRepository.ensurePayloadMigration`：启动首次打开库时一次性归一化旧对象写回、写入迁移出的 relations、重建 search_docs + 倒排索引，`meta.payload_schema_v2_ready` 标记只跑一次。
+- `importBundle` 在校验前自动 `normalizeLegacyBundle`，旧导出包可直接导入；校验仍拒绝缺必填字段的非法包。
+- 单测：`payload-migration.test.ts` + `indexeddb-repo.test.ts` 迁移/旧包导入用例。
+
+### Fixed
+
+- 同步 `search-config` 权重/标签与 schema `search_index` 同源；`applySpecCreationDefaults`、scope handlers（含转类型 payload 映射）、seed 数据、AI prompt（spec 清单 / TRIAGE_RESPONSE_SCHEMA / 默认值与禁用字段）全部跟进新字段。
+
 ## [Unreleased] — ADR-005 定稿仲裁版（2026-12-24）
 
 ### Added（新增）
@@ -15,8 +45,8 @@
 ### Changed（变更）
 
 - 账单字段按仲裁收敛为 11 个属性：删除 `recurrence`（与计费周期重叠）、`merchant`（与 `account` 二选一）、`paid_at`（由操作留痕替代，本月已付从 OpLog 派生）；`billing_cycle` 枚举移除 `custom`。
-- `next_due_at` 统一存无时区 `YYYY-MM-DD`；「标记已付」以上一次扣款日为锚点推算下次并单次原子写入，月末账单（如 1/31）不再漂移到 3/28。
-- 逾期状态改为派生：payload 只存 unpaid / paid / cancelled，`overdue` 由 `next_due_at` 实时推导，不再落库。
+- `due_at` 统一存无时区 `YYYY-MM-DD`；「标记已付」以上一次扣款日为锚点推算下次并单次原子写入，月末账单（如 1/31）不再漂移到 3/28。
+- 逾期状态改为派生：payload 只存 unpaid / paid / cancelled，`overdue` 由 `due_at` 实时推导，不再落库。
 - AI 分流允许清单补账单（bill）spec；作用域提示注入确切 `spec_urn`，自定义对象可经输入框直接创建。
 - 服务端默认只绑定 `127.0.0.1`（`HOST` 可覆盖），并增加 Origin 白名单校验：跨站浏览器请求返回 403 `forbidden`。
 

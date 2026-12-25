@@ -4,7 +4,7 @@ import { resolveStatus } from '../../design/statusSemantics';
 export interface StatusBadgeProps {
   /** Pass `obj.spec_urn` to resolve the shared label/tone automatically. */
   specUrn?: string;
-  /** Raw status value (e.g. `open`, `note_status`, `maturity`, `state`). */
+  /** Raw status value (e.g. `open`, `draft`, `spark`, `queued`). */
   status?: string | null;
   /** Explicit label overrides the semantic map. */
   label?: string;

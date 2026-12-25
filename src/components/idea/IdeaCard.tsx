@@ -55,11 +55,11 @@ function ActionButton({
 }
 
 /**
- * Flomo-style quiet card for the idea masonry flow: body is the protagonist
- * (first lines), trigger context is a muted MetaChip, maturity is a semantic
+ * Flomo-style quiet card for the idea masonry flow: content is the protagonist
+ * (first lines), trigger context is a muted MetaChip, status is a semantic
  * dot badge, tags render as a restrained `#tag` row. Quick actions (置顶 /
  * 推进成熟度 / 归档) surface on hover — always visible on touch devices.
- * Pinned cards keep a small pin marker next to the maturity badge.
+ * Pinned cards keep a small pin marker next to the status badge.
  */
 export function IdeaCard({
   obj,
@@ -72,14 +72,14 @@ export function IdeaCard({
   compact = false,
   className = '',
 }: IdeaCardProps) {
-  const maturity = ideaMaturityOf(obj);
-  const body = typeof obj.payload.body === 'string' ? obj.payload.body.trim() : '';
+  const status = ideaMaturityOf(obj);
+  const content = typeof obj.payload.content === 'string' ? obj.payload.content.trim() : '';
   const trigger =
     typeof obj.payload.trigger_context === 'string' ? obj.payload.trigger_context.trim() : '';
-  const nextMaturity = advanceIdeaMaturity(maturity);
+  const nextMaturity = advanceIdeaMaturity(status);
   const showAdvance = Boolean(onAdvance && nextMaturity);
-  const showArchive = Boolean(onArchive && maturity !== 'archived');
-  const showRestore = Boolean(onRestore && maturity === 'archived');
+  const showArchive = Boolean(onArchive && status !== 'archived');
+  const showRestore = Boolean(onRestore && status === 'archived');
   const showPin = Boolean(onPin);
   const hasActions = showAdvance || showArchive || showRestore || showPin;
 
@@ -95,7 +95,7 @@ export function IdeaCard({
           onSelect(obj);
         }
       }}
-      aria-label={`灵感「${ideaDisplayTitle(obj)}」，${IDEA_MATURITY_LABELS[maturity]}${pinned ? '，已置顶' : ''}`}
+      aria-label={`灵感「${ideaDisplayTitle(obj)}」，${IDEA_MATURITY_LABELS[status]}${pinned ? '，已置顶' : ''}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5">
@@ -106,8 +106,8 @@ export function IdeaCard({
           )}
           <StatusBadge
             specUrn={obj.spec_urn}
-            status={maturity}
-            tone={ideaMaturityTone(maturity)}
+            status={status}
+            tone={ideaMaturityTone(status)}
           />
         </span>
         <span className={`${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums shrink-0`}>
@@ -122,13 +122,13 @@ export function IdeaCard({
         {ideaDisplayTitle(obj)}
       </h3>
 
-      {body && (
+      {content && (
         <p
           className={`mt-1.5 whitespace-pre-line text-[13px] text-ink-secondary ${
             compact ? 'leading-[1.6] line-clamp-2' : 'leading-[1.7] line-clamp-4'
           }`}
         >
-          {body}
+          {content}
         </p>
       )}
 

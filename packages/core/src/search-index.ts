@@ -23,7 +23,7 @@ export const SEARCH_CJK_RUN_RE = /[\u4e00-\u9fff]+/g;
 
 /**
  * Field ids of the unified inverted index: structural buckets plus any
- * payload field path declared by a spec's `search_index` (e.g. `body_md`,
+ * payload field path declared by a spec's `search_index` (e.g. `content`,
  * `subtasks[].text`, `extracted_meta`).
  */
 export type SearchIndexField = SearchBucket | (string & {});

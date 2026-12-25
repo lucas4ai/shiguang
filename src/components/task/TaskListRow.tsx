@@ -21,17 +21,17 @@ export interface TaskListRowProps {
 
 /**
  * Linear / GitHub Issues inspired compact task row:
- * semantic state badge + title + quiet trailing MetaChips (permission scope,
+ * semantic status badge + title + quiet trailing MetaChips (permission scope,
  * artifact count, log count, updated time). `awaiting_approval` rows get a
  * warning left rail so actions requiring consent never get lost in the list.
  */
 export function TaskListRow({ obj, onSelect, onSelectPermission }: TaskListRowProps) {
-  const state = normalizeTaskState(obj.payload.state);
+  const status = normalizeTaskState(obj.payload.status);
   const permission = taskPermissionScopeOf(obj);
   const artifacts = taskArtifactsOf(obj);
   const logs = taskLogsOf(obj);
   const title = getObjectTitle(obj);
-  const awaiting = state === 'awaiting_approval';
+  const awaiting = status === 'awaiting_approval';
 
   return (
     <div
@@ -53,11 +53,11 @@ export function TaskListRow({ obj, onSelect, onSelectPermission }: TaskListRowPr
           : 'border-l-2 border-l-transparent'
       }`}
     >
-      <StatusBadge specUrn={obj.spec_urn} status={state} />
+      <StatusBadge specUrn={obj.spec_urn} status={status} />
 
       <span
         className={`min-w-0 flex-1 truncate ${TYPE_SCALE.cardTitle} ${
-          state === 'completed' ? 'text-ink-muted' : 'text-ink'
+          status === 'completed' ? 'text-ink-muted' : 'text-ink'
         }`}
         title={title}
       >

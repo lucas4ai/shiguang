@@ -179,7 +179,7 @@ test('Schema-owned fields are never written by an AI update', () => {
       title: '笔记',
       source_url: 'https://example.com/original',
       media_kind: 'photo',
-      body_md: '正文',
+      content: '正文',
     },
   });
   const result = buildCaptureUpdateOps({
@@ -189,13 +189,13 @@ test('Schema-owned fields are never written by an AI update', () => {
     incomingPayload: {
       source_url: 'https://evil.example.com',
       media_kind: 'audio',
-      body_md: '新的正文',
+      content: '新的正文',
     },
   });
 
   assert.equal(result.object.payload.source_url, 'https://example.com/original');
   assert.equal(result.object.payload.media_kind, 'photo');
-  assert.equal(result.object.payload.body_md, '新的正文');
+  assert.equal(result.object.payload.content, '新的正文');
   assert.ok(result.skippedFields.includes('source_url'));
   assert.ok(SCHEMA_OWNED_FIELDS.has('media_kind'));
 });

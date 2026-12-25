@@ -5,7 +5,6 @@ import {
   advanceIdeaMaturity,
   appendIdeaBody,
   isIdeaMaturity,
-  mergeIdeaLinkedObjectIds,
   ideaPinnedAtOf,
   normalizeIdeaMaturity,
 } from './idea-fields';
@@ -36,17 +35,7 @@ test('appendIdeaBody joins fragments with a blank line and trims edges', () => {
   assert.equal(appendIdeaBody('已有', '  '), '已有');
 });
 
-test('mergeIdeaLinkedObjectIds unions ids in order and drops duplicates', () => {
-  assert.deepEqual(
-    mergeIdeaLinkedObjectIds(['obj_a', 'obj_b'], ['obj_b', 'obj_c', '  ', 'obj_a']),
-    ['obj_a', 'obj_b', 'obj_c']
-  );
-  assert.deepEqual(mergeIdeaLinkedObjectIds(undefined, ['obj_x']), ['obj_x']);
-  assert.deepEqual(mergeIdeaLinkedObjectIds('bad-value', ['obj_x']), ['obj_x']);
-  assert.deepEqual(mergeIdeaLinkedObjectIds(['obj_a'], []), ['obj_a']);
-});
-
-test('ideaPinnedAtOf normalizes pinned_at and tolerates legacy payloads', () => {
+test('ideaPinnedAtOf normalizes pinned_at and tolerates missing/invalid values', () => {
   assert.equal(ideaPinnedAtOf({ pinned_at: '2026-12-23T10:00:00+08:00' }), '2026-12-23T10:00:00+08:00');
   assert.equal(ideaPinnedAtOf({ pinned_at: null }), null);
   assert.equal(ideaPinnedAtOf({}), null);

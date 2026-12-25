@@ -56,8 +56,8 @@ export interface TaskViewProps {
   onSaveField?: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
   /** 详情标签保存。 */
   onSaveTags?: (obj: ShiguangObject, tags: string[]) => Promise<void>;
-  /** 新建任务（页头按钮 / 空状态 / 看板列头「+」按列状态预填 state）。 */
-  onCreate?: (preset?: { state?: TaskState }) => void;
+  /** 新建任务（页头按钮 / 空状态 / 看板列头「+」按列状态预填 status）。 */
+  onCreate?: (preset?: { status?: TaskState }) => void;
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
   /** 打开 App 层元数据档案抽屉（可选）。 */
@@ -90,18 +90,18 @@ function readPermissionFilter(): TaskPermissionFilter {
 }
 
 function readSort(): TaskSortKey {
-  if (typeof window === 'undefined') return 'state';
+  if (typeof window === 'undefined') return 'status';
   const saved = window.localStorage.getItem(SORT_KEY);
-  return saved === 'created' || saved === 'updated' ? saved : 'state';
+  return saved === 'created' || saved === 'updated' ? saved : 'status';
 }
 
 /**
  * 任务对象视图（对标 Linear 状态流转 + GitHub Issues 状态筛选 / 可追溯产物）:
  * - 列表（默认）：紧凑行（StatusBadge + 标题 + permission_scope / 产物数 / 日志数 / 时间），
  *   `awaiting_approval` 行以 warning 左边框与「待授权」提示突出。
- * - 看板：按 5 态分列（可横向滚动），列头计数，卡片显示 goal 摘要 / 产物数。
- * - 筛选：state 快速筛选（全部 + 5 态，带计数）+ permission_scope 下拉 / 行内 MetaChip 点击。
- * - 详情内嵌：goal 突出呈现、产物列表、执行日志时间线、授权执行与标记完成/失败。
+ * - 看板：按 5 态分列（可横向滚动），列头计数，卡片显示 content 摘要 / 产物数。
+ * - 筛选：status 快速筛选（全部 + 5 态，带计数）+ permission_scope 下拉 / 行内 MetaChip 点击。
+ * - 详情内嵌：content 突出呈现、产物列表、执行日志时间线、授权执行与标记完成/失败。
  * - 模块加载时注册任务专属 ScopeActionHandler（见 `./scopeHandler`）。
  */
 export default function TaskView({
@@ -179,7 +179,7 @@ export default function TaskView({
         matchesTaskPermissionFilter(obj, permissionFilter)
     );
     const sorted = sortTasks(list, sort);
-    // In the board view, state columns own the order; keep each column by updated time.
+    // In the board view, status columns own the order; keep each column by updated time.
     return viewId === 'board' ? sortTasks(list, 'updated') : sorted;
   }, [tasks, stateFilter, permissionFilter, sort, viewId]);
 
@@ -221,7 +221,7 @@ export default function TaskView({
             onChange={(e) => setSort(e.target.value as TaskSortKey)}
             className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
           >
-            <option value="state">状态优先</option>
+            <option value="status">状态优先</option>
             <option value="updated">最近更新</option>
             <option value="created">最近创建</option>
           </select>
@@ -290,7 +290,7 @@ export default function TaskView({
         <TaskBoard
           objects={filtered}
           onSelect={onSelect}
-          onCreateInState={onCreate ? (state) => onCreate({ state }) : undefined}
+          onCreateInStatus={onCreate ? (status) => onCreate({ status }) : undefined}
         />
       );
     }

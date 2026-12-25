@@ -25,7 +25,7 @@ function makeObj(id: string, allowVector = true, localOnly = false): ShiguangObj
     raw_entry_ids: [],
     tags: [],
     privacy: { local_only: localOnly, allow_vector: allowVector },
-    payload: { title: `标题 ${id}`, body_md: '正文内容' },
+    payload: { title: `标题 ${id}`, content: '正文内容' },
     field_locks: {},
     version_hlc: '0000000001000-00000-devA',
     created_at: '2026-01-01T00:00:00.000Z',
@@ -49,7 +49,7 @@ test('semanticRecall + fuseSearchResults with a fixture SemanticRetriever', asyn
 
   const lexical = [
     { ...makeDoc('a'), score: 5, matched_fields: ['title'] },
-    { ...makeDoc('b'), score: 2, matched_fields: ['body_md'] },
+    { ...makeDoc('b'), score: 2, matched_fields: ['content'] },
   ];
   assert.deepEqual(fuseSearchResults(lexical, semantic, false).map((r) => r.object_id), ['a', 'b']);
   // RRF: both 'a' and 'c' appear in one semantic + lexical/semantic lists

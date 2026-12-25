@@ -153,19 +153,22 @@
   animation: sg-dropdown-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* View enter/switch animations are opacity-only ON PURPOSE: any translate/scale
+   on a pane changes the scrollable overflow area of its scroll container for the
+   duration of the animation, which made short pages flash a scrollbar and the
+   workspace visibly jump when switching objects. Do not reintroduce transforms
+   (or `will-change: transform`) here. */
 @keyframes sg-view-enter {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .sg-view-enter {
-  animation: sg-view-enter 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sg-view-enter 120ms ease-out both;
 }
 
 /* Keep-alive view panes: each pane is a flex column that fills the viewport
@@ -174,7 +177,16 @@
    Any child that must not participate in flex layout can override display. */
 .sg-view-pane {
   position: relative;
+  min-height: 0;
   background-color: var(--sg-canvas);
+}
+
+/* Fixed-skeleton panes (object type pages + object detail) never scroll
+   themselves: their data area has its own overflow-y-auto and the composer is a
+   shrink-0 sibling. Clipping here keeps a transient frame from ever widening
+   the scrollable overflow area (no phantom scrollbar on short pages). */
+.sg-view-pane--clip {
+  overflow: hidden;
 }
 
 .sg-view-pane:not([hidden]) {
@@ -206,38 +218,21 @@
   transition: none;
 }
 
+/* Opacity-only fade-in for an already-mounted pane that becomes active again.
+   The outgoing pane is hidden immediately (no cross-fade) so two panes never
+   share the flex column at once — a fading sibling used to halve the incoming
+   pane's height and flash an inner scrollbar. */
 @keyframes sg-view-switch-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.992);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .sg-view-switch-enter {
-  animation: sg-view-switch-enter 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
-}
-
-@keyframes sg-view-switch-exit {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(0, -6px, 0) scale(0.99);
-  }
-}
-
-.sg-view-switch-exit {
-  z-index: 2;
-  pointer-events: none;
-  animation: sg-view-switch-exit 200ms cubic-bezier(0.33, 0, 0.67, 1) both;
-  will-change: transform, opacity;
+  animation: sg-view-switch-enter 120ms ease-out both;
 }
 
 /* Floating drawers (article TOC + metadata archive) */
@@ -1804,7 +1799,6 @@
   .sg-todo-stagger {
     animation: none !important;
   }
-  .sg-view-switch-exit,
   .sg-todo-exit,
   .sg-todo-exit--scale,
   .sg-todo-exit--sort {

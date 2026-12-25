@@ -5,9 +5,9 @@
  * - payload keeps 11 properties; `paid_at` / `merchant` / `recurrence` are cut
  *   (paid_at is replaced by the OpLog trail), `billing_cycle=custom` is gone;
  * - `status` only stores unpaid / paid / cancelled — `overdue` is derived
- *   from `next_due_at` at render time and never persisted;
- * - `next_due_at` is a timezone-less `YYYY-MM-DD` string;
- * - `mark_paid` anchors the next due date on the PREVIOUS `next_due_at`
+ *   from `due_at` at render time and never persisted;
+ * - `due_at` is a timezone-less `YYYY-MM-DD` string;
+ * - `mark_paid` anchors the next due date on the PREVIOUS `due_at`
  *   (never on the payment moment) and is written as one atomic batch.
  */
 import type { ShiguangObject } from '@shiguang/core';
@@ -35,7 +35,7 @@ function startOfDayMs(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
-/** Relative due-date copy for bill `next_due_at` (date-granular). */
+/** Relative due-date copy for bill `due_at` (date-granular). */
 export function formatBillDueMeta(iso: string, now: Date = new Date()): BillDueMeta | null {
   const date = parseBillDate(iso);
   if (!date) return null;
@@ -58,9 +58,9 @@ export function formatBillDueMeta(iso: string, now: Date = new Date()): BillDueM
 export function billStatusOf(obj: ShiguangObject, now: Date = new Date()): BillViewStatus {
   const raw = obj.payload?.status;
   if (raw === 'cancelled') return 'cancelled';
-  const due = parseBillDate(obj.payload?.next_due_at);
+  const due = parseBillDate(obj.payload?.due_at);
   if (raw === 'paid') {
-    // one_time bills clear next_due_at when paid; recurring bills keep the
+    // one_time bills clear due_at when paid; recurring bills keep the
     // next cycle date — once it passes the bill is due again.
     if (!due) return 'paid';
     return startOfDayMs(due) < startOfDayMs(now) ? 'overdue' : 'paid';
@@ -92,7 +92,7 @@ export function formatMoney(amount: number, currency = 'CNY'): string {
 
 export function sortBillsByDue(bills: ShiguangObject[]): ShiguangObject[] {
   const ts = (obj: ShiguangObject) =>
-    parseBillDate(obj.payload?.next_due_at)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+    parseBillDate(obj.payload?.due_at)?.getTime() ?? Number.MAX_SAFE_INTEGER;
   return [...bills].sort((a, b) => {
     const diff = ts(a) - ts(b);
     if (diff !== 0) return diff;
@@ -102,7 +102,7 @@ export function sortBillsByDue(bills: ShiguangObject[]): ShiguangObject[] {
 
 /**
  * Patch written by「标记已付」(ADR-005 定稿 §1.4): anchored on the previous
- * `next_due_at`, never on the payment moment. Recurring bills advance until
+ * `due_at`, never on the payment moment. Recurring bills advance until
  * the result lies strictly after today (catch-up for late payments);
  * one_time bills clear the due date. The caller writes this patch in ONE
  * atomic batch together with `status: 'paid'`.
@@ -110,13 +110,13 @@ export function sortBillsByDue(bills: ShiguangObject[]): ShiguangObject[] {
 export function buildBillPaidPatch(
   obj: ShiguangObject,
   now: Date = new Date()
-): { next_due_at: string | null; status: 'paid' } {
+): { due_at: string | null; status: 'paid' } {
   const cycle = typeof obj.payload?.billing_cycle === 'string' ? obj.payload.billing_cycle : 'one_time';
   if (cycle !== 'monthly' && cycle !== 'quarterly' && cycle !== 'yearly') {
-    return { next_due_at: null, status: 'paid' };
+    return { due_at: null, status: 'paid' };
   }
   const todayStart = startOfDayMs(now);
-  const prevDue = parseBillDate(obj.payload?.next_due_at);
+  const prevDue = parseBillDate(obj.payload?.due_at);
   // Paid before the due date → the upcoming charge is settled; next is the
   // following cycle. Paid late → catch up from the missed anchor.
   let anchor = prevDue ?? new Date(todayStart);
@@ -127,7 +127,7 @@ export function buildBillPaidPatch(
     next = addBillingCycle(anchor, cycle);
     guard += 1;
   }
-  return { next_due_at: next ? toDueDateKey(next) : null, status: 'paid' };
+  return { due_at: next ? toDueDateKey(next) : null, status: 'paid' };
 }
 
 export function buildQuickBillPayload(
@@ -141,7 +141,7 @@ export function buildQuickBillPayload(
       : 0,
     currency: 'CNY',
     billing_cycle: 'one_time',
-    next_due_at: null,
+    due_at: null,
     status: 'unpaid',
     category: '',
     account: '',

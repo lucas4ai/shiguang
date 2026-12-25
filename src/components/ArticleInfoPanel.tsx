@@ -37,12 +37,12 @@ export function ArticleInfoPanel({
   onClose,
 }: ArticleInfoPanelProps) {
   const p = obj.payload ?? {};
-  const body = markdown ?? (typeof p.body_md === 'string' ? p.body_md : '');
+  const body = markdown ?? (typeof p.content === 'string' ? p.content : '');
   const headings = useMemo(() => extractMarkdownHeadings(body), [body]);
   const [activeAnchor, setActiveAnchor] = useState<string | null>(headings[0]?.anchor ?? null);
 
   const category = typeof p.category === 'string' ? p.category.trim() : '';
-  const status = typeof p.note_status === 'string' ? p.note_status : 'draft';
+  const status = typeof p.status === 'string' ? p.status : 'draft';
   const aliases = Array.isArray(p.aliases)
     ? (p.aliases as unknown[]).filter(
         (item): item is string => typeof item === 'string' && Boolean(item.trim())
@@ -200,7 +200,7 @@ export function ArticleInfoPanel({
               </InfoRow>
               <InfoRow label="状态">
                 <span className="inline-flex items-center gap-1">
-                  {p.pinned === true && (
+                  {typeof p.pinned_at === 'string' && p.pinned_at && (
                     <Pin className="w-2.5 h-2.5 text-accent" aria-label="已置顶" />
                   )}
                   {NOTE_STATUS_LABELS[status] ?? NOTE_STATUS_LABELS.draft}

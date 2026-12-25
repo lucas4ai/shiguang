@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "spec_urn": "urn:shiguang:envelope:1",
-  "schema_version": "1.0.0",
+  "schema_version": "1.0.1",
   "title": "统一对象信封",
   "description": "所有拾光对象的统一元数据信封，遵循只增不减原则，未知字段必须原样透传。",
   "type": "object",
@@ -19,39 +19,118 @@
     "updated_at"
   ],
   "properties": {
-    "object_id": { "type": "string" },
-    "spec_urn": { "type": "string" },
-    "schema_version": { "type": "string" },
-    "raw_entry_ids": { "type": "array", "items": { "type": "string" } },
-    "tags": { "type": "array", "items": { "type": "string" } },
+    "object_id": {
+      "type": "string"
+    },
+    "spec_urn": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "raw_entry_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "privacy": {
       "type": "object",
       "properties": {
-        "local_only": { "type": "boolean" },
-        "allow_vector": { "type": "boolean" }
+        "local_only": {
+          "type": "boolean"
+        },
+        "allow_vector": {
+          "type": "boolean"
+        }
       }
     },
-    "payload": { "type": "object" },
+    "payload": {
+      "type": "object"
+    },
     "field_locks": {
       "type": "object",
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "locked_by": { "type": "string", "enum": ["human", "ai", "system"] },
-          "hlc": { "type": "string" },
-          "updated_at": { "type": "string" }
+          "locked_by": {
+            "type": "string",
+            "enum": [
+              "human",
+              "ai",
+              "system"
+            ]
+          },
+          "hlc": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          }
         }
       }
     },
-    "version_hlc": { "type": "string" },
-    "created_at": { "type": "string" },
-    "updated_at": { "type": "string" },
-    "deleted_at": { "type": ["string", "null"] },
-    "purged_at": { "type": ["string", "null"] },
-    "deleted_by": { "type": ["string", "null"], "enum": ["human", "ai", "system", "plugin", null] },
-    "delete_reason": { "type": ["string", "null"] },
-    "restored_at": { "type": ["string", "null"] },
-    "revision": { "type": "integer", "minimum": 0 }
+    "version_hlc": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "description": "创建时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）"
+    },
+    "updated_at": {
+      "type": "string",
+      "description": "最近更新时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）"
+    },
+    "deleted_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "软删除时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00） 或 null"
+    },
+    "purged_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "隐私抹除时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00） 或 null"
+    },
+    "deleted_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "human",
+        "ai",
+        "system",
+        "plugin",
+        null
+      ]
+    },
+    "delete_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "restored_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "恢复时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00） 或 null"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
   },
   "additionalProperties": true
 }

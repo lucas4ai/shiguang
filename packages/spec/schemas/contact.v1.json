@@ -1,0 +1,162 @@
+{
+  "spec_urn": "urn:shiguang:object:contact:1",
+  "schema_version": "1.0.0",
+  "title": "联系人",
+  "description": "联系人（人物 / 机构）档案：联系方式、关系分类、生日与纪念日。生日与纪念日作为联系人属性保存，每年按 MM-DD 重复，由应用内提醒计算派生 reminder_at 并提前 7 天进入待办横幅；不另建对象或待办。",
+  "payload_schema": {
+    "type": "object",
+    "required": [
+      "title"
+    ],
+    "properties": {
+      "title": {
+        "type": "string",
+        "description": "姓名 / 称呼"
+      },
+      "summary": {
+        "type": "string",
+        "description": "一句话关系简介 / 摘要"
+      },
+      "content": {
+        "type": "string",
+        "description": "备注 / 简介（Markdown，可选；merge 规则 crdt）"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "archived"
+        ],
+        "default": "active",
+        "description": "联系人状态：活跃 / 已归档（默认 active；merge 规则 lww）"
+      },
+      "category": {
+        "type": "string",
+        "description": "关系分类（自由文本：家人 / 朋友 / 同事 / 医生 / 服务商 …；可叠加信封 tags）"
+      },
+      "phone": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "电话（主号码，可含多个以分隔符并列）"
+      },
+      "email": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "邮箱"
+      },
+      "organization": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "公司 / 机构 / 组织"
+      },
+      "location": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "所在地 / 城市（自由文本）"
+      },
+      "birthday": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date",
+        "description": "生日（无时区 YYYY-MM-DD，date-only；每年提醒只取 MM-DD，年份未知时 UI 可用占位年份并在展示层标注仅记月日）"
+      },
+      "anniversaries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "label",
+            "date"
+          ]
+        },
+        "description": "纪念日列表（如结婚纪念日 / 相识纪念日）：{label, date}，date 为无时区 YYYY-MM-DD，每年按 MM-DD 重复"
+      },
+      "reminder_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "提醒时间（ISO 8601 带时区）：生日 / 纪念日派生提醒时刻（下一个未来 MM-DD 对应当天当地 09:00:00）或手工提醒；提前 7 天进入待办横幅"
+      },
+      "media_refs": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "头像 / 名片附件引用（blob_id；append 合并去重）"
+      },
+      "key_points": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "关键信息 / 沟通要点（append 合并去重）"
+      }
+    },
+    "additionalProperties": true
+  },
+  "actions": [
+    {
+      "name": "set_status",
+      "label": "切换联系人状态",
+      "mode": "sync",
+      "permission": "local_write"
+    }
+  ],
+  "search_index": {
+    "title_field": "title",
+    "body_fields": [
+      "content",
+      "summary",
+      "key_points",
+      "category",
+      "organization",
+      "location",
+      "phone",
+      "email",
+      "anniversaries[].label"
+    ],
+    "facet_fields": [
+      "status",
+      "category",
+      "organization",
+      "birthday"
+    ],
+    "media_refs_field": "media_refs"
+  },
+  "merge_rules": {
+    "title": "lww",
+    "summary": "lww",
+    "content": "crdt",
+    "status": "lww",
+    "category": "lww",
+    "phone": "lww",
+    "email": "lww",
+    "organization": "lww",
+    "location": "lww",
+    "birthday": "lww",
+    "anniversaries": "lww",
+    "reminder_at": "lww",
+    "media_refs": "append",
+    "key_points": "append"
+  }
+}

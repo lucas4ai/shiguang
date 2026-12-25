@@ -16,16 +16,16 @@ export interface TaskBoardCardProps {
   onSelect: (obj: ShiguangObject) => void;
 }
 
-/** Linear-style board card: goal summary + traceable artifacts / logs counts. */
+/** Linear-style board card: content summary + traceable artifacts / logs counts. */
 export function TaskBoardCard({ obj, onSelect }: TaskBoardCardProps) {
-  const state = normalizeTaskState(obj.payload.state);
+  const status = normalizeTaskState(obj.payload.status);
   const permission = taskPermissionScopeOf(obj);
   const artifacts = taskArtifactsOf(obj);
   const logs = taskLogsOf(obj);
   const title = getObjectTitle(obj);
-  const goal =
-    typeof obj.payload.goal === 'string' ? obj.payload.goal.trim() : '';
-  const awaiting = state === 'awaiting_approval';
+  const content =
+    typeof obj.payload.content === 'string' ? obj.payload.content.trim() : '';
+  const awaiting = status === 'awaiting_approval';
 
   return (
     <article
@@ -43,7 +43,7 @@ export function TaskBoardCard({ obj, onSelect }: TaskBoardCardProps) {
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <StatusBadge specUrn={obj.spec_urn} status={state} />
+        <StatusBadge specUrn={obj.spec_urn} status={status} />
         <span className={`${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums shrink-0`}>
           {formatShortTime(obj.updated_at)}
         </span>
@@ -56,9 +56,9 @@ export function TaskBoardCard({ obj, onSelect }: TaskBoardCardProps) {
         {title}
       </h4>
 
-      {goal && (
-        <p className="text-[12px] leading-[1.6] text-ink-secondary line-clamp-2" title={goal}>
-          {goal}
+      {content && (
+        <p className="text-[12px] leading-[1.6] text-ink-secondary line-clamp-2" title={content}>
+          {content}
         </p>
       )}
 

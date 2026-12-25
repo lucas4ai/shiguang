@@ -12,6 +12,8 @@ import {
   registerSpec,
   tokenPostingsForDoc,
   tokenizeSearch,
+  normalizeLegacyBundle,
+  normalizeLegacyObject,
   validateCustomSpecRow,
   validateImportBundle,
   type ObjectEmbedding,
@@ -65,6 +67,7 @@ const STORES = [
 type StoreName = (typeof STORES)[number];
 
 const INVERTED_INDEX_READY_KEY = 'inverted_index_v2_ready';
+const PAYLOAD_MIGRATION_KEY = 'payload_schema_v2_ready';
 const RUN_CONTRIBUTIONS_READY_KEY = 'run_contributions_v2_ready';
 const BULK_CHUNK = 500;
 
@@ -269,11 +272,69 @@ export class IndexedDBRepository implements ShiguangRepository {
   private getDB(): Promise<IDBDatabase> {
     if (!this.dbPromise) {
       this.dbPromise = openDatabase().then(async (db) => {
+        await this.ensurePayloadMigration(db);
         await this.ensureSearchStructures(db);
         return db;
       });
     }
     return this.dbPromise;
+  }
+
+  /**
+   * One-shot local dev data migration (unified schema: content / status /
+   * pinned_at / captured_at / progress / due_at / key_points /
+   * trigger_context + idea relations in the relations store). Existing
+   * IndexedDB payloads are normalized and written back; extracted relations
+   * are appended to object_relations; search docs + inverted index are
+   * rebuilt from the migrated objects. Guarded by a meta flag.
+   */
+  private async ensurePayloadMigration(db: IDBDatabase): Promise<void> {
+    const ready = await metaGet<boolean>(db, PAYLOAD_MIGRATION_KEY);
+    if (ready) return;
+    const existing = await getAllRequest<ShiguangObject>(db, 'objects');
+    const now = new Date().toISOString();
+    const migrated: ShiguangObject[] = [];
+    const changed: ShiguangObject[] = [];
+    const relationRows: Array<ObjectRelation & { id: string }> = [];
+    for (const obj of existing) {
+      const result = normalizeLegacyObject(obj, { now });
+      migrated.push(result.object);
+      if (result.changed) changed.push(result.object);
+      for (const rel of result.relations) relationRows.push({ ...rel, id: relationKey(rel) });
+    }
+    if (changed.length > 0) await bulkPut(db, 'objects', changed);
+    if (relationRows.length > 0) {
+      await txBulk(db, 'object_relations', 'readwrite', (stores) => {
+        for (const row of relationRows) stores.object_relations.put(row);
+      });
+    }
+    if (changed.length > 0 || relationRows.length > 0) {
+      const previousDocs = await getAllRequest<SearchDoc>(db, 'search_docs');
+      const previousById = new Map(previousDocs.map((doc) => [doc.object_id, doc]));
+      const docs: SearchDoc[] = [];
+      for (const obj of migrated) {
+        if (obj.deleted_at || obj.purged_at) continue;
+        const previous = previousById.get(obj.object_id) ?? null;
+        const historyEntries = (previous?.history_text ?? []).map((text) => ({
+          raw_id: '',
+          text,
+          captured_at: obj.created_at,
+          replaced_at: obj.created_at,
+        }));
+        docs.push(buildSearchDoc(obj, { history: historyEntries }));
+      }
+      const { tokenRows, docTokenRows } = accumulateIndexRows(docs);
+      await txBulk(db, ['search_docs', 'inverted_index', 'doc_tokens'], 'readwrite', (stores) => {
+        stores.search_docs.clear();
+        stores.inverted_index.clear();
+        stores.doc_tokens.clear();
+      });
+      await bulkPut(db, 'search_docs', docs);
+      await bulkPut(db, 'inverted_index', tokenRows);
+      await bulkPut(db, 'doc_tokens', docTokenRows);
+      await metaSet(db, INVERTED_INDEX_READY_KEY, true);
+    }
+    await metaSet(db, PAYLOAD_MIGRATION_KEY, true);
   }
 
   /**
@@ -848,10 +909,13 @@ export class IndexedDBRepository implements ShiguangRepository {
   }
 
   async importBundle(bundle: ExportBundle): Promise<{ objects: number; rawEntries: number; ops: number }> {
+    // 旧导出包兼容：先把旧字段名一次性迁移成当前 schema（copy，不改入参），
+    // 并把旧 payload 里的关联 id 列表转成 bundle.relations，再走全量校验。
+    const normalizedBundle = normalizeLegacyBundle(bundle, { now: new Date().toISOString() });
     // ADR-005 定稿 §3.2：结构校验 + spec_urn 合法性 + 逐对象 schema 必填字段
     // 校验 + 拒绝空 objects。校验失败直接拒绝，绝不写入任何一个 store（否则
     // 空 bundle 会通过 rebuildAll([]) 清空检索索引）。
-    const validation = validateImportBundle(bundle, { builtinUrns: BUILTIN_SPEC_URNS });
+    const validation = validateImportBundle(normalizedBundle, { builtinUrns: BUILTIN_SPEC_URNS });
     if (!validation.ok) {
       throw new Error(
         `导入包校验失败（${validation.issues.length} 处）：${validation.issues
@@ -861,7 +925,7 @@ export class IndexedDBRepository implements ShiguangRepository {
       );
     }
     // 自定义配方：逐行校验后入库并注册；不合格行隔离（警告并跳过，不落库）。
-    for (const spec of bundle.custom_specs ?? []) {
+    for (const spec of normalizedBundle.custom_specs ?? []) {
       const check = validateCustomSpecRow(spec, BUILTIN_SPEC_URNS);
       if (!check.valid) {
         console.warn(
@@ -873,18 +937,18 @@ export class IndexedDBRepository implements ShiguangRepository {
       await this.putCustomSpec(spec);
       registerSpec(spec);
     }
-    for (const b of bundle.blobs ?? []) await this.putBlob(b);
-    for (const r of bundle.raw_entries ?? []) await this.putRawEntry(r);
-    for (const run of bundle.processing_runs ?? []) await this.putProcessingRun(run);
-    for (const o of bundle.objects ?? []) await this.putObject(o);
-    for (const rel of bundle.relations ?? []) await this.putRelation(rel);
-    for (const op of bundle.sync_ops ?? []) await this.appendOp(op);
-    for (const sn of bundle.snapshots ?? []) await this.putSnapshot(sn);
-    await this.rebuildAll(bundle.objects ?? []);
+    for (const b of normalizedBundle.blobs ?? []) await this.putBlob(b);
+    for (const r of normalizedBundle.raw_entries ?? []) await this.putRawEntry(r);
+    for (const run of normalizedBundle.processing_runs ?? []) await this.putProcessingRun(run);
+    for (const o of normalizedBundle.objects ?? []) await this.putObject(o);
+    for (const rel of normalizedBundle.relations ?? []) await this.putRelation(rel);
+    for (const op of normalizedBundle.sync_ops ?? []) await this.appendOp(op);
+    for (const sn of normalizedBundle.snapshots ?? []) await this.putSnapshot(sn);
+    await this.rebuildAll(normalizedBundle.objects ?? []);
     return {
-      objects: (bundle.objects ?? []).length,
-      rawEntries: (bundle.raw_entries ?? []).length,
-      ops: (bundle.sync_ops ?? []).length,
+      objects: (normalizedBundle.objects ?? []).length,
+      rawEntries: (normalizedBundle.raw_entries ?? []).length,
+      ops: (normalizedBundle.sync_ops ?? []).length,
     };
   }
 

@@ -90,7 +90,7 @@ test('object scope hint injects the full target payload as 当前对象完整信
     amount: 145,
     currency: 'CNY',
     billing_cycle: 'monthly',
-    next_due_at: '2026-07-20',
+    due_at: '2026-07-20',
     status: 'unpaid',
     auto_renew: true,
     notes: '团队版，每月 20 号扣款',
@@ -115,7 +115,7 @@ test('object scope hint injects the full target payload as 当前对象完整信
     '"amount": 145',
     '"currency": "CNY"',
     '"billing_cycle": "monthly"',
-    '"next_due_at": "2026-07-20"',
+    '"due_at": "2026-07-20"',
     '"status": "unpaid"',
     '"auto_renew": true',
     '"notes": "团队版，每月 20 号扣款"',
@@ -272,7 +272,7 @@ test('mergeObjectScopedPayload supersedes a null reminder_at on a bill (partial 
     amount: 145,
     currency: 'CNY',
     billing_cycle: 'monthly',
-    next_due_at: '2027-01-20',
+    due_at: '2027-01-20',
     status: 'unpaid',
     reminder_at: null,
   });
@@ -283,7 +283,7 @@ test('mergeObjectScopedPayload supersedes a null reminder_at on a bill (partial 
   assert.equal(merged.payload.reminder_at, '2027-01-20T09:00:00+08:00');
   // 未涉及的字段原样保留
   assert.equal(merged.payload.amount, 145);
-  assert.equal(merged.payload.next_due_at, '2027-01-20');
+  assert.equal(merged.payload.due_at, '2027-01-20');
   assert.equal(merged.payload.status, 'unpaid');
   // reminder_at / notes 都不在受保护字段或 append 文本字段里：notes 原为空串时直接落地
   assert.equal(merged.payload.notes, '到期日 2027-01-20 当天 09:00 提醒续费');
@@ -302,7 +302,7 @@ test('mergeObjectScopedPayload: 显式 null 清空可空字段（reminder_at 置
     amount: 145,
     currency: 'CNY',
     billing_cycle: 'yearly',
-    next_due_at: '2027-12-25',
+    due_at: '2027-12-25',
     status: 'unpaid',
     auto_renew: true,
     reminder_at: '2027-12-25T09:00:00+08:00',
@@ -339,7 +339,7 @@ test('mergeObjectScopedPayload: 显式 null 清空可空字段（reminder_at 置
     {
       title: '房租',
       amount: 3500,
-      next_due_at: '2027-01-20',
+      due_at: '2027-01-20',
       reminder_at: '2027-01-20T09:00:00+08:00',
     },
     {
@@ -483,7 +483,7 @@ test('mergeObjectPayloads reports scalar conflicts and keeps identity fields un-
       amount: 145,
       currency: 'CNY',
       billing_cycle: 'monthly',
-      next_due_at: '2027-01-20',
+      due_at: '2027-01-20',
       status: 'unpaid',
       account: 'a@corp.com',
       category: '订阅',
@@ -498,7 +498,7 @@ test('mergeObjectPayloads reports scalar conflicts and keeps identity fields un-
       amount: 168,
       currency: 'CNY',
       billing_cycle: 'yearly',
-      next_due_at: '2027-07-20',
+      due_at: '2027-07-20',
       status: 'unpaid',
       account: 'b@corp.com',
       category: '工具',
@@ -508,14 +508,14 @@ test('mergeObjectPayloads reports scalar conflicts and keeps identity fields un-
   );
   const merged = mergeObjectPayloads(target, source);
   assert.equal(merged.payload.amount, 145);
-  assert.equal(merged.payload.next_due_at, '2027-01-20');
+  assert.equal(merged.payload.due_at, '2027-01-20');
   // account / category / source_url 是身份型字段，不得被换行拼接
   assert.equal(merged.payload.account, 'a@corp.com');
   assert.equal(merged.payload.category, '订阅');
   assert.equal(merged.payload.notes, 'A\n\nB');
   assert.deepEqual(
     merged.conflicts.map((c) => c.field).sort(),
-    ['account', 'amount', 'billing_cycle', 'category', 'next_due_at'].sort()
+    ['account', 'amount', 'billing_cycle', 'category', 'due_at'].sort()
   );
   assert.deepEqual(
     merged.conflicts.find((c) => c.field === 'amount'),

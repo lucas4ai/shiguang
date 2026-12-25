@@ -23,7 +23,7 @@ function makeObj(overrides: Partial<ShiguangObject> = {}): ShiguangObject {
     raw_entry_ids: [],
     tags: [],
     privacy: { local_only: false, allow_vector: true },
-    payload: { title: `笔记 ${counter}`, body_md: `正文 ${counter}` },
+    payload: { title: `笔记 ${counter}`, content: `正文 ${counter}` },
     field_locks: {},
     version_hlc: '0000000001000-00000-devA',
     created_at: stamp,
@@ -96,11 +96,11 @@ test('query uses the bigram inverted index: CJK, latin, AND, empty term', async 
   const repo = new IndexedDBRepository();
   const a = makeObj({
     object_id: 'obj_sync',
-    payload: { title: '同步协议笔记', body_md: 'protocol design details' },
+    payload: { title: '同步协议笔记', content: 'protocol design details' },
   });
   const b = makeObj({
     object_id: 'obj_plan',
-    payload: { title: 'weekend plan', body_md: 'shopping list' },
+    payload: { title: 'weekend plan', content: 'shopping list' },
   });
   await repo.putObject(a);
   await repo.putObject(b);
@@ -135,21 +135,21 @@ test('query ranks by field weights, then updated_at', async () => {
     makeObj({
       object_id: 'body_hit',
       updated_at: '2026-01-03T00:00:00.000Z',
-      payload: { title: '无关标题', body_md: 'quantum 内容' },
+      payload: { title: '无关标题', content: 'quantum 内容' },
     })
   );
   await repo.putObject(
     makeObj({
       object_id: 'title_hit_old',
       updated_at: '2026-01-01T00:00:00.000Z',
-      payload: { title: 'quantum 速记', body_md: '其他' },
+      payload: { title: 'quantum 速记', content: '其他' },
     })
   );
   await repo.putObject(
     makeObj({
       object_id: 'title_hit_new',
       updated_at: '2026-01-02T00:00:00.000Z',
-      payload: { title: 'quantum 笔记', body_md: '其他' },
+      payload: { title: 'quantum 笔记', content: '其他' },
     })
   );
 
@@ -158,7 +158,7 @@ test('query ranks by field weights, then updated_at', async () => {
   assert.equal(results[0]!.score, 3);
   assert.deepEqual(results[0]!.matched_fields, ['title']);
   assert.equal(results[2]!.score, 1);
-  assert.deepEqual(results[2]!.matched_fields, ['body_md']);
+  assert.deepEqual(results[2]!.matched_fields, ['content']);
 });
 
 test('history participates only with includeHistory, via run_contributions', async () => {
@@ -175,14 +175,14 @@ test('history participates only with includeHistory, via run_contributions', asy
   const withDirect = makeObj({
     object_id: 'obj_direct',
     raw_entry_ids: ['raw_replaced'],
-    payload: { title: '直接来源', body_md: '正文' },
+    payload: { title: '直接来源', content: '正文' },
   });
   await repo.putObject(withDirect);
   const detached = {
     ...withDirect,
     object_id: 'obj_hist',
     raw_entry_ids: [],
-    payload: { title: '历史对象', body_md: '正文' },
+    payload: { title: '历史对象', content: '正文' },
   };
   await repo.putObject(detached);
 
@@ -204,29 +204,29 @@ test('history participates only with includeHistory, via run_contributions', asy
 test('incremental index maintenance: update and soft-delete keep the index exact', async () => {
   installIndexedDBMock();
   const repo = new IndexedDBRepository();
-  const obj = makeObj({ object_id: 'obj_u', payload: { title: '旧标题协议', body_md: 'body' } });
+  const obj = makeObj({ object_id: 'obj_u', payload: { title: '旧标题协议', content: 'body' } });
   await repo.putObject(obj);
   assert.deepEqual((await repo.query('旧标题')).map((r) => r.object_id), ['obj_u']);
 
-  await repo.putObject({ ...obj, payload: { title: '新标题', body_md: 'body' } });
+  await repo.putObject({ ...obj, payload: { title: '新标题', content: 'body' } });
   assert.deepEqual(await repo.query('旧标题'), []);
   assert.deepEqual((await repo.query('新标题')).map((r) => r.object_id), ['obj_u']);
 
   // soft delete removes the doc AND its postings
-  await repo.putObject({ ...obj, payload: { title: '新标题', body_md: 'body' }, deleted_at: '2026-01-04T00:00:00.000Z' });
+  await repo.putObject({ ...obj, payload: { title: '新标题', content: 'body' }, deleted_at: '2026-01-04T00:00:00.000Z' });
   assert.deepEqual(await repo.query('新标题'), []);
   assert.deepEqual(await repo.query(''), []);
   assert.equal(await repo.getDoc('obj_u'), null);
 
   // restore re-indexes
-  await repo.putObject({ ...obj, payload: { title: '新标题', body_md: 'body' }, deleted_at: null, restored_at: '2026-01-05T00:00:00.000Z' });
+  await repo.putObject({ ...obj, payload: { title: '新标题', content: 'body' }, deleted_at: null, restored_at: '2026-01-05T00:00:00.000Z' });
   assert.deepEqual((await repo.query('新标题')).map((r) => r.object_id), ['obj_u']);
 });
 
 test('getDoc returns the stored doc; removeDoc cleans doc + postings', async () => {
   installIndexedDBMock();
   const repo = new IndexedDBRepository();
-  const obj = makeObj({ object_id: 'obj_g', payload: { title: 'getDoc 检索', body_md: '' } });
+  const obj = makeObj({ object_id: 'obj_g', payload: { title: 'getDoc 检索', content: '' } });
   await repo.putObject(obj);
   const doc = await repo.getDoc('obj_g');
   assert.ok(doc);
@@ -254,7 +254,7 @@ test('putObject history maintenance stays O(1): no full-table getAll as K grows'
       ])
     );
     await repo.putObject(
-      makeObj({ object_id: `obj_${i}`, payload: { title: `待办条目 ${i}`, body_md: `内容 ${i}` } })
+      makeObj({ object_id: `obj_${i}`, payload: { title: `待办条目 ${i}`, content: `内容 ${i}` } })
     );
   };
 
@@ -305,7 +305,7 @@ test('v1 database self-heals: inverted index rebuilt once from search_docs', asy
   assert.deepEqual((await repo.query('升级后')).map((r) => r.object_id), ['obj_legacy']);
 
   // incremental writes keep working after self-heal
-  await repo.putObject(makeObj({ object_id: 'obj_new', payload: { title: '新写入对象', body_md: '' } }));
+  await repo.putObject(makeObj({ object_id: 'obj_new', payload: { title: '新写入对象', content: '' } }));
   assert.deepEqual((await repo.query('新写入')).map((r) => r.object_id), ['obj_new']);
   assert.deepEqual((await repo.query('legacy')).map((r) => r.object_id), ['obj_legacy']);
 });
@@ -319,7 +319,7 @@ test('rebuildAll repairs a corrupted inverted index and re-derives history', asy
       { object_id: 'obj_r', spec_urn: SPEC_URNS.NOTE, action: 'updated' },
     ])
   );
-  const obj = makeObj({ object_id: 'obj_r', payload: { title: '重建标题', body_md: '正文内容' } });
+  const obj = makeObj({ object_id: 'obj_r', payload: { title: '重建标题', content: '正文内容' } });
   await repo.putObject(obj);
   assert.deepEqual((await repo.query('重建')).length, 1);
 
@@ -351,45 +351,45 @@ test('putProcessingRun is idempotent and diffs outputs incrementally', async () 
   const run = makeRun('run_p', 'raw_a', outputs, '2026-01-01T00:00:00.000Z');
 
   await repo.putProcessingRun({ ...run, status: 'running', outputs: [] });
-  await repo.putObject(makeObj({ object_id: 'obj_p', payload: { title: 'pending', body_md: '' } }));
+  await repo.putObject(makeObj({ object_id: 'obj_p', payload: { title: 'pending', content: '' } }));
   assert.deepEqual(await repo.query('第一次解析'), []);
 
   // finish the run: outputs appear -> contribution recorded -> history visible
   await repo.putProcessingRun({ ...run, status: 'succeeded', outputs });
-  await repo.putObject(makeObj({ object_id: 'obj_p', payload: { title: 'pending', body_md: '' } }));
+  await repo.putObject(makeObj({ object_id: 'obj_p', payload: { title: 'pending', content: '' } }));
   const hits = await repo.query('第一次解析', { includeHistory: true });
   assert.deepEqual(hits.map((r) => r.object_id), ['obj_p']);
 
   // re-put with identical outputs must not duplicate anything
   await repo.putProcessingRun({ ...run, status: 'succeeded', outputs });
-  await repo.putObject(makeObj({ object_id: 'obj_p', payload: { title: 'pending', body_md: '' } }));
+  await repo.putObject(makeObj({ object_id: 'obj_p', payload: { title: 'pending', content: '' } }));
   const hits2 = await repo.query('第一次解析', { includeHistory: true });
   assert.deepEqual(hits2.map((r) => r.object_id), ['obj_p']);
   assert.equal(hits2[0]!.history_text?.length, 1);
 });
 
-test('per-object field weights: note aliases (2.5) outrank body_md (1), media metadata searchable', async () => {
+test('per-object field weights: note aliases (2.5) outrank content (1), media metadata searchable', async () => {
   installIndexedDBMock();
   const repo = new IndexedDBRepository();
   await repo.putObject(
     makeObj({
       object_id: 'obj_alias',
       spec_urn: SPEC_URNS.NOTE,
-      payload: { title: '普通标题', aliases: ['白板架构'], body_md: '无关正文' },
+      payload: { title: '普通标题', aliases: ['白板架构'], content: '无关正文' },
     })
   );
   await repo.putObject(
     makeObj({
       object_id: 'obj_body',
       spec_urn: SPEC_URNS.NOTE,
-      payload: { title: '普通标题', body_md: '白板架构的正文', aliases: [] },
+      payload: { title: '普通标题', content: '白板架构的正文', aliases: [] },
     })
   );
   const hits = await repo.query('白板架构'); // 4-char CJK phrase -> exact phrase bonus applies to both
   assert.deepEqual(hits.map((h) => h.object_id), ['obj_alias', 'obj_body']);
   assert.equal(hits[0]!.score, 3 + 2.5 * 3); // 白板,板架,架构 in aliases + phrase bonus
   assert.ok(hits[0]!.matched_fields.includes('aliases'));
-  assert.ok(hits[1]!.matched_fields.includes('body_md'));
+  assert.ok(hits[1]!.matched_fields.includes('content'));
   assert.ok(hits[0]!.score > hits[1]!.score);
 
   // media extracted_meta flattened + location are indexed
@@ -414,7 +414,7 @@ test('per-object field weights: note aliases (2.5) outrank body_md (1), media me
     makeObj({
       object_id: 'obj_task',
       spec_urn: SPEC_URNS.TASK,
-      payload: { title: '执行任务', goal: '完成迁移', state: 'running', logs: ['扫码授权完成'] },
+      payload: { title: '执行任务', content: '完成迁移', status: 'running', logs: ['扫码授权完成'] },
     })
   );
   assert.deepEqual((await repo.query('扫码授权')).map((h) => h.object_id), ['obj_task']);
@@ -425,10 +425,10 @@ test('exact CJK phrase bonus resolves bigram false positives', async () => {
   const repo = new IndexedDBRepository();
   // false_positive carries all 4 bigrams (时间/间管/管理/理法) but not the phrase
   await repo.putObject(
-    makeObj({ object_id: 'false_positive', payload: { title: '时间管理方案 理法', body_md: '' } })
+    makeObj({ object_id: 'false_positive', payload: { title: '时间管理方案 理法', content: '' } })
   );
   await repo.putObject(
-    makeObj({ object_id: 'exact', payload: { title: '时间管理法笔记', body_md: '' } })
+    makeObj({ object_id: 'exact', payload: { title: '时间管理法笔记', content: '' } })
   );
   // both share bigrams 时间/间管/管理, but only 'exact' contains the whole phrase
   const hits = await repo.query('时间管理法');
@@ -439,7 +439,7 @@ test('exact CJK phrase bonus resolves bigram false positives', async () => {
 test('privacy purge removes object from the search index and its postings', async () => {
   installIndexedDBMock();
   const repo = new IndexedDBRepository();
-  const obj = makeObj({ object_id: 'obj_purge', payload: { title: '需要抹除的敏感内容', body_md: '' } });
+  const obj = makeObj({ object_id: 'obj_purge', payload: { title: '需要抹除的敏感内容', content: '' } });
   await repo.putObject(obj);
   assert.equal((await repo.query('敏感内容')).length, 1);
 
@@ -488,4 +488,145 @@ test('embeddings store: lazy vector cache CRUD', async () => {
   });
   assert.deepEqual((await repo.getEmbedding('obj_e'))?.vector, [0.1, 0.2]);
   assert.equal((await repo.listEmbeddings()).length, 1);
+});
+
+test('local dev data migration: legacy payload fields are normalized and written back once', async () => {
+  installIndexedDBMock();
+  const stores: Array<[string, string]> = [
+    ['blobs', 'blob_id'],
+    ['raw_entries', 'raw_id'],
+    ['processing_runs', 'run_id'],
+    ['objects', 'object_id'],
+    ['object_relations', 'id'],
+    ['sync_ops', 'op_id'],
+    ['object_snapshots', 'snapshot_id'],
+    ['search_docs', 'object_id'],
+    ['inverted_index', 'token'],
+    ['doc_tokens', 'object_id'],
+    ['run_contributions', 'object_id'],
+    ['embeddings', 'object_id'],
+    ['activity_log', 'log_id'],
+    ['custom_specs', 'spec_urn'],
+    ['meta', 'key'],
+  ];
+  await openRawDatabase(5, (db) => {
+    for (const [name, keyPath] of stores) db.createObjectStore(name, { keyPath });
+  });
+  const raw = await openRawDatabase(5);
+  await rawPut(raw, 'objects', {
+    object_id: 'obj_legacy_note',
+    spec_urn: SPEC_URNS.NOTE,
+    schema_version: '1.3.0',
+    raw_entry_ids: [],
+    tags: [],
+    privacy: { local_only: false, allow_vector: true },
+    payload: { title: '老库笔记', body_md: '可检索的旧正文', note_status: 'done', pinned: true },
+    field_locks: {},
+    version_hlc: '0000000001000-00000-devA',
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+  });
+  await rawPut(raw, 'objects', {
+    object_id: 'obj_legacy_idea',
+    spec_urn: SPEC_URNS.IDEA,
+    schema_version: '1.0.0',
+    raw_entry_ids: [],
+    tags: [],
+    privacy: { local_only: false, allow_vector: true },
+    payload: {
+      title: '老库灵感',
+      body: '旧想法',
+      maturity: 'ready',
+      source_trigger: '评审会',
+      linked_object_ids: ['obj_legacy_note'],
+    },
+    field_locks: {},
+    version_hlc: '0000000001000-00000-devA',
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+  });
+
+  const repo = new IndexedDBRepository();
+  const note = await repo.getObject('obj_legacy_note');
+  assert.equal(note?.schema_version, '1.4.0');
+  assert.equal(note?.payload.content, '可检索的旧正文');
+  assert.equal(note?.payload.status, 'done');
+  assert.equal(typeof note?.payload.pinned_at, 'string');
+  assert.equal('body_md' in (note?.payload ?? {}), false);
+  assert.equal('pinned' in (note?.payload ?? {}), false);
+
+  const idea = await repo.getObject('obj_legacy_idea');
+  assert.equal(idea?.schema_version, '1.1.0');
+  assert.equal(idea?.payload.content, '旧想法');
+  assert.equal(idea?.payload.status, 'ready');
+  assert.equal(idea?.payload.trigger_context, '评审会');
+  assert.equal('linked_object_ids' in (idea?.payload ?? {}), false);
+  const relations = await repo.listRelations('obj_legacy_idea');
+  assert.ok(relations.some((r) => r.src_id === 'obj_legacy_idea' && r.dst_id === 'obj_legacy_note' && r.kind === 'related_to'));
+
+  // search index rebuilt from migrated payloads
+  assert.deepEqual((await repo.query('旧正文')).map((r) => r.object_id), ['obj_legacy_note']);
+  assert.deepEqual((await repo.query('旧想法')).map((r) => r.object_id), ['obj_legacy_idea']);
+  // marker set once (migration is one-shot)
+  const db = await openRawDatabase(5);
+  const metaRow = await new Promise<{ key: string; value: unknown } | undefined>((resolve, reject) => {
+    const req = db.transaction('meta', 'readonly').objectStore('meta').get('payload_schema_v2_ready');
+    req.onsuccess = () => resolve(req.result as { key: string; value: unknown } | undefined);
+    req.onerror = () => reject(req.error);
+  });
+  assert.equal(metaRow?.value, true);
+});
+
+test('importBundle accepts a legacy export bundle and normalizes old payload fields', async () => {
+  installIndexedDBMock();
+  const repo = new IndexedDBRepository();
+  const legacyBundle = {
+    format: 'shiguang-export-v1' as const,
+    exported_at: '2026-01-01T00:00:00.000Z',
+    device_id: 'dev_legacy',
+    raw_entries: [],
+    blobs: [],
+    processing_runs: [],
+    objects: [
+      {
+        object_id: 'obj_import_note',
+        spec_urn: SPEC_URNS.NOTE,
+        schema_version: '1.3.0',
+        raw_entry_ids: [],
+        tags: [],
+        privacy: { local_only: false, allow_vector: true },
+        payload: { title: '导入笔记', body_md: '旧字段正文', note_status: 'writing', pinned: true },
+        field_locks: {},
+        version_hlc: '0000000001000-00000-devA',
+        created_at: '2026-01-01T00:00:00.000Z',
+        updated_at: '2026-01-01T00:00:00.000Z',
+      },
+      {
+        object_id: 'obj_import_task',
+        spec_urn: SPEC_URNS.TASK,
+        schema_version: '1.1.0',
+        raw_entry_ids: [],
+        tags: [],
+        privacy: { local_only: false, allow_vector: true },
+        payload: { title: '导入任务', goal: '旧目标字段', state: 'queued' },
+        field_locks: {},
+        version_hlc: '0000000001000-00000-devA',
+        created_at: '2026-01-01T00:00:00.000Z',
+        updated_at: '2026-01-01T00:00:00.000Z',
+      },
+    ],
+    relations: [],
+    sync_ops: [],
+    snapshots: [],
+  };
+  const result = await repo.importBundle(legacyBundle);
+  assert.equal(result.objects, 2);
+  const note = await repo.getObject('obj_import_note');
+  assert.equal(note?.payload.content, '旧字段正文');
+  assert.equal(note?.payload.status, 'writing');
+  assert.equal(typeof note?.payload.pinned_at, 'string');
+  const task = await repo.getObject('obj_import_task');
+  assert.equal(task?.payload.content, '旧目标字段');
+  assert.equal(task?.payload.status, 'queued');
+  assert.deepEqual((await repo.query('旧字段正文')).map((r) => r.object_id), ['obj_import_note']);
 });

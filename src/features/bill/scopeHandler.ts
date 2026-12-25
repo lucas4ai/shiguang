@@ -151,8 +151,8 @@ export function parseBillReminderCommand(text: string): BillReminderCommand | nu
 
 /**
  * Applies「标记已付」as ONE atomic batch (ADR-005 定稿 §1.4): the next due
- * date is anchored on the previous `next_due_at` and the changed fields
- * (status + next_due_at) land in a single read/write/refresh cycle instead
+ * date is anchored on the previous `due_at` and the changed fields
+ * (status + due_at) land in a single read/write/refresh cycle instead
  * of three interleaved single-field patches.
  */
 export async function applyBillMarkPaid(
@@ -163,11 +163,11 @@ export async function applyBillMarkPaid(
   const title = getObjectTitle(obj);
   const patch = buildBillPaidPatch(obj, now);
   await ctx.patchObjectFields(obj, {
-    next_due_at: patch.next_due_at,
+    due_at: patch.due_at,
     status: patch.status,
   });
-  const dueText = patch.next_due_at
-    ? `，下次扣款日 ${patch.next_due_at}`
+  const dueText = patch.due_at
+    ? `，下次扣款日 ${patch.due_at}`
     : '（一次性账单，无下次扣款）';
   return {
     handled: true,
@@ -196,18 +196,18 @@ export async function handleBillTypeCommand(
     if (!title || amount === null) return { handled: false };
     const dayRaw = createMatch[3];
     let billing_cycle: 'one_time' | 'monthly' = 'one_time';
-    let next_due_at: string | null = null;
+    let due_at: string | null = null;
     if (dayRaw) {
       const day = parseDayNumber(dayRaw);
       if (day === null) return { handled: false };
       billing_cycle = 'monthly';
       // 无时区 YYYY-MM-DD（ADR-005 定稿 §1.2）。
-      next_due_at = nextMonthlyDue(day, new Date());
+      due_at = nextMonthlyDue(day, new Date());
     }
     const payload = {
       ...buildQuickBillPayload(title, amount),
       billing_cycle,
-      next_due_at,
+      due_at,
     };
     const created = await ctx.createObject(BILL_URN, payload);
     const cycleText =
@@ -253,7 +253,7 @@ export async function handleBillTypeCommand(
       await applyBillMarkPaid(ctx, bill, now);
       const patch = buildBillPaidPatch(bill, now);
       summaries.push(
-        `「${getObjectTitle(bill)}」${patch.next_due_at ? `→ ${patch.next_due_at}` : '（一次性）'}`
+        `「${getObjectTitle(bill)}」${patch.due_at ? `→ ${patch.due_at}` : '（一次性）'}`
       );
     }
     return {
@@ -321,14 +321,14 @@ export async function handleBillObjectCommand(
         ? target.payload.reminder_at
         : null;
     // 用户显式给出日期/时刻（「设置提醒 2027-01-19 20:30」）时，用户说的那个日期优先；
-    // 否则从 next_due_at 派生（到期当天 09:00 或提前 N 天）；两者都没有就不瞎猜，提示先设扣款日。
+    // 否则从 due_at 派生（到期当天 09:00 或提前 N 天）；两者都没有就不瞎猜，提示先设扣款日。
     const explicitDay = /(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})/.exec(text);
     const plan = explicitDay
       ? planBillReminder(
           `${explicitDay[1]}-${explicitDay[2].padStart(2, '0')}-${explicitDay[3].padStart(2, '0')}`,
           { atTime: reminderCommand.atTime ?? undefined }
         )
-      : planBillReminder(target.payload.next_due_at, {
+      : planBillReminder(target.payload.due_at, {
           daysBefore: reminderCommand.daysBefore,
           atTime: reminderCommand.atTime ?? undefined,
         });

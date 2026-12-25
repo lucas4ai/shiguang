@@ -213,18 +213,12 @@ export function objectToMarkdown(obj: ShiguangObject): string {
   if (typeof p.summary === 'string' && p.summary) {
     lines.push(`> ${p.summary}`, '');
   }
-  if (typeof p.body_md === 'string' && p.body_md) {
-    lines.push(p.body_md, '');
-  } else if (typeof p.body === 'string' && p.body) {
-    lines.push(p.body, '');
-  } else if (typeof p.snapshot_md === 'string' && p.snapshot_md) {
-    lines.push(p.snapshot_md, '');
+  if (typeof p.content === 'string' && p.content) {
+    lines.push(obj.spec_urn === SPEC_URNS.TASK ? `目标：${p.content}` : p.content, '');
   } else if (typeof p.notes === 'string' && p.notes) {
     lines.push(p.notes, '');
   } else if (typeof p.caption === 'string' && p.caption) {
     lines.push(p.caption, '');
-  } else if (typeof p.goal === 'string' && p.goal) {
-    lines.push(`目标：${p.goal}`, '');
   }
 
   if (typeof p.ocr_text === 'string' && p.ocr_text) {
@@ -232,7 +226,8 @@ export function objectToMarkdown(obj: ShiguangObject): string {
   }
 
   if (Array.isArray(p.key_points) && p.key_points.length > 0) {
-    lines.push('## 关键要点', '', ...p.key_points.map((point) => `- ${String(point)}`), '');
+    const heading = obj.spec_urn === SPEC_URNS.CLIP ? '高亮摘录' : '关键要点';
+    lines.push(`## ${heading}`, '', ...p.key_points.map((point) => `- ${String(point)}`), '');
   }
 
   if (Array.isArray(p.subtasks) && p.subtasks.length > 0) {
@@ -242,14 +237,6 @@ export function objectToMarkdown(obj: ShiguangObject): string {
         const item = s as { text?: string; done?: boolean };
         lines.push(`- [${item.done ? 'x' : ' '}] ${item.text ?? ''}`);
       }
-    }
-    lines.push('');
-  }
-
-  if (Array.isArray(p.highlights) && p.highlights.length > 0) {
-    lines.push('## 高亮摘录', '');
-    for (const h of p.highlights) {
-      lines.push(`- ${String(h)}`);
     }
     lines.push('');
   }

@@ -16,9 +16,9 @@ import {
   taskStateOf,
 } from './task-fields';
 
-test('Task schema v1.1 adds requested_by / estimate_minutes with lww and keeps legacy payloads valid', () => {
+test('Task schema v1.2 unifies content/status and keeps requested_by / estimate_minutes', () => {
   const spec = getSpec(SPEC_URNS.TASK);
-  assert.equal(spec?.schema_version, '1.1.0');
+  assert.equal(spec?.schema_version, '1.2.0');
   assert.deepEqual(spec?.payload_schema.properties.requested_by, {
     type: ['string', 'null'],
     description: '发起人（谁请求执行该任务；v1.1 可选字段）',
@@ -26,10 +26,11 @@ test('Task schema v1.1 adds requested_by / estimate_minutes with lww and keeps l
   assert.equal((spec?.payload_schema.properties.estimate_minutes as { type: unknown })?.type?.toString(), 'number,null');
   assert.equal((spec?.merge_rules as Record<string, string>).requested_by, 'lww');
   assert.equal((spec?.merge_rules as Record<string, string>).estimate_minutes, 'lww');
-  assert.deepEqual(spec?.payload_schema.required, ['title', 'goal', 'state']);
+  assert.deepEqual(spec?.payload_schema.required, ['title', 'content', 'status']);
   assert.equal(spec?.payload_schema.additionalProperties, true);
-  assert.ok(spec?.search_index.body_fields.includes('goal'));
-  assert.equal(spec?.search_index.body_fields.filter((f) => f === 'goal').length, 1);
+  assert.ok(spec?.search_index.body_fields.includes('content'));
+  assert.equal(spec?.search_index.body_fields.filter((f) => f === 'content').length, 1);
+  assert.equal(spec?.merge_rules.content, 'crdt');
 });
 
 test('normalizeTaskState / normalizeTaskPermissionScope reject unknown values safely', () => {
@@ -39,7 +40,7 @@ test('normalizeTaskState / normalizeTaskPermissionScope reject unknown values sa
   assert.equal(normalizeTaskState('finished', 'failed'), 'failed');
   assert.equal(normalizeTaskPermissionScope('network'), 'network');
   assert.equal(normalizeTaskPermissionScope('root'), null);
-  assert.equal(taskStateOf({ payload: { state: 'running' } }), 'running');
+  assert.equal(taskStateOf({ payload: { status: 'running' } }), 'running');
   assert.equal(taskPermissionScopeOf({ payload: { permission_scope: 'exec' } }), 'exec');
 });
 

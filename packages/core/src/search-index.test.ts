@@ -217,17 +217,17 @@ test('buildDocTokenFields: per-field text map applies per-object weights', () =>
     fields: {
       title: '同步协议',
       aliases: '双链别名',
-      body_md: '同步协议的正文',
+      content: '同步协议的正文',
       tags: '同步',
       history: '同步历史',
     },
   });
   const map = buildDocTokenFields(doc);
-  assert.deepEqual(map.get('同步'), ['title', 'body_md', 'tags', 'history']);
+  assert.deepEqual(map.get('同步'), ['title', 'content', 'tags', 'history']);
   const postings = tokenPostingsForDoc(SPEC_URNS.NOTE, doc.object_id, map.get('同步')!);
   assert.deepEqual(postings.map((p) => [p.field, p.weight]), [
     ['title', 3],
-    ['body_md', 1],
+    ['content', 1],
     ['tags', 2.5],
     ['history', 0.5],
   ]);

@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import {
-  appendClipHighlight,
+  appendClipKeyPoint,
   buildClipCreatePayload,
-  clipHighlightsOf,
+  clipKeyPointsOf,
   clipHostnameOf,
-  clipReadingProgressOf,
+  clipProgressOf,
   clipReviewCounts,
-  clipSavedAtOf,
+  clipCapturedAtOf,
   clipSiteNameOf,
   clipSourceUrlOf,
   extractClipUrl,
@@ -17,9 +17,9 @@ import {
   isClipReviewed,
   matchesClipReviewFilter,
   normalizeClipTitle,
-  removeClipHighlightAt,
+  removeClipKeyPointAt,
   safeExternalUrl,
-  sortClipsBySavedDesc,
+  sortClipsByCapturedDesc,
 } from './clipUtils';
 
 function makeClip(payload: Record<string, unknown>, extra: Partial<ShiguangObject> = {}): ShiguangObject {
@@ -76,45 +76,45 @@ test('clipSiteNameOf prefers site_name then hostname then 未知来源', () => {
   assert.equal(clipSiteNameOf(broken), '未知来源');
 });
 
-test('clipHighlightsOf normalizes strings, trims and dedupes', () => {
+test('clipKeyPointsOf normalizes strings, trims and dedupes', () => {
   const obj = makeClip({
-    highlights: ['  A 摘录 ', 'A 摘录', 42, '', 'B 摘录', null],
+    key_points: ['  A 摘录 ', 'A 摘录', 42, '', 'B 摘录', null],
   });
-  assert.deepEqual(clipHighlightsOf(obj), ['A 摘录', 'B 摘录']);
-  assert.deepEqual(clipHighlightsOf(makeClip({ highlights: 'not-array' })), []);
-  assert.deepEqual(clipHighlightsOf(makeClip({})), []);
+  assert.deepEqual(clipKeyPointsOf(obj), ['A 摘录', 'B 摘录']);
+  assert.deepEqual(clipKeyPointsOf(makeClip({ key_points: 'not-array' })), []);
+  assert.deepEqual(clipKeyPointsOf(makeClip({})), []);
 });
 
-test('appendClipHighlight trims and rejects blank / exact duplicates', () => {
-  assert.deepEqual(appendClipHighlight(['A'], ' B '), ['A', 'B']);
-  assert.equal(appendClipHighlight(['A'], '   '), null);
-  assert.equal(appendClipHighlight(['A'], 'A'), null);
+test('appendClipKeyPoint trims and rejects blank / exact duplicates', () => {
+  assert.deepEqual(appendClipKeyPoint(['A'], ' B '), ['A', 'B']);
+  assert.equal(appendClipKeyPoint(['A'], '   '), null);
+  assert.equal(appendClipKeyPoint(['A'], 'A'), null);
 });
 
-test('removeClipHighlightAt removes only the requested index', () => {
-  assert.deepEqual(removeClipHighlightAt(['A', 'B', 'C'], 1), ['A', 'C']);
-  assert.deepEqual(removeClipHighlightAt(['A'], 5), ['A']);
-  assert.deepEqual(removeClipHighlightAt(['A'], -1), ['A']);
+test('removeClipKeyPointAt removes only the requested index', () => {
+  assert.deepEqual(removeClipKeyPointAt(['A', 'B', 'C'], 1), ['A', 'C']);
+  assert.deepEqual(removeClipKeyPointAt(['A'], 5), ['A']);
+  assert.deepEqual(removeClipKeyPointAt(['A'], -1), ['A']);
 });
 
-test('clipSavedAtOf falls back to envelope created_at on 1.0.0 objects', () => {
-  const explicit = makeClip({ saved_at: '2026-03-05T00:00:00.000Z' });
-  assert.deepEqual(clipSavedAtOf(explicit), { savedAt: '2026-03-05T00:00:00.000Z', explicit: true });
+test('clipCapturedAtOf falls back to envelope created_at on 1.0.0 objects', () => {
+  const explicit = makeClip({ captured_at: '2026-03-05T00:00:00.000Z' });
+  assert.deepEqual(clipCapturedAtOf(explicit), { capturedAt: '2026-03-05T00:00:00.000Z', explicit: true });
   const fallback = makeClip({});
-  assert.deepEqual(clipSavedAtOf(fallback), {
-    savedAt: '2026-02-01T08:00:00.000Z',
+  assert.deepEqual(clipCapturedAtOf(fallback), {
+    capturedAt: '2026-02-01T08:00:00.000Z',
     explicit: false,
   });
-  const invalid = makeClip({ saved_at: 'not-a-date' });
-  assert.equal(clipSavedAtOf(invalid).explicit, false);
+  const invalid = makeClip({ captured_at: 'not-a-date' });
+  assert.equal(clipCapturedAtOf(invalid).explicit, false);
 });
 
-test('clipReadingProgressOf clamps to 0-1 and rejects non-numbers', () => {
-  assert.equal(clipReadingProgressOf(makeClip({ reading_progress: 0.42 })), 0.42);
-  assert.equal(clipReadingProgressOf(makeClip({ reading_progress: 1.7 })), 1);
-  assert.equal(clipReadingProgressOf(makeClip({ reading_progress: -0.5 })), 0);
-  assert.equal(clipReadingProgressOf(makeClip({ reading_progress: 'half' })), null);
-  assert.equal(clipReadingProgressOf(makeClip({})), null);
+test('clipProgressOf clamps to 0-1 and rejects non-numbers', () => {
+  assert.equal(clipProgressOf(makeClip({ progress: 0.42 })), 0.42);
+  assert.equal(clipProgressOf(makeClip({ progress: 1.7 })), 1);
+  assert.equal(clipProgressOf(makeClip({ progress: -0.5 })), 0);
+  assert.equal(clipProgressOf(makeClip({ progress: 'half' })), null);
+  assert.equal(clipProgressOf(makeClip({})), null);
 });
 
 test('review state derives from reviewed_at', () => {
@@ -132,13 +132,13 @@ test('review state derives from reviewed_at', () => {
   assert.equal(matchesClipReviewFilter(unreviewed, 'all'), true);
 });
 
-test('sortClipsBySavedDesc orders by saved time then updated_at', () => {
+test('sortClipsByCapturedDesc orders by captured time then updated_at', () => {
   const old = makeClip({}, { created_at: '2026-01-01T00:00:00.000Z' });
-  const mid = makeClip({ saved_at: '2026-01-15T00:00:00.000Z' });
-  const fresh = makeClip({ saved_at: '2026-02-20T00:00:00.000Z' });
-  const sorted = sortClipsBySavedDesc([old, mid, fresh]);
+  const mid = makeClip({ captured_at: '2026-01-15T00:00:00.000Z' });
+  const fresh = makeClip({ captured_at: '2026-02-20T00:00:00.000Z' });
+  const sorted = sortClipsByCapturedDesc([old, mid, fresh]);
   assert.deepEqual(
-    sorted.map((o) => clipSavedAtOf(o).savedAt),
+    sorted.map((o) => clipCapturedAtOf(o).capturedAt),
     ['2026-02-20T00:00:00.000Z', '2026-01-15T00:00:00.000Z', '2026-01-01T00:00:00.000Z']
   );
 });
@@ -156,14 +156,14 @@ test('groupClipsBySite buckets by effective site name', () => {
 
 test('buildClipCreatePayload derives title/site from hostname when title missing', () => {
   const payload = buildClipCreatePayload('https://www.sqlite.org/fts5.html', null, {
-    savedAt: '2026-03-01T00:00:00.000Z',
+    capturedAt: '2026-03-01T00:00:00.000Z',
   });
   assert.equal(payload.title, 'sqlite.org');
   assert.equal(payload.site_name, 'sqlite.org');
   assert.equal(payload.source_url, 'https://www.sqlite.org/fts5.html');
-  assert.equal(payload.saved_at, '2026-03-01T00:00:00.000Z');
+  assert.equal(payload.captured_at, '2026-03-01T00:00:00.000Z');
   assert.equal(payload.reviewed_at, null);
-  assert.deepEqual(payload.highlights, []);
+  assert.deepEqual(payload.key_points, []);
 
   const titled = buildClipCreatePayload('https://example.com/x', '自定义标题');
   assert.equal(titled.title, '自定义标题');

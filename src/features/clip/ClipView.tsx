@@ -38,7 +38,7 @@ import {
   groupClipsBySite,
   isClipObject,
   matchesClipReviewFilter,
-  sortClipsBySavedDesc,
+  sortClipsByCapturedDesc,
   type ClipReviewFilter,
 } from './clipUtils';
 import { triggerFileDownload } from '../../utils/format';
@@ -119,7 +119,7 @@ export default function ClipView({
   const counts = useMemo(() => clipReviewCounts(clips), [clips]);
 
   const filtered = useMemo(
-    () => sortClipsBySavedDesc(clips.filter((obj) => matchesClipReviewFilter(obj, reviewFilter))),
+    () => sortClipsByCapturedDesc(clips.filter((obj) => matchesClipReviewFilter(obj, reviewFilter))),
     [clips, reviewFilter]
   );
 

@@ -2,14 +2,12 @@
  * Task (任务) v1 payload helpers.
  *
  * A task is an asynchronous, permission-controlled execution unit:
- * `goal` describes what to do, `state` tracks the Linear-style workflow
- * (queued → awaiting_approval → running → completed/failed),
+ * `content` describes what to do (execution target, crdt), `status` tracks the
+ * Linear-style workflow (queued → awaiting_approval → running → completed/failed),
  * `permission_scope` declares the capability boundary, and `logs` /
  * `artifacts` make execution traceable (GitHub Issues style).
  *
- * Everything here is additive and backwards compatible: legacy 1.0.0
- * payloads without `requested_by` / `estimate_minutes` stay readable, and
- * unknown payload fields keep passing through untouched (Protobuf rule).
+ * Unknown payload fields keep passing through untouched.
  */
 
 export type TaskState = 'queued' | 'awaiting_approval' | 'running' | 'completed' | 'failed';
@@ -71,8 +69,10 @@ export function normalizeTaskPermissionScope(value: unknown): TaskPermissionScop
 /** Typed helper for the task v1 payload. All non-required fields are optional. */
 export interface TaskPayload extends Record<string, unknown> {
   title: string;
-  goal: string;
-  state: TaskState;
+  /** 执行目标（merge 规则 crdt）。 */
+  content: string;
+  /** 任务状态（merge 规则 lww）。 */
+  status: TaskState;
   permission_scope?: TaskPermissionScope;
   summary?: string;
   artifacts?: TaskArtifactItem[];
@@ -85,9 +85,9 @@ export interface TaskPayload extends Record<string, unknown> {
   estimate_minutes?: number | null;
 }
 
-/** Resolves the workflow state of a task object, defaulting to `queued`. */
+/** Resolves the workflow status of a task object, defaulting to `queued`. */
 export function taskStateOf(obj: { payload: Record<string, unknown> }): TaskState {
-  return normalizeTaskState(obj.payload.state);
+  return normalizeTaskState(obj.payload.status);
 }
 
 export function taskPermissionScopeOf(obj: {

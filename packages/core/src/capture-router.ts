@@ -86,7 +86,7 @@ function containment(input: Set<string>, candidate: Set<string>): number {
 export function objectRoutingText(obj: ShiguangObject): string {
   const payload = obj.payload ?? {};
   const parts: string[] = [];
-  for (const key of ['title', 'summary', 'caption', 'notes', 'body', 'body_md', 'goal']) {
+  for (const key of ['title', 'summary', 'caption', 'notes', 'content', 'ocr_text']) {
     const value = payload[key];
     if (typeof value === 'string' && value.trim()) parts.push(value);
   }

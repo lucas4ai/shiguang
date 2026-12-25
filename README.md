@@ -52,7 +52,8 @@ AI 路由由 `.env` 决定（`AI_CHAT_*` / `AI_EMBEDDING_*` / `AI_ASR_*`），�
 | [docs/adr/003-retrieval.md](docs/adr/003-retrieval.md) | bigram 倒排 + 语义召回 |
 | [docs/adr/004-ai-orchestration.md](docs/adr/004-ai-orchestration.md) | AI 分流链路与幂等 |
 | [docs/adr/005-object-recipes.md](docs/adr/005-object-recipes.md) | 对象内核 + 固定/自定义对象（§6 实施状态） |
-| [docs/schema-contract.md](docs/schema-contract.md) | Schema 不变式 + 自定义 spec 生成约束 |
+| [docs/schema-core.md](docs/schema-core.md) | 统一核心字段表 + 类型调色板 + 对象×核心字段覆盖表 + 自定义扩展计划 |
+| [docs/schema-contract.md](docs/schema-contract.md) | Schema 不变式 + 阶段规则（上线前破坏性重构 / 上线后只增不减） + 自定义 spec 生成约束 |
 | [docs/schema-inventory.md](docs/schema-inventory.md) | 七对象字段清单 + custom_specs 注册机制 |
 | [docs/api-contract.md](docs/api-contract.md) | HTTP API 契约（错误码 / Origin 白名单 / prompt 允许清单 / E2E 场景） |
 | [docs/object-ui-contract.md](docs/object-ui-contract.md) | 共享设计层 + 对象专属目录所有权 + 布局铁律（§4.4） |

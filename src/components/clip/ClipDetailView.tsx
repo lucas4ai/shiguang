@@ -18,17 +18,17 @@ import { MetaChip, StatusBadge, TagRow } from '../shared';
 import { formatFullTime, formatShortTime, getObjectTitle } from '../../utils/format';
 import { DESIGN_TYPE_SCALE, RADIUS, BORDER } from '../../design/designTokens';
 import {
-  appendClipHighlight,
+  appendClipKeyPoint,
   buildClipMarkdown,
-  clipHighlightsOf,
-  clipReadingProgressOf,
+  clipCapturedAtOf,
+  clipContentOf,
+  clipKeyPointsOf,
+  clipProgressOf,
   clipReviewedAtOf,
-  clipSavedAtOf,
   clipSiteNameOf,
   clipSlugOf,
-  clipSnapshotOf,
   clipSourceUrlOf,
-  removeClipHighlightAt,
+  removeClipKeyPointAt,
   safeExternalUrl,
 } from '../../features/clip/clipUtils';
 import { triggerFileDownload } from '../../utils/format';
@@ -65,12 +65,12 @@ export function ClipDetailView({
   const siteName = clipSiteNameOf(obj);
   const safeUrl = safeExternalUrl(clipSourceUrlOf(obj));
   const rawUrl = clipSourceUrlOf(obj);
-  const highlights = clipHighlightsOf(obj);
-  const snapshot = clipSnapshotOf(obj);
+  const keyPoints = clipKeyPointsOf(obj);
+  const content = clipContentOf(obj);
   const reviewedAt = clipReviewedAtOf(obj);
   const reviewed = reviewedAt !== null;
-  const saved = clipSavedAtOf(obj);
-  const progress = clipReadingProgressOf(obj);
+  const captured = clipCapturedAtOf(obj);
+  const progress = clipProgressOf(obj);
   const editable = typeof onSaveField === 'function';
 
   const patchField = async (path: string, value: unknown) => {
@@ -94,14 +94,14 @@ export function ClipDetailView({
   };
 
   const commitHighlight = () => {
-    const next = appendClipHighlight(highlights, draft);
+    const next = appendClipKeyPoint(keyPoints, draft);
     if (!next) {
       setHint(draft.trim() ? '该摘录已存在，无需重复添加。' : null);
       return;
     }
     setDraft('');
     setHint(null);
-    void patchField('payload.highlights', next);
+    void patchField('payload.key_points', next);
   };
 
   /** 导出这条剪藏为 Markdown（高亮 + 快照 + 来源，Blob 下载）。 */
@@ -183,22 +183,22 @@ export function ClipDetailView({
           )}
           <MetaChip
             icon={Bookmark}
-            tone={saved.explicit ? 'default' : 'muted'}
-            label={`收藏时间 ${formatFullTime(saved.savedAt)}`}
+            tone={captured.explicit ? 'default' : 'muted'}
+            label={`收藏时间 ${formatFullTime(captured.capturedAt)}`}
             title={
-              saved.explicit
-                ? `收藏时间（payload.saved_at）${formatFullTime(saved.savedAt)}`
-                : `收藏时间未知，使用创建时间 ${formatFullTime(saved.savedAt)}`
+              captured.explicit
+                ? `收藏时间（payload.captured_at）${formatFullTime(captured.capturedAt)}`
+                : `收藏时间未知，使用创建时间 ${formatFullTime(captured.capturedAt)}`
             }
           >
-            {formatShortTime(saved.savedAt)}
+            {formatShortTime(captured.capturedAt)}
           </MetaChip>
           {progress !== null && (
             <MetaChip
               icon={BookOpen}
               tone="muted"
               label={`阅读进度 ${Math.round(progress * 100)}%`}
-              title={`阅读进度（payload.reading_progress）${Math.round(progress * 100)}%`}
+              title={`阅读进度（payload.progress）${Math.round(progress * 100)}%`}
             >
               <span className="tabular-nums">已读 {Math.round(progress * 100)}%</span>
             </MetaChip>
@@ -230,18 +230,18 @@ export function ClipDetailView({
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
             <Bookmark className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
-            高亮摘录（{highlights.length}）
+            高亮摘录（{keyPoints.length}）
           </h3>
           {hint && <span className="text-[11px] text-ink-muted">{hint}</span>}
         </div>
 
-        {highlights.length === 0 ? (
+        {keyPoints.length === 0 ? (
           <p className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-xs text-ink-muted`}>
             还没有摘录，从原文里挑几句值得回看的话存进来。
           </p>
         ) : (
           <ul className="space-y-2">
-            {highlights.map((highlight, index) => (
+            {keyPoints.map((highlight, index) => (
               <li
                 key={`${index}-${highlight.slice(0, 24)}`}
                 className={`group relative ${RADIUS.control} border-l-2 border-accent/50 bg-surface px-3.5 py-2.5`}
@@ -255,7 +255,7 @@ export function ClipDetailView({
                     aria-label={`删除摘录：${highlight.slice(0, 12)}${highlight.length > 12 ? '…' : ''}`}
                     title="删除该摘录"
                     disabled={busy}
-                    onClick={() => void patchField('payload.highlights', removeClipHighlightAt(highlights, index))}
+                    onClick={() => void patchField('payload.key_points', removeClipKeyPointAt(keyPoints, index))}
                     className="absolute right-2 top-2 rounded-md p-1 text-ink-muted opacity-100 transition-colors hover:bg-surface-muted hover:text-red-600 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:opacity-0 sm:group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -304,11 +304,11 @@ export function ClipDetailView({
           <BookOpen className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
           离线快照
         </h3>
-        {snapshot.trim() ? (
+        {content.trim() ? (
           <div
             className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-4 py-3 max-h-[720px] overflow-y-auto`}
           >
-            <MarkdownRenderer markdown={snapshot} />
+            <MarkdownRenderer markdown={content} />
           </div>
         ) : (
           <p className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-xs text-ink-muted`}>

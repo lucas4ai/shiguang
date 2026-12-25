@@ -224,7 +224,7 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_todo_01',
       spec_urn: SPEC_URNS.TODO,
-      schema_version: '1.0.0',
+      schema_version: '1.2.1',
       raw_entry_ids: ['raw_01'],
       tags: ['同步内核', '协议文档'],
       privacy: { local_only: false, allow_vector: true },
@@ -254,7 +254,7 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_media_01',
       spec_urn: SPEC_URNS.MEDIA,
-      schema_version: '1.0.0',
+      schema_version: '1.1.1',
       raw_entry_ids: ['raw_01'],
       tags: ['白板', '系统架构'],
       privacy: { local_only: false, allow_vector: true },
@@ -276,14 +276,14 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_note_01',
       spec_urn: SPEC_URNS.NOTE,
-      schema_version: '1.2.0',
+      schema_version: '1.4.0',
       raw_entry_ids: ['raw_06'],
       tags: ['设计原则', 'Web工作台'],
       privacy: { local_only: false, allow_vector: true },
       payload: buildNotePayload({
         title: '本地优先应用的 IndexedDB 数据建模实践',
         summary: '用对象仓库 + 手写倒排索引在浏览器里承载万级记录：从 store 设计、版本迁移到索引自愈的完整路径。',
-        body_md:
+        content:
           '### 核心判断\n\n本地优先应用的数据都在浏览器里，IndexedDB 的建模直接决定检索与同步上限。\n\n1. **一个 store 一类事实**：objects / raw_entries / sync_ops 分开存，杜绝大宽表。\n2. **版本迁移要自愈**：DB 升级时按 meta 标记重建派生索引，而不是要求用户清库。\n3. **派生数据可再生**：倒排索引、search_docs 都是对象仓库的投影，随时可从源数据重建。',
         key_points: [
           'token 倒排表用 token→postings 两级结构，写放大靠 diff-skip 控制',
@@ -291,11 +291,11 @@ export function createSeedDataset(): SeedDataset {
           '保留未知第三方 spec_urn 的通用只读降级卡片',
         ],
         category: '产品设计',
-        note_status: 'done',
+        status: 'done',
         aliases: ['IndexedDB 建模', '本地优先数据层'],
         media_refs: [blobs[2].blob_id],
         cover_ref: blobs[2].blob_id,
-        pinned: true,
+        pinned_at: t(34),
         render_mode: 'markdown',
       }),
       field_locks: {},
@@ -306,14 +306,14 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_note_02',
       spec_urn: SPEC_URNS.NOTE,
-      schema_version: '1.2.0',
+      schema_version: '1.4.0',
       raw_entry_ids: [],
       tags: ['架构评审', '会议纪要'],
       privacy: { local_only: false, allow_vector: true },
       payload: buildNotePayload({
         title: '周四架构评审会议纪要',
         summary: '确定 OpLog 快照压缩阈值、WebDAV 增量包加密与下周二同步协议说明交付节点。',
-        body_md:
+        content:
           '## 会议信息\n\n- **时间**：周四 14:00 – 15:30\n- **地点**：三层玻璃会议室\n- **参与人**：产品、客户端、服务端\n\n## 讨论结论\n\n| 议题 | 结论 | 负责人 |\n| --- | --- | --- |\n| 快照压缩 | 每 100 条 SyncOp 写入一次检查点 | 客户端 |\n| 增量包加密 | HMAC-SHA256 + 分片续传 | 服务端 |\n| 协议文档 | 下周二前输出 v1 可读版本 | 产品 |\n\n> 决策：先保证本地优先写入路径不受同步阻塞，再逐步接入 WebDAV 通道。\n\n## 待办\n\n- [x] 补齐 object_snapshots 检查点策略\n- [ ] 输出同步协议说明 v1\n- [ ] 和设计确认白板聚合草稿的交互',
         key_points: [
           '每 100 条 SyncOp 触发一次 object_snapshots 检查点',
@@ -321,11 +321,11 @@ export function createSeedDataset(): SeedDataset {
           '下周二前输出 v1 同步协议说明',
         ],
         category: '会议纪要',
-        note_status: 'done',
+        status: 'done',
         aliases: ['架构评审记录'],
         media_refs: [blobs[0].blob_id],
         cover_ref: blobs[0].blob_id,
-        pinned: false,
+        pinned_at: null,
         render_mode: 'markdown',
         reviewed_at: t(5),
       }),
@@ -337,14 +337,14 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_note_03',
       spec_urn: SPEC_URNS.NOTE,
-      schema_version: '1.2.0',
+      schema_version: '1.4.0',
       raw_entry_ids: [],
       tags: ['SQLite', '全文检索'],
       privacy: { local_only: false, allow_vector: true },
       payload: buildNotePayload({
         title: 'SQLite FTS5 中文分词方案对比',
         summary: '对比 unicode61、trigram 与自定义分词器在中文场景下的索引体积、召回与查询延迟。',
-        body_md:
+        content:
           '## 背景\n\n浏览器的 OPFS + SQLite WASM 环境下，需要一套不依赖服务端的中文全文检索方案。\n\n## 方案对比\n\n| 分词器 | 中文召回 | 索引体积 | 备注 |\n| --- | --- | --- | --- |\n| unicode61 | 弱 | 小 | 中文整段成为单个 token |\n| trigram | 强 | 大 | 子串 ≥3 字可命中 |\n| 自定义分词 | 可控 | 中 | 需要内置轻量词典 |\n\n## 初步建议\n\n1. 优先验证 `trigram` 在 10 万条中文文档下的索引体积。\n2. 用外部内容表模式配合 `search_docs` 派生表，避免正文重复存储。\n\nBM25 打分公式：\n\n$$\n\\mathrm{score}(q,d) = \\sum_{t \\in q} \\mathrm{IDF}(t) \\cdot \\frac{f(t,d)(k_1+1)}{f(t,d) + k_1(1-b+b\\frac{|d|}{\\mathrm{avgdl}})}\n$$\n\n查询复杂度约为 $O(n \\log n)$，需要在浏览器端实测。\n\n```sql\nCREATE VIRTUAL TABLE search_fts USING fts5(\n  title, body, content=\'search_docs\', tokenize=\'trigram\'\n);\n```',
         key_points: [
           'trigram 支持 ≥3 字子串匹配但索引膨胀明显',
@@ -352,9 +352,9 @@ export function createSeedDataset(): SeedDataset {
           'contentless 虚表适合与 search_docs 派生表配合',
         ],
         category: '技术调研',
-        note_status: 'writing',
+        status: 'writing',
         aliases: ['FTS5 中文分词调研'],
-        pinned: false,
+        pinned_at: null,
         render_mode: 'markdown',
       }),
       field_locks: {},
@@ -365,14 +365,14 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_note_04',
       spec_urn: SPEC_URNS.NOTE,
-      schema_version: '1.2.0',
+      schema_version: '1.4.0',
       raw_entry_ids: [],
       tags: ['复盘', '计划'],
       privacy: { local_only: false, allow_vector: true },
       payload: buildNotePayload({
         title: '十二月个人复盘与下月计划',
         summary: '回顾十二月的阅读、写作与运动习惯，确定下月的三个重点目标。',
-        body_md:
+        content:
           '## 本月做得不错的事\n\n- 完成了 IndexedDB 数据建模实践笔记的初稿\n- 保持了每周 3 次以上的运动频率\n- 把零散的会议记录统一迁移到了笔记对象里\n\n## 需要调整的地方\n\n> 输出节奏不稳定，常常集中在月底补写。\n\n## 下月三个重点\n\n- [ ] 每周完成一篇 800 字以上的技术笔记\n- [ ] 整理「个人知识管理」分类下的旧笔记\n- [ ] 每天固定 30 分钟运动时间',
         key_points: [
           '保持每周两次长文输出',
@@ -380,9 +380,9 @@ export function createSeedDataset(): SeedDataset {
           '每天 30 分钟运动',
         ],
         category: '个人成长',
-        note_status: 'draft',
+        status: 'draft',
         aliases: ['12 月复盘'],
-        pinned: false,
+        pinned_at: null,
         render_mode: 'markdown',
       }),
       field_locks: {},
@@ -393,24 +393,24 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_note_05',
       spec_urn: SPEC_URNS.NOTE,
-      schema_version: '1.2.0',
+      schema_version: '1.4.0',
       raw_entry_ids: [],
       tags: ['同步内核', '协议设计'],
       privacy: { local_only: false, allow_vector: true },
       payload: buildNotePayload({
         title: '多模态输入分流协议设计草案',
         summary: '定义原始输入如何被 AI 分流为 todo / note / media 等对象，以及字段锁与合并护栏。',
-        body_md:
-          '## 设计目标\n\n让每一条原始输入都能被无歧义地归档到合适的对象类型，同时保留完整的血缘链。\n\n## 分流流程\n\n```mermaid\nflowchart LR\n  A[原始输入] --> B{AI 分流}\n  B --> C[todo 待办]\n  B --> D[note 笔记]\n  B --> E[media 视觉]\n  C & D & E --> F[field_locks 护栏]\n  F --> G[SyncOp 合并]\n```\n\n## 核心约束\n\n1. **原始输入不可变**：raw_entries 只增不改。\n2. **未知字段透传**：payload 未知字段原样保留。\n3. **人机边界清晰**：人工编辑过的字段立即写入 field_locks。\n\n## 字段合并规则\n\n| 字段 | 合并策略 | 说明 |\n| --- | --- | --- |\n| title | lww | 按 HLC 取最新 |\n| body_md | crdt | 文本增量收敛 |\n| key_points | append | 去重并集 |\n| aliases | append | 去重并集 |\n\n> 当 AI 重解析命中人工锁字段时，返回 skipped_locked 而不是静默覆盖。',
+        content:
+          '## 设计目标\n\n让每一条原始输入都能被无歧义地归档到合适的对象类型，同时保留完整的血缘链。\n\n## 分流流程\n\n```mermaid\nflowchart LR\n  A[原始输入] --> B{AI 分流}\n  B --> C[todo 待办]\n  B --> D[note 笔记]\n  B --> E[media 视觉]\n  C & D & E --> F[field_locks 护栏]\n  F --> G[SyncOp 合并]\n```\n\n## 核心约束\n\n1. **原始输入不可变**：raw_entries 只增不改。\n2. **未知字段透传**：payload 未知字段原样保留。\n3. **人机边界清晰**：人工编辑过的字段立即写入 field_locks。\n\n## 字段合并规则\n\n| 字段 | 合并策略 | 说明 |\n| --- | --- | --- |\n| title | lww | 按 HLC 取最新 |\n| content | crdt | 文本增量收敛 |\n| key_points | append | 去重并集 |\n| aliases | append | 去重并集 |\n\n> 当 AI 重解析命中人工锁字段时，返回 skipped_locked 而不是静默覆盖。',
         key_points: [
           '原始输入不可变，对象经 derived_from 关联',
           '人工编辑字段自动上锁，AI 重解析不得覆盖',
           '合并策略按字段 merge_rules 收敛',
         ],
         category: '协议设计',
-        note_status: 'done',
+        status: 'done',
         aliases: ['分流协议草案', 'Triage Spec'],
-        pinned: true,
+        pinned_at: t(20),
         render_mode: 'markdown',
       }),
       field_locks: {},
@@ -421,14 +421,14 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_note_06',
       spec_urn: SPEC_URNS.NOTE,
-      schema_version: '1.2.0',
+      schema_version: '1.4.0',
       raw_entry_ids: [],
       tags: ['读书笔记', '架构'],
       privacy: { local_only: false, allow_vector: true },
       payload: buildNotePayload({
         title: '读书摘录：数据密集型应用设计',
         summary: '关于编码演进、向前兼容与向后兼容的章节摘录与个人批注。',
-        body_md:
+        content:
           '## 第四章 · 编码与演进\n\n> 向前兼容与向后兼容要求旧代码在遇到新字段时保持静默保留，绝不随意丢弃未知字段。\n\n### 我的批注\n\n- 对象的「未知字段透传」正是向前兼容的具体实现。\n- 移除字段前需要保留一段只读兼容期，避免旧客户端直接解析失败。\n- 对跨端同步系统而言，merge 规则应当和编码格式一起版本化。',
         key_points: [
           '向前兼容：旧代码读新数据时保持静默保留',
@@ -436,9 +436,9 @@ export function createSeedDataset(): SeedDataset {
           '编码演进必须依赖显式的版本号或字段标记',
         ],
         category: '读书笔记',
-        note_status: 'archived',
+        status: 'archived',
         aliases: ['DDIA 摘录'],
-        pinned: false,
+        pinned_at: null,
         render_mode: 'markdown',
       }),
       field_locks: {},
@@ -449,7 +449,7 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_media_02',
       spec_urn: SPEC_URNS.MEDIA,
-      schema_version: '1.0.0',
+      schema_version: '1.1.1',
       raw_entry_ids: ['raw_02'],
       tags: ['票据', '报销'],
       privacy: { local_only: true, allow_vector: false },
@@ -470,15 +470,15 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_idea_01',
       spec_urn: SPEC_URNS.IDEA,
-      schema_version: '1.0.0',
+      schema_version: '1.1.0',
       raw_entry_ids: ['raw_03'],
       tags: ['多模态', '会议纪要'],
       privacy: { local_only: false, allow_vector: true },
       payload: {
         title: '多张白板照片按时间窗口自动聚合会议草稿',
-        body: '当用户在 30 分钟内连续拍摄多张白板或笔记照片时，不销毁、不合并原始 media 对象，而是在 object_relations 中创建 related_to 关系，自动衍生一份可编辑的 note 草稿。',
+        content: '当用户在 30 分钟内连续拍摄多张白板或笔记照片时，不销毁、不合并原始 media 对象，而是在 object_relations 中创建 related_to 关系，自动衍生一份可编辑的 note 草稿。',
         trigger_context: '连续整理周四评审白板照片时想到',
-        maturity: 'growing',
+        status: 'growing',
         next_question: '时间窗口阈值应该固定为 30 分钟，还是结合地理位置/日程事件动态判定？',
       },
       field_locks: {},
@@ -489,14 +489,14 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_task_01',
       spec_urn: SPEC_URNS.TASK,
-      schema_version: '1.0.0',
+      schema_version: '1.2.0',
       raw_entry_ids: ['raw_04'],
       tags: ['SQLite', '全文检索'],
       privacy: { local_only: false, allow_vector: true },
       payload: {
         title: '调研浏览器 OPFS SQLite FTS5 中文分词方案',
-        goal: '对比 unicode61、trigram 与轻量自定义分词器在 10 万条中文文档下的索引体积、查询延迟与重建耗时。',
-        state: 'awaiting_approval',
+        content: '对比 unicode61、trigram 与轻量自定义分词器在 10 万条中文文档下的索引体积、查询延迟与重建耗时。',
+        status: 'awaiting_approval',
         permission_scope: 'network',
         summary: '已生成本地调研提纲，等待用户授权联网抓取 SQLite FTS5 与 jieba-wasm 基准测试资料。',
         artifacts: [
@@ -515,7 +515,7 @@ export function createSeedDataset(): SeedDataset {
     {
       object_id: 'obj_clip_01',
       spec_urn: SPEC_URNS.CLIP,
-      schema_version: '1.0.0',
+      schema_version: '1.2.0',
       raw_entry_ids: ['raw_05'],
       tags: ['SQLite', '文档剪藏'],
       privacy: { local_only: false, allow_vector: true },
@@ -523,9 +523,9 @@ export function createSeedDataset(): SeedDataset {
         title: 'SQLite FTS5 Extension 官方参考',
         source_url: 'https://www.sqlite.org/fts5.html',
         site_name: 'sqlite.org',
-        snapshot_md:
+        content:
           'FTS5 是 SQLite 的第五代全文检索虚表模块。通过将业务对象投影到派生表 `search_docs` 并建立 `unicode61` 或 `trigram` 虚表，可以在完全不侵入业务主表结构的前提下实现全类型统一检索，且支持随时一键重建。',
-        highlights: [
+        key_points: [
           'trigram tokenizer 原生支持长度 >= 3 的中文子串匹配',
           '外部内容表模式可避免正文双重存储并支持全量重建',
         ],
@@ -625,7 +625,7 @@ export function createSeedDataset(): SeedDataset {
       app_id: 'shiguang-mobile-web',
       actor_kind: 'ai',
       op_type: 'set',
-      path: 'payload.maturity',
+      path: 'payload.status',
       merge_hint: 'lww',
       value_json: JSON.stringify('growing'),
       created_at: t(10),

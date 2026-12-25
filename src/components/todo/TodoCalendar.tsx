@@ -2,7 +2,7 @@
  * Zero-dependency month calendar for todos.
  *
  * Items land on their `due_at` day (fallback `reminder_at`). Each date cell
- * shows up to three compact chips (+N overflow), highlights today and marks
+ * shows up to three compact chips (+N overflow), emphasizes today and marks
  * overdue days with a red dot. Selecting a day expands an inline day panel
  * listing that day's todos as compact TodoRows.
  */

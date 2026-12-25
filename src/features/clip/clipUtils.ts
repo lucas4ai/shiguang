@@ -6,10 +6,10 @@
  * Semantics follow the object UI contract:
  * - `reviewed_at` (ISO | null) derives the shared 已回看/未回看 status.
  * - `source_url` is immutable; opening it is restricted to http/https.
- * - `highlights` merges with `append`; human edits write the full array via
- *   `patchObject`, so dedupe-on-read keeps rows stable.
- * - `saved_at` / `reading_progress` are v1.1 optional fields; both fall back
- *   gracefully on 1.0.0 objects (saved_at → envelope created_at).
+ * - `key_points` (摘录要点) merges with `append`; human edits write the full
+ *   array via `patchObject`, so dedupe-on-read keeps rows stable.
+ * - `captured_at` / `progress` are optional unified core fields; `captured_at`
+ *   falls back to the envelope `created_at` when absent.
  */
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import { formatFullTime } from '../../utils/format';
@@ -84,9 +84,9 @@ export function clipSiteNameOf(obj: ShiguangObject): string {
   return clipHostnameOf(clipSourceUrlOf(obj)) ?? '未知来源';
 }
 
-/** Normalized highlight list: strings only, trimmed, empty/dupes dropped. */
-export function clipHighlightsOf(obj: ShiguangObject): string[] {
-  const raw = obj.payload?.highlights;
+/** Normalized excerpt/key-point list: strings only, trimmed, empty/dupes dropped. */
+export function clipKeyPointsOf(obj: ShiguangObject): string[] {
+  const raw = obj.payload?.key_points;
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const out: string[] = [];
@@ -100,9 +100,9 @@ export function clipHighlightsOf(obj: ShiguangObject): string[] {
   return out;
 }
 
-/** Snapshot markdown (may be empty). */
-export function clipSnapshotOf(obj: ShiguangObject): string {
-  const raw = obj.payload?.snapshot_md;
+/** Offline snapshot markdown (`payload.content`, may be empty). */
+export function clipContentOf(obj: ShiguangObject): string {
+  const raw = obj.payload?.content;
   return typeof raw === 'string' ? raw : '';
 }
 
@@ -116,24 +116,24 @@ export function isClipReviewed(obj: ShiguangObject): boolean {
   return clipReviewedAtOf(obj) !== null;
 }
 
-export interface ClipSavedAtMeta {
-  savedAt: string;
-  /** True when payload.saved_at (v1.1) is present; false = envelope fallback. */
+export interface ClipCapturedAtMeta {
+  capturedAt: string;
+  /** True when payload.captured_at is present; false = envelope fallback. */
   explicit: boolean;
 }
 
-/** 收藏时间: payload.saved_at (v1.1) first, envelope created_at as fallback. */
-export function clipSavedAtOf(obj: ShiguangObject): ClipSavedAtMeta {
-  const raw = obj.payload?.saved_at;
+/** 收藏/保存时间: payload.captured_at first, envelope created_at as fallback. */
+export function clipCapturedAtOf(obj: ShiguangObject): ClipCapturedAtMeta {
+  const raw = obj.payload?.captured_at;
   if (typeof raw === 'string' && raw && !Number.isNaN(new Date(raw).getTime())) {
-    return { savedAt: raw, explicit: true };
+    return { capturedAt: raw, explicit: true };
   }
-  return { savedAt: obj.created_at, explicit: false };
+  return { capturedAt: obj.created_at, explicit: false };
 }
 
 /** Reading progress clamped to 0-1; null when absent or not a number. */
-export function clipReadingProgressOf(obj: ShiguangObject): number | null {
-  const raw = obj.payload?.reading_progress;
+export function clipProgressOf(obj: ShiguangObject): number | null {
+  const raw = obj.payload?.progress;
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return null;
   if (raw <= 0) return 0;
   if (raw >= 1) return 1;
@@ -144,7 +144,7 @@ export function clipReadingProgressOf(obj: ShiguangObject): number | null {
  * Appends one highlight (trimmed). Returns the next array, or null when the
  * text is blank / an exact duplicate (append merge keeps unions unique).
  */
-export function appendClipHighlight(
+export function appendClipKeyPoint(
   list: readonly string[],
   text: string
 ): string[] | null {
@@ -155,7 +155,7 @@ export function appendClipHighlight(
 }
 
 /** Removes the highlight at `index`; out-of-range indices return a copy. */
-export function removeClipHighlightAt(list: readonly string[], index: number): string[] {
+export function removeClipKeyPointAt(list: readonly string[], index: number): string[] {
   if (!Number.isInteger(index) || index < 0 || index >= list.length) return [...list];
   return list.filter((_, i) => i !== index);
 }
@@ -164,17 +164,18 @@ export function removeClipHighlightAt(list: readonly string[], index: number): s
 export function buildClipCreatePayload(
   url: string,
   title: string | null = null,
-  options: { savedAt?: string | null } = {}
+  options: { capturedAt?: string | null } = {}
 ): Record<string, unknown> {
   const host = clipHostnameOf(url);
   return {
     title: (title && title.trim()) || host || url,
     source_url: url,
     site_name: host ?? '',
-    snapshot_md: '',
-    highlights: [],
+    content: '',
+    key_points: [],
     reviewed_at: null,
-    saved_at: options.savedAt ?? new Date().toISOString(),
+    captured_at: options.capturedAt ?? new Date().toISOString(),
+    progress: null,
   };
 }
 
@@ -207,8 +208,8 @@ export function fuzzyMatchClipTitle<T extends ShiguangObject>(
     else if (hay.includes(needle)) score = 2;
     else if (needle.includes(hay)) score = 1;
     if (score === 0) continue;
-    const savedTs = new Date(clipSavedAtOf(obj).savedAt).getTime();
-    const bestTs = best ? new Date(clipSavedAtOf(best.obj).savedAt).getTime() : 0;
+    const savedTs = new Date(clipCapturedAtOf(obj).capturedAt).getTime();
+    const bestTs = best ? new Date(clipCapturedAtOf(best.obj).capturedAt).getTime() : 0;
     if (!best || score > best.score || (score === best.score && savedTs > bestTs)) {
       best = { obj, score };
     }
@@ -229,11 +230,11 @@ export function clipReviewCounts(list: readonly ShiguangObject[]): Record<ClipRe
   return counts;
 }
 
-/** Newest-first ordering by saved time (fallback created_at), then updated_at. */
-export function sortClipsBySavedDesc(list: readonly ShiguangObject[]): ShiguangObject[] {
+/** Newest-first ordering by captured time (fallback created_at), then updated_at. */
+export function sortClipsByCapturedDesc(list: readonly ShiguangObject[]): ShiguangObject[] {
   return [...list].sort((a, b) => {
-    const da = new Date(clipSavedAtOf(a).savedAt).getTime();
-    const db = new Date(clipSavedAtOf(b).savedAt).getTime();
+    const da = new Date(clipCapturedAtOf(a).capturedAt).getTime();
+    const db = new Date(clipCapturedAtOf(b).capturedAt).getTime();
     if (da !== db) return db - da;
     return b.updated_at.localeCompare(a.updated_at);
   });
@@ -270,8 +271,8 @@ export function clipSlugOf(title: string): string {
 
 /**
  * Builds the Readeck-style Markdown export for one clip: source info, saved /
- * reviewed timestamps, reading progress, highlight excerpts and the offline
- * snapshot. Pure string building so it is unit-testable without a DOM.
+ * reviewed timestamps, progress, excerpt key points and the offline
+ * snapshot (`content`). Pure string building so it is unit-testable without a DOM.
  */
 export function buildClipMarkdown(obj: ShiguangObject): string {
   const title = typeof obj.payload?.title === 'string' && obj.payload.title.trim()
@@ -282,23 +283,23 @@ export function buildClipMarkdown(obj: ShiguangObject): string {
   const siteName = clipSiteNameOf(obj);
   if (siteName) lines.push(`- 来源站点：${siteName}`);
   if (sourceUrl) lines.push(`- 原文链接：${sourceUrl}`);
-  lines.push(`- 收藏时间：${formatFullTime(clipSavedAtOf(obj).savedAt)}`);
+  lines.push(`- 收藏时间：${formatFullTime(clipCapturedAtOf(obj).capturedAt)}`);
   const reviewedAt = clipReviewedAtOf(obj);
   lines.push(
     reviewedAt ? `- 回看状态：已回看（${formatFullTime(reviewedAt)}）` : '- 回看状态：未回看'
   );
-  const progress = clipReadingProgressOf(obj);
+  const progress = clipProgressOf(obj);
   if (progress !== null) lines.push(`- 阅读进度：${Math.round(progress * 100)}%`);
 
-  const highlights = clipHighlightsOf(obj);
-  if (highlights.length > 0) {
+  const keyPoints = clipKeyPointsOf(obj);
+  if (keyPoints.length > 0) {
     lines.push('', '## 高亮摘录', '');
-    for (const highlight of highlights) {
+    for (const highlight of keyPoints) {
       lines.push(`> ${highlight.replace(/\n/gu, '\n> ')}`, '');
     }
   }
 
-  const snapshot = clipSnapshotOf(obj).trim();
+  const snapshot = clipContentOf(obj).trim();
   lines.push('', '## 离线快照', '');
   lines.push(snapshot || '_（未保存离线快照）_', '');
 

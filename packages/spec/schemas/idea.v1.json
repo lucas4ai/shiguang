@@ -1,28 +1,28 @@
 {
   "spec_urn": "urn:shiguang:object:idea:1",
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "title": "灵感",
-  "description": "碎片念头、触发场景与成熟度孵化追踪。",
+  "description": "碎片念头、触发场景与成熟度孵化追踪。主内容字段统一为 content，状态字段统一为 status。",
   "payload_schema": {
     "type": "object",
     "required": [
       "title",
-      "body"
+      "content"
     ],
     "properties": {
       "title": {
         "type": "string",
         "description": "灵感标题"
       },
-      "body": {
+      "content": {
         "type": "string",
-        "description": "核心想法"
+        "description": "核心想法（merge 规则 crdt）"
       },
       "trigger_context": {
         "type": "string",
-        "description": "触发场景"
+        "description": "触发来源/场景（触发这条灵感的人 / 事 / 物）"
       },
-      "maturity": {
+      "status": {
         "type": "string",
         "enum": [
           "spark",
@@ -30,46 +30,32 @@
           "ready",
           "archived"
         ],
-        "description": "成熟度"
+        "description": "成熟度状态：火花 / 孵化中 / 可立项 / 已归档（merge 规则 lww）"
       },
       "next_question": {
         "type": "string",
         "description": "待验证的问题"
-      },
-      "source_trigger": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "description": "触发来源（触发这条灵感的人/事/物）"
-      },
-      "linked_object_ids": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        },
-        "description": "关联的拾光对象 id 列表（append 合并去重）"
       },
       "reminder_at": {
         "type": [
           "string",
           "null"
         ],
-        "description": "提醒时间（ISO 8601）"
+        "description": "提醒时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）"
       },
       "pinned_at": {
         "type": [
           "string",
           "null"
         ],
-        "description": "置顶时间（ISO 8601），null 表示未置顶；置顶卡片排在卡片流最前"
+        "description": "置顶时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00），null 表示未置顶；置顶卡片排在卡片流最前"
       }
     },
     "additionalProperties": true
   },
   "actions": [
     {
-      "name": "advance_maturity",
+      "name": "advance_status",
       "label": "推进成熟度",
       "mode": "sync",
       "permission": "local_write"
@@ -94,23 +80,20 @@
   "search_index": {
     "title_field": "title",
     "body_fields": [
-      "body",
+      "content",
       "trigger_context",
-      "next_question",
-      "source_trigger"
+      "next_question"
     ],
     "facet_fields": [
-      "maturity"
+      "status"
     ]
   },
   "merge_rules": {
     "title": "lww",
-    "body": "crdt",
+    "content": "crdt",
     "trigger_context": "lww",
-    "maturity": "lww",
+    "status": "lww",
     "next_question": "lww",
-    "source_trigger": "lww",
-    "linked_object_ids": "append",
     "reminder_at": "lww",
     "pinned_at": "lww"
   }

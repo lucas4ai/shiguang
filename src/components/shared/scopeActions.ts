@@ -251,19 +251,15 @@ export function filterTriageItemsByScope<T extends { spec_urn: string }>(
 
 const APPEND_TEXT_FIELDS = new Set([
   'notes',
-  'body_md',
-  'body',
+  'content',
   'caption',
   'summary',
   'ocr_text',
-  'snapshot_md',
-  'goal',
   'trigger_context',
   'next_question',
 ]);
 const UNION_ARRAY_FIELDS = new Set([
   'subtasks',
-  'highlights',
   'key_points',
   'aliases',
   'media_refs',
@@ -395,11 +391,11 @@ const STATUS_LABEL_ALIASES: Record<string, string> = {
 
 const APPEND_FIELD_BY_SPEC: Record<string, string> = {
   [SPEC_URNS.TODO]: 'notes',
-  [SPEC_URNS.NOTE]: 'body_md',
-  [SPEC_URNS.IDEA]: 'body',
+  [SPEC_URNS.NOTE]: 'content',
+  [SPEC_URNS.IDEA]: 'content',
   [SPEC_URNS.MEDIA]: 'caption',
   [SPEC_URNS.TASK]: 'summary',
-  [SPEC_URNS.CLIP]: 'snapshot_md',
+  [SPEC_URNS.CLIP]: 'content',
   [SPEC_URNS.BILL]: 'notes',
 };
 
@@ -437,7 +433,7 @@ export function parseLocalObjectCommand(
     }
   }
 
-  // 2. Append note / body / caption to the object's primary text field.
+  // 2. Append note / content / caption to the object's primary text field.
   const appendMatch = /^(?:追加备注|补备注|补充备注|追加正文|补内容|备注)[：:\s]+([\s\S]+)$/.exec(clean);
   if (appendMatch) {
     const field = APPEND_FIELD_BY_SPEC[target.spec_urn];
@@ -742,13 +738,10 @@ export function parseConvertCommand(text: string): ObjectLifecycleCommand | null
 
 const MERGE_APPEND_FIELDS = new Set([
   'notes',
-  'body_md',
-  'body',
+  'content',
   'caption',
   'summary',
   'ocr_text',
-  'snapshot_md',
-  'goal',
   'trigger_context',
   'next_question',
 ]);

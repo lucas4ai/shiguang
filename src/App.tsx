@@ -211,7 +211,7 @@ function EnterOnce({
   const [entering, setEntering] = useState(true);
   useEffect(() => {
     if (!entering) return;
-    const timer = window.setTimeout(() => setEntering(false), 240);
+    const timer = window.setTimeout(() => setEntering(false), 140);
     return () => window.clearTimeout(timer);
   }, [entering]);
   return (
@@ -222,18 +222,17 @@ function EnterOnce({
 /**
  * Keep-alive pane: mounted on first visit, kept in the DOM afterwards and
  * hidden with the `hidden` attribute (display:none, non-focusable, out of tab order).
- * First mount plays `sg-view-enter`; later activations play a short
- * `sg-view-switch-enter` transition, while the outgoing pane fades out via
- * `sg-view-switch-exit`.
+ * First mount plays `sg-view-enter`; later activations play a short opacity-only
+ * `sg-view-switch-enter` fade. Only the active pane is ever rendered (visible),
+ * so two panes never split the flex column — that split was what made the
+ * workspace jump and flash a scrollbar mid-switch.
  */
 function KeepAlivePane({
   active,
-  outgoing = false,
   className = '',
   children,
 }: {
   active: boolean;
-  outgoing?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -243,7 +242,7 @@ function KeepAlivePane({
 
   useEffect(() => {
     if (!entering) return;
-    const timer = window.setTimeout(() => setEntering(false), 240);
+    const timer = window.setTimeout(() => setEntering(false), 140);
     return () => window.clearTimeout(timer);
   }, [entering]);
 
@@ -257,29 +256,21 @@ function KeepAlivePane({
     wasActiveRef.current = true;
     if (entering) return;
     setSwitching(true);
-    const timer = window.setTimeout(() => setSwitching(false), 400);
+    const timer = window.setTimeout(() => setSwitching(false), 140);
     return () => window.clearTimeout(timer);
   }, [active, entering]);
 
   const classes = [
     'sg-view-pane',
-    'col-start-1',
-    'row-start-1',
-    'row-span-full',
     className,
     entering ? 'sg-view-enter' : '',
     active && switching ? 'sg-view-switch-enter' : '',
-    outgoing ? 'sg-view-switch-exit' : '',
   ]
     .filter(Boolean)
     .join(' ');
 
   return (
-    <div
-      hidden={!active && !outgoing}
-      aria-hidden={outgoing ? true : undefined}
-      className={classes}
-    >
+    <div hidden={!active} className={classes}>
       {children}
     </div>
   );
@@ -288,43 +279,17 @@ function KeepAlivePane({
 export default function App() {
   const [view, setView] = useState<NavView>(getInitialView);
   const [visitedViews, setVisitedViews] = useState<NavView[]>(() => [getInitialView()]);
-  const [outgoingView, setOutgoingView] = useState<NavView | null>(null);
   const viewRef = useRef<NavView>(view);
   const scrollByViewRef = useRef<Partial<Record<NavView, number>>>({});
-  const outgoingTimerRef = useRef<number | null>(null);
 
   const navigateView = useCallback((next: NavView) => {
     const current = viewRef.current;
     if (typeof window !== 'undefined') {
       scrollByViewRef.current[current] = window.scrollY;
     }
-    if (current !== next) {
-      const reduceMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (outgoingTimerRef.current) {
-        window.clearTimeout(outgoingTimerRef.current);
-        outgoingTimerRef.current = null;
-      }
-      if (reduceMotion) {
-        setOutgoingView(null);
-      } else {
-        setOutgoingView(current);
-        outgoingTimerRef.current = window.setTimeout(() => {
-          setOutgoingView(null);
-          outgoingTimerRef.current = null;
-        }, 200);
-      }
-    }
     viewRef.current = next;
     setVisitedViews((prev) => (prev.includes(next) ? prev : [...prev, next]));
     setView(next);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (outgoingTimerRef.current) window.clearTimeout(outgoingTimerRef.current);
-    };
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -579,6 +544,15 @@ export default function App() {
       // HLCs, so prepending them (sorted) keeps the list order valid.
       setSyncOps((prev) => [...newOps].sort((a, b) => b.hlc.localeCompare(a.hlc)).concat(prev));
     }
+    // 关联对象统一存 relations store：单对象写路径（如 note content 保存触发的
+    // [[双链]] references）新增 relation 后必须刷新，否则灵感详情的关联对象区
+    // 在 mount 之后不会更新（App 单一持有者）。
+    try {
+      const rels = await repository.listRelations();
+      if (rels.length > 0) setRelations(rels);
+    } catch {
+      // relations 刷新失败不影响对象写入本身
+    }
   }, []);
 
   /**
@@ -757,11 +731,19 @@ export default function App() {
   }, [navigateView]);
 
   const sortPinnedNotes = useCallback((list: ShiguangObject[]) => {
-    if (!list.some((o) => o.spec_urn === SPEC_URNS.NOTE && o.payload.pinned === true)) return list;
+    const pinnedAtOf = (o: ShiguangObject): string | null =>
+      o.spec_urn === SPEC_URNS.NOTE &&
+      typeof o.payload.pinned_at === 'string' &&
+      o.payload.pinned_at
+        ? o.payload.pinned_at
+        : null;
+    if (!list.some((o) => pinnedAtOf(o) !== null)) return list;
     return [...list].sort((a, b) => {
-      const pa = a.spec_urn === SPEC_URNS.NOTE && a.payload.pinned === true ? 1 : 0;
-      const pb = b.spec_urn === SPEC_URNS.NOTE && b.payload.pinned === true ? 1 : 0;
-      return pb - pa;
+      const pa = pinnedAtOf(a);
+      const pb = pinnedAtOf(b);
+      if ((pa !== null) !== (pb !== null)) return pa !== null ? -1 : 1;
+      if (pa && pb && pa !== pb) return pb.localeCompare(pa);
+      return 0;
     });
   }, []);
 
@@ -949,22 +931,22 @@ export default function App() {
             if (item.spec_urn === SPEC_URNS.TODO && !safePayload.status) {
               safePayload.status = 'open';
             }
-            if (item.spec_urn === SPEC_URNS.NOTE && !safePayload.body_md) {
-              safePayload.body_md = raw.content_text ?? '';
+            if (item.spec_urn === SPEC_URNS.NOTE && !safePayload.content) {
+              safePayload.content = raw.content_text ?? '';
             }
-            if (item.spec_urn === SPEC_URNS.IDEA && !safePayload.body) {
-              safePayload.body = raw.content_text ?? '';
+            if (item.spec_urn === SPEC_URNS.IDEA && !safePayload.content) {
+              safePayload.content = raw.content_text ?? '';
             }
-            if (item.spec_urn === SPEC_URNS.TASK && !safePayload.state) {
-              safePayload.state = 'queued';
+            if (item.spec_urn === SPEC_URNS.TASK && !safePayload.status) {
+              safePayload.status = 'queued';
             }
-            if (item.spec_urn === SPEC_URNS.TASK && !safePayload.goal) {
-              safePayload.goal = raw.content_text ?? '';
+            if (item.spec_urn === SPEC_URNS.TASK && !safePayload.content) {
+              safePayload.content = raw.content_text ?? '';
             }
             if (item.spec_urn === SPEC_URNS.MEDIA && !safePayload.media_kind) {
               safePayload.media_kind = 'photo';
             }
-            // 账单：按 bill v1.0.0 契约补默认值（ADR-005 定稿 §1）。
+            // 账单：按 bill 契约补默认值（ADR-005 定稿 §1）。
             if (item.spec_urn === SPEC_URNS.BILL) {
               const amountNum = Number(safePayload.amount);
               if (!Number.isFinite(amountNum) || amountNum < 0) safePayload.amount = 0;
@@ -996,7 +978,7 @@ export default function App() {
           }
           if (item.spec_urn === SPEC_URNS.NOTE) {
             // 局部更新不得用 buildNotePayload 的默认值（reminder_at/cover_ref/
-            // note_status 等）覆盖既有值；派生字段由下方笔记分支自己维护。
+            // status 等）覆盖既有值；派生字段由下方笔记分支自己维护。
             return partial ? safePayload : buildNotePayload(safePayload);
           }
           return safePayload;
@@ -1020,17 +1002,17 @@ export default function App() {
                 'word_count',
                 'reading_minutes',
                 'last_edited_at',
-                'pinned',
+                'pinned_at',
                 'render_mode',
               ]) {
                 delete merged.payload[key];
               }
-              if (typeof merged.payload.body_md === 'string') {
+              if (typeof merged.payload.content === 'string') {
                 Object.assign(
                   merged.payload,
                   buildNoteEditPatch(
                     current.payload as NotePayload,
-                    { body_md: merged.payload.body_md },
+                    { content: merged.payload.content },
                     now
                   )
                 );
@@ -1749,9 +1731,9 @@ export default function App() {
       }
     }
 
-    // [[双链]] collection on note body_md save (A.3): match existing note
+    // [[双链]] collection on note content save (A.3): match existing note
     // titles/aliases and write `references` relations; misses are silent.
-    if (latest.spec_urn === SPEC_URNS.NOTE && path === 'payload.body_md' && typeof value === 'string') {
+    if (latest.spec_urn === SPEC_URNS.NOTE && path === 'payload.content' && typeof value === 'string') {
       const links = parseWikiLinks(value);
       if (links.length > 0) {
         const notes = objects.filter((o) => o.spec_urn === SPEC_URNS.NOTE && o.object_id !== latest.object_id);
@@ -1924,20 +1906,20 @@ export default function App() {
 
   /**
    * 「标记已付」(ADR-005 定稿 §1.4): the next due date is derived from the
-   * PREVIOUS next_due_at (never from the payment moment), and both changed
+   * PREVIOUS due_at (never from the payment moment), and both changed
    * fields land in one atomic batch write.
    */
   const handleMarkBillPaid = async (obj: ShiguangObject) => {
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
     const patch = buildBillPaidPatch(latest);
     await applyHumanFieldPatchBatch(latest, {
-      next_due_at: patch.next_due_at,
+      due_at: patch.due_at,
       status: patch.status,
     });
     showNotice(
       'info',
       `已将「${getObjectTitle(latest)}」标记已付${
-        patch.next_due_at ? `，下次扣款日 ${patch.next_due_at}` : '（一次性账单，无下次扣款）'
+        patch.due_at ? `，下次扣款日 ${patch.due_at}` : '（一次性账单，无下次扣款）'
       }。`
     );
   };
@@ -1965,16 +1947,16 @@ export default function App() {
   };
 
   const handleAdvanceIdea = async (obj: ShiguangObject) => {
-    const current = String(obj.payload.maturity ?? 'spark');
+    const current = String(obj.payload.status ?? 'spark');
     const next = current === 'spark' ? 'growing' : 'ready';
-    await applyHumanFieldPatch(obj, 'payload.maturity', next);
+    await applyHumanFieldPatch(obj, 'payload.status', next);
     showNotice('info', `灵感成熟度已更新为「${next === 'growing' ? '孵化中' : '可立项'}」。`);
   };
 
   const handleApproveTask = async (obj: ShiguangObject) => {
     const logs = Array.isArray(obj.payload.logs) ? [...(obj.payload.logs as string[])] : [];
     const stamp = new Date().toTimeString().slice(0, 5);
-    await applyHumanFieldPatch(obj, 'payload.state', 'running');
+    await applyHumanFieldPatch(obj, 'payload.status', 'running');
     const refreshed = (await repository.getObject(obj.object_id)) ?? obj;
     await applyHumanFieldPatch(refreshed, 'payload.logs', [
       ...logs,
@@ -1990,14 +1972,14 @@ export default function App() {
     const noteObj: ShiguangObject = {
       object_id: noteId,
       spec_urn: SPEC_URNS.NOTE,
-      schema_version: '1.0.0',
+      schema_version: getSpec(SPEC_URNS.NOTE)?.schema_version ?? '1.0.0',
       raw_entry_ids: [...obj.raw_entry_ids],
       tags: [...obj.tags],
       privacy: { ...obj.privacy },
       payload: buildNotePayload({
         title: getObjectTitle(obj),
         summary: String(obj.payload.trigger_context ?? '由灵感对象孵化生成的结构化笔记。'),
-        body_md: `${String(obj.payload.body ?? '')}\n\n### 待验证问题\n\n${String(obj.payload.next_question ?? '')}`.trim(),
+        content: `${String(obj.payload.content ?? '')}\n\n### 待验证问题\n\n${String(obj.payload.next_question ?? '')}`.trim(),
         category: '灵感孵化',
       }),
       field_locks: {},
@@ -2655,6 +2637,7 @@ export default function App() {
         ) : paneView === 'idea' ? (
           <IdeaView
             objects={typeObjects}
+            relations={relations}
             blobsById={blobsById}
             selectedObjectId={
               selectedObject && selectedObject.spec_urn === SPEC_URNS.IDEA && view === paneView
@@ -2664,7 +2647,7 @@ export default function App() {
             onSelect={(o) => openObjectById(o.object_id)}
             onBack={() => setSelectedObjectId(null)}
             onAdvanceIdea={handleAdvanceIdea}
-            onSetMaturity={(o, next) => applyHumanFieldPatch(o, 'payload.maturity', next)}
+            onSetMaturity={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
             onSaveField={applyHumanFieldPatch}
             onSaveTags={handleSaveTags}
             onPromoteToNote={handlePromoteIdeaToNote}
@@ -2688,13 +2671,13 @@ export default function App() {
             onSelect={(o) => openObjectById(o.object_id)}
             onBack={() => setSelectedObjectId(null)}
             onApproveTask={handleApproveTask}
-            onSetState={(o, next) => applyHumanFieldPatch(o, 'payload.state', next)}
+            onSetState={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
             onSaveField={applyHumanFieldPatch}
             onSaveTags={handleSaveTags}
             onCreate={(preset) =>
               setObjectForm({
                 initialSpecUrn: typeSpec,
-                initialPayload: preset?.state ? { state: preset.state } : undefined,
+                initialPayload: preset?.status ? { status: preset.status } : undefined,
               })
             }
             onGoCapture={() => navigateView('capture')}
@@ -2911,8 +2894,9 @@ export default function App() {
                     <KeepAlivePane
                       key={paneView}
                       active={view === paneView}
-                      outgoing={outgoingView === paneView}
-                      className="w-full min-w-0 flex-1 min-h-0"
+                      className={`w-full min-w-0 flex-1 min-h-0${
+                        paneView === 'objects' ? '' : ' sg-view-pane--clip'
+                      }`}
                     >
                       {renderObjectPane(paneView as ObjectView)}
                     </KeepAlivePane>
@@ -2921,7 +2905,6 @@ export default function App() {
                 {visitedViews.includes('search') && (
                   <KeepAlivePane
                     active={view === 'search'}
-                    outgoing={outgoingView === 'search'}
                     className="w-full min-w-0"
                   >
                     <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">
@@ -2954,7 +2937,6 @@ export default function App() {
                 {visitedViews.includes('history') && (
                   <KeepAlivePane
                     active={view === 'history'}
-                    outgoing={outgoingView === 'history'}
                     className="w-full min-w-0"
                   >
                     <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">
@@ -2977,7 +2959,6 @@ export default function App() {
                 {visitedViews.includes('settings') && (
                   <KeepAlivePane
                     active={view === 'settings'}
-                    outgoing={outgoingView === 'settings'}
                     className="w-full min-w-0"
                   >
                     <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">

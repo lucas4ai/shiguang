@@ -45,7 +45,7 @@
 | amount | number | lww | 金额（必填，>=0） |
 | currency | string | lww | 币种，默认 CNY |
 | billing_cycle | enum(one_time,monthly,quarterly,yearly,custom) | lww | 计费周期 |
-| next_due_at | string\|null | lww | 下次扣款日（ISO 8601） |
+| due_at | string\|null | lww | 下次扣款日（无时区 `YYYY-MM-DD`，唯一 date-only 字段） |
 | paid_at | string\|null | lww | 最近一次支付时间 |
 | status | enum(unpaid,paid,overdue,cancelled) | lww | 状态 |
 | category | string | lww | 分类（软件订阅/房租/会员…） |
@@ -56,9 +56,9 @@
 | reminder_at | string\|null | lww | 付费提醒（复用时间调度能力） |
 | notes | string | crdt | 备注 |
 
-**视图组合**（由共享模块拼装）：列表（按 next_due_at 排序、金额右对齐、即将扣款高亮）+ 日历（扣款日落格）+ 统计（本月支出、分类占比、未来 7 天待扣、订阅年化成本）。
+**视图组合**（由共享模块拼装）：列表（按 due_at 排序、金额右对齐、即将扣款高亮）+ 日历（扣款日落格）+ 统计（本月支出、分类占比、未来 7 天待扣、订阅年化成本）。
 
-**能力**：复用时间调度/提醒/周期、引用/双链、作用域输入、留痕；新增「标记已付 → 按 billing_cycle 推算下次 next_due_at」与金额聚合统计模块。
+**能力**：复用时间调度/提醒/周期、引用/双链、作用域输入、留痕；新增「标记已付 → 按 billing_cycle 推算下次 due_at」与金额聚合统计模块。
 
 ## 4. 用户自定义对象（最小闭环）
 
@@ -86,11 +86,11 @@
 
 **P0 数据契约（账单）**
 - `currency` 落 `default: "CNY"`；统计按币种分组（`billStats.ts`），禁止跨币种相加。
-- `next_due_at` 统一存无时区 `YYYY-MM-DD`（schema `format: 'date'`），`parseBillDate` 将 date-only 解析为本地日期。
+- `due_at` 统一存无时区 `YYYY-MM-DD`（schema `format: 'date'`），`parseBillDate` 将 date-only 解析为本地日期。
 - `amount` 补 `minimum: 0`、`multipleOf: 0.01`；`SchemaFieldEditor` 数字/金额/日期清空一律写 `null` 不写 `undefined`。
-- `mark_paid` 以上一次 `next_due_at` 为锚点推算下次；月末锚定（上月末→本月末）修复 1/31→2/28→3/28 漂移（现在为 1/31→2/28→**3/31**）；补记时逐周期追平到未来；单次 patch 原子写（新增 `ScopeActionContext.patchObjectFields`，合并原 scopeHandler 三次 patch 为一次读/写/刷新）。
+- `mark_paid` 以上一次 `due_at` 为锚点推算下次；月末锚定（上月末→本月末）修复 1/31→2/28→3/28 漂移（现在为 1/31→2/28→**3/31**）；补记时逐周期追平到未来；单次 patch 原子写（新增 `ScopeActionContext.patchObjectFields`，合并原 scopeHandler 三次 patch 为一次读/写/刷新）。
 - 删 `billing_cycle=custom` 枚举值；`schema_version` 保持 1.0.0（草案未发布）。
-- 账单字段收敛：删 `recurrence` / `merchant` / `paid_at`（paid_at 由 OpLog 留痕替代，「本月已付」从 status=paid 操作派生）；`status` 只存 unpaid/paid/cancelled，**overdue 由 next_due_at 派生不落库**（已付的周期账单到期后重新派生为逾期）；`reminder_at` 保留但标注 v1 不生效。
+- 账单字段收敛：删 `recurrence` / `merchant` / `paid_at`（paid_at 由 OpLog 留痕替代，「本月已付」从 status=paid 操作派生）；`status` 只存 unpaid/paid/cancelled，**overdue 由 due_at 派生不落库**（已付的周期账单到期后重新派生为逾期）；`reminder_at` 为到期/续费提醒时刻（ISO 8601 带时区）；`due_at` 为无时区日期。
 
 **P0 Must fix ×3**
 1. `server.ts` 默认绑定 `127.0.0.1`（`HOST` 环境变量可覆盖）；`server/ai/app.ts` 增简单 Origin 白名单校验（本机回环 / 同 Host / `APP_URL`），跨站请求 403 `forbidden`，含单测。
@@ -122,3 +122,91 @@
 - 月末锚定语义：非月末日期经短月钳制后会落在本月末（如 1/30 → 2/28 → 3/31）；若需严格保留「30 号」语义，需要 schema 增加原始日字段，本版不做。
 - 「本月已付」按 OpLog 留痕派生，金额取对象当前值；若当月内改过金额，历史口径以当前金额计。
 - `specFilter` 的自定义 URN 在启动时按形状乐观接受，registry 同步后失效即回「全部」——刷新后首次渲染瞬间可能出现一次筛选回落。
+
+---
+
+## 7. 下一版新增内置对象（event / contact）
+
+> 状态：**设计定稿（owner 拍板）**；本轮只落 schema（`packages/spec/schemas/event.v1.json`、`packages/spec/schemas/contact.v1.json`）与本 ADR / `docs/schema-core.md` 增量，**未注册、未接线**。内置对象从 7 个扩到 9 个。
+
+### 7.1 定位与边界
+
+| 对象 | 定位 | 与现有对象边界 |
+|---|---|---|
+| **日程 / 事件（event）** | 带时间区间（`start_at` / `end_at`，支持 `all_day`）、地点、重复规则、参与人与日历视图的日程 / 事件 | 不是 todo：todo 是「要完成的事」，只有一个 `due_at` 截止点；event 是「发生在一段时间里的事」，有区间 + 日历 + 参与人。不是 task：event 不是 AI 异步执行工作流。不是 bill：不负责扣款周期推算，仅复用 `recurrence` 语义 |
+| **联系人（contact）** | 人物 / 机构档案：联系方式、关系分类、生日与纪念日 | 不是 task.requested_by（那只是发起人字符串）；event 的参与人通过 `relations` store 的 `attendee` 关系指向 contact 的 `object_id`，**不在 payload 存 `attendee_ids` 数组**。生日 / 纪念日不另建对象、不建 todo，只作为联系人属性 + 派生提醒（参考 bill 的 `due_at` / `reminder_at` 模式） |
+
+两个对象共享统一内核：信封、`SyncOp`/HLC、作用域输入、倒排检索、操作留痕、引用关系；统一 `title`、`content`（crdt）、`status`（lww）、`*_at`、`reminder_at`、`location`、`key_points`、`media_refs`、`captured_at`、`reviewed_at`、`tags`（信封）、`relations`（store）。
+
+### 7.2 日程 / 事件 `event.v1.json`
+
+- `spec_urn`：`urn:shiguang:object:event:1`，`schema_version`：`1.0.0`，标题「日程」。
+- 必填：`title`、`start_at`。
+- 字段配方（14 属性，只增不减、遵循 envelope 与统一核心字段命名）：
+
+| 字段 | 类型 | merge | 说明 |
+|---|---|---|---|
+| `title` | string（必填） | lww | 日程 / 事件名称 |
+| `content` | string | crdt | 描述 / 议程（Markdown，可选） |
+| `status` | enum(`scheduled`/`in_progress`/`done`/`cancelled`)，默认 `scheduled` | lww | 日程状态 |
+| `priority` | enum(`low`/`normal`/`high`/`urgent`)，默认 `normal` | lww | 核心可选优先级 |
+| `start_at` | string（必填，ISO 8601 带时区） | lww | 开始时间；`all_day=true` 时取开始日当地 00:00:00 |
+| `end_at` | string\|null（ISO 8601 带时区） | lww | 结束时间；区间 `[start_at, end_at)`；`all_day=true` 时取结束日次日当地 00:00:00，`null` 表示同日结束 |
+| `all_day` | boolean，默认 `false` | lww | 是否全天 |
+| `location` | string\|null | lww | 地点（自由文本） |
+| `reminder_at` | string\|null（ISO 8601 带时区） | lww | 提醒时间 |
+| `recurrence` | string\|null | lww | 重复规则（复用 todo 语义：RFC3339 间隔如 `P1W`，或自然语言如 每天 / 每周一） |
+| `captured_at` | string\|null（ISO 8601 带时区） | lww | 采集 / 创建时间；缺省回退信封 `created_at` |
+| `reviewed_at` | string\|null（ISO 8601 带时区） | lww | 回看时间 |
+| `key_points` | list\<string\> | append | 要点 / 议程条目 |
+| `media_refs` | list\<string\>（blob_id） | append | 附件引用 |
+
+- **参与人**：走 `relations` store，新增关系 `kind: 'attendee'`（`src_id` = event 的 `object_id`，`dst_id` = contact 的 `object_id`；在接线阶段给 `RelationKind` 追加 `attendee` 为纯 additive 变更）；schema 不声明 `attendee_ids`，不写 payload。
+- `search_index`：`title_field: title`；`body_fields: [content, key_points, location, recurrence]`；`facet_fields: [status, priority, start_at, all_day]`；`media_refs_field: media_refs`。
+- **差异化交互**：日历视图（按月/周网格落格，按 `start_at`/`end_at` 跨天铺条）+ 列表视图；**上午 / 下午时段**由 `start_at` 的本地时间派生分组（不落库）；**「全天」**由 `all_day` 标识并在日历顶部横条展示。
+- `actions`：`mark_done`（标记完成，sync/local_write）、`reschedule`（改期，sync/local_write）；`events` 暂不声明（遵循 ADR-005 §6.2 未被消费的声明砍除）。
+
+### 7.3 联系人 `contact.v1.json`
+
+- `spec_urn`：`urn:shiguang:object:contact:1`，`schema_version`：`1.0.0`，标题「联系人」。
+- 必填：`title`。
+- 字段配方（14 属性）：
+
+| 字段 | 类型 | merge | 说明 |
+|---|---|---|---|
+| `title` | string（必填） | lww | 姓名 / 称呼 |
+| `summary` | string | lww | 一句话关系简介 / 摘要 |
+| `content` | string | crdt | 备注 / 简介（Markdown，可选） |
+| `status` | enum(`active`/`archived`)，默认 `active` | lww | 活跃 / 已归档（统一核心 `status`） |
+| `category` | string | lww | 关系分类（自由文本：家人 / 朋友 / 同事 / 医生 / 服务商 …；可叠加信封 `tags`） |
+| `phone` | string\|null | lww | 电话（主号码） |
+| `email` | string\|null | lww | 邮箱 |
+| `organization` | string\|null | lww | 公司 / 机构 / 组织 |
+| `location` | string\|null | lww | 所在地 / 城市（自由文本） |
+| `birthday` | string\|null，`format: date`（`YYYY-MM-DD`） | lww | 生日（date-only；每年按 `MM-DD` 重复） |
+| `anniversaries` | array\<{label:string, date:string(format date)}\> | **lww** | 纪念日列表（结婚纪念日 / 相识纪念日等）；整组替换，避免 `append` 并集导致改日期重复或已删纪念日复活 |
+| `reminder_at` | string\|null（ISO 8601 带时区） | lww | 生日 / 纪念日派生提醒时刻（最近一次的下一个未来 `MM-DD` 当地 09:00:00）或手工提醒 |
+| `media_refs` | list\<string\>（blob_id） | append | 头像 / 名片附件引用 |
+| `key_points` | list\<string\> | append | 关键信息 / 沟通要点 |
+
+- `search_index`：`title_field: title`；`body_fields: [content, summary, key_points, category, organization, location, phone, email, anniversaries[].label]`；`facet_fields: [status, category, organization, birthday]`；`media_refs_field: media_refs`。
+- `actions`：`set_status`（切换活跃/归档，sync/local_write）；`events` 暂不声明。
+
+### 7.4 生日 / 纪念日派生提醒规则（移植到联系人）
+
+- **数据**：`birthday`（单个 `YYYY-MM-DD`）与 `anniversaries[]`（`{label, date}`，`date` 为 `YYYY-MM-DD`）都是联系人属性，均为「每年重复」语义；**不新建对象、不生成 todo**。
+- **date-only 契约**：两者使用无时区 `YYYY-MM-DD`（`format: 'date'`）；这是继 `bill.due_at` 之后新增的 date-only 字段，schema 文档中的「唯一 date-only 例外」改为「date-only 白名单：`bill.due_at`、`contact.birthday`、`contact.anniversaries[].date`」。年份未知时 UI 可存占位年份（如 `1900-MM-DD`）并在展示层标注「仅记月日」，schema 不放宽为 `--MM-DD`。平年遇到 `02-29` 时按当年 `02-28` 处理。
+- **下一次发生日**：按本地时区取所有生日 / 纪念日的 `MM-DD`，计算「下一个未来日期」`next`：今年该月日的当地 09:00 > 当前时间则取今年，否则取明年；多项取最近的一项。
+- **派生 `reminder_at`**：写入/刷新为 `next` 当天当地 `09:00:00` 的带时区 ISO 8601（如 `2027-03-08T09:00:00+08:00`），由提醒派生器以 lww 写入；当 `birthday` / `anniversaries` 变化、或旧值已过期时重新派生，不覆盖用户显式设置且尚未到期的提醒（手工提醒优先）。
+- **展示**：应用内待办横幅在到期前 **7 天**（`[next - 7d, next]`，含当天）展示（文案「距离生日/纪念日还有 N 天」），沿用 bill「应用内待扣横幅」模式，不做系统推送（系统推送为后续能力）。
+- **边界**：`overdue` / `approaching` 均由日期派生不落库；不向 todo/task 写入记录，不在 payload 存派生状态。
+
+### 7.5 实施待办（留给 schema 统一完成后的接线工单）
+
+1. **注册与类型**：`packages/core/src/spec-registry.ts` 导入并 `registerSpec` 两个新 spec；`types.ts` 的 `SPEC_URNS` 增 `EVENT` / `CONTACT`，新增 `EventPayload` / `ContactPayload`，`RelationKind` 增 `attendee`（同步 `object-references` 校验与单测）。
+2. **默认填充与状态语义**：`src/utils/schemaForm.ts`（`objectDefaults.ts` 的 `applySpecCreationDefaults`、`BUILTIN_SPEC_URNS`）补齐新对象默认值（event：`status=scheduled`、`priority=normal`、`all_day=false`、可空字段 null、数组 []；contact：`status=active`、可空字段 null、数组 []）；`src/design/statusSemantics.ts` 增 event/contact 中文标签与色调。
+3. **检索**：`packages/core/src/search-config.ts` 增两对象字段权重/标签并同步 `search-config.test.ts` 守卫；确认 `anniversaries[].label` 数组投影与 `all_day` facet 落 SearchDoc。
+4. **AI 与作用域**：`server/ai/prompt.ts` 允许清单与字段约束（event 时间区间/all_day/关系、contact 生日/纪念日 date-only）、`buildScopeHint`、`ScopeSelector` 的 `SCOPE_SPEC_URNS`、对应 `scopeHandler` 的创建/编辑/状态动作（event `mark_done`/`reschedule`、contact `set_status`）。
+5. **视图与导航**：`src/App.tsx` 的 `NavView` / `ObjectView` / `OBJECT_VIEW_SPEC` / `SPEC_FILTERS` / `NAV_ITEMS` 增两对象；新建 `src/features/event/`（日历视图 + 列表视图：全天横条、上午/下午分组、跨天区间）与 `src/features/contact/`（列表 + 详情：联系方式、关系标签、生日/纪念日、参与日程时间线）。
+6. **关系与派生提醒**：实现 event↔contact 的 `attendee` 关系写入与展示；实现 7.4 的生日/纪念日派生器 + 7 天待办横幅（可复用 bill 横幅位置与交互风格）。
+7. **校验与文档**：补 `validateObjectPayload`/导入导出/单测；更新 `docs/schema-contract.md`、`docs/schema-inventory.md`、`docs/adr/002-data-contract.md` 版本与 date-only 白名单、`docs/api-contract.md` prompt 允许清单、`CHANGELOG.md`；`docs/schema-core.md` 覆盖表去掉「下一版」标注。

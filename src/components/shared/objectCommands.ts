@@ -101,7 +101,7 @@ function describeSourceFields(source: ShiguangObject): string {
       const amount = formatNumber(p.amount);
       if (amount !== null) parts.push(`金额 ${amount} ${text(p.currency) || 'CNY'}`);
       if (text(p.billing_cycle)) parts.push(`周期 ${text(p.billing_cycle)}`);
-      if (text(p.next_due_at)) parts.push(`下次扣款 ${text(p.next_due_at)}`);
+      if (text(p.due_at)) parts.push(`下次扣款 ${text(p.due_at)}`);
       if (text(p.status)) parts.push(`状态 ${text(p.status)}`);
       if (p.auto_renew === true) parts.push('自动续费');
       if (text(p.account)) parts.push(`账户 ${text(p.account)}`);
@@ -120,16 +120,16 @@ function describeSourceFields(source: ShiguangObject): string {
       return parts.length ? `原待办：${parts.join('｜')}` : '';
     }
     case SPEC_URNS.NOTE:
-      if (text(p.note_status)) parts.push(`状态 ${text(p.note_status)}`);
+      if (text(p.status)) parts.push(`状态 ${text(p.status)}`);
       if (text(p.category)) parts.push(`分类 ${text(p.category)}`);
       return parts.length ? `原笔记：${parts.join('｜')}` : '';
     case SPEC_URNS.IDEA:
-      if (text(p.maturity)) parts.push(`成熟度 ${text(p.maturity)}`);
+      if (text(p.status)) parts.push(`成熟度 ${text(p.status)}`);
       if (text(p.trigger_context)) parts.push(`触发场景 ${text(p.trigger_context)}`);
       if (text(p.next_question)) parts.push(`待验证 ${text(p.next_question)}`);
       return parts.length ? `原灵感：${parts.join('｜')}` : '';
     case SPEC_URNS.TASK:
-      if (text(p.state)) parts.push(`状态 ${text(p.state)}`);
+      if (text(p.status)) parts.push(`状态 ${text(p.status)}`);
       if (text(p.permission_scope)) parts.push(`权限 ${text(p.permission_scope)}`);
       return parts.length ? `原任务：${parts.join('｜')}` : '';
     case SPEC_URNS.CLIP:
@@ -181,11 +181,11 @@ function convertedPayload(
         notes: notesText,
       };
     case SPEC_URNS.NOTE:
-      return { title, body_md: notesText || title, note_status: 'draft' };
+      return { title, content: notesText || title, status: 'draft' };
     case SPEC_URNS.IDEA:
-      return { title, body: notesText || title, maturity: 'spark' };
+      return { title, content: notesText || title, status: 'spark' };
     case SPEC_URNS.TASK:
-      return { title, goal: notesText || title, state: 'queued', permission_scope: 'local_read' };
+      return { title, content: notesText || title, status: 'queued', permission_scope: 'local_read' };
     case SPEC_URNS.CLIP:
       return {
         title,
@@ -193,8 +193,8 @@ function convertedPayload(
           typeof source.payload?.source_url === 'string' && source.payload.source_url
             ? source.payload.source_url
             : `shiguang://converted/${source.object_id}`,
-        snapshot_md: notesText,
-        highlights: [],
+        content: notesText,
+        key_points: [],
       };
     case SPEC_URNS.MEDIA:
       return { title, media_kind: 'document', caption: notesText };
@@ -205,7 +205,7 @@ function convertedPayload(
         amount: Number.isFinite(amount) && amount >= 0 ? amount : 0,
         currency: 'CNY',
         billing_cycle: 'one_time',
-        next_due_at: null,
+        due_at: null,
         status: 'unpaid',
         category: '',
         account: '',
@@ -221,7 +221,7 @@ function convertedPayload(
 
 function collectText(source: ShiguangObject): string {
   const p = source.payload ?? {};
-  const keys = ['notes', 'body_md', 'body', 'caption', 'summary', 'snapshot_md', 'goal'];
+  const keys = ['notes', 'content', 'caption', 'summary'];
   return keys
     .map((k) => (typeof p[k] === 'string' ? (p[k] as string).trim() : ''))
     .filter(Boolean)

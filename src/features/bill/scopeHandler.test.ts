@@ -78,19 +78,19 @@ test('「新建账单 X 元 每月Y号」creates a monthly bill with a timezone-
   assert.equal(created.length, 1);
   const payload = created[0].payload;
   assert.equal(payload.billing_cycle, 'monthly');
-  assert.match(String(payload.next_due_at), /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(String(payload.due_at), /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(payload.status, 'unpaid');
   assert.equal(payload.amount, 3500);
   assert.equal('merchant' in payload, false);
   assert.equal('paid_at' in payload, false);
 });
 
-test('「把 X 标记已付」lands as ONE atomic batch patch anchored on next_due_at', async () => {
+test('「把 X 标记已付」lands as ONE atomic batch patch anchored on due_at', async () => {
   const bill = makeBill({
     title: 'iCloud 家庭版',
     amount: 68,
     billing_cycle: 'monthly',
-    next_due_at: '2026-01-31',
+    due_at: '2026-01-31',
   });
   const { ctx, patches } = makeCtx({ objects: [bill] });
   ctx.text = '把 iCloud 家庭版 标记已付';
@@ -98,14 +98,14 @@ test('「把 X 标记已付」lands as ONE atomic batch patch anchored on next_d
   assert.equal(result?.handled, true);
   // 单次 patch 原子写：一次 batch，两个字段，无 paid_at。
   assert.equal(patches.length, 1);
-  assert.deepEqual(Object.keys(patches[0].fields).sort(), ['next_due_at', 'status']);
+  assert.deepEqual(Object.keys(patches[0].fields).sort(), ['due_at', 'status']);
   assert.equal(patches[0].fields.status, 'paid');
-  assert.equal(patches[0].fields.next_due_at, '2026-02-28');
+  assert.equal(patches[0].fields.due_at, '2026-02-28');
   assert.equal('paid_at' in patches[0].fields, false);
 });
 
 test('object-scope commands: 标记已付 and 改金额为 X', async () => {
-  const bill = makeBill({ title: 'VPS', amount: 5, next_due_at: null });
+  const bill = makeBill({ title: 'VPS', amount: 5, due_at: null });
   const { ctx, patches } = makeCtx({
     scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
     objects: [bill],
@@ -116,8 +116,8 @@ test('object-scope commands: 标记已付 and 改金额为 X', async () => {
   assert.equal(paidResult?.handled, true);
   assert.equal(patches.length, 1);
   assert.equal(patches[0].fields.status, 'paid');
-  // 一次性账单清空 next_due_at。
-  assert.equal(patches[0].fields.next_due_at, null);
+  // 一次性账单清空 due_at。
+  assert.equal(patches[0].fields.due_at, null);
 
   ctx.text = '改金额为 9.9';
   patches.length = 0;
@@ -133,7 +133,7 @@ test('object-scope「到期后提醒续费」sets reminder_at on the due day 09:
     title: 'OpenAI会员续费',
     amount: 145,
     billing_cycle: 'monthly',
-    next_due_at: '2027-01-20',
+    due_at: '2027-01-20',
     reminder_at: null,
   });
   const { ctx, patches } = makeCtx({
@@ -152,7 +152,7 @@ test('object-scope「到期后提醒续费」sets reminder_at on the due day 09:
 });
 
 test('object-scope reminder understands 提前 N 天 / explicit clock / 设置提醒', async () => {
-  const bill = makeBill({ title: '房租', amount: 3500, next_due_at: '2027-01-20' });
+  const bill = makeBill({ title: '房租', amount: 3500, due_at: '2027-01-20' });
   const { ctx, patches } = makeCtx({
     scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
     objects: [bill],
@@ -184,8 +184,8 @@ test('object-scope reminder understands 提前 N 天 / explicit clock / 设置�
   assert.match(cancel?.message ?? '', /已取消「房租」的续费提醒/);
 });
 
-test('object-scope reminder without next_due_at asks for a due date instead of guessing', async () => {
-  const bill = makeBill({ title: '一次性会员', amount: 30, next_due_at: null, reminder_at: null });
+test('object-scope reminder without due_at asks for a due date instead of guessing', async () => {
+  const bill = makeBill({ title: '一次性会员', amount: 30, due_at: null, reminder_at: null });
   const { ctx, patches } = makeCtx({
     scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
     objects: [bill],
@@ -206,7 +206,7 @@ test('object-scope reminder without next_due_at asks for a due date instead of g
 });
 
 test('non-reminder object text is still left to the AI path', async () => {
-  const bill = makeBill({ title: 'VPS', amount: 5, next_due_at: '2027-01-20' });
+  const bill = makeBill({ title: 'VPS', amount: 5, due_at: '2027-01-20' });
   const { ctx } = makeCtx({
     scope: { kind: 'object', specUrn: BILL_URN, objectId: bill.object_id },
     objects: [bill],
@@ -217,13 +217,13 @@ test('non-reminder object text is still left to the AI path', async () => {
 });
 
 test('applyBillMarkPaid uses patchObjectFields (single atomic write)', async () => {
-  const bill = makeBill({ title: '房租', billing_cycle: 'yearly', next_due_at: '2026-01-31' });
+  const bill = makeBill({ title: '房租', billing_cycle: 'yearly', due_at: '2026-01-31' });
   const { ctx, patches } = makeCtx();
   const result = await applyBillMarkPaid(ctx, bill, new Date(2026, 0, 31));
   assert.equal(result?.handled, true);
   assert.equal(patches.length, 1);
   assert.equal(patches[0].id, bill.object_id);
-  assert.equal(patches[0].fields.next_due_at, '2027-01-31');
+  assert.equal(patches[0].fields.due_at, '2027-01-31');
   assert.match(result?.message ?? '', /下次扣款日 2027-01-31/);
 });
 
@@ -240,15 +240,15 @@ test('bill scope handlers are registered under their scope keys', async () => {
 
 test('type scope batch: 把两条 <名称> 都标记为已付 会同时更新两条同名账单', async () => {
   const a = makeBill(
-    { title: 'OpenAI会员续费', amount: 145, billing_cycle: 'monthly', next_due_at: '2027-01-20' },
+    { title: 'OpenAI会员续费', amount: 145, billing_cycle: 'monthly', due_at: '2027-01-20' },
     'obj_bill_a'
   );
   const b = makeBill(
-    { title: 'OpenAI 会员续费', amount: 145, billing_cycle: 'monthly', next_due_at: '2027-01-20' },
+    { title: 'OpenAI 会员续费', amount: 145, billing_cycle: 'monthly', due_at: '2027-01-20' },
     'obj_bill_b'
   );
   const rent = makeBill(
-    { title: '房租', amount: 3200, billing_cycle: 'monthly', next_due_at: '2027-01-05' },
+    { title: '房租', amount: 3200, billing_cycle: 'monthly', due_at: '2027-01-05' },
     'obj_bill_rent'
   );
   const { ctx, patches } = makeCtx({ objects: [a, b, rent] });
@@ -258,7 +258,7 @@ test('type scope batch: 把两条 <名称> 都标记为已付 会同时更新两
   assert.deepEqual(patches.map((p) => p.id).sort(), ['obj_bill_a', 'obj_bill_b']);
   for (const p of patches) {
     assert.equal(p.fields.status, 'paid');
-    assert.equal(p.fields.next_due_at, '2027-02-20');
+    assert.equal(p.fields.due_at, '2027-02-20');
   }
   assert.match(result?.message ?? '', /已将 2 条账单标记已付/);
 });
@@ -324,7 +324,7 @@ test('object scope: 到期不再续费 / 关闭自动续费 / 不自动续费 / 
         title: 'OpenAI 会员订阅',
         amount: 145,
         billing_cycle: 'yearly',
-        next_due_at: '2027-12-25',
+        due_at: '2027-12-25',
         auto_renew: true,
         reminder_at: '2027-12-25T09:00:00+08:00',
       },
@@ -353,7 +353,7 @@ test('object scope: 「取消提醒」「到期提醒我」仍走提醒分支而
       title: 'OpenAI 会员订阅',
       amount: 145,
       billing_cycle: 'yearly',
-      next_due_at: '2027-12-25',
+      due_at: '2027-12-25',
       auto_renew: true,
       reminder_at: '2027-12-25T09:00:00+08:00',
     },

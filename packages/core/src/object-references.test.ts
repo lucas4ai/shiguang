@@ -46,7 +46,7 @@ function makeNote(id: string, title: string, aliases: string[] = []): ShiguangOb
     raw_entry_ids: [],
     tags: [],
     privacy: { local_only: false, allow_vector: true },
-    payload: { title, body_md: '', aliases },
+    payload: { title, content: '', aliases },
     field_locks: {},
     version_hlc: '0000000001000-00000-devA',
     created_at: '2026-01-01T00:00:00.000Z',

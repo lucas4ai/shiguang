@@ -1,5 +1,6 @@
 import { getSpec, SPEC_URNS, type SpecDefinition } from '@shiguang/core';
 import {
+  BILL_STATUS_LABELS,
   MATURITY_LABELS,
   MEDIA_KIND_LABELS,
   NOTE_STATUS_LABELS,
@@ -43,21 +44,30 @@ export interface SchemaFormModel {
   mergeHints: Record<string, string>;
 }
 
-export const ENUM_LABELS: Record<string, Record<string, string>> = {
-  status: TODO_STATUS_LABELS,
+const SHARED_ENUM_LABELS: Record<string, Record<string, string>> = {
   priority: PRIORITY_LABELS,
-  maturity: MATURITY_LABELS,
-  state: TASK_STATE_LABELS,
   permission_scope: PERMISSION_LABELS,
   media_kind: MEDIA_KIND_LABELS,
-  pinned: { true: '已置顶', false: '未置顶' },
   render_mode: { markdown: 'Markdown 排版', plain: '纯文本' },
-  note_status: NOTE_STATUS_LABELS,
 };
+
+/** `status` 的含义按 spec 区分（统一字段名，不同枚举词表）。 */
+const STATUS_ENUM_LABELS_BY_SPEC: Record<string, Record<string, string>> = {
+  [SPEC_URNS.TODO]: TODO_STATUS_LABELS,
+  [SPEC_URNS.NOTE]: NOTE_STATUS_LABELS,
+  [SPEC_URNS.IDEA]: MATURITY_LABELS,
+  [SPEC_URNS.TASK]: TASK_STATE_LABELS,
+  [SPEC_URNS.BILL]: BILL_STATUS_LABELS,
+};
+
+function enumLabelsFor(specUrn: string, key: string): Record<string, string> | undefined {
+  if (key === 'status') return STATUS_ENUM_LABELS_BY_SPEC[specUrn];
+  return SHARED_ENUM_LABELS[key];
+}
 
 const FIELD_LABELS: Record<string, string> = {
   title: '标题',
-  status: '执行状态',
+  status: '状态',
   priority: '优先级',
   due_at: '截止时间',
   started_at: '开始时间',
@@ -65,44 +75,55 @@ const FIELD_LABELS: Record<string, string> = {
   cancelled_at: '取消时间',
   reminder_at: '提醒时间',
   reviewed_at: '回看时间',
+  captured_at: '采集时间',
+  last_edited_at: '最近编辑时间',
+  pinned_at: '置顶时间',
   notes: '补充备注',
   subtasks: '子任务',
-  body_md: '正文 Markdown',
+  content: '正文 / 内容',
   summary: '核心摘要',
-  key_points: '关键要点',
-  category: '笔记主题',
-  note_status: '整理状态',
+  key_points: '要点',
+  category: '分类',
   aliases: '别名',
   media_refs: '媒体引用（blob_id）',
   cover_ref: '封面附件（blob_id）',
-  pinned: '置顶',
   render_mode: '正文渲染模式',
   word_count: '正文字数',
   reading_minutes: '预计阅读时长（分钟）',
-  last_edited_at: '最近编辑时间',
-  body: '核心想法',
   trigger_context: '触发场景',
-  maturity: '成熟度',
   next_question: '待验证问题',
   media_kind: '媒体类型',
   caption: '画面描述',
   ocr_text: 'OCR / 转写文本',
   timestamps: '时间片段',
   extracted_meta: '提取元数据（JSON）',
-  goal: '执行目标',
   permission_scope: '权限范围',
   artifacts: '产物列表',
   logs: '执行日志',
   source_url: '来源链接',
-  snapshot_md: '离线快照 Markdown',
-  highlights: '高亮摘录',
   site_name: '站点名称',
   amount: '金额',
   currency: '币种',
   billing_cycle: '计费周期',
-  next_due_at: '下次扣款日',
   account: '付费账号',
   auto_renew: '自动续费',
+  progress: '进度（0-1）',
+};
+
+/** 同名字段在不同 spec 下的含义不同（统一字段名，按对象类型给标签）。 */
+const FIELD_LABEL_OVERRIDES: Record<string, Record<string, string>> = {
+  [SPEC_URNS.TODO]: { status: '执行状态', due_at: '截止时间' },
+  [SPEC_URNS.NOTE]: { status: '整理状态', content: '正文 Markdown', key_points: '关键要点' },
+  [SPEC_URNS.IDEA]: { status: '成熟度', content: '核心想法', trigger_context: '触发场景' },
+  [SPEC_URNS.TASK]: { status: '任务状态', content: '执行目标' },
+  [SPEC_URNS.MEDIA]: { captured_at: '拍摄时间' },
+  [SPEC_URNS.CLIP]: {
+    content: '离线快照 Markdown',
+    key_points: '高亮摘录',
+    captured_at: '收藏时间',
+    progress: '阅读进度',
+  },
+  [SPEC_URNS.BILL]: { status: '支付状态', due_at: '下次扣款日', reminder_at: '到期/续费提醒' },
 };
 
 export const CUSTOM_FIELD_LABELS: Record<string, string> = {
@@ -118,8 +139,8 @@ export const CUSTOM_FIELD_LABELS: Record<string, string> = {
   blob_ref: '附件引用',
 };
 
-const LONG_TEXT_FIELDS = new Set(['body_md', 'body', 'snapshot_md', 'notes', 'ocr_text', 'caption', 'summary', 'goal']);
-const STRING_LIST_FIELDS = new Set(['key_points', 'highlights', 'media_refs', 'logs', 'aliases']);
+const LONG_TEXT_FIELDS = new Set(['content', 'notes', 'ocr_text', 'caption', 'summary']);
+const STRING_LIST_FIELDS = new Set(['key_points', 'media_refs', 'logs', 'aliases']);
 
 const ISO_TIME_FIELDS = new Set([
   'reminder_at',
@@ -128,6 +149,9 @@ const ISO_TIME_FIELDS = new Set([
   'completed_at',
   'cancelled_at',
   'reviewed_at',
+  'captured_at',
+  'last_edited_at',
+  'pinned_at',
 ]);
 
 function inferFieldKind(key: string, prop: Record<string, unknown>): FieldKind {
@@ -141,10 +165,11 @@ function inferFieldKind(key: string, prop: Record<string, unknown>): FieldKind {
     return items?.type === 'object' ? 'json' : 'stringList';
   }
   if (format === 'blob_ref') return 'blob_ref';
-  // 提醒类字段存带时区的 ISO 8601 时刻（YYYY-MM-DDTHH:mm:ss+08:00），用 datetime-local 编辑，
+  // bill.due_at 是唯一 date-only 字段（无时区 YYYY-MM-DD），先于 datetime 判定。
+  if (format === 'date') return 'date';
+  // 其余 *_at 时刻存带时区的 ISO 8601（YYYY-MM-DDTHH:mm:ss+08:00），用 datetime-local 编辑，
   // 不能用 date（会把值截成 YYYY-MM-DD 而丢掉时刻）。
   if (ISO_TIME_FIELDS.has(key)) return 'datetime';
-  if (format === 'date') return 'date';
   if (format === 'money') return 'money';
   if (format === 'markdown') return 'markdown';
   if (format === 'textarea') return 'textarea';
@@ -168,37 +193,37 @@ export function buildSchemaFormModel(specUrn: string): SchemaFormModel {
   const fields: SchemaField[] = Object.entries(properties).map(([key, rawProp]) => {
     const prop = (rawProp ?? {}) as Record<string, unknown>;
     const enumValues = Array.isArray(prop.enum) ? prop.enum.map(String) : undefined;
-    const labels = ENUM_LABELS[key];
+    const labels = enumLabelsFor(specUrn, key);
     return {
       key,
       path: `payload.${key}`,
       label:
         typeof prop.title === 'string' && prop.title.trim()
           ? prop.title.trim()
-          : (FIELD_LABELS[key] ?? key),
+          : (FIELD_LABEL_OVERRIDES[specUrn]?.[key] ?? FIELD_LABELS[key] ?? key),
       description: typeof prop.description === 'string' ? prop.description : undefined,
       kind: inferFieldKind(key, prop),
       required: required.includes(key),
       enumOptions: enumValues
         ? enumValues.map((value) => ({ value, label: labels?.[value] ?? value }))
         : undefined,
-      rows: key === 'body_md' || key === 'ocr_text' || key === 'snapshot_md' || key === 'goal' ? 7 : 4,
+      rows: key === 'content' || key === 'ocr_text' ? 7 : 4,
     };
   });
 
   const primaryFields: Record<string, string[]> = {
     [SPEC_URNS.TODO]: ['title', 'status', 'priority', 'due_at', 'notes', 'subtasks', 'started_at', 'completed_at', 'cancelled_at', 'reminder_at'],
     [SPEC_URNS.NOTE]: [
-      'title', 'summary', 'body_md', 'key_points', 'category', 'note_status', 'aliases',
-      'media_refs', 'cover_ref', 'pinned', 'render_mode', 'reviewed_at', 'reminder_at',
+      'title', 'summary', 'content', 'key_points', 'category', 'status', 'aliases',
+      'media_refs', 'cover_ref', 'pinned_at', 'render_mode', 'reviewed_at', 'reminder_at',
       'word_count', 'reading_minutes', 'last_edited_at',
     ],
     [SPEC_URNS.MEDIA]: ['title', 'media_kind', 'caption', 'ocr_text', 'media_refs', 'timestamps', 'extracted_meta'],
-    [SPEC_URNS.IDEA]: ['title', 'maturity', 'body', 'trigger_context', 'next_question'],
-    [SPEC_URNS.TASK]: ['title', 'state', 'permission_scope', 'goal', 'summary', 'artifacts', 'logs'],
-    [SPEC_URNS.CLIP]: ['title', 'source_url', 'site_name', 'snapshot_md', 'highlights'],
+    [SPEC_URNS.IDEA]: ['title', 'status', 'content', 'trigger_context', 'next_question'],
+    [SPEC_URNS.TASK]: ['title', 'status', 'permission_scope', 'content', 'summary', 'artifacts', 'logs'],
+    [SPEC_URNS.CLIP]: ['title', 'source_url', 'site_name', 'content', 'key_points', 'captured_at', 'progress'],
     [SPEC_URNS.BILL]: [
-      'title', 'amount', 'currency', 'billing_cycle', 'status', 'next_due_at',
+      'title', 'amount', 'currency', 'billing_cycle', 'status', 'due_at',
       'category', 'account', 'auto_renew', 'reminder_at', 'notes',
     ],
   };
@@ -225,27 +250,27 @@ export function getDefaultPayload(specUrn: string): Record<string, unknown> {
       return { title: '', status: 'open', priority: 'normal', due_at: null, notes: '', subtasks: [] };
     case SPEC_URNS.NOTE:
       return {
-        title: '', summary: '', body_md: '', key_points: [], category: '',
-        note_status: 'draft', aliases: [], media_refs: [],
-        cover_ref: null, pinned: false, render_mode: 'markdown',
+        title: '', summary: '', content: '', key_points: [], category: '',
+        status: 'draft', aliases: [], media_refs: [],
+        cover_ref: null, pinned_at: null, render_mode: 'markdown',
         reviewed_at: null, reminder_at: null,
         word_count: 0, reading_minutes: 0, last_edited_at: null,
       };
     case SPEC_URNS.MEDIA:
       return { title: '', media_kind: 'photo', caption: '', ocr_text: '', media_refs: [], timestamps: [] };
     case SPEC_URNS.IDEA:
-      return { title: '', body: '', trigger_context: '', maturity: 'spark', next_question: '' };
+      return { title: '', content: '', trigger_context: '', status: 'spark', next_question: '' };
     case SPEC_URNS.TASK:
-      return { title: '', goal: '', state: 'queued', permission_scope: 'local_read', summary: '', artifacts: [], logs: [] };
+      return { title: '', content: '', status: 'queued', permission_scope: 'local_read', summary: '', artifacts: [], logs: [] };
     case SPEC_URNS.CLIP:
-      return { title: '', source_url: '', snapshot_md: '', highlights: [], site_name: '' };
+      return { title: '', source_url: '', content: '', key_points: [], site_name: '', captured_at: null, progress: null };
     case SPEC_URNS.BILL:
       return {
         title: '',
         amount: 0,
         currency: 'CNY',
         billing_cycle: 'one_time',
-        next_due_at: null,
+        due_at: null,
         status: 'unpaid',
         category: '',
         account: '',

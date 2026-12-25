@@ -33,8 +33,8 @@ const MATURITY_VALUES = Object.entries(IDEA_MATURITY_LABELS) as Array<[IdeaMatur
 /** Trailing sentence punctuation tolerated after bare command verbs (never stripped from content). */
 const TAIL = String.raw`[。.!！？?]*`;
 
-/** Resolves a maturity from its Chinese label or raw enum value; null when unknown. */
-function maturityFromLabel(text: string): IdeaMaturity | null {
+/** Resolves a status from its Chinese label or raw enum value; null when unknown. */
+function statusFromLabel(text: string): IdeaMaturity | null {
   const value = text.trim();
   if (!value) return null;
   for (const [enumValue, label] of MATURITY_VALUES) {
@@ -71,14 +71,14 @@ function findIdeaByTitle(
   return null;
 }
 
-/** 「推进」walks the maturity ladder; an explicit target jumps straight to a state. */
+/** 「推进」walks the status ladder; an explicit target jumps straight to a state. */
 async function applyMaturityChange(
   ctx: ScopeActionContext,
   obj: ShiguangObject,
   target: IdeaMaturity | null
 ): Promise<ScopeActionResult> {
   const title = getObjectTitle(obj);
-  const current = normalizeIdeaMaturity(obj.payload.maturity);
+  const current = normalizeIdeaMaturity(obj.payload.status);
   if (target === null) {
     const next = advanceIdeaMaturity(current);
     if (!next) {
@@ -91,7 +91,7 @@ async function applyMaturityChange(
         updatedIds: [],
       };
     }
-    await ctx.patchObject(obj, 'payload.maturity', next);
+    await ctx.patchObject(obj, 'payload.status', next);
     return {
       handled: true,
       message: `已将「${title}」推进到「${IDEA_MATURITY_LABELS[next]}」。`,
@@ -105,7 +105,7 @@ async function applyMaturityChange(
       updatedIds: [],
     };
   }
-  await ctx.patchObject(obj, 'payload.maturity', target);
+  await ctx.patchObject(obj, 'payload.status', target);
   return {
     handled: true,
     message: `已将「${title}」设为「${IDEA_MATURITY_LABELS[target]}」。`,
@@ -137,8 +137,8 @@ export async function handleIdeaTypeCommand(
     const title = content.split('\n')[0].trim().slice(0, 60) || '未命名灵感';
     const created = await ctx.createObject(IDEA_URN, {
       title,
-      body: content,
-      maturity: 'spark',
+      content,
+      status: 'spark',
     });
     return {
       handled: true,
@@ -156,7 +156,7 @@ export async function handleIdeaTypeCommand(
   if (advanceMatch) {
     const obj = findIdeaByTitle(ctx.objects, advanceMatch[1]);
     if (!obj) return { handled: false };
-    const target = maturityFromLabel(advanceMatch[2] ?? '');
+    const target = statusFromLabel(advanceMatch[2] ?? '');
     return applyMaturityChange(ctx, obj, target);
   }
 
@@ -166,7 +166,7 @@ export async function handleIdeaTypeCommand(
       text
     );
   if (setMatch) {
-    const target = maturityFromLabel(setMatch[2]);
+    const target = statusFromLabel(setMatch[2]);
     if (!target) return { handled: false };
     const obj = findIdeaByTitle(ctx.objects, setMatch[1]);
     if (!obj) return { handled: false };
@@ -210,7 +210,7 @@ export async function handleIdeaObjectCommand(
     'i'
   ).exec(text);
   if (advanceMatch) {
-    return applyMaturityChange(ctx, target, maturityFromLabel(advanceMatch[1] ?? ''));
+    return applyMaturityChange(ctx, target, statusFromLabel(advanceMatch[1] ?? ''));
   }
 
   // 2. 设为 / 标记为 / 改为 <成熟度>。
@@ -218,7 +218,7 @@ export async function handleIdeaObjectCommand(
     `^(?:把它|将它|把这个|把该对象|把该灵感)?\\s*(?:的)?(?:成熟度)?(?:设为|设置为|标记为|标为|改成|改为)\\s*(.+?)\\s*${TAIL}$`
   ).exec(text);
   if (setMatch) {
-    const targetMaturity = maturityFromLabel(setMatch[1]);
+    const targetMaturity = statusFromLabel(setMatch[1]);
     if (targetMaturity) return applyMaturityChange(ctx, target, targetMaturity);
   }
 
@@ -240,8 +240,8 @@ export async function handleIdeaObjectCommand(
   if (appendMatch) {
     const addition = appendMatch[1].trim();
     if (addition) {
-      const nextBody = appendIdeaBody(target.payload.body, addition);
-      await ctx.patchObject(target, 'payload.body', nextBody);
+      const nextBody = appendIdeaBody(target.payload.content, addition);
+      await ctx.patchObject(target, 'payload.content', nextBody);
       return {
         handled: true,
         message: '已追加到灵感正文。',
@@ -256,20 +256,12 @@ export async function handleIdeaObjectCommand(
   if (fieldMatch) {
     const value = fieldMatch[1].trim();
     if (!value) return { handled: false };
-    const field = /^(?:触发场景|触发情景)/.test(text)
-      ? 'trigger_context'
-      : /^触发来源/.test(text)
-        ? 'source_trigger'
-        : 'next_question';
+    const field = /^(?:下一步问题|待验证问题)/.test(text) ? 'next_question' : 'trigger_context';
     await ctx.patchObject(target, `payload.${field}`, value);
     return {
       handled: true,
       message: `已更新「${getObjectTitle(target)}」的${
-        field === 'trigger_context'
-          ? '触发场景'
-          : field === 'source_trigger'
-            ? '触发来源'
-            : '下一步问题'
+        field === 'trigger_context' ? '触发场景/来源' : '下一步问题'
       }。`,
       updatedIds: [target.object_id],
     };
@@ -281,16 +273,16 @@ export async function handleIdeaObjectCommand(
   ) {
     const title = getObjectTitle(target);
     const bodyMd =
-      `${String(target.payload.body ?? '')}` +
+      `${String(target.payload.content ?? '')}` +
       (String(target.payload.next_question ?? '').trim()
         ? `\n\n### 待验证问题\n\n${String(target.payload.next_question).trim()}`
         : '');
     const note = await ctx.createObject(SPEC_URNS.NOTE, {
       title,
-      body_md: bodyMd.trim(),
+      content: bodyMd.trim(),
       summary: String(target.payload.trigger_context ?? '由灵感对象孵化生成的结构化笔记。'),
       category: '灵感孵化',
-      note_status: 'draft',
+      status: 'draft',
     });
     return {
       handled: true,

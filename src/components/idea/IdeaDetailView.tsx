@@ -12,7 +12,6 @@ import {
   RotateCcw,
   Sparkles,
   TrendingUp,
-  User,
   X,
 } from 'lucide-react';
 import {
@@ -20,6 +19,7 @@ import {
   advanceIdeaMaturity,
   normalizeIdeaMaturity,
   type IdeaMaturity,
+  type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
 import { MetaChip, StatusBadge } from '../shared';
@@ -28,12 +28,14 @@ import { ideaMaturityTone } from './ideaMaturity';
 
 export interface IdeaDetailViewProps {
   obj: ShiguangObject;
-  /** 全量对象列表，用于解析 linked_object_ids 的标题。 */
+  /** 全量对象列表，用于解析关联对象的标题。 */
   objects: ShiguangObject[];
+  /** 共享 relations store（关联对象统一走 relations，不再存 payload）。 */
+  relations?: ObjectRelation[];
   onBack: () => void;
   /** 推进成熟度（spark→growing→ready，等价现有 handleAdvanceIdea）。 */
   onAdvanceIdea?: (obj: ShiguangObject) => void | Promise<void>;
-  /** 显式设置成熟度（建议接 applyHumanFieldPatch(o, 'payload.maturity', next)）。 */
+  /** 显式设置成熟度（建议接 applyHumanFieldPatch(o, 'payload.status', next)）。 */
   onSetMaturity?: (obj: ShiguangObject, next: IdeaMaturity) => void | Promise<void>;
   /** 字段保存（同 ObjectWorkspace 的 onSaveField，例如 applyHumanFieldPatch）。缺省时详情只读。 */
   onSaveField?: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
@@ -46,13 +48,12 @@ export interface IdeaDetailViewProps {
   onOpenObjectById?: (objectId: string) => void;
 }
 
-type FieldKey = 'title' | 'body' | 'trigger_context' | 'source_trigger' | 'next_question' | 'reminder_at';
+type FieldKey = 'title' | 'content' | 'trigger_context' | 'next_question' | 'reminder_at';
 
 const FIELD_KEYS: readonly FieldKey[] = [
   'title',
-  'body',
+  'content',
   'trigger_context',
-  'source_trigger',
   'next_question',
   'reminder_at',
 ];
@@ -135,13 +136,14 @@ function IdeaTagEditor({
 
 /**
  * 灵感详情页（Flomo 大字正文 + Bear 孵化 controls）:
- * body 大字排版为主角，触发场景 / 触发来源 / 下一步问题以灵感特有区块突出呈现，
- * maturity 阶梯按钮 + 推进按钮 + 归档/恢复 + 孵化为笔记。
+ * content 大字排版为主角，触发场景（来源/场景统一字段）/ 下一步问题以灵感特有区块突出呈现，
+ * status 阶梯按钮 + 推进按钮 + 归档/恢复 + 孵化为笔记。
  * 所有编辑通过 `onSaveField`（人工 SyncOp）落库；未接入时整页只读。
  */
 export function IdeaDetailView({
   obj,
   objects,
+  relations = [],
   onBack,
   onAdvanceIdea,
   onSetMaturity,
@@ -152,8 +154,8 @@ export function IdeaDetailView({
   onOpenObjectById,
 }: IdeaDetailViewProps) {
   const editable = Boolean(onSaveField);
-  const maturity = normalizeIdeaMaturity(obj.payload.maturity);
-  const nextMaturity = advanceIdeaMaturity(maturity);
+  const status = normalizeIdeaMaturity(obj.payload.status);
+  const nextMaturity = advanceIdeaMaturity(status);
 
   const payloadRef = useRef(obj.payload);
   const [drafts, setDrafts] = useState<Record<FieldKey, string>>(() =>
@@ -197,7 +199,7 @@ export function IdeaDetailView({
     const value = drafts[key];
     const stored = payloadString(obj.payload, key);
     if (value === stored) return;
-    if ((key === 'title' || key === 'body') && !value.trim()) return; // required fields stay non-blank
+    if ((key === 'title' || key === 'content') && !value.trim()) return; // required fields stay non-blank
     setPendingKeys((keys) => (keys.includes(key) ? keys : [...keys, key]));
     try {
       if (key === 'reminder_at') {
@@ -233,13 +235,16 @@ export function IdeaDetailView({
     }
   };
 
-  const linkedIds = Array.isArray(obj.payload.linked_object_ids)
-    ? (obj.payload.linked_object_ids as unknown[]).filter(
-        (id): id is string => typeof id === 'string' && Boolean(id)
-      )
-    : [];
+  const relatedIds: string[] = [];
+  const seenRelated = new Set<string>();
+  for (const rel of relations) {
+    const otherId = rel.src_id === obj.object_id ? rel.dst_id : rel.dst_id === obj.object_id ? rel.src_id : null;
+    if (!otherId || otherId === obj.object_id || seenRelated.has(otherId)) continue;
+    seenRelated.add(otherId);
+    relatedIds.push(otherId);
+  }
   const reminderValue = typeof obj.payload.reminder_at === 'string' ? obj.payload.reminder_at : null;
-  const advanceLabel = maturity === 'spark' ? '推进至孵化中' : '标记为可立项';
+  const advanceLabel = status === 'spark' ? '推进至孵化中' : '标记为可立项';
 
   return (
     <div className="space-y-5">
@@ -265,10 +270,10 @@ export function IdeaDetailView({
       </div>
 
       <article className="mx-auto w-full max-w-[76ch] space-y-6">
-        {/* Header: maturity + timestamps + tags */}
+        {/* Header: status + timestamps + tags */}
         <header className="space-y-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <StatusBadge specUrn={obj.spec_urn} status={maturity} tone={ideaMaturityTone(maturity)} />
+            <StatusBadge specUrn={obj.spec_urn} status={status} tone={ideaMaturityTone(status)} />
             {reminderValue && (
               <MetaChip icon={Clock} tone="muted" title={`提醒 ${formatFullTime(reminderValue)}`}>
                 提醒 {formatFullTime(reminderValue)}
@@ -324,11 +329,11 @@ export function IdeaDetailView({
               <button
                 key={step}
                 type="button"
-                aria-pressed={maturity === step}
-                disabled={!onSetMaturity || maturity === step}
+                aria-pressed={status === step}
+                disabled={!onSetMaturity || status === step}
                 onClick={() => onSetMaturity?.(obj, step)}
                 className={`px-3 py-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 disabled:cursor-default ${
-                  maturity === step
+                  status === step
                     ? 'bg-accent text-white dark:text-slate-950'
                     : 'bg-surface text-ink-secondary hover:bg-surface-muted disabled:hover:bg-surface'
                 }`}
@@ -338,7 +343,7 @@ export function IdeaDetailView({
             ))}
           </div>
 
-          {maturity === 'archived' ? (
+          {status === 'archived' ? (
             <button
               type="button"
               disabled={!onSetMaturity}
@@ -388,34 +393,34 @@ export function IdeaDetailView({
         {/* Body: the protagonist, large calm typography */}
         {editable ? (
           <div onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void commitField('body');
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void commitField('content');
           }}>
             <label htmlFor="idea-detail-body" className="sr-only">
               灵感正文
             </label>
             <textarea
               id="idea-detail-body"
-              value={drafts.body}
-              rows={bodyRows(drafts.body)}
+              value={drafts.content}
+              rows={bodyRows(drafts.content)}
               placeholder="这条灵感是什么？随手写下来就走。"
-              onChange={(e) => setDraft('body', e.target.value)}
+              onChange={(e) => setDraft('content', e.target.value)}
               className="w-full resize-none rounded-lg border border-transparent bg-transparent px-0 py-1 text-[15.5px] leading-8 text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:bg-surface focus:px-3 focus:outline-none"
             />
             <div className="flex items-center justify-end gap-2">
               <FieldStatus
-                pending={pendingKeys.includes('body')}
-                saved={savedKey === 'body'}
-                dirty={drafts.body !== payloadString(obj.payload, 'body')}
+                pending={pendingKeys.includes('content')}
+                saved={savedKey === 'content'}
+                dirty={drafts.content !== payloadString(obj.payload, 'content')}
               />
             </div>
           </div>
         ) : (
           <p className="whitespace-pre-line text-[15.5px] leading-8 text-ink">
-            {payloadString(obj.payload, 'body') || '（暂无内容）'}
+            {payloadString(obj.payload, 'content') || '（暂无内容）'}
           </p>
         )}
 
-        {/* 触发场景 + 触发来源：灵感特有的「什么时候想到的」 */}
+        {/* 触发场景/来源：灵感特有的「什么时候、由什么触发」 */}
         <section
           aria-label="触发场景"
           className="space-y-2.5 rounded-lg border border-line bg-surface-muted/60 px-3.5 py-3"
@@ -434,7 +439,7 @@ export function IdeaDetailView({
           {editable ? (
             <input
               value={drafts.trigger_context}
-              placeholder="在什么时间 / 地点 / 正在做什么时想到的？"
+              placeholder="在什么时间 / 地点 / 由谁或何事触发时想到的？"
               aria-label="触发场景"
               onChange={(e) => setDraft('trigger_context', e.target.value)}
               onKeyDown={(e) => {
@@ -449,38 +454,6 @@ export function IdeaDetailView({
             </p>
           )}
 
-          {(editable || payloadString(obj.payload, 'source_trigger')) && (
-            <div className="space-y-1 border-t border-line/70 pt-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
-                  <User className="w-3 h-3" aria-hidden="true" />
-                  触发来源
-                </span>
-                <FieldStatus
-                  pending={pendingKeys.includes('source_trigger')}
-                  saved={savedKey === 'source_trigger'}
-                  dirty={drafts.source_trigger !== payloadString(obj.payload, 'source_trigger')}
-                />
-              </div>
-              {editable ? (
-                <input
-                  value={drafts.source_trigger}
-                  placeholder="由谁 / 何事 / 何物触发（可选）"
-                  aria-label="触发来源"
-                  onChange={(e) => setDraft('source_trigger', e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
-                  }}
-                  onBlur={() => void commitField('source_trigger')}
-                  className="w-full rounded-md border border-transparent bg-transparent text-[12.5px] leading-6 text-ink-muted placeholder:text-ink-muted/70 transition-colors hover:border-line focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
-                />
-              ) : (
-                <p className="text-[12.5px] leading-6 text-ink-muted">
-                  {payloadString(obj.payload, 'source_trigger')}
-                </p>
-              )}
-            </div>
-          )}
         </section>
 
         {/* 下一步问题：把灵感推向验证的关键一问 */}
@@ -545,14 +518,14 @@ export function IdeaDetailView({
           </div>
         )}
 
-        {/* 关联对象（linked_object_ids） */}
-        {linkedIds.length > 0 && (
+        {/* 关联对象（共享 relations store） */}
+        {relatedIds.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1.5 text-[11px] leading-4 text-ink-muted">
               <Link2 className="w-3 h-3" aria-hidden="true" />
               关联对象
             </span>
-            {linkedIds.map((id) => {
+            {relatedIds.map((id) => {
               const linked = objects.find((o) => o.object_id === id);
               if (!linked) {
                 return (

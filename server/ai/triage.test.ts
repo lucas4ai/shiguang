@@ -60,7 +60,7 @@ test('extractJsonObject keeps the optional top-level answer alongside items', ()
   assert.deepEqual(parsed.items, []);
 
   const withUpdate = extractJsonObject(
-    '```json\n{"answer":"已改为每月 20 号。","items":[{"spec_urn":"urn:shiguang:object:bill:1","tags":[],"payload":{"next_due_at":"2026-07-20"}}]}\n```'
+    '```json\n{"answer":"已改为每月 20 号。","items":[{"spec_urn":"urn:shiguang:object:bill:1","tags":[],"payload":{"due_at":"2026-07-20"}}]}\n```'
   );
   assert.equal(withUpdate.answer, '已改为每月 20 号。');
   assert.equal((withUpdate.items ?? []).length, 1);

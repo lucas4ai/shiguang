@@ -19,8 +19,10 @@ import { loadSearchHistory } from '../utils/searchHistory';
 import { SEMANTIC_CANDIDATE_CAP, fuseSearchResults, semanticRecall } from '../utils/semanticRecall';
 import { extractSuggestedQueries, pickRecommendedDocs } from '../utils/searchRecommend';
 import {
+  BILL_STATUS_LABELS,
   MEDIA_KIND_LABELS,
   MATURITY_LABELS,
+  NOTE_STATUS_LABELS,
   PRIORITY_LABELS,
   TASK_STATE_LABELS,
   TODO_STATUS_LABELS,
@@ -76,20 +78,39 @@ function getSpecIcon(specUrn: string) {
   return Layers;
 }
 
-function formatFacet(key: string, rawValue: string): string | null {
+function statusFacetLabel(specUrn: string, rawValue: string): string {
+  switch (specUrn) {
+    case SPEC_URNS.TODO:
+      return TODO_STATUS_LABELS[rawValue] ?? rawValue;
+    case SPEC_URNS.NOTE:
+      return NOTE_STATUS_LABELS[rawValue] ?? rawValue;
+    case SPEC_URNS.IDEA:
+      return `成熟度 ${MATURITY_LABELS[rawValue] ?? rawValue}`;
+    case SPEC_URNS.TASK:
+      return TASK_STATE_LABELS[rawValue] ?? rawValue;
+    case SPEC_URNS.BILL:
+      return BILL_STATUS_LABELS[rawValue] ?? rawValue;
+    default:
+      return rawValue;
+  }
+}
+
+function formatFacet(specUrn: string, key: string, rawValue: string): string | null {
   if (key === 'spec') return null;
-  if (key === 'status') return TODO_STATUS_LABELS[rawValue] ?? rawValue;
+  if (key === 'status') return statusFacetLabel(specUrn, rawValue);
   if (key === 'priority') return rawValue === 'normal' ? null : `优先级${PRIORITY_LABELS[rawValue] ?? rawValue}`;
   if (key === 'media_kind') return MEDIA_KIND_LABELS[rawValue] ?? rawValue;
-  if (key === 'maturity') return `成熟度 ${MATURITY_LABELS[rawValue] ?? rawValue}`;
-  if (key === 'state') return TASK_STATE_LABELS[rawValue] ?? rawValue;
   if (key === 'permission_scope') return `权限 ${rawValue}`;
   if (key === 'due_at') {
+    const prefix = specUrn === SPEC_URNS.BILL ? '扣款' : '截止';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(rawValue)) {
+      return `${prefix} ${rawValue.slice(5)}`;
+    }
     const d = new Date(rawValue);
     if (!Number.isNaN(d.getTime())) {
-      return `截止 ${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return `${prefix} ${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
-    return `截止 ${rawValue}`;
+    return `${prefix} ${rawValue}`;
   }
   return rawValue;
 }
@@ -610,7 +631,7 @@ export function SearchView({
                 const obj = objectsById[doc.object_id];
                 const firstThumb = doc.media_refs?.[0] ? blobsById[doc.media_refs[0]] : undefined;
                 const facetLabels = Object.entries(doc.facets ?? {})
-                  .map(([k, v]) => formatFacet(k, v))
+                  .map(([k, v]) => formatFacet(doc.spec_urn, k, v))
                   .filter((x): x is string => Boolean(x));
                 const outgoingRefs = relations.filter(
                   (r) => r.kind === 'references' && r.src_id === doc.object_id && r.dst_id.startsWith('obj_')

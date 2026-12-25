@@ -4,8 +4,8 @@ import { MetaChip, StatusBadge } from '../shared';
 import { formatShortTime } from '../../utils/format';
 import { DESIGN_TYPE_SCALE } from '../../design/designTokens';
 import {
-  clipHighlightsOf,
-  clipSavedAtOf,
+  clipCapturedAtOf,
+  clipKeyPointsOf,
   clipSiteNameOf,
   clipSourceUrlOf,
   safeExternalUrl,
@@ -23,8 +23,8 @@ export interface ClipListRowProps {
  */
 export function ClipListRow({ obj, onSelect }: ClipListRowProps) {
   const title = typeof obj.payload?.title === 'string' ? obj.payload.title : '';
-  const highlights = clipHighlightsOf(obj);
-  const savedAt = clipSavedAtOf(obj).savedAt;
+  const keyPoints = clipKeyPointsOf(obj);
+  const capturedAt = clipCapturedAtOf(obj).capturedAt;
   const siteName = clipSiteNameOf(obj);
   const safeUrl = safeExternalUrl(clipSourceUrlOf(obj));
   const reviewed = typeof obj.payload?.reviewed_at === 'string' && obj.payload.reviewed_at;
@@ -65,7 +65,7 @@ export function ClipListRow({ obj, onSelect }: ClipListRowProps) {
           </span>
         )}
         <span className={`${DESIGN_TYPE_SCALE.meta} tabular-nums ml-auto shrink-0`}>
-          {formatShortTime(savedAt)}
+          {formatShortTime(capturedAt)}
         </span>
       </div>
 
@@ -80,9 +80,9 @@ export function ClipListRow({ obj, onSelect }: ClipListRowProps) {
       </h3>
 
       {/* Readwise excerpt blocks: left accent rule quotes, max 2 + +N */}
-      {highlights.length > 0 && (
+      {keyPoints.length > 0 && (
         <div className="mt-2 space-y-1.5">
-          {highlights.slice(0, 2).map((highlight, i) => (
+          {keyPoints.slice(0, 2).map((highlight, i) => (
             <blockquote
               key={`${i}-${highlight.slice(0, 16)}`}
               className="border-l-2 border-accent/50 pl-2.5 text-[12.5px] leading-5 text-ink-secondary line-clamp-2"
@@ -91,9 +91,9 @@ export function ClipListRow({ obj, onSelect }: ClipListRowProps) {
               {highlight}
             </blockquote>
           ))}
-          {highlights.length > 2 && (
+          {keyPoints.length > 2 && (
             <p className="pl-2.5 text-[11px] leading-4 text-ink-muted tabular-nums">
-              +{highlights.length - 2} 条摘录
+              +{keyPoints.length - 2} 条摘录
             </p>
           )}
         </div>

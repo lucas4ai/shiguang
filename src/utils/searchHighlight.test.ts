@@ -8,7 +8,7 @@ test('splitHighlightSegments returns single unmatched segment for empty query', 
   ]);
 });
 
-test('splitHighlightSegments highlights multiple case-insensitive terms and escapes regex chars', () => {
+test('splitHighlightSegments marks multiple case-insensitive terms and escapes regex chars', () => {
   const segs = splitHighlightSegments('Review React+TS notes today', 'react+ts TODAY');
   assert.deepEqual(segs, [
     { text: 'Review ', match: false },

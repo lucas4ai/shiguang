@@ -1,13 +1,13 @@
 {
   "spec_urn": "urn:shiguang:object:note:1",
-  "schema_version": "1.3.0",
+  "schema_version": "1.4.0",
   "title": "笔记",
-  "description": "结构化长文、会议纪要、摘要与附件引用；支持 Markdown 渲染、卡片/列表/表格多视图、基础元数据（标签、分类、状态、别名）与隐藏式软删除墓碑。",
+  "description": "结构化长文、会议纪要、摘要与附件引用；支持 Markdown 渲染、卡片/列表/表格多视图、基础元数据（标签、分类、状态、别名）与隐藏式软删除墓碑。主内容字段统一为 content，状态字段统一为 status，置顶只用 pinned_at。",
   "payload_schema": {
     "type": "object",
     "required": [
       "title",
-      "body_md"
+      "content"
     ],
     "properties": {
       "title": {
@@ -18,9 +18,9 @@
         "type": "string",
         "description": "核心摘要"
       },
-      "body_md": {
+      "content": {
         "type": "string",
-        "description": "Markdown 正文（阅读视图按 render_mode 渲染）"
+        "description": "Markdown 正文（阅读视图按 render_mode 渲染；merge 规则 crdt）"
       },
       "key_points": {
         "type": "array",
@@ -33,10 +33,15 @@
         "type": "string",
         "description": "笔记主题分类"
       },
-      "note_status": {
+      "status": {
         "type": "string",
-        "enum": ["draft", "writing", "done", "archived"],
-        "description": "整理状态：草稿 / 撰写中 / 已定稿 / 已归档",
+        "enum": [
+          "draft",
+          "writing",
+          "done",
+          "archived"
+        ],
+        "description": "整理状态：草稿 / 撰写中 / 已定稿 / 已归档（merge 规则 lww）",
         "default": "draft"
       },
       "aliases": {
@@ -54,24 +59,25 @@
         "description": "正文附件引用（blob_id）"
       },
       "cover_ref": {
-        "type": ["string", "null"],
+        "type": [
+          "string",
+          "null"
+        ],
         "description": "封面附件 blob_id（用于列表与工作台渲染）"
-      },
-      "pinned": {
-        "type": "boolean",
-        "description": "是否置顶（列表优先展示）",
-        "default": false
       },
       "pinned_at": {
         "type": [
           "string",
           "null"
         ],
-        "description": "置顶时间（ISO 8601），null 表示未置顶；统一置顶口径，兼容旧 pinned 布尔字段"
+        "description": "置顶时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00），null 表示未置顶；置顶判据为 pinned_at != null"
       },
       "render_mode": {
         "type": "string",
-        "enum": ["markdown", "plain"],
+        "enum": [
+          "markdown",
+          "plain"
+        ],
         "description": "正文渲染模式：Markdown 排版或纯文本",
         "default": "markdown"
       },
@@ -86,16 +92,25 @@
         "description": "预计阅读分钟数（自动派生）"
       },
       "last_edited_at": {
-        "type": ["string", "null"],
-        "description": "最近一次人工编辑时间（ISO 8601）"
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "最近一次人工编辑时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）"
       },
       "reviewed_at": {
-        "type": ["string", "null"],
-        "description": "回看时间（ISO 8601）"
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "回看时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）"
       },
       "reminder_at": {
-        "type": ["string", "null"],
-        "description": "提醒时间（ISO 8601）"
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "提醒时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）"
       }
     },
     "additionalProperties": true
@@ -114,7 +129,7 @@
       "permission": "local_write"
     },
     {
-      "name": "set_note_status",
+      "name": "set_status",
       "label": "切换整理状态",
       "mode": "sync",
       "permission": "local_write"
@@ -163,14 +178,14 @@
     "title_field": "title",
     "body_fields": [
       "summary",
-      "body_md",
+      "content",
       "key_points",
       "category",
       "aliases"
     ],
     "facet_fields": [
       "category",
-      "note_status",
+      "status",
       "render_mode"
     ],
     "media_refs_field": "media_refs"
@@ -178,14 +193,13 @@
   "merge_rules": {
     "title": "lww",
     "summary": "lww",
-    "body_md": "crdt",
+    "content": "crdt",
     "key_points": "append",
     "category": "lww",
-    "note_status": "lww",
+    "status": "lww",
     "aliases": "append",
     "media_refs": "append",
     "cover_ref": "lww",
-    "pinned": "lww",
     "pinned_at": "lww",
     "render_mode": "lww",
     "word_count": "lww",

@@ -29,16 +29,16 @@ test('clipSlugOf keeps CJK/latin and strips unsafe characters', () => {
   assert.equal(clipSlugOf('!!!'), 'clip');
 });
 
-test('buildClipMarkdown exports source info, highlights and snapshot', () => {
+test('buildClipMarkdown exports source info, key points and content', () => {
   const md = buildClipMarkdown(
     makeClip('c1', {
       title: 'Vite 7 发布说明',
       source_url: 'https://vite.dev/blog/2026',
       site_name: 'vite.dev',
-      highlights: ['第一段摘录', '第二段摘录\n带换行'],
-      snapshot_md: '## 快照正文\n\n段落内容。',
+      key_points: ['第一段摘录', '第二段摘录\n带换行'],
+      content: '## 快照正文\n\n段落内容。',
       reviewed_at: '2026-12-20T08:00:00+08:00',
-      reading_progress: 0.75,
+      progress: 0.75,
     })
   );
   assert.match(md, /^# Vite 7 发布说明/);
@@ -56,7 +56,7 @@ test('buildClipMarkdown exports source info, highlights and snapshot', () => {
 
 test('buildClipMarkdown falls back on empty snapshot and unreviewed state', () => {
   const md = buildClipMarkdown(
-    makeClip('c2', { title: '稍后读', source_url: 'https://example.com/a', highlights: [] })
+    makeClip('c2', { title: '稍后读', source_url: 'https://example.com/a', key_points: [] })
   );
   assert.match(md, /- 回看状态：未回看/);
   assert.match(md, /_（未保存离线快照）_/);
@@ -65,8 +65,8 @@ test('buildClipMarkdown falls back on empty snapshot and unreviewed state', () =
 
 test('buildClipsMarkdownArchive joins clips with separators and a header', () => {
   const archive = buildClipsMarkdownArchive([
-    makeClip('c1', { title: '第一篇', source_url: 'https://a.com', highlights: [] }),
-    makeClip('c2', { title: '第二篇', source_url: 'https://b.com', highlights: [] }),
+    makeClip('c1', { title: '第一篇', source_url: 'https://a.com', key_points: [] }),
+    makeClip('c2', { title: '第二篇', source_url: 'https://b.com', key_points: [] }),
   ]);
   assert.match(archive, /^# 拾光剪藏导出/);
   assert.match(archive, /- 剪藏数量：2/);

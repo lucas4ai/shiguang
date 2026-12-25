@@ -6,10 +6,10 @@ import { buildSchemaFormModel } from './schemaForm';
 test('bill reminder_at is edited as datetime (not date) so the clock time survives', () => {
   const model = buildSchemaFormModel(SPEC_URNS.BILL);
   const reminder = model.fields.find((f) => f.key === 'reminder_at');
-  const due = model.fields.find((f) => f.key === 'next_due_at');
+  const due = model.fields.find((f) => f.key === 'due_at');
   assert.ok(reminder, 'bill reminder_at field exists');
   assert.equal(reminder!.kind, 'datetime');
-  assert.equal(reminder!.label, '提醒时间');
+  assert.equal(reminder!.label, '到期/续费提醒');
   // 扣款日仍然是无时区的日期选择器
   assert.equal(due!.kind, 'date');
   assert.equal(due!.label, '下次扣款日');

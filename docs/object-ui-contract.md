@@ -229,24 +229,24 @@ const unregister = registerScopeActionHandler(
 ### 5.2 六对象公共字段约定
 
 - `title: string` 是六对象**统一的展示标题字段**（`getObjectTitle` 优先取 `payload.title`，回退 `payload.name`），列表/卡片/详情/搜索索引均以 `title_field: "title"` 为准。
-- 状态字段**名称各对象自定**（见下表），但语义色与中文标签统一由 `STATUS_SEMANTICS` / `StatusBadge` 解析；状态枚举取值保持不变。
+- 状态字段**名称统一为 `status`**（枚举按对象类型区分，见下表），语义色与中文标签统一由 `STATUS_SEMANTICS` / `StatusBadge` 解析；`STATUS_FIELD_BY_SPEC` 全部返回 `status`。
 - `reviewed_at`（ISO 8601 或 null）在 media / note / clip 中语义一致，表示「已回看」；`reminder_at` 在 todo / idea / task / note 中语义一致。
 - 数组/长文本合并规则遵从各 schema 的 `merge_rules`（`crdt` / `append` / `lww` / `immutable`）；`source_url` 为 clip 不可变字段。
 
 | Spec URN | 标题字段 | 状态字段与枚举（`STATUS_SEMANTICS`） | 专属必备字段 |
 | --- | --- | --- | --- |
 | `urn:shiguang:object:todo:1` | `title` | `status`: `open` / `in_progress` / `done` / `cancelled` | `status` |
-| `urn:shiguang:object:note:1` | `title` | `note_status`: `draft` / `writing` / `done` / `archived` | `body_md` |
+| `urn:shiguang:object:note:1` | `title` | `status`: `draft` / `writing` / `done` / `archived` | `content` |
 | `urn:shiguang:object:media:1` | `title` | 无状态字段；`reviewed_at` 派生已/未回看 | `media_kind`（`whiteboard`/`receipt`/`photo`/`audio`/`video`/`document`） |
-| `urn:shiguang:object:idea:1` | `title` | `maturity`: `spark` / `growing` / `ready` / `archived` | `body` |
-| `urn:shiguang:object:task:1` | `title` | `state`: `queued` / `awaiting_approval` / `running` / `completed` / `failed` | `goal`, `state` |
+| `urn:shiguang:object:idea:1` | `title` | `status`: `spark` / `growing` / `ready` / `archived` | `content` |
+| `urn:shiguang:object:task:1` | `title` | `status`: `queued` / `awaiting_approval` / `running` / `completed` / `failed` | `content`, `status` |
 | `urn:shiguang:object:clip:1` | `title` | 无状态字段；`reviewed_at` 派生已/未回看 | `source_url` |
 
 ### 5.3 Schema 字段调整规范
 
-1. **公共字段不动**：信封字段、`title`、状态枚举含义、`tags` 在对象层、`created_at`/`updated_at` 在信封层，均不得修改或重命名。
+1. **公共字段统一**：信封字段不随意改动；payload 核心字段统一为 `title` / `content` / `status` / `pinned_at` / `captured_at` / `progress` / `due_at` / `key_points` / `trigger_context`（见 `docs/schema-core.md`），状态枚举保留各对象语义。
 2. **专属字段各对象自定**：可在各自 `*.v1.json` 的 `payload_schema.properties` 中新增可选字段，并增补 `search_index` / `merge_rules` / `actions`。
-3. **向后兼容（只增不减）**：新增字段必须可选或提供默认值；`additionalProperties: true` 与未知字段原样透传必须保留；禁止删除、改类型或收紧已有字段的枚举；版本升级采用 `schema_version` 递增并保留旧数据读取回退。
+3. **阶段规则**：上线前允许破坏性 schema 重构（直接改名/删除/收紧，不保留旧字段，补一次性迁移）；上线后冻结为只增不减 + 新 URN 主版本。`additionalProperties: true` 与未知字段原样透传必须保留。
 4. **不动 server 端**：阶段 0 及并行重构期间不改 `server/` 与 `server.ts`。
 
 ---
@@ -287,9 +287,9 @@ const unregister = registerScopeActionHandler(
 | 待办 todo | **Todoist**（快速添加、优先级色、自然语言日期）、**Things 3**（今日/计划分组、克制的行高与完成动效） | 列表 / 看板 / 日历 | `SectionGroup` 做时间分组（已逾期/今天/明天/未来/无日期/已完成）；`StatusBadge` 显示状态；`ScopeComposer` 类型页支持「把车辆保养改到明天」「新建 明天下午3点 开会」 |
 | 笔记 note | **Notion**（数据库多视图与属性）、**语雀 / Obsidian**（长文阅读、双链与别名、大纲） | 卡片 / 列表 / 表格（已有） | 沿用已完成的 Markdown 阅读、悬浮目录、元数据抽屉、两态编辑；`MetaChip` / `TagRow` / `StatusBadge` 收敛卡片元数据 |
 | 视觉 media | **Google Photos**（按时间线的沉浸网格、大图优先）、**Lightroom**（按 kind/拍摄信息筛选与细节检视） | 网格 / 瀑布流 / 时间线 | 以 `media_refs` 缩略图为主角，OCR 文本与 `caption` 作为次级信息；`media_kind` 用 `MetaChip` 而非彩色胶囊；`SectionGroup` 做月份分组 |
-| 灵感 idea | **Flomo**（轻量卡片流、触发场景）、**Bear**（标签与成熟的孵化状态） | 卡片 / 列表 | 突出 `body` 与 `trigger_context`，`maturity` 用 `StatusBadge` 表达「火花→孵化中→可立项」；详情页支持快速推进成熟度 |
-| 任务 task | **Linear**（状态列、执行日志与权限边界）、**GitHub Issues**（标签/状态筛选、可追溯产物） | 列表 / 看板 | 强调 `state` 与 `permission_scope`，`awaiting_approval` 用 warning 色点；`SectionGroup` 做执行日志/产物分组；详情输入框可追加执行说明 |
-| 剪藏 clip | **Readwise**（高亮摘录与回看）、**Pocket**（离线快照与稍后读列表） | 列表 / 卡片 | `source_url` / `site_name` 用 `MetaChip`，`highlights` 以摘录块呈现；`reviewed_at` 联动 `StatusBadge` 的已/未回看语义 |
+| 灵感 idea | **Flomo**（轻量卡片流、触发场景）、**Bear**（标签与成熟的孵化状态） | 卡片 / 列表 | 突出 `content` 与 `trigger_context`，`status` 用 `StatusBadge` 表达「火花→孵化中→可立项」；详情页支持快速推进成熟度 |
+| 任务 task | **Linear**（状态列、执行日志与权限边界）、**GitHub Issues**（标签/状态筛选、可追溯产物） | 列表 / 看板 | 强调 `status` 与 `permission_scope`，`awaiting_approval` 用 warning 色点；`SectionGroup` 做执行日志/产物分组；详情输入框可追加执行说明 |
+| 剪藏 clip | **Readwise**（高亮摘录与回看）、**Pocket**（离线快照与稍后读列表） | 列表 / 卡片 | `source_url` / `site_name` 用 `MetaChip`，`key_points`（UI 文案「高亮摘录」）以摘录块呈现；`reviewed_at` 联动 `StatusBadge` 的已/未回看语义 |
 
 ---
 

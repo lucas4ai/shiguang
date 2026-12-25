@@ -1,0 +1,157 @@
+{
+  "spec_urn": "urn:shiguang:object:event:1",
+  "schema_version": "1.0.0",
+  "title": "日程",
+  "description": "日程 / 事件：带时间区间（start_at / end_at，支持全天 all_day）、地点、重复规则与日历视图。参与人通过 relations store 的 attendee 关系关联联系人对象（不在 payload 存 id 列表）；上午 / 下午分组由 start_at 的本地时间派生，不落库。",
+  "payload_schema": {
+    "type": "object",
+    "required": [
+      "title",
+      "start_at"
+    ],
+    "properties": {
+      "title": {
+        "type": "string",
+        "description": "日程 / 事件名称"
+      },
+      "content": {
+        "type": "string",
+        "description": "描述 / 议程（Markdown，可选；merge 规则 crdt）"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "scheduled",
+          "in_progress",
+          "done",
+          "cancelled"
+        ],
+        "default": "scheduled",
+        "description": "日程状态：已安排 / 进行中 / 已完成 / 已取消（默认 scheduled；merge 规则 lww）"
+      },
+      "priority": {
+        "type": "string",
+        "enum": [
+          "low",
+          "normal",
+          "high",
+          "urgent"
+        ],
+        "default": "normal",
+        "description": "优先级（核心可选字段，默认 normal；merge 规则 lww）"
+      },
+      "start_at": {
+        "type": "string",
+        "description": "开始时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）；all_day=true 时取开始日当地 00:00:00"
+      },
+      "end_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "结束时间（ISO 8601 带时区）；区间为 [start_at, end_at)；all_day=true 时取结束日次日当地 00:00:00，null 表示同日结束"
+      },
+      "all_day": {
+        "type": "boolean",
+        "default": false,
+        "description": "是否全天事件"
+      },
+      "location": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "地点（自由文本）"
+      },
+      "reminder_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "提醒时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）"
+      },
+      "recurrence": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "重复规则（复用 todo 语义：RFC3339 间隔如 P1W，或自然语言如 每天 / 每周一）"
+      },
+      "captured_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "采集 / 创建时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）；缺省回退信封 created_at"
+      },
+      "reviewed_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "回看时间（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）"
+      },
+      "key_points": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "要点 / 议程条目（append 合并去重）"
+      },
+      "media_refs": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "附件引用（blob_id；append 合并去重）"
+      }
+    },
+    "additionalProperties": true
+  },
+  "actions": [
+    {
+      "name": "mark_done",
+      "label": "标记完成",
+      "mode": "sync",
+      "permission": "local_write"
+    },
+    {
+      "name": "reschedule",
+      "label": "改期",
+      "mode": "sync",
+      "permission": "local_write"
+    }
+  ],
+  "search_index": {
+    "title_field": "title",
+    "body_fields": [
+      "content",
+      "key_points",
+      "location",
+      "recurrence"
+    ],
+    "facet_fields": [
+      "status",
+      "priority",
+      "start_at",
+      "all_day"
+    ],
+    "media_refs_field": "media_refs"
+  },
+  "merge_rules": {
+    "title": "lww",
+    "content": "crdt",
+    "status": "lww",
+    "priority": "lww",
+    "start_at": "lww",
+    "end_at": "lww",
+    "all_day": "lww",
+    "location": "lww",
+    "reminder_at": "lww",
+    "recurrence": "lww",
+    "captured_at": "lww",
+    "reviewed_at": "lww",
+    "key_points": "append",
+    "media_refs": "append"
+  }
+}

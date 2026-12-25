@@ -11,7 +11,7 @@
 | 议题 | 裁决 |
 |---|---|
 | 账单视图 | **列表 + 页头三行统计**；日历删除（产品模型裁决，180 行无增量价值） |
-| 账单字段 | **砍到 9 个**：删 `recurrence`（与 billing_cycle 重叠）、`merchant`（与 account 二选一）、`paid_at`（由留痕替代）；`status` 只存 unpaid/paid/cancelled，**overdue 由 next_due_at 派生不落库** |
+| 账单字段 | **砍到 9 个**：删 `recurrence`（与 billing_cycle 重叠）、`merchant`（与 account 二选一）、`paid_at`（由留痕替代）；`status` 只存 unpaid/paid/cancelled，**overdue 由 due_at 派生不落库** |
 | 提醒 | 第一版**应用内待扣横幅**（未来 7 天 + 逾期），不做系统推送；`reminder_at` 保留字段但标注 v1 不生效 |
 | 自定义向导 | 字段类型 **6 种**（text/number/money/date/enum/boolean，砍 markdown/stringList/blob_ref）；**不做视图/能力选择**；入口在设置页「新建对象 · 自定义对象配方」（侧边栏不再有「+ 新建对象」项） |
 | Must fix 顺序 | **先修 3 条 Must fix → 再收尾账单/自定义**（质量模型裁决，防止爆炸半径放大） |
@@ -21,7 +21,7 @@
 1. `currency` schema 加 `default: "CNY"`；统计模块**按币种分组**，禁止跨币种相加（`AmountStatModule.tsx:90` 硬编码 ¥ 修复）
 2. 扣款日统一存**无时区 `YYYY-MM-DD`**（`format: 'date'`），展示/提醒时转本地；schema field 用 date
 3. `amount` 补 `minimum: 0`、`multipleOf: 0.01`；`SchemaFieldEditor.tsx:327` 清空时写 null 不写 undefined
-4. `mark_paid` **以上一次 `next_due_at` 为锚点**推算下次（修 1/31→2/28→3/28 漂移），且单次 patch 原子写（合并 scopeHandler 三次 patch 为一次）
+4. `mark_paid` **以上一次 `due_at` 为锚点**推算下次（修 1/31→2/28→3/28 漂移），且单次 patch 原子写（合并 scopeHandler 三次 patch 为一次）
 5. 删 `billing_cycle=custom` 枚举值；schema_version 1.0.0 保持（草案未发布）
 
 ## 2. P0 — 编译修复与接线

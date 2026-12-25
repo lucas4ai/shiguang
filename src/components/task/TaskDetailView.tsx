@@ -47,7 +47,7 @@ export interface TaskDetailViewProps {
   onOpenMetadata?: () => void;
 }
 
-type EditableKey = 'title' | 'goal' | 'summary';
+type EditableKey = 'title' | 'content' | 'summary';
 
 function valuesEqual(a: unknown, b: unknown): boolean {
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -140,7 +140,7 @@ function logDotTone(line: string): string {
 
 /**
  * Task detail page (Linear activity + GitHub Issues traceability):
- * - `goal` is presented as the task's hero "执行目标" block.
+ * - `content` is presented as the task's hero "执行目标" block.
  * - `artifacts` render as a named list with kind + optional blob thumbnail/download.
  * - `logs` render as an execution timeline with monospace timestamps inside a
  *   collapsible `SectionGroup`.
@@ -157,7 +157,7 @@ export function TaskDetailView({
   onOpenMetadata,
 }: TaskDetailViewProps) {
   const editable = Boolean(onSaveField);
-  const state = normalizeTaskState(obj.payload.state);
+  const status = normalizeTaskState(obj.payload.status);
   const permission = taskPermissionScopeOf(obj);
   const artifacts = taskArtifactsOf(obj);
   const logs = taskLogsOf(obj);
@@ -177,7 +177,7 @@ export function TaskDetailView({
   const payloadRef = useRef(obj.payload);
   const [drafts, setDrafts] = useState<Record<EditableKey, string>>(() => ({
     title: payloadString(obj.payload, 'title'),
-    goal: payloadString(obj.payload, 'goal'),
+    content: payloadString(obj.payload, 'content'),
     summary: payloadString(obj.payload, 'summary'),
   }));
   const [pendingKeys, setPendingKeys] = useState<EditableKey[]>([]);
@@ -196,7 +196,7 @@ export function TaskDetailView({
     setDrafts((current) => {
       let changed = false;
       const next = { ...current };
-      for (const key of ['title', 'goal', 'summary'] as const) {
+      for (const key of ['title', 'content', 'summary'] as const) {
         if (!valuesEqual(current[key], payloadString(previous, key))) continue;
         const stored = payloadString(obj.payload, key);
         if (!valuesEqual(current[key], stored)) {
@@ -212,7 +212,7 @@ export function TaskDetailView({
     if (!onSaveField) return;
     const value = drafts[key];
     if (value === payloadString(obj.payload, key)) return;
-    if ((key === 'title' || key === 'goal') && !value.trim()) return;
+    if ((key === 'title' || key === 'content') && !value.trim()) return;
     setPendingKeys((keys) => (keys.includes(key) ? keys : [...keys, key]));
     try {
       await onSaveField(obj, `payload.${key}`, value);
@@ -227,17 +227,17 @@ export function TaskDetailView({
   const setDraft = (key: EditableKey, value: string) =>
     setDrafts((prev) => ({ ...prev, [key]: value }));
 
-  /** Fallback when App wires only onSaveField: state + completed_at + log entry. */
+  /** Fallback when App wires only onSaveField: status + completed_at + log entry. */
   const applyState = async (next: TaskState) => {
     if (onSetState) {
       await onSetState(obj, next);
       return;
     }
     if (!onSaveField) return;
-    await onSaveField(obj, 'payload.state', next);
+    await onSaveField(obj, 'payload.status', next);
     if (next === 'completed') {
       await onSaveField(obj, 'payload.completed_at', new Date().toISOString());
-    } else if (state === 'completed') {
+    } else if (status === 'completed') {
       await onSaveField(obj, 'payload.completed_at', null);
     }
     await onSaveField(
@@ -254,7 +254,7 @@ export function TaskDetailView({
     }
     if (!onSaveField) return;
     const scope = permission ?? 'exec';
-    await onSaveField(obj, 'payload.state', 'running');
+    await onSaveField(obj, 'payload.status', 'running');
     await onSaveField(
       obj,
       'payload.logs',
@@ -272,7 +272,7 @@ export function TaskDetailView({
     await onSaveTags(obj, next);
   };
 
-  const canApprove = state === 'awaiting_approval' || state === 'queued';
+  const canApprove = status === 'awaiting_approval' || status === 'queued';
   const title = getObjectTitle(obj);
 
   return (
@@ -299,14 +299,14 @@ export function TaskDetailView({
       </div>
 
       <article className="mx-auto w-full max-w-[900px] space-y-5">
-        {/* Header: state + permission + timestamps + tags */}
+        {/* Header: status + permission + timestamps + tags */}
         <header className="space-y-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <StatusBadge specUrn={obj.spec_urn} status={state} />
+            <StatusBadge specUrn={obj.spec_urn} status={status} />
             {permission && (
               <MetaChip
                 icon={ShieldCheck}
-                tone={state === 'awaiting_approval' ? 'accent' : 'muted'}
+                tone={status === 'awaiting_approval' ? 'accent' : 'muted'}
                 title={`权限边界：${permission}`}
               >
                 {TASK_PERMISSION_LABELS[permission]}
@@ -368,7 +368,7 @@ export function TaskDetailView({
           />
         </header>
 
-        {/* Action bar: Linear-style state transitions + explicit permission approval */}
+        {/* Action bar: Linear-style status transitions + explicit permission approval */}
         <section
           aria-label="任务执行操作"
           className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-3"
@@ -379,14 +379,14 @@ export function TaskDetailView({
               disabled={!onApproveTask && !onSaveField}
               onClick={() => void handleApprove()}
               className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 dark:text-slate-950 ${
-                state === 'awaiting_approval' ? 'bg-status-warning' : 'bg-accent'
+                status === 'awaiting_approval' ? 'bg-status-warning' : 'bg-accent'
               }`}
             >
               <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
               授权并继续执行
             </button>
           )}
-          {state !== 'completed' && (
+          {status !== 'completed' && (
             <button
               type="button"
               disabled={!onSetState && !onSaveField}
@@ -397,7 +397,7 @@ export function TaskDetailView({
               标记完成
             </button>
           )}
-          {state !== 'failed' && (
+          {status !== 'failed' && (
             <button
               type="button"
               disabled={!onSetState && !onSaveField}
@@ -408,7 +408,7 @@ export function TaskDetailView({
               标记失败
             </button>
           )}
-          {state === 'awaiting_approval' && (
+          {status === 'awaiting_approval' && (
             <span className="text-[11px] text-status-warning">
               该任务正在等待人工授权，授权后方可进入执行队列。
             </span>
@@ -423,27 +423,27 @@ export function TaskDetailView({
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-accent">
               <Target className="w-3.5 h-3.5" aria-hidden="true" />
-              执行目标 · goal
+              执行目标 · content
             </span>
             <FieldStatus
-              pending={pendingKeys.includes('goal')}
-              saved={savedKey === 'goal'}
-              dirty={drafts.goal !== payloadString(obj.payload, 'goal')}
+              pending={pendingKeys.includes('content')}
+              saved={savedKey === 'content'}
+              dirty={drafts.content !== payloadString(obj.payload, 'content')}
             />
           </div>
           {editable ? (
             <textarea
-              value={drafts.goal}
-              rows={Math.min(8, Math.max(2, drafts.goal.split('\n').length + 1))}
+              value={drafts.content}
+              rows={Math.min(8, Math.max(2, drafts.content.split('\n').length + 1))}
               placeholder="这个任务要达成什么结果？"
               aria-label="执行目标"
-              onChange={(e) => setDraft('goal', e.target.value)}
-              onBlur={() => void commitField('goal')}
+              onChange={(e) => setDraft('content', e.target.value)}
+              onBlur={() => void commitField('content')}
               className="w-full resize-y rounded-md border border-transparent bg-transparent text-[14.5px] leading-7 text-ink placeholder:text-ink-muted transition-colors hover:border-accent/40 focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
             />
           ) : (
             <p className="whitespace-pre-line text-[14.5px] leading-7 text-ink">
-              {payloadString(obj.payload, 'goal') || '（未填写执行目标）'}
+              {payloadString(obj.payload, 'content') || '（未填写执行目标）'}
             </p>
           )}
         </section>
@@ -549,7 +549,7 @@ export function TaskDetailView({
             创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
             {completedAt ? ` · 完成于 ${formatFullTime(completedAt)}` : ''}
           </span>
-          <span>{TASK_STATE_LABELS[state]} · {artifacts.length} 产物 · {logs.length} 日志</span>
+          <span>{TASK_STATE_LABELS[status]} · {artifacts.length} 产物 · {logs.length} 日志</span>
         </footer>
       </article>
     </div>

@@ -67,7 +67,7 @@ export function applySpecCreationDefaults(
       fillDefault(next, 'currency', 'CNY');
       fillDefault(next, 'billing_cycle', 'one_time');
       fillDefault(next, 'status', 'unpaid');
-      assureNullable(next, 'next_due_at');
+      assureNullable(next, 'due_at');
       assureNullable(next, 'reminder_at');
       assureText(next, 'category');
       assureText(next, 'account');
@@ -87,17 +87,16 @@ export function applySpecCreationDefaults(
       return next;
     }
     case SPEC_URNS.IDEA: {
-      fillDefault(next, 'maturity', 'spark');
+      fillDefault(next, 'status', 'spark');
       assureText(next, 'trigger_context');
       assureText(next, 'next_question');
-      assureArray(next, 'linked_object_ids');
-      for (const key of ['source_trigger', 'reminder_at', 'pinned_at']) {
+      for (const key of ['reminder_at', 'pinned_at']) {
         assureNullable(next, key);
       }
       return next;
     }
     case SPEC_URNS.TASK: {
-      fillDefault(next, 'state', 'queued');
+      fillDefault(next, 'status', 'queued');
       fillDefault(next, 'permission_scope', 'local_read');
       assureText(next, 'summary');
       assureArray(next, 'artifacts');
@@ -108,16 +107,16 @@ export function applySpecCreationDefaults(
       return next;
     }
     case SPEC_URNS.CLIP: {
-      assureText(next, 'snapshot_md');
+      assureText(next, 'content');
       assureText(next, 'site_name');
-      assureArray(next, 'highlights');
-      for (const key of ['reviewed_at', 'saved_at', 'reading_progress']) {
+      assureArray(next, 'key_points');
+      for (const key of ['reviewed_at', 'captured_at', 'progress']) {
         assureNullable(next, key);
       }
       return next;
     }
     case SPEC_URNS.NOTE: {
-      // buildNotePayload 已初始化正文 / 状态 / 派生字段；这里只补它没覆盖的可选字段。
+      // buildNotePayload 已初始化 content / status / 派生字段；这里只补它没覆盖的可选字段。
       assureText(next, 'summary');
       assureArray(next, 'key_points');
       assureText(next, 'category');

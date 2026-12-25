@@ -14,7 +14,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test \"src/**/*.test.ts\" \"packages/**/*.test.ts\" \"server/**/*.test.ts\"",
+    "test": "tsx --test --test-concurrency=1 \"src/**/*.test.ts\" \"packages/**/*.test.ts\" \"server/**/*.test.ts\"",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "lint": "pnpm typecheck",
     "bench": "tsx scripts/bench-search.mjs"

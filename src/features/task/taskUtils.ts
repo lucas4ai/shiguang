@@ -17,15 +17,15 @@ import { getObjectTitle } from '../../utils/format';
 
 export type TaskStateFilter = 'all' | TaskState;
 export type TaskPermissionFilter = 'all' | TaskPermissionScope;
-export type TaskSortKey = 'updated' | 'created' | 'state';
+export type TaskSortKey = 'updated' | 'created' | 'status';
 
 export const TASK_STATE_FILTERS: ReadonlyArray<{ id: TaskStateFilter; label: string }> = [
   { id: 'all', label: '全部' },
-  ...TASK_STATES.map((state) => ({ id: state as TaskStateFilter, label: TASK_STATE_LABELS[state] })),
+  ...TASK_STATES.map((status) => ({ id: status as TaskStateFilter, label: TASK_STATE_LABELS[status] })),
 ];
 
-export const TASK_BOARD_COLUMNS: ReadonlyArray<{ state: TaskState; label: string }> = TASK_STATES.map(
-  (state) => ({ state, label: TASK_STATE_LABELS[state] })
+export const TASK_BOARD_COLUMNS: ReadonlyArray<{ status: TaskState; label: string }> = TASK_STATES.map(
+  (status) => ({ status: status, label: TASK_STATE_LABELS[status] })
 );
 
 export const TASK_PERMISSION_FILTERS: ReadonlyArray<{ id: TaskPermissionFilter; label: string }> = [
@@ -50,7 +50,7 @@ export function isTaskObject(obj: ShiguangObject): boolean {
 }
 
 export function taskStateOfObject(obj: ShiguangObject): TaskState {
-  return normalizeTaskState(obj.payload.state);
+  return normalizeTaskState(obj.payload.status);
 }
 
 export function taskPermissionOfObject(obj: ShiguangObject): TaskPermissionScope | null {
@@ -109,7 +109,7 @@ export function sortTasks(list: readonly ShiguangObject[], sort: TaskSortKey): S
   const next = [...list];
   next.sort((a, b) => {
     if (sort === 'created') return b.created_at.localeCompare(a.created_at);
-    if (sort === 'state') {
+    if (sort === 'status') {
       const da = TASK_STATE_ORDER[taskStateOfObject(a)] - TASK_STATE_ORDER[taskStateOfObject(b)];
       if (da !== 0) return da;
     }
@@ -157,13 +157,13 @@ export function fuzzyMatchTaskTitle<T extends ShiguangObject>(
 /** Derives a create payload for a task from a natural-language capture. */
 export function buildTaskCreatePayload(
   title: string,
-  goal: string,
+  content: string,
   extra: Record<string, unknown> = {}
 ): Record<string, unknown> {
   return {
     title,
-    goal: goal.trim() || title,
-    state: 'queued',
+    content: content.trim() || title,
+    status: 'queued',
     permission_scope: 'local_read',
     summary: '',
     artifacts: [],

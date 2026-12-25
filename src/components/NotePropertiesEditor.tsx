@@ -67,12 +67,12 @@ export function NotePropertiesEditor({
 
   const external = {
     category: typeof p.category === 'string' ? p.category : '',
-    noteStatus: typeof p.note_status === 'string' ? p.note_status : 'draft',
+    noteStatus: typeof p.status === 'string' ? p.status : 'draft',
     aliases: Array.isArray(p.aliases)
       ? (p.aliases as unknown[]).filter((item): item is string => typeof item === 'string')
       : [],
     tags: obj.tags ?? [],
-    pinned: p.pinned === true,
+    pinnedAt: typeof p.pinned_at === 'string' && p.pinned_at ? p.pinned_at : null,
     renderMode: p.render_mode === 'plain' ? 'plain' : 'markdown',
     summary: typeof p.summary === 'string' ? p.summary : '',
     keyPoints: Array.isArray(p.key_points) ? (p.key_points as string[]) : [],
@@ -174,7 +174,7 @@ export function NotePropertiesEditor({
           aria-label="笔记整理状态"
           value={external.noteStatus}
           onChange={(e) =>
-            void save(() => onSaveField(obj, 'payload.note_status', e.target.value))
+            void save(() => onSaveField(obj, 'payload.status', e.target.value))
           }
           className={CONTROL_CLASS}
         >
@@ -220,13 +220,15 @@ export function NotePropertiesEditor({
         <label className="inline-flex cursor-pointer items-center gap-2 pt-0.5 text-[11px] text-ink-secondary">
           <input
             type="checkbox"
-            checked={external.pinned}
+            checked={external.pinnedAt !== null}
             onChange={(e) =>
-              void save(() => onSaveField(obj, 'payload.pinned', e.target.checked))
+              void save(() =>
+                onSaveField(obj, 'payload.pinned_at', e.target.checked ? new Date().toISOString() : null)
+              )
             }
             className="h-3.5 w-3.5 accent-[var(--sg-accent)]"
           />
-          {external.pinned ? '已置顶（列表优先）' : '未置顶'}
+          {external.pinnedAt !== null ? '已置顶（列表优先）' : '未置顶'}
         </label>
       </Row>
 

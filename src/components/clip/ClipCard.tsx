@@ -4,8 +4,8 @@ import { MetaChip, StatusBadge } from '../shared';
 import { formatShortTime } from '../../utils/format';
 import { DESIGN_TYPE_SCALE } from '../../design/designTokens';
 import {
-  clipHighlightsOf,
-  clipSavedAtOf,
+  clipCapturedAtOf,
+  clipKeyPointsOf,
   clipSiteNameOf,
 } from '../../features/clip/clipUtils';
 
@@ -21,8 +21,8 @@ export interface ClipCardProps {
  */
 export function ClipCard({ obj, onSelect, className = '' }: ClipCardProps) {
   const title = typeof obj.payload?.title === 'string' ? obj.payload.title : '';
-  const highlights = clipHighlightsOf(obj);
-  const savedAt = clipSavedAtOf(obj).savedAt;
+  const keyPoints = clipKeyPointsOf(obj);
+  const capturedAt = clipCapturedAtOf(obj).capturedAt;
   const siteName = clipSiteNameOf(obj);
   const reviewed = typeof obj.payload?.reviewed_at === 'string' && obj.payload.reviewed_at;
 
@@ -36,12 +36,12 @@ export function ClipCard({ obj, onSelect, className = '' }: ClipCardProps) {
           onSelect(obj);
         }
       }}
-      aria-label={`打开剪藏「${title || '未命名'}」，${reviewed ? '已回看' : '未回看'}，${highlights.length} 条摘录`}
+      aria-label={`打开剪藏「${title || '未命名'}」，${reviewed ? '已回看' : '未回看'}，${keyPoints.length} 条摘录`}
     >
       <div className="flex items-center justify-between gap-2">
         <StatusBadge specUrn={obj.spec_urn} status={reviewed ? 'reviewed' : 'unreviewed'} />
         <span className={`${DESIGN_TYPE_SCALE.meta} tabular-nums shrink-0`}>
-          {formatShortTime(savedAt)}
+          {formatShortTime(capturedAt)}
         </span>
       </div>
 
@@ -59,10 +59,10 @@ export function ClipCard({ obj, onSelect, className = '' }: ClipCardProps) {
         <MetaChip
           icon={reviewed ? BookmarkCheck : Quote}
           tone={reviewed ? 'accent' : 'default'}
-          label={`${highlights.length} 条摘录`}
-          title={`${highlights.length} 条摘录`}
+          label={`${keyPoints.length} 条摘录`}
+          title={`${keyPoints.length} 条摘录`}
         >
-          <span className="tabular-nums">{highlights.length} 条摘录</span>
+          <span className="tabular-nums">{keyPoints.length} 条摘录</span>
         </MetaChip>
       </div>
     </article>

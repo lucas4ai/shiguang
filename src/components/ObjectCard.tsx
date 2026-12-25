@@ -456,21 +456,22 @@ function NoteCard({ obj, blobsById, onSelect }: ObjectCardProps) {
   const coverBlob = (coverRef ? blobsById[coverRef] : undefined) ??
     (mediaRefs[0] ? blobsById[mediaRefs[0]] : undefined);
   const keyPoints = Array.isArray(p.key_points) ? (p.key_points as string[]) : [];
-  const pinned = p.pinned === true;
+  const pinnedAt = typeof p.pinned_at === 'string' && p.pinned_at ? p.pinned_at : null;
+  const pinned = pinnedAt !== null;
   const summary = typeof p.summary === 'string' && p.summary.trim()
     ? p.summary
-    : typeof p.body_md === 'string'
-      ? stripMarkdown(p.body_md).slice(0, 140)
+    : typeof p.content === 'string'
+      ? stripMarkdown(p.content).slice(0, 140)
       : '';
   const wordCount = typeof p.word_count === 'number'
     ? p.word_count
-    : typeof p.body_md === 'string'
-      ? countNoteWords(p.body_md)
+    : typeof p.content === 'string'
+      ? countNoteWords(p.content)
       : 0;
   const readingMinutes = typeof p.reading_minutes === 'number'
     ? p.reading_minutes
     : estimateReadingMinutes(wordCount);
-  const noteStatus = typeof p.note_status === 'string' ? p.note_status : 'draft';
+  const noteStatus = typeof p.status === 'string' ? p.status : 'draft';
   const aliases = Array.isArray(p.aliases)
     ? (p.aliases as unknown[]).filter((item): item is string => typeof item === 'string' && Boolean(item))
     : [];
@@ -571,19 +572,19 @@ function MediaCard({ obj, blobsById, onSelect }: ObjectCardProps) {
 
 function IdeaCard({ obj, onSelect, onAdvanceIdea }: ObjectCardProps) {
   const p = obj.payload;
-  const maturity = String(p.maturity ?? 'spark');
-  const maturityLabel = MATURITY_LABELS[maturity] ?? '火花';
-  const nextLabel = maturity === 'spark' ? '推进至孵化中' : maturity === 'growing' ? '标记为可立项' : null;
+  const status = String(p.status ?? 'spark');
+  const statusLabel = MATURITY_LABELS[status] ?? '火花';
+  const nextLabel = status === 'spark' ? '推进至孵化中' : status === 'growing' ? '标记为可立项' : null;
 
   return (
     <article
       className="cursor-pointer space-y-2.5 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong sm:p-5"
       onClick={() => onSelect(obj)}
     >
-      <CardMetaHeader obj={obj} extra={[`成熟度：${maturityLabel}`]} />
+      <CardMetaHeader obj={obj} extra={[`成熟度：${statusLabel}`]} />
       <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
-      {typeof p.body === 'string' && p.body && (
-        <p className="text-[13px] leading-5 text-ink-secondary line-clamp-3">{p.body}</p>
+      {typeof p.content === 'string' && p.content && (
+        <p className="text-[13px] leading-5 text-ink-secondary line-clamp-3">{p.content}</p>
       )}
       {typeof p.next_question === 'string' && p.next_question && (
         <p className={`${TYPE_SCALE.rowMeta} text-ink-muted`}>待验证：{p.next_question}</p>
@@ -609,8 +610,8 @@ function IdeaCard({ obj, onSelect, onAdvanceIdea }: ObjectCardProps) {
 
 function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
   const p = obj.payload;
-  const state = String(p.state ?? 'queued');
-  const stateLabel = TASK_STATE_LABELS[state] ?? state;
+  const taskStatus = String(p.status ?? 'queued');
+  const statusLabel = TASK_STATE_LABELS[taskStatus] ?? taskStatus;
   const artifacts = Array.isArray(p.artifacts) ? (p.artifacts as TaskArtifactItem[]) : [];
 
   return (
@@ -621,13 +622,13 @@ function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
       <CardMetaHeader
         obj={obj}
         extra={[
-          stateLabel,
+          statusLabel,
           ...(typeof p.permission_scope === 'string' ? [`权限 ${p.permission_scope}`] : []),
         ]}
       />
       <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
-      {typeof p.goal === 'string' && p.goal && (
-        <p className="text-[13px] leading-5 text-ink-secondary leading-relaxed line-clamp-2">{p.goal}</p>
+      {typeof p.content === 'string' && p.content && (
+        <p className="text-[13px] leading-5 text-ink-secondary leading-relaxed line-clamp-2">{p.content}</p>
       )}
       {typeof p.summary === 'string' && p.summary && (
         <p className={`${TYPE_SCALE.rowMeta} text-ink-muted leading-relaxed`}>{p.summary}</p>
@@ -638,7 +639,7 @@ function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
             <span key={idx}>{a.name}</span>
           ))}
         </div>
-        {state === 'awaiting_approval' && (
+        {taskStatus === 'awaiting_approval' && (
           <button
             type="button"
             onClick={(e) => {
@@ -658,7 +659,7 @@ function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
 
 function ClipCard({ obj, onSelect }: ObjectCardProps) {
   const p = obj.payload;
-  const highlights = Array.isArray(p.highlights) ? (p.highlights as string[]) : [];
+  const keyPoints = Array.isArray(p.key_points) ? (p.key_points as string[]) : [];
   const sourceUrl = typeof p.source_url === 'string' ? p.source_url : '';
   const safeUrl = safeExternalUrl(sourceUrl);
 
@@ -686,11 +687,11 @@ function ClipCard({ obj, onSelect }: ObjectCardProps) {
           </a>
         )}
       </div>
-      {typeof p.snapshot_md === 'string' && p.snapshot_md && (
-        <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2">{p.snapshot_md}</p>
+      {typeof p.content === 'string' && p.content && (
+        <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2">{p.content}</p>
       )}
-      {highlights[0] && (
-        <p className={`${TYPE_SCALE.rowMeta} text-ink-muted line-clamp-1`}>摘录：{highlights[0]}</p>
+      {keyPoints[0] && (
+        <p className={`${TYPE_SCALE.rowMeta} text-ink-muted line-clamp-1`}>摘录：{keyPoints[0]}</p>
       )}
       <TagLine tags={obj.tags} />
     </article>

@@ -39,14 +39,14 @@ function logPatch(ctx: ScopeActionContext, obj: ShiguangObject, message: string)
   return ctx.patchObject(obj, 'payload.logs', appendTaskLog(taskLogsOf(obj), buildTaskLogLine(message)));
 }
 
-/** Applies a state transition with derived completion timestamp + activity log. */
+/** Applies a status transition with derived completion timestamp + activity log. */
 async function applyTaskState(
   ctx: ScopeActionContext,
   obj: ShiguangObject,
   next: TaskState
 ): Promise<ScopeActionResult> {
   const title = getObjectTitle(obj);
-  const current = normalizeTaskState(obj.payload.state);
+  const current = normalizeTaskState(obj.payload.status);
   if (current === next) {
     return {
       handled: true,
@@ -54,7 +54,7 @@ async function applyTaskState(
       updatedIds: [],
     };
   }
-  await ctx.patchObject(obj, 'payload.state', next);
+  await ctx.patchObject(obj, 'payload.status', next);
   if (next === 'completed') {
     await ctx.patchObject(obj, 'payload.completed_at', new Date().toISOString());
   } else if (current === 'completed') {
@@ -74,7 +74,7 @@ async function approveTask(
   obj: ShiguangObject
 ): Promise<ScopeActionResult> {
   const title = getObjectTitle(obj);
-  const current = normalizeTaskState(obj.payload.state);
+  const current = normalizeTaskState(obj.payload.status);
   if (current === 'running') {
     return {
       handled: true,
@@ -90,7 +90,7 @@ async function approveTask(
     };
   }
   const scope = taskPermissionScopeOf(obj) ?? 'exec';
-  await ctx.patchObject(obj, 'payload.state', 'running');
+  await ctx.patchObject(obj, 'payload.status', 'running');
   await logPatch(
     ctx,
     obj,
@@ -103,23 +103,23 @@ async function approveTask(
   };
 }
 
-/** Splits a task creation input into a concise title and a richer goal. */
-function splitTaskTitleAndGoal(content: string): { title: string; goal: string } {
+/** Splits a task creation input into a concise title and a richer content (执行目标). */
+function splitTaskTitleAndContent(content: string): { title: string; content: string } {
   const firstLine = content.split('\n')[0].trim();
   const colonMatch = /^([^：:]{1,60})[：:]\s*([\s\S]+)$/.exec(firstLine);
   if (colonMatch) {
     const title = colonMatch[1].trim();
-    const goal = `${colonMatch[2].trim()}${content.slice(firstLine.length).trim() ? `\n${content.slice(firstLine.length).trim()}` : ''}`.trim();
-    return { title: title || '未命名任务', goal: goal || title };
+    const contentBody = `${colonMatch[2].trim()}${content.slice(firstLine.length).trim() ? `\n${content.slice(firstLine.length).trim()}` : ''}`.trim();
+    return { title: title || '未命名任务', content: contentBody || title };
   }
   const title = firstLine.slice(0, 60) || '未命名任务';
-  return { title, goal: content.trim() || title };
+  return { title, content: content.trim() || title };
 }
 
 /**
  * 任务列表页（type scope）：
- * - 「新建任务 X」/「任务：X」→ 确定性新建（state=queued, permission_scope=local_read）
- * - 「把 <标题> 设为 running/完成/失败/待授权/排队中」→ 更新 state + 派生时间戳/日志
+ * - 「新建任务 X」/「任务：X」→ 确定性新建（status=queued, permission_scope=local_read）
+ * - 「把 <标题> 设为 running/完成/失败/待授权/排队中」→ 更新 status + 派生时间戳/日志
  * - 「授权 <标题>」/「授权执行 <标题>」→ 等价 handleApproveTask
  */
 export async function handleTaskTypeCommand(
@@ -137,8 +137,8 @@ export async function handleTaskTypeCommand(
   if (createMatch) {
     const content = createMatch[1].trim();
     if (!content) return { handled: false };
-    const { title, goal } = splitTaskTitleAndGoal(content);
-    const created = await ctx.createObject(TASK_URN, buildTaskCreatePayload(title, goal));
+    const { title, content: taskContent } = splitTaskTitleAndContent(content);
+    const created = await ctx.createObject(TASK_URN, buildTaskCreatePayload(title, taskContent));
     return {
       handled: true,
       message: `已新建任务「${title}」，状态：排队中。`,
@@ -179,7 +179,7 @@ export async function handleTaskTypeCommand(
  * 任务详情页（object scope）：
  * - 「追加执行说明 X」/「追加说明 X」→ 追加到 payload.summary（共享 append 字段）
  * - 「追加日志 X」/「记录日志 X」→ 追加带时间戳的一行到 payload.logs
- * - 「标记完成」/「标记失败」/「设为 running」→ 更新 state + 派生时间戳/日志
+ * - 「标记完成」/「标记失败」/「设为 running」→ 更新 status + 派生时间戳/日志
  * - 「授权」/「授权执行」→ 等价 handleApproveTask
  */
 export async function handleTaskObjectCommand(

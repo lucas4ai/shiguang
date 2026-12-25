@@ -39,7 +39,7 @@ export const BILL_OPENAI_A = fx('obj_bill_openai_a', URN.bill, ['订阅', 'AI'],
   amount: 145,
   currency: 'CNY',
   billing_cycle: 'monthly',
-  next_due_at: '2027-01-20',
+  due_at: '2027-01-20',
   status: 'unpaid',
   category: '软件订阅',
   account: 'team@example.com',
@@ -53,7 +53,7 @@ export const BILL_OPENAI_B = fx('obj_bill_openai_b', URN.bill, ['订阅'], {
   amount: 145,
   currency: 'CNY',
   billing_cycle: 'monthly',
-  next_due_at: '2027-01-20',
+  due_at: '2027-01-20',
   status: 'unpaid',
   category: '软件订阅',
   account: 'team@example.com',
@@ -67,7 +67,7 @@ export const BILL_RENT = fx('obj_bill_rent', URN.bill, ['生活'], {
   amount: 3200,
   currency: 'CNY',
   billing_cycle: 'monthly',
-  next_due_at: '2027-01-05',
+  due_at: '2027-01-05',
   status: 'unpaid',
   category: '房租',
   account: '微信',
@@ -81,7 +81,7 @@ export const BILL_DOMAIN = fx('obj_bill_domain', URN.bill, ['订阅'], {
   amount: 75,
   currency: 'CNY',
   billing_cycle: 'yearly',
-  next_due_at: '2027-03-01',
+  due_at: '2027-03-01',
   status: 'unpaid',
   category: '软件订阅',
   account: '',
@@ -123,28 +123,28 @@ export const TODO_DUP_B = fx('obj_todo_dup_b', URN.todo, ['生活'], {
 
 export const NOTE_SQLITE = fx('obj_note_sqlite', URN.note, ['技术'], {
   title: 'SQLite WAL 笔记',
-  body_md: '# WAL\n\n- 读写可并发\n- checkpoint 自动触发',
-  note_status: 'writing',
+  content: '# WAL\n\n- 读写可并发\n- checkpoint 自动触发',
+  status: 'writing',
 });
 
 export const IDEA_PARK = fx('obj_idea_park', URN.idea, ['产品'], {
   title: '多Agent协作看板',
-  body: '把每个 agent 当作可预约的同事',
-  maturity: 'spark',
+  content: '把每个 agent 当作可预约的同事',
+  status: 'spark',
 });
 
 export const CLIP_URL = fx('obj_clip_url', URN.clip, ['技术'], {
   title: 'CRDT 入门',
   source_url: 'https://example.com/crdt-intro',
   site_name: 'example.com',
-  snapshot_md: 'CRDT 入门文章快照',
-  highlights: [],
+  content: 'CRDT 入门文章快照',
+  key_points: [],
 });
 
 export const TASK_BACKUP = fx('obj_task_backup', URN.task, ['运维'], {
   title: '整理年度备份',
-  goal: '把 2026 年照片按月份归档到移动硬盘',
-  state: 'queued',
+  content: '把 2026 年照片按月份归档到移动硬盘',
+  status: 'queued',
   permission_scope: 'local_read',
   logs: [],
 });

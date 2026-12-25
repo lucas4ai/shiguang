@@ -197,7 +197,7 @@ export interface SearchDoc {
   history_text?: string[];
   /**
    * Per-payload-field extracted text (key = schema search_index path, e.g.
-   * `body_md`, `subtasks[].text`, plus envelope `tags`, `spec`, `history`).
+   * `content`, `subtasks[].text`, plus envelope `tags`, `spec`, `history`).
    * Drives per-object field weighting in the inverted index. Absent on docs
    * written before the per-field configuration upgrade (legacy fallback).
    */
@@ -272,17 +272,17 @@ export const NOTE_STATUSES: readonly NoteStatus[] = ['draft', 'writing', 'done',
  */
 export interface NotePayload extends Record<string, unknown> {
   title: string;
-  body_md: string;
+  /** Markdown 正文（merge 规则 crdt）。 */
+  content: string;
   summary?: string;
   key_points?: string[];
   category?: string;
-  note_status?: NoteStatus;
+  status?: NoteStatus;
   aliases?: string[];
   media_refs?: string[];
   reviewed_at?: string | null;
   reminder_at?: string | null;
-  pinned?: boolean;
-  /** v1.3: unified pinned-at timestamp (ISO 8601 / null); legacy `pinned` stays readable. */
+  /** 置顶时间（ISO 8601 / null）；置顶判据为 pinned_at != null。 */
   pinned_at?: string | null;
   cover_ref?: string | null;
   render_mode?: NoteRenderMode;
@@ -400,7 +400,7 @@ export interface ExportBundle {
 
 /**
  * Stored bill status (ADR-005 定稿 §0/§1): only these three values ever hit
- * the payload; `overdue` is derived from `next_due_at` at render time and is
+ * the payload; `overdue` is derived from `due_at` at render time and is
  * never persisted.
  */
 export type BillStatus = 'unpaid' | 'paid' | 'cancelled';
@@ -423,12 +423,12 @@ export interface BillPayload extends Record<string, unknown> {
   currency?: string;
   billing_cycle?: BillingCycle;
   /** Timezone-less due date (`YYYY-MM-DD`, schema format `date`). */
-  next_due_at?: string | null;
+  due_at?: string | null;
   status?: BillStatus;
   category?: string;
   account?: string;
   auto_renew?: boolean;
-  /** Kept per arbitration but inert in v1 (no system push). */
+  /** 到期/续费提醒时刻（ISO 8601 带时区）；due_at 为无时区日期。 */
   reminder_at?: string | null;
   notes?: string;
 }

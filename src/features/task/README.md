@@ -19,7 +19,7 @@ import TaskView from './features/task/TaskView'; // default export
 | `onBack?()` | 详情返回列表 |
 | `onApproveTask?(obj)` | 授权并继续执行（等价 `handleApproveTask`） |
 | `onSetState?(obj, next: TaskState)` | 标记完成 / 失败等状态切换 |
-| `onSaveField?(obj, path, value)` | 详情 title / goal / summary 保存（同 `applyHumanFieldPatch`） |
+| `onSaveField?(obj, path, value)` | 详情 title / content / summary 保存（同 `applyHumanFieldPatch`） |
 | `onSaveTags?(obj, tags)` | 标签保存 |
 | `onCreate?()` / `onGoCapture?()` / `onOpenMetadata?()` | 页头、空状态、元数据抽屉 |
 
@@ -72,7 +72,7 @@ import TaskView from './features/task/TaskView';
 ## Schema（`packages/spec/schemas/task.v1.json`，1.0.0 → 1.1.0）
 
 - 新增可选字段：`requested_by`（string/null，发起人）、`estimate_minutes`（number/null，预估分钟）。
-- `merge_rules` 增补两者为 `lww`；`search_index.body_fields` 已含 `goal`，未重复。
+- `merge_rules` 增补两者为 `lww`；`search_index.body_fields` 已含 `content`，未重复。
 - `required` / `additionalProperties` / 状态枚举全部保持不变，1.0.0 数据仍可读。
 
 > 后续（owner 级共享改动）：`src/utils/schemaForm.ts` 的 `inferFieldKind` 目前把 number 当 text，

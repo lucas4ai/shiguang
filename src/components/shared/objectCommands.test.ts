@@ -42,7 +42,7 @@ function bill(id: string, title: string, extra: Record<string, unknown> = {}, ta
       amount: 145,
       currency: 'CNY',
       billing_cycle: 'monthly',
-      next_due_at: '2027-01-20',
+      due_at: '2027-01-20',
       status: 'unpaid',
       notes: '',
       ...extra,
@@ -220,7 +220,7 @@ test('object scope: 把这条账单转成待办 creates a todo and tombstones th
   const rent = bill(
     'obj_rent',
     '房租',
-    { amount: 145, billing_cycle: 'yearly', next_due_at: '2027-01-20', notes: '每月 3200 微信支付' },
+    { amount: 145, billing_cycle: 'yearly', due_at: '2027-01-20', notes: '每月 3200 微信支付' },
     ['居住']
   );
   const { run, created, deletes } = makeCtx(
@@ -246,8 +246,8 @@ test('object scope: 把这条账单转成待办 creates a todo and tombstones th
 test('object scope: 这个想法可以立项了，帮我建个任务 converts idea → task', async () => {
   const idea = makeObj('obj_idea', SPEC_URNS.IDEA, {
     title: '多Agent协作看板',
-    body: '把每个 agent 当作可预约的同事',
-    maturity: 'spark',
+    content: '把每个 agent 当作可预约的同事',
+    status: 'spark',
   });
   const { run, created } = makeCtx(
     [idea],
@@ -257,7 +257,7 @@ test('object scope: 这个想法可以立项了，帮我建个任务 converts id
   const result = await run('这个想法可以立项了，帮我建个任务');
   assert.equal(result?.handled, true);
   assert.equal(created[0].specUrn, SPEC_URNS.TASK);
-  assert.match(String(created[0].payload.goal), /可预约的同事/);
+  assert.match(String(created[0].payload.content), /可预约的同事/);
 });
 
 test('merge message reports scalar conflicts kept from the source', async () => {

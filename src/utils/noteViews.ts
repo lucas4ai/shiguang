@@ -54,10 +54,11 @@ export function saveNoteSort(sort: NoteSortKey): void {
 
 export interface NoteMeta {
   category: string;
-  noteStatus: NoteStatus;
+  status: NoteStatus;
   aliases: string[];
   tags: string[];
-  pinned: boolean;
+  pinnedAt: string | null;
+  isPinned: boolean;
   wordCount: number;
   readingMinutes: number;
   updatedAt: string;
@@ -83,7 +84,7 @@ function normalizeNoteStatus(value: unknown): NoteStatus {
  */
 export function getNoteMeta(obj: ShiguangObject): NoteMeta {
   const p = obj.payload ?? {};
-  const body = typeof p.body_md === 'string' ? p.body_md : '';
+  const body = typeof p.content === 'string' ? p.content : '';
   const derivedWords = countNoteWords(body);
   const wordCount =
     typeof p.word_count === 'number' && Number.isFinite(p.word_count) && p.word_count > 0
@@ -102,12 +103,16 @@ export function getNoteMeta(obj: ShiguangObject): NoteMeta {
     ? (p.aliases as unknown[]).filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
     : [];
 
+  const pinnedAt = typeof p.pinned_at === 'string' && p.pinned_at && !Number.isNaN(new Date(p.pinned_at).getTime())
+    ? p.pinned_at
+    : null;
   return {
     category: typeof p.category === 'string' ? p.category.trim() : '',
-    noteStatus: normalizeNoteStatus(p.note_status),
+    status: normalizeNoteStatus(p.status),
     aliases,
     tags: Array.isArray(obj.tags) ? obj.tags : [],
-    pinned: p.pinned === true,
+    pinnedAt,
+    isPinned: pinnedAt !== null,
     wordCount,
     readingMinutes,
     updatedAt: obj.updated_at,
@@ -146,7 +151,7 @@ export function collectNoteFacets(objects: ShiguangObject[]): NoteFacets {
     for (const tag of meta.tags) {
       tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
     }
-    statusCounts.set(meta.noteStatus, (statusCounts.get(meta.noteStatus) ?? 0) + 1);
+    statusCounts.set(meta.status, (statusCounts.get(meta.status) ?? 0) + 1);
   }
 
   const byCountThenLabel = (
@@ -191,8 +196,11 @@ export function filterAndSortNotes(
   return [...filtered].sort((a, b) => {
     const ma = metas.get(a.object_id)!;
     const mb = metas.get(b.object_id)!;
-    const pinnedDelta = Number(mb.pinned) - Number(ma.pinned);
+    const pinnedDelta = Number(mb.isPinned) - Number(ma.isPinned);
     if (pinnedDelta !== 0) return pinnedDelta;
+    if (ma.pinnedAt && mb.pinnedAt && ma.pinnedAt !== mb.pinnedAt) {
+      return mb.pinnedAt.localeCompare(ma.pinnedAt);
+    }
 
     switch (sort) {
       case 'created_desc':

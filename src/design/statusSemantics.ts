@@ -1,10 +1,9 @@
 /**
  * Shared status semantics across the six object types.
  *
- * Status fields live in each object's payload with type-specific names
- * (`status`, `note_status`, `maturity`, `state`). This single map keeps the
- * dot color and Chinese label consistent without coupling object views to
- * each other's local label tables.
+ * Every object's status lives in `payload.status`, with a spec-specific
+ * enum vocabulary. This single map keeps the dot color and Chinese label
+ * consistent without coupling object views to each other's local label tables.
  */
 import { SPEC_URNS } from '@shiguang/core';
 import type { StatusTone } from './designTokens';
@@ -60,9 +59,9 @@ export const STATUS_SEMANTICS: Record<string, Record<string, StatusSemantic>> = 
 /** Field inside payload that carries the status for each spec. */
 export const STATUS_FIELD_BY_SPEC: Record<string, string> = {
   [SPEC_URNS.TODO]: 'status',
-  [SPEC_URNS.NOTE]: 'note_status',
-  [SPEC_URNS.IDEA]: 'maturity',
-  [SPEC_URNS.TASK]: 'state',
+  [SPEC_URNS.NOTE]: 'status',
+  [SPEC_URNS.IDEA]: 'status',
+  [SPEC_URNS.TASK]: 'status',
   [SPEC_URNS.BILL]: 'status',
 };
 

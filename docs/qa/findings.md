@@ -71,7 +71,7 @@
 
 #### QA-B04 · 转类型（账单→待办、灵感→任务）缺失，AI 用字段改写冒充
 - 严重级：**Blocker**
-- 现象：详情页「把这条账单转成待办」→ AI 只给账单写 `reminder_at` + notes「…已设为待办跟进，到期当天 09:00 提醒」，answer 声称「已把…转为待办跟进」——**没有待办产生**；灵感「这个想法可以立项了，帮我建个任务」→ AI 只把 `maturity` 改成 `ready`。
+- 现象：详情页「把这条账单转成待办」→ AI 只给账单写 `reminder_at` + notes「…已设为待办跟进，到期当天 09:00 提醒」，answer 声称「已把…转为待办跟进」——**没有待办产生**；灵感「这个想法可以立项了，帮我建个任务」→ AI 只把 `status` 改成 `ready`。
 - 复现：`run-offline.ts T-01/T-04`（`offline-T-01.json` 保留 AI 原始 items/answer）。
 - 期望 vs 实际：期望新建目标类型对象（迁移 title/notes/body）+ 软删原对象；实际零新对象。
 - 根因定位：对象作用域 `buildScopeHint` 锁定单一 `spec_urn` 且 `filterTriageItemsByScope` 硬过滤跨 spec → AI **结构上不可能**产出另一 spec；又没有确定性转换命令。`server/ai/prompt.ts` 亦无跨类型语义。
@@ -93,10 +93,10 @@
 - 根因定位：`src/components/shared/scopeActions.ts:359`（基线 status 正则）、`src/features/todo/scopeHandler.ts:39`（基线 `STATUS_RE`）、`scopeActions.ts:364-372`（基线只按枚举值或中文标签精确匹配）。
 - 本轮修复：两处正则补 `设成|改成|改为|变成|变更为`；新增 `STATUS_LABEL_ALIASES`（已付/未付/取消/已完成/进行中…）按目标 spec 语义校验后映射。验证：单测 + N-04 PASS。
 
-#### QA-M03 · 灵感详情页「归档这个灵感」不识别，AI 误写 maturity=ready
+#### QA-M03 · 灵感详情页「归档这个灵感」不识别，AI 误写 status=ready
 - 严重级：Major
-- 现象：灵感详情页「归档这个灵感」→ 修复前 idea object handler 正则要求「把…归档」或裸「归档」，不认「归档这个灵感」→ 落 AI → AI 返回 `maturity:"ready"`（语义应为 `archived`）。
-- 复现：`run-offline.ts N-08`（修复前 `applied={"maturity":"ready"}`）。
+- 现象：灵感详情页「归档这个灵感」→ 修复前 idea object handler 正则要求「把…归档」或裸「归档」，不认「归档这个灵感」→ 落 AI → AI 返回 `status:"ready"`（语义应为 `archived`）。
+- 复现：`run-offline.ts N-08`（修复前 `applied={"status":"ready"}`）。
 - 根因定位：`src/features/idea/scopeHandler.ts:231` 基线归档正则 `^(?:把它|将它|把这个|把该对象|把该灵感)?\s*(?:对象|灵感)?归档\s*TAIL$`（尾随「这个灵感」不匹配）。
 - 本轮修复：正则放宽到前置/后置指代词（`src/features/idea/scopeHandler.ts:225`）；同时给 `registerIdeaScopeHandlers` 的 `推进成熟度` 补单测（N-06 修复前也落到 AI）。验证：N-06/N-08 PASS，浏览器 E2E-10 PASS，idea 单测 +2。
 
@@ -111,7 +111,7 @@
 - 严重级：Major（体验/语义）
 - 现象：待办合并（M-04）目标 `priority:normal`、源 `priority:high` → 合并后仍 `normal`；两条同名账单若金额/到期日不一致，一律保留目标值。
 - 根因：`scopeActions.ts:754 mergeObjectPayloads` 设计为「target wins on scalar conflicts, empty target filled from source」。
-- 建议：对 `priority` 取更高者（urgent>high>normal>low），对 `status` 取更「进展」者（done > in_progress > open；cancelled 需用户确认），对 `next_due_at` 取更早者，对 `amount` 不一致时在通知里显式提示「金额不一致（145 vs 160），已保留 X」。当前先按确定性可解释策略落地并在通知中写明并集字段。
+- 建议：对 `priority` 取更高者（urgent>high>normal>low），对 `status` 取更「进展」者（done > in_progress > open；cancelled 需用户确认），对 `due_at` 取更早者，对 `amount` 不一致时在通知里显式提示「金额不一致（145 vs 160），已保留 X」。当前先按确定性可解释策略落地并在通知中写明并集字段。
 
 #### QA-M06 · 对象作用域「再加一个独立的待办」缺乏引导
 - 严重级：Major（体验）
@@ -184,12 +184,12 @@ runAITriageForRaw → POST /api/ai/triage
 | T-01 账单转待办 | 对象上下文 bill 房租 | `items:[{payload:{reminder_at:"2027-01-05T09:00:00+08:00", notes:"…已设为待办跟进…"}}]`；answer「已把…转为待办跟进」 | 只改字段，无待办 | 确定性 convert PASS |
 | F-08 追加备注 | 对象上下文 bill | `items:[{payload:{notes:"团队版，5 人席位；发票号 INV-2026-001"}}]` | 重复拼接 notes | 确定性 append PASS（E2E-05） |
 | F-13 待办设提醒 | 对象上下文 todo（in_progress，旧 started_at） | `items:[{payload:{reminder_at:"2026-12-25T10:00:00+08:00", title:"待办", status:"open", priority:"normal", started_at:now}}]` | 客户端守卫跳过回退，仅 reminder_at；AI 原文被默认值污染 | partial sanitize（需重启 dev 生效） |
-| N-08 归档这个灵感 | 对象上下文 idea | `items:[{payload:{maturity:"ready"}}]` | 误写 ready | 确定性归档 PASS（E2E-10） |
+| N-08 归档这个灵感 | 对象上下文 idea | `items:[{payload:{status:"ready"}}]` | 误写 ready | 确定性归档 PASS（E2E-10） |
 | S-02 改成已付 | 对象上下文 bill | `items:[{payload:{status:"paid"}}]` | PASS | 保持（AI 路径） |
 | S-05 已经做完了 | 对象上下文 todo | `items:[{payload:{status:"done", completed_at:…}}]` | PASS | 保持 |
 | S-06 重新打开 | 对象上下文 todo（done） | `items:[{payload:{status:"open"}}]` | PASS | 保持 |
 | F-02 涨到 160 | 对象上下文 bill | `items:[{payload:{amount:160}}]` | PASS | 保持 |
-| F-03 改扣款日 | 对象上下文 bill | `items:[{payload:{next_due_at:"2027-02-05"}}]` | PASS | 保持 |
+| F-03 改扣款日 | 对象上下文 bill | `items:[{payload:{due_at:"2027-02-05"}}]` | PASS | 保持 |
 | F-04 改成每年 | 对象上下文 bill | `items:[{payload:{billing_cycle:"yearly"}}]` | PASS | 保持 |
 | F-07 标成紧急 | 对象上下文 todo | `items:[{payload:{priority:"urgent"}}]` | PASS | 保持 |
 | F-11 账号+自动续费 | 对象上下文 bill | `items:[{payload:{account:"billing@corp.com", auto_renew:false}}]` | PASS | 保持 |
@@ -244,7 +244,7 @@ runAITriageForRaw → POST /api/ai/triage
 3. 给 `/api/ai/triage` 契约补 `action`/`object_id` 维度（QA-N01）：让 AI 也能表达「把 A 合并到 B / 软删 X / 转类型」，或至少在 `TRIAGE_SYSTEM_INSTRUCTION` 明确「无合并/删除能力时用 `answer` 说明并请用户在作用域输入里用命令措辞」。
 
 **P1**
-4. 合并冲突策略细化（QA-M05）：priority 取更高、status 取更进展、next_due_at 取更早、amount 不一致提示。
+4. 合并冲突策略细化（QA-M05）：priority 取更高、status 取更进展、due_at 取更早、amount 不一致提示。
 5. 对象作用域「再加一个/新建一个」检测 → 引导到类型页（QA-M06）。
 6. 跨类型「其实是」迁移（media/小票 → bill，QA-M07）。
 7. 列表行/详情入口加 `data-object-id` / `data-object-row` 测试钩子（QA-N03），把 13 条稳定的浏览器 E2E 迁入 CI（当前零新依赖下可继续用 puppeteer-core 脚本 + `pnpm check` 之外单独 job）。

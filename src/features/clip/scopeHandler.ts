@@ -8,7 +8,7 @@
  * Everything runs on the shared primitives (`patchObject` / `createObject` /
  * `notify`) so every write lands as a human SyncOp and never touches the
  * server. Unmatched commands return `handled: false` and fall through to the
- * generic local fallback (`追加备注 X` → snapshot_md) / AI triage path.
+ * generic local fallback (`追加备注 X` → content) / AI triage path.
  */
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import {
@@ -18,9 +18,9 @@ import {
 } from '../../components/shared';
 import { getObjectTitle } from '../../utils/format';
 import {
-  appendClipHighlight,
+  appendClipKeyPoint,
   buildClipCreatePayload,
-  clipHighlightsOf,
+  clipKeyPointsOf,
   extractClipUrl,
   fuzzyMatchClipTitle,
   isClipReviewed,
@@ -129,7 +129,7 @@ export async function handleClipTypeScope(ctx: ScopeActionContext): Promise<Scop
 
 /**
  * 剪藏详情页（object scope）：
- * - 「追加高亮 X」/「添加摘录 X」→ 追加进 highlights（append 语义，重复文本静默提示）
+ * - 「追加高亮 X」/「添加摘录 X」→ 追加进 key_points（append 语义，重复文本静默提示）
  * - 「标记已回看」「回看过了」→ reviewed_at = now
  * - 「取消已回看」→ reviewed_at = null
  */
@@ -139,7 +139,7 @@ export async function handleClipObjectScope(ctx: ScopeActionContext): Promise<Sc
   if (!text || !target || target.spec_urn !== CLIP_URN) return { handled: false };
   if (ctx.scope.specUrn && ctx.scope.specUrn !== CLIP_URN) return { handled: false };
 
-  // 1. 追加高亮 / 摘录（append 进 payload.highlights，写全量数组）。
+  // 1. 追加高亮 / 摘录（append 进 payload.key_points，写全量数组）。
   const highlightMatch =
     /^(?:追加高亮|添加高亮|新增高亮|加个高亮|加高亮|追加摘录|添加摘录|新增摘录|加条摘录|高亮|摘录)[：:，,、]?\s*([\s\S]+)$/u.exec(
       text
@@ -147,8 +147,8 @@ export async function handleClipObjectScope(ctx: ScopeActionContext): Promise<Sc
   if (highlightMatch) {
     const addition = highlightMatch[1].trim();
     if (addition) {
-      const current = clipHighlightsOf(target);
-      const next = appendClipHighlight(current, addition);
+      const current = clipKeyPointsOf(target);
+      const next = appendClipKeyPoint(current, addition);
       if (!next) {
         return {
           handled: true,
@@ -156,7 +156,7 @@ export async function handleClipObjectScope(ctx: ScopeActionContext): Promise<Sc
           updatedIds: [],
         };
       }
-      await ctx.patchObject(target, 'payload.highlights', next);
+      await ctx.patchObject(target, 'payload.key_points', next);
       return {
         handled: true,
         message: '已追加到高亮摘录。',

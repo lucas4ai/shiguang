@@ -175,8 +175,8 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
         <div className="flex flex-1 flex-col gap-2 p-4">
           <div className="flex items-center justify-between gap-2 text-[10px] tabular-nums text-ink-muted">
             <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-              {meta.pinned && <Pin className="w-3 h-3 shrink-0 text-accent" aria-label="已置顶" />}
-              <NoteStatusBadge status={meta.noteStatus} />
+              {meta.isPinned && <Pin className="w-3 h-3 shrink-0 text-accent" aria-label="已置顶" />}
+              <NoteStatusBadge status={meta.status} />
               {meta.category && (
                 <span className="truncate rounded-full border border-line px-1.5 py-0.5 leading-none text-ink-secondary">
                   {meta.category}
@@ -225,9 +225,9 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
           >
             <div className="flex items-start justify-between gap-3">
               <span className="flex min-w-0 items-center gap-1.5">
-                {meta.pinned && <Pin className="w-3 h-3 shrink-0 text-accent" aria-label="已置顶" />}
+                {meta.isPinned && <Pin className="w-3 h-3 shrink-0 text-accent" aria-label="已置顶" />}
                 <span className="truncate text-sm font-medium text-ink">{getObjectTitle(obj)}</span>
-                <NoteStatusBadge status={meta.noteStatus} />
+                <NoteStatusBadge status={meta.status} />
                 {meta.category && (
                   <span className="hidden shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[10px] leading-none text-ink-secondary sm:inline">
                     {meta.category}
@@ -302,7 +302,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
               >
                 <td className="max-w-[320px] px-3 py-2.5">
                   <div className="flex items-center gap-1.5">
-                    {meta.pinned && (
+                    {meta.isPinned && (
                       <Pin className="w-3 h-3 shrink-0 text-accent" aria-label="已置顶" />
                     )}
                     <button
@@ -321,7 +321,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
                   )}
                 </td>
                 <td className="px-3 py-2.5">
-                  <NoteStatusBadge status={meta.noteStatus} />
+                  <NoteStatusBadge status={meta.status} />
                 </td>
                 <td className="px-3 py-2.5 text-ink-secondary">
                   {meta.category || <span className="text-ink-muted">—</span>}

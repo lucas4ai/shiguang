@@ -35,7 +35,7 @@ export interface BillViewProps {
   ops: SyncOp[];
   /** 打开一条账单（行点击）。 */
   onSelect: (obj: ShiguangObject) => void;
-  /** 标记已付：单次原子 patch 写 status=paid + 锚定 next_due_at。 */
+  /** 标记已付：单次原子 patch 写 status=paid + 锚定 due_at。 */
   onMarkPaid?: (obj: ShiguangObject) => void | Promise<void>;
   /** 新建账单（弹窗表单）。 */
   onCreate?: () => void;
@@ -203,7 +203,7 @@ export default function BillView({
                 ? obj.payload.currency
                 : 'CNY';
             const dueRaw =
-              typeof obj.payload?.next_due_at === 'string' ? obj.payload.next_due_at : '';
+              typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
             const due = dueRaw ? formatBillDueMeta(dueRaw, now) : null;
             const category =
               typeof obj.payload?.category === 'string' ? obj.payload.category.trim() : '';

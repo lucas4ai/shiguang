@@ -237,7 +237,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                   value={rule.instruction}
                   onChange={(e) => void patchRule(rule.id, { instruction: e.target.value })}
                   rows={2}
-                  placeholder="按账单处理，补充 next_due_at 并设置 reminder_at …"
+                  placeholder="按账单处理，补充 due_at 并设置 reminder_at …"
                   className="w-full resize-y rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs leading-relaxed text-ink focus:border-accent focus:outline-none"
                 />
               </div>

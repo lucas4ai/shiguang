@@ -69,8 +69,8 @@ export function isNoteStatus(value: unknown): value is NoteStatus {
  * unknown/future fields verbatim.
  */
 export function buildNotePayload(base: Record<string, unknown>): NotePayload {
-  const body_md = typeof base.body_md === 'string' ? base.body_md : '';
-  const word_count = countNoteWords(body_md);
+  const content = typeof base.content === 'string' ? base.content : '';
+  const word_count = countNoteWords(content);
   const aliases = Array.isArray(base.aliases)
     ? Array.from(
         new Set(
@@ -83,10 +83,9 @@ export function buildNotePayload(base: Record<string, unknown>): NotePayload {
   return {
     ...base,
     title: typeof base.title === 'string' ? base.title : '',
-    body_md,
-    note_status: isNoteStatus(base.note_status) ? base.note_status : 'draft',
+    content,
+    status: isNoteStatus(base.status) ? base.status : 'draft',
     aliases,
-    pinned: typeof base.pinned === 'boolean' ? base.pinned : false,
     cover_ref: typeof base.cover_ref === 'string' && base.cover_ref ? base.cover_ref : null,
     render_mode: base.render_mode === 'plain' ? 'plain' : 'markdown',
     word_count,
@@ -100,10 +99,10 @@ export function buildNotePayload(base: Record<string, unknown>): NotePayload {
 const CONTENT_KEYS = [
   'title',
   'summary',
-  'body_md',
+  'content',
   'key_points',
   'category',
-  'note_status',
+  'status',
   'aliases',
 ] as const;
 
@@ -123,45 +122,28 @@ export function buildNoteEditPatch(
   );
   if (contentChanged) {
     const body =
-      typeof next.body_md === 'string'
-        ? next.body_md
-        : typeof current.body_md === 'string'
-          ? current.body_md
+      typeof next.content === 'string'
+        ? next.content
+        : typeof current.content === 'string'
+          ? current.content
           : '';
     Object.assign(next, buildNoteDerivedFields(body, now));
   }
   return next;
 }
 
-/**
- * Sentinel returned for legacy `pinned: true` notes when no fallback timestamp
- * is supplied. Keeps the return value non-null so callers can use
- * `notePinnedAtOf(...) !== null` as the pin predicate without special cases.
- */
-const LEGACY_PINNED_AT = '1970-01-01T00:00:00.000Z';
-
 function isValidIso(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0 && !Number.isNaN(new Date(value).getTime());
 }
 
 /**
- * Unified pinned-at timestamp (ISO 8601) for a note payload, or `null` when unpinned.
- *
- * - `pinned_at` (note v1.3, lww) is authoritative whenever present: a valid ISO
- *   string pins the note, explicit `null` (or an invalid value) unpins it.
- * - Legacy `pinned: true` payloads without `pinned_at` resolve to `fallbackAt`
- *   (typically the envelope `updated_at`), or to `LEGACY_PINNED_AT` if omitted.
- * - Unknown/future payload fields are never mutated.
+ * Pinned-at timestamp (ISO 8601) for a note payload, or `null` when unpinned.
+ * `pinned_at` (lww) is the single source of truth: a valid ISO string pins the
+ * note, explicit `null` / a missing or invalid value unpins it.
  */
 export function notePinnedAtOf(
-  payload: Record<string, unknown> | null | undefined,
-  fallbackAt?: string | null
+  payload: Record<string, unknown> | null | undefined
 ): string | null {
-  if (payload && 'pinned_at' in payload) {
-    return isValidIso(payload.pinned_at) ? payload.pinned_at : null;
-  }
-  if (payload?.pinned === true) {
-    return isValidIso(fallbackAt) ? fallbackAt : LEGACY_PINNED_AT;
-  }
-  return null;
+  const raw = payload?.pinned_at;
+  return isValidIso(raw) ? raw : null;
 }

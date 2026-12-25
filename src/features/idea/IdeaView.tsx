@@ -6,6 +6,7 @@ import {
   normalizeIdeaMaturity,
   type BlobRecord,
   type IdeaMaturity,
+  type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
@@ -61,6 +62,8 @@ export interface IdeaViewProps {
   onOpenMetadata?: () => void;
   /** 点击关联对象时跳转（可选）。 */
   onOpenObjectById?: (objectId: string) => void;
+  /** 共享 relations store：详情页关联对象从 relations 读取。 */
+  relations?: ObjectRelation[];
 }
 
 const VIEWS: readonly ObjectViewOption<IdeaViewId>[] = [
@@ -95,8 +98,8 @@ function readSort(): SortKey {
 
 /**
  * 灵感对象视图（对标 Flomo 卡片流 + Bear 孵化标签/成熟度）:
- * - 卡片流（默认）：CSS columns 零依赖 masonry，body 为主角，触发场景 MetaChip、
- *   maturity StatusBadge、TagRow 标签、hover 快捷推进/归档。
+ * - 卡片流（默认）：CSS columns 零依赖 masonry，content 为主角，触发场景 MetaChip、
+ *   status StatusBadge、TagRow 标签、hover 快捷推进/归档。
  * - 列表：紧凑行（成熟度色点 + 标题/首行 + 时间）。
  * - 成熟度快速筛选（含计数）与排序，持久化到 localStorage。
  * - 挂载时注册灵感专属 ScopeActionHandler（type/object 两类作用域）。
@@ -115,6 +118,7 @@ export default function IdeaView({
   onGoCapture,
   onOpenMetadata,
   onOpenObjectById,
+  relations = [],
 }: IdeaViewProps) {
   const { viewId, setViewId, animationKey } = useObjectView<IdeaViewId>(SPEC_URNS.IDEA, VIEWS);
   const [filter, setFilter] = useState<MaturityFilter>(readFilter);
@@ -155,14 +159,14 @@ export default function IdeaView({
       archived: 0,
     };
     for (const obj of ideas) {
-      base[normalizeIdeaMaturity(obj.payload.maturity)] += 1;
+      base[normalizeIdeaMaturity(obj.payload.status)] += 1;
     }
     return base;
   }, [ideas]);
 
   const filtered = useMemo(() => {
     const list = ideas.filter(
-      (obj) => filter === 'all' || normalizeIdeaMaturity(obj.payload.maturity) === filter
+      (obj) => filter === 'all' || normalizeIdeaMaturity(obj.payload.status) === filter
     );
     return sortIdeasForFlow(list, sort);
   }, [ideas, filter, sort]);
@@ -176,7 +180,7 @@ export default function IdeaView({
       void onAdvanceIdea(obj);
       return;
     }
-    const next = advanceIdeaMaturity(normalizeIdeaMaturity(obj.payload.maturity));
+    const next = advanceIdeaMaturity(normalizeIdeaMaturity(obj.payload.status));
     if (next && onSetMaturity) void onSetMaturity(obj, next);
   };
 
@@ -357,6 +361,7 @@ export default function IdeaView({
         <IdeaDetailView
           obj={selected}
           objects={objects}
+          relations={relations}
           onBack={onBack ?? (() => onSelect(selected))}
           onAdvanceIdea={onAdvanceIdea}
           onSetMaturity={onSetMaturity}
