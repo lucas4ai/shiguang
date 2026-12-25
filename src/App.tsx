@@ -69,6 +69,7 @@ import {
   type TodoStatus,
   type AiDebugLog,
   type AiDebugLogFeedback,
+  type AssistedPreference,
   type DebugLogVerdict,
 } from '@shiguang/core';
 import {
@@ -209,6 +210,14 @@ import {
   writeDebugLogsEnabledLocal,
   type DebugLogRecorder,
 } from './utils/aiDebugLog';
+import {
+  buildPreferenceContext,
+  clusterPreferenceCandidates,
+  distillPreferenceCandidates,
+  loadAssistedPreferences,
+  saveAssistedPreferences,
+  withPreferenceBlock,
+} from './utils/assistantPreferences';
 import { TYPE_SCALE } from './utils/typography';
 
 type BuiltinObjectView =
@@ -487,6 +496,13 @@ export default function App() {
   const [debugLogsEnabled, setDebugLogsEnabled] = useState<boolean>(() => readDebugLogsEnabled());
   /** 设置页列表数据（time desc）。提交路径写完会增量刷新。 */
   const [aiDebugLogs, setAiDebugLogs] = useState<AiDebugLog[]>([]);
+  /**
+   * 偏好学习（ADR-014）：meta `assistant_preferences`。只有 enabled 的条目
+   * 才注入每轮提示词；提炼只产生候选，用户逐条采纳后才启用。
+   */
+  const [assistantPreferences, setAssistantPreferences] = useState<AssistedPreference[]>([]);
+  /** 偏好「依据」跳转：设置页里要定位展开的 AI 调试日志 id（ADR-014）。 */
+  const [debugLogFocusId, setDebugLogFocusId] = useState<string | null>(null);
   /** toast id → 该次提交的日志 id / 反馈（打开面板时用当前值回填）。 */
   const toastDebugRef = useRef<Map<string, { logId: string; feedback?: AiDebugLogFeedback }>>(
     new Map()
@@ -705,6 +721,35 @@ export default function App() {
     [persistDebugFeedback]
   );
 
+  /* ---------------------------------------------------------------------- *
+   * 偏好学习（ADR-014）
+   *
+   * 从「AI 调试日志」的用户反馈（👎/🤔 + 说明）提炼**候选**偏好：真实模型优先
+   * （`/api/ai/preferences/distill`），端点不可用时用户可切离线聚类。候选默认
+   * 全部不启用，用户在设置页逐条采纳后才写入 meta 并注入每轮提示词。
+   * ---------------------------------------------------------------------- */
+
+  const handleSaveAssistantPreferences = useCallback(
+    async (next: AssistedPreference[]) => {
+      setAssistantPreferences(next);
+      try {
+        await saveAssistedPreferences(repository, next);
+      } catch {
+        showNotice('error', '偏好保存失败，请稍后重试（当前改动仅在本次会话生效）。');
+      }
+    },
+    [showNotice]
+  );
+
+  const handleDistillPreferences = useCallback(async () => {
+    return distillPreferenceCandidates(aiDebugLogs, aiSettings);
+  }, [aiDebugLogs, aiSettings]);
+
+  const handleClusterPreferencesOffline = useCallback(
+    () => clusterPreferenceCandidates(aiDebugLogs),
+    [aiDebugLogs]
+  );
+
   /** Toast expiry / dismiss / overflow silently accepts pending undo batches. */
   useEffect(() => {
     const live = new Set(toasts.map((toast) => toast.id));
@@ -825,12 +870,15 @@ export default function App() {
     (async () => {
       await repository.ensureSeeded();
       await syncCustomSpecsFromRepo();
-      const [savedAI, savedSync, savedIntentRules, savedDebugLogsEnabled] = await Promise.all([
-        repository.getMeta<AISettings>('ai_settings'),
-        repository.getMeta<SyncSettings>('sync_settings'),
-        repository.getMeta<IntentRule[]>(INTENT_RULES_META_KEY),
-        repository.getMeta<boolean>(AI_DEBUG_LOGS_META_KEY).catch(() => null),
-      ]);
+      const [savedAI, savedSync, savedIntentRules, savedDebugLogsEnabled, savedPreferences] =
+        await Promise.all([
+          repository.getMeta<AISettings>('ai_settings'),
+          repository.getMeta<SyncSettings>('sync_settings'),
+          repository.getMeta<IntentRule[]>(INTENT_RULES_META_KEY),
+          repository.getMeta<boolean>(AI_DEBUG_LOGS_META_KEY).catch(() => null),
+          // 偏好学习（ADR-014）：失败按「没有偏好」处理，不影响启动。
+          loadAssistedPreferences(repository),
+        ]);
       if (!active) return;
       if (savedAI) setAiSettings(mergeAISettings(savedAI));
       // 无记录（首次）用 DEFAULT_INTENT_RULES 并落盘，之后刷新保留用户编辑。
@@ -846,6 +894,7 @@ export default function App() {
         await repository.setMeta(AI_DEBUG_LOGS_META_KEY, debugLogsEnabled).catch(() => undefined);
       }
       await reloadDebugLogs();
+      setAssistantPreferences(savedPreferences);
       if (savedSync) {
         setSyncSettings(savedSync);
       } else {
@@ -2795,6 +2844,7 @@ export default function App() {
       }),
       inputText: text,
       attachments: extras.blobs?.length ?? 0,
+      // 偏好块在后续拼提示时才算准（≤300 字上限 + confidence 排序），先留空。
     });
 
     /** 把记录器结果落库并返回日志 id（开关关闭时返回 undefined）。 */
@@ -3038,9 +3088,14 @@ export default function App() {
         ctx.target,
         candidateBlock.block
       );
-      const scopeHint = intentRulesBlock
+      const rulesHint = intentRulesBlock
         ? `${scopeHintBase}\n${intentRulesBlock}`
         : scopeHintBase;
+      // 偏好学习（ADR-014）：只注入 enabled 条目（≤300 字），并记录实际注入的 id，
+      // 便于调试日志追溯「哪条偏好影响了这次回答」。
+      const preferenceContext = buildPreferenceContext(assistantPreferences);
+      debugRecorder.notePreferenceIds(preferenceContext.ids);
+      const scopeHint = withPreferenceBlock(rulesHint, preferenceContext.block);
 
       // object 作用域 = 默认目标 + 允许跨对象：allowedSpecUrns 放开为全部已注册 spec，
       // 默认目标仍由 targetObjectId 指定（同 spec 且无独立 object_id 的 items 合并到它）。
@@ -3069,10 +3124,13 @@ export default function App() {
           const agentResult = await runAIAgentForRaw(
             raw,
             {
-              scopeHint: buildScopeHint(scope, extras.selectedSpecUrns, ctx.target),
+              scopeHint: withPreferenceBlock(
+                buildScopeHint(scope, extras.selectedSpecUrns, ctx.target),
+                preferenceContext.block
+              ),
               candidateBlock: candidateBlock.block,
               candidateIds,
-              rulesHint: intentRulesBlock,
+              rulesHint: withPreferenceBlock(intentRulesBlock, preferenceContext.block),
               allowedSpecUrns,
               ...(targetObjectId ? { targetObjectId } : {}),
             },
@@ -3689,6 +3747,8 @@ export default function App() {
 
   const handleReparseRaw = async (raw: RawEntry) => {
     setReparseBusyId(raw.raw_id);
+    // ADR-014：偏好块只注入每轮上下文（重解析同样算一轮），并记录实际注入的 id。
+    const preferenceContext = buildPreferenceContext(assistantPreferences);
     // AI 调试日志（ADR-008）：历史重解析也是一次完整链路，同样留痕。
     const debugRecorder = createDebugLogRecorder({
       enabled: debugLogsEnabled,
@@ -3697,10 +3757,14 @@ export default function App() {
       scope: { scope_kind: 'none', scope_label: '历史重解析' },
       inputText: raw.content_text ?? '',
       attachments: raw.blob_ids.length,
+      preferenceIds: preferenceContext.ids,
     });
     try {
       const attached = raw.blob_ids.map((id) => blobsById[id]).filter(Boolean);
-      const outcome = await runAITriageForRaw(raw, attached, false, { debugRecorder });
+      const outcome = await runAITriageForRaw(raw, attached, false, {
+        scopeHint: preferenceContext.block,
+        debugRecorder,
+      });
       let debugLogId: string | undefined;
       try {
         const log = debugRecorder.finish();
@@ -4683,6 +4747,13 @@ export default function App() {
                       onClearDebugLogs={handleClearDebugLogs}
                       onSaveDebugFeedback={handleSaveDebugFeedback}
                       onOpenObjectById={(objectId) => void openObjectById(objectId)}
+                      assistantPreferences={assistantPreferences}
+                      onSaveAssistantPreferences={handleSaveAssistantPreferences}
+                      onDistillPreferences={handleDistillPreferences}
+                      onClusterPreferencesOffline={handleClusterPreferencesOffline}
+                      debugLogFocusId={debugLogFocusId}
+                      onDebugLogFocusHandled={() => setDebugLogFocusId(null)}
+                      onDebugLogFocus={(logId) => setDebugLogFocusId(logId)}
                     />
                     </div>
                   </KeepAlivePane>

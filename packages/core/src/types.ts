@@ -459,6 +459,11 @@ export interface AiDebugLog {
     candidates?: string[];
     spec_urn?: string;
     object_id?: string;
+    /**
+     * 当轮实际注入提示词的偏好 id（ADR-014）：用于追溯「哪条偏好影响了这次回答」。
+     * 只记实际进入 `【偏好】` 块的条目（300 字上限外的不会出现）。
+     */
+    preference_ids?: string[];
   };
   request?: {
     path: string;

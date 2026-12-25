@@ -261,6 +261,74 @@ export function createSilenceWav(seconds = 0.5): Blob {
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
+/** Cosine similarity for client-side ranking once vectors are cached locally. */export interface DistillPreferencesResponse {
+  provider: string;
+  provider_id: string;
+  model_name: string;
+  source: string;
+  latency_ms: number;
+  /** 参与提炼的反馈条数（0 = 没有可用反馈，服务端没调模型）。 */
+  considered: number;
+  /** 模型给出但被服务端清洗丢弃的候选数。 */
+  rejected: number;
+  preferences: Array<{ kind: string; text: string; evidence_log_ids: string[] }>;
+}
+
+/** 提炼失败的统一错误：`code` 来自服务端契约，客户端据此给不同文案。 */
+export class PreferenceDistillError extends Error {
+  readonly code: string;
+
+  constructor(message: string, code: string) {
+    super(message);
+    this.name = 'PreferenceDistillError';
+    this.code = code;
+  }
+}
+
+/**
+ * 反馈驱动偏好提炼（ADR-014）：把本地日志里带反馈的记录裁剪后交给服务端
+ * 真实模型归纳。失败时抛 `PreferenceDistillError`（客户端提示「提炼失败，
+ * 请稍后」），**绝不**在客户端伪造候选。
+ */
+export async function distillPreferences(
+  feedbackLogs: unknown,
+  options?: { settings?: unknown; signal?: AbortSignal }
+): Promise<DistillPreferencesResponse> {
+  let response: Response;
+  try {
+    response = await fetch('/api/ai/preferences/distill', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feedback_logs: feedbackLogs, settings: options?.settings ?? undefined }),
+      ...(options?.signal ? { signal: options.signal } : {}),
+    });
+  } catch (err) {
+    throw new PreferenceDistillError(
+      err instanceof Error ? err.message : '网络错误',
+      'network_error'
+    );
+  }
+  const data = (await response.json().catch(() => null)) as
+    | (Partial<DistillPreferencesResponse> & { error?: string; code?: string })
+    | null;
+  if (!response.ok || !data) {
+    throw new PreferenceDistillError(
+      data?.error || `偏好提炼失败：HTTP ${response.status}`,
+      data?.code || 'upstream_error'
+    );
+  }
+  return {
+    provider: data.provider ?? '',
+    provider_id: data.provider_id ?? '',
+    model_name: data.model_name ?? '',
+    source: data.source ?? '',
+    latency_ms: data.latency_ms ?? 0,
+    considered: data.considered ?? 0,
+    rejected: data.rejected ?? 0,
+    preferences: Array.isArray(data.preferences) ? data.preferences : [],
+  };
+}
+
 /** Cosine similarity for client-side ranking once vectors are cached locally. */
 export function cosineSimilarity(a: number[] | null | undefined, b: number[] | null | undefined): number {
   if (!a || !b || a.length === 0 || a.length !== b.length) return 0;

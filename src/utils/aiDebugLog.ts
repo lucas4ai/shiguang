@@ -114,6 +114,13 @@ export interface DebugLogRecorderInput {
   attachments?: number;
   /** Candidate object ids injected into the request (ADR-006 §2.1.1). */
   candidateIds?: readonly string[];
+  /**
+   * Preference ids actually injected into this round's prompt block (ADR-014)：
+   * 只记真正进入 `【偏好】` 块的条目（300 字上限外的不会出现），用于追溯
+   * 「哪条偏好影响了这次回答」。提交路径拼好提示块后才能确定，也可用
+   * `notePreferenceIds` 回填。
+   */
+  preferenceIds?: readonly string[];
   userNote?: string;
   now?: () => number;
 }
@@ -135,6 +142,11 @@ export interface DebugLogRecorder {
   }): void;
   /** Appends one human-readable step line (compacted + capped on finish). */
   noteStep(step: string): void;
+  /**
+   * 记录当轮实际注入提示词的偏好 id（ADR-014）：作用域提示块与注入条目
+   * 在提交路径里拼好后才能确定，所以单独回填，而不是建记录器时传。
+   */
+  notePreferenceIds(ids: readonly string[]): void;
   /** Appends one client-side correction (refused AI claim, ADR-006 §2.5). */
   noteCorrection(correction: string): void;
   noteCorrections(corrections: readonly string[] | undefined): void;
@@ -163,6 +175,7 @@ export function createDebugLogRecorder(input: DebugLogRecorderInput): DebugLogRe
   const steps: string[] = [];
   const corrections: string[] = [];
   let result: AiDebugLog['result'] | undefined;
+  let preferenceIds: string[] = [];
   let firstResponseMs: number | null = null;
 
   const enabled = input.enabled;
@@ -214,6 +227,17 @@ export function createDebugLogRecorder(input: DebugLogRecorderInput): DebugLogRe
       if (!enabled) return;
       const line = step.trim();
       if (line) steps.push(line);
+    },
+    notePreferenceIds(ids) {
+      if (!enabled || !ids || ids.length === 0) return;
+      const seen = new Set<string>();
+      const next: string[] = [];
+      for (const id of ids) {
+        if (typeof id !== 'string' || !id.trim() || seen.has(id)) continue;
+        seen.add(id);
+        next.push(id);
+      }
+      preferenceIds = next;
     },
     noteCorrection(correction) {
       if (!enabled) return;
@@ -272,6 +296,7 @@ export function createDebugLogRecorder(input: DebugLogRecorderInput): DebugLogRe
             : {}),
           ...(input.scope.spec_urn ? { spec_urn: input.scope.spec_urn } : {}),
           ...(input.scope.object_id ? { object_id: input.scope.object_id } : {}),
+          ...(preferenceIds.length > 0 ? { preference_ids: [...preferenceIds] } : {}),
         },
         request,
         response: hasResponse

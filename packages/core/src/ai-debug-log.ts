@@ -110,11 +110,13 @@ export function buildAiDebugLog(input: BuildAiDebugLogInput): AiDebugLog {
     const specUrn = typeof input.context.spec_urn === 'string' ? input.context.spec_urn : undefined;
     const objectId =
       typeof input.context.object_id === 'string' ? input.context.object_id : undefined;
-    if (candidates || specUrn || objectId) {
+    const preferenceIds = dedupeIds(input.context.preference_ids);
+    if (candidates || specUrn || objectId || preferenceIds) {
       log.context = {
         ...(candidates ? { candidates } : {}),
         ...(specUrn ? { spec_urn: specUrn } : {}),
         ...(objectId ? { object_id: objectId } : {}),
+        ...(preferenceIds ? { preference_ids: preferenceIds } : {}),
       };
     }
   }
@@ -302,6 +304,7 @@ export const AI_DEBUG_LOG_FIELD_DOCS: Record<string, string> = {
   'context.candidates': '本次注入给 AI 的候选对象 id（ADR-006 §2.1.1）',
   'context.spec_urn': '锁定/限定的对象类型',
   'context.object_id': 'object 作用域下被寻址的对象 id',
+  'context.preference_ids': '当轮实际注入提示词的偏好 id（ADR-014，可追溯）',
   'request.path': '请求的 HTTP 接口路径',
   'request.payload_chars': '请求体大致字符数（性能排查用）',
   'response.provider': 'AI 提供方标签',

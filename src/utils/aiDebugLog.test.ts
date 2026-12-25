@@ -166,6 +166,7 @@ test('recorder：成功路径记录输入/请求/response/steps/result', () => {
   recorder.noteResponse({ provider: 'google', model: 'gemini-2.5', answer: '  已整理  ' });
   recorder.noteStep('create todo "整理纪要"');
   recorder.noteStep('  ');
+  recorder.notePreferenceIds(['pref_a', 'pref_a', ' ', 'pref_b']);
   recorder.noteCorrection('item#1 object_id=obj_z not in candidates → created instead');
   recorder.noteResult({ createdIds: ['obj_todo_1'], updatedIds: ['obj_todo_1', 'obj_note_1'], summary: '新建 1 条' });
   const log = recorder.finish();
@@ -185,6 +186,8 @@ test('recorder：成功路径记录输入/请求/response/steps/result', () => {
   assert.equal(log!.response?.corrections?.length, 1);
   assert.deepEqual(log!.context?.candidates, ['obj_a', 'obj_b']);
   assert.equal(log!.context?.spec_urn, SPEC_URNS.NOTE);
+  // ADR-014：实际注入的偏好 id 去重记录（便于追溯影响来源）。
+  assert.deepEqual(log!.context?.preference_ids, ['pref_a', 'pref_b']);
   // created 优先，updated 不重复记同一个对象
   assert.deepEqual(log!.result?.created_ids, ['obj_todo_1']);
   assert.deepEqual(log!.result?.updated_ids, ['obj_note_1']);

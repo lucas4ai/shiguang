@@ -6,9 +6,11 @@ import {
   listSpecs,
   type AISettings,
   type AiDebugLog,
+  type AssistedPreference,
   type DebugLogVerdict,
   type EmbeddingSettings,
   type ExportBundle,
+  type PreferenceCandidate,
   type ShiguangObject,
   type SpecDefinition,
   type SyncSettings,
@@ -24,6 +26,7 @@ import { PERMISSION_LABELS, formatFullTime, getObjectTitle, getSpecLabel } from 
 import { CustomObjectPanel } from './custom/CustomObjectPanel';
 import { IntentRulePanel } from './custom/IntentRulePanel';
 import { AiDebugLogPanel } from './settings/AiDebugLogPanel';
+import { PreferenceLearningPanel } from './settings/PreferenceLearningPanel';
 import type { IntentRule } from '../utils/intentRules';
 
 interface SettingsViewProps {
@@ -69,6 +72,27 @@ interface SettingsViewProps {
     patch: { verdict?: DebugLogVerdict; note?: string }
   ) => Promise<void>;
   onOpenObjectById: (objectId: string) => void;
+  /** 偏好学习（ADR-014）：meta `assistant_preferences`，只影响提示词。 */
+  assistantPreferences: AssistedPreference[];
+  onSaveAssistantPreferences: (next: AssistedPreference[]) => Promise<void>;
+  onDistillPreferences: () => Promise<{
+    candidates: PreferenceCandidate[];
+    considered: number;
+    rejected: number;
+    provider?: string;
+    model?: string;
+    source: 'model' | 'offline';
+  }>;
+  onClusterPreferencesOffline: () => {
+    candidates: PreferenceCandidate[];
+    considered: number;
+    rejected: number;
+    source: 'model' | 'offline';
+  };
+  /** 偏好「依据」跳转：定位并展开某条 AI 调试日志（ADR-014）。 */
+  debugLogFocusId: string | null;
+  onDebugLogFocusHandled: () => void;
+  onDebugLogFocus: (logId: string) => void;
 }
 
 export function SettingsView({
@@ -103,6 +127,13 @@ export function SettingsView({
   onClearDebugLogs,
   onSaveDebugFeedback,
   onOpenObjectById,
+  assistantPreferences,
+  onSaveAssistantPreferences,
+  onDistillPreferences,
+  onClusterPreferencesOffline,
+  debugLogFocusId,
+  onDebugLogFocusHandled,
+  onDebugLogFocus,
 }: SettingsViewProps) {
   const specs = listSpecs();
   const [selectedSpecUrn, setSelectedSpecUrn] = useState(specs[0]?.spec_urn ?? '');
@@ -394,6 +425,18 @@ export function SettingsView({
         onClearLogs={onClearDebugLogs}
         onSaveFeedback={onSaveDebugFeedback}
         onSelectObject={onOpenObjectById}
+        focusLogId={debugLogFocusId}
+        onFocusHandled={onDebugLogFocusHandled}
+      />
+
+      {/* 偏好学习（ADR-014）：从「AI 调试日志」的 👎/🤔 反馈提炼候选偏好，用户逐条采纳才注入提示词。 */}
+      <PreferenceLearningPanel
+        preferences={assistantPreferences}
+        onSavePreferences={onSaveAssistantPreferences}
+        aiDebugLogs={aiDebugLogs}
+        onDistill={onDistillPreferences}
+        onClusterOffline={onClusterPreferencesOffline}
+        onOpenDebugLog={(logId) => onDebugLogFocus(logId)}
       />
 
       {/* AI Engine Routing (no Gemini API key UI input) */}
