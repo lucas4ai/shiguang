@@ -16,6 +16,7 @@
  */
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import {
+  explainReminderUnsupported,
   registerScopeActionHandler,
   type ScopeActionContext,
   type ScopeActionResult,
@@ -212,6 +213,10 @@ export async function handleClipObjectScope(ctx: ScopeActionContext): Promise<Sc
   const target = ctx.target;
   if (!text || !target || target.spec_urn !== CLIP_URN) return { handled: false };
   if (ctx.scope.specUrn && ctx.scope.specUrn !== CLIP_URN) return { handled: false };
+
+  // 0. 提醒意图 → 统一明确提示（clip 无 reminder_at 字段，不静默丢弃，P2-5）。
+  const reminderNotice = explainReminderUnsupported(text, '剪藏', getObjectTitle(target));
+  if (reminderNotice) return reminderNotice;
 
   // 1. 追加高亮 / 摘录（append 进 payload.key_points，写全量数组）。
   const highlightMatch =

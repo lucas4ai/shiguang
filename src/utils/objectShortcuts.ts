@@ -161,9 +161,9 @@ export function focusVisibleComposerTextarea(): boolean {
 /**
  * `V` 循环视图：点当前可见页视图条里的下一个 tab。
  * 视图条（ViewSwitcher / UnderlineTabBar / NotesView 按钮组）统一带
- * 「视图切换」aria-label（日程页为「日程视图」），tab 由 aria-selected /
- * aria-pressed 标记——点击即走组件自身的 setViewId（持久化 + 动画零回归）。
- * 没有视图条的页面（账单 / 联系人单视图）no-op。
+ * 「视图切换」aria-label（P2-5 后日程页也统一为「日程视图切换」），tab 由
+ * aria-selected / aria-pressed 标记——点击即走组件自身的 setViewId（持久化 +
+ * 动画零回归）。没有视图条的页面（账单 / 联系人单视图）no-op。
  */
 const VIEW_SWITCHER_SELECTOR = '[aria-label*="视图切换"], [aria-label="日程视图"]';
 

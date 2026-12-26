@@ -131,6 +131,72 @@ export default function GenericObjectView({
     [sortedList, searchQuery, fields]
   );
 
+  // P2-5：按配方字段自动生成筛选 facets —— enum 字段一组下拉（最多 2 组）。
+  const enumFacets = useMemo(
+    () =>
+      fields
+        .filter((field) => field.enumOptions && field.enumOptions.length > 0)
+        .slice(0, 2)
+        .map((field) => ({ key: field.key, label: field.label, options: field.enumOptions ?? [] })),
+    [fields]
+  );
+  const [facetValues, setFacetValues] = useState<Record<string, string>>({});
+  const facetedList = useMemo(() => {
+    let result = visible;
+    for (const facet of enumFacets) {
+      const selected = facetValues[facet.key];
+      if (!selected || selected === 'all') continue;
+      result = result.filter((obj) => String(obj.payload?.[facet.key] ?? '') === selected);
+    }
+    return [...result];
+  }, [visible, enumFacets, facetValues]);
+
+  // money / number 字段 → S1.5 计数摘要（求和，只有非零事实才渲染）。
+  const summaryField = useMemo(
+    () => fields.find((field) => field.kind === 'money' || field.kind === 'number'),
+    [fields]
+  );
+  const summaryTotal = useMemo(() => {
+    if (!summaryField) return null;
+    const total = visible.reduce((sum, obj) => {
+      const v = Number(obj.payload?.[summaryField.key]);
+      return Number.isFinite(v) ? sum + v : sum;
+    }, 0);
+    return total;
+  }, [visible, summaryField]);
+
+  const facetFilters = enumFacets.length > 0 && (
+    <div className="flex flex-wrap items-center gap-2">
+      {enumFacets.map((facet) => (
+        <select
+          key={facet.key}
+          aria-label={`按${facet.label}筛选`}
+          value={facetValues[facet.key] ?? 'all'}
+          onChange={(e) =>
+            setFacetValues((prev) => ({ ...prev, [facet.key]: e.target.value }))
+          }
+          className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+        >
+          <option value="all">全部{facet.label}</option>
+          {facet.options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      ))}
+      {Object.values(facetValues).some((v) => v && v !== 'all') && (
+        <button
+          type="button"
+          onClick={() => setFacetValues({})}
+          className="text-xs text-accent hover:underline"
+        >
+          清除筛选
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-5">
       <ObjectPageHeader
@@ -155,7 +221,12 @@ export default function GenericObjectView({
       {/* S1.5 摘要槽：自定义配方只有计数事实（P2-5 会按字段类型补齐筛选/排序/搜索槽）。 */}
       <HeaderStrip
         name="custom"
-        stats={[{ label: `全部${title}`, value: list.length, hint: `${fields.length} 个字段` }]}
+        stats={[
+          { label: `全部${title}`, value: list.length, hint: `${fields.length} 个字段` },
+          ...(summaryField && summaryTotal !== null && summaryTotal !== 0
+            ? [{ label: `${summaryField.label}合计`, value: String(summaryTotal), hint: '当前显示合计' }]
+            : []),
+        ]}
       />
 
       <ViewSwitcher
@@ -166,7 +237,7 @@ export default function GenericObjectView({
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <CountLine total={list.length} shown={visible.length} unit="条" name="custom" />
+        <CountLine total={list.length} shown={facetedList.length} unit="条" name="custom" />
         <div className="flex items-center gap-2">
           <SearchInput
             value={searchQuery}
@@ -185,6 +256,8 @@ export default function GenericObjectView({
           />
         </div>
       </div>
+
+      {facetFilters}
 
       <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {list.length === 0 ? (
@@ -236,7 +309,7 @@ export default function GenericObjectView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
-                {visible.map((obj) => (
+                {facetedList.map((obj) => (
                   <tr
                     key={obj.object_id}
                     data-object-row={obj.object_id}
@@ -274,7 +347,7 @@ export default function GenericObjectView({
         ) : (
           <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
             <div className="divide-y divide-line/60">
-              {visible.map((obj) => {
+              {facetedList.map((obj) => {
                 const statusRaw = obj.payload?.status;
                 return (
                   <button

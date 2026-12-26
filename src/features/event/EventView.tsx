@@ -549,25 +549,25 @@ export default function EventView({
         description="按时间区间管理日程与事件：今天 / 即将 / 已过分组 + 月历落格，点条目进入详情。"
         meta={`${events.length} 条日程`}
         actions={
-          <div className="flex items-center gap-2">
-            <ViewSwitcher
-              views={VIEWS}
-              activeId={viewId}
-              onChange={(id) => setViewId(id as EventViewId)}
-              ariaLabel="日程视图"
-            />
-            {onCreate && (
-              <button
-                type="button"
-                onClick={onCreate}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                新建日程
-              </button>
-            )}
-          </div>
+          onCreate ? (
+            <button
+              type="button"
+              onClick={onCreate}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              新建日程
+            </button>
+          ) : undefined
         }
+      />
+
+      {/* P2-5：视图条移出页头 actions → 页头正下方（S2 统一槽位，读屏中页头后第一个 tablist 即视图切换）。 */}
+      <ViewSwitcher
+        views={VIEWS}
+        activeId={viewId}
+        onChange={(id) => setViewId(id as EventViewId)}
+        ariaLabel="日程视图切换"
       />
 
       {events.length > 0 && (

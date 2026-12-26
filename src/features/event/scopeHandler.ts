@@ -9,6 +9,7 @@ import {
   type ScopeActionResult,
 } from '../../components/shared';
 import { getObjectTitle } from '../../utils/format';
+import { parseNaturalWhen, formatWhenForMessage } from '../todo/todoDates';
 
 const EVENT_URN = SPEC_URNS.EVENT;
 const TAIL = /[。.!！?？\s]+$/u;
@@ -86,6 +87,73 @@ export async function handleEventObjectCommand(
   return { handled: false };
 }
 
-registerScopeActionHandler(`object:${EVENT_URN}`, handleEventObjectCommand);
+/** Type-page deterministic create: 「新建日程 明天下午3点 评审会」/「新建 明天 14:00-16:00 评审会」。 */
+export async function handleEventTypeCommand(
+  ctx: ScopeActionContext,
+  now: Date = new Date()
+): Promise<ScopeActionResult | void> {
+  if (ctx.scope.kind !== 'type' || ctx.scope.specUrn !== EVENT_URN) return { handled: false };
+  const text = ctx.text.trim();
+  if (!text) return { handled: false };
 
-export const eventScopeHandlers = { handleEventObjectCommand };
+  const createMatch =
+    /^(?:新建|创建|添加|新增)\s*(?:一个|一场)?\s*(?:日程|事件|会议)\s*[：:、，,]?\s*([\s\S]+)$/u.exec(
+      text
+    );
+  if (!createMatch) return { handled: false };
+  const remainder = createMatch[1].trim();
+  if (!remainder) return { handled: false };
+
+  // 先解析时间词，剩余部分即标题（splitWhenFromText 会吃掉「明天下午3点」等说法）。
+  const parsed = parseNaturalWhen(remainder, now);
+  let title = remainder;
+  let start: Date | null = null;
+  let hasTime = false;
+  if (parsed) {
+    start = parsed.date;
+    hasTime = parsed.hasTime;
+    title = remainder;
+    for (const fragment of parsed.consumed) title = title.replace(fragment, ' ');
+    title = title.replace(/^[，。、,.\s]+|[，。、,.\s]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+  }
+  if (!title) return { handled: false };
+
+  // 无钟点 → 全天事件（start 当地 00:00，end 次日 00:00；schema: 区间 [start,end)）。
+  const startIso = start ? start.toISOString() : null;
+  const endIso = start
+    ? hasTime
+      ? new Date(start.getTime() + 60 * 60 * 1000).toISOString()
+      : new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1).toISOString()
+    : null;
+  const allDay = Boolean(start) && !hasTime;
+
+  const created = await ctx.createObject(EVENT_URN, {
+    title,
+    content: '',
+    status: 'scheduled',
+    priority: 'normal',
+    start_at: startIso,
+    end_at: endIso,
+    all_day: allDay,
+    location: '',
+    reminder_at: null,
+    recurrence: null,
+    captured_at: now.toISOString(),
+    reviewed_at: null,
+    key_points: [],
+    media_refs: [],
+  });
+  const whenText = start
+    ? `，安排在 ${formatWhenForMessage(start, now, hasTime)}${allDay ? '（全天）' : '，默认 1 小时'}`
+    : '，时间待定（可在详情页补上起止时间）';
+  return {
+    handled: true,
+    message: `已新建日程「${title}」${whenText}。`,
+    createdIds: [created.object_id],
+  };
+}
+
+registerScopeActionHandler(`object:${EVENT_URN}`, handleEventObjectCommand);
+registerScopeActionHandler(`type:${EVENT_URN}`, handleEventTypeCommand);
+
+export const eventScopeHandlers = { handleEventObjectCommand, handleEventTypeCommand };

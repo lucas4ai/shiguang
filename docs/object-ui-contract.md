@@ -323,14 +323,20 @@ const unregister = registerScopeActionHandler(
 
 ## 7. 各对象设计对标与建议视图
 
-| 对象 | 市面对标（1–2 个） | 建议多视图 | 设计要点 |
+> P2-1～P2-5（2026-12-26）后的视图矩阵更新：列表页统一为 S1 页头 + S1.5 `HeaderStrip`（非零事实才渲染）+ S2 视图条（`ViewSwitcher`，页头正下方）+ S3 筛选条（`UnderlineTabBar`，唯一形态）+ S4 计数行（`CountLine`：`共 N 条 · 当前显示 M 条`）+ S5 内容区 + S6 composer；详情页统一走 `DetailScaffold`（返回栏/操作条固定、内容区唯一滚动、`Esc` 返回并归还行焦点）。全部 10 个对象页有页内搜索（`/` 聚焦）与统一 `SortSelect`（持久化 `shiguang_sort_<specUrn>`）。
+
+| 对象 | 市面对标（1–2 个） | 视图（P2-4 后） | 设计要点 |
 | --- | --- | --- | --- |
-| 待办 todo | **Todoist**（快速添加、优先级色、自然语言日期）、**Things 3**（今日/计划分组、克制的行高与完成动效） | 列表 / 看板 / 日历 | `SectionGroup` 做时间分组（已逾期/今天/明天/未来/无日期/已完成）；`StatusBadge` 显示状态；`ScopeComposer` 类型页支持「把车辆保养改到明天」「新建 明天下午3点 开会」 |
-| 笔记 note | **Notion**（数据库多视图与属性）、**语雀 / Obsidian**（长文阅读、双链与别名、大纲） | 卡片 / 列表 / 表格（已有） | 沿用已完成的 Markdown 阅读、悬浮目录、元数据抽屉、两态编辑；`MetaChip` / `TagRow` / `StatusBadge` 收敛卡片元数据 |
-| 视觉 media | **Google Photos**（按时间线的沉浸网格、大图优先）、**Lightroom**（按 kind/拍摄信息筛选与细节检视） | 网格 / 瀑布流 / 时间线 | 以 `media_refs` 缩略图为主角，OCR 文本与 `caption` 作为次级信息；`media_kind` 用 `MetaChip` 而非彩色胶囊；`SectionGroup` 做月份分组 |
-| 灵感 idea | **Flomo**（轻量卡片流、触发场景）、**Bear**（标签与成熟的孵化状态） | 卡片 / 列表 | 突出 `content` 与 `trigger_context`，`status` 用 `StatusBadge` 表达「火花→孵化中→可立项」；详情页支持快速推进成熟度 |
-| 任务 task | **Linear**（状态列、执行日志与权限边界）、**GitHub Issues**（标签/状态筛选、可追溯产物） | 列表 / 看板 | 强调 `status` 与 `permission_scope`，`awaiting_approval` 用 warning 色点；`SectionGroup` 做执行日志/产物分组；详情输入框可追加执行说明 |
-| 剪藏 clip | **Readwise**（高亮摘录与回看）、**Pocket**（离线快照与稍后读列表） | 列表 / 卡片 | `source_url` / `site_name` 用 `MetaChip`，`key_points`（UI 文案「高亮摘录」）以摘录块呈现；`reviewed_at` 联动 `StatusBadge` 的已/未回看语义；**存档状态徽标**（ADR-010）：列表行 / 卡片 / 详情页显示「已存档」（`content` 非空且非抓取失败占位）或「仅链接」；详情页顶部保留「查看原链接」，快照头部提供「重新抓取」按钮（调 `/api/clip/capture` 后以 human patch 更新 `content`）；新建剪藏（确定性命令 / AI triage / agent steps）自动服务端抓取回填，抓取失败写 `> ⚠️ 原文抓取失败（reason）…` 警告行 + 仅链接降级（不静默） |
+| 待办 todo | **Todoist**（快速添加、优先级色、自然语言日期）、**Things 3**（今日/计划分组、克制的行高与完成动效） | 列表 / 看板 / 日历 | `SectionGroup` 做时间分组；状态筛选统一 `UnderlineTabBar`；**页内速加行已砍（P2-4）**：新建 = 右上「新建待办」+ composer（`N` 聚焦） | 
+| 笔记 note | **Notion**（数据库多视图与属性）、**语雀 / Obsidian**（长文阅读、双链与别名、大纲） | 卡片 / 列表（**表格已砍，P2-4**） | 视图切换迁共享 `ViewSwitcher`（旧键 `shiguang_note_view_mode` 一次性迁移到 `shiguang_view_<specUrn>`，`table` 回退 `card`）；沿用 Markdown 阅读、悬浮目录、元数据抽屉、两态编辑 |
+| 视觉 media | **Google Photos**（按时间线的沉浸网格、大图优先）、**Lightroom**（按 kind/拍摄信息筛选与细节检视） | 网格 / 时间线 | 类型筛选统一 `UnderlineTabBar`；时间线粒度是全站唯一保留的展示旋钮；页内搜索命中 OCR / caption |
+| 灵感 idea | **Flomo**（轻量卡片流、触发场景）、**Bear**（标签与成熟的孵化状态） | 卡片 / 列表 | **列数 1/2/3 + 紧凑两旋钮已砍（P2-4）**：响应式列 `columns-1 sm:columns-2 xl:columns-3`；详情页支持快速推进成熟度 |
+| 任务 task | **Linear**（状态列、执行日志与权限边界）、**GitHub Issues**（标签/状态筛选、可追溯产物） | 列表 / 看板 | `awaiting_approval` 用 warning 色点；页内搜索命中权限/产物/日志；`V` 切换视图 |
+| 剪藏 clip | **Readwise**（高亮摘录与回看）、**Pocket**（离线快照与稍后读列表） | 列表 / 卡片 | **站点分组开关已砍（P2-4）**：站点进页内搜索 facet；存档状态徽标 + 查看原链接 + 重新抓取保留（ADR-010）；提醒意图给统一显式提示（无 `reminder_at` 字段，不静默） |
+| 视觉 media 提醒 | — | — | 同 clip：composer 收到提醒意图时返回同一句明确文案（`explainReminderUnsupported`），绝不静默丢弃 |
+| 日程 event | **Google Calendar**（`1/2/3` 视图、`c` 创建、`/` 搜索）、**Apple Calendar**（`⌘1–4`） | 列表 / 日历 | **视图条已移出页头 actions → 页头正下方（P2-5）**；type 作用域确定性新建：「新建日程 明天下午3点 评审会」（无钟点 → 全天） |
+| 联系人 contact | **Apple Contacts**（`⌘N`）、**Google Contacts**（左上新建 + Labels 分组） | 分类卡片（单视图） | type 作用域确定性新建：「新建联系人 张三 电话138xxxx 生日3月5号」（生日派生 `reminder_at`） |
+| 自定义 custom | — | 列表 / 表格（固定） | **P2-5 骨架自动套用**：任意新配方即刻有页内搜索 + 统一排序（`shiguang_sort_<specUrn>`）+ enum 字段筛选下拉（≤2 组）+ money/number 字段合计摘要槽；无 `reminder_at` 不渲染「设提醒」 |
 
 ---
 
