@@ -205,7 +205,7 @@ function drawActorLayer(
   ctx.scale(dir, 1);
   ctx.rotate(tilt);
 
-  // Soft waterline shadow
+  // Soft waterline under-glow
   ctx.fillStyle = isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(29, 78, 79, 0.14)';
   ctx.beginPath();
   ctx.ellipse(0, 6.5, 14, 2.4, 0, 0, Math.PI * 2);

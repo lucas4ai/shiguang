@@ -54,7 +54,7 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
     >
       <div
         ref={dialogRef}
-        className="mx-auto flex h-full w-full max-w-5xl min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl"
+        className="mx-auto flex h-full w-full max-w-5xl min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface"
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
           <span

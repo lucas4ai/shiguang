@@ -490,7 +490,7 @@ export function TodoView({
           <button
             type="button"
             onClick={onCreate}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-[13px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-[13px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             新建待办
@@ -532,7 +532,7 @@ export function TodoView({
         <form
           ref={composerRef}
           onSubmit={handleQuickSubmit}
-          className="relative flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 transition-all focus-within:border-accent/60 focus-within:shadow-[0_6px_20px_-12px_rgba(29,78,79,0.22)] dark:focus-within:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)]"
+          className="relative flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 transition-colors focus-within:border-accent/60"
         >
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <Plus
@@ -583,7 +583,7 @@ export function TodoView({
                 <div
                   role="menu"
                   aria-label="选择待办优先级"
-                  className="sg-dropdown-enter absolute right-0 top-full z-30 mt-2 w-36 rounded-xl border border-line bg-surface p-1 shadow-lg"
+                  className="sg-dropdown-enter absolute right-0 top-full z-30 mt-2 w-36 rounded-lg border border-line bg-surface p-1"
                 >
                   {PRIORITY_OPTIONS.map((opt) => {
                     const selected = quickPriority === opt.value;
@@ -640,7 +640,7 @@ export function TodoView({
                 <div
                   role="menu"
                   aria-label="选择截止日期"
-                  className="sg-dropdown-enter absolute right-0 top-full z-30 mt-2 w-48 rounded-xl border border-line bg-surface p-1.5 shadow-lg space-y-1"
+                  className="sg-dropdown-enter absolute right-0 top-full z-30 mt-2 w-48 rounded-lg border border-line bg-surface p-1.5 space-y-1"
                 >
                   <button
                     type="button"

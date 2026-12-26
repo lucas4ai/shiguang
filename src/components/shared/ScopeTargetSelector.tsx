@@ -165,7 +165,7 @@ export function ScopeTargetSelector({
           role="dialog"
           aria-label="切换输入目标"
           data-scope-target-panel="true"
-          className="sg-dropdown-enter absolute left-0 bottom-full mb-2 z-40 w-64 rounded-xl border border-line bg-surface p-2 shadow-lg"
+          className="sg-dropdown-enter absolute left-0 bottom-full mb-2 z-40 w-64 rounded-lg border border-line bg-surface p-2"
         >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b border-line">
             <span className="text-[11px] font-medium text-ink-muted">

@@ -260,9 +260,7 @@ export function ProgressiveSidebar<T extends string>({
           style={{
             width: isVisuallyExpanded ? sidebarWidth : 64,
           }}
-          className={`absolute left-0 top-0 bottom-0 flex flex-col bg-surface border-r border-line z-30 transition-[width,box-shadow] duration-200 ease-out overflow-x-hidden ${
-            effectiveCollapsed && isHovered ? 'shadow-2xl ring-1 ring-black/5 dark:ring-white/5' : ''
-          }`}
+          className={`absolute left-0 top-0 bottom-0 flex flex-col bg-surface border-r border-line z-30 transition-[width] duration-200 ease-out overflow-x-hidden`}
         >
           {/* Header with Logo and Pin button.
               Fixed left geometry: pl-3 (12) + pl-[9px] => logo left edge at x=21 in both
@@ -500,7 +498,7 @@ export function ProgressiveSidebar<T extends string>({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-surface border-r border-line flex flex-col h-full shadow-2xl">
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-surface border-r border-line flex flex-col h-full">
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-line">
               <button
                 type="button"

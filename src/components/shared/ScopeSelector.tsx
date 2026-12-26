@@ -86,7 +86,7 @@ export function ScopeSelector({
           id={panelId}
           role="dialog"
           aria-label="选择输入作用的对象范围"
-          className="sg-dropdown-enter absolute left-0 bottom-full mb-2 z-40 w-52 rounded-xl border border-line bg-surface p-2 shadow-lg"
+          className="sg-dropdown-enter absolute left-0 bottom-full mb-2 z-40 w-52 rounded-lg border border-line bg-surface p-2"
         >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b border-line">
             <span className="text-[11px] font-medium text-ink-muted">输入范围（可多选）</span>

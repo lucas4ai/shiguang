@@ -371,8 +371,8 @@ export function SearchView({
         <div
           className={`relative flex items-center rounded-full border bg-surface transition-all duration-150 ${
             inputFocused
-              ? 'border-accent/70 ring-4 ring-accent/12 shadow-[0_14px_34px_-16px_rgba(29,78,79,0.22)] dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.75)]'
-              : 'border-line hover:border-line-strong shadow-[0_10px_28px_-16px_rgba(15,23,42,0.14)] dark:shadow-[0_10px_28px_-16px_rgba(0,0,0,0.6)]'
+              ? 'border-accent/70 ring-4 ring-accent/12'
+              : 'border-line hover:border-line-strong'
           }`}
         >
           <Search
@@ -557,7 +557,7 @@ export function SearchView({
                     key={doc.object_id}
                     type="button"
                     onClick={() => obj && onSelectObject(obj)}
-                    className="group rounded-xl border border-line bg-surface p-4 text-left hover:border-accent/45 hover:shadow-sm transition-all flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                    className="group rounded-lg border border-line bg-surface p-4 text-left hover:border-accent/45 transition-colors flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                   >
                     <div className="space-y-2.5 min-w-0">
                       {hasImage && firstThumb?.data_url ? (

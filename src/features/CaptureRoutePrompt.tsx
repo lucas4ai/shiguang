@@ -36,7 +36,7 @@ export function CaptureRoutePrompt({
         role="dialog"
         aria-modal="true"
         aria-label="这条输入属于哪个已有对象"
-        className="relative z-10 w-full max-w-lg rounded-xl border border-line bg-surface shadow-2xl"
+        className="relative z-10 w-full max-w-lg rounded-lg border border-line bg-surface"
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-3.5">
           <div className="min-w-0">

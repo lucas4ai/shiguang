@@ -110,7 +110,7 @@ export function ArticleInfoPanel({
         role="dialog"
         aria-modal="true"
         aria-label="文章目录"
-        className="sg-drawer-enter relative z-10 m-3 flex max-h-[calc(100vh-1.5rem)] w-[min(320px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-2xl sm:m-4"
+        className="sg-drawer-enter relative z-10 m-3 flex max-h-[calc(100vh-1.5rem)] w-[min(320px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-surface sm:m-4"
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">

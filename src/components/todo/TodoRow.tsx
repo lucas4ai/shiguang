@@ -72,7 +72,7 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
           e.stopPropagation();
           onSetTodoStatus(obj, isClosed ? 'open' : 'done');
         }}
-        className={`sg-todo-check flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors ${
+        className={`sg-todo-check flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[6px] border-2 transition-colors ${
           isDone
             ? 'border-accent bg-accent text-white dark:text-slate-950'
             : isCancelled
