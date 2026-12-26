@@ -119,7 +119,7 @@
 | `experience-architecture.md:86` | `复用 dueReminders/dailySweepSummary` | `loadDueReminders` / `buildDailySweepSummary`（`dailySweep.ts:86`） | 函数名唯一 |
 | `calendar-design.md:12` | `TodoCalendar.tsx:10-14` 是 cursor | `:20-27`（`TodoCalendarProps`） | `:10-14` 是 import |
 | `calendar-design.md:15-16` | `+N` 在 `:232` | `:232-242` | `:232` 是判断行，按钮在 232-242 |
-| `less-but-better.md:12` | `HistoryView.tsx:93` 是 setTimeout 滚动 | `HistoryView.tsx:93`（调试日志按钮）+ `src/App.tsx:5085`（setTimeout） | 错行 |
+| `less-but-better.md:24` | `HistoryView.tsx:93` 是 setTimeout 滚动 | `HistoryView.tsx:86-92`（调试日志按钮）+ `src/App.tsx:5085-5093`（setTimeout） | 错行 |
 | `mainstream-alignment.md:101` | 「owner 已定 2 视图，避免重造 Google Calendar」 | 「不做独立日视图；月+周按 calendar-design C1–C9 执行」 | 与 calendar-design §6 周视图矛盾 |
 | `mainstream-alignment.md:146-148` | 3 条「⚠️ 需 owner 拍板」 | 3 条「✅ 已拍板（grill-log）」 | 见 §2 Q57 |
 | `backend-frontend-parity.md §2 E17` | 「❌ 未接通」 | 「明确不接 UI（运维专用）」 | `api-contract.md:17` 已标注；`/api/ai/providers` 覆盖用户需求 |
