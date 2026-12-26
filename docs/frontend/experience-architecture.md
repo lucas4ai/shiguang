@@ -19,7 +19,7 @@
 ## 1. 首页 / 首屏三秒法则
 
 三秒内必须回答三件事，且都不要求用户先输入：
-1. **今天要处理的**：来自确定性时间数据（`due_at` / `reminder_at` / `status`），限额 3 行，每行「类型 + 时间 + 对象 + 一个主动作」（完成 / 标记已付 / 查看）。数据源已存在：`collectDueReminders`（`src/utils/dueReminders.ts:186`）、`buildDueReminderToast`（`:118`）、`TodoView` 分组、`BillView` 待扣横幅（`src/features/bill/BillView.tsx:134-141`）。
+1. **今天要处理的**：来自确定性时间数据（`due_at` / `reminder_at` / `status`），限额 3 行，每行「类型 + 时间 + 对象 + 一个主动作」（完成 / 标记已付 / 查看）。数据源已存在：`loadDueReminders`（`src/utils/dueReminders.ts:62`，只读、不 ack——首页不得吞掉到点提醒）与 core 纯函数 `collectDueReminders`（`packages/core/src/due-reminders.ts:167`）、`buildDueReminderToast`（`:118`）、`todoUtils.buildTodoGroups`（`src/features/todo/todoUtils.ts:136`）、`BillView` 待扣横幅（`src/features/bill/BillView.tsx:134-141`）。
 2. **刚刚替你处理好的**：来自 `dailySweepSummary`（`src/App.tsx:538,1190-1255`、`src/utils/dailySweep.ts:86-113`）与最近 `aiDebugLogs` / `activityLogs`，1–2 行「归档 2 个结束日程 · 1 条提醒已响 · 3 个待办逾期」，附「查看依据 / 30s 内拒绝」。没有结果时**不画空槽**，直接隐去此块。
 3. **你随时能问**：`ScopeComposer` 留在同一 `max-w-2xl` 单列内，上方给 3 个可执行/可提问的 chip（如「记一笔账单」「明天提醒我」「这周花了多少？」），复用 `getComposerSuggestions`（`src/utils/composerSuggestions.ts`，`ScopeComposer.tsx:127`）。
 
@@ -83,7 +83,7 @@ ADR-011 已打通 `{ text, citations? }` → `sanitizeAnswer` → 客户端白�
 
 | # | 杠杆点 | 感知收益 | 实施成本 | 主要落点 |
 | --- | --- | --- | --- | --- |
-| 1 | **首页三秒面板**（今天 / 刚刚 / 随时问） | 极高：打开即知今天要干嘛、系统做了什么 | 低-中：组合已有数据 | `src/App.tsx:5005-5011`、复用 `dueReminders`/`dailySweepSummary` |
+| 1 | **首页三秒面板**（今天 / 刚刚 / 随时问） | 极高：打开即知今天要干嘛、系统做了什么 | 低-中：组合已有数据 | `src/App.tsx:5005-5011`、复用 `loadDueReminders`（`src/utils/dueReminders.ts:62`）/ `buildDailySweepSummary`（`src/utils/dailySweep.ts:86`） |
 | 2 | **「依据」升格为一级只读回答卡** | 极高：差异化记忆点，答案可验证 | 低：解绑 `targetObjectId` 门控 | `src/App.tsx:2296,3047,4444-4506` |
 | 3 | **结果条常驻化 + 分组标签可读尺寸** | 高：命令与结果并置、撤销不被挤掉 | 中：结果呈现层，不动 `undoBatch` | `src/components/shared/Toast.tsx:136,274-279` |
 | 4 | **「今日推进」安心条统一入口** | 中-高：不打扰且可确认时间已推进 | 低：复用现有提醒/结算结果 | `src/App.tsx:1190-1339`、`BillView.tsx:134` |

@@ -171,7 +171,7 @@
 | R-10 | 检索 | 中文 2-gram + 精确短语；历史输入默认不参与（includeHistory） | `query()` 命中标题/字段/标签，按权重排序；未命中才走 AI | P0 | 单测 `search-index.test.ts` + 浏览器（E2E-12） |
 | R-11 | 留痕 | 任一确定性命令/AI 写入 | 产生 `sync_ops`（actor human/ai/system、path、reason）、处理结果通知、血缘 `derived_from` | P1 | 浏览器 `readState().ops` 断言（E2E-01/07）+ 单测 |
 | R-12 | 导入导出 | `validateImportBundle` / 导入后重建索引 | 非法 bundle 拒绝；导入后 search_docs/inverted_index 重建 | P1 | 既有单测（`indexeddb-repo.test.ts`） |
-| R-13 | 规则库 | 8 条内置规则可启停/改指令/新增/删除/恢复；重载保留 | 规则变更即存 meta，重载后仍生效；禁用规则不注入 | P0 | 单测 `intentRules.test.ts` + 浏览器（E2E-13） |
+| R-13 | 规则库 | **10 条**内置规则可启停/改指令/新增/删除/恢复；重载保留 | 规则变更即存 meta，重载后仍生效；禁用规则不注入 | P0 | 单测 `intentRules.test.ts` + 浏览器（E2E-13） |
 | R-14 | 设置 | AI 引擎路由、BYO 密钥不入前端包 | `/api/ai/providers` 不泄露 key；自定义 engine 才传 base_url | P1 | 单测/接口契约（`api-contract.md`） |
 | R-15 | 布局 | 首页一屏不滚动、类型页/详情页骨架固定 + composer 固定底部 | 视口内无外层滚动条；composer 完整落在视口底 | P0 | 浏览器截图抽查（`run-output/shots`）+ `object-ui-contract §4.4` |
 | R-16 | 持久化 | 软删后「全部对象→已删除」可恢复；purge 后不可恢复 | `buildRestoreOp` 生效；purge 不可逆 | P1 | 既有 core 单测 + 浏览器（E2E-07 后手工恢复） |

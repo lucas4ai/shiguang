@@ -87,7 +87,7 @@
 ### 3.1 数据模型与预置（`src/utils/intentRules.ts`）
 
 - `IntentRule { id, name, enabled, trigger: { keywords: string[]; scope?: 'any'|'home'|'type'|'object'|'search'; spec_urn?: string }, instruction: string, builtin: boolean }` —— 关键词触发 + 作用域 + 首选对象类型 + 一句处理指令。
-- `DEFAULT_INTENT_RULES`（8 条内置，`builtin: true`，全部 `enabled: true`、`scope: 'any'`）：
+- `DEFAULT_INTENT_RULES`（**10 条**内置，`builtin: true`，全部 `enabled: true`、`scope: 'any'`；原 8 条经 ADR-006 §2.7 增补 2 条复合规则后为 10 条，详见 `src/utils/intentRules.ts` 的 10 个 `builtin_*` id）：
 
 | id | 名称 | 关键词 | spec_urn | 指令要点 |
 | --- | --- | --- | --- | --- |
@@ -123,7 +123,7 @@
 
 ### 3.5 真实验证（2026-12-24，3000 dev）
 
-- 设置页：8 条预置规则渲染齐全；取消勾选「账单到期提醒」→ 状态持久化（重载后仍为 `enabled: false`）；新增自定义规则「报销发票」（关键词「报销、发票」，指令「按账单处理，notes 写发票号。」）→ 重载后名称/关键词/指令保留；删除自定义规则、恢复预置规则后回到 8 条全启用。
+- 设置页：10 条预置规则渲染齐全；取消勾选「账单到期提醒」→ 状态持久化（重载后仍为 `enabled: false`）；新增自定义规则「报销发票」（关键词「报销、发票」，指令「按账单处理，notes 写发票号。」）→ 重载后名称/关键词/指令保留；删除自定义规则、恢复预置规则后回到 10 条全启用。
 - 提交「这个会员每月扣款 25 元，记得提醒我续费」：抓到的 `/api/ai/triage` 请求 `text` 为原话 + `【范围选择：全部】…` + `【意图规则库命中】…`（命中「提醒我」与「金额 / 记账」两条，含 `spec_urn` 与指令）；被禁用的「账单到期提醒」未注入；`raw_entries` 中原件文本仍为原话。
 
 ## 4. 可靠性契约（失败行为与兜底）

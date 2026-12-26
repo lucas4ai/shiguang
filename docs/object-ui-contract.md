@@ -121,7 +121,7 @@ export interface ScopeComposerExtras {
 - **object 作用域的 AI 输出约束**：`resolveAllowedSpecUrns` 放开为全部已注册 spec（`filterTriageItemsByScope` 不再硬丢其他 spec）；`buildCandidateBlock` 同样注入【候选对象】（含全部 live 对象，默认目标标 `（默认目标）`）供 `object_id` 命中；`targetObjectId` 分支中：同 spec 且无独立 `object_id` 的 items 仍按原逻辑合并到默认目标，`object_id` 在白名单（候选 ∪ target）的 items 更新对应对象，其他 spec / 同 spec 明确新建的 items 走正常新建路径（`routeCapture` / `applySpecCreationDefaults`）；`affectedIds` / outputs 汇总所有 touched 对象。
 - 不越界原则仍成立：AI 只能更新/新建用户明确提到的对象；未提及的已有对象不修改；人工锁 `field_locks` 与 C5 合并/删除/转类型两段式不变。
 
-视觉一致性：type/object 页使用轻量圆角卡片（`bg-surface/95 backdrop-blur-md border-line` + `ScopeTargetSelector` 目标徽标 + 单行输入 + 附件按钮 + `ArrowUp` 提交按钮），Enter 提交且屏蔽中文输入法合成期；各对象 pane 的 composer 为 `shrink-0` 固定底部。首页复用 `CaptureComposer` 的既有输入样式（含拖拽/拍摄/语音/Idle 水波）与 `aiSettings`。
+视觉一致性：type/object 页使用轻量圆角卡片（`bg-surface/95 backdrop-blur-md border-line` + `ScopeTargetSelector` 目标徽标 + 单行输入 + 附件按钮 + `ArrowUp` 提交按钮），**`Enter` 提交 / `Shift+Enter` 换行 / `⌘·Ctrl+Enter` 保留兼容**且屏蔽中文输入法合成期；各对象 pane 的 composer 为 `shrink-0` 固定底部。首页复用 `CaptureComposer` 的既有输入样式（含拖拽/拍摄/语音）与 `aiSettings`。
 
 ### 4.2.1 输入框前置快捷推荐（suggestion chips）
 
@@ -160,7 +160,7 @@ export interface ScopeComposerExtras {
 
 | 视图 | 滚动容器 | 说明 |
 | --- | --- | --- |
-| 首页 `capture` | **不滚动** | 一页呈现；`ScopeComposer` 在视口内垂直居中（水平 `max-w-2xl mx-auto`），`main` 为 `flex items-center justify-center overflow-hidden` |
+| 首页 `capture` | **不滚动** | 一页呈现；`main` 为 `flex flex-col overflow-hidden`。输入列（`max-w-2xl mx-auto`）子项 `shrink-0`，空态时列在视口内垂直居中（`justify-center`），三秒面板有事实时列从顶部排布（`justify-start`），两种状态下 composer 都是**列的最后成员、不 sticky、不被裁**（D1，见 [`frontend/grill-log.md`](frontend/grill-log.md) Q11） |
 | 对象类型页（todo / note / media / idea / task / clip / bill / 自定义） | 数据区（`flex-1 min-h-0 overflow-y-auto`） | 页头固定 + 数据区内部滚动 + composer 固定在底部（`shrink-0`） |
 | 对象详情页（ObjectWorkspace，note / bill / 自定义对象） | 内容区 | 返回栏固定 + 内容区内部滚动 + composer 固定在底部（object 作用域） |
 | 详情页（media / idea / task / clip 专属视图内嵌） | 所在类型 pane 的数据区 | 同上；详情由专属视图渲染，composer 仍由 pane 底部提供 |
@@ -339,7 +339,7 @@ const unregister = registerScopeActionHandler(
 - [ ] `curl -o /dev/null -w "%{http_code}" http://localhost:3001` 返回 `200`。
 - [ ] 首页范围选择默认为「全部」，可多选/清空；类型页与详情页作用域徽标带锁且不可改。
 - [ ] 浅/深主题下所有共享组件对比度正常，键盘可达、`aria` 完整。
-- [ ] 布局铁律（§4.4）：首页 composer 垂直居中；对象类型页 / 详情页数据区内部滚动且 composer 固定底部完整可见；`objects` / `search` / `history` / `settings` 为 `main` 级整页滚动。
+- [ ] 布局铁律（§4.4）：首页不滚动且 composer 为输入列最后成员（空态列居中、有事实时列顶排，两种状态下都不 sticky/不被裁）；对象类型页 / 详情页数据区内部滚动且 composer 固定底部完整可见；`objects` / `search` / `history` / `settings` 为 `main` 级整页滚动。
 - [ ] 不提交 git；原 31 个未提交文件保持完整。
 
 ---

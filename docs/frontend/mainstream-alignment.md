@@ -98,7 +98,7 @@
 | --- | --- | --- | --- |
 | todo | 不做 Quick Add 弹出模态 | 单一 composer 就是速记入口，多一层＝多一次操作 | 保留右上「新建待办」按钮与 `N` 键 |
 | note | 不做 Notion 块编辑器 / 数据库属性面板 | D5 保留笔记 Markdown 成果，不重写 | 「标题 / 正文 / 元数据」名词与 Notion 一致 |
-| event | 不做周/日时间网格 | owner 已定 2 视图，避免重造 Google Calendar | `1/2` 视图键、`T` 今天、`?` 快捷键表照搬 |
+| event | 不做独立「日」视图（月历 + 周视图时间轴执行 `calendar-design.md` C1–C9，2026-12-26 定案） | 日视图唯一增量（看某天全文）已被月历 day panel 覆盖；时间是唯一不可替代的维度且已在周视图按 48px/小时展开。两档之外不再开第三档，避免视图条变长与 `object-view-matrix.md` 的「每页展示旋钮 ≤1」冲突 | `1/2` 视图键（月/周为日历内切换）、`T` 今天、`?` 快捷键表照搬 |
 | contact | 不做通讯录同步、群组树 | local-first；`category` + `tags` 已能表达 | 「新建联系人 / 合并重复」沿用主流词 |
 | bill | 不连银行、不代取消订阅、不做收支流水 | 受控联网红线；bill 是订阅合同不是流水（`paid_at` 已删） | 「标记已付 / 到期提醒 / 取消订阅」沿用主流词 |
 | idea | 不做随机漫步/认知地图/热力图 | D4 只删未实现项、不新增后端 | 卡片流「一句话一条」与 `#` 标签语法与 flomo 一致 |
@@ -157,10 +157,10 @@
 | D4（只删未实现/零使用项） | 不删已实现功能；快捷键重绑定、RSS、随机漫步列为「不做」 | ✅ 一致 |
 | D5（1 骨架 + 专属槽，保留专属交互） | 对齐的是「同位置同名词同图标」，不改 9 个专属槽（月历/统计条/网格/成熟度/日志） | ✅ 一致 |
 | owner 否决项（不做执行可视化、零新依赖、不破三条契约） | Top10 无一条引入依赖或新模态；「一句话批量」「AI 代劳」均为既有能力（scopeHandler + triage + UndoBatch） | ✅ 一致 |
-| 与 `object-view-matrix.md` 的偏差 ① | 契约 §4.2 写「`Enter` 提交」，代码是 `⌘/Ctrl+Enter`（`CaptureComposer.tsx:1264`） | ⚠️ 需 owner 拍板：建议直接修代码向契约对齐 |
-| 与 `object-view-matrix.md` 的偏差 ② | `TaskView.tsx:137` 与 `ProgressiveSidebar.tsx:105` 双绑 `⌘/Ctrl+B`（靠捕获阶段抢） | ⚠️ 需 owner 拍板：建议视图键改 `V`，`⌘/Ctrl+B` 只归侧栏 |
-| 与 `object-view-matrix.md` 的偏差 ③ | matrix §3.3 说砍 Todo/Bill 页内速加行，但代码仍在（`TodoView.tsx:531-727`、`BillView.tsx:310-352`） | ⚠️ 需 owner 拍板：建议砍，只留 composer 为唯一新建 |
+| 与 `object-view-matrix.md` 的偏差 ① | 契约 §4.2 写「Enter 提交」，代码只有 `⌘/Ctrl+Enter`（`src/features/CaptureComposer.tsx:1264`） | ✅ 已拍板（grill-log #1）：**底部 composer 改为 Enter 提交 / Shift+Enter 换行**，合成期不提交（`isComposingRef` 已有）；首页 `full` 变体（3 行以上粘贴长文）仍保留 `⌘/Ctrl+Enter` |
+| 与 `object-view-matrix.md` 的偏差 ② | `TaskView.tsx:137` 与 `ProgressiveSidebar.tsx:105` 双绑 `⌘/Ctrl+B`（靠捕获阶段抢） | ✅ 已拍板（grill-log #2）：视图键改 **`V`** 循环，`⌘/Ctrl+B` 只归侧栏折叠 |
+| 与 `object-view-matrix.md` 的偏差 ③ | matrix §3.3 说砍 Todo/Bill 页内速加行，但代码仍在（`TodoView.tsx:531-727`、`BillView.tsx:310-352`） | ✅ 已拍板（grill-log #8）：**砍**，只留 composer 为唯一新建；但保留 `N` 键聚焦 composer |
 
 **跳过了什么**：未改任何业务代码、未新增依赖、未跑 `pnpm check`、未做真机/读屏回归；Apple Contacts 官方快捷键页当日 429，仅取二手来源并在 §1 标注；Rocket Money 与鲨鱼记账未查到公开快捷键文档（已在 §1 标注）。
 
-**风险**：改 `Enter` 提交会动共享 `CaptureComposer`，需同步 `object-ui-contract.md` §4.2 与相关单测；`⌘/Ctrl+B` 归还侧栏会改变 TaskView 既有行为，需同步 `TaskView.tsx:325` 的 meta 文案与 `docs/qa/` 断言；回收站入口若新增侧栏项，需按 D5 评估是否增加一列导航噪音（建议放进「工具」分组或设置页头部链接，不新开一级）。
+**风险**：改 `Enter` 提交会动共享 `CaptureComposer`，需同步 `object-ui-contract.md` §4.2 与相关单测（现存单测无 `Enter` 断言，需新增）；`⌘/Ctrl+B` 归还侧栏会改变 TaskView 既有行为，需同步 `TaskView.tsx:325` 的 meta 文案与 `docs/qa/` 断言；回收站入口若新增侧栏项，需按 D5 评估是否增加一列导航噪音（建议放进「工具」分组或设置页头部链接，不新开一级）。

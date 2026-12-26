@@ -14,7 +14,7 @@
 
 | 路由 | 请求 | 响应（200） | 错误码 | 调用方 |
 | --- | --- | --- | --- | --- |
-| `GET /api/health` | 无 | `{ ok: true, hasBuiltinAI, hasCustomAIKey, engines: { chat: { default_provider, active_provider }, embedding: {...}, asr: {...} } }` | 无显式失败分支（未知路径见 `not_found`） | 运维健康探测；`docs/local-ai-services.md` |
+| `GET /api/health` | 无 | `{ ok: true, hasBuiltinAI, hasCustomAIKey, engines: { chat: { default_provider, active_provider }, embedding: {...}, asr: {...} } }` | 无显式失败分支（未知路径见 `not_found`） | **运维 / 部署自检专用，不接 UI**（前端引擎状态走 `GET /api/ai/providers`；见 `docs/frontend/backend-frontend-parity.md` §2 E17） |
 | `GET /api/ai/providers` | 无 | `describeAIEngines()`：`chat` / `embedding` / `asr` 的 `default_provider`、`active_provider`、`fallback_order`、`providers[]`（不含密钥） | 无显式失败分支 | `src/services/aiClient.ts:fetchAIProviders` → `SettingsView` |
 | `POST /api/ai/transcribe` | `multipart/form-data`，字段 `file=<audio>`（≤25MB），可选 `model`、`language` | `{ text, duration_ms, provider, provider_id, model, source, latency_ms }` | 400 `invalid_request`（非 multipart / 空音频 / 非 `audio/*`）；413 `payload_too_large`；502 `upstream_error` / 504 `upstream_timeout`（含 `provider`） | `src/services/aiClient.ts:transcribeAudio` |
 | `POST /api/ai/transcribe/stream` | 同上，`multipart/form-data` | `text/event-stream`：增量 `data: {"text":"<累计文本>"}`；结束 `data: {"done":true, text, duration_ms, provider, provider_id, model, latency_ms}` + `data: [DONE]` | 400 `invalid_request`（入参错误）；流内 `data: {"error":"...","code":"upstream_error\|upstream_timeout"}` | `src/services/aiClient.ts:streamTranscribeAudio` |

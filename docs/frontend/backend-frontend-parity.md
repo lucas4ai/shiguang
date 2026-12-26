@@ -106,17 +106,19 @@
 
 ## 2. ❌ 未接通清单（4 条，全部为可观测/运维面）
 
+> **拷问后的收敛口径（2026-12-26）**：E4 / E5 / E7 三条合并为**一行「本地存储与健康」**（一次接入清掉 3 条）。E17 明确**不接 UI**（运维专用，归入「明确不做」），因此本期后 65 行口径下的 ❌ 计数归零、E17 转入 §5 新增的「明确不做」。
+
 1. **E4 派生状态漂移自愈指标** — 后端：`/api/repo/health` 返回 `derived_consistent / last_drift_repair_at / drift_repaired_count / rebuilding`（`server/repo/routes.ts:331` → `engine.ts:257-269`），启动自检见 `server.ts:89-94`。为什么用户需要：多标签页/服务端重启后索引与对象可能不一致，静默自愈后用户不知道发生过。缺入口：`src/adapters/repository.ts:25-35` 的 `AppRepository` 未声明 `health()`，`HttpRepository.health()`（`http-repo.ts:397-419`）类型里也**没有** `blob_store` 字段；全仓 0 处调用。最小接入：① 把 `health()` 加进 `AppRepository` 并补 `blob_store` 类型；② 设置页「本地存储」区一行状态（一致/已自愈 N 次/最近时间 + 手动重建按钮）。工作量 ~2–4h。
 2. **E5 后台重建中状态（`X-Repo-Rebuilding: 1`）** — 后端：`server/repo/routes.ts:1073-1076`，重建期间 `/query` 返回 `[]` 且带响应头。为什么需要：启动自愈重建期间搜索显示「无结果」，用户会误判数据丢失。缺入口：`HttpRepository.query`（`http-repo.ts:690-698`）不读响应头，无全局「重建中」提示。最小接入：解析响应头 → App 级 banner（自动消失/轮询）。～1–2h。
 3. **E7 S3 BlobStore 状态可见性** — 后端：`blob-store.ts:63` 选择 local/s3、`engine.ts:265` `stats().blob_store`（`describeBlobStore`）、`GET /blobs/:id/raw` 的 `X-Blob-Source`（`routes.ts:709-733`）。为什么需要：管理员切到 S3 后要能确认「二进制到底写在哪、是否 remote_only」。缺入口：无任何面板；且 `SettingsView.tsx:780` 的「S3 对象存储（预留）」是**同步通道**占位，与 env 驱动的 BlobStore 同名异义（见 R3）。最小接入：复用 E4 的健康行展示 `blob_store`；文案区分「Blob 存储：local/s3」与「多端同步（未实现）」。～1h。
-4. **E17 `GET /api/health` 运维健康端点** — 后端 `server/ai/app.ts:224-246`（`hasBuiltinAI`/`hasCustomAIKey`/三引擎 `engines`）。为什么需要：外部运维/部署自检脚本用。缺入口：前端改用 `/api/ai/providers`（`SettingsView.tsx:175`）。价值低：建议文档标注「运维专用、不接 UI」，或并入 E4 状态行。～0.5h（或明确不接）。
+4. **E17 `GET /api/health` 运维健康端点** — 后端 `server/ai/app.ts:224-246`（`hasBuiltinAI`/`hasCustomAIKey`/三引擎 `engines`）。为什么需要：外部运维/部署自检脚本用。缺入口：前端改用 `/api/ai/providers`（`SettingsView.tsx:175`）。价值低：建议文档标注「运维专用、不接 UI」，或并入 E4 状态行。～0.5h（或明确不接）。→ **拷问定案：明确不接 UI**（它是部署自检端点，`/api/ai/providers` 已覆盖用户需要的引擎状态），在 `docs/api-contract.md:17` 标注「运维专用」即可，**不计入前端缺口**。
 
 ## 3. ⚠️ 部分接通清单（10 条）
 
 - **A5 文档解析降级不可见**（`CaptureComposer.tsx:448-456` 静默 catch；审计 `interface-guidelines-audit.md:131-135`）。缺口：无「未解析正文，AI 仅能读文件名」徽标/重试，无逐文件状态；`extracted_text` 仅内存缓存（`docParseClient.ts:41-60`，刷新即失）。补全：附件 tile 状态机（解析中/成功/失败+重试），失败必显；≤1 天。
 - **C6 取消授权按钮失效**（`TaskDetailView.tsx:253-257`、`:399-412`；`TaskView.tsx:346-348` 透传；`App.tsx` 0 处 `onCancelTask`）。缺口：按钮渲染条件含 `onSaveField`（已传），点击 `handleCancel` 无 `onCancelTask` 直接 return。补全：App 用 `buildTaskCancelUpdate`（`taskRuntime.ts:426`）实现 `handleCancelTask` 并下传。～1h。
 - **C7 `approval_reasons` 未展示**（`taskRuntime.ts:221` 写入；`TaskDetailView.tsx:431-433` 仅通用文案）。补全：在待授权区逐条列出 reasons（审批依据）。～0.5h。
-- **C8 citations 仅 object 作用域**（`App.tsx:2294-2305/2676-2690/3045-3060` 全部以 `input.targetObjectId` 为条件；`:2356` type 作用域只回 text；`renderScopeAnswerCard` 只在 `:4571/:4889` object 面板调用）。缺口：home/type/search 作用域的答案与「依据」丢失；`00-synthesis-decisions.md:14/:41` 已裁决「依据升格、解绑 targetObjectId」。补全：答案卡改为独立状态（不依赖 objectId），非 object 作用域仍走 `filterAnswerCitations` 白名单（`answerDisplay.ts:70-87`）。后端零改动。～0.5–1 天。
+- **C8 citations 仅 object 作用域**（`App.tsx:2294-2305/2676-2690/3045-3060` 全部以 `input.targetObjectId` 为条件；`:2356` type 作用域只回 text；`renderScopeAnswerCard` 只在 `:4571/:4889` object 面板调用）。缺口：home/type/search 作用域的答案与「依据」丢失；`00-synthesis-decisions.md:14/:41` 已裁决「依据升格、解绑 targetObjectId」。补全：答案卡改为独立状态（不依赖 objectId），非 object 作用域仍走 `filterAnswerCitations` 白名单（`answerDisplay.ts:70-87`）。后端零改动。～0.5–1 天。**注意这是两个独立缺口**：① 展示层被 `targetObjectId` 门控；② **object 作用域本身也可能没有 citations** —— 功能验证 `C-qa-1`（`docs/qa/run-output-verify/C-qa-1.json`）里模型 `answer` 返回纯字符串、`filtered.dropped=0`（说明客户端根本没收到 citations，不是白名单误删，对照 `C-qa-2` 的 4/4 保留可证）。②需 prompt 正向约束 + 客户端兜底补「当前对象」引用，见 P0-2。
 - **C9 只读红线无主流程告知**（`docs/adr/011-qa-citations.md` §4；`interface-guidelines-audit.md:136-139`）。缺口：用户说「只问我别记下来」后只得到一段文字，无「未写入任何对象」可见标注。补全：回答卡/toast 增加「只读回答（未写入）」徽标。～0.5h。
 - **C10 fetch_page 告知缺失**（`agentOrchestrator.ts:814-845` 写 corrections；`App.tsx:3089-3090` 仅在无产出时取 `corrections[0]`）。补全：步骤列表/toast 行显示「受控抓取 <host>（只读）」与「未授权联网，已跳过」。与 C11 共用一个「步骤明细」区。～1 天。
 - **C11 Agent 步骤/纠错不可见**（`App.tsx:2974-2998` 只写 `debugRecorder`；toast 摘要 `agentOrchestrator.ts:935-964`）。缺口：多步失败/跳过只有设置页调试日志可查（`AiDebugLogPanel` 详情）。补全：toast 可展开步骤明细（复用 `plan.corrections` / `roundRecords`）。～0.5–1 天。
@@ -127,7 +129,7 @@
 ## 4. 🔁 失配清单
 
 **计入 65 行分母的失配（🔁 × 2：C4、C5，同属 R1）：**
-- **R1 授权门禁与「批准并继续执行」名不副实**（C4+C5）。代码顺序：`App.tsx:2876` 先跑 `executeAgentLoop` → `:2925` 才 `planTaskIntent({plannedSteps: []})` → `:3001` 仅因 `requiresApproval` 跳过完成写回；`handleApproveTask`（`:3981-3991`）只改 `status:'running'` 并追加日志，无任何续跑/恢复观察回路代码；`docs/adr/007-assistant-agent.md:610` 声称有 `handleCancelTask` 与「批准 → running + 恢复观察回路」，与代码不符。用户承诺（`TaskDetailView.tsx:396`「批准并继续执行」/ `:433`「授权后方可进入执行队列」）不成立。
+- **R1 授权门禁与「批准并继续执行」名不副实**（C4+C5）。代码顺序：`App.tsx:2876` 先跑 `executeAgentLoop` → `:2925` 才 `planTaskIntent({plannedSteps: []})` → `:3001` 仅因 `requiresApproval` 跳过完成写回；`handleApproveTask`（`:3981-3991`）只改 `status:'running'` 并追加日志，无任何续跑/恢复观察回路代码；`docs/adr/007-assistant-agent.md:610` 声称有 `handleCancelTask` 与「批准 → running + 恢复观察回路」，与代码不符（ADR-007 描述的是**目标态**，实现偏差与收敛方案见 [`docs/adr/018-frontend-direction.md`](../adr/018-frontend-direction.md) 与 [`implementation-plan.md`](implementation-plan.md) P0-1）。用户承诺（`TaskDetailView.tsx:396`「批准并继续执行」/ `:433`「授权后方可进入执行队列」）不成立。补充两条比原描述更严重的证据：`planTaskIntent({plannedSteps: []})` 让 `assessTaskImpact` 的第二条判据（计划命中 ≥5 个已有对象）**永久失效**；`TaskDetailView.tsx:399` 的「取消」按钮渲染条件 `(onCancelTask || onSaveField)` 因 `onSaveField` 已传而**恒真** → 按钮可见、点击后 `handleCancel` 在 `:254-257` 直接 return（无任何反馈）。
 
 **文案/契约/字段/文档级失配（不计入 65 行分母，5 条：R2–R6）：**
 - **R2 默认仓储文案仍写 IndexedDB**（与 ADR-008 默认 `HttpRepository` 冲突：`src/adapters/repository.ts:38-51`）。`SettingsView.tsx:288`「当前 IndexedDB 仓库」、`AiDebugLogPanel.tsx:210-211`「数据只在本机 IndexedDB」、`IntentRulePanel.tsx:112`「保存到本地 IndexedDB」、`SettingsView.tsx:409`「缓存于本地 IndexedDB」（向量确实可存服务端 `embeddings`）。用户会误判数据落点/备份范围。
@@ -160,7 +162,7 @@
 
 - **能力条数**：65（A8/B13/C16/D6/E17/F5）。
 - **状态分布**：✅ 49 · ⚠️ 10 · ❌ 4 · 🔁 2（49+10+4+2=65）。
-- **匹配度**：严格接通率 **49/65 = 75.4%**；加权接通率 (49 + 0.5×10)/65 = **54/65 = 83.1%**；用户可感知「已接通或部分接通」**59/65 = 90.8%**。
+- **匹配度**：严格接通率 **49/65 = 75.4%**；加权接通率 (49 + 0.5×10)/65 = **54/65 = 83.1%**；用户可感知「已接通或部分接通」**59/65 = 90.8%**。按拷问后的收敛口径（E4/E5/E7 合并接入、E17 转为「运维专用不接 UI」）「**❌ 缺口 = 0**」，⚠️ 10 条全部进 P0/P2 清零，目标严格接通率 **64/65 = 98.5%**（剩 E17 为明确不做）。
 - **核心结论**：输入管线、9 对象、确定性命令、检索、调试/偏好/结算/提醒主链路都已接通；缺口集中在三处 —— ①可观测面完全无入口（health/漂移/S3/重建中，4 条 ❌ 全在这里）；②AI 安全/授权承诺与实际行为不一致（R1 门禁与取消按钮，最高风险）；③「告知类」反馈只在调试日志里（citations 作用域、联网、红线、步骤、解析失败）。
 
 ### Top10 必修（按 用户可感知价值 ÷ 接入成本 排序）
@@ -173,7 +175,7 @@
 | 4 | 步骤/联网/只读红线告知（toast 可展开明细） | C9/C10/C11/§二.5 | 6–8h | 安全与可解释性；调试日志用户不会看 |
 | 5 | `IndexedDB` 文案改为服务端数据目录（含调试日志/意图规则/向量） | R2 | 0.5h | 半小时消除「数据在哪」误解 |
 | 6 | 到点提醒常驻 tick（可见时 60s 冷却扫描） | D6 | 1–2h | 页面常开不响是提醒功能的硬缺口 |
-| 7 | 健康状态行（一致性/自愈/重建中/blob_store）+ `health()` 入 `AppRepository` + 清理同步通道占位 | E4/E5/E7/E17/R3/R4 | 3–5h | 一次接入补齐 4 条 ❌ |
+| 7 | 健康状态行（一致性/自愈/重建中/blob_store）+ `health()` 入 `AppRepository` + 清理同步通道占位 | E4/E5/E7/R3/R4 | 3–5h | 一次接入补齐 3 条 ❌（E17 明确不接 UI） |
 | 8 | raw 上传进度/逐文件状态（与文档解析共用附件状态机） | E1/§二.4 | 4–8h | 大文件是当前唯一静默长操作 |
 | 9 | 口语时段推断标注 | D5 | 1–2h | 让「晚上→19:00」可解释，低成本 |
 | 10 | 手动重建走服务端权威（空体）+ 过期契约文档同步（提醒/取消任务） | R6 | 1h | 防多端重建写坏索引 + 拷问时文档不再自相矛盾 |
