@@ -2994,14 +2994,13 @@ export default function App() {
     };
 
     /**
-     * 任务对象化执行（ADR-007 §3.3 / A2）：长任务意图（「帮我把…整理成…」）
-     * 先在对象世界里落一个 task 对象，再按状态机跑：queued → running →
-     * completed/failed；高影响（批量 ≥5 或请求 network/exec）→ awaiting_approval
-     * **真实阻断**（零工具执行），计划存 `pending_plan` 等用户批准后续跑。
+     * P0-1 ①：任务门禁（真实阻断）必须落在执行**之前**——否则 UndoBatch 里
+     * 已经写入了对象，用户看到的「等待授权」是假的。
      *
-     * P0-1：门禁必须落在执行**之前** 才有阻断效果，否则 UndoBatch 里已经
-     * 写入了对象，用户看到的「等待授权」是假的。这里直接用首份计划的
-     * `steps` 判定（原子性：不额外多打一次模型请求、零工具执行）。
+     * 判定输入 = `planTaskIntent({text, candidateCount})` + 首份计划的
+     * `steps` 形状（`executeAgentLoop` 尚未运行，这里没有任何工具执行）。
+     * 命中高影响 → 落 task `awaiting_approval` + `pending_plan`（≤64KB，
+     * 超则不持久化）并**立即返回**；UndoBatch 只含 task 创建。
      */
     const preTaskPlan = planTaskIntent({
       text: raw.content_text ?? '',
