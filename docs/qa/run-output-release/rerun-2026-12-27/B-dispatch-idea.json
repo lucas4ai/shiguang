@@ -1,0 +1,74 @@
+{
+  "id": "B-dispatch-idea",
+  "module": "B",
+  "title": "文字分流：突然想到：把每周复盘做成语音日记…",
+  "input": "突然想到：把每周复盘做成语音日记，自动转文字",
+  "expected": "spec_urn=urn:shiguang:object:idea:1；关键字段正确",
+  "actual": "spec=urn:shiguang:object:idea:1 payload={\"title\":\"语音日记做周复盘\",\"content\":\"突然想到：把每周复盘做成语音日记，自动转文字。\",\"trigger_context\":\"用户突然想到的念头，输入中未提及具体触发场景\",\"status\":\"spark\",\"next_question\":\"用什么工具做语音转文字？转写准确率和每周整理成本是否可接受？\",\"reminder_at\":null,\"pinned_at\":null}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:50:59.821Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "突然想到：把每周复盘做成语音日记，自动转文字\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:idea:1",
+        "tags": [
+          "复盘",
+          "语音日记",
+          "效率工具"
+        ],
+        "payload": {
+          "title": "语音日记做周复盘",
+          "content": "突然想到：把每周复盘做成语音日记，自动转文字。",
+          "trigger_context": "用户突然想到的念头，输入中未提及具体触发场景",
+          "status": "spark",
+          "next_question": "用什么工具做语音转文字？转写准确率和每周整理成本是否可接受？",
+          "reminder_at": null,
+          "pinned_at": null
+        },
+        "confidence_note": "这是待验证的念头，没有明确执行动作和时间，因此归为灵感，不拆成待办"
+      }
+    ],
+    "answer": {
+      "text": "已记为灵感「语音日记做周复盘」，成熟度 spark，下一步待验证：转写工具选型与整理成本。"
+    },
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my4ljkyw_1fsrdv",
+      "spec_urn": "urn:shiguang:object:idea:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my4ljgcz_ad4fq5"
+      ],
+      "tags": [
+        "复盘",
+        "语音日记",
+        "效率工具"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "语音日记做周复盘",
+        "content": "突然想到：把每周复盘做成语音日记，自动转文字。",
+        "trigger_context": "用户突然想到的念头，输入中未提及具体触发场景",
+        "status": "spark",
+        "next_question": "用什么工具做语音转文字？转写准确率和每周整理成本是否可接受？",
+        "reminder_at": null,
+        "pinned_at": null
+      },
+      "field_locks": {},
+      "version_hlc": "1798300259816-00001-verify",
+      "created_at": "2026-12-26T15:50:59.815Z",
+      "updated_at": "2026-12-26T15:50:59.815Z"
+    }
+  }
+}

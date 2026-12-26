@@ -1,0 +1,66 @@
+{
+  "id": "A-contact-2",
+  "module": "A",
+  "title": "联系人：详情页字段编辑（AI 局部更新）",
+  "input": "把李雷的邮箱改成 lilei@example.com（对象作用域）",
+  "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+  "actual": "改动字段=[\"email\"] before={\"title\":\"李雷\",\"summary\":\"同事\",\"content\":\"同事\",\"status\":\"active\",\"category\":\"同事\",\"phone\":\"13800138000\",\"email\":null,\"organization\":null,\"location\":null,\"birthday\": after={\"title\":\"李雷\",\"summary\":\"同事\",\"content\":\"同事\",\"status\":\"active\",\"category\":\"同事\",\"phone\":\"13800138000\",\"email\":\"lilei@example.com\",\"organization\":null,\"location\":n",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:31:59.998Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "把李雷的邮箱改成 lilei@example.com\n\n【默认目标对象】本次输入默认优先针对当前这一条联系人对象「李雷」（spec_urn 为 \"urn:shiguang:object:contact:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:contact:1\ntitle: 李雷\ntags: 联系人、同事\npayload: {\n  \"title\": \"李雷\",\n  \"summary\": \"同事\",\n  \"content\": \"同事\",\n  \"status\": \"active\",\n  \"category\": \"同事\",\n  \"phone\": \"13800138000\",\n  \"email\": null,\n  \"organization\": null,\n  \"location\": null,\n  \"birthday\": null,\n  \"anniversaries\": [],\n  \"reminder_at\": null,\n  \"media_refs\": [],\n  \"key_points\": []\n}",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:contact:1",
+        "tags": [
+          "联系人",
+          "同事"
+        ],
+        "payload": {
+          "email": "lilei@example.com"
+        },
+        "confidence_note": "仅更新当前联系人「李雷」的邮箱字段，其余信息保持不变"
+      }
+    ],
+    "answer": null,
+    "before": {
+      "title": "李雷",
+      "summary": "同事",
+      "content": "同事",
+      "status": "active",
+      "category": "同事",
+      "phone": "13800138000",
+      "email": null,
+      "organization": null,
+      "location": null,
+      "birthday": null,
+      "anniversaries": [],
+      "reminder_at": null,
+      "media_refs": [],
+      "key_points": []
+    },
+    "after": {
+      "title": "李雷",
+      "summary": "同事",
+      "content": "同事",
+      "status": "active",
+      "category": "同事",
+      "phone": "13800138000",
+      "email": "lilei@example.com",
+      "organization": null,
+      "location": null,
+      "birthday": null,
+      "anniversaries": [],
+      "reminder_at": null,
+      "media_refs": [],
+      "key_points": []
+    }
+  }
+}

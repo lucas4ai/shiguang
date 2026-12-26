@@ -1,0 +1,37 @@
+{
+  "id": "C-search-4",
+  "module": "C",
+  "title": "字段权重排序：标题命中排在正文命中之前",
+  "input": "GET /api/repo/query?term=石墨烯",
+  "expected": "noteA（标题含）排在 noteB（仅正文含）之前，且 score 更高",
+  "actual": "排序 ok：noteA(9) → noteB(5)",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:52:57.946Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "hits": [
+      {
+        "id": "obj_my4lm42z_uh5ibv",
+        "title": "石墨烯超导研究",
+        "score": 9,
+        "fields": [
+          "title"
+        ]
+      },
+      {
+        "id": "obj_my4lm43o_5j2z5i",
+        "title": "实验室周报模板",
+        "score": 5,
+        "fields": [
+          "content"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "id": "A-task-3",
+  "module": "A",
+  "title": "任务：patch 局部更新（merge_ops + If-Match）",
+  "input": "POST /objects/{id} mode=merge_ops op=set path=payload.summary value=\"A-task-patch\"（expected_version_hlc=当前版本）",
+  "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+  "actual": "payload.summary=\"A-task-patch\"；改动字段=[\"summary\"]；version 1798302687332-00001-verify→1798302742162-00001-verify",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:32:22.164Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "request": {
+      "op_id": "op_my4n0scy_ntcnae",
+      "object_id": "obj_my4mzm1w_5q86u5",
+      "spec_urn": "urn:shiguang:object:task:1",
+      "hlc": "1798302742162-00001-verify",
+      "device_id": "verify",
+      "app_id": "shiguang-web",
+      "actor_kind": "human",
+      "op_type": "set",
+      "path": "payload.summary",
+      "value_json": "\"A-task-patch\"",
+      "reason": "verify:A-patch",
+      "created_at": "2026-12-26T16:32:22.162Z"
+    },
+    "before": {
+      "title": "整理年度备份",
+      "content": "将 2026 年拍摄/保存的照片整理并归档到移动硬盘：按年份（2026）及月份建立目录结构，完成拷贝后校验文件数量与大小一致，确认无遗漏、无重复后再清理本地冗余副本。完成标准：移动硬盘上存在完整的 2026 照片归档目录，且与本地源文件逐一核对一致。",
+      "status": "queued",
+      "permission_scope": "local_read",
+      "summary": "整理 2026 年照片并归档到移动硬盘，含目录整理与拷贝校验",
+      "artifacts": [],
+      "logs": [],
+      "completed_at": null,
+      "reminder_at": null,
+      "requested_by": "用户",
+      "estimate_minutes": 30
+    },
+    "after": {
+      "title": "整理年度备份",
+      "content": "将 2026 年拍摄/保存的照片整理并归档到移动硬盘：按年份（2026）及月份建立目录结构，完成拷贝后校验文件数量与大小一致，确认无遗漏、无重复后再清理本地冗余副本。完成标准：移动硬盘上存在完整的 2026 照片归档目录，且与本地源文件逐一核对一致。",
+      "status": "queued",
+      "permission_scope": "local_read",
+      "summary": "A-task-patch",
+      "artifacts": [],
+      "logs": [],
+      "completed_at": null,
+      "reminder_at": null,
+      "requested_by": "用户",
+      "estimate_minutes": 30
+    },
+    "version": [
+      "1798302687332-00001-verify",
+      "1798302742162-00001-verify"
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "C-search-5",
+  "module": "C",
+  "title": "CJK bigram：2 字片段可命中长中文串",
+  "input": "GET /api/repo/query?term=绝缘",
+  "expected": "query「绝缘」（2-gram）命中标题「拓扑绝缘体材料」；二进制 AND 语义下「拓扑材料」不命中",
+  "actual": "「绝缘」命中=true（score=3）；「拓扑材料」AND 命中=false",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:52:57.958Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "hits": [
+      {
+        "id": "obj_my4lm44b_tyw8hh",
+        "title": "拓扑绝缘体材料",
+        "score": 3,
+        "fields": [
+          "title"
+        ]
+      }
+    ],
+    "missHits": []
+  }
+}

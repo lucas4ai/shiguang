@@ -1,0 +1,78 @@
+{
+  "id": "B-dispatch-bill",
+  "module": "B",
+  "title": "文字分流：每月 20 号自动扣 15 元的…",
+  "input": "每月 20 号自动扣 15 元的 Spotify 订阅",
+  "expected": "spec_urn=urn:shiguang:object:bill:1；关键字段正确",
+  "actual": "spec=urn:shiguang:object:bill:1 payload={\"title\":\"Spotify 订阅\",\"amount\":15,\"currency\":\"CNY\",\"billing_cycle\":\"monthly\",\"due_at\":\"2027-01-20\",\"status\":\"unpaid\",\"category\":\"订阅\",\"account\":\"Spotify\",\"auto_renew\":true,\"reminder_at\":\"2027-01-20T09:00:00+08:00\",\"notes\":\"每月20号自动扣款15元\"}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:50:37.856Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "每月 20 号自动扣 15 元的 Spotify 订阅\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:bill:1",
+        "tags": [
+          "订阅",
+          "Spotify"
+        ],
+        "payload": {
+          "title": "Spotify 订阅",
+          "amount": 15,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "订阅",
+          "account": "Spotify",
+          "auto_renew": true,
+          "reminder_at": "2027-01-20T09:00:00+08:00",
+          "notes": "每月20号自动扣款15元"
+        },
+        "confidence_note": "已按每月20号自动续费订阅规划，下次扣款日为2027-01-20，并安排当天09:00提醒"
+      }
+    ],
+    "answer": null,
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my4lj40s_3o1yy5",
+      "spec_urn": "urn:shiguang:object:bill:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my4lizi8_iw5964"
+      ],
+      "tags": [
+        "订阅",
+        "Spotify"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "Spotify 订阅",
+        "amount": 15,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-01-20",
+        "status": "unpaid",
+        "category": "订阅",
+        "account": "Spotify",
+        "auto_renew": true,
+        "reminder_at": "2027-01-20T09:00:00+08:00",
+        "notes": "每月20号自动扣款15元"
+      },
+      "field_locks": {},
+      "version_hlc": "1798300237852-00001-verify",
+      "created_at": "2026-12-26T15:50:37.852Z",
+      "updated_at": "2026-12-26T15:50:37.852Z"
+    }
+  }
+}

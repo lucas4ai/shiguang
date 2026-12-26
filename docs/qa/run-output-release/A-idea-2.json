@@ -1,0 +1,53 @@
+{
+  "id": "A-idea-2",
+  "module": "A",
+  "title": "灵感：详情页字段编辑（AI 局部更新）",
+  "input": "把这个想法的状态推进到 growing（对象作用域）",
+  "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+  "actual": "改动字段=[\"status\"] before={\"title\":\"日历做习惯打卡\",\"content\":\"有个想法：用日历做习惯打卡。\",\"trigger_context\":null,\"status\":\"spark\",\"next_question\":\"用日历打卡如何统计连续天数、补卡与提醒？\",\"reminder_at\":null,\"pinned_at\":null after={\"title\":\"日历做习惯打卡\",\"content\":\"有个想法：用日历做习惯打卡。\",\"trigger_context\":null,\"status\":\"growing\",\"next_question\":\"用日历打卡如何统计连续天数、补卡与提醒？\",\"reminder_at\":null,\"pinned_at\":nu",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:32:06.277Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "把这个想法的状态推进到 growing\n\n【默认目标对象】本次输入默认优先针对当前这一条灵感对象「日历做习惯打卡」（spec_urn 为 \"urn:shiguang:object:idea:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:idea:1\ntitle: 日历做习惯打卡\ntags: 灵感、习惯打卡、日历\npayload: {\n  \"title\": \"日历做习惯打卡\",\n  \"content\": \"有个想法：用日历做习惯打卡。\",\n  \"trigger_context\": null,\n  \"status\": \"spark\",\n  \"next_question\": \"用日历打卡如何统计连续天数、补卡与提醒？\",\n  \"reminder_at\": null,\n  \"pinned_at\": null\n}",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:idea:1",
+        "tags": [
+          "灵感",
+          "习惯打卡",
+          "日历"
+        ],
+        "payload": {
+          "status": "growing"
+        },
+        "confidence_note": "仅将当前灵感「日历做习惯打卡」的成熟度从 spark 推进到 growing，其余字段不变"
+      }
+    ],
+    "answer": null,
+    "before": {
+      "title": "日历做习惯打卡",
+      "content": "有个想法：用日历做习惯打卡。",
+      "trigger_context": null,
+      "status": "spark",
+      "next_question": "用日历打卡如何统计连续天数、补卡与提醒？",
+      "reminder_at": null,
+      "pinned_at": null
+    },
+    "after": {
+      "title": "日历做习惯打卡",
+      "content": "有个想法：用日历做习惯打卡。",
+      "trigger_context": null,
+      "status": "growing",
+      "next_question": "用日历打卡如何统计连续天数、补卡与提醒？",
+      "reminder_at": null,
+      "pinned_at": null
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "id": "A-event-3",
+  "module": "A",
+  "title": "日程：patch 局部更新（merge_ops + If-Match）",
+  "input": "POST /objects/{id} mode=merge_ops op=set path=payload.location value=\"A-event-patch-局部更新\"（expected_version_hlc=当前版本）",
+  "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+  "actual": "payload.location=\"A-event-patch-局部更新\"；改动字段=[\"location\"]；version 1798300057502-00001-verify→1798300141563-00001-verify",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:49:01.569Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "request": {
+      "op_id": "op_my4lh1q3_2m7jyh",
+      "object_id": "obj_my4lf8v2_ay6mx1",
+      "spec_urn": "urn:shiguang:object:event:1",
+      "hlc": "1798300141563-00001-verify",
+      "device_id": "verify",
+      "app_id": "shiguang-web",
+      "actor_kind": "human",
+      "op_type": "set",
+      "path": "payload.location",
+      "value_json": "\"A-event-patch-局部更新\"",
+      "reason": "verify:A-patch",
+      "created_at": "2026-12-26T15:49:01.563Z"
+    },
+    "before": {
+      "title": "项目评审会",
+      "content": "",
+      "status": "scheduled",
+      "priority": "normal",
+      "start_at": "2027-01-01T16:00:00+08:00",
+      "end_at": null,
+      "all_day": false,
+      "location": null,
+      "reminder_at": null,
+      "recurrence": null,
+      "captured_at": "2026-12-26T23:47:21+08:00",
+      "reviewed_at": null,
+      "key_points": [],
+      "media_refs": []
+    },
+    "after": {
+      "title": "项目评审会",
+      "content": "",
+      "status": "scheduled",
+      "priority": "normal",
+      "start_at": "2027-01-01T16:00:00+08:00",
+      "end_at": null,
+      "all_day": false,
+      "location": "A-event-patch-局部更新",
+      "reminder_at": null,
+      "recurrence": null,
+      "captured_at": "2026-12-26T23:47:21+08:00",
+      "reviewed_at": null,
+      "key_points": [],
+      "media_refs": []
+    },
+    "version": [
+      "1798300057502-00001-verify",
+      "1798300141563-00001-verify"
+    ]
+  }
+}

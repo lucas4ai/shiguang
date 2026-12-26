@@ -1,0 +1,90 @@
+{
+  "id": "E-undo-1",
+  "module": "E",
+  "title": "撤销：命令写入后 30s 拒绝 → 整批回滚（字段 + 墓碑 + 索引）",
+  "input": "快照 → 改金额 + 标记已付 + 软删一条副本 → 回滚快照 → 校验三处全部恢复",
+  "expected": "金额/状态恢复到快照值；软删副本墓碑清除；检索命中数恢复；回滚后对象与快照逐字段一致",
+  "actual": "写入后 amount=999/status=paid；回滚后 amount=45/status=unpaid；副本墓碑已清=true；检索命中 1→1",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:02:14.101Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "snapshot": {
+      "b": {
+        "title": "QA 撤销账单",
+        "amount": 45,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2026-12-30",
+        "status": "unpaid",
+        "category": "订阅",
+        "account": "qa@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "dup": {
+        "title": "QA 撤销副本",
+        "amount": 12,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2026-12-31",
+        "status": "unpaid",
+        "category": "订阅",
+        "account": "qa@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "hits": 1
+    },
+    "mutated": {
+      "title": "QA 撤销账单",
+      "amount": 999,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2027-01-30",
+      "status": "paid",
+      "category": "订阅",
+      "account": "qa@example.com",
+      "auto_renew": true,
+      "reminder_at": null,
+      "notes": ""
+    },
+    "restored": {
+      "b": {
+        "title": "QA 撤销账单",
+        "amount": 45,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2026-12-30",
+        "status": "unpaid",
+        "category": "订阅",
+        "account": "qa@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "dup": {
+        "title": "QA 撤销副本",
+        "amount": 12,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2026-12-31",
+        "status": "unpaid",
+        "category": "订阅",
+        "account": "qa@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": ""
+      }
+    },
+    "hitsAfter": 1
+  }
+}

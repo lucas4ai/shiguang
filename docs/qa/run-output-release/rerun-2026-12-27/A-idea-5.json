@@ -1,0 +1,71 @@
+{
+  "id": "A-idea-5",
+  "module": "A",
+  "title": "灵感：转类型 C5 规范句式两段式",
+  "input": "① 详情页「把这条灵感转成任务」→ AI；② 重发规范句式「把这条转成任务」→ 确定性命令",
+  "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+  "actual": "①句式 ok answer=「把这条转成任务。请重新发送该指令，客户端会执行这次类型转换。」 ②新建 urn:shiguang:object:task:1「日历做习惯打卡」+ 原对象墓碑 ok",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:49:30.304Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "stage1": {
+      "items": [],
+      "answer": {
+        "text": "把这条转成任务。请重新发送该指令，客户端会执行这次类型转换。"
+      },
+      "requestText": "把这条灵感转成任务\n\n【默认目标对象】本次输入默认优先针对当前这一条灵感对象「日历做习惯打卡」（spec_urn 为 \"urn:shiguang:object:idea:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:idea:1\ntitle: 日历做习惯打卡\ntags: 习惯、打卡、日历\npayload: {\n  \"title\": \"日历做习惯打卡\",\n  \"content\": \"有个想法：用日历做习惯打卡。\",\n  \"trigger_context\": null,\n  \"status\": \"spark\",\n  \"next_question\": \"打卡粒度按天还是按周？如何让日历打卡不流于形式、能持续坚持？\",\n  \"reminder_at\": null,\n  \"pinned_at\": null\n}"
+    },
+    "stage2": {
+      "result": {
+        "handled": true,
+        "message": "已把「日历做习惯打卡」转为任务，原对象已移入已删除（可恢复）。",
+        "createdIds": [
+          "obj_my4lhnwb_uosbxd"
+        ],
+        "updatedIds": [
+          "obj_my4lfqel_fqav70"
+        ]
+      },
+      "message": "已把「日历做习惯打卡」转为任务，原对象已移入已删除（可恢复）。",
+      "notices": [],
+      "created": {
+        "object_id": "obj_my4lhnwb_uosbxd",
+        "spec_urn": "urn:shiguang:object:task:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4lfkvz_rr35ry"
+        ],
+        "tags": [
+          "习惯",
+          "打卡",
+          "日历"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "日历做习惯打卡",
+          "content": "原灵感：成熟度 spark｜待验证 打卡粒度按天还是按周？如何让日历打卡不流于形式、能持续坚持？\n\n有个想法：用日历做习惯打卡。",
+          "status": "queued",
+          "permission_scope": "local_read"
+        },
+        "field_locks": {},
+        "version_hlc": "1798300170299-00001-verify",
+        "created_at": "2026-12-26T15:49:30.299Z",
+        "updated_at": "2026-12-26T15:49:30.299Z"
+      },
+      "source": {
+        "deleted_at": "2026-12-26T15:49:30.301Z",
+        "delete_reason": "converted_to:obj_my4lhnwb_uosbxd"
+      }
+    }
+  }
+}

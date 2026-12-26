@@ -1,0 +1,25 @@
+{
+  "id": "C-semantic-1",
+  "module": "C",
+  "title": "语义召回（可选实验开关，依赖本地 7860 embedding）",
+  "input": "POST /api/ai/embed { texts: [\"量子退火\"] }",
+  "expected": "7860 可用 → 返回向量；不可用 → SKIP 并记录上游错误（不判失败）",
+  "actual": "跳过：本地 embedding（localhost:7860）不可用 — HTTP 502 无法连接向量端点 http://localhost:7860/v1：fetch failed",
+  "verdict": "SKIP",
+  "note": "语义召回开关依赖本机 WeMM embedding（7860），本次未启动；RRF 融合与语义检索未验证",
+  "at": "2026-12-26T15:52:58.035Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "status": 502,
+    "body": {
+      "error": "无法连接向量端点 http://localhost:7860/v1：fetch failed",
+      "code": "upstream_error",
+      "provider": "openai_compatible"
+    }
+  }
+}

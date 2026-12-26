@@ -1,0 +1,82 @@
+{
+  "id": "A-task-1",
+  "module": "A",
+  "title": "任务：triage 自然语言新建（默认值）",
+  "input": "新建任务：整理年度备份，把2026照片归档到移动硬盘",
+  "expected": "新建 urn:shiguang:object:task:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+  "actual": "spec=urn:shiguang:object:task:1 payload={\"title\":\"整理年度备份\",\"content\":\"把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。\",\"status\":\"queued\",\"permission_scope\":\"local_read\",\"summary\":\"整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果\",\"artifacts\":[],\"logs\":[],\"completed_at\":null,\"reminder_at\":null,\"requested_by\":",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:48:08.737Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "新建任务：整理年度备份，把2026照片归档到移动硬盘\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:task:1",
+        "tags": [
+          "备份",
+          "照片",
+          "归档"
+        ],
+        "payload": {
+          "title": "整理年度备份",
+          "content": "把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。",
+          "status": "queued",
+          "permission_scope": "local_read",
+          "summary": "整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果",
+          "artifacts": [],
+          "logs": [],
+          "completed_at": null,
+          "reminder_at": null,
+          "requested_by": "用户",
+          "estimate_minutes": null
+        },
+        "confidence_note": "识别为多步骤文件整理任务，按任务对象创建；未获明确写入授权，权限范围取 local_read"
+      }
+    ],
+    "answer": {
+      "text": "已创建任务「整理年度备份」：把 2026 年照片归档到移动硬盘，状态为排队中。当前权限为只读，如需我直接建目录、复制文件，请回复「可以改文件」授权写入。"
+    },
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my4lfwyj_cw6tw6",
+      "spec_urn": "urn:shiguang:object:task:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my4lfqet_x4cmcd"
+      ],
+      "tags": [
+        "备份",
+        "照片",
+        "归档"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "整理年度备份",
+        "content": "把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。",
+        "status": "queued",
+        "permission_scope": "local_read",
+        "summary": "整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果",
+        "artifacts": [],
+        "logs": [],
+        "completed_at": null,
+        "reminder_at": null,
+        "requested_by": "用户",
+        "estimate_minutes": null
+      },
+      "field_locks": {},
+      "version_hlc": "1798300088731-00001-verify",
+      "created_at": "2026-12-26T15:48:08.731Z",
+      "updated_at": "2026-12-26T15:48:08.731Z"
+    }
+  }
+}

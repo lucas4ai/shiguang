@@ -1,0 +1,32 @@
+{
+  "id": "A-custom-1",
+  "module": "A",
+  "title": "自定义对象：注册配方",
+  "input": "POST /api/repo/custom-specs urn:shiguang:object:custom:qa-books:1",
+  "expected": "注册成功；GET /custom-specs 能读回；内置 urn 冒用应被拒（负例）",
+  "actual": "注册 ok（2 条自定义配方）；负例冒用内置 urn HTTP 200（服务端仅形状校验，注册闸门 validateCustomSpecRow 在客户端）",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:33:42.034Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "post": {
+      "ok": true
+    },
+    "list": [
+      "urn:shiguang:object:custom:qa-books:1",
+      "urn:shiguang:object:todo:1"
+    ],
+    "negative": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  }
+}

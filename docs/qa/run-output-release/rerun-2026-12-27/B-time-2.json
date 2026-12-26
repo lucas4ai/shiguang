@@ -1,0 +1,81 @@
+{
+  "id": "B-time-2",
+  "module": "B",
+  "title": "明确钟点：明天下午3点→次日 15:00",
+  "input": "明天下午3点和张三开会",
+  "expected": "event.start_at = 明天 15:00 本地（带时区偏移），不落 14:00 时段默认值",
+  "actual": "start_at=2026-12-27T15:00:00+08:00（本地 15:00 明天）",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:51:43.883Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "object": {
+      "object_id": "obj_my4lkiyw_05zqy4",
+      "spec_urn": "urn:shiguang:object:event:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my4lkdv7_dxtt6v"
+      ],
+      "tags": [
+        "会议",
+        "张三"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "和张三开会",
+        "content": "与张三开会",
+        "status": "scheduled",
+        "priority": "normal",
+        "start_at": "2026-12-27T15:00:00+08:00",
+        "end_at": null,
+        "all_day": false,
+        "location": null,
+        "reminder_at": null,
+        "recurrence": null,
+        "captured_at": "2026-12-26T23:51:37+08:00",
+        "reviewed_at": null,
+        "key_points": [],
+        "media_refs": []
+      },
+      "field_locks": {},
+      "version_hlc": "1798300303880-00001-verify",
+      "created_at": "2026-12-26T15:51:43.880Z",
+      "updated_at": "2026-12-26T15:51:43.880Z"
+    },
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:event:1",
+        "tags": [
+          "会议",
+          "张三"
+        ],
+        "payload": {
+          "title": "和张三开会",
+          "content": "与张三开会",
+          "status": "scheduled",
+          "priority": "normal",
+          "start_at": "2026-12-27T15:00:00+08:00",
+          "end_at": null,
+          "all_day": false,
+          "location": null,
+          "reminder_at": null,
+          "recurrence": null,
+          "captured_at": "2026-12-26T23:51:37+08:00",
+          "reviewed_at": null,
+          "key_points": [],
+          "media_refs": []
+        },
+        "confidence_note": "已按明天下午3点安排为日程，参与人由客户端关系维护"
+      }
+    ]
+  }
+}

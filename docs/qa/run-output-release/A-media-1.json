@@ -1,0 +1,88 @@
+{
+  "id": "A-media-1",
+  "module": "A",
+  "title": "视觉：triage 自然语言新建（默认值）",
+  "input": "这是一张超市小票的照片，合计186.50元",
+  "expected": "新建 urn:shiguang:object:media:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+  "actual": "spec=urn:shiguang:object:media:1 payload={\"title\":\"超市小票\",\"media_kind\":\"receipt\",\"caption\":\"一张超市购物小票的照片，小票合计金额为 186.50 元。\",\"ocr_text\":\"合计186.50元\",\"media_refs\":[],\"timestamps\":[],\"extracted_meta\":{\"total_amount\":\"186.50\",\"currency\":\"CNY\",\"merchant_type\":\"超市\"},\"captured_at\":null,\"location\":null,\"duration_s\":null}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:31:42.446Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "这是一张超市小票的照片，合计186.50元\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:media:1",
+        "tags": [
+          "小票",
+          "超市",
+          "消费"
+        ],
+        "payload": {
+          "title": "超市小票",
+          "media_kind": "receipt",
+          "caption": "一张超市购物小票的照片，小票合计金额为 186.50 元。",
+          "ocr_text": "合计186.50元",
+          "media_refs": [],
+          "timestamps": [],
+          "extracted_meta": {
+            "total_amount": "186.50",
+            "currency": "CNY",
+            "merchant_type": "超市"
+          },
+          "captured_at": null,
+          "location": null,
+          "duration_s": null
+        },
+        "confidence_note": "识别为票据类视觉对象，仅记录用户明确给出的合计金额，未编造商户、单号等细节"
+      }
+    ],
+    "answer": {
+      "text": "已按票据归档这张超市小票，合计 186.50 元；小票上的商户、日期、明细等文字未在输入中提供，暂未填写。"
+    },
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my4mzxpl_1r8ocd",
+      "spec_urn": "urn:shiguang:object:media:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my4mzpih_7fm8dc"
+      ],
+      "tags": [
+        "小票",
+        "超市",
+        "消费"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "超市小票",
+        "media_kind": "receipt",
+        "caption": "一张超市购物小票的照片，小票合计金额为 186.50 元。",
+        "ocr_text": "合计186.50元",
+        "media_refs": [],
+        "timestamps": [],
+        "extracted_meta": {
+          "total_amount": "186.50",
+          "currency": "CNY",
+          "merchant_type": "超市"
+        },
+        "captured_at": null,
+        "location": null,
+        "duration_s": null
+      },
+      "field_locks": {},
+      "version_hlc": "1798302702441-00001-verify",
+      "created_at": "2026-12-26T16:31:42.441Z",
+      "updated_at": "2026-12-26T16:31:42.441Z"
+    }
+  }
+}

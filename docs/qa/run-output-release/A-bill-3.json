@@ -1,0 +1,63 @@
+{
+  "id": "A-bill-3",
+  "module": "A",
+  "title": "账单：patch 局部更新（merge_ops + If-Match）",
+  "input": "POST /objects/{id} mode=merge_ops op=set path=payload.category value=\"A-bill-patch\"（expected_version_hlc=当前版本）",
+  "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+  "actual": "payload.category=\"A-bill-patch\"；改动字段=[\"category\"]；version 1798302670094-00001-verify→1798302742153-00001-verify",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:32:22.154Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "request": {
+      "op_id": "op_my4n0scp_fx2sz6",
+      "object_id": "obj_my4mz8r2_qmbdp1",
+      "spec_urn": "urn:shiguang:object:bill:1",
+      "hlc": "1798302742153-00001-verify",
+      "device_id": "verify",
+      "app_id": "shiguang-web",
+      "actor_kind": "human",
+      "op_type": "set",
+      "path": "payload.category",
+      "value_json": "\"A-bill-patch\"",
+      "reason": "verify:A-patch",
+      "created_at": "2026-12-26T16:32:22.153Z"
+    },
+    "before": {
+      "title": "会员续费",
+      "amount": 30,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2027-01-15",
+      "status": "unpaid",
+      "category": "会员订阅",
+      "account": "",
+      "auto_renew": true,
+      "reminder_at": "2027-01-15T09:00:00+08:00",
+      "notes": "每月15号扣25元会员费，到期前提醒续费"
+    },
+    "after": {
+      "title": "会员续费",
+      "amount": 30,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2027-01-15",
+      "status": "unpaid",
+      "category": "A-bill-patch",
+      "account": "",
+      "auto_renew": true,
+      "reminder_at": "2027-01-15T09:00:00+08:00",
+      "notes": "每月15号扣25元会员费，到期前提醒续费"
+    },
+    "version": [
+      "1798302670094-00001-verify",
+      "1798302742153-00001-verify"
+    ]
+  }
+}

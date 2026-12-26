@@ -1,0 +1,55 @@
+{
+  "id": "A-idea-3",
+  "module": "A",
+  "title": "灵感：patch 局部更新（merge_ops + If-Match）",
+  "input": "POST /objects/{id} mode=merge_ops op=set path=payload.next_question value=\"A-idea-patch\"（expected_version_hlc=当前版本）",
+  "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+  "actual": "payload.next_question=\"A-idea-patch\"；改动字段=[\"next_question\"]；version 1798302676812-00001-verify→1798302742157-00001-verify",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:32:22.159Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "request": {
+      "op_id": "op_my4n0sct_j00svo",
+      "object_id": "obj_my4mzdxo_ltgcd1",
+      "spec_urn": "urn:shiguang:object:idea:1",
+      "hlc": "1798302742157-00001-verify",
+      "device_id": "verify",
+      "app_id": "shiguang-web",
+      "actor_kind": "human",
+      "op_type": "set",
+      "path": "payload.next_question",
+      "value_json": "\"A-idea-patch\"",
+      "reason": "verify:A-patch",
+      "created_at": "2026-12-26T16:32:22.157Z"
+    },
+    "before": {
+      "title": "日历做习惯打卡",
+      "content": "有个想法：用日历做习惯打卡。",
+      "trigger_context": null,
+      "status": "growing",
+      "next_question": "用日历打卡如何统计连续天数、补卡与提醒？",
+      "reminder_at": null,
+      "pinned_at": null
+    },
+    "after": {
+      "title": "日历做习惯打卡",
+      "content": "有个想法：用日历做习惯打卡。",
+      "trigger_context": null,
+      "status": "growing",
+      "next_question": "A-idea-patch",
+      "reminder_at": null,
+      "pinned_at": null
+    },
+    "version": [
+      "1798302676812-00001-verify",
+      "1798302742157-00001-verify"
+    ]
+  }
+}

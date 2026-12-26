@@ -1,0 +1,69 @@
+{
+  "id": "A-media-3",
+  "module": "A",
+  "title": "视觉：patch 局部更新（merge_ops + If-Match）",
+  "input": "POST /objects/{id} mode=merge_ops op=set path=payload.location value=\"A-media-patch\"（expected_version_hlc=当前版本）",
+  "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+  "actual": "payload.location=\"A-media-patch\"；改动字段=[\"location\"]；version 1798302702441-00001-verify→1798302742170-00001-verify",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:32:22.172Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "request": {
+      "op_id": "op_my4n0sd6_r7b4fp",
+      "object_id": "obj_my4mzxpl_1r8ocd",
+      "spec_urn": "urn:shiguang:object:media:1",
+      "hlc": "1798302742170-00001-verify",
+      "device_id": "verify",
+      "app_id": "shiguang-web",
+      "actor_kind": "human",
+      "op_type": "set",
+      "path": "payload.location",
+      "value_json": "\"A-media-patch\"",
+      "reason": "verify:A-patch",
+      "created_at": "2026-12-26T16:32:22.170Z"
+    },
+    "before": {
+      "title": "超市小票",
+      "media_kind": "receipt",
+      "caption": "一张超市购物小票的照片，小票合计金额为 186.50 元。\n\n已报销的小票",
+      "ocr_text": "合计186.50元",
+      "media_refs": [],
+      "timestamps": [],
+      "extracted_meta": {
+        "total_amount": "186.50",
+        "currency": "CNY",
+        "merchant_type": "超市"
+      },
+      "captured_at": null,
+      "location": null,
+      "duration_s": null
+    },
+    "after": {
+      "title": "超市小票",
+      "media_kind": "receipt",
+      "caption": "一张超市购物小票的照片，小票合计金额为 186.50 元。\n\n已报销的小票",
+      "ocr_text": "合计186.50元",
+      "media_refs": [],
+      "timestamps": [],
+      "extracted_meta": {
+        "total_amount": "186.50",
+        "currency": "CNY",
+        "merchant_type": "超市"
+      },
+      "captured_at": null,
+      "location": "A-media-patch",
+      "duration_s": null
+    },
+    "version": [
+      "1798302702441-00001-verify",
+      "1798302742170-00001-verify"
+    ]
+  }
+}

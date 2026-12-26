@@ -1,0 +1,57 @@
+{
+  "id": "A-clip-3",
+  "module": "A",
+  "title": "剪藏：patch 局部更新（merge_ops + If-Match）",
+  "input": "POST /objects/{id} mode=merge_ops op=set path=payload.site_name value=\"A-clip-patch\"（expected_version_hlc=当前版本）",
+  "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+  "actual": "payload.site_name=\"A-clip-patch\"；改动字段=[\"site_name\"]；version 1798302691812-00001-verify→1798302742166-00001-verify",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:32:22.167Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "request": {
+      "op_id": "op_my4n0sd2_o588hb",
+      "object_id": "obj_my4mzpic_qewcqt",
+      "spec_urn": "urn:shiguang:object:clip:1",
+      "hlc": "1798302742166-00001-verify",
+      "device_id": "verify",
+      "app_id": "shiguang-web",
+      "actor_kind": "human",
+      "op_type": "set",
+      "path": "payload.site_name",
+      "value_json": "\"A-clip-patch\"",
+      "reason": "verify:A-patch",
+      "created_at": "2026-12-26T16:32:22.166Z"
+    },
+    "before": {
+      "title": "CRDT 入门介绍",
+      "source_url": "https://example.com/crdt",
+      "content": "",
+      "key_points": [],
+      "site_name": "example.com",
+      "reviewed_at": null,
+      "captured_at": "2026-12-27T00:31:27+08:00",
+      "progress": 50
+    },
+    "after": {
+      "title": "CRDT 入门介绍",
+      "source_url": "https://example.com/crdt",
+      "content": "",
+      "key_points": [],
+      "site_name": "A-clip-patch",
+      "reviewed_at": null,
+      "captured_at": "2026-12-27T00:31:27+08:00",
+      "progress": 50
+    },
+    "version": [
+      "1798302691812-00001-verify",
+      "1798302742166-00001-verify"
+    ]
+  }
+}

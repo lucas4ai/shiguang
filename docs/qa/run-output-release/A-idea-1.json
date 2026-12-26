@@ -1,0 +1,74 @@
+{
+  "id": "A-idea-1",
+  "module": "A",
+  "title": "灵感：triage 自然语言新建（默认值）",
+  "input": "有个想法：用日历做习惯打卡",
+  "expected": "新建 urn:shiguang:object:idea:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+  "actual": "spec=urn:shiguang:object:idea:1 payload={\"title\":\"日历做习惯打卡\",\"content\":\"有个想法：用日历做习惯打卡。\",\"trigger_context\":null,\"status\":\"spark\",\"next_question\":\"用日历打卡如何统计连续天数、补卡与提醒？\",\"reminder_at\":null,\"pinned_at\":null}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:31:16.820Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "有个想法：用日历做习惯打卡\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:idea:1",
+        "tags": [
+          "灵感",
+          "习惯打卡",
+          "日历"
+        ],
+        "payload": {
+          "title": "日历做习惯打卡",
+          "content": "有个想法：用日历做习惯打卡。",
+          "trigger_context": null,
+          "status": "spark",
+          "next_question": "用日历打卡如何统计连续天数、补卡与提醒？",
+          "reminder_at": null,
+          "pinned_at": null
+        },
+        "confidence_note": "纯念头、无明确执行动作与时间，按灵感记录为 spark 状态"
+      }
+    ],
+    "answer": {
+      "text": "已记为灵感「日历做习惯打卡」，状态 spark，下一步待验证：日历打卡如何统计连续天数与补卡。"
+    },
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my4mzdxo_ltgcd1",
+      "spec_urn": "urn:shiguang:object:idea:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my4mz8rb_2rh6xs"
+      ],
+      "tags": [
+        "灵感",
+        "习惯打卡",
+        "日历"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "日历做习惯打卡",
+        "content": "有个想法：用日历做习惯打卡。",
+        "trigger_context": null,
+        "status": "spark",
+        "next_question": "用日历打卡如何统计连续天数、补卡与提醒？",
+        "reminder_at": null,
+        "pinned_at": null
+      },
+      "field_locks": {},
+      "version_hlc": "1798302676812-00001-verify",
+      "created_at": "2026-12-26T16:31:16.812Z",
+      "updated_at": "2026-12-26T16:31:16.812Z"
+    }
+  }
+}

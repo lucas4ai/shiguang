@@ -1,0 +1,17 @@
+{
+  "id": "A-idea-2",
+  "module": "A",
+  "title": "灵感：详情页字段编辑（AI 局部更新）",
+  "input": "把这个想法的状态推进到 growing（对象作用域）",
+  "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+  "actual": "执行异常：Error: 前置 A-idea-1 未成功创建对象（state=obj_my4lfqel_fqav70），跳过依赖用例\n    at requireObj (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:282:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:330:22)\n    at async record (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\harness.ts:434:11)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:327:3)",
+  "verdict": "FAIL",
+  "note": "exception",
+  "at": "2026-12-26T16:05:20.571Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  }
+}

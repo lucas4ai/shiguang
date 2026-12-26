@@ -1,0 +1,413 @@
+[
+  {
+    "id": "C-qa-1",
+    "module": "C",
+    "title": "对象作用域问答：「这个账单还有几天到期」→ answer + citations 白名单",
+    "input": "账单「宽带续费」due_at=今天+5天；对象作用域提问",
+    "expected": "answer 给出天数（5）与到期日；citations 含当前对象 id 且通过客户端白名单过滤；items 为空（零写入）",
+    "actual": "citations 为空（ADR-011 要求回答带来源）；citations 全部被白名单过滤（[]）",
+    "verdict": "WARN",
+    "note": "问答主体可用，引用细节未完全满足契约",
+    "at": "2026-12-26T15:53:04.094Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "due": "2026-12-31",
+      "answer": {
+        "text": "这条「宽带续费」账单的到期日是 2026-12-31，距今还有 5 天（含今天），金额 99.00 CNY，状态为未付，计费周期为每月，已开启自动续费。目前还没有设置提醒；如果需要，我可以帮你安排在到期当天 09:00 提醒你。"
+      },
+      "items": [],
+      "filtered": {
+        "citations": [],
+        "corrections": [],
+        "dropped": 0
+      },
+      "requestText": "/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: 宽带续费\ntags: 生活\npayload: {\n  \"title\": \"宽带续费\",\n  \"amount\": 99,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"due_at\": \"2026-12-31\",\n  \"status\": \"unpaid\",\n  \"category\": \"宽带\",\n  \"account\": \"\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"\"\n}"
+    },
+    "evidence": "C-qa-1.json"
+  },
+  {
+    "id": "C-qa-2",
+    "module": "C",
+    "title": "整理类请求：「汇总我这个月的账单」→ answer 带来源、无显式保存不写对象",
+    "input": "本月 3 条账单（88 + 120 + 3200）作候选；首页提问「汇总我这个月的账单」",
+    "expected": "answer 给出本月合计 208 且不带入下月 3200；citations 指向真实账单且过白名单；items 为空（零写入）；对象数不变",
+    "actual": "answer=「本月（2026 年 12 月）到期的账单共 2 笔，合计 208.00 CNY，目前都还是未付状态，而且都已过了到期日：\n\n1. 云盘会员：88.00 CNY，到期日 2026-12-10（已逾期 16 天），未付\n2. 音乐会员：120.00 CNY，到期日 2026-12-20（已逾期 6 天），未付\n\n另外还有两」；citations=4/4 保留（云盘会员、音乐会员、下月房租、交房租）；items=0；对象数 43→43",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:53:12.593Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "answer": {
+        "text": "本月（2026 年 12 月）到期的账单共 2 笔，合计 208.00 CNY，目前都还是未付状态，而且都已过了到期日：\n\n1. 云盘会员：88.00 CNY，到期日 2026-12-10（已逾期 16 天），未付\n2. 音乐会员：120.00 CNY，到期日 2026-12-20（已逾期 6 天），未付\n\n另外还有两笔房租账单不在本月范围内，但很快就要到期，可以提前留意：\n- 下月房租：3200.00 CNY，到期日 2027-01-05，未付\n- 交房租：3200.00 CNY，到期日 2027-01-10，未付\n\n建议先处理两笔已逾期的会员费，避免服务中断。",
+        "citations": [
+          {
+            "object_id": "obj_my4lm8v3_6vkkr3",
+            "spec_urn": "urn:shiguang:object:bill:1",
+            "title": "云盘会员",
+            "fields": [
+              "amount",
+              "currency",
+              "due_at",
+              "status"
+            ]
+          },
+          {
+            "object_id": "obj_my4lm8v3_t22bb8",
+            "spec_urn": "urn:shiguang:object:bill:1",
+            "title": "音乐会员",
+            "fields": [
+              "amount",
+              "currency",
+              "due_at",
+              "status"
+            ]
+          },
+          {
+            "object_id": "obj_my4lm8v3_ov2vfa",
+            "spec_urn": "urn:shiguang:object:bill:1",
+            "title": "下月房租",
+            "fields": [
+              "amount",
+              "currency",
+              "due_at",
+              "status"
+            ]
+          },
+          {
+            "object_id": "obj_my4ll8hk_3ntq43",
+            "spec_urn": "urn:shiguang:object:bill:1",
+            "title": "交房租",
+            "fields": [
+              "amount",
+              "currency",
+              "due_at",
+              "status"
+            ]
+          }
+        ]
+      },
+      "items": [],
+      "filtered": {
+        "citations": [
+          {
+            "object_id": "obj_my4lm8v3_6vkkr3",
+            "spec_urn": "urn:shiguang:object:bill:1",
+            "title": "云盘会员",
+            "fields": [
+              "amount",
+              "currency",
+              "due_at",
+              "status"
+            ]
+          },
+          {
+            "object_id": "obj_my4lm8v3_t22bb8",
+            "spec_urn": "urn:shiguang:object:bill:1",
+            "title": "音乐会员",
+            "fields": [
+              "amount",
+              "currency",
+              "due_at",
+              "status"
+            ]
+          },
+          {
+            "object_id": "obj_my4lm8v3_ov2vfa",
+            "spec_urn": "urn:shiguang:object:bill:1",
+            "title": "下月房租",
+            "fields": [
+              "amount",
+              "currency",
+              "due_at",
+              "status"
+            ]
+          },
+          {
+            "object_id": "obj_my4ll8hk_3ntq43",
+            "spec_urn": "urn:shiguang:object:bill:1",
+            "title": "交房租",
+            "fields": [
+              "amount",
+              "currency",
+              "due_at",
+              "status"
+            ]
+          }
+        ],
+        "corrections": [],
+        "dropped": 0
+      },
+      "candidates": [
+        "obj_my4lm8v3_6vkkr3:云盘会员",
+        "obj_my4lm8v3_t22bb8:音乐会员",
+        "obj_my4lm8v3_ov2vfa:下月房租",
+        "obj_my4lm46s_qrs2yn:宽带续费",
+        "obj_my4lm44r_8mrj7n:历史演进测试",
+        "obj_my4lm44b_tyw8hh:拓扑绝缘体材料",
+        "obj_my4lm43o_5j2z5i:实验室周报模板",
+        "obj_my4lm42z_uh5ibv:石墨烯超导研究",
+        "obj_my4llofd_5sicz8:example.com",
+        "obj_my4lld03_tdektf:睡前读书30分钟",
+        "obj_my4ll8hk_3ntq43:交房租",
+        "obj_my4lkum6_k6wv1o:提交周报",
+        "obj_my4lkiyw_05zqy4:和张三开会",
+        "obj_my4lkduk_kn2htv:跟郭飞聚餐",
+        "obj_my4lk0hq_gemygn:汇总纪要成周报",
+        "obj_my4ljv3l_tblolb:三阶段发布流程白板",
+        "obj_my4ljp03_f6885a:QUIC 协议入门",
+        "obj_my4ljkyw_1fsrdv:语音日记做周复盘",
+        "obj_my4ljgcv_3qr6j5:HTTP/3 握手要点",
+        "obj_my4lj40s_3o1yy5:Spotify 订阅",
+        "obj_my4lizhj_0ukis7:王芳",
+        "obj_my4liw8i_2r217j:牙科复诊",
+        "obj_my4lih0w_gr2vxs:完成季度总结",
+        "obj_my4li0qp_3g5uon:设计数据密集型应用",
+        "obj_my4lg79t_neumo2:超市小票 186.50元",
+        "obj_my4lhufv_9zw051:超市小票 186.50元",
+        "obj_my4lg0bz_jtxrkg:CRDT 入门介绍",
+        "obj_my4lhrxg_66m3oa:CRDT 入门介绍",
+        "obj_my4lfwyj_cw6tw6:整理年度备份",
+        "obj_my4lhpqp_0x08sd:整理年度备份",
+        "obj_my4lfqel_fqav70:日历做习惯打卡",
+        "obj_my4lhnwb_uosbxd:日历做习惯打卡",
+        "obj_my4lfkvh_q5bt2y:会员费续费",
+        "obj_my4lhld1_nw8i86:会员费续费",
+        "obj_my4lfc93_pvtokk:李雷",
+        "obj_my4lhhui_cre8vy:李雷",
+        "obj_my4lf8v2_ay6mx1:项目评审会",
+        "obj_my4lhfqz_r65syd:项目评审会",
+        "obj_my4lewk1_1psjuz:WAL 检查点机制",
+        "obj_my4lh72x_r27j1g:WAL 检查点机制",
+        "obj_my4lenka_iqit2e:交周报",
+        "obj_my4lh4lm_y58zc2:交周报",
+        "obj_my4laahd_u7unfr:会员费续费"
+      ]
+    },
+    "evidence": "C-qa-2.json"
+  },
+  {
+    "id": "C-search-1",
+    "module": "C",
+    "title": "倒排检索：标题命中",
+    "input": "GET /api/repo/query?term=石墨烯超导",
+    "expected": "命中 noteA；matched_fields 含 title；score>0",
+    "actual": "命中 1 条；noteA score=16 matched_fields=[\"title\",\"content\"]",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:52:57.931Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "hits": [
+        {
+          "id": "obj_my4lm42z_uh5ibv",
+          "title": "石墨烯超导研究",
+          "score": 16,
+          "fields": [
+            "title",
+            "content"
+          ]
+        }
+      ]
+    },
+    "evidence": "C-search-1.json"
+  },
+  {
+    "id": "C-search-2",
+    "module": "C",
+    "title": "倒排检索：标签命中",
+    "input": "GET /api/repo/query?term=材料",
+    "expected": "命中 noteA（tags 含「材料」），matched_fields 含 tags 或 title",
+    "actual": "命中 noteA：score=3.5 matched_fields=[\"content\",\"tags\"]",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:52:57.935Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "hits": [
+        {
+          "id": "obj_my4lm42z_uh5ibv",
+          "title": "石墨烯超导研究",
+          "score": 3.5,
+          "fields": [
+            "content",
+            "tags"
+          ]
+        }
+      ]
+    },
+    "evidence": "C-search-2.json"
+  },
+  {
+    "id": "C-search-3",
+    "module": "C",
+    "title": "倒排检索：正文命中",
+    "input": "GET /api/repo/query?term=非常规超导",
+    "expected": "命中 noteA（仅正文含该词）；matched_fields 含 body",
+    "actual": "命中 noteA：score=10 fields=[\"content\",\"title\"]",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:52:57.941Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "hits": [
+        {
+          "id": "obj_my4lm42z_uh5ibv",
+          "title": "石墨烯超导研究",
+          "score": 10,
+          "fields": [
+            "content",
+            "title"
+          ]
+        }
+      ]
+    },
+    "evidence": "C-search-3.json"
+  },
+  {
+    "id": "C-search-4",
+    "module": "C",
+    "title": "字段权重排序：标题命中排在正文命中之前",
+    "input": "GET /api/repo/query?term=石墨烯",
+    "expected": "noteA（标题含）排在 noteB（仅正文含）之前，且 score 更高",
+    "actual": "排序 ok：noteA(9) → noteB(5)",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:52:57.946Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "hits": [
+        {
+          "id": "obj_my4lm42z_uh5ibv",
+          "title": "石墨烯超导研究",
+          "score": 9,
+          "fields": [
+            "title"
+          ]
+        },
+        {
+          "id": "obj_my4lm43o_5j2z5i",
+          "title": "实验室周报模板",
+          "score": 5,
+          "fields": [
+            "content"
+          ]
+        }
+      ]
+    },
+    "evidence": "C-search-4.json"
+  },
+  {
+    "id": "C-search-5",
+    "module": "C",
+    "title": "CJK bigram：2 字片段可命中长中文串",
+    "input": "GET /api/repo/query?term=绝缘",
+    "expected": "query「绝缘」（2-gram）命中标题「拓扑绝缘体材料」；二进制 AND 语义下「拓扑材料」不命中",
+    "actual": "「绝缘」命中=true（score=3）；「拓扑材料」AND 命中=false",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:52:57.958Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "hits": [
+        {
+          "id": "obj_my4lm44b_tyw8hh",
+          "title": "拓扑绝缘体材料",
+          "score": 3,
+          "fields": [
+            "title"
+          ]
+        }
+      ],
+      "missHits": []
+    },
+    "evidence": "C-search-5.json"
+  },
+  {
+    "id": "C-search-6",
+    "module": "C",
+    "title": "includeHistory：被吸收的历史输入默认不参与检索、include_history=1 命中",
+    "input": "note「历史演进测试」直连 raw1；另一次 run（raw2「樟子松计划」）贡献到该对象 → 重写对象触发 history_text",
+    "expected": "默认 query「樟子松」不命中（历史不可见）；include_history=1 命中该对象",
+    "actual": "history_text=[\"后续补充的输入：樟子松计划\"]；默认命中=false；include_history=1 命中=true",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:52:57.998Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "history_text": [
+        "后续补充的输入：樟子松计划"
+      ],
+      "defaultHits": [],
+      "historyHits": [
+        "历史演进测试"
+      ]
+    },
+    "evidence": "C-search-6.json"
+  },
+  {
+    "id": "C-semantic-1",
+    "module": "C",
+    "title": "语义召回（可选实验开关，依赖本地 7860 embedding）",
+    "input": "POST /api/ai/embed { texts: [\"量子退火\"] }",
+    "expected": "7860 可用 → 返回向量；不可用 → SKIP 并记录上游错误（不判失败）",
+    "actual": "跳过：本地 embedding（localhost:7860）不可用 — HTTP 502 无法连接向量端点 http://localhost:7860/v1：fetch failed",
+    "verdict": "SKIP",
+    "note": "语义召回开关依赖本机 WeMM embedding（7860），本次未启动；RRF 融合与语义检索未验证",
+    "at": "2026-12-26T15:52:58.035Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "status": 502,
+      "body": {
+        "error": "无法连接向量端点 http://localhost:7860/v1：fetch failed",
+        "code": "upstream_error",
+        "provider": "openai_compatible"
+      }
+    },
+    "evidence": "C-semantic-1.json"
+  }
+]

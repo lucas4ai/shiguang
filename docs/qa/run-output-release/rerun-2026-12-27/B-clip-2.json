@@ -1,0 +1,36 @@
+{
+  "id": "B-clip-2",
+  "module": "B",
+  "title": "剪藏：重新抓取（同一 URL 二次 capture）",
+  "input": "POST /api/clip/capture（url=https://example.com，模拟详情页「重新抓取」）",
+  "expected": "二次抓取同样 200 + content_markdown 非空；不产生重复 blob 或对象",
+  "actual": "二次抓取 ok（chars=132，strategy=text_density）；未新建对象（clip 命中 2 条）",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:52:38.755Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "second": {
+      "ok": true,
+      "url": "https://example.com/",
+      "final_url": "https://example.com/",
+      "title": "Example Domain",
+      "site_name": "example.com",
+      "author": null,
+      "published_time": null,
+      "description": null,
+      "content_markdown": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+      "content_chars": 132,
+      "strategy": "text_density",
+      "content_extracted": true,
+      "html_blob_id": "blob:sha256:25ddf2c883e0d1958ea971d279a7e4f0fd446724ee3db7db19dadabd4a62e484",
+      "fetched_at": "2026-12-26T15:52:38.753Z"
+    },
+    "clipHits": 2
+  }
+}

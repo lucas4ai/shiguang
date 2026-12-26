@@ -1,0 +1,30 @@
+{
+  "id": "C-qa-1",
+  "module": "C",
+  "title": "对象作用域问答：「这个账单还有几天到期」→ answer + citations 白名单",
+  "input": "账单「宽带续费」due_at=今天+5天；对象作用域提问",
+  "expected": "answer 给出天数（5）与到期日；citations 含当前对象 id 且通过客户端白名单过滤；items 为空（零写入）",
+  "actual": "citations 为空（ADR-011 要求回答带来源）；citations 全部被白名单过滤（[]）",
+  "verdict": "WARN",
+  "note": "问答主体可用，引用细节未完全满足契约",
+  "at": "2026-12-26T15:53:04.094Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "due": "2026-12-31",
+    "answer": {
+      "text": "这条「宽带续费」账单的到期日是 2026-12-31，距今还有 5 天（含今天），金额 99.00 CNY，状态为未付，计费周期为每月，已开启自动续费。目前还没有设置提醒；如果需要，我可以帮你安排在到期当天 09:00 提醒你。"
+    },
+    "items": [],
+    "filtered": {
+      "citations": [],
+      "corrections": [],
+      "dropped": 0
+    },
+    "requestText": "/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: 宽带续费\ntags: 生活\npayload: {\n  \"title\": \"宽带续费\",\n  \"amount\": 99,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"due_at\": \"2026-12-31\",\n  \"status\": \"unpaid\",\n  \"category\": \"宽带\",\n  \"account\": \"\",\n  \"auto_renew\": true,\n  \"reminder_at\": null,\n  \"notes\": \"\"\n}"
+  }
+}

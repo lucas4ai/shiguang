@@ -1,0 +1,65 @@
+{
+  "id": "B-clip-1",
+  "module": "B",
+  "title": "剪藏：URL 输入 → 自动抓取（正文 Markdown + HTML 存档）",
+  "input": "triage「收藏这篇文章 https://example.com」→ POST /api/clip/capture 回填 → PUT object",
+  "expected": "clip 对象创建；capture 返回 ok + content_markdown 非空 + strategy + html_blob_id；对象 content 回填抓取正文",
+  "actual": "抓取 ok：title=「Example Domain」strategy=text_density chars=132 html_blob=blob:sha256:25ddf2c883e0…",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:52:38.469Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "item": {
+      "object_id": "obj_my4llofd_5sicz8",
+      "spec_urn": "urn:shiguang:object:clip:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my4llko7_1z98jn"
+      ],
+      "tags": [
+        "剪藏",
+        "网页"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "example.com",
+        "source_url": "https://example.com",
+        "content": "",
+        "key_points": [],
+        "site_name": "example.com",
+        "reviewed_at": null,
+        "captured_at": "2026-12-26T23:52:32+08:00",
+        "progress": null
+      },
+      "field_locks": {},
+      "version_hlc": "1798300357609-00001-verify",
+      "created_at": "2026-12-26T15:52:37.609Z",
+      "updated_at": "2026-12-26T15:52:37.609Z"
+    },
+    "capture": {
+      "ok": true,
+      "url": "https://example.com/",
+      "final_url": "https://example.com/",
+      "title": "Example Domain",
+      "site_name": "example.com",
+      "author": null,
+      "published_time": null,
+      "description": null,
+      "content_markdown": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+      "content_chars": 132,
+      "strategy": "text_density",
+      "content_extracted": true,
+      "html_blob_id": "blob:sha256:25ddf2c883e0d1958ea971d279a7e4f0fd446724ee3db7db19dadabd4a62e484",
+      "fetched_at": "2026-12-26T15:52:38.463Z"
+    }
+  }
+}
