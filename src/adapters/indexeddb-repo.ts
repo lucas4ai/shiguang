@@ -655,6 +655,15 @@ export class IndexedDBRepository implements ShiguangRepository {
     await txPromise(db, 'blobs', 'readwrite', (s) => s.put(blob));
   }
 
+  /**
+   * Escape-hatch repository: there is no raw upload channel (bytes are stored
+   * in IndexedDB on submit), so the attachment is「已上传」the moment its record
+   * exists. Always resolves `'inline'`; the progress callback is never called.
+   */
+  async uploadBlobWithProgress(): Promise<'uploaded' | 'inline'> {
+    return 'inline';
+  }
+
   async purgeBlob(blobId: string): Promise<void> {
     const existing = await this.getBlob(blobId);
     if (!existing) return;

@@ -47,6 +47,8 @@ export interface ToastHostProps {
 
 interface ToastCardProps {
   toast: ToastItem;
+  /** 栈内最后一条：Esc 在焦点不在任何 toast 内时只关它。 */
+  isLast?: boolean;
   onExpire: (id: string) => void;
   onDismiss: (id: string) => void;
   onViewObject: (toastId: string, objectId: string, lineIndex?: number) => void;
@@ -56,6 +58,7 @@ interface ToastCardProps {
 
 function ToastCard({
   toast,
+  isLast = false,
   onExpire,
   onDismiss,
   onViewObject,
@@ -94,17 +97,45 @@ function ToastCard({
         window.clearInterval(timer);
         onExpire(toast.id);
       }
-    }, 150);
+      // 倒计时只需秒级刷新（P0-11）：150ms 会让整卡每秒重渲染 6~7 次。
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [paused, toast.id, duration, onExpire]);
 
   const isError = toast.kind === 'error';
   const hasLines = Boolean(toast.lines && toast.lines.length > 0);
   const lineGroups = hasLines ? groupToastLines(toast.lines!) : [];
+  const cardRef = useRef<HTMLDivElement>(null);
+  const secondsLeft = Math.ceil(remaining / 1000);
+
+  // P0-11：倒计时离开 live region 后，剩余 5s 由独立 live region 只播报一次。
+  const showDeadlineWarning = toast.rejectable && !paused && remaining > 0 && remaining <= 5000;
+
+  // P0-11：Esc 关闭（键盘用户不必再 Tab 到关闭按钮）。
+  // 焦点在卡片内 → 关这一条；焦点不在任何 toast 内 → 只关栈里最后一条（确定性、不误伤撤销窗口）。
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const card = cardRef.current;
+      if (!card) return;
+      const active = document.activeElement;
+      const inside = Boolean(active && card.contains(active));
+      if (!inside && !card.hasAttribute('data-toast-last')) return;
+      event.preventDefault();
+      onDismiss(toast.id);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onDismiss, toast.id]);
+
   return (
     <div
-      role={isError ? 'alert' : 'status'}
+      ref={cardRef}
+      // P0-11：整卡不再自己当 live region（外层 host 已是 aria-live=polite）。
+      // 错误用 role=alert 只播报一次；正文单独放在下面的 status 区，避免双层 live 双重播报。
+      role={isError ? 'alert' : undefined}
       data-toast={toast.id}
+      {...(isLast ? { 'data-toast-last': '' } : {})}
       data-toast-kind={toast.kind}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -129,6 +160,13 @@ function ToastCard({
           {isError ? <AlertTriangle className="w-4 h-4" /> : <Info className="w-4 h-4" />}
         </span>
         <div className="min-w-0 flex-1 space-y-2">
+          <div
+            data-toast-status-region
+            // 只让「结论」这一块进 live region：按钮/倒计时不进，SR 就不会逐秒复读。
+            role="status"
+            aria-live={isError ? 'off' : 'polite'}
+            aria-atomic="true"
+          >
           {hasLines ? (
             <div className="space-y-1.5" data-toast-lines>
               {lineGroups.map((group) => (
@@ -187,6 +225,17 @@ function ToastCard({
           ) : (
             <p className="text-xs leading-relaxed whitespace-pre-wrap break-words">{toast.text}</p>
           )}
+          </div>
+          {/* P0-11：剩 5s 由独立 live region 只播报一次（倒计时本身 aria-live=off）。 */}
+          <span
+            data-toast-deadline
+            role="status"
+            aria-live="assertive"
+            aria-atomic="true"
+            className={showDeadlineWarning ? 'text-[11px] font-medium text-ink-secondary' : 'sr-only'}
+          >
+            {showDeadlineWarning ? '5 秒后将自动接受，按 Esc 或「拒绝」可撤销' : ''}
+          </span>
           {(hasLines
             ? toast.rejectable || toast.debugLogId
             : toast.objectId || toast.rejectable || toast.debugLogId) && (
@@ -227,9 +276,13 @@ function ToastCard({
               {toast.rejectable && (
                 <span
                   data-toast-countdown
+                  // P0-11：倒计时不在 live region 里（整卡是 role=status），否则 SR 每秒重复播报。
+                  role="timer"
+                  aria-live="off"
+                  aria-atomic="true"
                   className="ml-auto text-[10px] text-ink-muted tabular-nums select-none"
                 >
-                  {Math.ceil(remaining / 1000)}s 后接受
+                  {`剩余 ${secondsLeft}s 可拒绝`}
                 </span>
               )}
             </div>
@@ -276,10 +329,11 @@ export function ToastHost({
       aria-live="polite"
       className="pointer-events-none fixed right-6 bottom-6 z-[70] flex w-[360px] max-w-[calc(100vw-2rem)] flex-col items-stretch gap-2"
     >
-      {toasts.map((toast) => (
+      {toasts.map((toast, index) => (
         <ToastCard
           key={toast.id}
           toast={toast}
+          isLast={index === toasts.length - 1}
           onExpire={onExpire}
           onDismiss={onDismiss}
           onViewObject={onViewObject}

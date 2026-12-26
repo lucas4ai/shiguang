@@ -322,7 +322,14 @@ export function SettingsView({
       </div>
 
       {feedback && (
-        <p className="text-xs text-accent bg-accent-soft rounded-md px-3.5 py-2">{feedback}</p>
+        <p
+          role="status"
+          aria-live="polite"
+          data-settings-feedback
+          className="text-xs text-accent bg-accent-soft rounded-md px-3.5 py-2"
+        >
+          {feedback}
+        </p>
       )}
 
       {/* Data sovereignty & Export */}
@@ -833,6 +840,8 @@ export function SettingsView({
           </button>
           {embeddingTest.message && (
             <span
+              role={embeddingTest.state === 'error' ? 'alert' : 'status'}
+              aria-live={embeddingTest.state === 'error' ? 'assertive' : 'polite'}
               className={`text-xs ${
                 embeddingTest.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
               }`}
@@ -886,6 +895,8 @@ export function SettingsView({
           </button>
           {asrTest.message && (
             <span
+              role={asrTest.state === 'error' ? 'alert' : 'status'}
+              aria-live={asrTest.state === 'error' ? 'assertive' : 'polite'}
               className={`text-xs ${
                 asrTest.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
               }`}

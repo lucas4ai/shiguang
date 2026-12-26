@@ -21,6 +21,7 @@ import { SEARCH_DEBOUNCE_MS, createLatestOnly, debounce } from '../utils/searchQ
 import { loadSearchHistory } from '../utils/searchHistory';
 import { SEMANTIC_CANDIDATE_CAP, fuseSearchResults, semanticRecall } from '../utils/semanticRecall';
 import { extractSuggestedQueries, pickRecommendedDocs } from '../utils/searchRecommend';
+import { getRovingTabIndex, rovingTabIndex } from '../utils/rovingTabs';
 import {
   BILL_STATUS_LABELS,
   CONTACT_STATUS_LABELS,
@@ -179,6 +180,10 @@ export function SearchView({
   const [debouncedQuery, setDebouncedQuery] = useState(query);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [historyOnlyCount, setHistoryOnlyCount] = useState(0);
+  /** 查询失败（P0-11）：与「确实没结果」分开，并给出重试入口。 */
+  const [queryError, setQueryError] = useState<string | null>(null);
+  /** 重试计数：+1 触发同一防抖查询重新执行。 */
+  const [retryNonce, setRetryNonce] = useState(0);
   const [visibleCount, setVisibleCount] = useState(50);
   const [specFilter, setSpecFilter] = useState<string>('all');
   const [includeHistory, setIncludeHistory] = useState(false);
@@ -186,6 +191,7 @@ export function SearchView({
   const [rebuilding, setRebuilding] = useState(false);
   const [rebuildNote, setRebuildNote] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   // Keep the latest doc list for semantic candidate ids without re-querying on
   // every unrelated object patch (slice refresh changes `searchDocs` identity).
   const searchDocsRef = useRef(searchDocs);
@@ -224,8 +230,10 @@ export function SearchView({
     if (!trimmed) {
       setResults([]);
       setHistoryOnlyCount(0);
+      setQueryError(null);
       return;
     }
+    setQueryError(null);
     const semanticEnabled = semantic?.enabled ?? false;
     const retriever = semantic?.retriever;
     const docs = searchDocsRef.current;
@@ -259,12 +267,15 @@ export function SearchView({
         setHistoryOnlyCount(
           payload.withHistory ? Math.max(0, payload.withHistory.length - payload.main.length) : 0
         );
-      } catch {
+        setQueryError(null);
+      } catch (err) {
+        // 失败不静默（P0-11）：清空结果但保留「搜索失败」状态与重试入口。
         setResults([]);
         setHistoryOnlyCount(0);
+        setQueryError(err instanceof Error ? err.message : '搜索服务暂时不可用。');
       }
     })();
-  }, [active, debouncedQuery, includeHistory, onQuery, onQueryMeasured, runQuery, semantic?.enabled, semantic?.retriever]);
+  }, [active, debouncedQuery, includeHistory, onQuery, onQueryMeasured, runQuery, semantic?.enabled, semantic?.retriever, retryNonce]);
 
   useEffect(() => {
     setVisibleCount(50);
@@ -423,20 +434,33 @@ export function SearchView({
         {/* Quick category tabs + hot query suggestions shown in landing state */}
         {!hasQuery && (
           <div className="flex flex-col items-center gap-2.5 pt-0.5">
+            {/* 首屏筛选：与 UnderlineTabBar 同一套 roving tabindex + ←/→/Home/End（P0-11 ⑥）。 */}
             <div
               role="tablist"
               aria-label="按类型筛选"
               className="flex flex-wrap items-center justify-center gap-1"
             >
-              {FILTER_TABS.map((tab) => {
+              {FILTER_TABS.map((tab, index) => {
                 const active = specFilter === tab.id;
                 return (
                   <button
                     key={tab.id}
+                    ref={(el) => {
+                      tabRefs.current[index] = el;
+                    }}
                     type="button"
                     role="tab"
                     aria-selected={active}
+                    tabIndex={rovingTabIndex(active)}
+                    data-search-filter-tab={tab.id}
                     onClick={() => setSpecFilter(tab.id)}
+                    onKeyDown={(e) => {
+                      const next = getRovingTabIndex(index, e, FILTER_TABS.length);
+                      if (next === null) return;
+                      e.preventDefault();
+                      setSpecFilter(FILTER_TABS[next]!.id);
+                      tabRefs.current[next]?.focus();
+                    }}
                     className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                       active
                         ? 'bg-accent-soft text-accent'
@@ -620,7 +644,30 @@ export function SearchView({
             </p>
           )}
 
-          {filtered.length === 0 ? (
+          {queryError ? (
+            /* 失败与空结果分离（P0-11）：断网时明确说「搜索失败」并给重试，而不是「未找到」。 */
+            <div
+              role="alert"
+              data-search-error
+              className="py-16 px-4 text-center space-y-3"
+            >
+              <p className="text-base font-medium text-ink">搜索失败</p>
+              <p className="text-sm text-ink-muted">
+                查询没有完成，可能是本地服务暂时不可用。{queryError ? `（${queryError}）` : ''}
+              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  data-search-retry
+                  onClick={() => setRetryNonce((n) => n + 1)}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  重试搜索
+                </button>
+              </div>
+            </div>
+          ) : filtered.length === 0 ? (
             <div className="py-16 px-4 text-center space-y-3">
               <p className="text-base font-medium text-ink">未找到匹配的记录</p>
               <p className="text-sm text-ink-muted">
@@ -668,11 +715,12 @@ export function SearchView({
                 };
 
                 return (
-                  <button
+                  <div
                     key={doc.object_id}
-                    type="button"
-                    onClick={() => obj && onSelectObject(obj)}
-                    className="group w-full text-left py-4 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-xl hover:bg-surface transition-colors flex items-start gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                    role="group"
+                    data-search-result={doc.object_id}
+                    aria-label={`搜索结果：${doc.title}`}
+                    className="group w-full py-4 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-xl hover:bg-surface transition-colors flex items-start gap-4"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted tabular-nums">
@@ -736,17 +784,18 @@ export function SearchView({
                               {outgoingRefs.slice(0, 2).map((r, i) => (
                                 <React.Fragment key={`out-${i}`}>
                                   {i > 0 ? '、' : ''}
-                                  <span
-                                    role="link"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
+                                  <button
+                                    type="button"
+                                    data-search-result-ref={r.dst_id}
+                                    aria-label={`打开引用对象 ${refTitle(r.dst_id)}`}
+                                    onClick={() => {
                                       const target = objectsById[r.dst_id];
                                       if (target) onSelectObject(target);
                                     }}
-                                    className="text-accent hover:underline cursor-pointer"
+                                    className="rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                                   >
                                     {refTitle(r.dst_id)}
-                                  </span>
+                                  </button>
                                 </React.Fragment>
                               ))}
                               {outgoingRefs.length > 2 ? ` 等 ${outgoingRefs.length}` : ''}
@@ -758,17 +807,18 @@ export function SearchView({
                               {incomingRefs.slice(0, 2).map((r, i) => (
                                 <React.Fragment key={`in-${i}`}>
                                   {i > 0 ? '、' : ''}
-                                  <span
-                                    role="link"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
+                                  <button
+                                    type="button"
+                                    data-search-result-ref={r.src_id}
+                                    aria-label={`打开引用对象 ${refTitle(r.src_id)}`}
+                                    onClick={() => {
                                       const target = objectsById[r.src_id];
                                       if (target) onSelectObject(target);
                                     }}
-                                    className="text-accent hover:underline cursor-pointer"
+                                    className="rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                                   >
                                     {refTitle(r.src_id)}
-                                  </span>
+                                  </button>
                                 </React.Fragment>
                               ))}
                               {incomingRefs.length > 2 ? ` 等 ${incomingRefs.length}` : ''}
@@ -789,12 +839,23 @@ export function SearchView({
                           />
                         ) : (
                           <div className="w-16 h-16 rounded-lg border border-line bg-surface-muted flex items-center justify-center text-ink-muted">
-                            <ImageIcon className="w-4 h-4" />
+                            <ImageIcon className="w-4 h-4" aria-hidden="true" />
                           </div>
                         )}
                       </div>
                     )}
-                  </button>
+
+                    {/* 打开对象：整行唯一的导航按钮（P0-10，消除 button 嵌 button）。 */}
+                    <button
+                      type="button"
+                      data-search-result-open={doc.object_id}
+                      aria-label={`打开对象 ${doc.title}`}
+                      onClick={() => obj && onSelectObject(obj)}
+                      className="shrink-0 self-center rounded-md px-2.5 py-1.5 text-[11px] font-medium text-accent border border-line hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 transition-colors"
+                    >
+                      打开
+                    </button>
+                  </div>
                 );
               })}
             </div>

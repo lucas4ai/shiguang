@@ -85,7 +85,12 @@ export function DailySweepPanel({
       </div>
 
       {summary ? (
-        <div className="space-y-2 rounded-md border border-line bg-surface-muted/60 p-3">
+        <div
+          className="space-y-2 rounded-md border border-line bg-surface-muted/60 p-3"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
           <p className="text-xs font-medium text-ink" data-daily-sweep-summary>
             {summary.text}
           </p>

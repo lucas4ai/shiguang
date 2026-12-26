@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Image as ImageIcon,
   Video,
@@ -18,6 +18,18 @@ import type { BlobRecord, Modality } from '@shiguang/core';
 import { fileToBlobRecord, sha256Hex } from '../utils/crypto';
 import { streamTranscribeAudio } from '../services/aiClient';
 import { isParseableDoc, parseDoc, rememberExtractedText } from '../services/docParseClient';
+import { repository } from '../adapters/repository';
+import {
+  ATTACHMENT_TOO_LARGE_LABEL,
+  buildAttachmentSummaryLine,
+  describeAttachmentState,
+  stateFromParseFailure,
+  uploadPercent,
+  withAttachmentState,
+  withoutAttachmentState,
+  type AttachmentState,
+  type AttachmentStatusMap,
+} from '../utils/attachmentStatus';
 import { DocPreviewModal } from '../components/shared/DocPreviewModal';
 import { formatBytes } from '../utils/format';
 import { IdleDioramaOverlay } from '../components/IdleDioramaOverlay';
@@ -64,6 +76,11 @@ export interface CaptureSubmitPayload {
 export interface ComposerDraftHandle {
   restoreDraft: (text: string, blobs: BlobRecord[]) => void;
   focus: () => void;
+  /**
+   * `/api/ai/triage` 的 `unreadable`（P0-4 视觉降级）回写到对应附件的可见徽标：
+   * 「当前引擎不支持视觉输入」。按文件名匹配，未命中的附件保持原状态。
+   */
+  markUnreadable: (filenames: readonly string[]) => void;
 }
 
 interface CaptureComposerProps {
@@ -148,56 +165,63 @@ function MiniWaveform() {
 }
 
 /**
- * 一枚内联 @ 引用块：就是正文里的那一个 token（唯一呈现），光标落到块内时露出 × 可一次性移除。
+ * 镜像层里的引用块：**纯文本镜像**（P0-10）。
  *
- * 度量铁律：这个块出现在与 textarea 重叠的镜像层里，所以**不得改变任何字符进深**——
- * 它只是一串与原文逐个字符相同的文本（padding / 字重 / inline-block 都会破坏对齐，
- * 导致后续文字与 textarea 错位或重叠）。高亮底色只用 background + box-shadow 外扩。
- * × 按钮不参与布局（position: absolute，停在块首左上角，不盖住后续文字）。
- *
- * 为什么用光标而不用 hover：镜像层默认 pointer-events: none（否则会挡住 textarea 的
- * 点击定位与选区），所以镜像层里的块根本收不到 mouseenter；改用 textarea 的选区
- * 判断「光标是否落在本块」既可靠又能键盘操作。
+ * 度量铁律（object-ui-contract §4.5）：这个块与 textarea 重叠，所以不得改变任何字符进深
+ * ——它只是一串与原文逐个字符相同的文本。高亮底色只用 background + box-shadow 外扩，
+ * **不放任何可聚焦控件**：旧实现在 `aria-hidden="true"` 镜像层里渲染真 `<button>`，
+ * 对屏幕阅读器不可见且键盘无法到达。移除入口已移到 composer 下方真实的引用按钮条
+ * （`MentionReferenceBar`），镜像层只剩纯文本度量。
  */
-function MentionInlineToken({
-  segment,
-  pending,
-  active,
-  onRemove,
-}: {
-  segment: MentionSegment;
-  pending: boolean;
-  active: boolean;
-  onRemove: () => void;
-}) {
+function MentionMirrorToken({ segment }: { segment: MentionSegment }) {
   return (
-    <span
-      className={`sg-mention-token-wrap${active ? ' sg-mention-token-wrap--active' : ''}`}
-      data-mention-segment="mention"
-    >
+    <span className="sg-mention-token-wrap" data-mention-segment="mention">
       <span className="sg-mention-token">{segment.text}</span>
-      {!pending && (
-        <button
-          type="button"
-          data-mention-remove={segment.objectId ?? 'raw'}
-          aria-label={`移除引用 ${segment.text.replace(/^@/, '')}`}
-          title={`移除引用 ${segment.text.replace(/^@/, '')}`}
-          onMouseDown={(e) => {
-            // 不让按钮抢走 textarea 的选区 / 焦点
-            e.preventDefault();
-            e.stopPropagation();
-          }}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onRemove();
-          }}
-          className="sg-mention-remove"
-        >
-          <X className="w-2.5 h-2.5" aria-hidden="true" />
-        </button>
-      )}
     </span>
+  );
+}
+
+/**
+ * composer 下方的「引用：@A ×、@B ×」真实按钮条（P0-10）。
+ * 每个可移除引用一个真 `<button aria-label="移除引用 @A">`，与镜像层解耦：
+ * 镜像层仍是 aria-hidden 的纯文本度量层，这里才是键盘与读屏的移除入口。
+ */
+function MentionReferenceBar({
+  segments,
+  onRemove,
+  className = '',
+}: {
+  segments: MentionSegment[];
+  onRemove: (segment: MentionSegment) => void;
+  className?: string;
+}) {
+  if (segments.length === 0) return null;
+  return (
+    <div
+      data-mention-reference-bar
+      role="group"
+      aria-label={`已引用 ${segments.length} 个对象`}
+      className={`flex flex-wrap items-center gap-1.5 ${className}`}
+    >
+      <span className="text-[11px] text-ink-muted">引用：</span>
+      {segments.map((segment) => {
+        const label = segment.text.replace(/^@/, '');
+        return (
+          <button
+            key={`${segment.start}-${segment.objectId ?? 'raw'}`}
+            type="button"
+            data-mention-remove={segment.objectId ?? 'raw'}
+            aria-label={`移除引用 ${label}`}
+            title={`移除引用 ${label}`}
+            onClick={() => onRemove(segment)}
+            className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] text-ink-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent transition-colors"
+          >
+            <span className="truncate max-w-[160px]">{segment.text}</span>
+            <X className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -218,6 +242,10 @@ export function CaptureComposer({
   onSubmit,
 }: CaptureComposerProps) {
   const isBottom = variant === 'bottom';
+  // P0-10：KeepAlivePane 保活会让多个 composer 同时存在（首页/类型页/对象页/搜索页），
+  // 固定 id 会重复并把 `<label htmlFor>` 绑到 DOM 中首个（可能是 hidden 的）实例。
+  // useId 保证每个实例唯一，label 关联不再错乱。
+  const inputId = useId();
   // All internal text updates also notify a controlled parent (search scope).
   const setText = (next: string | ((prev: string) => string)) => {
     const resolved = typeof next === 'function' ? next(text) : next;
@@ -229,6 +257,21 @@ export function CaptureComposer({
   }, [textValue]);
   const [text, setTextState] = useState('');
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+
+  // ---- 附件状态（P0-3）：必须先于 composer handle 声明，handle.markUnreadable 会读它 ----
+  const [attachments, setAttachments] = useState<BlobRecord[]>([]);
+  /** 每个附件的可见状态：上传中 / 已上传 / 解析中 / 已解析 / 解析失败 / 不可读 / 超限。 */
+  const [attachmentStatus, setAttachmentStatus] = useState<AttachmentStatusMap>(() => new Map());
+  // 派生值（容器 aria-busy / 提交可用性 / 最终汇总播报）
+  const attachmentStates = attachments
+    .map((att) => attachmentStatus.get(att.blob_id))
+    .filter((state): state is AttachmentState => Boolean(state));
+  const attachmentBusy = attachmentStates.some(
+    (state) => describeAttachmentState(state)?.pending ?? false
+  );
+  const attachmentSummary = buildAttachmentSummaryLine(attachmentStates);
+  const attachmentsRef = useRef(attachments);
+  attachmentsRef.current = attachments;
 
   // Expose imperative draft restoration (rejecting an AI result puts the
   // original text + attachments back into this composer).
@@ -247,6 +290,21 @@ export function CaptureComposer({
         setTypeBeatParity(null);
       },
       focus: () => textareaRef.current?.focus(),
+      markUnreadable: (filenames) => {
+        const targets = filenames
+          .map((name) => name.trim())
+          .filter((name): name is string => Boolean(name));
+        if (targets.length === 0) return;
+        setAttachmentStatus((prev) => {
+          let next: AttachmentStatusMap = prev;
+          for (const att of attachmentsRef.current) {
+            const filename = (att.filename || '').trim();
+            if (!filename || !targets.includes(filename)) continue;
+            next = withAttachmentState(next, att.blob_id, { status: 'unreadable' });
+          }
+          return next;
+        });
+      },
     };
     controllerRef.current = handle;
     return () => {
@@ -254,7 +312,6 @@ export function CaptureComposer({
     };
   }, [controllerRef, onTextChange]);
   const [mentionIndex, setMentionIndex] = useState(0);
-  const [attachments, setAttachments] = useState<BlobRecord[]>([]);
   const [dragKind, setDragKind] = useState<DropKind | null>(null);
   const [buttonDropTarget, setButtonDropTarget] = useState<'file' | null>(null);
   const [hovered, setHovered] = useState(false);
@@ -449,19 +506,83 @@ export function CaptureComposer({
       }
       return merged;
     });
-    // ADR-016：添加文档附件后自动在本机解析正文，供本轮 triage 注入；失败静默。
     for (const item of next) {
-      if (!isParseableDoc(item)) continue;
-      void parseDoc(item.blob_id)
-        .then((result) => {
-          if (result.ok && result.text_markdown) {
-            rememberExtractedText(item.blob_id, result.text_markdown);
-          }
-        })
-        .catch(() => undefined);
+      void runAttachmentPipeline(item);
     }
     wokeByHoverRef.current = false;
     textareaRef.current?.focus();
+  };
+
+  /**
+   * 单个附件的可见流水线（P0-3，失败绝不静默）：
+   * 上传（>4MB 原始字节通道带百分比）→ 已上传 → 解析正文 → 已解析 / 解析失败。
+   * 解析失败保留下「未解析正文，AI 仅能读文件名」+ 重试（重调 `parseDoc`）。
+   */
+  const runAttachmentPipeline = async (item: BlobRecord) => {
+    const blobId = item.blob_id;
+    setAttachmentStatus((prev) =>
+      withAttachmentState(prev, blobId, { status: 'uploading', progress: 0 })
+    );
+    try {
+      const outcome = await repository.uploadBlobWithProgress(
+        item,
+        (written, total, percent) => {
+          setAttachmentStatus((prev) =>
+            withAttachmentState(prev, blobId, {
+              status: 'uploading',
+              progress: percent ?? uploadPercent(written, total),
+            })
+          );
+        }
+      );
+      setAttachmentStatus((prev) =>
+        withAttachmentState(prev, blobId, {
+          status: 'uploaded',
+          ...(outcome === 'inline' ? { message: '提交后随本轮一并落库' } : {}),
+        })
+      );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '网络异常';
+      // 服务端 413 / payload_too_large 归入「超限」，不混成通用的「解析失败」。
+      const tooLarge = /413|payload_too_large|超过.*MB/i.test(message);
+      setAttachmentStatus((prev) =>
+        withAttachmentState(prev, blobId, {
+          status: tooLarge ? 'too_large' : 'parse_failed',
+          message: tooLarge ? ATTACHMENT_TOO_LARGE_LABEL : `上传失败：${message}`,
+        })
+      );
+      return;
+    }
+    if (!isParseableDoc(item)) return;
+    await parseAttachmentDocument(item);
+  };
+
+  /**
+   * 解析正文（ADR-016）：成功记住正文供本轮 triage 注入；失败落到可见的
+   * `parse_failed`（「未解析正文，AI 仅能读文件名」）并给出重试入口。
+   */
+  const parseAttachmentDocument = async (item: BlobRecord) => {
+    const blobId = item.blob_id;
+    setAttachmentStatus((prev) => withAttachmentState(prev, blobId, { status: 'parsing' }));
+    try {
+      const result = await parseDoc(blobId);
+      if (result.ok) {
+        if (result.text_markdown) rememberExtractedText(blobId, result.text_markdown);
+        setAttachmentStatus((prev) => withAttachmentState(prev, blobId, { status: 'parsed' }));
+        return;
+      }
+      setAttachmentStatus((prev) =>
+        withAttachmentState(prev, blobId, stateFromParseFailure(result.reason, result.message))
+      );
+    } catch (err) {
+      setAttachmentStatus((prev) =>
+        withAttachmentState(prev, blobId, stateFromParseFailure(undefined, err instanceof Error ? err.message : undefined))
+      );
+    }
+  };
+
+  const retryAttachmentParse = (item: BlobRecord) => {
+    void parseAttachmentDocument(item);
   };
 
   const handleDropPayload = async (
@@ -640,7 +761,14 @@ export function CaptureComposer({
   };
 
   const canSubmit =
-    !submitting && !recording && !transcribing && (text.trim().length > 0 || attachments.length > 0);
+    !submitting &&
+    !recording &&
+    !transcribing &&
+    !attachmentBusy &&
+    (text.trim().length > 0 ||
+      attachments.some(
+        (att) => attachmentStatus.get(att.blob_id)?.status !== 'uploading'
+      ));
 
   const mentionFiltered = mentionCandidates && mentionQuery !== null
     ? mentionCandidates
@@ -665,9 +793,9 @@ export function CaptureComposer({
   };
 
   /**
-   * @ 引用的唯一呈现：正文内联高亮块。
-   * - `mentionSegments`：镜像层把每个 `@标题 前缀` 整块高亮成 chip 底色 + 自带 × 移除按钮；
-   * - 不再有额外的 chip 条，同一引用只渲染一次。
+   * @ 引用分两层（P0-10）：
+   * - `mentionSegments`：**镜像层**只画与 textarea 逐字符对齐的纯文本高亮块（度量铁律 §4.5）；
+   * - `mentionRefs`：composer 下方真实的「引用：@A ×」按钮条，键盘与读屏的移除入口。
    * 提交文本保持 `@标题 前缀` 不变，`parseObjectReferences` 链路无需改动。
    */
   const mentionSegments = useMemo(
@@ -675,20 +803,14 @@ export function CaptureComposer({
     [text, mentionCandidates]
   );
   const hasMentionSegments = mentionSegments.some((seg) => seg.kind === 'mention');
-  /**
-   * 光标落在哪个引用块里（含紧贴块尾处）就激活那一块，露出 × 按钮。
-   * 只有在焦点位于输入框时激活，避免失焦后残留。
-   */
-  const activeMentionStart = useMemo(() => {
-    if (!focused) return null;
-    const hit = mentionSegments.find(
-      (seg) => seg.kind === 'mention' && caretIdx >= seg.start && caretIdx <= seg.end
-    );
-    return hit ? hit.start : null;
-  }, [focused, caretIdx, mentionSegments]);
   // 语音转写实时叠加时 textarea 显示的是另一个字符串，镜像层映射不上，先关掉高亮。
   const liveTranscribing = recording && recordMode === 'transcribe';
   const showMentionLayer = hasMentionSegments && !liveTranscribing;
+  /** 可移除的引用（同一对象被引用两次时逐块列出，按 start 定位删除）。 */
+  const mentionRefs = useMemo(
+    () => (liveTranscribing ? [] : mentionSegments.filter((seg) => seg.kind === 'mention')),
+    [liveTranscribing, mentionSegments]
+  );
 
   // textarea 内部滚动（超过 3 行的多行输入）时同步镜像层偏移；换行/换字导致
   // scrollTop 变化也跟着走，避免两个层错行。
@@ -745,6 +867,7 @@ export function CaptureComposer({
     });
     if (clearOnSubmit) setText('');
     setAttachments([]);
+    setAttachmentStatus(new Map());
     setIsTyping(false);
     setCaretIdx(0);
     setCaretPos(null);
@@ -770,6 +893,8 @@ export function CaptureComposer({
         .map((att) => att.blob_id)
     );
   }, [visionAvailable, attachments]);
+
+  // 附件状态派生：容器 `aria-busy`、提交可用性、最终汇总播报文本（P0-3）。
 
   // Synchronously exit idle diorama on focus/engagement; wait calmly after blur before re-entering ambient scene
   useEffect(() => {
@@ -1036,15 +1161,23 @@ export function CaptureComposer({
           }}
         />
 
-        {/* Mixed attachment previews */}
+        {/* Mixed attachment previews：每个附件一行可见状态（P0-3） */}
         {attachments.length > 0 && (
-          <div className="flex flex-wrap gap-2.5 px-4 sm:px-5 pt-4">
+          <div
+            data-attachment-strip
+            aria-busy={attachmentBusy}
+            className="flex flex-wrap gap-2.5 px-4 sm:px-5 pt-4"
+          >
             {attachments.map((att) => {
               const kind = getAttachmentKind(att.mime_type);
+              const state = attachmentStatus.get(att.blob_id);
+              const described = describeAttachmentState(state);
               return (
                 <div
                   key={att.blob_id}
-                  className="sg-media-tile relative group rounded-lg border border-line bg-canvas overflow-hidden"
+                  data-attachment-tile={att.blob_id}
+                  data-attachment-status={state?.status ?? 'pending'}
+                  className="sg-media-tile relative group rounded-lg border border-line bg-canvas overflow-hidden flex flex-col"
                 >
                   {kind === 'image' && att.data_url ? (
                     <img
@@ -1069,7 +1202,7 @@ export function CaptureComposer({
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 px-3 py-2.5 pr-8 max-w-[200px]">
+                    <div className="flex items-center gap-2 px-3 py-2.5 pr-8 max-w-[220px]">
                       <FileText className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-ink truncate">
@@ -1091,12 +1224,46 @@ export function CaptureComposer({
                     </div>
                   )}
 
+                  {/* 逐文件状态行：上传百分比 / 解析中 / 失败徽标 / 不可读 / 超限。 */}
+                  {described && (
+                    <div
+                      data-attachment-status-line
+                      className={`flex flex-wrap items-center gap-1.5 border-t border-line px-2 py-1 text-[11px] leading-tight ${
+                        described.tone === 'failed'
+                          ? 'text-red-600 dark:text-red-400 bg-red-50/60 dark:bg-red-950/30'
+                          : described.tone === 'degraded'
+                            ? 'text-amber-700 dark:text-amber-300 bg-amber-50/60 dark:bg-amber-950/30'
+                            : described.tone === 'pending'
+                              ? 'text-ink-secondary'
+                              : 'text-ink-muted'
+                      }`}
+                    >
+                      {described.pending && (
+                        <Loader2 className="w-3 h-3 shrink-0 animate-spin" aria-hidden="true" />
+                      )}
+                      <span>{described.label}</span>
+                      {described.retryable && (
+                        <button
+                          type="button"
+                          data-attachment-retry={att.blob_id}
+                          onClick={() => retryAttachmentParse(att)}
+                          className="font-medium text-accent hover:underline"
+                        >
+                          重试
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   <button
                     type="button"
                     aria-label={`移除 ${att.filename || '附件'}`}
-                    onClick={() =>
-                      setAttachments((prev) => prev.filter((item) => item.blob_id !== att.blob_id))
-                    }
+                    onClick={() => {
+                      setAttachments((prev) =>
+                        prev.filter((item) => item.blob_id !== att.blob_id)
+                      );
+                      setAttachmentStatus((prev) => withoutAttachmentState(prev, att.blob_id));
+                    }}
                     className="absolute z-10 right-1.5 top-1.5 rounded-full bg-ink/75 p-1 text-surface hover:bg-ink transition-colors"
                   >
                     <X className="w-3 h-3" />
@@ -1114,6 +1281,15 @@ export function CaptureComposer({
                 </div>
               );
             })}
+            {/* 状态汇总：中间态不预先播报，全部结束后只播报一次。 */}
+            <p
+              role="status"
+              aria-live="polite"
+              data-attachment-summary
+              className={`basis-full text-[11px] leading-tight ${attachmentSummary ? 'text-ink-muted' : 'sr-only'}`}
+            >
+              {attachmentSummary ?? ''}
+            </p>
           </div>
         )}
 
@@ -1123,7 +1299,7 @@ export function CaptureComposer({
             isBottom ? 'px-4 sm:px-5 pt-2 pb-1' : 'px-5 sm:px-6 pt-5 pb-2.5'
           }`}
         >
-          <label htmlFor="main-capture-input" className="sr-only">
+          <label htmlFor={inputId} className="sr-only">
             输入内容
           </label>
 
@@ -1193,13 +1369,7 @@ export function CaptureComposer({
                 <div className="sg-mention-layer-inner" style={{ transform: `translateY(${-mentionScrollTop}px)` }}>
                 {mentionSegments.map((seg, i) =>
                   seg.kind === 'mention' ? (
-                    <MentionInlineToken
-                      key={`${i}-${seg.start}`}
-                      segment={seg}
-                      pending={mentionQuery !== null}
-                      active={activeMentionStart === seg.start}
-                      onRemove={() => removeMentionBlock(seg)}
-                    />
+                    <MentionMirrorToken key={`${i}-${seg.start}`} segment={seg} />
                   ) : (
                     <span key={i}>{seg.text}</span>
                   )
@@ -1210,7 +1380,7 @@ export function CaptureComposer({
 
             <textarea
             ref={textareaRef}
-            id="main-capture-input"
+            id={inputId}
             rows={isBottom ? 1 : 3}
             value={
               recording && recordMode === 'transcribe'
@@ -1302,6 +1472,16 @@ export function CaptureComposer({
           {/* Subtle glowing typing wave beam along the bottom edge of the text area */}
           <div className="sg-typing-beam" aria-hidden="true" />
         </div>
+
+        {/* 引用按钮条（P0-10）：真实 `<button>`，Tab 可达、Enter 删除；
+            镜像层保持 aria-hidden 纯文本度量不动（§4.5）。 */}
+        {mentionRefs.length > 0 && (
+          <MentionReferenceBar
+            segments={mentionRefs}
+            onRemove={removeMentionBlock}
+            className={`px-4 sm:px-5 pb-1 ${isBottom ? 'pt-0' : 'pt-0'}`}
+          />
+        )}
 
         {errorMsg && (
           <p className="px-4 sm:px-5 pb-2 text-xs text-red-600 dark:text-red-400" role="alert">

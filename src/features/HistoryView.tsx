@@ -9,6 +9,7 @@ import {
   type ShiguangObject,
   type SyncOp,
 } from '@shiguang/core';
+import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import { ActivityTimelineView } from './ActivityTimelineView';
 import {
   MODALITY_LABELS,
@@ -54,6 +55,17 @@ export function HistoryView({
     [rawEntries, processingRuns, syncOps, activityLogs, objectsById]
   );
 
+  const historyTabs = useMemo(
+    () => [
+      { id: 'timeline', label: '操作时间线', count: timelineEntries.length },
+      { id: 'raw', label: '原始输入', count: rawEntries.length },
+      { id: 'runs', label: 'AI 流水线', count: processingRuns.length },
+      // OpLog 与快照页签的计数保留「N / M」口径（快照数来自 props.snapshots）。
+      { id: 'oplog', label: 'OpLog 与快照', count: syncOps.length + snapshots.length },
+    ],
+    [timelineEntries.length, rawEntries.length, processingRuns.length, syncOps.length, snapshots.length]
+  );
+
   const visibleOps = syncOps.filter((op) =>
     actorFilter === 'all' ? true : op.actor_kind === actorFilter
   );
@@ -96,31 +108,23 @@ export function HistoryView({
       </div>
 
       {snapNote && (
-        <p className="text-xs text-accent bg-accent-soft rounded-md px-3.5 py-2">{snapNote}</p>
+        <p
+          role="status"
+          aria-live="polite"
+          data-history-snap-note
+          className="text-xs text-accent bg-accent-soft rounded-md px-3.5 py-2"
+        >
+          {snapNote}
+        </p>
       )}
 
-      {/* Sub-navigation */}
-      <div className="flex items-center gap-6 border-b border-line text-sm overflow-x-auto">
-        {[
-          { id: 'timeline', label: `操作时间线 (${timelineEntries.length})` },
-          { id: 'raw', label: `原始输入 (${rawEntries.length})` },
-          { id: 'runs', label: `AI 流水线 (${processingRuns.length})` },
-          { id: 'oplog', label: `OpLog 与快照 (${syncOps.length} / ${snapshots.length})` },
-        ].map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id as 'timeline' | 'raw' | 'runs' | 'oplog')}
-            className={`py-2.5 border-b-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${
-              tab === item.id
-                ? 'border-accent text-ink font-medium'
-                : 'border-transparent text-ink-muted hover:text-ink'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {/* Sub-navigation：统一 `UnderlineTabBar`（roving tabindex + ←/→/Home/End，P0-11） */}
+      <UnderlineTabBar
+        items={historyTabs}
+        activeId={tab}
+        onChange={(id) => setTab(id as 'timeline' | 'raw' | 'runs' | 'oplog')}
+        ariaLabel="切换历史视图"
+      />
 
       {tab === 'timeline' && (
         <ActivityTimelineView
