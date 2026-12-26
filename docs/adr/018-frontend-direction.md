@@ -67,13 +67,13 @@ P1 只在 P0 之后做，因为首页三秒面板的数据源（`loadDueReminder
 
 ### D-018.6 真实缺陷的处理归属：后端修契约，前端修告知
 
-| 缺陷 | 归属 | 不可妥协的约束 |
-| --- | --- | --- |
-| 视觉输入上游 400 | 服务端 | 把「上游拒绝 image content」映射成**正常 200 + `unreadable` 附件说明**（而不是 400 `invalid_request`），前端 tile 显示「不可读」徽标；不得因模型能力不足而静默丢附件 |
-| 自定义 spec 脏字段 | 客户端 + core | 落库前按 `payload_schema.properties` 裁剪并记 correction；不改 `additionalProperties` 语义 |
-| 敏感信息复述 | prompt + 客户端 | prompt 增加「不复述敏感值原文」，客户端对 answer 做兜底脱敏（命中卡号/证件号模式时替换为尾号） |
-| citations 缺失 | prompt + 客户端 | prompt 对 object 作用域强制 `{text, citations}`；客户端在 `targetObjectId` 存在且模型未给 citations 时补一条当前对象引用（真实 id，不编造 fields） |
-| 到点提醒不主动 | 客户端 | 可见时 60s tick，复用现有 30s 冷却与幂等 ack；**不引入后台定时器 / 系统通知** |
+| 缺陷 | 归属 | 实施项 | 不可妥协的约束 |
+| --- | --- | --- | --- |
+| 视觉输入上游 400 | 服务端 | P0-4 | 把「上游拒绝 image content」映射成**正常 200 + `unreadable` 附件说明**（而不是 400 `invalid_request`），前端 tile 显示「不可读」徽标；不得因模型能力不足而静默丢附件 |
+| 自定义 spec 脏字段 | 客户端 + core | P0-5 | 落库前按 `payload_schema.properties` 裁剪并记 correction；不改 `additionalProperties` 语义 |
+| 敏感信息复述 | prompt + 客户端 | P0-7 | prompt 增加「不复述敏感值原文」，客户端对 answer 做兜底脱敏（命中卡号/证件号模式时替换为尾号） |
+| citations 缺失 | prompt + 客户端 | P0-2 | prompt 对 object 作用域强制 `{text, citations}`；客户端在 `targetObjectId` 存在且模型未给 citations 时补一条当前对象引用（真实 id，不编造 fields） |
+| 到点提醒不主动 | 客户端 | P0-6 | 可见时 60s tick，复用现有 30s 冷却与幂等 ack；**不引入后台定时器 / 系统通知** |
 
 ### D-018.7 视觉方向：光格 token 是替换数值，不是新增层
 

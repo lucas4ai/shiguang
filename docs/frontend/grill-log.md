@@ -137,7 +137,7 @@
 
 - 不做任务执行可视化 / 实时围观 / 中断（owner 否决，`docs/audit/roadmap-commercial.md:71`）。
 - 不做系统通知、后台常驻定时器、自动画像 / 自动启用偏好。
-- 不接 `/api/health` 到 UI（P0-11 只接 `/api/repo/health` 的一行状态）。
+- 不接 `/api/health` 到 UI（P0-9 只接 `/api/repo/health` 的一行状态）。
 - 不做 recurrence 展开器（`calendar-design §12-1` 保留为「本期不展开，只画本次 + Repeat 图标」，进阶段 3）。
 - 不做日历拖拽改期 / 拖边改时长（`calendar-design §11 阶段 2`），本期靠一句话改期。
 - 不做多端同步传输层（ADR-008 §7 未实现），设置页只留只读说明。
