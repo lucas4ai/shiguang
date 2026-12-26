@@ -1,0 +1,28 @@
+# Build context exclusions for the Shiguang image.
+# Keep the context lean and guarantee no secrets/dev junk can enter the image.
+
+# dependencies & build output (regenerated inside the image)
+node_modules/
+dist/
+server.js
+build/
+coverage/
+
+# git & VCS
+.git/
+.gitignore
+
+# secrets — NEVER baked into the image (inject at runtime via -e)
+.env
+.env.*
+!.env.example
+
+# local debug / QA artifacts
+*.log
+.DS_Store
+review-report-*.md
+docs/qa/
+docs/audit/
+
+# local tooling scratch
+data/

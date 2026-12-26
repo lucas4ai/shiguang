@@ -1,0 +1,98 @@
+# ---------------------------------------------------------------------------
+# Deploy image — build the Shiguang Docker image and publish it.
+#
+# Primary path: push to `main` or a `v*` tag → image is built and pushed to
+# GHCR (ghcr.io/lucas4ai/shiguang). The VPS then pulls the image
+# (`docker pull ghcr.io/lucas4ai/shiguang:latest`) — see docs/deployment/README.md.
+#
+# FALLBACK PATH: if this repository does not have GHCR package-write
+# permission (`packages: write` below), the `push-ghcr` job fails. That is
+# expected — in that case use the `image-artifact` job's tarball:
+#   1. download the `shiguang-image.tar` artifact from this run,
+#   2. scp it to the VPS, `docker load -i shiguang-image.tar`,
+#   3. run scripts/deploy-vps.sh (it detects a local image when no git
+#      reachable, see docs/deployment/README.md), or build on the VPS
+#      directly with `docker build -t shiguang:<tag> .`.
+# ---------------------------------------------------------------------------
+name: deploy-image
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Build once; also saves the image as a tar artifact (fallback path).
+  build:
+    name: build image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check (typecheck, test, build)
+        run: pnpm check
+
+      - name: Build Docker image
+        run: |
+          docker build -t shiguang:${{ github.sha }} \
+            -t shiguang:${{ github.ref_name }} .
+
+      - name: Save image tar (fallback artifact)
+        run: |
+          mkdir -p artifacts
+          docker save -o artifacts/shiguang-image.tar \
+            shiguang:${{ github.sha }} shiguang:${{ github.ref_name }}
+
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shiguang-image
+          path: artifacts/shiguang-image.tar
+          retention-days: 14
+
+  # Push to GHCR. Needs `packages: write`; on permission failure this job
+  # fails and the artifact tarball from `build` is the fallback (see header).
+  push-ghcr:
+    name: push to GHCR
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          # keep full sha tag for reproducibility + movable tags
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
