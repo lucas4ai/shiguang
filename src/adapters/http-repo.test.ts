@@ -452,6 +452,44 @@ test('F-03 HttpRepository.putBlob uses raw endpoint above the inline cap and pre
   assert.equal(meta?.size_bytes, payload.byteLength);
 });
 
+test('P0-3 uploadBlobWithProgress streams raw bytes with progress and reports 100%', async () => {
+  const harness = await startHarness();
+  const { http: repo } = harness;
+  const payload = crypto.randomBytes(2.5 * 1024 * 1024);
+  const digest = crypto.createHash('sha256').update(payload).digest('hex');
+  const blobId = `blob:sha256:${digest}`;
+  const progress: Array<{ written: number; total: number; percent?: number }> = [];
+  const outcome = await repo.uploadBlobWithProgress(
+    {
+      blob_id: blobId,
+      mime_type: 'application/pdf',
+      size_bytes: payload.byteLength,
+      filename: 'report.pdf',
+      data_url: `data:application/pdf;base64,${payload.toString('base64')}`,
+      local_state: 'present',
+      created_at: '2026-01-01T00:00:00.000Z',
+    },
+    (written, total, percent) => progress.push({ written, total, percent })
+  );
+  assert.equal(outcome, 'uploaded');
+  assert.equal(progress.length > 1, true);
+  assert.deepEqual(progress[0], { written: 0, total: payload.byteLength, percent: 0 });
+  assert.deepEqual(progress[progress.length - 1], {
+    written: payload.byteLength,
+    total: payload.byteLength,
+    percent: 100,
+  });
+  // Progress is monotonic — the state machine renders it directly.
+  for (let i = 1; i < progress.length; i += 1) {
+    assert.equal(progress[i]!.written >= progress[i - 1]!.written, true);
+  }
+  const stored = await repo.getBlob(blobId);
+  assert.equal(stored?.filename, 'report.pdf');
+  const raw = await fetch(`${harness.base}/api/repo/blobs/${encodeURIComponent(blobId)}/raw`);
+  assert.equal(raw.status, 200);
+  assert.equal(Buffer.from(await raw.arrayBuffer()).equals(payload), true);
+});
+
 test('F-05 two stale clients + one fresh client: 409 auto-merge preserves field union without loss', async () => {
   const harness = await startHarness();
   const base = makeObject({

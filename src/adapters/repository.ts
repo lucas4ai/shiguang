@@ -1,10 +1,11 @@
 import type {
   ActivityLog,
+  BlobRecord,
   ObjectEmbedding,
   ShiguangRepository,
 } from '@shiguang/core';
 import { IndexedDBRepository } from './indexeddb-repo';
-import { HttpRepository } from './http-repo';
+import { HttpRepository, type BlobUploadProgress } from './http-repo';
 
 // Re-exported so `App.tsx` can keep importing the defaults from the adapter
 // entry point regardless of which repository implementation is active.
@@ -16,6 +17,8 @@ export {
   mergeEmbeddingSettings,
 } from './indexeddb-repo';
 
+export type { BlobUploadProgress } from './http-repo';
+
 /**
  * The concrete repository surface used by `App.tsx` / `semanticRetriever.ts`:
  * the shared `ShiguangRepository` contract plus the extra stores that the
@@ -23,6 +26,18 @@ export {
  * activity log, boot seeding).
  */
 export interface AppRepository extends ShiguangRepository {
+  /**
+   * Progress-aware raw upload (P0-3). Sends the whole `BlobRecord` the browser
+   * just built (attachments are only persisted on submit, so the record does
+   * not exist server-side yet). Resolves `'inline'` when the repository has no
+   * raw upload channel (IndexedDB escape hatch / small base64 record) — callers
+   * then treat the attachment as `uploaded` immediately, because the submit
+   * path persists it anyway.
+   */
+  uploadBlobWithProgress: (
+    blob: BlobRecord,
+    onProgress?: BlobUploadProgress
+  ) => Promise<'uploaded' | 'inline'>;
   ensureSeeded(): Promise<void>;
   getMeta<T>(key: string): Promise<T | null>;
   setMeta<T>(key: string, value: T): Promise<void>;

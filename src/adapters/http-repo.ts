@@ -65,8 +65,54 @@ interface RequestOptions {
   allowNotFound?: boolean;
 }
 
+/**
+ * Progress callback for the raw byte channel (P0-3). `percent` is 0–100 and
+ * stays `undefined` while the total size is unknown (chunk-less streams).
+ */
+export type BlobUploadProgress = (written: number, total: number, percent?: number) => void;
+
+export interface PutBlobOptions {
+  onProgress?: BlobUploadProgress;
+}
+
 /** Server-side inline data_url cap (POST /blobs); larger bytes go raw. */
 const INLINE_BLOB_LIMIT_BYTES = 512 * 1024;
+
+/** Raw channel upload chunk (keeps progress callbacks frequent but cheap). */
+const UPLOAD_CHUNK_BYTES = 1024 * 1024;
+
+/**
+ * Wraps a `Blob` into a `ReadableStream` chunked at 1MB and reports cumulative
+ * progress after each chunk is pulled. Content-Length is still sent implicitly
+ * because the wrapped stream has a known `size` via the `Blob` (the browser sets
+ * it from the `Blob`-derived stream when available).
+ */
+function streamBlobWithProgress(
+  body: Blob,
+  total: number,
+  onProgress: BlobUploadProgress
+): ReadableStream<Uint8Array> {
+  let offset = 0;
+  onProgress(0, total, total > 0 ? 0 : undefined);
+  return new ReadableStream<Uint8Array>({
+    async pull(controller: ReadableStreamDefaultController<Uint8Array>) {
+      if (offset >= body.size) {
+        onProgress(total, total, total > 0 ? 100 : undefined);
+        controller.close();
+        return;
+      }
+      const slice = body.slice(offset, Math.min(offset + UPLOAD_CHUNK_BYTES, body.size));
+      const bytes = new Uint8Array(await slice.arrayBuffer());
+      offset += bytes.byteLength;
+      controller.enqueue(bytes);
+      onProgress(
+        offset,
+        total,
+        total > 0 ? Math.min(100, Math.round((offset / total) * 100)) : undefined
+      );
+    },
+  });
+}
 const BATCH_MAX_OPS = 500;
 
 export type RepoBatchOpName =
@@ -522,33 +568,57 @@ export class HttpRepository implements ShiguangRepository {
     return (await this.request<BlobRecord[]>('GET', '/blobs')) ?? [];
   }
 
-  async putBlob(blob: BlobRecord): Promise<void> {
+  async putBlob(blob: BlobRecord, options: PutBlobOptions = {}): Promise<void> {
+    // Reads the File once: `getPendingBlobFile` must be consumed either way,
+    // and the raw channel needs the exact bytes it registered.
     const pendingFile = getPendingBlobFile(blob.blob_id);
     const decoded = parseBlobDataUrl(blob.data_url);
     const inlineBytes = decoded?.bytes.byteLength ?? 0;
-    const rawBody: BodyInit | null = pendingFile
+    const rawBody: Blob | null = pendingFile
       ? pendingFile
       : decoded && inlineBytes > INLINE_BLOB_LIMIT_BYTES
-        ? (decoded.bytes as unknown as BodyInit)
+        ? new Blob([decoded.bytes as unknown as BlobPart])
         : null;
     if (rawBody) {
-      await this.putBlobRaw(blob, rawBody);
+      await this.putBlobRaw(blob, rawBody, options.onProgress);
       clearPendingBlobFile(blob.blob_id);
       return;
     }
     await this.enqueueWrite('putBlob', blob);
   }
 
-  private async putBlobRaw(blob: BlobRecord, body: BodyInit): Promise<void> {
+  /**
+   * Raw byte upload (F-03) with real progress (P0-3).
+   *
+   * `fetch` has no upload-progress event, so when a progress listener is
+   * attached the body becomes a `ReadableStream` that reports how many bytes
+   * the browser actually pulled out of it (this is as close to `XMLHttpRequest`
+   * `upload.onprogress` as `fetch` allows without a new dependency). Without a
+   * listener the plain `Blob` body is used, so existing callers are byte-identical.
+   */
+  private async putBlobRaw(
+    blob: BlobRecord,
+    body: Blob,
+    onProgress?: BlobUploadProgress
+  ): Promise<void> {
     const params = new URLSearchParams();
     if (blob.filename) params.set('filename', blob.filename);
     if (blob.created_at) params.set('created_at', blob.created_at);
     const query = params.toString();
     const path = `/blobs/raw${query ? `?${query}` : ''}`;
-    const response = await this.sendRaw('POST', path, {
+    const total = typeof body.size === 'number' ? body.size : 0;
+    const init: RequestInit & { duplex?: 'half' } = {
       headers: { 'Content-Type': blob.mime_type || 'application/octet-stream' },
-      body,
-    });
+    };
+    if (onProgress) {
+      init.body = streamBlobWithProgress(body, total, onProgress);
+      // Required by fetch implementations (Node undici, Chrome) when the body
+      // is a stream instead of a Blob; ignored by others.
+      init.duplex = 'half';
+    } else {
+      init.body = body;
+    }
+    const response = await this.sendRaw('POST', path, init);
     if (!response.ok) {
       const detail = await this.errorDetail(response);
       throw new Error(
@@ -565,6 +635,30 @@ export class HttpRepository implements ShiguangRepository {
         `HTTP 仓储附件校验失败：服务端 blob_id ${data.blob_id} 与本地 ${blob.blob_id} 不一致。`
       );
     }
+  }
+
+  /**
+   * Progress-aware raw upload (P0-3): same `/blobs/raw` channel `putBlob`
+   * uses for large files, but it sends the whole `BlobRecord` so the
+   * attachment exists server-side **before** submit (that is what makes
+   * `POST /api/doc/parse` able to read it), and it reports byte progress.
+   */
+  async uploadBlobWithProgress(
+    blob: BlobRecord,
+    onProgress?: BlobUploadProgress
+  ): Promise<'uploaded' | 'inline'> {
+    await this.flushWrites();
+    const pendingFile = getPendingBlobFile(blob.blob_id);
+    const decoded = parseBlobDataUrl(blob.data_url);
+    const body: Blob | null = pendingFile
+      ? pendingFile
+      : decoded
+        ? new Blob([decoded.bytes as unknown as BlobPart])
+        : null;
+    if (!body) return 'inline';
+    await this.putBlobRaw(blob, body, onProgress);
+    clearPendingBlobFile(blob.blob_id);
+    return 'uploaded';
   }
 
   async purgeBlob(blobId: string): Promise<void> {

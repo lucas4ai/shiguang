@@ -18,6 +18,18 @@ import type { BlobRecord, Modality } from '@shiguang/core';
 import { fileToBlobRecord, sha256Hex } from '../utils/crypto';
 import { streamTranscribeAudio } from '../services/aiClient';
 import { isParseableDoc, parseDoc, rememberExtractedText } from '../services/docParseClient';
+import { repository } from '../adapters/repository';
+import {
+  ATTACHMENT_TOO_LARGE_LABEL,
+  buildAttachmentSummaryLine,
+  describeAttachmentState,
+  stateFromParseFailure,
+  uploadPercent,
+  withAttachmentState,
+  withoutAttachmentState,
+  type AttachmentState,
+  type AttachmentStatusMap,
+} from '../utils/attachmentStatus';
 import { DocPreviewModal } from '../components/shared/DocPreviewModal';
 import { formatBytes } from '../utils/format';
 import { IdleDioramaOverlay } from '../components/IdleDioramaOverlay';
@@ -65,6 +77,11 @@ export interface CaptureSubmitPayload {
 export interface ComposerDraftHandle {
   restoreDraft: (text: string, blobs: BlobRecord[]) => void;
   focus: () => void;
+  /**
+   * `/api/ai/triage` 的 `unreadable`（P0-4 视觉降级）回写到对应附件的可见徽标：
+   * 「当前引擎不支持视觉输入」。按文件名匹配，未命中的附件保持原状态。
+   */
+  markUnreadable: (filenames: readonly string[]) => void;
 }
 
 interface CaptureComposerProps {
@@ -223,6 +240,21 @@ export function CaptureComposer({
   const [text, setTextState] = useState('');
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
 
+  // ---- 附件状态（P0-3）：必须先于 composer handle 声明，handle.markUnreadable 会读它 ----
+  const [attachments, setAttachments] = useState<BlobRecord[]>([]);
+  /** 每个附件的可见状态：上传中 / 已上传 / 解析中 / 已解析 / 解析失败 / 不可读 / 超限。 */
+  const [attachmentStatus, setAttachmentStatus] = useState<AttachmentStatusMap>(() => new Map());
+  // 派生值（容器 aria-busy / 提交可用性 / 最终汇总播报）
+  const attachmentStates = attachments
+    .map((att) => attachmentStatus.get(att.blob_id))
+    .filter((state): state is AttachmentState => Boolean(state));
+  const attachmentBusy = attachmentStates.some(
+    (state) => describeAttachmentState(state)?.pending ?? false
+  );
+  const attachmentSummary = buildAttachmentSummaryLine(attachmentStates);
+  const attachmentsRef = useRef(attachments);
+  attachmentsRef.current = attachments;
+
   // Expose imperative draft restoration (rejecting an AI result puts the
   // original text + attachments back into this composer).
   useEffect(() => {
@@ -240,6 +272,21 @@ export function CaptureComposer({
         setTypeBeatParity(null);
       },
       focus: () => textareaRef.current?.focus(),
+      markUnreadable: (filenames) => {
+        const targets = filenames
+          .map((name) => name.trim())
+          .filter((name): name is string => Boolean(name));
+        if (targets.length === 0) return;
+        setAttachmentStatus((prev) => {
+          let next: AttachmentStatusMap = prev;
+          for (const att of attachmentsRef.current) {
+            const filename = (att.filename || '').trim();
+            if (!filename || !targets.includes(filename)) continue;
+            next = withAttachmentState(next, att.blob_id, { status: 'unreadable' });
+          }
+          return next;
+        });
+      },
     };
     controllerRef.current = handle;
     return () => {
@@ -247,7 +294,6 @@ export function CaptureComposer({
     };
   }, [controllerRef, onTextChange]);
   const [mentionIndex, setMentionIndex] = useState(0);
-  const [attachments, setAttachments] = useState<BlobRecord[]>([]);
   const [dragKind, setDragKind] = useState<DropKind | null>(null);
   const [buttonDropTarget, setButtonDropTarget] = useState<'file' | null>(null);
   const [hovered, setHovered] = useState(false);
@@ -442,19 +488,83 @@ export function CaptureComposer({
       }
       return merged;
     });
-    // ADR-016：添加文档附件后自动在本机解析正文，供本轮 triage 注入；失败静默。
     for (const item of next) {
-      if (!isParseableDoc(item)) continue;
-      void parseDoc(item.blob_id)
-        .then((result) => {
-          if (result.ok && result.text_markdown) {
-            rememberExtractedText(item.blob_id, result.text_markdown);
-          }
-        })
-        .catch(() => undefined);
+      void runAttachmentPipeline(item);
     }
     wokeByHoverRef.current = false;
     textareaRef.current?.focus();
+  };
+
+  /**
+   * 单个附件的可见流水线（P0-3，失败绝不静默）：
+   * 上传（>4MB 原始字节通道带百分比）→ 已上传 → 解析正文 → 已解析 / 解析失败。
+   * 解析失败保留下「未解析正文，AI 仅能读文件名」+ 重试（重调 `parseDoc`）。
+   */
+  const runAttachmentPipeline = async (item: BlobRecord) => {
+    const blobId = item.blob_id;
+    setAttachmentStatus((prev) =>
+      withAttachmentState(prev, blobId, { status: 'uploading', progress: 0 })
+    );
+    try {
+      const outcome = await repository.uploadBlobWithProgress(
+        item,
+        (written, total, percent) => {
+          setAttachmentStatus((prev) =>
+            withAttachmentState(prev, blobId, {
+              status: 'uploading',
+              progress: percent ?? uploadPercent(written, total),
+            })
+          );
+        }
+      );
+      setAttachmentStatus((prev) =>
+        withAttachmentState(prev, blobId, {
+          status: 'uploaded',
+          ...(outcome === 'inline' ? { message: '提交后随本轮一并落库' } : {}),
+        })
+      );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '网络异常';
+      // 服务端 413 / payload_too_large 归入「超限」，不混成通用的「解析失败」。
+      const tooLarge = /413|payload_too_large|超过.*MB/i.test(message);
+      setAttachmentStatus((prev) =>
+        withAttachmentState(prev, blobId, {
+          status: tooLarge ? 'too_large' : 'parse_failed',
+          message: tooLarge ? ATTACHMENT_TOO_LARGE_LABEL : `上传失败：${message}`,
+        })
+      );
+      return;
+    }
+    if (!isParseableDoc(item)) return;
+    await parseAttachmentDocument(item);
+  };
+
+  /**
+   * 解析正文（ADR-016）：成功记住正文供本轮 triage 注入；失败落到可见的
+   * `parse_failed`（「未解析正文，AI 仅能读文件名」）并给出重试入口。
+   */
+  const parseAttachmentDocument = async (item: BlobRecord) => {
+    const blobId = item.blob_id;
+    setAttachmentStatus((prev) => withAttachmentState(prev, blobId, { status: 'parsing' }));
+    try {
+      const result = await parseDoc(blobId);
+      if (result.ok) {
+        if (result.text_markdown) rememberExtractedText(blobId, result.text_markdown);
+        setAttachmentStatus((prev) => withAttachmentState(prev, blobId, { status: 'parsed' }));
+        return;
+      }
+      setAttachmentStatus((prev) =>
+        withAttachmentState(prev, blobId, stateFromParseFailure(result.reason, result.message))
+      );
+    } catch (err) {
+      setAttachmentStatus((prev) =>
+        withAttachmentState(prev, blobId, stateFromParseFailure(undefined, err instanceof Error ? err.message : undefined))
+      );
+    }
+  };
+
+  const retryAttachmentParse = (item: BlobRecord) => {
+    void parseAttachmentDocument(item);
   };
 
   const handleDropPayload = async (
@@ -633,7 +743,14 @@ export function CaptureComposer({
   };
 
   const canSubmit =
-    !submitting && !recording && !transcribing && (text.trim().length > 0 || attachments.length > 0);
+    !submitting &&
+    !recording &&
+    !transcribing &&
+    !attachmentBusy &&
+    (text.trim().length > 0 ||
+      attachments.some(
+        (att) => attachmentStatus.get(att.blob_id)?.status !== 'uploading'
+      ));
 
   const mentionFiltered = mentionCandidates && mentionQuery !== null
     ? mentionCandidates
@@ -738,6 +855,7 @@ export function CaptureComposer({
     });
     if (clearOnSubmit) setText('');
     setAttachments([]);
+    setAttachmentStatus(new Map());
     setIsTyping(false);
     setCaretIdx(0);
     setCaretPos(null);
@@ -754,6 +872,8 @@ export function CaptureComposer({
   const hasText = text.length > 0;
   const hasAttachments = attachments.length > 0;
   const isDragging = Boolean(dragKind);
+
+  // 附件状态派生：容器 `aria-busy`、提交可用性、最终汇总播报文本（P0-3）。
 
   // Synchronously exit idle diorama on focus/engagement; wait calmly after blur before re-entering ambient scene
   useEffect(() => {
@@ -1020,15 +1140,23 @@ export function CaptureComposer({
           }}
         />
 
-        {/* Mixed attachment previews */}
+        {/* Mixed attachment previews：每个附件一行可见状态（P0-3） */}
         {attachments.length > 0 && (
-          <div className="flex flex-wrap gap-2.5 px-4 sm:px-5 pt-4">
+          <div
+            data-attachment-strip
+            aria-busy={attachmentBusy}
+            className="flex flex-wrap gap-2.5 px-4 sm:px-5 pt-4"
+          >
             {attachments.map((att) => {
               const kind = getAttachmentKind(att.mime_type);
+              const state = attachmentStatus.get(att.blob_id);
+              const described = describeAttachmentState(state);
               return (
                 <div
                   key={att.blob_id}
-                  className="sg-media-tile relative group rounded-lg border border-line bg-canvas overflow-hidden"
+                  data-attachment-tile={att.blob_id}
+                  data-attachment-status={state?.status ?? 'pending'}
+                  className="sg-media-tile relative group rounded-lg border border-line bg-canvas overflow-hidden flex flex-col"
                 >
                   {kind === 'image' && att.data_url ? (
                     <img
@@ -1053,7 +1181,7 @@ export function CaptureComposer({
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 px-3 py-2.5 pr-8 max-w-[200px]">
+                    <div className="flex items-center gap-2 px-3 py-2.5 pr-8 max-w-[220px]">
                       <FileText className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-ink truncate">
@@ -1075,12 +1203,46 @@ export function CaptureComposer({
                     </div>
                   )}
 
+                  {/* 逐文件状态行：上传百分比 / 解析中 / 失败徽标 / 不可读 / 超限。 */}
+                  {described && (
+                    <div
+                      data-attachment-status-line
+                      className={`flex flex-wrap items-center gap-1.5 border-t border-line px-2 py-1 text-[11px] leading-tight ${
+                        described.tone === 'failed'
+                          ? 'text-red-600 dark:text-red-400 bg-red-50/60 dark:bg-red-950/30'
+                          : described.tone === 'degraded'
+                            ? 'text-amber-700 dark:text-amber-300 bg-amber-50/60 dark:bg-amber-950/30'
+                            : described.tone === 'pending'
+                              ? 'text-ink-secondary'
+                              : 'text-ink-muted'
+                      }`}
+                    >
+                      {described.pending && (
+                        <Loader2 className="w-3 h-3 shrink-0 animate-spin" aria-hidden="true" />
+                      )}
+                      <span>{described.label}</span>
+                      {described.retryable && (
+                        <button
+                          type="button"
+                          data-attachment-retry={att.blob_id}
+                          onClick={() => retryAttachmentParse(att)}
+                          className="font-medium text-accent hover:underline"
+                        >
+                          重试
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   <button
                     type="button"
                     aria-label={`移除 ${att.filename || '附件'}`}
-                    onClick={() =>
-                      setAttachments((prev) => prev.filter((item) => item.blob_id !== att.blob_id))
-                    }
+                    onClick={() => {
+                      setAttachments((prev) =>
+                        prev.filter((item) => item.blob_id !== att.blob_id)
+                      );
+                      setAttachmentStatus((prev) => withoutAttachmentState(prev, att.blob_id));
+                    }}
                     className="absolute z-10 right-1.5 top-1.5 rounded-full bg-ink/75 p-1 text-surface hover:bg-ink transition-colors"
                   >
                     <X className="w-3 h-3" />
@@ -1088,6 +1250,15 @@ export function CaptureComposer({
                 </div>
               );
             })}
+            {/* 状态汇总：中间态不预先播报，全部结束后只播报一次。 */}
+            <p
+              role="status"
+              aria-live="polite"
+              data-attachment-summary
+              className={`basis-full text-[11px] leading-tight ${attachmentSummary ? 'text-ink-muted' : 'sr-only'}`}
+            >
+              {attachmentSummary ?? ''}
+            </p>
           </div>
         )}
 

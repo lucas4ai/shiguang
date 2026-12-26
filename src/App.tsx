@@ -1558,6 +1558,13 @@ export default function App() {
           prompt_version?: string;
           /** object 作用域问答的直接回答（ADR-004 §2 / ADR-011 answer 契约）。 */
           answer?: unknown;
+          /**
+           * P0-4 视觉输入降级的响应字段：网关不支持视觉时服务端以
+           * `supports_vision:false` 重跑一次，把被丢弃的附件名列在这里。
+           * 可选字段 —— 服务端未上线前不会出现，出现即驱动附件 tile 的
+           * 「当前引擎不支持视觉输入」徽标（P0-3 的 `unreadable` 状态）。
+           */
+          unreadable?: string[];
           items?: Array<{
             spec_urn: string;
             tags?: string[];
@@ -1571,6 +1578,9 @@ export default function App() {
 
         if (!resp.ok) {
           throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        if (Array.isArray(data.unreadable) && data.unreadable.length > 0) {
+          draftHandleRef.current?.markUnreadable(data.unreadable);
         }
         // ADR-011：answer 形状兼容（string / { text, citations? }）统一经 core
         // sanitizeAnswer 清洗；引用白名单过滤在下方拿全本轮 outputs 后做。
