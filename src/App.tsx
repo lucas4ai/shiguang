@@ -231,7 +231,7 @@ import {
   getSpecLabel,
   triggerFileDownload,
 } from './utils/format';
-import {
+import { buildAnswerEvidenceRows } from './utils/answerEvidence';import {
   AI_DEBUG_LOGS_META_KEY,
   REJECT_AUTO_NOTE,
   createDebugLogRecorder,
@@ -5116,9 +5116,52 @@ export default function App() {
   );
 
   /**
+   * P1-2 ③：依据行整行点击 → openObjectById + 目标详情高亮命中字段。
+   *
+   * 高亮走 ObjectWorkspace 已有的 `#workspace-field-<key>` 锚点（不修改
+   * ObjectWorkspace 本体，跨轨道零冲突）：导航后短暂窗口内找到第一个命中
+   * 字段行，`scrollIntoView` + 内联描边（2s 后还原）；字段不在通用字段栈
+   * （hero 字段）时静默跳过——导航本身已经到达目标对象。
+   */
+  const openObjectWithCitationFields = useCallback(
+    (objectId: string, fields?: string[]) => {
+      openObjectById(objectId);
+      const keys = (fields ?? []).map((field) => field.trim()).filter(Boolean);
+      if (keys.length === 0) return;
+      const reduceMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.setTimeout(() => {
+        let anchor: HTMLElement | null = null;
+        for (const key of keys) {
+          anchor = document.getElementById(`workspace-field-${key}`);
+          if (anchor) break;
+        }
+        if (!anchor) return;
+        anchor.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        const previousOutline = anchor.style.outline;
+        const previousOffset = anchor.style.outlineOffset;
+        anchor.style.outline = '2px solid var(--sg-accent)';
+        anchor.style.outlineOffset = '2px';
+        anchor.setAttribute('data-answer-field-highlight', '');
+        window.setTimeout(() => {
+          anchor!.style.outline = previousOutline;
+          anchor!.style.outlineOffset = previousOffset;
+          anchor!.removeAttribute('data-answer-field-highlight');
+        }, 2000);
+      }, 60);
+    },
+    [openObjectById]
+  );
+
+  /**
    * AI 回答卡（ADR-004 §2 answer 契约 / P0-2 ①）：回答是**独立产物**，
    * home / type / search / object 四个作用域都渲染同一张卡，不再要求 objectId。
    * `scopeFilter` 只用来避免作用域之间的卡串台（null = 不限制）。
+   * P1-2：依据区升格为 `<section role="region">` +「字段名：值」证据行，
+   * 整行可 Tab + Enter 跳转对象并高亮命中字段；对象已删除 → 行仍可聚焦
+   * （aria-disabled）并提示「对象已删除」；无依据时不渲染区块。
    */
   const renderScopeAnswerCard = (scopeFilter?: AnswerCardScope | null) => {
     if (!scopeAnswer) return null;
@@ -5144,38 +5187,70 @@ export default function App() {
           </button>
         </div>
         <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-ink">{scopeAnswer.answer}</p>
+        {/* P1-2：无依据时不渲染区块（不写「暂无依据」）；有依据才升格为
+            一级 region，标题「依据 N 条」供读屏在「AI 回答」之后播报。 */}
         {scopeAnswer.citations && scopeAnswer.citations.length > 0 && (
-          <div className="mt-2 border-t border-accent/20 pt-2" aria-label="回答依据">
-            <div className="text-xs font-medium text-accent">
+          <section
+            role="region"
+            aria-labelledby="answer-basis-title"
+            data-answer-basis
+            className="mt-2 border-t border-accent/20 pt-2"
+          >
+            <h4 id="answer-basis-title" className="text-xs font-medium text-accent">
               依据 {scopeAnswer.citations.length} 条
-            </div>
+            </h4>
             <ul className="mt-1 space-y-1">
               {scopeAnswer.citations.map((citation) => {
                 const target = objectsById[citation.object_id];
                 const title =
                   citation.title?.trim() || (target ? getObjectTitle(target) : '') || citation.object_id;
+                // P1-2 ⑥：对象已删除/不存在 → 行仍可聚焦但 disabled +「对象已删除」。
+                const missing = !target || Boolean(target.deleted_at) || Boolean(target.purged_at);
+                const evidenceRows = buildAnswerEvidenceRows(
+                  citation.fields ?? [],
+                  target?.payload ?? null
+                );
                 return (
-                  <li key={citation.object_id}>
+                  <li key={citation.object_id} data-answer-citation={citation.object_id}>
                     <button
                       type="button"
-                      onClick={() => openObjectById(citation.object_id)}
-                      aria-label={`查看引用对象 ${title}`}
-                      className="flex w-full flex-col gap-1 rounded-md px-1.5 py-1 text-left hover:bg-accent/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                      // P1-2 ⑥：已删除对象用 aria-disabled（原生 disabled 会让
+                      // 行彻底失焦，违背「仍可聚焦并给出提示」验收）；点击不跳转。
+                      {...(missing ? { 'aria-disabled': true } : {})}
+                      onClick={() => {
+                        if (missing) return;
+                        openObjectWithCitationFields(citation.object_id, citation.fields);
+                      }}
+                      aria-label={
+                        missing
+                          ? `查看引用对象 ${title}：对象已删除`
+                          : `查看引用对象 ${title}${evidenceRows.length > 0 ? `，命中 ${evidenceRows.map((r) => r.field).join('、')}` : ''}`
+                      }
+                      data-answer-citation-deleted={missing ? '' : undefined}
+                      className={`flex w-full flex-col gap-1 rounded-md px-1.5 py-1 text-left hover:bg-accent/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
+                        missing ? 'cursor-not-allowed opacity-60' : ''
+                      }`}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent">
                           {getSpecLabel(citation.spec_urn)}
                         </span>
                         <span className="truncate text-xs font-medium text-ink">{title}</span>
+                        {missing && (
+                          <span className="shrink-0 text-[11px] text-status-warning">对象已删除</span>
+                        )}
                       </span>
-                      {citation.fields && citation.fields.length > 0 && (
+                      {/* P1-2 ②：字段 chips 升级为「字段名：值」证据行（值从 payload
+                          取，最长 40 字截断；payload 缺值时只列字段名，不编造）。 */}
+                      {evidenceRows.length > 0 && (
                         <span className="flex flex-wrap gap-1">
-                          {citation.fields.map((field) => (
+                          {evidenceRows.map((row) => (
                             <span
-                              key={field}
+                              key={row.field}
+                              data-answer-evidence-field={row.field}
                               className="rounded bg-ink/5 px-1.5 py-0.5 text-[10px] text-ink-muted dark:bg-white/10"
                             >
-                              {field}
+                              {row.value ? `${row.field}: ${row.value}` : row.field}
                             </span>
                           ))}
                         </span>
@@ -5185,7 +5260,7 @@ export default function App() {
                 );
               })}
             </ul>
-          </div>
+          </section>
         )}
         {scopeAnswer.dropped > 0 && (
           <p
