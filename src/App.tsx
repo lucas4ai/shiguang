@@ -1409,10 +1409,14 @@ export default function App() {
     return count;
   }, [handleRefreshRepoHealth]);
 
+  /**
+   * 启动时读一次健康快照（不把 `repoRebuilding` 放进依赖：health 会回写那个标志，
+   * 互相触发的循环会把重建中的 banner 刷掉；重建期间的观察由订阅与查询负责）。
+   */
   useEffect(() => {
     if (loading) return;
     void handleRefreshRepoHealth();
-  }, [loading, repoRebuilding, handleRefreshRepoHealth]);
+  }, [loading, handleRefreshRepoHealth]);
 
   /**
    * Writes/removes event↔contact attendee relations (src=event, dst=contact,
