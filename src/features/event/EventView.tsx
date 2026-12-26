@@ -30,8 +30,10 @@ import { TYPE_SCALE } from '../../utils/typography';
 import { dayKeyOf } from '../todo/todoDates';
 import {
   Calendar,
+  type CalendarCursor,
   type CalendarSource,
 } from '../../components/calendar/Calendar';
+import { WeekGrid } from '../../components/calendar/WeekGrid';
 import { BillDueBadge, ReminderDot, buildBillDayMap } from '../../components/calendar/CalendarMarks';
 import './scopeHandler';
 import {
@@ -247,6 +249,18 @@ function EventDayPanelRow({
 }
 
 type EventBucketKey = 'today' | 'upcoming' | 'past';
+
+type EventCalendarTier = 'month' | 'week';
+
+function narrowScreenTier(): EventCalendarTier {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches
+    ? 'week'
+    : 'month';
+}
+
+function narrowDayCount(): 7 | 3 {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 500px)').matches ? 3 : 7;
+}
 
 export default function EventView({
   objects,
@@ -487,12 +501,13 @@ export default function EventView({
   };
 
   const renderCalendarView = () => (
-    <Calendar
-      source={calendarSource}
-      cursor={monthCursor}
-      onCursorChange={setMonthCursor}
-      ariaLabel="日程月历"
-      onOpenFocused={onSelect}
+    <EventCalendarInner
+      calendarSource={calendarSource}
+      monthCursor={monthCursor}
+      setMonthCursor={setMonthCursor}
+      events={events}
+      allObjects={allObjects}
+      onSelect={onSelect}
     />
   );
   return (
@@ -557,6 +572,82 @@ export default function EventView({
         <div key={`${animationKey}-${viewId}`} className="min-w-0">
           {viewId === 'calendar' ? renderCalendarView() : renderListView()}
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Calendar tier switcher (P1-7): 月/周 is a tier *inside* the calendar view
+ * (object-view-matrix keeps Event at two views: list / calendar). Narrow
+ * screens default to the week tier with a 3-day grid (no new view entry).
+ */
+function EventCalendarInner({
+  calendarSource,
+  monthCursor,
+  setMonthCursor,
+  events,
+  allObjects,
+  onSelect,
+}: {
+  calendarSource: CalendarSource;
+  monthCursor: { year: number; month: number };
+  setMonthCursor: (cursor: { year: number; month: number }) => void;
+  events: ShiguangObject[];
+  allObjects?: ShiguangObject[];
+  onSelect: (obj: ShiguangObject) => void;
+}) {
+  const [tier, setTier] = useState<EventCalendarTier>(() => narrowScreenTier());
+  const [dayCount] = useState<7 | 3>(() => narrowDayCount());
+  const [weekCursor, setWeekCursor] = useState<CalendarCursor>(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth(), day: now.getDate() };
+  });
+
+  return (
+    <div className="space-y-3">
+      <div
+        role="tablist"
+        aria-label="日历档位"
+        className="inline-flex items-center gap-0.5 rounded-md border border-line p-0.5"
+      >
+        {(
+          [
+            { id: 'month', label: '月' },
+            { id: 'week', label: '周' },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tier === t.id}
+            onClick={() => setTier(t.id)}
+            className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+              tier === t.id ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tier === 'month' ? (
+        <Calendar
+          source={calendarSource}
+          cursor={monthCursor}
+          onCursorChange={setMonthCursor}
+          ariaLabel="日程月历"
+          onOpenFocused={onSelect}
+        />
+      ) : (
+        <WeekGrid
+          events={events}
+          allObjects={allObjects}
+          cursor={weekCursor}
+          onCursorChange={setWeekCursor}
+          dayCount={dayCount}
+          onSelect={onSelect}
+        />
       )}
     </div>
   );

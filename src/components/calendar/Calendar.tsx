@@ -16,10 +16,12 @@ import { TYPE_SCALE } from '../../utils/typography';
 import { WEEKDAY_LABELS, buildMonthGrid, dayKeyOf, dayKeyToDate } from '../../features/todo/todoDates';
 import { sliceVisibleItems } from './calendarAdapter';
 
-/** Controlled month cursor; survives view switches (was TodoCalendar-only). */
+/** Controlled cursor; `day` anchors the shown week (defaults to day 1). */
 export interface CalendarCursor {
   year: number;
   month: number;
+  /** Optional day-of-month anchoring week views (week view stores the week's mid-day). */
+  day?: number;
 }
 
 export interface CalendarDayContext {
