@@ -827,3 +827,30 @@ test('lazy default repository: createApp() without options opens SHIGUANG_DATA_D
     else process.env.SHIGUANG_DATA_DIR = previous;
   }
 });
+
+test('POST /api/repo/raw-entries without captured_at still lists 200 (P0-8)', async () => {
+  const srv = await start('raw-robust');
+  try {
+    // 契约只校验主键形状：缺 captured_at 的写请求必须被接受，
+    // 之后的 GET 列表不得整表 502（QA 观察的原故障）。
+    const missing = await call(srv.base, 'POST', '/api/repo/raw-entries', {
+      raw_id: 'raw_no_time',
+      modality: 'text',
+      content_text: '缺 captured_at 的原始输入',
+      blob_ids: [],
+      source_device: 'dev_test',
+      source_app: 'test',
+      hlc: '0000000001000-00000-devA',
+    });
+    assert.equal(missing.status, 200);
+    assert.deepEqual(missing.data, { ok: true });
+
+    const listed = await call(srv.base, 'GET', '/api/repo/raw-entries');
+    assert.equal(listed.status, 200);
+    assert.equal(listed.data.length, 1);
+    assert.equal(listed.data[0].raw_id, 'raw_no_time');
+    assert.match(String(listed.data[0].captured_at), /^\d{4}-\d{2}-\d{2}T/);
+  } finally {
+    await srv.close();
+  }
+});

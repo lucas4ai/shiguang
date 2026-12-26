@@ -937,3 +937,23 @@ test('F-06 steady-state self-check samples 50 objects well under 50ms with no dr
   assert.equal(check.sampleSize, 50);
   assert.ok(check.durationMs < 50, `self-check took ${check.durationMs}ms`);
 });
+
+test('raw entries list tolerates rows missing captured_at and fills it on write (P0-8)', async () => {
+  const { repo } = setup('raw-robust');
+  await repo.putRawEntry(makeRaw('raw_ok', '正常原始输入', '2026-01-02T00:00:00.000Z'));
+  // 契约只做主键形状校验：历史数据可能没有 captured_at，列表不得整表 502。
+  await repo.putRawEntry({
+    raw_id: 'raw_legacy',
+    modality: 'text',
+    content_text: '历史脏数据',
+    blob_ids: [],
+    source_device: 'dev_test',
+    source_app: 'test',
+    hlc: '0000000001000-00000-devA',
+  } as unknown as RawEntry);
+  const list = await repo.listRawEntries();
+  assert.deepEqual(list.map((r) => r.raw_id).sort(), ['raw_legacy', 'raw_ok']);
+  // 缺失的 captured_at 在写入口补成 ISO 时间，排序与历史时间轴始终可比。
+  const legacy = list.find((r) => r.raw_id === 'raw_legacy');
+  assert.match(String(legacy?.captured_at), /^\d{4}-\d{2}-\d{2}T/);
+});

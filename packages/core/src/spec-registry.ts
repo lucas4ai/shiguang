@@ -67,6 +67,54 @@ export function validateObjectPayload(specUrn: string, payload: Record<string, u
   };
 }
 
+/**
+ * Result of cropping one AI-produced payload to its registered spec.
+ */
+export interface SpecPayloadCrop {
+  /** Whitelisted payload (same value for whitelisted keys, unknown keys dropped). */
+  payload: Record<string, unknown>;
+  /** Payload keys that are not declared by the spec's `payload_schema.properties`. */
+  dropped: string[];
+}
+
+/**
+ * Crops an AI-produced payload against the registered spec's property whitelist.
+ *
+ * Why: models happily complete a payload with the *default* fields of another
+ * object type (the QA run showed a custom 「书单」 object landing with
+ * `status/priority/started_at/due_at/reminder_at/notes` injected from the todo
+ * defaults). The client used to store whatever the model returned, because
+ * `validateObjectPayload` only checks required fields and never removes extras.
+ *
+ * Rules:
+ * - registered spec → keep only keys declared in `payload_schema.properties`;
+ *   `additionalProperties` is **not** interpreted (declared properties stay the
+ *   single source of truth, so the crop never invents a policy of its own);
+ * - unknown spec (read-only fallback for third-party / higher-version URNs) →
+ *   payload passes through untouched, exactly like `validateObjectPayload`;
+ * - never mutates the input; returns a fresh object.
+ */
+export function cropPayloadToSpec(
+  specUrn: string,
+  payload: Record<string, unknown> | null | undefined
+): SpecPayloadCrop {
+  const source = payload ?? {};
+  const spec = registry.get(specUrn);
+  const properties = spec?.payload_schema?.properties;
+  if (!spec || !properties) {
+    // Unknown spec: forward-compatibility, no cropping.
+    return { payload: { ...source }, dropped: [] };
+  }
+  const allowed = new Set(Object.keys(properties));
+  const kept: Record<string, unknown> = {};
+  const dropped: string[] = [];
+  for (const [key, value] of Object.entries(source)) {
+    if (allowed.has(key)) kept[key] = value;
+    else dropped.push(key);
+  }
+  return { payload: kept, dropped };
+}
+
 function flattenText(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'string') return value;
