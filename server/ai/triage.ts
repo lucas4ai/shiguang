@@ -2,7 +2,7 @@
  * Multi-modal triage runner: turns one raw capture into structured objects
  * through whichever chat engine the registry resolved.
  */
-import { normalizeEventTimes } from './time-normalize';
+import { normalizeEventTimes, normalizeSpokenClockFields } from './time-normalize';
 import {
   formatConvertCommandAnswer,
   parseConvertIntent,
@@ -455,10 +455,22 @@ export function sanitizeItems(
     const note = typeof record.confidence_note === 'string' ? record.confidence_note.trim() : '';
     const objectId = sanitizeRefField(record.object_id);
     const tempId = sanitizeRefField(record.temp_id);
+    // D-3：口语钟点归一 — 模型在部分更新里常保留原日期却写错钟点
+    // （A-event-2 实测「改到下午4点」落 10:00）。event 归一 start_at/end_at，
+    // todo 归一 due_at/reminder_at/started_at（明确钟点压过时段表，日期不动）。
+    const spokenKeys =
+      specUrn === 'urn:shiguang:object:event:1'
+        ? ['start_at', 'end_at']
+        : specUrn === 'urn:shiguang:object:todo:1'
+          ? ['started_at', 'due_at', 'reminder_at']
+          : null;
+    const clockNormalized = spokenKeys
+      ? normalizeSpokenClockFields(payload, rawText, spokenKeys)
+      : payload;
     const normalizedPayload =
       specUrn === 'urn:shiguang:object:event:1'
-        ? normalizeEventTimes(payload, rawText, /提醒/.test(rawText))
-        : payload;
+        ? normalizeEventTimes(clockNormalized, rawText, /提醒/.test(rawText))
+        : clockNormalized;
     items.push({
       spec_urn: specUrn,
       tags,

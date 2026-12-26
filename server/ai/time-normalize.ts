@@ -24,7 +24,7 @@ interface ParsedIso {
   offsetMinutes: number;
 }
 
-import { resolveDefaultStart } from '../../packages/core/src/time-of-day';
+import { resolveDefaultStart, resolveSpokenClock } from '../../packages/core/src/time-of-day';
 
 const ISO_RE =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})$/;
@@ -137,4 +137,56 @@ export function normalizeEventTimes(
 ): Record<string, unknown> {
   const started = normalizeEventStart(payload, rawText, now);
   return normalizeEventReminder(started, askedReminder);
+}
+
+/**
+ * D-3 确定性钟点归一（缺陷清单 §3 D-3，发布条件）。
+ *
+ * 部分更新场景：模型在「把日程改到下午4点」时常常保留对象原日期却写错钟点
+ * （实测 start_at 落 10:00 而非 16:00）。`normalizeEventStart` 只在「模型日期
+ * = 口语推算日期」时改写，救不了这种「日期对、钟点错」的 payload。
+ *
+ * 这里用 `resolveSpokenClock` 抽出口语钟点（「下午4点」→ 16:00，明确钟点压过
+ * 时段表），当模型给出的时刻与口语钟点不一致、且**用户原文带明确钟点或时段词**
+ * 时，把钟点改写进去，保留模型日期与时区偏移。模型钟点已正确 → 原样返回。
+ *
+ * @param keys 要归一的时间字段（event 用 start_at / end_at，todo 用 due_at 等）。
+ *             只处理带合法时区偏移的 ISO 8601 字符串；null / 非法值不动。
+ *             `now` 保留为未来锚点（如相对词处理）的参数位，当前解析不依赖。 */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function normalizeSpokenClockFields(
+  payload: Record<string, unknown>,
+  rawText: string,
+  keys: readonly string[],
+  _now: Date = new Date()
+): Record<string, unknown> {
+  const clock = resolveSpokenClock(extractUserText(rawText));
+  if (!clock) return payload;
+  let next: Record<string, unknown> | null = null;
+  for (const key of keys) {
+    const value = payload[key];
+    if (typeof value !== 'string') continue;
+    const parsed = parseIsoWithOffset(value);
+    if (!parsed || !/(Z|[+-]\d{2}:?\d{2})$/.test(value.trim())) continue;
+    if (parsed.hour === clock.hour && parsed.minute === clock.minute) continue;
+    const utcMs =
+      Date.UTC(
+        parsed.year,
+        parsed.month - 1,
+        parsed.day,
+        clock.hour % 24,
+        clock.minute,
+        parsed.second
+      ) - parsed.offsetMinutes * 60_000;
+    const shifted = new Date(utcMs + parsed.offsetMinutes * 60_000);
+    if (Number.isNaN(shifted.getTime())) continue;
+    const rewritten = `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(
+      shifted.getUTCDate()
+    )}T${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}:${pad2(
+      shifted.getUTCSeconds()
+    )}${formatOffsetSuffix(parsed.offsetMinutes)}`;
+    if (rewritten === value) continue;
+    next = { ...(next ?? payload), [key]: rewritten };
+  }
+  return next ?? payload;
 }
