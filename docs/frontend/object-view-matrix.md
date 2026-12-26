@@ -64,7 +64,7 @@
 
 | 对象 | 支持视图（数） | 形态 & **为什么**（数据形态决定） | 每视图上手评分 | 综合 |
 | --- | --- | --- | --- | --- |
-| Todo | ★列表 / 看板 / 日历（**3**，D6 修订：保留日历） | 列表按 `due_at`/状态分桶，是「今天做什么」的线性答案；看板映射 `status` 四态；日历**接入共享 `Calendar`**（月+周，见 [`calendar-design.md`](calendar-design.md)）与 Event 同实现、不同数据源 | 列表 4 · 看板 3 · 日历 3 | 3.3 |
+| Todo | ★列表 / 看板 / 日历（**3**，D6 修订：保留日历，已接入共享 `Calendar`） | 列表按 `due_at`/状态分桶，是「今天做什么」的线性答案；看板映射 `status` 四态；日历已接入共享 `Calendar`（`src/components/calendar/Calendar.tsx`，月历 + P1-5 起与 Event 同外壳不同数据源，见 [`calendar-design.md`](calendar-design.md)） | 列表 4 · 看板 3 · 日历 3 | 3.3 |
 | Note | ★卡片 / 列表 / 表格（**3 → 2**） | 正文是 Markdown 长文，卡片给首段与目录感；列表密排；表格是 Schema 字段视角（与「全部对象」重复） | 卡片 4 · 列表 5 · 表格 3 | 3.5 |
 | Media | ★网格 / 时间线（2） | `media_refs` 缩略图是主角，网格按 `captured_at` 月份分组；时间线把同日素材横排回看 | 网格 5 · 时间线 4 | 3.0 |
 | Idea | ★卡片流 / 列表（2） | `content` 短句 + `trigger_context` 适合 flomo 式卡片；列表用于快速扫标题与成熟度 | 卡片流 4 · 列表 5 | 3.0 |
@@ -137,7 +137,7 @@
 
 **砍（专属实现保留，只减视图/旋钮入口）**
 1. Note 表格视图 → 2 视图（与「全部对象」字段表三重重复，见 `less-but-better.md` §1 #12）。
-2. ~~Todo 日历视图 → 2 视图~~ **（D6 2026-12-26 修订：保留，改为接入共享 `Calendar`）**。原裁理由是「与 Event 月历重复」，属两份独立实现的重复；抽共享组件后重复降为配置，砍的前提消失。见 [`calendar-design.md`](calendar-design.md) 与 [`00-synthesis-decisions.md`](00-synthesis-decisions.md) §5 D6。
+2. ~~Todo 日历视图 → 2 视图~~ **（D6 2026-12-26 修订：保留，已接入共享 `Calendar`——P1-5/6 落地：`TodoCalendar.tsx` 已薄化为共享外壳的 `CalendarSource` 适配器，与 Event 同用 `buildMonthGrid` 周一起始网格）**。原裁理由是「与 Event 月历重复」，属两份独立实现的重复；抽共享组件后重复降为配置，砍的前提消失。见 [`calendar-design.md`](calendar-design.md) 与 [`00-synthesis-decisions.md`](00-synthesis-decisions.md) §5 D6。
 3. Idea 列数 1/2/3 + 紧凑两个旋钮 → 响应式列与固定行高（`IdeaView.tsx:199-232`）。
 4. Clip「按站点分组」开关 → 站点进筛选 facet（`ClipView.tsx:143-165`）。
 5. Todo/Bill 页内速加行 → 统一交给「新建X」+ composer（`TodoView.tsx:532-660`、`BillView.tsx:310-352`）。
@@ -180,4 +180,4 @@
 ---
 
 **跳过了什么**：未改任何业务代码、未跑 `pnpm check`、未做真机读屏回归。
-**风险**：砍 Note 表格会触及既有 QA 断言（`docs/qa/`）；Todo 日历已按 D6 修订保留（不再砍），共享日历抽取会动 `TodoCalendar.tsx` 与 `EventView.tsx` 的月历分支，落地时须同步更新 `docs/object-ui-contract.md` §7 与相关单测。
+**风险**：砍 Note 表格会触及既有 QA 断言（`docs/qa/`）；Todo 日历已按 D6 修订保留（不再砍），共享日历抽取已落地（P1-5/6：`src/components/calendar/Calendar.tsx` 共享外壳 + `TodoCalendar.tsx`/`EventView.tsx` 双适配器，周一起始唯一实现），后续仅增量修改；相关行为锁定单测见 `src/components/calendar/*.test.ts` 与 `src/components/todo/todoCalendar.test.ts`。

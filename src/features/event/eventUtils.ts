@@ -9,6 +9,7 @@ import {
   type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
+import { buildMonthGrid, dayKeyOf, dayKeyToDate } from '../todo/todoDates';
 
 export function parseEventDate(value: unknown): Date | null {
   if (typeof value !== 'string' || !value.trim()) return null;
@@ -124,20 +125,15 @@ export interface CalendarCell {
   isToday: boolean;
 }
 
-/** Builds a 6-week (42-cell) month grid starting on Sunday. */
+/** Builds a 6-week (42-cell) month grid — delegates to the shared
+ * Monday-first implementation in todoDates (P1-5: single grid math). */
 export function buildMonthCells(year: number, month: number, now: Date = new Date()): CalendarCell[] {
-  const first = new Date(year, month, 1);
-  const gridStart = new Date(year, month, 1 - first.getDay());
-  const cells: CalendarCell[] = [];
-  for (let i = 0; i < 42; i += 1) {
-    const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
-    cells.push({
-      date,
-      inMonth: date.getMonth() === month,
-      isToday: sameLocalDay(date, now),
-    });
-  }
-  return cells;
+  const grid = buildMonthGrid(year, month);
+  return grid.map((date) => ({
+    date,
+    inMonth: date.getMonth() === month,
+    isToday: sameLocalDay(date, now),
+  }));
 }
 
 export function eventsOnLocalDay(
@@ -148,6 +144,74 @@ export function eventsOnLocalDay(
     const start = eventStartDate(obj);
     return start ? sameLocalDay(start, date) : false;
   });
+}
+
+/**
+ * One pass over events → Map<dayKey, timed events[]> (P1-6: replaces the
+ * per-cell `eventsOnLocalDay` full scans; 42 lookups per month total).
+ * Timed events land on their local start day.
+ */
+export function buildEventDayMap(
+  objects: readonly ShiguangObject[]
+): Map<string, ShiguangObject[]> {
+  const map = new Map<string, ShiguangObject[]>();
+  const timed = sortEventsAsc(objects.filter((obj) => !isEventAllDay(obj)));
+  for (const obj of timed) {
+    const start = eventStartDate(obj);
+    if (!start) continue;
+    const key = dayKeyOf(start);
+    const bucket = map.get(key) ?? [];
+    bucket.push(obj);
+    map.set(key, bucket);
+  }
+  return map;
+}
+
+/** A multi-day all-day event covers [startDay, lastDay] inclusive locally. */
+export function allDayCoverRange(obj: ShiguangObject): { startDay: string; lastDay: string } | null {
+  if (!isEventAllDay(obj)) return null;
+  const start = eventStartDate(obj);
+  if (!start) return null;
+  const startDay = dayKeyOf(start);
+  const end = eventEndDate(obj);
+  if (!end) return { startDay, lastDay: startDay };
+  // end_at is the day after the last covered day (next-day 00:00).
+  const lastDate = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
+  const lastDay = dayKeyOf(lastDate < start ? start : lastDate);
+  return { startDay, lastDay };
+}
+
+/**
+ * One pass over all-day events → Map<dayKey, events[]> expanded across every
+ * covered day so the shared calendar can draw continuous full-width bars.
+ */
+export function buildAllDayDayMap(
+  objects: readonly ShiguangObject[]
+): Map<string, ShiguangObject[]> {
+  const map = new Map<string, ShiguangObject[]>();
+  for (const obj of objects) {
+    const range = allDayCoverRange(obj);
+    if (!range) continue;
+    let cursor = dayKeyToDate(range.startDay);
+    // Iterate day keys inclusively (bounded at 62 days for safety).
+    for (let i = 0; i < 62; i += 1) {
+      const key = dayKeyOf(cursor);
+      const bucket = map.get(key) ?? [];
+      bucket.push(obj);
+      map.set(key, bucket);
+      if (key === range.lastDay) break;
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+    }
+  }
+  return map;
+}
+
+/** Whole-day continuation markers for an all-day bar spanning `range`. */
+export function allDayBarSpans(_obj: ShiguangObject, dayKey: string, range: { startDay: string; lastDay: string }): { isStart: boolean; isEnd: boolean } {
+  return {
+    isStart: dayKey === range.startDay,
+    isEnd: dayKey === range.lastDay,
+  };
 }
 
 export function contactDisplayName(
