@@ -173,6 +173,16 @@ export function ToastCard({
           >
           {hasLines ? (
             <div className="space-y-1.5" data-toast-lines>
+              {/* P1-11 ②：一条分组结果条 —— 顶层结论行（含「原件已保存」）
+                  与分组行同卡呈现，不再另有第二条通知。 */}
+              {toast.text && (
+                <p
+                  data-toast-headline
+                  className="text-[13px] leading-relaxed text-ink-secondary break-words"
+                >
+                  {toast.text.length > 120 ? `${toast.text.slice(0, 119)}…` : toast.text}
+                </p>
+              )}
               {lineGroups.map((group) => (
                 <div key={group.action} data-toast-line-group={group.action} className="space-y-1">
                   <p data-toast-line-group-label className="text-[13px] font-semibold text-ink">

@@ -3440,7 +3440,8 @@ export default function App() {
         ),
       };
       await patchAgentTarget(created, taskPatch, [], '任务执行完成');
-      await refreshState();
+      // P1-11 ③：不再在这里刷新——函数末尾已有一次全量 refreshState，
+      // 一次提交收敛为 1 次全量刷新（此前长任务路径会刷新两次）。
       debugRecorder?.noteStep(
         `任务对象化：创建 task「${preTaskPlan.title}」→ ${plan.stopReason}`
       );
@@ -3939,9 +3940,17 @@ export default function App() {
         }
       }
       await writeReferenceRelations(text, outcome.affectedIds);
+      // P1-11 ②：「已完成 AI 处理：…」与「已保存原件。」统一为一条分组
+      // 结果条 —— 成功路径在组尾补一句原件存档事实，不再暗示需要第二条通知。
+      const unifiedMessage =
+        outcome.kind === 'error'
+          ? outcome.message
+          : `${outcome.message}${
+              /原件已保存/.test(outcome.message) ? '' : '（原件已保存，可回溯）'
+            }`;
       await notifyBatchOutcome(
         outcome.kind,
-        outcome.message,
+        unifiedMessage,
         outcome.affectedIds[0] ?? null,
         outcome.lines
       );
@@ -6053,16 +6062,24 @@ export default function App() {
         />
       )}
 
+      {/* P1-11 ①：合并确认改判行 —— 不再是全屏模态，浮层就地呈现
+          （两段式语义保留：明确选「合并到 X」/「仍要新建」才写入；忽略 =
+          只关闭行，原件已保存）。不阻塞当前视图，不抢焦点。 */}
       {routePrompt && (
-        <CaptureRoutePrompt
-          route={routePrompt.route}
-          text={routePrompt.text}
-          busy={routePrompt.busy}
-          plannedPayload={routePrompt.items[0]?.payload}
-          onMerge={(objectId) => resolveRoutePrompt(objectId)}
-          onCreate={() => resolveRoutePrompt(null)}
-          onDismiss={() => setRoutePrompt(null)}
-        />
+        <div className="pointer-events-none fixed bottom-6 left-6 z-[60] flex w-[420px] max-w-[calc(100vw-2rem)] flex-col items-stretch">
+          <CaptureRoutePrompt
+            route={routePrompt.route}
+            text={routePrompt.text}
+            busy={routePrompt.busy}
+            plannedPayload={routePrompt.items[0]?.payload}
+            onMerge={(objectId) => resolveRoutePrompt(objectId)}
+            onCreate={() => resolveRoutePrompt(null)}
+            onDismiss={() => {
+              setRoutePrompt(null);
+              showNotice('info', '已忽略合并确认：原件已保存，可在「历史」中重新解析。');
+            }}
+          />
+        </div>
       )}
 
       {/* Bottom-right toast host: notices + AI result「查看对象」/「拒绝」。
