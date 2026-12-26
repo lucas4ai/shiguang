@@ -85,6 +85,7 @@ export function IdeaCard({
 
   return (
     <article
+      data-object-row={obj.object_id}
       className={`group break-inside-avoid cursor-pointer rounded-lg border bg-surface transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
         pinned ? 'border-accent/40 bg-accent-soft/30' : 'border-line'
       } ${compact ? 'p-3' : 'p-4'} ${className}`}

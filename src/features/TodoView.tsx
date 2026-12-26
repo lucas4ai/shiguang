@@ -1,16 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  Calendar,
   CalendarDays,
-  Check,
   CheckSquare,
-  ChevronDown,
-  Flag,
   LayoutGrid,
   List as ListIcon,
   ListTodo,
   Plus,
-  X,
 } from 'lucide-react';
 import {
   SPEC_URNS,
@@ -20,12 +15,18 @@ import {
 } from '@shiguang/core';
 import { ObjectCard } from '../components/ObjectCard';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   ObjectPageHeader,
+  SearchInput,
   SectionGroup,
+  SortSelect,
   StatusBadge,
   ViewSwitcher,
 } from '../components/shared';
+import { filterByQuery } from '../components/shared/SearchInput';
+import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import {
   MOTION,
   getObjectViewStorageKey,
@@ -48,32 +49,8 @@ import {
   type TodoStatusFilter,
 } from './todo/todoUtils';
 import { TYPE_SCALE } from '../utils/typography';
-import { formatLocalIsoString } from '../utils/format';
-import {
-  PRIORITY_OPTIONS,
-  buildDuePresetISO,
-  buildNextMondayISO,
-  formatQuickDueLabel,
-  type TodoPriority,
-} from '../utils/todoViewHelpers';
 
 type TodoViewMode = 'list' | 'board' | 'calendar';
-type OpenPopover = 'priority' | 'due' | null;
-
-const PRIORITY_FLAG_CLASS: Record<TodoPriority, string> = {
-  urgent: 'text-rose-600 dark:text-rose-400',
-  high: 'text-amber-600 dark:text-amber-400',
-  normal: 'text-ink-muted',
-  low: 'text-sky-600 dark:text-sky-400',
-};
-
-function toDateInputValue(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
 
 interface TodoViewProps {
   objects: ShiguangObject[];
@@ -83,7 +60,6 @@ interface TodoViewProps {
   onToggleSubtask: (obj: ShiguangObject, subtaskId: string) => void | Promise<void>;
   onDeleteTodo?: (obj: ShiguangObject) => void | Promise<void>;
   onCreate: () => void;
-  onCreateQuickTodo: (title: string, priority?: string, dueAt?: string | null) => void | Promise<void>;
   onGoCapture: () => void;
 }
 
@@ -93,8 +69,14 @@ const VIEWS: readonly ObjectViewOption<TodoViewMode>[] = [
   { id: 'calendar', label: '日历', icon: CalendarDays },
 ];
 
+const TODO_SORT_OPTIONS: ReadonlyArray<{ value: TodoSortKey; label: string }> = [
+  { value: 'priority', label: '按优先级' },
+  { value: 'due', label: '按截止时间' },
+  { value: 'updated', label: '按最近更新' },
+];
+
 const EMPTY_COPY: Record<TodoStatusFilter, { title: string; hint: string }> = {
-  all: { title: '还没有待办', hint: '在上方输入框快速添加，或去「记录」捕捉一件事，让 AI 帮你拆解。' },
+  all: { title: '还没有待办', hint: '点右上「新建待办」填表单，或在底部输入框说「明天下午 3 点交房租要提醒」，让 AI 帮你拆解。' },
   active: { title: '没有未完成的待办', hint: '所有待办都已处理完毕，享受片刻清闲。' },
   in_progress: { title: '没有进行中的待办', hint: '从「未完成」里挑一条开始做吧。' },
   done: { title: '还没有已完成的待办', hint: '完成一条待办后，它会带着完成时间出现在这里。' },
@@ -122,7 +104,6 @@ export function TodoView({
   onSetTodoStatus,
   onToggleSubtask,
   onCreate,
-  onCreateQuickTodo,
   onGoCapture,
 }: TodoViewProps) {
   const [statusFilter, setStatusFilter] = useState<TodoStatusFilter>(() => {
@@ -152,14 +133,8 @@ export function TodoView({
     return { year: now.getFullYear(), month: now.getMonth() };
   });
 
+  const [searchQuery, setSearchQuery] = useState('');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
-  const [quickTitle, setQuickTitle] = useState('');
-  const [quickPriority, setQuickPriority] = useState<TodoPriority>('normal');
-  const [quickDueDate, setQuickDueDate] = useState<string | null>(null);
-  const [quickSaving, setQuickSaving] = useState(false);
-  const [openPopover, setOpenPopover] = useState<OpenPopover>(null);
-  const quickInputRef = useRef<HTMLInputElement>(null);
-  const composerRef = useRef<HTMLFormElement>(null);
 
   const todos = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.TODO && !obj.deleted_at),
@@ -198,6 +173,46 @@ export function TodoView({
     [todos, statusFilter, sortBy]
   );
 
+  /** 页内搜索（P2-3）：只过滤本页列表，与全局检索无关。 */
+  const searched = useMemo<ShiguangObject[]>(
+    () =>
+      [...filterByQuery(filtered, searchQuery, (obj) =>
+        [
+          String(obj.payload?.title ?? ''),
+          ...(Array.isArray(obj.tags) ? obj.tags : []),
+        ].join(' ')
+      )],
+    [filtered, searchQuery]
+  );
+
+  /** S1.5 摘要槽事实：今天到期（本地日期，含已逾期当天之后的判断留白）。 */
+  const dueTodayCount = useMemo(() => {
+    const now = new Date();
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const endOfDay = startOfDay + 24 * 3600 * 1000;
+    return todos.filter((obj) => {
+      const status = todoStatusOf(obj);
+      if (status === 'done' || status === 'cancelled') return false;
+      const due = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+      if (!due) return false;
+      const at = new Date(due).getTime();
+      return Number.isFinite(at) && at >= startOfDay && at < endOfDay;
+    }).length;
+  }, [todos]);
+
+  /** S1.5 摘要槽事实：未完成且已过截止时间（只有非零才渲染）。 */
+  const overdueCount = useMemo(() => {
+    const now = Date.now();
+    return todos.filter((obj) => {
+      const status = todoStatusOf(obj);
+      if (status === 'done' || status === 'cancelled') return false;
+      const due = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+      if (!due) return false;
+      const at = new Date(due).getTime();
+      return Number.isFinite(at) && at < now;
+    }).length;
+  }, [todos]);
+
   const boardColumns = useMemo(() => {
     const allowed = new Set<TodoStatus>(
       BOARD_COLUMNS.map((col) => col.status).filter((status) =>
@@ -206,9 +221,9 @@ export function TodoView({
     );
     return BOARD_COLUMNS.filter((col) => allowed.has(col.status)).map((col) => ({
       ...col,
-      items: filtered.filter((obj) => todoStatusOf(obj) === col.status),
+      items: searched.filter((obj) => todoStatusOf(obj) === col.status),
     }));
-  }, [filtered, statusFilter]);
+  }, [searched, statusFilter]);
 
   const emptyCopy = EMPTY_COPY[statusFilter];
   const grouped = statusFilter === 'all' || statusFilter === 'active';
@@ -224,25 +239,6 @@ export function TodoView({
     window.localStorage.setItem('shiguang_todo_sort', sortBy);
   }, [sortBy]);
 
-  // Close quick-add popovers on outside click or Escape
-  useEffect(() => {
-    if (!openPopover) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (composerRef.current && !composerRef.current.contains(e.target as Node)) {
-        setOpenPopover(null);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenPopover(null);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [openPopover]);
-
   const handleStatusChange = (id: TodoStatusFilter) => {
     if (id === statusFilter) return;
     setStatusFilter(id);
@@ -251,34 +247,6 @@ export function TodoView({
   const handleSortChange = (next: TodoSortKey) => {
     if (next === sortBy) return;
     setSortBy(next);
-  };
-
-  const handleCustomDateChange = (value: string) => {
-    if (!value) {
-      setQuickDueDate(null);
-      setOpenPopover(null);
-      return;
-    }
-    const [y, m, d] = value.split('-').map(Number);
-    if (!y || !m || !d) return;
-    const target = new Date(y, m - 1, d, 18, 0, 0, 0);
-    setQuickDueDate(formatLocalIsoString(target));
-    setOpenPopover(null);
-  };
-
-  const handleQuickSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const title = quickTitle.trim();
-    if (!title || quickSaving) return;
-    setQuickSaving(true);
-    setOpenPopover(null);
-    try {
-      await onCreateQuickTodo(title, quickPriority, quickDueDate);
-      setQuickTitle('');
-      if (!matchesTodoFilter('open', statusFilter)) handleStatusChange('all');
-    } finally {
-      setQuickSaving(false);
-    }
   };
 
   const emptyActions = (
@@ -301,7 +269,7 @@ export function TodoView({
   );
 
   const renderList = () => {
-    if (filtered.length === 0) {
+    if (searched.length === 0) {
       return (
         <EmptyState
           icon={ListTodo}
@@ -315,7 +283,7 @@ export function TodoView({
     const staggerFor = (index: number) => (index < 9 ? index : undefined);
 
     if (grouped) {
-      const groups = buildTodoGroups(filtered, new Date());
+      const groups = buildTodoGroups(searched, new Date());
       let flatIndex = 0;
       return (
         <div
@@ -360,7 +328,7 @@ export function TodoView({
         key={transitionKey}
         className="rounded-lg border border-line bg-surface px-1.5 py-1.5 overflow-hidden"
       >
-        {filtered.map((obj, index) => (
+        {searched.map((obj, index) => (
           <TodoRow
             key={obj.object_id}
             obj={obj}
@@ -374,7 +342,7 @@ export function TodoView({
   };
 
   const renderBoard = () => {
-    if (filtered.length === 0) {
+    if (searched.length === 0) {
       return (
         <EmptyState
           icon={LayoutGrid}
@@ -436,7 +404,7 @@ export function TodoView({
   };
 
   const renderCalendar = () => {
-    if (filtered.length === 0) {
+    if (searched.length === 0) {
       return (
         <EmptyState
           icon={CalendarDays}
@@ -449,7 +417,7 @@ export function TodoView({
     return (
       <div className="rounded-lg border border-line bg-surface p-3 sm:p-4">
         <TodoCalendar
-          todos={filtered}
+          todos={searched}
           onSelect={onSelect}
           onSetTodoStatus={onSetTodoStatus}
           cursor={calendarCursor}
@@ -460,25 +428,14 @@ export function TodoView({
   };
 
   const sortControl = viewMode !== 'calendar' && (
-    <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-      排序
-      <select
-        aria-label="待办排序方式"
-        value={sortBy}
-        onChange={(e) => handleSortChange(e.target.value as TodoSortKey)}
-        className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
-      >
-        <option value="priority">按优先级</option>
-        <option value="due">按截止时间</option>
-        <option value="updated">按最近更新</option>
-      </select>
-      <ChevronDown className="w-3.5 h-3.5 -ml-1 opacity-60 pointer-events-none" aria-hidden="true" />
-    </label>
+    <SortSelect
+      options={TODO_SORT_OPTIONS}
+      value={sortBy}
+      onChange={handleSortChange}
+      ariaLabel="待办排序方式"
+      specUrn={SPEC_URNS.TODO}
+    />
   );
-
-  const activePriorityOption = PRIORITY_OPTIONS.find((opt) => opt.value === quickPriority);
-  const quickDueLabel = formatQuickDueLabel(quickDueDate);
-  const hasDraftTitle = quickTitle.trim().length > 0;
 
   return (
     <div className="space-y-4">
@@ -498,234 +455,60 @@ export function TodoView({
         }
       />
 
+      <HeaderStrip
+        name="todo"
+        stats={[
+          {
+            label: '未完成',
+            value: counts.active,
+            hint: `共 ${counts.all} 条待办`,
+            tone: counts.active > 0 ? 'accent' : 'default',
+          },
+          { label: '今天到期', value: dueTodayCount, hint: '按本地日期统计' },
+          {
+            label: '已逾期',
+            value: overdueCount,
+            hint: overdueCount > 0 ? '建议先处理' : '没有逾期',
+            tone: overdueCount > 0 ? 'danger' : 'default',
+          },
+        ]}
+      />
+
       <ViewSwitcher
         views={VIEWS}
         activeId={viewMode}
         onChange={setViewMode}
         ariaLabel="待办视图切换"
-        rightSlot={sortControl}
       />
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="按待办状态筛选">
-        {statusTabs.map((tab) => {
-          const active = statusFilter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => handleStatusChange(tab.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                active
-                  ? 'border-accent/50 bg-accent-soft text-accent'
-                  : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
-              }`}
-            >
-              {tab.label}
-              <span className={active ? 'text-accent/90' : 'text-ink-muted/70'}>{tab.count}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {viewMode === 'list' && (
-        <form
-          ref={composerRef}
-          onSubmit={handleQuickSubmit}
-          className="relative flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 transition-colors focus-within:border-accent/60"
-        >
-          <div className="flex items-center gap-3 flex-1 min-w-0">
-            <Plus
-              className={`w-4 h-4 shrink-0 transition-colors ${
-                hasDraftTitle ? 'text-accent' : 'text-ink-muted/70'
-              }`}
-              aria-hidden="true"
+      <UnderlineTabBar
+        items={statusTabs}
+        activeId={statusFilter}
+        onChange={(id) => handleStatusChange(id as TodoStatusFilter)}
+        ariaLabel="按状态筛选待办"
+        rightSlot={
+          <div className="flex items-center gap-2">
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在待办中搜索"
+              name="todo"
+              resultAnnouncement={`待办：${searched.length} 条`}
+              onClear={() => setSearchQuery('')}
             />
-            <input
-              ref={quickInputRef}
-              type="text"
-              value={quickTitle}
-              onChange={(e) => setQuickTitle(e.target.value)}
-              disabled={quickSaving}
-              placeholder="添加新待办，按 Enter 立即创建…"
-              aria-label="快速添加待办"
-              className="min-w-0 flex-1 bg-transparent text-[14.5px] leading-6 text-ink placeholder:text-ink-muted/75 focus:outline-none disabled:opacity-60"
-            />
+            {sortControl}
           </div>
+        }
+      />
 
-          <div className="flex items-center justify-between sm:justify-end gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-line/60 shrink-0">
-            {/* Priority Popover Trigger */}
-            <div className="relative">
-              <button
-                type="button"
-                aria-expanded={openPopover === 'priority'}
-                aria-haspopup="menu"
-                aria-label={`设置优先级（当前：${activePriorityOption?.label ?? '常规'}）`}
-                onClick={() => setOpenPopover((prev) => (prev === 'priority' ? null : 'priority'))}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-surface-muted ${
-                  quickPriority === 'normal'
-                    ? 'text-ink-muted hover:text-ink'
-                    : `${PRIORITY_FLAG_CLASS[quickPriority]} font-medium`
-                }`}
-              >
-                <Flag
-                  className={`w-3.5 h-3.5 ${
-                    quickPriority === 'urgent' || quickPriority === 'high' ? 'fill-current' : ''
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>
-                  {quickPriority === 'normal' ? '优先级' : activePriorityOption?.shortLabel}
-                </span>
-              </button>
-
-              {openPopover === 'priority' && (
-                <div
-                  role="menu"
-                  aria-label="选择待办优先级"
-                  className="sg-dropdown-enter absolute right-0 top-full z-30 mt-2 w-36 rounded-lg border border-line bg-surface p-1"
-                >
-                  {PRIORITY_OPTIONS.map((opt) => {
-                    const selected = quickPriority === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={selected}
-                        onClick={() => {
-                          setQuickPriority(opt.value);
-                          setOpenPopover(null);
-                        }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors ${
-                          selected
-                            ? 'bg-accent-soft text-accent font-medium'
-                            : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <Flag
-                            className={`w-3.5 h-3.5 ${PRIORITY_FLAG_CLASS[opt.value]} ${
-                              opt.value === 'urgent' || opt.value === 'high' ? 'fill-current' : ''
-                            }`}
-                            aria-hidden="true"
-                          />
-                          {opt.label}
-                        </span>
-                        {selected && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Due Date Popover Trigger */}
-            <div className="relative">
-              <button
-                type="button"
-                aria-expanded={openPopover === 'due'}
-                aria-haspopup="menu"
-                aria-label={quickDueLabel ? `修改截止日期（当前：${quickDueLabel}）` : '设置截止日期'}
-                onClick={() => setOpenPopover((prev) => (prev === 'due' ? null : 'due'))}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-surface-muted ${
-                  quickDueLabel ? 'text-accent font-medium' : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{quickDueLabel ?? '日期'}</span>
-              </button>
-
-              {openPopover === 'due' && (
-                <div
-                  role="menu"
-                  aria-label="选择截止日期"
-                  className="sg-dropdown-enter absolute right-0 top-full z-30 mt-2 w-48 rounded-lg border border-line bg-surface p-1.5 space-y-1"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setQuickDueDate(buildDuePresetISO(0));
-                      setOpenPopover(null);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
-                  >
-                    <span>今天</span>
-                    <span className="text-[11px] text-ink-muted">18:00</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setQuickDueDate(buildDuePresetISO(1));
-                      setOpenPopover(null);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
-                  >
-                    <span>明天</span>
-                    <span className="text-[11px] text-ink-muted">18:00</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setQuickDueDate(buildNextMondayISO());
-                      setOpenPopover(null);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
-                  >
-                    <span>下周一</span>
-                    <span className="text-[11px] text-ink-muted">
-                      {formatQuickDueLabel(buildNextMondayISO())}
-                    </span>
-                  </button>
-                  <div className="border-t border-line/70 pt-1.5 px-1.5 pb-1">
-                    <label className="block text-[11px] text-ink-muted mb-1">自定义日期</label>
-                    <input
-                      type="date"
-                      value={toDateInputValue(quickDueDate)}
-                      onChange={(e) => handleCustomDateChange(e.target.value)}
-                      className="w-full rounded-md border border-line bg-canvas px-2 py-1 text-xs text-ink focus:border-accent focus:outline-none"
-                    />
-                  </div>
-                  {quickDueDate && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setQuickDueDate(null);
-                        setOpenPopover(null);
-                      }}
-                      className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                    >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                      清除日期
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <span className="h-4 w-px bg-line/80 mx-0.5 hidden sm:inline-block" aria-hidden="true" />
-
-            {/* Subtle Key Hint when Empty -> Crisp Submit Button when Typing */}
-            {hasDraftTitle || quickSaving ? (
-              <button
-                type="submit"
-                disabled={quickSaving}
-                className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-60"
-              >
-                {quickSaving ? '保存中…' : '添加'}
-              </button>
-            ) : (
-              <kbd className="hidden sm:inline-flex items-center rounded border border-line/80 bg-surface-muted/60 px-1.5 py-0.5 text-[11px] font-mono text-ink-muted/75">
-                Enter
-              </kbd>
-            )}
-          </div>
-        </form>
-      )}
+      <CountLine
+        total={counts.all}
+        shown={searched.length}
+        unit="条待办"
+        extra={overdueCount > 0 ? <span>{overdueCount} 条已逾期</span> : undefined}
+        onClearFilter={statusFilter !== 'all' ? () => handleStatusChange('all') : undefined}
+        name="todo"
+      />
 
       <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {viewMode === 'list' && renderList()}

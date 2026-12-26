@@ -186,6 +186,78 @@ export async function handleContactObjectCommand(
   return { handled: false };
 }
 
-registerScopeActionHandler(`object:${CONTACT_URN}`, handleContactObjectCommand);
+/** Type-page deterministic create: 「新建联系人 张三 电话138xxxx 生日3月5号」。 */
+export async function handleContactTypeCommand(
+  ctx: ScopeActionContext,
+  now: Date = new Date()
+): Promise<ScopeActionResult | void> {
+  if (ctx.scope.kind !== 'type' || ctx.scope.specUrn !== CONTACT_URN) return { handled: false };
+  const text = ctx.text.trim();
+  if (!text) return { handled: false };
 
-export const contactScopeHandlers = { handleContactObjectCommand, parseContactDate };
+  const createMatch =
+    /^(?:新建|创建|添加|新增)\s*(?:一个|一位)?\s*(?:联系人|名片)\s*[：:、，,]?\s*([\s\S]+)$/u.exec(
+      text
+    );
+  if (!createMatch) return { handled: false };
+  const remainder = createMatch[1].trim();
+  if (!remainder) return { handled: false };
+
+  // 标题 = 首段名字（到「电话 / 手机 / 生日 / 分类词」或首个分隔符为止）。
+  const titleMatch =
+    /^[\s，,、]*((?:(?!电话|手机|联系方式|生日|同学|同事|家人|朋友|客户|，|,|。|；|;|：|:).)+)/u.exec(
+      remainder
+    );
+  const title = (titleMatch?.[1] ?? '').trim();
+  if (!title) return { handled: false };
+
+  const phoneMatch = /(?:电话|手机|联系方式)[:：]?\s*(1[3-9]\d{9}|\d{3,4}-?\d{7,8})/u.exec(remainder);
+  const birthdayMatch = /生日[^\d]{0,4}((?:\d{4})?\s*[-/.年]?\s*\d{1,2}\s*[-/.月]\s*\d{1,2}\s*[日号]?)/u.exec(remainder);
+  const categoryMatch = /(?:同学|同事|家人|朋友|客户)/u.exec(remainder);
+
+  const payload: Record<string, unknown> = {
+    title,
+    summary: '',
+    content: '',
+    status: 'active',
+    category: categoryMatch ? categoryMatch[0] : '',
+    phone: phoneMatch ? phoneMatch[1] : '',
+    email: '',
+    organization: '',
+    location: '',
+    birthday: null,
+    anniversaries: [],
+    reminder_at: null,
+    media_refs: [],
+    key_points: [],
+  };
+  if (birthdayMatch) {
+    const parsed = parseContactDate(`生日 ${birthdayMatch[1]}`, now);
+    if (parsed) {
+      payload.birthday = parsed.date;
+      const derived = deriveContactReminderAt(payload, now, -now.getTimezoneOffset());
+      if (derived) payload.reminder_at = derived;
+    }
+  }
+
+  const created = await ctx.createObject(CONTACT_URN, payload);
+  const extras = [
+    payload.phone ? `电话 ${payload.phone}` : null,
+    payload.birthday ? `生日 ${payload.birthday}${payload.reminder_at ? '（已派生提醒）' : ''}` : null,
+    payload.category ? `分类「${payload.category}」` : null,
+  ].filter(Boolean);
+  return {
+    handled: true,
+    message: `已新建联系人「${title}」${extras.length > 0 ? `：${extras.join('，')}` : ''}。`,
+    createdIds: [created.object_id],
+  };
+}
+
+registerScopeActionHandler(`object:${CONTACT_URN}`, handleContactObjectCommand);
+registerScopeActionHandler(`type:${CONTACT_URN}`, handleContactTypeCommand);
+
+export const contactScopeHandlers = {
+  handleContactObjectCommand,
+  handleContactTypeCommand,
+  parseContactDate,
+};

@@ -1,14 +1,20 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Boxes, LayoutGrid, Plus, Table2 } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   MetaChip,
   ObjectPageHeader,
+  SearchInput,
+  SortSelect,
   StatusBadge,
   TagRow,
   ViewSwitcher,
 } from '../../components/shared';
+import { filterByQuery } from '../../components/shared/SearchInput';
+import { readSortValue, type SortOption } from '../../components/shared/SortSelect';
 import { MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { buildSchemaFormModel, type SchemaField } from '../../utils/schemaForm';
 import { TYPE_SCALE } from '../../utils/typography';
@@ -26,6 +32,17 @@ export interface GenericObjectViewProps {
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
   onGoCapture?: () => void;
+}
+
+/** 按配方字段生成的排序选项：date/datetime → 时间，money/number → 数值，其余 → 标题。 */
+function sortOptionsFor(fields: SchemaField[]): Array<SortOption<string>> {
+  const options: Array<SortOption<string>> = [{ value: 'updated_desc', label: '最近更新' }];
+  const dateField = fields.find((f) => f.kind === 'date' || f.kind === 'datetime');
+  if (dateField) options.push({ value: `field:${dateField.key}`, label: `按${dateField.label}` });
+  const numberField = fields.find((f) => f.kind === 'money' || f.kind === 'number');
+  if (numberField) options.push({ value: `field:${numberField.key}`, label: `按${numberField.label}` });
+  options.push({ value: 'title_asc', label: '标题 A→Z' });
+  return options;
 }
 
 function emptyValueText(value: unknown): string {
@@ -72,6 +89,114 @@ export default function GenericObjectView({
     [objects, specUrn]
   );
 
+  // P2-3 / P2-5：任意新配方即刻有页内搜索与统一排序（键 `shiguang_sort_<specUrn>`）。
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<string>(() => readSortValue(sortOptionsFor(fields), specUrn));
+  const sortOptions = useMemo(() => sortOptionsFor(fields), [fields]);
+
+  const sortedList = useMemo(() => {
+    const next = [...list];
+    if (sortBy === 'title_asc') {
+      return next.sort((a, b) =>
+        String(a.payload?.title ?? '').localeCompare(String(b.payload?.title ?? ''), 'zh-CN')
+      );
+    }
+    if (sortBy.startsWith('field:')) {
+      const key = sortBy.slice('field:'.length);
+      const numeric = fields.find((f) => f.key === key && (f.kind === 'money' || f.kind === 'number'));
+      return next.sort((a, b) => {
+        const va = a.payload?.[key];
+        const vb = b.payload?.[key];
+        if (numeric) return Number(vb ?? 0) - Number(va ?? 0);
+        return String(vb ?? '').localeCompare(String(va ?? ''), 'zh-CN');
+      });
+    }
+    return next.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }, [list, sortBy, fields]);
+
+  const visible = useMemo(
+    () =>
+      [
+        ...filterByQuery(sortedList, searchQuery, (obj) =>
+          [
+            String(obj.payload?.title ?? ''),
+            ...fields.map((field) => {
+              const value = obj.payload?.[field.key];
+              return Array.isArray(value) ? value.join(' ') : String(value ?? '');
+            }),
+            ...(Array.isArray(obj.tags) ? obj.tags : []),
+          ].join(' ')
+        ),
+      ],
+    [sortedList, searchQuery, fields]
+  );
+
+  // P2-5：按配方字段自动生成筛选 facets —— enum 字段一组下拉（最多 2 组）。
+  const enumFacets = useMemo(
+    () =>
+      fields
+        .filter((field) => field.enumOptions && field.enumOptions.length > 0)
+        .slice(0, 2)
+        .map((field) => ({ key: field.key, label: field.label, options: field.enumOptions ?? [] })),
+    [fields]
+  );
+  const [facetValues, setFacetValues] = useState<Record<string, string>>({});
+  const facetedList = useMemo(() => {
+    let result = visible;
+    for (const facet of enumFacets) {
+      const selected = facetValues[facet.key];
+      if (!selected || selected === 'all') continue;
+      result = result.filter((obj) => String(obj.payload?.[facet.key] ?? '') === selected);
+    }
+    return [...result];
+  }, [visible, enumFacets, facetValues]);
+
+  // money / number 字段 → S1.5 计数摘要（求和，只有非零事实才渲染）。
+  const summaryField = useMemo(
+    () => fields.find((field) => field.kind === 'money' || field.kind === 'number'),
+    [fields]
+  );
+  const summaryTotal = useMemo(() => {
+    if (!summaryField) return null;
+    const total = visible.reduce((sum, obj) => {
+      const v = Number(obj.payload?.[summaryField.key]);
+      return Number.isFinite(v) ? sum + v : sum;
+    }, 0);
+    return total;
+  }, [visible, summaryField]);
+
+  const facetFilters = enumFacets.length > 0 && (
+    <div className="flex flex-wrap items-center gap-2">
+      {enumFacets.map((facet) => (
+        <select
+          key={facet.key}
+          aria-label={`按${facet.label}筛选`}
+          value={facetValues[facet.key] ?? 'all'}
+          onChange={(e) =>
+            setFacetValues((prev) => ({ ...prev, [facet.key]: e.target.value }))
+          }
+          className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+        >
+          <option value="all">全部{facet.label}</option>
+          {facet.options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      ))}
+      {Object.values(facetValues).some((v) => v && v !== 'all') && (
+        <button
+          type="button"
+          onClick={() => setFacetValues({})}
+          className="text-xs text-accent hover:underline"
+        >
+          清除筛选
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-5">
       <ObjectPageHeader
@@ -93,12 +218,46 @@ export default function GenericObjectView({
         }
       />
 
+      {/* S1.5 摘要槽：自定义配方只有计数事实（P2-5 会按字段类型补齐筛选/排序/搜索槽）。 */}
+      <HeaderStrip
+        name="custom"
+        stats={[
+          { label: `全部${title}`, value: list.length, hint: `${fields.length} 个字段` },
+          ...(summaryField && summaryTotal !== null && summaryTotal !== 0
+            ? [{ label: `${summaryField.label}合计`, value: String(summaryTotal), hint: '当前显示合计' }]
+            : []),
+        ]}
+      />
+
       <ViewSwitcher
         views={VIEWS}
         activeId={viewId}
         onChange={setViewId}
         ariaLabel={`${title}视图切换`}
       />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <CountLine total={list.length} shown={facetedList.length} unit="条" name="custom" />
+        <div className="flex items-center gap-2">
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            ariaLabel={`在${title}中搜索`}
+            name="custom"
+            resultAnnouncement={`${title}：${visible.length} 条`}
+            onClear={() => setSearchQuery('')}
+          />
+          <SortSelect
+            options={sortOptions}
+            value={sortBy}
+            onChange={setSortBy}
+            ariaLabel={`${title}排序方式`}
+            specUrn={specUrn}
+          />
+        </div>
+      </div>
+
+      {facetFilters}
 
       <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {list.length === 0 ? (
@@ -150,9 +309,10 @@ export default function GenericObjectView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
-                {list.map((obj) => (
+                {facetedList.map((obj) => (
                   <tr
                     key={obj.object_id}
+                    data-object-row={obj.object_id}
                     tabIndex={0}
                     onClick={() => onSelect(obj)}
                     onKeyDown={(e) => {
@@ -187,12 +347,13 @@ export default function GenericObjectView({
         ) : (
           <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
             <div className="divide-y divide-line/60">
-              {list.map((obj) => {
+              {facetedList.map((obj) => {
                 const statusRaw = obj.payload?.status;
                 return (
                   <button
                     key={obj.object_id}
                     type="button"
+                    data-object-row={obj.object_id}
                     onClick={() => onSelect(obj)}
                     className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
                   >

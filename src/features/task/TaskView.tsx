@@ -11,12 +11,18 @@ import { TaskBoard } from '../../components/task/TaskBoard';
 import { TaskDetailView } from '../../components/task/TaskDetailView';
 import { TaskListRow } from '../../components/task/TaskListRow';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   ObjectPageHeader,
+  SearchInput,
+  SortSelect,
   ViewSwitcher,
 } from '../../components/shared';
+import { filterByQuery } from '../../components/shared/SearchInput';
+import { taskArtifactsOf, taskLogsOf } from '@shiguang/core';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
-import { DESIGN_TYPE_SCALE, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { isPlainLetterKey, shouldBlockShortcut } from '../../utils/objectShortcuts';
 // Importing the module registers the task scope handlers (module-load
 // registration survives list-view unmount when ObjectWorkspace owns the detail).
@@ -36,6 +42,12 @@ import {
 } from './taskUtils';
 
 type TaskViewId = 'list' | 'board';
+
+const TASK_SORT_OPTIONS: ReadonlyArray<{ value: TaskSortKey; label: string }> = [
+  { value: 'status', label: '状态优先' },
+  { value: 'updated', label: '最近更新' },
+  { value: 'created', label: '最近创建' },
+];
 
 export interface TaskViewProps {
   objects: ShiguangObject[];
@@ -123,6 +135,7 @@ export default function TaskView({
   onOpenMetadata,
 }: TaskViewProps) {
   const { viewId, setViewId, animationKey } = useObjectView<TaskViewId>(SPEC_URNS.TASK, VIEWS);
+  const [searchQuery, setSearchQuery] = useState('');
   const [stateFilter, setStateFilter] = useState<TaskStateFilter>(readStateFilter);
   const [permissionFilter, setPermissionFilter] =
     useState<TaskPermissionFilter>(readPermissionFilter);
@@ -173,10 +186,21 @@ export default function TaskView({
         matchesTaskStateFilter(obj, stateFilter) &&
         matchesTaskPermissionFilter(obj, permissionFilter)
     );
-    const sorted = sortTasks(list, sort);
+    // 页内搜索（P2-3）：标题 / 权限 / 产物名 / 日志行。
+    const base = list.filter((obj) =>
+      filterByQuery([obj], searchQuery, (item) =>
+        [
+          String(item.payload?.title ?? ''),
+          String(item.payload?.permission_scope ?? ''),
+          ...taskArtifactsOf(item).map((a) => a.name),
+          ...(taskLogsOf(item).slice(-20) as string[]),
+        ].join(' ')
+      ).length > 0
+    );
+    const sorted = sortTasks(base, sort);
     // In the board view, status columns own the order; keep each column by updated time.
     return viewId === 'board' ? sortTasks(list, 'updated') : sorted;
-  }, [tasks, stateFilter, permissionFilter, sort, viewId]);
+  }, [tasks, stateFilter, permissionFilter, sort, viewId, searchQuery]);
 
   const selected =
     selectedObjectId != null
@@ -208,19 +232,13 @@ export default function TaskView({
         </select>
       </label>
       {viewId === 'list' && (
-        <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-          排序
-          <select
-            aria-label="任务排序方式"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as TaskSortKey)}
-            className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
-          >
-            <option value="status">状态优先</option>
-            <option value="updated">最近更新</option>
-            <option value="created">最近创建</option>
-          </select>
-        </label>
+        <SortSelect
+          options={TASK_SORT_OPTIONS}
+          value={sort}
+          onChange={setSort}
+          ariaLabel="任务排序方式"
+          specUrn={SPEC_URNS.TASK}
+        />
       )}
     </div>
   );
@@ -344,6 +362,24 @@ export default function TaskView({
         />
       ) : (
         <>
+          <HeaderStrip
+            name="task"
+            stats={[
+              { label: '全部任务', value: tasks.length, hint: `${stateCounts.completed ?? 0} 条已完成` },
+              {
+                label: '待授权',
+                value: stateCounts.awaiting_approval ?? 0,
+                hint: (stateCounts.awaiting_approval ?? 0) > 0 ? '等待人工授权' : '没有待授权',
+                tone: (stateCounts.awaiting_approval ?? 0) > 0 ? 'danger' : 'default',
+              },
+              {
+                label: '执行中',
+                value: (stateCounts.running ?? 0) + (stateCounts.queued ?? 0),
+                hint: '排队 + 执行中',
+                tone: (stateCounts.running ?? 0) > 0 ? 'accent' : 'default',
+              },
+            ]}
+          />
           <ViewSwitcher
             views={VIEWS}
             activeId={viewId}
@@ -355,15 +391,42 @@ export default function TaskView({
             activeId={stateFilter}
             onChange={(id) => setStateFilter(id as TaskStateFilter)}
             ariaLabel="按任务状态筛选"
-            rightSlot={filterControls}
+            rightSlot={
+              <div className="flex items-center gap-2">
+                <SearchInput
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  ariaLabel="在任务中搜索"
+                  name="task"
+                  resultAnnouncement={`任务：${filtered.length} 条`}
+                  onClear={() => setSearchQuery('')}
+                />
+                {filterControls}
+              </div>
+            }
           />
-          {isFiltered && (
-            <p className={`${DESIGN_TYPE_SCALE.meta} text-ink-muted`}>
-              当前筛选：{TASK_STATE_FILTERS.find((f) => f.id === stateFilter)?.label} ·{' '}
-              {TASK_PERMISSION_FILTERS.find((f) => f.id === permissionFilter)?.label}，共{' '}
-              {filtered.length} 条
-            </p>
-          )}
+          <CountLine
+            total={tasks.length}
+            shown={filtered.length}
+            unit="条任务"
+            extra={
+              isFiltered ? (
+                <span>
+                  {TASK_STATE_FILTERS.find((f) => f.id === stateFilter)?.label} ·{' '}
+                  {TASK_PERMISSION_FILTERS.find((f) => f.id === permissionFilter)?.label}
+                </span>
+              ) : undefined
+            }
+            onClearFilter={
+              isFiltered
+                ? () => {
+                    setStateFilter('all');
+                    setPermissionFilter('all');
+                  }
+                : undefined
+            }
+            name="task"
+          />
           <div key={`${animationKey}::${stateFilter}::${permissionFilter}::${sort}`} className={MOTION.viewEnterClass}>
             {renderContent()}
           </div>

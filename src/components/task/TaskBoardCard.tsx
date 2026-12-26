@@ -29,6 +29,7 @@ export function TaskBoardCard({ obj, onSelect }: TaskBoardCardProps) {
 
   return (
     <article
+      data-object-row={obj.object_id}
       role="button"
       tabIndex={0}
       aria-label={`打开任务「${title}」，${artifacts.length} 个产物，${logs.length} 条日志`}

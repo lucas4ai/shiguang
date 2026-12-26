@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ArrowLeft,
   Bookmark,
   BookOpen,
   Check,
@@ -16,6 +15,7 @@ import {
 import { type ShiguangObject } from '@shiguang/core';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { MetaChip, StatusBadge, TagRow } from '../shared';
+import { DetailScaffold } from '../shared/DetailScaffold';
 import { formatFullTime, formatShortTime, getObjectTitle } from '../../utils/format';
 import { DESIGN_TYPE_SCALE, RADIUS, BORDER } from '../../design/designTokens';
 import {
@@ -168,50 +168,48 @@ export function ClipDetailView({
   };
 
   return (
-    <div className={`space-y-5 ${className}`}>
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 -ml-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-        返回剪藏列表
-      </button>
-
+    <DetailScaffold
+      backLabel="返回剪藏列表"
+      onBack={onBack}
+      objectId={obj.object_id}
+      contentClassName={`space-y-5 ${className}`.trim()}
+      actions={
+        <>
+          <button
+            type="button"
+            onClick={exportMarkdown}
+            aria-label="导出这条剪藏为 Markdown"
+            title="导出 Markdown（高亮摘录 + 离线快照 + 来源信息）"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            导出 Markdown
+          </button>
+          <button
+            type="button"
+            onClick={toggleReviewed}
+            aria-pressed={reviewed}
+            title={reviewed ? '取消已回看标记' : '标记为已回看'}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+              reviewed
+                ? 'border-status-success/40 bg-status-success/10 text-status-success'
+                : 'border-line bg-surface text-ink-secondary hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
+            }`}
+          >
+            {reviewed ? (
+              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <span className="h-1.5 w-1.5 rounded-full bg-status-neutral" aria-hidden="true" />
+            )}
+            {reviewed ? '已回看' : '标记已回看'}
+          </button>
+        </>
+      }
+    >
       {/* Title + reviewed toggle */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <h2 className={`${DESIGN_TYPE_SCALE.detailTitle} text-ink min-w-0`}>{title}</h2>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={exportMarkdown}
-              aria-label="导出这条剪藏为 Markdown"
-              title="导出 Markdown（高亮摘录 + 离线快照 + 来源信息）"
-              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-            >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              导出 Markdown
-            </button>
-            <button
-              type="button"
-              onClick={toggleReviewed}
-              aria-pressed={reviewed}
-              title={reviewed ? '取消已回看标记' : '标记为已回看'}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                reviewed
-                  ? 'border-status-success/40 bg-status-success/10 text-status-success'
-                  : 'border-line bg-surface text-ink-secondary hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
-              }`}
-            >
-              {reviewed ? (
-                <Check className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <span className="h-1.5 w-1.5 rounded-full bg-status-neutral" aria-hidden="true" />
-              )}
-              {reviewed ? '已回看' : '标记已回看'}
-            </button>
-          </div>
         </div>
 
         {/* Quiet meta chips */}
@@ -441,6 +439,6 @@ export function ClipDetailView({
           </div>
         )}
       </section>
-    </div>
+    </DetailScaffold>
   );
 }

@@ -451,6 +451,29 @@ const APPEND_FIELD_BY_SPEC: Record<string, string> = {
 };
 
 /**
+ * 提醒意图的统一显式提示（P2-5 / matrix §3.3 补 3）。
+ *
+ * Media / Clip 的 schema 没有 `reminder_at` 字段（`object-api-contract.md` §7），
+ * 用户说「提醒我…」时**绝不静默丢弃**：识别到提醒意图就返回 `handled: true` +
+ * 同一句文案说明为什么不支持、该用什么替代。其余对象（有字段的处理程序自己处理）
+ * 传 `supportsReminder: true` 不走这里。
+ */
+export function explainReminderUnsupported(
+  text: string,
+  specLabel: string,
+  title?: string
+): { handled: true; message: string } | null {
+  const REMINDER_INTENT_RE =
+    /(?:提醒我|设个提醒|设置提醒|到点提醒|加个提醒|定个提醒|取消提醒|关掉提醒|提醒时间)/u;
+  if (!REMINDER_INTENT_RE.test(text)) return null;
+  const where = title ? `「${title}」` : `${specLabel}对象`;
+  return {
+    handled: true,
+    message: `${where}不支持提醒：${specLabel}没有提醒字段。可以把要点或描述补进去回看，或为相关待办 / 日程设提醒。`,
+  };
+}
+
+/**
  * Tiny deterministic local-command fallback for object-detail scopes before an
  * object worker registers its own `ScopeActionHandler`.
  * Recognizes: 改状态为 X / 追加备注 X / 加子任务 X.

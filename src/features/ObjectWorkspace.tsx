@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   Check,
   ChevronDown,
   Database,
@@ -23,6 +22,7 @@ import {
   type TodoStatus,
 } from '@shiguang/core';
 import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
+import { DetailScaffold } from '../components/shared/DetailScaffold';
 import { SchemaFieldEditor } from '../components/SchemaFieldEditor';
 import { NoteBodyPanel, type NoteBodyMode } from '../features/NoteBodyPanel';
 import { EventAttendeeSection } from './event/EventAttendeeSection';
@@ -917,17 +917,14 @@ export function ObjectWorkspace({
   const noteCoverBlob = noteCoverRef ? blobsById[noteCoverRef] : undefined;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 -ml-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          {backLabel}
-        </button>
-        <div className="flex items-center gap-2">
+    <DetailScaffold
+      backLabel={backLabel}
+      onBack={onBack}
+      objectId={obj.object_id}
+      fullWidth
+      contentClassName="space-y-6"
+      actions={
+        <>
           {onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0 && (
             <button
               type="button"
@@ -973,9 +970,9 @@ export function ObjectWorkspace({
               {formatFullTime(obj.updated_at)} · {opCount} 条操作
             </span>
           )}
-        </div>
-      </div>
-
+        </>
+      }
+    >
       {isNote ? (
         <article
           className={`mx-auto w-full transition-[max-width] duration-200 ${
@@ -1284,6 +1281,6 @@ export function ObjectWorkspace({
           }}
         />
       )}
-    </div>
+    </DetailScaffold>
   );
 }

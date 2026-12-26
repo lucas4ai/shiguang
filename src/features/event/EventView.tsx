@@ -18,8 +18,12 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   MetaChip,
+  SearchInput,
+  SortSelect,
   ObjectPageHeader,
   SectionGroup,
   StatusBadge,
@@ -28,6 +32,8 @@ import {
 import { useObjectView, type ObjectViewOption } from '../../design';
 import { TYPE_SCALE } from '../../utils/typography';
 import { dayKeyOf } from '../todo/todoDates';
+import { filterByQuery } from '../../components/shared/SearchInput';
+import { readSortValue } from '../../components/shared/SortSelect';
 import {
   Calendar,
   type CalendarCursor,
@@ -46,7 +52,9 @@ import {
   formatEventTimeRange,
   groupEventsByTime,
   isEventAllDay,
-  sortEventsAsc,
+  EVENT_SORT_OPTIONS,
+  sortEventsBy,
+  type EventSortKey,
   summarizeEventAttendees,
   type EventAttendeeSummary,
 } from './eventUtils';
@@ -112,7 +120,10 @@ function EventRow({
   const showDateLabel = !start || start.getFullYear() !== new Date().getFullYear();
 
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-surface-muted/60">
+    <div
+      data-object-row={obj.object_id}
+      className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-surface-muted/60"
+    >
       <button
         type="button"
         onClick={() => onSelect(obj)}
@@ -228,6 +239,7 @@ function EventDayPanelRow({
   return (
     <button
       type="button"
+      data-object-row={obj.object_id}
       onClick={() => onSelect(obj)}
       className={`flex w-full items-center gap-2 px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 ${
         closed ? 'text-ink-muted' : 'text-ink'
@@ -274,9 +286,28 @@ export default function EventView({
 }: EventViewProps) {
   const { viewId, setViewId, animationKey } = useObjectView<EventViewId>(SPEC_URNS.EVENT, VIEWS);
   const now = new Date();
-  const events = useMemo(
+  const [sortBy, setSortBy] = useState<EventSortKey>(() => readSortValue(EVENT_SORT_OPTIONS, SPEC_URNS.EVENT));
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const allEvents = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.EVENT && !obj.deleted_at),
     [objects]
+  );
+
+  /** 页内搜索（P2-3）：标题 / 地点 / 备注 / 标签。 */
+  const events = useMemo(
+    () =>
+      [
+        ...filterByQuery(sortEventsBy(allEvents, sortBy), searchQuery, (obj) =>
+          [
+            String(obj.payload?.title ?? ''),
+            String(obj.payload?.location ?? ''),
+            String(obj.payload?.notes ?? ''),
+            ...(Array.isArray(obj.tags) ? obj.tags : []),
+          ].join(' ')
+        ),
+      ],
+    [allEvents, searchQuery, sortBy]
   );
 
   // P1-8 marks: bill due badges + reminder dots share the calendar cells.
@@ -516,30 +547,46 @@ export default function EventView({
         icon={CalendarDays}
         title="日程"
         description="按时间区间管理日程与事件：今天 / 即将 / 已过分组 + 月历落格，点条目进入详情。"
-        meta={`${sortEventsAsc(events).length} 条日程`}
+        meta={`${events.length} 条日程`}
         actions={
-          <div className="flex items-center gap-2">
-            <ViewSwitcher
-              views={VIEWS}
-              activeId={viewId}
-              onChange={(id) => setViewId(id as EventViewId)}
-              ariaLabel="日程视图"
-            />
-            {onCreate && (
-              <button
-                type="button"
-                onClick={onCreate}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                新建日程
-              </button>
-            )}
-          </div>
+          onCreate ? (
+            <button
+              type="button"
+              onClick={onCreate}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              新建日程
+            </button>
+          ) : undefined
         }
       />
 
-      {events.length === 0 ? (
+      {/* P2-5：视图条移出页头 actions → 页头正下方（S2 统一槽位，读屏中页头后第一个 tablist 即视图切换）。 */}
+      <ViewSwitcher
+        views={VIEWS}
+        activeId={viewId}
+        onChange={(id) => setViewId(id as EventViewId)}
+        ariaLabel="日程视图切换"
+      />
+
+      {events.length > 0 && (
+        <HeaderStrip
+          name="event"
+          stats={[
+            {
+              label: '今天',
+              value: buckets.today.length,
+              hint: buckets.today.length > 0 ? '今天要赴约' : '今天没有日程',
+              tone: buckets.today.length > 0 ? 'accent' : 'default',
+            },
+            { label: '即将', value: buckets.upcoming.length, hint: '未来日程' },
+            { label: '已过', value: buckets.past.length, hint: '历史归档' },
+          ]}
+        />
+      )}
+
+      {allEvents.length === 0 ? (
         <EmptyState
           icon={CalendarDays}
           title="还没有日程"
@@ -569,9 +616,31 @@ export default function EventView({
           }
         />
       ) : (
-        <div key={`${animationKey}-${viewId}`} className="min-w-0">
-          {viewId === 'calendar' ? renderCalendarView() : renderListView()}
-        </div>
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CountLine total={allEvents.length} shown={events.length} unit="条日程" name="event" />
+            <div className="flex items-center gap-2">
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                ariaLabel="在日程中搜索"
+                name="event"
+                resultAnnouncement={`日程：${events.length} 条`}
+                onClear={() => setSearchQuery('')}
+              />
+              <SortSelect
+                options={EVENT_SORT_OPTIONS}
+                value={sortBy}
+                onChange={setSortBy}
+                ariaLabel="日程排序方式"
+                specUrn={SPEC_URNS.EVENT}
+              />
+            </div>
+          </div>
+          <div key={`${animationKey}-${viewId}`} className="min-w-0">
+            {viewId === 'calendar' ? renderCalendarView() : renderListView()}
+          </div>
+        </>
       )}
     </div>
   );

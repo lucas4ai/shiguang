@@ -54,6 +54,7 @@ export function MediaTile({ obj, blobsById, onSelect, className = '' }: MediaTil
   return (
     <button
       type="button"
+      data-object-row={obj.object_id}
       onClick={open}
       aria-label={`查看${title}`}
       className={`group relative block w-full overflow-hidden rounded-lg bg-surface-muted text-left transition-[border-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] border border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 hover:z-10 hover:border-accent/60 ${className}`}

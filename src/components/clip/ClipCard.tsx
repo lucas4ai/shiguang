@@ -30,6 +30,7 @@ export function ClipCard({ obj, onSelect, className = '' }: ClipCardProps) {
 
   return (
     <article
+      data-object-row={obj.object_id}
       className={`group cursor-pointer rounded-lg border border-line bg-surface p-3.5 transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${className}`}
       onClick={() => onSelect(obj)}
       tabIndex={0}

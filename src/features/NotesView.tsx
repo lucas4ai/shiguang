@@ -1,7 +1,12 @@
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
-import { ArrowUpDown, LayoutGrid, List, Pin, Table2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { LayoutGrid, List, Pin } from 'lucide-react';
 import { SPEC_URNS, type BlobRecord, type NoteStatus, type ShiguangObject } from '@shiguang/core';
 import { formatShortTime, getObjectTitle, NOTE_STATUS_LABELS } from '../utils/format';
+import { CountLine } from '../components/shared/HeaderStrip';
+import { SortSelect } from '../components/shared/SortSelect';
+import { SearchInput, filterByQuery } from '../components/shared/SearchInput';
+import { ViewSwitcher } from '../components/shared/ViewSwitcher';
+import type { ObjectViewOption } from '../design/useObjectView';
 import {
   NOTE_SORT_OPTIONS,
   collectNoteFacets,
@@ -22,14 +27,10 @@ export interface NotesViewProps {
   onSelect: (obj: ShiguangObject) => void;
 }
 
-const VIEW_ITEMS: Array<{
-  id: NoteViewMode;
-  label: string;
-  icon: ComponentType<{ className?: string }>;
-}> = [
+/** P2-4：表格视图砍（与「全部对象」字段表三重重复），保留卡片 / 列表两视图。 */
+const NOTE_VIEWS: readonly ObjectViewOption<NoteViewMode>[] = [
   { id: 'card', label: '卡片', icon: LayoutGrid },
   { id: 'list', label: '列表', icon: List },
-  { id: 'table', label: '表格', icon: Table2 },
 ];
 
 const NOTE_STATUS_BADGE: Record<NoteStatus, string> = {
@@ -100,6 +101,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
   const [sort, setSort] = useState<NoteSortKey>(loadNoteSort);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [tagFilter, setTagFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     saveNoteViewMode(viewMode);
@@ -128,15 +130,20 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
     }
   }, [tagFilter, facets.tags]);
 
-  const notes = useMemo(
-    () =>
-      filterAndSortNotes(noteObjects, {
-        sort,
-        category: categoryFilter,
-        tag: tagFilter,
+  const notes = useMemo(() => {
+    const filtered = filterAndSortNotes(noteObjects, {
+      sort,
+      category: categoryFilter,
+      tag: tagFilter,
+    });
+    // 页内搜索（P2-3）：只过滤本页列表（标题 / 摘要 / 分类 / 标签）。
+    return [
+      ...filterByQuery(filtered, searchQuery, (obj) => {
+        const meta = getNoteMeta(obj);
+        return [getObjectTitle(obj), meta.preview, meta.category, meta.tags.join(' ')].join(' ');
       }),
-    [noteObjects, sort, categoryFilter, tagFilter]
-  );
+    ];
+  }, [noteObjects, sort, categoryFilter, tagFilter, searchQuery]);
 
   const hasActiveFilter = categoryFilter !== 'all' || tagFilter !== 'all';
   const resetFilters = () => {
@@ -150,6 +157,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
     return (
       <article
         key={obj.object_id}
+        data-object-row={obj.object_id}
         role="button"
         tabIndex={0}
         aria-label={`打开笔记「${getObjectTitle(obj)}」`}
@@ -220,6 +228,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
           <button
             key={obj.object_id}
             type="button"
+            data-object-row={obj.object_id}
             onClick={() => onSelect(obj)}
             className="block w-full px-4 py-3 text-left transition-colors hover:bg-surface-muted/60 focus-visible:bg-surface-muted/60 focus-visible:outline-none"
           >
@@ -258,209 +267,53 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
     </div>
   );
 
-  const sortHeader = (label: string, key: NoteSortKey, align: 'left' | 'right' = 'left') => (
-    <button
-      type="button"
-      onClick={() => setSort(key)}
-      aria-label={`按${label}排序`}
-      className={`inline-flex items-center gap-1 uppercase tracking-wide transition-colors hover:text-ink ${
-        align === 'right' ? 'flex-row-reverse' : ''
-      } ${sort === key ? 'text-ink' : ''}`}
-    >
-      {label}
-      {sort === key && <ArrowUpDown className="w-2.5 h-2.5" aria-hidden="true" />}
-    </button>
-  );
-
-  const renderTableView = () => (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-      <table className="w-full min-w-[1080px] border-collapse text-left text-xs">
-        <thead>
-          <tr className="border-b border-line bg-surface-muted/70 text-[10px] text-ink-muted">
-            <th className="px-3 py-2.5 font-medium">{sortHeader('标题', 'title_asc')}</th>
-            <th className="px-3 py-2.5 font-medium">状态</th>
-            <th className="px-3 py-2.5 font-medium">{sortHeader('分类', 'category_asc')}</th>
-            <th className="px-3 py-2.5 font-medium">标签</th>
-            <th className="px-3 py-2.5 font-medium">别名</th>
-            <th className="px-3 py-2.5 text-right font-medium">{sortHeader('字数', 'words_desc', 'right')}</th>
-            <th className="px-3 py-2.5 text-right font-medium">阅读</th>
-            <th className="px-3 py-2.5 font-medium">
-              {sortHeader('更新', 'updated_desc')}
-            </th>
-            <th className="px-3 py-2.5 font-medium">{sortHeader('创建', 'created_desc')}</th>
-            <th className="px-3 py-2.5 font-medium">回看</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {notes.map((obj) => {
-            const meta = getNoteMeta(obj);
-            return (
-              <tr
-                key={obj.object_id}
-                onClick={() => onSelect(obj)}
-                className="cursor-pointer align-top transition-colors hover:bg-surface-muted/60"
-              >
-                <td className="max-w-[320px] px-3 py-2.5">
-                  <div className="flex items-center gap-1.5">
-                    {meta.isPinned && (
-                      <Pin className="w-3 h-3 shrink-0 text-accent" aria-label="已置顶" />
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelect(obj);
-                      }}
-                      className="truncate text-left font-medium text-ink hover:text-accent"
-                    >
-                      {getObjectTitle(obj)}
-                    </button>
-                  </div>
-                  {meta.preview && (
-                    <p className="mt-0.5 line-clamp-1 text-[11px] text-ink-muted">{meta.preview}</p>
-                  )}
-                </td>
-                <td className="px-3 py-2.5">
-                  <NoteStatusBadge status={meta.status} />
-                </td>
-                <td className="px-3 py-2.5 text-ink-secondary">
-                  {meta.category || <span className="text-ink-muted">—</span>}
-                </td>
-                <td className="max-w-[180px] px-3 py-2.5">
-                  {meta.tags.length > 0 ? (
-                    <TagList tags={meta.tags} />
-                  ) : (
-                    <span className="text-ink-muted">—</span>
-                  )}
-                </td>
-                <td className="max-w-[180px] px-3 py-2.5 text-ink-secondary">
-                  <span className="line-clamp-1">
-                    {meta.aliases.length > 0 ? meta.aliases.join(' / ') : '—'}
-                  </span>
-                </td>
-                <td className="px-3 py-2.5 text-right tabular-nums text-ink-secondary">
-                  {meta.wordCount}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-ink-secondary">
-                  {meta.readingMinutes} 分钟
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-ink-muted">
-                  {formatShortTime(meta.updatedAt)}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-ink-muted">
-                  {formatShortTime(meta.createdAt)}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-ink-muted">
-                  {meta.reviewedAt ? formatShortTime(meta.reviewedAt) : '—'}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface p-1"
-          role="group"
-          aria-label="笔记视图切换"
-        >
-          {VIEW_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = viewMode === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setViewMode(item.id)}
-                aria-pressed={active}
-                title={`${item.label}视图`}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                  active
-                    ? 'bg-accent text-white dark:text-slate-950'
-                    : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {facets.categories.length > 0 && (
-            <select
-              aria-label="按分类筛选"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
-            >
-              <option value="all">全部分类</option>
-              {facets.categories.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.value} ({item.count})
-                </option>
-              ))}
-            </select>
-          )}
-          {facets.tags.length > 0 && (
-            <select
-              aria-label="按标签筛选"
-              value={tagFilter}
-              onChange={(e) => setTagFilter(e.target.value)}
-              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
-            >
-              <option value="all">全部标签</option>
-              {facets.tags.map((item) => (
-                <option key={item.value} value={item.value}>
-                  #{item.value} ({item.count})
-                </option>
-              ))}
-            </select>
-          )}
-          <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-            排序
-            <select
-              aria-label="笔记排序方式"
+      <ViewSwitcher
+        views={NOTE_VIEWS}
+        activeId={viewMode}
+        onChange={setViewMode}
+        ariaLabel="笔记视图切换"
+        rightSlot={
+          <div className="flex items-center gap-2">
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在笔记中搜索"
+              name="note"
+              resultAnnouncement={`笔记：${notes.length} 篇`}
+              onClear={() => setSearchQuery('')}
+            />
+            <SortSelect
+              options={NOTE_SORT_OPTIONS}
               value={sort}
-              onChange={(e) => setSort(e.target.value as NoteSortKey)}
-              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
-            >
-              {NOTE_SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </div>
+              onChange={setSort}
+              ariaLabel="笔记排序方式"
+              specUrn={SPEC_URNS.NOTE}
+            />
+          </div>
+        }
+      />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums text-ink-muted">
-        <span>
-          共 {noteObjects.length} 篇 · 当前显示 {notes.length} 篇 · {facets.categories.length} 个分类 ·{' '}
-          {facets.tags.length} 个标签
-        </span>
-        {hasActiveFilter && (
-          <button type="button" onClick={resetFilters} className="text-accent hover:underline">
-            清除筛选
-          </button>
-        )}
-      </div>
+      <CountLine
+        total={noteObjects.length}
+        shown={notes.length}
+        unit="篇"
+        extra={
+          <span>
+            {facets.categories.length} 个分类 · {facets.tags.length} 个标签
+          </span>
+        }
+        onClearFilter={hasActiveFilter ? resetFilters : undefined}
+        name="note"
+      />
 
       {notes.length === 0 ? (
         <EmptyFiltered onReset={resetFilters} />
       ) : viewMode === 'card' ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{notes.map(renderCard)}</div>
-      ) : viewMode === 'list' ? (
-        renderListView()
       ) : (
-        renderTableView()
+        renderListView()
       )}
     </div>
   );

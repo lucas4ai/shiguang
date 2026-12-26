@@ -251,6 +251,28 @@ export function clipReviewCounts(list: readonly ShiguangObject[]): Record<ClipRe
 }
 
 /** Newest-first ordering by captured time (fallback created_at), then updated_at. */
+export type ClipSortKey = 'captured_desc' | 'updated_desc' | 'title_asc';
+
+/** Sorts clips by the chosen key (default = newest captured first). */
+export function sortClipsBy(list: readonly ShiguangObject[], sortBy: ClipSortKey): ShiguangObject[] {
+  const base = [...list];
+  if (sortBy === 'title_asc') {
+    return base.sort((a, b) =>
+      String(a.payload?.title ?? '').localeCompare(String(b.payload?.title ?? ''), 'zh-CN') ||
+      b.updated_at.localeCompare(a.updated_at)
+    );
+  }
+  const inner = sortClipsByCapturedDesc(base);
+  if (sortBy === 'captured_desc') return inner;
+  return inner.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+}
+
+export const CLIP_SORT_OPTIONS: ReadonlyArray<{ value: ClipSortKey; label: string }> = [
+  { value: 'captured_desc', label: '最新收藏' },
+  { value: 'updated_desc', label: '最近更新' },
+  { value: 'title_asc', label: '标题 A→Z' },
+];
+
 export function sortClipsByCapturedDesc(list: readonly ShiguangObject[]): ShiguangObject[] {
   return [...list].sort((a, b) => {
     const da = new Date(clipCapturedAtOf(a).capturedAt).getTime();

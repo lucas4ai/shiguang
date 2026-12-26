@@ -58,6 +58,7 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
 
   return (
     <div
+      data-object-row={obj.object_id}
       onClick={() => onSelect(obj)}
       className={`group flex items-center gap-2.5 rounded-md cursor-pointer transition-colors hover:bg-surface-muted/70 ${
         compact ? 'px-2 py-1.5' : 'px-2.5 py-2'

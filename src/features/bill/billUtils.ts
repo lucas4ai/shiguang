@@ -90,6 +90,30 @@ export function formatMoney(amount: number, currency = 'CNY'): string {
   return `${symbol}${formatted}`;
 }
 
+export type BillSortKey = 'due_asc' | 'amount_desc' | 'title_asc';
+
+/** Sorts bills by the chosen key (default = due date ascending, ADR-005 主维度）。 */
+export function sortBillsBy(bills: ShiguangObject[], sortBy: BillSortKey): ShiguangObject[] {
+  if (sortBy === 'due_asc') return sortBillsByDue(bills);
+  const base = [...bills];
+  if (sortBy === 'amount_desc') {
+    return base.sort(
+      (a, b) => billAmountOf(b) - billAmountOf(a) || String(a.payload?.title ?? '').localeCompare(String(b.payload?.title ?? ''), 'zh-CN')
+    );
+  }
+  return base.sort(
+    (a, b) =>
+      String(a.payload?.title ?? '').localeCompare(String(b.payload?.title ?? ''), 'zh-CN') ||
+      (parseBillDate(a.payload?.due_at)?.getTime() ?? 0) - (parseBillDate(b.payload?.due_at)?.getTime() ?? 0)
+  );
+}
+
+export const BILL_SORT_OPTIONS: ReadonlyArray<{ value: BillSortKey; label: string }> = [
+  { value: 'due_asc', label: '按到期日' },
+  { value: 'amount_desc', label: '按金额' },
+  { value: 'title_asc', label: '标题 A→Z' },
+];
+
 export function sortBillsByDue(bills: ShiguangObject[]): ShiguangObject[] {
   const ts = (obj: ShiguangObject) =>
     parseBillDate(obj.payload?.due_at)?.getTime() ?? Number.MAX_SAFE_INTEGER;

@@ -10,6 +10,7 @@
  */
 import { SPEC_URNS } from '@shiguang/core';
 import {
+  explainReminderUnsupported,
   registerScopeActionHandler,
   type ScopeActionContext,
   type ScopeActionResult,
@@ -113,6 +114,10 @@ async function handleMediaObjectScope(ctx: ScopeActionContext): Promise<ScopeAct
   if (!text || !target || target.spec_urn !== SPEC_URN_MEDIA) return { handled: false };
 
   const title = getObjectTitle(target);
+
+  // 0. 提醒意图 → 统一明确提示（media 无 reminder_at 字段，不静默丢弃，P2-5）。
+  const reminderNotice = explainReminderUnsupported(text, '视觉', title);
+  if (reminderNotice) return reminderNotice;
 
   // 1. 「标记已回看 / 回看过了」
   if (/^(?:标记已回看|标记为已回看|标为已回看|设为已回看|回看过了?|已回看)$/u.test(text)) {

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   CheckCircle2,
   Clock,
   Database,
@@ -30,6 +29,7 @@ import {
   type TaskState,
 } from '@shiguang/core';
 import { MetaChip, SectionGroup, StatusBadge, TagRow } from '../shared';
+import { DetailScaffold } from '../shared/DetailScaffold';
 import { formatFullTime, getObjectTitle } from '../../utils/format';
 import { DESIGN_TYPE_SCALE } from '../../design';
 
@@ -292,17 +292,13 @@ export function TaskDetailView({
   const title = getObjectTitle(obj);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="-ml-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-          返回任务
-        </button>
-        {onOpenMetadata && (
+    <DetailScaffold
+      backLabel="返回任务"
+      onBack={onBack}
+      objectId={obj.object_id}
+      contentClassName="space-y-5"
+      actions={
+        onOpenMetadata ? (
           <button
             type="button"
             onClick={onOpenMetadata}
@@ -311,9 +307,9 @@ export function TaskDetailView({
             <Database className="w-3.5 h-3.5" aria-hidden="true" />
             元数据
           </button>
-        )}
-      </div>
-
+        ) : null
+      }
+    >
       <article className="mx-auto w-full max-w-[900px] space-y-5">
         {/* Header: status + permission + timestamps + tags */}
         <header className="space-y-3">
@@ -593,6 +589,6 @@ export function TaskDetailView({
           <span>{TASK_STATE_LABELS[status]} · {artifacts.length} 产物 · {logs.length} 日志</span>
         </footer>
       </article>
-    </div>
+    </DetailScaffold>
   );
 }

@@ -29,6 +29,7 @@ export function ViewSwitcher<Id extends string = string>({
     label: view.label,
     icon: view.icon,
     ...(typeof view.count === 'number' ? { count: view.count } : {}),
+    ...(view.disabled ? { disabled: true } : {}),
   }));
 
   return (

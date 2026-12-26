@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import type { ScopeActionContext } from '../../components/shared';
-import { handleContactObjectCommand, parseContactDate } from './scopeHandler';
+import { handleContactObjectCommand, handleContactTypeCommand, parseContactDate } from './scopeHandler';
 
 function makeContact(payload: Record<string, unknown>): ShiguangObject {
   return {
@@ -92,4 +92,44 @@ test('contact birthday respects a human-locked reminder_at', async () => {
   const call = ctxFor(contact, '生日设成3月5号');
   await handleContactObjectCommand(call.ctx, new Date('2026-12-25T10:00:00+08:00'));
   assert.deepEqual(call.patches, [{ birthday: '2027-03-05' }]);
+});
+
+function typeCtx(text: string, created: Array<Record<string, unknown>> = []): ScopeActionContext {
+  return {
+    scope: { kind: 'type', specUrn: SPEC_URNS.CONTACT },
+    text,
+    extras: {},
+    objects: [],
+    target: null,
+    aiSettings: {} as never,
+    patchObject: async () => {},
+    patchObjectFields: async () => {},
+    createObject: async (_urn: string, payload: Record<string, unknown>) => {
+      created.push(payload);
+      return makeContact(payload) as never;
+    },
+    triage: async () => [],
+    saveRaw: async () => ({}) as never,
+    notify: () => {},
+  } as unknown as ScopeActionContext;
+}
+
+test('contact type scope creates a contact from one sentence (P2-5 动词缺口)', async () => {
+  const created: Array<Record<string, unknown>> = [];
+  const result = await handleContactTypeCommand(
+    typeCtx('新建联系人 张三 电话13812345678 生日3月5号 同学', created),
+    new Date('2026-12-25T10:00:00+08:00')
+  );
+  assert.equal(result?.handled, true);
+  assert.equal(created.length, 1);
+  assert.equal(created[0]?.title, '张三');
+  assert.equal(created[0]?.phone, '13812345678');
+  assert.equal(created[0]?.birthday, '2027-03-05');
+  assert.match(String(created[0]?.reminder_at), /^2027-03-05T09:00:00/);
+
+  // 不带「新建联系人」前缀 → 不接管（交给 AI 分流）。
+  const miss = await handleContactTypeCommand(
+    typeCtx('张三是我大学同学，电话13812345678', created)
+  );
+  assert.equal(miss?.handled ?? false, false);
 });
