@@ -5492,7 +5492,6 @@ export default function App() {
             objects={typeObjects}
             relations={relations}
             contacts={contactObjects}
-            allObjects={objects}
             onSelect={(o) => openObjectById(o.object_id)}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
             onGoCapture={() => navigateView('capture')}
