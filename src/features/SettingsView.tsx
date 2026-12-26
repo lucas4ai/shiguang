@@ -69,6 +69,8 @@ interface SettingsViewProps {
   objectsById: Record<string, ShiguangObject>;
   onReloadDebugLogs: () => Promise<void>;
   onDeleteDebugLog: (logId: string) => Promise<void>;
+  /** 删除后的撤销窗口（P2-7 ⑤）：把原行写回。 */
+  onRestoreDebugLog: (log: AiDebugLog) => Promise<void>;
   onClearDebugLogs: () => Promise<void>;
   onSaveDebugFeedback: (
     logId: string,
@@ -141,6 +143,7 @@ export function SettingsView({
   objectsById,
   onReloadDebugLogs,
   onDeleteDebugLog,
+  onRestoreDebugLog,
   onClearDebugLogs,
   onSaveDebugFeedback,
   onOpenObjectById,
@@ -597,6 +600,7 @@ export function SettingsView({
         objectsById={objectsById}
         onReload={onReloadDebugLogs}
         onDeleteLog={onDeleteDebugLog}
+        onRestoreLog={onRestoreDebugLog}
         onClearLogs={onClearDebugLogs}
         onSaveFeedback={onSaveDebugFeedback}
         onSelectObject={onOpenObjectById}

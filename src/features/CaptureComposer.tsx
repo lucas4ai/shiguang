@@ -270,6 +270,8 @@ export function CaptureComposer({
   // 固定 id 会重复并把 `<label htmlFor>` 绑到 DOM 中首个（可能是 hidden 的）实例。
   // useId 保证每个实例唯一，label 关联不再错乱。
   const inputId = useId();
+  /** `@` 弹层键盘提示行的 id（P2-7 ⑨）：textarea `aria-describedby` 指向它。 */
+  const mentionHintId = useId();
   // All internal text updates also notify a controlled parent (search scope).
   const setText = (next: string | ((prev: string) => string)) => {
     const resolved = typeof next === 'function' ? next(text) : next;
@@ -1001,6 +1003,7 @@ export function CaptureComposer({
           candidates={mentionCandidates}
           activeIndex={mentionIndex}
           onPick={insertMention}
+          hintId={mentionHintId}
         />
       )}
       <div
@@ -1279,6 +1282,7 @@ export function CaptureComposer({
             ref={textareaRef}
             id={inputId}
             rows={isBottom ? 1 : 3}
+            aria-describedby={mentionQuery !== null ? mentionHintId : undefined}
             value={
               recording && recordMode === 'transcribe'
                 ? [baseTextRef.current, liveTranscript].filter(Boolean).join('\n')

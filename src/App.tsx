@@ -788,6 +788,15 @@ export default function App() {
     await reloadDebugLogs();
   }, [reloadDebugLogs]);
 
+  /** P2-7 ⑤：单条日志删除后的撤销窗口——把原行原样写回（保留 log_id / 反馈）。 */
+  const handleRestoreDebugLog = useCallback(
+    async (log: AiDebugLog) => {
+      await repository.putAiDebugLog(log);
+      await reloadDebugLogs();
+    },
+    [reloadDebugLogs]
+  );
+
   const handleClearDebugLogs = useCallback(async () => {
     await repository.clearAiDebugLogs();
     toastDebugRef.current.clear();
@@ -5996,6 +6005,7 @@ export default function App() {
                       objectsById={objectsById}
                       onReloadDebugLogs={reloadDebugLogs}
                       onDeleteDebugLog={handleDeleteDebugLog}
+                      onRestoreDebugLog={handleRestoreDebugLog}
                       onClearDebugLogs={handleClearDebugLogs}
                       onSaveDebugFeedback={handleSaveDebugFeedback}
                       onOpenObjectById={(objectId) => void openObjectById(objectId)}

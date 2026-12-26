@@ -133,6 +133,11 @@
   }
 }
 
+/* P2-7 ⑥：弹层 / 下拉内部的滚动到底不把背景页面带走（overscroll chaining）。 */
+.sg-overlay-scroll {
+  overscroll-behavior: contain;
+}
+
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -1318,6 +1323,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* P2-7 ⑧：Tailwind 的 `animate-spin`（Loader2 / RefreshCw 等）也进名单，
+     减少动态偏好下不再有旋转加载指示。 */
+  .animate-spin,
+  .sg-toast-enter,
   .sg-composer-shell::after,
   .sg-aurora-orb,
   .sg-hint-crossfade,
