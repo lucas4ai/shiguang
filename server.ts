@@ -41,7 +41,7 @@ const store = new PersistentStore({ dataDir: DATA_DIR });
 const blobStore = createBlobStoreFromEnv(process.env, {
   local_records: createStoreBlobRecordPort(store),
 });
-const repository = new ServerRepository(store, { blobStore });
+const repository = new ServerRepository(store, { blobStore, deferStartupCheck: true });
 const app = createApp({ repository });
 
 async function shutdown(reason: string): Promise<void> {
@@ -89,6 +89,10 @@ async function startServer() {
       `Shiguang data dir: ${stats.data_dir} (objects=${stats.collections.objects}, search_docs=${stats.collections.search_docs})`
     );
     console.log(`Shiguang blob store: ${repository.describeBlobStore()}`);
+    // F-06: 启动轻量派生状态自检 + 漂移后台重建（不阻塞端口监听）。
+    void repository.runStartupSelfCheck().catch((err) => {
+      console.error('Startup derived-state self-check failed:', err);
+    });
   });
 }
 

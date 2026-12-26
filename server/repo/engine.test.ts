@@ -5,12 +5,15 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   SPEC_URNS,
+  VersionConflictError,
   buildAttendeeRelation,
+  compareHLC,
   type ExportBundle,
   type ProcessingOutputRef,
   type ProcessingRun,
   type RawEntry,
   type ShiguangObject,
+  type SyncOp,
 } from '../../packages/core/src/index';
 import { ServerRepository } from './engine';
 import { PersistentStore } from './store';
@@ -787,4 +790,150 @@ test('meta get/set round-trips arbitrary JSON (including null values)', async ()
   assert.deepEqual(await repo.getMeta('ai_settings'), { provider: 'gemini', model: 'x' });
   await repo.setMeta('empty', null);
   assert.equal(await repo.getMeta('empty'), null);
+});
+
+test('F-05 optimistic concurrency: stale expected version conflicts; merge_ops merges fields monotonically and idempotently', async () => {
+  const { repo } = setup('f05');
+  const base = makeObj({
+    object_id: 'obj_f05',
+    version_hlc: '0000000001000-00000-devA',
+    payload: { title: '并发标题', content: '初始正文', summary: '旧摘要' },
+  });
+  await repo.putObject(base);
+  const first = {
+    ...base,
+    payload: { title: '并发标题', content: 'A 写入正文', summary: '旧摘要' },
+    version_hlc: '0000000002000-00000-devA',
+  };
+  await repo.putObject(first, { expectedVersionHlc: base.version_hlc });
+  await assert.rejects(
+    () =>
+      repo.putObject(
+        {
+          ...base,
+          payload: { title: '并发标题', content: 'B 过期写入', summary: '旧摘要' },
+          version_hlc: '0000000002001-00000-devB',
+        },
+        { expectedVersionHlc: base.version_hlc }
+      ),
+    (err: unknown) => {
+      assert.ok(err instanceof VersionConflictError);
+      assert.equal(err.current?.version_hlc, first.version_hlc);
+      return true;
+    }
+  );
+  assert.equal((await repo.getObject('obj_f05'))?.payload.content, 'A 写入正文');
+
+  const opContent: SyncOp = {
+    op_id: 'op_f05_content',
+    object_id: 'obj_f05',
+    spec_urn: base.spec_urn,
+    hlc: '0000000003000-00000-devA',
+    device_id: 'devA',
+    app_id: 'shiguang-web',
+    actor_kind: 'human',
+    op_type: 'set',
+    path: 'payload.content',
+    merge_hint: 'lww',
+    value_json: JSON.stringify('合并后的正文'),
+    created_at: '2026-01-01T00:00:03.000Z',
+  };
+  await repo.putObject(first, { mode: 'merge_ops', ops: [opContent] });
+  const afterFirst = await repo.getObject('obj_f05');
+  assert.equal(afterFirst?.payload.content, '合并后的正文');
+  assert.equal(afterFirst?.payload.summary, '旧摘要');
+  assert.ok(compareHLC(afterFirst!.version_hlc, first.version_hlc) > 0);
+
+  const opSummary: SyncOp = {
+    op_id: 'op_f05_summary',
+    object_id: 'obj_f05',
+    spec_urn: base.spec_urn,
+    hlc: '0000000004000-00000-devB',
+    device_id: 'devB',
+    app_id: 'shiguang-web',
+    actor_kind: 'human',
+    op_type: 'set',
+    path: 'payload.summary',
+    merge_hint: 'lww',
+    value_json: JSON.stringify('B 的摘要'),
+    created_at: '2026-01-01T00:00:04.000Z',
+  };
+  await repo.putObject(first, { mode: 'merge_ops', ops: [opSummary] });
+  const afterSecond = await repo.getObject('obj_f05');
+  assert.equal(afterSecond?.payload.content, '合并后的正文');
+  assert.equal(afterSecond?.payload.summary, 'B 的摘要');
+  assert.ok(compareHLC(afterSecond!.version_hlc, afterFirst!.version_hlc) > 0);
+
+  // Replaying the same op_id is idempotent (no version bump, ops not duplicated).
+  await repo.putObject(first, { mode: 'merge_ops', ops: [opSummary] });
+  const afterReplay = await repo.getObject('obj_f05');
+  assert.equal(afterReplay?.version_hlc, afterSecond?.version_hlc);
+  assert.equal((await repo.listOps('obj_f05')).length, 2);
+  await assert.rejects(
+    () =>
+      repo.putObject(first, {
+        mode: 'merge_ops',
+        ops: [opSummary],
+        expectedVersionHlc: first.version_hlc,
+      }),
+    VersionConflictError
+  );
+});
+
+test('F-06 startup self-check repairs deleted inverted_index.json + doc_tokens.json and recovers 100% recall', async () => {
+  const dir = makeDir('f06-heal');
+  const first = new ServerRepository(new PersistentStore({ dataDir: dir, debounceMs: 60_000 }));
+  await first.putObject(
+    makeObj({
+      object_id: 'obj_f06_a',
+      payload: { title: '检索恢复标题', content: '索引漂移恢复正文' },
+    })
+  );
+  await first.putObject(
+    makeObj({ object_id: 'obj_f06_b', payload: { title: '第二条笔记', content: '另一条正文内容' } })
+  );
+  const baselineAll = (await first.query('')).map((r) => r.object_id);
+  const baselineHits = (await first.query('索引漂移')).map((r) => r.object_id);
+  await first.close();
+
+  assert.equal(fs.existsSync(path.join(dir, 'inverted_index.json')), true);
+  assert.equal(fs.existsSync(path.join(dir, 'doc_tokens.json')), true);
+  fs.rmSync(path.join(dir, 'inverted_index.json'));
+  fs.rmSync(path.join(dir, 'doc_tokens.json'));
+
+  const second = new ServerRepository(new PersistentStore({ dataDir: dir }));
+  repos.push(second);
+  const stats = second.stats();
+  assert.equal(stats.derived_consistent, true);
+  assert.ok(stats.drift_repaired_count > 0);
+  assert.equal(typeof stats.last_drift_repair_at, 'string');
+  assert.equal(stats.collections.doc_tokens, 2);
+  assert.deepEqual((await second.query('索引漂移')).map((r) => r.object_id), baselineHits);
+  assert.deepEqual((await second.query('')).map((r) => r.object_id), baselineAll);
+  await second.close();
+
+  // Third boot with a healthy index reports no drift and no writes.
+  const third = new ServerRepository(new PersistentStore({ dataDir: dir }));
+  repos.push(third);
+  const check = third.verifyDerivedState();
+  assert.equal(check.driftDetected, false);
+  assert.equal(third.stats().drift_repaired_count, 0);
+  await third.close();
+});
+
+test('F-06 steady-state self-check samples 50 objects well under 50ms with no drift', async () => {
+  const { repo } = setup('f06-steady');
+  for (let i = 0; i < 80; i += 1) {
+    await repo.putObject(
+      makeObj({
+        object_id: `obj_f06_${i}`,
+        payload: { title: `稳态对象 ${i}`, content: `正文内容 ${i}` },
+        updated_at: `2026-01-01T00:${String(i).padStart(2, '0')}:00.000Z`,
+      })
+    );
+  }
+  const check = repo.verifyDerivedState();
+  assert.equal(check.driftDetected, false);
+  assert.equal(check.sampleSize, 50);
+  assert.ok(check.durationMs < 50, `self-check took ${check.durationMs}ms`);
 });

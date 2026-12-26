@@ -24,10 +24,42 @@ export interface ReminderAckInput {
   reminder_at: string;
 }
 
+export interface PutObjectOptions {
+  /**
+   * 乐观并发（F-05）：调用方读到的当前 version_hlc。提供时若服务端现有
+   * 对象版本不一致，抛出 `VersionConflictError`（HTTP 层映射为 409
+   * `version_conflict` 并附带当前对象）。缺省保持旧的无条件写入语义。
+   */
+  expectedVersionHlc?: string;
+  /**
+   * `merge_ops`：把 `ops` 逐条经 `applySyncOp` 合并到现有对象后只写一次；
+   * 重复的 `op_id` 幂等跳过。缺省 `replace`。
+   */
+  mode?: 'replace' | 'merge_ops';
+  ops?: SyncOp[];
+}
+
+/** Optimistic concurrency conflict (current object carried for client merge). */
+export class VersionConflictError extends Error {
+  readonly code = 'version_conflict';
+  constructor(
+    readonly current: ShiguangObject | null,
+    readonly expectedVersionHlc?: string
+  ) {
+    const currentHlc = current?.version_hlc ?? '(none)';
+    super(
+      `版本冲突：对象已被更新（current_version_hlc=${currentHlc}${
+        expectedVersionHlc ? `，expected=${expectedVersionHlc}` : ''
+      }）。`
+    );
+    this.name = 'VersionConflictError';
+  }
+}
+
 export interface ObjectStore {
   getObject(objectId: string): Promise<ShiguangObject | null>;
   listObjects(options?: { specUrn?: string; includeDeleted?: boolean }): Promise<ShiguangObject[]>;
-  putObject(obj: ShiguangObject): Promise<void>;
+  putObject(obj: ShiguangObject, options?: PutObjectOptions): Promise<void>;
   /**
    * Hard-deletes one object and everything derived from it (search docs /
    * inverted index / ops / relations / run contributions / embeddings).

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SPEC_URNS,
+  VersionConflictError,
   buildAttendeeRelation,
   type AiDebugLog,
   type ExportBundle,
@@ -10,6 +11,7 @@ import {
   type RawEntry,
   type SearchDoc,
   type ShiguangObject,
+  type SyncOp,
 } from '@shiguang/core';
 import { IndexedDBRepository } from './indexeddb-repo';
 import { MOCK_DB_NAME, installIndexedDBMock } from './indexeddb-mock';
@@ -849,4 +851,56 @@ test('exportBundle carries ai_debug_logs; importBundle accepts bundles without i
       }),
     /ai_debug_logs 必须是对象数组/
   );
+});
+
+test('F-05 IndexedDB putObject aligns expectedVersionHlc conflict and merge_ops semantics', async () => {
+  installIndexedDBMock();
+  const repo = new IndexedDBRepository();
+  const base = makeObj({
+    object_id: 'obj_idb_f05',
+    version_hlc: '0000000001000-00000-devA',
+    payload: { title: '本地并发', content: '初始', summary: '旧' },
+  });
+  await repo.putObject(base);
+  const first = {
+    ...base,
+    payload: { ...base.payload, content: 'A 写入' },
+    version_hlc: '0000000002000-00000-devA',
+  };
+  await repo.putObject(first, { expectedVersionHlc: base.version_hlc });
+  await assert.rejects(
+    () =>
+      repo.putObject(
+        {
+          ...base,
+          payload: { ...base.payload, content: 'B 过期' },
+          version_hlc: '0000000002001-00000-devB',
+        },
+        { expectedVersionHlc: base.version_hlc }
+      ),
+    VersionConflictError
+  );
+  assert.equal((await repo.getObject('obj_idb_f05'))?.payload.content, 'A 写入');
+
+  const op: SyncOp = {
+    op_id: 'op_idb_f05',
+    object_id: 'obj_idb_f05',
+    spec_urn: base.spec_urn,
+    hlc: '0000000003000-00000-devB',
+    device_id: 'devB',
+    app_id: 'shiguang-web',
+    actor_kind: 'human',
+    op_type: 'set',
+    path: 'payload.summary',
+    merge_hint: 'lww',
+    value_json: JSON.stringify('B 摘要'),
+    created_at: '2026-01-01T00:00:03.000Z',
+  };
+  await repo.putObject(first, { mode: 'merge_ops', ops: [op] });
+  const merged = await repo.getObject('obj_idb_f05');
+  assert.equal(merged?.payload.content, 'A 写入');
+  assert.equal(merged?.payload.summary, 'B 摘要');
+  await repo.putObject(first, { mode: 'merge_ops', ops: [op] });
+  assert.equal((await repo.getObject('obj_idb_f05'))?.version_hlc, merged?.version_hlc);
+  assert.equal((await repo.listOps('obj_idb_f05')).length, 1);
 });

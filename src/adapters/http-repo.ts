@@ -1,6 +1,8 @@
 import {
   SPEC_URNS,
+  compareHLC,
   parseBlobDataUrl,
+  tickHLC,
   type ActivityLog,
   type AiDebugLog,
   type BlobRecord,
@@ -9,6 +11,7 @@ import {
   type ObjectRelation,
   type ObjectSnapshot,
   type ProcessingRun,
+  type PutObjectOptions,
   type RawEntry,
   type ReminderAckInput,
   type ReminderSeenMap,
@@ -22,6 +25,7 @@ import {
 } from '@shiguang/core';
 import { createSeedDataset } from './seed-data';
 import { clearPendingBlobFile, getPendingBlobFile } from '../utils/crypto';
+import { mergeObjectScopedPayload } from '../components/shared/scopeActions';
 
 /**
  * `HttpRepository` — browser-side `ShiguangRepository` backed by the
@@ -87,6 +91,9 @@ export interface RepoBatchResult {
   ok: boolean;
   op_index?: number;
   error?: string;
+  /** Machine-readable per-op conflict code (F-05: 'version_conflict'). */
+  code?: string;
+  details?: unknown;
 }
 
 interface PendingWrite {
@@ -103,6 +110,10 @@ export class HttpRepository implements ShiguangRepository {
   private readonly pendingWrites: PendingWrite[] = [];
   private writeFlushScheduled = false;
   private writeFlushPromise: Promise<void> | null = null;
+  /** F-05: last version_hlc observed per object_id (read-modify-write If-Match). */
+  private readonly knownVersions = new Map<string, string>();
+  /** F-05: last read snapshot per object_id (diff against stale writes on 409). */
+  private readonly knownObjects = new Map<string, ShiguangObject>();
   /** Count of HTTP requests issued (diagnostics / tests). */
   requestCount = 0;
 
@@ -194,7 +205,15 @@ export class HttpRepository implements ShiguangRepository {
             const item = chunk[index]!;
             const result = results[index];
             if (result?.ok) {
+              this.rememberWrittenObject(item.op);
               item.resolve();
+            } else if (item.op.op === 'putObject' && result?.code === 'version_conflict') {
+              try {
+                await this.retryPutObjectConflict(item.op, result);
+                item.resolve();
+              } catch (err) {
+                item.reject(err instanceof Error ? err : new Error(String(err)));
+              }
             } else {
               item.reject(
                 new Error(
@@ -214,6 +233,130 @@ export class HttpRepository implements ShiguangRepository {
     });
     this.writeFlushPromise = run;
     return run;
+  }
+
+  private rememberWrittenObject(op: RepoBatchOp): void {
+    if (op.op !== 'putObject') return;
+    const entity = op.args as (Partial<ShiguangObject> & { expected_version_hlc?: string }) | null;
+    if (
+      entity &&
+      typeof entity === 'object' &&
+      typeof entity.object_id === 'string' &&
+      typeof entity.version_hlc === 'string'
+    ) {
+      const { expected_version_hlc: _expected, ...rest } = entity;
+      this.rememberObject(rest as ShiguangObject);
+    }
+  }
+
+  private snapshotObject(obj: ShiguangObject): ShiguangObject {
+    return {
+      ...obj,
+      raw_entry_ids: [...(obj.raw_entry_ids ?? [])],
+      tags: [...(obj.tags ?? [])],
+      payload: { ...(obj.payload ?? {}) },
+      field_locks: { ...(obj.field_locks ?? {}) },
+      privacy: { ...(obj.privacy ?? {}) },
+    };
+  }
+
+  private rememberObject(obj: ShiguangObject | null | undefined): void {
+    if (obj && typeof obj.object_id === 'string' && typeof obj.version_hlc === 'string') {
+      this.knownVersions.set(obj.object_id, obj.version_hlc);
+      this.knownObjects.set(obj.object_id, this.snapshotObject(obj));
+    }
+  }
+
+  /**
+   * F-05: on 409 version_conflict merge the local write onto `details.current`
+   * with `mergeObjectScopedPayload` semantics (field union / append / union
+   * arrays / locks) and retry exactly once via PUT with If-Match. A second
+   * conflict propagates to the caller.
+   *
+   * `incoming` is derived by diffing the local write against the snapshot we
+   * last read, so unchanged fields are not re-applied (append-text fields
+   * would otherwise duplicate stale content).
+   */
+  private async retryPutObjectConflict(op: RepoBatchOp, result: RepoBatchResult): Promise<void> {
+    const rawLocal = op.args as ShiguangObject & { expected_version_hlc?: string };
+    if (!rawLocal || typeof rawLocal.object_id !== 'string') {
+      throw new Error('HTTP 仓储版本冲突重试失败：本地对象无效。');
+    }
+    const { expected_version_hlc: _expected, ...local } = rawLocal;
+    const details = (result.details ?? {}) as { current?: ShiguangObject | null };
+    const current = details.current ?? null;
+    if (!current || typeof current.version_hlc !== 'string') {
+      throw new Error(`HTTP 仓储版本冲突：${result.error ?? '对象已被更新'}`);
+    }
+    const base = this.knownObjects.get(current.object_id) ?? null;
+    const basePayload = (base?.payload ?? {}) as Record<string, unknown>;
+    const localPayload = (local.payload ?? {}) as Record<string, unknown>;
+    const patch: Record<string, unknown> = {};
+    if (base) {
+      for (const [key, value] of Object.entries(localPayload)) {
+        if (JSON.stringify(value) !== JSON.stringify(basePayload[key])) patch[key] = value;
+      }
+    } else {
+      Object.assign(patch, localPayload);
+    }
+    const baseTags = new Set(base?.tags ?? []);
+    const addedTags = (local.tags ?? []).filter((tag) => !baseTags.has(tag));
+    const mergedPayload = mergeObjectScopedPayload(current, patch, addedTags);
+    // mergeObjectScopedPayload protects a few fields from AI overwrites; for
+    // human concurrent writes preserve a changed protected field when the
+    // current side still matches base (or the local HLC is newer).
+    for (const key of Object.keys(patch)) {
+      const localValue = patch[key];
+      if (JSON.stringify(mergedPayload.payload[key]) !== JSON.stringify(current.payload?.[key])) {
+        continue;
+      }
+      if (JSON.stringify(localValue) === JSON.stringify(current.payload?.[key])) continue;
+      const currentUnchanged = JSON.stringify(current.payload?.[key]) === JSON.stringify(basePayload[key]);
+      if (currentUnchanged || compareHLC(local.version_hlc, current.version_hlc) >= 0) {
+        if (localValue === undefined) delete mergedPayload.payload[key];
+        else mergedPayload.payload[key] = localValue;
+      }
+    }
+    const nextVersion =
+      compareHLC(local.version_hlc, current.version_hlc) > 0
+        ? local.version_hlc
+        : tickHLC(current.version_hlc, 'client');
+    const merged: ShiguangObject = {
+      ...current,
+      ...local,
+      object_id: current.object_id,
+      created_at: current.created_at ?? local.created_at,
+      payload: mergedPayload.payload,
+      tags: mergedPayload.tags,
+      raw_entry_ids: Array.from(
+        new Set([...(current.raw_entry_ids ?? []), ...(local.raw_entry_ids ?? [])])
+      ),
+      field_locks: { ...(current.field_locks ?? {}), ...(local.field_locks ?? {}) },
+      version_hlc: nextVersion,
+      updated_at:
+        (local.updated_at ?? '') > (current.updated_at ?? '')
+          ? local.updated_at
+          : current.updated_at,
+    };
+    if (local.deleted_at !== base?.deleted_at && local.deleted_at) {
+      merged.deleted_at = local.deleted_at;
+    }
+    const response = await this.sendRaw('PUT', `/objects/${encodeURIComponent(current.object_id)}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        'If-Match': current.version_hlc,
+      },
+      body: JSON.stringify(merged),
+    });
+    if (!response.ok) {
+      const detail = await this.errorDetail(response);
+      throw new Error(
+        `HTTP 仓储版本冲突重试失败：PUT /objects/${current.object_id} → ${response.status}${
+          detail ? ` ${detail}` : ''
+        }`
+      );
+    }
+    this.rememberObject(merged);
   }
 
   private async sendBatch(ops: RepoBatchOp[]): Promise<RepoBatchResult[]> {
@@ -251,12 +394,25 @@ export class HttpRepository implements ShiguangRepository {
 
   // ---- health ----
 
-  async health(): Promise<{ ok: boolean; data_dir?: string; collections?: Record<string, number> }> {
+  async health(): Promise<{
+    ok: boolean;
+    data_dir?: string;
+    collections?: Record<string, number>;
+    derived_consistent?: boolean;
+    last_drift_repair_at?: string | null;
+    drift_repaired_count?: number;
+    rebuilding?: boolean;
+  }> {
     return (
-      (await this.request<{ ok: boolean; data_dir?: string; collections?: Record<string, number> }>(
-        'GET',
-        '/health'
-      )) ?? { ok: false }
+      (await this.request<{
+        ok: boolean;
+        data_dir?: string;
+        collections?: Record<string, number>;
+        derived_consistent?: boolean;
+        last_drift_repair_at?: string | null;
+        drift_repaired_count?: number;
+        rebuilding?: boolean;
+      }>('GET', '/health')) ?? { ok: false }
     );
   }
 
@@ -277,12 +433,14 @@ export class HttpRepository implements ShiguangRepository {
   // ---- ObjectStore ----
 
   async getObject(objectId: string): Promise<ShiguangObject | null> {
-    return this.request<ShiguangObject>(
+    const object = await this.request<ShiguangObject>(
       'GET',
       `/objects/${encodeURIComponent(objectId)}`,
       undefined,
       { allowNotFound: true }
     );
+    this.rememberObject(object);
+    return object;
   }
 
   async listObjects(options?: {
@@ -293,17 +451,39 @@ export class HttpRepository implements ShiguangRepository {
     if (options?.specUrn) params.set('spec_urn', options.specUrn);
     if (options?.includeDeleted) params.set('include_deleted', '1');
     const query = params.toString();
-    return (await this.request<ShiguangObject[]>('GET', `/objects${query ? `?${query}` : ''}`)) ?? [];
+    const objects =
+      (await this.request<ShiguangObject[]>('GET', `/objects${query ? `?${query}` : ''}`)) ?? [];
+    for (const object of objects) this.rememberObject(object);
+    return objects;
   }
 
-  async putObject(obj: ShiguangObject): Promise<void> {
+  async putObject(obj: ShiguangObject, options?: PutObjectOptions): Promise<void> {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
       throw new Error('HTTP 仓储请求失败：POST /objects → 400 对象必须是 JSON 对象。');
     }
     if (typeof obj.object_id !== 'string' || !obj.object_id.trim()) {
       throw new Error('HTTP 仓储请求失败：POST /objects → 400 对象缺少合法的 object_id。');
     }
-    await this.enqueueWrite('putObject', obj);
+    if (options?.mode === 'merge_ops') {
+      await this.flushWrites();
+      const payload: Record<string, unknown> = {
+        object_id: obj.object_id,
+        mode: 'merge_ops',
+        ops: options.ops ?? [],
+      };
+      const expected = options.expectedVersionHlc ?? this.knownVersions.get(obj.object_id);
+      if (expected) payload.expected_version_hlc = expected;
+      const result = await this.request<{ ok: boolean; object?: ShiguangObject }>(
+        'POST',
+        '/objects',
+        payload
+      );
+      this.rememberObject(result?.object);
+      return;
+    }
+    const expected = options?.expectedVersionHlc ?? this.knownVersions.get(obj.object_id);
+    const args = expected ? { ...obj, expected_version_hlc: expected } : obj;
+    await this.enqueueWrite('putObject', args);
   }
 
   async hardDeleteObject(objectId: string): Promise<void> {
@@ -575,6 +755,7 @@ export class HttpRepository implements ShiguangRepository {
       `/export?device_id=${encodeURIComponent(deviceId)}`
     );
     if (!bundle) throw new Error('HTTP 仓储导出失败：空响应');
+    for (const object of bundle.objects ?? []) this.rememberObject(object);
     return bundle;
   }
 

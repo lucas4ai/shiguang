@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
+import { SPEC_URNS, compareHLC, type ShiguangObject } from '@shiguang/core';
 import { createApp } from '../../server/ai/app';
 import { ServerRepository } from '../../server/repo/engine';
 import { PersistentStore } from '../../server/repo/store';
@@ -450,6 +450,64 @@ test('F-03 HttpRepository.putBlob uses raw endpoint above the inline cap and pre
   const meta = await repo.getBlob(blobId);
   assert.equal(meta?.filename, 'raw-test.bin');
   assert.equal(meta?.size_bytes, payload.byteLength);
+});
+
+test('F-05 two stale clients + one fresh client: 409 auto-merge preserves field union without loss', async () => {
+  const harness = await startHarness();
+  const base = makeObject({
+    object_id: 'obj_conflict',
+    version_hlc: '0000000001000-00000-devA',
+    payload: { title: '冲突对象', content: '原始正文', summary: '旧摘要', category: '旧分类' },
+  });
+  await harness.http.putObject(base);
+
+  const clientA = new HttpRepository({ baseUrl: harness.base });
+  const clientB = new HttpRepository({ baseUrl: harness.base });
+  const clientC = new HttpRepository({ baseUrl: harness.base });
+  const readA = await clientA.getObject('obj_conflict');
+  const readB = await clientB.getObject('obj_conflict');
+  assert.equal(readA?.version_hlc, base.version_hlc);
+  assert.equal(readB?.version_hlc, base.version_hlc);
+
+  // Both tabs edit from the same stale snapshot; A wins first.
+  const writeA: ShiguangObject = {
+    ...readA!,
+    payload: { ...readA!.payload, content: 'A 的正文' },
+    version_hlc: '0000000002000-00000-devA',
+    updated_at: '2026-01-02T00:00:00.000Z',
+  };
+  const writeB: ShiguangObject = {
+    ...readB!,
+    payload: { ...readB!.payload, category: 'B 分类' },
+    version_hlc: '0000000003000-00000-devB',
+    updated_at: '2026-01-03T00:00:00.000Z',
+  };
+  await clientA.putObject(writeA);
+  // B's expected version is stale -> server 409 -> mergeObjectScopedPayload field union -> single retry.
+  await clientB.putObject(writeB);
+
+  const merged = await clientC.getObject('obj_conflict');
+  assert.equal(merged?.payload.content, 'A 的正文');
+  assert.equal(merged?.payload.category, 'B 分类');
+  assert.equal(merged?.payload.summary, '旧摘要');
+  assert.equal(merged?.payload.title, '冲突对象');
+  assert.ok(compareHLC(merged!.version_hlc, writeA.version_hlc) > 0);
+  assert.ok(compareHLC(merged!.version_hlc, writeB.version_hlc) >= 0);
+
+  // Fresh client reads the merged version and appends another field; all three survive.
+  const readC = await clientC.getObject('obj_conflict');
+  const writeC: ShiguangObject = {
+    ...readC!,
+    payload: { ...readC!.payload, status: 'writing' },
+    version_hlc: '0000000004000-00000-devC',
+    updated_at: '2026-01-04T00:00:00.000Z',
+  };
+  await clientC.putObject(writeC);
+  const final = await clientA.getObject('obj_conflict');
+  assert.equal(final?.payload.content, 'A 的正文');
+  assert.equal(final?.payload.category, 'B 分类');
+  assert.equal(final?.payload.status, 'writing');
+  assert.equal(final?.version_hlc, writeC.version_hlc);
 });
 
 test('HTTP failures surface as rejected promises with status + server message', async () => {
