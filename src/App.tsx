@@ -5511,8 +5511,9 @@ export default function App() {
       isCustomType;
     return (
       <div className="flex flex-col h-full min-h-0">
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="space-y-5">
+        {/* P2-1：内边距 div 不滚动，只有 DetailScaffold / 专属视图的内容区滚动。 */}
+        <div className="min-h-0 flex-1 overflow-hidden px-4 sm:px-6 lg:px-8 py-6">
+        <div className="h-full min-h-0 space-y-5">
         {!hasDedicatedView && (
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-1">
