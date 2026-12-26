@@ -1356,8 +1356,10 @@ export default function App() {
           'human',
           now
         );
-        for (const relation of plan.put) await repository.putRelation(relation);
-        for (const relation of plan.remove) await repository.deleteRelation(relation);
+        await Promise.all([
+          ...plan.put.map((relation) => repository.putRelation(relation)),
+          ...plan.remove.map((relation) => repository.deleteRelation(relation)),
+        ]);
         setRelations(await repository.listRelations());
       });
       attendeeWriteQueueRef.current = run.catch(() => undefined);
@@ -1871,15 +1873,17 @@ export default function App() {
               new Set([...(applied.object.raw_entry_ids ?? []), raw.raw_id])
             ),
           };
-          await repository.putObject(persisted);
-          for (const op of applied.ops) await repository.appendOp(op);
-          await repository.putRelation({
-            src_id: targetObject.object_id,
-            dst_id: raw.raw_id,
-            kind: 'derived_from',
-            actor_kind: 'ai',
-            created_at: now,
-          });
+          await Promise.all([
+            repository.putObject(persisted),
+            ...applied.ops.map((op) => repository.appendOp(op)),
+            repository.putRelation({
+              src_id: targetObject.object_id,
+              dst_id: raw.raw_id,
+              kind: 'derived_from',
+              actor_kind: 'ai',
+              created_at: now,
+            }),
+          ]);
           return { object: persisted, output: applied.output };
         };
 
@@ -2035,22 +2039,22 @@ export default function App() {
               if (options?.undoBatch) {
                 await recordUndoObjectBefore(repository, options.undoBatch, target.object_id);
               }
-              await repository.putObject({
-                ...updatedObject,
-                raw_entry_ids: Array.from(
-                  new Set([...(updatedObject.raw_entry_ids ?? []), raw.raw_id])
-                ),
-              });
-              for (const op of mergedOps) {
-                await repository.appendOp(op);
-              }
-              await repository.putRelation({
-                src_id: target.object_id,
-                dst_id: raw.raw_id,
-                kind: 'derived_from',
-                actor_kind: 'ai',
-                created_at: now,
-              });
+              await Promise.all([
+                repository.putObject({
+                  ...updatedObject,
+                  raw_entry_ids: Array.from(
+                    new Set([...(updatedObject.raw_entry_ids ?? []), raw.raw_id])
+                  ),
+                }),
+                ...mergedOps.map((op) => repository.appendOp(op)),
+                repository.putRelation({
+                  src_id: target.object_id,
+                  dst_id: raw.raw_id,
+                  kind: 'derived_from',
+                  actor_kind: 'ai',
+                  created_at: now,
+                }),
+              ]);
               updatedCount += 1;
               outputs.push({
                 object_id: target.object_id,
@@ -2101,28 +2105,30 @@ export default function App() {
           if (options?.undoBatch) {
             await recordUndoObjectBefore(repository, options.undoBatch, objectId);
           }
-          await repository.putObject(newObj);
-          await repository.putRelation({
-            src_id: objectId,
-            dst_id: raw.raw_id,
-            kind: 'derived_from',
-            actor_kind: 'ai',
-            created_at: now,
-          });
-          await repository.appendOp({
-            op_id: randomId('op'),
-            object_id: objectId,
-            spec_urn: item.spec_urn,
-            hlc,
-            device_id: syncSettings.device_id,
-            app_id: 'shiguang-web',
-            actor_kind: 'ai',
-            op_type: 'set',
-            path: 'payload',
-            merge_hint: 'lww',
-            value_json: JSON.stringify(safePayload),
-            created_at: now,
-          });
+          await Promise.all([
+            repository.putObject(newObj),
+            repository.putRelation({
+              src_id: objectId,
+              dst_id: raw.raw_id,
+              kind: 'derived_from',
+              actor_kind: 'ai',
+              created_at: now,
+            }),
+            repository.appendOp({
+              op_id: randomId('op'),
+              object_id: objectId,
+              spec_urn: item.spec_urn,
+              hlc,
+              device_id: syncSettings.device_id,
+              app_id: 'shiguang-web',
+              actor_kind: 'ai',
+              op_type: 'set',
+              path: 'payload',
+              merge_hint: 'lww',
+              value_json: JSON.stringify(safePayload),
+              created_at: now,
+            }),
+          ]);
 
           outputs.push({
             object_id: objectId,
@@ -2155,17 +2161,19 @@ export default function App() {
             );
             if (matchedContacts.length > 0) {
               const now = new Date().toISOString();
-              for (const eventId of createdEventIds) {
-                for (const contact of matchedContacts) {
-                  await repository.putRelation({
-                    src_id: eventId,
-                    dst_id: contact.object_id,
-                    kind: 'attendee',
-                    actor_kind: 'ai',
-                    created_at: now,
-                  });
-                }
-              }
+              await Promise.all(
+                createdEventIds.flatMap((eventId) =>
+                  matchedContacts.map((contact) =>
+                    repository.putRelation({
+                      src_id: eventId,
+                      dst_id: contact.object_id,
+                      kind: 'attendee',
+                      actor_kind: 'ai',
+                      created_at: now,
+                    })
+                  )
+                )
+              );
               for (const contact of matchedContacts) {
                 const name = getObjectTitle(contact);
                 if (name && !attendeeNames.includes(name)) attendeeNames.push(name);
@@ -2197,14 +2205,16 @@ export default function App() {
                   new Set([...(currentTarget.raw_entry_ids ?? []), raw.raw_id])
                 ),
               };
-              await repository.putObject(nextTarget);
-              await repository.putRelation({
-                src_id: nextTarget.object_id,
-                dst_id: raw.raw_id,
-                kind: 'derived_from',
-                actor_kind: 'ai',
-                created_at: new Date().toISOString(),
-              });
+              await Promise.all([
+                repository.putObject(nextTarget),
+                repository.putRelation({
+                  src_id: nextTarget.object_id,
+                  dst_id: raw.raw_id,
+                  kind: 'derived_from',
+                  actor_kind: 'ai',
+                  created_at: new Date().toISOString(),
+                }),
+              ]);
               targetCurrent = nextTarget;
             }
           }
@@ -2425,20 +2435,20 @@ export default function App() {
               mergedOps.push(derivedOp);
             }
           }
-          await repository.putObject({
-            ...updatedTarget,
-            raw_entry_ids: Array.from(new Set([...(updatedTarget.raw_entry_ids ?? []), rawId])),
-          });
-          for (const op of mergedOps) {
-            await repository.appendOp(op);
-          }
-          await repository.putRelation({
-            src_id: target.object_id,
-            dst_id: rawId,
-            kind: 'derived_from',
-            actor_kind: 'human',
-            created_at: now,
-          });
+          await Promise.all([
+            repository.putObject({
+              ...updatedTarget,
+              raw_entry_ids: Array.from(new Set([...(updatedTarget.raw_entry_ids ?? []), rawId])),
+            }),
+            ...mergedOps.map((op) => repository.appendOp(op)),
+            repository.putRelation({
+              src_id: target.object_id,
+              dst_id: rawId,
+              kind: 'derived_from',
+              actor_kind: 'human',
+              created_at: now,
+            }),
+          ]);
           await refreshState();
           navigateView(resolveViewForSpec(target.spec_urn));
           setSelectedObjectId(target.object_id);
@@ -2469,14 +2479,16 @@ export default function App() {
           created_at: now,
           updated_at: now,
         };
-        await repository.putObject(newObj);
-        await repository.putRelation({
-          src_id: objectId,
-          dst_id: rawId,
-          kind: 'derived_from',
-          actor_kind: 'ai',
-          created_at: now,
-        });
+        await Promise.all([
+          repository.putObject(newObj),
+          repository.putRelation({
+            src_id: objectId,
+            dst_id: rawId,
+            kind: 'derived_from',
+            actor_kind: 'ai',
+            created_at: now,
+          }),
+        ]);
         await refreshState();
         navigateView(resolveViewForSpec(item.spec_urn));
         setSelectedObjectId(objectId);
@@ -2534,8 +2546,7 @@ export default function App() {
       created_at: now,
     };
     if (undo) await recordUndoObjectBefore(repository, undo, objectId);
-    await repository.putObject(newObj);
-    await repository.appendOp(op);
+    await Promise.all([repository.putObject(newObj), repository.appendOp(op)]);
     await refreshObjectSlices(objectId, [op]);
     return newObj;
   };
@@ -3382,9 +3393,7 @@ export default function App() {
         }
       }
 
-      for (const blob of extras.blobs ?? []) {
-        await repository.putBlob(blob);
-      }
+      await Promise.all((extras.blobs ?? []).map((blob) => repository.putBlob(blob)));
 
       const hlc = nextClock();
       const raw: RawEntry = {
@@ -3559,8 +3568,7 @@ export default function App() {
       created_at: now,
     };
     const { object: updated } = applySyncOp(latest, op);
-    await repository.putObject(updated);
-    await repository.appendOp(op);
+    await Promise.all([repository.putObject(updated), repository.appendOp(op)]);
     const appliedOps: SyncOp[] = [op];
 
     // Note derived fields (word_count / reading_minutes / last_edited_at) are

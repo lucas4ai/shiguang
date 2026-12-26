@@ -1,11 +1,11 @@
 # 拾光 · HTTP API 契约
 
-> 代码依据：`server.ts`、`server/ai/app.ts`（Express，默认 `PORT=3000`，**默认绑定 `127.0.0.1`（`HOST` 可覆盖）**，`express.json({ limit: '10mb' })`）与 `src/services/aiClient.ts`、`src/App.tsx`、`src/components/shared/scopeActions.ts`。服务端独占 AI 密钥，浏览器不直连上游模型；跨站浏览器请求被 Origin 白名单拒绝。
+> 代码依据：`server.ts`、`server/ai/app.ts`（Express，默认 `PORT=3000`，**默认绑定 `127.0.0.1`（`HOST` 可覆盖）**，JSON 元数据 2MB、`/api/ai/triage` 10MB、`/api/repo/batch` 5MB、原始附件上传 25MB）与 `src/services/aiClient.ts`、`src/App.tsx`、`src/components/shared/scopeActions.ts`。服务端独占 AI 密钥，浏览器不直连上游模型；跨站浏览器请求被 Origin 白名单拒绝。
 
 ## 1. 错误格式（统一契约）
 
 - 所有 `/api/*` 错误响应统一为 `{ "error": "<中文说明>", "code": "<ApiErrorCode>", "details?": ..., "provider?": "..." }`，向后兼容既有的 `data.error` 读取方；`AIProviderError` 保留 `provider` 字段。
-- `ApiErrorCode`：`invalid_request`（400 入参错误）、`payload_too_large`（413 请求体超限，JSON 10MB / 音频 multipart 25MB）、`upstream_timeout`（504 上游 AI 超时，默认 chat/embedding 120s，`AI_*_TIMEOUT_MS` 可配）、`upstream_error`（502 上游不可用）、`forbidden`（403 Origin 白名单拒绝，ADR-005 定稿 §3.1）、`not_found`（404 未知 API 路由）、`internal_error`（502 未预期异常）。
+- `ApiErrorCode`：`invalid_request`（400 入参错误）、`payload_too_large`（413 请求体超限：JSON 元数据 2MB / triage 10MB / batch 5MB / 原始附件 25MB / 音频 multipart 25MB；超限响应 `details.limit_bytes` 给出上限，triage 超限 `details.hint=/api/repo/blobs/raw` 提示改走 raw 通道）、`upstream_timeout`（504 上游 AI 超时，默认 chat/embedding 120s，`AI_*_TIMEOUT_MS` 可配）、`upstream_error`（502 上游不可用）、`forbidden`（403 Origin 白名单拒绝，ADR-005 定稿 §3.1）、`not_found`（404 未知 API 路由）、`internal_error`（502 未预期异常）。
 - **Origin 白名单**（ADR-005 定稿 §3.1）：带 `Origin` 头的请求必须来自本机（localhost / 127.0.0.1 / ::1 / *.localhost）、与请求 `Host` 同主机名，或 `APP_URL` 配置的来源；否则 403 `forbidden`，在任何路由（含静态资源）之前拒绝。无 `Origin` 的调用（curl / 服务端间调用）不受影响。
 - SSE 流式错误在 HTTP 200 后以事件 `data: {"error":"...","code":"..."}` 下发。
 - 每个请求记录结构化日志 `method path status duration_ms request_id`，并通过响应头 `x-request-id` 回传；错误日志带同一 `request_id`。
@@ -70,7 +70,10 @@
 | `GET /api/repo/raw-entries` · `POST /api/repo/raw-entries`（需 `raw_id`）· `DELETE /api/repo/raw-entries/:id` | `RawEntry` | 列表 / `{ ok: true }` | `listRawEntries` / `putRawEntry` / `deleteRawEntry` |
 | `GET /api/repo/processing-runs?raw_id=` · `POST`（需 `run_id`）· `DELETE /:id` | `ProcessingRun` | 列表 / `{ ok: true }` | `listProcessingRuns` / `putProcessingRun` / `deleteProcessingRun`（维护 `run_contributions`） |
 | `GET /api/repo/relations?object_id=` · `POST`（`src_id`/`dst_id`/`kind`）· `DELETE ?src_id=&dst_id=&kind=` | `ObjectRelation` | 列表 / `{ ok: true }` | `listRelations` / `putRelation` / `deleteRelation` |
-| `GET /api/repo/blobs` · `GET /api/repo/blobs/:id` · `POST /api/repo/blobs`（需 `blob_id`）· `POST /api/repo/blobs/:id/purge` | `BlobRecord` | 列表 / 实体 / `{ ok: true }` | `listBlobs` / `getBlob` / `putBlob` / `purgeBlob`（ADR-017：行为不变；二进制后端由 `SHIGUANG_BLOB_STORE` 选择，s3 模式下 `data_url` 由服务端按需回填，URL 不出后端；另增 `GET /api/repo/blobs/:id/raw` 直接流式返回原始字节，见 §5） |
+| `GET /api/repo/blobs` · `GET /api/repo/blobs/:id` · `POST /api/repo/blobs`（需 `blob_id`）· `POST /api/repo/blobs/:id/purge` | `BlobRecord`（`POST /blobs` 仅元数据，若带 `data_url` 内联解码后 ≤512KB，超限 413 `payload_too_large`） | 列表 / 实体 / `{ ok: true }` | `listBlobs` / `getBlob` / `putBlob` / `purgeBlob`（ADR-017：二进制后端由 `SHIGUANG_BLOB_STORE` 选择，s3 模式下 `data_url` 由服务端按需回填，URL 不出后端） |
+| `POST /api/repo/blobs/raw?filename=&created_at=` | 原始字节流（`Content-Type: <真实 MIME>`），请求体不经 JSON/base64；上限 25MB（>25MB → 413 `payload_too_large`，`details.limit_bytes`） | `{ ok: true, blob_id, mime_type, size_bytes, filename?, local_state, created_at }`（`blob_id = blob:sha256:<hex>` 由服务端对原始字节计算；响应 JSON <1KB） | 写 `BlobRecord` 元数据 + `BlobStore` 二进制（local/s3 同一接口）；空 body 400 `invalid_request`；在途 raw 上传总字节 >100MB 返回 413 |
+| `GET /api/repo/blobs/:id/raw` | — | 原始字节（`Content-Type` 取 `mime_type`，`X-Blob-Source: local\|blob_store`，`Content-Disposition: inline`） | 原始字节回读主路径（doc preview / media / 下载）；不存在或已 purge → 404 `not_found` |
+| `POST /api/repo/batch` | `{ ops: [{ op, args }] }`（`ops` ≤500，JSON ≤5MB）；`op ∈ putObject\|putRawEntry\|putProcessingRun\|putRelation\|appendOp\|putActivityLog\|putBlob\|upsertDoc\|setMeta\|deleteRawEntry\|deleteProcessingRun`；`args` 为对应实体（`setMeta` 为 `{ key, value }`，删除类为 `{ raw_id }` / `{ run_id }`）；`putBlob` 仅元数据且 `data_url` ≤512KB | `{ ok, applied, results: [{ ok, op_index, error? }] }`（按序执行、逐条结果、部分成功仍 200；任一失败项带 `op_index` 与原因） | 复用 `ServerRepository` 单条方法（派生索引 / `run_contributions` 与单条路径一致），整批结束显式 `store.flush()` 一次；顶层形状非法或 >500 条 → 400 `invalid_request` |
 | `GET /api/repo/ops?object_id=` · `POST /api/repo/ops`（需 `op_id`） | `SyncOp` | 列表 / `{ ok: true }` | `listOps` / `appendOp` |
 | `GET /api/repo/snapshots?object_id=` · `POST /api/repo/snapshots`（需 `snapshot_id`） | `ObjectSnapshot` | 列表 / `{ ok: true }` | `listSnapshots` / `putSnapshot` |
 | `GET /api/repo/activity-logs` · `POST /api/repo/activity-logs`（需 `log_id`） | `ActivityLog` | 列表 / `{ ok: true }` | `listActivityLogs` / `putActivityLog` |
@@ -86,7 +89,7 @@
 | `POST /api/repo/import` | `{ bundle: ExportBundle }` | `{ objects, rawEntries, ops }` | `importBundle`（`@shiguang/core` 校验，非法包 400 `invalid_request` 且零写入） |
 | `POST /api/repo/reset` | — | `{ ok: true }` | 清空所有集合（客户端随后重新播种演示数据） |
 
-- 校验：写接口只做形状校验（主键字段必填，缺失 → 400 `invalid_request`）；业务校验（`validateObjectPayload` / `validateCustomSpecRow` / `validateImportBundle`）留在客户端与服务端 `importBundle`。
+- 校验：写接口只做形状校验（主键字段必填，缺失 → 400 `invalid_request`）；业务校验（`validateObjectPayload` / `validateCustomSpecRow` / `validateImportBundle`）留在客户端与服务端 `importBundle`。`POST /blobs` 与 batch 的 `putBlob` 额外校验内联 `data_url` 解码后 ≤512KB（超限 413 / 批量逐项失败），大附件统一走 `POST /api/repo/blobs/raw`；旧 base64 blob 照常可读，不做数据迁移。客户端 `HttpRepository.putBlob` 对 >512KB（含 >4MB）附件自动改走 raw 通道，写方法同 tick 聚合为 `POST /batch`（按 500 条切片）。
 - 完整方案、迁移策略与 Phase 2/3（多用户 / 离线同步）见 `docs/adr/008-server-side-persistence.md`。
 
 - **AI 调试日志的导出形状（ADR-009）**：调试日志是纯本地数据，不新增 HTTP 路由；离开设备的两条通道均为客户端本地文件 —— ① 设置页「AI 调试日志」专用导出 `{ format: 'shiguang-ai-debug-log-v1', exported_at, schema: { store, fields, verdicts, limits }, logs: AiDebugLog[] }`（含字段说明，供开发排查）；② 全量备份包 `ExportBundle` 可选带 `ai_debug_logs?: AiDebugLog[]`（向后兼容：旧包缺失 / 空数组合法；导入校验宽松，仅要求「必须是数组」，行缺 `log_id` 时跳过该行）。
@@ -96,4 +99,4 @@
 - **每日结算（ADR-012）的持久化影响**：同样**不新增 HTTP 路由 / 不新增集合**。一次 sweep 只走已有写入路径：① `POST /api/repo/ops` 追加 `actor_kind: 'system'`、`reason: 'daily_sweep'` 的 ops（与人工编辑同一 `applySyncOp` 通道）；② `POST /api/repo/objects` 落盘对象；③ `POST /api/repo/activity-logs` 写 `kind: 'system'` 的审计行（`ActivityLog.kind` 从 `'search'` 扩为 `'search' | 'system'`，旧记录完全兼容；时间线渲染为系统行，不入倒排索引）；④ `PUT /api/repo/meta/:key` 写三个既有 meta：`daily_sweep_enabled`（boolean）、`daily_sweep_last_at`（ISO string）、`daily_sweep_last_summary`（`DailySweepSummary`）。服务端不主动调度：是否扫描由浏览器决定（ADR-012 §1.5）。
 
 
-- **Blob 原始字节路由（ADR-017）**：`GET /api/repo/blobs/:id/raw` —— 200 时直接返回二进制（`Content-Type` 取 BlobRecord `mime_type`，`X-Blob-Source: local|blob_store` 标明来源，`Content-Disposition: inline`）；blob 不存在 → 404 `not_found`；已 purge 或两边都拉不到原件 → 404 `not_found`（错误文案区分「已被清理」与「不可用」）。该路由是纯服务端代理（local 直读 / s3 从对象存储拉取），对象存储 URL 不暴露给前端。前端主路径仍是 `GET /blobs/:id` 的 BlobRecord JSON（`data_url` 服务端按需回填），`:raw` 供运维与大文件场景直用。
+- **Blob 原始字节路由（ADR-017 / F-03）**：`POST /api/repo/blobs/raw` 上传原始字节（上限 25MB，服务端 sha256 计算 `blob_id`，落 `BlobRecord` + `BlobStore`，不经 `JSON.parse` / base64）；`GET /api/repo/blobs/:id/raw` —— 200 时直接返回二进制（`Content-Type` 取 BlobRecord `mime_type`，`X-Blob-Source: local|blob_store` 标明来源，`Content-Disposition: inline`）；blob 不存在 → 404 `not_found`；已 purge 或两边都拉不到原件 → 404 `not_found`（错误文案区分「已被清理」与「不可用」）。该路由是纯服务端代理（local 直读 / s3 从对象存储拉取），对象存储 URL 不暴露给前端。`GET /blobs/:id` 的 BlobRecord JSON（`data_url` 服务端按需回填）保持向后兼容，doc preview / 媒体展示 / 下载均可回退到 `:raw`；triage 的内联 `data_url` 通道仅保留小附件（JSON 上限 10MB，超限 413 提示改走 raw）。

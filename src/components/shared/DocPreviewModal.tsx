@@ -18,6 +18,10 @@ export interface DocPreviewModalProps {
 export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const url = docPreviewUrl(blob.blob_id);
+  // Prefer inline data_url for small/existing blobs; fall back to the raw
+  // blob route (ADR-017 / F-03) when only metadata is present.
+  const downloadUrl =
+    blob.data_url || `/api/repo/blobs/${encodeURIComponent(blob.blob_id)}/raw`;
   const downloadName = blob.filename || '原始文件';
 
   useEffect(() => {
@@ -70,17 +74,15 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               新窗口
             </a>
-            {blob.data_url && (
-              <a
-                href={blob.data_url}
-                download={downloadName}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink"
-                title="下载原始文件"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                原始文件
-              </a>
-            )}
+            <a
+              href={downloadUrl}
+              download={downloadName}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              title="下载原始文件"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              原始文件
+            </a>
             <button
               type="button"
               onClick={onClose}

@@ -1,5 +1,6 @@
 import {
   SPEC_URNS,
+  parseBlobDataUrl,
   type ActivityLog,
   type AiDebugLog,
   type BlobRecord,
@@ -20,6 +21,7 @@ import {
   type SyncOp,
 } from '@shiguang/core';
 import { createSeedDataset } from './seed-data';
+import { clearPendingBlobFile, getPendingBlobFile } from '../utils/crypto';
 
 /**
  * `HttpRepository` — browser-side `ShiguangRepository` backed by the
@@ -59,11 +61,50 @@ interface RequestOptions {
   allowNotFound?: boolean;
 }
 
+/** Server-side inline data_url cap (POST /blobs); larger bytes go raw. */
+const INLINE_BLOB_LIMIT_BYTES = 512 * 1024;
+const BATCH_MAX_OPS = 500;
+
+export type RepoBatchOpName =
+  | 'putObject'
+  | 'putRawEntry'
+  | 'putProcessingRun'
+  | 'putRelation'
+  | 'appendOp'
+  | 'putActivityLog'
+  | 'putBlob'
+  | 'upsertDoc'
+  | 'setMeta'
+  | 'deleteRawEntry'
+  | 'deleteProcessingRun';
+
+export interface RepoBatchOp {
+  op: RepoBatchOpName;
+  args: unknown;
+}
+
+export interface RepoBatchResult {
+  ok: boolean;
+  op_index?: number;
+  error?: string;
+}
+
+interface PendingWrite {
+  op: RepoBatchOp;
+  resolve: () => void;
+  reject: (err: Error) => void;
+}
+
 export class HttpRepository implements ShiguangRepository {
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
   private readonly seedOnEmpty: boolean;
   private readonly migrateEnabled: boolean;
+  private readonly pendingWrites: PendingWrite[] = [];
+  private writeFlushScheduled = false;
+  private writeFlushPromise: Promise<void> | null = null;
+  /** Count of HTTP requests issued (diagnostics / tests). */
+  requestCount = 0;
 
   constructor(options: HttpRepositoryOptions = {}) {
     this.baseUrl = (options.baseUrl ?? '').replace(/\/$/, '');
@@ -76,27 +117,41 @@ export class HttpRepository implements ShiguangRepository {
     return `${this.baseUrl}/api/repo${path}`;
   }
 
+  private async errorDetail(response: Response): Promise<string> {
+    try {
+      const parsed = (await response.json()) as { error?: string };
+      return parsed?.error ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  private async sendRaw(
+    method: string,
+    path: string,
+    init: RequestInit = {}
+  ): Promise<Response> {
+    this.requestCount += 1;
+    return this.fetchImpl(this.url(path), { ...init, method });
+  }
+
   private async request<T>(
     method: string,
     path: string,
     body?: unknown,
     options: RequestOptions = {}
   ): Promise<T | null> {
-    const init: RequestInit = { method };
+    // Reads and direct writes must observe any queued batch writes first.
+    await this.flushWrites();
+    const init: RequestInit = {};
     if (body !== undefined) {
       init.headers = { 'Content-Type': 'application/json' };
       init.body = JSON.stringify(body);
     }
-    const response = await this.fetchImpl(this.url(path), init);
+    const response = await this.sendRaw(method, path, init);
     if (response.status === 404 && options.allowNotFound) return null;
     if (!response.ok) {
-      let detail = '';
-      try {
-        const parsed = (await response.json()) as { error?: string };
-        detail = parsed?.error ?? '';
-      } catch {
-        // non-JSON error body: keep the status only
-      }
+      const detail = await this.errorDetail(response);
       throw new Error(
         `HTTP 仓储请求失败：${method} ${path} → ${response.status}${detail ? ` ${detail}` : ''}`
       );
@@ -107,6 +162,91 @@ export class HttpRepository implements ShiguangRepository {
 
   private async write(method: string, path: string, body?: unknown): Promise<void> {
     await this.request(method, path, body);
+  }
+
+  // ---- write queue aggregation (same-tick writes -> one POST /batch) ----
+
+  private enqueueWrite(op: RepoBatchOpName, args: unknown): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      this.pendingWrites.push({ op: { op, args }, resolve, reject });
+      this.scheduleFlush();
+    });
+  }
+
+  private scheduleFlush(): void {
+    if (this.writeFlushScheduled) return;
+    this.writeFlushScheduled = true;
+    queueMicrotask(() => {
+      void this.flushWrites();
+    });
+  }
+
+  private flushWrites(): Promise<void> {
+    this.writeFlushScheduled = false;
+    if (this.writeFlushPromise) return this.writeFlushPromise;
+    if (this.pendingWrites.length === 0) return Promise.resolve();
+    const run = (async () => {
+      while (this.pendingWrites.length > 0) {
+        const chunk = this.pendingWrites.splice(0, BATCH_MAX_OPS);
+        try {
+          const results = await this.sendBatch(chunk.map((item) => item.op));
+          for (let index = 0; index < chunk.length; index += 1) {
+            const item = chunk[index]!;
+            const result = results[index];
+            if (result?.ok) {
+              item.resolve();
+            } else {
+              item.reject(
+                new Error(
+                  `HTTP 仓储批量写入失败：${item.op.op}${result?.error ? ` ${result.error}` : ''}`
+                )
+              );
+            }
+          }
+        } catch (err) {
+          const error = err instanceof Error ? err : new Error(String(err));
+          for (const item of chunk) item.reject(error);
+        }
+      }
+    })().finally(() => {
+      this.writeFlushPromise = null;
+      if (this.pendingWrites.length > 0) this.scheduleFlush();
+    });
+    this.writeFlushPromise = run;
+    return run;
+  }
+
+  private async sendBatch(ops: RepoBatchOp[]): Promise<RepoBatchResult[]> {
+    const response = await this.sendRaw('POST', '/batch', {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ops }),
+    });
+    if (!response.ok) {
+      const detail = await this.errorDetail(response);
+      throw new Error(
+        `HTTP 仓储请求失败：POST /batch → ${response.status}${detail ? ` ${detail}` : ''}`
+      );
+    }
+    const data = (await response.json()) as { results?: RepoBatchResult[] };
+    if (!data || !Array.isArray(data.results)) {
+      throw new Error('HTTP 仓储批量响应格式无效。');
+    }
+    return data.results;
+  }
+
+  /** Public explicit batch API (chunks into ≤500-op requests). */
+  async batch(ops: RepoBatchOp[]): Promise<RepoBatchResult[]> {
+    await this.flushWrites();
+    const all: RepoBatchResult[] = [];
+    for (let offset = 0; offset < ops.length; offset += BATCH_MAX_OPS) {
+      const chunk = ops.slice(offset, offset + BATCH_MAX_OPS);
+      const results = await this.sendBatch(chunk);
+      for (let index = 0; index < chunk.length; index += 1) {
+        const result = results[index] ?? { ok: false, error: '缺少批量结果。' };
+        all.push({ ...result, op_index: offset + index });
+      }
+    }
+    return all;
   }
 
   // ---- health ----
@@ -131,7 +271,7 @@ export class HttpRepository implements ShiguangRepository {
   }
 
   async setMeta<T>(key: string, value: T): Promise<void> {
-    await this.write('PUT', `/meta/${encodeURIComponent(key)}`, { value });
+    await this.enqueueWrite('setMeta', { key, value });
   }
 
   // ---- ObjectStore ----
@@ -157,7 +297,13 @@ export class HttpRepository implements ShiguangRepository {
   }
 
   async putObject(obj: ShiguangObject): Promise<void> {
-    await this.write('POST', '/objects', obj);
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      throw new Error('HTTP 仓储请求失败：POST /objects → 400 对象必须是 JSON 对象。');
+    }
+    if (typeof obj.object_id !== 'string' || !obj.object_id.trim()) {
+      throw new Error('HTTP 仓储请求失败：POST /objects → 400 对象缺少合法的 object_id。');
+    }
+    await this.enqueueWrite('putObject', obj);
   }
 
   async hardDeleteObject(objectId: string): Promise<void> {
@@ -167,7 +313,7 @@ export class HttpRepository implements ShiguangRepository {
   // ---- OpLogStore ----
 
   async appendOp(op: SyncOp): Promise<void> {
-    await this.write('POST', '/ops', op);
+    await this.enqueueWrite('appendOp', op);
   }
 
   async listOps(objectId?: string): Promise<SyncOp[]> {
@@ -197,7 +343,48 @@ export class HttpRepository implements ShiguangRepository {
   }
 
   async putBlob(blob: BlobRecord): Promise<void> {
-    await this.write('POST', '/blobs', blob);
+    const pendingFile = getPendingBlobFile(blob.blob_id);
+    const decoded = parseBlobDataUrl(blob.data_url);
+    const inlineBytes = decoded?.bytes.byteLength ?? 0;
+    const rawBody: BodyInit | null = pendingFile
+      ? pendingFile
+      : decoded && inlineBytes > INLINE_BLOB_LIMIT_BYTES
+        ? (decoded.bytes as unknown as BodyInit)
+        : null;
+    if (rawBody) {
+      await this.putBlobRaw(blob, rawBody);
+      clearPendingBlobFile(blob.blob_id);
+      return;
+    }
+    await this.enqueueWrite('putBlob', blob);
+  }
+
+  private async putBlobRaw(blob: BlobRecord, body: BodyInit): Promise<void> {
+    const params = new URLSearchParams();
+    if (blob.filename) params.set('filename', blob.filename);
+    if (blob.created_at) params.set('created_at', blob.created_at);
+    const query = params.toString();
+    const path = `/blobs/raw${query ? `?${query}` : ''}`;
+    const response = await this.sendRaw('POST', path, {
+      headers: { 'Content-Type': blob.mime_type || 'application/octet-stream' },
+      body,
+    });
+    if (!response.ok) {
+      const detail = await this.errorDetail(response);
+      throw new Error(
+        `HTTP 仓储请求失败：POST /blobs/raw → ${response.status}${detail ? ` ${detail}` : ''}`
+      );
+    }
+    const data = (await response.json()) as { blob_id?: string };
+    if (
+      blob.blob_id.startsWith('blob:sha256:') &&
+      data.blob_id &&
+      data.blob_id !== blob.blob_id
+    ) {
+      throw new Error(
+        `HTTP 仓储附件校验失败：服务端 blob_id ${data.blob_id} 与本地 ${blob.blob_id} 不一致。`
+      );
+    }
   }
 
   async purgeBlob(blobId: string): Promise<void> {
@@ -211,11 +398,11 @@ export class HttpRepository implements ShiguangRepository {
   }
 
   async putRawEntry(entry: RawEntry): Promise<void> {
-    await this.write('POST', '/raw-entries', entry);
+    await this.enqueueWrite('putRawEntry', entry);
   }
 
   async deleteRawEntry(rawId: string): Promise<void> {
-    await this.write('DELETE', `/raw-entries/${encodeURIComponent(rawId)}`);
+    await this.enqueueWrite('deleteRawEntry', { raw_id: rawId });
   }
 
   async listProcessingRuns(rawId?: string): Promise<ProcessingRun[]> {
@@ -224,11 +411,11 @@ export class HttpRepository implements ShiguangRepository {
   }
 
   async putProcessingRun(run: ProcessingRun): Promise<void> {
-    await this.write('POST', '/processing-runs', run);
+    await this.enqueueWrite('putProcessingRun', run);
   }
 
   async deleteProcessingRun(runId: string): Promise<void> {
-    await this.write('DELETE', `/processing-runs/${encodeURIComponent(runId)}`);
+    await this.enqueueWrite('deleteProcessingRun', { run_id: runId });
   }
 
   async listRelations(objectId?: string): Promise<ObjectRelation[]> {
@@ -237,7 +424,7 @@ export class HttpRepository implements ShiguangRepository {
   }
 
   async putRelation(relation: ObjectRelation): Promise<void> {
-    await this.write('POST', '/relations', relation);
+    await this.enqueueWrite('putRelation', relation);
   }
 
   async deleteRelation(
@@ -297,7 +484,7 @@ export class HttpRepository implements ShiguangRepository {
   // ---- SearchIndex (server-maintained inverted index) ----
 
   async upsertDoc(doc: SearchDoc): Promise<void> {
-    await this.write('POST', '/search-docs', doc);
+    await this.enqueueWrite('upsertDoc', doc);
   }
 
   async removeDoc(objectId: string): Promise<void> {
@@ -352,7 +539,7 @@ export class HttpRepository implements ShiguangRepository {
   // ---- activity log ----
 
   async putActivityLog(log: ActivityLog): Promise<void> {
-    await this.write('POST', '/activity-logs', log);
+    await this.enqueueWrite('putActivityLog', log);
   }
 
   async listActivityLogs(): Promise<ActivityLog[]> {
@@ -409,8 +596,10 @@ export class HttpRepository implements ShiguangRepository {
   async resetAll(): Promise<void> {
     await this.write('POST', '/reset');
     await this.seedDemoDataset();
-    await this.setMeta('seeded_v1', true);
-    await this.setMeta('seeded_notes_v2', true);
+    await this.batch([
+      { op: 'setMeta', args: { key: 'seeded_v1', value: true } },
+      { op: 'setMeta', args: { key: 'seeded_notes_v2', value: true } },
+    ]);
   }
 
   // ---- boot: seeding + one-shot IndexedDB migration ----
@@ -433,45 +622,72 @@ export class HttpRepository implements ShiguangRepository {
         if (hasDemo) {
           const seed = createSeedDataset();
           const existingIds = new Set(existing.map((o) => o.object_id));
+          const ops: RepoBatchOp[] = [];
           for (const blob of seed.blobs) {
-            if (!(await this.getBlob(blob.blob_id))) await this.putBlob(blob);
+            if (!(await this.getBlob(blob.blob_id))) ops.push({ op: 'putBlob', args: blob });
           }
           for (const o of seed.objects) {
             if (o.spec_urn === SPEC_URNS.NOTE && !existingIds.has(o.object_id)) {
-              await this.putObject(o);
+              ops.push({ op: 'putObject', args: o });
             }
           }
+          ops.push({ op: 'setMeta', args: { key: 'seeded_notes_v2', value: true } });
+          await this.runBatchChecked(ops);
+        } else {
+          await this.setMeta('seeded_notes_v2', true);
         }
-        await this.setMeta('seeded_notes_v2', true);
       }
       return;
     }
 
     const existing = await this.listObjects({ includeDeleted: true });
+    const tailOps: RepoBatchOp[] = [
+      { op: 'setMeta', args: { key: 'seeded_v1', value: true } },
+      { op: 'setMeta', args: { key: 'seeded_notes_v2', value: true } },
+    ];
     if (existing.length === 0) {
       const migrated = this.migrateEnabled ? await this.migrateFromLocalIndexedDb() : 0;
       if (migrated > 0) {
-        await this.setMeta('migrated_from_indexeddb_at', new Date().toISOString());
-        await this.setMeta('migrated_from_indexeddb_objects', migrated);
+        tailOps.push(
+          { op: 'setMeta', args: { key: 'migrated_from_indexeddb_at', value: new Date().toISOString() } },
+          { op: 'setMeta', args: { key: 'migrated_from_indexeddb_objects', value: migrated } }
+        );
+        await this.runBatchChecked(tailOps);
       } else if (this.seedOnEmpty) {
-        await this.seedDemoDataset();
+        await this.seedDemoDataset(tailOps);
+      } else {
+        await this.runBatchChecked(tailOps);
       }
+      return;
     }
+    await this.runBatchChecked(tailOps);
+  }
 
-    await this.setMeta('seeded_v1', true);
-    await this.setMeta('seeded_notes_v2', true);
+  private async runBatchChecked(ops: RepoBatchOp[]): Promise<void> {
+    if (ops.length === 0) return;
+    const results = await this.batch(ops);
+    const failed = results.find((result) => !result.ok);
+    if (failed) {
+      throw new Error(
+        `HTTP 仓储批量写入失败：op_index=${failed.op_index ?? '?'}${failed.error ? ` ${failed.error}` : ''}`
+      );
+    }
   }
 
   /** Demo dataset identical to what `IndexedDBRepository.ensureSeeded()` writes. */
-  private async seedDemoDataset(): Promise<void> {
+  private async seedDemoDataset(extraOps: RepoBatchOp[] = []): Promise<void> {
     const seed = createSeedDataset();
-    for (const b of seed.blobs) await this.putBlob(b);
-    for (const r of seed.rawEntries) await this.putRawEntry(r);
-    for (const run of seed.processingRuns) await this.putProcessingRun(run);
-    for (const o of seed.objects) await this.putObject(o);
-    for (const rel of seed.relations) await this.putRelation(rel);
-    for (const op of seed.syncOps) await this.appendOp(op);
-    for (const doc of seed.searchDocs) await this.upsertDoc(doc);
+    const ops: RepoBatchOp[] = [
+      ...seed.blobs.map((b) => ({ op: 'putBlob' as const, args: b })),
+      ...seed.rawEntries.map((r) => ({ op: 'putRawEntry' as const, args: r })),
+      ...seed.processingRuns.map((run) => ({ op: 'putProcessingRun' as const, args: run })),
+      ...seed.objects.map((o) => ({ op: 'putObject' as const, args: o })),
+      ...seed.relations.map((rel) => ({ op: 'putRelation' as const, args: rel })),
+      ...seed.syncOps.map((op) => ({ op: 'appendOp' as const, args: op })),
+      ...seed.searchDocs.map((doc) => ({ op: 'upsertDoc' as const, args: doc })),
+      ...extraOps,
+    ];
+    await this.runBatchChecked(ops);
   }
 
   /**

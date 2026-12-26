@@ -101,25 +101,64 @@ const BASE64_LOOKUP: Record<string, number> = (() => {
   return table;
 })();
 
+interface NodeBufferShim {
+  from(
+    input: ArrayBuffer | ArrayBufferView | string,
+    encodingOrOffset?: string | number,
+    length?: number
+  ): {
+    buffer: ArrayBufferLike;
+    byteOffset: number;
+    byteLength: number;
+    toString(encoding?: string): string;
+  };
+}
+
+function getNodeBuffer(): NodeBufferShim | undefined {
+  return (globalThis as { Buffer?: NodeBufferShim }).Buffer;
+}
+
 export function bytesToBase64(bytes: Uint8Array): string {
-  let out = '';
+  // Node 22 path: native base64 avoids O(n) JS string-concat overhead and
+  // keeps 24MB raw uploads from blowing the heap (F-03). Browser falls back
+  // to the zero-dependency chunked encoder below.
+  const nodeBuffer = getNodeBuffer();
+  if (nodeBuffer) {
+    return nodeBuffer
+      .from(bytes.buffer as ArrayBuffer, bytes.byteOffset, bytes.byteLength)
+      .toString('base64');
+  }
+  const chunks: string[] = [];
+  let chunk = '';
   for (let i = 0; i < bytes.length; i += 3) {
     const b0 = bytes[i]!;
     const hasB1 = i + 1 < bytes.length;
     const hasB2 = i + 2 < bytes.length;
     const b1 = hasB1 ? bytes[i + 1]! : 0;
     const b2 = hasB2 ? bytes[i + 2]! : 0;
-    out += BASE64_ALPHABET[b0 >> 2];
-    out += BASE64_ALPHABET[((b0 & 0x03) << 4) | (b1 >> 4)];
-    out += hasB1 ? BASE64_ALPHABET[((b1 & 0x0f) << 2) | (b2 >> 6)] : '=';
-    out += hasB2 ? BASE64_ALPHABET[b2 & 0x3f] : '=';
+    chunk +=
+      BASE64_ALPHABET[b0 >> 2] +
+      BASE64_ALPHABET[((b0 & 0x03) << 4) | (b1 >> 4)] +
+      (hasB1 ? BASE64_ALPHABET[((b1 & 0x0f) << 2) | (b2 >> 6)] : '=') +
+      (hasB2 ? BASE64_ALPHABET[b2 & 0x3f] : '=');
+    if (chunk.length >= 8192) {
+      chunks.push(chunk);
+      chunk = '';
+    }
   }
-  return out;
+  if (chunk) chunks.push(chunk);
+  return chunks.join('');
 }
 
 export function base64ToBytes(base64: string): Uint8Array {
   const clean = (base64 ?? '').replace(/[\s=]+/g, '');
-  const out: number[] = [];
+  const nodeBuffer = getNodeBuffer();
+  if (nodeBuffer) {
+    const buf = nodeBuffer.from(clean, 'base64');
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+  }
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let length = 0;
   let buffer = 0;
   let bits = 0;
   for (const ch of clean) {
@@ -129,10 +168,11 @@ export function base64ToBytes(base64: string): Uint8Array {
     bits += 6;
     if (bits >= 8) {
       bits -= 8;
-      out.push((buffer >> bits) & 0xff);
+      out[length] = (buffer >> bits) & 0xff;
+      length += 1;
     }
   }
-  return new Uint8Array(out);
+  return length === out.length ? out : out.subarray(0, length);
 }
 
 /** `data:<mime>;base64,<payload>`（现有 `BlobRecord.data_url` 契约）。 */

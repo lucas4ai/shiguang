@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -465,6 +466,173 @@ test('origin allowlist and unknown-route contract still apply to /api/repo', asy
     const unknown = await call(srv.base, 'GET', '/api/repo/does-not-exist');
     assert.equal(unknown.status, 404);
     assert.equal(unknown.data.code, 'not_found');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('F-03 raw blob upload: sha256 id, raw readback, 25MB cap, inline data_url 512KB cap', async () => {
+  const srv = await start('raw-blob');
+  try {
+    const payload = crypto.randomBytes(5 * 1024 * 1024);
+    const hash = crypto.createHash('sha256').update(payload).digest('hex');
+    const upload = await fetch(`${srv.base}/api/repo/blobs/raw?filename=big.bin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: payload,
+    });
+    assert.equal(upload.status, 200);
+    const bodyText = await upload.text();
+    assert.ok(bodyText.length < 1024, `raw upload JSON response should stay tiny, got ${bodyText.length}`);
+    const body = JSON.parse(bodyText) as { blob_id: string; size_bytes: number; filename?: string };
+    assert.equal(body.blob_id, `blob:sha256:${hash}`);
+    assert.equal(body.size_bytes, payload.byteLength);
+    assert.equal(body.filename, 'big.bin');
+
+    const raw = await fetch(`${srv.base}/api/repo/blobs/${encodeURIComponent(body.blob_id)}/raw`);
+    assert.equal(raw.status, 200);
+    assert.match(raw.headers.get('content-type') ?? '', /application\/octet-stream/);
+    assert.equal(Buffer.from(await raw.arrayBuffer()).equals(payload), true);
+
+    const meta = await call(srv.base, 'GET', `/api/repo/blobs/${encodeURIComponent(body.blob_id)}`);
+    assert.equal(meta.status, 200);
+    assert.equal(meta.data.filename, 'big.bin');
+    assert.equal(meta.data.size_bytes, payload.byteLength);
+
+    const tooBig = Buffer.alloc(25 * 1024 * 1024 + 1024);
+    const rejected = await fetch(`${srv.base}/api/repo/blobs/raw`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: tooBig,
+    });
+    assert.equal(rejected.status, 413);
+    const rejectedBody = (await rejected.json()) as { code: string; details?: { limit_bytes?: number } };
+    assert.equal(rejectedBody.code, 'payload_too_large');
+    assert.equal(rejectedBody.details?.limit_bytes, 25 * 1024 * 1024);
+
+    const before = (await call(srv.base, 'GET', '/api/repo/blobs')).data.length;
+    const inline = await call(srv.base, 'POST', '/api/repo/blobs', {
+      blob_id: 'blob:inline-too-big',
+      mime_type: 'application/octet-stream',
+      size_bytes: 600 * 1024,
+      data_url: `data:application/octet-stream;base64,${Buffer.alloc(600 * 1024).toString('base64')}`,
+      local_state: 'present',
+      created_at: new Date().toISOString(),
+    });
+    assert.equal(inline.status, 413);
+    assert.equal(inline.data.code, 'payload_too_large');
+    assert.equal((await call(srv.base, 'GET', '/api/repo/blobs')).data.length, before);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('F-04 /api/repo/batch: ordered execution, derived index parity and partial-success results', async () => {
+  const srv = await start('batch');
+  try {
+    const valid = noteObject('obj_b1', '批量写入笔记', '批量正文');
+    const ops = [
+      { op: 'putObject', args: valid },
+      { op: 'putObject', args: noteObject('obj_b2', '第二篇', '正文二') },
+      {
+        op: 'appendOp',
+        args: {
+          op_id: 'op_batch_1',
+          object_id: 'obj_b1',
+          spec_urn: SPEC_URNS.NOTE,
+          hlc: '0000000001000-00000-devA',
+          device_id: 'devA',
+          app_id: 'shiguang-web',
+          actor_kind: 'human',
+          op_type: 'add',
+          path: 'payload.title',
+          merge_hint: 'lww',
+          value_json: '"批量写入笔记"',
+          created_at: '2026-01-01T00:00:00.000Z',
+        },
+      },
+      {
+        op: 'putRelation',
+        args: {
+          src_id: 'obj_b1',
+          dst_id: 'obj_b2',
+          kind: 'references',
+          actor_kind: 'human',
+          created_at: '2026-01-01T00:00:00.000Z',
+        },
+      },
+      {
+        op: 'putBlob',
+        args: {
+          blob_id: 'blob:batch-meta',
+          mime_type: 'text/plain',
+          size_bytes: 4,
+          filename: 'b.txt',
+          local_state: 'present',
+          created_at: '2026-01-01T00:00:00.000Z',
+        },
+      },
+      { op: 'setMeta', args: { key: 'batch_meta', value: { ok: 1 } } },
+      {
+        op: 'putActivityLog',
+        args: {
+          log_id: 'log_batch',
+          kind: 'search',
+          created_at: '2026-01-01T00:00:00.000Z',
+          actor_kind: 'human',
+          text: 'batch',
+          scope: 'search',
+          hit_count: 1,
+        },
+      },
+    ];
+    const batch = await call(srv.base, 'POST', '/api/repo/batch', { ops });
+    assert.equal(batch.status, 200);
+    assert.equal(batch.data.ok, true);
+    assert.equal(batch.data.applied, ops.length);
+    assert.deepEqual(
+      batch.data.results.map((r: { ok: boolean; op_index: number }) => [r.ok, r.op_index]),
+      ops.map((_, index) => [true, index])
+    );
+
+    const hits = await call(srv.base, 'GET', `/api/repo/query?term=${encodeURIComponent('批量写入')}`);
+    assert.deepEqual(hits.data.map((r: { object_id: string }) => r.object_id), ['obj_b1']);
+    assert.deepEqual((await call(srv.base, 'GET', '/api/repo/meta/batch_meta')).data, { value: { ok: 1 } });
+    assert.equal((await call(srv.base, 'GET', '/api/repo/blobs')).data.length, 1);
+    assert.equal((await call(srv.base, 'GET', '/api/repo/relations?object_id=obj_b1')).data.length, 1);
+    assert.equal((await call(srv.base, 'GET', '/api/repo/ops?object_id=obj_b1')).data.length, 1);
+    assert.equal((await call(srv.base, 'GET', '/api/repo/activity-logs')).data.length, 1);
+
+    // partial success: one invalid op -> HTTP 200, per-op failure with op_index + reason
+    const partial = await call(srv.base, 'POST', '/api/repo/batch', {
+      ops: [
+        { op: 'putObject', args: noteObject('obj_b3', '成功后项', 'x') },
+        { op: 'putObject', args: { spec_urn: SPEC_URNS.NOTE } },
+        { op: 'putObject', args: noteObject('obj_b4', '失败后项', 'y') },
+      ],
+    });
+    assert.equal(partial.status, 200);
+    assert.equal(partial.data.ok, false);
+    assert.equal(partial.data.applied, 2);
+    assert.equal(partial.data.results[0].ok, true);
+    assert.equal(partial.data.results[1].ok, false);
+    assert.equal(partial.data.results[1].op_index, 1);
+    assert.match(partial.data.results[1].error, /object_id/);
+    assert.equal(partial.data.results[2].ok, true);
+    assert.equal((await call(srv.base, 'GET', '/api/repo/objects/obj_b3')).status, 200);
+    assert.equal((await call(srv.base, 'GET', '/api/repo/objects/obj_b4')).status, 200);
+
+    const badShape = await call(srv.base, 'POST', '/api/repo/batch', { ops: 'nope' });
+    assert.equal(badShape.status, 400);
+    assert.equal(badShape.data.code, 'invalid_request');
+    const tooMany = await call(srv.base, 'POST', '/api/repo/batch', {
+      ops: Array.from({ length: 501 }, () => ({
+        op: 'putObject',
+        args: noteObject('obj_nope', 'x', 'y'),
+      })),
+    });
+    assert.equal(tooMany.status, 400);
+    assert.equal(tooMany.data.code, 'invalid_request');
   } finally {
     await srv.close();
   }
