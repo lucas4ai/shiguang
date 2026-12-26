@@ -9,6 +9,7 @@ import {
   History,
   Image as ImageIcon,
   Layers,
+  Loader2,
   Menu,
   Moon,
   PenLine,
@@ -80,6 +81,7 @@ import {
   DEFAULT_AI_SETTINGS,
   DEFAULT_SYNC_SETTINGS,
   repository,
+  type RepoHealth,
 } from './adapters/repository';
 import { ObjectCard } from './components/ObjectCard';
 import { ObjectMetaPanel } from './components/ObjectMetaPanel';
@@ -247,6 +249,7 @@ import {
   shouldRunReminderPass,
   type DueReminderToastPayload,
 } from './utils/dueReminders';
+import { createReminderTicker } from './utils/reminderTicker';
 import { TYPE_SCALE } from './utils/typography';
 
 type BuiltinObjectView =
@@ -453,7 +456,7 @@ export default function App() {
 
   const [aiSettings, setAiSettings] = useState<AISettings>(DEFAULT_AI_SETTINGS);
   const [syncSettings, setSyncSettings] = useState<SyncSettings>(DEFAULT_SYNC_SETTINGS);
-  // 意图规则库（ADR-004）：空数组表示尚未从 IndexedDB 读出，渲染前先兜底为预置规则。
+  // 意图规则库（ADR-004）：空数组表示尚未从仓储 meta 读出，渲染前先兜底为预置规则。
   const [intentRules, setIntentRules] = useState<IntentRule[]>(() => cloneDefaultIntentRules());
   const [lastHLC, setLastHLC] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -520,7 +523,7 @@ export default function App() {
   const draftHandleRef = useRef<ComposerDraftHandle | null>(null);
   /**
    * AI 调试日志（ADR-008）：开关默认开（首屏从 localStorage 同步读，
-   * 权威值以 IndexedDB meta `ai_debug_logs_enabled` 为准）。
+   * 权威值以仓储 meta `ai_debug_logs_enabled` 为准）。
    */
   const [debugLogsEnabled, setDebugLogsEnabled] = useState<boolean>(() => readDebugLogsEnabled());
   /** 设置页列表数据（time desc）。提交路径写完会增量刷新。 */
@@ -720,7 +723,7 @@ export default function App() {
     }
   }, []);
 
-  /** 开关：localStorage（首屏快读）+ IndexedDB meta（权威值）。 */
+  /** 开关：localStorage（首屏快读）+ 仓储 meta（权威值）。 */
   const handleToggleDebugLogs = useCallback(async (next: boolean) => {
     setDebugLogsEnabled(next);
     writeDebugLogsEnabledLocal(next);
@@ -1348,16 +1351,93 @@ export default function App() {
     }
   }, [repository, pushToast]);
 
-  /** 启动 + 每次变回可见时各尝试一次（30s 冷却内不重复弹）。 */
+  /**
+   * 到点提醒的触发器（P0-6）：启动一次 + 可见时每 60s 一次 + 每次变回可见立即一次。
+   *
+   * - ticker 只在 `document.visibilityState === 'visible'` 时存在，隐藏即清
+   *   （不引入后台常驻 / 系统通知，ADR-015 §1.6 的产品取舍不变）；
+   * - 回调经 ref 保持稳定，ticker 不会因为 `handleCheckDueReminders` 重建而叠加；
+   * - 30s 冷却与幂等 ack 全在 `handleCheckDueReminders` / `runDueReminderPass` 里，
+   *   tick 与「变可见」重复触发同一个 pass 不会重复响铃。
+   */
+  const dueReminderTickRef = useRef<() => void>(() => undefined);
+  dueReminderTickRef.current = () => void handleCheckDueReminders();
+
   useEffect(() => {
     if (loading) return;
+    const ticker = createReminderTicker({ onTick: () => dueReminderTickRef.current() });
+    ticker.setVisible(document.visibilityState === 'visible');
     void handleCheckDueReminders();
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void handleCheckDueReminders();
+      const visible = document.visibilityState === 'visible';
+      ticker.setVisible(visible);
+      if (visible) void handleCheckDueReminders();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      ticker.stop();
+    };
   }, [loading, handleCheckDueReminders]);
+
+  /* ---------------------------------------------------------------------- *
+   * 本地存储与健康（P0-9 / F-06 + E4 / E5 / E7）
+   *
+   * - `repoHealth`：`GET /api/repo/health` 的一行状态（一致性 / 自愈次数 / 最近
+   *   时间 / 重建中 / BlobStore local·s3），由设置页展示；
+   * - `repoRebuilding`：`HttpRepository.query()` 读到 `X-Repo-Rebuilding: 1` /
+   *   health.rebuilding 时点亮 App 级 banner（下一次成功查询自动熄灭）；
+   * - 失败软降级：健康接口不可达 → 设置页显示「未连接」，不影响启动主流程。
+   * ---------------------------------------------------------------------- */
+  const [repoHealth, setRepoHealth] = useState<RepoHealth | null>(null);
+  const [repoHealthLoading, setRepoHealthLoading] = useState(false);
+  const [repoHealthError, setRepoHealthError] = useState<string | null>(null);
+  const [repoRebuilding, setRepoRebuilding] = useState(false);
+
+  useEffect(() => {
+    const subscribe = repository.subscribeRebuilding;
+    if (typeof subscribe !== 'function') return;
+    return subscribe.call(repository, setRepoRebuilding);
+  }, []);
+
+  const handleRefreshRepoHealth = useCallback(async (): Promise<void> => {
+    const probe = repository.health;
+    if (typeof probe !== 'function') {
+      // IndexedDB 逃生阀：没有服务端健康面，直接按「本地可用」降级。
+      setRepoHealth({ ok: true });
+      setRepoHealthError(null);
+      return;
+    }
+    setRepoHealthLoading(true);
+    try {
+      const health = await probe.call(repository);
+      setRepoHealth(health);
+      setRepoHealthError(health.ok ? null : '健康接口未返回 ok。');
+    } catch (err) {
+      setRepoHealth(null);
+      setRepoHealthError(err instanceof Error ? err.message : '无法读取本地存储健康状态。');
+    } finally {
+      setRepoHealthLoading(false);
+    }
+  }, []);
+
+  /** 「手动重建」：空请求体，服务端权威重建（不传客户端 objects）。 */
+  const handleRebuildDerivedState = useCallback(async (): Promise<number> => {
+    const rebuild = repository.rebuildDerivedState;
+    if (typeof rebuild !== 'function') throw new Error('当前仓储不支持手动重建。');
+    const count = await rebuild.call(repository);
+    await handleRefreshRepoHealth();
+    return count;
+  }, [handleRefreshRepoHealth]);
+
+  /**
+   * 启动时读一次健康快照（不把 `repoRebuilding` 放进依赖：health 会回写那个标志，
+   * 互相触发的循环会把重建中的 banner 刷掉；重建期间的观察由订阅与查询负责）。
+   */
+  useEffect(() => {
+    if (loading) return;
+    void handleRefreshRepoHealth();
+  }, [loading, handleRefreshRepoHealth]);
 
   /**
    * Writes/removes event↔contact attendee relations (src=event, dst=contact,
@@ -4435,7 +4515,7 @@ export default function App() {
     await repository.setMeta('sync_settings', next);
   };
 
-  /** 意图规则库：写入 IndexedDB meta，下次 triage 立即生效。 */
+  /** 意图规则库：写入仓储 meta，下次 triage 立即生效。 */
   const handleSaveIntentRules = async (next: IntentRule[]) => {
     setIntentRules(next);
     await repository.setMeta(INTENT_RULES_META_KEY, next);
@@ -5061,6 +5141,20 @@ export default function App() {
             </button>
           </div>
         </header>
+        {/* 服务端派生索引重建中（P0-9 / E5）：重建期间 /query 返回 [] 并带
+            `X-Repo-Rebuilding: 1`，不清掉就会把「重建中」误判成「数据丢了」。
+            下一次成功查询 / health 报 rebuilding:false 自动消失。 */}
+        {repoRebuilding && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-repo-rebuilding
+            className="flex shrink-0 items-center gap-2 border-b border-line bg-accent-soft px-4 py-2 text-xs text-accent sm:px-6"
+          >
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <span>检索索引重建中，稍后自动刷新（期间搜索结果可能为空）。</span>
+          </div>
+        )}
         {/* Content + Optional Desktop Inspector. min-h-0 is required: this row is a
             flex item of the shell column, and `min-height:auto` would let tall
             panes push the row past the viewport height (double scrollbar / clipped
@@ -5227,6 +5321,11 @@ export default function App() {
                       dailySweepBusy={dailySweepBusy}
                       onToggleDailySweep={handleToggleDailySweep}
                       onRunDailySweepNow={() => void handleRunDailySweep('manual')}
+                      repoHealth={repoHealth}
+                      repoHealthLoading={repoHealthLoading}
+                      repoHealthError={repoHealthError}
+                      onRefreshRepoHealth={() => void handleRefreshRepoHealth()}
+                      onRebuildDerivedState={handleRebuildDerivedState}
                     />
                     </div>
                   </KeepAlivePane>

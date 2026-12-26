@@ -24,6 +24,7 @@ import {
   type SyncOp,
 } from '@shiguang/core';
 import { createSeedDataset } from './seed-data';
+import type { RepoHealth } from './repository';
 import { clearPendingBlobFile, getPendingBlobFile } from '../utils/crypto';
 import { mergeObjectScopedPayload } from '../components/shared/scopeActions';
 
@@ -63,6 +64,8 @@ export interface HttpRepositoryOptions {
 interface RequestOptions {
   /** Treat HTTP 404 as `null` instead of throwing (get-by-id reads). */
   allowNotFound?: boolean;
+  /** Observe the raw response before it is parsed (P0-9: read `X-Repo-Rebuilding`). */
+  onResponse?: (response: Response) => void;
 }
 
 /** Server-side inline data_url cap (POST /blobs); larger bytes go raw. */
@@ -160,6 +163,7 @@ export class HttpRepository implements ShiguangRepository {
       init.body = JSON.stringify(body);
     }
     const response = await this.sendRaw(method, path, init);
+    options.onResponse?.(response);
     if (response.status === 404 && options.allowNotFound) return null;
     if (!response.ok) {
       const detail = await this.errorDetail(response);
@@ -394,26 +398,43 @@ export class HttpRepository implements ShiguangRepository {
 
   // ---- health ----
 
-  async health(): Promise<{
-    ok: boolean;
-    data_dir?: string;
-    collections?: Record<string, number>;
-    derived_consistent?: boolean;
-    last_drift_repair_at?: string | null;
-    drift_repaired_count?: number;
-    rebuilding?: boolean;
-  }> {
-    return (
-      (await this.request<{
-        ok: boolean;
-        data_dir?: string;
-        collections?: Record<string, number>;
-        derived_consistent?: boolean;
-        last_drift_repair_at?: string | null;
-        drift_repaired_count?: number;
-        rebuilding?: boolean;
-      }>('GET', '/health')) ?? { ok: false }
-    );
+  /**
+   * 本地存储与健康（P0-9）：直接读 `GET /api/repo/health`（服务端权威：集合计数、
+   * `derived_consistent` / `last_drift_repair_at` / `drift_repaired_count` / `rebuilding`
+   * 与 `blob_store`）。顺带把服务端 `rebuilding` 同步给 banner 订阅者。
+   */
+  async health(): Promise<RepoHealth> {
+    const health = (await this.request<RepoHealth>('GET', '/health')) ?? { ok: false };
+    this.setRebuilding(Boolean(health.rebuilding));
+    return health;
+  }
+
+  // ---- 服务端索引重建中状态（P0-9 / F-06：E5） ----
+
+  private rebuilding = false;
+  private readonly rebuildingListeners = new Set<(rebuilding: boolean) => void>();
+
+  /**
+   * 订阅「服务端派生索引重建中」。注册时立即回放当前值，方便 App 的 banner
+   * 不必额外轮询。返回取消订阅函数。
+   */
+  subscribeRebuilding(listener: (rebuilding: boolean) => void): () => void {
+    this.rebuildingListeners.add(listener);
+    listener(this.rebuilding);
+    return () => {
+      this.rebuildingListeners.delete(listener);
+    };
+  }
+
+  /** Current cached flag (diagnostics / tests). */
+  isRebuilding(): boolean {
+    return this.rebuilding;
+  }
+
+  private setRebuilding(next: boolean): void {
+    if (this.rebuilding === next) return;
+    this.rebuilding = next;
+    for (const listener of this.rebuildingListeners) listener(next);
   }
 
   // ---- meta ----
@@ -687,6 +708,16 @@ export class HttpRepository implements ShiguangRepository {
     return result?.count ?? 0;
   }
 
+  /**
+   * 服务端权威派生状态全量重建（P0-9 / F-06）：**空请求体**，服务端用自己
+   * 的 objects 重建 `search_docs` + 倒排 + `run_contributions`。不走 `rebuildAll`
+   * 的 `{ objects }` 体，避开多端陈旧快照覆盖索引的风险（parity §4 R6）。
+   */
+  async rebuildDerivedState(): Promise<number> {
+    const result = await this.request<{ count: number }>('POST', '/search-docs/rebuild', {});
+    return result?.count ?? 0;
+  }
+
   async query(
     term: string,
     options?: { specUrn?: string; includeHistory?: boolean }
@@ -694,7 +725,20 @@ export class HttpRepository implements ShiguangRepository {
     const params = new URLSearchParams({ term });
     if (options?.specUrn) params.set('spec_urn', options.specUrn);
     if (options?.includeHistory) params.set('include_history', '1');
-    return (await this.request<SearchResult[]>('GET', `/query?${params.toString()}`)) ?? [];
+    // P0-9 / E5：重建期间 /query 返回 [] + `X-Repo-Rebuilding: 1`；读到这个头
+    // 就点亮 App 级 banner（下一次成功查询自动熄灭），避免「重建中空结果」被
+    // 误判成数据丢失。
+    const results = await this.request<SearchResult[]>(
+      'GET',
+      `/query?${params.toString()}`,
+      undefined,
+      {
+        onResponse: (response) => {
+          this.setRebuilding(response.headers?.get('X-Repo-Rebuilding') === '1');
+        },
+      }
+    );
+    return results ?? [];
   }
 
   // ---- embeddings ----

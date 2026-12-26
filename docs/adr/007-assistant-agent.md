@@ -614,6 +614,16 @@ A2 在 A1（单轮 5 步 / 8 工具 / 整批 UndoBatch）上补完 **观察回�
 
 > Phase B 原计划的独立 `src/components/AgentApprovalCard.tsx` 未新建：授权/取消入口复用了既有的任务详情（`TaskDetailView`）与对象工作台（`ObjectWorkspace`）操作栏 + `handleApproveTask`，避免出现两套确认 UI；C5 规范句式两段式路径完全未改。
 
+#### 实现偏差说明（2026-12-26 复核，本 ADR 描述的是**目标态**）
+
+上表「`awaiting_approval` 门禁与取消语义」一行描述的是目标态，当前 `main` 的实现与此有三处偏差，**用户看到的承诺大于代码实际行为**：
+
+1. **门禁事后补写**：`App.tsx` 先跑 `executeAgentLoop`（真实执行工具），之后才用 `planTaskIntent({ plannedSteps: [] })` 落 `awaiting_approval`；「未授权不执行」在第一条路径上不成立，且空 `plannedSteps` 让 `assessTaskImpact` 的第二条判据（计划命中 ≥5 个已有对象）**永久失效**。
+2. **批准不续跑**：`handleApproveTask` 只把 `status` 改成 `running` 并追加一条日志，没有恢复观察回路 / 重放计划的任何代码，「批准并继续执行」（`TaskDetailView`）名不副实。
+3. **取消无效果**：`App.tsx` 从未向 `TaskDetailView` 传 `onCancelTask`，而按钮渲染条件含已传入的 `onSaveField` 恒为真 → 按钮可见、点击后 `handleCancel` 直接 `return`，无任何反馈（`buildTaskCancelUpdate` 已存在但只在文本命令 `取消 <标题>` 路径生效）。
+
+这三条的收敛方案（计划提前落库 + 执行后复核 + 批准重放 `pending_plan` + 取消接线 + `approval_reasons` 逐条展示）见 [`docs/adr/018-frontend-direction.md`](018-frontend-direction.md) §Consequences 与 [`docs/frontend/implementation-plan.md`](../frontend/implementation-plan.md) **P0-1**；另见 [`docs/frontend/backend-frontend-parity.md`](../frontend/backend-frontend-parity.md) §4「R1」。**在 P0-1 落地前，不要把上表的门禁 / 续跑 / 取消描述当作已实现能力对外承诺。**
+
 ### Phase C —— 记忆 + 主动 + 外部工具
 
 **目标**：L5 主动代理与画像；受控 network/exec。

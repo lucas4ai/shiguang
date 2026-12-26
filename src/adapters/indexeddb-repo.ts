@@ -56,6 +56,7 @@ import {
   type SyncSettings,
 } from '@shiguang/core';
 import { createSeedDataset } from './seed-data';
+import type { RepoHealth } from './repository';
 import { BUILTIN_SPEC_URNS } from '../utils/objectMenu';
 
 const DB_NAME = 'shiguang_local_hub';
@@ -1233,6 +1234,23 @@ export class IndexedDBRepository implements ShiguangRepository {
       await txPromise(db, storeName, 'readwrite', (s) => s.clear());
     }
     await this.ensureSeeded();
+  }
+
+  /**
+   * 本地存储与健康（P0-9）的降级实现：浏览器本地库没有服务端派生自愈与
+   * BlobStore 概念，只需告诉调用方「可用」。
+   */
+  async health(): Promise<RepoHealth> {
+    return { ok: true };
+  }
+
+  /**
+   * 本地全量重建（P0-9）：逃生阀里「权威」就是本地 objects，因此用当前
+   * 对象列表调 `rebuildAll`（与服务端空体同语义）。
+   */
+  async rebuildDerivedState(): Promise<number> {
+    const objects = await this.listObjects();
+    return this.rebuildAll(objects);
   }
 }
 

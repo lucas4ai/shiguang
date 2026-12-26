@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Upload, RotateCcw, Sun, Moon } from 'lucide-react';
+import { DatabaseZap, Download, RefreshCw, Upload, RotateCcw, Sun, Moon } from 'lucide-react';
 import {
   DEFAULT_EMBEDDING_SETTINGS,
   EMBEDDING_PROVIDER_LABELS,
@@ -30,6 +30,7 @@ import { PreferenceLearningPanel } from './settings/PreferenceLearningPanel';
 import { DailySweepPanel } from './settings/DailySweepPanel';
 import type { IntentRule } from '../utils/intentRules';
 import type { DailySweepSummary } from '../utils/dailySweep';
+import type { RepoHealth } from '../adapters/repository';
 
 interface SettingsViewProps {
   aiSettings: AISettings;
@@ -58,7 +59,7 @@ interface SettingsViewProps {
   customSpecObjectCounts: Record<string, number>;
   onCreateCustomSpec: (spec: SpecDefinition) => Promise<void>;
   onDeleteCustomSpec: (specUrn: string) => Promise<void>;
-  /** 意图规则库（ADR-004）：预置 + 自定义，存在 IndexedDB meta `intent_rules`。 */
+  /** 意图规则库（ADR-004）：预置 + 自定义，存在 meta `intent_rules`（服务端数据目录）。 */
   intentRules: IntentRule[];
   onSaveIntentRules: (rules: IntentRule[]) => Promise<void>;
   /** AI 调试日志开关（ADR-008）：localStorage + meta `ai_debug_logs_enabled`。 */
@@ -101,6 +102,14 @@ interface SettingsViewProps {
   dailySweepBusy: boolean;
   onToggleDailySweep: (next: boolean) => void | Promise<void>;
   onRunDailySweepNow: () => void;
+  /** 本地存储与健康（P0-9）：`GET /api/repo/health` 的一行状态。 */
+  repoHealth: RepoHealth | null;
+  repoHealthLoading: boolean;
+  /** 健康接口不可达时的错误文案（非 null 时显示「未连接」）。 */
+  repoHealthError: string | null;
+  onRefreshRepoHealth: () => void;
+  /** 服务端权威派生状态全量重建（空请求体），返回重建后的条目数。 */
+  onRebuildDerivedState: () => Promise<number>;
 }
 
 export function SettingsView({
@@ -147,6 +156,11 @@ export function SettingsView({
   dailySweepBusy,
   onToggleDailySweep,
   onRunDailySweepNow,
+  repoHealth,
+  repoHealthLoading,
+  repoHealthError,
+  onRefreshRepoHealth,
+  onRebuildDerivedState,
 }: SettingsViewProps) {
   const specs = listSpecs();
   const [selectedSpecUrn, setSelectedSpecUrn] = useState(specs[0]?.spec_urn ?? '');
@@ -167,8 +181,23 @@ export function SettingsView({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
+  /** 手动重建按钮的忙碌态与结果文案（P0-9）。 */
+  const [rebuildState, setRebuildState] = useState<{
+    state: 'idle' | 'running' | 'ok' | 'error';
+    message: string;
+  }>({ state: 'idle', message: '' });
 
   const selectedSpec = specs.find((s) => s.spec_urn === selectedSpecUrn) ?? specs[0];
+
+  /** BlobStore 描述（`local` / `s3 (endpoint=…, bucket=…, prefix=…)`）→ 短标签。 */
+  const blobStoreLabel =
+    repoHealth?.blob_store === undefined
+      ? '—'
+      : repoHealth.blob_store === 'local'
+        ? 'local（本机数据目录）'
+        : repoHealth.blob_store.startsWith('s3')
+          ? 's3（远程对象存储）'
+          : repoHealth.blob_store;
 
   useEffect(() => {
     let active = true;
@@ -248,6 +277,23 @@ export function SettingsView({
     setFeedback('已保存本地节点与同步通道配置。');
   };
 
+  /** 「手动重建」：空请求体，走后端权威（P0-9）。 */
+  const handleRebuildDerivedState = async () => {
+    setRebuildState({ state: 'running', message: '正在重建检索索引…' });
+    try {
+      const count = await onRebuildDerivedState();
+      setRebuildState({
+        state: 'ok',
+        message: `已重建 ${count} 条检索文档（服务端权威，未使用客户端快照）。`,
+      });
+    } catch (err) {
+      setRebuildState({
+        state: 'error',
+        message: err instanceof Error ? err.message : '重建失败',
+      });
+    }
+  };
+
   const handleImportFile = async (file: File | undefined) => {
     if (!file) return;
     try {
@@ -285,7 +331,7 @@ export function SettingsView({
           <div className="space-y-1">
             <h3 className="text-base font-semibold text-ink">本地存储与无损导出</h3>
             <p className="text-xs text-ink-muted tabular-nums">
-              当前 IndexedDB 仓库：{stats.objects} 个对象 · {stats.rawEntries} 条原始输入 · {stats.blobs} 个内容寻址附件 · {stats.ops} 条 OpLog
+              当前数据目录（服务端）：{stats.objects} 个对象 · {stats.rawEntries} 条原始输入 · {stats.blobs} 个内容寻址附件 · {stats.ops} 条 OpLog
             </p>
           </div>
           <button
@@ -400,13 +446,122 @@ export function SettingsView({
         )}
       </section>
 
-      {/* Retrieval performance & experimental semantic recall */}
+      {/* 本地存储与健康（P0-9）：一次接入清掉 E4（漂移自愈指标）/ E5（重建中）/ E7（BlobStore）。
+          服务端 `/api/repo/health` 是权威读者；前端只展示，不在本地推断一致性。 */}
+      <section
+        className="rounded-lg border border-line bg-surface p-5 space-y-4"
+        data-repo-health
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-base font-semibold text-ink">本地存储与健康</h3>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              数据落在服务端数据目录（<code className="font-mono">SHIGUANG_DATA_DIR</code>），
+              检索派生索引（search_docs / 倒排 / 文档分词）由服务端维护与自愈。
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onRefreshRepoHealth}
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            刷新状态
+          </button>
+        </div>
+
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2" role="status" aria-live="polite">
+          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+            <dt className="text-ink-muted">连接</dt>
+            <dd className="font-medium tabular-nums text-ink">
+              {repoHealthError
+                ? '未连接（健康接口不可达）'
+                : repoHealth === null
+                  ? repoHealthLoading
+                    ? '读取中…'
+                    : '未连接'
+                  : '已连接'}
+            </dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+            <dt className="text-ink-muted">派生索引一致性</dt>
+            <dd className="font-medium tabular-nums text-ink">
+              {repoHealth?.derived_consistent === undefined
+                ? '—'
+                : repoHealth.derived_consistent
+                  ? '一致'
+                  : '存在漂移（等待自愈）'}
+            </dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+            <dt className="text-ink-muted">已自愈</dt>
+            <dd className="font-medium tabular-nums text-ink">
+              {repoHealth?.drift_repaired_count === undefined
+                ? '—'
+                : `${repoHealth.drift_repaired_count} 次`}
+              {repoHealth?.last_drift_repair_at
+                ? ` · 最近 ${formatFullTime(repoHealth.last_drift_repair_at)}`
+                : ''}
+            </dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+            <dt className="text-ink-muted">索引重建</dt>
+            <dd className="font-medium tabular-nums text-ink">
+              {repoHealth?.rebuilding === undefined
+                ? '—'
+                : repoHealth.rebuilding
+                  ? '正在后台重建（期间搜索结果可能为空）'
+                  : '空闲'}
+            </dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+            <dt className="text-ink-muted">Blob 存储</dt>
+            <dd className="font-medium tabular-nums text-ink">{blobStoreLabel}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+            <dt className="text-ink-muted">数据目录</dt>
+            <dd className="max-w-[60%] truncate font-mono text-[11px] text-ink" title={repoHealth?.data_dir ?? ''}>
+              {repoHealth?.data_dir ?? '—'}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => void handleRebuildDerivedState()}
+            disabled={rebuildState.state === 'running'}
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-60"
+          >
+            <DatabaseZap className="h-3.5 w-3.5" aria-hidden="true" />
+            {rebuildState.state === 'running' ? '重建中…' : '手动重建检索索引'}
+          </button>
+          {rebuildState.message && (
+            <span
+              className={`text-xs ${
+                rebuildState.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
+              }`}
+            >
+              {rebuildState.message}
+            </span>
+          )}
+          {repoHealthError && (
+            <span className="text-xs text-red-600 dark:text-red-400">{repoHealthError}</span>
+          )}
+        </div>
+
+        <p className="text-[11px] text-ink-muted leading-relaxed">
+          手动重建走后端权威：空请求体、服务端用自己的 objects 全量重建，
+          不使用浏览器快照（多端场景不会用陈旧快照覆盖索引）。
+        </p>
+      </section>
+
       <section className="rounded-lg border border-line bg-surface p-5 space-y-3">
         <div className="space-y-1">
           <h3 className="text-base font-semibold text-ink">检索与语义召回（实验）</h3>
           <p className="text-xs text-ink-muted leading-relaxed">
             默认仅启用中文 bigram 倒排 + 字段加权检索。开启后追加语义召回（余弦
-            top-K + RRF 融合），文档向量按需懒建并缓存于本地 IndexedDB，仅对
+            top-K + RRF 融合），文档向量按需懒建并缓存于服务端数据目录（`embeddings` 集合），仅对
             privacy.allow_vector 的对象生效；失败静默跳过。
           </p>
         </div>
@@ -754,45 +909,35 @@ export function SettingsView({
         )}
       </section>
 
-      {/* Sync channel */}
-      <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+      {/* 多端同步（只读说明，P0-9 删除）：WebDAV / S3 / 自托管四个「可保存选项」在后端
+          （ADR-008 Phase 2/3 传输层）不存在，存了也无人消费，属于承诺了不存在的能力；
+          因此改成只读说明 + 指向 ADR-008 §7。保留设备标识（HLC 节点名）写入确实生效。
+          注意：「Blob 存储 local·s3」是 env 驱动的服务端 BlobStore（见上方健康行），
+          与此处的同步通道同名异义。 */}
+      <section className="rounded-lg border border-line bg-surface p-5 space-y-4" data-sync-channel>
         <div className="space-y-1">
-          <h3 className="text-base font-semibold text-ink">多端同步通道（Phase 2 预留）</h3>
-          <p className="text-xs text-ink-muted">
-            当前运行在 Local-First 纯本地模式；以下通道与设备 ID 会在导入/导出包及同步日志中保持一致。
+          <h3 className="text-base font-semibold text-ink">多端同步（本版本未实现）</h3>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            当前是单点部署：访问同一个服务的浏览器 / 设备共享同一份服务端数据，
+            不需要同步通道。WebDAV 增量包、S3 对象存储中继、自托管中继节点均属
+            ADR-008 Phase 2/3，本版本没有任何传输层代码，因此这里不再提供可选并保存的开关
+            （参见 <code className="font-mono">docs/adr/008-server-side-persistence.md</code> §7）。
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label htmlFor="sync-channel" className="text-xs font-medium text-ink-secondary">
-              同步模式
-            </label>
-            <select
-              id="sync-channel"
-              value={syncDraft.channel}
-              onChange={(e) =>
-                setSyncDraft({ ...syncDraft, channel: e.target.value as SyncSettings['channel'] })
-              }
-              className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
-            >
-              <option value="local_only">仅本地运行（IndexedDB）</option>
-              <option value="webdav">WebDAV 加密增量包（预留）</option>
-              <option value="s3">S3 对象存储（预留）</option>
-              <option value="self_hosted">自托管中继节点（预留）</option>
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="device-id" className="text-xs font-medium text-ink-secondary">
-              当前设备标识（HLC 节点名）
-            </label>
-            <input
-              id="device-id"
-              type="text"
-              value={syncDraft.device_id}
-              onChange={(e) => setSyncDraft({ ...syncDraft, device_id: e.target.value })}
-              className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-            />
-          </div>
+        <div className="space-y-1.5">
+          <label htmlFor="device-id" className="text-xs font-medium text-ink-secondary">
+            当前设备标识（HLC 节点名）
+          </label>
+          <input
+            id="device-id"
+            type="text"
+            value={syncDraft.device_id}
+            onChange={(e) => setSyncDraft({ ...syncDraft, device_id: e.target.value })}
+            className="w-full max-w-sm rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+          />
+          <p className="text-[11px] text-ink-muted">
+            写入 SyncOp 的节点名，导入/导出包与 OpLog 靠它区分来源。
+          </p>
         </div>
         <div className="flex justify-end">
           <button
