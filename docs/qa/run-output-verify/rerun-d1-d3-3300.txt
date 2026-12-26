@@ -1,0 +1,33 @@
+PASS D1-todo | items=0 answer=「把这条转成笔记（请重新发送该指令以执行转换）」无新建对象
+PASS D1-bill | items=0 answer=「把这条转成待办（请重新发送该指令以执行转换）」无新建对象
+PASS D1-event | items=0 answer=「我无法直接执行类型转换，请确认这条命令：把「项目评审会」转成待办」无新建对象
+PASS D3-event-2 | start_at=2027-01-01T16:00:00+08:00（16:00 ✓，日期保留 ✓）
+PASS D3-negative | 仅 title 变更，start_at 未动 ✓
+
+D1/D3 rerun summary: [
+ {
+  "id": "D1-todo",
+  "verdict": "PASS",
+  "note": "items=0 answer=「把这条转成笔记（请重新发送该指令以执行转换）」无新建对象"
+ },
+ {
+  "id": "D1-bill",
+  "verdict": "PASS",
+  "note": "items=0 answer=「把这条转成待办（请重新发送该指令以执行转换）」无新建对象"
+ },
+ {
+  "id": "D1-event",
+  "verdict": "PASS",
+  "note": "items=0 answer=「我无法直接执行类型转换，请确认这条命令：把「项目评审会」转成待办」无新建对象"
+ },
+ {
+  "id": "D3-event-2",
+  "verdict": "PASS",
+  "note": "start_at=2027-01-01T16:00:00+08:00（16:00 ✓，日期保留 ✓）"
+ },
+ {
+  "id": "D3-negative",
+  "verdict": "PASS",
+  "note": "仅 title 变更，start_at 未动 ✓"
+ }
+]
