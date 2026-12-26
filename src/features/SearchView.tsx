@@ -668,11 +668,12 @@ export function SearchView({
                 };
 
                 return (
-                  <button
+                  <div
                     key={doc.object_id}
-                    type="button"
-                    onClick={() => obj && onSelectObject(obj)}
-                    className="group w-full text-left py-4 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-xl hover:bg-surface transition-colors flex items-start gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                    role="group"
+                    data-search-result={doc.object_id}
+                    aria-label={`搜索结果：${doc.title}`}
+                    className="group w-full py-4 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-xl hover:bg-surface transition-colors flex items-start gap-4"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted tabular-nums">
@@ -736,17 +737,18 @@ export function SearchView({
                               {outgoingRefs.slice(0, 2).map((r, i) => (
                                 <React.Fragment key={`out-${i}`}>
                                   {i > 0 ? '、' : ''}
-                                  <span
-                                    role="link"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
+                                  <button
+                                    type="button"
+                                    data-search-result-ref={r.dst_id}
+                                    aria-label={`打开引用对象 ${refTitle(r.dst_id)}`}
+                                    onClick={() => {
                                       const target = objectsById[r.dst_id];
                                       if (target) onSelectObject(target);
                                     }}
-                                    className="text-accent hover:underline cursor-pointer"
+                                    className="rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                                   >
                                     {refTitle(r.dst_id)}
-                                  </span>
+                                  </button>
                                 </React.Fragment>
                               ))}
                               {outgoingRefs.length > 2 ? ` 等 ${outgoingRefs.length}` : ''}
@@ -758,17 +760,18 @@ export function SearchView({
                               {incomingRefs.slice(0, 2).map((r, i) => (
                                 <React.Fragment key={`in-${i}`}>
                                   {i > 0 ? '、' : ''}
-                                  <span
-                                    role="link"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
+                                  <button
+                                    type="button"
+                                    data-search-result-ref={r.src_id}
+                                    aria-label={`打开引用对象 ${refTitle(r.src_id)}`}
+                                    onClick={() => {
                                       const target = objectsById[r.src_id];
                                       if (target) onSelectObject(target);
                                     }}
-                                    className="text-accent hover:underline cursor-pointer"
+                                    className="rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                                   >
                                     {refTitle(r.src_id)}
-                                  </span>
+                                  </button>
                                 </React.Fragment>
                               ))}
                               {incomingRefs.length > 2 ? ` 等 ${incomingRefs.length}` : ''}
@@ -789,12 +792,23 @@ export function SearchView({
                           />
                         ) : (
                           <div className="w-16 h-16 rounded-lg border border-line bg-surface-muted flex items-center justify-center text-ink-muted">
-                            <ImageIcon className="w-4 h-4" />
+                            <ImageIcon className="w-4 h-4" aria-hidden="true" />
                           </div>
                         )}
                       </div>
                     )}
-                  </button>
+
+                    {/* 打开对象：整行唯一的导航按钮（P0-10，消除 button 嵌 button）。 */}
+                    <button
+                      type="button"
+                      data-search-result-open={doc.object_id}
+                      aria-label={`打开对象 ${doc.title}`}
+                      onClick={() => obj && onSelectObject(obj)}
+                      className="shrink-0 self-center rounded-md px-2.5 py-1.5 text-[11px] font-medium text-accent border border-line hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 transition-colors"
+                    >
+                      打开
+                    </button>
+                  </div>
                 );
               })}
             </div>

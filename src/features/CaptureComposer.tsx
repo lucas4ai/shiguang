@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Image as ImageIcon,
   Video,
@@ -159,56 +159,63 @@ function MiniWaveform() {
 }
 
 /**
- * 一枚内联 @ 引用块：就是正文里的那一个 token（唯一呈现），光标落到块内时露出 × 可一次性移除。
+ * 镜像层里的引用块：**纯文本镜像**（P0-10）。
  *
- * 度量铁律：这个块出现在与 textarea 重叠的镜像层里，所以**不得改变任何字符进深**——
- * 它只是一串与原文逐个字符相同的文本（padding / 字重 / inline-block 都会破坏对齐，
- * 导致后续文字与 textarea 错位或重叠）。高亮底色只用 background + box-shadow 外扩。
- * × 按钮不参与布局（position: absolute，停在块首左上角，不盖住后续文字）。
- *
- * 为什么用光标而不用 hover：镜像层默认 pointer-events: none（否则会挡住 textarea 的
- * 点击定位与选区），所以镜像层里的块根本收不到 mouseenter；改用 textarea 的选区
- * 判断「光标是否落在本块」既可靠又能键盘操作。
+ * 度量铁律（object-ui-contract §4.5）：这个块与 textarea 重叠，所以不得改变任何字符进深
+ * ——它只是一串与原文逐个字符相同的文本。高亮底色只用 background + box-shadow 外扩，
+ * **不放任何可聚焦控件**：旧实现在 `aria-hidden="true"` 镜像层里渲染真 `<button>`，
+ * 对屏幕阅读器不可见且键盘无法到达。移除入口已移到 composer 下方真实的引用按钮条
+ * （`MentionReferenceBar`），镜像层只剩纯文本度量。
  */
-function MentionInlineToken({
-  segment,
-  pending,
-  active,
-  onRemove,
-}: {
-  segment: MentionSegment;
-  pending: boolean;
-  active: boolean;
-  onRemove: () => void;
-}) {
+function MentionMirrorToken({ segment }: { segment: MentionSegment }) {
   return (
-    <span
-      className={`sg-mention-token-wrap${active ? ' sg-mention-token-wrap--active' : ''}`}
-      data-mention-segment="mention"
-    >
+    <span className="sg-mention-token-wrap" data-mention-segment="mention">
       <span className="sg-mention-token">{segment.text}</span>
-      {!pending && (
-        <button
-          type="button"
-          data-mention-remove={segment.objectId ?? 'raw'}
-          aria-label={`移除引用 ${segment.text.replace(/^@/, '')}`}
-          title={`移除引用 ${segment.text.replace(/^@/, '')}`}
-          onMouseDown={(e) => {
-            // 不让按钮抢走 textarea 的选区 / 焦点
-            e.preventDefault();
-            e.stopPropagation();
-          }}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onRemove();
-          }}
-          className="sg-mention-remove"
-        >
-          <X className="w-2.5 h-2.5" aria-hidden="true" />
-        </button>
-      )}
     </span>
+  );
+}
+
+/**
+ * composer 下方的「引用：@A ×、@B ×」真实按钮条（P0-10）。
+ * 每个可移除引用一个真 `<button aria-label="移除引用 @A">`，与镜像层解耦：
+ * 镜像层仍是 aria-hidden 的纯文本度量层，这里才是键盘与读屏的移除入口。
+ */
+function MentionReferenceBar({
+  segments,
+  onRemove,
+  className = '',
+}: {
+  segments: MentionSegment[];
+  onRemove: (segment: MentionSegment) => void;
+  className?: string;
+}) {
+  if (segments.length === 0) return null;
+  return (
+    <div
+      data-mention-reference-bar
+      role="group"
+      aria-label={`已引用 ${segments.length} 个对象`}
+      className={`flex flex-wrap items-center gap-1.5 ${className}`}
+    >
+      <span className="text-[11px] text-ink-muted">引用：</span>
+      {segments.map((segment) => {
+        const label = segment.text.replace(/^@/, '');
+        return (
+          <button
+            key={`${segment.start}-${segment.objectId ?? 'raw'}`}
+            type="button"
+            data-mention-remove={segment.objectId ?? 'raw'}
+            aria-label={`移除引用 ${label}`}
+            title={`移除引用 ${label}`}
+            onClick={() => onRemove(segment)}
+            className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] text-ink-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent transition-colors"
+          >
+            <span className="truncate max-w-[160px]">{segment.text}</span>
+            <X className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -228,6 +235,10 @@ export function CaptureComposer({
   onSubmit,
 }: CaptureComposerProps) {
   const isBottom = variant === 'bottom';
+  // P0-10：KeepAlivePane 保活会让多个 composer 同时存在（首页/类型页/对象页/搜索页），
+  // 固定 id 会重复并把 `<label htmlFor>` 绑到 DOM 中首个（可能是 hidden 的）实例。
+  // useId 保证每个实例唯一，label 关联不再错乱。
+  const inputId = useId();
   // All internal text updates also notify a controlled parent (search scope).
   const setText = (next: string | ((prev: string) => string)) => {
     const resolved = typeof next === 'function' ? next(text) : next;
@@ -775,9 +786,9 @@ export function CaptureComposer({
   };
 
   /**
-   * @ 引用的唯一呈现：正文内联高亮块。
-   * - `mentionSegments`：镜像层把每个 `@标题 前缀` 整块高亮成 chip 底色 + 自带 × 移除按钮；
-   * - 不再有额外的 chip 条，同一引用只渲染一次。
+   * @ 引用分两层（P0-10）：
+   * - `mentionSegments`：**镜像层**只画与 textarea 逐字符对齐的纯文本高亮块（度量铁律 §4.5）；
+   * - `mentionRefs`：composer 下方真实的「引用：@A ×」按钮条，键盘与读屏的移除入口。
    * 提交文本保持 `@标题 前缀` 不变，`parseObjectReferences` 链路无需改动。
    */
   const mentionSegments = useMemo(
@@ -785,20 +796,14 @@ export function CaptureComposer({
     [text, mentionCandidates]
   );
   const hasMentionSegments = mentionSegments.some((seg) => seg.kind === 'mention');
-  /**
-   * 光标落在哪个引用块里（含紧贴块尾处）就激活那一块，露出 × 按钮。
-   * 只有在焦点位于输入框时激活，避免失焦后残留。
-   */
-  const activeMentionStart = useMemo(() => {
-    if (!focused) return null;
-    const hit = mentionSegments.find(
-      (seg) => seg.kind === 'mention' && caretIdx >= seg.start && caretIdx <= seg.end
-    );
-    return hit ? hit.start : null;
-  }, [focused, caretIdx, mentionSegments]);
   // 语音转写实时叠加时 textarea 显示的是另一个字符串，镜像层映射不上，先关掉高亮。
   const liveTranscribing = recording && recordMode === 'transcribe';
   const showMentionLayer = hasMentionSegments && !liveTranscribing;
+  /** 可移除的引用（同一对象被引用两次时逐块列出，按 start 定位删除）。 */
+  const mentionRefs = useMemo(
+    () => (liveTranscribing ? [] : mentionSegments.filter((seg) => seg.kind === 'mention')),
+    [liveTranscribing, mentionSegments]
+  );
 
   // textarea 内部滚动（超过 3 行的多行输入）时同步镜像层偏移；换行/换字导致
   // scrollTop 变化也跟着走，避免两个层错行。
@@ -1268,7 +1273,7 @@ export function CaptureComposer({
             isBottom ? 'px-4 sm:px-5 pt-2 pb-1' : 'px-5 sm:px-6 pt-5 pb-2.5'
           }`}
         >
-          <label htmlFor="main-capture-input" className="sr-only">
+          <label htmlFor={inputId} className="sr-only">
             输入内容
           </label>
 
@@ -1338,13 +1343,7 @@ export function CaptureComposer({
                 <div className="sg-mention-layer-inner" style={{ transform: `translateY(${-mentionScrollTop}px)` }}>
                 {mentionSegments.map((seg, i) =>
                   seg.kind === 'mention' ? (
-                    <MentionInlineToken
-                      key={`${i}-${seg.start}`}
-                      segment={seg}
-                      pending={mentionQuery !== null}
-                      active={activeMentionStart === seg.start}
-                      onRemove={() => removeMentionBlock(seg)}
-                    />
+                    <MentionMirrorToken key={`${i}-${seg.start}`} segment={seg} />
                   ) : (
                     <span key={i}>{seg.text}</span>
                   )
@@ -1355,7 +1354,7 @@ export function CaptureComposer({
 
             <textarea
             ref={textareaRef}
-            id="main-capture-input"
+            id={inputId}
             rows={isBottom ? 1 : 3}
             value={
               recording && recordMode === 'transcribe'
@@ -1447,6 +1446,16 @@ export function CaptureComposer({
           {/* Subtle glowing typing wave beam along the bottom edge of the text area */}
           <div className="sg-typing-beam" aria-hidden="true" />
         </div>
+
+        {/* 引用按钮条（P0-10）：真实 `<button>`，Tab 可达、Enter 删除；
+            镜像层保持 aria-hidden 纯文本度量不动（§4.5）。 */}
+        {mentionRefs.length > 0 && (
+          <MentionReferenceBar
+            segments={mentionRefs}
+            onRemove={removeMentionBlock}
+            className={`px-4 sm:px-5 pb-1 ${isBottom ? 'pt-0' : 'pt-0'}`}
+          />
+        )}
 
         {errorMsg && (
           <p className="px-4 sm:px-5 pb-2 text-xs text-red-600 dark:text-red-400" role="alert">

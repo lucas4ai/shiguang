@@ -980,63 +980,11 @@
   font-weight: inherit;
 }
 
-.sg-mention-remove {
-  /* × 按钮贴在块首的左上角内侧（完全落在块内，不溢出到块外）：
-     - 不盖住紧跟引用块之后的文字（那些字在块右边）；
-     - 不被镜像层的 overflow: hidden 裁剪（镜像层必须裁剪以支持多行滚动）。
-     尺寸很小（0.75rem），只在光标落入该块时出现。 */
-  pointer-events: auto;
-  position: absolute;
-  left: 1px;
-  top: 1px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 999px;
-  color: var(--sg-accent);
-  background-color: var(--sg-surface, #fff);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sg-accent) 32%, transparent);
-  opacity: 0;
-  cursor: pointer;
-  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
-}
-
-.sg-mention-token-wrap:hover .sg-mention-remove,
-.sg-mention-token-wrap--active .sg-mention-remove,
-.sg-mention-remove:focus-visible {
-  opacity: 1;
-  background-color: var(--sg-accent);
-  color: var(--sg-surface, #fff);
-}
-
-.sg-mention-token-wrap:hover .sg-mention-remove,
-.sg-mention-token-wrap--active .sg-mention-remove,
-.sg-mention-remove:focus-visible {
-  opacity: 1;
-  background-color: var(--sg-accent);
-  color: var(--sg-surface, #fff);
-}
-
-/* 镜像层覆盖在 textarea 之上：文本选中与光标拖拽交给 textarea，
-   只有「光标所在的那一块」接受鼠标（pointer-events: auto），让 × 按钮可点。
-   其余区域一律透传，不会遮挡相邻文字的任何点击/选区。
-   注意：textarea 自身是 relative z-10，所以激活块需要抬到它之上（z-index），
-   否则 × 的点击会被 textarea 接管。 */
-.sg-mention-token-wrap {
+/* P0-10：镜像层里不再有任何可聚焦控件（`aria-hidden` 子树内的按钮对 SR 不可见、
+   键盘无法到达），移除入口统一在 composer 下方的真实引用按钮条（`.sg-mention-remove`）。
+   镜像层永远 `pointer-events: none`，点击/选区一律透传给 textarea。 */
+.sg-mention-layer .sg-mention-token-wrap {
   pointer-events: none;
-}
-.sg-mention-token-wrap--active {
-  pointer-events: auto;
-  position: relative;
-  z-index: 20;
-}
-.sg-mention-token-wrap--active .sg-mention-token {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--sg-accent) 40%, transparent),
-    3px 0 0 0 var(--sg-accent-soft),
-    -3px 0 0 0 var(--sg-accent-soft);
 }
 
 /* 存在 @ 提及时：textarea 只负责光标与输入，文字由 .sg-mention-layer 接管，
