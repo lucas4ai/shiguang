@@ -376,3 +376,35 @@ test('object scope: 「取消提醒」「到期提醒我」仍走提醒分支而
   assert.equal(patches[0].fields.reminder_at, '2027-12-25T09:00:00+08:00');
   assert.equal('status' in patches[0].fields, false);
 });
+
+test('type scope: 空库「把所有未付账单标记为已付」给确定性提示，不落到 AI (P0-8)', async () => {
+  let triageCalls = 0;
+  const { ctx, patches } = makeCtx({
+    objects: [],
+    triage: async () => {
+      triageCalls += 1;
+      return [];
+    },
+    saveRaw: async () => {
+      triageCalls += 1;
+      return undefined as never;
+    },
+  });
+  ctx.text = '把所有未付账单标记为已付';
+  const result = await handleBillTypeCommand(ctx, new Date(2026, 11, 24));
+  // 命令意图明确：handled=true 直接给提示，调用方不会再把这句话送给 triage。
+  assert.equal(result?.handled, true);
+  assert.equal(result?.message, '没有未付账单需要标记。');
+  assert.equal(patches.length, 0);
+  assert.equal(triageCalls, 0);
+});
+
+test('type scope: 全部已付时同样给提示（无可标记目标）', async () => {
+  const paid = makeBill({ title: 'A', amount: 1, status: 'paid' }, 'obj_paid');
+  const { ctx, patches } = makeCtx({ objects: [paid] });
+  ctx.text = '把所有未付账单标记为已付';
+  const result = await handleBillTypeCommand(ctx, new Date(2026, 11, 24));
+  assert.equal(result?.handled, true);
+  assert.equal(result?.message, '没有未付账单需要标记。');
+  assert.equal(patches.length, 0);
+});

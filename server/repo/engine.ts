@@ -579,13 +579,24 @@ export class ServerRepository implements ShiguangRepository {
   // ---- Raw entries / processing runs / relations ----
 
   async listRawEntries(): Promise<RawEntry[]> {
+    // 契约只做主键形状校验，历史数据可能缺 captured_at（QA 观察：整个列表
+    // 接口 502 就因为一行 undefined.localeCompare）。排序前对空值兜底，
+    // 缺字段的行排到最后而不是让整个接口挂掉。
     return this.store
       .getAll<RawEntry>('raw_entries')
-      .sort((a, b) => b.captured_at.localeCompare(a.captured_at));
+      .sort((a, b) =>
+        String(b?.captured_at ?? '').localeCompare(String(a?.captured_at ?? ''))
+      );
   }
 
   async putRawEntry(entry: RawEntry): Promise<void> {
-    this.store.put('raw_entries', entry.raw_id, entry);
+    // 写入口兜底：缺 captured_at 时补 now（ISO），保证列表排序与
+    // 历史页时间轴始终有可比字段。
+    const capturedAt =
+      typeof entry?.captured_at === 'string' && entry.captured_at.trim()
+        ? entry.captured_at
+        : new Date().toISOString();
+    this.store.put('raw_entries', entry.raw_id, { ...entry, captured_at: capturedAt });
   }
 
   /** Undo support: removes a raw entry and drops it from contribution rows. */

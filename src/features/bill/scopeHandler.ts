@@ -244,7 +244,11 @@ export async function handleBillTypeCommand(
           })();
       targets = matched;
     }
-    if (targets.length === 0) return { handled: false };
+    // 无目标时不落到 AI（QA 观察：空库说「把所有未付账单标记为已付」会走 triage，
+    // 端点抖动时弹 503）。命令意图已明确，直接给确定性提示。
+    if (targets.length === 0) {
+      return { handled: true, message: '没有未付账单需要标记。' };
+    }
     if (targets.length === 1) {
       return applyBillMarkPaid(ctx, targets[0], now);
     }
