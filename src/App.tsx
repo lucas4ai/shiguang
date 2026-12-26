@@ -4780,54 +4780,6 @@ export default function App() {
     await refreshObjectSlices(updated.object_id);
   };
 
-  const handleSimulateAIMerge = async (obj: ShiguangObject): Promise<string> => {
-    const hlc = nextClock();
-    const now = new Date().toISOString();
-    const aiOpTitle: SyncOp = {
-      op_id: randomId('op'),
-      object_id: obj.object_id,
-      spec_urn: obj.spec_urn,
-      hlc,
-      device_id: 'ai_worker',
-      app_id: 'shiguang-triage',
-      actor_kind: 'ai',
-      op_type: 'set',
-      path: 'payload.title',
-      merge_hint: 'lww',
-      value_json: JSON.stringify('[AI建议改写] 自动重命名标题'),
-      created_at: now,
-    };
-
-    const result = applySyncOp(obj, aiOpTitle);
-    if (!result.applied && result.reason === 'blocked_by_human_lock') {
-      return '护栏生效：payload.title 已被人工锁定，AI 写入补丁被拒绝，保留了人工内容。';
-    }
-
-    // Also try appending a new tag (always safe via append union!)
-    const tagOp: SyncOp = {
-      op_id: randomId('op'),
-      object_id: obj.object_id,
-      spec_urn: obj.spec_urn,
-      hlc: nextClock(),
-      device_id: 'ai_worker',
-      app_id: 'shiguang-triage',
-      actor_kind: 'ai',
-      op_type: 'add',
-      path: 'tags',
-      merge_hint: 'append',
-      value_json: JSON.stringify(['AI补全标签']),
-      created_at: now,
-    };
-    const nextObj = applySyncOp(result.object, tagOp).object;
-    await repository.putObject(nextObj);
-    await repository.appendOp(aiOpTitle);
-    await repository.appendOp(tagOp);
-    await refreshObjectSlices(obj.object_id, [aiOpTitle, tagOp]);
-    return result.applied
-      ? '该标题尚未人工锁定，AI 补丁已按 LWW 合并（并追加了新标签）。点击标题旁的锁图标即可开启保护。'
-      : `合并结果：${result.reason}`;
-  };
-
   const handleReparseRaw = async (raw: RawEntry) => {
     setReparseBusyId(raw.raw_id);
     // ADR-014：偏好块只注入每轮上下文（重解析同样算一轮），并记录实际注入的 id。
@@ -6106,7 +6058,6 @@ export default function App() {
               onClose={() => setMetaOpen(false)}
               onSaveField={applyHumanFieldPatch}
               onSaveTags={handleSaveTags}
-              onSimulateAIMerge={handleSimulateAIMerge}
               onReparseRaw={handleReparseRaw}
               onSoftDelete={handleSoftDelete}
               onRestore={handleRestore}

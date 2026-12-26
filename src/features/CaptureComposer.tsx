@@ -32,7 +32,6 @@ import {
 } from '../utils/attachmentStatus';
 import { DocPreviewModal } from '../components/shared/DocPreviewModal';
 import { formatBytes } from '../utils/format';
-import { IdleDioramaOverlay } from '../components/IdleDioramaOverlay';
 import { formatMention } from '@shiguang/core';
 import { ObjectMentionPopover, type MentionCandidate } from '../components/shared/ObjectMentionPopover';
 import {
@@ -46,11 +45,6 @@ import {
   formatCaptureFilename,
   pickAudioExtension,
 } from '../utils/mediaCapture';
-import {
-  computeNextIdlePhase,
-  IDLE_SETTLE_DELAY_MS,
-  type IdleDioramaPhase,
-} from '../utils/idleDioramaState';
 import {
   buildValidationMessage,
   classifyFileModality,
@@ -344,10 +338,7 @@ export function CaptureComposer({
   const [mentionIndex, setMentionIndex] = useState(0);
   const [dragKind, setDragKind] = useState<DropKind | null>(null);
   const [buttonDropTarget, setButtonDropTarget] = useState<'file' | null>(null);
-  const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [idlePhase, setIdlePhase] = useState<IdleDioramaPhase>('ambient');
-  const [idleDismissed, setIdleDismissed] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [mediaPulse, setMediaPulse] = useState<'image' | 'video' | 'audio' | 'file' | null>(null);
   const [recording, setRecording] = useState(false);
@@ -370,10 +361,6 @@ export function CaptureComposer({
   const [caretPos, setCaretPos] = useState<{ x: number; y: number } | null>(null);
   const [typeBeatParity, setTypeBeatParity] = useState<0 | 1 | null>(null);
   const [washKey, setWashKey] = useState(0);
-  const [wakeEvent, setWakeEvent] = useState<{ key: number; x: number; y: number } | null>(null);
-  const prevIdlePhaseRef = useRef<IdleDioramaPhase>('ambient');
-  const wakeTimerRef = useRef<number | null>(null);
-  const wokeByHoverRef = useRef(false);
 
   const shellRef = useRef<HTMLDivElement>(null);
   const targetSpeedRef = useRef(26);
@@ -396,7 +383,6 @@ export function CaptureComposer({
 
   const showAnimatedHint =
     !isBottom &&
-    idlePhase !== 'ambient' &&
     !focused &&
     !text &&
     !recording &&
@@ -443,7 +429,6 @@ export function CaptureComposer({
     return () => {
       if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
       if (mediaPulseTimerRef.current) window.clearTimeout(mediaPulseTimerRef.current);
-      if (wakeTimerRef.current) window.clearTimeout(wakeTimerRef.current);
       if (caretMeasureRafRef.current) window.cancelAnimationFrame(caretMeasureRafRef.current);
     };
   }, []);
@@ -539,7 +524,6 @@ export function CaptureComposer({
     for (const item of next) {
       void runAttachmentPipeline(item);
     }
-    wokeByHoverRef.current = false;
     textareaRef.current?.focus();
   };
 
@@ -639,7 +623,6 @@ export function CaptureComposer({
       if (snippet) {
         setErrorMsg(null);
         setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${snippet}` : snippet));
-        wokeByHoverRef.current = false;
         pulseTyping(true);
         textareaRef.current?.focus();
       }
@@ -863,7 +846,6 @@ export function CaptureComposer({
     setText(next.text);
     setMentionQuery(null);
     if (errorMsg) setErrorMsg(null);
-    wokeByHoverRef.current = false;
     pulseTyping(true);
     window.requestAnimationFrame(() => {
       const ta = textareaRef.current;
@@ -911,9 +893,6 @@ export function CaptureComposer({
     return `${m}:${s}`;
   };
 
-  const hasText = text.length > 0;
-  const hasAttachments = attachments.length > 0;
-  const isDragging = Boolean(dragKind);
   // ADR-019：视觉引擎未启用（或状态未知）时，图片附件全部预标「图片不可读」。
   const unreadableImageIds = useMemo(() => {
     if (visionAvailable !== false) return new Set<string>();
@@ -926,45 +905,6 @@ export function CaptureComposer({
 
   // 附件状态派生：容器 `aria-busy`、提交可用性、最终汇总播报文本（P0-3）。
 
-  // Synchronously exit idle diorama on focus/engagement; wait calmly after blur before re-entering ambient scene
-  useEffect(() => {
-    const eligibility = {
-      focused,
-      hovered,
-      hasText,
-      hasAttachments,
-      recording,
-      transcribing,
-      modalOpen: cameraModal.open,
-      isDragging,
-      dismissed: idleDismissed,
-    };
-    const nextPhase = computeNextIdlePhase(idlePhase, eligibility);
-    if (nextPhase !== idlePhase) {
-      setIdlePhase(nextPhase);
-    }
-    if (nextPhase !== 'settling') {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setIdlePhase('ambient');
-    }, IDLE_SETTLE_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [
-    idlePhase,
-    focused,
-    hovered,
-    hasText,
-    hasAttachments,
-    recording,
-    transcribing,
-    cameraModal.open,
-    isDragging,
-    idleDismissed,
-  ]);
-
-  const isAmbientIdle = !isBottom && idlePhase === 'ambient';
-
   const shellState = dragKind
     ? DROP_KIND_META[dragKind].stateAttr
     : recording
@@ -975,9 +915,7 @@ export function CaptureComposer({
           ? `media-${mediaPulse}`
           : isTyping
             ? 'typing'
-            : isBottom || !isAmbientIdle
-              ? 'active'
-              : 'idle';
+            : 'active';
 
   // Feed smooth rotational velocity target (deg/sec) to the rAF marquee loop
   targetSpeedRef.current =
@@ -990,54 +928,11 @@ export function CaptureComposer({
         ? 76
         : shellState === 'active'
           ? 44
-          : hovered
-            ? 34
-            : 20;
-
-  const triggerWake = (origin?: { x: number; y: number }, source: 'hover' | 'click' = 'click') => {
-    const rect = shellRef.current?.getBoundingClientRect();
-    const x = origin?.x ?? (rect ? Math.round(rect.width * 0.34) : 220);
-    const y = origin?.y ?? (rect ? Math.round(rect.height * 0.5) : 64);
-    wokeByHoverRef.current = source === 'hover';
-    setIdleDismissed(false);
-    setIdlePhase('exited');
-    setWakeEvent({ key: Date.now(), x, y });
-    if (wakeTimerRef.current) window.clearTimeout(wakeTimerRef.current);
-    wakeTimerRef.current = window.setTimeout(() => setWakeEvent(null), 2950);
-    textareaRef.current?.focus();
-  };
-
-  useEffect(() => {
-    const prev = prevIdlePhaseRef.current;
-    prevIdlePhaseRef.current = idlePhase;
-    if (prev === 'ambient' && idlePhase === 'exited' && !wakeEvent) {
-      const rect = shellRef.current?.getBoundingClientRect();
-      const x = rect ? Math.round(rect.width * 0.34) : 220;
-      const y = rect ? Math.round(rect.height * 0.5) : 64;
-      setWakeEvent({ key: Date.now(), x, y });
-      if (wakeTimerRef.current) window.clearTimeout(wakeTimerRef.current);
-      wakeTimerRef.current = window.setTimeout(() => setWakeEvent(null), 2950);
-    }
-  }, [idlePhase, wakeEvent]);
+          : 20;
 
   return (
     <div
       className="sg-composer-stack flex flex-col"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => {
-        setHovered(false);
-        if (
-          wokeByHoverRef.current &&
-          text.length === 0 &&
-          attachments.length === 0 &&
-          !recording &&
-          !transcribing &&
-          !cameraModal.open
-        ) {
-          wokeByHoverRef.current = false;
-          textareaRef.current?.blur();
-        }
-      }}
     >
       {/* 快捷推荐 chips：紧贴输入框上沿、在输入框外部上方（不叠进输入框内部）。 */}
       {suggestions && suggestions.length > 0 && (
@@ -1123,30 +1018,7 @@ export function CaptureComposer({
           <div className="sg-aurora-orb sg-aurora-orb--a" />
           <div className="sg-aurora-orb sg-aurora-orb--b" />
           {washKey > 0 && <div key={washKey} className="sg-media-wash" />}
-          {wakeEvent && (
-            <>
-              <span
-                key={`wr-${wakeEvent.key}`}
-                className="sg-wake-ripple"
-                style={{ left: '50%', top: '50%' }}
-              />
-              <span key={`wring1-${wakeEvent.key}`} className="sg-water-ring" />
-              <span key={`wring2-${wakeEvent.key}`} className="sg-water-ring sg-water-ring--delay" />
-              <span key={`ws-${wakeEvent.key}`} className="sg-wake-sweep" />
-            </>
-          )}
         </div>
-
-        {/* Full-area bespoke 拾光 memory-jar overlay when ambient idle (exits immediately on focus, returns calmly after blur) */}
-        <IdleDioramaOverlay
-          visible={isAmbientIdle}
-          phase={idlePhase}
-          onWake={triggerWake}
-          onDismiss={() => {
-            setIdleDismissed(true);
-            setIdlePhase('exited');
-          }}
-        />
 
         {/* Format-aware translucent drop overlay */}
         {dragKind && (
@@ -1171,12 +1043,7 @@ export function CaptureComposer({
           </div>
         )}
 
-        <div
-          className="sg-composer-content"
-          onMouseDown={() => {
-            wokeByHoverRef.current = false;
-          }}
-        >
+        <div className="sg-composer-content">
 
         {/* Single unified local-file input (images, videos, recordings/audio, office documents) */}
         <input
@@ -1419,8 +1286,6 @@ export function CaptureComposer({
             }
             onFocus={() => {
               setFocused(true);
-              setIdleDismissed(false);
-              setIdlePhase('exited');
               setCaretIdx(textareaRef.current?.selectionStart ?? text.length);
               scheduleCaretSync();
             }}
@@ -1447,7 +1312,6 @@ export function CaptureComposer({
               scheduleCaretSync();
             }}
             onChange={(e) => {
-              wokeByHoverRef.current = false;
               if (recording && recordMode === 'transcribe') {
                 // 语音输入中：输入框内容由实时转写驱动，不接受手工编辑，避免覆盖叠加段。
                 return;
@@ -1503,7 +1367,7 @@ export function CaptureComposer({
                 void handleSubmit();
               }
             }}
-            placeholder={isAmbientIdle || showAnimatedHint ? '' : placeholder}
+            placeholder={showAnimatedHint ? '' : placeholder}
             className={`relative z-10 w-full resize-none bg-transparent leading-relaxed placeholder:text-ink-muted focus:outline-none ${
               isBottom ? 'py-1 text-sm' : 'text-base'
             } ${showMentionLayer ? 'sg-mention-textarea' : 'text-ink'}`}
@@ -1552,10 +1416,7 @@ export function CaptureComposer({
             <button
               type="button"
               disabled={recording || transcribing}
-              onClick={() => {
-                wokeByHoverRef.current = false;
-                setCameraModal({ open: true, mode: 'photo' });
-              }}
+              onClick={() => setCameraModal({ open: true, mode: 'photo' })}
               title="拍照或拍视频"
               className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg px-2.5 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
             >
@@ -1671,7 +1532,6 @@ export function CaptureComposer({
         open={cameraModal.open}
         initialMode={cameraModal.mode}
         onClose={() => {
-          wokeByHoverRef.current = false;
           textareaRef.current?.focus();
           setCameraModal((prev) => ({ ...prev, open: false }));
         }}
@@ -1679,7 +1539,6 @@ export function CaptureComposer({
           setErrorMsg(null);
           setAttachments((prev) => [...prev, record]);
           pulseMedia(kind);
-          wokeByHoverRef.current = false;
           textareaRef.current?.focus();
         }}
       />
