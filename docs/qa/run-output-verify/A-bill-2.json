@@ -1,0 +1,62 @@
+{
+  "id": "A-bill-2",
+  "module": "A",
+  "title": "账单：详情页字段编辑（AI 局部更新）",
+  "input": "把金额改成 30（对象作用域）",
+  "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+  "actual": "改动字段=[\"amount\",\"notes\"] before={\"title\":\"会员费续费\",\"amount\":25,\"currency\":\"CNY\",\"billing_cycle\":\"monthly\",\"due_at\":\"2027-01-15\",\"status\":\"unpaid\",\"category\":\"会员订阅\",\"account\":\"\",\"auto_renew\":true after={\"title\":\"会员费续费\",\"amount\":30,\"currency\":\"CNY\",\"billing_cycle\":\"monthly\",\"due_at\":\"2027-01-15\",\"status\":\"unpaid\",\"category\":\"会员订阅\",\"account\":\"\",\"auto_renew\":true",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T06:56:02.900Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "requestText": "把金额改成 30\n\n【默认目标对象】本次输入默认优先针对当前这一条账单对象「会员费续费」（spec_urn 为 \"urn:shiguang:object:bill:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: 会员费续费\ntags: 账单、会员、订阅\npayload: {\n  \"title\": \"会员费续费\",\n  \"amount\": 25,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"due_at\": \"2027-01-15\",\n  \"status\": \"unpaid\",\n  \"category\": \"会员订阅\",\n  \"account\": \"\",\n  \"auto_renew\": true,\n  \"reminder_at\": \"2027-01-15T09:00:00+08:00\",\n  \"notes\": \"每月15号扣25元会员费，到期当天09:00提醒续费\"\n}",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:bill:1",
+        "tags": [
+          "账单",
+          "会员",
+          "订阅"
+        ],
+        "payload": {
+          "amount": 30,
+          "notes": "每月15号扣30元会员费，到期当天09:00提醒续费"
+        },
+        "confidence_note": "按你的要求把金额从 25 改为 30，并同步更新备注中的金额描述，其余字段不变"
+      }
+    ],
+    "answer": null,
+    "before": {
+      "title": "会员费续费",
+      "amount": 25,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2027-01-15",
+      "status": "unpaid",
+      "category": "会员订阅",
+      "account": "",
+      "auto_renew": true,
+      "reminder_at": "2027-01-15T09:00:00+08:00",
+      "notes": "每月15号扣25元会员费，到期当天09:00提醒续费"
+    },
+    "after": {
+      "title": "会员费续费",
+      "amount": 30,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2027-01-15",
+      "status": "unpaid",
+      "category": "会员订阅",
+      "account": "",
+      "auto_renew": true,
+      "reminder_at": "2027-01-15T09:00:00+08:00",
+      "notes": "每月15号扣25元会员费，到期当天09:00提醒续费\n\n每月15号扣30元会员费，到期当天09:00提醒续费"
+    }
+  }
+}

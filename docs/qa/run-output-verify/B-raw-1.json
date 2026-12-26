@@ -1,0 +1,30 @@
+{
+  "id": "B-raw-1",
+  "module": "B",
+  "title": "RawEntry 保留原话（作用域提示只拼在请求 text 尾部）",
+  "input": "首页输入「记一条笔记：睡前读书 30 分钟」",
+  "expected": "raw_entries.content_text 与用户输入逐字一致（不含【范围选择】等提示）；请求 text 尾部带提示块",
+  "actual": "raw.content_text 逐字一致；请求 text 尾部含【范围选择：全部】；created=",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:09:38.972Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "saved": {
+      "raw_id": "raw_my42wrgj_nvx6uf",
+      "modality": "text",
+      "content_text": "记一条笔记：睡前读书 30 分钟",
+      "blob_ids": [],
+      "source_device": "verify",
+      "source_app": "verify",
+      "captured_at": "2026-12-26T07:09:22.051Z",
+      "hlc": "1798268962051-00001-verify"
+    },
+    "requestText": "记一条笔记：睡前读书 30 分钟\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。"
+  }
+}

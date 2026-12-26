@@ -1,0 +1,69 @@
+{
+  "id": "A-contact-5",
+  "module": "A",
+  "title": "联系人：转类型 C5 规范句式两段式",
+  "input": "① 详情页「把这条联系人转成笔记」→ AI；② 重发规范句式「把这条转成笔记」→ 确定性命令",
+  "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+  "actual": "①句式 ok answer=「把这条转成笔记。请重新发送该指令以执行转换。」 ②新建 urn:shiguang:object:note:1「李雷」+ 原对象墓碑 ok",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T06:51:50.575Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "stage1": {
+      "items": [],
+      "answer": {
+        "text": "把这条转成笔记。请重新发送该指令以执行转换。"
+      },
+      "requestText": "把这条联系人转成笔记\n\n【默认目标对象】本次输入默认优先针对当前这一条联系人对象「李雷」（spec_urn 为 \"urn:shiguang:object:contact:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:contact:1\ntitle: 李雷\ntags: 联系人、同事\npayload: {\n  \"title\": \"李雷\",\n  \"summary\": \"同事\",\n  \"content\": \"同事\",\n  \"status\": \"active\",\n  \"category\": \"同事\",\n  \"phone\": \"13800138000\",\n  \"email\": null,\n  \"organization\": null,\n  \"location\": null,\n  \"birthday\": null,\n  \"anniversaries\": [],\n  \"reminder_at\": null,\n  \"media_refs\": [],\n  \"key_points\": []\n}"
+    },
+    "stage2": {
+      "result": {
+        "handled": true,
+        "message": "已把「李雷」转为笔记，原对象已移入已删除（可恢复）。",
+        "createdIds": [
+          "obj_my42a84i_7fbilp"
+        ],
+        "updatedIds": [
+          "obj_my428gc2_8b0u3a"
+        ]
+      },
+      "message": "已把「李雷」转为笔记，原对象已移入已删除（可恢复）。",
+      "notices": [],
+      "created": {
+        "object_id": "obj_my42a84i_7fbilp",
+        "spec_urn": "urn:shiguang:object:note:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my428dl8_54i6lz"
+        ],
+        "tags": [
+          "联系人",
+          "同事"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "李雷",
+          "content": "原联系人：关系 同事｜电话 13800138000｜状态 active\n\n同事\n\n同事",
+          "status": "draft"
+        },
+        "field_locks": {},
+        "version_hlc": "1798267910562-00001-verify",
+        "created_at": "2026-12-26T06:51:50.562Z",
+        "updated_at": "2026-12-26T06:51:50.562Z"
+      },
+      "source": {
+        "deleted_at": "2026-12-26T06:51:50.569Z",
+        "delete_reason": "converted_to:obj_my42a84i_7fbilp"
+      }
+    }
+  }
+}

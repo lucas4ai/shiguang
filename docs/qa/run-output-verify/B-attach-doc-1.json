@@ -1,0 +1,34 @@
+{
+  "id": "B-attach-doc-1",
+  "module": "B",
+  "title": "Markdown 文档上传 → 解析 → 正文注入 → answer 引用正文",
+  "input": "POST /blobs/raw（qa-doc.md）→ POST /api/doc/parse → triage attachments[{extracted_text}]",
+  "expected": "解析成功（parser=native/markitdown，chars>0）；triage 200；answer 引用文档中的真实内容（决策/风险/负责人）",
+  "actual": "parser=native chars=83；answer 引用正文：$(截断)「这份《周会纪要 2026-12-24》里：\n\n- 决策：Q1 优先做服务端持久化。\n- 风险：AI 端点稳定性不足。\n- 负责人：张伟（zhangwei@example.com）。\n\n也就是说，Q1 的方向已经确定为服务端持久化，而当前需要重点关注的不确定项是 AI 端点的稳定性，后续跟进由张伟负责。需要我把这份纪要整」；items=0",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:05:56.502Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 400,
+    "lastError": "AI 端点返回 HTTP 400：{\"error\":{\"message\":\"litellm.BadRequestError: Custom_openaiException - messages.content.type only support the value in ['text']\\n\\nLiteLLM: model group 'glm-5.x-fx' failed with the er"
+  },
+  "raw": {
+    "parse": {
+      "ok": true,
+      "text_markdown": "# 周会纪要 2026-12-24\n\n- 决策：Q1 优先做服务端持久化\n- 风险：AI 端点稳定性不足\n- 负责人：张伟（zhangwei@example.com）",
+      "chars": 83,
+      "truncated": false,
+      "parser": "native",
+      "title": "周会纪要 2026-12-24",
+      "warnings": [],
+      "cached": true
+    },
+    "items": [],
+    "answer": {
+      "text": "这份《周会纪要 2026-12-24》里：\n\n- 决策：Q1 优先做服务端持久化。\n- 风险：AI 端点稳定性不足。\n- 负责人：张伟（zhangwei@example.com）。\n\n也就是说，Q1 的方向已经确定为服务端持久化，而当前需要重点关注的不确定项是 AI 端点的稳定性，后续跟进由张伟负责。需要我把这份纪要整理成一条笔记存下来吗？"
+    },
+    "requestText": "这份纪要里定了什么决策、有什么风险？\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。"
+  }
+}

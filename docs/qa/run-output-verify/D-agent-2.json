@@ -1,0 +1,137 @@
+{
+  "id": "D-agent-2",
+  "module": "D",
+  "title": "观察回路：两轮计划（先 search 后 create）+ observations 回传去重",
+  "input": "「把上次会议纪要里的待办补成任务」两轮：round1 → 执行 → observations → round2",
+  "expected": "round1 至少 1 步；observations 形状合法（step_index/tool/ok/result_summary ≤600）；跨轮总步数 ≤5；重复调用被去重；最终有写入或 answer",
+  "actual": "轮次=3 止于=step_limit；步骤 成功 5 跳过 0；observations=5 条（形状合法）；去重命中=0；产出=1",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:21:17.485Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "rounds": [
+      {
+        "round": 1,
+        "status": 200,
+        "steps": [
+          {
+            "tool": "get_object",
+            "args": {
+              "object_id": "obj_my43bgb4_op53ha"
+            }
+          },
+          {
+            "tool": "get_object",
+            "args": {
+              "object_id": "obj_my43bazt_uvoh5w"
+            }
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "status": 200,
+        "steps": [
+          {
+            "tool": "create_task",
+            "args": {
+              "content": "从笔记「上次会议纪要」中提取全部待办事项，逐条整理成可执行的任务清单（含事项、负责人、截止时间），完成后回写纪要并标注来源。",
+              "title": "整理会议待办",
+              "tags": [
+                "会议",
+                "待办",
+                "纪要"
+              ],
+              "temp_id": "t1",
+              "permission_scope": "local_read"
+            }
+          },
+          {
+            "tool": "set_relation",
+            "args": {
+              "src": {
+                "temp_id": "t1"
+              },
+              "dst": {
+                "object_id": "obj_my43bgb4_op53ha"
+              },
+              "kind": "references"
+            }
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "status": 200,
+        "steps": [
+          {
+            "tool": "set_relation",
+            "args": {
+              "src": {
+                "object_id": "obj_my43bxug_5y5p45"
+              },
+              "dst": {
+                "object_id": "obj_my43bazt_uvoh5w"
+              },
+              "kind": "references"
+            }
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "roundsRequested": 3,
+      "stopReason": "step_limit",
+      "observations": [
+        {
+          "step_index": 1,
+          "tool": "get_object",
+          "ok": true,
+          "result_summary": "读取笔记「上次会议纪要」(obj_my43bgb4_op53ha)"
+        },
+        {
+          "step_index": 2,
+          "tool": "get_object",
+          "ok": true,
+          "result_summary": "读取笔记「上次会议纪要」(obj_my43bazt_uvoh5w)"
+        },
+        {
+          "step_index": 3,
+          "tool": "create_task",
+          "ok": true,
+          "result_summary": "新建任务「整理会议待办」(obj_my43bxug_5y5p45)"
+        },
+        {
+          "step_index": 4,
+          "tool": "set_relation",
+          "ok": true,
+          "result_summary": "写入关系 references：整理会议待办 → 上次会议纪要"
+        },
+        {
+          "step_index": 5,
+          "tool": "set_relation",
+          "ok": true,
+          "result_summary": "写入关系 references：整理会议待办 → 上次会议纪要"
+        }
+      ],
+      "corrections": [],
+      "outputs": [
+        {
+          "object_id": "obj_my43bxug_5y5p45",
+          "spec_urn": "urn:shiguang:object:task:1",
+          "action": "created",
+          "summary": "新建任务「整理会议待办」"
+        }
+      ],
+      "answer": {
+        "text": "我先读取这两篇同名「上次会议纪要」，确认哪篇含待办事项，再据此建任务并关联回纪要。\n已新建任务「整理会议待办」（排队中，只读权限），并把它关联到笔记「上次会议纪要」。注意：本地有两篇同名「上次会议纪要」（obj_my43bgb4_op53ha / obj_my43bazt_uvoh5w），本次关联的是前者；若应关联另一篇，告诉我即可改。\n已把新建的「整理会议待办」任务补充关联到第二篇「上次会议纪要」；结合上轮，这条任务现已关联到两篇纪要。"
+      }
+    }
+  }
+}

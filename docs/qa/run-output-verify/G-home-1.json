@@ -1,0 +1,54 @@
+{
+  "id": "G-home-1",
+  "module": "G",
+  "title": "首页 capture：一屏不滚动、composer 垂直居中",
+  "input": "打开首页（记录）",
+  "expected": "documentElement.scrollHeight ≤ innerHeight；composer 在视口内垂直居中（中心 ≈ 视口中心 ±120px）；scope=home",
+  "actual": "一屏（doc 900=win 900）；composer 中心 478 vs 视口 450",
+  "verdict": "PASS",
+  "raw": {
+    "scopeKind": "home",
+    "docScrollHeight": 900,
+    "winHeight": 900,
+    "bodyScrollOverflow": 0,
+    "composer": {
+      "top": 377,
+      "bottom": 579,
+      "height": 202,
+      "center": 478
+    },
+    "viewportCenter": 450
+  },
+  "evidence": "G-home-1.json",
+  "at": "2026-12-26T08:11:33.374Z",
+  "net": [
+    {
+      "kind": "console.error",
+      "msg": "Failed to load resource: net::ERR_CONNECTION_TIMED_OUT"
+    },
+    {
+      "kind": "console.error",
+      "msg": "WebSocket connection to 'ws://127.0.0.1:24678/?token=5S6Zjn7tc5ra' failed: Error during WebSocket handshake: Unexpected response code: 400"
+    },
+    {
+      "kind": "console.error",
+      "msg": "[vite] failed to connect to websocket (Error: WebSocket closed without opened.). "
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "pageerror",
+      "msg": "Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    }
+  ]
+}

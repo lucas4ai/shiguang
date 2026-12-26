@@ -1,0 +1,35 @@
+{
+  "id": "E-cmd-bill-reminder",
+  "module": "E",
+  "title": "详情页命令：设置提醒 / 取消提醒",
+  "input": "账单详情页「到期后提醒我续费」→「取消提醒」",
+  "expected": "reminder_at 第一次= due_at 当天 09:00（带时区）；第二次为 null",
+  "actual": "reminder_at=2027-01-31T09:00:00+08:00（due=2027-01-31）；取消后=null",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:33:39.439Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "set": {
+      "handled": true,
+      "message": "已为「QA 云盘会员」设置提醒：2027-01-31 09:00",
+      "updatedIds": [
+        "obj_my43rzw3_3hs0ie"
+      ]
+    },
+    "cancel": {
+      "handled": true,
+      "message": "已取消「QA 云盘会员」的续费提醒。",
+      "updatedIds": [
+        "obj_my43rzw3_3hs0ie"
+      ]
+    },
+    "reminder": "2027-01-31T09:00:00+08:00",
+    "afterCancel": null
+  }
+}

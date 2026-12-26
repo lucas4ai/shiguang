@@ -1,0 +1,38 @@
+{
+  "id": "F-batch-2",
+  "module": "F",
+  "title": "batch 端点：per-op 错误隔离（部分成功仍 200）",
+  "input": "POST /api/repo/batch（3 条：ok / 非法 putObject 缺必填 / ok）",
+  "expected": "HTTP 200；results 按序返回；第 2 条带 error 与 op_index；第 1、3 条 ok；applied=2",
+  "actual": "applied=2/3；失败项 op_index=1 code=— error=「对象缺少合法的 object_id。」",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:39:20.882Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "body": {
+      "ok": false,
+      "applied": 2,
+      "results": [
+        {
+          "ok": true,
+          "op_index": 0
+        },
+        {
+          "ok": false,
+          "op_index": 1,
+          "error": "对象缺少合法的 object_id。"
+        },
+        {
+          "ok": true,
+          "op_index": 2
+        }
+      ]
+    }
+  }
+}

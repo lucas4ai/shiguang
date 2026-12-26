@@ -1,0 +1,83 @@
+{
+  "id": "A-event-1",
+  "module": "A",
+  "title": "日程：triage 自然语言新建（默认值）",
+  "input": "下周五上午10点项目评审会",
+  "expected": "新建 urn:shiguang:object:event:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+  "actual": "spec=urn:shiguang:object:event:1 payload={\"title\":\"项目评审会\",\"start_at\":\"2027-01-01T10:00:00+08:00\",\"content\":\"项目评审会\",\"status\":\"scheduled\",\"priority\":\"normal\",\"end_at\":null,\"all_day\":false,\"location\":null,\"reminder_at\":null,\"recurrence\":null,\"captured_at\":\"2026-12-26T14:50:10+08:00\",\"reviewed_at\":null,\"key_points\":[],\"media_refs\":[]}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T06:50:24.332Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "下周五上午10点项目评审会\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:event:1",
+        "tags": [
+          "会议",
+          "项目"
+        ],
+        "payload": {
+          "title": "项目评审会",
+          "start_at": "2027-01-01T10:00:00+08:00",
+          "content": "项目评审会",
+          "status": "scheduled",
+          "priority": "normal",
+          "end_at": null,
+          "all_day": false,
+          "location": null,
+          "reminder_at": null,
+          "recurrence": null,
+          "captured_at": "2026-12-26T14:50:10+08:00",
+          "reviewed_at": null,
+          "key_points": [],
+          "media_refs": []
+        },
+        "confidence_note": "已按“下周五上午10点”解析为 2027-01-01 10:00 的项目评审会日程"
+      }
+    ],
+    "answer": null,
+    "object": {
+      "object_id": "obj_my428dl3_4gsxhj",
+      "spec_urn": "urn:shiguang:object:event:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my4282um_nuy704"
+      ],
+      "tags": [
+        "会议",
+        "项目"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "项目评审会",
+        "start_at": "2027-01-01T10:00:00+08:00",
+        "content": "项目评审会",
+        "status": "scheduled",
+        "priority": "normal",
+        "end_at": null,
+        "all_day": false,
+        "location": null,
+        "reminder_at": null,
+        "recurrence": null,
+        "captured_at": "2026-12-26T14:50:10+08:00",
+        "reviewed_at": null,
+        "key_points": [],
+        "media_refs": []
+      },
+      "field_locks": {},
+      "version_hlc": "1798267824327-00001-verify",
+      "created_at": "2026-12-26T06:50:24.327Z",
+      "updated_at": "2026-12-26T06:50:24.327Z"
+    }
+  }
+}

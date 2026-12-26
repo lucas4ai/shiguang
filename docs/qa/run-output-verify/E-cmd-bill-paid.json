@@ -1,0 +1,52 @@
+{
+  "id": "E-cmd-bill-paid",
+  "module": "E",
+  "title": "详情页命令：标记已付（due_at 推进 + 不写 paid_at）",
+  "input": "账单详情页「标记已付」",
+  "expected": "status=paid；due_at 推进一个周期；单次原子 batch（一次对象写入）；无 paid_at 字段",
+  "actual": "message=「已将「QA 云盘会员」标记已付，下次扣款日 2027-01-31。」；status→paid；due_at 2026-12-31→2027-01-31",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:33:39.361Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "result": {
+      "handled": true,
+      "message": "已将「QA 云盘会员」标记已付，下次扣款日 2027-01-31。",
+      "updatedIds": [
+        "obj_my43rzw3_3hs0ie"
+      ]
+    },
+    "before": {
+      "title": "QA 云盘会员",
+      "amount": 160,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2026-12-31",
+      "status": "unpaid",
+      "category": "订阅",
+      "account": "qa@example.com",
+      "auto_renew": true,
+      "reminder_at": null,
+      "notes": ""
+    },
+    "after": {
+      "title": "QA 云盘会员",
+      "amount": 160,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2027-01-31",
+      "status": "paid",
+      "category": "订阅",
+      "account": "qa@example.com",
+      "auto_renew": true,
+      "reminder_at": null,
+      "notes": ""
+    }
+  }
+}

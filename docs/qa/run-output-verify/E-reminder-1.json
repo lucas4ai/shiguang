@@ -1,0 +1,60 @@
+{
+  "id": "E-reminder-1",
+  "module": "E",
+  "title": "到点提醒：reminder_at=now → due 命中 + ack 幂等（toast/ActivityLog 语义）",
+  "input": "todo reminder_at=now（1 小时前）→ GET /api/repo/reminders/due → POST /reminders/ack → 再次 due",
+  "expected": "首次 due 命中该对象；ack 写 meta reminder_seen_v1 + system ActivityLog；二次 due 不再命中；ack 重复调用幂等",
+  "actual": "首次 due 命中（已到提醒时间，迟 20 分钟）；ack 写 1 条 system 日志 + meta 记录；二次 due 不再命中；二次 ack 幂等",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:33:39.817Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "hit1": {
+      "object_id": "obj_my43s07m_mqmvvl",
+      "spec_urn": "urn:shiguang:object:todo:1",
+      "title": "QA 到点提醒待办",
+      "reminder_at": "2026-12-26T15:13:00+08:00",
+      "kind": "reminder_at",
+      "label": "已到提醒时间",
+      "minutesLate": 20
+    },
+    "ack": {
+      "ok": true
+    },
+    "meta": {
+      "value": {
+        "obj_my43s07m_mqmvvl": "2026-12-26T15:13:00+08:00"
+      }
+    },
+    "sysLogs": [
+      {
+        "log_id": "log_reminder_obj_my43s07m_mqmvvl_rkognjo1vifp",
+        "kind": "system",
+        "created_at": "2026-12-26T07:33:39.730Z",
+        "actor_kind": "system",
+        "text": "提醒：待办「QA 到点提醒待办」已到提醒时间（已过 20 分钟）",
+        "scope": "due_reminder",
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "hit_count": 1,
+        "object_ids": [
+          "obj_my43s07m_mqmvvl"
+        ]
+      }
+    ],
+    "due2": {
+      "reminders": [],
+      "seen": {
+        "obj_my43s07m_mqmvvl": "2026-12-26T15:13:00+08:00"
+      }
+    },
+    "ack2": {
+      "ok": true
+    }
+  }
+}

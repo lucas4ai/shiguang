@@ -1,0 +1,87 @@
+{
+  "id": "A-media-1",
+  "module": "A",
+  "title": "视觉：triage 自然语言新建（默认值）",
+  "input": "这是一张超市小票的照片，合计186.50元",
+  "expected": "新建 urn:shiguang:object:media:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+  "actual": "spec=urn:shiguang:object:media:1 payload={\"title\":\"超市购物小票\",\"media_kind\":\"receipt\",\"caption\":\"一张超市购物小票的照片，票面合计金额 186.50 元。\",\"ocr_text\":\"合计186.50元\",\"media_refs\":[],\"timestamps\":[],\"extracted_meta\":{\"total\":\"186.50\",\"currency\":\"CNY\",\"merchant_type\":\"超市\"},\"captured_at\":null,\"location\":null,\"duration_s\":null}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T06:51:12.696Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "requestText": "这是一张超市小票的照片，合计186.50元\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:media:1",
+        "tags": [
+          "小票",
+          "超市",
+          "消费"
+        ],
+        "payload": {
+          "title": "超市购物小票",
+          "media_kind": "receipt",
+          "caption": "一张超市购物小票的照片，票面合计金额 186.50 元。",
+          "ocr_text": "合计186.50元",
+          "media_refs": [],
+          "timestamps": [],
+          "extracted_meta": {
+            "total": "186.50",
+            "currency": "CNY",
+            "merchant_type": "超市"
+          },
+          "captured_at": null,
+          "location": null,
+          "duration_s": null
+        },
+        "confidence_note": "按票据类视觉对象归档，金额 186.50 元来自用户原话；本次未附图片文件，media_refs 留空，票面其余明细未识别到故不填写"
+      }
+    ],
+    "answer": {
+      "text": "已按「超市购物小票」归档为票据类视觉对象，合计 186.50 元记入票面识别信息。若想把这次消费也记成一笔支出账单，或补充小票上的商户名、日期，把图片或文字发我即可。"
+    },
+    "object": {
+      "object_id": "obj_my429ewi_wcgm1s",
+      "spec_urn": "urn:shiguang:object:media:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my428z9s_ghvgux"
+      ],
+      "tags": [
+        "小票",
+        "超市",
+        "消费"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "超市购物小票",
+        "media_kind": "receipt",
+        "caption": "一张超市购物小票的照片，票面合计金额 186.50 元。",
+        "ocr_text": "合计186.50元",
+        "media_refs": [],
+        "timestamps": [],
+        "extracted_meta": {
+          "total": "186.50",
+          "currency": "CNY",
+          "merchant_type": "超市"
+        },
+        "captured_at": null,
+        "location": null,
+        "duration_s": null
+      },
+      "field_locks": {},
+      "version_hlc": "1798267872690-00001-verify",
+      "created_at": "2026-12-26T06:51:12.690Z",
+      "updated_at": "2026-12-26T06:51:12.690Z"
+    }
+  }
+}

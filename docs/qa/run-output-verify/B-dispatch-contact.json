@@ -1,0 +1,86 @@
+{
+  "id": "B-dispatch-contact",
+  "module": "B",
+  "title": "文字分流：王芳，我大学同学，电话 1390…",
+  "input": "王芳，我大学同学，电话 13900001111，生日 6 月 18 号",
+  "expected": "spec_urn=urn:shiguang:object:contact:1；关键字段正确",
+  "actual": "spec=urn:shiguang:object:contact:1 payload={\"title\":\"王芳\",\"summary\":\"大学同学\",\"content\":\"大学同学，电话 13900001111，生日 6 月 18 日。\",\"status\":\"active\",\"category\":\"同学\",\"phone\":\"13900001111\",\"email\":null,\"organization\":null,\"location\":null,\"birthday\":\"2027-06-18\",\"anniversaries\":[],\"reminder_at\":\"2027-06-18T09:00:00+08:00\",\"media_refs\":[],\"key_points\":[]}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:04:20.699Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "王芳，我大学同学，电话 13900001111，生日 6 月 18 号\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:contact:1",
+        "tags": [
+          "同学",
+          "联系人"
+        ],
+        "payload": {
+          "title": "王芳",
+          "summary": "大学同学",
+          "content": "大学同学，电话 13900001111，生日 6 月 18 日。",
+          "status": "active",
+          "category": "同学",
+          "phone": "13900001111",
+          "email": null,
+          "organization": null,
+          "location": null,
+          "birthday": "2027-06-18",
+          "anniversaries": [],
+          "reminder_at": "2027-06-18T09:00:00+08:00",
+          "media_refs": [],
+          "key_points": []
+        },
+        "confidence_note": "已建立联系人档案，生日 6 月 18 日（今年已过，取 2027-06-18），并安排当天 09:00 生日提醒"
+      }
+    ],
+    "answer": {
+      "text": "已为王芳建立联系人档案：大学同学，电话 13900001111，生日 2027-06-18，当天 09:00 提醒你。"
+    },
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my42qaxh_u7q2pg",
+      "spec_urn": "urn:shiguang:object:contact:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my42q7p3_fly5c9"
+      ],
+      "tags": [
+        "同学",
+        "联系人"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "王芳",
+        "summary": "大学同学",
+        "content": "大学同学，电话 13900001111，生日 6 月 18 日。",
+        "status": "active",
+        "category": "同学",
+        "phone": "13900001111",
+        "email": null,
+        "organization": null,
+        "location": null,
+        "birthday": "2027-06-18",
+        "anniversaries": [],
+        "reminder_at": "2027-06-18T09:00:00+08:00",
+        "media_refs": [],
+        "key_points": []
+      },
+      "field_locks": {},
+      "version_hlc": "1798268660693-00001-verify",
+      "created_at": "2026-12-26T07:04:20.693Z",
+      "updated_at": "2026-12-26T07:04:20.693Z"
+    }
+  }
+}

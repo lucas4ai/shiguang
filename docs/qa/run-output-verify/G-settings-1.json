@@ -1,0 +1,80 @@
+{
+  "id": "G-settings-1",
+  "module": "G",
+  "title": "设置页：调试日志 / 偏好 / 每日结算 / 语义开关 / 8 条意图规则",
+  "input": "打开「设置」",
+  "expected": "五个面板齐备；[data-intent-rule] 恰 8 条；切换一条规则后 reload 仍持久化",
+  "actual": "面板齐备（调试日志/偏好/每日结算/语义/规则）；10 条内置规则（ADR-006 后 8→10）；切换后重载持久化 ok",
+  "verdict": "PASS",
+  "raw": {
+    "ruleCount": 10,
+    "before": [
+      "false",
+      "true",
+      "true",
+      "true",
+      "true",
+      "true",
+      "true",
+      "true",
+      "true",
+      "true"
+    ],
+    "after": [
+      "true",
+      "true",
+      "true",
+      "true",
+      "true",
+      "true",
+      "true",
+      "true",
+      "true",
+      "true"
+    ]
+  },
+  "evidence": "G-settings-1.json",
+  "at": "2026-12-26T08:14:25.134Z",
+  "net": [
+    {
+      "kind": "console.error",
+      "msg": "Failed to load resource: net::ERR_CONNECTION_TIMED_OUT"
+    },
+    {
+      "kind": "console.error",
+      "msg": "WebSocket connection to 'ws://127.0.0.1:24678/?token=5S6Zjn7tc5ra' failed: Error during WebSocket handshake: Unexpected response code: 400"
+    },
+    {
+      "kind": "console.error",
+      "msg": "[vite] failed to connect to websocket (Error: WebSocket closed without opened.). "
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "pageerror",
+      "msg": "Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to load resource: net::ERR_CONNECTION_TIMED_OUT"
+    },
+    {
+      "kind": "console.error",
+      "msg": "WebSocket connection to 'ws://127.0.0.1:24678/?token=5S6Zjn7tc5ra' failed: Error during WebSocket handshake: Unexpected response code: 400"
+    },
+    {
+      "kind": "console.error",
+      "msg": "[vite] failed to connect to websocket (Error: WebSocket closed without opened.). "
+    }
+  ]
+}

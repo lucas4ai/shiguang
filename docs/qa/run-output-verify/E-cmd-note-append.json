@@ -1,0 +1,53 @@
+{
+  "id": "E-cmd-note-append",
+  "module": "E",
+  "title": "详情页命令：追加正文 + 标签增删",
+  "input": "笔记详情页「追加正文：补充第二段」→「加标签 QA2」→「删除标签 QA2」",
+  "expected": "content 追加（原正文保留、不重复）；tags 追加后出现 QA2；删除后消失",
+  "actual": "content 追加 ok（长度 15→22）；tags [\"QA\"]→[\"QA\",\"QA2\"]→[\"QA\"]",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:33:39.391Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "append": {
+      "handled": true,
+      "message": "已追加到笔记正文。",
+      "updatedIds": [
+        "obj_my43rzxe_nwkb6k"
+      ]
+    },
+    "addTag": {
+      "handled": true,
+      "message": "已给「QA 命令笔记」加上标签：QA2。",
+      "updatedIds": [
+        "obj_my43rzxe_nwkb6k"
+      ]
+    },
+    "removeTag": {
+      "handled": true,
+      "message": "已从「QA 命令笔记」移除标签：QA2。",
+      "updatedIds": [
+        "obj_my43rzxe_nwkb6k"
+      ]
+    },
+    "content": "# QA 命令笔记\n\n原始正文\n\n补充第二段",
+    "tags": [
+      [
+        "QA"
+      ],
+      [
+        "QA",
+        "QA2"
+      ],
+      [
+        "QA"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "id": "G-undo-1",
+  "module": "G",
+  "title": "Toast「拒绝」→ 整批撤销 → 数据恢复（浏览器实测）",
+  "input": "详情页「改金额为 321」→ toast 拒绝按钮 → 点击拒绝",
+  "expected": "点击后金额恢复到改前值；toast 消失；30s 内撤销语义与 HTTP 快照回滚一致",
+  "actual": "改前=15 → toast 拒绝按钮存在 → 点击后恢复=15；toast 清空",
+  "verdict": "PASS",
+  "raw": {
+    "beforeAmount": 15,
+    "toastInfo": [
+      {
+        "text": "已将「Spotify 订阅」金额从 ¥15.00 改为 ¥321.00。\n\n查看对象\n拒绝\n反馈\n29s 后接受",
+        "buttons": [
+          "查看对象",
+          "拒绝",
+          "反馈",
+          ""
+        ]
+      }
+    ],
+    "clicked": true,
+    "after": {
+      "title": "Spotify 订阅",
+      "amount": 15,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2027-02-20",
+      "status": "paid",
+      "category": "订阅",
+      "account": "",
+      "auto_renew": true,
+      "reminder_at": "2027-01-20T09:00:00+08:00",
+      "notes": "每月 20 号自动扣费 15 元"
+    },
+    "toastAfter": [
+      "已拒绝本次处理：已恢复修改前的字段与输入。"
+    ]
+  },
+  "evidence": "G-undo-1.json",
+  "at": "2026-12-26T08:16:14.683Z",
+  "net": [
+    {
+      "kind": "console.error",
+      "msg": "Failed to load resource: net::ERR_CONNECTION_TIMED_OUT"
+    },
+    {
+      "kind": "console.error",
+      "msg": "WebSocket connection to 'ws://127.0.0.1:24678/?token=5S6Zjn7tc5ra' failed: Error during WebSocket handshake: Unexpected response code: 400"
+    },
+    {
+      "kind": "console.error",
+      "msg": "[vite] failed to connect to websocket (Error: WebSocket closed without opened.). "
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "pageerror",
+      "msg": "Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "A-custom-2",
+  "module": "A",
+  "title": "自定义对象：通用 triage 创建 + 字段校验",
+  "input": "书单类型页输入「《设计数据密集型应用》，作者 Martin Kleppmann，评分 5」",
+  "expected": "AI 按注入的 spec_urn 输出 custom 对象；必填 title 校验通过；字段落在 payload_schema.properties 内；落库可读",
+  "actual": "AI 给自定义对象注入了 schema 外字段（客户端未剥离）：status,priority,started_at,due_at,reminder_at,notes payload={\"title\":\"设计数据密集型应用\",\"author\":\"Martin Kleppmann\",\"rating\":5,\"status\":\"open\",\"priority\":\"normal\",\"started_at\":\"2026-12-26T14:52:02+08:00\",\"due_at\":null,\"reminder_at\":null,\"notes\":\"评分 5\"}",
+  "verdict": "WARN",
+  "note": "",
+  "at": "2026-12-26T06:52:36.441Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "requestText": "《设计数据密集型应用》，作者 Martin Kleppmann，评分 5\n\n【默认范围】本次输入默认只针对扩展对象（spec_urn 必须为 \"urn:shiguang:object:custom:qa-books:1\"）对象处理：可修改现有对象，或新建该类型对象；不要输出其它 spec_urn。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:custom:qa-books:1",
+        "tags": [
+          "书籍",
+          "技术"
+        ],
+        "payload": {
+          "title": "设计数据密集型应用",
+          "author": "Martin Kleppmann",
+          "rating": 5,
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-26T14:52:02+08:00",
+          "due_at": null,
+          "reminder_at": null,
+          "notes": "评分 5"
+        },
+        "confidence_note": "已创建书籍记录，评分 5；未提供阅读截止时间，due_at 与 reminder_at 留空。"
+      }
+    ],
+    "object": {
+      "object_id": "obj_my42b7iu_zuhonk",
+      "spec_urn": "urn:shiguang:object:custom:qa-books:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my42ah2a_ywupac"
+      ],
+      "tags": [
+        "书籍",
+        "技术"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "设计数据密集型应用",
+        "author": "Martin Kleppmann",
+        "rating": 5,
+        "status": "open",
+        "priority": "normal",
+        "started_at": "2026-12-26T14:52:02+08:00",
+        "due_at": null,
+        "reminder_at": null,
+        "notes": "评分 5"
+      },
+      "field_locks": {},
+      "version_hlc": "1798267956438-00001-verify",
+      "created_at": "2026-12-26T06:52:36.438Z",
+      "updated_at": "2026-12-26T06:52:36.438Z"
+    }
+  }
+}

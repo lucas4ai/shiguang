@@ -1,0 +1,70 @@
+{
+  "id": "G-toast-1",
+  "module": "G",
+  "title": "Toast：分组模板行数 + 按钮齐备",
+  "input": "账单类型页「把所有未付账单标记为已付」",
+  "expected": "toast 出现（含行分组或文本 + 操作按钮）；可见行数 ≤4 且超出显示「等 N 条」；含 拒绝/查看对象/反馈 按钮",
+  "actual": "toast ok：kind=info 行=（单条文本） 按钮=查看对象/拒绝/反馈/",
+  "verdict": "PASS",
+  "note": "",
+  "raw": {
+    "toastInfo": [
+      {
+        "id": "undo_my459gyp_7a7a679d",
+        "kind": "info",
+        "text": "已将 3 条账单标记已付：「QA 批量账单my458xla-2」→ 2027-02-15；「QA 批量账单my458xla-1」→ 2027-02-15；「QA 批量账单my458xla-0」→ 2027-02-15。\n\n查看对象\n拒绝\n反馈\n29s 后接受",
+        "lines": 0,
+        "buttons": [
+          "查看对象",
+          "拒绝",
+          "反馈",
+          ""
+        ]
+      }
+    ]
+  },
+  "evidence": "G-toast-1.json",
+  "at": "2026-12-26T08:15:16.983Z",
+  "net": [
+    {
+      "kind": "console.error",
+      "msg": "Failed to load resource: net::ERR_CONNECTION_TIMED_OUT"
+    },
+    {
+      "kind": "console.error",
+      "msg": "WebSocket connection to 'ws://127.0.0.1:24678/?token=5S6Zjn7tc5ra' failed: Error during WebSocket handshake: Unexpected response code: 400"
+    },
+    {
+      "kind": "console.error",
+      "msg": "[vite] failed to connect to websocket (Error: WebSocket closed without opened.). "
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "pageerror",
+      "msg": "Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to load resource: net::ERR_CONNECTION_TIMED_OUT"
+    },
+    {
+      "kind": "console.error",
+      "msg": "WebSocket connection to 'ws://127.0.0.1:24678/?token=5S6Zjn7tc5ra' failed: Error during WebSocket handshake: Unexpected response code: 400"
+    },
+    {
+      "kind": "console.error",
+      "msg": "[vite] failed to connect to websocket (Error: WebSocket closed without opened.). "
+    }
+  ]
+}

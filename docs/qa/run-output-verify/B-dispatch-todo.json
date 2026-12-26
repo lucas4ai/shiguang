@@ -1,0 +1,80 @@
+{
+  "id": "B-dispatch-todo",
+  "module": "B",
+  "title": "文字分流：周五前把季度总结写完…",
+  "input": "周五前把季度总结写完",
+  "expected": "spec_urn=urn:shiguang:object:todo:1；关键字段正确",
+  "actual": "spec=urn:shiguang:object:todo:1 payload={\"title\":\"完成季度总结\",\"status\":\"open\",\"priority\":\"normal\",\"started_at\":\"2026-12-26T15:03:36+08:00\",\"due_at\":\"2026-12-31T23:59:59+08:00\",\"reminder_at\":\"2026-12-31T09:00:00+08:00\",\"completed_at\":null,\"cancelled_at\":null,\"recurrence\":null,\"location\":null,\"subtasks\":[],\"notes\":\"周五前完成季度总结\"}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:04:04.667Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "周五前把季度总结写完\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "tags": [
+          "工作",
+          "季度总结"
+        ],
+        "payload": {
+          "title": "完成季度总结",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-26T15:03:36+08:00",
+          "due_at": "2026-12-31T23:59:59+08:00",
+          "reminder_at": "2026-12-31T09:00:00+08:00",
+          "completed_at": null,
+          "cancelled_at": null,
+          "recurrence": null,
+          "location": null,
+          "subtasks": [],
+          "notes": "周五前完成季度总结"
+        },
+        "confidence_note": "按下一个周五前（12月31日）作为截止，并安排当天09:00提醒"
+      }
+    ],
+    "answer": null,
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my42pyk5_vb1p87",
+      "spec_urn": "urn:shiguang:object:todo:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my42pd4r_tt86yt"
+      ],
+      "tags": [
+        "工作",
+        "季度总结"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "完成季度总结",
+        "status": "open",
+        "priority": "normal",
+        "started_at": "2026-12-26T15:03:36+08:00",
+        "due_at": "2026-12-31T23:59:59+08:00",
+        "reminder_at": "2026-12-31T09:00:00+08:00",
+        "completed_at": null,
+        "cancelled_at": null,
+        "recurrence": null,
+        "location": null,
+        "subtasks": [],
+        "notes": "周五前完成季度总结"
+      },
+      "field_locks": {},
+      "version_hlc": "1798268644661-00001-verify",
+      "created_at": "2026-12-26T07:04:04.661Z",
+      "updated_at": "2026-12-26T07:04:04.661Z"
+    }
+  }
+}

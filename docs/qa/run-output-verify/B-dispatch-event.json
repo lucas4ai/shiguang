@@ -1,0 +1,86 @@
+{
+  "id": "B-dispatch-event",
+  "module": "B",
+  "title": "文字分流：后天上午9点到10点牙科复诊…",
+  "input": "后天上午9点到10点牙科复诊",
+  "expected": "spec_urn=urn:shiguang:object:event:1；关键字段正确",
+  "actual": "spec=urn:shiguang:object:event:1 payload={\"title\":\"牙科复诊\",\"start_at\":\"2026-12-28T09:00:00+08:00\",\"end_at\":\"2026-12-28T10:00:00+08:00\",\"status\":\"scheduled\",\"priority\":\"normal\",\"reminder_at\":null,\"recurrence\":null,\"location\":null,\"content\":\"后天上午9点到10点牙科复诊\",\"key_points\":[],\"media_refs\":[],\"captured_at\":\"2026-12-26T15:04:04+08:00\",\"reviewed_at\":null}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:04:16.502Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "后天上午9点到10点牙科复诊\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:event:1",
+        "tags": [
+          "牙科",
+          "复诊",
+          "就医"
+        ],
+        "payload": {
+          "title": "牙科复诊",
+          "start_at": "2026-12-28T09:00:00+08:00",
+          "end_at": "2026-12-28T10:00:00+08:00",
+          "status": "scheduled",
+          "priority": "normal",
+          "reminder_at": null,
+          "recurrence": null,
+          "location": null,
+          "content": "后天上午9点到10点牙科复诊",
+          "key_points": [],
+          "media_refs": [],
+          "captured_at": "2026-12-26T15:04:04+08:00",
+          "reviewed_at": null
+        },
+        "confidence_note": "已按当前时间解析：后天为2026-12-28，上午9点到10点设为日程起止时间。"
+      }
+    ],
+    "answer": {
+      "text": "已创建日程：后天（12月28日）上午9点到10点牙科复诊。"
+    },
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my42q7p0_0yh5mq",
+      "spec_urn": "urn:shiguang:object:event:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my42pykb_ypj6h2"
+      ],
+      "tags": [
+        "牙科",
+        "复诊",
+        "就医"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "牙科复诊",
+        "start_at": "2026-12-28T09:00:00+08:00",
+        "end_at": "2026-12-28T10:00:00+08:00",
+        "status": "scheduled",
+        "priority": "normal",
+        "reminder_at": null,
+        "recurrence": null,
+        "location": null,
+        "content": "后天上午9点到10点牙科复诊",
+        "key_points": [],
+        "media_refs": [],
+        "captured_at": "2026-12-26T15:04:04+08:00",
+        "reviewed_at": null
+      },
+      "field_locks": {},
+      "version_hlc": "1798268656500-00001-verify",
+      "created_at": "2026-12-26T07:04:16.500Z",
+      "updated_at": "2026-12-26T07:04:16.500Z"
+    }
+  }
+}

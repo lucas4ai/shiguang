@@ -1,0 +1,29 @@
+{
+  "id": "A-event-4",
+  "module": "A",
+  "title": "日程：软删 + 检索剔除 + 恢复",
+  "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+  "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+  "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T06:51:42.240Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "title": "项目评审会",
+    "term": "项目评审",
+    "hitsBefore": 1,
+    "hitsAfterDelete": 0,
+    "hitsAfterRestore": 1,
+    "afterDel": {
+      "deleted_at": "2026-12-26T06:51:42.189Z",
+      "delete_reason": "verify:A-delete"
+    },
+    "afterRestore": {}
+  }
+}

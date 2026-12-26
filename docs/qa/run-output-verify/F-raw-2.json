@@ -1,0 +1,27 @@
+{
+  "id": "F-raw-2",
+  "module": "F",
+  "title": "raw 附件上限：25.5MB → 413",
+  "input": "POST /api/repo/blobs/raw（26,738,688 字节 = 25.5MB）",
+  "expected": "HTTP 413 payload_too_large + details.limit_bytes=26214400；响应 JSON <1KB",
+  "actual": "413 payload_too_large；limit_bytes=26214400（25MB）；error=「附件原始字节超过 25MB 上限。」",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:39:13.871Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "status": 413,
+    "body": {
+      "error": "附件原始字节超过 25MB 上限。",
+      "code": "payload_too_large",
+      "details": {
+        "limit_bytes": 26214400
+      }
+    }
+  }
+}

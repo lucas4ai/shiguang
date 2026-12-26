@@ -1,0 +1,38 @@
+{
+  "id": "E-sweep-2",
+  "module": "E",
+  "title": "每日结算幂等：同日二次扫描不重复改已处理对象",
+  "input": "sweepDaily 第一次（lastSweepAt=null）→ 第二次（lastSweepAt=首次扫描时刻）",
+  "expected": "第二次没有新的 event 补丁（touched_since_last_sweep / 状态已 done）；通知仍可重复但不改数据",
+  "actual": "首次 patch=1；二次 patch=0（原因为状态已 done + touched_since_last_sweep）",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:33:50.254Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "firstEv": [
+      {
+        "object_id": "obj_my43s8br_oqv0t5",
+        "spec_urn": "urn:shiguang:object:event:1",
+        "reason": "event_ended",
+        "ops": [
+          {
+            "path": "payload.status",
+            "value": "done"
+          },
+          {
+            "path": "payload.reviewed_at",
+            "value": "2026-12-26T07:33:50.246Z"
+          }
+        ]
+      }
+    ],
+    "secondEv": [],
+    "secondSkipped": []
+  }
+}

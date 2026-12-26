@@ -1,0 +1,26 @@
+{
+  "id": "C-search-6",
+  "module": "C",
+  "title": "includeHistory：被吸收的历史输入默认不参与检索、include_history=1 命中",
+  "input": "note「历史演进测试」直连 raw1；另一次 run（raw2「樟子松计划」）贡献到该对象 → 重写对象触发 history_text",
+  "expected": "默认 query「樟子松」不命中（历史不可见）；include_history=1 命中该对象",
+  "actual": "history_text=[\"后续补充的输入：樟子松计划\"]；默认命中=false；include_history=1 命中=true",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:12:57.425Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "history_text": [
+      "后续补充的输入：樟子松计划"
+    ],
+    "defaultHits": [],
+    "historyHits": [
+      "历史演进测试"
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "A-idea-1",
+  "module": "A",
+  "title": "灵感：triage 自然语言新建（默认值）",
+  "input": "有个想法：用日历做习惯打卡",
+  "expected": "新建 urn:shiguang:object:idea:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+  "actual": "spec=urn:shiguang:object:idea:1 payload={\"title\":\"日历做习惯打卡\",\"content\":\"有个想法：用日历做习惯打卡。把每天要养成的习惯直接落到日历上，完成即打卡，用日历视图直观看到连续坚持的天数。\",\"trigger_context\":\"用户主动提出的想法，未说明具体触发场景\",\"status\":\"spark\",\"next_question\":\"日历打卡怎么统计连续天数、断签怎么处理？是否要区分多个习惯？\",\"reminder_at\":null,\"pinned_at\":null}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T06:50:39.837Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "requestText": "有个想法：用日历做习惯打卡\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:idea:1",
+        "tags": [
+          "灵感",
+          "习惯养成",
+          "日历"
+        ],
+        "payload": {
+          "title": "日历做习惯打卡",
+          "content": "有个想法：用日历做习惯打卡。把每天要养成的习惯直接落到日历上，完成即打卡，用日历视图直观看到连续坚持的天数。",
+          "trigger_context": "用户主动提出的想法，未说明具体触发场景",
+          "status": "spark",
+          "next_question": "日历打卡怎么统计连续天数、断签怎么处理？是否要区分多个习惯？",
+          "reminder_at": null,
+          "pinned_at": null
+        },
+        "confidence_note": "识别为待验证的点子，按灵感记录，未拆成待办"
+      }
+    ],
+    "answer": {
+      "text": "已把「用日历做习惯打卡」记成一条灵感（状态：萌芽），并留下待验证问题：连续天数统计与断签处理方式。"
+    },
+    "object": {
+      "object_id": "obj_my428pjs_0vpec6",
+      "spec_urn": "urn:shiguang:object:idea:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my428jf7_ecg2ux"
+      ],
+      "tags": [
+        "灵感",
+        "习惯养成",
+        "日历"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "日历做习惯打卡",
+        "content": "有个想法：用日历做习惯打卡。把每天要养成的习惯直接落到日历上，完成即打卡，用日历视图直观看到连续坚持的天数。",
+        "trigger_context": "用户主动提出的想法，未说明具体触发场景",
+        "status": "spark",
+        "next_question": "日历打卡怎么统计连续天数、断签怎么处理？是否要区分多个习惯？",
+        "reminder_at": null,
+        "pinned_at": null
+      },
+      "field_locks": {},
+      "version_hlc": "1798267839832-00001-verify",
+      "created_at": "2026-12-26T06:50:39.832Z",
+      "updated_at": "2026-12-26T06:50:39.832Z"
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "id": "B-dispatch-clip",
+  "module": "B",
+  "title": "文字分流：收藏这篇文章 https://e…",
+  "input": "收藏这篇文章 https://example.com/quic-intro",
+  "expected": "spec_urn=urn:shiguang:object:clip:1；关键字段正确",
+  "actual": "spec=urn:shiguang:object:clip:1 payload={\"title\":\"QUIC 协议入门\",\"source_url\":\"https://example.com/quic-intro\",\"content\":\"\",\"key_points\":[],\"site_name\":\"example.com\",\"reviewed_at\":null,\"captured_at\":\"2026-12-26T15:04:45+08:00\",\"progress\":null}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:04:50.021Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "收藏这篇文章 https://example.com/quic-intro\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:clip:1",
+        "tags": [
+          "技术",
+          "网络",
+          "QUIC"
+        ],
+        "payload": {
+          "title": "QUIC 协议入门",
+          "source_url": "https://example.com/quic-intro",
+          "content": "",
+          "key_points": [],
+          "site_name": "example.com",
+          "reviewed_at": null,
+          "captured_at": "2026-12-26T15:04:45+08:00",
+          "progress": null
+        },
+        "confidence_note": "按剪藏保存链接，正文待客户端抓取回填，未编造网页内容"
+      }
+    ],
+    "answer": {
+      "text": "已把 https://example.com/quic-intro 存为剪藏「QUIC 协议入门」，正文快照待抓取后回填。"
+    },
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my42qxjz_8dck2e",
+      "spec_urn": "urn:shiguang:object:clip:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my42qttq_8or163"
+      ],
+      "tags": [
+        "技术",
+        "网络",
+        "QUIC"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "QUIC 协议入门",
+        "source_url": "https://example.com/quic-intro",
+        "content": "",
+        "key_points": [],
+        "site_name": "example.com",
+        "reviewed_at": null,
+        "captured_at": "2026-12-26T15:04:45+08:00",
+        "progress": null
+      },
+      "field_locks": {},
+      "version_hlc": "1798268690015-00001-verify",
+      "created_at": "2026-12-26T07:04:50.015Z",
+      "updated_at": "2026-12-26T07:04:50.015Z"
+    }
+  }
+}

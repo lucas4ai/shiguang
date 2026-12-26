@@ -1,0 +1,67 @@
+{
+  "id": "G-search-1",
+  "module": "G",
+  "title": "检索页：词法命中渲染 + activity_log 留痕",
+  "input": "检索页输入「石墨烯」",
+  "expected": "scope=search；结果列表出现命中对象标题；activity_log 记录该词",
+  "actual": "词法命中渲染 ok；activity_log search 行=3",
+  "verdict": "PASS",
+  "raw": {
+    "kind": "search",
+    "hit": true,
+    "searchLogs": [
+      {
+        "log_id": "log_my44z3dw_dd3d1da3",
+        "kind": "search",
+        "created_at": "2026-12-26T08:07:10.052Z",
+        "actor_kind": "human",
+        "text": "石墨烯",
+        "scope": "search",
+        "hit_count": 8,
+        "triggered_ai": false
+      },
+      {
+        "log_id": "log_my456obq_c81f74a7",
+        "kind": "search",
+        "created_at": "2026-12-26T08:13:03.782Z",
+        "actor_kind": "human",
+        "text": "石墨烯",
+        "scope": "search",
+        "hit_count": 8,
+        "triggered_ai": false
+      }
+    ]
+  },
+  "evidence": "G-search-1.json",
+  "at": "2026-12-26T08:13:06.090Z",
+  "net": [
+    {
+      "kind": "console.error",
+      "msg": "Failed to load resource: net::ERR_CONNECTION_TIMED_OUT"
+    },
+    {
+      "kind": "console.error",
+      "msg": "WebSocket connection to 'ws://127.0.0.1:24678/?token=5S6Zjn7tc5ra' failed: Error during WebSocket handshake: Unexpected response code: 400"
+    },
+    {
+      "kind": "console.error",
+      "msg": "[vite] failed to connect to websocket (Error: WebSocket closed without opened.). "
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "pageerror",
+      "msg": "Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    }
+  ]
+}

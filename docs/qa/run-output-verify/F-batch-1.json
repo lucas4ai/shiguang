@@ -1,0 +1,25 @@
+{
+  "id": "F-batch-1",
+  "module": "F",
+  "title": "batch 端点：500 op 上限（501 → 400）",
+  "input": "POST /api/repo/batch（501 条 putRawEntry）",
+  "expected": "HTTP 400 invalid_request（顶层 >500 直接拒绝，零写入）",
+  "actual": "400 invalid_request（501 ops 被拒，零写入）",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:39:14.110Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "status": 400,
+    "body": {
+      "error": "ops 一次最多 500 条。",
+      "code": "invalid_request"
+    },
+    "rawEntries": 44
+  }
+}

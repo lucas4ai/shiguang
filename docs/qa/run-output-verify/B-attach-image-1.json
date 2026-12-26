@@ -1,0 +1,37 @@
+{
+  "id": "B-attach-image-1",
+  "module": "B",
+  "title": "图片附件上传 + 视觉识别（或 unreadable 提示）",
+  "input": "POST /blobs/raw（dbg.png，image/png）→ triage attachments[{blob_id,data_url,mime_type}]",
+  "expected": "raw 通道上传成功；triage 200；AI 产出 media 对象（含 caption/ocr_text）或明确说明图片不可读；不得凭空编造数字",
+  "actual": "上传 ok（blob:sha256:2adbaa198207…，143251B）；triage HTTP 400，上游报「messages.content.type only support ['text']」— 当前网关/模型不支持图片输入，视觉识别不可用（无 unreadable 降级提示）",
+  "verdict": "FAIL",
+  "note": "网关（glm-5.x-fx）拒绝 image_url 内容类型；服务端将上游 400 映射为 invalid_request 返回客户端",
+  "at": "2026-12-26T07:09:39.645Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "upload": {
+      "ok": true,
+      "blob_id": "blob:sha256:2adbaa1982077eba3fde8c55ae121183f8bdc31fc651f39a2e1c76166ead270c",
+      "mime_type": "image/png",
+      "size_bytes": 143251,
+      "filename": "dbg.png",
+      "local_state": "present",
+      "created_at": "2026-12-26T07:09:38.976Z"
+    },
+    "requestText": "这张图里是什么？帮我存一条视觉记录\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "error": {
+      "error": "AI 端点返回 HTTP 400：{\"error\":{\"message\":\"litellm.BadRequestError: Custom_openaiException - messages.content.type only support the value in ['text']\\n\\nLiteLLM: model group 'glm-5.x-fx' failed with the error above. Fallback to glm-5.x-fx-backup also failed: litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<bo…",
+      "code": "invalid_request",
+      "provider": "openai_compatible"
+    },
+    "ai_health": {
+      "dead": false
+    }
+  }
+}
