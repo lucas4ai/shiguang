@@ -125,7 +125,7 @@
 
 | 公共件 | 合并对象 | 落点 |
 | --- | --- | --- |
-| `DetailScaffold` | 返回栏 + 标题 + 操作条 + 内容区滚动容器 + 固定焦点序 | 新建 `src/components/shared/DetailScaffold.tsx`；接入 `ObjectWorkspace.tsx:899`、`MediaView.tsx:135`、`IdeaDetailView.tsx:250`、`TaskDetailView.tsx:289`、`ClipDetailView.tsx:170` |
+| `DetailScaffold` | 返回栏 + 标题 + 操作条 + 内容区滚动容器 + 固定焦点序 | 新建 `src/components/shared/DetailScaffold.tsx`；接入 `ObjectWorkspace.tsx:899-905`、`MediaView.tsx:136-148`、`IdeaDetailView.tsx:250-265`、`TaskDetailView.tsx:289`、`ClipDetailView.tsx:170` |
 | `UnderlineTabBar`（复用） | 作为唯一筛选条，替代 pill group | `TodoView.tsx:509`、`MediaView.tsx:339` |
 | `SortSelect` | 统一排序 select、持久化键 `shiguang_sort_<specUrn>` | 新建 `src/components/shared/SortSelect.tsx`；接入 10 个列表页 S2 rightSlot |
 | `HeaderStrip` + `StatCells` | 泛化 Bill 三行统计条与 Contact 生日横幅 | 由 `BillView.tsx:104` 的 `billStats` 版式抽公共件，供 S1.5 使用 |
@@ -167,7 +167,7 @@
 | 3 | 砍 Idea 两旋钮、Clip 站点分组 | `IdeaView.tsx:199-232`、`ClipView.tsx:143-165` | −60 | 页内展示旋钮 ≤1；卡片列数随断点响应；`aria-pressed` 残留清零 |
 | 4 | 砍 Todo/Bill 页内速加行 | `TodoView.tsx:532-660`、`BillView.tsx:310-352` | −120 | 新建只保留「新建X」+ composer；composer 提交/撤销链路不变 |
 | 5 | Note 迁共享 `ViewSwitcher` + 砍表格视图 | `NotesView.tsx:361-390`、`src/utils/noteViews.ts` | ~20 | 视图持久化统一 `shiguang_view_<specUrn>`；卡片/列表 2 视图，键盘左右切换 |
-| 6 | 抽 `DetailScaffold` 并接入 5 条详情路径 | 新建 `src/components/shared/DetailScaffold.tsx`；`ObjectWorkspace.tsx:899-905`、`MediaView.tsx:135-148`、`IdeaDetailView.tsx:250-265`、`TaskDetailView.tsx:289-305`、`ClipDetailView.tsx:170-182` | ~150 | 10 个对象返回栏文案/位置/焦点环一致；`Esc` 返回列表且焦点回到触发行；仅内容区滚动；composer 恒底完整可见 |
+| 6 | 抽 `DetailScaffold` 并接入 5 条详情路径 | 新建 `src/components/shared/DetailScaffold.tsx`；`ObjectWorkspace.tsx:899-905`、`MediaView.tsx:136-148`、`IdeaDetailView.tsx:250-265`、`TaskDetailView.tsx:289-305`、`ClipDetailView.tsx:170-182` | ~150 | 10 个对象返回栏文案/位置/焦点环一致；`Esc` 返回列表且焦点回到触发行；仅内容区滚动；composer 恒底完整可见 |
 | 7 | 抽 `SortSelect` 并补齐 5 个对象排序 | 新建 `src/components/shared/SortSelect.tsx`；`MediaView.tsx:299`、`ClipView.tsx:335`、`BillView.tsx:286`、`EventView.tsx:415`、`ContactView.tsx:218` | ~70 | 10/10 页有排序，`aria-label="{类型}排序方式"`，键盘可操作，选择后读屏播报当前值 |
 | 8 | `HeaderStrip` 槽位统一 | `BillView.tsx:104-133`、`ContactView.tsx:196-215`、`MediaView.tsx:276-287` + 其余 6 页 S1.5 | ~90 | 槽位固定在页头下、视图条上；有事实才渲染且 `role="status"`；无内容不占位；高对比度满足光格 `quiet` |
 | 9 | 补页内 `SearchInput` | 新建 `src/components/shared/SearchInput.tsx`；10 个列表页 S3 rightSlot | ~120 | `/` 聚焦、`Esc` 清空；`aria-label="在{类型}中搜索"`；结果数变化通过 `aria-live="polite"` 播报；输入法合成期不触发单字母快捷键 |

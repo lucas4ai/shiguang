@@ -21,7 +21,7 @@
 | 11 | 对象内多视图切换与展示旋钮 | `src/features/TodoView.tsx:90,501`、`src/features/NotesView.tsx:95`、`src/features/media/MediaView.tsx:67,101,305`、`src/features/idea/IdeaView.tsx:69,126-127`、`src/features/task/TaskView.tsx:69,355`、`src/features/clip/ClipView.tsx:69,335`、`src/features/event/EventView.tsx:422`、`src/features/custom/GenericObjectView.tsx:18,96` | 同一份数据 2–4 种渲染 + 列数/紧凑/时间粒度持久化；不新增信息，只增加状态与维护面 |
 | 12 | 「全部对象」Schema 字段表页 + 类型筛选 Tab | `src/App.tsx:4590-4686`、`:4424` | 「按 Schema 展示全部字段」面向开发者，与 9 个类型页、检索页三重重复 |
 | 13 | 每页「新建 X」表单弹窗 + 空态「去记录」 | `src/App.tsx:4620-4638,4704-4726,5200`，`src/features/ObjectFormModal.tsx` | 与底部 composer 重复入口；保留一个全局兜底即可 |
-| 14 | 历史页跳转设置页调试日志的 `setTimeout` 滚动 | `src/features/HistoryView.tsx:93`，`src/App.tsx:5085-5093` | 跨页 DOM 滚动技巧，只为把用户送去开发面板 |
+| 14 | 历史页跳转设置页调试日志的 `setTimeout` 滚动 | `src/features/HistoryView.tsx:86-92`（`data-history-ai-debug-link` 按钮）+ `src/App.tsx:5085-5093`（`setTimeout` 滚动） | 跨页 DOM 滚动技巧，只为把用户送去开发面板（按钮本身保留，只删 `setTimeout` 跳转） |
 
 ## 2. 该合并什么
 

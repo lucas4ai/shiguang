@@ -27,8 +27,8 @@ owner 2026-12-26 追加原则。与本文其它任何条款冲突时，以此为
 | --- | --- | --- |
 | Todo 月历（零依赖，297 行） | `src/components/todo/TodoCalendar.tsx:1-297` | 骨架可抽 |
 | Todo 落格：`due_at` 回退 `reminder_at` | `TodoCalendar.tsx:47`、`src/features/todo/todoUtils.ts:72` | 语义正确 |
-| 每格 ≤3 chip + `+N` | `TodoCalendar.tsx:153`、`:232` | 保留（定为统一密度规则） |
-| 今天高亮 / 逾期红点 / 跨月 45% | `TodoCalendar.tsx:167-176` | 保留 |
+| 每格 ≤3 chip + `+N` | `TodoCalendar.tsx:153`、`:232-242` | 保留（定为统一密度规则） |
+| 今天高亮 / 逾期红点 / 跨月 45% | `TodoCalendar.tsx:167-176`（容器 class）、`:180`（今天数字） | 保留 |
 | 点日期展开内联 day panel（TodoRow 列表） | `TodoCalendar.tsx:248-295` | 升级为统一 day panel |
 | Event `list | calendar` 两视图 | `src/features/event/EventView.tsx:46,61-64` | 保留两档，日历内加月/周 |
 | Event 月历只按 `start_at` 落格 | `EventView.tsx:338`、`eventUtils.ts:143` | **持续时间无呈现**（本次要解决的核心问题） |
@@ -39,7 +39,7 @@ owner 2026-12-26 追加原则。与本文其它任何条款冲突时，以此为
 | bill `due_at` 为 date-only | `docs/schema-inventory.md:128` | 只落日期格，不画时间块 |
 | recurrence 有字段无展开器 | `docs/schema-inventory.md:79,146` | 开放问题（§12） |
 | 旧裁决「砍 Todo 日历」 | `object-view-matrix.md:67,140` | 本次修订为「保留 + 统一升级」 |
-| Todo 已有受控 cursor（切视图保留月份） | `TodoCalendar.tsx:10-14` | 提升为共享契约 |
+| Todo 已有受控 cursor（切视图保留月份） | `TodoCalendar.tsx:20-27`（`TodoCalendarProps` 的 `cursor` / `onCursorChange`） | 提升为共享契约 |
 
 ## §3 形态选型（讨论 → 结论）
 

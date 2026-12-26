@@ -38,7 +38,7 @@
   详情页（ObjectWorkspace）的「返回X」栏 + 标题固定，只有正文 / 字段表单区域滚动。
 - **底部 composer（type / object 作用域）永远是 flex 列的 `shrink-0` 成员**：不用 sticky、
   不用 `pb-28` 补白；数据区滚动时它几何不动，且完整落在视口底部（底边 ≤ 视口高度 − 内边距）。
-- **首页 `capture`**：一页呈现不滚动，`ScopeComposer` 在视口内垂直居中（水平 `max-w-2xl`）。
+- **首页 `capture`**：一页呈现不滚动，`ScopeComposer` 是输入列的**最后成员且 `shrink-0`**（空态列在视口内垂直居中、有事实时列从顶部排布；水平 `max-w-2xl`）。
 - **对象类型页 / 详情页**：页头 + 数据区内部滚动 + composer 固定底部。
 - **`objects` / `search` / `history` / `settings`**：`main` 级整页滚动（不锁 h-screen）；
   只有 `search` 保留 search 作用域 composer。
