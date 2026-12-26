@@ -280,6 +280,8 @@ export function PreferenceLearningPanel({
       {notice && (
         <p
           data-preference-notice
+          role="status"
+          aria-live="polite"
           className="rounded-md bg-accent-soft px-3.5 py-2 text-xs text-accent"
         >
           {notice}
@@ -288,6 +290,7 @@ export function PreferenceLearningPanel({
       {error && (
         <p
           data-preference-error
+          role="alert"
           className="rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
         >
           {error}

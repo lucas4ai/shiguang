@@ -4,11 +4,16 @@
  *
  * 工具栏只提供「全屏 / 新窗口 / 下载原件」；不引入 pdfjs，后续若需要文本选择
  * 与批注再考虑 pdfjs-dist。Esc 关闭，固定浮层不改变页面 flex 骨架。
+ *
+ * 焦点管理（P0-11，审计「高 9」）：`aria-modal` 必须配套真焦点陷阱，否则 SR 与
+ * 键盘用户打开后仍停留在背景页面 —— 打开时聚焦工具栏首个按钮、Tab 在层内循环、
+ * Esc 关闭、关闭后焦点归还触发按钮、背景 `inert`。
  */
-import { useEffect, useRef } from 'react';
+import { useId, useRef } from 'react';
 import { Download, ExternalLink, Maximize2, X } from 'lucide-react';
 import type { BlobRecord } from '@shiguang/core';
 import { docPreviewUrl } from '../../services/docParseClient';
+import { useFocusTrap } from './useFocusTrap';
 
 export interface DocPreviewModalProps {
   blob: BlobRecord;
@@ -17,6 +22,8 @@ export interface DocPreviewModalProps {
 
 export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   const url = docPreviewUrl(blob.blob_id);
   // Prefer inline data_url for small/existing blobs; fall back to the raw
   // blob route (ADR-017 / F-03) when only metadata is present.
@@ -24,13 +31,8 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
     blob.data_url || `/api/repo/blobs/${encodeURIComponent(blob.blob_id)}/raw`;
   const downloadName = blob.filename || '原始文件';
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  // P0-11：打开聚焦工具栏首元素、Tab 循环、Esc 关闭、关闭归还焦点、背景 inert。
+  useFocusTrap(dialogRef, { active: true, onEscape: onClose });
 
   const toggleFullscreen = () => {
     const target = frameRef.current;
@@ -43,15 +45,23 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`在线阅读 ${downloadName}`}
+      aria-labelledby={titleId}
+      data-doc-preview-modal
       className="fixed inset-0 z-50 flex flex-col bg-black/55 p-2 sm:p-5"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="mx-auto flex h-full w-full max-w-5xl min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
+      <div
+        ref={dialogRef}
+        className="mx-auto flex h-full w-full max-w-5xl min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl"
+      >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
-          <span className="min-w-0 truncate text-sm font-medium text-ink" title={downloadName}>
+          <span
+            id={titleId}
+            className="min-w-0 truncate text-sm font-medium text-ink"
+            title={downloadName}
+          >
             {downloadName}
           </span>
           <div className="flex items-center gap-1.5">
@@ -89,7 +99,7 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
               aria-label="关闭预览"
               className="rounded-md p-1 text-ink-secondary hover:bg-surface-muted hover:text-ink"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

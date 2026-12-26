@@ -33,19 +33,26 @@ export function DebugFeedbackPanel({
   const [note, setNote] = useState<string>(feedback?.note ?? '');
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  /** 保存失败必须可见（P0-11）：红字 + 不更新「已保存」。 */
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // 面板切换到另一条日志时重置本地草稿。
   useEffect(() => {
     setVerdict(feedback?.verdict);
     setNote(feedback?.note ?? '');
     setSavedAt(null);
+    setSaveError(null);
   }, [feedback?.verdict, feedback?.note]);
 
   const persist = async (patch: { verdict?: DebugLogVerdict; note?: string }) => {
     setSaving(true);
+    setSaveError(null);
     try {
       await onSave(patch);
       setSavedAt(Date.now());
+    } catch (err) {
+      // 不更新 savedAt：界面上不能出现「已保存」而实际失败的假象。
+      setSaveError(err instanceof Error ? err.message : '反馈保存失败，请重试。');
     } finally {
       setSaving(false);
     }
@@ -124,9 +131,23 @@ export function DebugFeedbackPanel({
           <X className="w-3 h-3" aria-hidden="true" />
           收起
         </button>
-        {savedAt !== null && !saving && (
-          <span className="text-[10px] text-ink-muted" data-debug-feedback-saved>
+        {savedAt !== null && !saving && !saveError && (
+          <span
+            className="text-[10px] text-ink-muted"
+            data-debug-feedback-saved
+            role="status"
+            aria-live="polite"
+          >
             已保存
+          </span>
+        )}
+        {saveError && (
+          <span
+            className="text-[10px] text-red-600 dark:text-red-400"
+            data-debug-feedback-error
+            role="alert"
+          >
+            保存失败：{saveError}
           </span>
         )}
       </div>

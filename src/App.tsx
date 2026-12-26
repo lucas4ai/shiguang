@@ -81,6 +81,7 @@ import {
   repository,
 } from './adapters/repository';
 import { ObjectCard } from './components/ObjectCard';
+import { useFocusTrap } from './components/shared/useFocusTrap';
 import { ObjectMetaPanel } from './components/ObjectMetaPanel';
 import { NotesView } from './features/NotesView';
 import MediaView from './features/media/MediaView';
@@ -582,14 +583,12 @@ export default function App() {
     changedSummary?: string;
   } | null>(null);
 
-  useEffect(() => {
-    if (!metaOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMetaOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [metaOpen]);
+  // 元数据抽屉的 Esc 只由焦点陷阱统一处理（P0-11），避免与其它弹层串关。
+  const metaDrawerRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(metaDrawerRef, {
+    active: metaOpen,
+    onEscape: () => setMetaOpen(false),
+  });
 
   useEffect(() => {
     const root = document.documentElement;
@@ -5169,20 +5168,26 @@ export default function App() {
         </div>
       </div>
 
-      {/* Floating metadata drawer: overlays from the right without squeezing content. */}
+      {/* Floating metadata drawer: overlays from the right without squeezing content.
+          P0-11：真焦点陷阱（打开聚焦首元素 / Tab 循环 / Esc 关闭 / 关闭归还焦点 / 背景 inert）。 */}
       {workspaceObject && metaOpen && (
         <div
           className="fixed inset-0 z-50 flex justify-end"
           role="dialog"
           aria-modal="true"
           aria-label="对象元数据档案"
+          data-object-meta-drawer
         >
           <div
             className="absolute inset-0 bg-black/20 backdrop-blur-[1px] dark:bg-black/50"
             onClick={() => setMetaOpen(false)}
             aria-hidden="true"
           />
-          <div className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] shadow-2xl">
+          <div
+            ref={metaDrawerRef}
+            tabIndex={-1}
+            className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] shadow-2xl focus:outline-none"
+          >
             <ObjectMetaPanel
               obj={workspaceObject}
               blobsById={blobsById}
