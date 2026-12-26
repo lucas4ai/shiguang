@@ -762,6 +762,31 @@ export function ObjectWorkspace({
           </label>
           {taskStatus === 'awaiting_approval' && (
             <>
+              {Array.isArray(obj.payload.approval_reasons) &&
+                (obj.payload.approval_reasons as unknown[]).filter(
+                  (line): line is string => typeof line === 'string' && line.trim().length > 0
+                ).length > 0 && (
+                  <ul
+                    aria-label="授权原因"
+                    className="basis-full space-y-1 rounded-md border border-status-warning/40 bg-status-warning/10 px-2.5 py-2 text-[11px] text-ink-secondary"
+                  >
+                    {(obj.payload.approval_reasons as unknown[])
+                      .filter(
+                        (line): line is string => typeof line === 'string' && line.trim().length > 0
+                      )
+                      .map((reason) => (
+                        <li key={reason} className="flex items-start gap-1.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-[3px] shrink-0 text-status-warning"
+                          >
+                            ●
+                          </span>
+                          <span>{reason}</span>
+                        </li>
+                      ))}
+                  </ul>
+                )}
               <button
                 type="button"
                 onClick={() => onApproveTask(obj)}

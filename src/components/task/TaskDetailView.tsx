@@ -283,6 +283,12 @@ export function TaskDetailView({
   };
 
   const canApprove = status === 'awaiting_approval' || status === 'queued';
+  /** P0-1：待授权原因（批量更新 / 超权限 / 计划批量更新），逐行展示给用户。 */
+  const approvalReasons = Array.isArray(obj.payload.approval_reasons)
+    ? (obj.payload.approval_reasons as unknown[])
+        .map((line) => (typeof line === 'string' ? line.trim() : ''))
+        .filter(Boolean)
+    : [];
   const title = getObjectTitle(obj);
 
   return (
@@ -432,6 +438,21 @@ export function TaskDetailView({
             <span className="text-[11px] text-status-warning">
               该任务正在等待人工授权，授权后方可进入执行队列。
             </span>
+          )}
+          {status === 'awaiting_approval' && approvalReasons.length > 0 && (
+            <ul
+              aria-label="授权原因"
+              className="space-y-1 rounded-md border border-status-warning/40 bg-status-warning/10 px-2.5 py-2 text-[11px] text-ink-secondary"
+            >
+              {approvalReasons.map((reason) => (
+                <li key={reason} className="flex items-start gap-1.5">
+                  <span aria-hidden="true" className="mt-[3px] shrink-0 text-status-warning">
+                    ●
+                  </span>
+                  <span>{reason}</span>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 

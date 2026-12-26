@@ -43,6 +43,7 @@ import {
   mergeAISettings,
   mergedIntoReason,
   mergedIntoTargetId,
+  normalizeTaskState,
   matchWikiLinkToNotes,
   parseObjectReferences,
   parseWikiLinks,
@@ -50,11 +51,11 @@ import {
   registerSpec,
   unregisterSpec,
   routeCapture,
+  sanitizeAgentSteps,
   sanitizeAnswer,
   tickHLC,
   validateObjectPayload,
   type AISettings,
-  type AnswerCitation,
   type ActivityLog,
   type BlobRecord,
   type CaptureRoute,
@@ -75,6 +76,7 @@ import {
   type AiDebugLog,
   type AiDebugLogFeedback,
   type AssistedPreference,
+  type AgentObservation,
   type DebugLogVerdict,
 } from '@shiguang/core';
 import {
@@ -162,25 +164,35 @@ import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObj
 import { getExtractedText } from './services/docParseClient';
 import { fetchVisionAvailable } from './services/aiClient';
 import {
+  buildAnswerCardState,
   collectAnswerAllowedIds,
+  redactSensitiveAnswer,
   resolveClientAnswer,
+  type AnswerCardScope,
+  type AnswerCardState,
 } from './utils/answerDisplay';
 import {
   buildAgentSchemaDigest,
   decideAgentFetchPermission,
   detectAgentIntent,
   executeAgentLoop,
+  executeAgentPlan,
   formatAgentOutcomeNotice,
   resolveAgentPermissionScopes,
   type AgentLoopOutcome,
   type AgentPlanContext,
+  type AgentPlanOutcome,
 } from './utils/agentOrchestrator';
 import {
+  buildTaskAwaitingApprovalUpdate,
+  buildTaskCancelUpdate,
   buildTaskCompletionUpdate,
+  buildTaskPendingPlan,
   buildTaskRoundUpdate,
   buildTaskRuntimeCreatePayload,
   buildTaskStartUpdate,
   planTaskIntent,
+  readTaskPendingPlan,
 } from './utils/taskRuntime';
 
 /** Result of one AI triage write pass (caller turns it into a toast). */
@@ -402,6 +414,24 @@ function KeepAlivePane({
   );
 }
 
+/**
+ * P0-2 ①：回答卡的卡头标题（home / type / search 作用域）。
+ * object 作用域的标题带上对象类型与标题，由调用方另行拼装。
+ */
+function describeAnswerCardTitle(
+  scope: ScopeComposerScope,
+  extras: ScopeComposerExtras
+): string {
+  if (scope.kind === 'home') {
+    const selected = extras.selectedSpecUrns ?? [];
+    if (selected.length === 1) return `首页 · ${getSpecLabel(selected[0])}`;
+    return '首页';
+  }
+  if (scope.kind === 'type') return scope.specUrn ? getSpecLabel(scope.specUrn) : '类型';
+  if (scope.kind === 'search') return '检索';
+  return '';
+}
+
 function deriveContactReminderFor(
   payload: Record<string, unknown>,
   now: Date = new Date()
@@ -574,18 +604,11 @@ export default function App() {
     busy: boolean;
   } | null>(null);
   /**
-   * AI 对 object 作用域提问的回答卡（ADR-004 §2 answer 契约）：仅在当前
-   * 对象作用域返回了 answer 时展示，可手动关闭或切换对象时自动清空。
+   * AI 回答卡（ADR-004 §2 answer 契约，P0-2 ①）：独立产物，**不再要求 objectId**。
+   * home / type / search / object 四个作用域共用同一张卡；可手动关闭，
+   * 切换作用域 / 新一次提问时自动清空。
    */
-  const [scopeAnswer, setScopeAnswer] = useState<{
-    objectId: string;
-    objectTitle: string;
-    answer: string;
-    /** ADR-011：已过白名单的回答引用（无引用时不占位）。 */
-    citations?: AnswerCitation[];
-    /** 同次返回里已应用的字段变更摘要（有 items 时）。 */
-    changedSummary?: string;
-  } | null>(null);
+  const [scopeAnswer, setScopeAnswer] = useState<AnswerCardState | null>(null);
 
   /**
    * ADR-019：视觉通道是否启用。`false` 时 composer 会预先标出「图片不可读」，
@@ -1591,6 +1614,13 @@ export default function App() {
          * 不传则不记录（例如后台重建路径）。
          */
         debugRecorder?: DebugLogRecorder;
+        /**
+         * P0-2 ①：home / type 作用域的顶层 answer 也升格为独立回答卡；
+         * 不传（或传 object，由 `targetObjectId` 分支处理）时保持原行为。
+         */
+        answerScope?: AnswerCardScope;
+        /** 回答卡头标题（作用于描述，例如「首页」/「待办」）。 */
+        answerScopeTitle?: string;
       }
     ): Promise<TriageRunOutcome> => {
       const modelTag =
@@ -2370,7 +2400,15 @@ export default function App() {
             candidateIds: options?.candidateIds,
             targetObjectId: options?.targetObjectId,
             outputIds: [...createdIds, ...outputs.map((output) => output.object_id)],
-          })
+          }),
+          // P0-2 ②：object 作用域 + 模型未给引用 → 补一条真实 id 的兜底引用。
+          options?.targetObjectId && initialTarget
+            ? {
+                objectId: options.targetObjectId,
+                specUrn: initialTarget.spec_urn,
+                title: getObjectTitle(initialTarget),
+              }
+            : undefined
         );
         for (const citationCorrection of resolvedAnswer.corrections) {
           pushCorrection(citationCorrection);
@@ -2435,17 +2473,17 @@ export default function App() {
           const lines = [...formatTriageOutputLines(toastSources), ...droppedToastLines()];
           if (resolvedAnswer.text) {
             // 问答（可带字段变更）：展示独立的 AI 回答卡，纯问答不写任何对象字段。
-            setScopeAnswer({
-              objectId: currentTarget.object_id,
-              objectTitle: getObjectTitle(currentTarget),
-              answer: resolvedAnswer.text,
-              ...(resolvedAnswer.citations.length > 0
-                ? { citations: resolvedAnswer.citations }
-                : {}),
-              ...(outputs.length > 0
-                ? { changedSummary: formatTriageOutputsNotice(outputs) }
-                : {}),
-            });
+            setScopeAnswer(
+              buildAnswerCardState({
+                scope: 'object',
+                title: `${getSpecLabel(currentTarget.spec_urn)} · ${getObjectTitle(currentTarget)}`,
+                resolved: resolvedAnswer,
+                objectId: currentTarget.object_id,
+                ...(outputs.length > 0
+                  ? { changedSummary: formatTriageOutputsNotice(outputs) }
+                  : {}),
+              })
+            );
           } else if (outputs.length === 0) {
             setScopeAnswer(null);
           }
@@ -2493,9 +2531,28 @@ export default function App() {
             ...(lines.length > 0 ? { lines } : {}),
           };
         }
+        if (resolvedAnswer.text && items.length === 0 && options?.answerScope) {
+          // P0-2 ①：home / type 作用域也把回答升格为独立回答卡（不再只回 text）。
+          setScopeAnswer(
+            buildAnswerCardState({
+              scope: options.answerScope,
+              title: options.answerScopeTitle ?? '',
+              resolved: resolvedAnswer,
+            })
+          );
+          return {
+            affectedIds,
+            kind: 'info',
+            message: `AI 已作答（${resolvedAnswer.citations.length} 条依据，未修改任何对象）。`,
+          };
+        }
         if (resolvedAnswer.text && items.length === 0) {
           // 非 object 作用域的顶层 answer（如跨对象操作的规范命令句式）直接提示给用户。
-          return { affectedIds, kind: 'info', message: resolvedAnswer.text };
+          return {
+            affectedIds,
+            kind: 'info',
+            message: redactSensitiveAnswer(resolvedAnswer.text).text,
+          };
         }
         if (rawItemsCount > 0 && items.length === 0) {
           return {
@@ -2804,7 +2861,20 @@ export default function App() {
         collectAnswerAllowedIds({
           candidateIds: input.candidateIds,
           targetObjectId: input.targetObjectId,
-        })
+        }),
+        // P0-2 ②：object 作用域兜底引用（真实 id，不编造 fields）。
+        input.targetObjectId
+          ? {
+              objectId: input.targetObjectId,
+              specUrn:
+                objectsById[input.targetObjectId]?.spec_urn ??
+                selectedObject?.spec_urn ??
+                '',
+              title: objectsById[input.targetObjectId]
+                ? getObjectTitle(objectsById[input.targetObjectId])
+                : '',
+            }
+          : undefined
       );
       const allCorrections = [...serverCorrections, ...resolvedAnswer.corrections];
       await repository.putProcessingRun({
@@ -2823,18 +2893,25 @@ export default function App() {
       if (input.targetObjectId && resolvedAnswer.text) {
         const target = await repository.getObject(input.targetObjectId);
         if (target) {
-          setScopeAnswer({
-            objectId: target.object_id,
-            objectTitle: getObjectTitle(target),
-            answer: resolvedAnswer.text,
-            ...(resolvedAnswer.citations.length > 0
-              ? { citations: resolvedAnswer.citations }
-              : {}),
-          });
+          setScopeAnswer(
+            buildAnswerCardState({
+              scope: 'object',
+              title: `${getSpecLabel(target.spec_urn)} · ${getObjectTitle(target)}`,
+              resolved: resolvedAnswer,
+              objectId: target.object_id,
+            })
+          );
         }
       }
       await refreshState();
-      return { outcome: { affectedIds: [], kind: 'info', message: resolvedAnswer.text } };
+      return {
+        outcome: {
+          affectedIds: [],
+          kind: 'info',
+          // P0-7：跨对象顶层 answer 也会上屏，同样做一次敏感原文拦截。
+          message: redactSensitiveAnswer(resolvedAnswer.text).text,
+        },
+      };
     }
 
     // 对象局部更新原语（patch_object / set_reminder）：mergeObjectScopedPayload
@@ -3020,77 +3097,135 @@ export default function App() {
     // A2（ADR-007 §3.2）：观察回路 Plan→Act→Observe，最多 3 轮 / 跨轮 5 步 / 90s。
     // 第 1 轮复用上面已经拿到的首份计划（不再多打一次请求）；后续轮由
     // requestPlan 携带 observations 再问模型。
-    const agentLoop: AgentLoopOutcome = await executeAgentLoop({
-      requestPlan: async ({ round, observations, signal }) => {
-        if (round === 1 && steps.length > 0) {
-          return {
-            steps,
-            ...(parsedAnswer ? { answer: parsedAnswer } : {}),
-            ...(serverCorrections.length > 0 ? { corrections: serverCorrections } : {}),
-          };
-        }
-        const roundBody = {
-          ...requestBody,
-          round,
-          ...(observations.length > 0 ? { observations } : {}),
-        };
-        const requestStartedMs = Date.now();
-        debugRecorder?.noteRequest('/api/ai/agent', roundBody, requestStartedMs);
-        const resp = await fetch('/api/ai/agent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(roundBody),
-          ...(signal ? { signal } : {}),
-        });
-        const json = (await resp.json().catch(() => null)) as AgentPlanJson | null;
-        if (!resp.ok || !json) return null;
-        const roundAnswer = sanitizeAnswer(json.answer);
-        debugRecorder?.noteResponse({
-          provider: typeof json.provider === 'string' ? json.provider : undefined,
-          model: typeof json.model_name === 'string' ? json.model_name : undefined,
-          answer: roundAnswer?.text,
-        });
+    let agentOutcome: AgentLoopOutcome | null = null;
+    const requestAgentPlan = async ({ round, observations, signal }: {
+      round: number;
+      observations: AgentObservation[];
+      signal?: AbortSignal;
+    }) => {
+      if (round === 1 && steps.length > 0) {
         return {
-          steps: Array.isArray(json.steps) ? json.steps : [],
-          ...(roundAnswer ? { answer: roundAnswer } : {}),
-          ...(Array.isArray(json.corrections)
-            ? { corrections: json.corrections.filter((c): c is string => typeof c === 'string') }
-            : {}),
+          steps,
+          ...(parsedAnswer ? { answer: parsedAnswer } : {}),
+          ...(serverCorrections.length > 0 ? { corrections: serverCorrections } : {}),
         };
-      },
-      ctx: planCtx,
-    });
-    // 回路完全没跑起来（第 1 轮请求失败且没有首份计划）→ 回退单轮 triage。
-    if (agentLoop.unavailable && steps.length === 0) return null;
+      }
+      const roundBody = {
+        ...requestBody,
+        round,
+        ...(observations.length > 0 ? { observations } : {}),
+      };
+      const requestStartedMs = Date.now();
+      debugRecorder?.noteRequest('/api/ai/agent', roundBody, requestStartedMs);
+      const resp = await fetch('/api/ai/agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(roundBody),
+        ...(signal ? { signal } : {}),
+      });
+      const json = (await resp.json().catch(() => null)) as AgentPlanJson | null;
+      if (!resp.ok || !json) return null;
+      const roundAnswer = sanitizeAnswer(json.answer);
+      debugRecorder?.noteResponse({
+        provider: typeof json.provider === 'string' ? json.provider : undefined,
+        model: typeof json.model_name === 'string' ? json.model_name : undefined,
+        answer: roundAnswer?.text,
+      });
+      return {
+        steps: Array.isArray(json.steps) ? json.steps : [],
+        ...(roundAnswer ? { answer: roundAnswer } : {}),
+        ...(Array.isArray(json.corrections)
+          ? { corrections: json.corrections.filter((c): c is string => typeof c === 'string') }
+          : {}),
+      };
+    };
 
     /**
-     * 任务对象化执行（ADR-007 §3.3 / A2）：长任务意图（「帮我把…整理成…」）
-     * 先在对象世界里落一个 task 对象，再按状态机跑：queued → running →
-     * completed/failed；高影响（批量 ≥5 或请求 network/exec）→ awaiting_approval
-     * 不执行，等用户在详情页授权。运行日志与产物写回 task 对象本身。
+     * P0-1 ①：任务门禁（真实阻断）必须落在执行**之前**——否则 UndoBatch 里
+     * 已经写入了对象，用户看到的「等待授权」是假的。
+     *
+     * 判定输入 = `planTaskIntent({text, candidateCount})` + 首份计划的
+     * `steps` 形状（`executeAgentLoop` 尚未运行，这里没有任何工具执行）。
+     * 命中高影响 → 落 task `awaiting_approval` + `pending_plan`（≤64KB，
+     * 超则不持久化）并**立即返回**；UndoBatch 只含 task 创建。
      */
-    const taskPlan = planTaskIntent({
+    const preTaskPlan = planTaskIntent({
       text: raw.content_text ?? '',
       candidateCount: input.candidateIds.length,
-      plannedSteps: [],
+      // 首份计划的形状（`steps` 未过 sanitize，形状判定只读 tool/args）→
+      // 事后复核还会用真实执行的 `roundRecords[].steps` 再判一次。
+      plannedSteps: sanitizeAgentSteps(steps).steps,
       permissionScope: 'local_write',
     });
-    let taskRuntimeTask: ShiguangObject | null = null;
-    if (taskPlan.isLongTask) {
+    if (preTaskPlan.requiresApproval) {
+      const pendingPlan = buildTaskPendingPlan(steps, raw.content_text ?? '');
       const created = await createAgentObject(
         SPEC_URNS.TASK,
-        buildTaskRuntimeCreatePayload(taskPlan),
+        buildTaskRuntimeCreatePayload(preTaskPlan),
         ['AI 任务']
       );
-      taskRuntimeTask = created;
-      if (!taskPlan.requiresApproval) {
-        // 授权通过 → 直接进 running，记录开始日志后执行本轮计划。
-        const started = buildTaskStartUpdate(created.payload);
-        await patchAgentTarget(created, started, [], '任务执行中');
-      }
+      await patchAgentTarget(
+        created,
+        buildTaskAwaitingApprovalUpdate(created.payload, {
+          reasons: preTaskPlan.approvalReasons,
+          pendingPlan,
+          log: pendingPlan
+            ? undefined
+            : `[系统] 等待用户授权（计划体积超过 64KB，未持久化）：${preTaskPlan.approvalReasons.join('；')}`,
+        }),
+        [],
+        '任务等待授权'
+      );
+      await repository.putProcessingRun({
+        ...pendingRun,
+        status: 'succeeded',
+        outputs: [
+          {
+            object_id: created.object_id,
+            spec_urn: SPEC_URNS.TASK,
+            action: 'created',
+            summary: `新建任务「${preTaskPlan.title}」（等待授权，未执行任何工具）`,
+          },
+        ],
+        output_corrections: [
+          ...serverCorrections,
+          `awaiting_approval: ${preTaskPlan.approvalReasons.join('；')}`,
+        ],
+        finished_at: new Date().toISOString(),
+      });
+      debugRecorder?.noteStep(
+        `任务门禁：高影响（${preTaskPlan.approvalReasons.join('；')}），已阻断并写入 awaiting_approval`
+      );
+      debugRecorder?.noteResult({
+        createdIds: [created.object_id],
+        updatedIds: [],
+        summary: '等待授权（零工具执行）',
+      });
+      await refreshState();
+      return {
+        outcome: {
+          affectedIds: [created.object_id],
+          kind: 'info',
+          message: `已撤销高影响操作，等待授权：${
+            pendingPlan ? '批准后按原计划继续执行' : '批准后重新规划并执行'
+          }。`,
+          lines: [
+            {
+              action: 'created',
+              specLabel: getSpecLabel(SPEC_URNS.TASK),
+              text: `等待授权（${preTaskPlan.approvalReasons.join('；')}）`,
+              objectId: created.object_id,
+            },
+          ],
+        },
+      };
     }
 
-    const plan = agentLoop;
+    // 门禁未命中 → 放行执行（P0-1：门禁只在执行前阻断，通过后复用首份计划）。
+    agentOutcome = await executeAgentLoop({ requestPlan: requestAgentPlan, ctx: planCtx });
+    if (agentOutcome.unavailable && steps.length === 0) return null;
+
+    const plan = agentOutcome;
     // ADR-011：回答引用白名单 = 候选 ids ∪ object 作用域当前对象 id ∪ 本轮新建/更新对象 id。
     const resolvedAnswer = resolveClientAnswer(
       plan.answer,
@@ -3098,8 +3233,102 @@ export default function App() {
         candidateIds: input.candidateIds,
         targetObjectId: input.targetObjectId,
         outputIds: [...plan.createdIds, ...plan.outputs.map((output) => output.object_id)],
-      })
+      }),
+      // P0-2 ②：object 作用域兜底引用（真实 id，不编造 fields）。
+      input.targetObjectId
+        ? {
+            objectId: input.targetObjectId,
+            specUrn:
+              objectsById[input.targetObjectId]?.spec_urn ?? selectedObject?.spec_urn ?? '',
+            title: objectsById[input.targetObjectId]
+              ? getObjectTitle(objectsById[input.targetObjectId])
+              : '',
+          }
+        : undefined
     );
+
+    /**
+     * P0-1 ②：用真实执行步骤复核高影响门禁。事前只能看到首份计划的形状，
+     * 模型可能在后续轮里批量改对象 → 事后命中则回滚本次 UndoBatch
+     * （对象回到 before）+ 落 `awaiting_approval` task + `pending_plan`。
+     */
+    const executedSteps = plan.roundRecords.flatMap((record) => record.steps);
+    const postPlan = planTaskIntent({
+      text: raw.content_text ?? '',
+      candidateCount: input.candidateIds.length,
+      plannedSteps: executedSteps,
+      permissionScope: 'local_write',
+    });
+    if (postPlan.requiresApproval) {
+      const rollback = await rollbackUndoBatch(repository, undoBatch, {
+        deviceId: syncSettings.device_id,
+        nextHlc: nextClock,
+      });
+      await finalizeUndoBatch(repository, undoBatch);
+      const pendingPlan = buildTaskPendingPlan(executedSteps, raw.content_text ?? '');
+      const created = await createAgentObject(
+        SPEC_URNS.TASK,
+        buildTaskRuntimeCreatePayload(postPlan),
+        ['AI 任务']
+      );
+      await patchAgentTarget(
+        created,
+        buildTaskAwaitingApprovalUpdate(created.payload, {
+          reasons: postPlan.approvalReasons,
+          pendingPlan,
+        }),
+        [],
+        '任务等待授权'
+      );
+      await repository.putProcessingRun({
+        ...pendingRun,
+        status: 'succeeded',
+        outputs: [
+          {
+            object_id: created.object_id,
+            spec_urn: SPEC_URNS.TASK,
+            action: 'created',
+            summary: `新建任务「${postPlan.title}」（等待授权）`,
+          },
+        ],
+        output_corrections: [
+          ...serverCorrections,
+          ...plan.corrections,
+          ...resolvedAnswer.corrections,
+          `awaiting_approval: ${postPlan.approvalReasons.join('；')}`,
+        ],
+        finished_at: new Date().toISOString(),
+      });
+      debugRecorder?.noteStep(
+        `任务门禁：执行后复核命中高影响（${postPlan.approvalReasons.join(
+          '；'
+        )}），已撤销 ${rollback.restoredIds.length} 处写入`
+      );
+      debugRecorder?.noteResult({
+        createdIds: [created.object_id],
+        updatedIds: [],
+        summary: '已撤销并等待授权',
+      });
+      await refreshState();
+      return {
+        outcome: {
+          affectedIds: [created.object_id],
+          kind: 'info',
+          message: `已撤销，等待授权：${postPlan.approvalReasons.join('；')}。${
+            pendingPlan ? '批准后按原计划继续执行' : '批准后重新规划并执行'
+          }`,
+          lines: [
+            {
+              action: 'created',
+              specLabel: getSpecLabel(SPEC_URNS.TASK),
+              text: `已撤销 ${rollback.restoredIds.length} 处写入，等待授权`,
+              objectId: created.object_id,
+            },
+          ],
+        },
+      };
+    }
+
     const corrections = [
       ...serverCorrections,
       ...plan.corrections,
@@ -3142,14 +3371,17 @@ export default function App() {
       });
     }
 
-    // 任务对象化：把每轮观测、产物、终态写回 task 对象（失败/成功都留痕）。
-    if (taskRuntimeTask) {
-      const latest = (await repository.getObject(taskRuntimeTask.object_id)) ?? taskRuntimeTask;
-      const ran = taskPlan.requiresApproval === false;
-      let taskPatch: Record<string, unknown> = {};
+    // 任务对象化（无门禁命中）：建 task → running → 写回每轮观测与终态。
+    if (preTaskPlan.isLongTask) {
+      const created = await createAgentObject(
+        SPEC_URNS.TASK,
+        buildTaskRuntimeCreatePayload(preTaskPlan),
+        ['AI 任务']
+      );
+      let taskPatch: Record<string, unknown> = buildTaskStartUpdate(created.payload);
       for (const record of plan.roundRecords) {
         const roundPatch = buildTaskRoundUpdate(
-          { ...latest.payload, ...taskPatch },
+          { ...created.payload, ...taskPatch },
           {
             round: record.round,
             stepResults: record.outcome.stepResults,
@@ -3158,33 +3390,22 @@ export default function App() {
         );
         taskPatch = { ...taskPatch, ...roundPatch };
       }
-      if (ran) {
-        const ok = plan.outputs.length > 0 || Boolean(resolvedAnswer.text);
-        taskPatch = {
-          ...taskPatch,
-          ...buildTaskCompletionUpdate(
-            { ...latest.payload, ...taskPatch },
-            {
-              ok,
-              ...(ok ? { summary: formatAgentOutcomeNotice(plan) } : {}),
-              ...(ok ? {} : { errorMessage: plan.corrections[0] ?? '计划未产生可执行变更' }),
-            }
-          ),
-        };
-      }
-      if (Object.keys(taskPatch).length > 0) {
-        await patchAgentTarget(
-          latest,
-          taskPatch,
-          [],
-          ran ? '任务执行完成' : '任务等待授权'
-        );
-        await refreshState();
-      }
+      const ok = plan.outputs.length > 0 || Boolean(resolvedAnswer.text);
+      taskPatch = {
+        ...taskPatch,
+        ...buildTaskCompletionUpdate(
+          { ...created.payload, ...taskPatch },
+          {
+            ok,
+            ...(ok ? { summary: formatAgentOutcomeNotice(plan) } : {}),
+            ...(ok ? {} : { errorMessage: plan.corrections[0] ?? '计划未产生可执行变更' }),
+          }
+        ),
+      };
+      await patchAgentTarget(created, taskPatch, [], '任务执行完成');
+      await refreshState();
       debugRecorder?.noteStep(
-        `任务对象化：创建 task「${taskPlan.title}」→ ${
-          taskPlan.requiresApproval ? '等待授权' : plan.stopReason
-        }`
+        `任务对象化：创建 task「${preTaskPlan.title}」→ ${plan.stopReason}`
       );
     }
 
@@ -3192,17 +3413,17 @@ export default function App() {
       if (resolvedAnswer.text) {
         const target = await repository.getObject(input.targetObjectId);
         if (target) {
-          setScopeAnswer({
-            objectId: target.object_id,
-            objectTitle: getObjectTitle(target),
-            answer: resolvedAnswer.text,
-            ...(resolvedAnswer.citations.length > 0
-              ? { citations: resolvedAnswer.citations }
-              : {}),
-            ...(plan.outputs.length > 0
-              ? { changedSummary: formatTriageOutputsNotice(plan.outputs) }
-              : {}),
-          });
+          setScopeAnswer(
+            buildAnswerCardState({
+              scope: 'object',
+              title: `${getSpecLabel(target.spec_urn)} · ${getObjectTitle(target)}`,
+              resolved: resolvedAnswer,
+              objectId: target.object_id,
+              ...(plan.outputs.length > 0
+                ? { changedSummary: formatTriageOutputsNotice(plan.outputs) }
+                : {}),
+            })
+          );
         }
       } else if (plan.outputs.length === 0) {
         setScopeAnswer(null);
@@ -3658,6 +3879,13 @@ export default function App() {
             scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
           undoBatch,
           debugRecorder,
+          // P0-2 ①：home / type / search 也渲染同一张回答卡（object 由 targetObjectId 分支处理）。
+          ...(scope.kind === 'object'
+            ? {}
+            : {
+                answerScope: scope.kind as AnswerCardScope,
+                answerScopeTitle: describeAnswerCardTitle(scope, extras),
+              }),
         });
       }
       // ADR-010：URL 输入新建剪藏后自动补抓正文（仅链接 → 已存档）。
@@ -4132,16 +4360,258 @@ export default function App() {
     showNotice('info', `灵感成熟度已更新为「${next === 'growing' ? '孵化中' : '可立项'}」。`);
   };
 
+  /**
+   * P0-1 ③：批准待授权任务。
+   *
+   * `payload.pending_plan` 存在 → `buildTaskStartUpdate` → `executeAgentPlan(steps)`
+   * **重放原计划**（不重新问模型）→ 完成后写回 → 清 `pending_plan`。
+   * `pending_plan` 缺失（旧数据 / 超过 64KB）→ 文案降级为「确认执行」，只记一条
+   * 人工授权日志，不编造执行（不重新跑模型也不编造结果）。
+   */
   const handleApproveTask = async (obj: ShiguangObject) => {
-    const logs = Array.isArray(obj.payload.logs) ? [...(obj.payload.logs as string[])] : [];
-    const stamp = new Date().toTimeString().slice(0, 5);
-    await applyHumanFieldPatch(obj, 'payload.status', 'running');
-    const refreshed = (await repository.getObject(obj.object_id)) ?? obj;
-    await applyHumanFieldPatch(refreshed, 'payload.logs', [
-      ...logs,
-      `${stamp} 人工已授权执行权限（${String(obj.payload.permission_scope ?? 'exec')}），任务进入运行队列`,
-    ]);
-    showNotice('info', '已记录人工授权并更新任务状态为执行中。');
+    const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    const pendingPlan = readTaskPendingPlan(latest.payload);
+    if (!pendingPlan) {
+      const update = buildTaskStartUpdate(latest.payload);
+      await patchTaskObject(latest, update);
+      showNotice(
+        'info',
+        `已确认执行「${getObjectTitle(latest)}」。（无保存的计划，本次只记录人工授权）`
+      );
+      return;
+    }
+
+    await patchTaskObject(latest, buildTaskStartUpdate(latest.payload));
+    const undoBatch = createUndoBatch({
+      id: randomId('undo'),
+      text: pendingPlan.text,
+      blobs: [],
+    });
+    await recordUndoRelationSnapshot(repository, undoBatch);
+    let outcome: AgentPlanOutcome | null = null;
+    let failure: string | null = null;
+    try {
+      outcome = await executeAgentPlan({
+        steps: pendingPlan.steps,
+        ctx: buildAppAgentPlanContext(),
+      });
+    } catch (err) {
+      failure = err instanceof Error ? err.message : '任务重放失败';
+    }
+
+    const current = (await repository.getObject(latest.object_id)) ?? latest;
+    let taskPatch: Record<string, unknown> = {};
+    if (outcome) {
+      taskPatch = buildTaskRoundUpdate(current.payload, {
+        round: 1,
+        stepResults: outcome.stepResults,
+        outputs: outcome.outputs,
+      });
+      const summary =
+        outcome.outputs.length > 0
+          ? formatAgentOutcomeNotice(outcome)
+          : '计划已重放，未产生对象变更';
+      taskPatch = {
+        ...taskPatch,
+        ...buildTaskCompletionUpdate(
+          { ...current.payload, ...taskPatch },
+          {
+            ok: outcome.outputs.length > 0,
+            summary,
+            ...(outcome.outputs.length > 0
+              ? {}
+              : { errorMessage: outcome.corrections[0] ?? '计划未产生可执行变更' }),
+          }
+        ),
+      };
+    } else {
+      taskPatch = {
+        ...buildTaskCompletionUpdate(current.payload, {
+          ok: false,
+          errorMessage: failure ?? '任务重放失败',
+        }),
+      };
+    }
+    // 清空 pending_plan（`null` 让 mergeObjectScopedPayload 的可空清空生效）。
+    taskPatch = { ...taskPatch, pending_plan: null };
+
+    if (outcome && outcome.outputs.length > 0) {
+      await finalizeUndoBatch(repository, undoBatch);
+      const lines: ToastLine[] = outcome.outputs.slice(0, 3).map((output) => ({
+        action: output.action === 'created' ? 'created' : 'updated',
+        specLabel: getSpecLabel(output.spec_urn),
+        text: output.summary ?? getSpecLabel(output.spec_urn),
+        objectId: output.object_id,
+      }));
+      const viewId = outcome.outputs[outcome.outputs.length - 1]?.object_id ?? null;
+      undoBatchesRef.current.set(undoBatch.id, undoBatch);
+      pushToast({
+        id: undoBatch.id,
+        kind: 'info',
+        text: `已批准并继续执行「${getObjectTitle(current)}」：${
+          outcome.outputs.length
+        } 处变更`,
+        durationMs: UNDO_WINDOW_MS,
+        rejectable: true,
+        ...(lines.length > 0 ? { lines } : viewId ? { objectId: viewId } : {}),
+      });
+    }
+    await patchTaskObject(current, taskPatch);
+    showNotice(
+      outcome && outcome.outputs.length > 0 ? 'info' : 'error',
+      outcome && outcome.outputs.length > 0
+        ? `已按保存的计划重放完成（${outcome.outputs.length} 处变更）。`
+        : `任务重放未产生变更：${failure ?? outcome?.corrections[0] ?? '计划为空'}`
+    );
+  };
+
+  /** P0-1 ④：取消待授权任务（status:'failed' + error_message:'用户取消'）。 */
+  const handleCancelTask = async (obj: ShiguangObject) => {
+    const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    const current = normalizeTaskState(latest.payload.status);
+    // 幂等：已 failed 直接提示，不重复写纠正行。
+    if (current === 'failed') {
+      showNotice('info', `「${getObjectTitle(latest)}」已结束，无需重复取消。`);
+      return;
+    }
+    if (current === 'completed') {
+      showNotice('info', `「${getObjectTitle(latest)}」已完成，无法取消。`);
+      return;
+    }
+    await patchTaskObject(latest, buildTaskCancelUpdate(latest.payload));
+    showNotice('info', `已取消任务「${getObjectTitle(latest)}」（用户取消）。`);
+  };
+
+  /** 人工字段写入（含 system SyncOp / UndoBatch 语义）只用于人工操作。 */
+  const patchTaskObject = async (
+    target: ShiguangObject,
+    patch: Record<string, unknown>
+  ) => {
+    const latest = (await repository.getObject(target.object_id)) ?? target;
+    const now = new Date().toISOString();
+    let updated = latest;
+    const ops: SyncOp[] = [];
+    for (const [key, value] of Object.entries(patch)) {
+      if (JSON.stringify(updated.payload[key] ?? null) === JSON.stringify(value ?? null)) {
+        continue;
+      }
+      const op: SyncOp = {
+        op_id: randomId('op'),
+        object_id: updated.object_id,
+        spec_urn: updated.spec_urn,
+        hlc: nextClock(),
+        device_id: syncSettings.device_id,
+        app_id: 'shiguang-web',
+        actor_kind: 'system',
+        op_type: 'set',
+        path: `payload.${key}`,
+        merge_hint: 'lww',
+        value_json: JSON.stringify(value ?? null),
+        created_at: now,
+      };
+      updated = applySyncOp(updated, op).object;
+      ops.push(op);
+    }
+    if (ops.length === 0) return;
+    await repository.putObject(updated);
+    for (const op of ops) await repository.appendOp(op);
+    await refreshObjectSlices(updated.object_id, ops);
+  };
+
+  /**
+   * App 级 agent 执行上下文（批准后续跑用）：单一写路径 + 全量候选
+   * （重放原计划时模型已经给出真实 id，这里不再限制 candidate 白名单；
+   * `pending_plan` 本来就只包含执行过的 steps）。
+   */
+  const buildAppAgentPlanContext = (): AgentPlanContext => ({
+    allowedIds: new Set(objects.map((o) => o.object_id)),
+    listObjects: () => repository.listObjects(),
+    getObject: (objectId) => repository.getObject(objectId),
+    createObject: async ({ specUrn, payload, tags }) => {
+      const created = await createObjectFromPlan(specUrn, payload, tags);
+      return created;
+    },
+    patchObject: async ({ target, payload, tags }) => {
+      const latest = (await repository.getObject(target.object_id)) ?? target;
+      const merged = mergeObjectScopedPayload(latest, payload, tags);
+      const patch: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(merged.payload)) {
+        if (JSON.stringify(latest.payload[key] ?? null) === JSON.stringify(value ?? null)) {
+          continue;
+        }
+        patch[key] = value;
+      }
+      await patchTaskObject(latest, patch);
+      const next = (await repository.getObject(target.object_id)) ?? latest;
+      return { object: next, changed: Object.keys(patch).length > 0 };
+    },
+    createTask: async ({ content, title, tags, permissionScope }) => {
+      const derivedTitle = title?.trim() || content.trim().slice(0, 12) || 'AI 任务';
+      const payload = applySpecCreationDefaults(SPEC_URNS.TASK, {
+        title: derivedTitle,
+        content,
+        status: 'queued',
+        permission_scope: permissionScope ?? 'local_read',
+        requested_by: 'human',
+      });
+      return createObjectFromPlan(SPEC_URNS.TASK, payload, tags);
+    },
+    putRelation: async ({ srcId, dstId, kind }) => {
+      await repository.putRelation({
+        src_id: srcId,
+        dst_id: dstId,
+        kind,
+        actor_kind: 'ai',
+        created_at: new Date().toISOString(),
+      });
+    },
+  });
+
+  /** 批准后重放使用的最小对象创建（同 `createScopedObject` 但无 raw 血缘）。 */
+  const createObjectFromPlan = async (
+    specUrn: string,
+    rawPayload: Record<string, unknown>,
+    tags: string[] = []
+  ): Promise<ShiguangObject> => {
+    const hlc = nextClock();
+    const now = new Date().toISOString();
+    const objectId = randomId('obj');
+    const basePayload =
+      specUrn === SPEC_URNS.NOTE
+        ? buildNotePayload(rawPayload)
+        : applySpecCreationDefaults(specUrn, rawPayload);
+    const payload =
+      specUrn === SPEC_URNS.CONTACT ? withContactReminderDerived(basePayload) : basePayload;
+    const newObj: ShiguangObject = {
+      object_id: objectId,
+      spec_urn: specUrn,
+      schema_version: getSpec(specUrn)?.schema_version ?? '1.0.0',
+      raw_entry_ids: [],
+      tags,
+      privacy: { local_only: false, allow_vector: true },
+      payload,
+      field_locks: {},
+      version_hlc: hlc,
+      created_at: now,
+      updated_at: now,
+    };
+    const op: SyncOp = {
+      op_id: randomId('op'),
+      object_id: objectId,
+      spec_urn: specUrn,
+      hlc,
+      device_id: syncSettings.device_id,
+      app_id: 'shiguang-web',
+      actor_kind: 'human',
+      op_type: 'set',
+      path: 'payload',
+      merge_hint: 'lww',
+      value_json: JSON.stringify(payload),
+      created_at: now,
+    };
+    await Promise.all([repository.putObject(newObj), repository.appendOp(op)]);
+    await refreshObjectSlices(objectId, [op]);
+    return newObj;
   };
 
   const handlePromoteIdeaToNote = async (obj: ShiguangObject) => {
@@ -4594,9 +5064,14 @@ export default function App() {
   const currentNavLabel = findNavEntry(view)?.label ?? '记录';
   const CurrentNavIcon = findNavEntry(view)?.icon ?? Layers;
 
-  /** AI 回答卡（ADR-004 §2 answer 契约）：仅依附于它所属的对象展示。 */
-  const renderScopeAnswerCard = (objectId: string | null | undefined) => {
-    if (!scopeAnswer || !objectId || scopeAnswer.objectId !== objectId) return null;
+  /**
+   * AI 回答卡（ADR-004 §2 answer 契约 / P0-2 ①）：回答是**独立产物**，
+   * home / type / search / object 四个作用域都渲染同一张卡，不再要求 objectId。
+   * `scopeFilter` 只用来避免作用域之间的卡串台（null = 不限制）。
+   */
+  const renderScopeAnswerCard = (scopeFilter?: AnswerCardScope | null) => {
+    if (!scopeAnswer) return null;
+    if (scopeFilter && scopeAnswer.scope !== scopeFilter) return null;
     return (
       <div
         role="status"
@@ -4606,7 +5081,7 @@ export default function App() {
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-1.5 text-xs font-medium text-accent min-w-0">
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">AI 回答 · 「{scopeAnswer.objectTitle}」</span>
+            <span className="truncate">AI 回答{scopeAnswer.title ? ` · ${scopeAnswer.title}` : ''}</span>
           </div>
           <button
             type="button"
@@ -4620,7 +5095,9 @@ export default function App() {
         <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-ink">{scopeAnswer.answer}</p>
         {scopeAnswer.citations && scopeAnswer.citations.length > 0 && (
           <div className="mt-2 border-t border-accent/20 pt-2" aria-label="回答依据">
-            <div className="text-xs font-medium text-accent">依据</div>
+            <div className="text-xs font-medium text-accent">
+              依据 {scopeAnswer.citations.length} 条
+            </div>
             <ul className="mt-1 space-y-1">
               {scopeAnswer.citations.map((citation) => {
                 const target = objectsById[citation.object_id];
@@ -4658,6 +5135,14 @@ export default function App() {
               })}
             </ul>
           </div>
+        )}
+        {scopeAnswer.dropped > 0 && (
+          <p
+            className="mt-2 border-t border-accent/20 pt-2 text-[11px] text-status-warning"
+            aria-label="未通过校验的引用"
+          >
+            {scopeAnswer.dropped} 条引用未通过校验
+          </p>
         )}
         {scopeAnswer.changedSummary && (
           <p className="mt-2 border-t border-accent/20 pt-2 text-xs text-ink-muted">
@@ -4707,6 +5192,7 @@ export default function App() {
             onSaveTags={handleSaveTags}
             onPromoteIdeaToNote={handlePromoteIdeaToNote}
             onApproveTask={handleApproveTask}
+            onCancelTask={handleCancelTask}
             onReparseObject={handleReparseObject}
               reparseBusy={Boolean(
                 selectedObject.raw_entry_ids?.[0] &&
@@ -4722,7 +5208,7 @@ export default function App() {
         </div>
         </div>
         <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
-          {renderScopeAnswerCard(selectedObject.object_id)}
+          {renderScopeAnswerCard('object')}
           <ScopeComposer
             scope={{
               kind: 'object',
@@ -4956,6 +5442,7 @@ export default function App() {
             onSelect={(o) => openObjectById(o.object_id)}
             onBack={() => setSelectedObjectId(null)}
             onApproveTask={handleApproveTask}
+            onCancelTask={handleCancelTask}
             onSetState={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
             onSaveField={applyHumanFieldPatch}
             onSaveTags={handleSaveTags}
@@ -5042,11 +5529,10 @@ export default function App() {
         </div>
         </div>
         <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
-          {renderScopeAnswerCard(
-            selectedObject && selectedObject.spec_urn === typeSpec && view === paneView
-              ? selectedObject.object_id
-              : null
-          )}
+          {/* 类型页里打开了对象详情时，回答卡归 'object'；切换页签则归 'type'。 */}
+          {renderScopeAnswerCard('object')}
+          {!(selectedObject && selectedObject.spec_urn === typeSpec && view === paneView) &&
+            renderScopeAnswerCard('type')}
           <ScopeComposer
             scope={
               selectedObject && selectedObject.spec_urn === typeSpec && view === paneView
@@ -5175,6 +5661,7 @@ export default function App() {
               </div>
             ) : view === 'capture' ? (
               <div className="w-full max-w-2xl mx-auto">
+                {renderScopeAnswerCard('home')}
                 <ScopeComposer
                   scope={{ kind: 'home' }}
                   mentionCandidates={mentionCandidates}
@@ -5222,6 +5709,7 @@ export default function App() {
                       onSelectObject={(o) => openObjectById(o.object_id)}
                       onRebuildIndex={handleRebuildIndex}
                     />
+                    {renderScopeAnswerCard('search')}
                     <ScopeComposer
                       scope={{ kind: 'search' }}
                       draftValue={searchQuery}
