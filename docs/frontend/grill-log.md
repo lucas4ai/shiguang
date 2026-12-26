@@ -124,14 +124,14 @@
 | `mainstream-alignment.md:146-148` | 3 条「⚠️ 需 owner 拍板」 | 3 条「✅ 已拍板（grill-log）」 | 见 §2 Q57 |
 | `backend-frontend-parity.md §2 E17` | 「❌ 未接通」 | 「明确不接 UI（运维专用）」 | `api-contract.md:17` 已标注；`/api/ai/providers` 覆盖用户需求 |
 | `backend-frontend-parity.md §4 R1` | 「ADR-007 声称有 handleCancelTask，与代码不符」 | 补充「ADR-007 描述的是目标态；另加两条更严重证据：`plannedSteps: []` 使计划判据永久失效、取消按钮渲染条件恒真」 | 抽查 `TaskDetailView.tsx:399` |
-| `object-ui-contract.md §4.4` | 「首页 composer 垂直居中」 | 「输入列子项 `shrink-0`；空态列居中、有事实列顶排」 | D1 + R6 |
-| `object-ui-contract.md §4.2` | 「Enter 提交」 | 「`Enter` 提交 / `Shift+Enter` 换行 / 保留 `⌘/Ctrl+Enter`」 | R7 |
-| `object-ui-contract.md §8 验收清单` | 「首页 composer 垂直居中」 | 同步新措辞 | R6 |
-| `AGENTS.md:41` | 「`ScopeComposer` 在视口内垂直居中」 | 「是输入列的最后成员且 `shrink-0`；空态列居中、有事实列顶排」 | R6 |
+| `object-ui-contract.md §4.4` | 「首页 composer 垂直居中」 | 「输入列子项 `shrink-0`；空态列居中、有事实列顶排」 | D1 + Q11 |
+| `object-ui-contract.md §4.2` | 「Enter 提交」 | 「`Enter` 提交 / `Shift+Enter` 换行 / 保留 `⌘/Ctrl+Enter`」 | Q12 |
+| `object-ui-contract.md §8 验收清单` | 「首页 composer 垂直居中」 | 同步新措辞 | Q11 |
+| `AGENTS.md:41` | 「`ScopeComposer` 在视口内垂直居中」 | 「是输入列的最后成员且 `shrink-0`；空态列居中、有事实列顶排」 | Q11 |
 | `object-api-contract.md:296/396/427/495/505` | 「到点提醒调度未实现 / 无提醒调度模块」 | 「客户端 pass 已实现（ADR-015），有意不做后台定时器 / 系统通知」 | `src/App.tsx:1331-1339`、`dueReminders.ts:186` |
 | `adr/007:610` | 「`handleCancelTask` 存在、批准恢复观察回路」 | 追加「2026-12-26 实现偏差说明」+ 指向 ADR-018 / P0-1 | Q45/Q46 |
 | `adr/004:90/126`、`qa/test-plan.md:174` | 「8 条内置规则」 | 「10 条」 | `intentRules.ts` 10 个 `builtin_*` |
-| `docs/api-contract.md:17` | `/api/health` 调用方「运维健康探测」 | 「运维 / 部署自检专用，不接 UI」 | R11 |
+| `docs/api-contract.md:17` | `/api/health` 调用方「运维健康探测」 | 「运维 / 部署自检专用，不接 UI」 | Q16 |
 
 ## 4. 明确不做（拷问中二次确认的边界）
 
