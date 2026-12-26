@@ -71,9 +71,7 @@ export interface CalendarProps {
   onCursorChange: (cursor: CalendarCursor) => void;
   /** Grid announces itself with this label (e.g. `待办月历`). */
   ariaLabel: string;
-  /** Called when the user presses `Enter` on a cell body (open object). */
-  onSelectItem?: (obj: ShiguangObject) => void;
-  /** Called with the currently focused item when `Enter` is pressed. */
+  /** Called with the focused item when `Enter` is pressed on a chip row (open object). */
   onOpenFocused?: (obj: ShiguangObject) => void;
 }
 
@@ -151,13 +149,16 @@ export function Calendar({
   const selectedItems = selectedKey ? monthItems.get(selectedKey) ?? source.itemsOn(selectedKey) : [];
   const selectedDate = selectedKey ? dayKeyToDate(selectedKey) : null;
 
+  // Screen-reader announcement announced once per month toggle (C8):
+  // `2026 年 3 月，共 18 项条目` — not per-cell.
+  const monthAnnouncement = `${cursor.year} 年 ${cursor.month + 1} 月，本月共 ${monthCount} 项条目`;
+
   return (
-    <div
-      className="space-y-4"
-      onKeyDown={handleGridKeyDown}
-      aria-live="polite"
-      aria-atomic="true"
-    >
+    <div className="space-y-4" onKeyDown={handleGridKeyDown}>
+      {/* SR: announces the month summary once on cursor change (polite). */}
+      <div role="status" aria-live="polite" className="sr-only">
+        {monthAnnouncement}
+      </div>
       {/* Month navigation */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-1">
