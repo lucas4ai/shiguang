@@ -160,8 +160,10 @@ export function buildAnswerCardState(input: {
   objectId?: string | null;
   changedSummary?: string;
 }): AnswerCardState | null {
-  const answer = (input.resolved.text ?? '').trim();
-  if (!answer) return null;
+  const clean = (input.resolved.text ?? '').trim();
+  if (!clean) return null;
+  // P0-7：渲染前统一过一次敏感原文拦截（纯函数，只影响正文，不动 citations）。
+  const answer = redactSensitiveAnswer(clean).text;
   return {
     scope: input.scope,
     title: input.title.trim(),
@@ -171,4 +173,47 @@ export function buildAnswerCardState(input: {
     objectId: input.objectId ?? null,
     ...(input.changedSummary ? { changedSummary: input.changedSummary } : {}),
   };
+}
+
+// ---------------------------------------------------------------------------
+// 敏感原文二次拦截（P0-7）
+// ---------------------------------------------------------------------------
+
+/** 命中后用于替换的占位文案（保留语义，不复述原文）。 */
+export const SENSITIVE_ANSWER_MASK = '[已屏蔽敏感号码]';
+
+/** 16–19 位连续数字（可带空格 / 短横线分隔），命中即视为疑似银行卡 / 证件号。 */
+const LONG_DIGIT_RUN = /\d(?:[ -]?\d){15,18}/g;
+/** 15 / 18 位身份证：17 位数字 + 校验位（X）。 */
+const ID_CARD = /\b\d{17}[\dXx]\b/g;
+/** 独立 16 位纯数字（银行卡常见长度）。 */
+const BANK_CARD = /\b\d{16}\b/g;
+
+/**
+ * 回答正文敏感原文二次拦截（P0-7，确定性要求）：
+ *
+ * 模型已被提示词要求不复述证件号 / 银行卡号 / 密码 / 验证码，但**不能只靠提示词**
+ * —— 渲染前再做一次纯函数拦截，把 16–19 位连续数字（含空格 / 短横线）替换成
+ * `[已屏蔽敏感号码]`，避免大段数字原样上屏。
+ *
+ * 只处理「看起来像卡号 / 证件号」的长数字串：年份、金额、手机号（≤11 位）、
+ * 13 位毫秒时间戳（≤15 位）不受影响。纯函数（不修改入参）。
+ */
+export function redactSensitiveAnswer(text: string): {
+  text: string;
+  redacted: number;
+} {
+  if (!text) return { text: '', redacted: 0 };
+  let redacted = 0;
+  const replace = () => {
+    redacted += 1;
+    return SENSITIVE_ANSWER_MASK;
+  };
+  let next = text.replace(ID_CARD, replace).replace(BANK_CARD, replace).replace(LONG_DIGIT_RUN, replace);
+  // 连续替换可能产生重复占位（如 18 位身份证先命中再被长串命中）→ 合并相邻占位。
+  next = next.replace(
+    new RegExp(`(?:${SENSITIVE_ANSWER_MASK.replace(/[[\]]/g, '\\$&')}\\s*){2,}`, 'g'),
+    SENSITIVE_ANSWER_MASK
+  );
+  return { text: next, redacted };
 }

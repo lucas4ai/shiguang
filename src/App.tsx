@@ -162,6 +162,7 @@ import { getExtractedText } from './services/docParseClient';
 import {
   buildAnswerCardState,
   collectAnswerAllowedIds,
+  redactSensitiveAnswer,
   resolveClientAnswer,
   type AnswerCardScope,
   type AnswerCardState,
@@ -2405,7 +2406,11 @@ export default function App() {
         }
         if (resolvedAnswer.text && items.length === 0) {
           // 非 object 作用域的顶层 answer（如跨对象操作的规范命令句式）直接提示给用户。
-          return { affectedIds, kind: 'info', message: resolvedAnswer.text };
+          return {
+            affectedIds,
+            kind: 'info',
+            message: redactSensitiveAnswer(resolvedAnswer.text).text,
+          };
         }
         if (rawItemsCount > 0 && items.length === 0) {
           return {
@@ -2752,7 +2757,14 @@ export default function App() {
         }
       }
       await refreshState();
-      return { outcome: { affectedIds: [], kind: 'info', message: resolvedAnswer.text } };
+      return {
+        outcome: {
+          affectedIds: [],
+          kind: 'info',
+          // P0-7：跨对象顶层 answer 也会上屏，同样做一次敏感原文拦截。
+          message: redactSensitiveAnswer(resolvedAnswer.text).text,
+        },
+      };
     }
 
     // 对象局部更新原语（patch_object / set_reminder）：mergeObjectScopedPayload

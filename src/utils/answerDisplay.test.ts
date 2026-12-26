@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildAnswerCardState,
   collectAnswerAllowedIds,
+  redactSensitiveAnswer,
   resolveClientAnswer,
 } from './answerDisplay';
 
@@ -207,4 +208,58 @@ test('buildAnswerCardState：正文为空 → null；四个作用域共用同一
   assert.equal(card!.dropped, 0);
   assert.equal(card!.objectId, null);
   assert.equal(card!.changedSummary, '新增待办「买水」');
+});
+
+test('redactSensitiveAnswer：16–19 位卡号 / 18 位身份证被屏蔽（保留结论，不复述原文）', () => {
+  const card = redactSensitiveAnswer('你的银行卡 6222 0000 1111 2222 已绑定。');
+  assert.ok(!/\d(?:[ -]?\d){15,18}/.test(card.text));
+  assert.match(card.text, /\[已屏蔽敏感号码\]/);
+  assert.match(card.text, /已绑定/);
+  assert.equal(card.redacted, 1);
+
+  const compact = redactSensitiveAnswer('卡号 6222000011112222，尾号 2222。');
+  assert.equal(compact.text, '卡号 [已屏蔽敏感号码]，尾号 2222。');
+
+  const id = redactSensitiveAnswer('身份证 110105199003071234 已登记。');
+  assert.ok(!id.text.includes('110105199003071234'));
+  assert.match(id.text, /\[已屏蔽敏感号码\]/);
+  assert.match(id.text, /已登记/);
+
+  const idX = redactSensitiveAnswer('身份证 11010519900307123X 已登记。');
+  assert.ok(!/11010519900307123X/i.test(idX.text));
+  assert.match(idX.text, /\[已屏蔽敏感号码\]/);
+});
+
+test('redactSensitiveAnswer：时间戳 / 金额 / 手机号 / 短数字不误伤', () => {
+  for (const text of [
+    '生成于 2026-12-26T10:00:00+08:00（毫秒 1766714400000）。',
+    '金额 145.00 CNY，共 3 期。',
+    '手机号 13800000000 已经存档。',
+    '订单号 A1B2C3 已发货。',
+    '共 6 个对象都标记完成。',
+  ]) {
+    const out = redactSensitiveAnswer(text);
+    assert.equal(out.text, text);
+    assert.equal(out.redacted, 0);
+  }
+});
+
+test('redactSensitiveAnswer：纯函数，不修改入参；空串直接返回', () => {
+  const input = '卡号 6222000011112222';
+  const out = redactSensitiveAnswer(input);
+  assert.equal(input, '卡号 6222000011112222');
+  assert.notEqual(out.text, input);
+  assert.deepEqual(redactSensitiveAnswer(''), { text: '', redacted: 0 });
+});
+
+test('buildAnswerCardState：渲染前调用 redactSensitiveAnswer（卡内正文不含长数字）', () => {
+  const card = buildAnswerCardState({
+    scope: 'object',
+    title: '账单 · 信用卡',
+    resolved: resolveClientAnswer('这张卡 6222000011112222 已过期。', []),
+    objectId: 'obj_1',
+  });
+  assert.ok(card);
+  assert.ok(!/\d(?:[ -]?\d){15,18}/.test(card!.answer));
+  assert.match(card!.answer, /\[已屏蔽敏感号码\]/);
 });
