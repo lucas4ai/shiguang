@@ -32,6 +32,7 @@ import {
   PRIORITY_LABELS,
   TASK_STATE_LABELS,
   TODO_STATUS_LABELS,
+  formatMonthDay,
   formatShortTime,
   getSpecLabel,
 } from '../utils/format';
@@ -111,6 +112,18 @@ function statusFacetLabel(specUrn: string, rawValue: string): string {
   }
 }
 
+/**
+ * 日期筛选面（P2-7 ①）：统一走 `Intl.DateTimeFormat`（`formatMonthDay`），
+ * 与 `formatShortTime` 同一口径，不再手写 padStart 拼接。
+ * `YYYY-MM-DD` 纯日期串按原样取月日（不经过时区换算，避免东八区回退一天）。
+ */
+function formatFacetDate(rawValue: string): string | null {
+  const plainDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rawValue);
+  if (plainDate) return `${plainDate[2]}-${plainDate[3]}`;
+  const date = new Date(rawValue);
+  return Number.isNaN(date.getTime()) ? null : formatMonthDay(date);
+}
+
 function formatFacet(specUrn: string, key: string, rawValue: string): string | null {
   if (key === 'spec') return null;
   if (key === 'status') return statusFacetLabel(specUrn, rawValue);
@@ -119,22 +132,14 @@ function formatFacet(specUrn: string, key: string, rawValue: string): string | n
   if (key === 'permission_scope') return `权限 ${rawValue}`;
   if (key === 'all_day') return rawValue === 'true' ? '全天' : null;
   if (key === 'start_at') {
-    const d = new Date(rawValue);
-    return Number.isNaN(d.getTime())
-      ? `开始 ${rawValue}`
-      : `开始 ${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const day = formatFacetDate(rawValue);
+    return day ? `开始 ${day}` : `开始 ${rawValue}`;
   }
   if (key === 'birthday') return `生日 ${rawValue.slice(5)}`;
   if (key === 'due_at') {
     const prefix = specUrn === SPEC_URNS.BILL ? '扣款' : '截止';
-    if (/^\d{4}-\d{2}-\d{2}$/.test(rawValue)) {
-      return `${prefix} ${rawValue.slice(5)}`;
-    }
-    const d = new Date(rawValue);
-    if (!Number.isNaN(d.getTime())) {
-      return `${prefix} ${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-    return `${prefix} ${rawValue}`;
+    const day = formatFacetDate(rawValue);
+    return `${prefix} ${day ?? rawValue}`;
   }
   return rawValue;
 }
@@ -369,7 +374,7 @@ export function SearchView({
         )}
 
         <div
-          className={`relative flex items-center rounded-full border bg-surface transition-all duration-150 ${
+          className={`relative flex items-center rounded-full border bg-surface transition-[border-color,box-shadow] duration-150 ${
             inputFocused
               ? 'border-accent/70 ring-4 ring-accent/12'
               : 'border-line hover:border-line-strong'
@@ -564,6 +569,10 @@ export function SearchView({
                         <img
                           src={firstThumb.data_url}
                           alt={doc.title}
+                          width={640}
+                          height={112}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="h-28 w-full rounded-lg object-cover border border-line bg-surface-muted"
                         />
@@ -633,7 +642,7 @@ export function SearchView({
 
           {historyOnlyCount > 0 && !includeHistory && (
             <p className="text-xs text-ink-muted">
-              另有 {historyOnlyCount} 条命中来自已改写的原始输入？
+              另有 {historyOnlyCount} 条命中来自已改写的原始输入。
               <button
                 type="button"
                 onClick={() => setIncludeHistory(true)}
@@ -834,6 +843,10 @@ export function SearchView({
                           <img
                             src={firstThumb.data_url}
                             alt={doc.title}
+                            width={64}
+                            height={64}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-16 h-16 rounded-lg object-cover border border-line"
                           />

@@ -4,7 +4,6 @@ import {
   Download,
   Trash2,
   ShieldOff,
-  GitBranch,
   RefreshCw,
   ArrowRight,
   Copy,
@@ -45,7 +44,6 @@ export interface ObjectMetaPanelProps {
   onSaveTags?: (obj: ShiguangObject, tags: string[]) => Promise<void>;
   onToggleFieldLock: (obj: ShiguangObject, fieldPath: string) => Promise<void>;
   onReparseRaw: (raw: RawEntry) => Promise<void>;
-  onSimulateAIMerge: (obj: ShiguangObject) => Promise<string>;
   onSoftDelete: (obj: ShiguangObject) => Promise<void>;
   onRestore: (obj: ShiguangObject) => Promise<void>;
   onPurge: (obj: ShiguangObject) => Promise<void>;
@@ -111,7 +109,6 @@ export function ObjectMetaPanel({
   onSaveTags,
   onToggleFieldLock,
   onReparseRaw,
-  onSimulateAIMerge,
   onSoftDelete,
   onRestore,
   onPurge,
@@ -119,11 +116,9 @@ export function ObjectMetaPanel({
 }: ObjectMetaPanelProps) {
   const [tab, setTab] = useState<MetaTab>('envelope');
   const [copied, setCopied] = useState(false);
-  const [mergeFeedback, setMergeFeedback] = useState<string | null>(null);
   const [confirmPurge, setConfirmPurge] = useState(false);
 
   useEffect(() => {
-    setMergeFeedback(null);
     setConfirmPurge(false);
     setCopied(false);
   }, [obj.object_id]);
@@ -163,11 +158,6 @@ export function ObjectMetaPanel({
     } catch {
       setCopied(false);
     }
-  };
-
-  const handleSimulate = async () => {
-    const message = await onSimulateAIMerge(obj);
-    setMergeFeedback(message);
   };
 
   return (
@@ -489,22 +479,6 @@ export function ObjectMetaPanel({
 
         {tab === 'ops' && (
           <>
-            <Section title="合并护栏验证">
-              <button
-                type="button"
-                onClick={handleSimulate}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-2.5 py-1.5 text-[11px] font-medium text-ink hover:bg-surface-muted transition-colors"
-              >
-                <GitBranch className="w-3 h-3" />
-                测试 AI 补丁合并
-              </button>
-              {mergeFeedback && (
-                <p className="rounded-md bg-surface-muted px-2.5 py-2 text-[11px] leading-relaxed text-ink-secondary">
-                  {mergeFeedback}
-                </p>
-              )}
-            </Section>
-
             <Section title="同步操作日志" hint={`${linkedOps.length} 条`}>
               {linkedOps.length === 0 ? (
                 <p className="text-[11px] text-ink-muted">暂无字段变更日志。</p>

@@ -27,6 +27,7 @@ import {
   getSpecLabel,
   triggerFileDownload,
 } from '../../utils/format';
+import { UNDO_WINDOW_MS } from '../../utils/undoBatch';
 import type {
   AiDebugLog,
   DebugLogVerdict,
@@ -41,6 +42,8 @@ export interface AiDebugLogPanelProps {
   objectsById: Record<string, ShiguangObject>;
   onReload: () => Promise<void>;
   onDeleteLog: (logId: string) => Promise<void>;
+  /** 删除后的撤销窗口（P2-7 ⑤）：把原行写回，30s 内可一键恢复。 */
+  onRestoreLog: (log: AiDebugLog) => Promise<void>;
   onClearLogs: () => Promise<void>;
   onSaveFeedback: (
     logId: string,
@@ -116,6 +119,7 @@ export function AiDebugLogPanel({
   objectsById,
   onReload,
   onDeleteLog,
+  onRestoreLog,
   onClearLogs,
   onSaveFeedback,
   onSelectObject,
@@ -128,6 +132,8 @@ export function AiDebugLogPanel({
   const [confirmClear, setConfirmClear] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /** 单条删除的撤销窗口（P2-7 ⑤）：删除立即生效 + toast「撤销」保持一致性。 */
+  const [undo, setUndo] = useState<{ log: AiDebugLog; timer: number } | null>(null);
 
   // 打开面板时拉一次最新行（提交路径写完就刷新，这里兜住跨页签的情况）。
   useEffect(() => {
@@ -145,10 +151,15 @@ export function AiDebugLogPanel({
     onFocusHandled?.();
     // 等列表渲染出来再滚动；元素用 data 属性定位（不引入额外 ref 表）。
     const handle = setTimeout(() => {
-      const node = document.querySelector(
+      const node = document.querySelector<HTMLElement>(
         `[data-ai-debug-log-row="${focusLogId}"]`
       );
-      node?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      // P2-7 ⑦：`scrollIntoView` 尊重 `prefers-reduced-motion`（不强制平滑滚动）。
+      const reduceMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      node?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
     }, 0);
     return () => clearTimeout(handle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -188,12 +199,38 @@ export function AiDebugLogPanel({
     }
   };
 
+  // 撤销窗口到期（或组件卸载）后清掉可恢复的快照。
+  useEffect(() => {
+    if (!undo) return;
+    return () => window.clearTimeout(undo.timer);
+  }, [undo]);
+
   const handleDelete = async (logId: string) => {
+    const target = logs.find((log) => log.log_id === logId);
     setBusy(true);
     try {
       await onDeleteLog(logId);
       if (expandedId === logId) setExpandedId(null);
+      // P2-7 ⑤：删除不再「无确认也无撤销」；只有还拿得到原行时才开撤销窗口。
+      if (target) {
+        if (undo) window.clearTimeout(undo.timer);
+        const timer = window.setTimeout(() => setUndo(null), UNDO_WINDOW_MS);
+        setUndo({ log: target, timer });
+      }
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undo) return;
+    window.clearTimeout(undo.timer);
+    setBusy(true);
+    try {
+      await onRestoreLog(undo.log);
+      setNotice('已恢复该条 AI 调试日志。');
+    } finally {
+      setUndo(null);
       setBusy(false);
     }
   };
@@ -278,7 +315,41 @@ export function AiDebugLogPanel({
       </div>
 
       {notice && (
-        <p className="rounded-md bg-accent-soft px-3.5 py-2 text-xs text-accent">{notice}</p>
+        <p role="status" className="rounded-md bg-accent-soft px-3.5 py-2 text-xs text-accent">
+          {notice}
+        </p>
+      )}
+
+      {/* 单条删除的撤销窗口（P2-7 ⑤）：删除立即生效，30s 内可一键恢复原行。 */}
+      {undo && (
+        <p
+          role="status"
+          data-ai-debug-log-undo
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-strong bg-surface-muted px-3.5 py-2 text-xs text-ink-secondary"
+        >
+          <span className="min-w-0 truncate">已删除「{summarizeDebugInput(undo.log)}」</span>
+          <span className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              data-ai-debug-log-undo-confirm
+              onClick={() => void handleUndoDelete()}
+              disabled={busy}
+              className="rounded-md border border-line-strong bg-surface px-2.5 py-1 font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+            >
+              撤销
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                window.clearTimeout(undo.timer);
+                setUndo(null);
+              }}
+              className="text-ink-muted hover:text-ink transition-colors"
+            >
+              好
+            </button>
+          </span>
+        </p>
       )}
 
       {!enabled && (

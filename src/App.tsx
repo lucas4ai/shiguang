@@ -18,6 +18,7 @@ import {
   Settings,
   Sparkles,
   Sun,
+  Trash2,
   Users,
   Wallet,
   X,
@@ -220,6 +221,7 @@ import { SearchView } from './features/SearchView';
 import { HistoryView } from './features/HistoryView';
 import { TodoView } from './features/TodoView';
 import { SettingsView } from './features/SettingsView';
+import { TrashView } from './components/shared/TrashView';
 import { randomId } from './utils/crypto';
 import { recordSearchTerm } from './utils/searchHistory';
 import {
@@ -293,10 +295,12 @@ type NavView =
   | 'objects'
   | 'search'
   | 'history'
+  /** 回收站（P2-9）：侧栏「工具」分组下的独立页面，30 天内可恢复。 */
+  | 'trash'
   | 'settings'
   | `custom:${string}`;
 
-type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'settings'>;
+type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'trash' | 'settings'>;
 
 /** 侧边栏图标按 id 映射（一级项与二级对象类型共用一张表）。 */
 const NAV_ICON_BY_ID: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -304,6 +308,7 @@ const NAV_ICON_BY_ID: Record<string, React.ComponentType<{ className?: string }>
   objects: Layers,
   search: Search,
   history: History,
+  trash: Trash2,
   settings: Settings,
   todo: CheckSquare,
   note: FileText,
@@ -323,6 +328,7 @@ const INITIAL_VIEW_IDS = new Set<string>([
   'objects',
   'search',
   'history',
+  'trash',
   'settings',
 ]);
 
@@ -787,6 +793,15 @@ export default function App() {
     await repository.deleteAiDebugLog(logId);
     await reloadDebugLogs();
   }, [reloadDebugLogs]);
+
+  /** P2-7 ⑤：单条日志删除后的撤销窗口——把原行原样写回（保留 log_id / 反馈）。 */
+  const handleRestoreDebugLog = useCallback(
+    async (log: AiDebugLog) => {
+      await repository.putAiDebugLog(log);
+      await reloadDebugLogs();
+    },
+    [reloadDebugLogs]
+  );
 
   const handleClearDebugLogs = useCallback(async () => {
     await repository.clearAiDebugLogs();
@@ -4780,54 +4795,6 @@ export default function App() {
     await refreshObjectSlices(updated.object_id);
   };
 
-  const handleSimulateAIMerge = async (obj: ShiguangObject): Promise<string> => {
-    const hlc = nextClock();
-    const now = new Date().toISOString();
-    const aiOpTitle: SyncOp = {
-      op_id: randomId('op'),
-      object_id: obj.object_id,
-      spec_urn: obj.spec_urn,
-      hlc,
-      device_id: 'ai_worker',
-      app_id: 'shiguang-triage',
-      actor_kind: 'ai',
-      op_type: 'set',
-      path: 'payload.title',
-      merge_hint: 'lww',
-      value_json: JSON.stringify('[AI建议改写] 自动重命名标题'),
-      created_at: now,
-    };
-
-    const result = applySyncOp(obj, aiOpTitle);
-    if (!result.applied && result.reason === 'blocked_by_human_lock') {
-      return '护栏生效：payload.title 已被人工锁定，AI 写入补丁被拒绝，保留了人工内容。';
-    }
-
-    // Also try appending a new tag (always safe via append union!)
-    const tagOp: SyncOp = {
-      op_id: randomId('op'),
-      object_id: obj.object_id,
-      spec_urn: obj.spec_urn,
-      hlc: nextClock(),
-      device_id: 'ai_worker',
-      app_id: 'shiguang-triage',
-      actor_kind: 'ai',
-      op_type: 'add',
-      path: 'tags',
-      merge_hint: 'append',
-      value_json: JSON.stringify(['AI补全标签']),
-      created_at: now,
-    };
-    const nextObj = applySyncOp(result.object, tagOp).object;
-    await repository.putObject(nextObj);
-    await repository.appendOp(aiOpTitle);
-    await repository.appendOp(tagOp);
-    await refreshObjectSlices(obj.object_id, [aiOpTitle, tagOp]);
-    return result.applied
-      ? '该标题尚未人工锁定，AI 补丁已按 LWW 合并（并追加了新标签）。点击标题旁的锁图标即可开启保护。'
-      : `合并结果：${result.reason}`;
-  };
-
   const handleReparseRaw = async (raw: RawEntry) => {
     setReparseBusyId(raw.raw_id);
     // ADR-014：偏好块只注入每轮上下文（重解析同样算一轮），并记录实际注入的 id。
@@ -4967,11 +4934,42 @@ export default function App() {
     return { conflicts: merged.conflicts };
   };
 
+  /**
+   * 删除 = 立即执行 + 30s 可恢复（P2-9）。
+   *
+   * 口径（mainstream-alignment：「删除即进回收站 + ⌘Z」）：
+   * - 不再先弹确认：点删除就落 `deleted_at` 墓碑，列表与检索里立刻消失；
+   * - 同一次删除写成一个 UndoBatch（`undoBatchesRef`），toast「恢复」与 `⌘Z`
+   *   走的是同一个批次，回滚语义与提交后的「拒绝」完全一致；
+   * - 30 天后墓碑从设置页 / 回收站页不可再恢复，只能彻底删除（`handlePurge`）。
+   */
   const handleSoftDelete = async (obj: ShiguangObject) => {
-    await softDeleteObject(obj, undefined, null);
-    setMetaOpen(false);
-    setTocOpen(false);
-    showNotice('info', '已写入 deleted_at 软删除墓碑并移出检索索引。');
+    const batch = createUndoBatch({ id: randomId('undo'), text: '', blobs: [] });
+    try {
+      // 删除立即生效（落 deleted_at 墓碑 + 移出检索），同时把 BEFORE 快照记进
+      // 同一个 UndoBatch：toast「恢复」与 ⌘Z 都走 `handleRejectToast` 那条回滚路径。
+      await recordUndoRelationSnapshot(repository, batch);
+      await softDeleteObject(obj, undefined, null, 'human', batch);
+      await finalizeUndoBatch(repository, batch);
+      undoBatchesRef.current.set(batch.id, batch);
+      setMetaOpen(false);
+      setTocOpen(false);
+      pushToast({
+        id: batch.id,
+        kind: 'info',
+        text: `已删除「${getObjectTitle(obj)}」· 30 天内可在「回收站」找回，或按 ⌘Z 撤回。`,
+        durationMs: UNDO_WINDOW_MS,
+        rejectable: true,
+        objectId: obj.object_id,
+      });
+    } catch (err) {
+      await refreshState();
+      pushToast({
+        kind: 'error',
+        text: `删除失败：${err instanceof Error ? err.message : String(err)}`,
+        durationMs: 6000,
+      });
+    }
   };
 
   const handleRestore = async (obj: ShiguangObject) => {
@@ -6004,6 +6002,19 @@ export default function App() {
                   </KeepAlivePane>
                 )}
 
+                {visitedViews.includes('trash') && (
+                  <KeepAlivePane active={view === 'trash'} className="w-full min-w-0">
+                    <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">
+                      <TrashView
+                        deletedObjects={deletedObjects}
+                        onRestore={handleRestore}
+                        onPurge={handlePurge}
+                        onOpenObject={(objectId: string) => void openObjectById(objectId)}
+                      />
+                    </div>
+                  </KeepAlivePane>
+                )}
+
                 {visitedViews.includes('settings') && (
                   <KeepAlivePane
                     active={view === 'settings'}
@@ -6033,7 +6044,7 @@ export default function App() {
                       onImportJSON={handleImportJSON}
                       onResetSeed={handleResetSeed}
                       deletedObjects={deletedObjects}
-                      onRestoreObject={handleRestore}
+                      onOpenTrash={() => navigateView('trash')}
                       customSpecs={customSpecs}
                       customSpecObjectCounts={customSpecObjectCounts}
                       onCreateCustomSpec={handleCreateCustomSpec}
@@ -6044,6 +6055,7 @@ export default function App() {
                       objectsById={objectsById}
                       onReloadDebugLogs={reloadDebugLogs}
                       onDeleteDebugLog={handleDeleteDebugLog}
+                      onRestoreDebugLog={handleRestoreDebugLog}
                       onClearDebugLogs={handleClearDebugLogs}
                       onSaveDebugFeedback={handleSaveDebugFeedback}
                       onOpenObjectById={(objectId) => void openObjectById(objectId)}
@@ -6106,7 +6118,6 @@ export default function App() {
               onClose={() => setMetaOpen(false)}
               onSaveField={applyHumanFieldPatch}
               onSaveTags={handleSaveTags}
-              onSimulateAIMerge={handleSimulateAIMerge}
               onReparseRaw={handleReparseRaw}
               onSoftDelete={handleSoftDelete}
               onRestore={handleRestore}

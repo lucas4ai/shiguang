@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DatabaseZap, Download, RefreshCw, Upload, RotateCcw, Sun, Moon } from 'lucide-react';
+import {
+  ChevronRight,
+  DatabaseZap,
+  Download,
+  RefreshCw,
+  Upload,
+  RotateCcw,
+  Sun,
+  Moon,
+} from 'lucide-react';
 import {
   DEFAULT_EMBEDDING_SETTINGS,
   EMBEDDING_PROVIDER_LABELS,
@@ -22,7 +31,7 @@ import {
   transcribeAudio,
   type AIEngineDescription,
 } from '../services/aiClient';
-import { PERMISSION_LABELS, formatFullTime, getObjectTitle, getSpecLabel } from '../utils/format';
+import { formatFullTime } from '../utils/format';
 import { CustomObjectPanel } from './custom/CustomObjectPanel';
 import { IntentRulePanel } from './custom/IntentRulePanel';
 import { AiDebugLogPanel } from './settings/AiDebugLogPanel';
@@ -46,7 +55,8 @@ interface SettingsViewProps {
   semanticRecall: boolean;
   searchPerf: { p95Ms: number | null; lastMs: number | null; samples: number };
   onToggleSemanticRecall: (next: boolean) => void;
-  onRestoreObject: (obj: ShiguangObject) => Promise<void>;
+  /** 打开独立「回收站」页（P2-9）：设置页只留入口与计数。 */
+  onOpenTrash: () => void;
   onSaveAISettings: (next: AISettings) => Promise<void>;
   onSaveSyncSettings: (next: SyncSettings) => Promise<void>;
   onToggleTheme: () => void;
@@ -69,6 +79,8 @@ interface SettingsViewProps {
   objectsById: Record<string, ShiguangObject>;
   onReloadDebugLogs: () => Promise<void>;
   onDeleteDebugLog: (logId: string) => Promise<void>;
+  /** 删除后的撤销窗口（P2-7 ⑤）：把原行写回。 */
+  onRestoreDebugLog: (log: AiDebugLog) => Promise<void>;
   onClearDebugLogs: () => Promise<void>;
   onSaveDebugFeedback: (
     logId: string,
@@ -121,7 +133,7 @@ export function SettingsView({
   semanticRecall,
   searchPerf,
   onToggleSemanticRecall,
-  onRestoreObject,
+  onOpenTrash,
   onSaveAISettings,
   onSaveSyncSettings,
   onToggleTheme,
@@ -141,6 +153,7 @@ export function SettingsView({
   objectsById,
   onReloadDebugLogs,
   onDeleteDebugLog,
+  onRestoreDebugLog,
   onClearDebugLogs,
   onSaveDebugFeedback,
   onOpenObjectById,
@@ -163,7 +176,6 @@ export function SettingsView({
   onRebuildDerivedState,
 }: SettingsViewProps) {
   const specs = listSpecs();
-  const [selectedSpecUrn, setSelectedSpecUrn] = useState(specs[0]?.spec_urn ?? '');
   const [aiDraft, setAiDraft] = useState<AISettings>(aiSettings);
   const [embeddingDraft, setEmbeddingDraft] = useState<EmbeddingSettings>(
     aiSettings.embedding ?? DEFAULT_EMBEDDING_SETTINGS
@@ -186,8 +198,6 @@ export function SettingsView({
     state: 'idle' | 'running' | 'ok' | 'error';
     message: string;
   }>({ state: 'idle', message: '' });
-
-  const selectedSpec = specs.find((s) => s.spec_urn === selectedSpecUrn) ?? specs[0];
 
   /** BlobStore 描述（`local` / `s3 (endpoint=…, bucket=…, prefix=…)`）→ 短标签。 */
   const blobStoreLabel =
@@ -315,9 +325,10 @@ export function SettingsView({
   return (
     <div className="space-y-8 max-w-4xl">
       <div className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight text-ink">协议规范与数据主权</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">设置</h2>
         <p className="text-sm text-ink-secondary">
-          浏览 @shiguang/spec v1 对象契约，管理本地优先数据导出、BYO-AI 引擎路由与同步通道。
+          三组：数据（导出 / 导入 · 主题 · 软删恢复）· 自动化（每日结算 · 提醒）· 高级（折叠）。
+          日常只需要第一组，其余默认收起。
         </p>
       </div>
 
@@ -332,706 +343,735 @@ export function SettingsView({
         </p>
       )}
 
-      {/* Data sovereignty & Export */}
-      <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold text-ink">本地存储与无损导出</h3>
-            <p className="text-xs text-ink-muted tabular-nums">
-              当前数据目录（服务端）：{stats.objects} 个对象 · {stats.rawEntries} 条原始输入 · {stats.blobs} 个内容寻址附件 · {stats.ops} 条 OpLog
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
-          >
-            {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-            {theme === 'dark' ? '切换为浅色' : '切换为深色'}
-          </button>
+      {/* ============================ 组一：数据 ============================
+          导出 / 导入 · 主题 · 软删恢复（+ 数据健康与检索开关，都是「本地数据」范畴）。
+          只删「预留未实现 / 零使用」的项，已实现功能一律保留（只是搬进这一组）。 */}
+      <section className="space-y-3" data-settings-group="data">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
+          <h3 className="text-sm font-semibold tracking-wide text-ink">数据</h3>
+          <p className="text-[11px] text-ink-muted">
+            导出 / 导入 · 主题 · 软删除恢复 · 本地存储与健康 · 语义召回
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 pt-1">
-          <button
-            type="button"
-            onClick={onExportJSON}
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
-          >
-            <Download className="w-3.5 h-3.5" />
-            导出 JSON 全量包
-          </button>
-          <button
-            type="button"
-            onClick={onExportMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
-          >
-            <Download className="w-3.5 h-3.5" />
-            导出 Markdown 归档
-          </button>
-          <input
-            ref={importInputRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={(e) => {
-              handleImportFile(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => importInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            导入 JSON 包
-          </button>
-
-          {!confirmReset ? (
+        {/* Data sovereignty & Export */}
+        <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-base font-semibold text-ink">本地存储与无损导出</h3>
+              <p className="text-xs text-ink-muted tabular-nums">
+                当前数据目录（服务端）：{stats.objects} 个对象 · {stats.rawEntries} 条原始输入 · {stats.blobs} 个内容寻址附件 · {stats.ops} 条 OpLog
+              </p>
+            </div>
             <button
               type="button"
-              onClick={() => setConfirmReset(true)}
-              className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors"
+              onClick={onToggleTheme}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              重置示例数据
+              {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              {theme === 'dark' ? '切换为浅色' : '切换为深色'}
             </button>
-          ) : (
-            <div className="ml-auto flex items-center gap-2 text-xs">
-              <span className="text-red-600 dark:text-red-400">
-                将清空全部记录（服务端数据目录 / 浏览器本地库）并重新加载示例
-              </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={onExportJSON}
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              导出 JSON 全量包
+            </button>
+            <button
+              type="button"
+              onClick={onExportMarkdown}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              导出 Markdown 归档
+            </button>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={(e) => {
+                handleImportFile(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => importInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              导入 JSON 包
+            </button>
+
+            {!confirmReset ? (
               <button
                 type="button"
-                onClick={async () => {
-                  await onResetSeed();
-                  setConfirmReset(false);
-                  setFeedback('已重置为初始示例数据。');
-                }}
-                className="rounded bg-red-600 px-2.5 py-1 text-white font-medium hover:bg-red-700"
+                onClick={() => setConfirmReset(true)}
+                className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors"
               >
-                确认重置
+                <RotateCcw className="w-3.5 h-3.5" />
+                重置示例数据
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="text-ink-muted hover:text-ink"
-              >
-                取消
-              </button>
+            ) : (
+              <div className="ml-auto flex items-center gap-2 text-xs">
+                <span className="text-red-600 dark:text-red-400">
+                  将清空全部记录（服务端数据目录 / 浏览器本地库）并重新加载示例
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await onResetSeed();
+                    setConfirmReset(false);
+                    setFeedback('已重置为初始示例数据。');
+                  }}
+                  className="rounded bg-red-600 px-2.5 py-1 text-white font-medium hover:bg-red-700"
+                >
+                  确认重置
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="text-ink-muted hover:text-ink"
+                >
+                  取消
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 软删除恢复（P2-9）：从设置页搬进独立「回收站」页——设置页只留入口与计数，
+              不再把整张墓碑长列表塞进设置。 */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3"
+            data-settings-trash
+          >
+            <p className="text-xs text-ink-muted tabular-nums">
+              回收站：{deletedObjects.length} 条软删除墓碑 · 30 天内可恢复
+            </p>
+            <button
+              type="button"
+              data-settings-trash-open
+              onClick={onOpenTrash}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              打开回收站
+            </button>
+          </div>
+        </section>
+
+        {/* 本地存储与健康（P0-9）：一次接入清掉 E4（漂移自愈指标）/ E5（重建中）/ E7（BlobStore）。
+            服务端 `/api/repo/health` 是权威读者；前端只展示，不在本地推断一致性。 */}
+        <section
+          className="rounded-lg border border-line bg-surface p-5 space-y-4"
+          data-repo-health
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-base font-semibold text-ink">本地存储与健康</h3>
+              <p className="text-xs text-ink-muted leading-relaxed">
+                数据落在服务端数据目录（<code className="font-mono">SHIGUANG_DATA_DIR</code>），
+                检索派生索引（search_docs / 倒排 / 文档分词）由服务端维护与自愈。
+              </p>
             </div>
-          )}
+            <button
+              type="button"
+              onClick={onRefreshRepoHealth}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              刷新状态
+            </button>
+          </div>
+
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2" role="status" aria-live="polite">
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+              <dt className="text-ink-muted">连接</dt>
+              <dd className="font-medium tabular-nums text-ink">
+                {repoHealthError
+                  ? '未连接（健康接口不可达）'
+                  : repoHealth === null
+                    ? repoHealthLoading
+                      ? '读取中…'
+                      : '未连接'
+                    : '已连接'}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+              <dt className="text-ink-muted">派生索引一致性</dt>
+              <dd className="font-medium tabular-nums text-ink">
+                {repoHealth?.derived_consistent === undefined
+                  ? '—'
+                  : repoHealth.derived_consistent
+                    ? '一致'
+                    : '存在漂移（等待自愈）'}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+              <dt className="text-ink-muted">已自愈</dt>
+              <dd className="font-medium tabular-nums text-ink">
+                {repoHealth?.drift_repaired_count === undefined
+                  ? '—'
+                  : `${repoHealth.drift_repaired_count} 次`}
+                {repoHealth?.last_drift_repair_at
+                  ? ` · 最近 ${formatFullTime(repoHealth.last_drift_repair_at)}`
+                  : ''}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+              <dt className="text-ink-muted">索引重建</dt>
+              <dd className="font-medium tabular-nums text-ink">
+                {repoHealth?.rebuilding === undefined
+                  ? '—'
+                  : repoHealth.rebuilding
+                    ? '正在后台重建（期间搜索结果可能为空）'
+                    : '空闲'}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+              <dt className="text-ink-muted">Blob 存储</dt>
+              <dd className="font-medium tabular-nums text-ink">{blobStoreLabel}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+              <dt className="text-ink-muted">数据目录</dt>
+              <dd className="max-w-[60%] truncate font-mono text-[11px] text-ink" title={repoHealth?.data_dir ?? ''}>
+                {repoHealth?.data_dir ?? '—'}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => void handleRebuildDerivedState()}
+              disabled={rebuildState.state === 'running'}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-60"
+            >
+              <DatabaseZap className="h-3.5 w-3.5" aria-hidden="true" />
+              {rebuildState.state === 'running' ? '重建中…' : '手动重建检索索引'}
+            </button>
+            {rebuildState.message && (
+              <span
+                className={`text-xs ${
+                  rebuildState.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
+                }`}
+              >
+                {rebuildState.message}
+              </span>
+            )}
+            {repoHealthError && (
+              <span className="text-xs text-red-600 dark:text-red-400">{repoHealthError}</span>
+            )}
+          </div>
+
+          <p className="text-[11px] text-ink-muted leading-relaxed">
+            手动重建走后端权威：空请求体、服务端用自己的 objects 全量重建，
+            不使用浏览器快照（多端场景不会用陈旧快照覆盖索引）。
+          </p>
+        </section>
+
+        <section className="rounded-lg border border-line bg-surface p-5 space-y-3">
+          <div className="space-y-1">
+            <h3 className="text-base font-semibold text-ink">检索与语义召回（实验）</h3>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              默认仅启用中文 bigram 倒排 + 字段加权检索。开启后追加语义召回（余弦
+              top-K + RRF 融合），文档向量按需懒建并缓存于服务端数据目录（`embeddings` 集合），仅对
+              privacy.allow_vector 的对象生效；失败静默跳过。
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs text-ink cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={semanticRecall}
+              onChange={(e) => onToggleSemanticRecall(e.target.checked)}
+              className="h-4 w-4 accent-[var(--sg-accent)]"
+            />
+            <span>语义召回（实验）</span>
+            <span className="text-[11px] text-ink-muted">默认关闭 · 本地偏好</span>
+          </label>
+          <p className="text-xs text-ink-muted tabular-nums">
+            最近词法查询：{searchPerf.samples} 次采样 · p95{' '}
+            {searchPerf.p95Ms === null ? '—' : `${searchPerf.p95Ms.toFixed(2)}ms`} · 最近一次{' '}
+            {searchPerf.lastMs === null ? '—' : `${searchPerf.lastMs.toFixed(2)}ms`}
+          </p>
+      </section>
+      </section>
+
+      {/* ============================ 组二：自动化 ============================
+          每日结算开关 + 上次摘要 · 提醒说明。都是「不用你点、系统自己该做的事」，
+          这一组不做配置面板细分，只放开关和状态。 */}
+      <section className="space-y-3" data-settings-group="automation">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
+          <h3 className="text-sm font-semibold tracking-wide text-ink">自动化</h3>
+          <p className="text-[11px] text-ink-muted">每日结算开关 + 上次摘要 · 到点提醒说明</p>
         </div>
 
-        {deletedObjects.length > 0 && (
-          <div className="border-t border-line pt-3 space-y-2">
-            <p className="text-xs font-medium text-ink-secondary tabular-nums">
-              软删除墓碑（{deletedObjects.length}）· 已从列表与检索中移除，可在此恢复
+        {/* 每日结算（ADR-012）：一天一次的时间状态推进，开关 + 上次摘要 + 立即扫描。 */}
+        <DailySweepPanel
+          enabled={dailySweepEnabled}
+          onToggleEnabled={onToggleDailySweep}
+          summary={dailySweepSummary}
+          busy={dailySweepBusy}
+          onRunNow={onRunDailySweepNow}
+        />
+
+        {/* 到点提醒说明：客户端 pass 已实现，有意不做后台定时器（P0-12 口径）。 */}
+        <section
+          className="rounded-lg border border-line bg-surface p-5 space-y-2"
+          data-reminder-notes
+        >
+          <h3 className="text-base font-semibold text-ink">到点提醒</h3>
+          <p className="text-xs text-ink-muted leading-relaxed max-w-2xl">
+            页面开着时每分钟检查一次 <code className="font-mono">reminder_at</code>：
+            到点弹一条只读提醒（可「查看」跳到对象），不会自动改对象、不会自动导航。
+            浏览器关掉就不响——<strong className="font-medium text-ink-secondary">有意不做后台常驻定时器</strong>，
+            也不申请系统通知权限。
+          </p>
+          <p className="text-xs text-ink-muted leading-relaxed max-w-2xl">
+            点了「知道了」就写 ack，同一条不会重复响；切回标签页会立刻补跑一次。
+          </p>
+        </section>
+      </section>
+
+      {/* ============================ 组三：高级（折叠） ============================
+          自定义配方 · AI 节点 · 意图规则 · 调试日志 · 偏好 · Embedding/ASR · 检索实验。
+          默认收起：日常不用看，出了问题或要调教时才展开。 */}
+      <section className="space-y-3" data-settings-group="advanced">
+        <details className="group" data-settings-advanced>
+          <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2 select-none marker:content-none">
+            <span className="flex items-center gap-1.5 text-sm font-semibold tracking-wide text-ink">
+              <ChevronRight
+                className="h-3.5 w-3.5 text-ink-muted transition-transform group-open:rotate-90"
+                aria-hidden="true"
+              />
+              高级
+            </span>
+            <span className="text-[11px] text-ink-muted">
+              自定义配方 · AI 节点 · 意图规则 · AI 调试日志 · 偏好学习 · Embedding/ASR · 检索实验
+            </span>
+          </summary>
+
+          <div className="space-y-8 pt-5">
+          {/* AI 调试日志（ADR-008）：用户输入 → 系统处理 → 用户反馈 → 可导出审计。 */}
+          <AiDebugLogPanel
+            enabled={debugLogsEnabled}
+            onToggleEnabled={onToggleDebugLogs}
+            logs={aiDebugLogs}
+            objectsById={objectsById}
+            onReload={onReloadDebugLogs}
+            onDeleteLog={onDeleteDebugLog}
+            onRestoreLog={onRestoreDebugLog}
+            onClearLogs={onClearDebugLogs}
+            onSaveFeedback={onSaveDebugFeedback}
+            onSelectObject={onOpenObjectById}
+            focusLogId={debugLogFocusId}
+            onFocusHandled={onDebugLogFocusHandled}
+          />
+
+          {/* 偏好学习（ADR-014）：从「AI 调试日志」的 👎/🤔 反馈提炼候选偏好，用户逐条采纳才注入提示词。 */}
+          <PreferenceLearningPanel
+            preferences={assistantPreferences}
+            onSavePreferences={onSaveAssistantPreferences}
+            aiDebugLogs={aiDebugLogs}
+            onDistill={onDistillPreferences}
+            onClusterOffline={onClusterPreferencesOffline}
+            onOpenDebugLog={(logId) => onDebugLogFocus(logId)}
+          />
+
+          {/* AI Engine Routing（ADR-008 BYO-AI）：服务端代理转发，客户端不接触密钥。 */}
+          <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+            <div className="space-y-1">
+              <h3 className="text-base font-semibold text-ink">AI 理解引擎路由（BYO-AI）</h3>
+              <p className="text-xs text-ink-muted leading-relaxed">
+                服务端默认按 <code className="font-mono text-[11px]">AI_CHAT_*</code> 环境变量路由（OpenAI 兼容网关），未配置时自动回退到 Gemini；也可切换为自定义 OpenAI 兼容节点（由服务端代理转发防 CORS，客户端不接触密钥）。
+              </p>
+            </div>
+
+            <div className="flex items-center gap-1 p-1 bg-surface-muted rounded-lg w-fit">
+              <button
+                type="button"
+                onClick={() => setAiDraft({ ...aiDraft, mode: 'builtin', provider_label: '内置云端 AI' })}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  aiDraft.mode === 'builtin'
+                    ? 'bg-surface text-ink border border-line'
+                    : 'text-ink-secondary hover:text-ink'
+                }`}
+              >
+                内置服务端 AI
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setAiDraft({ ...aiDraft, mode: 'custom_openai', provider_label: 'OpenAI 兼容节点' })
+                }
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  aiDraft.mode === 'custom_openai'
+                    ? 'bg-surface text-ink border border-line'
+                    : 'text-ink-secondary hover:text-ink'
+                }`}
+              >
+                自定义 OpenAI 兼容
+              </button>
+            </div>
+
+            {aiDraft.mode === 'custom_openai' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div className="space-y-1.5">
+                  <label htmlFor="byo-base-url" className="text-xs font-medium text-ink-secondary">
+                    Base URL
+                  </label>
+                  <input
+                    id="byo-base-url"
+                    type="url"
+                    value={aiDraft.base_url}
+                    onChange={(e) => setAiDraft({ ...aiDraft, base_url: e.target.value })}
+                    placeholder="https://llm-api.fuxinsoft.cn/v1"
+                    className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="byo-model" className="text-xs font-medium text-ink-secondary">
+                    模型名称
+                  </label>
+                  <input
+                    id="byo-model"
+                    type="text"
+                    value={aiDraft.model_name}
+                    onChange={(e) => setAiDraft({ ...aiDraft, model_name: e.target.value })}
+                    placeholder="glm-5.x-fx"
+                    className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                  />
+                </div>
+                <p className="sm:col-span-2 text-xs text-ink-muted">
+                  当 Base URL 与服务端默认网关一致时自动复用服务端密钥；指向其他需鉴权的网关时，请在服务端配置 BYO_AI_API_KEY。
+                </p>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
+              <div className="flex flex-wrap items-end gap-5">
+                <div className="space-y-1.5">
+                  <label htmlFor="prompt-version" className="text-xs font-medium text-ink-secondary">
+                    提示词版本标签（参与幂等键计算）
+                  </label>
+                  <input
+                    id="prompt-version"
+                    type="text"
+                    value={aiDraft.prompt_version}
+                    onChange={(e) => setAiDraft({ ...aiDraft, prompt_version: e.target.value })}
+                    className="w-40 rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs text-ink-secondary pb-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={aiDraft.auto_triage_on_capture}
+                    onChange={(e) =>
+                      setAiDraft({ ...aiDraft, auto_triage_on_capture: e.target.checked })
+                    }
+                    className="rounded border-line-strong text-accent focus:ring-accent"
+                  />
+                  <span>记录时自动 AI 分流</span>
+                </label>
+              </div>
+              <button
+                type="button"
+                onClick={handleSaveAI}
+                className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+              >
+                保存 AI 配置
+              </button>
+            </div>
+          </section>
+
+          {/* 意图规则库（ADR-004）：预置规则 + 自定义规则，命中后注入 triage 请求文本 */}
+          <IntentRulePanel rules={intentRules} onSave={onSaveIntentRules} />
+
+          {/* Embedding engine routing */}
+          <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h3 className="text-base font-semibold text-ink">Embedding 引擎适配</h3>
+                <p className="text-xs text-ink-muted leading-relaxed">
+                  向量化统一由服务端适配层代理，本地 WeMM-Embedding-Omni 与 Google Gemini Embedding
+                  共用 <code className="font-mono text-[11px]">/api/ai/embed</code> 契约，后续新增引擎按同一接口扩展。
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={embeddingDraft.enabled}
+                  onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, enabled: e.target.checked })}
+                  className="rounded border-line-strong text-accent focus:ring-accent"
+                />
+                <span>启用向量引擎</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="embedding-provider" className="text-xs font-medium text-ink-secondary">
+                  适配器
+                </label>
+                <select
+                  id="embedding-provider"
+                  value={embeddingDraft.provider}
+                  onChange={(e) => {
+                    const provider = e.target.value;
+                    setEmbeddingDraft({
+                      ...embeddingDraft,
+                      provider,
+                      provider_label: EMBEDDING_PROVIDER_LABELS[provider] ?? provider,
+                      ...(provider === 'google'
+                        ? { model_name: 'gemini-embedding-2', dimension: 3072 }
+                        : {
+                            model_name: 'wemm-embedding-omni-0.9b',
+                            base_url: embeddingDraft.base_url || 'http://localhost:7860/v1',
+                            dimension: 1024,
+                          }),
+                    });
+                  }}
+                  className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                >
+                  {embeddingProviderOptions.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="embedding-model" className="text-xs font-medium text-ink-secondary">
+                  模型名称
+                </label>
+                <input
+                  id="embedding-model"
+                  type="text"
+                  value={embeddingDraft.model_name}
+                  onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, model_name: e.target.value })}
+                  placeholder={embeddingDraft.provider === 'google' ? 'gemini-embedding-2' : 'wemm-embedding-omni-0.9b'}
+                  className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="embedding-base-url" className="text-xs font-medium text-ink-secondary">
+                  Base URL
+                </label>
+                <input
+                  id="embedding-base-url"
+                  type="url"
+                  value={embeddingDraft.base_url}
+                  onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, base_url: e.target.value })}
+                  disabled={embeddingDraft.provider === 'google'}
+                  placeholder="http://localhost:7860/v1"
+                  className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none disabled:opacity-50"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="embedding-dimension" className="text-xs font-medium text-ink-secondary">
+                  向量维度（0 = 使用端点默认）
+                </label>
+                <input
+                  id="embedding-dimension"
+                  type="number"
+                  min={0}
+                  value={embeddingDraft.dimension}
+                  onChange={(e) =>
+                    setEmbeddingDraft({ ...embeddingDraft, dimension: Math.max(0, Number(e.target.value) || 0) })
+                  }
+                  className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleTestEmbedding}
+                disabled={embeddingTest.state === 'testing' || !embeddingDraft.enabled}
+                className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+              >
+                {embeddingTest.state === 'testing' ? '测试中…' : '测试向量接口'}
+              </button>
+              {embeddingTest.message && (
+                <span
+                  role={embeddingTest.state === 'error' ? 'alert' : 'status'}
+                  aria-live={embeddingTest.state === 'error' ? 'assertive' : 'polite'}
+                  className={`text-xs ${
+                    embeddingTest.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
+                  }`}
+                >
+                  {embeddingTest.message}
+                </span>
+              )}
+            </div>
+
+            {embeddingDraft.provider === 'google' && (
+              <p className="text-[11px] text-ink-muted leading-relaxed border border-line rounded-md bg-surface-muted px-3 py-2">
+                {googleKeySource === 'gemini_env'
+                  ? 'Google 引擎复用服务端现有的 GEMINI_API_KEY，无需修改任何 Google 相关环境变量，也不影响 AI Studio 部署。'
+                  : 'Google 引擎需要服务端提供 GEMINI_API_KEY（部署时注入即可）。请勿改动已有的 Google 环境变量；其它引擎改用 AI_* 变量，互不影响。'}
+              </p>
+            )}
+
+            {engineStatus && (
+              <p className="text-[11px] text-ink-muted leading-relaxed">
+                服务端默认 {engineStatus.embedding.default_provider} · 当前生效{' '}
+                {engineStatus.embedding.active_provider ?? '未配置'}
+                {engineStatus.embedding.providers.map(
+                  (provider) =>
+                    ` · ${provider.label}${provider.configured ? ' 可用' : ' 未配置'}${
+                      provider.key_source === 'loopback' ? '（本机免密钥）' : ''
+                    }`
+                )}
+              </p>
+            )}
+          </section>
+
+          {/* Speech-to-text engine (ASR) */}
+          <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+            <div className="space-y-1">
+              <h3 className="text-base font-semibold text-ink">语音转文字（ASR）</h3>
+              <p className="text-xs text-ink-muted leading-relaxed">
+                录音上传统一由服务端转发到 OpenAI 兼容的{' '}
+                <code className="font-mono text-[11px]">/v1/audio/transcriptions</code> 端点，本地默认
+                Qwen3-ASR-1.7B；浏览器只收发文本，不接触任何密钥。
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleTestASR}
+                disabled={asrTest.state === 'testing'}
+                className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+              >
+                {asrTest.state === 'testing' ? '测试中…' : '测试语音接口'}
+              </button>
+              {asrTest.message && (
+                <span
+                  role={asrTest.state === 'error' ? 'alert' : 'status'}
+                  aria-live={asrTest.state === 'error' ? 'assertive' : 'polite'}
+                  className={`text-xs ${
+                    asrTest.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
+                  }`}
+                >
+                  {asrTest.message}
+                </span>
+              )}
+            </div>
+
+            {engineStatus?.asr && (
+              <p className="text-[11px] text-ink-muted leading-relaxed">
+                服务端默认 {engineStatus.asr.default_provider} · 当前生效{' '}
+                {engineStatus.asr.active_provider ?? '未配置'}
+                {engineStatus.asr.providers.map(
+                  (provider) =>
+                    ` · ${provider.label}${provider.configured ? ' 可用' : ' 未配置'}${
+                      provider.key_source === 'loopback' ? '（本机免密钥）' : ''
+                    }`
+                )}
+              </p>
+            )}
+          </section>
+
+          {/* 多端同步（P2-6 收敛）：WebDAV / S3 / 自托管这些「可保存选项」在后端
+              （ADR-008 Phase 2/3 传输层）根本不存在，存了也无人消费。整块降级为一句只读
+              说明 + ADR 指向；保留 `data-sync-channel` 锚点（QA 脚本按它断言「无 select /
+              无 option」）。设备标识也跟着删：它只影响导入包里的来源字段，不值得占一个
+              设置项（导出包仍会写当前默认节点名）。
+              注意：「Blob 存储 local·s3」是 env 驱动的服务端 BlobStore（见上方健康行），
+              与此处的同步通道同名异义。 */}
+          <section
+            className="rounded-lg border border-line bg-surface p-5 space-y-2"
+            data-sync-channel
+          >
+            <h3 className="text-base font-semibold text-ink">多端同步（本版本未实现）</h3>
+            <p className="text-xs text-ink-muted leading-relaxed max-w-2xl">
+              当前是单点部署：访问同一个服务的浏览器 / 设备共享同一份服务端数据，不需要同步通道。
+              WebDAV 增量包、S3 对象存储中继、自托管中继节点均属 ADR-008 Phase 2/3，本版本没有任何
+              传输层代码，因此这里不提供任何可保存的通道开关
+              （参见 <code className="font-mono">docs/adr/008-server-side-persistence.md</code> §7）。
             </p>
-            <ul className="divide-y divide-line rounded-md border border-line bg-canvas px-3">
-              {deletedObjects.map((obj) => (
-                <li key={obj.object_id} className="flex items-center justify-between gap-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-medium text-ink">{getObjectTitle(obj)}</p>
-                    <p className="font-mono text-[10px] text-ink-muted tabular-nums">
-                      {getSpecLabel(obj.spec_urn)} · {formatFullTime(obj.deleted_at ?? obj.updated_at)}
-                      {obj.delete_reason ? ` · ${obj.delete_reason}` : ''}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onRestoreObject(obj)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-[11px] font-medium text-ink hover:bg-surface-muted transition-colors"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    恢复
-                  </button>
+          </section>
+
+          {/* 设备标识（HLC 节点名）保留：它确实写进 SyncOp / 导出包，是真实现的字段，
+              只是从「同步通道」里搬出来，不再和那堆预留选项混在一起。 */}
+          <section className="rounded-lg border border-line bg-surface p-5 space-y-2">
+            <label
+              htmlFor="device-id"
+              className="text-xs font-medium text-ink-secondary"
+            >
+              当前设备标识（HLC 节点名）
+            </label>
+            <input
+              id="device-id"
+              type="text"
+              value={syncDraft.device_id}
+              onChange={(e) => setSyncDraft({ ...syncDraft, device_id: e.target.value })}
+              className="w-full max-w-sm rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+            />
+            <p className="text-[11px] text-ink-muted">
+              写入 SyncOp 的节点名，导入/导出包与 OpLog 靠它区分来源。
+            </p>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleSaveSync}
+                className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+              >
+                保存节点名
+              </button>
+            </div>
+          </section>
+
+          {/* 自定义对象创建与管理（ADR-005 定稿 §4）：侧边栏不再有「+ 新建对象」，
+              创建入口就在此处；新建的定义出现在侧边栏「对象」二级菜单里。 */}
+          <CustomObjectPanel
+            customSpecs={customSpecs}
+            existingSpecUrns={specs.map((spec) => spec.spec_urn)}
+            objectCounts={customSpecObjectCounts}
+            onCreateCustomSpec={onCreateCustomSpec}
+            onDeleteCustomSpec={onDeleteCustomSpec}
+          />
+
+          {/* Spec Registry Browser：P2-6 收敛——raw JSON 浏览器是开发者控制台而非用户功能。
+              只保留对象规范列表与一句「字段契约」说明，视图不再展开 actions / merge_rules /
+              完整 JSON（设置页只留用户真正会用的东西）。 */}
+          <section className="rounded-lg border border-line bg-surface p-5 space-y-3" data-spec-browser>
+            <div className="space-y-1">
+              <h3 className="text-base font-semibold text-ink">已注册对象规范（@shiguang/spec v1）</h3>
+              <p className="text-xs text-ink-muted leading-relaxed max-w-2xl">
+                只增不减原则：未知字段原样透传，第三方或高版本未知 spec_urn 自动降级为通用只读卡片。
+                字段契约（<code className="font-mono">actions</code> /{' '}
+                <code className="font-mono">merge_rules</code> / 原始 JSON）不在界面上展开——
+                它是开发文档，见 <code className="font-mono">docs/schema-contract.md</code>。
+              </p>
+            </div>
+
+            <ul className="flex flex-wrap gap-1.5">
+              {specs.map((spec) => (
+                <li
+                  key={spec.spec_urn}
+                  title={spec.description}
+                  className="rounded-md bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-secondary"
+                >
+                  {spec.title}
+                  <span className="ml-1.5 font-mono text-[10px] text-ink-muted">
+                    {spec.spec_urn.replace(/^urn:shiguang:object:/, '').replace(/:\d+$/, '')}
+                  </span>
                 </li>
               ))}
             </ul>
+          </section>
           </div>
-        )}
-      </section>
-
-      {/* 本地存储与健康（P0-9）：一次接入清掉 E4（漂移自愈指标）/ E5（重建中）/ E7（BlobStore）。
-          服务端 `/api/repo/health` 是权威读者；前端只展示，不在本地推断一致性。 */}
-      <section
-        className="rounded-lg border border-line bg-surface p-5 space-y-4"
-        data-repo-health
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold text-ink">本地存储与健康</h3>
-            <p className="text-xs text-ink-muted leading-relaxed">
-              数据落在服务端数据目录（<code className="font-mono">SHIGUANG_DATA_DIR</code>），
-              检索派生索引（search_docs / 倒排 / 文档分词）由服务端维护与自愈。
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onRefreshRepoHealth}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            刷新状态
-          </button>
-        </div>
-
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2" role="status" aria-live="polite">
-          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-            <dt className="text-ink-muted">连接</dt>
-            <dd className="font-medium tabular-nums text-ink">
-              {repoHealthError
-                ? '未连接（健康接口不可达）'
-                : repoHealth === null
-                  ? repoHealthLoading
-                    ? '读取中…'
-                    : '未连接'
-                  : '已连接'}
-            </dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-            <dt className="text-ink-muted">派生索引一致性</dt>
-            <dd className="font-medium tabular-nums text-ink">
-              {repoHealth?.derived_consistent === undefined
-                ? '—'
-                : repoHealth.derived_consistent
-                  ? '一致'
-                  : '存在漂移（等待自愈）'}
-            </dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-            <dt className="text-ink-muted">已自愈</dt>
-            <dd className="font-medium tabular-nums text-ink">
-              {repoHealth?.drift_repaired_count === undefined
-                ? '—'
-                : `${repoHealth.drift_repaired_count} 次`}
-              {repoHealth?.last_drift_repair_at
-                ? ` · 最近 ${formatFullTime(repoHealth.last_drift_repair_at)}`
-                : ''}
-            </dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-            <dt className="text-ink-muted">索引重建</dt>
-            <dd className="font-medium tabular-nums text-ink">
-              {repoHealth?.rebuilding === undefined
-                ? '—'
-                : repoHealth.rebuilding
-                  ? '正在后台重建（期间搜索结果可能为空）'
-                  : '空闲'}
-            </dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-            <dt className="text-ink-muted">Blob 存储</dt>
-            <dd className="font-medium tabular-nums text-ink">{blobStoreLabel}</dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-            <dt className="text-ink-muted">数据目录</dt>
-            <dd className="max-w-[60%] truncate font-mono text-[11px] text-ink" title={repoHealth?.data_dir ?? ''}>
-              {repoHealth?.data_dir ?? '—'}
-            </dd>
-          </div>
-        </dl>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => void handleRebuildDerivedState()}
-            disabled={rebuildState.state === 'running'}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-60"
-          >
-            <DatabaseZap className="h-3.5 w-3.5" aria-hidden="true" />
-            {rebuildState.state === 'running' ? '重建中…' : '手动重建检索索引'}
-          </button>
-          {rebuildState.message && (
-            <span
-              className={`text-xs ${
-                rebuildState.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
-              }`}
-            >
-              {rebuildState.message}
-            </span>
-          )}
-          {repoHealthError && (
-            <span className="text-xs text-red-600 dark:text-red-400">{repoHealthError}</span>
-          )}
-        </div>
-
-        <p className="text-[11px] text-ink-muted leading-relaxed">
-          手动重建走后端权威：空请求体、服务端用自己的 objects 全量重建，
-          不使用浏览器快照（多端场景不会用陈旧快照覆盖索引）。
-        </p>
-      </section>
-
-      <section className="rounded-lg border border-line bg-surface p-5 space-y-3">
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-ink">检索与语义召回（实验）</h3>
-          <p className="text-xs text-ink-muted leading-relaxed">
-            默认仅启用中文 bigram 倒排 + 字段加权检索。开启后追加语义召回（余弦
-            top-K + RRF 融合），文档向量按需懒建并缓存于服务端数据目录（`embeddings` 集合），仅对
-            privacy.allow_vector 的对象生效；失败静默跳过。
-          </p>
-        </div>
-        <label className="inline-flex items-center gap-2 text-xs text-ink cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={semanticRecall}
-            onChange={(e) => onToggleSemanticRecall(e.target.checked)}
-            className="h-4 w-4 accent-[var(--sg-accent)]"
-          />
-          <span>语义召回（实验）</span>
-          <span className="text-[11px] text-ink-muted">默认关闭 · 本地偏好</span>
-        </label>
-        <p className="text-xs text-ink-muted tabular-nums">
-          最近词法查询：{searchPerf.samples} 次采样 · p95{' '}
-          {searchPerf.p95Ms === null ? '—' : `${searchPerf.p95Ms.toFixed(2)}ms`} · 最近一次{' '}
-          {searchPerf.lastMs === null ? '—' : `${searchPerf.lastMs.toFixed(2)}ms`}
-        </p>
-      </section>
-
-      {/* AI 调试日志（ADR-008）：用户输入 → 系统处理 → 用户反馈 → 可导出审计。 */}
-      <AiDebugLogPanel
-        enabled={debugLogsEnabled}
-        onToggleEnabled={onToggleDebugLogs}
-        logs={aiDebugLogs}
-        objectsById={objectsById}
-        onReload={onReloadDebugLogs}
-        onDeleteLog={onDeleteDebugLog}
-        onClearLogs={onClearDebugLogs}
-        onSaveFeedback={onSaveDebugFeedback}
-        onSelectObject={onOpenObjectById}
-        focusLogId={debugLogFocusId}
-        onFocusHandled={onDebugLogFocusHandled}
-      />
-
-      {/* 偏好学习（ADR-014）：从「AI 调试日志」的 👎/🤔 反馈提炼候选偏好，用户逐条采纳才注入提示词。 */}
-      <PreferenceLearningPanel
-        preferences={assistantPreferences}
-        onSavePreferences={onSaveAssistantPreferences}
-        aiDebugLogs={aiDebugLogs}
-        onDistill={onDistillPreferences}
-        onClusterOffline={onClusterPreferencesOffline}
-        onOpenDebugLog={(logId) => onDebugLogFocus(logId)}
-      />
-
-      {/* 每日结算（ADR-012）：一天一次的时间状态推进，开关 + 上次摘要 + 立即扫描。 */}
-      <DailySweepPanel
-        enabled={dailySweepEnabled}
-        onToggleEnabled={onToggleDailySweep}
-        summary={dailySweepSummary}
-        busy={dailySweepBusy}
-        onRunNow={onRunDailySweepNow}
-      />
-
-      {/* AI Engine Routing (no Gemini API key UI input) */}
-      <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-ink">AI 理解引擎路由（BYO-AI）</h3>
-          <p className="text-xs text-ink-muted leading-relaxed">
-            服务端默认按 <code className="font-mono text-[11px]">AI_CHAT_*</code> 环境变量路由（OpenAI 兼容网关），未配置时自动回退到 Gemini；也可切换为自定义 OpenAI 兼容节点（由服务端代理转发防 CORS，客户端不接触密钥）。
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1 p-1 bg-surface-muted rounded-lg w-fit">
-          <button
-            type="button"
-            onClick={() => setAiDraft({ ...aiDraft, mode: 'builtin', provider_label: '内置云端 AI' })}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              aiDraft.mode === 'builtin'
-                ? 'bg-surface text-ink border border-line'
-                : 'text-ink-secondary hover:text-ink'
-            }`}
-          >
-            内置服务端 AI
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setAiDraft({ ...aiDraft, mode: 'custom_openai', provider_label: 'OpenAI 兼容节点' })
-            }
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              aiDraft.mode === 'custom_openai'
-                ? 'bg-surface text-ink border border-line'
-                : 'text-ink-secondary hover:text-ink'
-            }`}
-          >
-            自定义 OpenAI 兼容
-          </button>
-        </div>
-
-        {aiDraft.mode === 'custom_openai' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-            <div className="space-y-1.5">
-              <label htmlFor="byo-base-url" className="text-xs font-medium text-ink-secondary">
-                Base URL
-              </label>
-              <input
-                id="byo-base-url"
-                type="url"
-                value={aiDraft.base_url}
-                onChange={(e) => setAiDraft({ ...aiDraft, base_url: e.target.value })}
-                placeholder="https://llm-api.fuxinsoft.cn/v1"
-                className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="byo-model" className="text-xs font-medium text-ink-secondary">
-                模型名称
-              </label>
-              <input
-                id="byo-model"
-                type="text"
-                value={aiDraft.model_name}
-                onChange={(e) => setAiDraft({ ...aiDraft, model_name: e.target.value })}
-                placeholder="glm-5.x-fx"
-                className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-              />
-            </div>
-            <p className="sm:col-span-2 text-xs text-ink-muted">
-              当 Base URL 与服务端默认网关一致时自动复用服务端密钥；指向其他需鉴权的网关时，请在服务端配置 BYO_AI_API_KEY。
-            </p>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
-          <div className="flex flex-wrap items-end gap-5">
-            <div className="space-y-1.5">
-              <label htmlFor="prompt-version" className="text-xs font-medium text-ink-secondary">
-                提示词版本标签（参与幂等键计算）
-              </label>
-              <input
-                id="prompt-version"
-                type="text"
-                value={aiDraft.prompt_version}
-                onChange={(e) => setAiDraft({ ...aiDraft, prompt_version: e.target.value })}
-                className="w-40 rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-              />
-            </div>
-            <label className="flex items-center gap-2 text-xs text-ink-secondary pb-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={aiDraft.auto_triage_on_capture}
-                onChange={(e) =>
-                  setAiDraft({ ...aiDraft, auto_triage_on_capture: e.target.checked })
-                }
-                className="rounded border-line-strong text-accent focus:ring-accent"
-              />
-              <span>记录时自动 AI 分流</span>
-            </label>
-          </div>
-          <button
-            type="button"
-            onClick={handleSaveAI}
-            className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
-          >
-            保存 AI 配置
-          </button>
-        </div>
-      </section>
-
-      {/* 意图规则库（ADR-004）：预置规则 + 自定义规则，命中后注入 triage 请求文本 */}
-      <IntentRulePanel rules={intentRules} onSave={onSaveIntentRules} />
-
-      {/* Embedding engine routing */}
-      <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold text-ink">Embedding 引擎适配</h3>
-            <p className="text-xs text-ink-muted leading-relaxed">
-              向量化统一由服务端适配层代理，本地 WeMM-Embedding-Omni 与 Google Gemini Embedding
-              共用 <code className="font-mono text-[11px]">/api/ai/embed</code> 契约，后续新增引擎按同一接口扩展。
-            </p>
-          </div>
-          <label className="flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={embeddingDraft.enabled}
-              onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, enabled: e.target.checked })}
-              className="rounded border-line-strong text-accent focus:ring-accent"
-            />
-            <span>启用向量引擎</span>
-          </label>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label htmlFor="embedding-provider" className="text-xs font-medium text-ink-secondary">
-              适配器
-            </label>
-            <select
-              id="embedding-provider"
-              value={embeddingDraft.provider}
-              onChange={(e) => {
-                const provider = e.target.value;
-                setEmbeddingDraft({
-                  ...embeddingDraft,
-                  provider,
-                  provider_label: EMBEDDING_PROVIDER_LABELS[provider] ?? provider,
-                  ...(provider === 'google'
-                    ? { model_name: 'gemini-embedding-2', dimension: 3072 }
-                    : {
-                        model_name: 'wemm-embedding-omni-0.9b',
-                        base_url: embeddingDraft.base_url || 'http://localhost:7860/v1',
-                        dimension: 1024,
-                      }),
-                });
-              }}
-              className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
-            >
-              {embeddingProviderOptions.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="embedding-model" className="text-xs font-medium text-ink-secondary">
-              模型名称
-            </label>
-            <input
-              id="embedding-model"
-              type="text"
-              value={embeddingDraft.model_name}
-              onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, model_name: e.target.value })}
-              placeholder={embeddingDraft.provider === 'google' ? 'gemini-embedding-2' : 'wemm-embedding-omni-0.9b'}
-              className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="embedding-base-url" className="text-xs font-medium text-ink-secondary">
-              Base URL
-            </label>
-            <input
-              id="embedding-base-url"
-              type="url"
-              value={embeddingDraft.base_url}
-              onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, base_url: e.target.value })}
-              disabled={embeddingDraft.provider === 'google'}
-              placeholder="http://localhost:7860/v1"
-              className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none disabled:opacity-50"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="embedding-dimension" className="text-xs font-medium text-ink-secondary">
-              向量维度（0 = 使用端点默认）
-            </label>
-            <input
-              id="embedding-dimension"
-              type="number"
-              min={0}
-              value={embeddingDraft.dimension}
-              onChange={(e) =>
-                setEmbeddingDraft({ ...embeddingDraft, dimension: Math.max(0, Number(e.target.value) || 0) })
-              }
-              className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleTestEmbedding}
-            disabled={embeddingTest.state === 'testing' || !embeddingDraft.enabled}
-            className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
-          >
-            {embeddingTest.state === 'testing' ? '测试中…' : '测试向量接口'}
-          </button>
-          {embeddingTest.message && (
-            <span
-              role={embeddingTest.state === 'error' ? 'alert' : 'status'}
-              aria-live={embeddingTest.state === 'error' ? 'assertive' : 'polite'}
-              className={`text-xs ${
-                embeddingTest.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
-              }`}
-            >
-              {embeddingTest.message}
-            </span>
-          )}
-        </div>
-
-        {embeddingDraft.provider === 'google' && (
-          <p className="text-[11px] text-ink-muted leading-relaxed border border-line rounded-md bg-surface-muted px-3 py-2">
-            {googleKeySource === 'gemini_env'
-              ? 'Google 引擎复用服务端现有的 GEMINI_API_KEY，无需修改任何 Google 相关环境变量，也不影响 AI Studio 部署。'
-              : 'Google 引擎需要服务端提供 GEMINI_API_KEY（部署时注入即可）。请勿改动已有的 Google 环境变量；其它引擎改用 AI_* 变量，互不影响。'}
-          </p>
-        )}
-
-        {engineStatus && (
-          <p className="text-[11px] text-ink-muted leading-relaxed">
-            服务端默认 {engineStatus.embedding.default_provider} · 当前生效{' '}
-            {engineStatus.embedding.active_provider ?? '未配置'}
-            {engineStatus.embedding.providers.map(
-              (provider) =>
-                ` · ${provider.label}${provider.configured ? ' 可用' : ' 未配置'}${
-                  provider.key_source === 'loopback' ? '（本机免密钥）' : ''
-                }`
-            )}
-          </p>
-        )}
-      </section>
-
-      {/* Speech-to-text engine (ASR) */}
-      <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-ink">语音转文字（ASR）</h3>
-          <p className="text-xs text-ink-muted leading-relaxed">
-            录音上传统一由服务端转发到 OpenAI 兼容的{' '}
-            <code className="font-mono text-[11px]">/v1/audio/transcriptions</code> 端点，本地默认
-            Qwen3-ASR-1.7B；浏览器只收发文本，不接触任何密钥。
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleTestASR}
-            disabled={asrTest.state === 'testing'}
-            className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
-          >
-            {asrTest.state === 'testing' ? '测试中…' : '测试语音接口'}
-          </button>
-          {asrTest.message && (
-            <span
-              role={asrTest.state === 'error' ? 'alert' : 'status'}
-              aria-live={asrTest.state === 'error' ? 'assertive' : 'polite'}
-              className={`text-xs ${
-                asrTest.state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-ink-muted'
-              }`}
-            >
-              {asrTest.message}
-            </span>
-          )}
-        </div>
-
-        {engineStatus?.asr && (
-          <p className="text-[11px] text-ink-muted leading-relaxed">
-            服务端默认 {engineStatus.asr.default_provider} · 当前生效{' '}
-            {engineStatus.asr.active_provider ?? '未配置'}
-            {engineStatus.asr.providers.map(
-              (provider) =>
-                ` · ${provider.label}${provider.configured ? ' 可用' : ' 未配置'}${
-                  provider.key_source === 'loopback' ? '（本机免密钥）' : ''
-                }`
-            )}
-          </p>
-        )}
-      </section>
-
-      {/* 多端同步（只读说明，P0-9 删除）：WebDAV / S3 / 自托管四个「可保存选项」在后端
-          （ADR-008 Phase 2/3 传输层）不存在，存了也无人消费，属于承诺了不存在的能力；
-          因此改成只读说明 + 指向 ADR-008 §7。保留设备标识（HLC 节点名）写入确实生效。
-          注意：「Blob 存储 local·s3」是 env 驱动的服务端 BlobStore（见上方健康行），
-          与此处的同步通道同名异义。 */}
-      <section className="rounded-lg border border-line bg-surface p-5 space-y-4" data-sync-channel>
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-ink">多端同步（本版本未实现）</h3>
-          <p className="text-xs text-ink-muted leading-relaxed">
-            当前是单点部署：访问同一个服务的浏览器 / 设备共享同一份服务端数据，
-            不需要同步通道。WebDAV 增量包、S3 对象存储中继、自托管中继节点均属
-            ADR-008 Phase 2/3，本版本没有任何传输层代码，因此这里不再提供可选并保存的开关
-            （参见 <code className="font-mono">docs/adr/008-server-side-persistence.md</code> §7）。
-          </p>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="device-id" className="text-xs font-medium text-ink-secondary">
-            当前设备标识（HLC 节点名）
-          </label>
-          <input
-            id="device-id"
-            type="text"
-            value={syncDraft.device_id}
-            onChange={(e) => setSyncDraft({ ...syncDraft, device_id: e.target.value })}
-            className="w-full max-w-sm rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-          />
-          <p className="text-[11px] text-ink-muted">
-            写入 SyncOp 的节点名，导入/导出包与 OpLog 靠它区分来源。
-          </p>
-        </div>
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={handleSaveSync}
-            className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
-          >
-            保存节点配置
-          </button>
-        </div>
-      </section>
-
-      {/* 自定义对象创建与管理（ADR-005 定稿 §4）：侧边栏不再有「+ 新建对象」，
-          创建入口就在此处；新建的定义出现在侧边栏「对象」二级菜单里。 */}
-      <CustomObjectPanel
-        customSpecs={customSpecs}
-        existingSpecUrns={specs.map((spec) => spec.spec_urn)}
-        objectCounts={customSpecObjectCounts}
-        onCreateCustomSpec={onCreateCustomSpec}
-        onDeleteCustomSpec={onDeleteCustomSpec}
-      />
-
-      {/* Spec Registry Browser */}
-      <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-ink">已注册对象规范（@shiguang/spec v1）</h3>
-          <p className="text-xs text-ink-muted">
-            遵循只增不减原则：未知字段原样透传，第三方或高版本未知 spec_urn 自动降级为通用只读卡片。
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {specs.map((spec) => (
-            <button
-              key={spec.spec_urn}
-              type="button"
-              onClick={() => setSelectedSpecUrn(spec.spec_urn)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                selectedSpec?.spec_urn === spec.spec_urn
-                  ? 'bg-accent text-white dark:text-slate-950'
-                  : 'bg-surface-muted text-ink-secondary hover:text-ink'
-              }`}
-            >
-              {spec.title}
-            </button>
-          ))}
-        </div>
-
-        {selectedSpec && (
-          <div className="space-y-4 border-t border-line pt-4">
-            <div className="space-y-1">
-              <p className="font-mono text-xs text-ink">{selectedSpec.spec_urn}</p>
-              <p className="text-sm text-ink-secondary">{selectedSpec.description}</p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="space-y-1.5">
-                <p className="font-medium text-ink-muted">声明动作（actions）</p>
-                <ul className="space-y-1 text-ink-secondary">
-                  {selectedSpec.actions.map((act) => (
-                    <li key={act.name} className="font-mono">
-                      {act.name} · {act.mode} · {PERMISSION_LABELS[act.permission] ?? act.permission}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="space-y-1.5">
-                <p className="font-medium text-ink-muted">合并策略（merge_rules）</p>
-                <ul className="space-y-1 text-ink-secondary font-mono">
-                  {Object.entries(selectedSpec.merge_rules).map(([field, rule]) => (
-                    <li key={field}>
-                      {field}: {rule}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <pre className="font-mono text-[11px] text-ink-secondary bg-surface-muted rounded-md p-3.5 overflow-x-auto max-h-64 leading-relaxed">
-              {JSON.stringify(selectedSpec, null, 2)}
-            </pre>
-          </div>
-        )}
+        </details>
       </section>
     </div>
   );

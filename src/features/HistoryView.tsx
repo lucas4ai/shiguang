@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { RefreshCw, Camera, MessageSquarePlus } from 'lucide-react';
 import {
   buildTimelineEntries,
@@ -33,6 +33,14 @@ interface HistoryViewProps {
   onOpenAiDebugLogs: () => void;
 }
 
+/** 长列表分页步长（P2-7 ④）：原始输入 / OpLog 每次只渲染 50 条。 */
+const HISTORY_PAGE_SIZE = 50;
+
+/** 表格封面：读屏进来先说这张表是什么（P2-7 ⑩）。 */
+function TableCaption({ children }: { children: ReactNode }) {
+  return <caption className="px-4 py-2 text-left text-xs text-ink-muted">{children}</caption>;
+}
+
 export function HistoryView({
   rawEntries,
   processingRuns,
@@ -49,6 +57,14 @@ export function HistoryView({
   const [tab, setTab] = useState<'timeline' | 'raw' | 'runs' | 'oplog'>('timeline');
   const [actorFilter, setActorFilter] = useState<'all' | 'human' | 'ai'>('all');
   const [snapNote, setSnapNote] = useState<string | null>(null);
+  const [rawVisible, setRawVisible] = useState(HISTORY_PAGE_SIZE);
+  const [opVisible, setOpVisible] = useState(HISTORY_PAGE_SIZE);
+
+  // 切换页签时把分页回到第一页（否则从「第 3 页」回到「第 1 页」会看不到内容）。
+  useEffect(() => {
+    setRawVisible(HISTORY_PAGE_SIZE);
+    setOpVisible(HISTORY_PAGE_SIZE);
+  }, [tab]);
 
   const timelineEntries = useMemo(
     () => buildTimelineEntries({ rawEntries, processingRuns, syncOps, activityLogs, objectsById }),
@@ -69,6 +85,13 @@ export function HistoryView({
   const visibleOps = syncOps.filter((op) =>
     actorFilter === 'all' ? true : op.actor_kind === actorFilter
   );
+
+  /** raw_id → 衍生 runs 映射：一次 O(n) 归并，替代列表里 O(n×m) 的 filter。 */
+  const runsByRawId = useMemo(() => {
+    const map: Record<string, ProcessingRun[]> = Object.create(null);
+    for (const run of processingRuns) (map[run.raw_id] ??= []).push(run);
+    return map;
+  }, [processingRuns]);
 
   const handleSnapshot = async () => {
     const count = await onCreateSnapshot();
@@ -139,8 +162,8 @@ export function HistoryView({
           {rawEntries.length === 0 ? (
             <p className="py-12 text-center text-sm text-ink-muted">尚无原始多模态输入。</p>
           ) : (
-            rawEntries.map((raw) => {
-              const runs = processingRuns.filter((r) => r.raw_id === raw.raw_id);
+            rawEntries.slice(0, rawVisible).map((raw) => {
+              const runs = runsByRawId[raw.raw_id] ?? [];
               const busy = reparseBusyId === raw.raw_id;
               return (
                 <div key={raw.raw_id} className="p-4 sm:p-5 space-y-3">
@@ -203,19 +226,32 @@ export function HistoryView({
               );
             })
           )}
+          {rawEntries.length > rawVisible && (
+            <div className="p-4 text-center">
+              <button
+                type="button"
+                data-history-load-more="raw"
+                onClick={() => setRawVisible((n) => n + HISTORY_PAGE_SIZE)}
+                className="rounded-md border border-line px-4 py-2 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+              >
+                加载更多（已显示 {rawVisible} / {rawEntries.length}）
+              </button>
+            </div>
+          )}
         </div>
       )}
 
       {tab === 'runs' && (
         <div className="overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="w-full text-left text-sm">
+            <TableCaption>AI 流水线：每条原始输入的引擎、幂等键、状态与时间</TableCaption>
             <thead>
               <tr className="border-b border-line text-xs text-ink-muted">
-                <th className="py-3 px-4 font-medium">Run / 原始输入</th>
-                <th className="py-3 px-4 font-medium">引擎与模型</th>
-                <th className="py-3 px-4 font-medium">幂等键</th>
-                <th className="py-3 px-4 font-medium">状态</th>
-                <th className="py-3 px-4 font-medium text-right">时间</th>
+                <th scope="col" className="py-3 px-4 font-medium">Run / 原始输入</th>
+                <th scope="col" className="py-3 px-4 font-medium">引擎与模型</th>
+                <th scope="col" className="py-3 px-4 font-medium">幂等键</th>
+                <th scope="col" className="py-3 px-4 font-medium">状态</th>
+                <th scope="col" className="py-3 px-4 font-medium text-right">时间</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -286,17 +322,18 @@ export function HistoryView({
 
           <div className="overflow-x-auto rounded-lg border border-line bg-surface">
             <table className="w-full text-left text-sm">
+              <TableCaption>字段级操作日志：HLC、对象路径、动作与补丁值</TableCaption>
               <thead>
                 <tr className="border-b border-line text-xs text-ink-muted">
-                  <th className="py-3 px-4 font-medium">HLC 逻辑时钟</th>
-                  <th className="py-3 px-4 font-medium">对象 / 路径</th>
-                  <th className="py-3 px-4 font-medium">动作 / 策略</th>
-                  <th className="py-3 px-4 font-medium">操作者</th>
-                  <th className="py-3 px-4 font-medium">补丁值</th>
+                  <th scope="col" className="py-3 px-4 font-medium">HLC 逻辑时钟</th>
+                  <th scope="col" className="py-3 px-4 font-medium">对象 / 路径</th>
+                  <th scope="col" className="py-3 px-4 font-medium">动作 / 策略</th>
+                  <th scope="col" className="py-3 px-4 font-medium">操作者</th>
+                  <th scope="col" className="py-3 px-4 font-medium">补丁值</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {visibleOps.map((op) => {
+                {visibleOps.slice(0, opVisible).map((op) => {
                   const target = objectsById[op.object_id];
                   return (
                     <tr key={op.op_id} className="hover:bg-surface-muted/60">
@@ -331,6 +368,18 @@ export function HistoryView({
                 })}
               </tbody>
             </table>
+            {visibleOps.length > opVisible && (
+              <div className="border-t border-line p-4 text-center">
+                <button
+                  type="button"
+                  data-history-load-more="oplog"
+                  onClick={() => setOpVisible((n) => n + HISTORY_PAGE_SIZE)}
+                  className="rounded-md border border-line px-4 py-2 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                >
+                  加载更多（已显示 {opVisible} / {visibleOps.length}）
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

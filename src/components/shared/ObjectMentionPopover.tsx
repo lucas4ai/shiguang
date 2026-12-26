@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Bookmark, CheckSquare, Cpu, FileText, Image as ImageIcon, Layers, Sparkles } from 'lucide-react';
 import { SPEC_URNS } from '@shiguang/core';
 import { getSpecLabel } from '../../utils/format';
@@ -24,6 +25,8 @@ interface ObjectMentionPopoverProps {
   candidates: readonly MentionCandidate[];
   activeIndex: number;
   onPick: (obj: MentionCandidate) => void;
+  /** 键盘提示行的 id：composer 的 textarea 用它 `aria-describedby` 关联（P2-7 ⑨）。 */
+  hintId?: string;
 }
 
 /** `@` object reference picker (A.1); fuzzy title filter + recent-first sort. */
@@ -32,7 +35,10 @@ export function ObjectMentionPopover({
   candidates,
   activeIndex,
   onPick,
+  hintId,
 }: ObjectMentionPopoverProps) {
+  const generatedHintId = useId();
+  const resolvedHintId = hintId ?? generatedHintId;
   const needle = query.trim().toLowerCase();
   const filtered = candidates
     .filter((c) => !needle || (c.title || '').toLowerCase().includes(needle))
@@ -44,10 +50,13 @@ export function ObjectMentionPopover({
     <div
       role="listbox"
       aria-label="引用对象"
+      aria-describedby={resolvedHintId}
       onMouseDown={(e) => e.preventDefault()}
-      className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-lg border border-line bg-surface p-1.5 max-h-72 overflow-y-auto"
+      className="sg-overlay-scroll absolute bottom-full left-0 right-0 z-50 mb-2 rounded-lg border border-line bg-surface p-1.5 max-h-72 overflow-y-auto"
     >
-      <p className="px-2 py-1 text-[10px] text-ink-muted">引用对象 · ↑↓ 选择 · Enter 插入 · Esc 关闭</p>
+      <p id={resolvedHintId} className="px-2 py-1 text-[10px] text-ink-muted">
+        引用对象 · ↑↓ 选择 · Enter 插入 · Esc 关闭
+      </p>
       {filtered.map((obj, idx) => {
         const Icon = getMentionIcon(obj.spec_urn);
         return (

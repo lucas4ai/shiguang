@@ -142,6 +142,7 @@ export function buildSidebarNavSkeleton(
     },
     { id: 'search', label: '检索', section: '工具' },
     { id: 'history', label: '历史' },
+    { id: 'trash', label: '回收站' },
     { id: 'settings', label: '设置' },
   ];
 }
@@ -172,6 +173,7 @@ const FIXED_NAV_VIEW_IDS = new Set<string>([
   'objects',
   'search',
   'history',
+  'trash',
   'settings',
 ]);
 

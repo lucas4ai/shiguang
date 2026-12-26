@@ -55,10 +55,10 @@ test('buildSidebarNavSkeleton nests object types under the 对象 parent (no top
   const menu = deriveObjectMenu([custom]);
   const skeleton = buildSidebarNavSkeleton(menu.navSpecViews);
 
-  // 一级：记录 → 对象（带 children）→ 工具区（检索 / 历史 / 设置）。
+  // 一级：记录 → 对象（带 children）→ 工具区（检索 / 历史 / 回收站 / 设置）。
   assert.deepEqual(
     skeleton.map((item) => item.id),
-    ['capture', 'objects', 'search', 'history', 'settings']
+    ['capture', 'objects', 'search', 'history', 'trash', 'settings']
   );
   assert.equal(skeleton[0].label, '记录');
   assert.equal(skeleton[1].label, '对象');

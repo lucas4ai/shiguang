@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -20,6 +20,7 @@ import {
   type PreferenceCandidate,
 } from '@shiguang/core';
 import { formatFullTime } from '../../utils/format';
+import { UNDO_WINDOW_MS } from '../../utils/undoBatch';
 import type { AiDebugLog } from '@shiguang/core';
 
 export interface PreferenceLearningPanelProps {
@@ -86,10 +87,18 @@ export function PreferenceLearningPanel({
   const [source, setSource] = useState<'model' | 'offline' | null>(null);
   const [expandedEvidenceId, setExpandedEvidenceId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  /** 单条删除的撤销窗口（P2-7 ⑤）：删除立即生效，30s 内可一键恢复。 */
+  const [undo, setUndo] = useState<{ pref: AssistedPreference; timer: number } | null>(null);
   const [draftText, setDraftText] = useState('');
   const [adding, setAdding] = useState(false);
   const [newKind, setNewKind] = useState<keyof typeof ASSISTED_PREFERENCE_KIND_LABELS>('naming');
   const [newText, setNewText] = useState('');
+
+  // 撤销窗口到期 / 组件卸载时清掉定时器。
+  useEffect(() => {
+    if (!undo) return;
+    return () => window.clearTimeout(undo.timer);
+  }, [undo]);
 
   const stats = useMemo(() => summarizePreferences(preferences), [preferences]);
   const distillable = useMemo(
@@ -218,6 +227,17 @@ export function PreferenceLearningPanel({
 
   const remove = async (pref: AssistedPreference) => {
     await persist(removePreference(preferences, pref.id), '已删除该偏好。');
+    if (undo) window.clearTimeout(undo.timer);
+    const timer = window.setTimeout(() => setUndo(null), UNDO_WINDOW_MS);
+    setUndo({ pref, timer });
+  };
+
+  const undoRemove = async () => {
+    if (!undo) return;
+    window.clearTimeout(undo.timer);
+    const restored = undo.pref;
+    setUndo(null);
+    await persist([...preferences, restored], '已恢复该偏好。');
   };
 
   return (
@@ -294,6 +314,38 @@ export function PreferenceLearningPanel({
           className="rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
         >
           {error}
+        </p>
+      )}
+
+      {/* 单条删除的撤销窗口（P2-7 ⑤）。 */}
+      {undo && (
+        <p
+          role="status"
+          data-preference-undo
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-strong bg-surface-muted px-3.5 py-2 text-xs text-ink-secondary"
+        >
+          <span className="min-w-0 truncate">已删除偏好「{undo.pref.text}」</span>
+          <span className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              data-preference-undo-confirm
+              onClick={() => void undoRemove()}
+              disabled={busy !== 'idle'}
+              className="rounded-md border border-line-strong bg-surface px-2.5 py-1 font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+            >
+              撤销
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                window.clearTimeout(undo.timer);
+                setUndo(null);
+              }}
+              className="text-ink-muted hover:text-ink transition-colors"
+            >
+              好
+            </button>
+          </span>
         </p>
       )}
 

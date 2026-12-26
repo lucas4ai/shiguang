@@ -103,7 +103,8 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
             </button>
           </div>
         </div>
-        <div ref={frameRef} className="min-h-0 flex-1 bg-canvas">
+        {/* P2-7 ⑥：弹层正文 `overscroll-behavior: contain`，滚到底不把背景页面一起带走。 */}
+        <div ref={frameRef} className="sg-overlay-scroll min-h-0 flex-1 bg-canvas">
           <iframe
             src={url}
             title={`预览 ${downloadName}`}

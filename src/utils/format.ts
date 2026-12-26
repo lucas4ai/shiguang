@@ -111,6 +111,35 @@ export const CONTACT_STATUS_LABELS: Record<string, string> = {
   archived: '已归档',
 };
 
+/**
+ * 短日期格式化的唯一实现（Intl.DateTimeFormat，P2-7）：
+ * 各处（检索筛选面 / 列表时间标签）都走 `Intl`，不再手写 padStart 拼接，
+ * 保证 `MM-DD` 只有一份口径。格式器在模块级只建一次。
+ */
+const MONTH_DAY_FORMATTER = new Intl.DateTimeFormat('zh-CN', {
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const HOUR_MINUTE_FORMATTER = new Intl.DateTimeFormat('zh-CN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+/** `MM-DD`（月/日两位、用 `-` 连接，稳定不随 locale 变成 `03/05`）。 */
+export function formatMonthDay(date: Date): string {
+  const parts = MONTH_DAY_FORMATTER.formatToParts(date);
+  const month = parts.find((part) => part.type === 'month')?.value ?? '';
+  const day = parts.find((part) => part.type === 'day')?.value ?? '';
+  return `${month}-${day}`;
+}
+
+/** `HH:mm`（24 小时制，零填充）。 */
+export function formatHourMinute(date: Date): string {
+  return HOUR_MINUTE_FORMATTER.format(date);
+}
+
 export function formatShortTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -119,12 +148,9 @@ export function formatShortTime(iso: string): string {
     date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth() &&
     date.getDate() === now.getDate();
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  if (sameDay) return `今天 ${hh}:${mm}`;
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${m}-${d} ${hh}:${mm}`;
+  const clock = formatHourMinute(date);
+  if (sameDay) return `今天 ${clock}`;
+  return `${formatMonthDay(date)} ${clock}`;
 }
 
 /**
