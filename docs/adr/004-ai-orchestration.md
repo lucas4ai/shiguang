@@ -119,7 +119,7 @@
 
 - `SettingsView` 在「AI 理解引擎路由（BYO-AI）」之后插入 `IntentRulePanel`（props：`intentRules` / `onSaveIntentRules`）。
 - 每条规则一行卡片（`[data-intent-rule]` / `[data-intent-rule-enabled]`）：启停 checkbox（`[data-intent-rule-toggle]`）、名称输入、预置/自定义徽标、删除按钮（`[data-intent-rule-delete]`）、关键词输入（「、」或逗号分隔）、首选对象类型下拉（`listSpecs()` 标题 + 视觉留空选项）、生效作用域下拉、处理指令文本域。
-- 顶部操作：「新增规则」（`[data-intent-rules-add]`，新增 `custom_rule_<id>`）/「恢复预置规则」；计数行显示「共 N 条 · 已启用 M 条 · 修改即保存到本地 IndexedDB」。改动即存（每次编辑调 `onSave`）。
+- 顶部操作：「新增规则」（`[data-intent-rules-add]`，新增 `custom_rule_<id>`）/「恢复预置规则」；计数行显示「共 N 条 · 已启用 M 条 · 修改即保存到当前数据目录（服务端）」。改动即存（每次编辑调 `onSave`）。
 
 ### 3.5 真实验证（2026-12-24，3000 dev）
 

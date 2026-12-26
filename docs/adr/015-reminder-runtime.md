@@ -103,8 +103,9 @@ interface DueReminder {
 
 ### 1.5 客户端接线（最小，不做 UI 设计）
 
-`src/App.tsx` 两个触发点：应用启动完成（`loading` 结束）与 `visibilitychange` 变可见。
-每次尝试 `runDueReminderPass`：
+`src/App.tsx` 三个触发点：应用启动完成（`loading` 结束）、`visibilitychange` 变可见、
+以及**页面可见时每 60s 一次**（`src/utils/reminderTicker.ts`，P0-6 补齐；隐藏时清理定时器，
+不会被浏览器压到 1 次/分钟以下地空转）。每次尝试 `runDueReminderPass`：
 
 1. `repository.listDueReminders()` 读到非空清单；
 2. 每条写一行 ActivityLog（失败不阻断）；
@@ -127,7 +128,7 @@ interface DueReminder {
 
 | | 到点提醒（本 ADR） | 每日结算（ADR-012） |
 | --- | --- | --- |
-| 频率 | 启动 / 变可见，30s 冷却 | 一天最多一次（20h 窗口） |
+| 频率 | 启动 / 变可见 / 可见时每 60s（触发尝试 30s 冷却） | 一天最多一次（20h 窗口） |
 | 写对象 | **永不** | 只写时间戳已证明的字段推进 |
 | 职责 | `reminder_at` / 当天 bill `due_at` 的「准点响铃」 | 错过一天的收尾：日程归档、逾期 notice、contact 重算、剪藏久置 |
 | >24h 的旧提醒 | 静默（不补爆） | 由逾期 notice 承接 |

@@ -207,8 +207,8 @@ export function AiDebugLogPanel({
         <div className="space-y-1">
           <h3 className="text-base font-semibold text-ink">AI 调试日志（开发/反馈）</h3>
           <p className="text-xs text-ink-muted leading-relaxed max-w-2xl">
-            记录你每次输入 → AI 处理 → 你的反馈，用于排查问题。数据只在本机
-            IndexedDB，可随时关闭或清空；导出 JSON 可以发给开发定位问题。上线后
+            记录你每次输入 → AI 处理 → 你的反馈，用于排查问题。数据落在当前数据目录
+            （服务端）`SHIGUANG_DATA_DIR`，可随时关闭或清空；导出 JSON 可以发给开发定位问题。上线后
             这个功能可以整块下线（把默认值改成关闭即可，不需要改代码）。
           </p>
         </div>

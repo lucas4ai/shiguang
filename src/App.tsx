@@ -454,7 +454,7 @@ export default function App() {
 
   const [aiSettings, setAiSettings] = useState<AISettings>(DEFAULT_AI_SETTINGS);
   const [syncSettings, setSyncSettings] = useState<SyncSettings>(DEFAULT_SYNC_SETTINGS);
-  // 意图规则库（ADR-004）：空数组表示尚未从 IndexedDB 读出，渲染前先兜底为预置规则。
+  // 意图规则库（ADR-004）：空数组表示尚未从仓储 meta 读出，渲染前先兜底为预置规则。
   const [intentRules, setIntentRules] = useState<IntentRule[]>(() => cloneDefaultIntentRules());
   const [lastHLC, setLastHLC] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -521,7 +521,7 @@ export default function App() {
   const draftHandleRef = useRef<ComposerDraftHandle | null>(null);
   /**
    * AI 调试日志（ADR-008）：开关默认开（首屏从 localStorage 同步读，
-   * 权威值以 IndexedDB meta `ai_debug_logs_enabled` 为准）。
+   * 权威值以仓储 meta `ai_debug_logs_enabled` 为准）。
    */
   const [debugLogsEnabled, setDebugLogsEnabled] = useState<boolean>(() => readDebugLogsEnabled());
   /** 设置页列表数据（time desc）。提交路径写完会增量刷新。 */
@@ -702,7 +702,7 @@ export default function App() {
     }
   }, []);
 
-  /** 开关：localStorage（首屏快读）+ IndexedDB meta（权威值）。 */
+  /** 开关：localStorage（首屏快读）+ 仓储 meta（权威值）。 */
   const handleToggleDebugLogs = useCallback(async (next: boolean) => {
     setDebugLogsEnabled(next);
     writeDebugLogsEnabledLocal(next);
@@ -4437,7 +4437,7 @@ export default function App() {
     await repository.setMeta('sync_settings', next);
   };
 
-  /** 意图规则库：写入 IndexedDB meta，下次 triage 立即生效。 */
+  /** 意图规则库：写入仓储 meta，下次 triage 立即生效。 */
   const handleSaveIntentRules = async (next: IntentRule[]) => {
     setIntentRules(next);
     await repository.setMeta(INTENT_RULES_META_KEY, next);

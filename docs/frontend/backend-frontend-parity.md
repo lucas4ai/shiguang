@@ -79,10 +79,10 @@
 | E1 | `POST /api/repo/blobs/raw`（`server/repo/routes.ts:612`，25MB/100MB 闸） | `crypto.ts:7/65`；`http-repo.ts:525-568`；`CaptureComposer.tsx:424-427` | ⚠️ 自动走 raw，但无上传进度/逐文件状态 |
 | E2 | `POST /api/repo/batch`（`routes.ts:269`，≤500/批） | `http-repo.ts:178-210` 同 tick 聚合；`:380-390` 显式 batch | ✅ 写路径自动聚合 |
 | E3 | `expected_version_hlc` → 409（`routes.ts:384-482`） | `http-repo.ts:271-360` 冲突并集合并 + `If-Match` 重试一次 | ✅ 409 自动合并（二次冲突才抛错） |
-| E4 | 漂移自愈指标（`engine.ts:257-269`；`routes.ts:331`；`server.ts:89-94`） | 无任何调用（`repository.health()` 0 命中；`AppRepository` 未声明 `health()` `src/adapters/repository.ts:25-35`） | ❌ 一致性/自愈指标无入口 |
-| E5 | 后台重建中（`routes.ts:1073-1076` `X-Repo-Rebuilding`） | `http-repo.ts:690-698` 不读取响应头；SearchView 仅本地手动态（`:186`） | ❌ 启动自愈重建期间静默空结果 |
+| E4 | 漂移自愈指标（`engine.ts:257-269`；`routes.ts:331`；`server.ts:89-94`） | `AppRepository.health?()`（`src/adapters/repository.ts`）+ `HttpRepository.health()` → `App.tsx` 的 `repoHealth` → 设置页「本地存储与健康」一行 | ✅ 已接通（P0-9） |
+| E5 | 后台重建中（`routes.ts:1073-1076` `X-Repo-Rebuilding`） | `HttpRepository.query()` 经 `onResponse` 钩子读响应头 → `subscribeRebuilding` → `App.tsx` 页头下 `role="status"` banner（下次成功查询自动熄灭） | ✅ 已接通（P0-9） |
 | E6 | `POST /api/repo/search-docs/rebuild`（`routes.ts:1041`，空体用服务端 objects） | `SearchView.tsx:334-341` 按钮；但 `http-repo.ts:683-686` 总传客户端 `objects` | ✅ 手动重建（存在陈旧快照风险，见 §4 R6） |
-| E7 | BlobStore local/s3（`blob-store.ts:63`；`engine.ts:265` `blob_store`；`X-Blob-Source` 头） | 无任何 UI 显示（SettingsView 只有无关的同步通道「S3 对象存储（预留）」`:780`） | ❌ S3 状态/来源不可见 |
+| E7 | BlobStore local/s3（`blob-store.ts:63`；`engine.ts:265` `blob_store`；`X-Blob-Source` 头） | 设置页「本地存储与健康」一行显示 `blob_store`（local·s3 区分）；同步通道占位已删（R3） | ✅ 已接通（P0-9） |
 | E8 | `GET /api/repo/export`（`routes.ts:1088`） | `SettingsView.tsx:304` → `App.tsx:4322` | ✅ 导出 JSON 全量包 |
 | E9 | 同上（bundle → Markdown 归档） | `SettingsView.tsx:312` → `App.tsx:4333` | ✅ 导出 Markdown |
 | E10 | `POST /api/repo/import`（`routes.ts:1096`） | `SettingsView.tsx:330/251-266` → `App.tsx:4344` | ✅ 导入 + 计数反馈 |
@@ -106,6 +106,8 @@
 
 ## 2. ❌ 未接通清单（4 条，全部为可观测/运维面）
 
+> **✅ 已按此口径落地（P0-9）**：E4 / E5 / E7 在 `src/adapters/repository.ts` / `http-repo.ts` / `App.tsx` / `SettingsView.tsx` 一次接入完成，「手动重建」固定发空体走后端权威。下文保留原始核查证据供追溯。
+>
 > **拷问后的收敛口径（2026-12-26）**：E4 / E5 / E7 三条合并为**一行「本地存储与健康」**（一次接入清掉 3 条）。E17 明确**不接 UI**（运维专用，归入「明确不做」），因此本期后 65 行口径下的 ❌ 计数归零、E17 转入 §5 新增的「明确不做」。
 
 1. **E4 派生状态漂移自愈指标** — 后端：`/api/repo/health` 返回 `derived_consistent / last_drift_repair_at / drift_repaired_count / rebuilding`（`server/repo/routes.ts:331` → `engine.ts:257-269`），启动自检见 `server.ts:89-94`。为什么用户需要：多标签页/服务端重启后索引与对象可能不一致，静默自愈后用户不知道发生过。缺入口：`src/adapters/repository.ts:25-35` 的 `AppRepository` 未声明 `health()`，`HttpRepository.health()`（`http-repo.ts:397-419`）类型里也**没有** `blob_store` 字段；全仓 0 处调用。最小接入：① 把 `health()` 加进 `AppRepository` 并补 `blob_store` 类型；② 设置页「本地存储」区一行状态（一致/已自愈 N 次/最近时间 + 手动重建按钮）。工作量 ~2–4h。
@@ -132,11 +134,11 @@
 - **R1 授权门禁与「批准并继续执行」名不副实**（C4+C5）。代码顺序：`App.tsx:2876` 先跑 `executeAgentLoop` → `:2925` 才 `planTaskIntent({plannedSteps: []})` → `:3001` 仅因 `requiresApproval` 跳过完成写回；`handleApproveTask`（`:3981-3991`）只改 `status:'running'` 并追加日志，无任何续跑/恢复观察回路代码；`docs/adr/007-assistant-agent.md:610` 声称有 `handleCancelTask` 与「批准 → running + 恢复观察回路」，与代码不符（ADR-007 描述的是**目标态**，实现偏差与收敛方案见 [`docs/adr/018-frontend-direction.md`](../adr/018-frontend-direction.md) 与 [`implementation-plan.md`](implementation-plan.md) P0-1）。用户承诺（`TaskDetailView.tsx:396`「批准并继续执行」/ `:433`「授权后方可进入执行队列」）不成立。补充两条比原描述更严重的证据：`planTaskIntent({plannedSteps: []})` 让 `assessTaskImpact` 的第二条判据（计划命中 ≥5 个已有对象）**永久失效**；`TaskDetailView.tsx:399` 的「取消」按钮渲染条件 `(onCancelTask || onSaveField)` 因 `onSaveField` 已传而**恒真** → 按钮可见、点击后 `handleCancel` 在 `:254-257` 直接 return（无任何反馈）。
 
 **文案/契约/字段/文档级失配（不计入 65 行分母，5 条：R2–R6）：**
-- **R2 默认仓储文案仍写 IndexedDB**（与 ADR-008 默认 `HttpRepository` 冲突：`src/adapters/repository.ts:38-51`）。`SettingsView.tsx:288`「当前 IndexedDB 仓库」、`AiDebugLogPanel.tsx:210-211`「数据只在本机 IndexedDB」、`IntentRulePanel.tsx:112`「保存到本地 IndexedDB」、`SettingsView.tsx:409`「缓存于本地 IndexedDB」（向量确实可存服务端 `embeddings`）。用户会误判数据落点/备份范围。
-- **R3 同步通道 UI 承诺后端不存在的能力**：`SettingsView.tsx:760-804` 有 `webdav / s3 / self_hosted` 选项并可保存（`App.tsx:4360-4363`），但 `syncSettings.channel` 存 meta 后无任何消费方（全仓仅 `indexeddb-repo.ts:102` 默认值），ADR-008 Phase 2/3 未实现；且「S3 对象存储（预留）」与真实 BlobStore S3（env 配置，`server.ts:37-44`）同名异义。
-- **R4 `health()` 字段漂移**：`server/repo/routes.ts:331` 返回 `blob_store`（`engine.ts:265`），但 `http-repo.ts:397-419` 类型未声明、`AppRepository` 未声明 `health()`（`src/adapters/repository.ts:25-35`）→ 契约有、类型无。
+- **R2 默认仓储文案仍写 IndexedDB**（**已修 P0-12**：四处改为「当前数据目录（服务端）」，`grep -rn "IndexedDB" src/features src/components` 仅剩「逃生阀」语境）（与 ADR-008 默认 `HttpRepository` 冲突：`src/adapters/repository.ts:38-51`）。`SettingsView.tsx:288`「当前 IndexedDB 仓库」、`AiDebugLogPanel.tsx:210-211`「数据只在本机 IndexedDB」、`IntentRulePanel.tsx:112`「保存到本地 IndexedDB」、`SettingsView.tsx:409`「缓存于本地 IndexedDB」（向量确实可存服务端 `embeddings`）。用户会误判数据落点/备份范围。
+- **R3 同步通道 UI 承诺后端不存在的能力**（**已修 P0-9**：四个可保存选项删除，改只读说明 + 指向 ADR-008 §7）：`SettingsView.tsx:760-804` 有 `webdav / s3 / self_hosted` 选项并可保存（`App.tsx:4360-4363`），但 `syncSettings.channel` 存 meta 后无任何消费方（全仓仅 `indexeddb-repo.ts:102` 默认值），ADR-008 Phase 2/3 未实现；且「S3 对象存储（预留）」与真实 BlobStore S3（env 配置，`server.ts:37-44`）同名异义。
+- **R4 `health()` 字段漂移**（**已修 P0-9**：`RepoHealth` 类型含 `blob_store`，`health()` 入 `AppRepository`）：`server/repo/routes.ts:331` 返回 `blob_store`（`engine.ts:265`），但 `http-repo.ts:397-419` 类型未声明、`AppRepository` 未声明 `health()`（`src/adapters/repository.ts:25-35`）→ 契约有、类型无。
 - **R5 流式转写丢弃服务端字段**：`server/ai/app.ts:350-359` 的 done 事件含 `provider_id/latency_ms`，`aiClient.ts:225-262` 只读 `text/duration_ms/provider/model`，固定返回 `provider_id:''`、`latency_ms:0`（当前 UI 未展示，属潜在字段失配）。
-- **R6 文档契约过期 + 重建快照风险**：`docs/object-api-contract.md:495-505`（`:296`、`:396`、`:427` 同）仍写「到点提醒调度未实现 / src/utils/* 无提醒调度模块」，与 `src/utils/dueReminders.ts:62-230`、`server/repo/routes.ts:825-870` 矛盾；`:403/434/508` 的「无 type 作用域命令（event/contact）」属实，但提醒缺口已过期。另 `http-repo.ts:683-686` 重建总传客户端 `objects`，绕开服务端权威空体重建（`routes.ts:1045-1049`），多端时可能用陈旧快照覆盖索引。
+- **R6 文档契约过期 + 重建快照风险**：~~`docs/object-api-contract.md:495-505`（`:296`、`:396`、`:427` 同）仍写「到点提醒调度未实现 / src/utils/* 无提醒调度模块」，与 `src/utils/dueReminders.ts:62-230`、`server/repo/routes.ts:825-870` 矛盾~~ → **已修（P0-12）**：五处口径统一为「客户端 pass 已实现（ADR-015），有意不做后台定时器 / 系统通知」，并补上 P0-6 的「可见时 60s tick」与 `src/utils/reminderTicker.ts`；`:403/434/508` 的「无 type 作用域命令（event/contact）」属实，不在此项范围。另 `http-repo.ts` 重建曾总传客户端 `objects`，绕开服务端权威空体重建（`routes.ts:1045-1049`），多端时可能用陈旧快照覆盖索引 → **已修（P0-9）**：设置页「手动重建」走新增的 `HttpRepository.rebuildDerivedState()`，固定发空体 `{}`。
 
 **不计入 65 行的内部能力（无独立 UI 面）：** `mode:'merge_ops'`（服务端+三适配器支持，`http-repo.ts:467-472`；App 无调用方，写路径走 `applySyncOp` 本地合并后整对象 PUT）、`hardDeleteObject`（仅撤销回滚 `undoBatch.ts:231`）、`blobs` 列表/内联 ≤512KB（`http-repo.ts:525-540` 自动选择）、`embeddings` 增删查（`semanticRetriever.ts:70-95` 已用）。
 

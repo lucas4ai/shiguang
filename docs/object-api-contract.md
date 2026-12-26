@@ -202,7 +202,7 @@
   `fetch_page` 抓取结果回填 `note.content` 时必须在正文标注来源 URL（prompt【联网抓取的硬规则】）。
   不传 `pinned_at`（客户端派生/人工）。
 - **时间与提醒**：`reminder_at`（ISO 带时区）、`reviewed_at`、`last_edited_at`（派生）、`pinned_at`（置顶时间戳，非时间语义）。
-  **每日结算不涉及 note**（`daily-sweep.ts` 的 switch 没有 note 分支）。**到点提醒**：见 §6（无调度器）。
+  **每日结算不涉及 note**（`daily-sweep.ts` 的 switch 没有 note 分支）。**到点提醒**：见 §6（客户端 pass 已实现，服务端不调度）。
 - **关系**：`references`（`[[双链]]` / `@引用` → 其它对象；双链匹配标题或 `aliases`，未命中静默忽略）；
   `related_to`；`derived_from`（note → raw_entry）；`merged_into`。
 - **检索权重**：`title` 3、`aliases` 2.5、`tags` 2.5、`summary` 2、`category` 1.5、`key_points` 1.2、`content` 1；
@@ -234,7 +234,7 @@
   `patch_object`（`caption`/`ocr_text`/`media_kind`/`reviewed_at`）；**`set_reminder` 不可用**（无 `reminder_at`，
   步骤会在执行期被丢弃 / 记 correction）；`set_relation` 用 `references`（如指向来源 note / event）/ `related_to`。
 - **时间与提醒**：`captured_at`（拍摄/采集时间，ISO 带时区）、`reviewed_at`、`duration_s`（秒，非时间戳）。
-  无 `reminder_at`，**不参与每日结算**。**没有到点提醒**。
+  无 `reminder_at`，**不参与每日结算**。**没有到点提醒**（该类型没有 `reminder_at` 字段，不是调度缺口）。
 - **关系**：`references`（media → note / clip 等来源）、`related_to`、`derived_from`（media → raw_entry / blob 来源输入）、
   `merged_into`。
 - **检索权重**：`title` 3、`tags` 2.5、`caption` 2、`ocr_text` 1、`location` 1、`extracted_meta` 0.8；
@@ -262,7 +262,7 @@
     「孵化为笔记」→ `createObject(NOTE, {title, content, summary, category:'灵感孵化', status:'draft'})`。
 - **Agent 语义**：`create_object`（必填 `title`,`content`，`status:"spark"` 起步）；`patch_object`（`content` 追加、
   `status`、`trigger_context`、`next_question`）；`set_reminder` ✅；`set_relation` 用 `references` / `related_to`。
-- **时间与提醒**：`reminder_at`（ISO 带时区）、`pinned_at`（置顶时间戳）。**每日结算不涉及 idea**。无到点提醒调度（§6）。
+- **时间与提醒**：`reminder_at`（ISO 带时区）、`pinned_at`（置顶时间戳）。**每日结算不涉及 idea**。到点提醒走客户端 pass（ADR-015，§6；服务端不主动调度）。
 - **关系**：`references`（关联 / 孵化来源）、`related_to`、`derived_from`、`merged_into`。
 - **检索权重**：`title` 3、`tags` 2.5、`next_question` 2、`trigger_context` 1.5、`content` 1；facet `status` 走默认 2。
 - **生命周期**：合并（`content`/`trigger_context`/`next_question` append 段落）、软删、转类型
@@ -293,7 +293,7 @@
   `create_object` 也能建 task（需显式 `status`）；`patch_object`（`status`/`summary`/`logs`）；
   `set_reminder` ✅；`set_relation` 用 `references`（产物 note/clip）与 `related_to`。
 - **时间与提醒**：`completed_at`、`reminder_at`、`estimate_minutes`、运行期 `runtime`（起止/心跳）。
-  **每日结算不涉及 task**。到点提醒由客户端在启动 / 变可见时跑（`src/utils/dueReminders.ts:runDueReminderPass`，ADR-015 §1.5；服务端不主动调度），运行期由 `src/utils/taskRuntime.ts` 驱动
+  **每日结算不涉及 task**。到点提醒由客户端跑（`src/utils/dueReminders.ts:runDueReminderPass`，ADR-015 §1.5；启动 + 每次变可见 + 可见时每 60s tick，服务端不主动调度），运行期由 `src/utils/taskRuntime.ts` 驱动
   （`awaiting_approval` 门禁 + 步数/超时预算）。
 - **关系**：`references`（task → 产物对象）、`related_to`、`derived_from`、`merged_into`。
 - **检索权重**：`title` 3、`tags` 2.5、`summary` 2、`content` 1.5、`artifacts[].name` 1.5、`logs` 0.8；
@@ -393,7 +393,7 @@
 - **时间与提醒**：`start_at` 必填、`end_at`（缺省时每日结算按 `start_at + 2h` 估算结束）、`captured_at`、`reviewed_at`、
   `reminder_at`。**每日结算**：`status==='scheduled'` 且 `end + 6h` 已过 → 原子写
   `status:'done'` + `reviewed_at: now`（尊重 `payload.status` / `payload.reviewed_at` 人工锁与「今日已扫过」守卫）。
-  到点提醒走客户端 pass（ADR-015，服务端不调度）。
+  到点提醒走客户端 pass（ADR-015；启动 + 变可见 + 可见时 60s tick，服务端不调度）。
 - **关系**：`attendee`（**唯一合法组合：src=event，dst=contact**，`ATTENDEE_RELATION_KIND`；
   `attendee-relations.ts` 统一约定）；`references`（议程 note / 附件）；`related_to`；`derived_from`；`merged_into`。
 - **检索权重**：`title` 3、`tags` 2.5、`location` 1.5、`key_points` 1.2、`content` 1、`recurrence` 0.5；
@@ -424,7 +424,7 @@
   `related_to`。
 - **时间与提醒**：`birthday` / `anniversaries[].date` 是 date-only；`reminder_at` 是「下一个未来的 MM-DD 当天当地 09:00」
   的 ISO 带时区时刻（平年 02-29 按 02-28）。**每日结算**：重算 `reminder_at`（`contact_reminder_derived`），
-  跨年后自动滚到下一个未来日期（尊重人工锁）。到点提醒走客户端 pass（ADR-015）。
+  跨年后自动滚到下一个未来日期（尊重人工锁）。到点提醒走客户端 pass（ADR-015，含可见时 60s tick）。
 - **关系**：`attendee`（**仅作为 dst**，src=event）；`references`；`related_to`；`derived_from`；`merged_into`。
 - **检索权重**：`title` 3、`tags` 2.5、`summary` 2、`organization` 2、`phone` 2、`email` 1.8、`category` 1.5、
   `anniversaries[].label` 1.5、`content` 1、`key_points` 1.2、`location` 1；facet `status` / `birthday` 走默认 2。
@@ -492,8 +492,8 @@
 开关/上次时间/上次摘要落 meta（`daily_sweep_enabled` / `daily_sweep_last_at` / `daily_sweep_last_summary`），
 **服务端不主动调度，由浏览器决定是否扫描**（详见 `docs/adr/012-daily-sweep.md`）。
 
-**到点提醒（已实现，ADR-015）**：调度在**客户端**，不在服务端——启动完成与 `visibilitychange` 变可见各尝试一次
-（`src/App.tsx:1331-1339`），经 `src/utils/dueReminders.ts:runDueReminderPass`（`:186`）→ `GET /api/repo/reminders/due`
+**到点提醒（已实现，ADR-015）**：调度在**客户端**，不在服务端——启动完成、`visibilitychange` 变可见、以及**页面可见时每 60s**
+（`src/utils/reminderTicker.ts`，P0-6；`src/App.tsx` 的 reminders effect），经 `src/utils/dueReminders.ts:runDueReminderPass`（`:186`）→ `GET /api/repo/reminders/due`
 （服务端跑纯函数 `packages/core/src/due-reminders.ts:collectDueReminders` `:167`）→ 逐条写 `activity_log` → 一条汇总 toast
 → `POST /api/repo/reminders/ack` 幂等确认（meta `reminder_seen_v1`）。30s 冷却、`dueReminderBusyRef` 防重入、失败静默。
 **有意不做**：系统通知 / 后台定时器（ADR-015 §1.6），因此页面常开时不会在到点瞬间响——这是已知的产品取舍，不是缺口。
@@ -504,7 +504,7 @@
 
 | 缺口 | 涉及对象 | 现状 |
 | --- | --- | --- |
-| **到点提醒只在启动 / 变可见时触发** | 全部（含 7 个有 `reminder_at` 的类型） | 客户端 pass 已实现（ADR-015），但**无后台定时器 / 系统通知**（有意不做）；页面常开时到点不响，需切回标签页 → 前端补「可见时 60s tick」见 `docs/frontend/implementation-plan.md` P0-6 |
+| **到点提醒不做后台定时器 / 系统通知** | 全部（含 7 个有 `reminder_at` 的类型） | 客户端 pass 已实现（ADR-015）：启动 + 变可见 + **页面可见时每 60s tick**（`src/utils/reminderTicker.ts`，`docs/frontend/implementation-plan.md` P0-6）。**有意不做**后台常驻定时器与系统通知（ADR-015 §1.6）；标签页隐藏期间不响，回来立即补一次 |
 | **重复规则无展开器** | todo `recurrence`、event `recurrence` | 字段可写可搜（权重 0.5），但没有生成下一次实例的逻辑 |
 | **仅数据字段、无专属命令** | note `media_refs`/`cover_ref`；media `timestamps`/`extracted_meta`/`duration_s`；idea `pinned_at` 命令；task `artifacts`/`estimate_minutes`/`requested_by`；clip `progress`；event `all_day`/`recurrence`；contact `key_points`/`media_refs` | 只能通过表单、AI 部分更新或（部分）通用兜底 `追加备注 X` 写入 |
 | **无 type 作用域确定性命令** | event、contact | 列表页没有确定性新建/改期命令，只能 AI triage 或表单；object 作用域命令已具备 |

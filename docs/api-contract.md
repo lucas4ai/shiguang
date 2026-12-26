@@ -14,7 +14,9 @@
 
 | 路由 | 请求 | 响应（200） | 错误码 | 调用方 |
 | --- | --- | --- | --- | --- |
-| `GET /api/health` | 无 | `{ ok: true, hasBuiltinAI, hasCustomAIKey, engines: { chat: { default_provider, active_provider }, embedding: {...}, asr: {...} } }` | 无显式失败分支（未知路径见 `not_found`） | **运维 / 部署自检专用，不接 UI**（前端引擎状态走 `GET /api/ai/providers`；见 `docs/frontend/backend-frontend-parity.md` §2 E17） |
+| `GET /api/health` | 无 | `{ ok: true, hasBuiltinAI, hasCustomAIKey, engines: { chat: { default_provider, active_provider }, embedding: {...}, asr: {...} } }` | 无显式失败分支（未知路径见 `not_found`） | **运维 / 部署自检专用，不接 UI**（前端引擎状态走 `GET /api/ai/providers`，数据面健康走 `GET /api/repo/health`；见 `docs/frontend/backend-frontend-parity.md` §2 E17） |
+
+> **`/api/health` 不接 UI（硬口径）**：这是部署 / 运维自检端点（供外部健康探针与 `curl` 使用），**前端零调用**；用户可见的引擎状态走 `GET /api/ai/providers`，本地存储与索引健康走 `GET /api/repo/health`（设置页「本地存储与健康」一行）。新增前端面板时不要把它接进来。
 | `GET /api/ai/providers` | 无 | `describeAIEngines()`：`chat` / `embedding` / `asr` 的 `default_provider`、`active_provider`、`fallback_order`、`providers[]`（不含密钥） | 无显式失败分支 | `src/services/aiClient.ts:fetchAIProviders` → `SettingsView` |
 | `POST /api/ai/transcribe` | `multipart/form-data`，字段 `file=<audio>`（≤25MB），可选 `model`、`language` | `{ text, duration_ms, provider, provider_id, model, source, latency_ms }` | 400 `invalid_request`（非 multipart / 空音频 / 非 `audio/*`）；413 `payload_too_large`；502 `upstream_error` / 504 `upstream_timeout`（含 `provider`） | `src/services/aiClient.ts:transcribeAudio` |
 | `POST /api/ai/transcribe/stream` | 同上，`multipart/form-data` | `text/event-stream`：增量 `data: {"text":"<累计文本>"}`；结束 `data: {"done":true, text, duration_ms, provider, provider_id, model, latency_ms}` + `data: [DONE]` | 400 `invalid_request`（入参错误）；流内 `data: {"error":"...","code":"upstream_error\|upstream_timeout"}` | `src/services/aiClient.ts:streamTranscribeAudio` |
@@ -60,7 +62,7 @@
 
 | 路由 | 请求 | 响应（200） | 说明 |
 | --- | --- | --- | --- |
-| `GET /api/repo/health` | — | `{ ok, backend: 'json', data_dir, collections: { <name>: <count> }, derived_consistent, last_drift_repair_at, drift_repaired_count, rebuilding, blob_store }` | 连通性 / 集合计数（含 `objects`、`search_docs` 等 15 个集合）+ F-06 派生状态指标（`derived_consistent` 是否一致、`last_drift_repair_at` 最近自愈时间、`drift_repaired_count` 本次进程修复差异计数、`rebuilding` 是否后台重建中） |
+| `GET /api/repo/health` | — | `{ ok, backend: 'json', data_dir, collections: { <name>: <count> }, derived_consistent, last_drift_repair_at, drift_repaired_count, rebuilding, blob_store }` | 连通性 / 集合计数（含 `objects`、`search_docs` 等 15 个集合）+ F-06 派生状态指标（`derived_consistent` 是否一致、`last_drift_repair_at` 最近自愈时间、`drift_repaired_count` 本次进程修复差异计数、`rebuilding` 是否后台重建中）+ `blob_store`（BlobStore 描述：`local` 或 `s3 (endpoint=…, bucket=…, prefix=…)`）。前端入口：`HttpRepository.health()` → 设置页「本地存储与健康」一行（P0-9） |
 | `GET /api/repo/meta/:key` | — | `{ value: T \| null }` | 对应 `getMeta` |
 | `PUT /api/repo/meta/:key` | `{ value }` | `{ ok: true }` | 对应 `setMeta` |
 | `GET /api/repo/objects?spec_urn=&include_deleted=1` | — | `ShiguangObject[]`（`updated_at` desc） | `listObjects` |
@@ -82,7 +84,7 @@
 | `GET /api/repo/custom-specs` · `POST /api/repo/custom-specs`（需 `spec_urn`）· `DELETE /api/repo/custom-specs/:urn` | `SpecDefinition` | 列表 / `{ ok: true }` | `listCustomSpecs` / `putCustomSpec` / `removeCustomSpec` |
 | `GET /api/repo/embeddings` · `GET /api/repo/embeddings/:object_id` · `POST /api/repo/embeddings`（需 `object_id` + `vector[]`） | `ObjectEmbedding` | 列表 / 实体 / `{ ok: true }` | `listEmbeddings` / `getEmbedding` / `putEmbedding` |
 | `GET /api/repo/search-docs/:object_id` · `POST /api/repo/search-docs`（需 `object_id`）· `DELETE /api/repo/search-docs/:object_id` | `SearchDoc` | 实体 / `{ ok: true }` | `getDoc` / `upsertDoc` / `removeDoc` |
-| `POST /api/repo/search-docs/rebuild` | `{ objects: ShiguangObject[] }`；或空请求体 / `{}` = 用服务端当前 `objects` 全量重建（含 history 与 `run_contributions`） | `{ count }` | `rebuildAll`（重建 docs + 倒排 + doc_tokens，保留 history）；手动修复通道；`objects` 非数组 → 400 `invalid_request` |
+| `POST /api/repo/search-docs/rebuild` | `{ objects: ShiguangObject[] }`；或空请求体 / `{}` = 用服务端当前 `objects` 全量重建（含 history 与 `run_contributions`） | `{ count }` | `rebuildAll`（重建 docs + 倒排 + doc_tokens，保留 history）；手动修复通道；`objects` 非数组 → 400 `invalid_request`。**前端「手动重建」按钮固定发空体 `{}`**（`HttpRepository.rebuildDerivedState()`），走后端权威，避免用浏览器快照覆盖索引（P0-9 / parity §4 R6） |
 | `GET /api/repo/query?term=&spec_urn=&include_history=1` | — | `SearchResult[]`；F-06 后台重建期间返回 `[]` 且响应头 `X-Repo-Rebuilding: 1` | `query`（bigram 倒排 AND + 字段权重 + CJK 短语加分） |
 | `GET /api/repo/reminders/due?now=<ISO>` | — | `{ reminders: DueReminder[], seen: Record<object_id, reminder_at> }` | `listDueReminders`（ADR-015，**只读**：`now` 缺省 = 服务端时钟，非法 → 400 `invalid_request`；命中规则 = `reminder_at` 非空且 `<= now` 且 `>= now−24h`，bill `due_at` 当天本地 09:00 且无 `reminder_at`；跳过 `deleted_at`/`purged_at`/终态 `status`；`reminder_at` 升序；不写任何集合） |
 | `POST /api/repo/reminders/ack` | `{ items: [{ object_id, reminder_at }], now? }`（`items` ≤ 500，字段非空字符串） | `{ ok: true }` | `ackDueReminders`（ADR-015，幂等写：更新 meta `reminder_seen_v1`（`object_id → reminder_at`，≤1000 条）+ 每项写一行 `kind:'system'`/`actor_kind:'system'`/`scope:'due_reminder'`/文案「提醒：…」的 ActivityLog（行 id 确定性，重复 ack 无害覆写）；`now` 可选（ISO），让服务端日志行的「已过 N 分钟」与客户端一致；**永不写对象字段**；非法入参 400 且零写入） |

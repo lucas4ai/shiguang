@@ -59,7 +59,7 @@ interface SettingsViewProps {
   customSpecObjectCounts: Record<string, number>;
   onCreateCustomSpec: (spec: SpecDefinition) => Promise<void>;
   onDeleteCustomSpec: (specUrn: string) => Promise<void>;
-  /** 意图规则库（ADR-004）：预置 + 自定义，存在 IndexedDB meta `intent_rules`。 */
+  /** 意图规则库（ADR-004）：预置 + 自定义，存在 meta `intent_rules`（服务端数据目录）。 */
   intentRules: IntentRule[];
   onSaveIntentRules: (rules: IntentRule[]) => Promise<void>;
   /** AI 调试日志开关（ADR-008）：localStorage + meta `ai_debug_logs_enabled`。 */

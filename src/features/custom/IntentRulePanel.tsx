@@ -25,7 +25,7 @@ const SCOPE_OPTIONS: IntentRuleScope[] = ['any', 'home', 'type', 'object', 'sear
  * 每条规则 = 关键词触发 + 作用域 + 首选对象类型 + 一句处理指令。命中后由
  * `buildIntentRulesBlock` 拼进 `scopeHint`，随原件一起发给 `/api/ai/triage`，
  * 帮 AI 区分相似说法（例如「会员到期提醒」应落到账单而不是新建待办）。
- * 修改即刻写入 IndexedDB meta `intent_rules`。
+ * 修改即刻写入 meta `intent_rules`（服务端数据目录 / 逃生阀时为本机 IndexedDB）。
  */
 export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
   const specs = listSpecs();
@@ -109,7 +109,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
       </div>
 
       <p className="text-[11px] text-ink-muted tabular-nums">
-        共 {rules.length} 条规则 · 已启用 {enabledCount} 条 · 修改即保存到本地 IndexedDB
+        共 {rules.length} 条规则 · 已启用 {enabledCount} 条 · 修改即保存到当前数据目录（服务端）
         {notice ? ` · ${notice}` : ''}
       </p>
 
