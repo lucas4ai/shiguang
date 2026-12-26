@@ -34,6 +34,7 @@ import {
   buildRestoreOp,
   buildSoftDeleteOp,
   buildTodoStatusPatch,
+  cropPayloadToSpec,
   deriveContactReminderAt,
   normalizeTodoStatus,
   getSpec,
@@ -1604,6 +1605,23 @@ export default function App() {
             options?.debugRecorder?.noteCorrection(trimmed);
           }
         };
+        /**
+         * P0-5：本轮被裁掉的 schema 外字段（AI 常把内置默认字段塞进别的对象，
+         * 例如给自定义「书单」注入 status/priority/due_at）。
+         */
+        const droppedFields = new Set<string>();
+        const droppedToastLines = (): ToastLine[] => {
+          if (droppedFields.size === 0) return [];
+          const text = `已移除未知字段：${Array.from(droppedFields).join('、')}`;
+          return [
+            {
+              action: 'updated',
+              specLabel: '字段校验',
+              text: text.length > 60 ? `${text.slice(0, 59)}…` : text,
+            },
+          ];
+        };
+
         let updatedCount = 0;
         let pendingRoute: {
           route: CaptureRoute;
@@ -1622,8 +1640,17 @@ export default function App() {
           confidence_note?: string;
         }, opts?: { partial?: boolean }): Record<string, unknown> => {
           const partial = opts?.partial === true;
-          const validCheck = validateObjectPayload(item.spec_urn, item.payload ?? {});
-          const safePayload: Record<string, unknown> = { ...(item.payload ?? {}) };
+          // P0-5：落库前按已注册 spec 的 properties 白名单裁剪。AI 会按内置对象
+          // 的习惯补上 schema 外字段（A-custom-2 实测：自定义对象被注入
+          // status/priority/started_at/due_at/reminder_at/notes）。未知 spec 原样
+          // 放行（只读降级，与 validateObjectPayload 同一口径）。
+          const crop = cropPayloadToSpec(item.spec_urn, item.payload ?? {});
+          if (crop.dropped.length > 0) {
+            for (const key of crop.dropped) droppedFields.add(key);
+            pushCorrection(`已移除未知字段：${crop.dropped.join('、')}`);
+          }
+          const validCheck = validateObjectPayload(item.spec_urn, crop.payload);
+          const safePayload: Record<string, unknown> = { ...crop.payload };
           // `partial`（object 作用域局部更新）：AI 只返回要改的字段，缺失 required
           // 并不代表新建/转置，此处不得注入默认值（否则会把 bill.amount 抹成 0、
           // 把 status 改成 unpaid、把 note 派生字段改成默认值）。
@@ -2290,7 +2317,7 @@ export default function App() {
         }
         if (options?.targetObjectId && initialTarget) {
           const currentTarget = targetCurrent ?? initialTarget;
-          const lines = formatTriageOutputLines(toastSources);
+          const lines = [...formatTriageOutputLines(toastSources), ...droppedToastLines()];
           if (resolvedAnswer.text) {
             // 问答（可带字段变更）：展示独立的 AI 回答卡，纯问答不写任何对象字段。
             setScopeAnswer({
@@ -2341,7 +2368,7 @@ export default function App() {
         if (createdIds.length > 0) {
           // 输入提交后不自动跳转/不选中对象（避免离开当前视图与滚动位置）；
           // 需要查看结果时由 toast 上的每行「查看」按钮触发。
-          const lines = formatTriageOutputLines(toastSources);
+          const lines = [...formatTriageOutputLines(toastSources), ...droppedToastLines()];
           return {
             affectedIds: createdIds,
             kind: 'info',

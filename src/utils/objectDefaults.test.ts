@@ -154,3 +154,13 @@ test('applySpecCreationDefaults 不修改入参对象', () => {
   applySpecCreationDefaults(SPEC_URNS.TODO, input);
   assert.deepEqual(input, { title: 'OpenAI' });
 });
+
+test('applySpecCreationDefaults 只产出 schema 已声明字段（配合 cropPayloadToSpec 不误裁默认值）', async () => {
+  const { getSpec } = await import('@shiguang/core');
+  for (const urn of Object.values(SPEC_URNS)) {
+    const filled = applySpecCreationDefaults(urn, { title: 'x' });
+    const declared = new Set(Object.keys(getSpec(urn)?.payload_schema.properties ?? {}));
+    const outside = Object.keys(filled).filter((key) => !declared.has(key));
+    assert.deepEqual(outside, [], `${urn} 默认值出现了 schema 外字段：${outside.join('、')}`);
+  }
+});

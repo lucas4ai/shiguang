@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SPEC_URNS,
+  cropPayloadToSpec,
+  registerSpec,
+  unregisterSpec,
   validateCustomSpecRow,
   validateImportBundle,
 } from './index';
@@ -157,4 +160,76 @@ test('validateCustomSpecRow enforces the ADR-005 §4.1 gate', () => {
   assert.match(tooManyResult.reason ?? '', /32/);
   // 非对象输入
   assert.equal(validateCustomSpecRow(null).valid, false);
+});
+
+// ---------------------------------------------------------------------------
+// cropPayloadToSpec (P0-5)：按已注册 spec 的 properties 白名单裁剪 AI 注入字段。
+// ---------------------------------------------------------------------------
+
+test('cropPayloadToSpec drops unknown fields injected into a built-in spec', () => {
+  const result = cropPayloadToSpec(SPEC_URNS.NOTE, {
+    title: 'WAL 机制',
+    content: '正文',
+    due_at: '2027-01-01',
+    status: 'open', // note 有 status（draft/writing/done/archived），保留
+    priority: 'normal',
+  });
+  assert.deepEqual(result.dropped.sort(), ['due_at', 'priority']);
+  assert.deepEqual(Object.keys(result.payload).sort(), ['content', 'status', 'title']);
+  assert.equal(result.payload.title, 'WAL 机制');
+});
+
+test('cropPayloadToSpec drops todo-shaped fields from a custom object payload', () => {
+  const urn = 'urn:shiguang:object:custom:booklist:1';
+  const customSpec = {
+    spec_urn: urn,
+    schema_version: '1.0.0',
+    title: '书单',
+    description: '读书记录',
+    payload_schema: {
+      type: 'object',
+      required: ['title'],
+      properties: {
+        title: { type: 'string' },
+        author: { type: 'string' },
+        rating: { type: 'number' },
+      },
+      additionalProperties: true,
+    },
+    actions: [],
+    search_index: { title_field: 'title', body_fields: ['author'], facet_fields: ['rating'] },
+    merge_rules: { title: 'lww', author: 'lww', rating: 'lww' },
+  };
+  assert.equal(validateCustomSpecRow(customSpec, Object.values(SPEC_URNS)).valid, true);
+  registerSpec(customSpec as never);
+  try {
+    const injected = {
+      title: '设计数据密集型应用',
+      author: 'Martin Kleppmann',
+      rating: 5,
+      status: 'open',
+      priority: 'normal',
+      started_at: '2026-12-26T14:52:02+08:00',
+      due_at: null,
+      reminder_at: null,
+      notes: '评分 5',
+    };
+    const result = cropPayloadToSpec(urn, injected);
+    assert.deepEqual(Object.keys(result.payload).sort(), ['author', 'rating', 'title']);
+    assert.deepEqual(
+      result.dropped.sort(),
+      ['due_at', 'notes', 'priority', 'reminder_at', 'started_at', 'status']
+    );
+    // 原对象不被修改（纯函数）。
+    assert.equal(Object.keys(injected).length, 9);
+  } finally {
+    unregisterSpec(urn);
+  }
+});
+
+test('cropPayloadToSpec passes unknown specs through untouched', () => {
+  const payload = { title: 'x', anything: 1, nested: { a: 1 } };
+  const result = cropPayloadToSpec('urn:shiguang:object:custom:unknown:1', payload);
+  assert.deepEqual(result.payload, payload);
+  assert.deepEqual(result.dropped, []);
 });
