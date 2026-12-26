@@ -43,6 +43,8 @@ export interface ScopeComposerProps {
   objects?: ShiguangObject[];
   /** Shared ref updated on submit so the toast「拒绝」restores the right composer. */
   draftHandleRef?: RefObject<ComposerDraftHandle | null>;
+  /** ADR-019：AI 引擎能否读图（`false` → 图片 tile 预标「图片不可读」）。 */
+  visionAvailable?: boolean;
   className?: string;
 }
 
@@ -71,6 +73,7 @@ export function ScopeComposer({
   mentionCandidates,
   objects,
   draftHandleRef,
+  visionAvailable,
   className = '',
 }: ScopeComposerProps) {
   const [selectedSpecUrns, setSelectedSpecUrns] = useState<string[]>([]);
@@ -106,6 +109,7 @@ export function ScopeComposer({
           submitting={submitting}
           autoTriage={autoTriage}
           controllerRef={composerRef}
+          visionAvailable={visionAvailable}
           scopeControl={
             <ScopeSelector value={selectedSpecUrns} onChange={setSelectedSpecUrns} disabled={submitting} />
           }
@@ -193,6 +197,7 @@ export function ScopeComposer({
           submitting={submitting || busy}
           autoTriage={autoTriage}
           controllerRef={composerRef}
+          visionAvailable={visionAvailable}
           scopeControl={
             isSearch ? (
               <span

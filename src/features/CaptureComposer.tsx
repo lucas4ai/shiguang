@@ -60,7 +60,6 @@ export interface CaptureSubmitPayload {
   localOnly: boolean;
   runTriage: boolean;
 }
-
 /** Imperative draft controller used by the toast「拒绝」action to restore input. */
 export interface ComposerDraftHandle {
   restoreDraft: (text: string, blobs: BlobRecord[]) => void;
@@ -92,15 +91,22 @@ interface CaptureComposerProps {
   suggestions?: readonly ComposerSuggestion[];
   /** Exposes restoreDraft/focus for the toast「拒绝」undo action. */
   controllerRef?: React.RefObject<ComposerDraftHandle | null>;
+  /**
+   * ADR-019：当前 AI 引擎能否读图。`false` 时图片附件 tile 打上「图片不可读」
+   * 标记，事先告知用户这次只会按文字/文档处理（原件仍然保存）。
+   */
+  visionAvailable?: boolean;
   onSubmit: (payload: CaptureSubmitPayload) => Promise<void>;
 }
 
-const IDLE_PROMPTS = [
-  '记下此刻的想法…',
+const IDLE_PROMPTS = [  '记下此刻的想法…',
   '拖入白板照片或截图…',
   '点麦克风，说话自动转文字…',
   '放入视频、音频或任意文件…',
 ];
+
+/** ADR-019：视觉未启用时的 tile 标记文案（与服务端 unreadable 文案同义）。 */
+export const IMAGE_UNREADABLE_LABEL = '图片不可读';
 
 export function detectModality(currentText: string, blobs: BlobRecord[]): Modality {
   const hasText = currentText.trim().length > 0;
@@ -208,6 +214,7 @@ export function CaptureComposer({
   scopeControl,
   suggestions,
   controllerRef,
+  visionAvailable,
   onSubmit,
 }: CaptureComposerProps) {
   const isBottom = variant === 'bottom';
@@ -754,6 +761,15 @@ export function CaptureComposer({
   const hasText = text.length > 0;
   const hasAttachments = attachments.length > 0;
   const isDragging = Boolean(dragKind);
+  // ADR-019：视觉引擎未启用（或状态未知）时，图片附件全部预标「图片不可读」。
+  const unreadableImageIds = useMemo(() => {
+    if (visionAvailable !== false) return new Set<string>();
+    return new Set(
+      attachments
+        .filter((att) => (att.mime_type ?? '').startsWith('image/'))
+        .map((att) => att.blob_id)
+    );
+  }, [visionAvailable, attachments]);
 
   // Synchronously exit idle diorama on focus/engagement; wait calmly after blur before re-entering ambient scene
   useEffect(() => {
@@ -1085,6 +1101,16 @@ export function CaptureComposer({
                   >
                     <X className="w-3 h-3" />
                   </button>
+                  {/* ADR-019：当前引擎不支持视觉 → 事先标出「图片不可读」，避免期待落空。 */}
+                  {kind === 'image' && unreadableImageIds.has(att.blob_id) && (
+                    <span
+                      data-attachment-unreadable="true"
+                      title={IMAGE_UNREADABLE_LABEL}
+                      className="absolute inset-x-0 bottom-0 z-10 bg-ink/80 px-1 py-0.5 text-[10px] leading-tight text-surface text-center"
+                    >
+                      {IMAGE_UNREADABLE_LABEL}
+                    </span>
+                  )}
                 </div>
               );
             })}

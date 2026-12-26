@@ -157,6 +157,7 @@ import {
 } from './utils/undoBatch';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
 import { getExtractedText } from './services/docParseClient';
+import { fetchVisionAvailable } from './services/aiClient';
 import {
   collectAnswerAllowedIds,
   resolveClientAnswer,
@@ -581,6 +582,25 @@ export default function App() {
     /** 同次返回里已应用的字段变更摘要（有 items 时）。 */
     changedSummary?: string;
   } | null>(null);
+
+  /**
+   * ADR-019：视觉通道是否启用。`false` 时 composer 会预先标出「图片不可读」，
+   * 提交后 triage 也走优雅降级（图片记 unreadable，不报 400）。
+   */
+  const [visionAvailable, setVisionAvailable] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetchVisionAvailable()
+      .then((available) => {
+        if (active) setVisionAvailable(available);
+      })
+      .catch(() => {
+        if (active) setVisionAvailable(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!metaOpen) return;
@@ -1558,6 +1578,10 @@ export default function App() {
           prompt_version?: string;
           /** object 作用域问答的直接回答（ADR-004 §2 / ADR-011 answer 契约）。 */
           answer?: unknown;
+          /** ADR-019：本次读不到的附件（图片在视觉未启用/失败时出现在这里）。 */
+          unreadable?: unknown;
+          /** ADR-019：视觉通道是否真的用上了 / 是否降级回主 chat。 */
+          vision?: { used?: unknown; degraded?: unknown; reason?: unknown };
           items?: Array<{
             spec_urn: string;
             tags?: string[];
@@ -1572,6 +1596,12 @@ export default function App() {
         if (!resp.ok) {
           throw new Error(data.error || `HTTP ${resp.status}`);
         }
+        const unreadableNotes = Array.isArray(data.unreadable)
+          ? data.unreadable.filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
+          : [];
+        const visionDegraded = data.vision?.degraded === true;
+        const visionReason =
+          typeof data.vision?.reason === 'string' ? data.vision.reason.trim() : '';
         // ADR-011：answer 形状兼容（string / { text, citations? }）统一经 core
         // sanitizeAnswer 清洗；引用白名单过滤在下方拿全本轮 outputs 后做。
         const parsedAnswer = sanitizeAnswer(data.answer);
@@ -1604,6 +1634,12 @@ export default function App() {
             options?.debugRecorder?.noteCorrection(trimmed);
           }
         };
+        // ADR-019 方案 C：视觉未启用 / 视觉通道失败 → 图片进 unreadable。
+        // 服务端已保证 200 + 文字 triage，这里只把事实告知用户与审计链。
+        for (const note of unreadableNotes) pushCorrection(`附件未读取：${note}`);
+        if (visionDegraded && visionReason) {
+          options?.debugRecorder?.noteStep(`视觉通道降级：${visionReason}`);
+        }
         let updatedCount = 0;
         let pendingRoute: {
           route: CaptureRoute;
@@ -2565,6 +2601,8 @@ export default function App() {
       rulesHint: string;
       allowedSpecUrns: string[];
       targetObjectId?: string;
+      /** ADR-019：图片附件由服务端记进 corrections（agent 不做视觉）。 */
+      attachments?: Array<{ blob_id: string; mime_type: string; filename?: string; data_url?: string }>;
     },
     undoBatch: UndoBatch,
     /** AI 调试日志记录器（ADR-008）：回退为单轮 triage 时由调用方继续写。 */
@@ -2597,6 +2635,9 @@ export default function App() {
           typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined,
         allowed_spec_urns: input.allowedSpecUrns,
         ...(input.targetObjectId ? { target_object_id: input.targetObjectId } : {}),
+        ...(input.attachments && input.attachments.length > 0
+          ? { attachments: input.attachments }
+          : {}),
       };
 
     try {
@@ -3482,6 +3523,13 @@ export default function App() {
               rulesHint: withPreferenceBlock(intentRulesBlock, preferenceContext.block),
               allowedSpecUrns,
               ...(targetObjectId ? { targetObjectId } : {}),
+              // ADR-019：附件随 agent 请求上报，图片在服务端记入 corrections。
+              attachments: (extras.blobs ?? []).map((b) => ({
+                blob_id: b.blob_id,
+                mime_type: b.mime_type,
+                filename: b.filename,
+                ...(b.data_url ? { data_url: b.data_url } : {}),
+              })),
             },
             undoBatch,
             debugRecorder
@@ -4579,6 +4627,7 @@ export default function App() {
             mentionCandidates={mentionCandidates}
             objects={objects}
             draftHandleRef={draftHandleRef}
+            visionAvailable={visionAvailable !== false}
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
@@ -4607,6 +4656,7 @@ export default function App() {
               mentionCandidates={mentionCandidates}
               objects={objects}
               draftHandleRef={draftHandleRef}
+              visionAvailable={visionAvailable !== false}
               submitting={submitting}
               onSubmit={handleScopeSubmit}
             />
@@ -4900,6 +4950,7 @@ export default function App() {
             mentionCandidates={mentionCandidates}
             objects={objects}
             draftHandleRef={draftHandleRef}
+            visionAvailable={visionAvailable !== false}
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
@@ -5008,6 +5059,7 @@ export default function App() {
                   scope={{ kind: 'home' }}
                   mentionCandidates={mentionCandidates}
                   draftHandleRef={draftHandleRef}
+                  visionAvailable={visionAvailable !== false}
                   active={view === 'capture'}
                   submitting={submitting}
                   autoTriage={aiSettings.auto_triage_on_capture}
@@ -5056,6 +5108,7 @@ export default function App() {
                       onDraftChange={setSearchQuery}
                       mentionCandidates={mentionCandidates}
                       draftHandleRef={draftHandleRef}
+                      visionAvailable={visionAvailable !== false}
                       submitting={submitting}
                       onSubmit={handleScopeSubmit}
                     />

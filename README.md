@@ -24,7 +24,9 @@ pnpm check            # typecheck + test + build 全绿门禁
 | `7860` | WeMM-Embedding-Omni（OpenAI 兼容 `/v1/embeddings`） | 本地向量服务（如 dev-one-4090 SSH 隧道）；服务端代理转发，浏览器不直连 |
 | `8000` | Qwen3-ASR（OpenAI 兼容 `/v1/audio/transcriptions`） | 本地语音转写服务；`max_model_len=32768` 约支持 30 分钟单条音频 |
 
-AI 路由由 `.env` 决定（`AI_CHAT_*` / `AI_EMBEDDING_*` / `AI_ASR_*`），未配置时回退 Gemini（`GEMINI_API_KEY` 只读）。完整变量见 [.env.example](.env.example)。
+AI 路由由 `.env` 决定（`AI_CHAT_*` / `AI_EMBEDDING_*` / `AI_ASR_*` / 可选 `AI_VISION_*`），未配置时回退 Gemini（`GEMINI_API_KEY` 只读）。完整变量见 [.env.example](.env.example)。
+
+**图片输入（ADR-019）**：主 chat 网关的 `/v1/chat/completions` 只收 text，配了 `AI_VISION_*`（`AI_VISION_API_STYLE=responses` + 支持图片的模型如 `glm-5.x`）时图片走 `POST /v1/responses`；不配也不报错——图片记入 `unreadable` 后照常做文本 triage，原件仍然保存。
 
 ## 主要 `.env` 变量
 
@@ -38,6 +40,7 @@ AI 路由由 `.env` 决定（`AI_CHAT_*` / `AI_EMBEDDING_*` / `AI_ASR_*`），�
 | `AI_CHAT_*` | — | Chat 引擎（OpenAI 兼容网关或 Gemini），`AI_CHAT_API_KEY` 只在服务端 |
 | `AI_EMBEDDING_*` | `localhost:7860` | 向量引擎与维度（`AI_EMBEDDING_DIMENSION_PARAM` 兼容 vLLM/OpenAI） |
 | `AI_ASR_*` | `localhost:8000` | 语音转写引擎 |
+| `AI_VISION_*` | 未设（= 关闭） | 可选视觉引擎（ADR-019）：`AI_VISION_PROVIDER` / `AI_VISION_BASE_URL` / `AI_VISION_API_KEY` / `AI_VISION_MODEL` / `AI_VISION_API_STYLE`(`chat`\|`responses`) / `AI_VISION_TIMEOUT_MS`。关闭时图片走优雅降级（`unreadable`，不报错） |
 | `GEMINI_API_KEY` | — | 只读回退；切换引擎请改 `AI_*`，勿动 Google 变量 |
 | `BYO_AI_API_KEY` | — | 客户端自定义网关指向其它端点时的服务端密钥 |
 
@@ -70,6 +73,7 @@ AI 路由由 `.env` 决定（`AI_CHAT_*` / `AI_EMBEDDING_*` / `AI_ASR_*`），�
 | [docs/adr/009-ai-debug-log.md](docs/adr/009-ai-debug-log.md) | AI 调试日志（输入 → 处理 → 反馈 → 可导出审计，可关闭） |
 | [docs/adr/010-clip-capture.md](docs/adr/010-clip-capture.md) | 剪存档（服务端抓取正文 Markdown + HTML Blob 存档） |
 | [docs/adr/012-daily-sweep.md](docs/adr/012-daily-sweep.md) | 每日结算（一天一次的时间派生状态：规则表 / 幂等 / 整批撤销） |
+| [docs/adr/019-vision-provider.md](docs/adr/019-vision-provider.md) | 视觉双通道（主 chat 纯文本 + 可选 `/v1/responses` 视觉引擎）与「图片不可读」优雅降级 |
 | [docs/schema-core.md](docs/schema-core.md) | 统一核心字段表 + 类型调色板 + 对象×核心字段覆盖表 + 自定义扩展计划 |
 | [docs/schema-contract.md](docs/schema-contract.md) | Schema 不变式 + 阶段规则（上线前破坏性重构 / 上线后只增不减） + 自定义 spec 生成约束 |
 | [docs/schema-inventory.md](docs/schema-inventory.md) | 九对象字段清单 + custom_specs 注册机制 |

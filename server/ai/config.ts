@@ -27,6 +27,26 @@ interface GeminiChatConfig {
   timeout_ms: number;
 }
 
+/** Wire protocol of a vision endpoint: `/chat/completions` or `/responses` (ADR-019). */
+export type VisionApiStyle = 'chat' | 'responses';
+
+/**
+ * Optional second chat engine that is only used for image inputs (ADR-019).
+ * Empty provider = disabled: the request keeps the main chat engine and takes
+ * the graceful-degradation path (images become `unreadable`).
+ */
+export interface VisionEngineConfig {
+  provider: 'openai_compatible' | '';
+  base_url: string;
+  api_key: string;
+  model: string;
+  label: string;
+  api_style: VisionApiStyle;
+  timeout_ms: number;
+  /** Explicit provider + endpoint + model (a keyless loopback endpoint counts). */
+  enabled: boolean;
+}
+
 interface OpenAICompatibleEmbeddingConfig {
   base_url: string;
   api_key: string;
@@ -73,6 +93,8 @@ export interface EmbeddingEngineConfig {
 
 export interface AIEngineConfig {
   chat: ChatEngineConfig;
+  /** Optional vision-only engine (ADR-019); `enabled: false` by default. */
+  vision: VisionEngineConfig;
   embedding: EmbeddingEngineConfig;
   transcription: OpenAICompatibleTranscriptionConfig;
 }
@@ -135,6 +157,30 @@ function chatLabelFromEnv(): string {
   }
 }
 
+function readVisionApiStyle(raw: string): VisionApiStyle {
+  const value = raw.toLowerCase().replace(/[-_\s]/g, '');
+  return value === 'responses' || value === 'response' ? 'responses' : 'chat';
+}
+
+function normalizeVisionProvider(raw: string): 'openai_compatible' | '' {
+  const value = raw.toLowerCase().replace(/[-_\s]/g, '');
+  if (!value) return '';
+  // Only one integration exists today; any non-empty value that is not an
+  // explicit "off" switch is treated as the OpenAI-compatible family.
+  if (value === 'off' || value === 'none' || value === 'disabled' || value === 'false') return '';
+  return 'openai_compatible';
+}
+
+function visionLabelFromEnv(baseUrl: string, model: string): string {
+  const explicit = envStr('AI_VISION_LABEL');
+  if (explicit) return explicit;
+  try {
+    return `${new URL(baseUrl).host} · ${model}（视觉）`;
+  } catch {
+    return `${model}（视觉）`;
+  }
+}
+
 function readDimensionParam(raw: string): 'dimension' | 'dimensions' | 'off' {
   const value = raw.toLowerCase();
   if (value === 'off' || value === 'none' || value === 'disabled') return 'off';
@@ -158,6 +204,19 @@ export function readAIEngineConfig(): AIEngineConfig {
   const embeddingProviderFallback: EmbeddingProviderId =
     !hasExplicitEmbeddingEndpoint && googleApiKey ? 'google' : 'openai_compatible';
 
+  // ADR-019: the vision engine is opt-in. Nothing configured → disabled, and
+  // image inputs degrade to `unreadable` instead of failing the request.
+  const visionProvider = normalizeVisionProvider(envStr('AI_VISION_PROVIDER'));
+  const visionBaseUrl = normalizeBaseUrl(envStr('AI_VISION_BASE_URL'));
+  const visionModel = envStr('AI_VISION_MODEL');
+  const visionApiKey = envStr('AI_VISION_API_KEY') || openaiChatKey;
+  const visionEnabled = Boolean(
+    visionProvider &&
+      visionBaseUrl &&
+      visionModel &&
+      (visionApiKey || isLocalEndpoint(visionBaseUrl))
+  );
+
   return {
     chat: {
       provider: explicitChatProvider
@@ -179,6 +238,16 @@ export function readAIEngineConfig(): AIEngineConfig {
         timeout_ms: envNum('AI_CHAT_TIMEOUT_MS', DEFAULTS.chat_timeout_ms),
       },
       byo_api_key: envStr('BYO_AI_API_KEY'),
+    },
+    vision: {
+      provider: visionProvider,
+      base_url: visionBaseUrl,
+      api_key: visionApiKey,
+      model: visionModel,
+      label: visionBaseUrl && visionModel ? visionLabelFromEnv(visionBaseUrl, visionModel) : '',
+      api_style: readVisionApiStyle(envStr('AI_VISION_API_STYLE')),
+      timeout_ms: envNum('AI_VISION_TIMEOUT_MS', envNum('AI_CHAT_TIMEOUT_MS', DEFAULTS.chat_timeout_ms)),
+      enabled: visionEnabled,
     },
     embedding: {
       provider: explicitEmbeddingProvider
