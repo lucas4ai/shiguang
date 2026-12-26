@@ -54,7 +54,6 @@ import {
   tickHLC,
   validateObjectPayload,
   type AISettings,
-  type AnswerCitation,
   type ActivityLog,
   type BlobRecord,
   type CaptureRoute,
@@ -161,8 +160,11 @@ import {
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
 import { getExtractedText } from './services/docParseClient';
 import {
+  buildAnswerCardState,
   collectAnswerAllowedIds,
   resolveClientAnswer,
+  type AnswerCardScope,
+  type AnswerCardState,
 } from './utils/answerDisplay';
 import {
   buildAgentSchemaDigest,
@@ -406,6 +408,24 @@ function KeepAlivePane({
   );
 }
 
+/**
+ * P0-2 ①：回答卡的卡头标题（home / type / search 作用域）。
+ * object 作用域的标题带上对象类型与标题，由调用方另行拼装。
+ */
+function describeAnswerCardTitle(
+  scope: ScopeComposerScope,
+  extras: ScopeComposerExtras
+): string {
+  if (scope.kind === 'home') {
+    const selected = extras.selectedSpecUrns ?? [];
+    if (selected.length === 1) return `首页 · ${getSpecLabel(selected[0])}`;
+    return '首页';
+  }
+  if (scope.kind === 'type') return scope.specUrn ? getSpecLabel(scope.specUrn) : '类型';
+  if (scope.kind === 'search') return '检索';
+  return '';
+}
+
 function deriveContactReminderFor(
   payload: Record<string, unknown>,
   now: Date = new Date()
@@ -578,18 +598,11 @@ export default function App() {
     busy: boolean;
   } | null>(null);
   /**
-   * AI 对 object 作用域提问的回答卡（ADR-004 §2 answer 契约）：仅在当前
-   * 对象作用域返回了 answer 时展示，可手动关闭或切换对象时自动清空。
+   * AI 回答卡（ADR-004 §2 answer 契约，P0-2 ①）：独立产物，**不再要求 objectId**。
+   * home / type / search / object 四个作用域共用同一张卡；可手动关闭，
+   * 切换作用域 / 新一次提问时自动清空。
    */
-  const [scopeAnswer, setScopeAnswer] = useState<{
-    objectId: string;
-    objectTitle: string;
-    answer: string;
-    /** ADR-011：已过白名单的回答引用（无引用时不占位）。 */
-    citations?: AnswerCitation[];
-    /** 同次返回里已应用的字段变更摘要（有 items 时）。 */
-    changedSummary?: string;
-  } | null>(null);
+  const [scopeAnswer, setScopeAnswer] = useState<AnswerCardState | null>(null);
 
   useEffect(() => {
     if (!metaOpen) return;
@@ -1499,6 +1512,13 @@ export default function App() {
          * 不传则不记录（例如后台重建路径）。
          */
         debugRecorder?: DebugLogRecorder;
+        /**
+         * P0-2 ①：home / type 作用域的顶层 answer 也升格为独立回答卡；
+         * 不传（或传 object，由 `targetObjectId` 分支处理）时保持原行为。
+         */
+        answerScope?: AnswerCardScope;
+        /** 回答卡头标题（作用于描述，例如「首页」/「待办」）。 */
+        answerScopeTitle?: string;
       }
     ): Promise<TriageRunOutcome> => {
       const modelTag =
@@ -2237,7 +2257,15 @@ export default function App() {
             candidateIds: options?.candidateIds,
             targetObjectId: options?.targetObjectId,
             outputIds: [...createdIds, ...outputs.map((output) => output.object_id)],
-          })
+          }),
+          // P0-2 ②：object 作用域 + 模型未给引用 → 补一条真实 id 的兜底引用。
+          options?.targetObjectId && initialTarget
+            ? {
+                objectId: options.targetObjectId,
+                specUrn: initialTarget.spec_urn,
+                title: getObjectTitle(initialTarget),
+              }
+            : undefined
         );
         for (const citationCorrection of resolvedAnswer.corrections) {
           pushCorrection(citationCorrection);
@@ -2302,17 +2330,17 @@ export default function App() {
           const lines = formatTriageOutputLines(toastSources);
           if (resolvedAnswer.text) {
             // 问答（可带字段变更）：展示独立的 AI 回答卡，纯问答不写任何对象字段。
-            setScopeAnswer({
-              objectId: currentTarget.object_id,
-              objectTitle: getObjectTitle(currentTarget),
-              answer: resolvedAnswer.text,
-              ...(resolvedAnswer.citations.length > 0
-                ? { citations: resolvedAnswer.citations }
-                : {}),
-              ...(outputs.length > 0
-                ? { changedSummary: formatTriageOutputsNotice(outputs) }
-                : {}),
-            });
+            setScopeAnswer(
+              buildAnswerCardState({
+                scope: 'object',
+                title: `${getSpecLabel(currentTarget.spec_urn)} · ${getObjectTitle(currentTarget)}`,
+                resolved: resolvedAnswer,
+                objectId: currentTarget.object_id,
+                ...(outputs.length > 0
+                  ? { changedSummary: formatTriageOutputsNotice(outputs) }
+                  : {}),
+              })
+            );
           } else if (outputs.length === 0) {
             setScopeAnswer(null);
           }
@@ -2358,6 +2386,21 @@ export default function App() {
               attendeeNames.length > 0 ? `关联参与人：${attendeeNames.join('、')}。` : ''
             }`,
             ...(lines.length > 0 ? { lines } : {}),
+          };
+        }
+        if (resolvedAnswer.text && items.length === 0 && options?.answerScope) {
+          // P0-2 ①：home / type 作用域也把回答升格为独立回答卡（不再只回 text）。
+          setScopeAnswer(
+            buildAnswerCardState({
+              scope: options.answerScope,
+              title: options.answerScopeTitle ?? '',
+              resolved: resolvedAnswer,
+            })
+          );
+          return {
+            affectedIds,
+            kind: 'info',
+            message: `AI 已作答（${resolvedAnswer.citations.length} 条依据，未修改任何对象）。`,
           };
         }
         if (resolvedAnswer.text && items.length === 0) {
@@ -2666,7 +2709,20 @@ export default function App() {
         collectAnswerAllowedIds({
           candidateIds: input.candidateIds,
           targetObjectId: input.targetObjectId,
-        })
+        }),
+        // P0-2 ②：object 作用域兜底引用（真实 id，不编造 fields）。
+        input.targetObjectId
+          ? {
+              objectId: input.targetObjectId,
+              specUrn:
+                objectsById[input.targetObjectId]?.spec_urn ??
+                selectedObject?.spec_urn ??
+                '',
+              title: objectsById[input.targetObjectId]
+                ? getObjectTitle(objectsById[input.targetObjectId])
+                : '',
+            }
+          : undefined
       );
       const allCorrections = [...serverCorrections, ...resolvedAnswer.corrections];
       await repository.putProcessingRun({
@@ -2685,14 +2741,14 @@ export default function App() {
       if (input.targetObjectId && resolvedAnswer.text) {
         const target = await repository.getObject(input.targetObjectId);
         if (target) {
-          setScopeAnswer({
-            objectId: target.object_id,
-            objectTitle: getObjectTitle(target),
-            answer: resolvedAnswer.text,
-            ...(resolvedAnswer.citations.length > 0
-              ? { citations: resolvedAnswer.citations }
-              : {}),
-          });
+          setScopeAnswer(
+            buildAnswerCardState({
+              scope: 'object',
+              title: `${getSpecLabel(target.spec_urn)} · ${getObjectTitle(target)}`,
+              resolved: resolvedAnswer,
+              objectId: target.object_id,
+            })
+          );
         }
       }
       await refreshState();
@@ -3019,7 +3075,18 @@ export default function App() {
         candidateIds: input.candidateIds,
         targetObjectId: input.targetObjectId,
         outputIds: [...plan.createdIds, ...plan.outputs.map((output) => output.object_id)],
-      })
+      }),
+      // P0-2 ②：object 作用域兜底引用（真实 id，不编造 fields）。
+      input.targetObjectId
+        ? {
+            objectId: input.targetObjectId,
+            specUrn:
+              objectsById[input.targetObjectId]?.spec_urn ?? selectedObject?.spec_urn ?? '',
+            title: objectsById[input.targetObjectId]
+              ? getObjectTitle(objectsById[input.targetObjectId])
+              : '',
+          }
+        : undefined
     );
 
     /**
@@ -3188,17 +3255,17 @@ export default function App() {
       if (resolvedAnswer.text) {
         const target = await repository.getObject(input.targetObjectId);
         if (target) {
-          setScopeAnswer({
-            objectId: target.object_id,
-            objectTitle: getObjectTitle(target),
-            answer: resolvedAnswer.text,
-            ...(resolvedAnswer.citations.length > 0
-              ? { citations: resolvedAnswer.citations }
-              : {}),
-            ...(plan.outputs.length > 0
-              ? { changedSummary: formatTriageOutputsNotice(plan.outputs) }
-              : {}),
-          });
+          setScopeAnswer(
+            buildAnswerCardState({
+              scope: 'object',
+              title: `${getSpecLabel(target.spec_urn)} · ${getObjectTitle(target)}`,
+              resolved: resolvedAnswer,
+              objectId: target.object_id,
+              ...(plan.outputs.length > 0
+                ? { changedSummary: formatTriageOutputsNotice(plan.outputs) }
+                : {}),
+            })
+          );
         }
       } else if (plan.outputs.length === 0) {
         setScopeAnswer(null);
@@ -3647,6 +3714,13 @@ export default function App() {
             scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
           undoBatch,
           debugRecorder,
+          // P0-2 ①：home / type / search 也渲染同一张回答卡（object 由 targetObjectId 分支处理）。
+          ...(scope.kind === 'object'
+            ? {}
+            : {
+                answerScope: scope.kind as AnswerCardScope,
+                answerScopeTitle: describeAnswerCardTitle(scope, extras),
+              }),
         });
       }
       // ADR-010：URL 输入新建剪藏后自动补抓正文（仅链接 → 已存档）。
@@ -4825,9 +4899,14 @@ export default function App() {
   const currentNavLabel = findNavEntry(view)?.label ?? '记录';
   const CurrentNavIcon = findNavEntry(view)?.icon ?? Layers;
 
-  /** AI 回答卡（ADR-004 §2 answer 契约）：仅依附于它所属的对象展示。 */
-  const renderScopeAnswerCard = (objectId: string | null | undefined) => {
-    if (!scopeAnswer || !objectId || scopeAnswer.objectId !== objectId) return null;
+  /**
+   * AI 回答卡（ADR-004 §2 answer 契约 / P0-2 ①）：回答是**独立产物**，
+   * home / type / search / object 四个作用域都渲染同一张卡，不再要求 objectId。
+   * `scopeFilter` 只用来避免作用域之间的卡串台（null = 不限制）。
+   */
+  const renderScopeAnswerCard = (scopeFilter?: AnswerCardScope | null) => {
+    if (!scopeAnswer) return null;
+    if (scopeFilter && scopeAnswer.scope !== scopeFilter) return null;
     return (
       <div
         role="status"
@@ -4837,7 +4916,7 @@ export default function App() {
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-1.5 text-xs font-medium text-accent min-w-0">
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">AI 回答 · 「{scopeAnswer.objectTitle}」</span>
+            <span className="truncate">AI 回答{scopeAnswer.title ? ` · ${scopeAnswer.title}` : ''}</span>
           </div>
           <button
             type="button"
@@ -4851,7 +4930,9 @@ export default function App() {
         <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-ink">{scopeAnswer.answer}</p>
         {scopeAnswer.citations && scopeAnswer.citations.length > 0 && (
           <div className="mt-2 border-t border-accent/20 pt-2" aria-label="回答依据">
-            <div className="text-xs font-medium text-accent">依据</div>
+            <div className="text-xs font-medium text-accent">
+              依据 {scopeAnswer.citations.length} 条
+            </div>
             <ul className="mt-1 space-y-1">
               {scopeAnswer.citations.map((citation) => {
                 const target = objectsById[citation.object_id];
@@ -4889,6 +4970,14 @@ export default function App() {
               })}
             </ul>
           </div>
+        )}
+        {scopeAnswer.dropped > 0 && (
+          <p
+            className="mt-2 border-t border-accent/20 pt-2 text-[11px] text-status-warning"
+            aria-label="未通过校验的引用"
+          >
+            {scopeAnswer.dropped} 条引用未通过校验
+          </p>
         )}
         {scopeAnswer.changedSummary && (
           <p className="mt-2 border-t border-accent/20 pt-2 text-xs text-ink-muted">
@@ -4954,7 +5043,7 @@ export default function App() {
         </div>
         </div>
         <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
-          {renderScopeAnswerCard(selectedObject.object_id)}
+          {renderScopeAnswerCard('object')}
           <ScopeComposer
             scope={{
               kind: 'object',
@@ -5273,11 +5362,10 @@ export default function App() {
         </div>
         </div>
         <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
-          {renderScopeAnswerCard(
-            selectedObject && selectedObject.spec_urn === typeSpec && view === paneView
-              ? selectedObject.object_id
-              : null
-          )}
+          {/* 类型页里打开了对象详情时，回答卡归 'object'；切换页签则归 'type'。 */}
+          {renderScopeAnswerCard('object')}
+          {!(selectedObject && selectedObject.spec_urn === typeSpec && view === paneView) &&
+            renderScopeAnswerCard('type')}
           <ScopeComposer
             scope={
               selectedObject && selectedObject.spec_urn === typeSpec && view === paneView
@@ -5391,6 +5479,7 @@ export default function App() {
               </div>
             ) : view === 'capture' ? (
               <div className="w-full max-w-2xl mx-auto">
+                {renderScopeAnswerCard('home')}
                 <ScopeComposer
                   scope={{ kind: 'home' }}
                   mentionCandidates={mentionCandidates}
@@ -5437,6 +5526,7 @@ export default function App() {
                       onSelectObject={(o) => openObjectById(o.object_id)}
                       onRebuildIndex={handleRebuildIndex}
                     />
+                    {renderScopeAnswerCard('search')}
                     <ScopeComposer
                       scope={{ kind: 'search' }}
                       draftValue={searchQuery}

@@ -54,7 +54,7 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    - 若当前对象是 bill（账单/订阅）且用户说「到期后提醒续费 / 到期提醒 / 提前 N 天提醒」：基于【当前对象完整信息】里的 due_at 派生 reminder_at —— 默认到期当天 09:00（如 due_at 为 2027-01-20 → reminder_at 填 2027-01-20T09:00:00+08:00）；「提前 N 天」则减 N 天同一时刻；用户说了具体钟点就用该钟点。用户要「取消/关闭提醒」时 reminder_at 填 null。due_at 为空时不要瞎编日期，在 answer 里请用户先设扣款日。
    - 只输出需要变更的字段：例如只设置提醒时 items 的 payload 只有 reminder_at（可附 confidence_note / answer 说明），不要重写 title / amount / status 等未变更字段。
 4. 提问与修改兼有 → 同时返回 answer 与 items。
-5. 提问的回答要带对象数据来源：用 {"text": "...", "citations": [...]} 形状给出 citations（详见下方【回答引用与只读红线】）。
+5. 提问的回答要带对象数据来源：用 {"text": "...", "citations": [...]} 形状给出 citations（详见下方【回答引用与只读红线】）。**object 作用域的 answer 必须同时给 text 与 citations，且 citations 至少含当前对象 id**（object_id 逐字照抄【当前对象完整信息】里的真实 id，fields 写回答真正依据的字段名）；只给字符串正文视为不合格。
 6. 严禁在字段已存在于【当前对象完整信息】且非空时声称「未提供某信息/需要补充」；只有字段确实缺失或为 null 时才可说明缺失并请用户补充。
 7. 纯问答时 items 可以为空数组（或省略），不得为了回答而编造要写入的字段。
 
