@@ -64,14 +64,14 @@
 
 | 对象 | 支持视图（数） | 形态 & **为什么**（数据形态决定） | 每视图上手评分 | 综合 |
 | --- | --- | --- | --- | --- |
-| Todo | ★列表 / 看板 / 日历（**3 → 2**，见 §3.3） | 列表按 `due_at`/状态分桶，是「今天做什么」的线性答案；看板映射 `status` 四态；日历与 Event 月历重复 | 列表 4 · 看板 3 · 日历 2 | 3.0 |
+| Todo | ★列表 / 看板 / 日历（**3**，D6 修订：保留日历） | 列表按 `due_at`/状态分桶，是「今天做什么」的线性答案；看板映射 `status` 四态；日历**接入共享 `Calendar`**（月+周，见 [`calendar-design.md`](calendar-design.md)）与 Event 同实现、不同数据源 | 列表 4 · 看板 3 · 日历 3 | 3.3 |
 | Note | ★卡片 / 列表 / 表格（**3 → 2**） | 正文是 Markdown 长文，卡片给首段与目录感；列表密排；表格是 Schema 字段视角（与「全部对象」重复） | 卡片 4 · 列表 5 · 表格 3 | 3.5 |
 | Media | ★网格 / 时间线（2） | `media_refs` 缩略图是主角，网格按 `captured_at` 月份分组；时间线把同日素材横排回看 | 网格 5 · 时间线 4 | 3.0 |
 | Idea | ★卡片流 / 列表（2） | `content` 短句 + `trigger_context` 适合 flomo 式卡片；列表用于快速扫标题与成熟度 | 卡片流 4 · 列表 5 | 3.0 |
 | Task | ★列表 / 看板（2） | `status` 五态是主维度，看板做状态列；不做执行过程可视化（owner 否决） | 列表 4 · 看板 3 | 3.5 |
 | Clip | ★列表 / 卡片（2） | `source_url` + `key_points` 摘录是行式信息，卡片给快照预览；站点分组降为筛选 facet | 列表 4 · 卡片 4 | 2.5 |
-| Bill | ★到期排序单视图（1） | `due_at` date-only 决定线性顺序 + 三行统计条 + 待扣横幅；日历已按 ADR-005 砍除，勿复活 | 单视图 4 | 4.0 |
-| Event | ★列表 / 日历（2） | `start_at`+`end_at` 区间是主维度，时间轴列表给「今天/即将/已过」，月历给落格 | 列表 5 · 日历 3 | 3.5 |
+| Bill | ★到期排序单视图（1） | `due_at` date-only 决定线性顺序 + 三行统计条 + 待扣横幅；账单页自身不再挂日历（ADR-005 砍除维持），但 `due_at` 会在共享日历的日期格上以到期徽标呈现（[`calendar-design.md`](calendar-design.md) §4） | 单视图 4 | 4.0 |
+| Event | ★列表 / 日历（2） | `start_at`+`end_at` 区间是主维度，时间轴列表给「今天/即将/已过」，日历给月+周两档（周视图按 duration 画块，见 [`calendar-design.md`](calendar-design.md)） | 列表 5 · 日历 4 | 3.8 |
 | Contact | ★分类卡片（1） | `birthday`/`anniversaries` 是 date-only 周期事件，分类分组 + 近期生日横幅足够 | 单视图 4 | 4.0 |
 | Custom | ★列表 / 表格（2） | 配方字段无内置语义，列表给前 3 个字段预览，表格给全字段 | 列表 4 · 表格 4 | 4.0 |
 
@@ -137,7 +137,7 @@
 
 **砍（专属实现保留，只减视图/旋钮入口）**
 1. Note 表格视图 → 2 视图（与「全部对象」字段表三重重复，见 `less-but-better.md` §1 #12）。
-2. Todo 日历视图 → 2 视图（与 Event 月历重复；`TodoCalendar.tsx` 留给 Event/首页复用）。
+2. ~~Todo 日历视图 → 2 视图~~ **（D6 2026-12-26 修订：保留，改为接入共享 `Calendar`）**。原裁理由是「与 Event 月历重复」，属两份独立实现的重复；抽共享组件后重复降为配置，砍的前提消失。见 [`calendar-design.md`](calendar-design.md) 与 [`00-synthesis-decisions.md`](00-synthesis-decisions.md) §5 D6。
 3. Idea 列数 1/2/3 + 紧凑两个旋钮 → 响应式列与固定行高（`IdeaView.tsx:199-232`）。
 4. Clip「按站点分组」开关 → 站点进筛选 facet（`ClipView.tsx:143-165`）。
 5. Todo/Bill 页内速加行 → 统一交给「新建X」+ composer（`TodoView.tsx:532-660`、`BillView.tsx:310-352`）。
@@ -180,4 +180,4 @@
 ---
 
 **跳过了什么**：未改任何业务代码、未跑 `pnpm check`、未做真机读屏回归。
-**风险**：砍 Todo 日历 / Note 表格会触及既有 QA 断言（`docs/qa/`）；落地时须同步更新 `docs/object-ui-contract.md` §7 与相关单测。
+**风险**：砍 Note 表格会触及既有 QA 断言（`docs/qa/`）；Todo 日历已按 D6 修订保留（不再砍），共享日历抽取会动 `TodoCalendar.tsx` 与 `EventView.tsx` 的月历分支，落地时须同步更新 `docs/object-ui-contract.md` §7 与相关单测。
