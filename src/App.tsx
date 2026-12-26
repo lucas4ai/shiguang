@@ -36,7 +36,7 @@ import {
   buildRestoreOp,
   buildSoftDeleteOp,
   buildTodoStatusPatch,
-  cropPayloadToSpec,
+  cropPayloadForWrite,
   deriveContactReminderAt,
   normalizeTodoStatus,
   getSpec,
@@ -1897,14 +1897,20 @@ export default function App() {
           confidence_note?: string;
         }, opts?: { partial?: boolean }): Record<string, unknown> => {
           const partial = opts?.partial === true;
-          // P0-5：落库前按已注册 spec 的 properties 白名单裁剪。AI 会按内置对象
+          // P0-5 / D-4：落库前按已注册 spec 的 properties 白名单裁剪。AI 会按内置对象
           // 的习惯补上 schema 外字段（A-custom-2 实测：自定义对象被注入
-          // status/priority/started_at/due_at/reminder_at/notes）。未知 spec 原样
-          // 放行（只读降级，与 validateObjectPayload 同一口径）。
-          const crop = cropPayloadToSpec(item.spec_urn, item.payload ?? {});
+          // status/priority/started_at/due_at/reminder_at/notes）。
+          // D-4 写入兑底：未注册 spec（custom_specs 注册完成前的启动时序 / 已删配方）
+          // 不再原样放行 —— 保留 title + 未知字段丢弃 + 记 correction（不静默）。
+          const crop = cropPayloadForWrite(item.spec_urn, item.payload ?? {});
           if (crop.dropped.length > 0) {
             for (const key of crop.dropped) droppedFields.add(key);
             pushCorrection(`已移除未知字段：${crop.dropped.join('、')}`);
+          }
+          if (crop.unregisteredFallback) {
+            pushCorrection(
+              `对象规范 ${item.spec_urn} 当前未注册（可能在启动时序内）：仅保留标题，其余字段未写入`
+            );
           }
           const validCheck = validateObjectPayload(item.spec_urn, crop.payload);
           const safePayload: Record<string, unknown> = { ...crop.payload };
