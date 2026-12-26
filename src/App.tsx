@@ -127,6 +127,7 @@ import { applySpecCreationDefaults } from './utils/objectDefaults';
 import { ProgressiveSidebar, type SidebarNavItem } from './components/ProgressiveSidebar';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
+import { HomeDigestPanel } from './features/home/HomeDigestPanel';
 import {
   ScopeComposer,
   buildMergeTargetOps,
@@ -612,6 +613,12 @@ export default function App() {
   const [scopeAnswer, setScopeAnswer] = useState<AnswerCardState | null>(null);
 
   /**
+   * P1-1：首页三秒面板的「到点提醒」重读信号。每次 `refreshState` 后 +1，
+   * 驱动 `HomeDigestPanel` 从服务端重读 `listDueReminders`（只读、不 ack）。
+   */
+  const [homeDigestReloadKey, setHomeDigestReloadKey] = useState(0);
+
+  /**
    * ADR-019：视觉通道是否启用。`false` 时 composer 会预先标出「图片不可读」，
    * 提交后 triage 也走优雅降级（图片记 unreadable，不报 400）。
    */
@@ -871,6 +878,8 @@ export default function App() {
     setSyncOps(ops);
     setSnapshots(snaps);
     setSearchDocs(docs);
+    // P1-1：数据可能刚被提醒/结算/AI 写过 → 首页三秒面板重读到点清单（只读）。
+    setHomeDigestReloadKey((k) => k + 1);
     if (ops.length > 0) {
       setLastHLC(ops[0].hlc);
     }
@@ -5066,6 +5075,46 @@ export default function App() {
   const currentNavLabel = findNavEntry(view)?.label ?? '记录';
   const CurrentNavIcon = findNavEntry(view)?.icon ?? Layers;
 
+  /** P1-1：首页「今天要处理的」行的主动作 —— 待办「完成」。 */
+  const handleDigestCompleteTodo = useCallback(
+    (obj: ShiguangObject) => handleSetTodoStatus(obj, 'done'),
+    [handleSetTodoStatus]
+  );
+
+  /** P1-1：首页「今天要处理的」行的主动作 —— 账单「标记已付」（30s 可拒绝）。 */
+  const handleDigestPayBill = useCallback(
+    (obj: ShiguangObject) => {
+      const batch = createUndoBatch({ id: randomId('undo'), text: '', blobs: [] });
+      void (async () => {
+        await recordUndoRelationSnapshot(repository, batch);
+        await recordUndoObjectBefore(repository, batch, obj.object_id);
+        const patch = buildBillPaidPatch(obj, new Date());
+        await applyHumanFieldPatchBatch(obj, {
+          status: patch.status,
+          due_at: patch.due_at,
+        }, batch);
+        await finalizeUndoBatch(repository, batch);
+        undoBatchesRef.current.set(batch.id, batch);
+        const dueText = patch.due_at ? `，下次扣款日 ${patch.due_at}` : '（一次性账单）';
+        pushToast({
+          id: batch.id,
+          kind: 'info',
+          text: `已将「${getObjectTitle(obj)}」标记已付${dueText}。`,
+          durationMs: UNDO_WINDOW_MS,
+          rejectable: true,
+          objectId: obj.object_id,
+        });
+      })().catch((err) => {
+        pushToast({
+          kind: 'error',
+          text: `标记已付失败：${err instanceof Error ? err.message : String(err)}`,
+          durationMs: 6000,
+        });
+      });
+    },
+    [applyHumanFieldPatchBatch, pushToast]
+  );
+
   /**
    * AI 回答卡（ADR-004 §2 answer 契约 / P0-2 ①）：回答是**独立产物**，
    * home / type / search / object 四个作用域都渲染同一张卡，不再要求 objectId。
@@ -5662,7 +5711,15 @@ export default function App() {
                 <div className="h-36 rounded-2xl border border-line bg-surface animate-pulse" />
               </div>
             ) : view === 'capture' ? (
-              <div className="w-full max-w-2xl mx-auto">
+              <HomeDigestPanel
+                objects={objects}
+                activityLogs={activityLogs}
+                dailySweepSummary={dailySweepSummary}
+                reloadKey={homeDigestReloadKey}
+                onOpenObject={(objectId) => openObjectById(objectId)}
+                onCompleteTodo={handleDigestCompleteTodo}
+                onPayBill={handleDigestPayBill}
+              >
                 {renderScopeAnswerCard('home')}
                 <ScopeComposer
                   scope={{ kind: 'home' }}
@@ -5674,7 +5731,7 @@ export default function App() {
                   autoTriage={aiSettings.auto_triage_on_capture}
                   onSubmit={handleScopeSubmit}
                 />
-              </div>
+              </HomeDigestPanel>
             ) : (
               <div className="flex-1 min-h-0 w-full flex flex-col">
                 {objectMenu.objectViewList
