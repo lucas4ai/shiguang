@@ -31,6 +31,7 @@ import {
   isToolAllowedForPermission,
   planTaskIntent,
 } from './taskRuntime';
+import { sanitizeAgentSteps } from '@shiguang/core';
 
 const NOW = new Date('2026-12-25T11:20:00+08:00');
 
@@ -342,4 +343,46 @@ test('buildTaskAwaitingApprovalUpdate: 无 pending_plan 时不写该字段（文
   assert.equal(update.status, 'awaiting_approval');
   assert.equal('pending_plan' in update, false);
   assert.deepEqual(update.approval_reasons, ['请求权限 exec（Agent v1 不开放）']);
+});
+
+
+test('P0-1 验收：6 个对象批量标记完成 → requiresApproval 且计划可持久化可重放', () => {
+  const text = '把这 6 个对象都标记完成';
+  const steps = Array.from({ length: 6 }, (_, i) => ({
+    tool: 'patch_object',
+    args: { object_id: `obj_${i + 1}`, payload: { status: 'done' } },
+  }));
+  const sanitized = sanitizeAgentSteps(steps).steps;
+  const plan = planTaskIntent({ text, candidateCount: 6, plannedSteps: sanitized });
+  assert.equal(plan.requiresApproval, true);
+  assert.equal(plan.status, 'awaiting_approval');
+  assert.ok(plan.approvalReasons.length > 0);
+
+  // pending_plan 持久化 + 读取 round-trip
+  const pending = buildTaskPendingPlan(steps, text);
+  assert.ok(pending);
+  assert.equal(pending!.steps.length, 6);
+  const created = buildTaskRuntimeCreatePayload(plan);
+  const patch = buildTaskAwaitingApprovalUpdate(created, { reasons: plan.approvalReasons, pendingPlan: pending });
+  assert.equal(patch.status, 'awaiting_approval');
+  assert.equal(readTaskPendingPlan({ ...created, ...patch })?.steps.length, 6);
+
+  // 批准：buildTaskStartUpdate 从 awaiting_approval → running（状态机合法）
+  const started = buildTaskStartUpdate({ ...created, ...patch });
+  assert.equal(started.status, 'running');
+});
+
+test('P0-1 验收：低于阈值的批量（3 个）不落 awaiting_approval', () => {
+  const text = '把这 3 个对象都标记完成';
+  const steps = Array.from({ length: 3 }, (_, i) => ({
+    tool: 'patch_object',
+    args: { object_id: `obj_${i + 1}`, payload: { status: 'done' } },
+  }));
+  const plan = planTaskIntent({
+    text,
+    candidateCount: 3,
+    plannedSteps: sanitizeAgentSteps(steps).steps,
+  });
+  assert.equal(plan.requiresApproval, false);
+  assert.equal(plan.status, 'queued');
 });
