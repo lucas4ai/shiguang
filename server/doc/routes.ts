@@ -88,8 +88,8 @@ export function decodeBlobDataUrl(dataUrl: string): { data: Buffer; mimeType: st
   return { data, mimeType: match[1] || 'application/octet-stream' };
 }
 
-function fingerprintOf(dataUrl: string): string {
-  return crypto.createHash('sha256').update(dataUrl, 'utf8').digest('hex').slice(0, 32);
+function fingerprintOfBytes(data: Buffer): string {
+  return crypto.createHash('sha256').update(data).digest('hex').slice(0, 32);
 }
 
 async function readParseCache(repo: ServerRepository): Promise<DocParseCache> {
@@ -139,9 +139,23 @@ async function resolveParsedBlob(
   blobId: string,
   blob: { filename?: string; mime_type?: string; data_url?: string }
 ): Promise<ResolvedParse | null> {
+  let data: Buffer | null = null;
+  let mimeType = blob.mime_type || 'application/octet-stream';
   const decoded = typeof blob.data_url === 'string' ? decodeBlobDataUrl(blob.data_url) : null;
-  if (!decoded) return null;
-  const fingerprint = fingerprintOf(blob.data_url!);
+  if (decoded) {
+    data = decoded.data;
+    mimeType = decoded.mimeType || mimeType;
+  } else {
+    // Raw-uploaded / s3 blobs may have no inline data_url: read the original
+    // bytes through the blob-store fallback (same path as GET /blobs/:id/raw).
+    const resolved = await repo.getBlobBytesWithFallback(blobId);
+    if (resolved) {
+      data = Buffer.from(resolved.bytes);
+      mimeType = resolved.mime_type || mimeType;
+    }
+  }
+  if (!data || data.length === 0) return null;
+  const fingerprint = fingerprintOfBytes(data);
   const cache = await readParseCache(repo);
   const hit = cache[blobId];
   const title =
@@ -151,8 +165,8 @@ async function resolveParsedBlob(
     if (hit.result.ok || age <= FAILURE_CACHE_TTL_MS) {
       return {
         parsed: hit.result,
-        data: decoded.data,
-        mimeType: decoded.mimeType,
+        data,
+        mimeType,
         fingerprint,
         fromCache: true,
         title,
@@ -160,15 +174,15 @@ async function resolveParsedBlob(
     }
   }
   const parsed = await parseDocument({
-    data: decoded.data,
+    data,
     filename: blob.filename,
-    mime_type: blob.mime_type || decoded.mimeType,
+    mime_type: mimeType,
   });
   await writeParseCache(repo, cache, blobId, { result: parsed, cached_at: Date.now(), fingerprint });
   return {
     parsed,
-    data: decoded.data,
-    mimeType: decoded.mimeType,
+    data,
+    mimeType,
     fingerprint,
     fromCache: false,
     title,
@@ -275,7 +289,7 @@ export function mountDocRoutes(app: Express, options: DocRouteOptions): void {
       options.sendApiError(res, 404, '附件不存在。', 'not_found');
       return;
     }
-    if (blob.local_state === 'purged' || !blob.data_url) {
+    if (blob.local_state === 'purged') {
       res.json({ ok: false, reason: 'invalid_blob', message: '附件原件已被清理，无法解析。' });
       return;
     }

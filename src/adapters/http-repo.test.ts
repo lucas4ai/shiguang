@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -45,6 +46,7 @@ interface Harness {
   repo: ServerRepository;
   http: HttpRepository;
   dir: string;
+  fetchLog: string[];
   close: () => Promise<void>;
 }
 
@@ -61,11 +63,17 @@ async function startHarness(
   const addr = server.address();
   assert.ok(addr && typeof addr === 'object');
   const base = `http://127.0.0.1:${addr.port}`;
+  const fetchLog: string[] = [];
+  const fetchImpl: typeof fetch = (input, init) => {
+    fetchLog.push(`${init?.method ?? 'GET'} ${String(input)}`);
+    return globalThis.fetch(input, init);
+  };
   const harness: Harness = {
     base,
     repo,
-    http: new HttpRepository({ baseUrl: base, ...options }),
+    http: new HttpRepository({ baseUrl: base, fetchImpl, ...options }),
     dir,
+    fetchLog,
     close: async () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await repo.close();
@@ -360,6 +368,88 @@ test('resetAll wipes the server dataset and re-seeds the demo dataset', async ()
   assert.ok(objects.some((o) => o.object_id === 'obj_note_01'));
   assert.equal(await repo.getMeta('seeded_v1'), true);
   assert.equal((await repo.query('')).length, seededCount);
+});
+
+test('F-04 HttpRepository aggregates same-tick writes into one /batch request', async () => {
+  const harness = await startHarness();
+  const { http: repo } = harness;
+  harness.fetchLog.length = 0;
+  const a = makeObject({ object_id: 'obj_tick_a' });
+  const b = makeObject({ object_id: 'obj_tick_b' });
+  await Promise.all([
+    repo.putObject(a),
+    repo.putObject(b),
+    repo.appendOp({
+      op_id: 'op_tick_1',
+      object_id: 'obj_tick_a',
+      spec_urn: SPEC_URNS.NOTE,
+      hlc: '0000000001000-00000-devA',
+      device_id: 'devA',
+      app_id: 'shiguang-web',
+      actor_kind: 'human',
+      op_type: 'add',
+      path: 'payload.title',
+      merge_hint: 'lww',
+      value_json: '"x"',
+      created_at: '2026-01-01T00:00:00.000Z',
+    }),
+    repo.putRelation({
+      src_id: 'obj_tick_a',
+      dst_id: 'obj_tick_b',
+      kind: 'references',
+      actor_kind: 'human',
+      created_at: '2026-01-01T00:00:00.000Z',
+    }),
+  ]);
+  const batchCalls = harness.fetchLog.filter((line) => line.endsWith('/api/repo/batch'));
+  assert.equal(batchCalls.length, 1);
+  assert.equal(harness.fetchLog.some((line) => /\/api\/repo\/(objects|ops|relations)$/.test(line)), false);
+  assert.equal((await repo.getObject('obj_tick_a'))?.object_id, 'obj_tick_a');
+  assert.equal((await repo.listOps('obj_tick_a')).length, 1);
+  assert.equal((await repo.listRelations('obj_tick_a')).length, 1);
+
+  // explicit batch() chunks >500 ops and reports per-op results
+  harness.fetchLog.length = 0;
+  const results = await repo.batch(
+    Array.from({ length: 600 }, (_, i) => ({
+      op: 'putObject' as const,
+      args: makeObject({ object_id: `obj_bulk_${i}` }),
+    }))
+  );
+  assert.equal(results.length, 600);
+  assert.equal(results.every((r) => r.ok), true);
+  assert.equal(results[599]!.op_index, 599);
+  const chunkCalls = harness.fetchLog.filter((line) => line.endsWith('/api/repo/batch'));
+  assert.equal(chunkCalls.length, 2);
+  assert.equal((await repo.listObjects()).filter((o) => o.object_id.startsWith('obj_bulk_')).length, 600);
+});
+
+test('F-03 HttpRepository.putBlob uses raw endpoint above the inline cap and preserves bytes', async () => {
+  const harness = await startHarness();
+  const { http: repo } = harness;
+  const payload = crypto.randomBytes(600 * 1024);
+  const digest = crypto.createHash('sha256').update(payload).digest('hex');
+  const blobId = `blob:sha256:${digest}`;
+  harness.fetchLog.length = 0;
+  await repo.putBlob({
+    blob_id: blobId,
+    mime_type: 'application/octet-stream',
+    size_bytes: payload.byteLength,
+    filename: 'raw-test.bin',
+    data_url: `data:application/octet-stream;base64,${payload.toString('base64')}`,
+    local_state: 'present',
+    created_at: '2026-01-01T00:00:00.000Z',
+  });
+  assert.equal(
+    harness.fetchLog.some((line) => line === `POST ${harness.base}/api/repo/blobs/raw?filename=raw-test.bin&created_at=2026-01-01T00%3A00%3A00.000Z`),
+    true
+  );
+  const raw = await fetch(`${harness.base}/api/repo/blobs/${encodeURIComponent(blobId)}/raw`);
+  assert.equal(raw.status, 200);
+  assert.equal(Buffer.from(await raw.arrayBuffer()).equals(payload), true);
+  const meta = await repo.getBlob(blobId);
+  assert.equal(meta?.filename, 'raw-test.bin');
+  assert.equal(meta?.size_bytes, payload.byteLength);
 });
 
 test('HTTP failures surface as rejected promises with status + server message', async () => {

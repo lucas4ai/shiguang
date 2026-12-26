@@ -1,7 +1,13 @@
+import crypto from 'crypto';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import type { ApiErrorCode } from '../ai/app';
 import type { ServerRepository } from './engine';
-import type { ReminderAckInput, ShiguangRepository } from '../../packages/core/src/index';
+import {
+  parseBlobDataUrl,
+  type BlobRecord,
+  type ReminderAckInput,
+  type ShiguangRepository,
+} from '../../packages/core/src/index';
 
 /**
  * `/api/repo/*` — data-plane HTTP API over the server-side repository (ADR-008).
@@ -21,6 +27,128 @@ import type { ReminderAckInput, ShiguangRepository } from '../../packages/core/s
 export interface RepoRouterDeps {
   /** Lazily resolved repository so `createApp()` without a data dir never touches disk. */
   getRepository: () => ServerRepository;
+}
+
+/** Raw blob upload limit, measured in original (decoded) bytes. */
+const MAX_BLOB_BYTES = 25 * 1024 * 1024;
+/** Inline `data_url` cap on the metadata route; larger bytes must use raw upload. */
+const MAX_INLINE_BLOB_BYTES = 512 * 1024;
+/** Total declared raw upload bytes allowed in flight at once. */
+const MAX_INFLIGHT_RAW_BYTES = 100 * 1024 * 1024;
+/** Hard cap on one `/api/repo/batch` request. */
+const MAX_BATCH_OPS = 500;
+
+function validateInlineBlobDataUrl(dataUrl: unknown): string | null {
+  if (typeof dataUrl !== 'string' || !dataUrl) return null;
+  const parsed = parseBlobDataUrl(dataUrl);
+  if (parsed) {
+    if (parsed.bytes.byteLength > MAX_INLINE_BLOB_BYTES) {
+      return `内联 data_url 解码后超过 ${MAX_INLINE_BLOB_BYTES / 1024}KB 上限；请改用 POST /api/repo/blobs/raw 上传原始字节。`;
+    }
+    return null;
+  }
+  const maxChars = Math.ceil(MAX_INLINE_BLOB_BYTES / 3) * 4 + 256;
+  if (dataUrl.length > maxChars) {
+    return `内联 data_url 超过 ${MAX_INLINE_BLOB_BYTES / 1024}KB 上限；请改用 POST /api/repo/blobs/raw 上传原始字节。`;
+  }
+  return null;
+}
+
+function batchEntity(args: Record<string, unknown>, idField: string, label: string): Record<string, unknown> {
+  const entity = isPlainObject(args.entity) ? args.entity : args;
+  if (!isPlainObject(entity)) throw new Error(`${label}必须是 JSON 对象。`);
+  const id = entity[idField];
+  if (typeof id !== 'string' || !id.trim()) throw new Error(`${label}缺少合法的 ${idField}。`);
+  return entity;
+}
+
+function batchArgId(args: Record<string, unknown>, ...keys: string[]): string {
+  for (const key of keys) {
+    const value = args[key];
+    if (typeof value === 'string' && value.trim()) return value;
+  }
+  throw new Error(`缺少合法的 ${keys[0]}。`);
+}
+
+async function applyBatchOp(
+  repo: ServerRepository,
+  opName: string,
+  args: Record<string, unknown>
+): Promise<void> {
+  switch (opName) {
+    case 'putObject': {
+      const entity = batchEntity(args, 'object_id', '对象');
+      await repo.putObject(entity as never);
+      return;
+    }
+    case 'putRawEntry': {
+      const entity = batchEntity(args, 'raw_id', '原始输入');
+      await repo.putRawEntry(entity as never);
+      return;
+    }
+    case 'putProcessingRun': {
+      const entity = batchEntity(args, 'run_id', '处理记录');
+      await repo.putProcessingRun(entity as never);
+      return;
+    }
+    case 'putRelation': {
+      const entity = isPlainObject(args.entity) ? args.entity : args;
+      if (
+        !isPlainObject(entity) ||
+        typeof entity.src_id !== 'string' ||
+        typeof entity.dst_id !== 'string' ||
+        typeof entity.kind !== 'string'
+      ) {
+        throw new Error('关系必须包含 src_id / dst_id / kind。');
+      }
+      await repo.putRelation(entity as never);
+      return;
+    }
+    case 'appendOp': {
+      const entity = batchEntity(args, 'op_id', '操作记录');
+      await repo.appendOp(entity as never);
+      return;
+    }
+    case 'putActivityLog': {
+      const entity = batchEntity(args, 'log_id', '活动日志');
+      await repo.putActivityLog(entity as never);
+      return;
+    }
+    case 'putBlob': {
+      const entity = batchEntity(args, 'blob_id', '附件');
+      const inlineError = validateInlineBlobDataUrl(entity.data_url);
+      if (inlineError) throw new Error(inlineError);
+      await repo.putBlob(entity as never);
+      return;
+    }
+    case 'upsertDoc': {
+      const entity = batchEntity(args, 'object_id', '检索文档');
+      await repo.upsertDoc(entity as never);
+      return;
+    }
+    case 'setMeta': {
+      const key =
+        typeof args.key === 'string' && args.key.trim()
+          ? args.key
+          : typeof args.meta_key === 'string' && args.meta_key.trim()
+            ? args.meta_key
+            : '';
+      if (!key) throw new Error('缺少合法的 meta key。');
+      if (!('value' in args)) throw new Error('setMeta 缺少 value。');
+      await repo.setMeta(key, args.value);
+      return;
+    }
+    case 'deleteRawEntry': {
+      await repo.deleteRawEntry(batchArgId(args, 'raw_id', 'id'));
+      return;
+    }
+    case 'deleteProcessingRun': {
+      await repo.deleteProcessingRun(batchArgId(args, 'run_id', 'id'));
+      return;
+    }
+    default:
+      throw new Error(`未知批量操作：${opName}`);
+  }
 }
 
 function sendApiError(
@@ -74,6 +202,49 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
   const ok = (res: Response): void => {
     res.json({ ok: true });
   };
+
+  // ---- batch write (≤500 ops, partial-success per-op results) ----
+
+  router.post(
+    '/batch',
+    wrap(async (req, res) => {
+      const body = req.body;
+      if (!isPlainObject(body) || !Array.isArray(body.ops)) {
+        sendApiError(res, 400, '请求体必须为 { ops: [{ op, args }] } 形状。', 'invalid_request');
+        return;
+      }
+      if (body.ops.length > MAX_BATCH_OPS) {
+        sendApiError(res, 400, `ops 一次最多 ${MAX_BATCH_OPS} 条。`, 'invalid_request');
+        return;
+      }
+      const results: Array<{ ok: boolean; op_index: number; error?: string }> = [];
+      for (let index = 0; index < body.ops.length; index += 1) {
+        const entry = body.ops[index];
+        try {
+          if (!isPlainObject(entry)) {
+            throw new Error('批量项必须是 JSON 对象。');
+          }
+          const opName =
+            typeof entry.op === 'string' ? entry.op : typeof entry.kind === 'string' ? entry.kind : '';
+          if (!opName) throw new Error('批量项缺少 op。');
+          const rawArgs = entry.args !== undefined ? entry.args : entry.entity;
+          if (!isPlainObject(rawArgs)) throw new Error('批量项 args 必须是 JSON 对象。');
+          await applyBatchOp(repo(), opName, rawArgs);
+          results.push({ ok: true, op_index: index });
+        } catch (err) {
+          results.push({
+            ok: false,
+            op_index: index,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+      const applied = results.filter((item) => item.ok).length;
+      // One debounce cycle for the whole batch: explicitly flush once at the end.
+      if (applied > 0) await repo().flush();
+      res.json({ ok: applied === results.length, applied, results });
+    })
+  );
 
   // ---- health / introspection ----
 
@@ -250,6 +421,88 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
 
   // ---- blobs (ADR-017: 元数据在 blobs 集合，二进制在 BlobStore) ----
 
+  const rawBlobParser = express.raw({ type: () => true, limit: MAX_BLOB_BYTES });
+  let inflightRawBytes = 0;
+
+  /**
+   * Raw byte upload channel (F-03): body is the original file bytes, not
+   * base64 JSON. The server computes `blob:sha256:<hex>` and writes both the
+   * BlobRecord metadata and the BlobStore payload (local or s3).
+   */
+  router.post(
+    '/blobs/raw',
+    (req: Request, res: Response, next: NextFunction) => {
+      const declared = Number(req.headers['content-length'] ?? '');
+      const hasDeclared = Number.isFinite(declared) && declared > 0;
+      if (hasDeclared && declared > MAX_BLOB_BYTES) {
+        sendApiError(res, 413, `附件原始字节超过 ${MAX_BLOB_BYTES / (1024 * 1024)}MB 上限。`, 'payload_too_large', {
+          limit_bytes: MAX_BLOB_BYTES,
+        });
+        return;
+      }
+      if (hasDeclared && inflightRawBytes + declared > MAX_INFLIGHT_RAW_BYTES) {
+        sendApiError(res, 413, '正在上传的附件总量超过并发上限，请稍后重试。', 'payload_too_large', {
+          limit_bytes: MAX_INFLIGHT_RAW_BYTES,
+        });
+        return;
+      }
+      if (hasDeclared) {
+        inflightRawBytes += declared;
+        res.once('close', () => {
+          inflightRawBytes = Math.max(0, inflightRawBytes - declared);
+        });
+      }
+      next();
+    },
+    rawBlobParser,
+    wrap(async (req, res) => {
+      const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      if (bytes.byteLength === 0) {
+        sendApiError(res, 400, '附件内容不能为空。', 'invalid_request');
+        return;
+      }
+      if (bytes.byteLength > MAX_BLOB_BYTES) {
+        sendApiError(res, 413, `附件原始字节超过 ${MAX_BLOB_BYTES / (1024 * 1024)}MB 上限。`, 'payload_too_large', {
+          limit_bytes: MAX_BLOB_BYTES,
+        });
+        return;
+      }
+      const rawContentType = String(req.headers['content-type'] ?? '');
+      const mimeType = rawContentType.split(';')[0]?.trim().toLowerCase() || 'application/octet-stream';
+      const blobId = `blob:sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`;
+      const queryFilename = typeof req.query.filename === 'string' ? req.query.filename.trim() : '';
+      const filename = queryFilename ? queryFilename.slice(0, 255) : undefined;
+      const queryCreatedAt = typeof req.query.created_at === 'string' ? req.query.created_at.trim() : '';
+      const createdAtMs = queryCreatedAt ? Date.parse(queryCreatedAt) : NaN;
+      const createdAt = Number.isFinite(createdAtMs)
+        ? new Date(createdAtMs).toISOString()
+        : new Date().toISOString();
+      const repository = repo();
+      const s3Mode = repository.blob_store.describe?.().backend === 's3';
+      const meta: BlobRecord = {
+        blob_id: blobId,
+        mime_type: mimeType,
+        size_bytes: bytes.byteLength,
+        ...(filename ? { filename } : {}),
+        local_state: s3Mode ? 'remote_only' : 'present',
+        created_at: createdAt,
+      };
+      // Metadata row first (preserves filename/created_at for LocalBlobStore),
+      // then bytes through BlobStore (s3 uploads remote; local writes base64 row).
+      await repository.putBlob(meta);
+      await repository.blob_store.put(blobId, new Uint8Array(bytes), mimeType);
+      res.json({
+        ok: true,
+        blob_id: blobId,
+        mime_type: mimeType,
+        size_bytes: bytes.byteLength,
+        ...(filename ? { filename } : {}),
+        local_state: meta.local_state,
+        created_at: createdAt,
+      });
+    })
+  );
+
   router.get(
     '/blobs',
     wrap(async (_req, res) => {
@@ -305,6 +558,14 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
     wrap(async (req, res) => {
       const entity = requireEntity(res, req.body, 'blob_id', '附件');
       if (!entity) return;
+      const inlineError = validateInlineBlobDataUrl(entity.data_url);
+      if (inlineError) {
+        sendApiError(res, 413, inlineError, 'payload_too_large', {
+          limit_bytes: MAX_INLINE_BLOB_BYTES,
+          hint: '/api/repo/blobs/raw',
+        });
+        return;
+      }
       await repo().putBlob(entity as never);
       ok(res);
     })

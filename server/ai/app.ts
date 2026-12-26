@@ -29,7 +29,10 @@ dotenv.config();
  * - every error response is `{ error, code, details?, provider? }`;
  * - every request logs `method path status duration_ms request_id` and echoes
  *   `x-request-id` in the response header;
- * - JSON body cap 10MB, upstream AI timeout 120s (config, env-overridable).
+ * - JSON metadata body cap 2MB; `/api/ai/triage` keeps a 10MB JSON cap for
+ *   inline `data_url` attachments (oversized payloads are pointed at the raw
+ *   blob channel); `/api/repo/batch` accepts up to 5MB; raw blob uploads cap
+ *   at 25MB. Upstream AI timeout 120s (config, env-overridable).
  * Data persistence lives behind `/api/repo/*` (ADR-008): the browser uses the
  * server-side repository as its primary store for local deployments.
  */
@@ -52,7 +55,13 @@ export interface ApiErrorBody {
 
 type RequestWithId = Request & { requestId?: string };
 
-const MAX_JSON_BYTES = 10 * 1024 * 1024;
+const MAX_JSON_BYTES = 2 * 1024 * 1024;
+/** Triage keeps the inline `data_url` attachment channel, capped at 10MB. */
+const MAX_TRIAGE_JSON_BYTES = 10 * 1024 * 1024;
+/** Batch write endpoint hard cap (≤500 ops / 5MB). */
+const MAX_BATCH_JSON_BYTES = 5 * 1024 * 1024;
+/** Raw blob upload hard cap measured in decoded/original bytes (ADR-017). */
+const MAX_BLOB_BYTES = 25 * 1024 * 1024;
 /** ~25 MB covers well over the 30 minute cap of the local ASR model. */
 const MAX_TRANSCRIBE_BYTES = 25 * 1024 * 1024;
 const MAX_EMBED_TEXTS = 64;
@@ -187,7 +196,29 @@ export function createApp(options: CreateAppOptions = {}): Express {
     }
     next();
   });
-  app.use(express.json({ limit: MAX_JSON_BYTES }));
+  // Body-parser limits are route-aware: metadata writes stay at 2MB, while
+  // triage (inline data_url) gets 10MB and batch writes get 5MB. Raw blob
+  // uploads bypass JSON entirely (see routes.ts POST /blobs/raw).
+  const jsonMetaParser = express.json({ limit: MAX_JSON_BYTES });
+  const jsonTriageParser = express.json({ limit: MAX_TRIAGE_JSON_BYTES });
+  const jsonBatchParser = express.json({ limit: MAX_BATCH_JSON_BYTES });
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    // Raw blob uploads read the original byte stream with express.raw in
+    // routes.ts; never let the JSON parser consume their body.
+    if (req.path === '/api/repo/blobs/raw') {
+      next();
+      return;
+    }
+    if (req.path === '/api/ai/triage') {
+      jsonTriageParser(req, res, next);
+      return;
+    }
+    if (req.path === '/api/repo/batch') {
+      jsonBatchParser(req, res, next);
+      return;
+    }
+    jsonMetaParser(req, res, next);
+  });
 
   app.get('/api/health', (_req: Request, res: Response) => {
     const engines = describeAIEngines();
@@ -625,10 +656,25 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   // Body-parser / unexpected errors -> unified contract.
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    const e = err as { type?: string; status?: number; message?: string };
+    const e = err as { type?: string; status?: number; message?: string; limit?: number };
     if (e?.type === 'entity.too.large' || e?.status === 413) {
-      sendApiError(res, 413, `请求体超过 ${MAX_JSON_BYTES / (1024 * 1024)}MB 上限。`, 'payload_too_large', {
-        details: { limit_bytes: MAX_JSON_BYTES },
+      const limit =
+        typeof e.limit === 'number' && e.limit > 0
+          ? e.limit
+          : MAX_JSON_BYTES;
+      const limitMb = Math.max(1, Math.round(limit / (1024 * 1024)));
+      let message = `请求体超过 ${limitMb}MB JSON 上限。`;
+      let hint: string | undefined;
+      if (limit === MAX_BLOB_BYTES) {
+        message = `附件原始字节超过 ${limitMb}MB 上限。`;
+      } else if (limit === MAX_TRIAGE_JSON_BYTES) {
+        message = `请求体超过 ${limitMb}MB 上限；大附件请先通过 POST /api/repo/blobs/raw 上传原始字节，再以 blob_id 引用。`;
+        hint = '/api/repo/blobs/raw';
+      } else if (limit === MAX_BATCH_JSON_BYTES) {
+        message = `批量请求体超过 ${limitMb}MB 上限。`;
+      }
+      sendApiError(res, 413, message, 'payload_too_large', {
+        details: { limit_bytes: limit, ...(hint ? { hint } : {}) },
       });
       return;
     }

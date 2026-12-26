@@ -421,6 +421,9 @@ export function CaptureComposer({
 
     const next: BlobRecord[] = [];
     for (const file of validation.accepted) {
+      // F-03: files >4MB on the HTTP repo path become metadata-only records
+      // (no base64 data_url); fileToBlobRecord registers the File so
+      // HttpRepository.putBlob uploads the original bytes via /blobs/raw.
       const record = await fileToBlobRecord(file);
       next.push(record);
     }
