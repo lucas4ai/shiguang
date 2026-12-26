@@ -17,6 +17,28 @@ export {
 } from './indexeddb-repo';
 
 /**
+ * 本地存储与健康（P0-9）：`GET /api/repo/health` 的一行状态（F-06 派生状态自愈 +
+ * BlobStore 选择）。服务端是权威读者，前端只展示、绝不本地推断：
+ * - `derived_consistent` —— 派生状态（`search_docs` / `inverted_index` /
+ *   `doc_tokens` / `run_contributions`）与 objects 是否一致；
+ * - `last_drift_repair_at` / `drift_repaired_count` —— 启动自愈的次数与最近时间；
+ * - `rebuilding` —— 服务端正在后台重建派生索引（期间 `/query` 返回 `[]` 并带
+ *   `X-Repo-Rebuilding: 1`）；
+ * - `blob_store` —— BlobStore 描述（`local` 或 `s3 (endpoint=…, bucket=…, prefix=…)`）。
+ */
+export interface RepoHealth {
+  ok: boolean;
+  /** 服务端数据目录（`SHIGUANG_DATA_DIR`）；IndexedDB 逃生阀不返回。 */
+  data_dir?: string;
+  collections?: Record<string, number>;
+  derived_consistent?: boolean;
+  last_drift_repair_at?: string | null;
+  drift_repaired_count?: number;
+  rebuilding?: boolean;
+  blob_store?: string;
+}
+
+/**
  * The concrete repository surface used by `App.tsx` / `semanticRetriever.ts`:
  * the shared `ShiguangRepository` contract plus the extra stores that the
  * IndexedDB implementation exposed as public methods (meta, embeddings,
@@ -31,6 +53,22 @@ export interface AppRepository extends ShiguangRepository {
   listEmbeddings(): Promise<ObjectEmbedding[]>;
   putActivityLog(log: ActivityLog): Promise<void>;
   listActivityLogs(): Promise<ActivityLog[]>;
+  /**
+   * 本地存储与健康（P0-9）：服务端权威健康快照。
+   * `IndexedDBRepository` 降级为 `{ ok: true }`（浏览器本地库没有派生自愈与
+   * BlobStore 概念）；`HttpRepository` 读 `GET /api/repo/health`。
+   */
+  health?(): Promise<RepoHealth>;
+  /**
+   * 服务端权威派生状态全量重建（P0-9 / F-06）：空请求体，由服务端用自己
+   * objects 重建；**不传客户端 objects**（避免陈旧快照覆盖索引，见 parity §4 R6）。
+   */
+  rebuildDerivedState?(): Promise<number>;
+  /**
+   * 订阅「服务端索引重建中」状态（仅 `HttpRepository` 有；读
+   * `X-Repo-Rebuilding: 1` 与 health 的 `rebuilding`），返回取消订阅函数。
+   */
+  subscribeRebuilding?(listener: (rebuilding: boolean) => void): () => void;
 }
 
 /**

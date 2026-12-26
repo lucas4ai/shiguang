@@ -9,6 +9,7 @@ import {
   History,
   Image as ImageIcon,
   Layers,
+  Loader2,
   Menu,
   Moon,
   PenLine,
@@ -79,6 +80,7 @@ import {
   DEFAULT_AI_SETTINGS,
   DEFAULT_SYNC_SETTINGS,
   repository,
+  type RepoHealth,
 } from './adapters/repository';
 import { ObjectCard } from './components/ObjectCard';
 import { ObjectMetaPanel } from './components/ObjectMetaPanel';
@@ -1356,6 +1358,61 @@ export default function App() {
       ticker.stop();
     };
   }, [loading, handleCheckDueReminders]);
+
+  /* ---------------------------------------------------------------------- *
+   * 本地存储与健康（P0-9 / F-06 + E4 / E5 / E7）
+   *
+   * - `repoHealth`：`GET /api/repo/health` 的一行状态（一致性 / 自愈次数 / 最近
+   *   时间 / 重建中 / BlobStore local·s3），由设置页展示；
+   * - `repoRebuilding`：`HttpRepository.query()` 读到 `X-Repo-Rebuilding: 1` /
+   *   health.rebuilding 时点亮 App 级 banner（下一次成功查询自动熄灭）；
+   * - 失败软降级：健康接口不可达 → 设置页显示「未连接」，不影响启动主流程。
+   * ---------------------------------------------------------------------- */
+  const [repoHealth, setRepoHealth] = useState<RepoHealth | null>(null);
+  const [repoHealthLoading, setRepoHealthLoading] = useState(false);
+  const [repoHealthError, setRepoHealthError] = useState<string | null>(null);
+  const [repoRebuilding, setRepoRebuilding] = useState(false);
+
+  useEffect(() => {
+    const subscribe = repository.subscribeRebuilding;
+    if (typeof subscribe !== 'function') return;
+    return subscribe.call(repository, setRepoRebuilding);
+  }, []);
+
+  const handleRefreshRepoHealth = useCallback(async (): Promise<void> => {
+    const probe = repository.health;
+    if (typeof probe !== 'function') {
+      // IndexedDB 逃生阀：没有服务端健康面，直接按「本地可用」降级。
+      setRepoHealth({ ok: true });
+      setRepoHealthError(null);
+      return;
+    }
+    setRepoHealthLoading(true);
+    try {
+      const health = await probe.call(repository);
+      setRepoHealth(health);
+      setRepoHealthError(health.ok ? null : '健康接口未返回 ok。');
+    } catch (err) {
+      setRepoHealth(null);
+      setRepoHealthError(err instanceof Error ? err.message : '无法读取本地存储健康状态。');
+    } finally {
+      setRepoHealthLoading(false);
+    }
+  }, []);
+
+  /** 「手动重建」：空请求体，服务端权威重建（不传客户端 objects）。 */
+  const handleRebuildDerivedState = useCallback(async (): Promise<number> => {
+    const rebuild = repository.rebuildDerivedState;
+    if (typeof rebuild !== 'function') throw new Error('当前仓储不支持手动重建。');
+    const count = await rebuild.call(repository);
+    await handleRefreshRepoHealth();
+    return count;
+  }, [handleRefreshRepoHealth]);
+
+  useEffect(() => {
+    if (loading) return;
+    void handleRefreshRepoHealth();
+  }, [loading, repoRebuilding, handleRefreshRepoHealth]);
 
   /**
    * Writes/removes event↔contact attendee relations (src=event, dst=contact,
@@ -5003,6 +5060,20 @@ export default function App() {
             </button>
           </div>
         </header>
+        {/* 服务端派生索引重建中（P0-9 / E5）：重建期间 /query 返回 [] 并带
+            `X-Repo-Rebuilding: 1`，不清掉就会把「重建中」误判成「数据丢了」。
+            下一次成功查询 / health 报 rebuilding:false 自动消失。 */}
+        {repoRebuilding && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-repo-rebuilding
+            className="flex shrink-0 items-center gap-2 border-b border-line bg-accent-soft px-4 py-2 text-xs text-accent sm:px-6"
+          >
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <span>检索索引重建中，稍后自动刷新（期间搜索结果可能为空）。</span>
+          </div>
+        )}
         {/* Content + Optional Desktop Inspector. min-h-0 is required: this row is a
             flex item of the shell column, and `min-height:auto` would let tall
             panes push the row past the viewport height (double scrollbar / clipped
@@ -5167,6 +5238,11 @@ export default function App() {
                       dailySweepBusy={dailySweepBusy}
                       onToggleDailySweep={handleToggleDailySweep}
                       onRunDailySweepNow={() => void handleRunDailySweep('manual')}
+                      repoHealth={repoHealth}
+                      repoHealthLoading={repoHealthLoading}
+                      repoHealthError={repoHealthError}
+                      onRefreshRepoHealth={() => void handleRefreshRepoHealth()}
+                      onRebuildDerivedState={handleRebuildDerivedState}
                     />
                     </div>
                   </KeepAlivePane>

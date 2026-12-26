@@ -904,3 +904,20 @@ test('F-05 IndexedDB putObject aligns expectedVersionHlc conflict and merge_ops 
   assert.equal((await repo.getObject('obj_idb_f05'))?.version_hlc, merged?.version_hlc);
   assert.equal((await repo.listOps('obj_idb_f05')).length, 1);
 });
+
+/* P0-9：IndexedDB 逃生阀的健康面降级 —— 只有 { ok: true }，重建用本地 objects。 */
+test('health() degrades to { ok: true } and rebuildDerivedState uses local objects', async () => {
+  installIndexedDBMock();
+  const repo = new IndexedDBRepository();
+  assert.deepEqual(await repo.health(), { ok: true });
+
+  const obj = makeObj({
+    object_id: 'obj_escape',
+    payload: { title: '逃生阀笔记', content: '正文内容' },
+  });
+  await repo.putObject(obj);
+  const count = await repo.rebuildDerivedState();
+  assert.ok(count >= 1);
+  const hits = await repo.query('正文内容');
+  assert.ok(hits.some((r) => r.object_id === 'obj_escape'));
+});

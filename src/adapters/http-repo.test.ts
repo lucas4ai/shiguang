@@ -519,3 +519,78 @@ test('HTTP failures surface as rejected promises with status + server message', 
   const unreachable = new HttpRepository({ baseUrl: 'http://127.0.0.1:1' });
   await assert.rejects(() => unreachable.listObjects());
 });
+
+/* ------------------------------------------------------------------ *
+ * P0-9 本地存储与健康：health() 契约、X-Repo-Rebuilding → banner 订阅、
+ * 空体权威重建（不走客户端 objects 快照）。
+ * ------------------------------------------------------------------ */
+
+test('health() returns the server-authoritative fields including blob_store', async () => {
+  const { http: repo, repo: server } = await startHarness();
+  const health = await repo.health();
+  assert.equal(health.ok, true);
+  // 类型缺 blob_store 是 R4 的根因：这里钉死它必须在契约里。
+  assert.equal(typeof health.blob_store, 'string');
+  assert.equal(health.blob_store, 'local');
+  assert.equal(health.derived_consistent, true);
+  assert.equal(health.rebuilding, false);
+  assert.equal(health.drift_repaired_count, 0);
+  assert.equal(typeof health.data_dir, 'string');
+  assert.equal(health.collections?.objects, server.stats().collections.objects);
+});
+
+test('query() honours X-Repo-Rebuilding: 1 and clears on the next successful query', async () => {
+  const { http: repo, repo: server } = await startHarness();
+  const states: boolean[] = [];
+  const unsubscribe = repo.subscribeRebuilding((value) => states.push(value));
+  // 注册时立即回放当前值（App 的 banner 不必轮询）。
+  assert.deepEqual(states, [false]);
+
+  assert.equal(repo.isRebuilding(), false);
+  // 模拟启动自愈后台重建：services 在 rebuilding 期间 query() 返回 []。
+  (server as unknown as { rebuilding: boolean }).rebuilding = true;
+  assert.deepEqual(await repo.query('笔记'), []);
+  assert.equal(repo.isRebuilding(), true);
+  assert.deepEqual(states, [false, true]);
+
+  (server as unknown as { rebuilding: boolean }).rebuilding = false;
+  await repo.putObject(makeObject({ object_id: 'obj_rebuilt' }));
+  // 成功查询 => 响应头消失 => banner 自动熄灭。
+  await repo.query('笔记');
+  assert.equal(repo.isRebuilding(), false);
+  assert.deepEqual(states, [false, true, false]);
+
+  unsubscribe();
+  (server as unknown as { rebuilding: boolean }).rebuilding = true;
+  await repo.query('笔记');
+  // 取消订阅后不再回调（但仍记录自身状态）。
+  assert.deepEqual(states, [false, true, false]);
+  assert.equal(repo.isRebuilding(), true);
+});
+
+test('rebuildDerivedState() posts an empty body and rebuilds from server objects', async () => {
+  const harness = await startHarness();
+  const repo = harness.http;
+  const rebuildBodies: string[] = [];
+  // 记下实际发出的重建请求体：必须为空对象（服务端权威），不能带 objects 快照。
+  const originalFetch = globalThis.fetch;
+  const spyFetch: typeof fetch = (input, init) => {
+    if (String(input).endsWith('/search-docs/rebuild')) rebuildBodies.push(String(init?.body ?? ''));
+    return originalFetch(input, init);
+  };
+  const spied = new HttpRepository({ baseUrl: harness.base, fetchImpl: spyFetch });
+  await spied.putObject(makeObject({ object_id: 'obj_a', payload: { title: '甲', content: '正文甲' } }));
+  await spied.putObject(makeObject({ object_id: 'obj_b', payload: { title: '乙', content: '正文乙' } }));
+  await spied.listObjects(); // 读路径先 flush 掉排队的 batch 写入
+
+  const count = await spied.rebuildDerivedState();
+  assert.equal(count, 2);
+  assert.deepEqual(rebuildBodies, ['{}']);
+  // 服务端权威：数据仍在（没有因为空体清空索引）。
+  assert.deepEqual((await repo.query('正文')).map((r) => r.object_id).sort(), ['obj_a', 'obj_b']);
+
+  // health 反映重建后的一致性（且 blob_store 依旧可读）。
+  const health = await repo.health();
+  assert.equal(health.derived_consistent, true);
+  assert.equal(health.blob_store, 'local');
+});
