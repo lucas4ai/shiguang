@@ -51,10 +51,16 @@ export interface CalendarSource {
   summarizeDay?: (items: ShiguangObject[]) => string;
   /** Renders the day panel body for a selected day (already expanded list). */
   renderDayPanel?: (dayKey: string, items: ShiguangObject[]) => ReactNode;
+  /** Renders entries pinned to the top of a cell (e.g. all-day bars). */
+  renderDayTop?: (dayKey: string, date: Date) => ReactNode;
+  /** Entries counted but not rendered as chips (e.g. all-day bars); adds to the month header count. */
+  extraCountOn?: (dayKey: string) => number;
   /** Header line above the grid (cursor label + counts). */
   renderHeader?: (cursor: CalendarCursor) => ReactNode;
   /** Marks (badge/dot) rendered inside a cell below the chips. */
   renderCellMarks?: (dayKey: string, date: Date) => ReactNode;
+  /** Marks rendered at the bottom of a cell (e.g. bill badge). */
+  renderCellBottom?: (dayKey: string, date: Date) => ReactNode;
 }
 
 export interface CalendarProps {
@@ -107,11 +113,12 @@ export function Calendar({
   const monthCount = useMemo(() => {
     let count = 0;
     for (const cell of cells) {
-      count += source.itemsOn(dayKeyOf(cell)).length;
+      const key = dayKeyOf(cell);
+      count += source.itemsOn(key).length + (source.extraCountOn?.(key) ?? 0);
     }
     return count;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cells, source.itemsOn]);
+  }, [cells, source.itemsOn, source.extraCountOn]);
 
   const shiftMonth = (delta: number) => {
     const next = new Date(cursor.year, cursor.month + delta, 1);
@@ -244,6 +251,7 @@ export function Calendar({
                 )}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                {source.renderDayTop?.(key, cell)}
                 {visible.map((obj) => (
                   <div
                     key={obj.object_id}
@@ -267,6 +275,7 @@ export function Calendar({
                     +{hidden}
                   </button>
                 )}
+                {source.renderCellBottom?.(key, cell)}
               </div>
             </div>
           );

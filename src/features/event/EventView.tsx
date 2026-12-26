@@ -32,6 +32,7 @@ import {
   Calendar,
   type CalendarSource,
 } from '../../components/calendar/Calendar';
+import { BillDueBadge, ReminderDot, buildBillDayMap } from '../../components/calendar/CalendarMarks';
 import './scopeHandler';
 import {
   allDayBarSpans,
@@ -56,6 +57,8 @@ export interface EventViewProps {
   relations?: ObjectRelation[];
   /** Contact objects used to resolve attendee names. */
   contacts?: ShiguangObject[];
+  /** All objects (P1-8): bills render due badges + objects with reminders render dots on the calendar. */
+  allObjects?: ShiguangObject[];
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
   onGoCapture?: () => void;
@@ -249,6 +252,7 @@ export default function EventView({
   objects,
   relations,
   contacts,
+  allObjects,
   onSelect,
   onCreate,
   onGoCapture,
@@ -259,6 +263,28 @@ export default function EventView({
   const events = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.EVENT && !obj.deleted_at),
     [objects]
+  );
+
+  // P1-8 marks: bill due badges + reminder dots share the calendar cells.
+  const calendarNow = useMemo(() => new Date(), []);
+  const reminderByDay = useMemo(() => {
+    const map = new Map<string, ShiguangObject[]>();
+    for (const obj of allObjects ?? []) {
+      if (obj.deleted_at) continue;
+      const raw = obj.payload?.reminder_at;
+      if (typeof raw !== 'string' || !raw) continue;
+      const t = new Date(raw).getTime();
+      if (Number.isNaN(t)) continue;
+      const key = dayKeyOf(new Date(t));
+      const bucket = map.get(key) ?? [];
+      bucket.push(obj);
+      map.set(key, bucket);
+    }
+    return map;
+  }, [allObjects]);
+  const billByDay = useMemo(
+    () => buildBillDayMap(allObjects ?? [], calendarNow),
+    [allObjects, calendarNow]
   );
   const buckets = useMemo(
     () => groupEventsByTime(events, now),
@@ -313,6 +339,12 @@ export default function EventView({
       maxPerDay: 3,
       extraCountOn: (key) => allDayByDay.get(key)?.length ?? 0,
       summarizeDay: (items) => `${items.length} 个事件`,
+      renderCellMarks: (key) => <ReminderDot items={reminderByDay.get(key) ?? []} />,
+      renderCellBottom: (key) => {
+        const dayBills = billByDay.get(key);
+        if (!dayBills || dayBills.length === 0) return null;
+        return <BillDueBadge bills={dayBills} onSelect={onSelect} />;
+      },
       renderChip: (obj) => {
         const status =
           typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
@@ -420,7 +452,7 @@ export default function EventView({
     }),
     // attendeeSummaries/onSelect remain stable per render cycle of the view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [timedByDay, allDayByDay, allDayRanges, attendeeSummaries]
+    [timedByDay, allDayByDay, allDayRanges, attendeeSummaries, reminderByDay, billByDay]
   );
 
   const renderListView = () => {
