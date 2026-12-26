@@ -31,7 +31,7 @@ import {
   transcribeAudio,
   type AIEngineDescription,
 } from '../services/aiClient';
-import { formatFullTime, getObjectTitle, getSpecLabel } from '../utils/format';
+import { formatFullTime } from '../utils/format';
 import { CustomObjectPanel } from './custom/CustomObjectPanel';
 import { IntentRulePanel } from './custom/IntentRulePanel';
 import { AiDebugLogPanel } from './settings/AiDebugLogPanel';
@@ -55,7 +55,8 @@ interface SettingsViewProps {
   semanticRecall: boolean;
   searchPerf: { p95Ms: number | null; lastMs: number | null; samples: number };
   onToggleSemanticRecall: (next: boolean) => void;
-  onRestoreObject: (obj: ShiguangObject) => Promise<void>;
+  /** 打开独立「回收站」页（P2-9）：设置页只留入口与计数。 */
+  onOpenTrash: () => void;
   onSaveAISettings: (next: AISettings) => Promise<void>;
   onSaveSyncSettings: (next: SyncSettings) => Promise<void>;
   onToggleTheme: () => void;
@@ -132,7 +133,7 @@ export function SettingsView({
   semanticRecall,
   searchPerf,
   onToggleSemanticRecall,
-  onRestoreObject,
+  onOpenTrash,
   onSaveAISettings,
   onSaveSyncSettings,
   onToggleTheme,
@@ -444,34 +445,25 @@ export function SettingsView({
             )}
           </div>
 
-          {deletedObjects.length > 0 && (
-            <div className="border-t border-line pt-3 space-y-2">
-              <p className="text-xs font-medium text-ink-secondary tabular-nums">
-                软删除墓碑（{deletedObjects.length}）· 已从列表与检索中移除，可在此恢复
-              </p>
-              <ul className="divide-y divide-line rounded-md border border-line bg-canvas px-3">
-                {deletedObjects.map((obj) => (
-                  <li key={obj.object_id} className="flex items-center justify-between gap-3 py-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-medium text-ink">{getObjectTitle(obj)}</p>
-                      <p className="font-mono text-[10px] text-ink-muted tabular-nums">
-                        {getSpecLabel(obj.spec_urn)} · {formatFullTime(obj.deleted_at ?? obj.updated_at)}
-                        {obj.delete_reason ? ` · ${obj.delete_reason}` : ''}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onRestoreObject(obj)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-[11px] font-medium text-ink hover:bg-surface-muted transition-colors"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      恢复
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {/* 软删除恢复（P2-9）：从设置页搬进独立「回收站」页——设置页只留入口与计数，
+              不再把整张墓碑长列表塞进设置。 */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3"
+            data-settings-trash
+          >
+            <p className="text-xs text-ink-muted tabular-nums">
+              回收站：{deletedObjects.length} 条软删除墓碑 · 30 天内可恢复
+            </p>
+            <button
+              type="button"
+              data-settings-trash-open
+              onClick={onOpenTrash}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              打开回收站
+            </button>
+          </div>
         </section>
 
         {/* 本地存储与健康（P0-9）：一次接入清掉 E4（漂移自愈指标）/ E5（重建中）/ E7（BlobStore）。
