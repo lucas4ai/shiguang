@@ -1,0 +1,35 @@
+{
+  "id": "F-ifmatch-1",
+  "module": "F",
+  "title": "If-Match 并发：409 version_conflict → 合并重试成功",
+  "input": "HttpRepository.putObject 用旧 expected_version_hlc 写（期间对象被服务端直写一次）",
+  "expected": "服务端 409 + details.current；HttpRepository 自动按 mergeObjectScopedPayload 并集合并后重试成功；两次写入的字段都在",
+  "actual": "合并重试成功（summary + category 双在）；显式旧 If-Match → 409 version_conflict + details.current 回传",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:40:47.832Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "final": {
+      "title": "QA If-Match 笔记",
+      "content": "A 线正文",
+      "status": "draft",
+      "render_mode": "markdown",
+      "category": "B 线改的分类",
+      "summary": "A 线的摘要"
+    },
+    "versions": [
+      "1798270847823-00002-other",
+      "1798270847828-00000-client"
+    ],
+    "conflict": {
+      "status": 409,
+      "code": "version_conflict"
+    }
+  }
+}

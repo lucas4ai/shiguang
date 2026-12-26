@@ -1,0 +1,123 @@
+{
+  "id": "E-sweep-1",
+  "module": "E",
+  "title": "每日结算：过期 event → done + reviewed_at（bill 永不自动 paid）",
+  "input": "构造 1 条已结束日程（end_at 已过）+ 1 条逾期未付账单 + 1 条陈旧剪藏 → sweepDaily → 落盘",
+  "expected": "event: status done + reviewed_at 写入；bill: 只出现在 bill_due 通知里，status 仍 unpaid；скип 记录为空；可撤销（回滚 status）",
+  "actual": "patches=1（event_ended）；notices=bill_due,bill_due,bill_due_long,bill_due_long,clip_unread；event→done+reviewed_at；bill 仍 unpaid；撤销 ok",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:33:50.245Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "sweep": {
+      "patches": [
+        {
+          "object_id": "obj_my43s8b6_ojbbq0",
+          "spec_urn": "urn:shiguang:object:event:1",
+          "reason": "event_ended",
+          "ops": [
+            {
+              "path": "payload.status",
+              "value": "done"
+            },
+            {
+              "path": "payload.reviewed_at",
+              "value": "2026-12-26T07:33:50.226Z"
+            }
+          ]
+        }
+      ],
+      "notices": [
+        {
+          "kind": "bill_due",
+          "text": "账单「云盘会员」已过到期日（12-10）",
+          "object_ids": [
+            "obj_my42zhgl_7pnjli"
+          ],
+          "count": 1
+        },
+        {
+          "kind": "bill_due",
+          "text": "账单「音乐会员」已过到期日（12-20）",
+          "object_ids": [
+            "obj_my42zhgl_ofgaum"
+          ],
+          "count": 1
+        },
+        {
+          "kind": "bill_due_long",
+          "text": "「QA 逾期账单」已逾期 40 天仍未付，是否标记已付？",
+          "object_ids": [
+            "obj_my43s040_8973zh"
+          ],
+          "count": 1
+        },
+        {
+          "kind": "bill_due_long",
+          "text": "「QA 逾期账单」已逾期 40 天仍未付，是否标记已付？",
+          "object_ids": [
+            "obj_my43s8b6_n4oosq"
+          ],
+          "count": 1
+        },
+        {
+          "kind": "clip_unread",
+          "text": "2 条剪藏待读",
+          "object_ids": [
+            "obj_my43s040_bfhnfq",
+            "obj_my43s8b6_31lmtx"
+          ],
+          "count": 2
+        }
+      ],
+      "skipped": [
+        "obj_my427wqp_gahrmi:deleted",
+        "obj_my428dl3_4gsxhj:deleted",
+        "obj_my428gc2_8b0u3a:deleted",
+        "obj_my428pjs_0vpec6:deleted",
+        "obj_my428w5i_5z83d8:deleted",
+        "obj_my428z9m_22ap5f:deleted",
+        "obj_my429ewi_wcgm1s:deleted",
+        "obj_my42f646_khwtdd:deleted",
+        "obj_my42ffol_ek2vd7:deleted",
+        "obj_my43rzzl_ixp58z:deleted"
+      ]
+    },
+    "eventAfter": {
+      "title": "QA 已结束日程",
+      "content": "",
+      "status": "done",
+      "priority": "normal",
+      "start_at": "2026-12-26T04:33:00+08:00",
+      "end_at": "2026-12-26T06:33:00+08:00",
+      "all_day": false,
+      "location": null,
+      "reminder_at": null,
+      "recurrence": null,
+      "captured_at": null,
+      "reviewed_at": "2026-12-26T07:33:50.226Z",
+      "key_points": [],
+      "media_refs": []
+    },
+    "billAfter": {
+      "title": "QA 逾期账单",
+      "amount": 66,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2026-11-16",
+      "status": "unpaid",
+      "category": "订阅",
+      "account": "qa@example.com",
+      "auto_renew": true,
+      "reminder_at": null,
+      "notes": ""
+    },
+    "sysOps": 2
+  }
+}

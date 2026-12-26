@@ -1,0 +1,69 @@
+{
+  "id": "G-composer-1",
+  "module": "G",
+  "title": "底部 composer 恒定：滚动数据区时几何不动",
+  "input": "账单类型页滚动列表后对比 composer 位置",
+  "expected": "滚动前后 composer bounding box 完全一致（±2px）；composer 仍完整在视口内",
+  "actual": "composer top 761→761（几何不动）；bottom=888/900",
+  "verdict": "PASS",
+  "raw": {
+    "before": {
+      "scopeKind": "type",
+      "docScrollHeight": 900,
+      "winHeight": 900,
+      "bodyScrollOverflow": 0,
+      "composer": {
+        "top": 761,
+        "bottom": 888,
+        "height": 127,
+        "center": 825
+      },
+      "viewportCenter": 450
+    },
+    "after": {
+      "scopeKind": "type",
+      "docScrollHeight": 900,
+      "winHeight": 900,
+      "bodyScrollOverflow": 0,
+      "composer": {
+        "top": 761,
+        "bottom": 888,
+        "height": 127,
+        "center": 825
+      },
+      "viewportCenter": 450
+    }
+  },
+  "evidence": "G-composer-1.json",
+  "at": "2026-12-26T08:15:43.352Z",
+  "net": [
+    {
+      "kind": "console.error",
+      "msg": "Failed to load resource: net::ERR_CONNECTION_TIMED_OUT"
+    },
+    {
+      "kind": "console.error",
+      "msg": "WebSocket connection to 'ws://127.0.0.1:24678/?token=5S6Zjn7tc5ra' failed: Error during WebSocket handshake: Unexpected response code: 400"
+    },
+    {
+      "kind": "console.error",
+      "msg": "[vite] failed to connect to websocket (Error: WebSocket closed without opened.). "
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "pageerror",
+      "msg": "Error: WebSocket closed without opened."
+    },
+    {
+      "kind": "console.error",
+      "msg": "Failed to send error to Vite server: Error: WebSocket closed without opened."
+    }
+  ]
+}

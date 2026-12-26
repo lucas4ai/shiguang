@@ -1,0 +1,1289 @@
+[
+  {
+    "id": "B-attach-audio-1",
+    "module": "B",
+    "title": "音频上传 + ASR 转写",
+    "input": "POST /api/ai/transcribe（multipart audio/wav）",
+    "expected": "本地 Qwen3-ASR（localhost:8000）可用时返回 text；不可达时记 SKIP 并记录上游状态",
+    "actual": "跳过：本地 ASR（localhost:8000）不可达 — HTTP 502 无法连接语音端点 http://localhost:8000/v1：fetch failed；音频→转写链路无法端到端验证",
+    "verdict": "SKIP",
+    "note": "ASR 服务未启动（dev-one-4090 tunnel 未up），按约定 skip 并记录",
+    "at": "2026-12-26T07:05:51.823Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 1,
+      "lastStatus": 400,
+      "lastError": "AI 端点返回 HTTP 400：{\"error\":{\"message\":\"litellm.BadRequestError: Custom_openaiException - messages.content.type only support the value in ['text']\\n\\nLiteLLM: model group 'glm-5.x-fx' failed with the er"
+    },
+    "raw": {
+      "status": 502,
+      "body": {
+        "error": "无法连接语音端点 http://localhost:8000/v1：fetch failed",
+        "code": "upstream_error",
+        "provider": "openai_compatible"
+      }
+    },
+    "evidence": "B-attach-audio-1.json"
+  },
+  {
+    "id": "B-attach-doc-1",
+    "module": "B",
+    "title": "Markdown 文档上传 → 解析 → 正文注入 → answer 引用正文",
+    "input": "POST /blobs/raw（qa-doc.md）→ POST /api/doc/parse → triage attachments[{extracted_text}]",
+    "expected": "解析成功（parser=native/markitdown，chars>0）；triage 200；answer 引用文档中的真实内容（决策/风险/负责人）",
+    "actual": "parser=native chars=83；answer 引用正文：$(截断)「这份《周会纪要 2026-12-24》里：\n\n- 决策：Q1 优先做服务端持久化。\n- 风险：AI 端点稳定性不足。\n- 负责人：张伟（zhangwei@example.com）。\n\n也就是说，Q1 的方向已经确定为服务端持久化，而当前需要重点关注的不确定项是 AI 端点的稳定性，后续跟进由张伟负责。需要我把这份纪要整」；items=0",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:05:56.502Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 400,
+      "lastError": "AI 端点返回 HTTP 400：{\"error\":{\"message\":\"litellm.BadRequestError: Custom_openaiException - messages.content.type only support the value in ['text']\\n\\nLiteLLM: model group 'glm-5.x-fx' failed with the er"
+    },
+    "raw": {
+      "parse": {
+        "ok": true,
+        "text_markdown": "# 周会纪要 2026-12-24\n\n- 决策：Q1 优先做服务端持久化\n- 风险：AI 端点稳定性不足\n- 负责人：张伟（zhangwei@example.com）",
+        "chars": 83,
+        "truncated": false,
+        "parser": "native",
+        "title": "周会纪要 2026-12-24",
+        "warnings": [],
+        "cached": true
+      },
+      "items": [],
+      "answer": {
+        "text": "这份《周会纪要 2026-12-24》里：\n\n- 决策：Q1 优先做服务端持久化。\n- 风险：AI 端点稳定性不足。\n- 负责人：张伟（zhangwei@example.com）。\n\n也就是说，Q1 的方向已经确定为服务端持久化，而当前需要重点关注的不确定项是 AI 端点的稳定性，后续跟进由张伟负责。需要我把这份纪要整理成一条笔记存下来吗？"
+      },
+      "requestText": "这份纪要里定了什么决策、有什么风险？\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。"
+    },
+    "evidence": "B-attach-doc-1.json"
+  },
+  {
+    "id": "B-attach-image-1",
+    "module": "B",
+    "title": "图片附件上传 + 视觉识别（或 unreadable 提示）",
+    "input": "POST /blobs/raw（dbg.png，image/png）→ triage attachments[{blob_id,data_url,mime_type}]",
+    "expected": "raw 通道上传成功；triage 200；AI 产出 media 对象（含 caption/ocr_text）或明确说明图片不可读；不得凭空编造数字",
+    "actual": "上传 ok（blob:sha256:2adbaa198207…，143251B）；triage HTTP 400，上游报「messages.content.type only support ['text']」— 当前网关/模型不支持图片输入，视觉识别不可用（无 unreadable 降级提示）",
+    "verdict": "FAIL",
+    "note": "网关（glm-5.x-fx）拒绝 image_url 内容类型；服务端将上游 400 映射为 invalid_request 返回客户端",
+    "at": "2026-12-26T07:09:39.645Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "upload": {
+        "ok": true,
+        "blob_id": "blob:sha256:2adbaa1982077eba3fde8c55ae121183f8bdc31fc651f39a2e1c76166ead270c",
+        "mime_type": "image/png",
+        "size_bytes": 143251,
+        "filename": "dbg.png",
+        "local_state": "present",
+        "created_at": "2026-12-26T07:09:38.976Z"
+      },
+      "requestText": "这张图里是什么？帮我存一条视觉记录\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "error": {
+        "error": "AI 端点返回 HTTP 400：{\"error\":{\"message\":\"litellm.BadRequestError: Custom_openaiException - messages.content.type only support the value in ['text']\\n\\nLiteLLM: model group 'glm-5.x-fx' failed with the error above. Fallback to glm-5.x-fx-backup also failed: litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<bo…",
+        "code": "invalid_request",
+        "provider": "openai_compatible"
+      },
+      "ai_health": {
+        "dead": false
+      }
+    },
+    "evidence": "B-attach-image-1.json"
+  },
+  {
+    "id": "B-clip-1",
+    "module": "B",
+    "title": "剪藏：URL 输入 → 自动抓取（正文 Markdown + HTML 存档）",
+    "input": "triage「收藏这篇文章 https://example.com」→ POST /api/clip/capture 回填 → PUT object",
+    "expected": "clip 对象创建；capture 返回 ok + content_markdown 非空 + strategy + html_blob_id；对象 content 回填抓取正文",
+    "actual": "抓取 ok：title=「Example Domain」strategy=text_density chars=132 html_blob=blob:sha256:25ddf2c883e0…",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:06:04.142Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 502,
+      "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+    },
+    "raw": {
+      "item": {
+        "object_id": "obj_my42si95_prafvx",
+        "spec_urn": "urn:shiguang:object:clip:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42scve_rgvjqj"
+        ],
+        "tags": [
+          "剪藏",
+          "网页"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "示例网页",
+          "source_url": "https://example.com",
+          "content": "",
+          "key_points": [],
+          "site_name": "example.com",
+          "reviewed_at": null,
+          "captured_at": "2026-12-26T15:05:58+08:00",
+          "progress": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798268763497-00001-verify",
+        "created_at": "2026-12-26T07:06:03.497Z",
+        "updated_at": "2026-12-26T07:06:03.497Z"
+      },
+      "capture": {
+        "ok": true,
+        "url": "https://example.com/",
+        "final_url": "https://example.com/",
+        "title": "Example Domain",
+        "site_name": "example.com",
+        "author": null,
+        "published_time": null,
+        "description": null,
+        "content_markdown": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+        "content_chars": 132,
+        "strategy": "text_density",
+        "content_extracted": true,
+        "html_blob_id": "blob:sha256:25ddf2c883e0d1958ea971d279a7e4f0fd446724ee3db7db19dadabd4a62e484",
+        "fetched_at": "2026-12-26T07:06:04.133Z"
+      }
+    },
+    "evidence": "B-clip-1.json"
+  },
+  {
+    "id": "B-clip-2",
+    "module": "B",
+    "title": "剪藏：重新抓取（同一 URL 二次 capture）",
+    "input": "POST /api/clip/capture（url=https://example.com，模拟详情页「重新抓取」）",
+    "expected": "二次抓取同样 200 + content_markdown 非空；不产生重复 blob 或对象",
+    "actual": "二次抓取 ok（chars=132，strategy=text_density）；未新建对象（clip 命中 3 条）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:06:04.380Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 502,
+      "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+    },
+    "raw": {
+      "second": {
+        "ok": true,
+        "url": "https://example.com/",
+        "final_url": "https://example.com/",
+        "title": "Example Domain",
+        "site_name": "example.com",
+        "author": null,
+        "published_time": null,
+        "description": null,
+        "content_markdown": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+        "content_chars": 132,
+        "strategy": "text_density",
+        "content_extracted": true,
+        "html_blob_id": "blob:sha256:25ddf2c883e0d1958ea971d279a7e4f0fd446724ee3db7db19dadabd4a62e484",
+        "fetched_at": "2026-12-26T07:06:04.376Z"
+      },
+      "clipHits": 3
+    },
+    "evidence": "B-clip-2.json"
+  },
+  {
+    "id": "B-dispatch-bill",
+    "module": "B",
+    "title": "文字分流：每月 20 号自动扣 15 元的…",
+    "input": "每月 20 号自动扣 15 元的 Spotify 订阅",
+    "expected": "spec_urn=urn:shiguang:object:bill:1；关键字段正确",
+    "actual": "spec=urn:shiguang:object:bill:1 payload={\"title\":\"Spotify 订阅\",\"amount\":15,\"currency\":\"CNY\",\"billing_cycle\":\"monthly\",\"due_at\":\"2027-01-20\",\"status\":\"unpaid\",\"category\":\"订阅\",\"account\":\"\",\"auto_renew\":true,\"reminder_at\":\"2027-01-20T09:00:00+08:00\",\"notes\":\"每月 20 号自动扣费 15 元\"}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:04:29.262Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "每月 20 号自动扣 15 元的 Spotify 订阅\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "tags": [
+            "订阅",
+            "Spotify"
+          ],
+          "payload": {
+            "title": "Spotify 订阅",
+            "amount": 15,
+            "currency": "CNY",
+            "billing_cycle": "monthly",
+            "due_at": "2027-01-20",
+            "status": "unpaid",
+            "category": "订阅",
+            "account": "",
+            "auto_renew": true,
+            "reminder_at": "2027-01-20T09:00:00+08:00",
+            "notes": "每月 20 号自动扣费 15 元"
+          },
+          "confidence_note": "已按每月 20 号扣款规划为月度订阅账单，下次扣款日 2027-01-20，并安排当天 09:00 提醒"
+        }
+      ],
+      "answer": {
+        "text": "已记录 Spotify 月度订阅：每月 20 号自动扣 15 元，下次扣款日 2027-01-20，当天 09:00 提醒你。"
+      },
+      "emptyRetries": 1,
+      "object": {
+        "object_id": "obj_my42qhjd_3u4np6",
+        "spec_urn": "urn:shiguang:object:bill:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42qaxp_7x03ap"
+        ],
+        "tags": [
+          "订阅",
+          "Spotify"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "Spotify 订阅",
+          "amount": 15,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "due_at": "2027-01-20",
+          "status": "unpaid",
+          "category": "订阅",
+          "account": "",
+          "auto_renew": true,
+          "reminder_at": "2027-01-20T09:00:00+08:00",
+          "notes": "每月 20 号自动扣费 15 元"
+        },
+        "field_locks": {},
+        "version_hlc": "1798268669257-00001-verify",
+        "created_at": "2026-12-26T07:04:29.257Z",
+        "updated_at": "2026-12-26T07:04:29.257Z"
+      }
+    },
+    "evidence": "B-dispatch-bill.json"
+  },
+  {
+    "id": "B-dispatch-clip",
+    "module": "B",
+    "title": "文字分流：收藏这篇文章 https://e…",
+    "input": "收藏这篇文章 https://example.com/quic-intro",
+    "expected": "spec_urn=urn:shiguang:object:clip:1；关键字段正确",
+    "actual": "spec=urn:shiguang:object:clip:1 payload={\"title\":\"QUIC 协议入门\",\"source_url\":\"https://example.com/quic-intro\",\"content\":\"\",\"key_points\":[],\"site_name\":\"example.com\",\"reviewed_at\":null,\"captured_at\":\"2026-12-26T15:04:45+08:00\",\"progress\":null}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:04:50.021Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "收藏这篇文章 https://example.com/quic-intro\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:clip:1",
+          "tags": [
+            "技术",
+            "网络",
+            "QUIC"
+          ],
+          "payload": {
+            "title": "QUIC 协议入门",
+            "source_url": "https://example.com/quic-intro",
+            "content": "",
+            "key_points": [],
+            "site_name": "example.com",
+            "reviewed_at": null,
+            "captured_at": "2026-12-26T15:04:45+08:00",
+            "progress": null
+          },
+          "confidence_note": "按剪藏保存链接，正文待客户端抓取回填，未编造网页内容"
+        }
+      ],
+      "answer": {
+        "text": "已把 https://example.com/quic-intro 存为剪藏「QUIC 协议入门」，正文快照待抓取后回填。"
+      },
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my42qxjz_8dck2e",
+        "spec_urn": "urn:shiguang:object:clip:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42qttq_8or163"
+        ],
+        "tags": [
+          "技术",
+          "网络",
+          "QUIC"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "QUIC 协议入门",
+          "source_url": "https://example.com/quic-intro",
+          "content": "",
+          "key_points": [],
+          "site_name": "example.com",
+          "reviewed_at": null,
+          "captured_at": "2026-12-26T15:04:45+08:00",
+          "progress": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798268690015-00001-verify",
+        "created_at": "2026-12-26T07:04:50.015Z",
+        "updated_at": "2026-12-26T07:04:50.015Z"
+      }
+    },
+    "evidence": "B-dispatch-clip.json"
+  },
+  {
+    "id": "B-dispatch-contact",
+    "module": "B",
+    "title": "文字分流：王芳，我大学同学，电话 1390…",
+    "input": "王芳，我大学同学，电话 13900001111，生日 6 月 18 号",
+    "expected": "spec_urn=urn:shiguang:object:contact:1；关键字段正确",
+    "actual": "spec=urn:shiguang:object:contact:1 payload={\"title\":\"王芳\",\"summary\":\"大学同学\",\"content\":\"大学同学，电话 13900001111，生日 6 月 18 日。\",\"status\":\"active\",\"category\":\"同学\",\"phone\":\"13900001111\",\"email\":null,\"organization\":null,\"location\":null,\"birthday\":\"2027-06-18\",\"anniversaries\":[],\"reminder_at\":\"2027-06-18T09:00:00+08:00\",\"media_refs\":[],\"key_points\":[]}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:04:20.699Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "王芳，我大学同学，电话 13900001111，生日 6 月 18 号\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:contact:1",
+          "tags": [
+            "同学",
+            "联系人"
+          ],
+          "payload": {
+            "title": "王芳",
+            "summary": "大学同学",
+            "content": "大学同学，电话 13900001111，生日 6 月 18 日。",
+            "status": "active",
+            "category": "同学",
+            "phone": "13900001111",
+            "email": null,
+            "organization": null,
+            "location": null,
+            "birthday": "2027-06-18",
+            "anniversaries": [],
+            "reminder_at": "2027-06-18T09:00:00+08:00",
+            "media_refs": [],
+            "key_points": []
+          },
+          "confidence_note": "已建立联系人档案，生日 6 月 18 日（今年已过，取 2027-06-18），并安排当天 09:00 生日提醒"
+        }
+      ],
+      "answer": {
+        "text": "已为王芳建立联系人档案：大学同学，电话 13900001111，生日 2027-06-18，当天 09:00 提醒你。"
+      },
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my42qaxh_u7q2pg",
+        "spec_urn": "urn:shiguang:object:contact:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42q7p3_fly5c9"
+        ],
+        "tags": [
+          "同学",
+          "联系人"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "王芳",
+          "summary": "大学同学",
+          "content": "大学同学，电话 13900001111，生日 6 月 18 日。",
+          "status": "active",
+          "category": "同学",
+          "phone": "13900001111",
+          "email": null,
+          "organization": null,
+          "location": null,
+          "birthday": "2027-06-18",
+          "anniversaries": [],
+          "reminder_at": "2027-06-18T09:00:00+08:00",
+          "media_refs": [],
+          "key_points": []
+        },
+        "field_locks": {},
+        "version_hlc": "1798268660693-00001-verify",
+        "created_at": "2026-12-26T07:04:20.693Z",
+        "updated_at": "2026-12-26T07:04:20.693Z"
+      }
+    },
+    "evidence": "B-dispatch-contact.json"
+  },
+  {
+    "id": "B-dispatch-event",
+    "module": "B",
+    "title": "文字分流：后天上午9点到10点牙科复诊…",
+    "input": "后天上午9点到10点牙科复诊",
+    "expected": "spec_urn=urn:shiguang:object:event:1；关键字段正确",
+    "actual": "spec=urn:shiguang:object:event:1 payload={\"title\":\"牙科复诊\",\"start_at\":\"2026-12-28T09:00:00+08:00\",\"end_at\":\"2026-12-28T10:00:00+08:00\",\"status\":\"scheduled\",\"priority\":\"normal\",\"reminder_at\":null,\"recurrence\":null,\"location\":null,\"content\":\"后天上午9点到10点牙科复诊\",\"key_points\":[],\"media_refs\":[],\"captured_at\":\"2026-12-26T15:04:04+08:00\",\"reviewed_at\":null}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:04:16.502Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "后天上午9点到10点牙科复诊\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:event:1",
+          "tags": [
+            "牙科",
+            "复诊",
+            "就医"
+          ],
+          "payload": {
+            "title": "牙科复诊",
+            "start_at": "2026-12-28T09:00:00+08:00",
+            "end_at": "2026-12-28T10:00:00+08:00",
+            "status": "scheduled",
+            "priority": "normal",
+            "reminder_at": null,
+            "recurrence": null,
+            "location": null,
+            "content": "后天上午9点到10点牙科复诊",
+            "key_points": [],
+            "media_refs": [],
+            "captured_at": "2026-12-26T15:04:04+08:00",
+            "reviewed_at": null
+          },
+          "confidence_note": "已按当前时间解析：后天为2026-12-28，上午9点到10点设为日程起止时间。"
+        }
+      ],
+      "answer": {
+        "text": "已创建日程：后天（12月28日）上午9点到10点牙科复诊。"
+      },
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my42q7p0_0yh5mq",
+        "spec_urn": "urn:shiguang:object:event:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42pykb_ypj6h2"
+        ],
+        "tags": [
+          "牙科",
+          "复诊",
+          "就医"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "牙科复诊",
+          "start_at": "2026-12-28T09:00:00+08:00",
+          "end_at": "2026-12-28T10:00:00+08:00",
+          "status": "scheduled",
+          "priority": "normal",
+          "reminder_at": null,
+          "recurrence": null,
+          "location": null,
+          "content": "后天上午9点到10点牙科复诊",
+          "key_points": [],
+          "media_refs": [],
+          "captured_at": "2026-12-26T15:04:04+08:00",
+          "reviewed_at": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798268656500-00001-verify",
+        "created_at": "2026-12-26T07:04:16.500Z",
+        "updated_at": "2026-12-26T07:04:16.500Z"
+      }
+    },
+    "evidence": "B-dispatch-event.json"
+  },
+  {
+    "id": "B-dispatch-idea",
+    "module": "B",
+    "title": "文字分流：突然想到：把每周复盘做成语音日记…",
+    "input": "突然想到：把每周复盘做成语音日记，自动转文字",
+    "expected": "spec_urn=urn:shiguang:object:idea:1；关键字段正确",
+    "actual": "spec=urn:shiguang:object:idea:1 payload={\"title\":\"语音日记做周复盘\",\"content\":\"突然想到：把每周复盘做成语音日记，自动转文字。\",\"trigger_context\":\"用户突然想到的念头，无具体触发场景\",\"status\":\"spark\",\"next_question\":\"语音转文字的准确率与整理成本是否可接受？用哪套工具链（录音→转写→归档）最省事？\",\"reminder_at\":null,\"pinned_at\":null}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:04:45.181Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "突然想到：把每周复盘做成语音日记，自动转文字\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:idea:1",
+          "tags": [
+            "复盘",
+            "语音日记",
+            "效率工具"
+          ],
+          "payload": {
+            "title": "语音日记做周复盘",
+            "content": "突然想到：把每周复盘做成语音日记，自动转文字。",
+            "trigger_context": "用户突然想到的念头，无具体触发场景",
+            "status": "spark",
+            "next_question": "语音转文字的准确率与整理成本是否可接受？用哪套工具链（录音→转写→归档）最省事？",
+            "reminder_at": null,
+            "pinned_at": null
+          },
+          "confidence_note": "识别为待验证的灵感念头，未拆成待办；无明确时间与提醒需求，时间字段留空"
+        }
+      ],
+      "answer": {
+        "text": "已记为灵感「语音日记做周复盘」，状态 spark，下一步待验证：语音转写准确率与工具链选择。"
+      },
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my42qttk_wlpr3p",
+        "spec_urn": "urn:shiguang:object:idea:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42qpgy_u1m2xq"
+        ],
+        "tags": [
+          "复盘",
+          "语音日记",
+          "效率工具"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "语音日记做周复盘",
+          "content": "突然想到：把每周复盘做成语音日记，自动转文字。",
+          "trigger_context": "用户突然想到的念头，无具体触发场景",
+          "status": "spark",
+          "next_question": "语音转文字的准确率与整理成本是否可接受？用哪套工具链（录音→转写→归档）最省事？",
+          "reminder_at": null,
+          "pinned_at": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798268685176-00001-verify",
+        "created_at": "2026-12-26T07:04:45.176Z",
+        "updated_at": "2026-12-26T07:04:45.176Z"
+      }
+    },
+    "evidence": "B-dispatch-idea.json"
+  },
+  {
+    "id": "B-dispatch-media",
+    "module": "B",
+    "title": "文字分流：这是一张会议白板的照片，画的是三…",
+    "input": "这是一张会议白板的照片，画的是三阶段发布流程",
+    "expected": "spec_urn=urn:shiguang:object:media:1；关键字段正确",
+    "actual": "spec=urn:shiguang:object:media:1 payload={\"title\":\"三阶段发布流程白板\",\"media_kind\":\"whiteboard\",\"caption\":\"会议白板照片，画的是三阶段发布流程\",\"ocr_text\":\"\",\"media_refs\":[],\"timestamps\":[],\"extracted_meta\":{},\"captured_at\":null,\"location\":null,\"duration_s\":null}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:04:57.495Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "这是一张会议白板的照片，画的是三阶段发布流程\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:media:1",
+          "tags": [
+            "会议",
+            "白板",
+            "发布流程"
+          ],
+          "payload": {
+            "title": "三阶段发布流程白板",
+            "media_kind": "whiteboard",
+            "caption": "会议白板照片，画的是三阶段发布流程",
+            "ocr_text": "",
+            "media_refs": [],
+            "timestamps": [],
+            "extracted_meta": {},
+            "captured_at": null,
+            "location": null,
+            "duration_s": null
+          },
+          "confidence_note": "按视觉对象归档为白板照片；本次未收到可识别的图片文字，ocr_text 留空，未编造流程细节"
+        }
+      ],
+      "answer": {
+        "text": "已把这张会议白板照片归档为视觉对象「三阶段发布流程白板」。当前没有识别到白板上的文字内容，如需把三阶段流程整理成笔记，可以把白板文字发我或补一句各阶段要点。"
+      },
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my42r3bm_appxu3",
+        "spec_urn": "urn:shiguang:object:media:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42qxkp_dqvjnl"
+        ],
+        "tags": [
+          "会议",
+          "白板",
+          "发布流程"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "三阶段发布流程白板",
+          "media_kind": "whiteboard",
+          "caption": "会议白板照片，画的是三阶段发布流程",
+          "ocr_text": "",
+          "media_refs": [],
+          "timestamps": [],
+          "extracted_meta": {},
+          "captured_at": null,
+          "location": null,
+          "duration_s": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798268697490-00001-verify",
+        "created_at": "2026-12-26T07:04:57.490Z",
+        "updated_at": "2026-12-26T07:04:57.490Z"
+      }
+    },
+    "evidence": "B-dispatch-media.json"
+  },
+  {
+    "id": "B-dispatch-note",
+    "module": "B",
+    "title": "文字分流：把今天关于 HTTP/3 QUI…",
+    "input": "把今天关于 HTTP/3 QUIC 握手的学习要点整理成一条笔记",
+    "expected": "spec_urn=urn:shiguang:object:note:1；关键字段正确",
+    "actual": "spec=urn:shiguang:object:note:1 payload={\"title\":\"HTTP/3 QUIC 握手\",\"content\":\"# HTTP/3 QUIC 握手\\n\\n> 2026-12-26 学习要点\\n\\n## 要点\\n\\n- （待补充：本次学习的具体要点）\\n\\n## 待深入\\n\\n- （待补充：尚未弄清的问题）\\n\",\"summary\":\"2026-12-26 关于 HTTP/3 QUIC 握手的学习要点笔记，正文待补充具体内容。\",\"key_points\":[],\"category\":\"网络协议\",\"status\":\"draft\",\"aliases\":[\"QUIC 握手\",\"HTTP/3 建连\"],\"media_refs\":[],\"cover_ref\":null,\"rende",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:04:39.535Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "把今天关于 HTTP/3 QUIC 握手的学习要点整理成一条笔记\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:note:1",
+          "tags": [
+            "网络协议",
+            "HTTP/3",
+            "QUIC",
+            "学习笔记"
+          ],
+          "payload": {
+            "title": "HTTP/3 QUIC 握手",
+            "content": "# HTTP/3 QUIC 握手\n\n> 2026-12-26 学习要点\n\n## 要点\n\n- （待补充：本次学习的具体要点）\n\n## 待深入\n\n- （待补充：尚未弄清的问题）\n",
+            "summary": "2026-12-26 关于 HTTP/3 QUIC 握手的学习要点笔记，正文待补充具体内容。",
+            "key_points": [],
+            "category": "网络协议",
+            "status": "draft",
+            "aliases": [
+              "QUIC 握手",
+              "HTTP/3 建连"
+            ],
+            "media_refs": [],
+            "cover_ref": null,
+            "render_mode": "markdown"
+          },
+          "confidence_note": "已按学习笔记建为草稿，标题与结构就位；因输入未附具体学习内容，正文仅留待补充骨架，未编造技术细节"
+        }
+      ],
+      "answer": null,
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my42qpgp_1y7xhs",
+        "spec_urn": "urn:shiguang:object:note:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42qhjk_cdetk8"
+        ],
+        "tags": [
+          "网络协议",
+          "HTTP/3",
+          "QUIC",
+          "学习笔记"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "HTTP/3 QUIC 握手",
+          "content": "# HTTP/3 QUIC 握手\n\n> 2026-12-26 学习要点\n\n## 要点\n\n- （待补充：本次学习的具体要点）\n\n## 待深入\n\n- （待补充：尚未弄清的问题）\n",
+          "summary": "2026-12-26 关于 HTTP/3 QUIC 握手的学习要点笔记，正文待补充具体内容。",
+          "key_points": [],
+          "category": "网络协议",
+          "status": "draft",
+          "aliases": [
+            "QUIC 握手",
+            "HTTP/3 建连"
+          ],
+          "media_refs": [],
+          "cover_ref": null,
+          "render_mode": "markdown"
+        },
+        "field_locks": {},
+        "version_hlc": "1798268679529-00001-verify",
+        "created_at": "2026-12-26T07:04:39.529Z",
+        "updated_at": "2026-12-26T07:04:39.529Z"
+      }
+    },
+    "evidence": "B-dispatch-note.json"
+  },
+  {
+    "id": "B-dispatch-task",
+    "module": "B",
+    "title": "文字分流：帮我把这十份会议纪要批量汇总成一…",
+    "input": "帮我把这十份会议纪要批量汇总成一份周报，跑完告诉我",
+    "expected": "spec_urn=urn:shiguang:object:task:1；关键字段正确",
+    "actual": "spec=urn:shiguang:object:task:1 payload={\"title\":\"汇总会议纪要周报\",\"content\":\"读取用户提供的十份会议纪要，逐份提取关键决议、待办事项、负责人与时间节点，去重合并后按主题归类，输出一份结构化的周报（含本周进展、关键决议、风险与阻塞、下周计划），完成后向用户汇报结果。\",\"status\":\"queued\",\"permission_scope\":\"local_read\",\"summary\":\"批量汇总十份会议纪要，生成一份结构化周报\",\"artifacts\":[],\"logs\":[],\"completed_at\":null,\"reminder_at\":null,\"requested_by\":\"用户\",\"estimate_minutes\":null}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:05:05.964Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 502,
+      "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+    },
+    "raw": {
+      "requestText": "帮我把这十份会议纪要批量汇总成一份周报，跑完告诉我\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:task:1",
+          "tags": [
+            "会议纪要",
+            "周报",
+            "汇总"
+          ],
+          "payload": {
+            "title": "汇总会议纪要周报",
+            "content": "读取用户提供的十份会议纪要，逐份提取关键决议、待办事项、负责人与时间节点，去重合并后按主题归类，输出一份结构化的周报（含本周进展、关键决议、风险与阻塞、下周计划），完成后向用户汇报结果。",
+            "status": "queued",
+            "permission_scope": "local_read",
+            "summary": "批量汇总十份会议纪要，生成一份结构化周报",
+            "artifacts": [],
+            "logs": [],
+            "completed_at": null,
+            "reminder_at": null,
+            "requested_by": "用户",
+            "estimate_minutes": null
+          },
+          "confidence_note": "识别为多步骤异步任务，按只读权限排队执行，完成后回报"
+        }
+      ],
+      "answer": null,
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my42r9uw_ynvoew",
+        "spec_urn": "urn:shiguang:object:task:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42r3bt_h4g9cm"
+        ],
+        "tags": [
+          "会议纪要",
+          "周报",
+          "汇总"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "汇总会议纪要周报",
+          "content": "读取用户提供的十份会议纪要，逐份提取关键决议、待办事项、负责人与时间节点，去重合并后按主题归类，输出一份结构化的周报（含本周进展、关键决议、风险与阻塞、下周计划），完成后向用户汇报结果。",
+          "status": "queued",
+          "permission_scope": "local_read",
+          "summary": "批量汇总十份会议纪要，生成一份结构化周报",
+          "artifacts": [],
+          "logs": [],
+          "completed_at": null,
+          "reminder_at": null,
+          "requested_by": "用户",
+          "estimate_minutes": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798268705960-00001-verify",
+        "created_at": "2026-12-26T07:05:05.960Z",
+        "updated_at": "2026-12-26T07:05:05.960Z"
+      }
+    },
+    "evidence": "B-dispatch-task.json"
+  },
+  {
+    "id": "B-dispatch-todo",
+    "module": "B",
+    "title": "文字分流：周五前把季度总结写完…",
+    "input": "周五前把季度总结写完",
+    "expected": "spec_urn=urn:shiguang:object:todo:1；关键字段正确",
+    "actual": "spec=urn:shiguang:object:todo:1 payload={\"title\":\"完成季度总结\",\"status\":\"open\",\"priority\":\"normal\",\"started_at\":\"2026-12-26T15:03:36+08:00\",\"due_at\":\"2026-12-31T23:59:59+08:00\",\"reminder_at\":\"2026-12-31T09:00:00+08:00\",\"completed_at\":null,\"cancelled_at\":null,\"recurrence\":null,\"location\":null,\"subtasks\":[],\"notes\":\"周五前完成季度总结\"}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:04:04.667Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "周五前把季度总结写完\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:todo:1",
+          "tags": [
+            "工作",
+            "季度总结"
+          ],
+          "payload": {
+            "title": "完成季度总结",
+            "status": "open",
+            "priority": "normal",
+            "started_at": "2026-12-26T15:03:36+08:00",
+            "due_at": "2026-12-31T23:59:59+08:00",
+            "reminder_at": "2026-12-31T09:00:00+08:00",
+            "completed_at": null,
+            "cancelled_at": null,
+            "recurrence": null,
+            "location": null,
+            "subtasks": [],
+            "notes": "周五前完成季度总结"
+          },
+          "confidence_note": "按下一个周五前（12月31日）作为截止，并安排当天09:00提醒"
+        }
+      ],
+      "answer": null,
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my42pyk5_vb1p87",
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42pd4r_tt86yt"
+        ],
+        "tags": [
+          "工作",
+          "季度总结"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "完成季度总结",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-26T15:03:36+08:00",
+          "due_at": "2026-12-31T23:59:59+08:00",
+          "reminder_at": "2026-12-31T09:00:00+08:00",
+          "completed_at": null,
+          "cancelled_at": null,
+          "recurrence": null,
+          "location": null,
+          "subtasks": [],
+          "notes": "周五前完成季度总结"
+        },
+        "field_locks": {},
+        "version_hlc": "1798268644661-00001-verify",
+        "created_at": "2026-12-26T07:04:04.661Z",
+        "updated_at": "2026-12-26T07:04:04.661Z"
+      }
+    },
+    "evidence": "B-dispatch-todo.json"
+  },
+  {
+    "id": "B-raw-1",
+    "module": "B",
+    "title": "RawEntry 保留原话（作用域提示只拼在请求 text 尾部）",
+    "input": "首页输入「记一条笔记：睡前读书 30 分钟」",
+    "expected": "raw_entries.content_text 与用户输入逐字一致（不含【范围选择】等提示）；请求 text 尾部带提示块",
+    "actual": "raw.content_text 逐字一致；请求 text 尾部含【范围选择：全部】；created=",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:09:38.972Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "saved": {
+        "raw_id": "raw_my42wrgj_nvx6uf",
+        "modality": "text",
+        "content_text": "记一条笔记：睡前读书 30 分钟",
+        "blob_ids": [],
+        "source_device": "verify",
+        "source_app": "verify",
+        "captured_at": "2026-12-26T07:09:22.051Z",
+        "hlc": "1798268962051-00001-verify"
+      },
+      "requestText": "记一条笔记：睡前读书 30 分钟\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。"
+    },
+    "evidence": "B-raw-1.json"
+  },
+  {
+    "id": "B-time-1",
+    "module": "B",
+    "title": "口语时段表：晚上→19:00，提醒=开始前 1h",
+    "input": "晚上我要跟郭飞聚餐，请提醒我",
+    "expected": "event：start_at 当地 19:00（带时区）；reminder_at = start_at − 1h = 18:00；不拆成 todo",
+    "actual": "start_at=2026-12-26T19:00:00+08:00 reminder_at=2026-12-26T18:00:00+08:00（相差 60 分钟）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:05:14.935Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 502,
+      "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+    },
+    "raw": {
+      "object": {
+        "object_id": "obj_my42rgs2_7ywzqx",
+        "spec_urn": "urn:shiguang:object:event:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42r9v1_1mc86h"
+        ],
+        "tags": [
+          "聚餐",
+          "社交"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "跟郭飞聚餐",
+          "content": "与郭飞聚餐",
+          "status": "scheduled",
+          "priority": "normal",
+          "start_at": "2026-12-26T19:00:00+08:00",
+          "end_at": null,
+          "all_day": false,
+          "location": null,
+          "reminder_at": "2026-12-26T18:00:00+08:00",
+          "recurrence": null,
+          "captured_at": null,
+          "reviewed_at": null,
+          "key_points": [],
+          "media_refs": []
+        },
+        "field_locks": {},
+        "version_hlc": "1798268714930-00001-verify",
+        "created_at": "2026-12-26T07:05:14.930Z",
+        "updated_at": "2026-12-26T07:05:14.930Z"
+      },
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:event:1",
+          "tags": [
+            "聚餐",
+            "社交"
+          ],
+          "payload": {
+            "title": "跟郭飞聚餐",
+            "content": "与郭飞聚餐",
+            "status": "scheduled",
+            "priority": "normal",
+            "start_at": "2026-12-26T19:00:00+08:00",
+            "end_at": null,
+            "all_day": false,
+            "location": null,
+            "reminder_at": "2026-12-26T18:00:00+08:00",
+            "recurrence": null,
+            "captured_at": null,
+            "reviewed_at": null,
+            "key_points": [],
+            "media_refs": []
+          },
+          "confidence_note": "按晚上默认19:00安排聚餐，并在开始前1小时提醒"
+        }
+      ],
+      "requestText": "晚上我要跟郭飞聚餐，请提醒我\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。"
+    },
+    "evidence": "B-time-1.json"
+  },
+  {
+    "id": "B-time-2",
+    "module": "B",
+    "title": "明确钟点：明天下午3点→次日 15:00",
+    "input": "明天下午3点和张三开会",
+    "expected": "event.start_at = 明天 15:00 本地（带时区偏移），不落 14:00 时段默认值",
+    "actual": "start_at=2026-12-27T15:00:00+08:00（本地 15:00 明天）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:05:23.124Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 502,
+      "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+    },
+    "raw": {
+      "object": {
+        "object_id": "obj_my42rn3j_ogue05",
+        "spec_urn": "urn:shiguang:object:event:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42rgs9_nxm4d6"
+        ],
+        "tags": [
+          "会议"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "和张三开会",
+          "content": "和张三开会",
+          "status": "scheduled",
+          "priority": "normal",
+          "start_at": "2026-12-27T15:00:00+08:00",
+          "end_at": null,
+          "all_day": false,
+          "location": null,
+          "reminder_at": null,
+          "recurrence": null,
+          "captured_at": "2026-12-26T15:05:14+08:00",
+          "reviewed_at": null,
+          "key_points": [],
+          "media_refs": []
+        },
+        "field_locks": {},
+        "version_hlc": "1798268723119-00001-verify",
+        "created_at": "2026-12-26T07:05:23.119Z",
+        "updated_at": "2026-12-26T07:05:23.119Z"
+      },
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:event:1",
+          "tags": [
+            "会议"
+          ],
+          "payload": {
+            "title": "和张三开会",
+            "content": "和张三开会",
+            "status": "scheduled",
+            "priority": "normal",
+            "start_at": "2026-12-27T15:00:00+08:00",
+            "end_at": null,
+            "all_day": false,
+            "location": null,
+            "reminder_at": null,
+            "recurrence": null,
+            "captured_at": "2026-12-26T15:05:14+08:00",
+            "reviewed_at": null,
+            "key_points": [],
+            "media_refs": []
+          },
+          "confidence_note": "已按明天下午3点安排为日程，未提供结束时间与提醒时间"
+        }
+      ]
+    },
+    "evidence": "B-time-2.json"
+  },
+  {
+    "id": "B-time-3",
+    "module": "B",
+    "title": "待办提醒=due 前 1h",
+    "input": "明天下午3点交周报，请提醒我",
+    "expected": "todo：due_at 明天 15:00；reminder_at = 14:00（due − 1h，硬规则 12）",
+    "actual": "due_at=2026-12-27T15:00:00+08:00 reminder_at=2026-12-27T14:00:00+08:00",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:05:31.071Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 502,
+      "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+    },
+    "raw": {
+      "object": {
+        "object_id": "obj_my42rt8d_6emmcs",
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42rn3q_p4oej9"
+        ],
+        "tags": [
+          "工作",
+          "周报"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "提交周报",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-26T15:05:23+08:00",
+          "due_at": "2026-12-27T15:00:00+08:00",
+          "reminder_at": "2026-12-27T14:00:00+08:00",
+          "completed_at": null,
+          "cancelled_at": null,
+          "recurrence": null,
+          "location": null,
+          "subtasks": [],
+          "notes": "明天下午3点交周报"
+        },
+        "field_locks": {},
+        "version_hlc": "1798268731069-00001-verify",
+        "created_at": "2026-12-26T07:05:31.069Z",
+        "updated_at": "2026-12-26T07:05:31.069Z"
+      },
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:todo:1",
+          "tags": [
+            "工作",
+            "周报"
+          ],
+          "payload": {
+            "title": "提交周报",
+            "status": "open",
+            "priority": "normal",
+            "started_at": "2026-12-26T15:05:23+08:00",
+            "due_at": "2026-12-27T15:00:00+08:00",
+            "reminder_at": "2026-12-27T14:00:00+08:00",
+            "completed_at": null,
+            "cancelled_at": null,
+            "recurrence": null,
+            "location": null,
+            "subtasks": [],
+            "notes": "明天下午3点交周报"
+          },
+          "confidence_note": "已按明天15:00截止规划为待办，并在截止前1小时提醒"
+        }
+      ]
+    },
+    "evidence": "B-time-3.json"
+  },
+  {
+    "id": "B-time-4",
+    "module": "B",
+    "title": "账单 due_at 为 date-only（全库唯一无时区例外）",
+    "input": "下个月10号交房租 3200",
+    "expected": "bill：due_at 匹配 ^\\d{4}-\\d{2}-\\d{2}$（无时区）；amount=3200",
+    "actual": "due_at=2027-01-10 amount=3200",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T07:05:44.735Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 502,
+      "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+    },
+    "raw": {
+      "object": {
+        "object_id": "obj_my42s3rw_0v46kg",
+        "spec_urn": "urn:shiguang:object:bill:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my42rt8h_9ztu52"
+        ],
+        "tags": [
+          "房租",
+          "账单"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "交房租",
+          "amount": 3200,
+          "currency": "CNY",
+          "billing_cycle": "one_time",
+          "due_at": "2027-01-10",
+          "status": "unpaid",
+          "category": "房租",
+          "account": "",
+          "auto_renew": false,
+          "reminder_at": "2027-01-10T09:00:00+08:00",
+          "notes": "下个月10号交房租 3200"
+        },
+        "field_locks": {},
+        "version_hlc": "1798268744732-00001-verify",
+        "created_at": "2026-12-26T07:05:44.732Z",
+        "updated_at": "2026-12-26T07:05:44.732Z"
+      },
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "tags": [
+            "房租",
+            "账单"
+          ],
+          "payload": {
+            "title": "交房租",
+            "amount": 3200,
+            "currency": "CNY",
+            "billing_cycle": "one_time",
+            "due_at": "2027-01-10",
+            "status": "unpaid",
+            "category": "房租",
+            "account": "",
+            "auto_renew": false,
+            "reminder_at": "2027-01-10T09:00:00+08:00",
+            "notes": "下个月10号交房租 3200"
+          },
+          "confidence_note": "已按当前时间将“下个月10号”解析为 2027-01-10，并安排到期当天 09:00 提醒"
+        }
+      ]
+    },
+    "evidence": "B-time-4.json"
+  }
+]

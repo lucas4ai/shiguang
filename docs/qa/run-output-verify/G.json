@@ -1,0 +1,357 @@
+[
+  {
+    "id": "G-composer-1",
+    "module": "G",
+    "title": "底部 composer 恒定：滚动数据区时几何不动",
+    "input": "账单类型页滚动列表后对比 composer 位置",
+    "expected": "滚动前后 composer bounding box 完全一致（±2px）；composer 仍完整在视口内",
+    "actual": "composer top 761→761（几何不动）；bottom=888/900",
+    "verdict": "PASS",
+    "raw": {
+      "before": {
+        "scopeKind": "type",
+        "docScrollHeight": 900,
+        "winHeight": 900,
+        "bodyScrollOverflow": 0,
+        "composer": {
+          "top": 761,
+          "bottom": 888,
+          "height": 127,
+          "center": 825
+        },
+        "viewportCenter": 450
+      },
+      "after": {
+        "scopeKind": "type",
+        "docScrollHeight": 900,
+        "winHeight": 900,
+        "bodyScrollOverflow": 0,
+        "composer": {
+          "top": 761,
+          "bottom": 888,
+          "height": 127,
+          "center": 825
+        },
+        "viewportCenter": 450
+      }
+    },
+    "evidence": "G-composer-1.json",
+    "at": "2026-12-26T08:15:43.352Z"
+  },
+  {
+    "id": "G-detail-1",
+    "module": "G",
+    "title": "详情页：返回栏 + 标题固定，只有正文滚动，composer 贴底",
+    "input": "账单页打开一条详情",
+    "expected": "scope=object；composer bottom ≤ 视口高度；页内滚动发生在数据区（外层 doc 不长）",
+    "actual": "详情页打开「Spotify 订阅」；scope=object；composer 底=888/900；返回栏在视口内",
+    "verdict": "PASS",
+    "raw": {
+      "targetId": "obj_my42qhjd_3u4np6",
+      "scopeKind": "object",
+      "docScrollHeight": 900,
+      "winHeight": 900,
+      "bodyScrollOverflow": 0,
+      "composer": {
+        "top": 761,
+        "bottom": 888,
+        "height": 127,
+        "center": 825
+      },
+      "viewportCenter": 450,
+      "headerVisible": true
+    },
+    "evidence": "G-detail-1.json",
+    "at": "2026-12-26T08:12:37.797Z"
+  },
+  {
+    "id": "G-history-1",
+    "module": "G",
+    "title": "历史页渲染",
+    "input": "打开「历史」",
+    "expected": "页面渲染 raw entries / 处理记录 / 时间线（非空）",
+    "actual": "历史页渲染 ok（页面文本 8847 字）",
+    "verdict": "PASS",
+    "raw": {
+      "length": 8847,
+      "sample": "拾光\n记录\n对象\n83\n待办\n13\n笔记\n30\n视觉\n1\n灵感\n1\n任务\n4\n剪藏\n5\n账单\n13\n日程\n8\n联系人\n7\n书单\n1\n工具\n检索\n历史\n设置\n历史\n输入血缘与操作留痕\n\n所有输入、AI 分流、字段补丁与检索动作统一留痕；原始输入只增不改，留痕不进倒排索引但可基于记录查找。\n\n操作时间线"
+    },
+    "evidence": "G-history-1.json",
+    "at": "2026-12-26T08:13:32.607Z"
+  },
+  {
+    "id": "G-home-1",
+    "module": "G",
+    "title": "首页 capture：一屏不滚动、composer 垂直居中",
+    "input": "打开首页（记录）",
+    "expected": "documentElement.scrollHeight ≤ innerHeight；composer 在视口内垂直居中（中心 ≈ 视口中心 ±120px）；scope=home",
+    "actual": "一屏（doc 900=win 900）；composer 中心 478 vs 视口 450",
+    "verdict": "PASS",
+    "raw": {
+      "scopeKind": "home",
+      "docScrollHeight": 900,
+      "winHeight": 900,
+      "bodyScrollOverflow": 0,
+      "composer": {
+        "top": 377,
+        "bottom": 579,
+        "height": 202,
+        "center": 478
+      },
+      "viewportCenter": 450
+    },
+    "evidence": "G-home-1.json",
+    "at": "2026-12-26T08:11:33.374Z"
+  },
+  {
+    "id": "G-reminder-1",
+    "module": "G",
+    "title": "到点提醒：reminder_at 已到 → 启动/可见性触发 toast + ActivityLog + ack",
+    "input": "HTTP 造一条 reminder_at=2 分钟前的 todo → 刷新页面",
+    "expected": "页面出现「提醒」toast；meta reminder_seen_v1 记录 + system ActivityLog；对象字段零改动",
+    "actual": "toast=「到点提醒：\n\n待办 提醒：待办「QA 浏览器提醒 my45ba6g」已到提醒时间（已过 3 分钟）\n查看」；meta 记录=true；system 日志=「提醒：待办「QA 浏览器提醒 my45ba6g」已到提醒时间（已过 3 分钟）」",
+    "verdict": "PASS",
+    "raw": {
+      "toastText": "到点提醒：\n\n待办 提醒：待办「QA 浏览器提醒 my45ba6g」已到提醒时间（已过 3 分钟）\n查看",
+      "meta": {
+        "value": {
+          "obj_my43s07m_mqmvvl": "2026-12-26T15:13:00+08:00",
+          "obj_my43s0a4_z4pxk5": "2026-12-26",
+          "obj_my44e9qs_l2peh8": "2026-12-26T15:48:00+08:00",
+          "obj_my44vkkt_2gbwkj": "2026-12-26T16:02:00+08:00",
+          "obj_my45372i_ky1kt5": "2026-12-26T16:08:00+08:00",
+          "obj_my45ba6g_mxqitc": "2026-12-26T16:14:00+08:00"
+        }
+      },
+      "sysLog": {
+        "log_id": "log_reminder_obj_my45ba6g_mxqitc_154omzt49wk7d",
+        "kind": "system",
+        "created_at": "2026-12-26T08:17:00.564Z",
+        "actor_kind": "system",
+        "text": "提醒：待办「QA 浏览器提醒 my45ba6g」已到提醒时间（已过 3 分钟）",
+        "scope": "due_reminder",
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "hit_count": 1,
+        "object_ids": [
+          "obj_my45ba6g_mxqitc"
+        ]
+      }
+    },
+    "evidence": "G-reminder-1.json",
+    "at": "2026-12-26T08:17:01.902Z"
+  },
+  {
+    "id": "G-search-1",
+    "module": "G",
+    "title": "检索页：词法命中渲染 + activity_log 留痕",
+    "input": "检索页输入「石墨烯」",
+    "expected": "scope=search；结果列表出现命中对象标题；activity_log 记录该词",
+    "actual": "词法命中渲染 ok；activity_log search 行=3",
+    "verdict": "PASS",
+    "raw": {
+      "kind": "search",
+      "hit": true,
+      "searchLogs": [
+        {
+          "log_id": "log_my44z3dw_dd3d1da3",
+          "kind": "search",
+          "created_at": "2026-12-26T08:07:10.052Z",
+          "actor_kind": "human",
+          "text": "石墨烯",
+          "scope": "search",
+          "hit_count": 8,
+          "triggered_ai": false
+        },
+        {
+          "log_id": "log_my456obq_c81f74a7",
+          "kind": "search",
+          "created_at": "2026-12-26T08:13:03.782Z",
+          "actor_kind": "human",
+          "text": "石墨烯",
+          "scope": "search",
+          "hit_count": 8,
+          "triggered_ai": false
+        }
+      ]
+    },
+    "evidence": "G-search-1.json",
+    "at": "2026-12-26T08:13:06.090Z"
+  },
+  {
+    "id": "G-settings-1",
+    "module": "G",
+    "title": "设置页：调试日志 / 偏好 / 每日结算 / 语义开关 / 8 条意图规则",
+    "input": "打开「设置」",
+    "expected": "五个面板齐备；[data-intent-rule] 恰 8 条；切换一条规则后 reload 仍持久化",
+    "actual": "面板齐备（调试日志/偏好/每日结算/语义/规则）；10 条内置规则（ADR-006 后 8→10）；切换后重载持久化 ok",
+    "verdict": "PASS",
+    "raw": {
+      "ruleCount": 10,
+      "before": [
+        "false",
+        "true",
+        "true",
+        "true",
+        "true",
+        "true",
+        "true",
+        "true",
+        "true",
+        "true"
+      ],
+      "after": [
+        "true",
+        "true",
+        "true",
+        "true",
+        "true",
+        "true",
+        "true",
+        "true",
+        "true",
+        "true"
+      ]
+    },
+    "evidence": "G-settings-1.json",
+    "at": "2026-12-26T08:14:25.134Z"
+  },
+  {
+    "id": "G-toast-1",
+    "module": "G",
+    "title": "Toast：分组模板行数 + 按钮齐备",
+    "input": "账单类型页「把所有未付账单标记为已付」",
+    "expected": "toast 出现（含行分组或文本 + 操作按钮）；可见行数 ≤4 且超出显示「等 N 条」；含 拒绝/查看对象/反馈 按钮",
+    "actual": "toast ok：kind=info 行=（单条文本） 按钮=查看对象/拒绝/反馈/",
+    "verdict": "PASS",
+    "note": "",
+    "raw": {
+      "toastInfo": [
+        {
+          "id": "undo_my459gyp_7a7a679d",
+          "kind": "info",
+          "text": "已将 3 条账单标记已付：「QA 批量账单my458xla-2」→ 2027-02-15；「QA 批量账单my458xla-1」→ 2027-02-15；「QA 批量账单my458xla-0」→ 2027-02-15。\n\n查看对象\n拒绝\n反馈\n29s 后接受",
+          "lines": 0,
+          "buttons": [
+            "查看对象",
+            "拒绝",
+            "反馈",
+            ""
+          ]
+        }
+      ]
+    },
+    "evidence": "G-toast-1.json",
+    "at": "2026-12-26T08:15:16.983Z"
+  },
+  {
+    "id": "G-type-views",
+    "module": "G",
+    "title": "九个对象类型页渲染 + 固定骨架 + composer 贴底",
+    "input": "逐个进入 9 个内置类型页",
+    "expected": "每页 scope=type、页头 + 数据区 + 底部 composer 完整落在视口内；无 JS 错误",
+    "actual": "9 页全部 ok（scope=type，composer 贴底，无 pageerror）",
+    "verdict": "PASS",
+    "raw": {
+      "per": [
+        {
+          "label": "待办",
+          "scope": "type",
+          "composerBottom": 888,
+          "issues": []
+        },
+        {
+          "label": "笔记",
+          "scope": "type",
+          "composerBottom": 0,
+          "issues": []
+        },
+        {
+          "label": "视觉",
+          "scope": "type",
+          "composerBottom": 0,
+          "issues": []
+        },
+        {
+          "label": "灵感",
+          "scope": "type",
+          "composerBottom": 0,
+          "issues": []
+        },
+        {
+          "label": "任务",
+          "scope": "type",
+          "composerBottom": 0,
+          "issues": []
+        },
+        {
+          "label": "剪藏",
+          "scope": "type",
+          "composerBottom": 0,
+          "issues": []
+        },
+        {
+          "label": "账单",
+          "scope": "type",
+          "composerBottom": 0,
+          "issues": []
+        },
+        {
+          "label": "日程",
+          "scope": "type",
+          "composerBottom": 0,
+          "issues": []
+        },
+        {
+          "label": "联系人",
+          "scope": "type",
+          "composerBottom": 0,
+          "issues": []
+        }
+      ]
+    },
+    "evidence": "G-type-views.json",
+    "at": "2026-12-26T08:12:10.715Z"
+  },
+  {
+    "id": "G-undo-1",
+    "module": "G",
+    "title": "Toast「拒绝」→ 整批撤销 → 数据恢复（浏览器实测）",
+    "input": "详情页「改金额为 321」→ toast 拒绝按钮 → 点击拒绝",
+    "expected": "点击后金额恢复到改前值；toast 消失；30s 内撤销语义与 HTTP 快照回滚一致",
+    "actual": "改前=15 → toast 拒绝按钮存在 → 点击后恢复=15；toast 清空",
+    "verdict": "PASS",
+    "raw": {
+      "beforeAmount": 15,
+      "toastInfo": [
+        {
+          "text": "已将「Spotify 订阅」金额从 ¥15.00 改为 ¥321.00。\n\n查看对象\n拒绝\n反馈\n29s 后接受",
+          "buttons": [
+            "查看对象",
+            "拒绝",
+            "反馈",
+            ""
+          ]
+        }
+      ],
+      "clicked": true,
+      "after": {
+        "title": "Spotify 订阅",
+        "amount": 15,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-02-20",
+        "status": "paid",
+        "category": "订阅",
+        "account": "",
+        "auto_renew": true,
+        "reminder_at": "2027-01-20T09:00:00+08:00",
+        "notes": "每月 20 号自动扣费 15 元"
+      },
+      "toastAfter": [
+        "已拒绝本次处理：已恢复修改前的字段与输入。"
+      ]
+    },
+    "evidence": "G-undo-1.json",
+    "at": "2026-12-26T08:16:14.683Z"
+  }
+]

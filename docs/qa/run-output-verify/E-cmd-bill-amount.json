@@ -1,0 +1,69 @@
+{
+  "id": "E-cmd-bill-amount",
+  "module": "E",
+  "title": "详情页命令：改金额",
+  "input": "账单详情页「改金额为 160」",
+  "expected": "确定性命令命中；amount=160；due_at / status / title 不变；写 OpLog（actor=human）",
+  "actual": "message=「已将「QA 云盘会员」金额从 ¥88.00 改为 ¥160.00。」；amount 88→160；OpLog 1 条",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:33:39.350Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "result": {
+      "handled": true,
+      "message": "已将「QA 云盘会员」金额从 ¥88.00 改为 ¥160.00。",
+      "updatedIds": [
+        "obj_my43rzw3_3hs0ie"
+      ]
+    },
+    "notices": [],
+    "before": {
+      "title": "QA 云盘会员",
+      "amount": 88,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2026-12-31",
+      "status": "unpaid",
+      "category": "订阅",
+      "account": "qa@example.com",
+      "auto_renew": true,
+      "reminder_at": null,
+      "notes": ""
+    },
+    "after": {
+      "title": "QA 云盘会员",
+      "amount": 160,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "due_at": "2026-12-31",
+      "status": "unpaid",
+      "category": "订阅",
+      "account": "qa@example.com",
+      "auto_renew": true,
+      "reminder_at": null,
+      "notes": ""
+    },
+    "ops": [
+      {
+        "op_id": "op_my43rzwx_7s5653",
+        "object_id": "obj_my43rzw3_3hs0ie",
+        "spec_urn": "urn:shiguang:object:bill:1",
+        "hlc": "1798270419345-00001-verify",
+        "device_id": "verify",
+        "app_id": "shiguang-web",
+        "actor_kind": "human",
+        "op_type": "set",
+        "path": "payload.*",
+        "value_json": "{\"amount\":160}",
+        "reason": "human",
+        "created_at": "2026-12-26T07:33:39.345Z"
+      }
+    ]
+  }
+}

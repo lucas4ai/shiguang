@@ -1,0 +1,30 @@
+{
+  "id": "C-search-1",
+  "module": "C",
+  "title": "倒排检索：标题命中",
+  "input": "GET /api/repo/query?term=石墨烯超导",
+  "expected": "命中 noteA；matched_fields 含 title；score>0",
+  "actual": "命中 1 条；noteA score=16 matched_fields=[\"title\",\"content\"]",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:11:22.877Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "hits": [
+      {
+        "id": "obj_my42zco0_tf6sdk",
+        "title": "石墨烯超导研究",
+        "score": 16,
+        "fields": [
+          "title",
+          "content"
+        ]
+      }
+    ]
+  }
+}

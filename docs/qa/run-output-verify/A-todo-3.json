@@ -1,0 +1,65 @@
+{
+  "id": "A-todo-3",
+  "module": "A",
+  "title": "待办：patch 局部更新（merge_ops + If-Match）",
+  "input": "POST /objects/{id} mode=merge_ops op=set path=payload.notes value=\"A-todo-patch-局部更新\"（expected_version_hlc=当前版本）",
+  "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+  "actual": "payload.notes=\"A-todo-patch-局部更新\"；改动字段=[\"notes\"]；version 1798267802497-00001-verify→1798267902109-00001-verify",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T06:51:42.111Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "request": {
+      "op_id": "op_my42a1lp_t60qnr",
+      "object_id": "obj_my427wqp_gahrmi",
+      "spec_urn": "urn:shiguang:object:todo:1",
+      "hlc": "1798267902109-00001-verify",
+      "device_id": "verify",
+      "app_id": "shiguang-web",
+      "actor_kind": "human",
+      "op_type": "set",
+      "path": "payload.notes",
+      "value_json": "\"A-todo-patch-局部更新\"",
+      "reason": "verify:A-patch",
+      "created_at": "2026-12-26T06:51:42.109Z"
+    },
+    "before": {
+      "title": "交周报",
+      "status": "open",
+      "priority": "normal",
+      "started_at": "2026-12-26T14:49:56+08:00",
+      "due_at": "2026-12-27T15:00:00+08:00",
+      "reminder_at": "2026-12-27T15:00:00+08:00",
+      "completed_at": null,
+      "cancelled_at": null,
+      "recurrence": null,
+      "location": null,
+      "subtasks": [],
+      "notes": "明天下午3点提醒交周报"
+    },
+    "after": {
+      "title": "交周报",
+      "status": "open",
+      "priority": "normal",
+      "started_at": "2026-12-26T14:49:56+08:00",
+      "due_at": "2026-12-27T15:00:00+08:00",
+      "reminder_at": "2026-12-27T15:00:00+08:00",
+      "completed_at": null,
+      "cancelled_at": null,
+      "recurrence": null,
+      "location": null,
+      "subtasks": [],
+      "notes": "A-todo-patch-局部更新"
+    },
+    "version": [
+      "1798267802497-00001-verify",
+      "1798267902109-00001-verify"
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "D-agent-5",
+  "module": "D",
+  "title": "长任务对象化：「帮我把郭飞相关日程整理成一篇笔记」",
+  "input": "检测长任务意图 → planTaskIntent → 建 task 对象（queued→running）→ 落 checkpoints/logs/artifacts",
+  "expected": "detectLongTaskIntent=true；task 对象 status 从 queued 迁到 running；logs/artifacts 字段写入；状态机合法",
+  "actual": "长任务识别=true；task「把郭飞相关日程整理成一篇笔记」status=running permission_scope=local_write；logs=3 artifacts=1；requiresApproval=false",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:21:23.480Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "plan": {
+      "isLongTask": true,
+      "title": "把郭飞相关日程整理成一篇笔记",
+      "content": "帮我把郭飞相关日程整理成一篇笔记",
+      "permissionScope": "local_write",
+      "requiresApproval": false,
+      "status": "queued",
+      "approvalReasons": []
+    },
+    "payload": {
+      "title": "把郭飞相关日程整理成一篇笔记",
+      "content": "帮我把郭飞相关日程整理成一篇笔记",
+      "status": "queued",
+      "permission_scope": "local_write",
+      "summary": "",
+      "artifacts": [],
+      "logs": [
+        "15:21 [系统] 任务已创建：把郭飞相关日程整理成一篇笔记"
+      ],
+      "completed_at": null,
+      "reminder_at": null,
+      "requested_by": "human",
+      "estimate_minutes": null,
+      "runtime": "agent"
+    },
+    "final": {
+      "title": "把郭飞相关日程整理成一篇笔记",
+      "content": "帮我把郭飞相关日程整理成一篇笔记",
+      "status": "running",
+      "permission_scope": "local_write",
+      "summary": "",
+      "artifacts": [
+        {
+          "kind": "note",
+          "title": "郭飞日程整理",
+          "ref": null,
+          "created_at": "2026-12-26T07:21:23.477Z"
+        }
+      ],
+      "logs": [
+        "15:21 [系统] 任务已创建：把郭飞相关日程整理成一篇笔记",
+        "15:21 [系统] 任务开始执行（权限 local_write · 本地写入）",
+        {
+          "at": "2026-12-26T07:21:23.477Z",
+          "level": "info",
+          "message": "第 1 轮规划：检索「郭飞」相关日程"
+        }
+      ],
+      "completed_at": null,
+      "reminder_at": null,
+      "requested_by": "human",
+      "estimate_minutes": null,
+      "runtime": "agent"
+    }
+  }
+}

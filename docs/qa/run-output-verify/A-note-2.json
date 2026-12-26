@@ -1,0 +1,67 @@
+{
+  "id": "A-note-2",
+  "module": "A",
+  "title": "笔记：详情页字段编辑（AI 局部更新）",
+  "input": "把这条笔记的分类改成技术（对象作用域）",
+  "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+  "actual": "改动字段=[\"category\"] before={\"title\":\"WAL 检查点机制\",\"content\":\"# SQLite WAL 的 checkpoint 机制\\n\\n> 主题记录，正文待补充。\\n\\n## 待整理\\n\\n- checkpoint 的触发时机\\n- WAL 文件与主数据库的同步过程\\n- 相关参数与调优\\n\",\"summary\":\"记录 SQ after={\"title\":\"WAL 检查点机制\",\"content\":\"# SQLite WAL 的 checkpoint 机制\\n\\n> 主题记录，正文待补充。\\n\\n## 待整理\\n\\n- checkpoint 的触发时机\\n- WAL 文件与主数据库的同步过程\\n- 相关参数与调优\\n\",\"summary\":\"记录 SQ",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T06:55:56.902Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "requestText": "把这条笔记的分类改成技术\n\n【默认目标对象】本次输入默认优先针对当前这一条笔记对象「WAL 检查点机制」（spec_urn 为 \"urn:shiguang:object:note:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:note:1\ntitle: WAL 检查点机制\ntags: SQLite、数据库、WAL\npayload: {\n  \"title\": \"WAL 检查点机制\",\n  \"content\": \"# SQLite WAL 的 checkpoint 机制\\n\\n> 主题记录，正文待补充。\\n\\n## 待整理\\n\\n- checkpoint 的触发时机\\n- WAL 文件与主数据库的同步过程\\n- 相关参数与调优\\n\",\n  \"summary\": \"记录 SQLite WAL checkpoint 机制这一主题，正文待补充。\",\n  \"key_points\": [],\n  \"category\": \"数据库\",\n  \"status\": \"draft\",\n  \"aliases\": [\n    \"WAL checkpoint\",\n    \"SQLite WAL 检查点\"\n  ],\n  \"media_refs\": [],\n  \"cover_ref\": null,\n  \"render_mode\": \"markdown\"\n}",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:note:1",
+        "tags": [
+          "SQLite",
+          "数据库",
+          "WAL"
+        ],
+        "payload": {
+          "category": "技术"
+        },
+        "confidence_note": "仅修改当前笔记的分类字段为「技术」，其余字段保持不变"
+      }
+    ],
+    "answer": {
+      "text": "已将笔记「WAL 检查点机制」的分类从「数据库」改为「技术」。"
+    },
+    "before": {
+      "title": "WAL 检查点机制",
+      "content": "# SQLite WAL 的 checkpoint 机制\n\n> 主题记录，正文待补充。\n\n## 待整理\n\n- checkpoint 的触发时机\n- WAL 文件与主数据库的同步过程\n- 相关参数与调优\n",
+      "summary": "记录 SQLite WAL checkpoint 机制这一主题，正文待补充。",
+      "key_points": [],
+      "category": "数据库",
+      "status": "draft",
+      "aliases": [
+        "WAL checkpoint",
+        "SQLite WAL 检查点"
+      ],
+      "media_refs": [],
+      "cover_ref": null,
+      "render_mode": "markdown"
+    },
+    "after": {
+      "title": "WAL 检查点机制",
+      "content": "# SQLite WAL 的 checkpoint 机制\n\n> 主题记录，正文待补充。\n\n## 待整理\n\n- checkpoint 的触发时机\n- WAL 文件与主数据库的同步过程\n- 相关参数与调优\n",
+      "summary": "记录 SQLite WAL checkpoint 机制这一主题，正文待补充。",
+      "key_points": [],
+      "category": "技术",
+      "status": "draft",
+      "aliases": [
+        "WAL checkpoint",
+        "SQLite WAL 检查点"
+      ],
+      "media_refs": [],
+      "cover_ref": null,
+      "render_mode": "markdown"
+    }
+  }
+}

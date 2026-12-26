@@ -1,0 +1,165 @@
+{
+  "id": "C-qa-2",
+  "module": "C",
+  "title": "整理类请求：「汇总我这个月的账单」→ answer 带来源、无显式保存不写对象",
+  "input": "本月 3 条账单（88 + 120 + 3200）作候选；首页提问「汇总我这个月的账单」",
+  "expected": "answer 给出本月合计 208 且不带入下月 3200；citations 指向真实账单且过白名单；items 为空（零写入）；对象数不变",
+  "actual": "answer=「本月（2026 年 12 月）到期的账单共 2 笔，合计 208.00 CNY，且都还未支付、已过扣款日：\n1. 云盘会员：88.00 CNY，扣款日 2026-12-10，状态未付（已逾期 16 天）\n2. 音乐会员：120.00 CNY，扣款日 2026-12-20，状态未付（已逾期 6 天）\n\n另外还有 2 笔下」；citations=4/4 保留（云盘会员、音乐会员、下月房租、交房租）；items=0；对象数 44→44",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:11:38.779Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "answer": {
+      "text": "本月（2026 年 12 月）到期的账单共 2 笔，合计 208.00 CNY，且都还未支付、已过扣款日：\n1. 云盘会员：88.00 CNY，扣款日 2026-12-10，状态未付（已逾期 16 天）\n2. 音乐会员：120.00 CNY，扣款日 2026-12-20，状态未付（已逾期 6 天）\n\n另外还有 2 笔下月到期的房租类账单，不计入本月：下月房租 3200.00 CNY（2027-01-05）、交房租 3200.00 CNY（2027-01-10），均未付。建议先处理这两笔已逾期的会员费，避免服务中断。",
+      "citations": [
+        {
+          "object_id": "obj_my42zhgl_7pnjli",
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "title": "云盘会员",
+          "fields": [
+            "amount",
+            "currency",
+            "due_at",
+            "status"
+          ]
+        },
+        {
+          "object_id": "obj_my42zhgl_ofgaum",
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "title": "音乐会员",
+          "fields": [
+            "amount",
+            "currency",
+            "due_at",
+            "status"
+          ]
+        },
+        {
+          "object_id": "obj_my42zhgl_ckp5o9",
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "title": "下月房租",
+          "fields": [
+            "amount",
+            "currency",
+            "due_at",
+            "status"
+          ]
+        },
+        {
+          "object_id": "obj_my42s3rw_0v46kg",
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "title": "交房租",
+          "fields": [
+            "amount",
+            "currency",
+            "due_at",
+            "status"
+          ]
+        }
+      ]
+    },
+    "items": [],
+    "filtered": {
+      "citations": [
+        {
+          "object_id": "obj_my42zhgl_7pnjli",
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "title": "云盘会员",
+          "fields": [
+            "amount",
+            "currency",
+            "due_at",
+            "status"
+          ]
+        },
+        {
+          "object_id": "obj_my42zhgl_ofgaum",
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "title": "音乐会员",
+          "fields": [
+            "amount",
+            "currency",
+            "due_at",
+            "status"
+          ]
+        },
+        {
+          "object_id": "obj_my42zhgl_ckp5o9",
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "title": "下月房租",
+          "fields": [
+            "amount",
+            "currency",
+            "due_at",
+            "status"
+          ]
+        },
+        {
+          "object_id": "obj_my42s3rw_0v46kg",
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "title": "交房租",
+          "fields": [
+            "amount",
+            "currency",
+            "due_at",
+            "status"
+          ]
+        }
+      ],
+      "corrections": [],
+      "dropped": 0
+    },
+    "candidates": [
+      "obj_my42zhgl_7pnjli:云盘会员",
+      "obj_my42zhgl_ofgaum:音乐会员",
+      "obj_my42zhgl_ckp5o9:下月房租",
+      "obj_my42zcrl_8uw1tq:宽带续费",
+      "obj_my42zcpt_qvxj4g:历史演进测试",
+      "obj_my42zcpd_yx3ul9:拓扑绝缘体材料",
+      "obj_my42zcon_3ypn8e:实验室周报模板",
+      "obj_my42zco0_tf6sdk:石墨烯超导研究",
+      "obj_my42si95_prafvx:示例网页",
+      "obj_my42s8tt_91jmrt:睡前读书30分钟",
+      "obj_my42s3rw_0v46kg:交房租",
+      "obj_my42rt8d_6emmcs:提交周报",
+      "obj_my42rn3j_ogue05:和张三开会",
+      "obj_my42rgs2_7ywzqx:跟郭飞聚餐",
+      "obj_my42r9uw_ynvoew:汇总会议纪要周报",
+      "obj_my42r3bm_appxu3:三阶段发布流程白板",
+      "obj_my42qxjz_8dck2e:QUIC 协议入门",
+      "obj_my42qttk_wlpr3p:语音日记做周复盘",
+      "obj_my42qpgp_1y7xhs:HTTP/3 QUIC 握手",
+      "obj_my42qhjd_3u4np6:Spotify 订阅",
+      "obj_my42qaxh_u7q2pg:王芳",
+      "obj_my42q7p0_0yh5mq:牙科复诊",
+      "obj_my42pyk5_vb1p87:完成季度总结",
+      "obj_my42gkl3_xrpjae:CRDT 入门介绍",
+      "obj_my42gh3c_fdcypu:交周报",
+      "obj_my42ffol_ek2vd7:会员费续费",
+      "obj_my42frjm_v1seyw:会员费续费",
+      "obj_my42f646_khwtdd:WAL 检查点机制",
+      "obj_my42fouf_5g4890:WAL 检查点机制",
+      "obj_my42b7iu_zuhonk:设计数据密集型应用",
+      "obj_my429ewi_wcgm1s:超市购物小票",
+      "obj_my42ah1o_8n0zg6:超市购物小票",
+      "obj_my428z9m_22ap5f:CRDT 入门介绍",
+      "obj_my42aeqm_b44tm5:CRDT 入门介绍",
+      "obj_my428w5i_5z83d8:年度照片备份",
+      "obj_my42acjn_81ujce:年度照片备份",
+      "obj_my428pjs_0vpec6:日历做习惯打卡",
+      "obj_my42aaoz_wrklfk:日历做习惯打卡",
+      "obj_my428gc2_8b0u3a:李雷",
+      "obj_my42a84i_7fbilp:李雷",
+      "obj_my428dl3_4gsxhj:项目评审会",
+      "obj_my42a6a0_3n4la9:项目评审会",
+      "obj_my427wqp_gahrmi:交周报",
+      "obj_my42a3tv_7jeqfs:交周报"
+    ]
+  }
+}

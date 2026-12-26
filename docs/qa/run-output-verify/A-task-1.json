@@ -1,0 +1,79 @@
+{
+  "id": "A-task-1",
+  "module": "A",
+  "title": "任务：triage 自然语言新建（默认值）",
+  "input": "新建任务：整理年度备份，把2026照片归档到移动硬盘",
+  "expected": "新建 urn:shiguang:object:task:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+  "actual": "spec=urn:shiguang:object:task:1 payload={\"title\":\"年度照片备份\",\"content\":\"把 2026 年的照片整理并归档到移动硬盘：1）扫描本地 2026 年照片目录，按月份/事件分组；2）核对数量与重复文件，剔除重复与废片；3）在移动硬盘建立「2026 年度备份」目录并完整拷贝；4）校验拷贝后文件数量与大小一致，输出归档清单。完成标准：移动硬盘上的 2026 照片数量与本地一致、校验通过，并生成一份归档清单。\",\"status\":\"queued\",\"permission_scope\":\"local_read\",\"summary\":\"整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与校验结果\",\"artifact",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T06:50:48.397Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 502,
+    "lastError": "AI 端点返回 HTTP 503：{\"error\":{\"message\":\"litellm.ServiceUnavailableError: ServiceUnavailableError: Custom_openaiException - <html>\\r\\n<head><title>503 Service Temporarily Unavailable</title></head>\\r\\n<b"
+  },
+  "raw": {
+    "requestText": "新建任务：整理年度备份，把2026照片归档到移动硬盘\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:task:1",
+        "tags": [
+          "备份",
+          "照片",
+          "归档"
+        ],
+        "payload": {
+          "title": "年度照片备份",
+          "content": "把 2026 年的照片整理并归档到移动硬盘：1）扫描本地 2026 年照片目录，按月份/事件分组；2）核对数量与重复文件，剔除重复与废片；3）在移动硬盘建立「2026 年度备份」目录并完整拷贝；4）校验拷贝后文件数量与大小一致，输出归档清单。完成标准：移动硬盘上的 2026 照片数量与本地一致、校验通过，并生成一份归档清单。",
+          "status": "queued",
+          "permission_scope": "local_read",
+          "summary": "整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与校验结果",
+          "artifacts": [],
+          "logs": [],
+          "completed_at": null,
+          "reminder_at": null,
+          "requested_by": null,
+          "estimate_minutes": null
+        },
+        "confidence_note": "识别为多步骤异步任务，按 task 建单；未获明确写入授权，权限先设为只读，执行前需你确认写入移动硬盘"
+      }
+    ],
+    "answer": null,
+    "object": {
+      "object_id": "obj_my428w5i_5z83d8",
+      "spec_urn": "urn:shiguang:object:task:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my428pjy_z17r9v"
+      ],
+      "tags": [
+        "备份",
+        "照片",
+        "归档"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "年度照片备份",
+        "content": "把 2026 年的照片整理并归档到移动硬盘：1）扫描本地 2026 年照片目录，按月份/事件分组；2）核对数量与重复文件，剔除重复与废片；3）在移动硬盘建立「2026 年度备份」目录并完整拷贝；4）校验拷贝后文件数量与大小一致，输出归档清单。完成标准：移动硬盘上的 2026 照片数量与本地一致、校验通过，并生成一份归档清单。",
+        "status": "queued",
+        "permission_scope": "local_read",
+        "summary": "整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与校验结果",
+        "artifacts": [],
+        "logs": [],
+        "completed_at": null,
+        "reminder_at": null,
+        "requested_by": null,
+        "estimate_minutes": null
+      },
+      "field_locks": {},
+      "version_hlc": "1798267848390-00001-verify",
+      "created_at": "2026-12-26T06:50:48.390Z",
+      "updated_at": "2026-12-26T06:50:48.390Z"
+    }
+  }
+}

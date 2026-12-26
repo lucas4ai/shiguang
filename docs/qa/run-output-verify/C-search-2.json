@@ -1,0 +1,30 @@
+{
+  "id": "C-search-2",
+  "module": "C",
+  "title": "倒排检索：标签命中",
+  "input": "GET /api/repo/query?term=材料",
+  "expected": "命中 noteA（tags 含「材料」），matched_fields 含 tags 或 title",
+  "actual": "命中 noteA：score=3.5 matched_fields=[\"content\",\"tags\"]",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:11:22.883Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "hits": [
+      {
+        "id": "obj_my42zco0_tf6sdk",
+        "title": "石墨烯超导研究",
+        "score": 3.5,
+        "fields": [
+          "content",
+          "tags"
+        ]
+      }
+    ]
+  }
+}

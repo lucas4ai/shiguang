@@ -1,0 +1,86 @@
+{
+  "id": "B-dispatch-note",
+  "module": "B",
+  "title": "文字分流：把今天关于 HTTP/3 QUI…",
+  "input": "把今天关于 HTTP/3 QUIC 握手的学习要点整理成一条笔记",
+  "expected": "spec_urn=urn:shiguang:object:note:1；关键字段正确",
+  "actual": "spec=urn:shiguang:object:note:1 payload={\"title\":\"HTTP/3 QUIC 握手\",\"content\":\"# HTTP/3 QUIC 握手\\n\\n> 2026-12-26 学习要点\\n\\n## 要点\\n\\n- （待补充：本次学习的具体要点）\\n\\n## 待深入\\n\\n- （待补充：尚未弄清的问题）\\n\",\"summary\":\"2026-12-26 关于 HTTP/3 QUIC 握手的学习要点笔记，正文待补充具体内容。\",\"key_points\":[],\"category\":\"网络协议\",\"status\":\"draft\",\"aliases\":[\"QUIC 握手\",\"HTTP/3 建连\"],\"media_refs\":[],\"cover_ref\":null,\"rende",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T07:04:39.535Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "把今天关于 HTTP/3 QUIC 握手的学习要点整理成一条笔记\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:note:1",
+        "tags": [
+          "网络协议",
+          "HTTP/3",
+          "QUIC",
+          "学习笔记"
+        ],
+        "payload": {
+          "title": "HTTP/3 QUIC 握手",
+          "content": "# HTTP/3 QUIC 握手\n\n> 2026-12-26 学习要点\n\n## 要点\n\n- （待补充：本次学习的具体要点）\n\n## 待深入\n\n- （待补充：尚未弄清的问题）\n",
+          "summary": "2026-12-26 关于 HTTP/3 QUIC 握手的学习要点笔记，正文待补充具体内容。",
+          "key_points": [],
+          "category": "网络协议",
+          "status": "draft",
+          "aliases": [
+            "QUIC 握手",
+            "HTTP/3 建连"
+          ],
+          "media_refs": [],
+          "cover_ref": null,
+          "render_mode": "markdown"
+        },
+        "confidence_note": "已按学习笔记建为草稿，标题与结构就位；因输入未附具体学习内容，正文仅留待补充骨架，未编造技术细节"
+      }
+    ],
+    "answer": null,
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my42qpgp_1y7xhs",
+      "spec_urn": "urn:shiguang:object:note:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my42qhjk_cdetk8"
+      ],
+      "tags": [
+        "网络协议",
+        "HTTP/3",
+        "QUIC",
+        "学习笔记"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "HTTP/3 QUIC 握手",
+        "content": "# HTTP/3 QUIC 握手\n\n> 2026-12-26 学习要点\n\n## 要点\n\n- （待补充：本次学习的具体要点）\n\n## 待深入\n\n- （待补充：尚未弄清的问题）\n",
+        "summary": "2026-12-26 关于 HTTP/3 QUIC 握手的学习要点笔记，正文待补充具体内容。",
+        "key_points": [],
+        "category": "网络协议",
+        "status": "draft",
+        "aliases": [
+          "QUIC 握手",
+          "HTTP/3 建连"
+        ],
+        "media_refs": [],
+        "cover_ref": null,
+        "render_mode": "markdown"
+      },
+      "field_locks": {},
+      "version_hlc": "1798268679529-00001-verify",
+      "created_at": "2026-12-26T07:04:39.529Z",
+      "updated_at": "2026-12-26T07:04:39.529Z"
+    }
+  }
+}

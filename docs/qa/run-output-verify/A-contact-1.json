@@ -1,0 +1,83 @@
+{
+  "id": "A-contact-1",
+  "module": "A",
+  "title": "联系人：triage 自然语言新建（默认值）",
+  "input": "存个联系人：李雷，电话13800138000，同事",
+  "expected": "新建 urn:shiguang:object:contact:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+  "actual": "spec=urn:shiguang:object:contact:1 payload={\"title\":\"李雷\",\"summary\":\"同事\",\"content\":\"同事\",\"status\":\"active\",\"category\":\"同事\",\"phone\":\"13800138000\",\"email\":null,\"organization\":null,\"location\":null,\"birthday\":null,\"anniversaries\":[],\"reminder_at\":null,\"media_refs\":[],\"key_points\":[]}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T06:50:27.899Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "存个联系人：李雷，电话13800138000，同事\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:contact:1",
+        "tags": [
+          "联系人",
+          "同事"
+        ],
+        "payload": {
+          "title": "李雷",
+          "summary": "同事",
+          "content": "同事",
+          "status": "active",
+          "category": "同事",
+          "phone": "13800138000",
+          "email": null,
+          "organization": null,
+          "location": null,
+          "birthday": null,
+          "anniversaries": [],
+          "reminder_at": null,
+          "media_refs": [],
+          "key_points": []
+        },
+        "confidence_note": "已按联系人信息保存姓名、电话和同事关系"
+      }
+    ],
+    "answer": null,
+    "object": {
+      "object_id": "obj_my428gc2_8b0u3a",
+      "spec_urn": "urn:shiguang:object:contact:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my428dl8_54i6lz"
+      ],
+      "tags": [
+        "联系人",
+        "同事"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "李雷",
+        "summary": "同事",
+        "content": "同事",
+        "status": "active",
+        "category": "同事",
+        "phone": "13800138000",
+        "email": null,
+        "organization": null,
+        "location": null,
+        "birthday": null,
+        "anniversaries": [],
+        "reminder_at": null,
+        "media_refs": [],
+        "key_points": []
+      },
+      "field_locks": {},
+      "version_hlc": "1798267827890-00001-verify",
+      "created_at": "2026-12-26T06:50:27.890Z",
+      "updated_at": "2026-12-26T06:50:27.890Z"
+    }
+  }
+}
