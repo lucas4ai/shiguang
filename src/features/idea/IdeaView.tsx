@@ -24,16 +24,7 @@ import {
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { useObjectView, type ObjectViewOption } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
-import {
-  IDEA_COLUMN_OPTIONS,
-  isIdeaPinned,
-  readIdeaColumns,
-  readIdeaCompact,
-  saveIdeaColumns,
-  saveIdeaCompact,
-  sortIdeasForFlow,
-  type IdeaColumnCount,
-} from './ideaFlow';
+import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
 import { TYPE_SCALE } from '../../utils/typography';
 
 type IdeaViewId = 'cards' | 'list';
@@ -137,8 +128,6 @@ export default function IdeaView({
   const [filter, setFilter] = useState<MaturityFilter>(readFilter);
   const [sort, setSort] = useState<SortKey>(readSort);
   const [searchQuery, setSearchQuery] = useState('');
-  const [columns, setColumns] = useState<IdeaColumnCount>(readIdeaColumns);
-  const [compact, setCompact] = useState<boolean>(readIdeaCompact);
 
   // 灵感专属命令处理（type: 新建灵感/推进；object: 推进成熟度/追加）。
   useEffect(() => registerIdeaScopeHandlers(), []);
@@ -150,14 +139,6 @@ export default function IdeaView({
   useEffect(() => {
     window.localStorage.setItem(SORT_STORAGE_KEY, sort);
   }, [sort]);
-
-  useEffect(() => {
-    saveIdeaColumns(columns);
-  }, [columns]);
-
-  useEffect(() => {
-    saveIdeaCompact(compact);
-  }, [compact]);
 
   const ideas = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.IDEA && !obj.deleted_at),
@@ -216,46 +197,6 @@ export default function IdeaView({
   };
 
   const filterTabs = FILTERS.map((f) => ({ id: f.id, label: f.label, count: counts[f.id] }));
-
-  const flowControls = (
-    <div className="flex items-center gap-2">
-      <div
-        role="group"
-        aria-label="卡片流列数"
-        className="inline-flex items-center rounded-md border border-line bg-surface p-0.5"
-      >
-        {IDEA_COLUMN_OPTIONS.map((count) => (
-          <button
-            key={count}
-            type="button"
-            aria-pressed={columns === count}
-            aria-label={`${count} 列卡片流`}
-            title={`${count} 列卡片流`}
-            onClick={() => setColumns(count)}
-            className={`h-6 w-6 rounded text-[11px] font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
-              columns === count ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-            }`}
-          >
-            {count}
-          </button>
-        ))}
-      </div>
-      <button
-        type="button"
-        aria-pressed={compact}
-        aria-label={compact ? '关闭紧凑模式' : '开启紧凑模式'}
-        onClick={() => setCompact((v) => !v)}
-        title={compact ? '关闭紧凑模式' : '开启紧凑模式（更小的内边距与两行正文）'}
-        className={`inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
-          compact
-            ? 'border-accent/50 bg-accent-soft text-accent'
-            : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
-        }`}
-      >
-        紧凑
-      </button>
-    </div>
-  );
 
   const sortControl = (
     <SortSelect
@@ -320,15 +261,14 @@ export default function IdeaView({
     if (viewId === 'cards') {
       return (
         <div
-          className={`gap-3 ${columns === 1 ? 'columns-1' : columns === 2 ? 'columns-2' : 'columns-3'}`}
-          aria-label={`${columns} 列灵感卡片流${compact ? '，紧凑模式' : ''}`}
+          className="gap-3 columns-1 sm:columns-2 xl:columns-3"
+          aria-label="灵感卡片流"
         >
           {filtered.map((obj) => (
             <IdeaCard
               key={obj.object_id}
               obj={obj}
               className="mb-3"
-              compact={compact}
               pinned={isIdeaPinned(obj)}
               onPin={onSaveField ? togglePin : undefined}
               onSelect={onSelect}
@@ -426,7 +366,6 @@ export default function IdeaView({
                   resultAnnouncement={`灵感：${filtered.length} 条`}
                   onClear={() => setSearchQuery('')}
                 />
-                {viewId === 'cards' && flowControls}
                 {sortControl}
               </div>
             }

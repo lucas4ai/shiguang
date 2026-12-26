@@ -1,41 +1,13 @@
 /**
- * Idea card-flow helpers: Memos-style column count / compact mode persistence
- * and pinned-first ordering. Pure + unit-testable, no React imports.
+ * Idea card-flow helpers: pinned-first ordering. Pure + unit-testable, no
+ * React imports. (P2-4：列数 / 紧凑两个展示旋钮已砍，卡片流改响应式列
+ * `columns-1 sm:columns-2 xl:columns-3`；`shiguang_idea_columns` /
+ * `shiguang_idea_compact` 两个 localStorage 键废弃。)
  *
- * - `shiguang_idea_columns` — 1 / 2 / 3 CSS columns count (default 3).
- * - `shiguang_idea_compact` — compact card mode toggle (default off).
  * - `payload.pinned_at` (ISO 8601, idea.v1 merge_rules lww) pins a card to
  *   the top of the flow; unpinned cards keep the chosen time sort.
  */
 import { ideaPinnedAtOf, type ShiguangObject } from '@shiguang/core';
-
-export type IdeaColumnCount = 1 | 2 | 3;
-
-export const IDEA_COLUMN_OPTIONS: readonly IdeaColumnCount[] = [1, 2, 3];
-
-export const IDEA_COLUMNS_STORAGE_KEY = 'shiguang_idea_columns';
-export const IDEA_COMPACT_STORAGE_KEY = 'shiguang_idea_compact';
-
-export function readIdeaColumns(): IdeaColumnCount {
-  if (typeof window === 'undefined') return 3;
-  const saved = Number.parseInt(window.localStorage.getItem(IDEA_COLUMNS_STORAGE_KEY) ?? '', 10);
-  return saved === 1 || saved === 2 || saved === 3 ? saved : 3;
-}
-
-export function readIdeaCompact(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.localStorage.getItem(IDEA_COMPACT_STORAGE_KEY) === '1';
-}
-
-export function saveIdeaColumns(count: IdeaColumnCount): void {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(IDEA_COLUMNS_STORAGE_KEY, String(count));
-}
-
-export function saveIdeaCompact(compact: boolean): void {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(IDEA_COMPACT_STORAGE_KEY, compact ? '1' : '0');
-}
 
 /** Pinned-at ISO string of an idea, or null when unpinned / invalid. */
 export function ideaPinnedAt(obj: ShiguangObject): string | null {

@@ -3,7 +3,7 @@
  * 日历视图已按仲裁删除（180 行无增量价值）；统计按币种分组，禁止跨币种相加；
  * `now` 不冻结（keep-alive 面板跨天后依然正确）。
  */
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState } from 'react';
 import {
   BellRing,
   Check,
@@ -46,8 +46,6 @@ export interface BillViewProps {
   onMarkPaid?: (obj: ShiguangObject) => void | Promise<void>;
   /** 新建账单（弹窗表单）。 */
   onCreate?: () => void;
-  /** 快速添加：仅标题 + 金额。 */
-  onQuickCreate?: (title: string, amount: number) => void | Promise<void>;
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
 }
@@ -58,14 +56,8 @@ export default function BillView({
   onSelect,
   onMarkPaid,
   onCreate,
-  onQuickCreate,
   onGoCapture,
 }: BillViewProps) {
-  const [quickTitle, setQuickTitle] = useState('');
-  const [quickAmount, setQuickAmount] = useState('');
-  const [quickSaving, setQuickSaving] = useState(false);
-  const [quickError, setQuickError] = useState<string | null>(null);
-
   const [sortBy, setSortBy] = useState<BillSortKey>(() => readSortValue(BILL_SORT_OPTIONS, SPEC_URNS.BILL));
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -102,32 +94,6 @@ export default function BillView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [bills, ops]
   );
-
-  const handleQuickSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    const title = quickTitle.trim();
-    const amount = Number(quickAmount);
-    if (!title) {
-      setQuickError('请输入账单名称');
-      return;
-    }
-    if (!quickAmount.trim() || !Number.isFinite(amount) || amount < 0) {
-      setQuickError('请输入有效金额（>=0）');
-      return;
-    }
-    if (!onQuickCreate) return;
-    setQuickSaving(true);
-    setQuickError(null);
-    try {
-      await onQuickCreate(title, amount);
-      setQuickTitle('');
-      setQuickAmount('');
-    } catch (err) {
-      setQuickError(err instanceof Error ? err.message : '创建失败');
-    } finally {
-      setQuickSaving(false);
-    }
-  };
 
   /** S1.5 摘要槽：三行统计泛化为 `HeaderStrip`，只有非零事实才渲染（P2-2）。 */
   const renderStats = () => (
@@ -189,7 +155,7 @@ export default function BillView({
         <EmptyState
           icon={Wallet}
           title="还没有账单"
-          description="在上方输入名称与金额快速添加，或点击「新建账单」补全计费周期、下次扣款日与分类。"
+          description="点击「新建账单」补全计费周期、下次扣款日与分类，或在底部输入框直接说「新房租 3000 每月 1 号」。"
           action={
             <>
               {onCreate && (
@@ -331,52 +297,6 @@ export default function BillView({
       {renderStats()}
 
       {renderReminderBanner()}
-
-      {onQuickCreate && (
-        <form
-          onSubmit={handleQuickSubmit}
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 transition-colors focus-within:border-accent"
-        >
-          <Plus className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
-          <input
-            type="text"
-            value={quickTitle}
-            onChange={(e) => {
-              setQuickTitle(e.target.value);
-              if (quickError) setQuickError(null);
-            }}
-            disabled={quickSaving}
-            placeholder="账单名称，如 房租 / iCloud"
-            aria-label="快速添加账单名称"
-            className={`min-w-[140px] flex-1 bg-transparent ${TYPE_SCALE.quickAddInput} text-ink placeholder:text-ink-muted focus:outline-none disabled:opacity-60`}
-          />
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min={0}
-            value={quickAmount}
-            onChange={(e) => {
-              setQuickAmount(e.target.value);
-              if (quickError) setQuickError(null);
-            }}
-            disabled={quickSaving}
-            placeholder="金额"
-            aria-label="快速添加账单金额"
-            className={`w-24 rounded-md border border-line bg-canvas px-2 py-1 ${TYPE_SCALE.quickAddInput} text-ink tabular-nums placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-60`}
-          />
-          <button
-            type="submit"
-            disabled={quickSaving}
-            className="rounded-md border border-line-strong bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent disabled:opacity-50"
-          >
-            {quickSaving ? '添加中…' : '添加'}
-          </button>
-          {quickError && (
-            <span className="w-full text-[11px] text-red-600 dark:text-red-400">{quickError}</span>
-          )}
-        </form>
-      )}
 
       {bills.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2">

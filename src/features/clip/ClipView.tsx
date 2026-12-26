@@ -4,19 +4,18 @@
  *
  * 视图：列表（默认，Readwise 式行：来源 MetaChip + 标题 + 摘录引用块 ≤2 + +N +
  * 回看状态 + 时间）/ 卡片（紧凑网格：标题 + 来源 + 摘录数 + 回看状态）。
- * 筛选：回看状态（全部/未回看/已回看，计数）+ 可选按站点 SectionGroup 分组。
+ * 筛选：回看状态（全部/未回看/已回看，计数）+ 页内搜索（命中站点/标题/摘录）；
+ * P2-4：「按站点分组」开关已砍（站点信息进搜索 facet，不再单独分组）。
  * 详情态：selectedObjectId 命中时内嵌渲染 ClipDetailView（摘录增删、标记已回看、
  * 快照渲染），onSelect 冒泡给宿主。
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookMarked,
   Download,
-  FolderOpen,
   LayoutGrid,
   List as ListIcon,
   Plus,
-  Rows3,
 } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
@@ -29,7 +28,6 @@ import {
   HeaderStrip,
   ObjectPageHeader,
   SearchInput,
-  SectionGroup,
   ViewSwitcher,
 } from '../../components/shared';
 import { filterByQuery } from '../../components/shared/SearchInput';
@@ -43,7 +41,6 @@ import {
   clipKeyPointsOf,
   clipReviewCounts,
   clipSiteNameOf,
-  groupClipsBySite,
   isClipObject,
   matchesClipReviewFilter,
   CLIP_SORT_OPTIONS,
@@ -82,7 +79,6 @@ const VIEWS: readonly ObjectViewOption<ClipViewId>[] = [
 ];
 
 const FILTER_STORAGE_KEY = 'shiguang_clip_review_filter';
-const GROUP_STORAGE_KEY = 'shiguang_clip_group_site';
 
 function readReviewFilter(): ClipReviewFilter {
   if (typeof window === 'undefined') return 'all';
@@ -90,11 +86,6 @@ function readReviewFilter(): ClipReviewFilter {
   return saved && CLIP_REVIEW_FILTERS.some((f) => f.id === saved)
     ? (saved as ClipReviewFilter)
     : 'all';
-}
-
-function readGroupBySite(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.localStorage.getItem(GROUP_STORAGE_KEY) === '1';
 }
 
 /**
@@ -114,17 +105,12 @@ export default function ClipView({
 }: ClipViewProps) {
   const { viewId, setViewId, animationKey } = useObjectView<ClipViewId>(SPEC_URNS.CLIP, VIEWS);
   const [reviewFilter, setReviewFilter] = useState<ClipReviewFilter>(readReviewFilter);
-  const [groupBySite, setGroupBySite] = useState<boolean>(readGroupBySite);
   const [sortBy, setSortBy] = useState<ClipSortKey>(() => readSortValue(CLIP_SORT_OPTIONS, SPEC_URNS.CLIP));
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     window.localStorage.setItem(FILTER_STORAGE_KEY, reviewFilter);
   }, [reviewFilter]);
-
-  useEffect(() => {
-    window.localStorage.setItem(GROUP_STORAGE_KEY, groupBySite ? '1' : '0');
-  }, [groupBySite]);
 
   const clips = useMemo(() => objects.filter(isClipObject), [objects]);
 
@@ -149,8 +135,6 @@ export default function ClipView({
     [clips, reviewFilter, searchQuery, sortBy]
   );
 
-  const siteGroups = useMemo(() => groupClipsBySite(filtered), [filtered]);
-
   const selected =
     selectedObjectId != null
       ? (clips.find((o) => o.object_id === selectedObjectId) ?? null)
@@ -162,27 +146,6 @@ export default function ClipView({
     label: f.label,
     count: counts[f.id],
   }));
-
-  const groupToggle = (
-    <button
-      type="button"
-      aria-pressed={groupBySite}
-      onClick={() => setGroupBySite((v) => !v)}
-      title={groupBySite ? '当前按站点分组，点击恢复平铺' : '按站点分组浏览'}
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-        groupBySite
-          ? 'border-accent/50 bg-accent-soft text-accent'
-          : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
-      }`}
-    >
-      {groupBySite ? (
-        <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
-      ) : (
-        <Rows3 className="w-3.5 h-3.5" aria-hidden="true" />
-      )}
-      按站点分组
-    </button>
-  );
 
   /** 导出当前筛选下的剪藏为一个 Markdown 归档（Blob 下载，零依赖）。 */
   const exportArchive = () => {
@@ -223,21 +186,6 @@ export default function ClipView({
     <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((obj) => (
         <ClipCard key={obj.object_id} obj={obj} onSelect={onSelect} />
-      ))}
-    </div>
-  );
-
-  const renderGrouped = (renderItem: (items: readonly ShiguangObject[]) => ReactNode) => (
-    <div className="space-y-4">
-      {siteGroups.map((group) => (
-        <SectionGroup
-          key={group.key}
-          title={group.key}
-          count={group.items.length}
-          bodyClassName="pb-1"
-        >
-          {renderItem(group.items)}
-        </SectionGroup>
       ))}
     </div>
   );
@@ -299,18 +247,10 @@ export default function ClipView({
   };
 
   const renderList = () =>
-    filtered.length === 0
-      ? renderEmpty()
-      : groupBySite
-        ? renderGrouped(renderRowNodes)
-        : renderRowNodes(filtered);
+    filtered.length === 0 ? renderEmpty() : renderRowNodes(filtered);
 
   const renderCards = () =>
-    filtered.length === 0
-      ? renderEmpty()
-      : groupBySite
-        ? renderGrouped(renderCardNodes)
-        : renderCardNodes(filtered);
+    filtered.length === 0 ? renderEmpty() : renderCardNodes(filtered);
 
   return (
     <div className="space-y-5">
@@ -385,7 +325,6 @@ export default function ClipView({
                   specUrn={SPEC_URNS.CLIP}
                 />
                 {exportButton}
-                {groupToggle}
               </div>
             }
           />
@@ -397,7 +336,7 @@ export default function ClipView({
             name="clip"
           />
           <div
-            key={`${animationKey}::${reviewFilter}::${groupBySite ? 'site' : 'flat'}`}
+            key={`${animationKey}::${reviewFilter}`}
             className={`min-w-0 ${MOTION.viewEnterClass}`}
           >
             {viewId === 'list' ? renderList() : renderCards()}

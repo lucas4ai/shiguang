@@ -110,7 +110,6 @@ import ContactView from './features/contact/ContactView';
 import GenericObjectView from './features/custom/GenericObjectView';
 import {
   buildBillPaidPatch,
-  buildQuickBillPayload,
 } from './features/bill/billUtils';
 import {
   BUILTIN_NAV_SPECS,
@@ -4362,62 +4361,6 @@ export default function App() {
     showNotice('info', `已创建 ${getSpecLabel(specUrn)} 对象，并写入 OpLog。`);
   };
 
-  /** Todoist-style inline quick add: persist immediately without leaving the list. */
-  const handleQuickCreateTodo = async (
-    title: string,
-    priority: string = 'normal',
-    dueAt: string | null = null
-  ) => {
-    const hlc = nextClock();
-    const now = new Date().toISOString();
-    const objectId = randomId('obj');
-    const payload: Record<string, unknown> = {
-      title,
-      status: 'open',
-      priority: priority || 'normal',
-      started_at: now,
-      due_at: dueAt ?? null,
-      reminder_at: null,
-      notes: '',
-      subtasks: [],
-    };
-    const newObj: ShiguangObject = {
-      object_id: objectId,
-      spec_urn: SPEC_URNS.TODO,
-      schema_version: getSpec(SPEC_URNS.TODO)?.schema_version ?? '1.0.0',
-      raw_entry_ids: [],
-      tags: [],
-      privacy: { local_only: false, allow_vector: true },
-      payload,
-      field_locks: {},
-      version_hlc: hlc,
-      created_at: now,
-      updated_at: now,
-    };
-    const op: SyncOp = {
-      op_id: randomId('op'),
-      object_id: objectId,
-      spec_urn: SPEC_URNS.TODO,
-      hlc,
-      device_id: syncSettings.device_id,
-      app_id: 'shiguang-web',
-      actor_kind: 'human',
-      op_type: 'set',
-      path: 'payload',
-      merge_hint: 'lww',
-      value_json: JSON.stringify(payload),
-      created_at: now,
-    };
-    await repository.putObject(newObj);
-    await repository.appendOp(op);
-    await refreshObjectSlices(objectId, [op]);
-  };
-
-  /** Bill list quick add (ADR-005 定稿 §5): title + amount only, no navigation. */
-  const handleQuickCreateBill = async (title: string, amount: number) => {
-    await createScopedObject(SPEC_URNS.BILL, buildQuickBillPayload(title, amount));
-  };
-
   /**
    * 「标记已付」(ADR-005 定稿 §1.4): the next due date is derived from the
    * PREVIOUS due_at (never from the payment moment), and both changed
@@ -5464,7 +5407,6 @@ export default function App() {
               onSetTodoStatus={handleSetTodoStatus}
               onToggleSubtask={handleToggleSubtask}
               onCreate={() => setObjectForm({ initialSpecUrn: SPEC_URNS.TODO })}
-              onCreateQuickTodo={handleQuickCreateTodo}
               onGoCapture={() => navigateView('capture')}
             />
           </div>
@@ -5708,7 +5650,6 @@ export default function App() {
             onSelect={(o) => openObjectById(o.object_id)}
             onMarkPaid={handleMarkBillPaid}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
-            onQuickCreate={handleQuickCreateBill}
             onGoCapture={() => navigateView('capture')}
           />
         ) : paneView === 'event' ? (
