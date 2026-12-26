@@ -240,6 +240,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
           default_provider: engines.asr.default_provider,
           active_provider: engines.asr.active_provider,
         },
+        vision: {
+          enabled: engines.vision.enabled,
+          active_provider: engines.vision.active_provider,
+        },
       },
     });
   });
@@ -420,6 +424,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
         latency_ms: result.latency_ms,
         items: result.items,
         ...(result.answer ? { answer: result.answer } : {}),
+        // ADR-019：图片降级信息（附件名清单 + 视觉通道状态），永不抛 400。
+        ...(result.unreadable.length > 0 ? { unreadable: result.unreadable } : {}),
+        ...(result.vision ? { vision: result.vision } : {}),
       });
     } catch (err) {
       logError(req, '/api/ai/triage', err);
@@ -446,6 +453,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
         target_object_id,
         observations,
         round,
+        attachments = [],
       } = req.body ?? {};
 
       const cleanText = typeof text === 'string' ? text.trim() : '';
@@ -479,6 +487,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
           ? settings.prompt_version
           : 'v1.0';
 
+      // ADR-019：agent 只接收形状清洗后的附件元数据（正文可注入，图片记 corrections）。
+      const safeAgentAttachments = sanitizeTriageAttachments(attachments);
+
       const result = await runAIAgent({
         text: cleanText,
         scope: typeof scope === 'string' ? scope : '',
@@ -500,6 +511,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
           : {}),
         ...(observations !== undefined ? { observations } : {}),
         ...(roundValue !== undefined ? { round: roundValue } : {}),
+        ...(safeAgentAttachments.length > 0 ? { attachments: safeAgentAttachments } : {}),
       });
 
       res.json({

@@ -5,9 +5,9 @@
 import { normalizeEventTimes } from './time-normalize';
 import { sanitizeAnswer } from '../../packages/core/src/answer-citations';
 import type { AnswerPayload } from '../../packages/core/src/types';
-import { resolveChatProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
+import { resolveChatProvider, resolveVisionProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
 import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
-import type { ChatContentPart } from './types';
+import type { ChatContentPart, ChatProvider } from './types';
 
 export interface TriageAttachmentInput {
   blob_id?: string;
@@ -108,7 +108,60 @@ export interface TriageRunResult {
   answer?: AnswerPayload;
   source: ResolvedChatProvider['source'];
   supports_vision: boolean;
+  /**
+   * Attachments this run could not read (ADR-019). Images are listed here when
+   * no vision engine is configured, when the upstream rejects image content, or
+   * when the vision call fails — the request still answers 200.
+   */
+  unreadable: string[];
+  /**
+   * Set when the optional vision engine (ADR-019) was engaged. `degraded` means
+   * it failed and the run fell back to the main chat engine: images then show
+   * up in `unreadable` instead of failing the request.
+   */
+  vision?: TriageVisionInfo;
 }
+
+/** ADR-019: which engine served the images, and whether it had to be bypassed. */
+export interface TriageVisionInfo {
+  /** Vision engine was selected for this run. */
+  used: boolean;
+  /** Vision call failed / was rejected → main chat handled the text only. */
+  degraded: boolean;
+  /** Why it degraded (already user-facing Chinese copy). */
+  reason?: string;
+  provider_label?: string;
+  model_name?: string;
+}
+
+/**
+ * Text-only upstreams answer image content with 400. These fragments are the
+ * documented LiteLLM / OpenAI-compatible wordings seen from real gateways
+ * (e.g. `messages.content.type only support the value in ['text']`).
+ */
+const VISION_REJECTION_RE = /only support|content\.type|image_url|input_image|Unsupported|不支持.*(图片|图像|视觉)|无法处理.*(图片|图像)/i;
+
+/** True when an upstream error looks like "this model cannot read images" (ADR-019). */
+export function isVisionRejection(err: unknown): boolean {
+  const message =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'string'
+        ? err
+        : typeof (err as { message?: unknown })?.message === 'string'
+          ? ((err as { message: string }).message)
+          : '';
+  if (!message) return false;
+  const status = (err as { status?: unknown })?.status;
+  // 400/422 are the shape-rejection statuses; 200-with-garbage is not.
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    return VISION_REJECTION_RE.test(message) || status === 422;
+  }
+  return VISION_REJECTION_RE.test(message);
+}
+
+/** ADR-019：图片不可读的统一兜底文案（客户端 tile 复用同一句）。 */
+export const UNREADABLE_IMAGE_NOTE = '图片不可读（当前模型不支持图片输入）';
 
 function parseDataUrl(dataUrl: string): { mimeType: string; data: string } | null {
   const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
@@ -120,6 +173,37 @@ function describeAttachments(attachments: TriageAttachmentInput[]): string {
   return attachments
     .map((att) => `${att.filename || '附件'}（${att.mime_type || '未知类型'}）`)
     .join('、');
+}
+
+/** Image attachments that carry an inline `data_url` we can actually forward. */
+export function imageAttachments(attachments: TriageAttachmentInput[]): TriageAttachmentInput[] {
+  return attachments.filter(
+    (att) => Boolean(att.data_url) && (att.mime_type ?? '').startsWith('image/')
+  );
+}
+
+function attachmentName(att: TriageAttachmentInput): string {
+  return (att.filename ?? '').trim() || '图片附件';
+}
+
+/**
+ * Builds the image parts for one upstream call. Unparseable `data_url` values
+ * are reported as unreadable instead of being silently dropped.
+ */
+function buildImageParts(
+  attachments: TriageAttachmentInput[],
+  unreadable: string[]
+): ChatContentPart[] {
+  const images: ChatContentPart[] = [];
+  for (const attachment of imageAttachments(attachments)) {
+    const parsed = parseDataUrl(attachment.data_url ?? '');
+    if (!parsed) {
+      unreadable.push(`${UNREADABLE_IMAGE_NOTE}：${attachmentName(attachment)}（data_url 无法解析）`);
+      continue;
+    }
+    images.push({ type: 'image', mime_type: parsed.mimeType, data: parsed.data });
+  }
+  return images;
 }
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
@@ -395,20 +479,47 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
 
   const { provider, source } = resolveChatProvider(input.settings);
 
-  const images: ChatContentPart[] = [];
+  /**
+   * ADR-019 双通道：主 chat 引擎只处理文本；图片优先交给可选的视觉引擎
+   * （`AI_VISION_*`）。视觉未配置 / 调用失败 / 上游拒绝 image content 时
+   * **绝不把 400 抛给客户端**，而是把附件记入 `unreadable` 后照常走文本
+   * triage，返回 200 并在 `vision` 里说明降级原因。
+   */
+  const visionResolved = resolveVisionProvider();
+  const imagesPresent = attachments.some((a) => (a.mime_type ?? '').startsWith('image/'));
   const unreadable: string[] = [];
-  if (provider.supports_vision) {
-    for (const attachment of attachments) {
-      if (!attachment.data_url || !attachment.mime_type?.startsWith('image/')) continue;
-      const parsed = parseDataUrl(attachment.data_url);
-      if (!parsed) {
-        unreadable.push(attachment.filename || '图片附件');
-        continue;
+  let visionInfo: TriageVisionInfo | undefined;
+  let visionEngine: ChatProvider | null = null;
+  let visionImages: ChatContentPart[] = [];
+  /** 主 chat 引擎自称支持视觉时，图片随主通道发送（Gemini / 视觉网关）。 */
+  let chatImages: ChatContentPart[] = [];
+
+  if (imagesPresent) {
+    if (visionResolved) {
+      visionEngine = visionResolved.provider;
+      visionImages = buildImageParts(attachments, unreadable);
+      if (visionImages.length === 0) {
+        // data_url 全部不可解析：没有图片可送，按纯文本降级。
+        visionEngine = null;
+        unreadable.push(`${UNREADABLE_IMAGE_NOTE}（附件缺少可用的 data_url）`);
+        visionInfo = { used: false, degraded: true, reason: '图片附件缺少可用的 data_url' };
+      } else {
+        visionInfo = {
+          used: true,
+          degraded: false,
+          provider_label: visionEngine.label,
+          model_name: visionEngine.model,
+        };
       }
-      images.push({ type: 'image', mime_type: parsed.mimeType, data: parsed.data });
+    } else if (provider.supports_vision) {
+      // 没有独立视觉引擎，但主 chat 引擎声称能读图（Gemini / 视觉网关）：
+      // 照旧随主通道发送；上游若拒收 image content，下面按方案 C 降级重试。
+      chatImages = buildImageParts(attachments, unreadable);
+    } else {
+      // 主引擎明确不支持视觉且没有视觉通道：直接降级（不是错误）。
+      unreadable.push(`${UNREADABLE_IMAGE_NOTE}：${describeAttachments(imageAttachments(attachments))}`);
+      visionInfo = { used: false, degraded: true, reason: '视觉引擎未配置（AI_VISION_* 为空）' };
     }
-  } else if (attachments.some((a) => a.mime_type?.startsWith('image/'))) {
-    unreadable.push('全部图片（当前引擎不支持视觉输入）');
   }
 
   const now = new Date();
@@ -416,61 +527,134 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
   const offsetSuffix = formatOffsetSuffix(offsetMinutes);
   const nowLocalIso = formatLocalIso(now, offsetMinutes);
 
-  const lines = [
-    buildNowContext(now, {
-      tz_offset_minutes: input.tz_offset_minutes,
-      time_zone: input.time_zone,
-    }),
-    `输入模态：${input.modality || 'text'}`,
-    cleanText ? `原始文本：\n${cleanText}` : '（无纯文本，请依据附件内容解析）',
-  ];
-  if (attachments.length > 0) {
-    lines.push(`附件清单：${describeAttachments(attachments)}`);
-  }
-  const documentContext = buildDocumentContext(attachments);
-  if (documentContext) {
-    lines.push(documentContext);
-  }
-  if (images.length > 0) {
-    lines.push('已附带图片原图，请识别图片中的文字并描述画面。');
-  }
-  if (unreadable.length > 0) {
-    lines.push(`无法读取的附件：${unreadable.join('、')}（不要杜撰其中内容）。`);
-  }
-  lines.push(
-    `请依据上述当前时间，直接使用当前时区偏移 ${offsetSuffix} 输出 ISO 8601（例如今天 20:00 写作 T20:00:00${offsetSuffix}，不要换算到其他时区），主动填好标题、started_at、due_at、reminder_at、status 与 priority。`
-  );
+  const buildPrompt = (imageCount: number): ChatContentPart => {
+    const lines = [
+      buildNowContext(now, {
+        tz_offset_minutes: input.tz_offset_minutes,
+        time_zone: input.time_zone,
+      }),
+      `输入模态：${input.modality || 'text'}`,
+      cleanText ? `原始文本：\n${cleanText}` : '（无纯文本，请依据附件内容解析）',
+    ];
+    if (attachments.length > 0) {
+      lines.push(`附件清单：${describeAttachments(attachments)}`);
+    }
+    const documentContext = buildDocumentContext(attachments);
+    if (documentContext) {
+      lines.push(documentContext);
+    }
+    if (imageCount > 0) {
+      lines.push('已附带图片原图，请识别图片中的文字并描述画面。');
+    }
+    if (unreadable.length > 0) {
+      lines.push(
+        `无法读取的附件：${unreadable.join('、')}（不要杜撰其中内容；如需回答请说明「图片不可读」）。`
+      );
+    }
+    lines.push(
+      `请依据上述当前时间，直接使用当前时区偏移 ${offsetSuffix} 输出 ISO 8601（例如今天 20:00 写作 T20:00:00${offsetSuffix}，不要换算到其他时区），主动填好标题、started_at、due_at、reminder_at、status 与 priority。`
+    );
+    return { type: 'text', text: lines.join('\n\n') };
+  };
 
-  const content: ChatContentPart[] = [
-    { type: 'text', text: lines.join('\n\n') },
-    ...images,
-  ];
+  const complete = (target: ChatProvider, content: ChatContentPart[]) =>
+    target.complete({
+      messages: [{ role: 'user', content }],
+      system_instruction: TRIAGE_SYSTEM_INSTRUCTION,
+      response_format: 'json_object',
+      response_schema: TRIAGE_RESPONSE_SCHEMA,
+      temperature: 0.2,
+    });
 
-  const result = await provider.complete({
-    messages: [{ role: 'user', content }],
-    system_instruction: TRIAGE_SYSTEM_INSTRUCTION,
-    response_format: 'json_object',
-    response_schema: TRIAGE_RESPONSE_SCHEMA,
-    temperature: 0.2,
-  });
+  /** 图片不可读的统一记录（视觉未配置 / 未接通 / 被拒 都走这一条）。 */
+  const markImagesUnreadable = () => {
+    const note = `${UNREADABLE_IMAGE_NOTE}：${describeAttachments(imageAttachments(attachments))}`;
+    if (!unreadable.includes(note)) unreadable.push(note);
+  };
 
+  let used = provider;
+  let result: Awaited<ReturnType<typeof complete>>;
+  if (visionEngine) {
+    try {
+      result = await complete(visionEngine, [buildPrompt(visionImages.length), ...visionImages]);
+      used = visionEngine;
+    } catch (err) {
+      // 视觉失败（含上游只收 text 的 400）→ 回退主 chat 文本 triage。
+      markImagesUnreadable();
+      visionInfo = {
+        used: false,
+        degraded: true,
+        reason: isVisionRejection(err)
+          ? '视觉上游拒绝图片输入'
+          : `视觉通道调用失败：${err instanceof Error ? err.message : String(err)}`,
+        ...(visionEngine.label ? { provider_label: visionEngine.label } : {}),
+        ...(visionEngine.model ? { model_name: visionEngine.model } : {}),
+      };
+      result = await complete(provider, [buildPrompt(0)]);
+      used = provider;
+    }
+  } else if (chatImages.length > 0) {
+    // 主 chat 引擎自称支持视觉（AI_CHAT_VISION 默认 true）：先按原样送一次，
+    // 上游若返回「只收 text」的 400，就按方案 C 降级重试一次纯文本。
+    try {
+      result = await complete(provider, [buildPrompt(chatImages.length), ...chatImages]);
+    } catch (err) {
+      if (!isVisionRejection(err)) throw err;
+      markImagesUnreadable();
+      visionInfo = { used: false, degraded: true, reason: '主 chat 引擎上游拒绝图片输入' };
+      result = await complete(provider, [buildPrompt(0)]);
+      used = provider;
+    }
+  } else {
+    result = await complete(provider, [buildPrompt(0)]);
+  }
+
+  return finalizeTriage(result, used, source, nowLocalIso, offsetSuffix, cleanText, unreadable, visionInfo);
+}
+
+/** 结果形状清洗（与视觉通道解耦，降级重试也走同一条出口）。 */
+function finalizeTriage(
+  result: { text: string; latency_ms: number },
+  provider: ChatProvider,
+  source: ResolvedChatProvider['source'],
+  nowLocalIso: string,
+  offsetSuffix: string,
+  cleanText: string,
+  unreadable: string[],
+  vision?: TriageVisionInfo
+): TriageRunResult {
   const parsed = extractJsonObject(result.text);
-  const answer = parseTriageAnswer(parsed.answer);  return {
+  const answer = parseTriageAnswer(parsed.answer);
+  const items = sanitizeItems(
+    parsed.items,
+    nowLocalIso,
+    offsetSuffix,
+    // Object-scope input carries the 【当前对象完整信息】 block → todo items are
+    // partial updates; skip default injection so they cannot reopen/downgrade.
+    cleanText.includes('【当前对象完整信息】'),
+    cleanText
+  );
+  // 只有图片、没有文本、模型又没给出 items/answer：给一条可读说明而不是报错。
+  const onlyImages = !cleanText && items.length === 0 && !answer;
+  const fallbackAnswer: AnswerPayload | undefined = onlyImages
+    ? {
+        text:
+          unreadable.length > 0
+            ? `${UNREADABLE_IMAGE_NOTE}。附件原件已保存，可在「历史」里稍后重新解析。`
+            : '图片已保存，但这次没能解析出结构化内容（可在「历史」里重新解析）。',
+      }
+    : undefined;
+  const finalAnswer = answer ?? fallbackAnswer;
+  return {
     provider_id: provider.id,
     provider_label: provider.label,
     model_name: provider.model,
     latency_ms: result.latency_ms,
-    items: sanitizeItems(
-      parsed.items,
-      nowLocalIso,
-      offsetSuffix,
-      // Object-scope input carries the 【当前对象完整信息】 block → todo items are
-      // partial updates; skip default injection so they cannot reopen/downgrade.
-      cleanText.includes('【当前对象完整信息】'),
-      cleanText
-    ),
-    ...(answer ? { answer } : {}),
+    items,
+    ...(finalAnswer ? { answer: finalAnswer } : {}),
     source,
     supports_vision: provider.supports_vision,
+    unreadable,
+    ...(vision ? { vision } : {}),
   };
 }

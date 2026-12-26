@@ -27,9 +27,11 @@ import { resolveChatProvider, type ChatSettingsInput, type ResolvedChatProvider 
 import { normalizeEventTimes } from './time-normalize';
 import { TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
 import {
+  UNREADABLE_IMAGE_NOTE,
   buildNowContext,
   formatOffsetSuffix,
   resolveTzOffsetMinutes,
+  type TriageAttachmentInput,
 } from './triage';
 import type { ChatContentPart } from './types';
 
@@ -52,6 +54,11 @@ export interface AgentRunInput {
   /** Object-scope inputs update the current object instead of creating one. */
   allowed_spec_urns?: string[];
   target_object_id?: string;
+  /**
+   * Attachments the caller already stored as raw blobs (ADR-019). Agent planning
+   * stays text-only: images land in `corrections` as `unreadable`, never as a 5xx.
+   */
+  attachments?: TriageAttachmentInput[];
   /** Observations from previous execution rounds (observation loop, ADR-007 §3.2). */
   observations?: unknown;
   /** 1-based planning round (1 = initial plan, ≥2 = replan with observations). */
@@ -155,6 +162,24 @@ export async function runAIAgent(input: AgentRunInput): Promise<AgentRunResult> 
       : 1;
 
   const { provider, source } = resolveChatProvider(input.settings);
+  const attachments = Array.isArray(input.attachments) ? input.attachments : [];
+  const imageAttachments = attachments.filter((att) =>
+    (att.mime_type ?? '').startsWith('image/')
+  );
+  // ADR-019 方案 C：agent 仍是纯文本规划器。有图片且当前引擎不支持视觉 → 记
+  // corrections（告知用户图片没被读到），照常规划文本部分，不 500/502。
+  const imageCorrections: string[] = [];
+  if (imageAttachments.length > 0) {
+    const names = imageAttachments
+      .map((att) => (att.filename ?? '').trim() || '图片附件')
+      .join('、');
+    // agent 规划始终是纯文本：即使 chat 引擎声称支持视觉，这里也不送图。
+    imageCorrections.push(
+      provider.supports_vision
+        ? `${UNREADABLE_IMAGE_NOTE}：${names}（助理本轮只按文字与文档规划，需要看图请改用拍摄 / 图片录入）`
+        : `${UNREADABLE_IMAGE_NOTE}：${names}`
+    );
+  }
   const now = new Date();
   const offsetMinutes = resolveTzOffsetMinutes(now, input.tz_offset_minutes, input.time_zone);
   const offsetSuffix = formatOffsetSuffix(offsetMinutes);
@@ -183,6 +208,19 @@ export async function runAIAgent(input: AgentRunInput): Promise<AgentRunResult> 
   }
   if (typeof input.schema_digest === 'string' && input.schema_digest.trim()) {
     lines.push(`【对象 schema 速查】\n${input.schema_digest.trim()}`);
+  }
+  if (attachments.length > 0) {
+    const context = [...attachments]
+      .map((att) => {
+        const name = (att.filename ?? '').trim() || '附件';
+        const text = typeof att.extracted_text === 'string' ? att.extracted_text.trim() : '';
+        return text ? `--- 附件：${name.slice(0, 120)} ---\n${text}` : `--- 附件：${name.slice(0, 120)}（未解析正文）---`;
+      })
+      .join('\n\n');
+    lines.push(`【附件清单】\n${context}`);
+  }
+  if (imageCorrections.length > 0) {
+    lines.push(`【不可读附件】\n${imageCorrections.join('\n')}`);
   }
   if (observations.length > 0) {
     const obsLines = observations.map(
@@ -234,7 +272,11 @@ export async function runAIAgent(input: AgentRunInput): Promise<AgentRunResult> 
     }
     return step;
   });
-  const corrections = [...observed.corrections, ...sanitized.corrections];
+  const corrections = [
+    ...imageCorrections,
+    ...observed.corrections,
+    ...sanitized.corrections,
+  ];
   if (parsed.steps === undefined && parsed.items !== undefined) {
     corrections.push('模型返回了 items[] 而非 steps[]，已忽略（客户端将回退 /api/ai/triage）');
   }

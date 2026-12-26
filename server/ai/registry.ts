@@ -12,6 +12,7 @@
  */
 import { readAIEngineConfig, type AIEngineConfig } from './config';
 import { createOpenAICompatibleChatProvider } from './chat/openai-compatible';
+import { createOpenAIResponsesChatProvider } from './chat/openai-responses';
 import { createGeminiChatProvider } from './chat/gemini';
 import { createOpenAICompatibleEmbeddingProvider } from './embedding/openai-compatible';
 import { createGoogleEmbeddingProvider } from './embedding/google';
@@ -45,6 +46,11 @@ export interface EmbeddingSettingsInput {
 export interface ResolvedChatProvider {
   provider: ChatProvider;
   source: 'request_custom' | 'server_default' | 'fallback';
+}
+
+export interface ResolvedVisionProvider {
+  provider: ChatProvider;
+  source: 'server_default';
 }
 
 export interface ResolvedEmbeddingProvider {
@@ -81,6 +87,37 @@ function serverGeminiChat(config: AIEngineConfig): ChatProvider {
     model: config.chat.gemini.model,
     timeout_ms: config.chat.gemini.timeout_ms,
   });
+}
+
+function serverVisionChat(config: AIEngineConfig): ChatProvider {
+  const vision = config.vision;
+  const build =
+    vision.api_style === 'responses'
+      ? createOpenAIResponsesChatProvider
+      : createOpenAICompatibleChatProvider;
+  return build({
+    base_url: vision.base_url,
+    api_key: vision.api_key,
+    model: vision.model,
+    label: vision.label,
+    supports_vision: true,
+    timeout_ms: vision.timeout_ms,
+  });
+}
+
+/**
+ * Optional vision-only engine (ADR-019). Returns `null` when `AI_VISION_*` is
+ * not configured, so callers fall back to the main chat engine + degradation.
+ * Deliberately ignores client `settings`: the vision endpoint is a server-side
+ * deployment detail and its key never leaves the backend.
+ */
+export function resolveVisionProvider(
+  config: AIEngineConfig = readAIEngineConfig()
+): ResolvedVisionProvider | null {
+  if (!config.vision.enabled) return null;
+  const provider = serverVisionChat(config);
+  if (!provider.configured) return null;
+  return { provider, source: 'server_default' };
 }
 
 function serverOpenAICompatibleEmbedding(config: AIEngineConfig): EmbeddingProvider {
@@ -366,6 +403,24 @@ export interface AIEngineDescription {
       key_source: ProviderKeySource;
     }>;
   };
+  /**
+   * Optional image engine (ADR-019). `enabled: false` means image inputs degrade
+   * to `unreadable` on the main chat engine instead of being sent upstream.
+   */
+  vision: {
+    enabled: boolean;
+    active_provider: string | null;
+    api_style: 'chat' | 'responses' | null;
+    providers: Array<{
+      id: string;
+      label: string;
+      model: string;
+      base_url: string;
+      configured: boolean;
+      has_api_key: boolean;
+      key_source: ProviderKeySource;
+    }>;
+  };
 }
 
 /** Provider descriptors for the settings UI. Never includes secrets. */
@@ -375,6 +430,8 @@ export function describeAIEngines(config: AIEngineConfig = readAIEngineConfig())
   const openaiEmbedding = serverOpenAICompatibleEmbedding(config);
   const googleEmbedding = serverGoogleEmbedding(config);
   const transcription = serverOpenAICompatibleTranscription(config);
+  const vision = serverVisionChat(config);
+  const visionProviderId = config.vision.enabled ? vision.id : null;
 
   const chatChain = config.chat.provider === 'gemini' ? [geminiChat, openaiChat] : [openaiChat, geminiChat];
   const embeddingChain =
@@ -435,6 +492,29 @@ export function describeAIEngines(config: AIEngineConfig = readAIEngineConfig())
               : 'none',
         },
       ],
+    },
+    vision: {
+      enabled: config.vision.enabled,
+      active_provider: config.vision.enabled && vision.configured ? vision.id : null,
+      api_style: config.vision.enabled ? config.vision.api_style : null,
+      providers: visionProviderId
+        ? [
+            {
+              id: vision.id,
+              label: vision.label,
+              model: vision.model,
+              base_url: vision.base_url,
+              configured: vision.configured,
+              // Only the *presence* of a key is exposed, never its value.
+              has_api_key: Boolean(config.vision.api_key),
+              key_source: config.vision.api_key
+                ? 'server_env'
+                : config.vision.base_url && isLocalEndpoint(config.vision.base_url)
+                  ? 'loopback'
+                  : 'none',
+            },
+          ]
+        : [],
     },
   };
 }

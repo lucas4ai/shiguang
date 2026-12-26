@@ -39,6 +39,16 @@ export interface AIEngineDescription {
     active_provider: string | null;
     providers: AIProviderInfo[];
   };
+  /**
+   * Optional image engine (ADR-019). Without it image attachments degrade to
+   * `unreadable` instead of failing the capture request.
+   */
+  vision?: {
+    enabled: boolean;
+    active_provider: string | null;
+    api_style: 'chat' | 'responses' | null;
+    providers: AIProviderInfo[];
+  };
 }
 
 export interface EmbedResponse {
@@ -58,6 +68,16 @@ export async function fetchAIProviders(): Promise<AIEngineDescription> {
     throw new Error(`读取 AI 引擎状态失败：HTTP ${response.status}`);
   }
   return (await response.json()) as AIEngineDescription;
+}
+
+/** ADR-019：视觉通道是否启用（读不到状态时按「未启用」保守处理）。 */
+export async function fetchVisionAvailable(): Promise<boolean> {
+  try {
+    const engines = await fetchAIProviders();
+    return engines.vision?.enabled === true && Boolean(engines.vision?.active_provider);
+  } catch {
+    return false;
+  }
 }
 
 export async function embedTexts(
