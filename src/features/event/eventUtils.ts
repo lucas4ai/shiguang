@@ -9,6 +9,7 @@ import {
   type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
+import { buildMonthGrid } from '../todo/todoDates';
 
 export function parseEventDate(value: unknown): Date | null {
   if (typeof value !== 'string' || !value.trim()) return null;
@@ -124,20 +125,15 @@ export interface CalendarCell {
   isToday: boolean;
 }
 
-/** Builds a 6-week (42-cell) month grid starting on Sunday. */
+/** Builds a 6-week (42-cell) month grid — delegates to the shared
+ * Monday-first implementation in todoDates (P1-5: single grid math). */
 export function buildMonthCells(year: number, month: number, now: Date = new Date()): CalendarCell[] {
-  const first = new Date(year, month, 1);
-  const gridStart = new Date(year, month, 1 - first.getDay());
-  const cells: CalendarCell[] = [];
-  for (let i = 0; i < 42; i += 1) {
-    const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
-    cells.push({
-      date,
-      inMonth: date.getMonth() === month,
-      isToday: sameLocalDay(date, now),
-    });
-  }
-  return cells;
+  const grid = buildMonthGrid(year, month);
+  return grid.map((date) => ({
+    date,
+    inMonth: date.getMonth() === month,
+    isToday: sameLocalDay(date, now),
+  }));
 }
 
 export function eventsOnLocalDay(

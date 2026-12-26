@@ -1,0 +1,92 @@
+/**
+ * P1-5 tests: the shared month-grid math (Monday-first, 42 cells, year roll)
+ * is implemented once in `buildMonthGrid` and `buildMonthCells` now delegates
+ * to it — these tests lock that contract before Todo/Event move onto the
+ * shared `Calendar` shell (risk R-6).
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildMonthGrid, dayKeyOf } from '../../features/todo/todoDates';
+import { buildMonthCells, eventsOnLocalDay } from '../../features/event/eventUtils';
+import { sliceVisibleItems } from './calendarAdapter';
+import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
+
+function makeObject(
+  id: string,
+  payload: Record<string, unknown>,
+  specUrn: string = SPEC_URNS.TODO
+): ShiguangObject {
+  return {
+    object_id: id,
+    spec_urn: specUrn,
+    schema_version: '1.0.0',
+    raw_entry_ids: [],
+    tags: [],
+    privacy: { local_only: false, allow_vector: true },
+    payload: { title: id, status: 'open', ...payload },
+    field_locks: {},
+    version_hlc: '0000000001000-00000-devA',
+    created_at: '2026-12-25T00:00:00.000Z',
+    updated_at: '2026-12-25T00:00:00.000Z',
+  };
+}
+
+test('buildMonthGrid produces 42 Monday-first cells for any month', () => {
+  // 2026-12: Dec 1 is a Tuesday → 1 leading Monday cell (Nov 30).
+  const dec = buildMonthGrid(2026, 11);
+  assert.equal(dec.length, 42);
+  assert.equal(dec[0].getDay(), 1); // Monday
+  assert.equal(dayKeyOf(dec[0]), '2026-11-30');
+  assert.equal(dec[1].getDate(), 1); // Dec 1 sits in column 1 (Tuesday)
+});
+
+test('buildMonthGrid rolls across years (Dec → Jan lead/trail)', () => {
+  // 2027-01: Jan 1 is a Friday → 4 leading December cells.
+  const jan = buildMonthGrid(2027, 0);
+  assert.equal(jan.length, 42);
+  assert.equal(jan[0].getDay(), 1);
+  assert.equal(dayKeyOf(jan[0]), '2026-12-28');
+  assert.equal(jan[4].getDate(), 1);
+  // Last cell spills into February.
+  assert.equal(jan[41].getMonth(), 1);
+});
+
+test('buildMonthCells delegates to buildMonthGrid (single Monday-first implementation)', () => {
+  const now = new Date(2026, 11, 25);
+  const cells = buildMonthCells(2026, 11, now);
+  const grid = buildMonthGrid(2026, 11);
+  assert.equal(cells.length, 42);
+  cells.forEach((cell: (typeof cells)[number], i: number) => {
+    assert.equal(cell.date.getTime(), grid[i].getTime(), `cell ${i} matches buildMonthGrid`);
+    assert.equal(cell.inMonth, cell.date.getMonth() === 11);
+  });
+  assert.equal(cells.some((c: (typeof cells)[number]) => c.isToday && c.date.getDate() === 25), true);
+});
+
+test('buildMonthCells keeps the CalendarCell shape over the shared grid', () => {
+  // The pre-P1-5 Event grid started on Sunday; the shared grid is Monday-first.
+  const cells = buildMonthCells(2026, 11, new Date(2026, 11, 25));
+  assert.equal(cells[0].date.getDay(), 1);
+  assert.equal(cells.length, 42);
+});
+
+test('eventsOnLocalDay still buckets by local start day (legacy behaviour)', () => {
+  const today = new Date(2026, 11, 25, 15, 0);
+  const e1 = makeObject('e1', { start_at: '2026-12-25T15:00:00+08:00' }, SPEC_URNS.EVENT);
+  const e2 = makeObject('e2', { start_at: '2026-12-26T09:00:00+08:00' }, SPEC_URNS.EVENT);
+  const hit = eventsOnLocalDay([e1, e2], today);
+  assert.deepEqual(hit.map((o: ShiguangObject) => o.object_id), ['e1']);
+});
+
+test('sliceVisibleItems splits chips and +N overflow at maxPerDay', () => {
+  const items = [1, 2, 3, 4, 5].map((n) => makeObject(`o${n}`, {}));
+  assert.deepEqual(
+    sliceVisibleItems(items, 3).visible.map((o: ShiguangObject) => o.object_id),
+    ['o1', 'o2', 'o3']
+  );
+  assert.equal(sliceVisibleItems(items, 3).hidden, 2);
+  assert.equal(sliceVisibleItems(items, 5).hidden, 0);
+  assert.equal(sliceVisibleItems([], 3).hidden, 0);
+  assert.equal(sliceVisibleItems(items, 0).visible.length, 0);
+  assert.equal(sliceVisibleItems(items, 0).hidden, 5);
+});
