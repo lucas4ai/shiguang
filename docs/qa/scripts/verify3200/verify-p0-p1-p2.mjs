@@ -190,10 +190,16 @@ try {
   );
 
   // ---- P0-12：规则库 10 条 + 无旧口径 ----
+  // D-2 语义修正：计数行锚在 [data-intent-rules-counter]（文案绑定实际规则卡数），
+  // 旧脚本用 querySelectorAll('p') 找「共 N 条规则」作为兼容兑底。
   const rulesCount = await page.evaluate(() => {
     const nodes = document.querySelectorAll('[data-intent-rule]');
-    const counter = Array.from(document.querySelectorAll('p')).map((p) => p.innerText || '');
-    const counterLine = counter.find((t) => /共 \d+ 条规则/.test(t)) ?? '';
+    const counterEl = document.querySelector('[data-intent-rules-counter]');
+    const counterLine = counterEl
+      ? (counterEl.innerText || '').replace(/\s+/g, ' ')
+      : (Array.from(document.querySelectorAll('p'))
+          .map((p) => p.innerText || '')
+          .find((t) => /共 \d+ 条规则/.test(t)) ?? '');
     return {
       cards: nodes.length,
       counterLine,
