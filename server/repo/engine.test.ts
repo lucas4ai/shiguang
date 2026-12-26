@@ -722,6 +722,64 @@ test('persistence: flushed data survives a repository restart, index included', 
   await second.close();
 });
 
+test('incremental index stays equivalent to rebuildAll across 200 writes', async () => {
+  const { repo } = setup('equivalence');
+  const objects = new Map<string, ShiguangObject>();
+  let seed = 0x2f6e2b1;
+  const rnd = (): number => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const words = ['工作', '周会', '项目', '笔记', '索引', '同步', '协议', 'alpha', 'beta'];
+  const pick = (): string => words[Math.floor(rnd() * words.length)]!;
+  for (let i = 0; i < 30; i += 1) {
+    const obj = makeObj({
+      object_id: `obj_eq_${i}`,
+      payload: { title: `${pick()} ${pick()}`, content: `${pick()} seed ${i}` },
+    });
+    objects.set(obj.object_id, obj);
+    await repo.putObject(obj);
+  }
+  for (let step = 0; step < 170; step += 1) {
+    const id = `obj_eq_${Math.floor(rnd() * 30)}`;
+    const current = objects.get(id)!;
+    const roll = rnd();
+    if (roll < 0.6) {
+      const next: ShiguangObject = {
+        ...current,
+        payload: { title: `${pick()} ${pick()}`, content: `${pick()} step ${step}` },
+        updated_at: new Date(Date.UTC(2026, 1, 1, 0, 0, step)).toISOString(),
+      };
+      objects.set(id, next);
+      await repo.putObject(next);
+    } else if (roll < 0.8) {
+      const deleted: ShiguangObject = {
+        ...current,
+        deleted_at: '2026-02-02T00:00:00.000Z',
+      };
+      objects.set(id, deleted);
+      await repo.putObject(deleted);
+    } else {
+      const restored: ShiguangObject = { ...current };
+      delete (restored as unknown as Record<string, unknown>).deleted_at;
+      delete (restored as unknown as Record<string, unknown>).restored_at;
+      objects.set(id, restored);
+      await repo.putObject(restored);
+    }
+  }
+  const { repo: rebuilt } = setup('equivalence-rebuild');
+  await rebuilt.rebuildAll(Array.from(objects.values()));
+  for (const term of ['工作', '周会', '协议', 'alpha', '工作 周会', '索引 项目', 'zzz']) {
+    const a = await repo.query(term);
+    const b = await rebuilt.query(term);
+    assert.deepEqual(
+      b.map((r) => [r.object_id, r.score, r.matched_fields]),
+      a.map((r) => [r.object_id, r.score, r.matched_fields]),
+      `query mismatch for ${term}`
+    );
+  }
+});
+
 test('meta get/set round-trips arbitrary JSON (including null values)', async () => {
   const { repo } = setup('meta');
   assert.equal(await repo.getMeta('missing'), null);

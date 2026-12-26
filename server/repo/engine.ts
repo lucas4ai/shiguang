@@ -111,16 +111,24 @@ function relationKey(rel: Pick<ObjectRelation, 'src_id' | 'dst_id' | 'kind'>): s
 }
 
 function samePostingFields(
-  postings: InvertedPosting[],
+  postings: InvertedPosting[] | undefined,
   fields: SearchIndexField[] | undefined
 ): boolean {
-  if (postings.length !== (fields?.length ?? 0)) return false;
-  if (postings.length === 0) return true;
-  const oldFields = new Set(postings.map((p) => p.field));
-  const newFields = new Set(fields ?? []);
-  if (oldFields.size !== newFields.size) return false;
-  for (const field of oldFields) {
-    if (!newFields.has(field)) return false;
+  const length = postings?.length ?? 0;
+  if (length !== (fields?.length ?? 0)) return false;
+  if (length === 0) return true;
+  // Lightweight array comparison (no Set allocation): order-independent like
+  // the previous Set-based check, but O(F²) over the tiny per-token field list.
+  for (let i = 0; i < fields!.length; i += 1) {
+    const field = fields![i]!;
+    let found = false;
+    for (let j = 0; j < postings!.length; j += 1) {
+      if (postings![j]!.field === field) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) return false;
   }
   return true;
 }
@@ -604,7 +612,10 @@ export class ServerRepository implements ShiguangRepository {
     return planHistoryEntries(obj, previous, contributed, rawsById);
   }
 
-  /** Stores the doc and incrementally diffs it into the inverted index. */
+  /**
+   * Stores the doc and incrementally diffs it into the inverted index via the
+   * `(token, object_id)` secondary map: O(tokens × fields), no full-row filter.
+   */
   private writeDocWithIndex(doc: SearchDoc): void {
     const oldRow = this.store.get<DocTokenRow>('doc_tokens', doc.object_id);
     const nextTokenFields = buildDocTokenFields(doc);
@@ -613,28 +624,19 @@ export class ServerRepository implements ShiguangRepository {
     for (const token of nextTokenFields.keys()) touched.add(token);
 
     for (const token of touched) {
-      const oldTokenRow = this.store.get<InvertedTokenRow>('inverted_index', token);
-      const oldPostingsForDoc = oldTokenRow
-        ? oldTokenRow.postings.filter((p) => p.object_id === doc.object_id)
-        : [];
       const fields = nextTokenFields.get(token);
+      const oldPostingsForDoc = this.store.getInvertedPostings(token, doc.object_id);
       // unchanged (doc, token, fields) triple → skip the row write entirely
       if (samePostingFields(oldPostingsForDoc, fields)) continue;
-      const rest = oldTokenRow
-        ? oldTokenRow.postings.filter((p) => p.object_id !== doc.object_id)
-        : [];
       if (!fields) {
-        if (rest.length === 0) {
-          if (oldTokenRow) this.store.delete('inverted_index', token);
-        } else {
-          this.store.put('inverted_index', token, { token, postings: rest });
-        }
+        this.store.deleteInvertedPostings(token, doc.object_id);
         continue;
       }
-      this.store.put('inverted_index', token, {
+      this.store.setInvertedPostings(
         token,
-        postings: [...rest, ...tokenPostingsForDoc(doc.spec_urn, doc.object_id, fields)],
-      });
+        doc.object_id,
+        tokenPostingsForDoc(doc.spec_urn, doc.object_id, fields)
+      );
     }
 
     const nextTokens = Array.from(nextTokenFields.keys());
@@ -651,14 +653,7 @@ export class ServerRepository implements ShiguangRepository {
     const oldRow = this.store.get<DocTokenRow>('doc_tokens', objectId);
     if (oldRow) {
       for (const token of oldRow.tokens) {
-        const row = this.store.get<InvertedTokenRow>('inverted_index', token);
-        if (!row) continue;
-        const rest = row.postings.filter((p) => p.object_id !== objectId);
-        if (rest.length === 0) {
-          this.store.delete('inverted_index', token);
-        } else {
-          this.store.put('inverted_index', token, { token, postings: rest });
-        }
+        this.store.deleteInvertedPostings(token, objectId);
       }
       this.store.delete('doc_tokens', objectId);
     }

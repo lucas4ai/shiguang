@@ -129,3 +129,96 @@ test('every repository collection has its own file after flush', async () => {
   );
   await store.close();
 });
+
+test('a failed flush keeps pending deltas and the next flush succeeds', async () => {
+  const dir = makeDir('flush-fail');
+  const store = new PersistentStore({ dataDir: dir, debounceMs: 60_000 });
+  store.put('objects', 'obj_fail', { object_id: 'obj_fail' });
+
+  const original = fs.promises.writeFile;
+  let failed = false;
+  fs.promises.writeFile = (async (...args: Parameters<typeof fs.promises.writeFile>) => {
+    if (!failed) {
+      failed = true;
+      throw new Error('disk full');
+    }
+    return original.apply(fs.promises, args);
+  }) as typeof fs.promises.writeFile;
+  try {
+    await assert.rejects(() => store.flush(), /disk full/);
+  } finally {
+    fs.promises.writeFile = original;
+  }
+
+  // The dirty delta survived the failure and lands on the retry.
+  await store.flush();
+  const reloaded = new PersistentStore({ dataDir: dir });
+  assert.equal(
+    reloaded.get<{ object_id: string }>('objects', 'obj_fail')?.object_id,
+    'obj_fail'
+  );
+  await reloaded.close();
+  await store.close();
+});
+
+test('WAL append failure retains the delta and retries cleanly', async () => {
+  const dir = makeDir('wal-fail');
+  const store = new PersistentStore({ dataDir: dir, debounceMs: 60_000 });
+  for (let i = 0; i < 100; i += 1) store.put('objects', `obj_${i}`, { n: i });
+
+  const original = fs.promises.appendFile;
+  let failed = false;
+  fs.promises.appendFile = (async (...args: Parameters<typeof fs.promises.appendFile>) => {
+    if (!failed) {
+      failed = true;
+      throw new Error('append boom');
+    }
+    return original.apply(fs.promises, args);
+  }) as typeof fs.promises.appendFile;
+  try {
+    await assert.rejects(() => store.flush(), /append boom/);
+  } finally {
+    fs.promises.appendFile = original;
+  }
+
+  await store.flush();
+  const reloaded = new PersistentStore({ dataDir: dir });
+  assert.equal(reloaded.size('objects'), 100);
+  assert.equal(reloaded.get<{ n: number }>('objects', 'obj_99')?.n, 99);
+  await reloaded.close();
+  await store.close();
+});
+
+test('large collections use WAL deltas, quarantine corrupt lines, and compact after the threshold', async () => {
+  const dir = makeDir('wal-compact');
+  const store = new PersistentStore({
+    dataDir: dir,
+    debounceMs: 60_000,
+    walCompactOps: 150,
+  });
+  for (let i = 0; i < 100; i += 1) store.put('objects', `obj_${i}`, { n: i });
+  await store.flush();
+  const walPath = path.join(dir, 'objects.wal.ndjson');
+  assert.ok(fs.existsSync(walPath), 'large collection flushes to its WAL');
+  assert.equal(fs.existsSync(path.join(dir, 'objects.json')), false);
+
+  // Simulate a crash-truncated trailing line, then reload.
+  fs.appendFileSync(walPath, '{"op":"put","key":"broken"\n', 'utf8');
+  const reloaded = new PersistentStore({ dataDir: dir });
+  assert.equal(reloaded.size('objects'), 100);
+  assert.ok(
+    fs.readdirSync(dir).some((f) => f.startsWith('objects.wal.ndjson.corrupt-')),
+    'corrupt WAL line is quarantined'
+  );
+  await reloaded.close();
+
+  // 100 more ops cross the 150-op threshold -> snapshot + WAL removed.
+  for (let i = 0; i < 100; i += 1) store.put('objects', `obj_${i}`, { n: i, v: 2 });
+  await store.flush();
+  assert.ok(fs.existsSync(path.join(dir, 'objects.json')), 'compaction writes snapshot');
+  assert.equal(fs.existsSync(walPath), false, 'compaction clears WAL');
+  const reloadedAgain = new PersistentStore({ dataDir: dir });
+  assert.equal(reloadedAgain.get<{ v: number }>('objects', 'obj_50')?.v, 2);
+  await reloadedAgain.close();
+  await store.close();
+});
