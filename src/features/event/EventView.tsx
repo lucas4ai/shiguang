@@ -112,7 +112,10 @@ function EventRow({
   const showDateLabel = !start || start.getFullYear() !== new Date().getFullYear();
 
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-surface-muted/60">
+    <div
+      data-object-row={obj.object_id}
+      className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-surface-muted/60"
+    >
       <button
         type="button"
         onClick={() => onSelect(obj)}
@@ -228,6 +231,7 @@ function EventDayPanelRow({
   return (
     <button
       type="button"
+      data-object-row={obj.object_id}
       onClick={() => onSelect(obj)}
       className={`flex w-full items-center gap-2 px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 ${
         closed ? 'text-ink-muted' : 'text-ink'

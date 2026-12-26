@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   Archive,
   ArchiveRestore,
   Clock,
@@ -23,6 +22,7 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import { MetaChip, StatusBadge } from '../shared';
+import { DetailScaffold } from '../shared/DetailScaffold';
 import { formatFullTime, getSpecLabel, getObjectTitle } from '../../utils/format';
 import { ideaMaturityTone } from './ideaMaturity';
 
@@ -247,17 +247,13 @@ export function IdeaDetailView({
   const advanceLabel = status === 'spark' ? '推进至孵化中' : '标记为可立项';
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="-ml-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-          返回灵感
-        </button>
-        {onOpenMetadata && (
+    <DetailScaffold
+      backLabel="返回灵感"
+      onBack={onBack}
+      objectId={obj.object_id}
+      contentClassName="space-y-6"
+      actions={
+        onOpenMetadata ? (
           <button
             type="button"
             onClick={onOpenMetadata}
@@ -266,9 +262,9 @@ export function IdeaDetailView({
             <Database className="w-3.5 h-3.5" aria-hidden="true" />
             元数据
           </button>
-        )}
-      </div>
-
+        ) : null
+      }
+    >
       <article className="mx-auto w-full max-w-[76ch] space-y-6">
         {/* Header: status + timestamps + tags */}
         <header className="space-y-3">
@@ -564,7 +560,7 @@ export function IdeaDetailView({
           </span>
         </footer>
       </article>
-    </div>
+    </DetailScaffold>
   );
 }
 

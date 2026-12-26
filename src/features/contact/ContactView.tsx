@@ -71,6 +71,7 @@ function ContactCard({
   return (
     <button
       type="button"
+      data-object-row={obj.object_id}
       onClick={() => onSelect(obj)}
       className={`flex h-full flex-col gap-2 rounded-lg border border-line bg-surface p-3.5 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
         archived ? 'opacity-75' : ''

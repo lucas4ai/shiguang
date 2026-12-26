@@ -162,8 +162,8 @@ export interface ScopeComposerExtras {
 | --- | --- | --- |
 | 首页 `capture` | **不滚动** | 一页呈现；`main` 为 `flex flex-col overflow-hidden`。输入列（`max-w-2xl mx-auto`）子项 `shrink-0`，空态时列在视口内垂直居中（`justify-center`），三秒面板有事实时列从顶部排布（`justify-start`），两种状态下 composer 都是**列的最后成员、不 sticky、不被裁**（D1，见 [`frontend/grill-log.md`](frontend/grill-log.md) Q11） |
 | 对象类型页（todo / note / media / idea / task / clip / bill / 自定义） | 数据区（`flex-1 min-h-0 overflow-y-auto`） | 页头固定 + 数据区内部滚动 + composer 固定在底部（`shrink-0`） |
-| 对象详情页（ObjectWorkspace，note / bill / 自定义对象） | 内容区 | 返回栏固定 + 内容区内部滚动 + composer 固定在底部（object 作用域） |
-| 详情页（media / idea / task / clip 专属视图内嵌） | 所在类型 pane 的数据区 | 同上；详情由专属视图渲染，composer 仍由 pane 底部提供 |
+| 对象详情页（ObjectWorkspace，note / bill / 自定义对象） | `DetailScaffold` 内容区 | 返回栏 + 操作条固定 + 内容区内部滚动 + composer 固定在底部（object 作用域） |
+| 详情页（media / idea / task / clip 专属视图内嵌） | `DetailScaffold` 内容区 | 同上；详情仍由专属视图渲染，composer 由 pane 底部提供 |
 | 全部对象 `objects` | **`main` 级整页滚动** | 无 composer；`main` 是滚动容器，内容自然流动 |
 | 检索页 `search` | **`main` 级整页滚动** | 保留 search 作用域 composer（底部吸附），不另加固定层 |
 | 历史页 `history` | **`main` 级整页滚动** | 无 composer（输入在此页无意义，避免布局冗余） |
@@ -171,6 +171,8 @@ export interface ScopeComposerExtras {
 
 4. **布局不变量（防回归硬检查）：**
    - 根容器 `h-screen overflow-hidden`；内容列逐段 `min-h-0`（否则 flex item 的 `min-height: auto` 会被高内容顶出视口，导致双滚动条 / composer 被剪）。
+   - **详情页只有一个滚动容器**：`DetailScaffold` 自己的内容区（`min-h-0 flex-1 overflow-y-auto`）。宿主 pane 在详情态**不得**再包一层滚动 div（P2-1 已把 App 的三条详情分支改成 `min-h-0 flex-1 overflow-y-auto > 内边距 div`，内边距 div 不滚动）。
+   - 详情页 `Esc` = 退回列表，并把焦点归还 `data-object-row="<objectId>"` 那一行（`src/utils/detailFocus.ts`）；弹层 `role="dialog"` 打开时 `Esc` 归弹层。
    - `main` 的溢出策略由视图类型决定：`capture` / 所有对象页 `overflow-hidden`（固定骨架）；`objects` / `search` / `history` / `settings` `overflow-y-auto`（整页滚动）。
    - KeepAlivePane 统一 `flex flex-col`（`.sg-view-pane:not([hidden])`）且 `flex-1 min-h-0`，内部内容才能被限制在一屏内。
    - 已删除的遗留规则：`.sg-main-grid`（旧 `min-height: calc(100vh - 56px)` 网格）与 `--sg-composer-space`（旧 sticky 补白），不要再加回来。

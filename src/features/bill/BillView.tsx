@@ -212,6 +212,7 @@ export default function BillView({
             return (
               <div
                 key={obj.object_id}
+                data-object-row={obj.object_id}
                 className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-surface-muted/60"
               >
                 <button

@@ -153,6 +153,7 @@ export default function GenericObjectView({
                 {list.map((obj) => (
                   <tr
                     key={obj.object_id}
+                    data-object-row={obj.object_id}
                     tabIndex={0}
                     onClick={() => onSelect(obj)}
                     onKeyDown={(e) => {
@@ -193,6 +194,7 @@ export default function GenericObjectView({
                   <button
                     key={obj.object_id}
                     type="button"
+                    data-object-row={obj.object_id}
                     onClick={() => onSelect(obj)}
                     className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
                   >

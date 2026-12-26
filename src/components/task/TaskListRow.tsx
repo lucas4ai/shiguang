@@ -35,6 +35,7 @@ export function TaskListRow({ obj, onSelect, onSelectPermission }: TaskListRowPr
 
   return (
     <div
+      data-object-row={obj.object_id}
       role="button"
       tabIndex={0}
       aria-label={`打开任务「${title}」，${awaiting ? '待授权，' : ''}${artifacts.length} 个产物，${logs.length} 条日志`}

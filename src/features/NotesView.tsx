@@ -150,6 +150,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
     return (
       <article
         key={obj.object_id}
+        data-object-row={obj.object_id}
         role="button"
         tabIndex={0}
         aria-label={`打开笔记「${getObjectTitle(obj)}」`}
@@ -220,6 +221,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
           <button
             key={obj.object_id}
             type="button"
+            data-object-row={obj.object_id}
             onClick={() => onSelect(obj)}
             className="block w-full px-4 py-3 text-left transition-colors hover:bg-surface-muted/60 focus-visible:bg-surface-muted/60 focus-visible:outline-none"
           >
@@ -297,6 +299,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
             return (
               <tr
                 key={obj.object_id}
+                data-object-row={obj.object_id}
                 onClick={() => onSelect(obj)}
                 className="cursor-pointer align-top transition-colors hover:bg-surface-muted/60"
               >

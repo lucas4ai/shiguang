@@ -28,6 +28,7 @@ import {
 } from '../../components/shared';
 import { MediaTile } from '../../components/media/MediaTile';
 import { MediaDetail } from '../../components/media/MediaDetail';
+import { DetailScaffold } from '../../components/shared/DetailScaffold';
 import {
   MOTION,
   useObjectView,
@@ -136,23 +137,18 @@ export default function MediaView({
   // ── Detail mode ──────────────────────────────────────────────────────────
   if (selectedObject) {
     return (
-      <div className="space-y-4">
-        <button
-          type="button"
-          onClick={onBackToList ?? (() => undefined)}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 -ml-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
-        >
-          <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
-          返回视觉列表
-        </button>
+      <DetailScaffold
+        backLabel="返回视觉列表"
+        onBack={() => onBackToList?.()}
+        objectId={selectedObject.object_id}
+        contentClassName="space-y-4"
+      >
         <MediaDetail
           obj={selectedObject}
           blobsById={blobsById}
           onMarkReviewed={onMarkReviewed}
         />
-      </div>
+      </DetailScaffold>
     );
   }
 
