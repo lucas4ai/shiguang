@@ -3,7 +3,7 @@
  * 提示条（7 天内，沿用 bill 待扣横幅风格）+ 每张卡的下一次生日/纪念日倒计时。
  * 详情走通用 ObjectWorkspace。
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   BellRing,
   Cake,
@@ -22,6 +22,8 @@ import {
 import {
   CountLine,
   EmptyState,
+  SearchInput,
+  SortSelect,
   HeaderStrip,
   MetaChip,
   ObjectPageHeader,
@@ -30,6 +32,32 @@ import {
   TagRow,
 } from '../../components/shared';
 import { TYPE_SCALE } from '../../utils/typography';
+
+export type ContactSortKey = 'updated_desc' | 'title_asc' | 'category_asc';
+
+/** Sorts contacts by the chosen key. */
+export function sortContactsBy(contacts: readonly ShiguangObject[], sortBy: ContactSortKey): ShiguangObject[] {
+  const base = [...contacts];
+  if (sortBy === 'title_asc') {
+    return base.sort((a, b) => contactTitle(a).localeCompare(contactTitle(b), 'zh-CN'));
+  }
+  if (sortBy === 'category_asc') {
+    return base.sort(
+      (a, b) =>
+        textOf(a, 'category').localeCompare(textOf(b, 'category'), 'zh-CN') ||
+        contactTitle(a).localeCompare(contactTitle(b), 'zh-CN')
+    );
+  }
+  return base.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+}
+
+export const CONTACT_SORT_OPTIONS: ReadonlyArray<{ value: ContactSortKey; label: string }> = [
+  { value: 'updated_desc', label: '最近更新' },
+  { value: 'title_asc', label: '姓名 A→Z' },
+  { value: 'category_asc', label: '按分类' },
+];
+import { filterByQuery } from '../../components/shared/SearchInput';
+import { readSortValue } from '../../components/shared/SortSelect';
 import './scopeHandler';
 
 export interface ContactViewProps {
@@ -137,9 +165,31 @@ export default function ContactView({
 }: ContactViewProps) {
   const now = new Date();
   const tzOffset = -now.getTimezoneOffset();
-  const contacts = useMemo(
+  const [sortBy, setSortBy] = useState<ContactSortKey>(() =>
+    readSortValue(CONTACT_SORT_OPTIONS, SPEC_URNS.CONTACT)
+  );
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const allContacts = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.CONTACT && !obj.deleted_at),
     [objects]
+  );
+
+  /** 页内搜索（P2-3）：姓名 / 组织 / 电话 / 分类 / 标签。 */
+  const contacts = useMemo(
+    () =>
+      [
+        ...filterByQuery(sortContactsBy(allContacts, sortBy), searchQuery, (obj) =>
+          [
+            contactTitle(obj),
+            textOf(obj, 'organization'),
+            textOf(obj, 'phone'),
+            textOf(obj, 'category'),
+            ...(Array.isArray(obj.tags) ? obj.tags : []),
+          ].join(' ')
+        ),
+      ],
+    [allContacts, searchQuery, sortBy]
   );
 
   const grouped = useMemo(() => {
@@ -222,7 +272,7 @@ export default function ContactView({
         icon={Users}
         title="联系人"
         description="人物 / 机构档案：联系方式、关系分类、生日与纪念日；生日/纪念日按 MM-DD 每年重复并派生提醒。"
-        meta={`${contacts.length} 位联系人`}
+        meta={`${allContacts.length} 位联系人`}
         actions={
           onCreate ? (
             <button
@@ -239,7 +289,7 @@ export default function ContactView({
 
       {renderBanner()}
 
-      {contacts.length === 0 ? (
+      {allContacts.length === 0 ? (
         <EmptyState
           icon={Users}
           title="还没有联系人"
@@ -270,13 +320,32 @@ export default function ContactView({
         />
       ) : (
         <div className="space-y-5">
-          <CountLine
-            total={contacts.length}
-            shown={contacts.length}
-            unit="位联系人"
-            extra={<span>{grouped.length} 个分类</span>}
-            name="contact"
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CountLine
+              total={allContacts.length}
+              shown={contacts.length}
+              unit="位联系人"
+              extra={<span>{grouped.length} 个分类</span>}
+              name="contact"
+            />
+            <div className="flex items-center gap-2">
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                ariaLabel="在联系人中搜索"
+                name="contact"
+                resultAnnouncement={`联系人：${contacts.length} 位`}
+                onClear={() => setSearchQuery('')}
+              />
+              <SortSelect
+                options={CONTACT_SORT_OPTIONS}
+                value={sortBy}
+                onChange={setSortBy}
+                ariaLabel="联系人排序方式"
+                specUrn={SPEC_URNS.CONTACT}
+              />
+            </div>
+          </div>
           {grouped.map((group) => (
             <SectionGroup key={group.category} title={group.category} count={group.items.length}>
               <div className="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-3">

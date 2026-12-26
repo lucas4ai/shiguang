@@ -4,7 +4,6 @@ import {
   CalendarDays,
   Check,
   CheckSquare,
-  ChevronDown,
   Flag,
   LayoutGrid,
   List as ListIcon,
@@ -24,10 +23,13 @@ import {
   EmptyState,
   HeaderStrip,
   ObjectPageHeader,
+  SearchInput,
   SectionGroup,
+  SortSelect,
   StatusBadge,
   ViewSwitcher,
 } from '../components/shared';
+import { filterByQuery } from '../components/shared/SearchInput';
 import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import {
   MOTION,
@@ -96,6 +98,12 @@ const VIEWS: readonly ObjectViewOption<TodoViewMode>[] = [
   { id: 'calendar', label: '日历', icon: CalendarDays },
 ];
 
+const TODO_SORT_OPTIONS: ReadonlyArray<{ value: TodoSortKey; label: string }> = [
+  { value: 'priority', label: '按优先级' },
+  { value: 'due', label: '按截止时间' },
+  { value: 'updated', label: '按最近更新' },
+];
+
 const EMPTY_COPY: Record<TodoStatusFilter, { title: string; hint: string }> = {
   all: { title: '还没有待办', hint: '在上方输入框快速添加，或去「记录」捕捉一件事，让 AI 帮你拆解。' },
   active: { title: '没有未完成的待办', hint: '所有待办都已处理完毕，享受片刻清闲。' },
@@ -155,6 +163,7 @@ export function TodoView({
     return { year: now.getFullYear(), month: now.getMonth() };
   });
 
+  const [searchQuery, setSearchQuery] = useState('');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [quickTitle, setQuickTitle] = useState('');
   const [quickPriority, setQuickPriority] = useState<TodoPriority>('normal');
@@ -201,6 +210,18 @@ export function TodoView({
     [todos, statusFilter, sortBy]
   );
 
+  /** 页内搜索（P2-3）：只过滤本页列表，与全局检索无关。 */
+  const searched = useMemo<ShiguangObject[]>(
+    () =>
+      [...filterByQuery(filtered, searchQuery, (obj) =>
+        [
+          String(obj.payload?.title ?? ''),
+          ...(Array.isArray(obj.tags) ? obj.tags : []),
+        ].join(' ')
+      )],
+    [filtered, searchQuery]
+  );
+
   /** S1.5 摘要槽事实：今天到期（本地日期，含已逾期当天之后的判断留白）。 */
   const dueTodayCount = useMemo(() => {
     const now = new Date();
@@ -237,9 +258,9 @@ export function TodoView({
     );
     return BOARD_COLUMNS.filter((col) => allowed.has(col.status)).map((col) => ({
       ...col,
-      items: filtered.filter((obj) => todoStatusOf(obj) === col.status),
+      items: searched.filter((obj) => todoStatusOf(obj) === col.status),
     }));
-  }, [filtered, statusFilter]);
+  }, [searched, statusFilter]);
 
   const emptyCopy = EMPTY_COPY[statusFilter];
   const grouped = statusFilter === 'all' || statusFilter === 'active';
@@ -332,7 +353,7 @@ export function TodoView({
   );
 
   const renderList = () => {
-    if (filtered.length === 0) {
+    if (searched.length === 0) {
       return (
         <EmptyState
           icon={ListTodo}
@@ -346,7 +367,7 @@ export function TodoView({
     const staggerFor = (index: number) => (index < 9 ? index : undefined);
 
     if (grouped) {
-      const groups = buildTodoGroups(filtered, new Date());
+      const groups = buildTodoGroups(searched, new Date());
       let flatIndex = 0;
       return (
         <div
@@ -391,7 +412,7 @@ export function TodoView({
         key={transitionKey}
         className="rounded-lg border border-line bg-surface px-1.5 py-1.5 overflow-hidden"
       >
-        {filtered.map((obj, index) => (
+        {searched.map((obj, index) => (
           <TodoRow
             key={obj.object_id}
             obj={obj}
@@ -405,7 +426,7 @@ export function TodoView({
   };
 
   const renderBoard = () => {
-    if (filtered.length === 0) {
+    if (searched.length === 0) {
       return (
         <EmptyState
           icon={LayoutGrid}
@@ -467,7 +488,7 @@ export function TodoView({
   };
 
   const renderCalendar = () => {
-    if (filtered.length === 0) {
+    if (searched.length === 0) {
       return (
         <EmptyState
           icon={CalendarDays}
@@ -480,7 +501,7 @@ export function TodoView({
     return (
       <div className="rounded-lg border border-line bg-surface p-3 sm:p-4">
         <TodoCalendar
-          todos={filtered}
+          todos={searched}
           onSelect={onSelect}
           onSetTodoStatus={onSetTodoStatus}
           cursor={calendarCursor}
@@ -491,20 +512,13 @@ export function TodoView({
   };
 
   const sortControl = viewMode !== 'calendar' && (
-    <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-      排序
-      <select
-        aria-label="待办排序方式"
-        value={sortBy}
-        onChange={(e) => handleSortChange(e.target.value as TodoSortKey)}
-        className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
-      >
-        <option value="priority">按优先级</option>
-        <option value="due">按截止时间</option>
-        <option value="updated">按最近更新</option>
-      </select>
-      <ChevronDown className="w-3.5 h-3.5 -ml-1 opacity-60 pointer-events-none" aria-hidden="true" />
-    </label>
+    <SortSelect
+      options={TODO_SORT_OPTIONS}
+      value={sortBy}
+      onChange={handleSortChange}
+      ariaLabel="待办排序方式"
+      specUrn={SPEC_URNS.TODO}
+    />
   );
 
   const activePriorityOption = PRIORITY_OPTIONS.find((opt) => opt.value === quickPriority);
@@ -553,7 +567,6 @@ export function TodoView({
         activeId={viewMode}
         onChange={setViewMode}
         ariaLabel="待办视图切换"
-        rightSlot={sortControl}
       />
 
       <UnderlineTabBar
@@ -561,11 +574,24 @@ export function TodoView({
         activeId={statusFilter}
         onChange={(id) => handleStatusChange(id as TodoStatusFilter)}
         ariaLabel="按状态筛选待办"
+        rightSlot={
+          <div className="flex items-center gap-2">
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在待办中搜索"
+              name="todo"
+              resultAnnouncement={`待办：${searched.length} 条`}
+              onClear={() => setSearchQuery('')}
+            />
+            {sortControl}
+          </div>
+        }
       />
 
       <CountLine
         total={counts.all}
-        shown={filtered.length}
+        shown={searched.length}
         unit="条待办"
         extra={overdueCount > 0 ? <span>{overdueCount} 条已逾期</span> : undefined}
         onClearFilter={statusFilter !== 'all' ? () => handleStatusChange('all') : undefined}

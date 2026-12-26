@@ -28,19 +28,27 @@ import {
   EmptyState,
   HeaderStrip,
   ObjectPageHeader,
+  SearchInput,
   SectionGroup,
   ViewSwitcher,
 } from '../../components/shared';
+import { filterByQuery } from '../../components/shared/SearchInput';
+import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
 import { MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import './scopeHandler';
 import {
   CLIP_REVIEW_FILTERS,
   buildClipsMarkdownArchive,
+  clipContentOf,
+  clipKeyPointsOf,
   clipReviewCounts,
+  clipSiteNameOf,
   groupClipsBySite,
   isClipObject,
   matchesClipReviewFilter,
-  sortClipsByCapturedDesc,
+  CLIP_SORT_OPTIONS,
+  sortClipsBy,
+  type ClipSortKey,
   type ClipReviewFilter,
 } from './clipUtils';
 import { triggerFileDownload } from '../../utils/format';
@@ -107,6 +115,8 @@ export default function ClipView({
   const { viewId, setViewId, animationKey } = useObjectView<ClipViewId>(SPEC_URNS.CLIP, VIEWS);
   const [reviewFilter, setReviewFilter] = useState<ClipReviewFilter>(readReviewFilter);
   const [groupBySite, setGroupBySite] = useState<boolean>(readGroupBySite);
+  const [sortBy, setSortBy] = useState<ClipSortKey>(() => readSortValue(CLIP_SORT_OPTIONS, SPEC_URNS.CLIP));
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     window.localStorage.setItem(FILTER_STORAGE_KEY, reviewFilter);
@@ -121,8 +131,22 @@ export default function ClipView({
   const counts = useMemo(() => clipReviewCounts(clips), [clips]);
 
   const filtered = useMemo(
-    () => sortClipsByCapturedDesc(clips.filter((obj) => matchesClipReviewFilter(obj, reviewFilter))),
-    [clips, reviewFilter]
+    () =>
+      [
+        ...filterByQuery(
+          sortClipsBy(clips.filter((obj) => matchesClipReviewFilter(obj, reviewFilter)), sortBy),
+          searchQuery,
+          (obj) =>
+            [
+              String(obj.payload?.title ?? ''),
+              clipSiteNameOf(obj),
+              clipContentOf(obj).slice(0, 400),
+              ...(clipKeyPointsOf(obj).slice(0, 10)),
+              ...(Array.isArray(obj.tags) ? obj.tags : []),
+            ].join(' ')
+        ),
+      ],
+    [clips, reviewFilter, searchQuery, sortBy]
   );
 
   const siteGroups = useMemo(() => groupClipsBySite(filtered), [filtered]);
@@ -345,6 +369,21 @@ export default function ClipView({
             ariaLabel="按回看状态筛选剪藏"
             rightSlot={
               <div className="flex items-center gap-2">
+                <SearchInput
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  ariaLabel="在剪藏中搜索"
+                  name="clip"
+                  resultAnnouncement={`剪藏：${filtered.length} 篇`}
+                  onClear={() => setSearchQuery('')}
+                />
+                <SortSelect
+                  options={CLIP_SORT_OPTIONS}
+                  value={sortBy}
+                  onChange={setSortBy}
+                  ariaLabel="剪藏排序方式"
+                  specUrn={SPEC_URNS.CLIP}
+                />
                 {exportButton}
                 {groupToggle}
               </div>

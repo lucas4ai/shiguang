@@ -25,9 +25,12 @@ import {
   EmptyState,
   HeaderStrip,
   ObjectPageHeader,
+  SearchInput,
   SectionGroup,
   ViewSwitcher,
 } from '../../components/shared';
+import { filterByQuery } from '../../components/shared/SearchInput';
+import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
 import { MediaTile } from '../../components/media/MediaTile';
 import { MediaDetail } from '../../components/media/MediaDetail';
@@ -47,7 +50,9 @@ import {
   mediaCountByKind,
   readMediaTimelineGranularity,
   saveMediaTimelineGranularity,
-  sortMediaByCapturedDesc,
+  MEDIA_SORT_OPTIONS,
+  sortMediaBy,
+  type MediaSortKey,
   type MediaKindFilter,
   type MediaTimelineGranularity,
 } from './mediaUtils';
@@ -103,6 +108,8 @@ export default function MediaView({
   });
   const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
   const [granularity, setGranularity] = useState<MediaTimelineGranularity>(readMediaTimelineGranularity);
+  const [sortBy, setSortBy] = useState<MediaSortKey>(() => readSortValue(MEDIA_SORT_OPTIONS, SPEC_URNS.MEDIA));
+  const [searchQuery, setSearchQuery] = useState('');
 
   const { viewId, setViewId, animationKey } = useObjectView(SPEC_URNS.MEDIA, VIEWS);
 
@@ -113,9 +120,22 @@ export default function MediaView({
 
   const counts = useMemo(() => mediaCountByKind(mediaList), [mediaList]);
 
+  /** 页内搜索（P2-3）：命中标题 / 文件名 / OCR / caption（不碰全局检索）。 */
   const filtered = useMemo(
-    () => sortMediaByCapturedDesc(mediaList.filter((obj) => matchesKindFilter(obj, kindFilter))),
-    [mediaList, kindFilter]
+    () =>
+      filterByQuery(
+        sortMediaBy(mediaList.filter((obj) => matchesKindFilter(obj, kindFilter)), sortBy),
+        searchQuery,
+        (obj) =>
+          [
+            String(obj.payload?.title ?? ''),
+            String(obj.payload?.caption ?? ''),
+            String(obj.payload?.ocr_text ?? ''),
+            ...(Array.isArray(obj.payload?.text ?? []) ? (obj.payload.text as string[]) : []),
+            ...(Array.isArray(obj.tags) ? obj.tags : []),
+          ].join(' ')
+      ),
+    [mediaList, kindFilter, searchQuery, sortBy]
   );
 
   /** S3 筛选条统一 `UnderlineTabBar`：计数为 0 的类型仍可见但不可选。 */
@@ -359,6 +379,25 @@ export default function MediaView({
         activeId={kindFilter}
         onChange={(id) => setKindFilter(id as MediaKindFilter)}
         ariaLabel="按类型筛选视觉"
+        rightSlot={
+          <div className="flex items-center gap-2">
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在视觉中搜索"
+              name="media"
+              resultAnnouncement={`视觉：${filtered.length} 个`}
+              onClear={() => setSearchQuery('')}
+            />
+            <SortSelect
+              options={MEDIA_SORT_OPTIONS}
+              value={sortBy}
+              onChange={setSortBy}
+              ariaLabel="视觉排序方式"
+              specUrn={SPEC_URNS.MEDIA}
+            />
+          </div>
+        }
       />
 
       <CountLine

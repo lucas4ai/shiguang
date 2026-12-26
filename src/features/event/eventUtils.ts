@@ -69,6 +69,28 @@ export function groupEventsByTime(
   return { today, upcoming, past };
 }
 
+export type EventSortKey = 'start_asc' | 'updated_desc' | 'title_asc';
+
+/** Sorts events by the chosen key (default = start time ascending, event 主维度）。 */
+export function sortEventsBy(events: readonly ShiguangObject[], sortBy: EventSortKey): ShiguangObject[] {
+  if (sortBy === 'start_asc') return sortEventsAsc([...events]);
+  const base = [...events];
+  if (sortBy === 'title_asc') {
+    return base.sort(
+      (a, b) =>
+        String(a.payload?.title ?? '').localeCompare(String(b.payload?.title ?? ''), 'zh-CN') ||
+        b.updated_at.localeCompare(a.updated_at)
+    );
+  }
+  return base.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+}
+
+export const EVENT_SORT_OPTIONS: ReadonlyArray<{ value: EventSortKey; label: string }> = [
+  { value: 'start_asc', label: '按开始时间' },
+  { value: 'updated_desc', label: '最近更新' },
+  { value: 'title_asc', label: '标题 A→Z' },
+];
+
 export function sortEventsAsc(objects: readonly ShiguangObject[]): ShiguangObject[] {
   return [...objects].sort((a, b) => {
     const at = eventStartDate(a)?.getTime() ?? Number.MAX_SAFE_INTEGER;

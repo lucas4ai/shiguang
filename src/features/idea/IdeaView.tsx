@@ -13,7 +13,15 @@ import { UnderlineTabBar } from '../../components/UnderlineTabBar';
 import { IdeaCard } from '../../components/idea/IdeaCard';
 import { IdeaDetailView } from '../../components/idea/IdeaDetailView';
 import { IdeaListRow } from '../../components/idea/IdeaListRow';
-import { CountLine, EmptyState, HeaderStrip, ViewSwitcher } from '../../components/shared';
+import {
+  CountLine,
+  EmptyState,
+  HeaderStrip,
+  SearchInput,
+  SortSelect,
+  ViewSwitcher,
+} from '../../components/shared';
+import { filterByQuery } from '../../components/shared/SearchInput';
 import { useObjectView, type ObjectViewOption } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
 import {
@@ -31,6 +39,11 @@ import { TYPE_SCALE } from '../../utils/typography';
 type IdeaViewId = 'cards' | 'list';
 type MaturityFilter = 'all' | IdeaMaturity;
 type SortKey = 'updated' | 'created';
+
+const IDEA_SORT_OPTIONS: ReadonlyArray<{ value: SortKey; label: string }> = [
+  { value: 'updated', label: '按最近更新' },
+  { value: 'created', label: '按创建时间' },
+];
 
 export interface IdeaViewProps {
   objects: ShiguangObject[];
@@ -123,6 +136,7 @@ export default function IdeaView({
   const { viewId, setViewId, animationKey } = useObjectView<IdeaViewId>(SPEC_URNS.IDEA, VIEWS);
   const [filter, setFilter] = useState<MaturityFilter>(readFilter);
   const [sort, setSort] = useState<SortKey>(readSort);
+  const [searchQuery, setSearchQuery] = useState('');
   const [columns, setColumns] = useState<IdeaColumnCount>(readIdeaColumns);
   const [compact, setCompact] = useState<boolean>(readIdeaCompact);
 
@@ -168,8 +182,18 @@ export default function IdeaView({
     const list = ideas.filter(
       (obj) => filter === 'all' || normalizeIdeaMaturity(obj.payload.status) === filter
     );
-    return sortIdeasForFlow(list, sort);
-  }, [ideas, filter, sort]);
+    // 页内搜索（P2-3）：标题 / 正文 / 触发场景 / 标签。
+    return [
+      ...filterByQuery(sortIdeasForFlow(list, sort), searchQuery, (obj) =>
+        [
+          String(obj.payload?.title ?? ''),
+          String(obj.payload?.content ?? ''),
+          String(obj.payload?.trigger_context ?? ''),
+          ...(Array.isArray(obj.tags) ? obj.tags : []),
+        ].join(' ')
+      ),
+    ];
+  }, [ideas, filter, sort, searchQuery]);
 
   const selected =
     selectedObjectId != null ? (ideas.find((o) => o.object_id === selectedObjectId) ?? null) : null;
@@ -234,18 +258,13 @@ export default function IdeaView({
   );
 
   const sortControl = (
-    <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-      排序
-      <select
-        aria-label="灵感排序方式"
-        value={sort}
-        onChange={(e) => setSort(e.target.value === 'created' ? 'created' : 'updated')}
-        className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
-      >
-        <option value="updated">按最近更新</option>
-        <option value="created">按创建时间</option>
-      </select>
-    </label>
+    <SortSelect
+      options={IDEA_SORT_OPTIONS}
+      value={sort}
+      onChange={setSort}
+      ariaLabel="灵感排序方式"
+      specUrn={SPEC_URNS.IDEA}
+    />
   );
 
   const renderList = () => {
@@ -399,6 +418,14 @@ export default function IdeaView({
             ariaLabel="按成熟度筛选灵感"
             rightSlot={
               <div className="flex items-center gap-3">
+                <SearchInput
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  ariaLabel="在灵感中搜索"
+                  name="idea"
+                  resultAnnouncement={`灵感：${filtered.length} 条`}
+                  onClear={() => setSearchQuery('')}
+                />
                 {viewId === 'cards' && flowControls}
                 {sortControl}
               </div>

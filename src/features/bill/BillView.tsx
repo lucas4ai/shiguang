@@ -16,6 +16,7 @@ import {
   EmptyState,
   HeaderStrip,
   MetaChip,
+  SearchInput,
   ObjectPageHeader,
   StatusBadge,
   TagRow,
@@ -27,9 +28,13 @@ import {
   billStatusOf,
   formatBillDueMeta,
   formatMoney,
-  sortBillsByDue,
+  BILL_SORT_OPTIONS,
+  sortBillsBy,
+  type BillSortKey,
 } from './billUtils';
 import { computeBillStats, formatMoneyByCurrency } from './billStats';
+import { filterByQuery } from '../../components/shared/SearchInput';
+import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
 
 export interface BillViewProps {
   objects: ShiguangObject[];
@@ -61,12 +66,33 @@ export default function BillView({
   const [quickSaving, setQuickSaving] = useState(false);
   const [quickError, setQuickError] = useState<string | null>(null);
 
+  const [sortBy, setSortBy] = useState<BillSortKey>(() => readSortValue(BILL_SORT_OPTIONS, SPEC_URNS.BILL));
+  const [searchQuery, setSearchQuery] = useState('');
+
   const bills = useMemo(
     () =>
-      sortBillsByDue(
-        objects.filter((obj) => obj.spec_urn === SPEC_URNS.BILL && !obj.deleted_at)
+      sortBillsBy(
+        objects.filter((obj) => obj.spec_urn === SPEC_URNS.BILL && !obj.deleted_at),
+        sortBy
       ),
-    [objects]
+    [objects, sortBy]
+  );
+
+  /** 页内搜索（P2-3）：名称 / 分类 / 账户 / 计费周期 / 标签。 */
+  const visibleBills = useMemo(
+    () =>
+      [
+        ...filterByQuery(bills, searchQuery, (obj) =>
+          [
+            String(obj.payload?.title ?? ''),
+            String(obj.payload?.category ?? ''),
+            String(obj.payload?.account ?? ''),
+            String(obj.payload?.billing_cycle ?? ''),
+            ...(Array.isArray(obj.tags) ? obj.tags : []),
+          ].join(' ')
+        ),
+      ],
+    [bills, searchQuery]
   );
 
   // 不冻结：keep-alive 面板不会重挂载，每次渲染都取当前时间。
@@ -194,7 +220,7 @@ export default function BillView({
     return (
       <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
         <div className="divide-y divide-line/60">
-          {bills.map((obj) => {
+          {visibleBills.map((obj) => {
             const status = billStatusOf(obj);
             const amount = billAmountOf(obj);
             const currency =
@@ -352,7 +378,28 @@ export default function BillView({
         </form>
       )}
 
-      {bills.length > 0 && <CountLine total={bills.length} shown={bills.length} unit="笔账单" name="bill" />}
+      {bills.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CountLine total={bills.length} shown={visibleBills.length} unit="笔账单" name="bill" />
+          <div className="flex items-center gap-2">
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在账单中搜索"
+              name="bill"
+              resultAnnouncement={`账单：${visibleBills.length} 笔`}
+              onClear={() => setSearchQuery('')}
+            />
+            <SortSelect
+              options={BILL_SORT_OPTIONS}
+              value={sortBy}
+              onChange={setSortBy}
+              ariaLabel="账单排序方式"
+              specUrn={SPEC_URNS.BILL}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="min-w-0">{renderList()}</div>
     </div>

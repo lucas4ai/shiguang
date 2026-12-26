@@ -261,6 +261,31 @@ export function groupMediaByGranularity(
 }
 
 /** Newest-first ordering by captured timestamp, then updated_at. */
+export type MediaSortKey = 'captured_desc' | 'updated_desc' | 'title_asc';
+
+/** Sorts media by the chosen key (default = newest captured first). */
+export function sortMediaBy(
+  list: readonly ShiguangObject[],
+  sortBy: MediaSortKey
+): ShiguangObject[] {
+  const base = [...list];
+  if (sortBy === 'title_asc') {
+    return base.sort((a, b) =>
+      String(a.payload?.title ?? '').localeCompare(String(b.payload?.title ?? ''), 'zh-CN') ||
+      b.updated_at.localeCompare(a.updated_at)
+    );
+  }
+  const inner = sortMediaByCapturedDesc(base);
+  if (sortBy === 'captured_desc') return inner;
+  return inner.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+}
+
+export const MEDIA_SORT_OPTIONS: ReadonlyArray<{ value: MediaSortKey; label: string }> = [
+  { value: 'captured_desc', label: '最新拍摄' },
+  { value: 'updated_desc', label: '最近更新' },
+  { value: 'title_asc', label: '标题 A→Z' },
+];
+
 export function sortMediaByCapturedDesc(list: readonly ShiguangObject[]): ShiguangObject[] {
   const next = [...list];
   next.sort((a, b) => {

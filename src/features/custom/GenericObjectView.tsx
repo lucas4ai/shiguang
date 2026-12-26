@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Boxes, LayoutGrid, Plus, Table2 } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import {
@@ -7,10 +7,14 @@ import {
   HeaderStrip,
   MetaChip,
   ObjectPageHeader,
+  SearchInput,
+  SortSelect,
   StatusBadge,
   TagRow,
   ViewSwitcher,
 } from '../../components/shared';
+import { filterByQuery } from '../../components/shared/SearchInput';
+import { readSortValue, type SortOption } from '../../components/shared/SortSelect';
 import { MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { buildSchemaFormModel, type SchemaField } from '../../utils/schemaForm';
 import { TYPE_SCALE } from '../../utils/typography';
@@ -28,6 +32,17 @@ export interface GenericObjectViewProps {
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
   onGoCapture?: () => void;
+}
+
+/** 按配方字段生成的排序选项：date/datetime → 时间，money/number → 数值，其余 → 标题。 */
+function sortOptionsFor(fields: SchemaField[]): Array<SortOption<string>> {
+  const options: Array<SortOption<string>> = [{ value: 'updated_desc', label: '最近更新' }];
+  const dateField = fields.find((f) => f.kind === 'date' || f.kind === 'datetime');
+  if (dateField) options.push({ value: `field:${dateField.key}`, label: `按${dateField.label}` });
+  const numberField = fields.find((f) => f.kind === 'money' || f.kind === 'number');
+  if (numberField) options.push({ value: `field:${numberField.key}`, label: `按${numberField.label}` });
+  options.push({ value: 'title_asc', label: '标题 A→Z' });
+  return options;
 }
 
 function emptyValueText(value: unknown): string {
@@ -74,6 +89,48 @@ export default function GenericObjectView({
     [objects, specUrn]
   );
 
+  // P2-3 / P2-5：任意新配方即刻有页内搜索与统一排序（键 `shiguang_sort_<specUrn>`）。
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<string>(() => readSortValue(sortOptionsFor(fields), specUrn));
+  const sortOptions = useMemo(() => sortOptionsFor(fields), [fields]);
+
+  const sortedList = useMemo(() => {
+    const next = [...list];
+    if (sortBy === 'title_asc') {
+      return next.sort((a, b) =>
+        String(a.payload?.title ?? '').localeCompare(String(b.payload?.title ?? ''), 'zh-CN')
+      );
+    }
+    if (sortBy.startsWith('field:')) {
+      const key = sortBy.slice('field:'.length);
+      const numeric = fields.find((f) => f.key === key && (f.kind === 'money' || f.kind === 'number'));
+      return next.sort((a, b) => {
+        const va = a.payload?.[key];
+        const vb = b.payload?.[key];
+        if (numeric) return Number(vb ?? 0) - Number(va ?? 0);
+        return String(vb ?? '').localeCompare(String(va ?? ''), 'zh-CN');
+      });
+    }
+    return next.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }, [list, sortBy, fields]);
+
+  const visible = useMemo(
+    () =>
+      [
+        ...filterByQuery(sortedList, searchQuery, (obj) =>
+          [
+            String(obj.payload?.title ?? ''),
+            ...fields.map((field) => {
+              const value = obj.payload?.[field.key];
+              return Array.isArray(value) ? value.join(' ') : String(value ?? '');
+            }),
+            ...(Array.isArray(obj.tags) ? obj.tags : []),
+          ].join(' ')
+        ),
+      ],
+    [sortedList, searchQuery, fields]
+  );
+
   return (
     <div className="space-y-5">
       <ObjectPageHeader
@@ -108,7 +165,26 @@ export default function GenericObjectView({
         ariaLabel={`${title}视图切换`}
       />
 
-      <CountLine total={list.length} shown={list.length} unit="条" name="custom" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <CountLine total={list.length} shown={visible.length} unit="条" name="custom" />
+        <div className="flex items-center gap-2">
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            ariaLabel={`在${title}中搜索`}
+            name="custom"
+            resultAnnouncement={`${title}：${visible.length} 条`}
+            onClear={() => setSearchQuery('')}
+          />
+          <SortSelect
+            options={sortOptions}
+            value={sortBy}
+            onChange={setSortBy}
+            ariaLabel={`${title}排序方式`}
+            specUrn={specUrn}
+          />
+        </div>
+      </div>
 
       <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {list.length === 0 ? (
@@ -160,7 +236,7 @@ export default function GenericObjectView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
-                {list.map((obj) => (
+                {visible.map((obj) => (
                   <tr
                     key={obj.object_id}
                     data-object-row={obj.object_id}
@@ -198,7 +274,7 @@ export default function GenericObjectView({
         ) : (
           <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
             <div className="divide-y divide-line/60">
-              {list.map((obj) => {
+              {visible.map((obj) => {
                 const statusRaw = obj.payload?.status;
                 return (
                   <button

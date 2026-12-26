@@ -3,6 +3,8 @@ import { ArrowUpDown, LayoutGrid, List, Pin, Table2 } from 'lucide-react';
 import { SPEC_URNS, type BlobRecord, type NoteStatus, type ShiguangObject } from '@shiguang/core';
 import { formatShortTime, getObjectTitle, NOTE_STATUS_LABELS } from '../utils/format';
 import { CountLine } from '../components/shared/HeaderStrip';
+import { SortSelect } from '../components/shared/SortSelect';
+import { SearchInput, filterByQuery } from '../components/shared/SearchInput';
 import {
   NOTE_SORT_OPTIONS,
   collectNoteFacets,
@@ -101,6 +103,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
   const [sort, setSort] = useState<NoteSortKey>(loadNoteSort);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [tagFilter, setTagFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     saveNoteViewMode(viewMode);
@@ -129,15 +132,20 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
     }
   }, [tagFilter, facets.tags]);
 
-  const notes = useMemo(
-    () =>
-      filterAndSortNotes(noteObjects, {
-        sort,
-        category: categoryFilter,
-        tag: tagFilter,
+  const notes = useMemo(() => {
+    const filtered = filterAndSortNotes(noteObjects, {
+      sort,
+      category: categoryFilter,
+      tag: tagFilter,
+    });
+    // 页内搜索（P2-3）：只过滤本页列表（标题 / 摘要 / 分类 / 标签）。
+    return [
+      ...filterByQuery(filtered, searchQuery, (obj) => {
+        const meta = getNoteMeta(obj);
+        return [getObjectTitle(obj), meta.preview, meta.category, meta.tags.join(' ')].join(' ');
       }),
-    [noteObjects, sort, categoryFilter, tagFilter]
-  );
+    ];
+  }, [noteObjects, sort, categoryFilter, tagFilter, searchQuery]);
 
   const hasActiveFilter = categoryFilter !== 'all' || tagFilter !== 'all';
   const resetFilters = () => {
@@ -427,21 +435,21 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
               ))}
             </select>
           )}
-          <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-            排序
-            <select
-              aria-label="笔记排序方式"
-              value={sort}
-              onChange={(e) => setSort(e.target.value as NoteSortKey)}
-              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
-            >
-              {NOTE_SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            ariaLabel="在笔记中搜索"
+            name="note"
+            resultAnnouncement={`笔记：${notes.length} 篇`}
+            onClear={() => setSearchQuery('')}
+          />
+          <SortSelect
+            options={NOTE_SORT_OPTIONS}
+            value={sort}
+            onChange={setSort}
+            ariaLabel="笔记排序方式"
+            specUrn={SPEC_URNS.NOTE}
+          />
         </div>
       </div>
 

@@ -22,6 +22,8 @@ import {
   EmptyState,
   HeaderStrip,
   MetaChip,
+  SearchInput,
+  SortSelect,
   ObjectPageHeader,
   SectionGroup,
   StatusBadge,
@@ -30,6 +32,8 @@ import {
 import { useObjectView, type ObjectViewOption } from '../../design';
 import { TYPE_SCALE } from '../../utils/typography';
 import { dayKeyOf } from '../todo/todoDates';
+import { filterByQuery } from '../../components/shared/SearchInput';
+import { readSortValue } from '../../components/shared/SortSelect';
 import {
   Calendar,
   type CalendarCursor,
@@ -48,7 +52,9 @@ import {
   formatEventTimeRange,
   groupEventsByTime,
   isEventAllDay,
-  sortEventsAsc,
+  EVENT_SORT_OPTIONS,
+  sortEventsBy,
+  type EventSortKey,
   summarizeEventAttendees,
   type EventAttendeeSummary,
 } from './eventUtils';
@@ -280,9 +286,28 @@ export default function EventView({
 }: EventViewProps) {
   const { viewId, setViewId, animationKey } = useObjectView<EventViewId>(SPEC_URNS.EVENT, VIEWS);
   const now = new Date();
-  const events = useMemo(
+  const [sortBy, setSortBy] = useState<EventSortKey>(() => readSortValue(EVENT_SORT_OPTIONS, SPEC_URNS.EVENT));
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const allEvents = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.EVENT && !obj.deleted_at),
     [objects]
+  );
+
+  /** 页内搜索（P2-3）：标题 / 地点 / 备注 / 标签。 */
+  const events = useMemo(
+    () =>
+      [
+        ...filterByQuery(sortEventsBy(allEvents, sortBy), searchQuery, (obj) =>
+          [
+            String(obj.payload?.title ?? ''),
+            String(obj.payload?.location ?? ''),
+            String(obj.payload?.notes ?? ''),
+            ...(Array.isArray(obj.tags) ? obj.tags : []),
+          ].join(' ')
+        ),
+      ],
+    [allEvents, searchQuery, sortBy]
   );
 
   // P1-8 marks: bill due badges + reminder dots share the calendar cells.
@@ -522,7 +547,7 @@ export default function EventView({
         icon={CalendarDays}
         title="日程"
         description="按时间区间管理日程与事件：今天 / 即将 / 已过分组 + 月历落格，点条目进入详情。"
-        meta={`${sortEventsAsc(events).length} 条日程`}
+        meta={`${events.length} 条日程`}
         actions={
           <div className="flex items-center gap-2">
             <ViewSwitcher
@@ -561,7 +586,7 @@ export default function EventView({
         />
       )}
 
-      {events.length === 0 ? (
+      {allEvents.length === 0 ? (
         <EmptyState
           icon={CalendarDays}
           title="还没有日程"
@@ -592,7 +617,26 @@ export default function EventView({
         />
       ) : (
         <>
-          <CountLine total={events.length} shown={events.length} unit="条日程" name="event" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CountLine total={allEvents.length} shown={events.length} unit="条日程" name="event" />
+            <div className="flex items-center gap-2">
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                ariaLabel="在日程中搜索"
+                name="event"
+                resultAnnouncement={`日程：${events.length} 条`}
+                onClear={() => setSearchQuery('')}
+              />
+              <SortSelect
+                options={EVENT_SORT_OPTIONS}
+                value={sortBy}
+                onChange={setSortBy}
+                ariaLabel="日程排序方式"
+                specUrn={SPEC_URNS.EVENT}
+              />
+            </div>
+          </div>
           <div key={`${animationKey}-${viewId}`} className="min-w-0">
             {viewId === 'calendar' ? renderCalendarView() : renderListView()}
           </div>
