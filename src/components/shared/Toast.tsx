@@ -56,7 +56,11 @@ interface ToastCardProps {
   onSaveFeedback?: ToastHostProps['onSaveFeedback'];
 }
 
-function ToastCard({
+/**
+ * 单条结果卡（P0-11 重建的可访问性形态）。P1-3 起同时也被内嵌结果条
+ * `ResultDock` 复用（同一份状态、同一套撤销/查看/反馈回调），所以导出。
+ */
+export function ToastCard({
   toast,
   isLast = false,
   onExpire,
@@ -169,9 +173,19 @@ function ToastCard({
           >
           {hasLines ? (
             <div className="space-y-1.5" data-toast-lines>
+              {/* P1-11 ②：一条分组结果条 —— 顶层结论行（含「原件已保存」）
+                  与分组行同卡呈现，不再另有第二条通知。 */}
+              {toast.text && (
+                <p
+                  data-toast-headline
+                  className="text-[13px] leading-relaxed text-ink-secondary break-words"
+                >
+                  {toast.text.length > 120 ? `${toast.text.slice(0, 119)}…` : toast.text}
+                </p>
+              )}
               {lineGroups.map((group) => (
                 <div key={group.action} data-toast-line-group={group.action} className="space-y-1">
-                  <p data-toast-line-group-label className="text-[11px] font-semibold text-ink">
+                  <p data-toast-line-group-label className="text-[13px] font-semibold text-ink">
                     {group.label}：
                   </p>
                   {group.lines.map((line) => (
@@ -179,7 +193,7 @@ function ToastCard({
                       key={`${line.objectId ?? line.specLabel}-${line.text.slice(0, 8)}`}
                       data-toast-line
                       data-toast-line-action={line.action}
-                      className="flex items-start gap-2 text-xs leading-relaxed"
+                      className="flex items-start gap-2 text-[13px] leading-relaxed"
                     >
                       <div className="min-w-0 flex-1 break-words">
                         <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[10px] text-ink-secondary">

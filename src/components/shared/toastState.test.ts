@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MAX_VISIBLE_TOAST_LINES,
   appendToast,
+  appendToastWithPin,
   groupToastLines,
   removeToast,
   removeToastLine,
@@ -117,4 +118,43 @@ test('groupToastLines groups by action in canonical order with per-group overflo
   assert.equal(capped[0]!.lines.length, MAX_VISIBLE_TOAST_LINES);
   assert.equal(capped[0]!.hiddenCount, 2);
   assert.deepEqual(groupToastLines([]), []);
+});
+
+test('appendToastWithPin keeps pinned undo batches when new notices overflow (P1-3)', () => {
+  type P = T & { pinned: boolean };
+  const pinnedBatch: P = { id: 'undo-1', text: '已新建 2 条', pinned: true };
+  const notice1: P = { id: 'n1', text: 'notice', pinned: false };
+  const notice2: P = { id: 'n2', text: 'notice', pinned: false };
+  const notice3: P = { id: 'n3', text: 'notice', pinned: false };
+  const notice4: P = { id: 'n4', text: 'notice', pinned: false };
+  const start: P[] = [pinnedBatch, notice1, notice2, notice3];
+  const { list, dropped } = appendToastWithPin<P>(start, notice4, (t) => t.pinned);
+  // 4 条上限：新通知进来挤掉最旧的非撤销通知，pinned 批次永不丢。
+  assert.deepEqual(list.map((t) => t.id), ['undo-1', 'n2', 'n3', 'n4']);
+  assert.deepEqual(dropped.map((t) => t.id), ['n1']);
+});
+
+test('appendToastWithPin drops only non-pinned toasts and keeps canonical order', () => {
+  type P = T & { pinned: boolean };
+  const items: P[] = [
+    { id: 'p1', text: 'batch1', pinned: true },
+    { id: 'a', text: 'a', pinned: false },
+    { id: 'b', text: 'b', pinned: false },
+  ];
+  const incoming: P = { id: 'c', text: 'c', pinned: false };
+  const { list, dropped } = appendToastWithPin<P>(items, incoming, (t) => t.pinned, 3);
+  assert.deepEqual(dropped.map((t) => t.id), ['a']);
+  assert.deepEqual(list.map((t) => t.id), ['p1', 'b', 'c']);
+});
+
+test('appendToastWithPin returns everything when all toasts are pinned', () => {
+  type P = T & { pinned: boolean };
+  const items: P[] = [
+    { id: 'p1', text: 'b1', pinned: true },
+    { id: 'p2', text: 'b2', pinned: true },
+  ];
+  const incoming: P = { id: 'p3', text: 'b3', pinned: true };
+  const { list, dropped } = appendToastWithPin<P>(items, incoming, (t) => t.pinned, 2);
+  assert.deepEqual(dropped, []);
+  assert.deepEqual(list.map((t) => t.id), ['p1', 'p2', 'p3']);
 });

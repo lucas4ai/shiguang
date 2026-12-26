@@ -127,6 +127,7 @@ import { applySpecCreationDefaults } from './utils/objectDefaults';
 import { ProgressiveSidebar, type SidebarNavItem } from './components/ProgressiveSidebar';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
+import { HomeDigestPanel } from './features/home/HomeDigestPanel';
 import {
   ScopeComposer,
   buildMergeTargetOps,
@@ -142,7 +143,8 @@ import {
   resolveScopeTarget,
   runScopeActionHandlers,
   ToastHost,
-  appendToast,
+  ResultDock,
+  appendToastWithPin,
   removeToast,
   removeToastLine,
   type ScopeActionContext,
@@ -230,7 +232,7 @@ import {
   getSpecLabel,
   triggerFileDownload,
 } from './utils/format';
-import {
+import { buildAnswerEvidenceRows } from './utils/answerEvidence';import {
   AI_DEBUG_LOGS_META_KEY,
   REJECT_AUTO_NOTE,
   createDebugLogRecorder,
@@ -548,6 +550,9 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   /** Bottom-right toast stack (replaces the old top notice banner). */
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  /** P1-3：pushToast 需要在一次更新里读到最新列表（pinned 判定），镜像 ref。 */
+  const toastsRef = useRef<ToastItem[]>([]);
+  toastsRef.current = toasts;
   /** Active 30s undo batches keyed by their toast id (removed = accepted). */
   const undoBatchesRef = useRef<Map<string, UndoBatch>>(new Map());
   /** Last submitted composer handle so「拒绝」can restore its draft text/blobs. */
@@ -610,6 +615,12 @@ export default function App() {
    * 切换作用域 / 新一次提问时自动清空。
    */
   const [scopeAnswer, setScopeAnswer] = useState<AnswerCardState | null>(null);
+
+  /**
+   * P1-1：首页三秒面板的「到点提醒」重读信号。每次 `refreshState` 后 +1，
+   * 驱动 `HomeDigestPanel` 从服务端重读 `listDueReminders`（只读、不 ack）。
+   */
+  const [homeDigestReloadKey, setHomeDigestReloadKey] = useState(0);
 
   /**
    * ADR-019：视觉通道是否启用。`false` 时 composer 会预先标出「图片不可读」，
@@ -700,7 +711,18 @@ export default function App() {
         ...toast,
         id: toast.id ?? randomId('toast'),
       };
-      setToasts((prev) => appendToast(prev, item).list);
+      // P1-3 ①：撤销窗口内的批次（pushToast 前已 set 进 undoBatchesRef）
+      // 被 pin 住——`appendToastWithPin` 溢出时只丢非撤销类通知，批次不
+      // 被新通知挤掉（结果条常驻）；`dropped` 仍同步清理撤销批次（旧行为）。
+      const pinned = (pending: ToastItem) => undoBatchesRef.current.has(pending.id);
+      const { list, dropped } = appendToastWithPin(
+        // undoBatchesRef 变化不触发重渲染，读 ref 是安全的（与旧行为一致）。
+        toastsRef.current,
+        item,
+        pinned
+      );
+      for (const gone of dropped) undoBatchesRef.current.delete(gone.id);
+      setToasts(list);
     },
     []
   );
@@ -840,7 +862,9 @@ export default function App() {
     [aiDebugLogs]
   );
 
-  /** Toast expiry / dismiss / overflow silently accepts pending undo batches. */
+  /** Toast expiry / dismiss / overflow silently accepts pending undo batches.
+   * P1-3：pinned（撤销窗口内）的批次不再被溢出丢弃（appendToastWithPin），
+   * 所以这里只剩 expiry / dismiss / 显式移除三条路径会清 undoBatchesRef。 */
   useEffect(() => {
     const live = new Set(toasts.map((toast) => toast.id));
     for (const id of Array.from(undoBatchesRef.current.keys())) {
@@ -871,6 +895,8 @@ export default function App() {
     setSyncOps(ops);
     setSnapshots(snaps);
     setSearchDocs(docs);
+    // P1-1：数据可能刚被提醒/结算/AI 写过 → 首页三秒面板重读到点清单（只读）。
+    setHomeDigestReloadKey((k) => k + 1);
     if (ops.length > 0) {
       setLastHLC(ops[0].hlc);
     }
@@ -1116,6 +1142,15 @@ export default function App() {
    * 必须归入 main 级滚动，否则内容会被 overflow-hidden 剪掉。
    */
   const isFixedSkeletonView = isObjectView && view !== 'objects';
+  /**
+   * P1-3：撤销窗口内的批次 id 集合 —— 首页结果条（ResultDock）内嵌它们，
+   * 右下角浮层隐藏对应卡；30s 后批次从 undoBatchesRef 过期清除，
+   * 结果条与浮层自动回到单一呈现。
+   */
+  const dockToastIds = useMemo(
+    () => new Set(Array.from(undoBatchesRef.current.keys())),
+    [toasts]
+  );
   const selectedObject = selectedObjectId ? objectsById[selectedObjectId] ?? null : null;
   const workspaceObject = isObjectView ? selectedObject : null;
   const workspaceOpCount = useMemo(
@@ -3405,7 +3440,8 @@ export default function App() {
         ),
       };
       await patchAgentTarget(created, taskPatch, [], '任务执行完成');
-      await refreshState();
+      // P1-11 ③：不再在这里刷新——函数末尾已有一次全量 refreshState，
+      // 一次提交收敛为 1 次全量刷新（此前长任务路径会刷新两次）。
       debugRecorder?.noteStep(
         `任务对象化：创建 task「${preTaskPlan.title}」→ ${plan.stopReason}`
       );
@@ -3904,9 +3940,17 @@ export default function App() {
         }
       }
       await writeReferenceRelations(text, outcome.affectedIds);
+      // P1-11 ②：「已完成 AI 处理：…」与「已保存原件。」统一为一条分组
+      // 结果条 —— 成功路径在组尾补一句原件存档事实，不再暗示需要第二条通知。
+      const unifiedMessage =
+        outcome.kind === 'error'
+          ? outcome.message
+          : `${outcome.message}${
+              /原件已保存/.test(outcome.message) ? '' : '（原件已保存，可回溯）'
+            }`;
       await notifyBatchOutcome(
         outcome.kind,
-        outcome.message,
+        unifiedMessage,
         outcome.affectedIds[0] ?? null,
         outcome.lines
       );
@@ -5066,10 +5110,93 @@ export default function App() {
   const currentNavLabel = findNavEntry(view)?.label ?? '记录';
   const CurrentNavIcon = findNavEntry(view)?.icon ?? Layers;
 
+  /** P1-1：首页「今天要处理的」行的主动作 —— 待办「完成」。 */
+  const handleDigestCompleteTodo = useCallback(
+    (obj: ShiguangObject) => handleSetTodoStatus(obj, 'done'),
+    [handleSetTodoStatus]
+  );
+
+  /** P1-1：首页「今天要处理的」行的主动作 —— 账单「标记已付」（30s 可拒绝）。 */
+  const handleDigestPayBill = useCallback(
+    (obj: ShiguangObject) => {
+      const batch = createUndoBatch({ id: randomId('undo'), text: '', blobs: [] });
+      void (async () => {
+        await recordUndoRelationSnapshot(repository, batch);
+        await recordUndoObjectBefore(repository, batch, obj.object_id);
+        const patch = buildBillPaidPatch(obj, new Date());
+        await applyHumanFieldPatchBatch(obj, {
+          status: patch.status,
+          due_at: patch.due_at,
+        }, batch);
+        await finalizeUndoBatch(repository, batch);
+        undoBatchesRef.current.set(batch.id, batch);
+        const dueText = patch.due_at ? `，下次扣款日 ${patch.due_at}` : '（一次性账单）';
+        pushToast({
+          id: batch.id,
+          kind: 'info',
+          text: `已将「${getObjectTitle(obj)}」标记已付${dueText}。`,
+          durationMs: UNDO_WINDOW_MS,
+          rejectable: true,
+          objectId: obj.object_id,
+        });
+      })().catch((err) => {
+        pushToast({
+          kind: 'error',
+          text: `标记已付失败：${err instanceof Error ? err.message : String(err)}`,
+          durationMs: 6000,
+        });
+      });
+    },
+    [applyHumanFieldPatchBatch, pushToast]
+  );
+
+  /**
+   * P1-2 ③：依据行整行点击 → openObjectById + 目标详情高亮命中字段。
+   *
+   * 高亮走 ObjectWorkspace 已有的 `#workspace-field-<key>` 锚点（不修改
+   * ObjectWorkspace 本体，跨轨道零冲突）：导航后短暂窗口内找到第一个命中
+   * 字段行，`scrollIntoView` + 内联描边（2s 后还原）；字段不在通用字段栈
+   * （hero 字段）时静默跳过——导航本身已经到达目标对象。
+   */
+  const openObjectWithCitationFields = useCallback(
+    (objectId: string, fields?: string[]) => {
+      openObjectById(objectId);
+      const keys = (fields ?? []).map((field) => field.trim()).filter(Boolean);
+      if (keys.length === 0) return;
+      const reduceMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.setTimeout(() => {
+        let anchor: HTMLElement | null = null;
+        for (const key of keys) {
+          anchor = document.getElementById(`workspace-field-${key}`);
+          if (anchor) break;
+        }
+        if (!anchor) return;
+        anchor.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        const previousOutline = anchor.style.outline;
+        const previousOffset = anchor.style.outlineOffset;
+        anchor.style.outline = '2px solid var(--sg-accent)';
+        anchor.style.outlineOffset = '2px';
+        anchor.setAttribute('data-answer-field-highlight', '');
+        window.setTimeout(() => {
+          anchor!.style.outline = previousOutline;
+          anchor!.style.outlineOffset = previousOffset;
+          anchor!.removeAttribute('data-answer-field-highlight');
+        }, 2000);
+      }, 60);
+    },
+    [openObjectById]
+  );
+
   /**
    * AI 回答卡（ADR-004 §2 answer 契约 / P0-2 ①）：回答是**独立产物**，
    * home / type / search / object 四个作用域都渲染同一张卡，不再要求 objectId。
    * `scopeFilter` 只用来避免作用域之间的卡串台（null = 不限制）。
+   * P1-2：依据区升格为 `<section role="region">` +「字段名：值」证据行，
+   * 整行可 Tab + Enter 跳转对象并高亮命中字段；对象已删除 → 行仍可聚焦
+   * （aria-disabled）并提示「对象已删除」；无依据时不渲染区块。
    */
   const renderScopeAnswerCard = (scopeFilter?: AnswerCardScope | null) => {
     if (!scopeAnswer) return null;
@@ -5095,38 +5222,70 @@ export default function App() {
           </button>
         </div>
         <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-ink">{scopeAnswer.answer}</p>
+        {/* P1-2：无依据时不渲染区块（不写「暂无依据」）；有依据才升格为
+            一级 region，标题「依据 N 条」供读屏在「AI 回答」之后播报。 */}
         {scopeAnswer.citations && scopeAnswer.citations.length > 0 && (
-          <div className="mt-2 border-t border-accent/20 pt-2" aria-label="回答依据">
-            <div className="text-xs font-medium text-accent">
+          <section
+            role="region"
+            aria-labelledby="answer-basis-title"
+            data-answer-basis
+            className="mt-2 border-t border-accent/20 pt-2"
+          >
+            <h4 id="answer-basis-title" className="text-xs font-medium text-accent">
               依据 {scopeAnswer.citations.length} 条
-            </div>
+            </h4>
             <ul className="mt-1 space-y-1">
               {scopeAnswer.citations.map((citation) => {
                 const target = objectsById[citation.object_id];
                 const title =
                   citation.title?.trim() || (target ? getObjectTitle(target) : '') || citation.object_id;
+                // P1-2 ⑥：对象已删除/不存在 → 行仍可聚焦但 disabled +「对象已删除」。
+                const missing = !target || Boolean(target.deleted_at) || Boolean(target.purged_at);
+                const evidenceRows = buildAnswerEvidenceRows(
+                  citation.fields ?? [],
+                  target?.payload ?? null
+                );
                 return (
-                  <li key={citation.object_id}>
+                  <li key={citation.object_id} data-answer-citation={citation.object_id}>
                     <button
                       type="button"
-                      onClick={() => openObjectById(citation.object_id)}
-                      aria-label={`查看引用对象 ${title}`}
-                      className="flex w-full flex-col gap-1 rounded-md px-1.5 py-1 text-left hover:bg-accent/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                      // P1-2 ⑥：已删除对象用 aria-disabled（原生 disabled 会让
+                      // 行彻底失焦，违背「仍可聚焦并给出提示」验收）；点击不跳转。
+                      {...(missing ? { 'aria-disabled': true } : {})}
+                      onClick={() => {
+                        if (missing) return;
+                        openObjectWithCitationFields(citation.object_id, citation.fields);
+                      }}
+                      aria-label={
+                        missing
+                          ? `查看引用对象 ${title}：对象已删除`
+                          : `查看引用对象 ${title}${evidenceRows.length > 0 ? `，命中 ${evidenceRows.map((r) => r.field).join('、')}` : ''}`
+                      }
+                      data-answer-citation-deleted={missing ? '' : undefined}
+                      className={`flex w-full flex-col gap-1 rounded-md px-1.5 py-1 text-left hover:bg-accent/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
+                        missing ? 'cursor-not-allowed opacity-60' : ''
+                      }`}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent">
                           {getSpecLabel(citation.spec_urn)}
                         </span>
                         <span className="truncate text-xs font-medium text-ink">{title}</span>
+                        {missing && (
+                          <span className="shrink-0 text-[11px] text-status-warning">对象已删除</span>
+                        )}
                       </span>
-                      {citation.fields && citation.fields.length > 0 && (
+                      {/* P1-2 ②：字段 chips 升级为「字段名：值」证据行（值从 payload
+                          取，最长 40 字截断；payload 缺值时只列字段名，不编造）。 */}
+                      {evidenceRows.length > 0 && (
                         <span className="flex flex-wrap gap-1">
-                          {citation.fields.map((field) => (
+                          {evidenceRows.map((row) => (
                             <span
-                              key={field}
+                              key={row.field}
+                              data-answer-evidence-field={row.field}
                               className="rounded bg-ink/5 px-1.5 py-0.5 text-[10px] text-ink-muted dark:bg-white/10"
                             >
-                              {field}
+                              {row.value ? `${row.field}: ${row.value}` : row.field}
                             </span>
                           ))}
                         </span>
@@ -5136,7 +5295,7 @@ export default function App() {
                 );
               })}
             </ul>
-          </div>
+          </section>
         )}
         {scopeAnswer.dropped > 0 && (
           <p
@@ -5662,8 +5821,32 @@ export default function App() {
                 <div className="h-36 rounded-lg border border-line bg-surface animate-pulse" />
               </div>
             ) : view === 'capture' ? (
-              <div className="w-full max-w-2xl mx-auto">
+              <HomeDigestPanel
+                objects={objects}
+                activityLogs={activityLogs}
+                dailySweepSummary={dailySweepSummary}
+                reloadKey={homeDigestReloadKey}
+                onOpenObject={(objectId) => openObjectById(objectId)}
+                onCompleteTodo={handleDigestCompleteTodo}
+                onPayBill={handleDigestPayBill}
+              >
                 {renderScopeAnswerCard('home')}
+                {/* P1-3：撤销窗口内的批次内嵌结果条 + 「今日推进」安心条。 */}
+                {view === 'capture' && (
+                  <div className="mb-3">
+                    <ResultDock
+                      toasts={toasts}
+                      pinnedIds={dockToastIds}
+                      dailySweepSummary={dailySweepSummary}
+                      activityLogs={activityLogs}
+                      onExpire={handleToastExpire}
+                      onDismiss={handleToastDismiss}
+                      onViewObject={handleToastViewObject}
+                      onReject={(toastId) => void handleRejectToast(toastId)}
+                      onSaveFeedback={handleToastSaveFeedback}
+                    />
+                  </div>
+                )}
                 <ScopeComposer
                   scope={{ kind: 'home' }}
                   mentionCandidates={mentionCandidates}
@@ -5674,7 +5857,7 @@ export default function App() {
                   autoTriage={aiSettings.auto_triage_on_capture}
                   onSubmit={handleScopeSubmit}
                 />
-              </div>
+              </HomeDigestPanel>
             ) : (
               <div className="flex-1 min-h-0 w-full flex flex-col">
                 {objectMenu.objectViewList
@@ -5879,21 +6062,31 @@ export default function App() {
         />
       )}
 
+      {/* P1-11 ①：合并确认改判行 —— 不再是全屏模态，浮层就地呈现
+          （两段式语义保留：明确选「合并到 X」/「仍要新建」才写入；忽略 =
+          只关闭行，原件已保存）。不阻塞当前视图，不抢焦点。 */}
       {routePrompt && (
-        <CaptureRoutePrompt
-          route={routePrompt.route}
-          text={routePrompt.text}
-          busy={routePrompt.busy}
-          plannedPayload={routePrompt.items[0]?.payload}
-          onMerge={(objectId) => resolveRoutePrompt(objectId)}
-          onCreate={() => resolveRoutePrompt(null)}
-          onDismiss={() => setRoutePrompt(null)}
-        />
+        <div className="pointer-events-none fixed bottom-6 left-6 z-[60] flex w-[420px] max-w-[calc(100vw-2rem)] flex-col items-stretch">
+          <CaptureRoutePrompt
+            route={routePrompt.route}
+            text={routePrompt.text}
+            busy={routePrompt.busy}
+            plannedPayload={routePrompt.items[0]?.payload}
+            onMerge={(objectId) => resolveRoutePrompt(objectId)}
+            onCreate={() => resolveRoutePrompt(null)}
+            onDismiss={() => {
+              setRoutePrompt(null);
+              showNotice('info', '已忽略合并确认：原件已保存，可在「历史」中重新解析。');
+            }}
+          />
+        </div>
       )}
 
-      {/* Bottom-right toast host: notices + AI result「查看对象」/「拒绝」 */}
+      {/* Bottom-right toast host: notices + AI result「查看对象」/「拒绝」。
+          P1-3：撤销窗口内的批次同时内嵌在首页结果条（ResultDock），
+          浮层里隐藏对应卡，避免同一份结果出现两遍。 */}
       <ToastHost
-        toasts={toasts}
+        toasts={toasts.filter((toast) => !dockToastIds.has(toast.id))}
         onExpire={handleToastExpire}
         onDismiss={handleToastDismiss}
         onViewObject={handleToastViewObject}

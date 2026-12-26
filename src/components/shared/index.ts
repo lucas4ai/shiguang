@@ -10,4 +10,5 @@ export * from './scopeActions';
 export * from './ScopeComposer';
 export * from './Toast';
 export * from './toastState';
+export * from './ResultDock';
 export * from './DebugFeedbackPanel';
