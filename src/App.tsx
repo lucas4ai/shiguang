@@ -147,6 +147,7 @@ import {
   appendToastWithPin,
   removeToast,
   removeToastLine,
+  ShortcutHelp,
   type ScopeActionContext,
   type ScopeComposerExtras,
   type ScopeComposerScope,
@@ -163,6 +164,8 @@ import {
   rollbackUndoBatch,
   type UndoBatch,
 } from './utils/undoBatch';
+import { installGlobalShortcuts } from './utils/globalShortcuts';
+import { inferTimeOfDayAnnotation } from './utils/timeOfDayAnnotation';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
 import { getExtractedText } from './services/docParseClient';
 import { fetchVisionAvailable } from './services/aiClient';
@@ -525,6 +528,8 @@ export default function App() {
     (specUrn: string): NavView => getViewIdForSpec(specUrn, specs) as NavView,
     [specs]
   );
+  /** P1-10：`?` 只读快捷键总表（ShortcutHelp）开合状态。 */
+  const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const navItemsBase = useMemo<Array<SidebarNavItem<NavView>>>(() => {
     // 二级菜单（ADR-005 定稿 §5 修订）：具体对象类型收进「对象」父项的 children，
     // 新建自定义对象的入口在设置页（CustomObjectPanel），侧边栏无命令项。
@@ -1339,6 +1344,45 @@ export default function App() {
   );
 
   /**
+   * P1-10：全局快捷键 Top10 唯一挂载点（判定在 utils/globalShortcuts + objectShortcuts）。
+   * 回调全部读 ref，不进依赖数组：注册一次，App 其余改动零冲突面。
+   */
+  const globalShortcutCtxRef = useRef<{
+    onFind: () => void;
+    onUndo: () => boolean;
+    notify: (message: string) => void;
+    onToggleHelp: () => void;
+  }>({
+    onFind: () => {},
+    onUndo: () => false,
+    notify: () => {},
+    onToggleHelp: () => {},
+  });
+  globalShortcutCtxRef.current.onFind = () => navigateView('search');
+  globalShortcutCtxRef.current.onUndo = () => {
+    // 最近一条可撤销 toast = 最近一次处理（C5：窗口内才生效）。
+    const toastId = toasts.length > 0 ? toasts[toasts.length - 1]!.id : null;
+    if (!toastId) return false;
+    const batch = undoBatchesRef.current.get(toastId);
+    if (!batch) return false;
+    void handleRejectToast(toastId);
+    return true;
+  };
+  globalShortcutCtxRef.current.notify = (message) => showNotice('info', message);
+  globalShortcutCtxRef.current.onToggleHelp = () =>
+    setShortcutHelpOpen((open) => !open);
+  useEffect(() => {
+    const controller = installGlobalShortcuts(() => ({
+      isSearchView: () => viewRef.current === 'search',
+      onFind: () => globalShortcutCtxRef.current.onFind(),
+      onUndo: () => globalShortcutCtxRef.current.onUndo(),
+      notify: (message) => globalShortcutCtxRef.current.notify(message),
+      onToggleHelp: () => globalShortcutCtxRef.current.onToggleHelp(),
+    }));
+    return controller.dispose;
+  }, []);
+
+  /**
    * 启动自动结算（ADR-012 §3）：开关打开 + 距上次满 20h（`shouldRunSweep`）才跑一次。
    *
    * 细节：
@@ -1771,7 +1815,24 @@ export default function App() {
           spec_urn?: string;
           object_id?: string;
           object?: ShiguangObject | null;
+          /** P1-12：本行时间由口语时段推断时的行尾标注（无推断时不设）。 */
+          timeOfDayAnnotation?: string;
         }> = [];
+        /**
+         * P1-12：口语时段推断标注 —— 服务端 `normalizeEventTimes` 把
+         * 「晚上」等时段词确定性地写进 event `start_at`；这里在客户端复算同一
+         * 张表（`resolveDefaultStart` 纯函数），命中且与落库时间一致时把
+         * 「按口语时段推断（晚上 → 19:00）」附到该行 toast / 结果条。带明确
+         * 钟点（「晚上8点」）不标注；锚点以本条 raw 的 `captured_at` 为准。
+         */
+        const timeAnnotationFor = (payload: Record<string, unknown>): string | undefined => {
+          const annotation = inferTimeOfDayAnnotation(
+            raw.content_text ?? '',
+            payload.start_at ?? payload.due_at,
+            new Date(raw.captured_at)
+          );
+          return annotation?.label;
+        };
         const createdIds: string[] = [];
         /** Audit trail of AI claims the client refused to execute (ADR-006 §2.5). */
         const corrections: string[] = [];
@@ -2143,6 +2204,7 @@ export default function App() {
                   spec_urn: applied.output.spec_urn,
                   object_id: applied.output.object_id,
                   object: applied.object,
+                  timeOfDayAnnotation: timeAnnotationFor(applied.object.payload),
                 });
                 createdIds.push(claimedTarget.object_id);
                 if (isDefaultTarget) {
@@ -2180,6 +2242,7 @@ export default function App() {
                 spec_urn: applied.output.spec_urn,
                 object_id: applied.output.object_id,
                 object: applied.object,
+                timeOfDayAnnotation: timeAnnotationFor(applied.object.payload),
               });
               createdIds.push(currentTarget.object_id);
               targetCurrent = applied.object;
@@ -2276,6 +2339,7 @@ export default function App() {
                 spec_urn: target.spec_urn,
                 object_id: target.object_id,
                 object: updatedObject,
+                timeOfDayAnnotation: timeAnnotationFor(updatedObject.payload),
               });
               createdIds.push(target.object_id);
               continue;
@@ -2350,6 +2414,7 @@ export default function App() {
             spec_urn: item.spec_urn,
             object_id: objectId,
             object: newObj,
+            timeOfDayAnnotation: timeAnnotationFor(newObj.payload),
           });
           createdIds.push(objectId);
           if (item.spec_urn === SPEC_URNS.EVENT) createdEventIds.push(objectId);
@@ -6081,6 +6146,9 @@ export default function App() {
           />
         </div>
       )}
+
+      {/* P1-10：`?` 只读快捷键总表（无动作、Esc 关）。 */}
+      <ShortcutHelp open={shortcutHelpOpen} onClose={() => setShortcutHelpOpen(false)} />
 
       {/* Bottom-right toast host: notices + AI result「查看对象」/「拒绝」。
           P1-3：撤销窗口内的批次同时内嵌在首页结果条（ResultDock），
