@@ -45,7 +45,7 @@ export function ObjectMentionPopover({
       role="listbox"
       aria-label="引用对象"
       onMouseDown={(e) => e.preventDefault()}
-      className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-xl border border-line bg-surface shadow-[0_14px_34px_-16px_rgba(15,23,42,0.28)] p-1.5 max-h-72 overflow-y-auto"
+      className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-lg border border-line bg-surface p-1.5 max-h-72 overflow-y-auto"
     >
       <p className="px-2 py-1 text-[10px] text-ink-muted">引用对象 · ↑↓ 选择 · Enter 插入 · Esc 关闭</p>
       {filtered.map((obj, idx) => {

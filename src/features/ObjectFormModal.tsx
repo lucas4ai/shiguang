@@ -82,7 +82,7 @@ export function ObjectFormModal({
         role="dialog"
         aria-modal="true"
         aria-label="新建结构化对象"
-        className="relative z-10 flex h-[min(90vh,860px)] w-full max-w-2xl flex-col rounded-xl border border-line bg-surface shadow-2xl"
+        className="relative z-10 flex h-[min(90vh,860px)] w-full max-w-2xl flex-col rounded-lg border border-line bg-surface"
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5 shrink-0">
           <div>

@@ -47,12 +47,24 @@ export const SPACING = {
 } as const;
 
 export const RADIUS = {
+  /** 格（chip / 徽标 / 状态点所在小格）：2px，纸格语义。 */
+  cell: 'rounded-[2px]',
+  /** 控件（按钮 / 输入条 / 下拉）：6px。 */
   control: 'rounded-md',
+  /** 卡片：12px（光格只保留 2/6/12 三档 + 状态点 full）。 */
   card: 'rounded-lg',
-  panel: 'rounded-xl',
-  composer: 'rounded-xl',
+  /** 输入框 / 弹层：12px。 */
+  panel: 'rounded-lg',
+  composer: 'rounded-lg',
+  /** 胶囊（唯一保留的 full 圆角，仅用于状态点 / 刻度徽标）。 */
   pill: 'rounded-full',
 } as const;
+
+/**
+ * 光格圆角三档数值源（P1-4）：格 2px / 控件 6px / 输入框 12px。
+ * Tailwind 侧已在 `src/index.css` @theme 把 `--radius-sm..3xl` 全部钉死到这三档，
+ * 所以现有 `rounded-*` 类名渲染结果不会超出 2/6/12。 */
+export const DESIGN_RADIUS = { cell: 2, control: 6, input: 12 } as const;
 
 export const BORDER = {
   hairline: 'border border-line',

@@ -168,7 +168,7 @@ function MiniWaveform() {
  * 镜像层里的引用块：**纯文本镜像**（P0-10）。
  *
  * 度量铁律（object-ui-contract §4.5）：这个块与 textarea 重叠，所以不得改变任何字符进深
- * ——它只是一串与原文逐个字符相同的文本。高亮底色只用 background + box-shadow 外扩，
+ * ——它只是一串与原文逐个字符相同的文本。高亮底色只用 background + 1px 描边（outline）外扩，
  * **不放任何可聚焦控件**：旧实现在 `aria-hidden="true"` 镜像层里渲染真 `<button>`，
  * 对屏幕阅读器不可见且键盘无法到达。移除入口已移到 composer 下方真实的引用按钮条
  * （`MentionReferenceBar`），镜像层只剩纯文本度量。
@@ -1034,7 +1034,7 @@ export function CaptureComposer({
                 e.preventDefault();
               }}
               onClick={() => applySuggestion(item.template)}
-              className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-ink-secondary shadow-sm hover:border-accent/40 hover:bg-accent-soft hover:text-accent disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+              className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
             >
               {item.label}
             </button>
@@ -1120,7 +1120,7 @@ export function CaptureComposer({
 
         {/* Format-aware translucent drop overlay */}
         {dragKind && (
-          <div className="sg-drop-stage absolute inset-0 z-30 flex flex-col items-center justify-center gap-1.5 rounded-[22px] px-4 text-center pointer-events-none">
+          <div className="sg-drop-stage absolute inset-0 z-30 flex flex-col items-center justify-center gap-1.5 rounded-[12px] px-4 text-center pointer-events-none">
             <span className="sg-drop-icon-float">
               {dragKind === 'image' ? (
                 <ImageIcon className="w-6 h-6" aria-hidden="true" />

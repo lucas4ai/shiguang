@@ -212,7 +212,7 @@ function TodoCard({
     <article
       className={`group cursor-pointer rounded-xl border border-line bg-surface ${
         compactBoard ? 'p-3.5' : TYPE_SCALE.rowPadding
-      } shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-line-strong ${
+      } transition-colors hover:border-line-strong ${
         isCancelled ? 'opacity-80' : ''
       }`}
       onClick={() => onSelect(obj)}
@@ -242,7 +242,7 @@ function TodoCard({
             e.stopPropagation();
             onSetTodoStatus(obj, isClosed ? 'open' : 'done');
           }}
-          className={`mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[6px] border transition-colors ${
+          className={`mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[2px] border transition-colors ${
             isDone
               ? 'border-accent bg-accent text-white dark:text-slate-950'
               : isCancelled

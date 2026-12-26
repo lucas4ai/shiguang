@@ -5078,7 +5078,7 @@ export default function App() {
       <div
         role="status"
         aria-label="AI 回答"
-        className="mb-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm text-ink shadow-sm"
+        className="mb-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm text-ink"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-1.5 text-xs font-medium text-accent min-w-0">
@@ -5659,7 +5659,7 @@ export default function App() {
           >
             {loading ? (
               <div className="w-full max-w-2xl space-y-4">
-                <div className="h-36 rounded-2xl border border-line bg-surface animate-pulse" />
+                <div className="h-36 rounded-lg border border-line bg-surface animate-pulse" />
               </div>
             ) : view === 'capture' ? (
               <div className="w-full max-w-2xl mx-auto">
@@ -5845,7 +5845,7 @@ export default function App() {
           <div
             ref={metaDrawerRef}
             tabIndex={-1}
-            className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] shadow-2xl focus:outline-none"
+            className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] border-l border-line bg-surface focus:outline-none"
           >
             <ObjectMetaPanel
               obj={workspaceObject}

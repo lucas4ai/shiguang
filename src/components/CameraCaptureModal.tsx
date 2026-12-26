@@ -287,7 +287,7 @@ export function CameraCaptureModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl rounded-2xl border border-line bg-surface shadow-2xl overflow-hidden">
+      <div className="w-full max-w-xl rounded-lg border border-line bg-surface overflow-hidden">
         {/* Clean modal header with Photo/Video mode switch */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-line">
           <div className="inline-flex items-center gap-1 rounded-lg bg-surface-muted p-0.5">
@@ -300,7 +300,7 @@ export function CameraCaptureModal({
               }}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
                 mode === 'photo'
-                  ? 'bg-surface text-ink shadow-xs'
+                  ? 'bg-surface text-ink'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
@@ -316,7 +316,7 @@ export function CameraCaptureModal({
               }}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
                 mode === 'video'
-                  ? 'bg-surface text-ink shadow-xs'
+                  ? 'bg-surface text-ink'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >

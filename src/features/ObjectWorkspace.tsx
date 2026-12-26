@@ -1005,7 +1005,7 @@ export function ObjectWorkspace({
         >
           <div className="space-y-6">
             {noteCoverBlob?.data_url && (
-              <div className="overflow-hidden rounded-2xl border border-line bg-surface-muted">
+              <div className="overflow-hidden rounded-lg border border-line bg-surface-muted">
                 <img
                   src={noteCoverBlob.data_url}
                   alt={noteCoverBlob.filename || getObjectTitle(obj)}

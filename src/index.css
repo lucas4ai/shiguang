@@ -1,10 +1,27 @@
 @import "tailwindcss";
+/* 光格 P1-4：设计文档里含历史类名举例（含旧阴影工具类），
+   不让 Tailwind 扫描 docs/ 生成死工具类；真正的候选源仍是 src 全量。 */
+@source not "../docs";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Plus Jakarta Sans", "Noto Sans SC", system-ui, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "DM Sans", "Noto Sans SC", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* 光格字体：正文与标题走系统黑体栈（零外链、零网络请求）；
+   --font-time 是全产品唯一的字体个性，只给时刻 / 日期 / 倒计时刻字。 */
+  --font-display: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-time: Georgia, "Songti SC", "SimSun", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* 光格圆角三档：格 2px / 控件 6px / 输入框 12px（status 点仍用 full）。
+   裸 `rounded`（默认 0.25rem）也钉进三档，旧类名零改写即收敛。 */
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+  --radius: 6px;
 
   --color-canvas: var(--sg-canvas);
   --color-surface: var(--sg-surface);
@@ -25,51 +42,72 @@
   --color-status-muted: var(--sg-status-muted);
 }
 
+/* 光格 token（P1-4）：冷矿青灰纸面 / 靛墨 / 拾光金，暗色为夜光靛。
+   全部文字色按 WCAG AA ≥ 4.5:1 对 canvas 与 surface 双背景校验（对比度/canvas·surface）：
+   亮 ink #1B2430 = 13.62/14.81 · ink-secondary = 8.23/8.95 · quiet #5B6A73 = 4.87/5.29 ·
+   金 #9D5E0C = 4.52/4.92 · hover #7E4A09 = 6.37/6.92 ·
+   neutral 4.87/5.29 · info #2C6E8A = 4.93/5.36 · success #35774E = 4.69/5.10 ·
+   warning #895A19 = 5.16/5.61 · danger #B4443C = 4.77/5.18 · muted #5E6B63 = 4.86/5.29；
+   暗 ink #DCE4E1 = 12.72/10.83 · ink-secondary = 8.75/7.45 · quiet #94A5B2 = 6.49/5.53 ·
+   金 #E0A24A = 7.40/6.30 · hover #EAB266 = 8.67/7.38 ·
+   neutral 6.49/5.53 · info #639FB5 = 5.61/4.78 · success #63A47C = 5.59/4.76 ·
+   warning #CD9E52 = 6.75/5.75 · danger #D6817C = 5.72/4.87 · muted #7E8C98 = 4.78/4.07（弱化提示 ≥ 4.5 仅对 canvas）；
+   拾光金亮色取 #9D5E0C（规格色 #C07A24 对 canvas 只有 3.02:1，正文不达 AA，故压深保金相）。
+   层级只靠纸面色差 + 1px 分隔线，零阴影、零渐变。 */
 :root {
-  --sg-canvas: #f7f7f5;
-  --sg-surface: #ffffff;
-  --sg-surface-muted: #f0f0ec;
-  --sg-line: #e4e4df;
-  --sg-line-strong: #cfcfc8;
-  --sg-ink: #171716;
-  --sg-ink-secondary: #4a4a46;
-  --sg-ink-muted: #6e6e68;
-  --sg-accent: #1d4e4f;
-  --sg-accent-hover: #153c3d;
-  --sg-accent-soft: #e7efef;
-  --sg-status-neutral: #6e6e68;
-  --sg-status-info: #2d8a8c;
-  --sg-status-success: #3d8b5f;
-  --sg-status-warning: #b57a26;
-  --sg-status-danger: #c04b4b;
-  --sg-status-muted: #a0a09a;
-
-  /* Unified scroll clearance for the sticky bottom composer (bottom mode
-   * height + bottom-3 offset + breathing room). Change here only. */
-  --sg-composer-space: 132px;
+  --sg-canvas: #edf0ec;
+  --sg-surface: #f8f9f6;
+  --sg-surface-muted: #e3e8e2;
+  --sg-line: #cbd4d0;
+  --sg-line-strong: #9faea6;
+  --sg-ink: #1b2430;
+  --sg-ink-secondary: #3c4754;
+  --sg-ink-muted: #5b6a73;
+  --sg-accent: #9d5e0c;
+  --sg-accent-hover: #7e4a09;
+  --sg-accent-soft: color-mix(in srgb, #9d5e0c 6%, var(--sg-surface));
+  --sg-status-neutral: #5b6a73;
+  --sg-status-info: #2c6e8a;
+  --sg-status-success: #35774e;
+  --sg-status-warning: #895a19;
+  --sg-status-danger: #b4443c;
+  --sg-status-muted: #5e6b63;
 }
 
+/* 暗色 = 入夜的玻璃匣：夜光靛底 + 同一拾光金提亮，线更淡、点更亮。 */
 .dark {
-  --sg-canvas: #0f1115;
-  --sg-surface: #16191f;
-  --sg-surface-muted: #1e222a;
-  --sg-line: #262b35;
-  --sg-line-strong: #373f4d;
-  --sg-ink: #eceef2;
-  --sg-ink-secondary: #b7bec9;
-  --sg-ink-muted: #8b93a1;
-  --sg-accent: #4fb3b5;
-  --sg-accent-hover: #67c4c6;
-  --sg-accent-soft: #172a2c;
-  --sg-status-neutral: #b7bec9;
-  --sg-status-info: #4fb3b5;
-  --sg-status-success: #62c48a;
-  --sg-status-warning: #e3b15f;
-  --sg-status-danger: #ec7a7a;
-  --sg-status-muted: #6f7886;
+  --sg-canvas: #16202b;
+  --sg-surface: #202d3a;
+  --sg-surface-muted: #2a3846;
+  --sg-line: #344453;
+  --sg-line-strong: #4d6072;
+  --sg-ink: #dce4e1;
+  --sg-ink-secondary: #b3bfc4;
+  --sg-ink-muted: #94a5b2;
+  --sg-accent: #e0a24a;
+  --sg-accent-hover: #eab266;
+  --sg-accent-soft: color-mix(in srgb, #e0a24a 16%, var(--sg-canvas));
+  --sg-status-neutral: #94a5b2;
+  --sg-status-info: #639fb5;
+  --sg-status-success: #63a47c;
+  --sg-status-warning: #cd9e52;
+  --sg-status-danger: #d6817c;
+  --sg-status-muted: #7e8c98;
 }
 
 @layer base {
+  /* 暗色模式下让原生滚动条 / 下拉 / 日期控件跟随暗色渲染。
+     应用主题默认亮色（用户显式切换才变暗），所以亮色钉死 light，
+     避免 OS 深色 + 应用浅色时滚动条/下拉单边变暗。 */
+  html {
+    color-scheme: light;
+  }
+
+  .dark,
+  html:has(body > .dark) {
+    color-scheme: dark;
+  }
+
   html,
   body {
     background-color: var(--sg-canvas);
@@ -86,10 +124,13 @@
     font-family: var(--font-display);
     text-wrap: balance;
   }
-}
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+  /* 时刻 / 日期 / 倒计时：日晷刻字，全产品唯一的衬线个性。 */
+  .sg-time,
+  .tabular-nums {
+    font-family: var(--font-time);
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .no-scrollbar {
@@ -527,7 +568,6 @@
   transition:
     background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -545,24 +585,6 @@
   syntax: '<percentage>';
   initial-value: -18%;
   inherits: false;
-}
-
-@keyframes sg-spin-angle {
-  to {
-    --sg-angle: 360deg;
-  }
-}
-
-/* Soft breathing glow for the prism rainbow outer halo */
-@keyframes sg-breathe-halo {
-  0%, 100% {
-    opacity: var(--sg-breathe-min, 0.2);
-    transform: scale(0.996);
-  }
-  50% {
-    opacity: var(--sg-breathe-max, 0.46);
-    transform: scale(1.012);
-  }
 }
 
 /* Shiguang memory-jar micro-animations */
@@ -882,87 +904,61 @@
   }
 }
 
-/* Composer shell (no overflow-hidden so audio dropdown can extend below cleanly) */
+/* Composer shell：光格输入匣。1px 灰线外壳 + 拾光金内边线（opacity 随状态呼吸），
+   无彩虹、无 blur 光晕、无渐变装饰。 */
 .sg-composer-shell {
   position: relative;
-  border-radius: 1.5rem;
-  padding: 1.75px;
-  /* Refined prism-refraction rainbow (airy, sunlit, harmonious with 拾光) */
-  --sg-rainbow: conic-gradient(
-    from var(--sg-angle),
-    #f29c9c 0%,
-    #f6cf8a 16%,
-    #7bdcc9 34%,
-    #7ec8f2 52%,
-    #b3a2f0 70%,
-    #f0a6d4 86%,
-    #f29c9c 100%
-  );
-  --sg-spot-color: rgba(45, 168, 158, 0.24);
-  --sg-spot-outer: rgba(245, 198, 112, 0.14);
-  --sg-mote-core: rgba(29, 138, 136, 0.55);
-  --sg-orb-1: rgba(123, 220, 201, 0.24);
-  --sg-orb-2: rgba(246, 207, 138, 0.22);
-  --sg-wash-color: rgba(94, 234, 212, 0.26);
+  border-radius: 12px;
+  border: 1px solid var(--sg-line);
+  background: var(--sg-surface);
+  /* 光格边：拾光金常驻细线，替代旧彩虹棱镜（层级仍是 1px 线，不是阴影）。 */
+  --sg-rainbow: var(--sg-accent);
+  --sg-spot-color: rgba(157, 94, 12, 0.24);
+  --sg-spot-outer: rgba(157, 94, 12, 0.14);
+  --sg-mote-core: rgba(157, 94, 12, 0.55);
+  --sg-orb-1: rgba(157, 94, 12, 0.24);
+  --sg-orb-2: rgba(44, 110, 138, 0.22);
+  --sg-wash-color: rgba(157, 94, 12, 0.26);
   --sg-breathe-speed: 4.2s;
   --sg-breathe-min: 0.16;
   --sg-breathe-max: 0.42;
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark .sg-composer-shell {
-  --sg-rainbow: conic-gradient(
-    from var(--sg-angle),
-    #f48a8a 0%,
-    #f7c56e 16%,
-    #5eead4 34%,
-    #60c8f8 52%,
-    #a594f9 70%,
-    #f294ce 86%,
-    #f48a8a 100%
-  );
-  --sg-spot-color: rgba(94, 234, 212, 0.26);
-  --sg-spot-outer: rgba(253, 210, 120, 0.14);
-  --sg-mote-core: rgba(94, 234, 212, 0.65);
-  --sg-orb-1: rgba(94, 234, 212, 0.2);
-  --sg-orb-2: rgba(165, 148, 249, 0.2);
+  --sg-rainbow: var(--sg-accent);
+  --sg-spot-color: rgba(224, 162, 74, 0.26);
+  --sg-spot-outer: rgba(224, 162, 74, 0.14);
+  --sg-mote-core: rgba(224, 162, 74, 0.65);
+  --sg-orb-1: rgba(224, 162, 74, 0.2);
+  --sg-orb-2: rgba(99, 159, 181, 0.2);
 }
 
-/* Smooth prism rainbow marquee border (angle smoothly integrated via rAF — zero phase jumps!) */
+/* 拾光金边线（平铺 1px，无光晕）：待机最淡，悬停 / 激活 / 输入逐档加深。 */
 .sg-composer-shell::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: var(--sg-rainbow);
-  opacity: 0.62;
+  opacity: 0.18;
   transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
   z-index: 1;
+  mix-blend-mode: normal;
 }
 
-/* Gentle breathing outer rainbow halo */
-.sg-composer-shell::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: 1.75rem;
-  background: var(--sg-rainbow);
-  filter: blur(18px);
-  animation: sg-breathe-halo var(--sg-breathe-speed) ease-in-out infinite;
-  pointer-events: none;
-  z-index: 0;
+.sg-composer-shell[data-state='active']::before,
+.sg-composer-shell[data-state='typing']::before {
+  opacity: 1;
 }
 
 .sg-composer-card {
   position: relative;
   z-index: 2;
-  border-radius: calc(1.5rem - 1.75px);
+  border-radius: 11px;
   background: var(--sg-surface);
-  box-shadow: 0 12px 34px -18px rgba(15, 23, 42, 0.14);
-  transition:
-    background-color 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sg-composer-bg {
@@ -1037,14 +1033,12 @@
 }
 
 .sg-mention-token {
-  /* 视觉留白只用不改布局的手段：圆角底 + 描边 box-shadow 外扩，不加 padding、
+  /* 视觉留白只用不改布局的手段：圆角底（格 2px）+ 1px 描边（outline 外扩），不加 padding、
      不改 font-weight（字重会改变字形宽度 → 后续文字与 textarea 错位重叠）。 */
-  border-radius: 5px;
+  border-radius: 2px;
   background-color: var(--sg-accent-soft);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--sg-accent) 22%, transparent),
-    3px 0 0 0 var(--sg-accent-soft),
-    -3px 0 0 0 var(--sg-accent-soft);
+  outline: 1px solid color-mix(in srgb, var(--sg-accent) 30%, transparent);
+  outline-offset: 0;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   color: var(--sg-accent);
@@ -1110,9 +1104,9 @@
   border-radius: 999px;
   background: radial-gradient(
     circle,
-    rgba(255, 251, 235, 0.34) 0%,
-    rgba(246, 207, 138, 0.11) 34%,
-    rgba(123, 220, 201, 0.06) 58%,
+    rgba(224, 162, 74, 0.28) 0%,
+    rgba(224, 162, 74, 0.11) 34%,
+    rgba(224, 162, 74, 0.06) 58%,
     transparent 74%
   );
   pointer-events: none;
@@ -1122,8 +1116,8 @@
 .dark .sg-wake-ripple {
   background: radial-gradient(
     circle,
-    rgba(253, 224, 155, 0.15) 0%,
-    rgba(94, 234, 212, 0.08) 38%,
+    rgba(224, 162, 74, 0.15) 0%,
+    rgba(157, 94, 12, 0.08) 38%,
     transparent 72%
   );
 }
@@ -1135,20 +1129,20 @@
   width: 240px;
   height: 240px;
   border-radius: 999px;
-  border: 1px solid rgba(123, 205, 208, 0.22);
+  border: 1px solid rgba(224, 162, 74, 0.22);
   filter: blur(3.5px);
   pointer-events: none;
   animation: sg-water-ring 2450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .sg-water-ring--delay {
-  border-color: rgba(246, 207, 138, 0.18);
+  border-color: rgba(224, 162, 74, 0.18);
   filter: blur(4.5px);
   animation-delay: 380ms;
 }
 
 .dark .sg-water-ring {
-  border-color: rgba(94, 234, 212, 0.2);
+  border-color: rgba(157, 94, 12, 0.2);
 }
 
 /* Clear any lingering mist sheen immediately once the user starts typing or dragging */
@@ -1168,9 +1162,9 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(246, 207, 138, 0.1) 28%,
-    rgba(123, 220, 201, 0.16) 52%,
-    rgba(179, 162, 240, 0.09) 74%,
+    rgba(224, 162, 74, 0.1) 28%,
+    rgba(224, 162, 74, 0.16) 52%,
+    rgba(99, 159, 181, 0.09) 74%,
     transparent 100%
   );
   filter: blur(14px);
@@ -1178,7 +1172,7 @@
   animation: sg-wake-sweep 2100ms cubic-bezier(0.16, 1, 0.3, 1) 140ms forwards;
 }
 
-/* IDLE: Theme-adaptive translucent glass window (dawn-mist light / calm twilight dark) */
+/* IDLE：金线最淡一档（不用呼吸变量，呼吸光晕已删除）。 */
 .sg-composer-shell[data-state='idle'] {
   --sg-breathe-speed: 5s;
   --sg-breathe-min: 0.16;
@@ -1186,11 +1180,11 @@
 }
 
 .sg-composer-shell[data-state='idle']::before {
-  opacity: 0.56;
+  opacity: 0.28;
 }
 
 .sg-composer-shell[data-state='idle']:hover::before {
-  opacity: 0.84;
+  opacity: 0.62;
 }
 
 /* Liquid radial dissolve opening smoothly from center (50% 50%) outward */
@@ -1225,21 +1219,19 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 78% 72%, rgba(254, 224, 155, 0.24) 0%, transparent 46%),
-    radial-gradient(circle at 18% 24%, rgba(126, 200, 242, 0.22) 0%, transparent 52%),
-    linear-gradient(135deg, rgba(242, 248, 250, 0.68) 0%, rgba(232, 243, 246, 0.6) 54%, rgba(244, 240, 250, 0.66) 100%);
+    radial-gradient(circle at 78% 72%, rgba(224, 162, 74, 0.24) 0%, transparent 46%),
+    radial-gradient(circle at 18% 24%, rgba(99, 159, 181, 0.22) 0%, transparent 52%),
+    linear-gradient(135deg, rgba(248, 249, 246, 0.68) 0%, rgba(237, 240, 236, 0.6) 54%, rgba(248, 249, 246, 0.66) 100%);
   backdrop-filter: blur(2.6px) saturate(1.06);
   -webkit-backdrop-filter: blur(2.6px) saturate(1.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
   pointer-events: none;
 }
 
 .dark .sg-refract-layer {
   background:
-    radial-gradient(circle at 78% 72%, rgba(253, 186, 116, 0.18) 0%, transparent 46%),
-    radial-gradient(circle at 18% 24%, rgba(94, 234, 212, 0.16) 0%, transparent 52%),
-    linear-gradient(135deg, rgba(14, 24, 36, 0.68) 0%, rgba(18, 32, 46, 0.62) 54%, rgba(26, 28, 48, 0.68) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    radial-gradient(circle at 78% 72%, rgba(224, 162, 74, 0.18) 0%, transparent 46%),
+    radial-gradient(circle at 18% 24%, rgba(157, 94, 12, 0.16) 0%, transparent 52%),
+    linear-gradient(135deg, rgba(22, 32, 43, 0.68) 0%, rgba(32, 45, 58, 0.62) 54%, rgba(32, 45, 58, 0.68) 100%);
 }
 
 .sg-water-canvas,
@@ -1299,7 +1291,7 @@
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 999px;
-  color: rgba(29, 78, 79, 0.56);
+  color: rgba(157, 94, 12, 0.56);
   background: rgba(255, 255, 255, 0.48);
   border: 1px solid rgba(255, 255, 255, 0.62);
   opacity: 0.6;
@@ -1312,21 +1304,21 @@
 .sg-diorama-dismiss:hover,
 .sg-diorama-dismiss:focus-visible {
   opacity: 1;
-  color: rgba(23, 58, 59, 0.92);
+  color: rgba(27, 36, 48, 0.92);
   background: rgba(255, 255, 255, 0.88);
   outline: none;
 }
 
 .dark .sg-diorama-dismiss {
-  color: rgba(226, 238, 244, 0.62);
-  background: rgba(15, 23, 42, 0.45);
+  color: rgba(220, 228, 225, 0.62);
+  background: rgba(22, 32, 43, 0.45);
   border-color: rgba(255, 255, 255, 0.14);
 }
 
 .dark .sg-diorama-dismiss:hover,
 .dark .sg-diorama-dismiss:focus-visible {
-  color: rgba(248, 250, 252, 0.95);
-  background: rgba(30, 41, 59, 0.82);
+  color: rgba(220, 228, 225, 0.95);
+  background: rgba(32, 45, 58, 0.82);
 }
 
 .sg-diorama-caption {
@@ -1343,7 +1335,7 @@
   font-size: 0.95rem;
   font-weight: 450;
   letter-spacing: 0.005em;
-  color: rgba(23, 58, 59, 0.84);
+  color: rgba(27, 36, 48, 0.84);
   pointer-events: none;
   overflow: hidden;
   white-space: nowrap;
@@ -1361,7 +1353,7 @@
 }
 
 .dark .sg-diorama-caption {
-  color: rgba(226, 238, 244, 0.88);
+  color: rgba(220, 228, 225, 0.88);
 }
 
 .sg-idle-caret {
@@ -1369,14 +1361,13 @@
   height: 1.15em;
   border-radius: 999px;
   flex-shrink: 0;
-  background: linear-gradient(180deg, #2d8a8c 0%, #5eead4 100%);
-  box-shadow: 0 0 6px rgba(94, 234, 212, 0.55);
+  background: var(--sg-accent);
+  opacity: 0.85;
   animation: sg-caret-breathe 1.35s ease-in-out infinite;
 }
 
 .dark .sg-idle-caret {
-  background: linear-gradient(180deg, #7dd3fc 0%, #5eead4 100%);
-  box-shadow: 0 0 8px rgba(94, 234, 212, 0.65);
+  background: var(--sg-accent);
 }
 
 .sg-ray-drift {
@@ -1435,43 +1426,43 @@
   border-radius: 999px;
   background: radial-gradient(
     circle,
-    rgba(254, 224, 155, 0.62) 0%,
-    rgba(94, 234, 212, 0.24) 48%,
+    rgba(224, 162, 74, 0.62) 0%,
+    rgba(157, 94, 12, 0.24) 48%,
     transparent 74%
   );
   filter: blur(12px);
   animation: sg-jar-glow-pulse 3.2s ease-in-out infinite;
 }
 
-.sg-diorama-shadow {
-  fill: rgba(29, 78, 79, 0.12);
+.sg-diorama-underglow {
+  fill: rgba(27, 36, 48, 0.12);
 }
 
-.dark .sg-diorama-shadow {
+.dark .sg-diorama-underglow {
   fill: rgba(0, 0, 0, 0.34);
 }
 
 .sg-book-cover {
-  fill: #4f7b7d;
+  fill: rgba(99, 159, 181, 0.55);
   opacity: 0.72;
 }
 
 .sg-book-page {
-  fill: rgba(255, 253, 248, 0.92);
+  fill: rgba(248, 249, 246, 0.92);
 }
 
 .dark .sg-book-page {
-  fill: rgba(236, 242, 248, 0.85);
+  fill: rgba(220, 228, 225, 0.85);
 }
 
 .sg-frag-card {
   fill: rgba(255, 255, 255, 0.9);
-  stroke: rgba(29, 78, 79, 0.14);
+  stroke: rgba(157, 94, 12, 0.14);
   stroke-width: 0.8;
 }
 
 .dark .sg-frag-card {
-  fill: rgba(28, 42, 56, 0.88);
+  fill: rgba(32, 45, 58, 0.88);
   stroke: rgba(255, 255, 255, 0.24);
 }
 
@@ -1535,7 +1526,7 @@
   }
 }
 
-/* ACTIVE / FOCUSED: Crisp surface + luminous prism marquee + calm breathing */
+/* ACTIVE：金线中档。 */
 .sg-composer-shell[data-state='active'] {
   --sg-breathe-speed: 3.6s;
   --sg-breathe-min: 0.2;
@@ -1550,7 +1541,7 @@
   opacity: 0.14;
 }
 
-/* TYPING: Smoothly accelerated marquee (momentum via rAF) + richer breathing + bottom beam */
+/* TYPING：金线满档。 */
 .sg-composer-shell[data-state='typing'] {
   --sg-breathe-speed: 2.2s;
   --sg-breathe-min: 0.3;
@@ -1574,14 +1565,14 @@
   height: 2px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(29, 78, 79, 0.12);
+  background: rgba(157, 94, 12, 0.12);
   opacity: 0;
   transition: opacity 220ms ease-out;
   pointer-events: none;
 }
 
 .dark .sg-typing-beam {
-  background: rgba(94, 234, 212, 0.16);
+  background: rgba(157, 94, 12, 0.16);
 }
 
 .sg-typing-beam::before {
@@ -1592,9 +1583,9 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(246, 207, 138, 0.72) 24%,
-    rgba(29, 138, 136, 0.92) 52%,
-    rgba(165, 148, 249, 0.68) 78%,
+    rgba(224, 162, 74, 0.72) 24%,
+    rgba(157, 94, 12, 0.92) 52%,
+    rgba(99, 159, 181, 0.68) 78%,
     transparent 100%
   );
   animation: sg-beam-sweep 2.2s ease-in-out infinite;
@@ -1664,53 +1655,54 @@
   animation: sg-hint-fade 3.4s ease-in-out infinite;
 }
 
-/* Modality tint wash & format-aware drag states */
+/* 模态色调只走光格 palette（拾光金 = 普通拖放，info = 视频/文件，danger = 录音），
+   不再为每种模态分配一种彩虹色。 */
 .sg-composer-shell[data-state='media-image'],
 .sg-composer-shell[data-state='dragging-image'] {
-  --sg-orb-1: rgba(94, 234, 212, 0.42);
-  --sg-orb-2: rgba(125, 211, 252, 0.32);
-  --sg-wash-color: rgba(94, 234, 212, 0.32);
-  --sg-drop-tint: rgba(20, 128, 122, 0.9);
-  --sg-drop-bg: rgba(232, 248, 246, 0.88);
-  --sg-drop-border: rgba(45, 168, 158, 0.52);
+  --sg-orb-1: rgba(157, 94, 12, 0.42);
+  --sg-orb-2: rgba(99, 159, 181, 0.32);
+  --sg-wash-color: rgba(157, 94, 12, 0.32);
+  --sg-drop-tint: rgba(157, 94, 12, 0.9);
+  --sg-drop-bg: rgba(248, 249, 246, 0.88);
+  --sg-drop-border: rgba(157, 94, 12, 0.52);
 }
 
 .sg-composer-shell[data-state='media-video'],
 .sg-composer-shell[data-state='dragging-video'] {
-  --sg-orb-1: rgba(129, 140, 248, 0.38);
-  --sg-orb-2: rgba(196, 181, 253, 0.3);
-  --sg-wash-color: rgba(129, 140, 248, 0.28);
-  --sg-drop-tint: rgba(79, 70, 200, 0.9);
-  --sg-drop-bg: rgba(238, 240, 254, 0.9);
-  --sg-drop-border: rgba(114, 108, 224, 0.52);
+  --sg-orb-1: rgba(44, 110, 138, 0.38);
+  --sg-orb-2: rgba(99, 159, 181, 0.3);
+  --sg-wash-color: rgba(44, 110, 138, 0.28);
+  --sg-drop-tint: rgba(44, 110, 138, 0.9);
+  --sg-drop-bg: rgba(248, 249, 246, 0.9);
+  --sg-drop-border: rgba(44, 110, 138, 0.52);
 }
 
 .sg-composer-shell[data-state='media-audio'],
 .sg-composer-shell[data-state='recording'],
 .sg-composer-shell[data-state='dragging-audio'] {
-  --sg-orb-1: rgba(251, 146, 160, 0.38);
-  --sg-orb-2: rgba(253, 210, 130, 0.32);
-  --sg-wash-color: rgba(251, 113, 133, 0.28);
-  --sg-drop-tint: rgba(185, 70, 92, 0.92);
-  --sg-drop-bg: rgba(254, 241, 242, 0.9);
-  --sg-drop-border: rgba(232, 112, 134, 0.5);
+  --sg-orb-1: rgba(180, 68, 60, 0.38);
+  --sg-orb-2: rgba(224, 162, 74, 0.32);
+  --sg-wash-color: rgba(180, 68, 60, 0.28);
+  --sg-drop-tint: rgba(180, 68, 60, 0.92);
+  --sg-drop-bg: rgba(248, 249, 246, 0.9);
+  --sg-drop-border: rgba(180, 68, 60, 0.5);
 }
 
 .sg-composer-shell[data-state='media-file'],
 .sg-composer-shell[data-state='dragging-file'],
 .sg-composer-shell[data-state='dragging-mixed'],
 .sg-composer-shell[data-state='dragging-link'] {
-  --sg-orb-1: rgba(125, 211, 252, 0.36);
-  --sg-orb-2: rgba(246, 207, 138, 0.3);
-  --sg-wash-color: rgba(56, 189, 248, 0.28);
-  --sg-drop-tint: rgba(29, 78, 79, 0.92);
-  --sg-drop-bg: rgba(240, 247, 248, 0.9);
-  --sg-drop-border: rgba(68, 150, 154, 0.5);
+  --sg-orb-1: rgba(44, 110, 138, 0.36);
+  --sg-orb-2: rgba(224, 162, 74, 0.3);
+  --sg-wash-color: rgba(44, 110, 138, 0.28);
+  --sg-drop-tint: rgba(157, 94, 12, 0.92);
+  --sg-drop-bg: rgba(248, 249, 246, 0.9);
+  --sg-drop-border: rgba(157, 94, 12, 0.5);
 }
 
 .dark .sg-composer-shell[data-state^='dragging'] {
-  --sg-drop-bg: rgba(18, 28, 38, 0.88);
-  --sg-drop-tint: rgba(167, 243, 240, 0.95);
+  --sg-drop-bg: rgba(32, 45, 58, 0.88);
+  --sg-drop-tint: rgba(224, 162, 74, 0.95);
 }
 
 .sg-composer-shell[data-state^='media-'],
@@ -1740,19 +1732,10 @@
   transform: scale(1.012);
 }
 
-.sg-composer-shell[data-state='active'] .sg-composer-card,
-.sg-composer-shell[data-state='typing'] .sg-composer-card {
-  box-shadow: 0 18px 42px -22px rgba(29, 78, 79, 0.22);
-}
-
-.dark .sg-composer-shell[data-state='active'] .sg-composer-card,
-.dark .sg-composer-shell[data-state='typing'] .sg-composer-card {
-  box-shadow: 0 18px 44px -22px rgba(0, 0, 0, 0.65);
-}
-
+/* 光格边线只有一档拾光金，激活/输入态不再加深为阴影抬升。 */
 .sg-drop-stage {
-  background-color: var(--sg-drop-bg, rgba(240, 247, 248, 0.9));
-  border: 1.5px dashed var(--sg-drop-border, rgba(68, 150, 154, 0.5));
+  background-color: var(--sg-drop-bg, rgba(248, 249, 246, 0.9));
+  border: 1.5px dashed var(--sg-drop-border, rgba(157, 94, 12, 0.5));
   color: var(--sg-drop-tint, var(--sg-accent));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
