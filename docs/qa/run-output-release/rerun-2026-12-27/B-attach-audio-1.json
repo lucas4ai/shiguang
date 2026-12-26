@@ -1,0 +1,25 @@
+{
+  "id": "B-attach-audio-1",
+  "module": "B",
+  "title": "音频上传 + ASR 转写",
+  "input": "POST /api/ai/transcribe（multipart audio/wav）",
+  "expected": "本地 Qwen3-ASR（localhost:8000）可用时返回 text；不可达时记 SKIP 并记录上游状态",
+  "actual": "跳过：本地 ASR（localhost:8000）不可达 — HTTP 502 无法连接语音端点 http://localhost:8000/v1：fetch failed；音频→转写链路无法端到端验证",
+  "verdict": "SKIP",
+  "note": "ASR 服务未启动（dev-one-4090 tunnel 未up），按约定 skip 并记录",
+  "at": "2026-12-26T15:52:28.299Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "status": 502,
+    "body": {
+      "error": "无法连接语音端点 http://localhost:8000/v1：fetch failed",
+      "code": "upstream_error",
+      "provider": "openai_compatible"
+    }
+  }
+}

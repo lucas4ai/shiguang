@@ -1,0 +1,57 @@
+{
+  "id": "E-cmd-convert",
+  "module": "E",
+  "title": "详情页命令：转待办规范句式（确定性转换）",
+  "input": "账单详情页重发规范句式「把这条转成待办」",
+  "expected": "新建 todo（title 沿用）+ 原账单软删；新 todo 通过 validateObjectPayload",
+  "actual": "message=「已把「QA 待转账单」转为待办，原对象已移入已删除（可恢复）。」；新建 todo「QA 待转账单」；源 delete_reason=converted_to:obj_my4ly14r_z921i8",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:02:13.981Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "result": {
+      "handled": true,
+      "message": "已把「QA 待转账单」转为待办，原对象已移入已删除（可恢复）。",
+      "createdIds": [
+        "obj_my4ly14r_z921i8"
+      ],
+      "updatedIds": [
+        "obj_my4ly147_gubd6m"
+      ]
+    },
+    "created": {
+      "object_id": "obj_my4ly14r_z921i8",
+      "spec_urn": "urn:shiguang:object:todo:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [],
+      "tags": [
+        "QA"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "QA 待转账单",
+        "status": "open",
+        "priority": "normal",
+        "started_at": "2026-12-26T16:02:13.947Z",
+        "notes": "原账单：金额 12.5 CNY｜周期 monthly｜下次扣款 2027-01-05｜状态 unpaid｜自动续费｜账户 qa@example.com"
+      },
+      "field_locks": {},
+      "version_hlc": "1798300933947-00001-verify",
+      "created_at": "2026-12-26T16:02:13.947Z",
+      "updated_at": "2026-12-26T16:02:13.947Z"
+    },
+    "source": {
+      "deleted_at": "2026-12-26T16:02:13.972Z",
+      "delete_reason": "converted_to:obj_my4ly14r_z921i8"
+    }
+  }
+}

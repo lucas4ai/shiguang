@@ -1,0 +1,29 @@
+{
+  "id": "A-contact-4",
+  "module": "A",
+  "title": "联系人：软删 + 检索剔除 + 恢复",
+  "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+  "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+  "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:32:22.243Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "title": "李雷",
+    "term": "李雷",
+    "hitsBefore": 1,
+    "hitsAfterDelete": 0,
+    "hitsAfterRestore": 1,
+    "afterDel": {
+      "deleted_at": "2026-12-26T16:32:22.229Z",
+      "delete_reason": "verify:A-delete"
+    },
+    "afterRestore": {}
+  }
+}

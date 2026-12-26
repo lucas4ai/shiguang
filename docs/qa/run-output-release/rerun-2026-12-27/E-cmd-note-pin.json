@@ -1,0 +1,35 @@
+{
+  "id": "E-cmd-note-pin",
+  "module": "E",
+  "title": "详情页命令：置顶 / 取消置顶",
+  "input": "笔记详情页「置顶」→「取消置顶」",
+  "expected": "pinned_at 第一次写入 ISO 时刻；第二次清空为 null；两次都是确定性命令",
+  "actual": "置顶 pinned_at=2026-12-26T16:02:13.844Z；取消后=null",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:02:13.855Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "pin": {
+      "handled": true,
+      "message": "已置顶「QA 命令笔记」。",
+      "updatedIds": [
+        "obj_my4ly11s_hkncua"
+      ]
+    },
+    "unpin": {
+      "handled": true,
+      "message": "已取消置顶「QA 命令笔记」。",
+      "updatedIds": [
+        "obj_my4ly11s_hkncua"
+      ]
+    },
+    "pinned": "2026-12-26T16:02:13.844Z",
+    "unpinned": null
+  }
+}

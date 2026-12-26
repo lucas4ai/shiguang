@@ -1,0 +1,65 @@
+{
+  "id": "A-todo-3",
+  "module": "A",
+  "title": "待办：patch 局部更新（merge_ops + If-Match）",
+  "input": "POST /objects/{id} mode=merge_ops op=set path=payload.notes value=\"A-todo-patch-局部更新\"（expected_version_hlc=当前版本）",
+  "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+  "actual": "payload.notes=\"A-todo-patch-局部更新\"；改动字段=[\"notes\"]；version 1798302634322-00001-verify→1798302742124-00001-verify",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:32:22.127Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "request": {
+      "op_id": "op_my4n0sbw_v5s376",
+      "object_id": "obj_my4myh5e_h6t4sf",
+      "spec_urn": "urn:shiguang:object:todo:1",
+      "hlc": "1798302742124-00001-verify",
+      "device_id": "verify",
+      "app_id": "shiguang-web",
+      "actor_kind": "human",
+      "op_type": "set",
+      "path": "payload.notes",
+      "value_json": "\"A-todo-patch-局部更新\"",
+      "reason": "verify:A-patch",
+      "created_at": "2026-12-26T16:32:22.124Z"
+    },
+    "before": {
+      "title": "交周报",
+      "status": "open",
+      "priority": "urgent",
+      "started_at": "2026-12-27T00:30:29+08:00",
+      "due_at": "2026-12-28T15:00:00+08:00",
+      "reminder_at": "2026-12-28T15:00:00+08:00",
+      "completed_at": null,
+      "cancelled_at": null,
+      "recurrence": null,
+      "location": null,
+      "subtasks": [],
+      "notes": "明天下午3点提醒交周报"
+    },
+    "after": {
+      "title": "交周报",
+      "status": "open",
+      "priority": "urgent",
+      "started_at": "2026-12-27T00:30:29+08:00",
+      "due_at": "2026-12-28T15:00:00+08:00",
+      "reminder_at": "2026-12-28T15:00:00+08:00",
+      "completed_at": null,
+      "cancelled_at": null,
+      "recurrence": null,
+      "location": null,
+      "subtasks": [],
+      "notes": "A-todo-patch-局部更新"
+    },
+    "version": [
+      "1798302634322-00001-verify",
+      "1798302742124-00001-verify"
+    ]
+  }
+}

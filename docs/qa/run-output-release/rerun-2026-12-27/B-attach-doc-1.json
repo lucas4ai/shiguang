@@ -1,0 +1,33 @@
+{
+  "id": "B-attach-doc-1",
+  "module": "B",
+  "title": "Markdown 文档上传 → 解析 → 正文注入 → answer 引用正文",
+  "input": "POST /blobs/raw（qa-doc.md）→ POST /api/doc/parse → triage attachments[{extracted_text}]",
+  "expected": "解析成功（parser=native/markitdown，chars>0）；triage 200；answer 引用文档中的真实内容（决策/风险/负责人）",
+  "actual": "parser=native chars=83；answer 引用正文：$(截断)「这份《周会纪要 2026-12-24》里定了 1 项决策、记了 1 项风险：\n\n- 决策：Q1 优先做服务端持久化。\n- 风险：AI 端点稳定性不足。\n- 负责人：张伟（zhangwei@example.com）。\n\n纪要里没有写决策的截止时间、风险的应对措施或缓解方案；如果需要，我可以基于这份纪要新建一条待办，跟进「」；items=0",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:52:32.740Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "parse": {
+      "ok": true,
+      "text_markdown": "# 周会纪要 2026-12-24\n\n- 决策：Q1 优先做服务端持久化\n- 风险：AI 端点稳定性不足\n- 负责人：张伟（zhangwei@example.com）",
+      "chars": 83,
+      "truncated": false,
+      "parser": "native",
+      "title": "周会纪要 2026-12-24",
+      "warnings": []
+    },
+    "items": [],
+    "answer": {
+      "text": "这份《周会纪要 2026-12-24》里定了 1 项决策、记了 1 项风险：\n\n- 决策：Q1 优先做服务端持久化。\n- 风险：AI 端点稳定性不足。\n- 负责人：张伟（zhangwei@example.com）。\n\n纪要里没有写决策的截止时间、风险的应对措施或缓解方案；如果需要，我可以基于这份纪要新建一条待办，跟进「AI 端点稳定性」。"
+    },
+    "requestText": "这份纪要里定了什么决策、有什么风险？\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。"
+  }
+}

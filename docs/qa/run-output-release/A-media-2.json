@@ -1,0 +1,67 @@
+{
+  "id": "A-media-2",
+  "module": "A",
+  "title": "视觉：详情页字段编辑（AI 局部更新）",
+  "input": "把这张视觉的内容描述改成「已报销的小票」（对象作用域）",
+  "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+  "actual": "改动字段=[\"caption\"] before={\"title\":\"超市小票\",\"media_kind\":\"receipt\",\"caption\":\"一张超市购物小票的照片，小票合计金额为 186.50 元。\",\"ocr_text\":\"合计186.50元\",\"media_refs\":[],\"timestamps\":[],\"extracted_meta\":{\"total after={\"title\":\"超市小票\",\"media_kind\":\"receipt\",\"caption\":\"一张超市购物小票的照片，小票合计金额为 186.50 元。\\n\\n已报销的小票\",\"ocr_text\":\"合计186.50元\",\"media_refs\":[],\"timestamps\":[],\"extracted_met",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:32:22.120Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "把这张视觉的内容描述改成「已报销的小票」\n\n【默认目标对象】本次输入默认优先针对当前这一条视觉对象「超市小票」（spec_urn 为 \"urn:shiguang:object:media:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:media:1\ntitle: 超市小票\ntags: 小票、超市、消费\npayload: {\n  \"title\": \"超市小票\",\n  \"media_kind\": \"receipt\",\n  \"caption\": \"一张超市购物小票的照片，小票合计金额为 186.50 元。\",\n  \"ocr_text\": \"合计186.50元\",\n  \"media_refs\": [],\n  \"timestamps\": [],\n  \"extracted_meta\": {\n    \"total_amount\": \"186.50\",\n    \"currency\": \"CNY\",\n    \"merchant_type\": \"超市\"\n  },\n  \"captured_at\": null,\n  \"location\": null,\n  \"duration_s\": null\n}",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:media:1",
+        "tags": [
+          "小票",
+          "超市",
+          "消费"
+        ],
+        "payload": {
+          "caption": "已报销的小票"
+        },
+        "confidence_note": "仅修改当前视觉对象的画面描述，其余字段保持不变"
+      }
+    ],
+    "answer": null,
+    "before": {
+      "title": "超市小票",
+      "media_kind": "receipt",
+      "caption": "一张超市购物小票的照片，小票合计金额为 186.50 元。",
+      "ocr_text": "合计186.50元",
+      "media_refs": [],
+      "timestamps": [],
+      "extracted_meta": {
+        "total_amount": "186.50",
+        "currency": "CNY",
+        "merchant_type": "超市"
+      },
+      "captured_at": null,
+      "location": null,
+      "duration_s": null
+    },
+    "after": {
+      "title": "超市小票",
+      "media_kind": "receipt",
+      "caption": "一张超市购物小票的照片，小票合计金额为 186.50 元。\n\n已报销的小票",
+      "ocr_text": "合计186.50元",
+      "media_refs": [],
+      "timestamps": [],
+      "extracted_meta": {
+        "total_amount": "186.50",
+        "currency": "CNY",
+        "merchant_type": "超市"
+      },
+      "captured_at": null,
+      "location": null,
+      "duration_s": null
+    }
+  }
+}

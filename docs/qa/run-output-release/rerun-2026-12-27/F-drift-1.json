@@ -1,0 +1,52 @@
+{
+  "id": "F-drift-1",
+  "module": "F",
+  "title": "漂移自愈：删索引文件 → 重启 → 启动自检重建",
+  "input": "停服 → 删除 search_docs / inverted_index / doc_tokens 的 json+wal → 启动 → /api/repo/health",
+  "expected": "启动日志 drift_detected → rebuilt；health：derived_consistent=true、last_drift_repair_at 非空、drift_repaired_count>0；query 恢复命中",
+  "actual": "删除 6 个索引文件；重启后 self-heal ok（drift_repaired_count=55）；检索命中 2→2（objects=55）",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:04:49.837Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "removed": 6,
+    "health": {
+      "ok": true,
+      "data_dir": "E:\\Project\\ORCA\\workspace\\shiguang\\.qa-verify-data-3200",
+      "backend": "json",
+      "collections": {
+        "objects": 65,
+        "raw_entries": 39,
+        "processing_runs": 1,
+        "object_relations": 2,
+        "sync_ops": 54,
+        "object_snapshots": 0,
+        "search_docs": 55,
+        "inverted_index": 849,
+        "doc_tokens": 55,
+        "run_contributions": 1,
+        "embeddings": 0,
+        "activity_log": 5,
+        "custom_specs": 2,
+        "blobs": 4,
+        "ai_debug_logs": 0,
+        "meta": 2
+      },
+      "blob_store": "local",
+      "derived_consistent": true,
+      "last_drift_repair_at": "2026-12-26T16:04:48.917Z",
+      "drift_repaired_count": 55,
+      "rebuilding": false
+    },
+    "hits": [
+      2,
+      2
+    ]
+  }
+}

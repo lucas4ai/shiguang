@@ -1,0 +1,88 @@
+{
+  "id": "A-note-1",
+  "module": "A",
+  "title": "笔记：triage 自然语言新建（默认值）",
+  "input": "记一条笔记：SQLite WAL 的 checkpoint 机制",
+  "expected": "新建 urn:shiguang:object:note:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+  "actual": "spec=urn:shiguang:object:note:1 payload={\"title\":\"WAL 检查点机制\",\"content\":\"# SQLite WAL 的 checkpoint 机制\\n\\n> 待整理：本文只记录主题，具体机制细节待补充。\\n\\n## 待梳理的问题\\n\\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\\n- WAL 文件与主数据库文件的同步过程\\n- checkpoint 与读写事务、并发连接的关系\\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\\n\\n## 参考\\n\\n- 待补充\",\"summary\":\"记录 ",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:47:21.558Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "记一条笔记：SQLite WAL 的 checkpoint 机制\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:note:1",
+        "tags": [
+          "SQLite",
+          "数据库",
+          "WAL"
+        ],
+        "payload": {
+          "title": "WAL 检查点机制",
+          "content": "# SQLite WAL 的 checkpoint 机制\n\n> 待整理：本文只记录主题，具体机制细节待补充。\n\n## 待梳理的问题\n\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\n- WAL 文件与主数据库文件的同步过程\n- checkpoint 与读写事务、并发连接的关系\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\n\n## 参考\n\n- 待补充",
+          "summary": "记录 SQLite WAL checkpoint 机制这一待整理的技术主题。",
+          "key_points": [
+            "checkpoint 的触发时机",
+            "WAL 与主库的同步过程",
+            "checkpoint 模式差异"
+          ],
+          "category": "技术",
+          "status": "draft",
+          "aliases": [],
+          "media_refs": [],
+          "cover_ref": null,
+          "render_mode": "markdown"
+        },
+        "confidence_note": "按笔记新建，正文仅保留主题与待梳理问题，未编造技术细节"
+      }
+    ],
+    "answer": {
+      "text": "已创建笔记「WAL 检查点机制」，状态为草稿，正文留了待梳理的问题清单，方便你后续补充。"
+    },
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my4lewk1_1psjuz",
+      "spec_urn": "urn:shiguang:object:note:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my4lenkn_5jm8yj"
+      ],
+      "tags": [
+        "SQLite",
+        "数据库",
+        "WAL"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "WAL 检查点机制",
+        "content": "# SQLite WAL 的 checkpoint 机制\n\n> 待整理：本文只记录主题，具体机制细节待补充。\n\n## 待梳理的问题\n\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\n- WAL 文件与主数据库文件的同步过程\n- checkpoint 与读写事务、并发连接的关系\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\n\n## 参考\n\n- 待补充",
+        "summary": "记录 SQLite WAL checkpoint 机制这一待整理的技术主题。",
+        "key_points": [
+          "checkpoint 的触发时机",
+          "WAL 与主库的同步过程",
+          "checkpoint 模式差异"
+        ],
+        "category": "技术",
+        "status": "draft",
+        "aliases": [],
+        "media_refs": [],
+        "cover_ref": null,
+        "render_mode": "markdown"
+      },
+      "field_locks": {},
+      "version_hlc": "1798300041553-00001-verify",
+      "created_at": "2026-12-26T15:47:21.553Z",
+      "updated_at": "2026-12-26T15:47:21.553Z"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "C-search-3",
+  "module": "C",
+  "title": "倒排检索：正文命中",
+  "input": "GET /api/repo/query?term=非常规超导",
+  "expected": "命中 noteA（仅正文含该词）；matched_fields 含 body",
+  "actual": "命中 noteA：score=10 fields=[\"content\",\"title\"]",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:52:57.941Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "hits": [
+      {
+        "id": "obj_my4lm42z_uh5ibv",
+        "title": "石墨烯超导研究",
+        "score": 10,
+        "fields": [
+          "content",
+          "title"
+        ]
+      }
+    ]
+  }
+}

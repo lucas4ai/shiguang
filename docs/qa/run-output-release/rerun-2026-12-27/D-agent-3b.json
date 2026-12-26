@@ -1,0 +1,31 @@
+{
+  "id": "D-agent-3b",
+  "module": "D",
+  "title": "受控联网红线：URL 不在原文 → 服务端拒绝",
+  "input": "POST /api/ai/fetch-page { url: https://example.com, expected_text: 「帮我总结一下这篇文章」（不含 URL） }",
+  "expected": "HTTP 400 invalid_request，details.reason=url_not_in_source；零出站抓取",
+  "actual": "服务端 400 url_not_in_source；客户端决策 allowed=false（no_url）",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:00:15.131Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "status": 400,
+    "body": {
+      "error": "这个 URL 不在本次用户原文里：fetch_page 只能抓取用户原文中出现的链接，不能自行拼出网址。请在纯文本里回答，或请用户把链接发出来（correction: 只能抓用户原文里逐字出现的 URL）。",
+      "code": "invalid_request",
+      "details": {
+        "reason": "url_not_in_source"
+      }
+    },
+    "decision": {
+      "allowed": false,
+      "reason": "no_url"
+    }
+  }
+}

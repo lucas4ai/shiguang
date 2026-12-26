@@ -1,0 +1,67 @@
+{
+  "id": "A-media-3",
+  "module": "A",
+  "title": "视觉：patch 局部更新（merge_ops + If-Match）",
+  "input": "POST /objects/{id} mode=merge_ops op=set path=payload.location value=\"A-media-patch\"（expected_version_hlc=当前版本）",
+  "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+  "actual": "payload.location=\"A-media-patch\"；改动字段=[\"location\"]；version 1798300102097-00001-verify→1798300141729-00001-verify",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:49:01.735Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "request": {
+      "op_id": "op_my4lh1up_45txex",
+      "object_id": "obj_my4lg79t_neumo2",
+      "spec_urn": "urn:shiguang:object:media:1",
+      "hlc": "1798300141729-00001-verify",
+      "device_id": "verify",
+      "app_id": "shiguang-web",
+      "actor_kind": "human",
+      "op_type": "set",
+      "path": "payload.location",
+      "value_json": "\"A-media-patch\"",
+      "reason": "verify:A-patch",
+      "created_at": "2026-12-26T15:49:01.729Z"
+    },
+    "before": {
+      "title": "超市小票 186.50元",
+      "media_kind": "receipt",
+      "caption": "一张超市购物小票照片，票面合计金额 186.50 元。\n\n已报销的小票",
+      "ocr_text": "合计186.50元",
+      "media_refs": [],
+      "timestamps": [],
+      "extracted_meta": {
+        "total": "186.50",
+        "currency": "CNY"
+      },
+      "captured_at": "2026-12-26T23:48:13+08:00",
+      "location": null,
+      "duration_s": null
+    },
+    "after": {
+      "title": "超市小票 186.50元",
+      "media_kind": "receipt",
+      "caption": "一张超市购物小票照片，票面合计金额 186.50 元。\n\n已报销的小票",
+      "ocr_text": "合计186.50元",
+      "media_refs": [],
+      "timestamps": [],
+      "extracted_meta": {
+        "total": "186.50",
+        "currency": "CNY"
+      },
+      "captured_at": "2026-12-26T23:48:13+08:00",
+      "location": "A-media-patch",
+      "duration_s": null
+    },
+    "version": [
+      "1798300102097-00001-verify",
+      "1798300141729-00001-verify"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{"name":"G-home-panels 三秒面板三区可见","status":"PASS","note":"三区=true/true/true 可见耗时=468ms"}
+{"name":"G-home-noscroll 首页一屏不滚动","status":"PASS","note":"docH=900 winH=900"}
+{"name":"G-typeviews 9 类型页骨架","status":"PASS","note":"待办:type@763-888/900 | 笔记:type@763-888/900 | 视觉:type@763-888/900 | 灵感:type@763-888/900 | 任务:type@763-888/900 | 剪藏:type@763-888/900 | 账单:type@763-888/900 | 日程:type@763-888/900 | 联系人:type@763-888/900"}
+{"name":"G-detail 详情骨架(返回栏固定+内容区唯一滚动+composer贴底)","status":"PASS","note":"打开=已逾期 QA 逾期账单 订阅 qa@example.com (5_q8fttt) scope=object 返回栏=81-109/900 docH=900 滚动容器=2(min-h-0=true) composer=763-888"}
+{"name":"G-esc-back Esc 返回+焦点归还到行","status":"PASS","note":"object→Esc→type focus=BUTTON(行内) 可见行=63 scrollTop=0"}
+{"name":"G-settings-3groups 设置3组+同步只读","status":"PASS","note":"adv=true groups=true syncSel=0 webdav=true"}
+{"name":"G-shortcuts ?帮助+CtrlK","status":"PASS","note":"help=true ctrlK=true"}
+{"name":"G-console 无 pageerror","status":"PASS","note":"无错误"}

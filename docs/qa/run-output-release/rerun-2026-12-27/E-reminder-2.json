@@ -1,0 +1,29 @@
+{
+  "id": "E-reminder-2",
+  "module": "E",
+  "title": "到点提醒：bill due_at 当天 09:00 派生（无 reminder_at）",
+  "input": "bill due_at=今天、reminder_at=null → collectDueReminders(now=今天 09:30)",
+  "expected": "命中 kind=due_at 提醒（label「今日到期」）；不写对象字段",
+  "actual": "09:30 命中（今日到期）；08:30 未命中",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:02:14.360Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "hit": {
+      "object_id": "obj_my4ly1fc_mjy2b5",
+      "spec_urn": "urn:shiguang:object:bill:1",
+      "title": "QA 今日到期账单",
+      "reminder_at": "2026-12-27",
+      "kind": "due_at",
+      "label": "今日到期",
+      "minutesLate": 30
+    },
+    "due_at": "2026-12-27"
+  }
+}

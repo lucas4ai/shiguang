@@ -1,0 +1,131 @@
+[
+  {
+    "id": "A-idea-2",
+    "module": "A",
+    "title": "灵感：详情页字段编辑（AI 局部更新）",
+    "input": "把这个想法的状态推进到 growing（对象作用域）",
+    "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+    "actual": "执行异常：Error: 前置 A-idea-1 未成功创建对象（state=obj_my4lfqel_fqav70），跳过依赖用例\n    at requireObj (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:282:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:330:22)\n    at async record (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\harness.ts:434:11)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:327:3)",
+    "verdict": "FAIL",
+    "note": "exception",
+    "at": "2026-12-26T16:05:20.571Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "evidence": "A-idea-2.json"
+  },
+  {
+    "id": "A-event-5",
+    "module": "A",
+    "title": "日程：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条日程转成待办」→ AI；② 重发规范句式「把这条转成待办」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "执行异常：Error: 前置 A-event-1 未成功创建对象（state=obj_my4lf8v2_ay6mx1），跳过依赖用例\n    at requireObj (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:282:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:453:22)\n    at async record (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\harness.ts:434:11)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:449:3)",
+    "verdict": "FAIL",
+    "note": "exception",
+    "at": "2026-12-26T16:05:20.579Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "evidence": "A-event-5.json"
+  },
+  {
+    "id": "A-bill-5",
+    "module": "A",
+    "title": "账单：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条账单转成待办」→ AI；② 重发规范句式「把这条转成待办」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "执行异常：Error: 前置 A-bill-1 未成功创建对象（state=obj_my4lfkvh_q5bt2y），跳过依赖用例\n    at requireObj (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:282:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:453:22)\n    at async record (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\harness.ts:434:11)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:449:3)",
+    "verdict": "FAIL",
+    "note": "exception",
+    "at": "2026-12-26T16:05:20.582Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "evidence": "A-bill-5.json"
+  },
+  {
+    "id": "A-custom-2",
+    "module": "A",
+    "title": "自定义对象：通用 triage 创建 + 字段校验",
+    "input": "书单类型页输入「《设计数据密集型应用》，作者 Martin Kleppmann，评分 5」",
+    "expected": "AI 按注入的 spec_urn 输出 custom 对象；必填 title 校验通过；字段落在 payload_schema.properties 内；落库可读",
+    "actual": "AI 给自定义对象注入了 schema 外字段（客户端未剥离）：status,priority,started_at,due_at,reminder_at,tags,notes payload={\"title\":\"设计数据密集型应用\",\"author\":\"Martin Kleppmann\",\"rating\":5,\"status\":\"completed\",\"priority\":\"normal\",\"started_at\":\"2026-12-27T00:05:20+08:00\",\"due_at\":\"2026-12-27T00:05:20+08:00\",\"reminder_at\":null,\"tags\":[\"书籍\",\"阅读\"],\"notes\":null}",
+    "verdict": "WARN",
+    "note": "",
+    "at": "2026-12-26T16:05:37.985Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "《设计数据密集型应用》，作者 Martin Kleppmann，评分 5\n\n【默认范围】本次输入默认只针对扩展对象（spec_urn 必须为 \"urn:shiguang:object:custom:qa-books:1\"）对象处理：可修改现有对象，或新建该类型对象；不要输出其它 spec_urn。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:custom:qa-books:1",
+          "tags": [],
+          "payload": {
+            "title": "设计数据密集型应用",
+            "author": "Martin Kleppmann",
+            "rating": 5,
+            "status": "completed",
+            "priority": "normal",
+            "started_at": "2026-12-27T00:05:20+08:00",
+            "due_at": "2026-12-27T00:05:20+08:00",
+            "reminder_at": null,
+            "tags": [
+              "书籍",
+              "阅读"
+            ],
+            "notes": null
+          },
+          "confidence_note": "已按书籍对象记录书名、作者与评分，并标记为已完成。"
+        }
+      ],
+      "object": {
+        "object_id": "obj_my4m2eka_6mblzr",
+        "spec_urn": "urn:shiguang:object:custom:qa-books:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4m2154_6rm4iw"
+        ],
+        "tags": [],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "设计数据密集型应用",
+          "author": "Martin Kleppmann",
+          "rating": 5,
+          "status": "completed",
+          "priority": "normal",
+          "started_at": "2026-12-27T00:05:20+08:00",
+          "due_at": "2026-12-27T00:05:20+08:00",
+          "reminder_at": null,
+          "tags": [
+            "书籍",
+            "阅读"
+          ],
+          "notes": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798301137978-00001-verify",
+        "created_at": "2026-12-26T16:05:37.978Z",
+        "updated_at": "2026-12-26T16:05:37.978Z"
+      }
+    },
+    "evidence": "A-custom-2.json"
+  }
+]

@@ -1,0 +1,2784 @@
+[
+  {
+    "id": "A-bill-1",
+    "module": "A",
+    "title": "账单：triage 自然语言新建（默认值）",
+    "input": "每月15号扣25元的会员费，记得提醒我续费",
+    "expected": "新建 urn:shiguang:object:bill:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+    "actual": "spec=urn:shiguang:object:bill:1 payload={\"title\":\"会员费续费\",\"amount\":25,\"currency\":\"CNY\",\"billing_cycle\":\"monthly\",\"due_at\":\"2027-01-15\",\"status\":\"unpaid\",\"category\":\"会员订阅\",\"account\":\"\",\"auto_renew\":true,\"reminder_at\":\"2027-01-15T09:00:00+08:00\",\"notes\":\"每月15号扣25元会员费，到期前提醒续费\"}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:47:53.086Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "每月15号扣25元的会员费，记得提醒我续费\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "tags": [
+            "会员",
+            "订阅",
+            "账单"
+          ],
+          "payload": {
+            "title": "会员费续费",
+            "amount": 25,
+            "currency": "CNY",
+            "billing_cycle": "monthly",
+            "due_at": "2027-01-15",
+            "status": "unpaid",
+            "category": "会员订阅",
+            "account": "",
+            "auto_renew": true,
+            "reminder_at": "2027-01-15T09:00:00+08:00",
+            "notes": "每月15号扣25元会员费，到期前提醒续费"
+          },
+          "confidence_note": "已按每月15号扣款创建订阅账单，下次扣款日2027-01-15，并在当天09:00提醒续费"
+        }
+      ],
+      "answer": {
+        "text": "已为你创建会员费续费账单：每月15号扣25元，下次扣款日2027-01-15，将在当天09:00提醒你续费。"
+      },
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my4lfkvh_q5bt2y",
+        "spec_urn": "urn:shiguang:object:bill:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4lfc9c_ky0chi"
+        ],
+        "tags": [
+          "会员",
+          "订阅",
+          "账单"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "会员费续费",
+          "amount": 25,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "due_at": "2027-01-15",
+          "status": "unpaid",
+          "category": "会员订阅",
+          "account": "",
+          "auto_renew": true,
+          "reminder_at": "2027-01-15T09:00:00+08:00",
+          "notes": "每月15号扣25元会员费，到期前提醒续费"
+        },
+        "field_locks": {},
+        "version_hlc": "1798300073069-00001-verify",
+        "created_at": "2026-12-26T15:47:53.069Z",
+        "updated_at": "2026-12-26T15:47:53.069Z"
+      }
+    },
+    "evidence": "A-bill-1.json"
+  },
+  {
+    "id": "A-bill-2",
+    "module": "A",
+    "title": "账单：详情页字段编辑（AI 局部更新）",
+    "input": "把金额改成 30（对象作用域）",
+    "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+    "actual": "改动字段=[\"amount\"] before={\"title\":\"会员费续费\",\"amount\":25,\"currency\":\"CNY\",\"billing_cycle\":\"monthly\",\"due_at\":\"2027-01-15\",\"status\":\"unpaid\",\"category\":\"会员订阅\",\"account\":\"\",\"auto_renew\":true after={\"title\":\"会员费续费\",\"amount\":30,\"currency\":\"CNY\",\"billing_cycle\":\"monthly\",\"due_at\":\"2027-01-15\",\"status\":\"unpaid\",\"category\":\"会员订阅\",\"account\":\"\",\"auto_renew\":true",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:46.940Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "把金额改成 30\n\n【默认目标对象】本次输入默认优先针对当前这一条账单对象「会员费续费」（spec_urn 为 \"urn:shiguang:object:bill:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: 会员费续费\ntags: 会员、订阅、账单\npayload: {\n  \"title\": \"会员费续费\",\n  \"amount\": 25,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"due_at\": \"2027-01-15\",\n  \"status\": \"unpaid\",\n  \"category\": \"会员订阅\",\n  \"account\": \"\",\n  \"auto_renew\": true,\n  \"reminder_at\": \"2027-01-15T09:00:00+08:00\",\n  \"notes\": \"每月15号扣25元会员费，到期前提醒续费\"\n}",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "tags": [
+            "会员",
+            "订阅",
+            "账单"
+          ],
+          "payload": {
+            "amount": 30
+          },
+          "confidence_note": "按你的要求，把当前账单「会员费续费」的金额从 25 改为 30，其余字段不变"
+        }
+      ],
+      "answer": null,
+      "before": {
+        "title": "会员费续费",
+        "amount": 25,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-01-15",
+        "status": "unpaid",
+        "category": "会员订阅",
+        "account": "",
+        "auto_renew": true,
+        "reminder_at": "2027-01-15T09:00:00+08:00",
+        "notes": "每月15号扣25元会员费，到期前提醒续费"
+      },
+      "after": {
+        "title": "会员费续费",
+        "amount": 30,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-01-15",
+        "status": "unpaid",
+        "category": "会员订阅",
+        "account": "",
+        "auto_renew": true,
+        "reminder_at": "2027-01-15T09:00:00+08:00",
+        "notes": "每月15号扣25元会员费，到期前提醒续费"
+      }
+    },
+    "evidence": "A-bill-2.json"
+  },
+  {
+    "id": "A-bill-3",
+    "module": "A",
+    "title": "账单：patch 局部更新（merge_ops + If-Match）",
+    "input": "POST /objects/{id} mode=merge_ops op=set path=payload.category value=\"A-bill-patch\"（expected_version_hlc=当前版本）",
+    "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+    "actual": "payload.category=\"A-bill-patch\"；改动字段=[\"category\"]；version 1798300073069-00001-verify→1798300141610-00001-verify",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.625Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "request": {
+        "op_id": "op_my4lh1re_my6kli",
+        "object_id": "obj_my4lfkvh_q5bt2y",
+        "spec_urn": "urn:shiguang:object:bill:1",
+        "hlc": "1798300141610-00001-verify",
+        "device_id": "verify",
+        "app_id": "shiguang-web",
+        "actor_kind": "human",
+        "op_type": "set",
+        "path": "payload.category",
+        "value_json": "\"A-bill-patch\"",
+        "reason": "verify:A-patch",
+        "created_at": "2026-12-26T15:49:01.610Z"
+      },
+      "before": {
+        "title": "会员费续费",
+        "amount": 30,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-01-15",
+        "status": "unpaid",
+        "category": "会员订阅",
+        "account": "",
+        "auto_renew": true,
+        "reminder_at": "2027-01-15T09:00:00+08:00",
+        "notes": "每月15号扣25元会员费，到期前提醒续费"
+      },
+      "after": {
+        "title": "会员费续费",
+        "amount": 30,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-01-15",
+        "status": "unpaid",
+        "category": "A-bill-patch",
+        "account": "",
+        "auto_renew": true,
+        "reminder_at": "2027-01-15T09:00:00+08:00",
+        "notes": "每月15号扣25元会员费，到期前提醒续费"
+      },
+      "version": [
+        "1798300073069-00001-verify",
+        "1798300141610-00001-verify"
+      ]
+    },
+    "evidence": "A-bill-3.json"
+  },
+  {
+    "id": "A-bill-4",
+    "module": "A",
+    "title": "账单：软删 + 检索剔除 + 恢复",
+    "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+    "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+    "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.911Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "title": "会员费续费",
+      "term": "会员费续",
+      "hitsBefore": 1,
+      "hitsAfterDelete": 0,
+      "hitsAfterRestore": 1,
+      "afterDel": {
+        "deleted_at": "2026-12-26T15:49:01.875Z",
+        "delete_reason": "verify:A-delete"
+      },
+      "afterRestore": {}
+    },
+    "evidence": "A-bill-4.json"
+  },
+  {
+    "id": "A-bill-5",
+    "module": "A",
+    "title": "账单：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条账单转成待办」→ AI；② 重发规范句式「把这条转成待办」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "执行异常：Error: 前置 A-bill-1 未成功创建对象（state=obj_my4lfkvh_q5bt2y），跳过依赖用例\n    at requireObj (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:282:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:453:22)\n    at async record (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\harness.ts:434:11)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:449:3)",
+    "verdict": "FAIL",
+    "note": "exception",
+    "at": "2026-12-26T16:05:20.582Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "evidence": "A-bill-5.json"
+  },
+  {
+    "id": "A-clip-1",
+    "module": "A",
+    "title": "剪藏：triage 自然语言新建（默认值）",
+    "input": "帮我存个剪藏：CRDT 入门介绍 https://example.com/crdt",
+    "expected": "新建 urn:shiguang:object:clip:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+    "actual": "spec=urn:shiguang:object:clip:1 payload={\"title\":\"CRDT 入门介绍\",\"source_url\":\"https://example.com/crdt\",\"content\":\"\",\"key_points\":[],\"site_name\":\"example.com\",\"reviewed_at\":null,\"captured_at\":\"2026-12-26T23:48:08+08:00\",\"progress\":null}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:13.115Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "帮我存个剪藏：CRDT 入门介绍 https://example.com/crdt\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:clip:1",
+          "tags": [
+            "剪藏",
+            "CRDT",
+            "分布式系统"
+          ],
+          "payload": {
+            "title": "CRDT 入门介绍",
+            "source_url": "https://example.com/crdt",
+            "content": "",
+            "key_points": [],
+            "site_name": "example.com",
+            "reviewed_at": null,
+            "captured_at": "2026-12-26T23:48:08+08:00",
+            "progress": null
+          },
+          "confidence_note": "按剪藏保存链接，正文待客户端抓取回填，未编造网页内容"
+        }
+      ],
+      "answer": {
+        "text": "已为你保存剪藏「CRDT 入门介绍」，链接 https://example.com/crdt（来源站点 example.com），正文快照将在抓取后回填。"
+      },
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my4lg0bz_jtxrkg",
+        "spec_urn": "urn:shiguang:object:clip:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4lfwyp_86w3rc"
+        ],
+        "tags": [
+          "剪藏",
+          "CRDT",
+          "分布式系统"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "CRDT 入门介绍",
+          "source_url": "https://example.com/crdt",
+          "content": "",
+          "key_points": [],
+          "site_name": "example.com",
+          "reviewed_at": null,
+          "captured_at": "2026-12-26T23:48:08+08:00",
+          "progress": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798300093103-00001-verify",
+        "created_at": "2026-12-26T15:48:13.103Z",
+        "updated_at": "2026-12-26T15:48:13.103Z"
+      }
+    },
+    "evidence": "A-clip-1.json"
+  },
+  {
+    "id": "A-clip-2",
+    "module": "A",
+    "title": "剪藏：详情页字段编辑（AI 局部更新）",
+    "input": "这条剪藏的阅读进度改成50（对象作用域）",
+    "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+    "actual": "改动字段=[\"progress\"] before={\"title\":\"CRDT 入门介绍\",\"source_url\":\"https://example.com/crdt\",\"content\":\"\",\"key_points\":[],\"site_name\":\"example.com\",\"reviewed_at\":null,\"captured_at\":\"2026-12-26 after={\"title\":\"CRDT 入门介绍\",\"source_url\":\"https://example.com/crdt\",\"content\":\"\",\"key_points\":[],\"site_name\":\"example.com\",\"reviewed_at\":null,\"captured_at\":\"2026-12-26",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:58.309Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "这条剪藏的阅读进度改成50\n\n【默认目标对象】本次输入默认优先针对当前这一条剪藏对象「CRDT 入门介绍」（spec_urn 为 \"urn:shiguang:object:clip:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:clip:1\ntitle: CRDT 入门介绍\ntags: 剪藏、CRDT、分布式系统\npayload: {\n  \"title\": \"CRDT 入门介绍\",\n  \"source_url\": \"https://example.com/crdt\",\n  \"content\": \"\",\n  \"key_points\": [],\n  \"site_name\": \"example.com\",\n  \"reviewed_at\": null,\n  \"captured_at\": \"2026-12-26T23:48:08+08:00\",\n  \"progress\": null\n}",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:clip:1",
+          "tags": [
+            "剪藏",
+            "CRDT",
+            "分布式系统"
+          ],
+          "payload": {
+            "progress": 0.5
+          },
+          "confidence_note": "按当前剪藏对象「CRDT 入门介绍」的部分更新处理，仅把阅读进度改为 50%（progress 字段取值 0-1，即 0.5），其余字段不变"
+        }
+      ],
+      "answer": {
+        "text": "已将「CRDT 入门介绍」的阅读进度改为 50%。",
+        "citations": [
+          {
+            "object_id": "urn:shiguang:object:clip:1",
+            "spec_urn": "urn:shiguang:object:clip:1",
+            "title": "CRDT 入门介绍",
+            "fields": [
+              "progress"
+            ]
+          }
+        ]
+      },
+      "before": {
+        "title": "CRDT 入门介绍",
+        "source_url": "https://example.com/crdt",
+        "content": "",
+        "key_points": [],
+        "site_name": "example.com",
+        "reviewed_at": null,
+        "captured_at": "2026-12-26T23:48:08+08:00",
+        "progress": null
+      },
+      "after": {
+        "title": "CRDT 入门介绍",
+        "source_url": "https://example.com/crdt",
+        "content": "",
+        "key_points": [],
+        "site_name": "example.com",
+        "reviewed_at": null,
+        "captured_at": "2026-12-26T23:48:08+08:00",
+        "progress": 0.5
+      }
+    },
+    "evidence": "A-clip-2.json"
+  },
+  {
+    "id": "A-clip-3",
+    "module": "A",
+    "title": "剪藏：patch 局部更新（merge_ops + If-Match）",
+    "input": "POST /objects/{id} mode=merge_ops op=set path=payload.site_name value=\"A-clip-patch\"（expected_version_hlc=当前版本）",
+    "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+    "actual": "payload.site_name=\"A-clip-patch\"；改动字段=[\"site_name\"]；version 1798300093103-00001-verify→1798300141714-00001-verify",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.720Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "request": {
+        "op_id": "op_my4lh1ua_2xkayp",
+        "object_id": "obj_my4lg0bz_jtxrkg",
+        "spec_urn": "urn:shiguang:object:clip:1",
+        "hlc": "1798300141714-00001-verify",
+        "device_id": "verify",
+        "app_id": "shiguang-web",
+        "actor_kind": "human",
+        "op_type": "set",
+        "path": "payload.site_name",
+        "value_json": "\"A-clip-patch\"",
+        "reason": "verify:A-patch",
+        "created_at": "2026-12-26T15:49:01.714Z"
+      },
+      "before": {
+        "title": "CRDT 入门介绍",
+        "source_url": "https://example.com/crdt",
+        "content": "",
+        "key_points": [],
+        "site_name": "example.com",
+        "reviewed_at": null,
+        "captured_at": "2026-12-26T23:48:08+08:00",
+        "progress": 0.5
+      },
+      "after": {
+        "title": "CRDT 入门介绍",
+        "source_url": "https://example.com/crdt",
+        "content": "",
+        "key_points": [],
+        "site_name": "A-clip-patch",
+        "reviewed_at": null,
+        "captured_at": "2026-12-26T23:48:08+08:00",
+        "progress": 0.5
+      },
+      "version": [
+        "1798300093103-00001-verify",
+        "1798300141714-00001-verify"
+      ]
+    },
+    "evidence": "A-clip-3.json"
+  },
+  {
+    "id": "A-clip-4",
+    "module": "A",
+    "title": "剪藏：软删 + 检索剔除 + 恢复",
+    "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+    "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+    "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:02.052Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "title": "CRDT 入门介绍",
+      "term": "CRDT",
+      "hitsBefore": 1,
+      "hitsAfterDelete": 0,
+      "hitsAfterRestore": 1,
+      "afterDel": {
+        "deleted_at": "2026-12-26T15:49:02.023Z",
+        "delete_reason": "verify:A-delete"
+      },
+      "afterRestore": {}
+    },
+    "evidence": "A-clip-4.json"
+  },
+  {
+    "id": "A-clip-5",
+    "module": "A",
+    "title": "剪藏：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条剪藏转成笔记」→ AI；② 重发规范句式「把这条转成笔记」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "①句式 ok answer=「把这条转成笔记。请重新发送该指令，客户端会执行转类型操作。」 ②新建 urn:shiguang:object:note:1「CRDT 入门介绍」+ 原对象墓碑 ok",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:35.537Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "stage1": {
+        "items": [],
+        "answer": {
+          "text": "把这条转成笔记。请重新发送该指令，客户端会执行转类型操作。"
+        },
+        "requestText": "把这条剪藏转成笔记\n\n【默认目标对象】本次输入默认优先针对当前这一条剪藏对象「CRDT 入门介绍」（spec_urn 为 \"urn:shiguang:object:clip:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:clip:1\ntitle: CRDT 入门介绍\ntags: 剪藏、CRDT、分布式系统\npayload: {\n  \"title\": \"CRDT 入门介绍\",\n  \"source_url\": \"https://example.com/crdt\",\n  \"content\": \"\",\n  \"key_points\": [],\n  \"site_name\": \"example.com\",\n  \"reviewed_at\": null,\n  \"captured_at\": \"2026-12-26T23:48:08+08:00\",\n  \"progress\": null\n}"
+      },
+      "stage2": {
+        "result": {
+          "handled": true,
+          "message": "已把「CRDT 入门介绍」转为笔记，原对象已移入已删除（可恢复）。",
+          "createdIds": [
+            "obj_my4lhrxg_66m3oa"
+          ],
+          "updatedIds": [
+            "obj_my4lg0bz_jtxrkg"
+          ]
+        },
+        "message": "已把「CRDT 入门介绍」转为笔记，原对象已移入已删除（可恢复）。",
+        "notices": [],
+        "created": {
+          "object_id": "obj_my4lhrxg_66m3oa",
+          "spec_urn": "urn:shiguang:object:note:1",
+          "schema_version": "1.0.0",
+          "raw_entry_ids": [
+            "raw_my4lfwyp_86w3rc"
+          ],
+          "tags": [
+            "剪藏",
+            "CRDT",
+            "分布式系统"
+          ],
+          "privacy": {
+            "local_only": false,
+            "allow_vector": true
+          },
+          "payload": {
+            "title": "CRDT 入门介绍",
+            "content": "原剪藏：链接 https://example.com/crdt｜站点 example.com",
+            "status": "draft"
+          },
+          "field_locks": {},
+          "version_hlc": "1798300175524-00001-verify",
+          "created_at": "2026-12-26T15:49:35.524Z",
+          "updated_at": "2026-12-26T15:49:35.524Z"
+        },
+        "source": {
+          "deleted_at": "2026-12-26T15:49:35.530Z",
+          "delete_reason": "converted_to:obj_my4lhrxg_66m3oa"
+        }
+      }
+    },
+    "evidence": "A-clip-5.json"
+  },
+  {
+    "id": "A-contact-1",
+    "module": "A",
+    "title": "联系人：triage 自然语言新建（默认值）",
+    "input": "存个联系人：李雷，电话13800138000，同事",
+    "expected": "新建 urn:shiguang:object:contact:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+    "actual": "spec=urn:shiguang:object:contact:1 payload={\"title\":\"李雷\",\"summary\":\"同事\",\"content\":\"同事\",\"status\":\"active\",\"category\":\"同事\",\"phone\":\"13800138000\",\"email\":null,\"organization\":null,\"location\":null,\"birthday\":null,\"anniversaries\":[],\"reminder_at\":null,\"media_refs\":[],\"key_points\":[]}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:47:41.903Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "存个联系人：李雷，电话13800138000，同事\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:contact:1",
+          "tags": [
+            "联系人",
+            "同事"
+          ],
+          "payload": {
+            "title": "李雷",
+            "summary": "同事",
+            "content": "同事",
+            "status": "active",
+            "category": "同事",
+            "phone": "13800138000",
+            "email": null,
+            "organization": null,
+            "location": null,
+            "birthday": null,
+            "anniversaries": [],
+            "reminder_at": null,
+            "media_refs": [],
+            "key_points": []
+          },
+          "confidence_note": "已按联系人保存李雷的电话与同事关系，未提供生日或纪念日，提醒留空。"
+        }
+      ],
+      "answer": null,
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my4lfc93_pvtokk",
+        "spec_urn": "urn:shiguang:object:contact:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4lf8vt_jbh7mo"
+        ],
+        "tags": [
+          "联系人",
+          "同事"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "李雷",
+          "summary": "同事",
+          "content": "同事",
+          "status": "active",
+          "category": "同事",
+          "phone": "13800138000",
+          "email": null,
+          "organization": null,
+          "location": null,
+          "birthday": null,
+          "anniversaries": [],
+          "reminder_at": null,
+          "media_refs": [],
+          "key_points": []
+        },
+        "field_locks": {},
+        "version_hlc": "1798300061895-00001-verify",
+        "created_at": "2026-12-26T15:47:41.895Z",
+        "updated_at": "2026-12-26T15:47:41.895Z"
+      }
+    },
+    "evidence": "A-contact-1.json"
+  },
+  {
+    "id": "A-contact-2",
+    "module": "A",
+    "title": "联系人：详情页字段编辑（AI 局部更新）",
+    "input": "把李雷的邮箱改成 lilei@example.com（对象作用域）",
+    "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+    "actual": "改动字段=[\"email\"] before={\"title\":\"李雷\",\"summary\":\"同事\",\"content\":\"同事\",\"status\":\"active\",\"category\":\"同事\",\"phone\":\"13800138000\",\"email\":null,\"organization\":null,\"location\":null,\"birthday\": after={\"title\":\"李雷\",\"summary\":\"同事\",\"content\":\"同事\",\"status\":\"active\",\"category\":\"同事\",\"phone\":\"13800138000\",\"email\":\"lilei@example.com\",\"organization\":null,\"location\":n",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:42.332Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "把李雷的邮箱改成 lilei@example.com\n\n【默认目标对象】本次输入默认优先针对当前这一条联系人对象「李雷」（spec_urn 为 \"urn:shiguang:object:contact:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:contact:1\ntitle: 李雷\ntags: 联系人、同事\npayload: {\n  \"title\": \"李雷\",\n  \"summary\": \"同事\",\n  \"content\": \"同事\",\n  \"status\": \"active\",\n  \"category\": \"同事\",\n  \"phone\": \"13800138000\",\n  \"email\": null,\n  \"organization\": null,\n  \"location\": null,\n  \"birthday\": null,\n  \"anniversaries\": [],\n  \"reminder_at\": null,\n  \"media_refs\": [],\n  \"key_points\": []\n}",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:contact:1",
+          "tags": [
+            "联系人",
+            "同事"
+          ],
+          "payload": {
+            "email": "lilei@example.com"
+          },
+          "confidence_note": "仅更新当前联系人「李雷」的邮箱字段，其余信息保持不变"
+        }
+      ],
+      "answer": null,
+      "before": {
+        "title": "李雷",
+        "summary": "同事",
+        "content": "同事",
+        "status": "active",
+        "category": "同事",
+        "phone": "13800138000",
+        "email": null,
+        "organization": null,
+        "location": null,
+        "birthday": null,
+        "anniversaries": [],
+        "reminder_at": null,
+        "media_refs": [],
+        "key_points": []
+      },
+      "after": {
+        "title": "李雷",
+        "summary": "同事",
+        "content": "同事",
+        "status": "active",
+        "category": "同事",
+        "phone": "13800138000",
+        "email": "lilei@example.com",
+        "organization": null,
+        "location": null,
+        "birthday": null,
+        "anniversaries": [],
+        "reminder_at": null,
+        "media_refs": [],
+        "key_points": []
+      }
+    },
+    "evidence": "A-contact-2.json"
+  },
+  {
+    "id": "A-contact-3",
+    "module": "A",
+    "title": "联系人：patch 局部更新（merge_ops + If-Match）",
+    "input": "POST /objects/{id} mode=merge_ops op=set path=payload.organization value=\"A-contact-patch\"（expected_version_hlc=当前版本）",
+    "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+    "actual": "payload.organization=\"A-contact-patch\"；改动字段=[\"organization\"]；version 1798300061895-00001-verify→1798300141578-00001-verify",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.586Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "request": {
+        "op_id": "op_my4lh1qi_11kl9h",
+        "object_id": "obj_my4lfc93_pvtokk",
+        "spec_urn": "urn:shiguang:object:contact:1",
+        "hlc": "1798300141578-00001-verify",
+        "device_id": "verify",
+        "app_id": "shiguang-web",
+        "actor_kind": "human",
+        "op_type": "set",
+        "path": "payload.organization",
+        "value_json": "\"A-contact-patch\"",
+        "reason": "verify:A-patch",
+        "created_at": "2026-12-26T15:49:01.578Z"
+      },
+      "before": {
+        "title": "李雷",
+        "summary": "同事",
+        "content": "同事",
+        "status": "active",
+        "category": "同事",
+        "phone": "13800138000",
+        "email": "lilei@example.com",
+        "organization": null,
+        "location": null,
+        "birthday": null,
+        "anniversaries": [],
+        "reminder_at": null,
+        "media_refs": [],
+        "key_points": []
+      },
+      "after": {
+        "title": "李雷",
+        "summary": "同事",
+        "content": "同事",
+        "status": "active",
+        "category": "同事",
+        "phone": "13800138000",
+        "email": "lilei@example.com",
+        "organization": "A-contact-patch",
+        "location": null,
+        "birthday": null,
+        "anniversaries": [],
+        "reminder_at": null,
+        "media_refs": [],
+        "key_points": []
+      },
+      "version": [
+        "1798300061895-00001-verify",
+        "1798300141578-00001-verify"
+      ]
+    },
+    "evidence": "A-contact-3.json"
+  },
+  {
+    "id": "A-contact-4",
+    "module": "A",
+    "title": "联系人：软删 + 检索剔除 + 恢复",
+    "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+    "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+    "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.865Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "title": "李雷",
+      "term": "李雷",
+      "hitsBefore": 1,
+      "hitsAfterDelete": 0,
+      "hitsAfterRestore": 1,
+      "afterDel": {
+        "deleted_at": "2026-12-26T15:49:01.835Z",
+        "delete_reason": "verify:A-delete"
+      },
+      "afterRestore": {}
+    },
+    "evidence": "A-contact-4.json"
+  },
+  {
+    "id": "A-contact-5",
+    "module": "A",
+    "title": "联系人：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条联系人转成笔记」→ AI；② 重发规范句式「把这条转成笔记」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "①句式 ok answer=「把这条转成笔记（请重新发送该指令以执行）」 ②新建 urn:shiguang:object:note:1「李雷」+ 原对象墓碑 ok",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:22.474Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "stage1": {
+        "items": [],
+        "answer": {
+          "text": "把这条转成笔记（请重新发送该指令以执行）"
+        },
+        "requestText": "把这条联系人转成笔记\n\n【默认目标对象】本次输入默认优先针对当前这一条联系人对象「李雷」（spec_urn 为 \"urn:shiguang:object:contact:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:contact:1\ntitle: 李雷\ntags: 联系人、同事\npayload: {\n  \"title\": \"李雷\",\n  \"summary\": \"同事\",\n  \"content\": \"同事\",\n  \"status\": \"active\",\n  \"category\": \"同事\",\n  \"phone\": \"13800138000\",\n  \"email\": null,\n  \"organization\": null,\n  \"location\": null,\n  \"birthday\": null,\n  \"anniversaries\": [],\n  \"reminder_at\": null,\n  \"media_refs\": [],\n  \"key_points\": []\n}"
+      },
+      "stage2": {
+        "result": {
+          "handled": true,
+          "message": "已把「李雷」转为笔记，原对象已移入已删除（可恢复）。",
+          "createdIds": [
+            "obj_my4lhhui_cre8vy"
+          ],
+          "updatedIds": [
+            "obj_my4lfc93_pvtokk"
+          ]
+        },
+        "message": "已把「李雷」转为笔记，原对象已移入已删除（可恢复）。",
+        "notices": [],
+        "created": {
+          "object_id": "obj_my4lhhui_cre8vy",
+          "spec_urn": "urn:shiguang:object:note:1",
+          "schema_version": "1.0.0",
+          "raw_entry_ids": [
+            "raw_my4lf8vt_jbh7mo"
+          ],
+          "tags": [
+            "联系人",
+            "同事"
+          ],
+          "privacy": {
+            "local_only": false,
+            "allow_vector": true
+          },
+          "payload": {
+            "title": "李雷",
+            "content": "原联系人：关系 同事｜电话 13800138000｜状态 active\n\n同事\n\n同事",
+            "status": "draft"
+          },
+          "field_locks": {},
+          "version_hlc": "1798300162458-00001-verify",
+          "created_at": "2026-12-26T15:49:22.458Z",
+          "updated_at": "2026-12-26T15:49:22.458Z"
+        },
+        "source": {
+          "deleted_at": "2026-12-26T15:49:22.466Z",
+          "delete_reason": "converted_to:obj_my4lhhui_cre8vy"
+        }
+      }
+    },
+    "evidence": "A-contact-5.json"
+  },
+  {
+    "id": "A-custom-1",
+    "module": "A",
+    "title": "自定义对象：注册配方",
+    "input": "POST /api/repo/custom-specs urn:shiguang:object:custom:qa-books:1",
+    "expected": "注册成功；GET /custom-specs 能读回；内置 urn 冒用应被拒（负例）",
+    "actual": "注册 ok（1 条自定义配方）；负例冒用内置 urn HTTP 200（服务端仅形状校验，注册闸门 validateCustomSpecRow 在客户端）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:38.804Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "post": {
+        "ok": true
+      },
+      "list": [
+        "urn:shiguang:object:custom:qa-books:1"
+      ],
+      "negative": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    "evidence": "A-custom-1.json"
+  },
+  {
+    "id": "A-custom-2",
+    "module": "A",
+    "title": "自定义对象：通用 triage 创建 + 字段校验",
+    "input": "书单类型页输入「《设计数据密集型应用》，作者 Martin Kleppmann，评分 5」",
+    "expected": "AI 按注入的 spec_urn 输出 custom 对象；必填 title 校验通过；字段落在 payload_schema.properties 内；落库可读",
+    "actual": "AI 给自定义对象注入了 schema 外字段（客户端未剥离）：status,priority,started_at,due_at,reminder_at,tags,notes payload={\"title\":\"设计数据密集型应用\",\"author\":\"Martin Kleppmann\",\"rating\":5,\"status\":\"completed\",\"priority\":\"normal\",\"started_at\":\"2026-12-27T00:05:20+08:00\",\"due_at\":\"2026-12-27T00:05:20+08:00\",\"reminder_at\":null,\"tags\":[\"书籍\",\"阅读\"],\"notes\":null}",
+    "verdict": "WARN",
+    "note": "",
+    "at": "2026-12-26T16:05:37.985Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "《设计数据密集型应用》，作者 Martin Kleppmann，评分 5\n\n【默认范围】本次输入默认只针对扩展对象（spec_urn 必须为 \"urn:shiguang:object:custom:qa-books:1\"）对象处理：可修改现有对象，或新建该类型对象；不要输出其它 spec_urn。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:custom:qa-books:1",
+          "tags": [],
+          "payload": {
+            "title": "设计数据密集型应用",
+            "author": "Martin Kleppmann",
+            "rating": 5,
+            "status": "completed",
+            "priority": "normal",
+            "started_at": "2026-12-27T00:05:20+08:00",
+            "due_at": "2026-12-27T00:05:20+08:00",
+            "reminder_at": null,
+            "tags": [
+              "书籍",
+              "阅读"
+            ],
+            "notes": null
+          },
+          "confidence_note": "已按书籍对象记录书名、作者与评分，并标记为已完成。"
+        }
+      ],
+      "object": {
+        "object_id": "obj_my4m2eka_6mblzr",
+        "spec_urn": "urn:shiguang:object:custom:qa-books:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4m2154_6rm4iw"
+        ],
+        "tags": [],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "设计数据密集型应用",
+          "author": "Martin Kleppmann",
+          "rating": 5,
+          "status": "completed",
+          "priority": "normal",
+          "started_at": "2026-12-27T00:05:20+08:00",
+          "due_at": "2026-12-27T00:05:20+08:00",
+          "reminder_at": null,
+          "tags": [
+            "书籍",
+            "阅读"
+          ],
+          "notes": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798301137978-00001-verify",
+        "created_at": "2026-12-26T16:05:37.978Z",
+        "updated_at": "2026-12-26T16:05:37.978Z"
+      }
+    },
+    "evidence": "A-custom-2.json"
+  },
+  {
+    "id": "A-event-1",
+    "module": "A",
+    "title": "日程：triage 自然语言新建（默认值）",
+    "input": "下周五上午10点项目评审会",
+    "expected": "新建 urn:shiguang:object:event:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+    "actual": "spec=urn:shiguang:object:event:1 payload={\"title\":\"项目评审会\",\"content\":\"\",\"status\":\"scheduled\",\"priority\":\"normal\",\"start_at\":\"2027-01-01T10:00:00+08:00\",\"end_at\":null,\"all_day\":false,\"location\":null,\"reminder_at\":null,\"recurrence\":null,\"captured_at\":\"2026-12-26T23:47:21+08:00\",\"reviewed_at\":null,\"key_points\":[],\"media_refs\":[]}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:47:37.509Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "下周五上午10点项目评审会\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:event:1",
+          "tags": [
+            "工作",
+            "会议"
+          ],
+          "payload": {
+            "title": "项目评审会",
+            "content": "",
+            "status": "scheduled",
+            "priority": "normal",
+            "start_at": "2027-01-01T10:00:00+08:00",
+            "end_at": null,
+            "all_day": false,
+            "location": null,
+            "reminder_at": null,
+            "recurrence": null,
+            "captured_at": "2026-12-26T23:47:21+08:00",
+            "reviewed_at": null,
+            "key_points": [],
+            "media_refs": []
+          },
+          "confidence_note": "已按“下周五”解析为 2027-01-01 上午10点，创建日程"
+        }
+      ],
+      "answer": null,
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my4lf8v2_ay6mx1",
+        "spec_urn": "urn:shiguang:object:event:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4lewk6_vw4qew"
+        ],
+        "tags": [
+          "工作",
+          "会议"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "项目评审会",
+          "content": "",
+          "status": "scheduled",
+          "priority": "normal",
+          "start_at": "2027-01-01T10:00:00+08:00",
+          "end_at": null,
+          "all_day": false,
+          "location": null,
+          "reminder_at": null,
+          "recurrence": null,
+          "captured_at": "2026-12-26T23:47:21+08:00",
+          "reviewed_at": null,
+          "key_points": [],
+          "media_refs": []
+        },
+        "field_locks": {},
+        "version_hlc": "1798300057502-00001-verify",
+        "created_at": "2026-12-26T15:47:37.502Z",
+        "updated_at": "2026-12-26T15:47:37.502Z"
+      }
+    },
+    "evidence": "A-event-1.json"
+  },
+  {
+    "id": "A-event-2",
+    "module": "A",
+    "title": "日程：详情页字段编辑（AI 局部更新）",
+    "input": "把这个日程改到下午4点（对象作用域）",
+    "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+    "actual": "改动字段=[\"start_at\"] before={\"title\":\"项目评审会\",\"content\":\"\",\"status\":\"scheduled\",\"priority\":\"normal\",\"start_at\":\"2027-01-01T10:00:00+08:00\",\"end_at\":null,\"all_day\":false,\"location\":null,\"rem after={\"title\":\"项目评审会\",\"content\":\"\",\"status\":\"scheduled\",\"priority\":\"normal\",\"start_at\":\"2027-01-01T16:00:00+08:00\",\"end_at\":null,\"all_day\":false,\"location\":null,\"rem",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:38.282Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "把这个日程改到下午4点\n\n【默认目标对象】本次输入默认优先针对当前这一条日程对象「项目评审会」（spec_urn 为 \"urn:shiguang:object:event:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:event:1\ntitle: 项目评审会\ntags: 工作、会议\npayload: {\n  \"title\": \"项目评审会\",\n  \"content\": \"\",\n  \"status\": \"scheduled\",\n  \"priority\": \"normal\",\n  \"start_at\": \"2027-01-01T10:00:00+08:00\",\n  \"end_at\": null,\n  \"all_day\": false,\n  \"location\": null,\n  \"reminder_at\": null,\n  \"recurrence\": null,\n  \"captured_at\": \"2026-12-26T23:47:21+08:00\",\n  \"reviewed_at\": null,\n  \"key_points\": [],\n  \"media_refs\": []\n}",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:event:1",
+          "tags": [
+            "工作",
+            "会议"
+          ],
+          "payload": {
+            "start_at": "2027-01-01T16:00:00+08:00"
+          },
+          "confidence_note": "将「项目评审会」开始时间从 10:00 改到当天 16:00，其余字段不变"
+        }
+      ],
+      "answer": null,
+      "before": {
+        "title": "项目评审会",
+        "content": "",
+        "status": "scheduled",
+        "priority": "normal",
+        "start_at": "2027-01-01T10:00:00+08:00",
+        "end_at": null,
+        "all_day": false,
+        "location": null,
+        "reminder_at": null,
+        "recurrence": null,
+        "captured_at": "2026-12-26T23:47:21+08:00",
+        "reviewed_at": null,
+        "key_points": [],
+        "media_refs": []
+      },
+      "after": {
+        "title": "项目评审会",
+        "content": "",
+        "status": "scheduled",
+        "priority": "normal",
+        "start_at": "2027-01-01T16:00:00+08:00",
+        "end_at": null,
+        "all_day": false,
+        "location": null,
+        "reminder_at": null,
+        "recurrence": null,
+        "captured_at": "2026-12-26T23:47:21+08:00",
+        "reviewed_at": null,
+        "key_points": [],
+        "media_refs": []
+      }
+    },
+    "evidence": "A-event-2.json"
+  },
+  {
+    "id": "A-event-3",
+    "module": "A",
+    "title": "日程：patch 局部更新（merge_ops + If-Match）",
+    "input": "POST /objects/{id} mode=merge_ops op=set path=payload.location value=\"A-event-patch-局部更新\"（expected_version_hlc=当前版本）",
+    "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+    "actual": "payload.location=\"A-event-patch-局部更新\"；改动字段=[\"location\"]；version 1798300057502-00001-verify→1798300141563-00001-verify",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.569Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "request": {
+        "op_id": "op_my4lh1q3_2m7jyh",
+        "object_id": "obj_my4lf8v2_ay6mx1",
+        "spec_urn": "urn:shiguang:object:event:1",
+        "hlc": "1798300141563-00001-verify",
+        "device_id": "verify",
+        "app_id": "shiguang-web",
+        "actor_kind": "human",
+        "op_type": "set",
+        "path": "payload.location",
+        "value_json": "\"A-event-patch-局部更新\"",
+        "reason": "verify:A-patch",
+        "created_at": "2026-12-26T15:49:01.563Z"
+      },
+      "before": {
+        "title": "项目评审会",
+        "content": "",
+        "status": "scheduled",
+        "priority": "normal",
+        "start_at": "2027-01-01T16:00:00+08:00",
+        "end_at": null,
+        "all_day": false,
+        "location": null,
+        "reminder_at": null,
+        "recurrence": null,
+        "captured_at": "2026-12-26T23:47:21+08:00",
+        "reviewed_at": null,
+        "key_points": [],
+        "media_refs": []
+      },
+      "after": {
+        "title": "项目评审会",
+        "content": "",
+        "status": "scheduled",
+        "priority": "normal",
+        "start_at": "2027-01-01T16:00:00+08:00",
+        "end_at": null,
+        "all_day": false,
+        "location": "A-event-patch-局部更新",
+        "reminder_at": null,
+        "recurrence": null,
+        "captured_at": "2026-12-26T23:47:21+08:00",
+        "reviewed_at": null,
+        "key_points": [],
+        "media_refs": []
+      },
+      "version": [
+        "1798300057502-00001-verify",
+        "1798300141563-00001-verify"
+      ]
+    },
+    "evidence": "A-event-3.json"
+  },
+  {
+    "id": "A-event-4",
+    "module": "A",
+    "title": "日程：软删 + 检索剔除 + 恢复",
+    "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+    "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+    "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.830Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "title": "项目评审会",
+      "term": "项目评审",
+      "hitsBefore": 1,
+      "hitsAfterDelete": 0,
+      "hitsAfterRestore": 1,
+      "afterDel": {
+        "deleted_at": "2026-12-26T15:49:01.804Z",
+        "delete_reason": "verify:A-delete"
+      },
+      "afterRestore": {}
+    },
+    "evidence": "A-event-4.json"
+  },
+  {
+    "id": "A-event-5",
+    "module": "A",
+    "title": "日程：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条日程转成待办」→ AI；② 重发规范句式「把这条转成待办」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "执行异常：Error: 前置 A-event-1 未成功创建对象（state=obj_my4lf8v2_ay6mx1），跳过依赖用例\n    at requireObj (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:282:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:453:22)\n    at async record (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\harness.ts:434:11)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:449:3)",
+    "verdict": "FAIL",
+    "note": "exception",
+    "at": "2026-12-26T16:05:20.579Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "evidence": "A-event-5.json"
+  },
+  {
+    "id": "A-idea-1",
+    "module": "A",
+    "title": "灵感：triage 自然语言新建（默认值）",
+    "input": "有个想法：用日历做习惯打卡",
+    "expected": "新建 urn:shiguang:object:idea:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+    "actual": "spec=urn:shiguang:object:idea:1 payload={\"title\":\"日历做习惯打卡\",\"content\":\"有个想法：用日历做习惯打卡。\",\"trigger_context\":null,\"status\":\"spark\",\"next_question\":\"打卡粒度按天还是按周？如何让日历打卡不流于形式、能持续坚持？\",\"reminder_at\":null,\"pinned_at\":null}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:00.245Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "有个想法：用日历做习惯打卡\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:idea:1",
+          "tags": [
+            "习惯",
+            "打卡",
+            "日历"
+          ],
+          "payload": {
+            "title": "日历做习惯打卡",
+            "content": "有个想法：用日历做习惯打卡。",
+            "trigger_context": null,
+            "status": "spark",
+            "next_question": "打卡粒度按天还是按周？如何让日历打卡不流于形式、能持续坚持？",
+            "reminder_at": null,
+            "pinned_at": null
+          },
+          "confidence_note": "识别为待验证的灵感，先记为 spark 状态，未拆成待办"
+        }
+      ],
+      "answer": {
+        "text": "已把「用日历做习惯打卡」记成一条灵感（spark），并留下一个待验证的问题：打卡粒度按天还是按周、怎么避免流于形式。等想法成熟后可以再转成待办或日程。"
+      },
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my4lfqel_fqav70",
+        "spec_urn": "urn:shiguang:object:idea:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4lfkvz_rr35ry"
+        ],
+        "tags": [
+          "习惯",
+          "打卡",
+          "日历"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "日历做习惯打卡",
+          "content": "有个想法：用日历做习惯打卡。",
+          "trigger_context": null,
+          "status": "spark",
+          "next_question": "打卡粒度按天还是按周？如何让日历打卡不流于形式、能持续坚持？",
+          "reminder_at": null,
+          "pinned_at": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798300080237-00001-verify",
+        "created_at": "2026-12-26T15:48:00.237Z",
+        "updated_at": "2026-12-26T15:48:00.237Z"
+      }
+    },
+    "evidence": "A-idea-1.json"
+  },
+  {
+    "id": "A-idea-2",
+    "module": "A",
+    "title": "灵感：详情页字段编辑（AI 局部更新）",
+    "input": "把这个想法的状态推进到 growing（对象作用域）",
+    "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+    "actual": "执行异常：Error: 前置 A-idea-1 未成功创建对象（state=obj_my4lfqel_fqav70），跳过依赖用例\n    at requireObj (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:282:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:330:22)\n    at async record (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\harness.ts:434:11)\n    at async <anonymous> (E:\\Project\\ORCA\\workspace\\shiguang\\seaslug\\docs\\qa\\scripts\\verify3200\\A.ts:327:3)",
+    "verdict": "FAIL",
+    "note": "exception",
+    "at": "2026-12-26T16:05:20.571Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "evidence": "A-idea-2.json"
+  },
+  {
+    "id": "A-idea-3",
+    "module": "A",
+    "title": "灵感：patch 局部更新（merge_ops + If-Match）",
+    "input": "POST /objects/{id} mode=merge_ops op=set path=payload.next_question value=\"A-idea-patch\"（expected_version_hlc=当前版本）",
+    "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+    "actual": "payload.next_question=\"A-idea-patch\"；改动字段=[\"next_question\"]；version 1798300080237-00001-verify→1798300141645-00001-verify",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.660Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "request": {
+        "op_id": "op_my4lh1sd_c0it7v",
+        "object_id": "obj_my4lfqel_fqav70",
+        "spec_urn": "urn:shiguang:object:idea:1",
+        "hlc": "1798300141645-00001-verify",
+        "device_id": "verify",
+        "app_id": "shiguang-web",
+        "actor_kind": "human",
+        "op_type": "set",
+        "path": "payload.next_question",
+        "value_json": "\"A-idea-patch\"",
+        "reason": "verify:A-patch",
+        "created_at": "2026-12-26T15:49:01.645Z"
+      },
+      "before": {
+        "title": "日历做习惯打卡",
+        "content": "有个想法：用日历做习惯打卡。",
+        "trigger_context": null,
+        "status": "spark",
+        "next_question": "打卡粒度按天还是按周？如何让日历打卡不流于形式、能持续坚持？",
+        "reminder_at": null,
+        "pinned_at": null
+      },
+      "after": {
+        "title": "日历做习惯打卡",
+        "content": "有个想法：用日历做习惯打卡。",
+        "trigger_context": null,
+        "status": "spark",
+        "next_question": "A-idea-patch",
+        "reminder_at": null,
+        "pinned_at": null
+      },
+      "version": [
+        "1798300080237-00001-verify",
+        "1798300141645-00001-verify"
+      ]
+    },
+    "evidence": "A-idea-3.json"
+  },
+  {
+    "id": "A-idea-4",
+    "module": "A",
+    "title": "灵感：软删 + 检索剔除 + 恢复",
+    "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+    "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+    "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.961Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "title": "日历做习惯打卡",
+      "term": "日历做习",
+      "hitsBefore": 1,
+      "hitsAfterDelete": 0,
+      "hitsAfterRestore": 1,
+      "afterDel": {
+        "deleted_at": "2026-12-26T15:49:01.923Z",
+        "delete_reason": "verify:A-delete"
+      },
+      "afterRestore": {}
+    },
+    "evidence": "A-idea-4.json"
+  },
+  {
+    "id": "A-idea-5",
+    "module": "A",
+    "title": "灵感：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条灵感转成任务」→ AI；② 重发规范句式「把这条转成任务」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "①句式 ok answer=「把这条转成任务。请重新发送该指令，客户端会执行这次类型转换。」 ②新建 urn:shiguang:object:task:1「日历做习惯打卡」+ 原对象墓碑 ok",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:30.304Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "stage1": {
+        "items": [],
+        "answer": {
+          "text": "把这条转成任务。请重新发送该指令，客户端会执行这次类型转换。"
+        },
+        "requestText": "把这条灵感转成任务\n\n【默认目标对象】本次输入默认优先针对当前这一条灵感对象「日历做习惯打卡」（spec_urn 为 \"urn:shiguang:object:idea:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:idea:1\ntitle: 日历做习惯打卡\ntags: 习惯、打卡、日历\npayload: {\n  \"title\": \"日历做习惯打卡\",\n  \"content\": \"有个想法：用日历做习惯打卡。\",\n  \"trigger_context\": null,\n  \"status\": \"spark\",\n  \"next_question\": \"打卡粒度按天还是按周？如何让日历打卡不流于形式、能持续坚持？\",\n  \"reminder_at\": null,\n  \"pinned_at\": null\n}"
+      },
+      "stage2": {
+        "result": {
+          "handled": true,
+          "message": "已把「日历做习惯打卡」转为任务，原对象已移入已删除（可恢复）。",
+          "createdIds": [
+            "obj_my4lhnwb_uosbxd"
+          ],
+          "updatedIds": [
+            "obj_my4lfqel_fqav70"
+          ]
+        },
+        "message": "已把「日历做习惯打卡」转为任务，原对象已移入已删除（可恢复）。",
+        "notices": [],
+        "created": {
+          "object_id": "obj_my4lhnwb_uosbxd",
+          "spec_urn": "urn:shiguang:object:task:1",
+          "schema_version": "1.0.0",
+          "raw_entry_ids": [
+            "raw_my4lfkvz_rr35ry"
+          ],
+          "tags": [
+            "习惯",
+            "打卡",
+            "日历"
+          ],
+          "privacy": {
+            "local_only": false,
+            "allow_vector": true
+          },
+          "payload": {
+            "title": "日历做习惯打卡",
+            "content": "原灵感：成熟度 spark｜待验证 打卡粒度按天还是按周？如何让日历打卡不流于形式、能持续坚持？\n\n有个想法：用日历做习惯打卡。",
+            "status": "queued",
+            "permission_scope": "local_read"
+          },
+          "field_locks": {},
+          "version_hlc": "1798300170299-00001-verify",
+          "created_at": "2026-12-26T15:49:30.299Z",
+          "updated_at": "2026-12-26T15:49:30.299Z"
+        },
+        "source": {
+          "deleted_at": "2026-12-26T15:49:30.301Z",
+          "delete_reason": "converted_to:obj_my4lhnwb_uosbxd"
+        }
+      }
+    },
+    "evidence": "A-idea-5.json"
+  },
+  {
+    "id": "A-media-1",
+    "module": "A",
+    "title": "视觉：triage 自然语言新建（默认值）",
+    "input": "这是一张超市小票的照片，合计186.50元",
+    "expected": "新建 urn:shiguang:object:media:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+    "actual": "spec=urn:shiguang:object:media:1 payload={\"title\":\"超市小票 186.50元\",\"media_kind\":\"receipt\",\"caption\":\"一张超市购物小票照片，票面合计金额 186.50 元。\",\"ocr_text\":\"合计186.50元\",\"media_refs\":[],\"timestamps\":[],\"extracted_meta\":{\"total\":\"186.50\",\"currency\":\"CNY\"},\"captured_at\":\"2026-12-26T23:48:13+08:00\",\"location\":null,\"duration_s\":null}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:22.105Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "这是一张超市小票的照片，合计186.50元\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:media:1",
+          "tags": [
+            "票据",
+            "超市",
+            "消费"
+          ],
+          "payload": {
+            "title": "超市小票 186.50元",
+            "media_kind": "receipt",
+            "caption": "一张超市购物小票照片，票面合计金额 186.50 元。",
+            "ocr_text": "合计186.50元",
+            "media_refs": [],
+            "timestamps": [],
+            "extracted_meta": {
+              "total": "186.50",
+              "currency": "CNY"
+            },
+            "captured_at": "2026-12-26T23:48:13+08:00",
+            "location": null,
+            "duration_s": null
+          },
+          "confidence_note": "仅识别到票面合计金额 186.50 元，商品明细与商户名称未提供，未作推测。"
+        }
+      ],
+      "answer": null,
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my4lg79t_neumo2",
+        "spec_urn": "urn:shiguang:object:media:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4lg0cc_2txs4t"
+        ],
+        "tags": [
+          "票据",
+          "超市",
+          "消费"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "超市小票 186.50元",
+          "media_kind": "receipt",
+          "caption": "一张超市购物小票照片，票面合计金额 186.50 元。",
+          "ocr_text": "合计186.50元",
+          "media_refs": [],
+          "timestamps": [],
+          "extracted_meta": {
+            "total": "186.50",
+            "currency": "CNY"
+          },
+          "captured_at": "2026-12-26T23:48:13+08:00",
+          "location": null,
+          "duration_s": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798300102097-00001-verify",
+        "created_at": "2026-12-26T15:48:22.097Z",
+        "updated_at": "2026-12-26T15:48:22.097Z"
+      }
+    },
+    "evidence": "A-media-1.json"
+  },
+  {
+    "id": "A-media-2",
+    "module": "A",
+    "title": "视觉：详情页字段编辑（AI 局部更新）",
+    "input": "把这张视觉的内容描述改成「已报销的小票」（对象作用域）",
+    "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+    "actual": "改动字段=[\"caption\"] before={\"title\":\"超市小票 186.50元\",\"media_kind\":\"receipt\",\"caption\":\"一张超市购物小票照片，票面合计金额 186.50 元。\",\"ocr_text\":\"合计186.50元\",\"media_refs\":[],\"timestamps\":[],\"extracted_meta\":{ after={\"title\":\"超市小票 186.50元\",\"media_kind\":\"receipt\",\"caption\":\"一张超市购物小票照片，票面合计金额 186.50 元。\\n\\n已报销的小票\",\"ocr_text\":\"合计186.50元\",\"media_refs\":[],\"timestamps\":[],\"extract",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.543Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "把这张视觉的内容描述改成「已报销的小票」\n\n【默认目标对象】本次输入默认优先针对当前这一条视觉对象「超市小票 186.50元」（spec_urn 为 \"urn:shiguang:object:media:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:media:1\ntitle: 超市小票 186.50元\ntags: 票据、超市、消费\npayload: {\n  \"title\": \"超市小票 186.50元\",\n  \"media_kind\": \"receipt\",\n  \"caption\": \"一张超市购物小票照片，票面合计金额 186.50 元。\",\n  \"ocr_text\": \"合计186.50元\",\n  \"media_refs\": [],\n  \"timestamps\": [],\n  \"extracted_meta\": {\n    \"total\": \"186.50\",\n    \"currency\": \"CNY\"\n  },\n  \"captured_at\": \"2026-12-26T23:48:13+08:00\",\n  \"location\": null,\n  \"duration_s\": null\n}",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:media:1",
+          "tags": [],
+          "payload": {
+            "caption": "已报销的小票"
+          }
+        }
+      ],
+      "answer": null,
+      "before": {
+        "title": "超市小票 186.50元",
+        "media_kind": "receipt",
+        "caption": "一张超市购物小票照片，票面合计金额 186.50 元。",
+        "ocr_text": "合计186.50元",
+        "media_refs": [],
+        "timestamps": [],
+        "extracted_meta": {
+          "total": "186.50",
+          "currency": "CNY"
+        },
+        "captured_at": "2026-12-26T23:48:13+08:00",
+        "location": null,
+        "duration_s": null
+      },
+      "after": {
+        "title": "超市小票 186.50元",
+        "media_kind": "receipt",
+        "caption": "一张超市购物小票照片，票面合计金额 186.50 元。\n\n已报销的小票",
+        "ocr_text": "合计186.50元",
+        "media_refs": [],
+        "timestamps": [],
+        "extracted_meta": {
+          "total": "186.50",
+          "currency": "CNY"
+        },
+        "captured_at": "2026-12-26T23:48:13+08:00",
+        "location": null,
+        "duration_s": null
+      }
+    },
+    "evidence": "A-media-2.json"
+  },
+  {
+    "id": "A-media-3",
+    "module": "A",
+    "title": "视觉：patch 局部更新（merge_ops + If-Match）",
+    "input": "POST /objects/{id} mode=merge_ops op=set path=payload.location value=\"A-media-patch\"（expected_version_hlc=当前版本）",
+    "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+    "actual": "payload.location=\"A-media-patch\"；改动字段=[\"location\"]；version 1798300102097-00001-verify→1798300141729-00001-verify",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.735Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "request": {
+        "op_id": "op_my4lh1up_45txex",
+        "object_id": "obj_my4lg79t_neumo2",
+        "spec_urn": "urn:shiguang:object:media:1",
+        "hlc": "1798300141729-00001-verify",
+        "device_id": "verify",
+        "app_id": "shiguang-web",
+        "actor_kind": "human",
+        "op_type": "set",
+        "path": "payload.location",
+        "value_json": "\"A-media-patch\"",
+        "reason": "verify:A-patch",
+        "created_at": "2026-12-26T15:49:01.729Z"
+      },
+      "before": {
+        "title": "超市小票 186.50元",
+        "media_kind": "receipt",
+        "caption": "一张超市购物小票照片，票面合计金额 186.50 元。\n\n已报销的小票",
+        "ocr_text": "合计186.50元",
+        "media_refs": [],
+        "timestamps": [],
+        "extracted_meta": {
+          "total": "186.50",
+          "currency": "CNY"
+        },
+        "captured_at": "2026-12-26T23:48:13+08:00",
+        "location": null,
+        "duration_s": null
+      },
+      "after": {
+        "title": "超市小票 186.50元",
+        "media_kind": "receipt",
+        "caption": "一张超市购物小票照片，票面合计金额 186.50 元。\n\n已报销的小票",
+        "ocr_text": "合计186.50元",
+        "media_refs": [],
+        "timestamps": [],
+        "extracted_meta": {
+          "total": "186.50",
+          "currency": "CNY"
+        },
+        "captured_at": "2026-12-26T23:48:13+08:00",
+        "location": "A-media-patch",
+        "duration_s": null
+      },
+      "version": [
+        "1798300102097-00001-verify",
+        "1798300141729-00001-verify"
+      ]
+    },
+    "evidence": "A-media-3.json"
+  },
+  {
+    "id": "A-media-4",
+    "module": "A",
+    "title": "视觉：软删 + 检索剔除 + 恢复",
+    "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+    "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+    "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:02.100Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "title": "超市小票 186.50元",
+      "term": "超市小票",
+      "hitsBefore": 1,
+      "hitsAfterDelete": 0,
+      "hitsAfterRestore": 1,
+      "afterDel": {
+        "deleted_at": "2026-12-26T15:49:02.061Z",
+        "delete_reason": "verify:A-delete"
+      },
+      "afterRestore": {}
+    },
+    "evidence": "A-media-4.json"
+  },
+  {
+    "id": "A-media-5",
+    "module": "A",
+    "title": "视觉：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条视觉转成待办」→ AI；② 重发规范句式「把这条转成待办」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "①句式 ok answer=「把这条转成待办（请重新发送该指令以执行转换）」 ②新建 urn:shiguang:object:todo:1「超市小票 186.50元」+ 原对象墓碑 ok",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:38.791Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "stage1": {
+        "items": [],
+        "answer": {
+          "text": "把这条转成待办（请重新发送该指令以执行转换）"
+        },
+        "requestText": "把这条视觉转成待办\n\n【默认目标对象】本次输入默认优先针对当前这一条视觉对象「超市小票 186.50元」（spec_urn 为 \"urn:shiguang:object:media:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:media:1\ntitle: 超市小票 186.50元\ntags: 票据、超市、消费\npayload: {\n  \"title\": \"超市小票 186.50元\",\n  \"media_kind\": \"receipt\",\n  \"caption\": \"一张超市购物小票照片，票面合计金额 186.50 元。\",\n  \"ocr_text\": \"合计186.50元\",\n  \"media_refs\": [],\n  \"timestamps\": [],\n  \"extracted_meta\": {\n    \"total\": \"186.50\",\n    \"currency\": \"CNY\"\n  },\n  \"captured_at\": \"2026-12-26T23:48:13+08:00\",\n  \"location\": null,\n  \"duration_s\": null\n}"
+      },
+      "stage2": {
+        "result": {
+          "handled": true,
+          "message": "已把「超市小票 186.50元」转为待办，原对象已移入已删除（可恢复）。",
+          "createdIds": [
+            "obj_my4lhufv_9zw051"
+          ],
+          "updatedIds": [
+            "obj_my4lg79t_neumo2"
+          ]
+        },
+        "message": "已把「超市小票 186.50元」转为待办，原对象已移入已删除（可恢复）。",
+        "notices": [],
+        "created": {
+          "object_id": "obj_my4lhufv_9zw051",
+          "spec_urn": "urn:shiguang:object:todo:1",
+          "schema_version": "1.0.0",
+          "raw_entry_ids": [
+            "raw_my4lg0cc_2txs4t"
+          ],
+          "tags": [
+            "票据",
+            "超市",
+            "消费"
+          ],
+          "privacy": {
+            "local_only": false,
+            "allow_vector": true
+          },
+          "payload": {
+            "title": "超市小票 186.50元",
+            "status": "open",
+            "priority": "normal",
+            "started_at": "2026-12-26T15:49:38.779Z",
+            "notes": "原视觉：类型 receipt\n\n一张超市购物小票照片，票面合计金额 186.50 元。"
+          },
+          "field_locks": {},
+          "version_hlc": "1798300178779-00001-verify",
+          "created_at": "2026-12-26T15:49:38.779Z",
+          "updated_at": "2026-12-26T15:49:38.779Z"
+        },
+        "source": {
+          "deleted_at": "2026-12-26T15:49:38.786Z",
+          "delete_reason": "converted_to:obj_my4lhufv_9zw051"
+        }
+      }
+    },
+    "evidence": "A-media-5.json"
+  },
+  {
+    "id": "A-note-1",
+    "module": "A",
+    "title": "笔记：triage 自然语言新建（默认值）",
+    "input": "记一条笔记：SQLite WAL 的 checkpoint 机制",
+    "expected": "新建 urn:shiguang:object:note:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+    "actual": "spec=urn:shiguang:object:note:1 payload={\"title\":\"WAL 检查点机制\",\"content\":\"# SQLite WAL 的 checkpoint 机制\\n\\n> 待整理：本文只记录主题，具体机制细节待补充。\\n\\n## 待梳理的问题\\n\\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\\n- WAL 文件与主数据库文件的同步过程\\n- checkpoint 与读写事务、并发连接的关系\\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\\n\\n## 参考\\n\\n- 待补充\",\"summary\":\"记录 ",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:47:21.558Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "记一条笔记：SQLite WAL 的 checkpoint 机制\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:note:1",
+          "tags": [
+            "SQLite",
+            "数据库",
+            "WAL"
+          ],
+          "payload": {
+            "title": "WAL 检查点机制",
+            "content": "# SQLite WAL 的 checkpoint 机制\n\n> 待整理：本文只记录主题，具体机制细节待补充。\n\n## 待梳理的问题\n\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\n- WAL 文件与主数据库文件的同步过程\n- checkpoint 与读写事务、并发连接的关系\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\n\n## 参考\n\n- 待补充",
+            "summary": "记录 SQLite WAL checkpoint 机制这一待整理的技术主题。",
+            "key_points": [
+              "checkpoint 的触发时机",
+              "WAL 与主库的同步过程",
+              "checkpoint 模式差异"
+            ],
+            "category": "技术",
+            "status": "draft",
+            "aliases": [],
+            "media_refs": [],
+            "cover_ref": null,
+            "render_mode": "markdown"
+          },
+          "confidence_note": "按笔记新建，正文仅保留主题与待梳理问题，未编造技术细节"
+        }
+      ],
+      "answer": {
+        "text": "已创建笔记「WAL 检查点机制」，状态为草稿，正文留了待梳理的问题清单，方便你后续补充。"
+      },
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my4lewk1_1psjuz",
+        "spec_urn": "urn:shiguang:object:note:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4lenkn_5jm8yj"
+        ],
+        "tags": [
+          "SQLite",
+          "数据库",
+          "WAL"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "WAL 检查点机制",
+          "content": "# SQLite WAL 的 checkpoint 机制\n\n> 待整理：本文只记录主题，具体机制细节待补充。\n\n## 待梳理的问题\n\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\n- WAL 文件与主数据库文件的同步过程\n- checkpoint 与读写事务、并发连接的关系\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\n\n## 参考\n\n- 待补充",
+          "summary": "记录 SQLite WAL checkpoint 机制这一待整理的技术主题。",
+          "key_points": [
+            "checkpoint 的触发时机",
+            "WAL 与主库的同步过程",
+            "checkpoint 模式差异"
+          ],
+          "category": "技术",
+          "status": "draft",
+          "aliases": [],
+          "media_refs": [],
+          "cover_ref": null,
+          "render_mode": "markdown"
+        },
+        "field_locks": {},
+        "version_hlc": "1798300041553-00001-verify",
+        "created_at": "2026-12-26T15:47:21.553Z",
+        "updated_at": "2026-12-26T15:47:21.553Z"
+      }
+    },
+    "evidence": "A-note-1.json"
+  },
+  {
+    "id": "A-note-2",
+    "module": "A",
+    "title": "笔记：详情页字段编辑（AI 局部更新）",
+    "input": "把这条笔记的分类改成技术（对象作用域）",
+    "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+    "actual": "改动字段=[] before={\"title\":\"WAL 检查点机制\",\"content\":\"# SQLite WAL 的 checkpoint 机制\\n\\n> 待整理：本文只记录主题，具体机制细节待补充。\\n\\n## 待梳理的问题\\n\\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\\n-  after={\"title\":\"WAL 检查点机制\",\"content\":\"# SQLite WAL 的 checkpoint 机制\\n\\n> 待整理：本文只记录主题，具体机制细节待补充。\\n\\n## 待梳理的问题\\n\\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\\n- ",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:33.195Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "把这条笔记的分类改成技术\n\n【默认目标对象】本次输入默认优先针对当前这一条笔记对象「WAL 检查点机制」（spec_urn 为 \"urn:shiguang:object:note:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:note:1\ntitle: WAL 检查点机制\ntags: SQLite、数据库、WAL\npayload: {\n  \"title\": \"WAL 检查点机制\",\n  \"content\": \"# SQLite WAL 的 checkpoint 机制\\n\\n> 待整理：本文只记录主题，具体机制细节待补充。\\n\\n## 待梳理的问题\\n\\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\\n- WAL 文件与主数据库文件的同步过程\\n- checkpoint 与读写事务、并发连接的关系\\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\\n\\n## 参考\\n\\n- 待补充\",\n  \"summary\": \"记录 SQLite WAL checkpoint 机制这一待整理的技术主题。\",\n  \"key_points\": [\n    \"checkpoint 的触发时机\",\n    \"WAL 与主库的同步过程\",\n    \"checkpoint 模式差异\"\n  ],\n  \"category\": \"技术\",\n  \"status\": \"draft\",\n  \"aliases\": [],\n  \"media_refs\": [],\n  \"cover_ref\": null,\n  \"render_mode\": \"markdown\"\n}",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:note:1",
+          "tags": [
+            "SQLite",
+            "数据库",
+            "WAL"
+          ],
+          "payload": {
+            "category": "技术"
+          },
+          "confidence_note": "当前笔记的分类已经是「技术」，本次只确认该字段，未改动标题、正文等其他内容"
+        }
+      ],
+      "answer": {
+        "text": "这条笔记「WAL 检查点机制」的分类已经是「技术」，无需修改；状态仍为 draft，标签仍为 SQLite、数据库、WAL。"
+      },
+      "before": {
+        "title": "WAL 检查点机制",
+        "content": "# SQLite WAL 的 checkpoint 机制\n\n> 待整理：本文只记录主题，具体机制细节待补充。\n\n## 待梳理的问题\n\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\n- WAL 文件与主数据库文件的同步过程\n- checkpoint 与读写事务、并发连接的关系\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\n\n## 参考\n\n- 待补充",
+        "summary": "记录 SQLite WAL checkpoint 机制这一待整理的技术主题。",
+        "key_points": [
+          "checkpoint 的触发时机",
+          "WAL 与主库的同步过程",
+          "checkpoint 模式差异"
+        ],
+        "category": "技术",
+        "status": "draft",
+        "aliases": [],
+        "media_refs": [],
+        "cover_ref": null,
+        "render_mode": "markdown"
+      },
+      "after": {
+        "title": "WAL 检查点机制",
+        "content": "# SQLite WAL 的 checkpoint 机制\n\n> 待整理：本文只记录主题，具体机制细节待补充。\n\n## 待梳理的问题\n\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\n- WAL 文件与主数据库文件的同步过程\n- checkpoint 与读写事务、并发连接的关系\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\n\n## 参考\n\n- 待补充",
+        "summary": "记录 SQLite WAL checkpoint 机制这一待整理的技术主题。",
+        "key_points": [
+          "checkpoint 的触发时机",
+          "WAL 与主库的同步过程",
+          "checkpoint 模式差异"
+        ],
+        "category": "技术",
+        "status": "draft",
+        "aliases": [],
+        "media_refs": [],
+        "cover_ref": null,
+        "render_mode": "markdown"
+      }
+    },
+    "evidence": "A-note-2.json"
+  },
+  {
+    "id": "A-note-3",
+    "module": "A",
+    "title": "笔记：patch 局部更新（merge_ops + If-Match）",
+    "input": "POST /objects/{id} mode=merge_ops op=set path=payload.summary value=\"A-note-patch-局部更新\"（expected_version_hlc=当前版本）",
+    "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+    "actual": "payload.summary=\"A-note-patch-局部更新\"；改动字段=[\"summary\"]；version 1798300041553-00001-verify→1798300141556-00001-verify",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.558Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "request": {
+        "op_id": "op_my4lh1pw_mu7csg",
+        "object_id": "obj_my4lewk1_1psjuz",
+        "spec_urn": "urn:shiguang:object:note:1",
+        "hlc": "1798300141556-00001-verify",
+        "device_id": "verify",
+        "app_id": "shiguang-web",
+        "actor_kind": "human",
+        "op_type": "set",
+        "path": "payload.summary",
+        "value_json": "\"A-note-patch-局部更新\"",
+        "reason": "verify:A-patch",
+        "created_at": "2026-12-26T15:49:01.556Z"
+      },
+      "before": {
+        "title": "WAL 检查点机制",
+        "content": "# SQLite WAL 的 checkpoint 机制\n\n> 待整理：本文只记录主题，具体机制细节待补充。\n\n## 待梳理的问题\n\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\n- WAL 文件与主数据库文件的同步过程\n- checkpoint 与读写事务、并发连接的关系\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\n\n## 参考\n\n- 待补充",
+        "summary": "记录 SQLite WAL checkpoint 机制这一待整理的技术主题。",
+        "key_points": [
+          "checkpoint 的触发时机",
+          "WAL 与主库的同步过程",
+          "checkpoint 模式差异"
+        ],
+        "category": "技术",
+        "status": "draft",
+        "aliases": [],
+        "media_refs": [],
+        "cover_ref": null,
+        "render_mode": "markdown"
+      },
+      "after": {
+        "title": "WAL 检查点机制",
+        "content": "# SQLite WAL 的 checkpoint 机制\n\n> 待整理：本文只记录主题，具体机制细节待补充。\n\n## 待梳理的问题\n\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\n- WAL 文件与主数据库文件的同步过程\n- checkpoint 与读写事务、并发连接的关系\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\n\n## 参考\n\n- 待补充",
+        "summary": "A-note-patch-局部更新",
+        "key_points": [
+          "checkpoint 的触发时机",
+          "WAL 与主库的同步过程",
+          "checkpoint 模式差异"
+        ],
+        "category": "技术",
+        "status": "draft",
+        "aliases": [],
+        "media_refs": [],
+        "cover_ref": null,
+        "render_mode": "markdown"
+      },
+      "version": [
+        "1798300041553-00001-verify",
+        "1798300141556-00001-verify"
+      ]
+    },
+    "evidence": "A-note-3.json"
+  },
+  {
+    "id": "A-note-4",
+    "module": "A",
+    "title": "笔记：软删 + 检索剔除 + 恢复",
+    "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+    "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+    "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.797Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "title": "WAL 检查点机制",
+      "term": "WAL ",
+      "hitsBefore": 1,
+      "hitsAfterDelete": 0,
+      "hitsAfterRestore": 1,
+      "afterDel": {
+        "deleted_at": "2026-12-26T15:49:01.770Z",
+        "delete_reason": "verify:A-delete"
+      },
+      "afterRestore": {}
+    },
+    "evidence": "A-note-4.json"
+  },
+  {
+    "id": "A-note-5",
+    "module": "A",
+    "title": "笔记：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条笔记转成待办」→ AI；② 重发规范句式「把这条转成待办」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "①句式 ok answer=「把这条转成待办。请重新发送该指令，客户端会执行确定性的类型转换。」 ②新建 urn:shiguang:object:todo:1「WAL 检查点机制」+ 原对象墓碑 ok",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:08.509Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "stage1": {
+        "items": [],
+        "answer": {
+          "text": "把这条转成待办。请重新发送该指令，客户端会执行确定性的类型转换。"
+        },
+        "requestText": "把这条笔记转成待办\n\n【默认目标对象】本次输入默认优先针对当前这一条笔记对象「WAL 检查点机制」（spec_urn 为 \"urn:shiguang:object:note:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:note:1\ntitle: WAL 检查点机制\ntags: SQLite、数据库、WAL\npayload: {\n  \"title\": \"WAL 检查点机制\",\n  \"content\": \"# SQLite WAL 的 checkpoint 机制\\n\\n> 待整理：本文只记录主题，具体机制细节待补充。\\n\\n## 待梳理的问题\\n\\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\\n- WAL 文件与主数据库文件的同步过程\\n- checkpoint 与读写事务、并发连接的关系\\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\\n\\n## 参考\\n\\n- 待补充\",\n  \"summary\": \"记录 SQLite WAL checkpoint 机制这一待整理的技术主题。\",\n  \"key_points\": [\n    \"checkpoint 的触发时机\",\n    \"WAL 与主库的同步过程\",\n    \"checkpoint 模式差异\"\n  ],\n  \"category\": \"技术\",\n  \"status\": \"draft\",\n  \"aliases\": [],\n  \"media_refs\": [],\n  \"cover_ref\": null,\n  \"render_mode\": \"markdown\"\n}"
+      },
+      "stage2": {
+        "result": {
+          "handled": true,
+          "message": "已把「WAL 检查点机制」转为待办，原对象已移入已删除（可恢复）。",
+          "createdIds": [
+            "obj_my4lh72x_r27j1g"
+          ],
+          "updatedIds": [
+            "obj_my4lewk1_1psjuz"
+          ]
+        },
+        "message": "已把「WAL 检查点机制」转为待办，原对象已移入已删除（可恢复）。",
+        "notices": [],
+        "created": {
+          "object_id": "obj_my4lh72x_r27j1g",
+          "spec_urn": "urn:shiguang:object:todo:1",
+          "schema_version": "1.0.0",
+          "raw_entry_ids": [
+            "raw_my4lenkn_5jm8yj"
+          ],
+          "tags": [
+            "SQLite",
+            "数据库",
+            "WAL"
+          ],
+          "privacy": {
+            "local_only": false,
+            "allow_vector": true
+          },
+          "payload": {
+            "title": "WAL 检查点机制",
+            "status": "open",
+            "priority": "normal",
+            "started_at": "2026-12-26T15:49:08.505Z",
+            "notes": "原笔记：状态 draft｜分类 技术\n\n# SQLite WAL 的 checkpoint 机制\n\n> 待整理：本文只记录主题，具体机制细节待补充。\n\n## 待梳理的问题\n\n- checkpoint 的触发时机（自动 / 手动 `PRAGMA wal_checkpoint`）\n- WAL 文件与主数据库文件的同步过程\n- checkpoint 与读写事务、并发连接的关系\n- 不同 checkpoint 模式（PASSIVE / FULL / RESTART / TRUNCATE）的差异\n\n## 参考\n\n- 待补充\n\n记录 SQLite WAL checkpoint 机制这一待整理的技术主题。"
+          },
+          "field_locks": {},
+          "version_hlc": "1798300148505-00001-verify",
+          "created_at": "2026-12-26T15:49:08.505Z",
+          "updated_at": "2026-12-26T15:49:08.505Z"
+        },
+        "source": {
+          "deleted_at": "2026-12-26T15:49:08.507Z",
+          "delete_reason": "converted_to:obj_my4lh72x_r27j1g"
+        }
+      }
+    },
+    "evidence": "A-note-5.json"
+  },
+  {
+    "id": "A-task-1",
+    "module": "A",
+    "title": "任务：triage 自然语言新建（默认值）",
+    "input": "新建任务：整理年度备份，把2026照片归档到移动硬盘",
+    "expected": "新建 urn:shiguang:object:task:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+    "actual": "spec=urn:shiguang:object:task:1 payload={\"title\":\"整理年度备份\",\"content\":\"把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。\",\"status\":\"queued\",\"permission_scope\":\"local_read\",\"summary\":\"整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果\",\"artifacts\":[],\"logs\":[],\"completed_at\":null,\"reminder_at\":null,\"requested_by\":",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:08.737Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "新建任务：整理年度备份，把2026照片归档到移动硬盘\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:task:1",
+          "tags": [
+            "备份",
+            "照片",
+            "归档"
+          ],
+          "payload": {
+            "title": "整理年度备份",
+            "content": "把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。",
+            "status": "queued",
+            "permission_scope": "local_read",
+            "summary": "整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果",
+            "artifacts": [],
+            "logs": [],
+            "completed_at": null,
+            "reminder_at": null,
+            "requested_by": "用户",
+            "estimate_minutes": null
+          },
+          "confidence_note": "识别为多步骤文件整理任务，按任务对象创建；未获明确写入授权，权限范围取 local_read"
+        }
+      ],
+      "answer": {
+        "text": "已创建任务「整理年度备份」：把 2026 年照片归档到移动硬盘，状态为排队中。当前权限为只读，如需我直接建目录、复制文件，请回复「可以改文件」授权写入。"
+      },
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my4lfwyj_cw6tw6",
+        "spec_urn": "urn:shiguang:object:task:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4lfqet_x4cmcd"
+        ],
+        "tags": [
+          "备份",
+          "照片",
+          "归档"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "整理年度备份",
+          "content": "把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。",
+          "status": "queued",
+          "permission_scope": "local_read",
+          "summary": "整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果",
+          "artifacts": [],
+          "logs": [],
+          "completed_at": null,
+          "reminder_at": null,
+          "requested_by": "用户",
+          "estimate_minutes": null
+        },
+        "field_locks": {},
+        "version_hlc": "1798300088731-00001-verify",
+        "created_at": "2026-12-26T15:48:08.731Z",
+        "updated_at": "2026-12-26T15:48:08.731Z"
+      }
+    },
+    "evidence": "A-task-1.json"
+  },
+  {
+    "id": "A-task-2",
+    "module": "A",
+    "title": "任务：详情页字段编辑（AI 局部更新）",
+    "input": "把任务的预计时长改成30分钟（对象作用域）",
+    "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+    "actual": "改动字段=[\"estimate_minutes\"] before={\"title\":\"整理年度备份\",\"content\":\"把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。\",\"status\":\"queued\",\"permission_scope\" after={\"title\":\"整理年度备份\",\"content\":\"把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。\",\"status\":\"queued\",\"permission_scope\"",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:53.011Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "把任务的预计时长改成30分钟\n\n【默认目标对象】本次输入默认优先针对当前这一条任务对象「整理年度备份」（spec_urn 为 \"urn:shiguang:object:task:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:task:1\ntitle: 整理年度备份\ntags: 备份、照片、归档\npayload: {\n  \"title\": \"整理年度备份\",\n  \"content\": \"把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。\",\n  \"status\": \"queued\",\n  \"permission_scope\": \"local_read\",\n  \"summary\": \"整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果\",\n  \"artifacts\": [],\n  \"logs\": [],\n  \"completed_at\": null,\n  \"reminder_at\": null,\n  \"requested_by\": \"用户\",\n  \"estimate_minutes\": null\n}",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:task:1",
+          "tags": [
+            "备份",
+            "照片",
+            "归档"
+          ],
+          "payload": {
+            "estimate_minutes": 30
+          },
+          "confidence_note": "仅更新当前任务的预计时长为 30 分钟，其余字段保持不变"
+        }
+      ],
+      "answer": null,
+      "before": {
+        "title": "整理年度备份",
+        "content": "把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。",
+        "status": "queued",
+        "permission_scope": "local_read",
+        "summary": "整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果",
+        "artifacts": [],
+        "logs": [],
+        "completed_at": null,
+        "reminder_at": null,
+        "requested_by": "用户",
+        "estimate_minutes": null
+      },
+      "after": {
+        "title": "整理年度备份",
+        "content": "把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。",
+        "status": "queued",
+        "permission_scope": "local_read",
+        "summary": "整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果",
+        "artifacts": [],
+        "logs": [],
+        "completed_at": null,
+        "reminder_at": null,
+        "requested_by": "用户",
+        "estimate_minutes": 30
+      }
+    },
+    "evidence": "A-task-2.json"
+  },
+  {
+    "id": "A-task-3",
+    "module": "A",
+    "title": "任务：patch 局部更新（merge_ops + If-Match）",
+    "input": "POST /objects/{id} mode=merge_ops op=set path=payload.summary value=\"A-task-patch\"（expected_version_hlc=当前版本）",
+    "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+    "actual": "payload.summary=\"A-task-patch\"；改动字段=[\"summary\"]；version 1798300088731-00001-verify→1798300141686-00001-verify",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.699Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "request": {
+        "op_id": "op_my4lh1ti_1ohn0n",
+        "object_id": "obj_my4lfwyj_cw6tw6",
+        "spec_urn": "urn:shiguang:object:task:1",
+        "hlc": "1798300141686-00001-verify",
+        "device_id": "verify",
+        "app_id": "shiguang-web",
+        "actor_kind": "human",
+        "op_type": "set",
+        "path": "payload.summary",
+        "value_json": "\"A-task-patch\"",
+        "reason": "verify:A-patch",
+        "created_at": "2026-12-26T15:49:01.686Z"
+      },
+      "before": {
+        "title": "整理年度备份",
+        "content": "把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。",
+        "status": "queued",
+        "permission_scope": "local_read",
+        "summary": "整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果",
+        "artifacts": [],
+        "logs": [],
+        "completed_at": null,
+        "reminder_at": null,
+        "requested_by": "用户",
+        "estimate_minutes": 30
+      },
+      "after": {
+        "title": "整理年度备份",
+        "content": "把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。",
+        "status": "queued",
+        "permission_scope": "local_read",
+        "summary": "A-task-patch",
+        "artifacts": [],
+        "logs": [],
+        "completed_at": null,
+        "reminder_at": null,
+        "requested_by": "用户",
+        "estimate_minutes": 30
+      },
+      "version": [
+        "1798300088731-00001-verify",
+        "1798300141686-00001-verify"
+      ]
+    },
+    "evidence": "A-task-3.json"
+  },
+  {
+    "id": "A-task-4",
+    "module": "A",
+    "title": "任务：软删 + 检索剔除 + 恢复",
+    "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+    "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+    "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:02.010Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "title": "整理年度备份",
+      "term": "整理年度",
+      "hitsBefore": 1,
+      "hitsAfterDelete": 0,
+      "hitsAfterRestore": 1,
+      "afterDel": {
+        "deleted_at": "2026-12-26T15:49:01.973Z",
+        "delete_reason": "verify:A-delete"
+      },
+      "afterRestore": {}
+    },
+    "evidence": "A-task-4.json"
+  },
+  {
+    "id": "A-task-5",
+    "module": "A",
+    "title": "任务：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条任务转成待办」→ AI；② 重发规范句式「把这条转成待办」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "①句式 ok answer=「把这条转成待办（请重新发送该指令，客户端会执行确定性的类型转换）」 ②新建 urn:shiguang:object:todo:1「整理年度备份」+ 原对象墓碑 ok",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:32.699Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "stage1": {
+        "items": [],
+        "answer": {
+          "text": "把这条转成待办（请重新发送该指令，客户端会执行确定性的类型转换）"
+        },
+        "requestText": "把这条任务转成待办\n\n【默认目标对象】本次输入默认优先针对当前这一条任务对象「整理年度备份」（spec_urn 为 \"urn:shiguang:object:task:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:task:1\ntitle: 整理年度备份\ntags: 备份、照片、归档\npayload: {\n  \"title\": \"整理年度备份\",\n  \"content\": \"把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。\",\n  \"status\": \"queued\",\n  \"permission_scope\": \"local_read\",\n  \"summary\": \"整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果\",\n  \"artifacts\": [],\n  \"logs\": [],\n  \"completed_at\": null,\n  \"reminder_at\": null,\n  \"requested_by\": \"用户\",\n  \"estimate_minutes\": null\n}"
+      },
+      "stage2": {
+        "result": {
+          "handled": true,
+          "message": "已把「整理年度备份」转为待办，原对象已移入已删除（可恢复）。",
+          "createdIds": [
+            "obj_my4lhpqp_0x08sd"
+          ],
+          "updatedIds": [
+            "obj_my4lfwyj_cw6tw6"
+          ]
+        },
+        "message": "已把「整理年度备份」转为待办，原对象已移入已删除（可恢复）。",
+        "notices": [],
+        "created": {
+          "object_id": "obj_my4lhpqp_0x08sd",
+          "spec_urn": "urn:shiguang:object:todo:1",
+          "schema_version": "1.0.0",
+          "raw_entry_ids": [
+            "raw_my4lfqet_x4cmcd"
+          ],
+          "tags": [
+            "备份",
+            "照片",
+            "归档"
+          ],
+          "privacy": {
+            "local_only": false,
+            "allow_vector": true
+          },
+          "payload": {
+            "title": "整理年度备份",
+            "status": "open",
+            "priority": "normal",
+            "started_at": "2026-12-26T15:49:32.689Z",
+            "notes": "原任务：状态 queued｜权限 local_read\n\n把 2026 年的照片整理归档到移动硬盘：按月份或事件分类建好目录，把 2026 年全部照片复制到移动硬盘对应目录，并核对文件数量与总大小一致、抽查可正常打开，确认无遗漏后输出归档清单。\n\n整理 2026 年照片并归档到移动硬盘，完成后给出归档清单与核对结果"
+          },
+          "field_locks": {},
+          "version_hlc": "1798300172689-00001-verify",
+          "created_at": "2026-12-26T15:49:32.689Z",
+          "updated_at": "2026-12-26T15:49:32.689Z"
+        },
+        "source": {
+          "deleted_at": "2026-12-26T15:49:32.693Z",
+          "delete_reason": "converted_to:obj_my4lhpqp_0x08sd"
+        }
+      }
+    },
+    "evidence": "A-task-5.json"
+  },
+  {
+    "id": "A-todo-1",
+    "module": "A",
+    "title": "待办：triage 自然语言新建（默认值）",
+    "input": "明天下午3点提醒我交周报",
+    "expected": "新建 urn:shiguang:object:todo:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+    "actual": "spec=urn:shiguang:object:todo:1 payload={\"title\":\"交周报\",\"status\":\"open\",\"priority\":\"normal\",\"started_at\":\"2026-12-26T23:47:04+08:00\",\"due_at\":\"2026-12-27T15:00:00+08:00\",\"reminder_at\":\"2026-12-27T15:00:00+08:00\",\"completed_at\":null,\"cancelled_at\":null,\"recurrence\":null,\"location\":null,\"subtasks\":[],\"notes\":\"明天下午3点提醒交周报\"}",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:47:09.910Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "明天下午3点提醒我交周报\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:todo:1",
+          "tags": [
+            "工作",
+            "周报"
+          ],
+          "payload": {
+            "title": "交周报",
+            "status": "open",
+            "priority": "normal",
+            "started_at": "2026-12-26T23:47:04+08:00",
+            "due_at": "2026-12-27T15:00:00+08:00",
+            "reminder_at": "2026-12-27T15:00:00+08:00",
+            "completed_at": null,
+            "cancelled_at": null,
+            "recurrence": null,
+            "location": null,
+            "subtasks": [],
+            "notes": "明天下午3点提醒交周报"
+          },
+          "confidence_note": "已建为待办，截止与提醒均设在明天（2026-12-27）15:00"
+        }
+      ],
+      "answer": null,
+      "emptyRetries": 0,
+      "object": {
+        "object_id": "obj_my4lenka_iqit2e",
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4lejod_hszwt5"
+        ],
+        "tags": [
+          "工作",
+          "周报"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "交周报",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-26T23:47:04+08:00",
+          "due_at": "2026-12-27T15:00:00+08:00",
+          "reminder_at": "2026-12-27T15:00:00+08:00",
+          "completed_at": null,
+          "cancelled_at": null,
+          "recurrence": null,
+          "location": null,
+          "subtasks": [],
+          "notes": "明天下午3点提醒交周报"
+        },
+        "field_locks": {},
+        "version_hlc": "1798300029898-00001-verify",
+        "created_at": "2026-12-26T15:47:09.898Z",
+        "updated_at": "2026-12-26T15:47:09.898Z"
+      }
+    },
+    "evidence": "A-todo-1.json"
+  },
+  {
+    "id": "A-todo-2",
+    "module": "A",
+    "title": "待办：详情页字段编辑（AI 局部更新）",
+    "input": "把优先级改成紧急（对象作用域）",
+    "expected": "目标字段生效；未提及字段（title/status/due_at 等）不被改动",
+    "actual": "改动字段=[\"priority\"] before={\"title\":\"交周报\",\"status\":\"open\",\"priority\":\"normal\",\"started_at\":\"2026-12-26T23:47:04+08:00\",\"due_at\":\"2026-12-27T15:00:00+08:00\",\"reminder_at\":\"2026-12-27T15:00 after={\"title\":\"交周报\",\"status\":\"open\",\"priority\":\"urgent\",\"started_at\":\"2026-12-26T23:47:04+08:00\",\"due_at\":\"2026-12-27T15:00:00+08:00\",\"reminder_at\":\"2026-12-27T15:00",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:48:25.038Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "requestText": "把优先级改成紧急\n\n【默认目标对象】本次输入默认优先针对当前这一条待办对象「交周报」（spec_urn 为 \"urn:shiguang:object:todo:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:todo:1\ntitle: 交周报\ntags: 工作、周报\npayload: {\n  \"title\": \"交周报\",\n  \"status\": \"open\",\n  \"priority\": \"normal\",\n  \"started_at\": \"2026-12-26T23:47:04+08:00\",\n  \"due_at\": \"2026-12-27T15:00:00+08:00\",\n  \"reminder_at\": \"2026-12-27T15:00:00+08:00\",\n  \"completed_at\": null,\n  \"cancelled_at\": null,\n  \"recurrence\": null,\n  \"location\": null,\n  \"subtasks\": [],\n  \"notes\": \"明天下午3点提醒交周报\"\n}",
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:todo:1",
+          "tags": [
+            "工作",
+            "周报"
+          ],
+          "payload": {
+            "priority": "urgent"
+          },
+          "confidence_note": "仅将「交周报」的优先级改为紧急，其余字段不变"
+        }
+      ],
+      "answer": null,
+      "before": {
+        "title": "交周报",
+        "status": "open",
+        "priority": "normal",
+        "started_at": "2026-12-26T23:47:04+08:00",
+        "due_at": "2026-12-27T15:00:00+08:00",
+        "reminder_at": "2026-12-27T15:00:00+08:00",
+        "completed_at": null,
+        "cancelled_at": null,
+        "recurrence": null,
+        "location": null,
+        "subtasks": [],
+        "notes": "明天下午3点提醒交周报"
+      },
+      "after": {
+        "title": "交周报",
+        "status": "open",
+        "priority": "urgent",
+        "started_at": "2026-12-26T23:47:04+08:00",
+        "due_at": "2026-12-27T15:00:00+08:00",
+        "reminder_at": "2026-12-27T15:00:00+08:00",
+        "completed_at": null,
+        "cancelled_at": null,
+        "recurrence": null,
+        "location": null,
+        "subtasks": [],
+        "notes": "明天下午3点提醒交周报"
+      }
+    },
+    "evidence": "A-todo-2.json"
+  },
+  {
+    "id": "A-todo-3",
+    "module": "A",
+    "title": "待办：patch 局部更新（merge_ops + If-Match）",
+    "input": "POST /objects/{id} mode=merge_ops op=set path=payload.notes value=\"A-todo-patch-局部更新\"（expected_version_hlc=当前版本）",
+    "expected": "HTTP 200；仅目标字段变化；未提及字段完全不动；version_hlc 递增；同步索引更新",
+    "actual": "payload.notes=\"A-todo-patch-局部更新\"；改动字段=[\"notes\"]；version 1798300029898-00001-verify→1798300141549-00001-verify",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.554Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "request": {
+        "op_id": "op_my4lh1pp_k0818g",
+        "object_id": "obj_my4lenka_iqit2e",
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "hlc": "1798300141549-00001-verify",
+        "device_id": "verify",
+        "app_id": "shiguang-web",
+        "actor_kind": "human",
+        "op_type": "set",
+        "path": "payload.notes",
+        "value_json": "\"A-todo-patch-局部更新\"",
+        "reason": "verify:A-patch",
+        "created_at": "2026-12-26T15:49:01.549Z"
+      },
+      "before": {
+        "title": "交周报",
+        "status": "open",
+        "priority": "urgent",
+        "started_at": "2026-12-26T23:47:04+08:00",
+        "due_at": "2026-12-27T15:00:00+08:00",
+        "reminder_at": "2026-12-27T15:00:00+08:00",
+        "completed_at": null,
+        "cancelled_at": null,
+        "recurrence": null,
+        "location": null,
+        "subtasks": [],
+        "notes": "明天下午3点提醒交周报"
+      },
+      "after": {
+        "title": "交周报",
+        "status": "open",
+        "priority": "urgent",
+        "started_at": "2026-12-26T23:47:04+08:00",
+        "due_at": "2026-12-27T15:00:00+08:00",
+        "reminder_at": "2026-12-27T15:00:00+08:00",
+        "completed_at": null,
+        "cancelled_at": null,
+        "recurrence": null,
+        "location": null,
+        "subtasks": [],
+        "notes": "A-todo-patch-局部更新"
+      },
+      "version": [
+        "1798300029898-00001-verify",
+        "1798300141549-00001-verify"
+      ]
+    },
+    "evidence": "A-todo-3.json"
+  },
+  {
+    "id": "A-todo-4",
+    "module": "A",
+    "title": "待办：软删 + 检索剔除 + 恢复",
+    "input": "DELETE via PUT deleted_at 墓碑 → GET /query → 清墓碑 → GET /query",
+    "expected": "软删后 deleted_at 存在且倒排检索不再命中；恢复后墓碑清除且检索重新命中",
+    "actual": "软删墓碑 ok（检索 1→0）；恢复 ok（检索→1）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:01.767Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "title": "交周报",
+      "term": "交周报",
+      "hitsBefore": 1,
+      "hitsAfterDelete": 0,
+      "hitsAfterRestore": 1,
+      "afterDel": {
+        "deleted_at": "2026-12-26T15:49:01.749Z",
+        "delete_reason": "verify:A-delete"
+      },
+      "afterRestore": {}
+    },
+    "evidence": "A-todo-4.json"
+  },
+  {
+    "id": "A-todo-5",
+    "module": "A",
+    "title": "待办：转类型 C5 规范句式两段式",
+    "input": "① 详情页「把这条待办转成笔记」→ AI；② 重发规范句式「把这条转成笔记」→ 确定性命令",
+    "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+    "actual": "①句式 ok answer=「把这条转成笔记（请重新发送该指令以执行）」 ②新建 urn:shiguang:object:note:1「交周报」+ 原对象墓碑 ok",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T15:49:05.305Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "stage1": {
+        "items": [],
+        "answer": {
+          "text": "把这条转成笔记（请重新发送该指令以执行）"
+        },
+        "requestText": "把这条待办转成笔记\n\n【默认目标对象】本次输入默认优先针对当前这一条待办对象「交周报」（spec_urn 为 \"urn:shiguang:object:todo:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:todo:1\ntitle: 交周报\ntags: 工作、周报\npayload: {\n  \"title\": \"交周报\",\n  \"status\": \"open\",\n  \"priority\": \"normal\",\n  \"started_at\": \"2026-12-26T23:47:04+08:00\",\n  \"due_at\": \"2026-12-27T15:00:00+08:00\",\n  \"reminder_at\": \"2026-12-27T15:00:00+08:00\",\n  \"completed_at\": null,\n  \"cancelled_at\": null,\n  \"recurrence\": null,\n  \"location\": null,\n  \"subtasks\": [],\n  \"notes\": \"明天下午3点提醒交周报\"\n}"
+      },
+      "stage2": {
+        "result": {
+          "handled": true,
+          "message": "已把「交周报」转为笔记，原对象已移入已删除（可恢复）。",
+          "createdIds": [
+            "obj_my4lh4lm_y58zc2"
+          ],
+          "updatedIds": [
+            "obj_my4lenka_iqit2e"
+          ]
+        },
+        "message": "已把「交周报」转为笔记，原对象已移入已删除（可恢复）。",
+        "notices": [],
+        "created": {
+          "object_id": "obj_my4lh4lm_y58zc2",
+          "spec_urn": "urn:shiguang:object:note:1",
+          "schema_version": "1.0.0",
+          "raw_entry_ids": [
+            "raw_my4lejod_hszwt5"
+          ],
+          "tags": [
+            "工作",
+            "周报"
+          ],
+          "privacy": {
+            "local_only": false,
+            "allow_vector": true
+          },
+          "payload": {
+            "title": "交周报",
+            "content": "原待办：状态 open｜优先级 normal｜截止 2026-12-27T15:00:00+08:00｜提醒 2026-12-27T15:00:00+08:00｜开始 2026-12-26T23:47:04+08:00\n\n明天下午3点提醒交周报",
+            "status": "draft"
+          },
+          "field_locks": {},
+          "version_hlc": "1798300145290-00001-verify",
+          "created_at": "2026-12-26T15:49:05.290Z",
+          "updated_at": "2026-12-26T15:49:05.290Z"
+        },
+        "source": {
+          "deleted_at": "2026-12-26T15:49:05.298Z",
+          "delete_reason": "converted_to:obj_my4lh4lm_y58zc2"
+        }
+      }
+    },
+    "evidence": "A-todo-5.json"
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "id": "A-custom-2",
+  "module": "A",
+  "title": "自定义对象：通用 triage 创建 + 字段校验",
+  "input": "书单类型页输入「《设计数据密集型应用》，作者 Martin Kleppmann，评分 5」",
+  "expected": "AI 按注入的 spec_urn 输出 custom 对象；必填 title 校验通过；字段落在 payload_schema.properties 内；落库可读",
+  "actual": "AI 给自定义对象注入了 schema 外字段（客户端未剥离）：status,priority,started_at,due_at,reminder_at payload={\"title\":\"设计数据密集型应用\",\"author\":\"Martin Kleppmann\",\"rating\":5,\"status\":\"open\",\"priority\":\"normal\",\"started_at\":\"2026-12-27T00:33:42+08:00\",\"due_at\":null,\"reminder_at\":null}",
+  "verdict": "WARN",
+  "note": "",
+  "at": "2026-12-26T16:33:52.119Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "《设计数据密集型应用》，作者 Martin Kleppmann，评分 5\n\n【默认范围】本次输入默认只针对扩展对象（spec_urn 必须为 \"urn:shiguang:object:custom:qa-books:1\"）对象处理：可修改现有对象，或新建该类型对象；不要输出其它 spec_urn。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:custom:qa-books:1",
+        "tags": [
+          "读书",

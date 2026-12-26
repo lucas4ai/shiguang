@@ -1,0 +1,57 @@
+{
+  "id": "B-attach-image-1",
+  "module": "B",
+  "title": "图片附件上传 + 视觉识别（或 unreadable 提示）",
+  "input": "POST /blobs/raw（dbg.png，image/png）→ triage attachments[{blob_id,data_url,mime_type}]",
+  "expected": "raw 通道上传成功；triage 200；AI 产出 media 对象（含 caption/ocr_text）或明确说明图片不可读；不得凭空编造数字",
+  "actual": "media 新建：caption=「应用「记录」页面的截图：左侧为一列垂直导航图标，顶部标题为「记录」，右侧有月亮图标；页面中央是一张带彩色渐变边框的圆角输入卡片，卡片内有占位提示「移入即可开始记录...」，背景点缀着彩色小圆点和帆船插画，卡片右上角有关闭按钮，底部有「全部」」 ocr_text=「记录\n移入即可开始记录...\n全部\n拍照\n语音\n文件」 media_refs=[]",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:52:28.269Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "upload": {
+      "ok": true,
+      "blob_id": "blob:sha256:2adbaa1982077eba3fde8c55ae121183f8bdc31fc651f39a2e1c76166ead270c",
+      "mime_type": "image/png",
+      "size_bytes": 143251,
+      "filename": "dbg.png",
+      "local_state": "present",
+      "created_at": "2026-12-26T15:52:22.816Z"
+    },
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:media:1",
+        "tags": [
+          "视觉",
+          "截图"
+        ],
+        "payload": {
+          "title": "记录页输入框截图",
+          "media_kind": "photo",
+          "caption": "应用「记录」页面的截图：左侧为一列垂直导航图标，顶部标题为「记录」，右侧有月亮图标；页面中央是一张带彩色渐变边框的圆角输入卡片，卡片内有占位提示「移入即可开始记录...」，背景点缀着彩色小圆点和帆船插画，卡片右上角有关闭按钮，底部有「全部」「拍照」「语音」「文件」等入口按钮。",
+          "ocr_text": "记录\n移入即可开始记录...\n全部\n拍照\n语音\n文件",
+          "media_refs": [],
+          "timestamps": [],
+          "extracted_meta": {
+            "filename": "dbg.png",
+            "format": "png"
+          },
+          "captured_at": null,
+          "location": null,
+          "duration_s": null
+        },
+        "confidence_note": "已识别截图中的界面文字与元素，保存为视觉记录"
+      }
+    ],
+    "answer": {
+      "text": "这张图是一个笔记/记录类应用的「记录」页面截图：左侧是垂直图标导航栏，页面顶部写「记录」，右上角有月亮图标；中间是一张彩色渐变圆角输入卡片，占位文字为「移入即可开始记录...」，卡片右上有关闭按钮，底部有「全部」「拍照」「语音」「文件」几个入口，卡片里还有彩色小圆点和帆船插画作为装饰背景。已为你保存为一条视觉记录。"
+    },
+    "requestText": "这张图里是什么？帮我存一条视觉记录\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。"
+  }
+}

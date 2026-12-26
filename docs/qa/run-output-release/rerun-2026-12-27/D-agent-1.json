@@ -1,0 +1,225 @@
+{
+  "id": "D-agent-1",
+  "module": "D",
+  "title": "复合意图：多步 create_object + set_relation（temp_id 串联）",
+  "input": "「明天下午3点和赵敏开架构评审会，顺便把架构评审纪要关联上」（赵敏 contact 与纪要 note 作候选）",
+  "expected": "steps 含 create_object(event, temp_id) 且后续 set_relation 用 temp_id / object_id 引用；执行后 event 落地 + attendee/references 关系写入；无编造 id",
+  "actual": "轮次=2 steps=create_object→set_relation→set_relation（temp_id 串联=true）；新建 event「架构评审会」start_at=2026-12-27T15:00:00+08:00；关系=attendee:obj_my4l→obj_my4l,references:obj_my4l→obj_my4l",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T15:59:11.323Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "request": {
+      "text": "明天下午3点和赵敏my4ltuvw开架构评审会，顺便把架构评审纪要my4ltuvw关联上",
+      "scope": "【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+      "candidates": "【候选对象】以下是你可引用的已有对象（来自本地检索，按相关度排序；方括号里的 id 是它们的真实 object_id，必须逐字照抄，不得编造；块里没有的对象一律当作不存在）：\n- [obj_my4ltuvw_rqfd9j] 笔记：架构评审纪要my4ltuvw ｜ status=draft\n- [obj_my4lk0hq_gemygn] 任务：汇总纪要成周报 ｜ status=queued\n- [obj_my4ltuvw_crj356] 联系人：赵敏my4ltuvw ｜ phone=13800138000, organization=某某科技, category=同事\n- [obj_my4lhfqz_r65syd] 待办：项目评审会 ｜ status=open, priority=normal\n- [obj_my4lkum6_k6wv1o] 待办：提交周报 ｜ status=open, due_at=2026-12-27T15:00:00+08:00, priority=normal\n- [obj_my4lh4lm_y58zc2] 笔记：交周报 ｜ status=draft\n- [obj_my4lm8v3_6vkkr3] 账单：云盘会员 ｜ amount=88, currency=CNY, status=unpaid, due_at=2026-12-10\n- [obj_my4lm44r_8mrj7n] 笔记：历史演进测试 ｜ status=draft\n- [obj_my4llofd_5sicz8] 剪藏：example.com ｜ source_url=https://example.com\n- [obj_my4lkiyw_05zqy4] 日程：和张三开会 ｜ start_at=2026-12-27T15:00:00+08:00, status=scheduled",
+      "schema_digest": "- urn:shiguang:object:event:1（日程；* 为必填）: title*, content, status, priority, start_at*, end_at, all_day, location, reminder_at, recurrence, captured_at, reviewed_at, key_points, media_refs\n- urn:shiguang:object:todo:1（待办；* 为必填）: title*, status*, priority, due_at, notes, subtasks, completed_at, reminder_at, started_at, cancelled_at, recurrence, location\n- urn:shiguang:object:contact:1（联系人；* 为必填）: title*, summary, content, status, category, phone, email, organization, location, birthday, anniversaries, reminder_at, media_refs, key_points\n- urn:shiguang:object:note:1（笔记；* 为必填）: title*, summary, content*, key_points, category, status, aliases, media_refs, cover_ref, pinned_at, render_mode, word_count, reading_minutes, last_edited_at, reviewed_at, reminder_at\n- urn:shiguang:object:task:1（任务；* 为必填）: title*, content*, status*, permission_scope, summary, artifacts, logs, completed_at, reminder_at, requested_by, estimate_minutes, runtime, approval_reasons, error_message\n- urn:shiguang:object:bill:1（账单；* 为必填）: title*, amount*, currency, billing_cycle, due_at, status, category, account, auto_renew, reminder_at, notes",
+      "rules_hint": ""
+    },
+    "attempts": [
+      {
+        "round": 1,
+        "status": 200,
+        "steps": [
+          {
+            "tool": "create_object",
+            "args": {
+              "spec_urn": "urn:shiguang:object:event:1",
+              "payload": {
+                "title": "架构评审会",
+                "content": "与赵敏my4ltuvw进行架构评审，会后整理架构评审纪要。",
+                "status": "scheduled",
+                "priority": "normal",
+                "start_at": "2026-12-27T15:00:00+08:00",
+                "end_at": null,
+                "all_day": false,
+                "location": null,
+                "reminder_at": null,
+                "recurrence": null,
+                "captured_at": null,
+                "reviewed_at": null,
+                "key_points": [],
+                "media_refs": []
+              },
+              "tags": [
+                "会议",
+                "架构评审"
+              ],
+              "temp_id": "ev1",
+              "confidence_note": "明天下午3点按 15:00 建日程，未给结束时间故 end_at 留空"
+            }
+          },
+          {
+            "tool": "set_relation",
+            "args": {
+              "src": {
+                "temp_id": "ev1"
+              },
+              "dst": {
+                "object_id": "obj_my4ltuvw_crj356"
+              },
+              "kind": "attendee"
+            }
+          },
+          {
+            "tool": "set_relation",
+            "args": {
+              "src": {
+                "temp_id": "ev1"
+              },
+              "dst": {
+                "object_id": "obj_my4ltuvw_rqfd9j"
+              },
+              "kind": "references"
+            }
+          }
+        ],
+        "answer": {
+          "text": "已安排明天（2026-12-27）15:00 的「架构评审会」，并把赵敏my4ltuvw 设为参会人、关联已有笔记「架构评审纪要my4ltuvw」。"
+        }
+      },
+      {
+        "round": 2,
+        "status": 200,
+        "steps": [],
+        "answer": {
+          "text": "已创建日程「架构评审会」：2026-12-27 15:00（+08:00），并关联联系人「赵敏my4ltuvw」与笔记「架构评审纪要my4ltuvw」。"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "tool": "create_object",
+        "args": {
+          "spec_urn": "urn:shiguang:object:event:1",
+          "payload": {
+            "title": "架构评审会",
+            "content": "与赵敏my4ltuvw进行架构评审，会后整理架构评审纪要。",
+            "status": "scheduled",
+            "priority": "normal",
+            "start_at": "2026-12-27T15:00:00+08:00",
+            "end_at": null,
+            "all_day": false,
+            "location": null,
+            "reminder_at": null,
+            "recurrence": null,
+            "captured_at": null,
+            "reviewed_at": null,
+            "key_points": [],
+            "media_refs": []
+          },
+          "tags": [
+            "会议",
+            "架构评审"
+          ],
+          "temp_id": "ev1",
+          "confidence_note": "明天下午3点按 15:00 建日程，未给结束时间故 end_at 留空"
+        }
+      },
+      {
+        "tool": "set_relation",
+        "args": {
+          "src": {
+            "temp_id": "ev1"
+          },
+          "dst": {
+            "object_id": "obj_my4ltuvw_crj356"
+          },
+          "kind": "attendee"
+        }
+      },
+      {
+        "tool": "set_relation",
+        "args": {
+          "src": {
+            "temp_id": "ev1"
+          },
+          "dst": {
+            "object_id": "obj_my4ltuvw_rqfd9j"
+          },
+          "kind": "references"
+        }
+      }
+    ],
+    "candidateIds": [
+      "obj_my4ltuvw_rqfd9j",
+      "obj_my4lk0hq_gemygn",
+      "obj_my4ltuvw_crj356",
+      "obj_my4lhfqz_r65syd",
+      "obj_my4lkum6_k6wv1o",
+      "obj_my4lh4lm_y58zc2",
+      "obj_my4lm8v3_6vkkr3",
+      "obj_my4lm44r_8mrj7n",
+      "obj_my4llofd_5sicz8",
+      "obj_my4lkiyw_05zqy4"
+    ],
+    "plan": {
+      "createdIds": [
+        "obj_my4lu1y4_e7wo9k"
+      ],
+      "relationNotes": [
+        "关联参与人：赵敏my4ltuvw",
+        "关联引用「架构评审纪要my4ltuvw」"
+      ],
+      "corrections": [],
+      "executedSteps": 3,
+      "skippedSteps": 0
+    },
+    "event": {
+      "object_id": "obj_my4lu1y4_e7wo9k",
+      "spec_urn": "urn:shiguang:object:event:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [],
+      "tags": [
+        "会议",
+        "架构评审"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "架构评审会",
+        "content": "与赵敏my4ltuvw进行架构评审，会后整理架构评审纪要。",
+        "status": "scheduled",
+        "priority": "normal",
+        "start_at": "2026-12-27T15:00:00+08:00",
+        "end_at": null,
+        "all_day": false,
+        "location": null,
+        "reminder_at": null,
+        "recurrence": null,
+        "captured_at": null,
+        "reviewed_at": null,
+        "key_points": [],
+        "media_refs": []
+      },
+      "field_locks": {},
+      "version_hlc": "1798300748380-00001-verify",
+      "created_at": "2026-12-26T15:59:08.380Z",
+      "updated_at": "2026-12-26T15:59:08.380Z"
+    },
+    "relations": [
+      {
+        "src_id": "obj_my4lu1y4_e7wo9k",
+        "dst_id": "obj_my4ltuvw_crj356",
+        "kind": "attendee",
+        "actor_kind": "ai",
+        "created_at": "2026-12-26T15:59:08.393Z"
+      },
+      {
+        "src_id": "obj_my4lu1y4_e7wo9k",
+        "dst_id": "obj_my4ltuvw_rqfd9j",
+        "kind": "references",
+        "actor_kind": "ai",
+        "created_at": "2026-12-26T15:59:08.399Z"
+      }
+    ]
+  }
+}

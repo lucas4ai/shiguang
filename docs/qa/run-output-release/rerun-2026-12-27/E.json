@@ -1,0 +1,645 @@
+[
+  {
+    "id": "E-cmd-bill-amount",
+    "module": "E",
+    "title": "详情页命令：改金额",
+    "input": "账单详情页「改金额为 160」",
+    "expected": "确定性命令命中；amount=160；due_at / status / title 不变；写 OpLog（actor=human）",
+    "actual": "message=「已将「QA 云盘会员」金额从 ¥88.00 改为 ¥160.00。」；amount 88→160；OpLog 1 条",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:13.830Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "result": {
+        "handled": true,
+        "message": "已将「QA 云盘会员」金额从 ¥88.00 改为 ¥160.00。",
+        "updatedIds": [
+          "obj_my4ly10j_7b5r8j"
+        ]
+      },
+      "notices": [],
+      "before": {
+        "title": "QA 云盘会员",
+        "amount": 88,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-01-01",
+        "status": "unpaid",
+        "category": "订阅",
+        "account": "qa@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "after": {
+        "title": "QA 云盘会员",
+        "amount": 160,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-01-01",
+        "status": "unpaid",
+        "category": "订阅",
+        "account": "qa@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "ops": [
+        {
+          "op_id": "op_my4ly11d_zjc2ot",
+          "object_id": "obj_my4ly10j_7b5r8j",
+          "spec_urn": "urn:shiguang:object:bill:1",
+          "hlc": "1798300933825-00001-verify",
+          "device_id": "verify",
+          "app_id": "shiguang-web",
+          "actor_kind": "human",
+          "op_type": "set",
+          "path": "payload.*",
+          "value_json": "{\"amount\":160}",
+          "reason": "human",
+          "created_at": "2026-12-26T16:02:13.825Z"
+        }
+      ]
+    },
+    "evidence": "E-cmd-bill-amount.json"
+  },
+  {
+    "id": "E-cmd-bill-paid",
+    "module": "E",
+    "title": "详情页命令：标记已付（due_at 推进 + 不写 paid_at）",
+    "input": "账单详情页「标记已付」",
+    "expected": "status=paid；due_at 推进一个周期；单次原子 batch（一次对象写入）；无 paid_at 字段",
+    "actual": "message=「已将「QA 云盘会员」标记已付，下次扣款日 2027-02-01。」；status→paid；due_at 2027-01-01→2027-02-01",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:13.839Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "result": {
+        "handled": true,
+        "message": "已将「QA 云盘会员」标记已付，下次扣款日 2027-02-01。",
+        "updatedIds": [
+          "obj_my4ly10j_7b5r8j"
+        ]
+      },
+      "before": {
+        "title": "QA 云盘会员",
+        "amount": 160,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-01-01",
+        "status": "unpaid",
+        "category": "订阅",
+        "account": "qa@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "after": {
+        "title": "QA 云盘会员",
+        "amount": 160,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-02-01",
+        "status": "paid",
+        "category": "订阅",
+        "account": "qa@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": ""
+      }
+    },
+    "evidence": "E-cmd-bill-paid.json"
+  },
+  {
+    "id": "E-cmd-bill-reminder",
+    "module": "E",
+    "title": "详情页命令：设置提醒 / 取消提醒",
+    "input": "账单详情页「到期后提醒我续费」→「取消提醒」",
+    "expected": "reminder_at 第一次= due_at 当天 09:00（带时区）；第二次为 null",
+    "actual": "reminder_at=2027-02-01T09:00:00+08:00（due=2027-02-01）；取消后=null",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:13.926Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "set": {
+        "handled": true,
+        "message": "已为「QA 云盘会员」设置提醒：2027-02-01 09:00",
+        "updatedIds": [
+          "obj_my4ly10j_7b5r8j"
+        ]
+      },
+      "cancel": {
+        "handled": true,
+        "message": "已取消「QA 云盘会员」的续费提醒。",
+        "updatedIds": [
+          "obj_my4ly10j_7b5r8j"
+        ]
+      },
+      "reminder": "2027-02-01T09:00:00+08:00",
+      "afterCancel": null
+    },
+    "evidence": "E-cmd-bill-reminder.json"
+  },
+  {
+    "id": "E-cmd-convert",
+    "module": "E",
+    "title": "详情页命令：转待办规范句式（确定性转换）",
+    "input": "账单详情页重发规范句式「把这条转成待办」",
+    "expected": "新建 todo（title 沿用）+ 原账单软删；新 todo 通过 validateObjectPayload",
+    "actual": "message=「已把「QA 待转账单」转为待办，原对象已移入已删除（可恢复）。」；新建 todo「QA 待转账单」；源 delete_reason=converted_to:obj_my4ly14r_z921i8",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:13.981Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "result": {
+        "handled": true,
+        "message": "已把「QA 待转账单」转为待办，原对象已移入已删除（可恢复）。",
+        "createdIds": [
+          "obj_my4ly14r_z921i8"
+        ],
+        "updatedIds": [
+          "obj_my4ly147_gubd6m"
+        ]
+      },
+      "created": {
+        "object_id": "obj_my4ly14r_z921i8",
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [],
+        "tags": [
+          "QA"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "QA 待转账单",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-26T16:02:13.947Z",
+          "notes": "原账单：金额 12.5 CNY｜周期 monthly｜下次扣款 2027-01-05｜状态 unpaid｜自动续费｜账户 qa@example.com"
+        },
+        "field_locks": {},
+        "version_hlc": "1798300933947-00001-verify",
+        "created_at": "2026-12-26T16:02:13.947Z",
+        "updated_at": "2026-12-26T16:02:13.947Z"
+      },
+      "source": {
+        "deleted_at": "2026-12-26T16:02:13.972Z",
+        "delete_reason": "converted_to:obj_my4ly14r_z921i8"
+      }
+    },
+    "evidence": "E-cmd-convert.json"
+  },
+  {
+    "id": "E-cmd-note-append",
+    "module": "E",
+    "title": "详情页命令：追加正文 + 标签增删",
+    "input": "笔记详情页「追加正文：补充第二段」→「加标签 QA2」→「删除标签 QA2」",
+    "expected": "content 追加（原正文保留、不重复）；tags 追加后出现 QA2；删除后消失",
+    "actual": "content 追加 ok（长度 15→22）；tags [\"QA\"]→[\"QA\",\"QA2\"]→[\"QA\"]",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:13.869Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "append": {
+        "handled": true,
+        "message": "已追加到笔记正文。",
+        "updatedIds": [
+          "obj_my4ly11s_hkncua"
+        ]
+      },
+      "addTag": {
+        "handled": true,
+        "message": "已给「QA 命令笔记」加上标签：QA2。",
+        "updatedIds": [
+          "obj_my4ly11s_hkncua"
+        ]
+      },
+      "removeTag": {
+        "handled": true,
+        "message": "已从「QA 命令笔记」移除标签：QA2。",
+        "updatedIds": [
+          "obj_my4ly11s_hkncua"
+        ]
+      },
+      "content": "# QA 命令笔记\n\n原始正文\n\n补充第二段",
+      "tags": [
+        [
+          "QA"
+        ],
+        [
+          "QA",
+          "QA2"
+        ],
+        [
+          "QA"
+        ]
+      ]
+    },
+    "evidence": "E-cmd-note-append.json"
+  },
+  {
+    "id": "E-cmd-note-pin",
+    "module": "E",
+    "title": "详情页命令：置顶 / 取消置顶",
+    "input": "笔记详情页「置顶」→「取消置顶」",
+    "expected": "pinned_at 第一次写入 ISO 时刻；第二次清空为 null；两次都是确定性命令",
+    "actual": "置顶 pinned_at=2026-12-26T16:02:13.844Z；取消后=null",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:13.855Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "pin": {
+        "handled": true,
+        "message": "已置顶「QA 命令笔记」。",
+        "updatedIds": [
+          "obj_my4ly11s_hkncua"
+        ]
+      },
+      "unpin": {
+        "handled": true,
+        "message": "已取消置顶「QA 命令笔记」。",
+        "updatedIds": [
+          "obj_my4ly11s_hkncua"
+        ]
+      },
+      "pinned": "2026-12-26T16:02:13.844Z",
+      "unpinned": null
+    },
+    "evidence": "E-cmd-note-pin.json"
+  },
+  {
+    "id": "E-reminder-1",
+    "module": "E",
+    "title": "到点提醒：reminder_at=now → due 命中 + ack 幂等（toast/ActivityLog 语义）",
+    "input": "todo reminder_at=now（1 小时前）→ GET /api/repo/reminders/due → POST /reminders/ack → 再次 due",
+    "expected": "首次 due 命中该对象；ack 写 meta reminder_seen_v1 + system ActivityLog；二次 due 不再命中；ack 重复调用幂等",
+    "actual": "首次 due 命中（已到提醒时间，迟 20 分钟）；ack 写 1 条 system 日志 + meta 记录；二次 due 不再命中；二次 ack 幂等",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:14.325Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "hit1": {
+        "object_id": "obj_my4ly1df_4whhbl",
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "title": "QA 到点提醒待办",
+        "reminder_at": "2026-12-26T23:42:00+08:00",
+        "kind": "reminder_at",
+        "label": "已到提醒时间",
+        "minutesLate": 20
+      },
+      "ack": {
+        "ok": true
+      },
+      "meta": {
+        "value": {
+          "obj_my4ly1df_4whhbl": "2026-12-26T23:42:00+08:00"
+        }
+      },
+      "sysLogs": [
+        {
+          "log_id": "log_reminder_obj_my4ly1df_4whhbl_cc7tj8i6vq08",
+          "kind": "system",
+          "created_at": "2026-12-26T16:02:14.259Z",
+          "actor_kind": "system",
+          "text": "提醒：待办「QA 到点提醒待办」已到提醒时间（已过 20 分钟）",
+          "scope": "due_reminder",
+          "spec_urn": "urn:shiguang:object:todo:1",
+          "hit_count": 1,
+          "object_ids": [
+            "obj_my4ly1df_4whhbl"
+          ]
+        }
+      ],
+      "due2": {
+        "reminders": [],
+        "seen": {
+          "obj_my4ly1df_4whhbl": "2026-12-26T23:42:00+08:00"
+        }
+      },
+      "ack2": {
+        "ok": true
+      }
+    },
+    "evidence": "E-reminder-1.json"
+  },
+  {
+    "id": "E-reminder-2",
+    "module": "E",
+    "title": "到点提醒：bill due_at 当天 09:00 派生（无 reminder_at）",
+    "input": "bill due_at=今天、reminder_at=null → collectDueReminders(now=今天 09:30)",
+    "expected": "命中 kind=due_at 提醒（label「今日到期」）；不写对象字段",
+    "actual": "09:30 命中（今日到期）；08:30 未命中",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:14.360Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "hit": {
+        "object_id": "obj_my4ly1fc_mjy2b5",
+        "spec_urn": "urn:shiguang:object:bill:1",
+        "title": "QA 今日到期账单",
+        "reminder_at": "2026-12-27",
+        "kind": "due_at",
+        "label": "今日到期",
+        "minutesLate": 30
+      },
+      "due_at": "2026-12-27"
+    },
+    "evidence": "E-reminder-2.json"
+  },
+  {
+    "id": "E-sweep-1",
+    "module": "E",
+    "title": "每日结算：过期 event → done + reviewed_at（bill 永不自动 paid）",
+    "input": "构造 1 条已结束日程（end_at 已过）+ 1 条逾期未付账单 + 1 条陈旧剪藏 → sweepDaily → 落盘",
+    "expected": "event: status done + reviewed_at 写入；bill: 只出现在 bill_due 通知里，status 仍 unpaid；скип 记录为空；可撤销（回滚 status）",
+    "actual": "patches=1（event_ended）；notices=bill_due,bill_due,bill_due_long,clip_unread；event→done+reviewed_at；bill 仍 unpaid；撤销 ok",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:14.215Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "sweep": {
+        "patches": [
+          {
+            "object_id": "obj_my4ly195_xh5twz",
+            "spec_urn": "urn:shiguang:object:event:1",
+            "reason": "event_ended",
+            "ops": [
+              {
+                "path": "payload.status",
+                "value": "done"
+              },
+              {
+                "path": "payload.reviewed_at",
+                "value": "2026-12-26T16:02:14.104Z"
+              }
+            ]
+          }
+        ],
+        "notices": [
+          {
+            "kind": "bill_due",
+            "text": "账单「云盘会员」已过到期日（12-10）",
+            "object_ids": [
+              "obj_my4lm8v3_6vkkr3"
+            ],
+            "count": 1
+          },
+          {
+            "kind": "bill_due",
+            "text": "账单「音乐会员」已过到期日（12-20）",
+            "object_ids": [
+              "obj_my4lm8v3_t22bb8"
+            ],
+            "count": 1
+          },
+          {
+            "kind": "bill_due_long",
+            "text": "「QA 逾期账单」已逾期 40 天仍未付，是否标记已付？",
+            "object_ids": [
+              "obj_my4ly195_q8fttt"
+            ],
+            "count": 1
+          },
+          {
+            "kind": "clip_unread",
+            "text": "剪藏「QA 陈旧剪藏」保存超过 7 天仍待读",
+            "object_ids": [
+              "obj_my4ly195_h5ddny"
+            ],
+            "count": 1
+          }
+        ],
+        "skipped": [
+          "obj_my4lenka_iqit2e:deleted",
+          "obj_my4lewk1_1psjuz:deleted",
+          "obj_my4lf8v2_ay6mx1:deleted",
+          "obj_my4lfc93_pvtokk:deleted",
+          "obj_my4lfkvh_q5bt2y:deleted",
+          "obj_my4lfqel_fqav70:deleted",
+          "obj_my4lfwyj_cw6tw6:deleted",
+          "obj_my4lg0bz_jtxrkg:deleted",
+          "obj_my4lg79t_neumo2:deleted",
+          "obj_my4ly147_gubd6m:deleted"
+        ]
+      },
+      "eventAfter": {
+        "title": "QA 已结束日程",
+        "content": "",
+        "status": "done",
+        "priority": "normal",
+        "start_at": "2026-12-26T13:02:00+08:00",
+        "end_at": "2026-12-26T15:02:00+08:00",
+        "all_day": false,
+        "location": null,
+        "reminder_at": null,
+        "recurrence": null,
+        "captured_at": null,
+        "reviewed_at": "2026-12-26T16:02:14.104Z",
+        "key_points": [],
+        "media_refs": []
+      },
+      "billAfter": {
+        "title": "QA 逾期账单",
+        "amount": 66,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2026-11-17",
+        "status": "unpaid",
+        "category": "订阅",
+        "account": "qa@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "sysOps": 2
+    },
+    "evidence": "E-sweep-1.json"
+  },
+  {
+    "id": "E-sweep-2",
+    "module": "E",
+    "title": "每日结算幂等：同日二次扫描不重复改已处理对象",
+    "input": "sweepDaily 第一次（lastSweepAt=null）→ 第二次（lastSweepAt=首次扫描时刻）",
+    "expected": "第二次没有新的 event 补丁（touched_since_last_sweep / 状态已 done）；通知仍可重复但不改数据",
+    "actual": "首次 patch=1；二次 patch=0（原因为状态已 done + touched_since_last_sweep）",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:14.258Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "firstEv": [
+        {
+          "object_id": "obj_my4ly1c9_tigjyu",
+          "spec_urn": "urn:shiguang:object:event:1",
+          "reason": "event_ended",
+          "ops": [
+            {
+              "path": "payload.status",
+              "value": "done"
+            },
+            {
+              "path": "payload.reviewed_at",
+              "value": "2026-12-26T16:02:14.216Z"
+            }
+          ]
+        }
+      ],
+      "secondEv": [],
+      "secondSkipped": []
+    },
+    "evidence": "E-sweep-2.json"
+  },
+  {
+    "id": "E-undo-1",
+    "module": "E",
+    "title": "撤销：命令写入后 30s 拒绝 → 整批回滚（字段 + 墓碑 + 索引）",
+    "input": "快照 → 改金额 + 标记已付 + 软删一条副本 → 回滚快照 → 校验三处全部恢复",
+    "expected": "金额/状态恢复到快照值；软删副本墓碑清除；检索命中数恢复；回滚后对象与快照逐字段一致",
+    "actual": "写入后 amount=999/status=paid；回滚后 amount=45/status=unpaid；副本墓碑已清=true；检索命中 1→1",
+    "verdict": "PASS",
+    "note": "",
+    "at": "2026-12-26T16:02:14.101Z",
+    "ai_health": {
+      "dead": false,
+      "consecutiveFailures": 0,
+      "lastStatus": 0,
+      "lastError": ""
+    },
+    "raw": {
+      "snapshot": {
+        "b": {
+          "title": "QA 撤销账单",
+          "amount": 45,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "due_at": "2026-12-30",
+          "status": "unpaid",
+          "category": "订阅",
+          "account": "qa@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "dup": {
+          "title": "QA 撤销副本",
+          "amount": 12,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "due_at": "2026-12-31",
+          "status": "unpaid",
+          "category": "订阅",
+          "account": "qa@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "hits": 1
+      },
+      "mutated": {
+        "title": "QA 撤销账单",
+        "amount": 999,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-01-30",
+        "status": "paid",
+        "category": "订阅",
+        "account": "qa@example.com",
+        "auto_renew": true,
+        "reminder_at": null,
+        "notes": ""
+      },
+      "restored": {
+        "b": {
+          "title": "QA 撤销账单",
+          "amount": 45,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "due_at": "2026-12-30",
+          "status": "unpaid",
+          "category": "订阅",
+          "account": "qa@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": ""
+        },
+        "dup": {
+          "title": "QA 撤销副本",
+          "amount": 12,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "due_at": "2026-12-31",
+          "status": "unpaid",
+          "category": "订阅",
+          "account": "qa@example.com",
+          "auto_renew": true,
+          "reminder_at": null,
+          "notes": ""
+        }
+      },
+      "hitsAfter": 1
+    },
+    "evidence": "E-undo-1.json"
+  }
+]

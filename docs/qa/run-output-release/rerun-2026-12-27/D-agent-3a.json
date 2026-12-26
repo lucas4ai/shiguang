@@ -1,0 +1,35 @@
+{
+  "id": "D-agent-3a",
+  "module": "D",
+  "title": "受控联网：原文含 URL + 获取意图 → fetch_page 放行并可抓取",
+  "input": "「帮我看看 https://example.com 写个笔记」（原文逐字含 URL）",
+  "expected": "decideAgentFetchPermission 放行 network_read；POST /api/ai/fetch-page 返回 ok + content_markdown；抓到内容可用于建 note 并标注来源",
+  "actual": "放行=true（ok）；抓取 title=「Example Domain」chars=132；note「Example 域名说明」正文含来源 URL=true",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:00:15.122Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "decision": {
+      "allowed": true,
+      "url": "https://example.com"
+    },
+    "fetch": {
+      "status": 200,
+      "ok": true,
+      "url": "https://example.com/",
+      "final_url": "https://example.com/",
+      "title": "Example Domain",
+      "site_name": "example.com",
+      "content_markdown": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+      "content_chars": 132,
+      "fetched_at": "2026-12-26T16:00:15.118Z"
+    },
+    "noteId": "obj_my4lvhg0_wh18cf"
+  }
+}

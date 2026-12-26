@@ -1,0 +1,82 @@
+{
+  "id": "A-bill-1",
+  "module": "A",
+  "title": "账单：triage 自然语言新建（默认值）",
+  "input": "每月15号扣25元的会员费，记得提醒我续费",
+  "expected": "新建 urn:shiguang:object:bill:1 对象；spec_urn 命中；必填齐全；默认值正确（见断言）",
+  "actual": "spec=urn:shiguang:object:bill:1 payload={\"title\":\"会员续费\",\"amount\":25,\"currency\":\"CNY\",\"billing_cycle\":\"monthly\",\"due_at\":\"2027-01-15\",\"status\":\"unpaid\",\"category\":\"会员订阅\",\"account\":\"\",\"auto_renew\":true,\"reminder_at\":\"2027-01-15T09:00:00+08:00\",\"notes\":\"每月15号扣25元会员费，到期前提醒续费\"}",
+  "verdict": "PASS",
+  "note": "",
+  "at": "2026-12-26T16:31:10.102Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "requestText": "每月15号扣25元的会员费，记得提醒我续费\n\n【范围选择：全部】本次输入可以按内容在全部已支持对象类型中自主分流。",
+    "items": [
+      {
+        "spec_urn": "urn:shiguang:object:bill:1",
+        "tags": [
+          "会员",
+          "订阅",
+          "账单"
+        ],
+        "payload": {
+          "title": "会员续费",
+          "amount": 25,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "due_at": "2027-01-15",
+          "status": "unpaid",
+          "category": "会员订阅",
+          "account": "",
+          "auto_renew": true,
+          "reminder_at": "2027-01-15T09:00:00+08:00",
+          "notes": "每月15号扣25元会员费，到期前提醒续费"
+        },
+        "confidence_note": "已按每月15号扣款创建会员订阅账单，下次扣款日2027-01-15，并安排当天09:00提醒续费"
+      }
+    ],
+    "answer": {
+      "text": "已为你创建会员续费账单：每月15号扣25元，下次扣款日2027-01-15，将在当天09:00提醒你续费。"
+    },
+    "emptyRetries": 0,
+    "object": {
+      "object_id": "obj_my4mz8r2_qmbdp1",
+      "spec_urn": "urn:shiguang:object:bill:1",
+      "schema_version": "1.0.0",
+      "raw_entry_ids": [
+        "raw_my4myzmg_1keqkr"
+      ],
+      "tags": [
+        "会员",
+        "订阅",
+        "账单"
+      ],
+      "privacy": {
+        "local_only": false,
+        "allow_vector": true
+      },
+      "payload": {
+        "title": "会员续费",
+        "amount": 25,
+        "currency": "CNY",
+        "billing_cycle": "monthly",
+        "due_at": "2027-01-15",
+        "status": "unpaid",
+        "category": "会员订阅",
+        "account": "",
+        "auto_renew": true,
+        "reminder_at": "2027-01-15T09:00:00+08:00",
+        "notes": "每月15号扣25元会员费，到期前提醒续费"
+      },
+      "field_locks": {},
+      "version_hlc": "1798302670094-00001-verify",
+      "created_at": "2026-12-26T16:31:10.094Z",
+      "updated_at": "2026-12-26T16:31:10.094Z"
+    }
+  }
+}

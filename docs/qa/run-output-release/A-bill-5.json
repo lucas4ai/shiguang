@@ -1,0 +1,88 @@
+{
+  "id": "A-bill-5",
+  "module": "A",
+  "title": "账单：转类型 C5 规范句式两段式",
+  "input": "① 详情页「把这条账单转成待办」→ AI；② 重发规范句式「把这条转成待办」→ 确定性命令",
+  "expected": "① AI 返回空 items + answer 给出规范句式（不声称已转、不新建对象）；② 确定性命令新建目标类型对象并软删原对象",
+  "actual": "①AI 返回了 1 条 items（应为空）：[{\"spec_urn\":\"urn:shiguang:object:todo:1\",\"tags\":[\"会员\",\"订阅\",\"账单\"],\"payload\":{\"title\":\"会员续费\",\"started_at\":\"2026-12-27T00:32:31+08:00\",\"due_at\":\"2027-01-15T09:00:00+08:00\",\"reminder_at\":\"2027-01-15T09:0；answer 未给出规范句式： answer=「」 ②新建 urn:shiguang:object:todo:1「会员续费」+ 原对象墓碑 ok",
+  "verdict": "WARN",
+  "note": "",
+  "at": "2026-12-26T16:33:27.848Z",
+  "ai_health": {
+    "dead": false,
+    "consecutiveFailures": 0,
+    "lastStatus": 0,
+    "lastError": ""
+  },
+  "raw": {
+    "stage1": {
+      "items": [
+        {
+          "spec_urn": "urn:shiguang:object:todo:1",
+          "tags": [
+            "会员",
+            "订阅",
+            "账单"
+          ],
+          "payload": {
+            "title": "会员续费",
+            "started_at": "2026-12-27T00:32:31+08:00",
+            "due_at": "2027-01-15T09:00:00+08:00",
+            "reminder_at": "2027-01-15T09:00:00+08:00",
+            "status": "open",
+            "priority": "normal",
+            "notes": "每月15号扣25元会员费（CNY 25，monthly），到期前提醒续费；由账单「会员续费」转成待办。"
+          },
+          "confidence_note": "按当前账单信息转成待办，保留标题「会员续费」；开始时间取当前时间，到期与提醒沿用账单的 2027-01-15 09:00（+08:00）。"
+        }
+      ],
+      "requestText": "把这条账单转成待办\n\n【默认目标对象】本次输入默认优先针对当前这一条账单对象「会员续费」（spec_urn 为 \"urn:shiguang:object:bill:1\"）处理（用户通常是在给它追加/修改，请直接输出需要变更的 payload 字段，不要改写 title，除非用户明确要求改名）；但用户明确提到其他对象或跨对象关系时（如提到别的对象名称、要给别的对象加字段、关联笔记/联系人/日程、新建另一类对象、合并/删除/转类型等），可以跨对象处理：输出对应的 items（含其他 spec_urn，或 object_id 命中【候选对象】里已有对象）与 relations；只更新/新建用户确实提到的对象，不要无依据改动其他对象，也不要重复创建已有对象（优先命中候选里的同义对象）。\n如果用户是在提问而不是要求修改，请基于【当前对象完整信息】的真实字段用顶层 answer 回答（引用具体字段值），纯问答时 items 返回空数组；提问与修改兼有时可同时返回 answer 与 items。\n【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：\nspec_urn: urn:shiguang:object:bill:1\ntitle: 会员续费\ntags: 会员、订阅、账单\npayload: {\n  \"title\": \"会员续费\",\n  \"amount\": 25,\n  \"currency\": \"CNY\",\n  \"billing_cycle\": \"monthly\",\n  \"due_at\": \"2027-01-15\",\n  \"status\": \"unpaid\",\n  \"category\": \"会员订阅\",\n  \"account\": \"\",\n  \"auto_renew\": true,\n  \"reminder_at\": \"2027-01-15T09:00:00+08:00\",\n  \"notes\": \"每月15号扣25元会员费，到期前提醒续费\"\n}"
+    },
+    "stage2": {
+      "result": {
+        "handled": true,
+        "message": "已把「会员续费」转为待办，原对象已移入已删除（可恢复）。",
+        "createdIds": [
+          "obj_my4n271f_a2h1ck"
+        ],
+        "updatedIds": [
+          "obj_my4mz8r2_qmbdp1"
+        ]
+      },
+      "message": "已把「会员续费」转为待办，原对象已移入已删除（可恢复）。",
+      "notices": [],
+      "created": {
+        "object_id": "obj_my4n271f_a2h1ck",
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "schema_version": "1.0.0",
+        "raw_entry_ids": [
+          "raw_my4myzmg_1keqkr"
+        ],
+        "tags": [
+          "会员",
+          "订阅",
+          "账单"
+        ],
+        "privacy": {
+          "local_only": false,
+          "allow_vector": true
+        },
+        "payload": {
+          "title": "会员续费",
+          "status": "open",
+          "priority": "normal",
+          "started_at": "2026-12-26T16:33:27.842Z",
+          "notes": "原账单：金额 25 CNY｜周期 monthly｜下次扣款 2027-01-15｜状态 unpaid｜自动续费｜提醒 2027-01-15T09:00:00+08:00\n\n每月15号扣25元会员费，到期前提醒续费"
+        },
+        "field_locks": {},
+        "version_hlc": "1798302807843-00001-verify",
+        "created_at": "2026-12-26T16:33:27.843Z",
+        "updated_at": "2026-12-26T16:33:27.843Z"
+      },
+      "source": {
+        "deleted_at": "2026-12-26T16:33:27.845Z",
+        "delete_reason": "converted_to:obj_my4n271f_a2h1ck"
+      }
+    }
+  }
+}
