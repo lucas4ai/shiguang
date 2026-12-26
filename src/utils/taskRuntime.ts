@@ -187,6 +187,106 @@ export function planTaskIntent(input: {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Pending plan（awaiting_approval 可续跑）
+// ---------------------------------------------------------------------------
+
+/** `pending_plan` 体积上限（R-2）：超出则不持久化，批准时降级为「确认执行」重跑。 */
+export const TASK_PENDING_PLAN_MAX_BYTES = 64 * 1024;
+
+/** awaiting_approval 时保存的计划：批准后直接重放，**不重新问模型**。 */
+export interface TaskPendingPlan {
+  steps: AgentStep[];
+  /** 原始输入（重放时只用于日志 / 提示，不再拼进模型请求）。 */
+  text: string;
+  kind: typeof TASK_RUNTIME_AGENT;
+  createdAt: string;
+}
+
+function isAgentStepLike(value: unknown): value is AgentStep {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return typeof record.tool === 'string' && Boolean(record.tool.trim());
+}
+
+/**
+ * 把本轮计划序列化成 `payload.pending_plan`：
+ * - 只保留形状合法的 steps（tool 非空）；空计划返回 null；
+ * - 序列化后超过 {@link TASK_PENDING_PLAN_MAX_BYTES} 返回 null（不持久化，文案降级）。
+ */
+export function buildTaskPendingPlan(
+  steps: readonly unknown[],
+  text: string,
+  now: Date = new Date()
+): TaskPendingPlan | null {
+  const cleanSteps = steps.filter(isAgentStepLike).map((step) => ({
+    tool: step.tool.trim(),
+    args:
+      step.args && typeof step.args === 'object' && !Array.isArray(step.args)
+        ? (step.args as Record<string, unknown>)
+        : {},
+  })) as AgentStep[];
+  if (cleanSteps.length === 0) return null;
+  const plan: TaskPendingPlan = {
+    steps: cleanSteps,
+    text: (text ?? '').trim(),
+    kind: TASK_RUNTIME_AGENT,
+    createdAt: now.toISOString(),
+  };
+  const size = JSON.stringify(plan).length;
+  return size > TASK_PENDING_PLAN_MAX_BYTES ? null : plan;
+}
+
+/** 读取 `payload.pending_plan`；缺失 / 形状非法 / 空计划一律返回 null（文案降级）。 */
+export function readTaskPendingPlan(
+  currentPayload: Record<string, unknown>
+): TaskPendingPlan | null {
+  const raw = currentPayload.pending_plan;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  if (!Array.isArray(record.steps)) return null;
+  const steps = record.steps.filter(isAgentStepLike) as AgentStep[];
+  if (steps.length === 0) return null;
+  return {
+    steps,
+    text: typeof record.text === 'string' ? record.text : '',
+    kind: TASK_RUNTIME_AGENT,
+    createdAt:
+      typeof record.createdAt === 'string' && record.createdAt.trim()
+        ? record.createdAt
+        : new Date(0).toISOString(),
+  };
+}
+
+/**
+ * 落 `awaiting_approval` 的 patch（门禁真实阻断 / 事后复核撤销共用）：
+ * 写 status + approval_reasons + 一条系统日志，可选附带 `pending_plan`。
+ */
+export function buildTaskAwaitingApprovalUpdate(
+  currentPayload: Record<string, unknown>,
+  input: {
+    reasons: readonly string[];
+    pendingPlan?: TaskPendingPlan | null;
+    log?: string;
+    now?: Date;
+  }
+): Record<string, unknown> {
+  const now = input.now ?? new Date();
+  const reasons = input.reasons.map((line) => line.trim()).filter(Boolean);
+  const scope =
+    normalizeTaskPermissionScope(currentPayload.permission_scope) ?? 'local_read';
+  const log =
+    input.log ??
+    `[系统] 等待用户授权（${scope} · ${TASK_PERMISSION_LABELS[scope]}）：${reasons.join('；')}`;
+  return {
+    status: 'awaiting_approval',
+    completed_at: null,
+    ...(reasons.length > 0 ? { approval_reasons: reasons } : {}),
+    ...(input.pendingPlan ? { pending_plan: input.pendingPlan } : {}),
+    logs: appendTaskLog(currentPayload.logs, buildTaskLogLine(log, now)),
+  };
+}
+
 /** Builds the `createObject(SPEC_URNS.TASK, payload)` payload for a planned task. */
 export function buildTaskRuntimeCreatePayload(
   plan: TaskIntentPlan,

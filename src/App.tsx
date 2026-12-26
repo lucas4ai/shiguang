@@ -41,6 +41,7 @@ import {
   mergeAISettings,
   mergedIntoReason,
   mergedIntoTargetId,
+  normalizeTaskState,
   matchWikiLinkToNotes,
   parseObjectReferences,
   parseWikiLinks,
@@ -48,6 +49,7 @@ import {
   registerSpec,
   unregisterSpec,
   routeCapture,
+  sanitizeAgentSteps,
   sanitizeAnswer,
   tickHLC,
   validateObjectPayload,
@@ -73,6 +75,7 @@ import {
   type AiDebugLog,
   type AiDebugLogFeedback,
   type AssistedPreference,
+  type AgentObservation,
   type DebugLogVerdict,
 } from '@shiguang/core';
 import {
@@ -166,17 +169,23 @@ import {
   decideAgentFetchPermission,
   detectAgentIntent,
   executeAgentLoop,
+  executeAgentPlan,
   formatAgentOutcomeNotice,
   resolveAgentPermissionScopes,
   type AgentLoopOutcome,
   type AgentPlanContext,
+  type AgentPlanOutcome,
 } from './utils/agentOrchestrator';
 import {
+  buildTaskAwaitingApprovalUpdate,
+  buildTaskCancelUpdate,
   buildTaskCompletionUpdate,
+  buildTaskPendingPlan,
   buildTaskRoundUpdate,
   buildTaskRuntimeCreatePayload,
   buildTaskStartUpdate,
   planTaskIntent,
+  readTaskPendingPlan,
 } from './utils/taskRuntime';
 
 /** Result of one AI triage write pass (caller turns it into a toast). */
@@ -2873,77 +2882,136 @@ export default function App() {
     // A2（ADR-007 §3.2）：观察回路 Plan→Act→Observe，最多 3 轮 / 跨轮 5 步 / 90s。
     // 第 1 轮复用上面已经拿到的首份计划（不再多打一次请求）；后续轮由
     // requestPlan 携带 observations 再问模型。
-    const agentLoop: AgentLoopOutcome = await executeAgentLoop({
-      requestPlan: async ({ round, observations, signal }) => {
-        if (round === 1 && steps.length > 0) {
-          return {
-            steps,
-            ...(parsedAnswer ? { answer: parsedAnswer } : {}),
-            ...(serverCorrections.length > 0 ? { corrections: serverCorrections } : {}),
-          };
-        }
-        const roundBody = {
-          ...requestBody,
-          round,
-          ...(observations.length > 0 ? { observations } : {}),
-        };
-        const requestStartedMs = Date.now();
-        debugRecorder?.noteRequest('/api/ai/agent', roundBody, requestStartedMs);
-        const resp = await fetch('/api/ai/agent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(roundBody),
-          ...(signal ? { signal } : {}),
-        });
-        const json = (await resp.json().catch(() => null)) as AgentPlanJson | null;
-        if (!resp.ok || !json) return null;
-        const roundAnswer = sanitizeAnswer(json.answer);
-        debugRecorder?.noteResponse({
-          provider: typeof json.provider === 'string' ? json.provider : undefined,
-          model: typeof json.model_name === 'string' ? json.model_name : undefined,
-          answer: roundAnswer?.text,
-        });
+    let agentOutcome: AgentLoopOutcome | null = null;
+    const requestAgentPlan = async ({ round, observations, signal }: {
+      round: number;
+      observations: AgentObservation[];
+      signal?: AbortSignal;
+    }) => {
+      if (round === 1 && steps.length > 0) {
         return {
-          steps: Array.isArray(json.steps) ? json.steps : [],
-          ...(roundAnswer ? { answer: roundAnswer } : {}),
-          ...(Array.isArray(json.corrections)
-            ? { corrections: json.corrections.filter((c): c is string => typeof c === 'string') }
-            : {}),
+          steps,
+          ...(parsedAnswer ? { answer: parsedAnswer } : {}),
+          ...(serverCorrections.length > 0 ? { corrections: serverCorrections } : {}),
         };
-      },
-      ctx: planCtx,
-    });
-    // 回路完全没跑起来（第 1 轮请求失败且没有首份计划）→ 回退单轮 triage。
-    if (agentLoop.unavailable && steps.length === 0) return null;
+      }
+      const roundBody = {
+        ...requestBody,
+        round,
+        ...(observations.length > 0 ? { observations } : {}),
+      };
+      const requestStartedMs = Date.now();
+      debugRecorder?.noteRequest('/api/ai/agent', roundBody, requestStartedMs);
+      const resp = await fetch('/api/ai/agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(roundBody),
+        ...(signal ? { signal } : {}),
+      });
+      const json = (await resp.json().catch(() => null)) as AgentPlanJson | null;
+      if (!resp.ok || !json) return null;
+      const roundAnswer = sanitizeAnswer(json.answer);
+      debugRecorder?.noteResponse({
+        provider: typeof json.provider === 'string' ? json.provider : undefined,
+        model: typeof json.model_name === 'string' ? json.model_name : undefined,
+        answer: roundAnswer?.text,
+      });
+      return {
+        steps: Array.isArray(json.steps) ? json.steps : [],
+        ...(roundAnswer ? { answer: roundAnswer } : {}),
+        ...(Array.isArray(json.corrections)
+          ? { corrections: json.corrections.filter((c): c is string => typeof c === 'string') }
+          : {}),
+      };
+    };
 
     /**
      * 任务对象化执行（ADR-007 §3.3 / A2）：长任务意图（「帮我把…整理成…」）
      * 先在对象世界里落一个 task 对象，再按状态机跑：queued → running →
      * completed/failed；高影响（批量 ≥5 或请求 network/exec）→ awaiting_approval
-     * 不执行，等用户在详情页授权。运行日志与产物写回 task 对象本身。
+     * **真实阻断**（零工具执行），计划存 `pending_plan` 等用户批准后续跑。
+     *
+     * P0-1：门禁必须落在执行**之前** 才有阻断效果，否则 UndoBatch 里已经
+     * 写入了对象，用户看到的「等待授权」是假的。这里直接用首份计划的
+     * `steps` 判定（原子性：不额外多打一次模型请求、零工具执行）。
      */
-    const taskPlan = planTaskIntent({
+    const preTaskPlan = planTaskIntent({
       text: raw.content_text ?? '',
       candidateCount: input.candidateIds.length,
-      plannedSteps: [],
+      // 首份计划的形状（`steps` 未过 sanitize，形状判定只读 tool/args）→
+      // 事后复核还会用真实执行的 `roundRecords[].steps` 再判一次。
+      plannedSteps: sanitizeAgentSteps(steps).steps,
       permissionScope: 'local_write',
     });
-    let taskRuntimeTask: ShiguangObject | null = null;
-    if (taskPlan.isLongTask) {
+    if (preTaskPlan.requiresApproval) {
+      const pendingPlan = buildTaskPendingPlan(steps, raw.content_text ?? '');
       const created = await createAgentObject(
         SPEC_URNS.TASK,
-        buildTaskRuntimeCreatePayload(taskPlan),
+        buildTaskRuntimeCreatePayload(preTaskPlan),
         ['AI 任务']
       );
-      taskRuntimeTask = created;
-      if (!taskPlan.requiresApproval) {
-        // 授权通过 → 直接进 running，记录开始日志后执行本轮计划。
-        const started = buildTaskStartUpdate(created.payload);
-        await patchAgentTarget(created, started, [], '任务执行中');
-      }
+      await patchAgentTarget(
+        created,
+        buildTaskAwaitingApprovalUpdate(created.payload, {
+          reasons: preTaskPlan.approvalReasons,
+          pendingPlan,
+          log: pendingPlan
+            ? undefined
+            : `[系统] 等待用户授权（计划体积超过 64KB，未持久化）：${preTaskPlan.approvalReasons.join('；')}`,
+        }),
+        [],
+        '任务等待授权'
+      );
+      await repository.putProcessingRun({
+        ...pendingRun,
+        status: 'succeeded',
+        outputs: [
+          {
+            object_id: created.object_id,
+            spec_urn: SPEC_URNS.TASK,
+            action: 'created',
+            summary: `新建任务「${preTaskPlan.title}」（等待授权，未执行任何工具）`,
+          },
+        ],
+        output_corrections: [
+          ...serverCorrections,
+          `awaiting_approval: ${preTaskPlan.approvalReasons.join('；')}`,
+        ],
+        finished_at: new Date().toISOString(),
+      });
+      debugRecorder?.noteStep(
+        `任务门禁：高影响（${preTaskPlan.approvalReasons.join('；')}），已阻断并写入 awaiting_approval`
+      );
+      debugRecorder?.noteResult({
+        createdIds: [created.object_id],
+        updatedIds: [],
+        summary: '等待授权（零工具执行）',
+      });
+      await refreshState();
+      return {
+        outcome: {
+          affectedIds: [created.object_id],
+          kind: 'info',
+          message: `已撤销高影响操作，等待授权：${
+            pendingPlan ? '批准后按原计划继续执行' : '批准后重新规划并执行'
+          }。`,
+          lines: [
+            {
+              action: 'created',
+              specLabel: getSpecLabel(SPEC_URNS.TASK),
+              text: `等待授权（${preTaskPlan.approvalReasons.join('；')}）`,
+              objectId: created.object_id,
+            },
+          ],
+        },
+      };
     }
 
-    const plan = agentLoop;
+    // 门禁未命中 → 放行执行（P0-1：门禁只在执行前阻断，通过后复用首份计划）。
+    agentOutcome = await executeAgentLoop({ requestPlan: requestAgentPlan, ctx: planCtx });
+    if (agentOutcome.unavailable && steps.length === 0) return null;
+
+    const plan = agentOutcome;
     // ADR-011：回答引用白名单 = 候选 ids ∪ object 作用域当前对象 id ∪ 本轮新建/更新对象 id。
     const resolvedAnswer = resolveClientAnswer(
       plan.answer,
@@ -2953,6 +3021,89 @@ export default function App() {
         outputIds: [...plan.createdIds, ...plan.outputs.map((output) => output.object_id)],
       })
     );
+
+    /**
+     * P0-1 ②：用真实执行步骤复核高影响门禁。事前只能看到首份计划的形状，
+     * 模型可能在后续轮里批量改对象 → 事后命中则回滚本次 UndoBatch
+     * （对象回到 before）+ 落 `awaiting_approval` task + `pending_plan`。
+     */
+    const executedSteps = plan.roundRecords.flatMap((record) => record.steps);
+    const postPlan = planTaskIntent({
+      text: raw.content_text ?? '',
+      candidateCount: input.candidateIds.length,
+      plannedSteps: executedSteps,
+      permissionScope: 'local_write',
+    });
+    if (postPlan.requiresApproval) {
+      const rollback = await rollbackUndoBatch(repository, undoBatch, {
+        deviceId: syncSettings.device_id,
+        nextHlc: nextClock,
+      });
+      await finalizeUndoBatch(repository, undoBatch);
+      const pendingPlan = buildTaskPendingPlan(executedSteps, raw.content_text ?? '');
+      const created = await createAgentObject(
+        SPEC_URNS.TASK,
+        buildTaskRuntimeCreatePayload(postPlan),
+        ['AI 任务']
+      );
+      await patchAgentTarget(
+        created,
+        buildTaskAwaitingApprovalUpdate(created.payload, {
+          reasons: postPlan.approvalReasons,
+          pendingPlan,
+        }),
+        [],
+        '任务等待授权'
+      );
+      await repository.putProcessingRun({
+        ...pendingRun,
+        status: 'succeeded',
+        outputs: [
+          {
+            object_id: created.object_id,
+            spec_urn: SPEC_URNS.TASK,
+            action: 'created',
+            summary: `新建任务「${postPlan.title}」（等待授权）`,
+          },
+        ],
+        output_corrections: [
+          ...serverCorrections,
+          ...plan.corrections,
+          ...resolvedAnswer.corrections,
+          `awaiting_approval: ${postPlan.approvalReasons.join('；')}`,
+        ],
+        finished_at: new Date().toISOString(),
+      });
+      debugRecorder?.noteStep(
+        `任务门禁：执行后复核命中高影响（${postPlan.approvalReasons.join(
+          '；'
+        )}），已撤销 ${rollback.restoredIds.length} 处写入`
+      );
+      debugRecorder?.noteResult({
+        createdIds: [created.object_id],
+        updatedIds: [],
+        summary: '已撤销并等待授权',
+      });
+      await refreshState();
+      return {
+        outcome: {
+          affectedIds: [created.object_id],
+          kind: 'info',
+          message: `已撤销，等待授权：${postPlan.approvalReasons.join('；')}。${
+            pendingPlan ? '批准后按原计划继续执行' : '批准后重新规划并执行'
+          }`,
+          lines: [
+            {
+              action: 'created',
+              specLabel: getSpecLabel(SPEC_URNS.TASK),
+              text: `已撤销 ${rollback.restoredIds.length} 处写入，等待授权`,
+              objectId: created.object_id,
+            },
+          ],
+        },
+      };
+    }
+
     const corrections = [
       ...serverCorrections,
       ...plan.corrections,
@@ -2995,14 +3146,17 @@ export default function App() {
       });
     }
 
-    // 任务对象化：把每轮观测、产物、终态写回 task 对象（失败/成功都留痕）。
-    if (taskRuntimeTask) {
-      const latest = (await repository.getObject(taskRuntimeTask.object_id)) ?? taskRuntimeTask;
-      const ran = taskPlan.requiresApproval === false;
-      let taskPatch: Record<string, unknown> = {};
+    // 任务对象化（无门禁命中）：建 task → running → 写回每轮观测与终态。
+    if (preTaskPlan.isLongTask) {
+      const created = await createAgentObject(
+        SPEC_URNS.TASK,
+        buildTaskRuntimeCreatePayload(preTaskPlan),
+        ['AI 任务']
+      );
+      let taskPatch: Record<string, unknown> = buildTaskStartUpdate(created.payload);
       for (const record of plan.roundRecords) {
         const roundPatch = buildTaskRoundUpdate(
-          { ...latest.payload, ...taskPatch },
+          { ...created.payload, ...taskPatch },
           {
             round: record.round,
             stepResults: record.outcome.stepResults,
@@ -3011,33 +3165,22 @@ export default function App() {
         );
         taskPatch = { ...taskPatch, ...roundPatch };
       }
-      if (ran) {
-        const ok = plan.outputs.length > 0 || Boolean(resolvedAnswer.text);
-        taskPatch = {
-          ...taskPatch,
-          ...buildTaskCompletionUpdate(
-            { ...latest.payload, ...taskPatch },
-            {
-              ok,
-              ...(ok ? { summary: formatAgentOutcomeNotice(plan) } : {}),
-              ...(ok ? {} : { errorMessage: plan.corrections[0] ?? '计划未产生可执行变更' }),
-            }
-          ),
-        };
-      }
-      if (Object.keys(taskPatch).length > 0) {
-        await patchAgentTarget(
-          latest,
-          taskPatch,
-          [],
-          ran ? '任务执行完成' : '任务等待授权'
-        );
-        await refreshState();
-      }
+      const ok = plan.outputs.length > 0 || Boolean(resolvedAnswer.text);
+      taskPatch = {
+        ...taskPatch,
+        ...buildTaskCompletionUpdate(
+          { ...created.payload, ...taskPatch },
+          {
+            ok,
+            ...(ok ? { summary: formatAgentOutcomeNotice(plan) } : {}),
+            ...(ok ? {} : { errorMessage: plan.corrections[0] ?? '计划未产生可执行变更' }),
+          }
+        ),
+      };
+      await patchAgentTarget(created, taskPatch, [], '任务执行完成');
+      await refreshState();
       debugRecorder?.noteStep(
-        `任务对象化：创建 task「${taskPlan.title}」→ ${
-          taskPlan.requiresApproval ? '等待授权' : plan.stopReason
-        }`
+        `任务对象化：创建 task「${preTaskPlan.title}」→ ${plan.stopReason}`
       );
     }
 
@@ -3978,16 +4121,258 @@ export default function App() {
     showNotice('info', `灵感成熟度已更新为「${next === 'growing' ? '孵化中' : '可立项'}」。`);
   };
 
+  /**
+   * P0-1 ③：批准待授权任务。
+   *
+   * `payload.pending_plan` 存在 → `buildTaskStartUpdate` → `executeAgentPlan(steps)`
+   * **重放原计划**（不重新问模型）→ 完成后写回 → 清 `pending_plan`。
+   * `pending_plan` 缺失（旧数据 / 超过 64KB）→ 文案降级为「确认执行」，只记一条
+   * 人工授权日志，不编造执行（不重新跑模型也不编造结果）。
+   */
   const handleApproveTask = async (obj: ShiguangObject) => {
-    const logs = Array.isArray(obj.payload.logs) ? [...(obj.payload.logs as string[])] : [];
-    const stamp = new Date().toTimeString().slice(0, 5);
-    await applyHumanFieldPatch(obj, 'payload.status', 'running');
-    const refreshed = (await repository.getObject(obj.object_id)) ?? obj;
-    await applyHumanFieldPatch(refreshed, 'payload.logs', [
-      ...logs,
-      `${stamp} 人工已授权执行权限（${String(obj.payload.permission_scope ?? 'exec')}），任务进入运行队列`,
-    ]);
-    showNotice('info', '已记录人工授权并更新任务状态为执行中。');
+    const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    const pendingPlan = readTaskPendingPlan(latest.payload);
+    if (!pendingPlan) {
+      const update = buildTaskStartUpdate(latest.payload);
+      await patchTaskObject(latest, update);
+      showNotice(
+        'info',
+        `已确认执行「${getObjectTitle(latest)}」。（无保存的计划，本次只记录人工授权）`
+      );
+      return;
+    }
+
+    await patchTaskObject(latest, buildTaskStartUpdate(latest.payload));
+    const undoBatch = createUndoBatch({
+      id: randomId('undo'),
+      text: pendingPlan.text,
+      blobs: [],
+    });
+    await recordUndoRelationSnapshot(repository, undoBatch);
+    let outcome: AgentPlanOutcome | null = null;
+    let failure: string | null = null;
+    try {
+      outcome = await executeAgentPlan({
+        steps: pendingPlan.steps,
+        ctx: buildAppAgentPlanContext(),
+      });
+    } catch (err) {
+      failure = err instanceof Error ? err.message : '任务重放失败';
+    }
+
+    const current = (await repository.getObject(latest.object_id)) ?? latest;
+    let taskPatch: Record<string, unknown> = {};
+    if (outcome) {
+      taskPatch = buildTaskRoundUpdate(current.payload, {
+        round: 1,
+        stepResults: outcome.stepResults,
+        outputs: outcome.outputs,
+      });
+      const summary =
+        outcome.outputs.length > 0
+          ? formatAgentOutcomeNotice(outcome)
+          : '计划已重放，未产生对象变更';
+      taskPatch = {
+        ...taskPatch,
+        ...buildTaskCompletionUpdate(
+          { ...current.payload, ...taskPatch },
+          {
+            ok: outcome.outputs.length > 0,
+            summary,
+            ...(outcome.outputs.length > 0
+              ? {}
+              : { errorMessage: outcome.corrections[0] ?? '计划未产生可执行变更' }),
+          }
+        ),
+      };
+    } else {
+      taskPatch = {
+        ...buildTaskCompletionUpdate(current.payload, {
+          ok: false,
+          errorMessage: failure ?? '任务重放失败',
+        }),
+      };
+    }
+    // 清空 pending_plan（`null` 让 mergeObjectScopedPayload 的可空清空生效）。
+    taskPatch = { ...taskPatch, pending_plan: null };
+
+    if (outcome && outcome.outputs.length > 0) {
+      await finalizeUndoBatch(repository, undoBatch);
+      const lines: ToastLine[] = outcome.outputs.slice(0, 3).map((output) => ({
+        action: output.action === 'created' ? 'created' : 'updated',
+        specLabel: getSpecLabel(output.spec_urn),
+        text: output.summary ?? getSpecLabel(output.spec_urn),
+        objectId: output.object_id,
+      }));
+      const viewId = outcome.outputs[outcome.outputs.length - 1]?.object_id ?? null;
+      undoBatchesRef.current.set(undoBatch.id, undoBatch);
+      pushToast({
+        id: undoBatch.id,
+        kind: 'info',
+        text: `已批准并继续执行「${getObjectTitle(current)}」：${
+          outcome.outputs.length
+        } 处变更`,
+        durationMs: UNDO_WINDOW_MS,
+        rejectable: true,
+        ...(lines.length > 0 ? { lines } : viewId ? { objectId: viewId } : {}),
+      });
+    }
+    await patchTaskObject(current, taskPatch);
+    showNotice(
+      outcome && outcome.outputs.length > 0 ? 'info' : 'error',
+      outcome && outcome.outputs.length > 0
+        ? `已按保存的计划重放完成（${outcome.outputs.length} 处变更）。`
+        : `任务重放未产生变更：${failure ?? outcome?.corrections[0] ?? '计划为空'}`
+    );
+  };
+
+  /** P0-1 ④：取消待授权任务（status:'failed' + error_message:'用户取消'）。 */
+  const handleCancelTask = async (obj: ShiguangObject) => {
+    const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    const current = normalizeTaskState(latest.payload.status);
+    // 幂等：已 failed 直接提示，不重复写纠正行。
+    if (current === 'failed') {
+      showNotice('info', `「${getObjectTitle(latest)}」已结束，无需重复取消。`);
+      return;
+    }
+    if (current === 'completed') {
+      showNotice('info', `「${getObjectTitle(latest)}」已完成，无法取消。`);
+      return;
+    }
+    await patchTaskObject(latest, buildTaskCancelUpdate(latest.payload));
+    showNotice('info', `已取消任务「${getObjectTitle(latest)}」（用户取消）。`);
+  };
+
+  /** 人工字段写入（含 system SyncOp / UndoBatch 语义）只用于人工操作。 */
+  const patchTaskObject = async (
+    target: ShiguangObject,
+    patch: Record<string, unknown>
+  ) => {
+    const latest = (await repository.getObject(target.object_id)) ?? target;
+    const now = new Date().toISOString();
+    let updated = latest;
+    const ops: SyncOp[] = [];
+    for (const [key, value] of Object.entries(patch)) {
+      if (JSON.stringify(updated.payload[key] ?? null) === JSON.stringify(value ?? null)) {
+        continue;
+      }
+      const op: SyncOp = {
+        op_id: randomId('op'),
+        object_id: updated.object_id,
+        spec_urn: updated.spec_urn,
+        hlc: nextClock(),
+        device_id: syncSettings.device_id,
+        app_id: 'shiguang-web',
+        actor_kind: 'system',
+        op_type: 'set',
+        path: `payload.${key}`,
+        merge_hint: 'lww',
+        value_json: JSON.stringify(value ?? null),
+        created_at: now,
+      };
+      updated = applySyncOp(updated, op).object;
+      ops.push(op);
+    }
+    if (ops.length === 0) return;
+    await repository.putObject(updated);
+    for (const op of ops) await repository.appendOp(op);
+    await refreshObjectSlices(updated.object_id, ops);
+  };
+
+  /**
+   * App 级 agent 执行上下文（批准后续跑用）：单一写路径 + 全量候选
+   * （重放原计划时模型已经给出真实 id，这里不再限制 candidate 白名单；
+   * `pending_plan` 本来就只包含执行过的 steps）。
+   */
+  const buildAppAgentPlanContext = (): AgentPlanContext => ({
+    allowedIds: new Set(objects.map((o) => o.object_id)),
+    listObjects: () => repository.listObjects(),
+    getObject: (objectId) => repository.getObject(objectId),
+    createObject: async ({ specUrn, payload, tags }) => {
+      const created = await createObjectFromPlan(specUrn, payload, tags);
+      return created;
+    },
+    patchObject: async ({ target, payload, tags }) => {
+      const latest = (await repository.getObject(target.object_id)) ?? target;
+      const merged = mergeObjectScopedPayload(latest, payload, tags);
+      const patch: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(merged.payload)) {
+        if (JSON.stringify(latest.payload[key] ?? null) === JSON.stringify(value ?? null)) {
+          continue;
+        }
+        patch[key] = value;
+      }
+      await patchTaskObject(latest, patch);
+      const next = (await repository.getObject(target.object_id)) ?? latest;
+      return { object: next, changed: Object.keys(patch).length > 0 };
+    },
+    createTask: async ({ content, title, tags, permissionScope }) => {
+      const derivedTitle = title?.trim() || content.trim().slice(0, 12) || 'AI 任务';
+      const payload = applySpecCreationDefaults(SPEC_URNS.TASK, {
+        title: derivedTitle,
+        content,
+        status: 'queued',
+        permission_scope: permissionScope ?? 'local_read',
+        requested_by: 'human',
+      });
+      return createObjectFromPlan(SPEC_URNS.TASK, payload, tags);
+    },
+    putRelation: async ({ srcId, dstId, kind }) => {
+      await repository.putRelation({
+        src_id: srcId,
+        dst_id: dstId,
+        kind,
+        actor_kind: 'ai',
+        created_at: new Date().toISOString(),
+      });
+    },
+  });
+
+  /** 批准后重放使用的最小对象创建（同 `createScopedObject` 但无 raw 血缘）。 */
+  const createObjectFromPlan = async (
+    specUrn: string,
+    rawPayload: Record<string, unknown>,
+    tags: string[] = []
+  ): Promise<ShiguangObject> => {
+    const hlc = nextClock();
+    const now = new Date().toISOString();
+    const objectId = randomId('obj');
+    const basePayload =
+      specUrn === SPEC_URNS.NOTE
+        ? buildNotePayload(rawPayload)
+        : applySpecCreationDefaults(specUrn, rawPayload);
+    const payload =
+      specUrn === SPEC_URNS.CONTACT ? withContactReminderDerived(basePayload) : basePayload;
+    const newObj: ShiguangObject = {
+      object_id: objectId,
+      spec_urn: specUrn,
+      schema_version: getSpec(specUrn)?.schema_version ?? '1.0.0',
+      raw_entry_ids: [],
+      tags,
+      privacy: { local_only: false, allow_vector: true },
+      payload,
+      field_locks: {},
+      version_hlc: hlc,
+      created_at: now,
+      updated_at: now,
+    };
+    const op: SyncOp = {
+      op_id: randomId('op'),
+      object_id: objectId,
+      spec_urn: specUrn,
+      hlc,
+      device_id: syncSettings.device_id,
+      app_id: 'shiguang-web',
+      actor_kind: 'human',
+      op_type: 'set',
+      path: 'payload',
+      merge_hint: 'lww',
+      value_json: JSON.stringify(payload),
+      created_at: now,
+    };
+    await Promise.all([repository.putObject(newObj), repository.appendOp(op)]);
+    await refreshObjectSlices(objectId, [op]);
+    return newObj;
   };
 
   const handlePromoteIdeaToNote = async (obj: ShiguangObject) => {
@@ -4553,6 +4938,7 @@ export default function App() {
             onSaveTags={handleSaveTags}
             onPromoteIdeaToNote={handlePromoteIdeaToNote}
             onApproveTask={handleApproveTask}
+            onCancelTask={handleCancelTask}
             onReparseObject={handleReparseObject}
               reparseBusy={Boolean(
                 selectedObject.raw_entry_ids?.[0] &&
@@ -4800,6 +5186,7 @@ export default function App() {
             onSelect={(o) => openObjectById(o.object_id)}
             onBack={() => setSelectedObjectId(null)}
             onApproveTask={handleApproveTask}
+            onCancelTask={handleCancelTask}
             onSetState={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
             onSaveField={applyHumanFieldPatch}
             onSaveTags={handleSaveTags}

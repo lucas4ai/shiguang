@@ -12,7 +12,11 @@ import {
   TASK_BATCH_APPROVAL_THRESHOLD,
   TASK_CANCEL_CORRECTION,
   TASK_CANCEL_ERROR_MESSAGE,
+  TASK_PENDING_PLAN_MAX_BYTES,
   TASK_STATE_TRANSITIONS,
+  buildTaskAwaitingApprovalUpdate,
+  buildTaskPendingPlan,
+  readTaskPendingPlan,
   assessTaskImpact,
   buildTaskArtifacts,
   buildTaskCancelUpdate,
@@ -272,4 +276,70 @@ test('permission_scope ↔ tool whitelist: local_read read-only, local_write rea
     assert.equal(isToolAllowedForPermission('create_object', scope), false);
     assert.deepEqual([...TOOLS_BY_PERMISSION[scope]], []);
   }
+});
+
+test('buildTaskPendingPlan / readTaskPendingPlan round-trip with real steps', () => {
+  const steps = [
+    { tool: 'patch_object', args: { object_id: 'obj_1', payload: { status: 'done' } } },
+    { tool: 'search_objects', args: { query: '账单' } },
+  ];
+  const plan = buildTaskPendingPlan(steps, '  把这 6 个对象都标记完成  ', NOW);
+  assert.ok(plan);
+  assert.equal(plan!.kind, 'agent');
+  assert.equal(plan!.text, '把这 6 个对象都标记完成');
+  assert.equal(plan!.createdAt, NOW.toISOString());
+  assert.equal(plan!.steps.length, 2);
+
+  const read = readTaskPendingPlan({ pending_plan: plan });
+  assert.deepEqual(read, plan);
+
+  // 缺失 / 形状非法 / 空计划 一律降级为 null（文案降级为「确认执行」）
+  assert.equal(readTaskPendingPlan({}), null);
+  assert.equal(readTaskPendingPlan({ pending_plan: null }), null);
+  assert.equal(readTaskPendingPlan({ pending_plan: 'oops' }), null);
+  assert.equal(readTaskPendingPlan({ pending_plan: { steps: [] } }), null);
+  assert.equal(readTaskPendingPlan({ pending_plan: { steps: [{ args: {} }] } }), null);
+});
+
+test('buildTaskPendingPlan: 空计划 / 超过 64KB 时返回 null（不持久化）', () => {
+  assert.equal(buildTaskPendingPlan([], '整理成报告'), null);
+  assert.equal(buildTaskPendingPlan([{ tool: '   ' }], '整理成报告'), null);
+
+  const huge = Array.from({ length: 900 }, (_, i) => ({
+    tool: 'patch_object',
+    args: { object_id: `obj_${i}`, payload: { notes: 'x'.repeat(100) } },
+  }));
+  assert.ok(JSON.stringify(huge).length > TASK_PENDING_PLAN_MAX_BYTES);
+  assert.equal(buildTaskPendingPlan(huge, '整理成报告'), null);
+
+  // 边界内（小计划）仍正常返回
+  const small = [{ tool: 'patch_object', args: { object_id: 'obj_1' } }];
+  assert.ok(buildTaskPendingPlan(small, '整理成报告'));
+});
+
+test('buildTaskAwaitingApprovalUpdate: status + approval_reasons + pending_plan + 等待授权日志', () => {
+  const pending = buildTaskPendingPlan(
+    [{ tool: 'patch_object', args: { object_id: 'obj_1' } }],
+    '把这 6 个对象都标记完成',
+    NOW
+  );
+  const update = buildTaskAwaitingApprovalUpdate(
+    payload({ status: 'running' }),
+    { reasons: ['批量更新 6 个对象（≥5）'], pendingPlan: pending, now: NOW }
+  );
+  assert.equal(update.status, 'awaiting_approval');
+  assert.equal(update.completed_at, null);
+  assert.deepEqual(update.approval_reasons, ['批量更新 6 个对象（≥5）']);
+  assert.deepEqual(update.pending_plan, pending);
+  assert.match((update.logs as string[]).at(-1) ?? '', /等待用户授权/);
+});
+
+test('buildTaskAwaitingApprovalUpdate: 无 pending_plan 时不写该字段（文案降级）', () => {
+  const update = buildTaskAwaitingApprovalUpdate(
+    payload({ status: 'running' }),
+    { reasons: ['请求权限 exec（Agent v1 不开放）'], pendingPlan: null, now: NOW }
+  );
+  assert.equal(update.status, 'awaiting_approval');
+  assert.equal('pending_plan' in update, false);
+  assert.deepEqual(update.approval_reasons, ['请求权限 exec（Agent v1 不开放）']);
 });
