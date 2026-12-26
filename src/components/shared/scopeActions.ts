@@ -560,6 +560,8 @@ export interface TriageOutputToastSource {
   object?: ShiguangObject | null;
   payload?: Record<string, unknown> | null;
   title?: string;
+  /** P1-12：本行时间由口语时段推断时附「按口语时段推断（晚上 → 19:00）」。 */
+  timeOfDayAnnotation?: string;
 }
 
 const TOAST_LINE_MAX_CHARS = 60;
@@ -734,10 +736,12 @@ export function formatTriageOutputLines(
       18
     );
     const summary = summarizeToastPayload(specUrn, payload).join('、');
-    const text = truncateToastText(
-      summary ? `${title}（${summary}）` : title,
-      TOAST_LINE_MAX_CHARS
-    );
+    // P1-12：仅在有口语推断时行尾附标注；行超长时优先保证标注完整可读。
+    const baseText = summary ? `${title}（${summary}）` : title;
+    const annotation = source.timeOfDayAnnotation ?? '';
+    const text = annotation
+      ? truncateToastText(baseText, TOAST_LINE_MAX_CHARS - annotation.length - 1)
+      : truncateToastText(baseText, TOAST_LINE_MAX_CHARS);
     const objectId = source.object_id ?? object?.object_id;
     const action: ToastLine['action'] =
       source.action === 'created' || source.action === 'deleted'
@@ -746,7 +750,7 @@ export function formatTriageOutputLines(
     lines.push({
       action,
       specLabel,
-      text,
+      text: annotation ? `${text} ${annotation}` : text,
       ...(objectId ? { objectId } : {}),
     });
   }

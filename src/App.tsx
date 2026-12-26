@@ -163,6 +163,7 @@ import {
   type UndoBatch,
 } from './utils/undoBatch';
 import { installGlobalShortcuts } from './utils/globalShortcuts';
+import { inferTimeOfDayAnnotation } from './utils/timeOfDayAnnotation';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
 import { getExtractedText } from './services/docParseClient';
 import { fetchVisionAvailable } from './services/aiClient';
@@ -1779,7 +1780,24 @@ export default function App() {
           spec_urn?: string;
           object_id?: string;
           object?: ShiguangObject | null;
+          /** P1-12：本行时间由口语时段推断时的行尾标注（无推断时不设）。 */
+          timeOfDayAnnotation?: string;
         }> = [];
+        /**
+         * P1-12：口语时段推断标注 —— 服务端 `normalizeEventTimes` 把
+         * 「晚上」等时段词确定性地写进 event `start_at`；这里在客户端复算同一
+         * 张表（`resolveDefaultStart` 纯函数），命中且与落库时间一致时把
+         * 「按口语时段推断（晚上 → 19:00）」附到该行 toast / 结果条。带明确
+         * 钟点（「晚上8点」）不标注；锚点以本条 raw 的 `captured_at` 为准。
+         */
+        const timeAnnotationFor = (payload: Record<string, unknown>): string | undefined => {
+          const annotation = inferTimeOfDayAnnotation(
+            raw.content_text ?? '',
+            payload.start_at ?? payload.due_at,
+            new Date(raw.captured_at)
+          );
+          return annotation?.label;
+        };
         const createdIds: string[] = [];
         /** Audit trail of AI claims the client refused to execute (ADR-006 §2.5). */
         const corrections: string[] = [];
@@ -2151,6 +2169,7 @@ export default function App() {
                   spec_urn: applied.output.spec_urn,
                   object_id: applied.output.object_id,
                   object: applied.object,
+                  timeOfDayAnnotation: timeAnnotationFor(applied.object.payload),
                 });
                 createdIds.push(claimedTarget.object_id);
                 if (isDefaultTarget) {
@@ -2188,6 +2207,7 @@ export default function App() {
                 spec_urn: applied.output.spec_urn,
                 object_id: applied.output.object_id,
                 object: applied.object,
+                timeOfDayAnnotation: timeAnnotationFor(applied.object.payload),
               });
               createdIds.push(currentTarget.object_id);
               targetCurrent = applied.object;
@@ -2284,6 +2304,7 @@ export default function App() {
                 spec_urn: target.spec_urn,
                 object_id: target.object_id,
                 object: updatedObject,
+                timeOfDayAnnotation: timeAnnotationFor(updatedObject.payload),
               });
               createdIds.push(target.object_id);
               continue;
@@ -2358,6 +2379,7 @@ export default function App() {
             spec_urn: item.spec_urn,
             object_id: objectId,
             object: newObj,
+            timeOfDayAnnotation: timeAnnotationFor(newObj.payload),
           });
           createdIds.push(objectId);
           if (item.spec_urn === SPEC_URNS.EVENT) createdEventIds.push(objectId);

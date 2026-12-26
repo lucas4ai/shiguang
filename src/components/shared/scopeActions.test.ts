@@ -838,3 +838,47 @@ test('findObjectsByTitle matches ignoring spaces and punctuation', () => {
   assert.deepEqual(findObjectsByTitle([a, b, c], '域名').map((o) => o.object_id), ['obj_c']);
   assert.equal(findObjectsByTitle([a, b], '不存在的东西').length, 0);
 });
+
+test('formatTriageOutputLines: P1-12 口语时段推断标注只附在有推断的行尾', () => {
+  const event = makeObject(
+    SPEC_URNS.EVENT,
+    { title: '聚餐', start_at: '2026-12-27T19:00:00+08:00', location: '公司' },
+    { object_id: 'obj_event_1' }
+  );
+  const lines = formatTriageOutputLines([
+    {
+      action: 'created',
+      spec_urn: SPEC_URNS.EVENT,
+      object_id: event.object_id,
+      object: event,
+      timeOfDayAnnotation: '按口语时段推断（明晚 → 19:00）',
+    },
+    { action: 'created', spec_urn: SPEC_URNS.EVENT, object_id: 'obj_event_2', object: event },
+  ]);
+  assert.equal(lines.length, 2);
+  // 有推断 → 行尾附标注，且标题与关键字段仍在
+  assert.match(lines[0]!.text, /聚餐/);
+  assert.match(lines[0]!.text, /开始 12-27 19:00/);
+  assert.ok(lines[0]!.text.endsWith('按口语时段推断（明晚 → 19:00）'), lines[0]!.text);
+  // 无推断 → 不出现标注
+  assert.doesNotMatch(lines[1]!.text, /按口语时段推断/);
+});
+
+test('formatTriageOutputLines: 标注存在时仍守住 60 字行上限（标注本身不被截断）', () => {
+  const event = makeObject(
+    SPEC_URNS.EVENT,
+    {
+      title: '跟欧阳在国贸三期做季度领域评审与路线对齐',
+      start_at: '2026-12-27T19:00:00+08:00',
+      location: '国贸三期 42 层会议室',
+    },
+    { object_id: 'obj_event_3' }
+  );
+  const annotation = '按口语时段推断（晚上 → 19:00）';
+  const [line] = formatTriageOutputLines([
+    { action: 'created', spec_urn: SPEC_URNS.EVENT, object_id: event.object_id, object: event, timeOfDayAnnotation: annotation },
+  ]);
+  assert.ok(line!.text.endsWith(annotation), line!.text);
+  // 行总长 ≤ 60（正文被压到标注之前，标注完整保留）
+  assert.ok(line!.text.length <= 60, `${line!.text.length}: ${line!.text}`);
+});
