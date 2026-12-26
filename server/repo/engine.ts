@@ -1,8 +1,10 @@
 import {
   applyPhraseBonus,
+  applySyncOp,
   buildDocTokenFields,
   buildSearchDoc,
   buildRunContributionRows,
+  compareHLC,
   compareSearchResults,
   diffRunOutputs,
   extractCjkPhrases,
@@ -11,6 +13,7 @@ import {
   planHistoryEntries,
   queryInvertedIndex,
   registerSpec,
+  tickHLC,
   tokenPostingsForDoc,
   tokenizeSearch,
   validateCustomSpecRow,
@@ -35,6 +38,7 @@ import {
   type ObjectRelation,
   type ObjectSnapshot,
   type ProcessingRun,
+  type PutObjectOptions,
   type RawEntry,
   type DueReminder,
   type ReminderAckInput,
@@ -48,6 +52,7 @@ import {
   type ShiguangRepository,
   type SpecDefinition,
   type SyncOp,
+  VersionConflictError,
 } from '../../packages/core/src/index';
 import {
   LocalBlobStore,
@@ -104,6 +109,29 @@ export interface ServerRepositoryOptions {
    * 与改造前的行为逐字节一致（`blobs.json` 一行即二进制 + 元数据）。
    */
   blobStore?: BlobStore;
+  /**
+   * F-06：为 true 时构造函数不做启动自检，由 `server.ts` 在端口监听之后
+   * 显式调用 `runStartupSelfCheck()`（漂移修复走后台 setImmediate，不阻塞
+   * 监听）。缺省 false：构造时同步完成轻量抽检 + 漂移自愈（测试 / 内嵌）。
+   */
+  deferStartupCheck?: boolean;
+}
+
+export interface DerivedStateCheckResult {
+  driftDetected: boolean;
+  driftCount: number;
+  sampleSize: number;
+  checkedObjects: number;
+  objectCount: number;
+  docCount: number;
+  issues: string[];
+  durationMs: number;
+}
+
+export interface StartupSelfCheckResult extends DerivedStateCheckResult {
+  rebuilt: boolean;
+  repairMs: number;
+  rebuiltObjects: number;
 }
 
 function relationKey(rel: Pick<ObjectRelation, 'src_id' | 'dst_id' | 'kind'>): string {
@@ -165,6 +193,18 @@ function accumulateIndexRows(docs: SearchDoc[]): {
   return { tokenRows, docTokenRows };
 }
 
+function samePostings(a: InvertedPosting[] | undefined, b: InvertedPosting[]): boolean {
+  const left = a ?? [];
+  if (left.length !== b.length) return false;
+  const key = (p: InvertedPosting): string => `${p.object_id}|${p.field}|${p.weight}`;
+  const leftKeys = left.map(key).sort();
+  const rightKeys = b.map(key).sort();
+  for (let i = 0; i < leftKeys.length; i += 1) {
+    if (leftKeys[i] !== rightKeys[i]) return false;
+  }
+  return true;
+}
+
 /** Built-in spec URNs registered in `@shiguang/core` (custom recipes excluded). */
 function builtinSpecUrns(): string[] {
   return Array.from(new Set(listSpecs().map((spec) => spec.spec_urn))).filter(
@@ -174,6 +214,12 @@ function builtinSpecUrns(): string[] {
 
 export class ServerRepository implements ShiguangRepository {
   private readonly blobStore: BlobStore;
+  private rebuilding = false;
+  private derivedConsistent = true;
+  private lastDriftRepairAt: string | null = null;
+  private driftRepairedCount = 0;
+  private startupSelfCheckResult: StartupSelfCheckResult | null = null;
+  private startupSelfCheckStarted = false;
 
   constructor(
     private readonly store: PersistentStore,
@@ -182,6 +228,9 @@ export class ServerRepository implements ShiguangRepository {
     this.blobStore =
       options.blobStore ??
       new LocalBlobStore({ records: createStoreBlobRecordPort(store) });
+    if (!options.deferStartupCheck) {
+      this.runStartupSelfCheckSync();
+    }
   }
 
   /** 二进制后端实例（路由层流式代理用）。 */
@@ -204,8 +253,29 @@ export class ServerRepository implements ShiguangRepository {
     await this.store.close();
   }
 
-  stats(): ReturnType<PersistentStore['stats']> & { blob_store: string } {
-    return { ...this.store.stats(), blob_store: describeBlobStore(this.blobStore) };
+  stats(): ReturnType<PersistentStore['stats']> & {
+    blob_store: string;
+    derived_consistent: boolean;
+    last_drift_repair_at: string | null;
+    drift_repaired_count: number;
+    rebuilding: boolean;
+  } {
+    return {
+      ...this.store.stats(),
+      blob_store: describeBlobStore(this.blobStore),
+      derived_consistent: this.derivedConsistent,
+      last_drift_repair_at: this.lastDriftRepairAt,
+      drift_repaired_count: this.driftRepairedCount,
+      rebuilding: this.rebuilding,
+    };
+  }
+
+  isDerivedRebuilding(): boolean {
+    return this.rebuilding;
+  }
+
+  isDerivedConsistent(): boolean {
+    return this.derivedConsistent;
   }
 
   // ---- meta ----
@@ -236,7 +306,58 @@ export class ServerRepository implements ShiguangRepository {
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   }
 
-  async putObject(obj: ShiguangObject): Promise<void> {
+  async putObject(obj: ShiguangObject, options?: PutObjectOptions): Promise<void> {
+    if (options?.mode === 'merge_ops') {
+      const existing = this.store.get<ShiguangObject>('objects', obj.object_id) ?? null;
+      if (!existing) {
+        throw new Error(`对象不存在：${obj.object_id}`);
+      }
+      if (
+        options.expectedVersionHlc &&
+        existing.version_hlc !== options.expectedVersionHlc
+      ) {
+        throw new VersionConflictError(existing, options.expectedVersionHlc);
+      }
+      let current = existing;
+      let changed = false;
+      for (const op of options.ops ?? []) {
+        if (!op || typeof op.op_id !== 'string' || !op.op_id.trim()) {
+          throw new Error('SyncOp 缺少合法的 op_id。');
+        }
+        if (op.object_id !== obj.object_id) {
+          throw new Error(`SyncOp object_id（${op.object_id}）与目标对象（${obj.object_id}）不一致。`);
+        }
+        // 幂等：同一 op_id 已落 sync_ops 则跳过，不重复应用也不改版本。
+        if (this.store.get<SyncOp>('sync_ops', op.op_id)) continue;
+        let applied: ReturnType<typeof applySyncOp>;
+        try {
+          applied = applySyncOp(current, op);
+        } catch (err) {
+          throw new Error(`应用 SyncOp ${op.op_id} 失败：${err instanceof Error ? err.message : String(err)}`);
+        }
+        this.store.put('sync_ops', op.op_id, op);
+        if (applied.applied) {
+          current = applied.object;
+          changed = true;
+        }
+      }
+      if (!changed) return;
+      if (compareHLC(current.version_hlc, existing.version_hlc) <= 0) {
+        current = { ...current, version_hlc: tickHLC(existing.version_hlc, 'server') };
+      }
+      this.writeObjectAndIndex(current);
+      return;
+    }
+    if (options?.expectedVersionHlc) {
+      const existing = this.store.get<ShiguangObject>('objects', obj.object_id) ?? null;
+      if (existing && existing.version_hlc !== options.expectedVersionHlc) {
+        throw new VersionConflictError(existing, options.expectedVersionHlc);
+      }
+    }
+    this.writeObjectAndIndex(obj);
+  }
+
+  private writeObjectAndIndex(obj: ShiguangObject): void {
     this.store.put('objects', obj.object_id, obj);
     if (obj.deleted_at || obj.purged_at) {
       this.removeDocWithIndex(obj.object_id);
@@ -666,6 +787,10 @@ export class ServerRepository implements ShiguangRepository {
    * in the same pass.
    */
   async rebuildAll(objects: ShiguangObject[]): Promise<number> {
+    return this.rebuildAllSync(objects);
+  }
+
+  private rebuildAllSync(objects: ShiguangObject[]): number {
     const previousById = new Map(
       this.store.getAll<SearchDoc>('search_docs').map((doc) => [doc.object_id, doc])
     );
@@ -691,6 +816,224 @@ export class ServerRepository implements ShiguangRepository {
   }
 
   /**
+   * F-06 lightweight derived-state self check (startup / health):
+   * - key sets: every active object has a search_doc and no stale docs remain;
+   * - sample (first `sampleSize` active objects by updated_at desc): rebuild
+   *   the expected doc with `buildSearchDoc`, compare `search_docs`,
+   *   `doc_tokens` and every `(token, object_id)` posting list against the
+   *   incremental `inverted_index` state;
+   * - `run_contributions` is compared against `buildRunContributionRows`.
+   */
+  verifyDerivedState(sampleSize = 50): DerivedStateCheckResult {
+    const started = performance.now();
+    const issues: string[] = [];
+    const objects = this.store.getAll<ShiguangObject>('objects');
+    const active = objects.filter((obj) => !obj.deleted_at && !obj.purged_at);
+    const activeIds = new Set(active.map((obj) => obj.object_id));
+    const docs = new Map(
+      this.store.getAll<SearchDoc>('search_docs').map((doc) => [doc.object_id, doc])
+    );
+    for (const obj of active) {
+      if (!docs.has(obj.object_id)) issues.push(`missing_search_doc:${obj.object_id}`);
+    }
+    for (const id of docs.keys()) {
+      if (!activeIds.has(id)) issues.push(`stale_search_doc:${id}`);
+    }
+    const sample = [...active]
+      .sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''))
+      .slice(0, Math.max(0, sampleSize));
+    for (const obj of sample) {
+      const storedDoc = docs.get(obj.object_id);
+      if (!storedDoc) continue;
+      const history = this.collectHistoryEntries(obj, storedDoc);
+      const expectedDoc = buildSearchDoc(obj, { history });
+      if (JSON.stringify(expectedDoc) !== JSON.stringify(storedDoc)) {
+        issues.push(`search_doc_mismatch:${obj.object_id}`);
+        continue;
+      }
+      const tokenFields = buildDocTokenFields(expectedDoc);
+      const storedTokens = this.store.get<DocTokenRow>('doc_tokens', obj.object_id);
+      if (!storedTokens || !sameTokenList(storedTokens.tokens, Array.from(tokenFields.keys()))) {
+        issues.push(`doc_tokens_mismatch:${obj.object_id}`);
+      }
+      for (const [token, fields] of tokenFields) {
+        const expectedPostings = tokenPostingsForDoc(
+          expectedDoc.spec_urn,
+          expectedDoc.object_id,
+          fields
+        );
+        const actualPostings = this.store.getInvertedPostings(token, obj.object_id);
+        if (!samePostings(actualPostings, expectedPostings)) {
+          issues.push(`posting_mismatch:${token}@${obj.object_id}`);
+          break;
+        }
+      }
+    }
+    // run_contributions: compare derived map from processing_runs.
+    const runs = this.store.getAll<ProcessingRun>('processing_runs');
+    const expectedContrib = buildRunContributionRows(runs);
+    const actualRows = this.store.getAll<RunContributionRow>('run_contributions');
+    const actualContrib = new Map(actualRows.map((row) => [row.object_id, new Set(row.raw_ids)]));
+    if (expectedContrib.size !== actualContrib.size) {
+      issues.push('run_contributions_mismatch');
+    } else {
+      for (const [objectId, expectedIds] of expectedContrib) {
+        const actualIds = actualContrib.get(objectId);
+        if (!actualIds || actualIds.size !== expectedIds.size) {
+          issues.push(`run_contributions_mismatch:${objectId}`);
+          break;
+        }
+        for (const rawId of expectedIds) {
+          if (!actualIds.has(rawId)) {
+            issues.push(`run_contributions_mismatch:${objectId}`);
+            break;
+          }
+        }
+      }
+    }
+    const durationMs = performance.now() - started;
+    return {
+      driftDetected: issues.length > 0,
+      driftCount: issues.length,
+      sampleSize: sample.length,
+      checkedObjects: active.length,
+      objectCount: objects.length,
+      docCount: docs.size,
+      issues: issues.slice(0, 20),
+      durationMs: Math.round(durationMs * 100) / 100,
+    };
+  }
+
+  /** One-shot self-heal from authoritative objects (keeps history via rebuild). */
+  private applyDerivedRepair(driftCount: number): number {
+    this.rebuilding = true;
+    try {
+      const objects = this.store.getAll<ShiguangObject>('objects');
+      const rebuiltObjects = this.rebuildAllSync(objects);
+      this.rebuildRunContributions();
+      this.derivedConsistent = true;
+      this.lastDriftRepairAt = new Date().toISOString();
+      this.driftRepairedCount += Math.max(1, driftCount);
+      return rebuiltObjects;
+    } finally {
+      this.rebuilding = false;
+    }
+  }
+
+  private logStartupSelfCheck(result: StartupSelfCheckResult): void {
+    console.log(
+      `[repo] startup self-check ${JSON.stringify({
+        drift_detected: result.driftDetected,
+        rebuilt: result.rebuilt,
+        drift_count: result.driftCount,
+        sample_size: result.sampleSize,
+        checked_objects: result.checkedObjects,
+        rebuilt_objects: result.rebuiltObjects,
+        duration_ms: result.durationMs,
+        repair_ms: result.repairMs,
+      })}`
+    );
+  }
+
+  /** Constructor path: lightweight check + synchronous in-memory repair. */
+  private runStartupSelfCheckSync(): StartupSelfCheckResult {
+    if (this.startupSelfCheckStarted) return this.startupSelfCheckResult!;
+    this.startupSelfCheckStarted = true;
+    const check = this.verifyDerivedState();
+    if (!check.driftDetected) {
+      this.derivedConsistent = true;
+      const result: StartupSelfCheckResult = {
+        ...check,
+        rebuilt: false,
+        repairMs: 0,
+        rebuiltObjects: 0,
+      };
+      this.startupSelfCheckResult = result;
+      this.logStartupSelfCheck(result);
+      return result;
+    }
+    console.warn(
+      `[repo] derived state drift detected (${check.driftCount} issues); rebuilding index in background`
+    );
+    const repairStart = performance.now();
+    const rebuiltObjects = this.applyDerivedRepair(check.driftCount);
+    const result: StartupSelfCheckResult = {
+      ...check,
+      rebuilt: true,
+      repairMs: Math.round((performance.now() - repairStart) * 100) / 100,
+      rebuiltObjects,
+    };
+    this.startupSelfCheckResult = result;
+    this.logStartupSelfCheck(result);
+    return result;
+  }
+
+  /**
+   * F-06 async startup hook (server.ts calls this after `listen()`): when
+   * drift is detected the full rebuild is scheduled on `setImmediate` so port
+   * binding is not blocked; while rebuilding `query()` returns `[]` and the
+   * route sets `X-Repo-Rebuilding: 1`.
+   */
+  async runStartupSelfCheck(): Promise<StartupSelfCheckResult> {
+    if (this.startupSelfCheckStarted) {
+      if (this.startupSelfCheckResult) return this.startupSelfCheckResult;
+      return {
+        driftDetected: false,
+        driftCount: 0,
+        sampleSize: 0,
+        checkedObjects: 0,
+        objectCount: 0,
+        docCount: 0,
+        issues: [],
+        durationMs: 0,
+        rebuilt: false,
+        repairMs: 0,
+        rebuiltObjects: 0,
+      };
+    }
+    this.startupSelfCheckStarted = true;
+    const check = this.verifyDerivedState();
+    if (!check.driftDetected) {
+      this.derivedConsistent = true;
+      const result: StartupSelfCheckResult = {
+        ...check,
+        rebuilt: false,
+        repairMs: 0,
+        rebuiltObjects: 0,
+      };
+      this.startupSelfCheckResult = result;
+      this.logStartupSelfCheck(result);
+      return result;
+    }
+    this.derivedConsistent = false;
+    this.rebuilding = true;
+    console.warn(
+      `[repo] derived state drift detected (${check.driftCount} issues); rebuilding index in background`
+    );
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    const repairStart = performance.now();
+    const rebuiltObjects = this.applyDerivedRepair(check.driftCount);
+    const result: StartupSelfCheckResult = {
+      ...check,
+      rebuilt: true,
+      repairMs: Math.round((performance.now() - repairStart) * 100) / 100,
+      rebuiltObjects,
+    };
+    this.startupSelfCheckResult = result;
+    this.logStartupSelfCheck(result);
+    return result;
+  }
+
+  /** Manual full derived rebuild from authoritative server objects. */
+  async rebuildDerivedState(): Promise<number> {
+    const objects = this.store.getAll<ShiguangObject>('objects');
+    const count = this.rebuildAllSync(objects);
+    this.rebuildRunContributions();
+    this.derivedConsistent = true;
+    return count;
+  }
+
+  /**
    * Lexical query over the bigram inverted index (ADR-003 §3.1/3.2):
    * tokenize -> AND-intersect candidates from token rows -> score by field
    * weights -> fetch hit docs -> score desc, updated_at desc.
@@ -699,6 +1042,8 @@ export class ServerRepository implements ShiguangRepository {
     term: string,
     options?: { specUrn?: string; includeHistory?: boolean }
   ): Promise<SearchResult[]> {
+    // F-06: rebuild in progress → return empty; route marks X-Repo-Rebuilding: 1.
+    if (this.rebuilding) return [];
     const specUrn = options?.specUrn;
     const tokens = tokenizeSearch(term);
 

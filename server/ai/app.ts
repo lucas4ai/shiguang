@@ -44,6 +44,7 @@ export type ApiErrorCode =
   | 'upstream_error'
   | 'forbidden'
   | 'not_found'
+  | 'version_conflict'
   | 'internal_error';
 
 export interface ApiErrorBody {
@@ -631,6 +632,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
         blobStore: createBlobStoreFromEnv(process.env, {
           local_records: createStoreBlobRecordPort(store),
         }),
+        // 懒加载路径（无 server.ts 显式启动）默认仍做同步自检。
       });
     }
     return repository;

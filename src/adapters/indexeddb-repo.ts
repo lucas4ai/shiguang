@@ -1,16 +1,20 @@
 import {
   SPEC_URNS,
+  VersionConflictError,
   applyFeedbackToLog,
   applyPhraseBonus,
+  applySyncOp,
   buildDocTokenFields,
   buildRunContributionRows,
   buildSearchDoc,
+  compareHLC,
   compareSearchResults,
   diffRunOutputs,
   extractCjkPhrases,
   planHistoryEntries,
   queryInvertedIndex,
   registerSpec,
+  tickHLC,
   tokenPostingsForDoc,
   tokenizeSearch,
   collectDueReminders,
@@ -38,6 +42,7 @@ import {
   type ObjectRelation,
   type ObjectSnapshot,
   type ProcessingRun,
+  type PutObjectOptions,
   type RawEntry,
   type RunContributionRow,
   type SearchDoc,
@@ -496,7 +501,54 @@ export class IndexedDBRepository implements ShiguangRepository {
     await this.removeDocWithIndex(objectId);
   }
 
-  async putObject(obj: ShiguangObject): Promise<void> {
+  async putObject(obj: ShiguangObject, options?: PutObjectOptions): Promise<void> {
+    const db = await this.getDB();
+    if (options?.mode === 'merge_ops') {
+      const existing = (await this.getObject(obj.object_id)) ?? null;
+      if (!existing) throw new Error(`对象不存在：${obj.object_id}`);
+      if (options.expectedVersionHlc && existing.version_hlc !== options.expectedVersionHlc) {
+        throw new VersionConflictError(existing, options.expectedVersionHlc);
+      }
+      let current = existing;
+      let changed = false;
+      for (const op of options.ops ?? []) {
+        if (!op || typeof op.op_id !== 'string' || !op.op_id.trim()) {
+          throw new Error('SyncOp 缺少合法的 op_id。');
+        }
+        if (op.object_id !== obj.object_id) {
+          throw new Error(`SyncOp object_id（${op.object_id}）与目标对象（${obj.object_id}）不一致。`);
+        }
+        const existingOp = await txPromise<SyncOp | undefined>(
+          db,
+          'sync_ops',
+          'readonly',
+          (s) => s.get(op.op_id)
+        );
+        if (existingOp) continue;
+        const applied = applySyncOp(current, op);
+        await txPromise(db, 'sync_ops', 'readwrite', (s) => s.put(op));
+        if (applied.applied) {
+          current = applied.object;
+          changed = true;
+        }
+      }
+      if (!changed) return;
+      if (compareHLC(current.version_hlc, existing.version_hlc) <= 0) {
+        current = { ...current, version_hlc: tickHLC(existing.version_hlc, 'local') };
+      }
+      await this.writeObjectAndIndex(current);
+      return;
+    }
+    if (options?.expectedVersionHlc) {
+      const existing = await this.getObject(obj.object_id);
+      if (existing && existing.version_hlc !== options.expectedVersionHlc) {
+        throw new VersionConflictError(existing, options.expectedVersionHlc);
+      }
+    }
+    await this.writeObjectAndIndex(obj);
+  }
+
+  private async writeObjectAndIndex(obj: ShiguangObject): Promise<void> {
     const db = await this.getDB();
     await txPromise(db, 'objects', 'readwrite', (s) => s.put(obj));
     if (obj.deleted_at || obj.purged_at) {

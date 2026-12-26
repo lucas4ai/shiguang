@@ -638,6 +638,165 @@ test('F-04 /api/repo/batch: ordered execution, derived index parity and partial-
   }
 });
 
+test('F-05 HTTP optimistic concurrency: If-Match 409 carries current version_hlc; merge_ops unions fields; batch reports per-op conflict', async () => {
+  const srv = await start('f05-http');
+  try {
+    const base = noteObject('obj_f05', '并发笔记', '初始正文');
+    base.version_hlc = '0000000001000-00000-devA';
+    base.payload = { title: '并发笔记', content: '初始正文', summary: '旧摘要' };
+    assert.equal((await call(srv.base, 'POST', '/api/repo/objects', base)).status, 200);
+
+    const writeA = {
+      ...base,
+      payload: { ...base.payload, content: '标签页A写入' },
+      version_hlc: '0000000002000-00000-devA',
+      updated_at: '2026-01-02T00:00:00.000Z',
+    };
+    const putA = await fetch(`${srv.base}/api/repo/objects/obj_f05`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'If-Match': base.version_hlc },
+      body: JSON.stringify(writeA),
+    });
+    assert.equal(putA.status, 200);
+
+    const writeB = {
+      ...base,
+      payload: { ...base.payload, summary: '标签页B摘要' },
+      version_hlc: '0000000003000-00000-devB',
+      updated_at: '2026-01-03T00:00:00.000Z',
+    };
+    const putB = await fetch(`${srv.base}/api/repo/objects/obj_f05`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'If-Match': base.version_hlc },
+      body: JSON.stringify(writeB),
+    });
+    assert.equal(putB.status, 409);
+    const putBBody = (await putB.json()) as any;
+    assert.equal(putBBody.code, 'version_conflict');
+    assert.equal(putBBody.details.current_version_hlc, writeA.version_hlc);
+    assert.equal(putBBody.details.current.version_hlc, writeA.version_hlc);
+    assert.equal(putBBody.details.current.payload.content, '标签页A写入');
+    const afterConflict = await call(srv.base, 'GET', '/api/repo/objects/obj_f05');
+    assert.equal(afterConflict.data.payload.content, '标签页A写入');
+
+    // merge_ops merges a new field onto the current object, version monotonic, op_id idempotent.
+    const opSummary = {
+      op_id: 'op_f05_summary',
+      object_id: 'obj_f05',
+      spec_urn: SPEC_URNS.NOTE,
+      hlc: '0000000003000-00000-devB',
+      device_id: 'devB',
+      app_id: 'shiguang-web',
+      actor_kind: 'human',
+      op_type: 'set',
+      path: 'payload.summary',
+      merge_hint: 'lww',
+      value_json: JSON.stringify('标签页B摘要'),
+      created_at: '2026-01-03T00:00:00.000Z',
+    };
+    const merged = await call(srv.base, 'POST', '/api/repo/objects', {
+      object_id: 'obj_f05',
+      mode: 'merge_ops',
+      expected_version_hlc: writeA.version_hlc,
+      ops: [opSummary],
+    });
+    assert.equal(merged.status, 200);
+    assert.equal(merged.data.ok, true);
+    assert.equal(merged.data.object.payload.content, '标签页A写入');
+    assert.equal(merged.data.object.payload.summary, '标签页B摘要');
+    const mergedVersion = merged.data.object.version_hlc;
+    assert.notEqual(mergedVersion, writeA.version_hlc);
+
+    const replay = await call(srv.base, 'POST', '/api/repo/objects', {
+      object_id: 'obj_f05',
+      mode: 'merge_ops',
+      ops: [opSummary],
+    });
+    assert.equal(replay.status, 200);
+    assert.equal(replay.data.object.version_hlc, mergedVersion);
+    assert.equal(replay.data.object.payload.summary, '标签页B摘要');
+    assert.equal((await call(srv.base, 'GET', '/api/repo/ops?object_id=obj_f05')).data.length, 1);
+
+    // Legacy no-If-Match POST still overwrites (old clients remain compatible).
+    const legacy = await call(srv.base, 'POST', '/api/repo/objects', {
+      ...base,
+      object_id: 'obj_legacy',
+      payload: { title: '旧客户端', content: '第一版' },
+    });
+    assert.equal(legacy.status, 200);
+    const legacyOverwrite = await call(srv.base, 'POST', '/api/repo/objects', {
+      ...base,
+      object_id: 'obj_legacy',
+      payload: { title: '旧客户端', content: '第二版' },
+    });
+    assert.equal(legacyOverwrite.status, 200);
+    assert.equal(
+      (await call(srv.base, 'GET', '/api/repo/objects/obj_legacy')).data.payload.content,
+      '第二版'
+    );
+
+    // Batch: stale putObject returns per-op version_conflict, other ops still apply.
+    const staleBatchWrite = {
+      ...merged.data.object,
+      expected_version_hlc: writeA.version_hlc,
+      payload: { ...merged.data.object.payload, category: 'stale-batch' },
+      version_hlc: '0000000005000-00000-devC',
+    };
+    const batch = await call(srv.base, 'POST', '/api/repo/batch', {
+      ops: [
+        { op: 'putObject', args: staleBatchWrite },
+        { op: 'putObject', args: noteObject('obj_batch_ok', '批量正常项', 'x') },
+      ],
+    });
+    assert.equal(batch.status, 200);
+    assert.equal(batch.data.ok, false);
+    assert.equal(batch.data.results[0].ok, false);
+    assert.equal(batch.data.results[0].code, 'version_conflict');
+    assert.equal(batch.data.results[0].details.current.version_hlc, mergedVersion);
+    assert.equal(batch.data.results[1].ok, true);
+    const afterBatch = await call(srv.base, 'GET', '/api/repo/objects/obj_f05');
+    assert.equal(afterBatch.data.payload.category, undefined);
+    assert.equal(afterBatch.data.payload.summary, '标签页B摘要');
+
+    // DELETE with stale If-Match also conflicts.
+    const staleDelete = await fetch(`${srv.base}/api/repo/objects/obj_f05`, {
+      method: 'DELETE',
+      headers: { 'If-Match': writeA.version_hlc },
+    });
+    assert.equal(staleDelete.status, 409);
+    assert.equal(((await staleDelete.json()) as any).code, 'version_conflict');
+    assert.equal((await call(srv.base, 'GET', '/api/repo/objects/obj_f05')).status, 200);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('F-06 health exposes derived state fields and manual rebuild can run from stored objects', async () => {
+  const srv = await start('f06-routes');
+  try {
+    const health = await call(srv.base, 'GET', '/api/repo/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.data.derived_consistent, true);
+    assert.equal(health.data.last_drift_repair_at, null);
+    assert.equal(health.data.drift_repaired_count, 0);
+    assert.equal(health.data.rebuilding, false);
+
+    await call(srv.base, 'POST', '/api/repo/objects', noteObject('obj_rb', '手动重建标题', '手动重建正文'));
+    await call(srv.base, 'DELETE', '/api/repo/search-docs/obj_rb');
+    assert.deepEqual(
+      (await call(srv.base, 'GET', `/api/repo/query?term=${encodeURIComponent('手动重建')}`)).data,
+      []
+    );
+    const rebuild = await call(srv.base, 'POST', '/api/repo/search-docs/rebuild', {});
+    assert.equal(rebuild.status, 200);
+    assert.equal(rebuild.data.count, 1);
+    const hits = await call(srv.base, 'GET', `/api/repo/query?term=${encodeURIComponent('手动重建')}`);
+    assert.deepEqual(hits.data.map((r: { object_id: string }) => r.object_id), ['obj_rb']);
+  } finally {
+    await srv.close();
+  }
+});
+
 test('lazy default repository: createApp() without options opens SHIGUANG_DATA_DIR on first /api/repo hit', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shiguang-lazy-'));
   dirs.push(dir);

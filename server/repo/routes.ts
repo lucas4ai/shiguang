@@ -4,6 +4,7 @@ import type { ApiErrorCode } from '../ai/app';
 import type { ServerRepository } from './engine';
 import {
   parseBlobDataUrl,
+  VersionConflictError,
   type BlobRecord,
   type ReminderAckInput,
   type ShiguangRepository,
@@ -78,7 +79,21 @@ async function applyBatchOp(
   switch (opName) {
     case 'putObject': {
       const entity = batchEntity(args, 'object_id', '对象');
-      await repo.putObject(entity as never);
+      const expected =
+        typeof entity.expected_version_hlc === 'string' && entity.expected_version_hlc.trim()
+          ? entity.expected_version_hlc.trim()
+          : typeof args.expected_version_hlc === 'string' && args.expected_version_hlc.trim()
+            ? args.expected_version_hlc.trim()
+            : undefined;
+      const mode = args.mode === 'merge_ops' || entity.mode === 'merge_ops' ? 'merge_ops' : 'replace';
+      const rawOps = args.ops ?? entity.ops;
+      if (mode === 'merge_ops' && !Array.isArray(rawOps)) {
+        throw new Error('merge_ops 需要 ops 数组。');
+      }
+      await repo.putObject(stripObjectControlFields(entity) as never, {
+        ...(expected ? { expectedVersionHlc: expected } : {}),
+        ...(mode === 'merge_ops' ? { mode, ops: rawOps as never } : {}),
+      });
       return;
     }
     case 'putRawEntry': {
@@ -186,6 +201,52 @@ function queryFlag(value: unknown): boolean {
   return value === '1' || value === 'true' || value === 'yes';
 }
 
+/** Optional `If-Match: <version_hlc>` (quoted or bare; `*` ignored). */
+function ifMatchHeader(req: Request): string | undefined {
+  const raw = req.headers['if-match'];
+  if (typeof raw !== 'string') return undefined;
+  let value = raw.trim();
+  if (!value || value === '*') return undefined;
+  if (value.startsWith('W/')) value = value.slice(2).trim();
+  if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+  return value.trim() || undefined;
+}
+
+function expectedVersionFromRequest(req: Request, body: unknown): string | undefined {
+  const header = ifMatchHeader(req);
+  if (header) return header;
+  if (!isPlainObject(body)) return undefined;
+  for (const key of ['expected_version_hlc', 'expectedVersionHlc']) {
+    const value = body[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return undefined;
+}
+
+/** Control fields are transport metadata and must never pollute stored objects. */
+function stripObjectControlFields(entity: Record<string, unknown>): Record<string, unknown> {
+  const clone: Record<string, unknown> = { ...entity };
+  delete clone.expected_version_hlc;
+  delete clone.expectedVersionHlc;
+  delete clone.mode;
+  delete clone.ops;
+  return clone;
+}
+
+function sendVersionConflict(res: Response, err: VersionConflictError): void {
+  sendApiError(
+    res,
+    409,
+    err.message,
+    'version_conflict',
+    {
+      current: err.current,
+      current_version_hlc: err.current?.version_hlc ?? null,
+      ...(err.expectedVersionHlc ? { expected_version_hlc: err.expectedVersionHlc } : {}),
+    }
+  );
+}
+
 export function createRepoRouter(deps: RepoRouterDeps): Router {
   const router = express.Router();
   const repo = () => deps.getRepository();
@@ -217,7 +278,13 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
         sendApiError(res, 400, `ops 一次最多 ${MAX_BATCH_OPS} 条。`, 'invalid_request');
         return;
       }
-      const results: Array<{ ok: boolean; op_index: number; error?: string }> = [];
+      const results: Array<{
+        ok: boolean;
+        op_index: number;
+        error?: string;
+        code?: string;
+        details?: unknown;
+      }> = [];
       for (let index = 0; index < body.ops.length; index += 1) {
         const entry = body.ops[index];
         try {
@@ -232,10 +299,23 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
           await applyBatchOp(repo(), opName, rawArgs);
           results.push({ ok: true, op_index: index });
         } catch (err) {
+          const conflict = err instanceof VersionConflictError;
           results.push({
             ok: false,
             op_index: index,
             error: err instanceof Error ? err.message : String(err),
+            ...(conflict
+              ? {
+                  code: 'version_conflict',
+                  details: {
+                    current: err.current,
+                    current_version_hlc: err.current?.version_hlc ?? null,
+                    ...(err.expectedVersionHlc
+                      ? { expected_version_hlc: err.expectedVersionHlc }
+                      : {}),
+                  },
+                }
+              : {}),
           });
         }
       }
@@ -306,7 +386,97 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
     wrap(async (req, res) => {
       const entity = requireEntity(res, req.body, 'object_id', '对象');
       if (!entity) return;
-      await repo().putObject(entity as never);
+      const expected = expectedVersionFromRequest(req, req.body);
+      if (entity.mode === 'merge_ops') {
+        if (!Array.isArray(entity.ops)) {
+          sendApiError(res, 400, 'merge_ops 需要 { ops: SyncOp[] }。', 'invalid_request');
+          return;
+        }
+        const existing = await repo().getObject(String(entity.object_id));
+        if (!existing) {
+          sendApiError(res, 404, '对象不存在。', 'not_found');
+          return;
+        }
+        try {
+          await repo().putObject(stripObjectControlFields(entity) as never, {
+            mode: 'merge_ops',
+            ops: entity.ops as never,
+            ...(expected ? { expectedVersionHlc: expected } : {}),
+          });
+        } catch (err) {
+          if (err instanceof VersionConflictError) return sendVersionConflict(res, err);
+          sendApiError(res, 400, err instanceof Error ? err.message : String(err), 'invalid_request');
+          return;
+        }
+        const current = await repo().getObject(String(entity.object_id));
+        res.json({ ok: true, object: current });
+        return;
+      }
+      try {
+        await repo().putObject(
+          stripObjectControlFields(entity) as never,
+          expected ? { expectedVersionHlc: expected } : undefined
+        );
+      } catch (err) {
+        if (err instanceof VersionConflictError) return sendVersionConflict(res, err);
+        throw err;
+      }
+      ok(res);
+    })
+  );
+
+  router.put(
+    '/objects/:id',
+    wrap(async (req, res) => {
+      const id = String(req.params.id);
+      if (!isPlainObject(req.body)) {
+        sendApiError(res, 400, '对象必须是 JSON 对象。', 'invalid_request');
+        return;
+      }
+      const bodyId = req.body.object_id;
+      if (bodyId !== undefined && bodyId !== id) {
+        sendApiError(res, 400, '路径中的对象 id 与请求体 object_id 不一致。', 'invalid_request');
+        return;
+      }
+      const entity = stripObjectControlFields({ ...req.body, object_id: id });
+      if (typeof entity.object_id !== 'string' || !String(entity.object_id).trim()) {
+        sendApiError(res, 400, '对象缺少合法的 object_id。', 'invalid_request');
+        return;
+      }
+      const expected = expectedVersionFromRequest(req, req.body);
+      if (req.body.mode === 'merge_ops') {
+        if (!Array.isArray(req.body.ops)) {
+          sendApiError(res, 400, 'merge_ops 需要 { ops: SyncOp[] }。', 'invalid_request');
+          return;
+        }
+        const existing = await repo().getObject(id);
+        if (!existing) {
+          sendApiError(res, 404, '对象不存在。', 'not_found');
+          return;
+        }
+        try {
+          await repo().putObject(entity as never, {
+            mode: 'merge_ops',
+            ops: req.body.ops as never,
+            ...(expected ? { expectedVersionHlc: expected } : {}),
+          });
+        } catch (err) {
+          if (err instanceof VersionConflictError) return sendVersionConflict(res, err);
+          sendApiError(res, 400, err instanceof Error ? err.message : String(err), 'invalid_request');
+          return;
+        }
+        res.json({ ok: true, object: await repo().getObject(id) });
+        return;
+      }
+      try {
+        await repo().putObject(
+          entity as never,
+          expected ? { expectedVersionHlc: expected } : undefined
+        );
+      } catch (err) {
+        if (err instanceof VersionConflictError) return sendVersionConflict(res, err);
+        throw err;
+      }
       ok(res);
     })
   );
@@ -314,6 +484,16 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
   router.delete(
     '/objects/:id',
     wrap(async (req, res) => {
+      const expected = ifMatchHeader(req);
+      if (expected) {
+        const existing = await repo().getObject(String(req.params.id));
+        if (existing && existing.version_hlc !== expected) {
+          return sendVersionConflict(
+            res,
+            new VersionConflictError(existing, expected)
+          );
+        }
+      }
       await repo().hardDeleteObject(String(req.params.id));
       ok(res);
     })
@@ -862,11 +1042,18 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
     '/search-docs/rebuild',
     wrap(async (req, res) => {
       const body = req.body;
+      // 手动全量重建：空请求体 / {} → 用服务端 objects 重建（含 history / run_contributions）。
+      if (body === undefined || body === null || (isPlainObject(body) && Object.keys(body).length === 0)) {
+        const count = await repo().rebuildDerivedState();
+        res.json({ count });
+        return;
+      }
       if (!isPlainObject(body) || !Array.isArray(body.objects)) {
         sendApiError(res, 400, '请求体必须为 { objects: ShiguangObject[] }。', 'invalid_request');
         return;
       }
       const count = await repo().rebuildAll(body.objects as never);
+      repo().rebuildRunContributions();
       res.json({ count });
     })
   );
@@ -882,6 +1069,11 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
   router.get(
     '/query',
     wrap(async (req, res) => {
+      if (repo().isDerivedRebuilding()) {
+        res.setHeader('X-Repo-Rebuilding', '1');
+        res.json([]);
+        return;
+      }
       const term = queryString(req.query.term) ?? '';
       const results = await repo().query(term, {
         ...(queryString(req.query.spec_urn) ? { specUrn: String(req.query.spec_urn) } : {}),
