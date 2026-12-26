@@ -11,12 +11,14 @@ import { TaskBoard } from '../../components/task/TaskBoard';
 import { TaskDetailView } from '../../components/task/TaskDetailView';
 import { TaskListRow } from '../../components/task/TaskListRow';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   ObjectPageHeader,
   ViewSwitcher,
 } from '../../components/shared';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
-import { DESIGN_TYPE_SCALE, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { isPlainLetterKey, shouldBlockShortcut } from '../../utils/objectShortcuts';
 // Importing the module registers the task scope handlers (module-load
 // registration survives list-view unmount when ObjectWorkspace owns the detail).
@@ -344,6 +346,24 @@ export default function TaskView({
         />
       ) : (
         <>
+          <HeaderStrip
+            name="task"
+            stats={[
+              { label: '全部任务', value: tasks.length, hint: `${stateCounts.completed ?? 0} 条已完成` },
+              {
+                label: '待授权',
+                value: stateCounts.awaiting_approval ?? 0,
+                hint: (stateCounts.awaiting_approval ?? 0) > 0 ? '等待人工授权' : '没有待授权',
+                tone: (stateCounts.awaiting_approval ?? 0) > 0 ? 'danger' : 'default',
+              },
+              {
+                label: '执行中',
+                value: (stateCounts.running ?? 0) + (stateCounts.queued ?? 0),
+                hint: '排队 + 执行中',
+                tone: (stateCounts.running ?? 0) > 0 ? 'accent' : 'default',
+              },
+            ]}
+          />
           <ViewSwitcher
             views={VIEWS}
             activeId={viewId}
@@ -357,13 +377,28 @@ export default function TaskView({
             ariaLabel="按任务状态筛选"
             rightSlot={filterControls}
           />
-          {isFiltered && (
-            <p className={`${DESIGN_TYPE_SCALE.meta} text-ink-muted`}>
-              当前筛选：{TASK_STATE_FILTERS.find((f) => f.id === stateFilter)?.label} ·{' '}
-              {TASK_PERMISSION_FILTERS.find((f) => f.id === permissionFilter)?.label}，共{' '}
-              {filtered.length} 条
-            </p>
-          )}
+          <CountLine
+            total={tasks.length}
+            shown={filtered.length}
+            unit="条任务"
+            extra={
+              isFiltered ? (
+                <span>
+                  {TASK_STATE_FILTERS.find((f) => f.id === stateFilter)?.label} ·{' '}
+                  {TASK_PERMISSION_FILTERS.find((f) => f.id === permissionFilter)?.label}
+                </span>
+              ) : undefined
+            }
+            onClearFilter={
+              isFiltered
+                ? () => {
+                    setStateFilter('all');
+                    setPermissionFilter('all');
+                  }
+                : undefined
+            }
+            name="task"
+          />
           <div key={`${animationKey}::${stateFilter}::${permissionFilter}::${sort}`} className={MOTION.viewEnterClass}>
             {renderContent()}
           </div>

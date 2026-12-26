@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { Boxes, LayoutGrid, Plus, Table2 } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   MetaChip,
   ObjectPageHeader,
   StatusBadge,
@@ -93,12 +95,20 @@ export default function GenericObjectView({
         }
       />
 
+      {/* S1.5 摘要槽：自定义配方只有计数事实（P2-5 会按字段类型补齐筛选/排序/搜索槽）。 */}
+      <HeaderStrip
+        name="custom"
+        stats={[{ label: `全部${title}`, value: list.length, hint: `${fields.length} 个字段` }]}
+      />
+
       <ViewSwitcher
         views={VIEWS}
         activeId={viewId}
         onChange={setViewId}
         ariaLabel={`${title}视图切换`}
       />
+
+      <CountLine total={list.length} shown={list.length} unit="条" name="custom" />
 
       <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {list.length === 0 ? (

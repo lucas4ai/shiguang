@@ -20,12 +20,15 @@ import {
 } from '@shiguang/core';
 import { ObjectCard } from '../components/ObjectCard';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   ObjectPageHeader,
   SectionGroup,
   StatusBadge,
   ViewSwitcher,
 } from '../components/shared';
+import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import {
   MOTION,
   getObjectViewStorageKey,
@@ -197,6 +200,34 @@ export function TodoView({
       ),
     [todos, statusFilter, sortBy]
   );
+
+  /** S1.5 摘要槽事实：今天到期（本地日期，含已逾期当天之后的判断留白）。 */
+  const dueTodayCount = useMemo(() => {
+    const now = new Date();
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const endOfDay = startOfDay + 24 * 3600 * 1000;
+    return todos.filter((obj) => {
+      const status = todoStatusOf(obj);
+      if (status === 'done' || status === 'cancelled') return false;
+      const due = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+      if (!due) return false;
+      const at = new Date(due).getTime();
+      return Number.isFinite(at) && at >= startOfDay && at < endOfDay;
+    }).length;
+  }, [todos]);
+
+  /** S1.5 摘要槽事实：未完成且已过截止时间（只有非零才渲染）。 */
+  const overdueCount = useMemo(() => {
+    const now = Date.now();
+    return todos.filter((obj) => {
+      const status = todoStatusOf(obj);
+      if (status === 'done' || status === 'cancelled') return false;
+      const due = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+      if (!due) return false;
+      const at = new Date(due).getTime();
+      return Number.isFinite(at) && at < now;
+    }).length;
+  }, [todos]);
 
   const boardColumns = useMemo(() => {
     const allowed = new Set<TodoStatus>(
@@ -498,6 +529,25 @@ export function TodoView({
         }
       />
 
+      <HeaderStrip
+        name="todo"
+        stats={[
+          {
+            label: '未完成',
+            value: counts.active,
+            hint: `共 ${counts.all} 条待办`,
+            tone: counts.active > 0 ? 'accent' : 'default',
+          },
+          { label: '今天到期', value: dueTodayCount, hint: '按本地日期统计' },
+          {
+            label: '已逾期',
+            value: overdueCount,
+            hint: overdueCount > 0 ? '建议先处理' : '没有逾期',
+            tone: overdueCount > 0 ? 'danger' : 'default',
+          },
+        ]}
+      />
+
       <ViewSwitcher
         views={VIEWS}
         activeId={viewMode}
@@ -506,27 +556,21 @@ export function TodoView({
         rightSlot={sortControl}
       />
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="按待办状态筛选">
-        {statusTabs.map((tab) => {
-          const active = statusFilter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => handleStatusChange(tab.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                active
-                  ? 'border-accent/50 bg-accent-soft text-accent'
-                  : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
-              }`}
-            >
-              {tab.label}
-              <span className={active ? 'text-accent/90' : 'text-ink-muted/70'}>{tab.count}</span>
-            </button>
-          );
-        })}
-      </div>
+      <UnderlineTabBar
+        items={statusTabs}
+        activeId={statusFilter}
+        onChange={(id) => handleStatusChange(id as TodoStatusFilter)}
+        ariaLabel="按状态筛选待办"
+      />
+
+      <CountLine
+        total={counts.all}
+        shown={filtered.length}
+        unit="条待办"
+        extra={overdueCount > 0 ? <span>{overdueCount} 条已逾期</span> : undefined}
+        onClearFilter={statusFilter !== 'all' ? () => handleStatusChange('all') : undefined}
+        name="todo"
+      />
 
       {viewMode === 'list' && (
         <form

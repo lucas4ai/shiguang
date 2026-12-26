@@ -21,11 +21,14 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   ObjectPageHeader,
   SectionGroup,
   ViewSwitcher,
 } from '../../components/shared';
+import { UnderlineTabBar } from '../../components/UnderlineTabBar';
 import { MediaTile } from '../../components/media/MediaTile';
 import { MediaDetail } from '../../components/media/MediaDetail';
 import { DetailScaffold } from '../../components/shared/DetailScaffold';
@@ -113,6 +116,21 @@ export default function MediaView({
   const filtered = useMemo(
     () => sortMediaByCapturedDesc(mediaList.filter((obj) => matchesKindFilter(obj, kindFilter))),
     [mediaList, kindFilter]
+  );
+
+  /** S3 筛选条统一 `UnderlineTabBar`：计数为 0 的类型仍可见但不可选。 */
+  const kindTabs = useMemo(
+    () =>
+      MEDIA_KIND_FILTERS.map((filter) => {
+        const count = counts[filter.id] ?? 0;
+        return {
+          id: filter.id,
+          label: filter.label,
+          count,
+          disabled: filter.id !== 'all' && count === 0 && kindFilter !== filter.id,
+        };
+      }),
+    [counts, kindFilter]
   );
 
   const monthGroups = useMemo(() => groupMediaByMonth(filtered), [filtered]);
@@ -269,17 +287,7 @@ export default function MediaView({
         icon={ImageIcon}
         title="视觉"
         description="网格 / 时间线两视图浏览白板、票据、照片与音视频：按月份回看，或用类型筛选聚焦一类内容。"
-        meta={
-          <span className="flex items-center gap-2">
-            <span className="tabular-nums">{mediaList.length} 个媒体</span>
-            {unreviewedCount > 0 && (
-              <span aria-hidden="true">·</span>
-            )}
-            {unreviewedCount > 0 && (
-              <span className="tabular-nums">{unreviewedCount} 个未回看</span>
-            )}
-          </span>
-        }
+        meta={<span className="tabular-nums">{mediaList.length} 个媒体</span>}
         actions={
           <button
             type="button"
@@ -290,6 +298,20 @@ export default function MediaView({
             新建视觉
           </button>
         }
+      />
+
+      <HeaderStrip
+        name="media"
+        stats={[
+          { label: '全部媒体', value: mediaList.length, hint: `${counts.photo ?? 0} 张照片` },
+          {
+            label: '未回看',
+            value: unreviewedCount,
+            hint: unreviewedCount > 0 ? '回看一遍再归档' : '全部已回看',
+            tone: unreviewedCount > 0 ? 'accent' : 'default',
+          },
+          { label: '音视频', value: (counts.audio ?? 0) + (counts.video ?? 0), hint: '音频 + 视频' },
+        ]}
       />
 
       <ViewSwitcher
@@ -332,29 +354,21 @@ export default function MediaView({
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="按媒体类型筛选">
-        {MEDIA_KIND_FILTERS.map((filter) => {
-          const active = kindFilter === filter.id;
-          const count = counts[filter.id] ?? 0;
-          return (
-            <button
-              key={filter.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setKindFilter(filter.id)}
-              disabled={filter.id !== 'all' && count === 0 && !active}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40 ${
-                active
-                  ? 'border-accent/50 bg-accent-soft text-accent'
-                  : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
-              }`}
-            >
-              {filter.label}
-              <span className={active ? 'text-accent/90' : 'text-ink-muted/70'}>{count}</span>
-            </button>
-          );
-        })}
-      </div>
+      <UnderlineTabBar
+        items={kindTabs}
+        activeId={kindFilter}
+        onChange={(id) => setKindFilter(id as MediaKindFilter)}
+        ariaLabel="按类型筛选视觉"
+      />
+
+      <CountLine
+        total={mediaList.length}
+        shown={filtered.length}
+        unit="个媒体"
+        extra={unreviewedCount > 0 ? <span>{unreviewedCount} 个未回看</span> : undefined}
+        onClearFilter={kindFilter !== 'all' ? () => setKindFilter('all') : undefined}
+        name="media"
+      />
 
       <div key={`${animationKey}::${viewId === 'timeline' ? granularity : ''}`} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {viewId === 'grid' && renderGrid()}

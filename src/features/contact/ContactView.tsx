@@ -20,7 +20,9 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   MetaChip,
   ObjectPageHeader,
   SectionGroup,
@@ -199,18 +201,18 @@ export default function ContactView({
       return `${who} · ${entry.label}（${when}）`;
     });
     return (
-      <div
-        role="status"
-        className="flex items-start gap-2 rounded-lg border border-line bg-accent-soft px-3.5 py-2.5 text-xs text-ink"
-      >
-        <BellRing className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-        <span className="leading-5">
-          <span className="font-medium text-accent">近期生日 / 纪念日</span>
-          {' · '}
-          {parts.join('；')}
-          {upcoming.length > 4 ? ` 等 ${upcoming.length} 项` : ''}
-        </span>
-      </div>
+      <HeaderStrip
+        name="contact-celebration"
+        bannerIcon={BellRing}
+        banner={
+          <>
+            <span className="font-medium text-accent">近期生日 / 纪念日</span>
+            {' · '}
+            {parts.join('；')}
+            {upcoming.length > 4 ? ` 等 ${upcoming.length} 项` : ''}
+          </>
+        }
+      />
     );
   };
 
@@ -268,6 +270,13 @@ export default function ContactView({
         />
       ) : (
         <div className="space-y-5">
+          <CountLine
+            total={contacts.length}
+            shown={contacts.length}
+            unit="位联系人"
+            extra={<span>{grouped.length} 个分类</span>}
+            name="contact"
+          />
           {grouped.map((group) => (
             <SectionGroup key={group.category} title={group.category} count={group.items.length}>
               <div className="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-3">

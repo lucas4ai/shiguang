@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject, type SyncOp } from '@shiguang/core';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   MetaChip,
   ObjectPageHeader,
   StatusBadge,
@@ -101,34 +103,31 @@ export default function BillView({
     }
   };
 
+  /** S1.5 摘要槽：三行统计泛化为 `HeaderStrip`，只有非零事实才渲染（P2-2）。 */
   const renderStats = () => (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-1 rounded-lg border border-line bg-surface px-4 py-3 sm:grid-cols-3">
-      <div className="space-y-0.5">
-        <p className="text-[11px] leading-4 text-ink-muted">本月已付</p>
-        <p className="text-sm font-semibold text-ink tabular-nums">
-          {formatMoneyByCurrency(stats.monthPaidByCurrency, formatMoney)}
-        </p>
-        <p className="text-[10px] leading-3.5 text-ink-muted tabular-nums">
-          {stats.monthPaidCount} 笔已付（按操作留痕）
-        </p>
-      </div>
-      <div className="space-y-0.5">
-        <p className="text-[11px] leading-4 text-ink-muted">未来 7 天待扣</p>
-        <p className="text-sm font-semibold text-ink tabular-nums">
-          {formatMoneyByCurrency(stats.upcoming7ByCurrency, formatMoney)}
-        </p>
-        <p className="text-[10px] leading-3.5 text-ink-muted tabular-nums">
-          {stats.upcoming7Count} 笔将扣
-        </p>
-      </div>
-      <div className="space-y-0.5">
-        <p className="text-[11px] leading-4 text-ink-muted">订阅年化成本</p>
-        <p className="text-sm font-semibold text-ink tabular-nums">
-          {formatMoneyByCurrency(stats.annualSubscriptionByCurrency, formatMoney)}
-        </p>
-        <p className="text-[10px] leading-3.5 text-ink-muted">按周期折算一年</p>
-      </div>
-    </div>
+    <HeaderStrip
+      name="bill"
+      stats={[
+        {
+          label: '本月已付',
+          value: formatMoneyByCurrency(stats.monthPaidByCurrency, formatMoney),
+          hint: `${stats.monthPaidCount} 笔已付（按操作留痕）`,
+          icon: Check,
+        },
+        {
+          label: '未来 7 天待扣',
+          value: formatMoneyByCurrency(stats.upcoming7ByCurrency, formatMoney),
+          hint: `${stats.upcoming7Count} 笔将扣`,
+          tone: stats.upcoming7Count > 0 ? 'accent' : 'default',
+          icon: BellRing,
+        },
+        {
+          label: '订阅年化成本',
+          value: formatMoneyByCurrency(stats.annualSubscriptionByCurrency, formatMoney),
+          hint: '按周期折算一年',
+        },
+      ]}
+    />
   );
 
   /** 应用内待扣横幅（v1 提醒方案：未来 7 天 + 逾期，不做系统推送）。 */
@@ -141,20 +140,20 @@ export default function BillView({
       ? `未来 7 天待扣 ${stats.upcoming7Count} 笔（${formatMoneyByCurrency(stats.upcoming7ByCurrency, formatMoney)}）`
       : null;
     return (
-      <div
-        role="status"
-        className="flex items-start gap-2 rounded-lg border border-line bg-accent-soft px-3.5 py-2.5 text-xs text-ink"
-      >
-        <BellRing className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-        <span className="leading-5">
-          {overduePart && (
-            <span className="font-medium text-red-600 dark:text-red-400">{overduePart}</span>
-          )}
-          {overduePart && upcomingPart && ' · '}
-          {upcomingPart}
-          {' —— 建议尽快处理'}
-        </span>
-      </div>
+      <HeaderStrip
+        name="bill-reminder"
+        bannerTone={stats.overdueCount > 0 ? 'danger' : 'accent'}
+        banner={
+          <>
+            {overduePart && (
+              <span className="font-medium text-status-danger">{overduePart}</span>
+            )}
+            {overduePart && upcomingPart && ' · '}
+            {upcomingPart}
+            {' —— 建议尽快处理'}
+          </>
+        }
+      />
     );
   };
 
@@ -352,6 +351,8 @@ export default function BillView({
           )}
         </form>
       )}
+
+      {bills.length > 0 && <CountLine total={bills.length} shown={bills.length} unit="笔账单" name="bill" />}
 
       <div className="min-w-0">{renderList()}</div>
     </div>

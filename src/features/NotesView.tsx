@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { ArrowUpDown, LayoutGrid, List, Pin, Table2 } from 'lucide-react';
 import { SPEC_URNS, type BlobRecord, type NoteStatus, type ShiguangObject } from '@shiguang/core';
 import { formatShortTime, getObjectTitle, NOTE_STATUS_LABELS } from '../utils/format';
+import { CountLine } from '../components/shared/HeaderStrip';
 import {
   NOTE_SORT_OPTIONS,
   collectNoteFacets,
@@ -444,17 +445,18 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums text-ink-muted">
-        <span>
-          共 {noteObjects.length} 篇 · 当前显示 {notes.length} 篇 · {facets.categories.length} 个分类 ·{' '}
-          {facets.tags.length} 个标签
-        </span>
-        {hasActiveFilter && (
-          <button type="button" onClick={resetFilters} className="text-accent hover:underline">
-            清除筛选
-          </button>
-        )}
-      </div>
+      <CountLine
+        total={noteObjects.length}
+        shown={notes.length}
+        unit="篇"
+        extra={
+          <span>
+            {facets.categories.length} 个分类 · {facets.tags.length} 个标签
+          </span>
+        }
+        onClearFilter={hasActiveFilter ? resetFilters : undefined}
+        name="note"
+      />
 
       {notes.length === 0 ? (
         <EmptyFiltered onReset={resetFilters} />

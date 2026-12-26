@@ -18,7 +18,9 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   MetaChip,
   ObjectPageHeader,
   SectionGroup,
@@ -543,6 +545,22 @@ export default function EventView({
         }
       />
 
+      {events.length > 0 && (
+        <HeaderStrip
+          name="event"
+          stats={[
+            {
+              label: '今天',
+              value: buckets.today.length,
+              hint: buckets.today.length > 0 ? '今天要赴约' : '今天没有日程',
+              tone: buckets.today.length > 0 ? 'accent' : 'default',
+            },
+            { label: '即将', value: buckets.upcoming.length, hint: '未来日程' },
+            { label: '已过', value: buckets.past.length, hint: '历史归档' },
+          ]}
+        />
+      )}
+
       {events.length === 0 ? (
         <EmptyState
           icon={CalendarDays}
@@ -573,9 +591,12 @@ export default function EventView({
           }
         />
       ) : (
-        <div key={`${animationKey}-${viewId}`} className="min-w-0">
-          {viewId === 'calendar' ? renderCalendarView() : renderListView()}
-        </div>
+        <>
+          <CountLine total={events.length} shown={events.length} unit="条日程" name="event" />
+          <div key={`${animationKey}-${viewId}`} className="min-w-0">
+            {viewId === 'calendar' ? renderCalendarView() : renderListView()}
+          </div>
+        </>
       )}
     </div>
   );

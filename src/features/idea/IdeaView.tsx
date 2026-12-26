@@ -13,7 +13,7 @@ import { UnderlineTabBar } from '../../components/UnderlineTabBar';
 import { IdeaCard } from '../../components/idea/IdeaCard';
 import { IdeaDetailView } from '../../components/idea/IdeaDetailView';
 import { IdeaListRow } from '../../components/idea/IdeaListRow';
-import { EmptyState, ViewSwitcher } from '../../components/shared';
+import { CountLine, EmptyState, HeaderStrip, ViewSwitcher } from '../../components/shared';
 import { useObjectView, type ObjectViewOption } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
 import {
@@ -373,6 +373,19 @@ export default function IdeaView({
         />
       ) : (
         <>
+          <HeaderStrip
+            name="idea"
+            stats={[
+              { label: '全部灵感', value: ideas.length, hint: '随手写、慢慢孵化' },
+              {
+                label: '待孵化',
+                value: counts.spark,
+                hint: counts.spark > 0 ? '火花还没推进' : '没有待孵化',
+                tone: counts.spark > 0 ? 'accent' : 'default',
+              },
+              { label: '可立项', value: counts.ready, hint: '可以拆成任务' },
+            ]}
+          />
           <ViewSwitcher
             views={VIEWS}
             activeId={viewId}
@@ -390,6 +403,13 @@ export default function IdeaView({
                 {sortControl}
               </div>
             }
+          />
+          <CountLine
+            total={ideas.length}
+            shown={filtered.length}
+            unit="条灵感"
+            onClearFilter={filter !== 'all' ? () => setFilter('all') : undefined}
+            name="idea"
           />
           <div
             key={`${animationKey}::${filter}::${sort}`}

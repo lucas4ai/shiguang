@@ -4,6 +4,8 @@ export * from './MetaChip';
 export * from './EmptyState';
 export * from './StatusBadge';
 export * from './SectionGroup';
+export * from './HeaderStrip';
+export * from './DetailScaffold';
 export * from './ScopeSelector';
 export * from './ScopeTargetSelector';
 export * from './scopeActions';

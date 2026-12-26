@@ -24,7 +24,9 @@ import { ClipCard } from '../../components/clip/ClipCard';
 import { ClipListRow } from '../../components/clip/ClipListRow';
 import { ClipDetailView } from '../../components/clip/ClipDetailView';
 import {
+  CountLine,
   EmptyState,
+  HeaderStrip,
   ObjectPageHeader,
   SectionGroup,
   ViewSwitcher,
@@ -292,23 +294,7 @@ export default function ClipView({
         icon={BookMarked}
         title="剪藏"
         description="稍后读与回看：链接安静收藏，高亮摘录沉淀成回看节奏，站点分组一览来源。"
-        meta={
-          <span className="flex items-center gap-2">
-            <span className="tabular-nums">{clips.length} 篇剪藏</span>
-            {counts.unreviewed > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{counts.unreviewed} 篇未回看</span>
-              </>
-            )}
-            {counts.reviewed > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{counts.reviewed} 篇已回看</span>
-              </>
-            )}
-          </span>
-        }
+        meta={<span className="tabular-nums">{clips.length} 篇剪藏</span>}
         actions={
           onCreate && (
             <button
@@ -332,6 +318,20 @@ export default function ClipView({
         />
       ) : (
         <>
+          <HeaderStrip
+            name="clip"
+            stats={[
+              { label: '全部剪藏', value: clips.length, hint: '稍后读 + 已回看' },
+              {
+                label: '未回看',
+                value: counts.unreviewed,
+                hint: counts.unreviewed > 0 ? '读一遍再标记' : '全部已回看',
+                tone: counts.unreviewed > 0 ? 'accent' : 'default',
+              },
+              { label: '已回看', value: counts.reviewed, hint: '读完沉淀' },
+            ]}
+          />
+
           <ViewSwitcher
             views={VIEWS}
             activeId={viewId}
@@ -349,6 +349,13 @@ export default function ClipView({
                 {groupToggle}
               </div>
             }
+          />
+          <CountLine
+            total={clips.length}
+            shown={filtered.length}
+            unit="篇"
+            onClearFilter={reviewFilter !== 'all' ? () => setReviewFilter('all') : undefined}
+            name="clip"
           />
           <div
             key={`${animationKey}::${reviewFilter}::${groupBySite ? 'site' : 'flat'}`}

@@ -6,6 +6,8 @@ export interface TabOption {
   label: string;
   count?: number;
   icon?: ComponentType<{ className?: string }>;
+  /** 计数为 0 的选项仍渲染但不进 Tab 序列（`disabled`）。 */
+  disabled?: boolean;
 }
 
 interface UnderlineTabBarProps {
@@ -89,10 +91,11 @@ export function UnderlineTabBar({
               type="button"
               role="tab"
               aria-selected={active}
+              disabled={item.disabled === true}
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(item.id)}
               onKeyDown={(e) => handleKeyDown(e, index)}
-              className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-[13px] font-medium whitespace-nowrap shrink-0 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-t-md ${
+              className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-[13px] font-medium whitespace-nowrap shrink-0 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-t-md disabled:cursor-not-allowed disabled:opacity-40 ${
                 active ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
