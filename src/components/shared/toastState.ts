@@ -21,6 +21,44 @@ export function appendToast<T extends ToastIdentity>(
   return { list: next.slice(overflow), dropped: next.slice(0, overflow) };
 }
 
+/**
+ * P1-3 ①：撤销窗口内的批次不被新通知挤掉（结果条常驻语义）。
+ *
+ * 与 `appendToast` 相同的追加 / 替换行为，但溢出丢弃时**先跳过 pinned 项**
+ * （传入 `isPinned` 谓词，App 用「toast id 在撤销窗口内」判定）：
+ * - pinned 条目永不因溢出被丢弃（它们背上还挂着 30s UndoBatch）；
+ * - `MAX_VISIBLE_TOASTS` 只约束非撤销类通知（普通 notice 可以被挤掉）；
+ * - 全部已 pinned 且仍然超限时（不可能：pinned ≤ undo 窗口数）才回退旧行为。
+ *
+ * 返回的 `dropped` 仍是「被挤掉的非撤销类通知」——调用方据比清理撤销批次
+ * 的旧逻辑（`undoBatchesRef` 同步）对 pinned 项永远不触发，语义零变化。
+ */
+export function appendToastWithPin<T extends ToastIdentity>(
+  list: readonly T[],
+  toast: T,
+  isPinned: (item: T) => boolean,
+  max: number = MAX_VISIBLE_TOASTS
+): { list: T[]; dropped: T[] } {
+  const next = [...list.filter((item) => item.id !== toast.id), toast];
+  if (next.length <= max) return { list: next, dropped: [] };
+  const overflow = next.length - max;
+  const evictable: T[] = [];
+  const pinned: T[] = [];
+  for (const item of next) {
+    (isPinned(item) ? pinned : evictable).push(item);
+  }
+  // 全部都被 pin 住（不可能超过撤销窗口数）→ 不丢，直接返回超长列表。
+  if (evictable.length === 0) return { list: next, dropped: [] };
+  const droppableCount = Math.min(overflow, evictable.length);
+  const dropped = evictable.slice(0, droppableCount);
+  const droppedIds = new Set(dropped.map((item) => item.id));
+  return {
+    list: next.filter((item) => !droppedIds.has(item.id)),
+    dropped,
+  };
+  // pinned 项天然保留在 list 中（顺序不变：仅移除被丢的非撤销通知）。
+}
+
 export function removeToast<T extends ToastIdentity>(
   list: readonly T[],
   id: string

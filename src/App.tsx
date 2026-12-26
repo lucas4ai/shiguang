@@ -143,7 +143,8 @@ import {
   resolveScopeTarget,
   runScopeActionHandlers,
   ToastHost,
-  appendToast,
+  ResultDock,
+  appendToastWithPin,
   removeToast,
   removeToastLine,
   type ScopeActionContext,
@@ -549,6 +550,9 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   /** Bottom-right toast stack (replaces the old top notice banner). */
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  /** P1-3：pushToast 需要在一次更新里读到最新列表（pinned 判定），镜像 ref。 */
+  const toastsRef = useRef<ToastItem[]>([]);
+  toastsRef.current = toasts;
   /** Active 30s undo batches keyed by their toast id (removed = accepted). */
   const undoBatchesRef = useRef<Map<string, UndoBatch>>(new Map());
   /** Last submitted composer handle so「拒绝」can restore its draft text/blobs. */
@@ -707,7 +711,18 @@ export default function App() {
         ...toast,
         id: toast.id ?? randomId('toast'),
       };
-      setToasts((prev) => appendToast(prev, item).list);
+      // P1-3 ①：撤销窗口内的批次（pushToast 前已 set 进 undoBatchesRef）
+      // 被 pin 住——`appendToastWithPin` 溢出时只丢非撤销类通知，批次不
+      // 被新通知挤掉（结果条常驻）；`dropped` 仍同步清理撤销批次（旧行为）。
+      const pinned = (pending: ToastItem) => undoBatchesRef.current.has(pending.id);
+      const { list, dropped } = appendToastWithPin(
+        // undoBatchesRef 变化不触发重渲染，读 ref 是安全的（与旧行为一致）。
+        toastsRef.current,
+        item,
+        pinned
+      );
+      for (const gone of dropped) undoBatchesRef.current.delete(gone.id);
+      setToasts(list);
     },
     []
   );
@@ -847,7 +862,9 @@ export default function App() {
     [aiDebugLogs]
   );
 
-  /** Toast expiry / dismiss / overflow silently accepts pending undo batches. */
+  /** Toast expiry / dismiss / overflow silently accepts pending undo batches.
+   * P1-3：pinned（撤销窗口内）的批次不再被溢出丢弃（appendToastWithPin），
+   * 所以这里只剩 expiry / dismiss / 显式移除三条路径会清 undoBatchesRef。 */
   useEffect(() => {
     const live = new Set(toasts.map((toast) => toast.id));
     for (const id of Array.from(undoBatchesRef.current.keys())) {
@@ -1125,6 +1142,15 @@ export default function App() {
    * 必须归入 main 级滚动，否则内容会被 overflow-hidden 剪掉。
    */
   const isFixedSkeletonView = isObjectView && view !== 'objects';
+  /**
+   * P1-3：撤销窗口内的批次 id 集合 —— 首页结果条（ResultDock）内嵌它们，
+   * 右下角浮层隐藏对应卡；30s 后批次从 undoBatchesRef 过期清除，
+   * 结果条与浮层自动回到单一呈现。
+   */
+  const dockToastIds = useMemo(
+    () => new Set(Array.from(undoBatchesRef.current.keys())),
+    [toasts]
+  );
   const selectedObject = selectedObjectId ? objectsById[selectedObjectId] ?? null : null;
   const workspaceObject = isObjectView ? selectedObject : null;
   const workspaceOpCount = useMemo(
@@ -5796,6 +5822,22 @@ export default function App() {
                 onPayBill={handleDigestPayBill}
               >
                 {renderScopeAnswerCard('home')}
+                {/* P1-3：撤销窗口内的批次内嵌结果条 + 「今日推进」安心条。 */}
+                {view === 'capture' && (
+                  <div className="mb-3">
+                    <ResultDock
+                      toasts={toasts}
+                      pinnedIds={dockToastIds}
+                      dailySweepSummary={dailySweepSummary}
+                      activityLogs={activityLogs}
+                      onExpire={handleToastExpire}
+                      onDismiss={handleToastDismiss}
+                      onViewObject={handleToastViewObject}
+                      onReject={(toastId) => void handleRejectToast(toastId)}
+                      onSaveFeedback={handleToastSaveFeedback}
+                    />
+                  </div>
+                )}
                 <ScopeComposer
                   scope={{ kind: 'home' }}
                   mentionCandidates={mentionCandidates}
@@ -6023,9 +6065,11 @@ export default function App() {
         />
       )}
 
-      {/* Bottom-right toast host: notices + AI result「查看对象」/「拒绝」 */}
+      {/* Bottom-right toast host: notices + AI result「查看对象」/「拒绝」。
+          P1-3：撤销窗口内的批次同时内嵌在首页结果条（ResultDock），
+          浮层里隐藏对应卡，避免同一份结果出现两遍。 */}
       <ToastHost
-        toasts={toasts}
+        toasts={toasts.filter((toast) => !dockToastIds.has(toast.id))}
         onExpire={handleToastExpire}
         onDismiss={handleToastDismiss}
         onViewObject={handleToastViewObject}
