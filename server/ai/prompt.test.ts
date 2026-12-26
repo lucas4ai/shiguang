@@ -144,3 +144,10 @@ test('新增规则与各 spec 的必填字段 / 默认值声明一致（schema �
   assert.match(TRIAGE_SYSTEM_INSTRUCTION, /3\. urn:shiguang:object:media:1[\s\S]*?payload 必须包含: title \(string\), media_kind/);
   assert.doesNotMatch(ruleLine(15), /ocr_text 必填|必须包含 ocr_text/);
 });
+
+test('D-1: 转类型硬规则强化 — items 必须为空 + answer 规范句式 + 服务端丢弃声明', () => {
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /转类型是最高优先级的硬规则/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /items 必须为空数组 \[\]，绝不允许返回任何 items/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /服务端会在命中转类型意图时丢弃 items/);
+  assert.match(TRIAGE_SYSTEM_INSTRUCTION, /请重新发送该指令以执行转换/);
+});

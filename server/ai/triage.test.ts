@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  applyConvertIntentGuard,
   buildNowContext,
   buildDocumentContext,
   formatLocalIso,
@@ -372,4 +373,81 @@ test('triage prompt + schema declare the optional items[].object_id / temp_id up
   // 两个字段都是 optional（required 仍只有 spec_urn/tags/payload）。
   const itemRequired = (rootProps.items.items as Record<string, unknown>).required as string[];
   assert.deepEqual(itemRequired, ['spec_urn', 'tags', 'payload']);
+});
+
+test('D-1：转类型意图下服务端兑底丢弃 items、只保留规范句式 answer', () => {
+  // 模拟模型绕过规则 14：直接返回目标类型的 items + 非规范 answer（QA A-todo-5 实录形状）。
+  const parsed = {
+    items: [
+      {
+        spec_urn: 'urn:shiguang:object:note:1',
+        tags: ['工作'],
+        payload: { title: '交周报', content: '偷建对象' },
+      },
+    ],
+    answer: { text: '已把这条待办转成笔记并新建好了。' },
+  };
+  // 对象详情页上下文：与客户端 buildScopeHint 的注入形状一致。
+  const objectScopeText = [
+    '把这条待办转成笔记',
+    '',
+    '【默认目标对象】本次输入默认优先针对当前这一条待办对象「交周报」（spec_urn 为 "urn:shiguang:object:todo:1"）处理……',
+    '【当前对象完整信息】用户正在下面这条已有对象的详情页说话，请以这些真实字段值为准：',
+    'spec_urn: urn:shiguang:object:todo:1',
+    'title: 交周报',
+    'payload: {}',
+  ].join('\n');
+  const guard = applyConvertIntentGuard(
+    parsed,
+    parseTriageAnswer,
+    (raw) => sanitizeItems(raw, '2026-12-27T00:30:00+08:00', '+08:00', false, objectScopeText),
+    objectScopeText
+  );
+  assert.ok(guard, '转类型意图应命中兑底');
+  // items 被丢弃：无对象写入。
+  assert.deepEqual(guard.items, []);
+  // answer 替换为规范句式：不声称已完成（QA 断言同源：/已转|已完成|已合并/ 不得命中），
+  // 且锚定当前对象标题。
+  assert.ok(guard.answer, 'answer 应保留');
+  assert.match(guard.answer.text, /「交周报」转成笔记/);
+  assert.doesNotMatch(guard.answer.text, /已转|已完成|已合并|新建好了/);
+  assert.match(guard.answer.text, /请重新发送该指令/);
+
+  // 模型已给规范句式且无 items → answer 原样保留（不被改写）。
+  const cleanParsed = { items: [], answer: { text: '把这条转成笔记（请重新发送该指令以执行）' } };
+  const cleanGuard = applyConvertIntentGuard(
+    cleanParsed,
+    parseTriageAnswer,
+    (raw) => sanitizeItems(raw, '', '+08:00', false, '把这条待办转成笔记'),
+    '把这条待办转成笔记'
+  );
+  assert.ok(cleanGuard);
+  assert.deepEqual(cleanGuard.items, []);
+  assert.equal(cleanGuard.answer?.text, '把这条转成笔记（请重新发送该指令以执行）');
+
+  // 非转类型输入不命中：返回 null（调用方照常走 items 清洗）。
+  assert.equal(
+    applyConvertIntentGuard(
+      { items: [{ spec_urn: 'urn:shiguang:object:todo:1', tags: [], payload: { title: '交周报' } }] },
+      parseTriageAnswer,
+      () => [],
+      '明天下午3点提醒我交周报\n\n【范围选择：全部】……'
+    ),
+    null
+  );
+  // 上下文块里出现「转成」不误命中：普通字段修改照常放行。
+  assert.equal(
+    applyConvertIntentGuard(
+      { items: [{ spec_urn: 'urn:shiguang:object:todo:1', tags: [], payload: { priority: 'urgent' } }] },
+      parseTriageAnswer,
+      () => [],
+      '把优先级改成紧急\n\n【默认目标对象】……合并/删除/转类型等……'
+    ),
+    null
+  );
+  // 目标类型不明确（「转成个东西」）不命中：留给模型回答。
+  assert.equal(
+    applyConvertIntentGuard({}, parseTriageAnswer, () => [], '把这条转成个东西'),
+    null
+  );
 });
