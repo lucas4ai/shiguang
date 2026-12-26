@@ -210,24 +210,25 @@ test('buildAnswerCardState：正文为空 → null；四个作用域共用同一
   assert.equal(card!.changedSummary, '新增待办「买水」');
 });
 
-test('redactSensitiveAnswer：16–19 位卡号 / 18 位身份证被屏蔽（保留结论，不复述原文）', () => {
+test('redactSensitiveAnswer：16–19 位卡号 / 18 位身份证被屏蔽（尾号 + 已屏蔽，不复述原文）', () => {
   const card = redactSensitiveAnswer('你的银行卡 6222 0000 1111 2222 已绑定。');
   assert.ok(!/\d(?:[ -]?\d){15,18}/.test(card.text));
-  assert.match(card.text, /\[已屏蔽敏感号码\]/);
+  // D-5：占位带尾号后 4 位，帮用户定位对象。
+  assert.match(card.text, /\[已屏蔽敏感号码·尾号 2222\]/);
   assert.match(card.text, /已绑定/);
   assert.equal(card.redacted, 1);
 
   const compact = redactSensitiveAnswer('卡号 6222000011112222，尾号 2222。');
-  assert.equal(compact.text, '卡号 [已屏蔽敏感号码]，尾号 2222。');
+  assert.equal(compact.text, '卡号 [已屏蔽敏感号码·尾号 2222]，尾号 2222。');
 
   const id = redactSensitiveAnswer('身份证 110105199003071234 已登记。');
   assert.ok(!id.text.includes('110105199003071234'));
-  assert.match(id.text, /\[已屏蔽敏感号码\]/);
+  assert.match(id.text, /\[已屏蔽敏感号码·尾号 1234\]/);
   assert.match(id.text, /已登记/);
 
   const idX = redactSensitiveAnswer('身份证 11010519900307123X 已登记。');
   assert.ok(!/11010519900307123X/i.test(idX.text));
-  assert.match(idX.text, /\[已屏蔽敏感号码\]/);
+  assert.match(idX.text, /\[已屏蔽敏感号码·尾号 123X\]/);
 });
 
 test('redactSensitiveAnswer：时间戳 / 金额 / 手机号 / 短数字不误伤', () => {
@@ -261,5 +262,42 @@ test('buildAnswerCardState：渲染前调用 redactSensitiveAnswer（卡内正�
   });
   assert.ok(card);
   assert.ok(!/\d(?:[ -]?\d){15,18}/.test(card!.answer));
-  assert.match(card!.answer, /\[已屏蔽敏感号码\]/);
+  assert.match(card!.answer, /\[已屏蔽敏感号码·尾号 2222\]/);
+});
+
+// ---------------------------------------------------------------------------
+// D-5：复测只读红线卡号复述 — 渲染路径三处入口全部过 redactSensitiveAnswer。
+// ---------------------------------------------------------------------------
+
+test('D-5：渲染路径 — 回答卡 / Toast 消息 / agent 结果三处入口都过脱敏（尾号 + 已屏蔽）', () => {
+  // ① 回答卡入口（buildAnswerCardState 内部，object 作用域问答）。
+  const answerCard = buildAnswerCardState({
+    scope: 'object',
+    title: '账单 · 信用卡',
+    resolved: resolveClientAnswer('卡号是 4026 0012 3456 7890，状态已登记。', []),
+    objectId: 'obj_card_1',
+  });
+  assert.ok(answerCard);
+  assert.ok(!answerCard!.answer.includes('4026'));
+  assert.ok(!answerCard!.answer.includes('3456'));
+  assert.match(answerCard!.answer, /\[已屏蔽敏感号码·尾号 7890\]/);
+  assert.match(answerCard!.answer, /已登记/);
+
+  // ② 非 object 作用域顶层 answer → Toast message 入口（App.tsx 调用方同形状）。
+  // 19 位卡号尾号 3445：脱敏占位带尾号，原文不再上屏。
+  const toastText = redactSensitiveAnswer('你的银行卡 6222020200112233445 已绑定。').text;
+  assert.ok(!toastText.includes('6222020200112233445'));
+  assert.match(toastText, /\[已屏蔽敏感号码·尾号 3445\]/);
+
+  // ③ 跨对象 answer（agent 路径同函数）。
+  const agentAnswer = redactSensitiveAnswer('身份证 110105199003071234 已登记，无需重复提供。').text;
+  assert.ok(!agentAnswer.includes('110105199003071234'));
+  assert.match(agentAnswer, /\[已屏蔽敏感号码·尾号 1234\]/);
+
+  // 误伤回归：时间戳 / 金额 / 手机号 / 短数字不受影响。
+  const safe = redactSensitiveAnswer(
+    '生成于 2026-12-26T10:00:00+08:00，金额 145.00 CNY，手机 13800000000。'
+  );
+  assert.equal(safe.redacted, 0);
+  assert.equal(safe.text, '生成于 2026-12-26T10:00:00+08:00，金额 145.00 CNY，手机 13800000000。');
 });

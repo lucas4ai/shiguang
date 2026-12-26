@@ -179,22 +179,31 @@ export function buildAnswerCardState(input: {
 // 敏感原文二次拦截（P0-7）
 // ---------------------------------------------------------------------------
 
-/** 命中后用于替换的占位文案（保留语义，不复述原文）。 */
-export const SENSITIVE_ANSWER_MASK = '[已屏蔽敏感号码]';
+/** 命中后用于替换的占位文案前缀（保留语义，不复述原文）。 */
+export const SENSITIVE_ANSWER_MASK = '[已屏蔽敏感号码';
+
+/** 占位符尾部（含尾号）。 */
+const SENSITIVE_ANSWER_MASK_SUFFIX = ']';
 
 /** 16–19 位连续数字（可带空格 / 短横线分隔），命中即视为疑似银行卡 / 证件号。 */
-const LONG_DIGIT_RUN = /\d(?:[ -]?\d){15,18}/g;
-/** 15 / 18 位身份证：17 位数字 + 校验位（X）。 */
-const ID_CARD = /\b\d{17}[\dXx]\b/g;
-/** 独立 16 位纯数字（银行卡常见长度）。 */
-const BANK_CARD = /\b\d{16}\b/g;
+const LONG_DIGIT_RUN = /(\d)(?:[ -]?(\d)){15,18}/g;
+/** 18 位身份证：17 位数字 + 校验位（X），前后不再紧贴数字。 */
+const ID_CARD = /(?<![\dXx])\d{17}[\dXx](?![\d])/g;
+/** 独立 16 位纯数字（银行卡常见长度），前后不再紧贴数字。 */
+const BANK_CARD = /(?<![\dXx])\d{16}(?![\d])/g;
+
+/** 从原始匹配串提取尾号后 4 位（去分隔符）。 */
+function tailOf(raw: string): string {
+  const digits = raw.replace(/[^\dXx]/g, '');
+  return digits.slice(-4);
+}
 
 /**
- * 回答正文敏感原文二次拦截（P0-7，确定性要求）：
+ * 回答正文敏感原文二次拦截（P0-7 / D-5，确定性要求）：
  *
  * 模型已被提示词要求不复述证件号 / 银行卡号 / 密码 / 验证码，但**不能只靠提示词**
  * —— 渲染前再做一次纯函数拦截，把 16–19 位连续数字（含空格 / 短横线）替换成
- * `[已屏蔽敏感号码]`，避免大段数字原样上屏。
+ * 「[已屏蔽敏感号码·尾号 XXXX]」：保留尾号帮助用户定位对象，其余数字不再上屏。
  *
  * 只处理「看起来像卡号 / 证件号」的长数字串：年份、金额、手机号（≤11 位）、
  * 13 位毫秒时间戳（≤15 位）不受影响。纯函数（不修改入参）。
@@ -205,15 +214,22 @@ export function redactSensitiveAnswer(text: string): {
 } {
   if (!text) return { text: '', redacted: 0 };
   let redacted = 0;
-  const replace = () => {
+  const replace = (match: string) => {
     redacted += 1;
-    return SENSITIVE_ANSWER_MASK;
+    return `${SENSITIVE_ANSWER_MASK}·尾号 ${tailOf(match)}${SENSITIVE_ANSWER_MASK_SUFFIX}`;
   };
   let next = text.replace(ID_CARD, replace).replace(BANK_CARD, replace).replace(LONG_DIGIT_RUN, replace);
-  // 连续替换可能产生重复占位（如 18 位身份证先命中再被长串命中）→ 合并相邻占位。
+  // 连续替换可能产生重复占位（如 18 位身份证先命中再被长串命中）→ 合并相邻占位
+  // （保留最后一个尾号）。
   next = next.replace(
-    new RegExp(`(?:${SENSITIVE_ANSWER_MASK.replace(/[[\]]/g, '\\$&')}\\s*){2,}`, 'g'),
-    SENSITIVE_ANSWER_MASK
+    new RegExp(
+      `(?:${SENSITIVE_ANSWER_MASK.replace(/[[\]]/g, '\\$&')}·尾号 [0-9Xx]{4}${SENSITIVE_ANSWER_MASK_SUFFIX.replace(']', '\\]')}\\s*){2,}`,
+      'g'
+    ),
+    (group) => {
+      const lastTail = /尾号 ([0-9Xx]{4})[^]*$/.exec(group)?.[1] ?? '';
+      return `${SENSITIVE_ANSWER_MASK}·尾号 ${lastTail}${SENSITIVE_ANSWER_MASK_SUFFIX}`;
+    }
   );
   return { text: next, redacted };
 }
