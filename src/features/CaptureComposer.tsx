@@ -125,6 +125,36 @@ const IDLE_PROMPTS = [  '记下此刻的想法…',
 /** ADR-019：视觉未启用时的 tile 标记文案（与服务端 unreadable 文案同义）。 */
 export const IMAGE_UNREADABLE_LABEL = '图片不可读';
 
+/** Enter 键在 composer 里的动作（P1-10 / 契约 §4.2：Enter 提交、Shift+Enter 换行）。 */
+export type ComposerEnterAction = 'submit' | 'newline' | 'none';
+
+/**
+ * 纯函数：给定按键状态与 composer 变体，决定 Enter 的动作。
+ * - IME 合成期（nativeEvent.isComposing / keyCode 229 / React 合成缓存）→ none；
+ * - ⌘/Ctrl+Enter → submit（全变体保留）；
+ * - bottom/search 变体（单行）：裸 Enter → submit，Shift+Enter → newline；
+ * - full 变体（首页多行）：裸 Enter / Shift+Enter 都换行，提交走 ⌘/Ctrl+Enter。
+ * 提交还需 canSubmit（有空内容 / 附件在上传中时不提交）。
+ */
+export function resolveComposerEnterAction(input: {
+  isBottom: boolean;
+  canSubmit: boolean;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  /** IME 合成中（三信号任一为真即合成期）。 */
+  composing: boolean;
+}): ComposerEnterAction {
+  if (input.composing) return 'none';
+  if ((input.metaKey || input.ctrlKey) && !input.altKey) {
+    return input.canSubmit ? 'submit' : 'none';
+  }
+  if (!input.isBottom) return 'newline';
+  if (input.shiftKey || input.altKey) return 'newline';
+  return input.canSubmit ? 'submit' : 'none';
+}
+
 export function detectModality(currentText: string, blobs: BlobRecord[]): Modality {
   const hasText = currentText.trim().length > 0;
   const isUrlOnly = /^https?:\/\/\S+$/i.test(currentText.trim());
@@ -1457,7 +1487,18 @@ export function CaptureComposer({
                 setMentionQuery(null);
                 return;
               }
-              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
+              if (e.key !== 'Enter') return;
+              const action = resolveComposerEnterAction({
+                isBottom,
+                canSubmit,
+                metaKey: e.metaKey,
+                ctrlKey: e.ctrlKey,
+                altKey: e.altKey,
+                shiftKey: e.shiftKey,
+                // IME 合成期：nativeEvent.isComposing / keyCode 229 / onCompositionStart 缓存三信号。
+                composing: e.nativeEvent.isComposing || e.keyCode === 229 || isComposingRef.current,
+              });
+              if (action === 'submit') {
                 e.preventDefault();
                 void handleSubmit();
               }

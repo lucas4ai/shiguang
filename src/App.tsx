@@ -145,6 +145,7 @@ import {
   appendToast,
   removeToast,
   removeToastLine,
+  ShortcutHelp,
   type ScopeActionContext,
   type ScopeComposerExtras,
   type ScopeComposerScope,
@@ -161,6 +162,7 @@ import {
   rollbackUndoBatch,
   type UndoBatch,
 } from './utils/undoBatch';
+import { installGlobalShortcuts } from './utils/globalShortcuts';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
 import { getExtractedText } from './services/docParseClient';
 import { fetchVisionAvailable } from './services/aiClient';
@@ -523,6 +525,8 @@ export default function App() {
     (specUrn: string): NavView => getViewIdForSpec(specUrn, specs) as NavView,
     [specs]
   );
+  /** P1-10：`?` 只读快捷键总表（ShortcutHelp）开合状态。 */
+  const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const navItemsBase = useMemo<Array<SidebarNavItem<NavView>>>(() => {
     // 二级菜单（ADR-005 定稿 §5 修订）：具体对象类型收进「对象」父项的 children，
     // 新建自定义对象的入口在设置页（CustomObjectPanel），侧边栏无命令项。
@@ -1302,6 +1306,45 @@ export default function App() {
     },
     [nextClock, pushToast, refreshState, syncSettings.device_id]
   );
+
+  /**
+   * P1-10：全局快捷键 Top10 唯一挂载点（判定在 utils/globalShortcuts + objectShortcuts）。
+   * 回调全部读 ref，不进依赖数组：注册一次，App 其余改动零冲突面。
+   */
+  const globalShortcutCtxRef = useRef<{
+    onFind: () => void;
+    onUndo: () => boolean;
+    notify: (message: string) => void;
+    onToggleHelp: () => void;
+  }>({
+    onFind: () => {},
+    onUndo: () => false,
+    notify: () => {},
+    onToggleHelp: () => {},
+  });
+  globalShortcutCtxRef.current.onFind = () => navigateView('search');
+  globalShortcutCtxRef.current.onUndo = () => {
+    // 最近一条可撤销 toast = 最近一次处理（C5：窗口内才生效）。
+    const toastId = toasts.length > 0 ? toasts[toasts.length - 1]!.id : null;
+    if (!toastId) return false;
+    const batch = undoBatchesRef.current.get(toastId);
+    if (!batch) return false;
+    void handleRejectToast(toastId);
+    return true;
+  };
+  globalShortcutCtxRef.current.notify = (message) => showNotice('info', message);
+  globalShortcutCtxRef.current.onToggleHelp = () =>
+    setShortcutHelpOpen((open) => !open);
+  useEffect(() => {
+    const controller = installGlobalShortcuts(() => ({
+      isSearchView: () => viewRef.current === 'search',
+      onFind: () => globalShortcutCtxRef.current.onFind(),
+      onUndo: () => globalShortcutCtxRef.current.onUndo(),
+      notify: (message) => globalShortcutCtxRef.current.notify(message),
+      onToggleHelp: () => globalShortcutCtxRef.current.onToggleHelp(),
+    }));
+    return controller.dispose;
+  }, []);
 
   /**
    * 启动自动结算（ADR-012 §3）：开关打开 + 距上次满 20h（`shouldRunSweep`）才跑一次。
@@ -5890,6 +5933,9 @@ export default function App() {
           onDismiss={() => setRoutePrompt(null)}
         />
       )}
+
+      {/* P1-10：`?` 只读快捷键总表（无动作、Esc 关）。 */}
+      <ShortcutHelp open={shortcutHelpOpen} onClose={() => setShortcutHelpOpen(false)} />
 
       {/* Bottom-right toast host: notices + AI result「查看对象」/「拒绝」 */}
       <ToastHost

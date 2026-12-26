@@ -17,6 +17,7 @@ import {
 } from '../../components/shared';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
 import { DESIGN_TYPE_SCALE, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { isPlainLetterKey, shouldBlockShortcut } from '../../utils/objectShortcuts';
 // Importing the module registers the task scope handlers (module-load
 // registration survives list-view unmount when ObjectWorkspace owns the detail).
 import './scopeHandler';
@@ -128,35 +129,26 @@ export default function TaskView({
   const [sort, setSort] = useState<TaskSortKey>(readSort);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Plane 式快捷键：Cmd/Ctrl+B 在任务页切换 列表 ⇄ 看板。
-  // - 输入框 / 可编辑区聚焦时不拦截（把快捷键还给输入行为）；
-  // - 任务 pane 被隐藏（keep-alive）时不拦截，让 ProgressiveSidebar 的全局
-  //   Cmd/Ctrl+B（折叠侧边栏）继续生效；
-  // - 注册在捕获阶段并 stopPropagation，避免同一个快捷键同时触发侧边栏折叠。
+  // P1-10（grill-log #2）：视图切换键统一为 `V`（globalShortcuts 循环点视图条）；
+  // ⌘/Ctrl+B 双绑已删，只归 ProgressiveSidebar 的侧栏折叠。
+  // 详情页隐藏了视图条 → 全局循环找不到 tab：这里补一个本视图的直接循环，
+  // 让 `V` 在列表 ⇄ 看板之间仍然可用（守卫同 objectShortcuts：输入框 / 合成期屏蔽）。
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
-      if (e.key.toLowerCase() !== 'b') return;
+      if (!isPlainLetterKey(e, 'v')) return;
       const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable ||
-          target.closest?.('[contenteditable="true"]'))
-      ) {
-        return;
-      }
+      if (shouldBlockShortcut(e, target)) return;
+      // 视图条可见时让 globalShortcuts 的循环负责（避免一次按键切两档）。
+      const switcher = rootRef.current?.querySelector('[aria-label="任务视图切换"]');
+      if (switcher && switcher.getClientRects().length > 0) return;
+      // 详情页：视图条被隐藏，只有本视图还挂在 DOM 里才接管。
       const root = rootRef.current;
-      // hidden keep-alive pane → getClientRects 为空，不拦全局快捷键。
       if (!root || root.getClientRects().length === 0) return;
       e.preventDefault();
-      e.stopPropagation();
       setViewId(viewId === 'board' ? 'list' : 'board');
     };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [setViewId, viewId]);
 
   useEffect(() => {
@@ -322,7 +314,7 @@ export default function TaskView({
         icon={Cpu}
         title="任务"
         description="异步受控执行：状态列流转、权限边界清晰，执行产物与日志全程可追溯。"
-        meta={`${tasks.length} 个任务 · ${stateCounts.awaiting_approval} 个待授权 · ⌘/Ctrl+B 切换列表 ⇄ 看板`}
+        meta={`${tasks.length} 个任务 · ${stateCounts.awaiting_approval} 个待授权 · V 切换列表 ⇄ 看板`}
         actions={
           onCreate ? (
             <button
