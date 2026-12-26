@@ -245,6 +245,7 @@ import {
   shouldRunReminderPass,
   type DueReminderToastPayload,
 } from './utils/dueReminders';
+import { createReminderTicker } from './utils/reminderTicker';
 import { TYPE_SCALE } from './utils/typography';
 
 type BuiltinObjectView =
@@ -1327,15 +1328,33 @@ export default function App() {
     }
   }, [repository, pushToast]);
 
-  /** 启动 + 每次变回可见时各尝试一次（30s 冷却内不重复弹）。 */
+  /**
+   * 到点提醒的触发器（P0-6）：启动一次 + 可见时每 60s 一次 + 每次变回可见立即一次。
+   *
+   * - ticker 只在 `document.visibilityState === 'visible'` 时存在，隐藏即清
+   *   （不引入后台常驻 / 系统通知，ADR-015 §1.6 的产品取舍不变）；
+   * - 回调经 ref 保持稳定，ticker 不会因为 `handleCheckDueReminders` 重建而叠加；
+   * - 30s 冷却与幂等 ack 全在 `handleCheckDueReminders` / `runDueReminderPass` 里，
+   *   tick 与「变可见」重复触发同一个 pass 不会重复响铃。
+   */
+  const dueReminderTickRef = useRef<() => void>(() => undefined);
+  dueReminderTickRef.current = () => void handleCheckDueReminders();
+
   useEffect(() => {
     if (loading) return;
+    const ticker = createReminderTicker({ onTick: () => dueReminderTickRef.current() });
+    ticker.setVisible(document.visibilityState === 'visible');
     void handleCheckDueReminders();
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void handleCheckDueReminders();
+      const visible = document.visibilityState === 'visible';
+      ticker.setVisible(visible);
+      if (visible) void handleCheckDueReminders();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      ticker.stop();
+    };
   }, [loading, handleCheckDueReminders]);
 
   /**
