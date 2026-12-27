@@ -13,6 +13,7 @@ import {
   Layers,
   Link2,
   Camera,
+  Plus,
 } from 'lucide-react';
 import type { BlobRecord, Modality } from '@shiguang/core';
 import { fileToBlobRecord, sha256Hex } from '../utils/crypto';
@@ -270,6 +271,7 @@ export function CaptureComposer({
   // 固定 id 会重复并把 `<label htmlFor>` 绑到 DOM 中首个（可能是 hidden 的）实例。
   // useId 保证每个实例唯一，label 关联不再错乱。
   const inputId = useId();
+  const addMenuId = useId();
   /** `@` 弹层键盘提示行的 id（P2-7 ⑨）：textarea `aria-describedby` 指向它。 */
   const mentionHintId = useId();
   // All internal text updates also notify a controlled parent (search scope).
@@ -348,6 +350,8 @@ export function CaptureComposer({
   const [transcribing, setTranscribing] = useState(false);
   const [liveTranscript, setLiveTranscript] = useState('');
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement>(null);
   const [cameraModal, setCameraModal] = useState<{ open: boolean; mode: 'photo' | 'video' }>({
     open: false,
     mode: 'photo',
@@ -948,6 +952,23 @@ export function CaptureComposer({
           ? 44
           : 20;
 
+  // 手机「+」附件菜单：点外部 / Esc 关闭（不抢 textarea 焦点）。
+  useEffect(() => {
+    if (!addMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!addMenuRef.current?.contains(event.target as Node)) setAddMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAddMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [addMenuOpen]);
+
   return (
     <div
       className="sg-composer-stack flex flex-col"
@@ -1431,13 +1452,96 @@ export function CaptureComposer({
                 {scopeControl}
               </div>
             )}
+            {/* 手机端：拍摄 / 音频 / 文件收进一个 44×44「+」菜单，工具栏保持单行不挤压输入框。 */}
+            <div ref={addMenuRef} className="relative shrink-0 md:hidden">
+              {recording && recordMode === 'attach' ? (
+                <button
+                  type="button"
+                  onClick={stopRecording}
+                  aria-label="停止录音"
+                  title="点击停止并添加录音"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-red-600 px-2.5 py-2 text-xs font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap tabular-nums"
+                >
+                  <MiniWaveform />
+                  <span>{formatTimer(recordSeconds)}</span>
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    data-mobile-add
+                    aria-label="添加附件"
+                    title="添加附件"
+                    aria-haspopup="menu"
+                    aria-expanded={addMenuOpen}
+                    aria-controls={addMenuId}
+                    disabled={transcribing}
+                    onClick={() => setAddMenuOpen((open) => !open)}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                  {addMenuOpen && (
+                    <div
+                      id={addMenuId}
+                      data-mobile-add-menu
+                      role="menu"
+                      aria-label="添加附件"
+                      className="absolute bottom-full left-0 z-50 mb-2 w-44 rounded-lg border border-line bg-surface p-1"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-mobile-add-item="camera"
+                        disabled={recording || transcribing}
+                        onClick={() => {
+                          setAddMenuOpen(false);
+                          setCameraModal({ open: true, mode: 'photo' });
+                        }}
+                        className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>拍摄</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-mobile-add-item="audio"
+                        disabled={recording || transcribing}
+                        onClick={() => {
+                          setAddMenuOpen(false);
+                          void startRecording('attach');
+                        }}
+                        className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <AudioLines className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>音频</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-mobile-add-item="file"
+                        onClick={() => {
+                          setAddMenuOpen(false);
+                          fileInputRef.current?.click();
+                        }}
+                        className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                      >
+                        <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>文件</span>
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
             {/* 1. 拍摄: 仅用于实时拍照与拍视频 */}
             <button
               type="button"
               disabled={recording || transcribing}
               onClick={() => setCameraModal({ open: true, mode: 'photo' })}
               title="拍照或拍视频"
-              className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+              className="hidden md:inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
             >
               <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
               <span>拍摄</span>
@@ -1450,7 +1554,7 @@ export function CaptureComposer({
                 onClick={stopRecording}
                 aria-label="停止录音"
                 title="点击停止并添加录音"
-                className="inline-flex min-h-11 sm:min-h-0 items-center gap-1.5 rounded-lg bg-red-600 px-2 sm:px-2.5 py-2 text-xs font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
+                className="hidden md:inline-flex min-h-11 sm:min-h-0 items-center gap-1.5 rounded-lg bg-red-600 px-2 sm:px-2.5 py-2 text-xs font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
               >
                 <MiniWaveform />
                 <span>{formatTimer(recordSeconds)}</span>
@@ -1461,7 +1565,7 @@ export function CaptureComposer({
                 disabled={recording || transcribing}
                 onClick={() => void startRecording('attach')}
                 title="点击开始录音"
-                className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
               >
                 <AudioLines className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
                 <span>音频</span>
@@ -1479,7 +1583,7 @@ export function CaptureComposer({
               onDragLeave={() => setButtonDropTarget((cur) => (cur === 'file' ? null : cur))}
               onDrop={(e) => void handleDropPayload(e, 'file')}
               title="上传图片、视频、录音、办公文档"
-              className={`inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`hidden md:inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 buttonDropTarget === 'file'
                   ? 'bg-accent-soft text-accent'
                   : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'

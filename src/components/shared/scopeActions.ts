@@ -862,13 +862,21 @@ export function parseTriageMessageLines(message: string): TriageLineMessageResul
  * Placeholder copy for the bottom ScopeComposer: names the locked scope and
  * advertises the AI capability; attachment count tweaks the prompt.
  */
+export const MOBILE_SCOPE_PLACEHOLDER = '说点什么，AI 帮你处理';
+
 export function buildScopePlaceholder(input: {
   kind: 'type' | 'object';
   specLabel: string;
   lockedLabel: string;
   attachmentCount?: number;
+  /** 手机端短占位（≤20 字），桌面端保持完整说明。 */
+  mobile?: boolean;
 }): string {
   const count = input.attachmentCount ?? 0;
+  if (input.mobile) {
+    if (count > 0) return `说明怎么处理这 ${count} 个附件`;
+    return MOBILE_SCOPE_PLACEHOLDER;
+  }
   if (input.kind === 'type') {
     if (count > 0) {
       return `描述要如何处理这 ${count} 个附件，AI 会识别内容并写入${input.specLabel}…`;
