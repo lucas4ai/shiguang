@@ -118,7 +118,7 @@ export function ArticleInfoPanel({
             文章目录
           </p>
           <div className="flex items-center gap-1">
-            <span className="text-[10px] tabular-nums text-ink-muted">{headings.length} 节</span>
+            <span className="text-[11px] tabular-nums text-ink-muted">{headings.length} 节</span>
             <button
               type="button"
               onClick={onClose}
@@ -170,8 +170,8 @@ export function ArticleInfoPanel({
           <details className="group border-t border-line px-4 py-3 text-[11px]">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
               <span className="font-medium">基础信息</span>
-              <span className="text-[10px] group-open:hidden">展开</span>
-              <span className="hidden text-[10px] group-open:inline">收起</span>
+              <span className="text-[11px] group-open:hidden">展开</span>
+              <span className="hidden text-[11px] group-open:inline">收起</span>
             </summary>
             <dl className="mt-2 divide-y divide-line/60">
               <InfoRow label="分类">

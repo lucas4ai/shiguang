@@ -99,19 +99,19 @@ export function HistoryView({
   };
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="text-[18px] font-semibold tracking-tight text-ink sm:text-[19px]">输入血缘与操作留痕</h2>
-          <p className="text-[13px] text-ink-secondary sm:text-sm">
-            所有输入、AI 分流、字段补丁与检索动作统一留痕；原始输入只增不改，留痕不进倒排索引但可基于记录查找。
+    <div className="min-w-0 space-y-2 sm:space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3" data-chrome>
+        <div className="space-y-0.5">
+          <h2 className="text-[18px] font-semibold tracking-tight text-ink sm:text-[20px]" title="所有输入、AI 分流、字段补丁与检索动作统一留痕；原始输入只增不改，留痕不进倒排索引但可基于记录查找。">输入血缘与操作留痕</h2>
+          <p className="text-[12px] text-ink-secondary">
+            输入、分流与操作统一留痕。
           </p>
         </div>
         {tab === 'oplog' && (
           <button
             type="button"
             onClick={handleSnapshot}
-            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex h-11 sm:h-9 items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
           >
             <Camera className="w-3.5 h-3.5" />
             写入压缩快照
@@ -122,7 +122,7 @@ export function HistoryView({
             type="button"
             data-history-ai-debug-link
             onClick={onOpenAiDebugLogs}
-            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex h-11 sm:h-9 items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
             AI 调试日志（含反馈）

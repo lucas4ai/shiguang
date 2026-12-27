@@ -55,7 +55,7 @@ export function MermaidBlock({ code }: MermaidBlockProps) {
 
   return (
     <div className="overflow-hidden rounded-xl border border-line/80 bg-surface-muted/30">
-      <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5 text-[10px] text-ink-muted">
+      <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5 text-[11px] text-ink-muted">
         <span className="inline-flex items-center gap-1.5 font-medium">
           <GitBranch className="w-3 h-3" />
           流程图

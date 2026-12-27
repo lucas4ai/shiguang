@@ -323,13 +323,10 @@ export function SettingsView({
   };
 
   return (
-    <div className="space-y-4 sm:space-y-8 max-w-4xl">
-      <div className="space-y-1">
-        <h2 className="text-[18px] font-semibold tracking-tight text-ink sm:text-[19px]">设置</h2>
-        <p className="text-[13px] text-ink-secondary sm:text-sm">
-          三组：数据（导出 / 导入 · 主题 · 软删恢复）· 自动化（每日结算 · 提醒）· 高级（折叠）。
-          日常只需要第一组，其余默认收起。
-        </p>
+    <div className="space-y-3 sm:space-y-5 max-w-4xl">
+      <div className="space-y-0.5" data-chrome>
+        <h2 className="text-[18px] font-semibold tracking-tight text-ink sm:text-[20px]" title="数据（导出 / 导入 · 主题 · 软删恢复）· 自动化（每日结算 · 提醒）· 高级（折叠）。日常只需要第一组，其余默认收起。">设置</h2>
+        <p className="text-[12px] text-ink-secondary">数据 · 自动化 · 高级，日常只需第一组。</p>
       </div>
 
       {feedback && (
@@ -346,19 +343,16 @@ export function SettingsView({
       {/* ============================ 组一：数据 ============================
           导出 / 导入 · 主题 · 软删恢复（+ 数据健康与检索开关，都是「本地数据」范畴）。
           只删「预留未实现 / 零使用」的项，已实现功能一律保留（只是搬进这一组）。 */}
-      <section className="space-y-3" data-settings-group="data">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
-          <h3 className="text-sm font-semibold tracking-wide text-ink">数据</h3>
-          <p className="text-[11px] text-ink-muted">
-            导出 / 导入 · 主题 · 软删除恢复 · 本地存储与健康 · 语义召回
-          </p>
+      <section className="space-y-2.5" data-settings-group="data">
+        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
+          <h3 className="text-[14px] font-semibold tracking-wide text-ink">数据</h3>
         </div>
 
         {/* Data sovereignty & Export */}
-        <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4">
+        <section className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
-              <h3 className="text-base font-semibold text-ink">本地存储与无损导出</h3>
+              <h3 className="text-[14px] font-semibold text-ink">本地存储与无损导出</h3>
               <p className="text-xs text-ink-muted tabular-nums">
                 当前数据目录（服务端）：{stats.objects} 个对象 · {stats.rawEntries} 条原始输入 · {stats.blobs} 个内容寻址附件 · {stats.ops} 条 OpLog
               </p>
@@ -469,12 +463,12 @@ export function SettingsView({
         {/* 本地存储与健康（P0-9）：一次接入清掉 E4（漂移自愈指标）/ E5（重建中）/ E7（BlobStore）。
             服务端 `/api/repo/health` 是权威读者；前端只展示，不在本地推断一致性。 */}
         <section
-          className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4"
+          className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-3"
           data-repo-health
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
-              <h3 className="text-base font-semibold text-ink">本地存储与健康</h3>
+              <h3 className="text-[14px] font-semibold text-ink">本地存储与健康</h3>
               <p className="text-xs text-ink-muted leading-relaxed">
                 数据落在服务端数据目录（<code className="font-mono">SHIGUANG_DATA_DIR</code>），
                 检索派生索引（search_docs / 倒排 / 文档分词）由服务端维护与自愈。
@@ -576,9 +570,9 @@ export function SettingsView({
           </p>
         </section>
 
-        <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-3">
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold text-ink">检索与语义召回（实验）</h3>
+        <section className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-3">
+          <div className="space-y-0.5">
+            <h3 className="text-[14px] font-semibold text-ink">检索与语义召回（实验）</h3>
             <p className="text-xs text-ink-muted leading-relaxed">
               默认仅启用中文 bigram 倒排 + 字段加权检索。开启后追加语义召回（余弦
               top-K + RRF 融合），文档向量按需懒建并缓存于服务端数据目录（`embeddings` 集合），仅对
@@ -606,10 +600,9 @@ export function SettingsView({
       {/* ============================ 组二：自动化 ============================
           每日结算开关 + 上次摘要 · 提醒说明。都是「不用你点、系统自己该做的事」，
           这一组不做配置面板细分，只放开关和状态。 */}
-      <section className="space-y-3" data-settings-group="automation">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
-          <h3 className="text-sm font-semibold tracking-wide text-ink">自动化</h3>
-          <p className="text-[11px] text-ink-muted">每日结算开关 + 上次摘要 · 到点提醒说明</p>
+      <section className="space-y-2.5" data-settings-group="automation">
+        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
+          <h3 className="text-[14px] font-semibold tracking-wide text-ink">自动化</h3>
         </div>
 
         {/* 每日结算（ADR-012）：一天一次的时间状态推进，开关 + 上次摘要 + 立即扫描。 */}
@@ -623,10 +616,10 @@ export function SettingsView({
 
         {/* 到点提醒说明：客户端 pass 已实现，有意不做后台定时器（P0-12 口径）。 */}
         <section
-          className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-2"
+          className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-2"
           data-reminder-notes
         >
-          <h3 className="text-base font-semibold text-ink">到点提醒</h3>
+          <h3 className="text-[14px] font-semibold text-ink">到点提醒</h3>
           <p className="text-xs text-ink-muted leading-relaxed max-w-2xl">
             页面开着时每分钟检查一次 <code className="font-mono">reminder_at</code>：
             到点弹一条只读提醒（可「查看」跳到对象），不会自动改对象、不会自动导航。
@@ -642,22 +635,19 @@ export function SettingsView({
       {/* ============================ 组三：高级（折叠） ============================
           自定义配方 · AI 节点 · 意图规则 · 调试日志 · 偏好 · Embedding/ASR · 检索实验。
           默认收起：日常不用看，出了问题或要调教时才展开。 */}
-      <section className="space-y-3" data-settings-group="advanced">
+      <section className="space-y-2.5" data-settings-group="advanced">
         <details className="group" data-settings-advanced>
-          <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2 select-none marker:content-none">
-            <span className="flex items-center gap-1.5 text-sm font-semibold tracking-wide text-ink">
+          <summary className="flex cursor-pointer items-center justify-between gap-2 border-b border-line pb-1.5 select-none marker:content-none">
+            <span className="flex items-center gap-1.5 text-[14px] font-semibold tracking-wide text-ink">
               <ChevronRight
                 className="h-3.5 w-3.5 text-ink-muted transition-transform group-open:rotate-90"
                 aria-hidden="true"
               />
               高级
             </span>
-            <span className="text-[11px] text-ink-muted">
-              自定义配方 · AI 节点 · 意图规则 · AI 调试日志 · 偏好学习 · Embedding/ASR · 检索实验
-            </span>
           </summary>
 
-          <div className="space-y-8 pt-5">
+          <div className="space-y-4 sm:space-y-5 pt-3">
           {/* AI 调试日志（ADR-008）：用户输入 → 系统处理 → 用户反馈 → 可导出审计。 */}
           <AiDebugLogPanel
             enabled={debugLogsEnabled}
@@ -685,9 +675,9 @@ export function SettingsView({
           />
 
           {/* AI Engine Routing（ADR-008 BYO-AI）：服务端代理转发，客户端不接触密钥。 */}
-          <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4">
+          <section className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-4">
             <div className="space-y-1">
-              <h3 className="text-base font-semibold text-ink">AI 理解引擎路由（BYO-AI）</h3>
+              <h3 className="text-[14px] font-semibold text-ink">AI 理解引擎路由（BYO-AI）</h3>
               <p className="text-xs text-ink-muted leading-relaxed">
                 服务端默认按 <code className="font-mono text-[11px]">AI_CHAT_*</code> 环境变量路由（OpenAI 兼容网关），未配置时自动回退到 Gemini；也可切换为自定义 OpenAI 兼容节点（由服务端代理转发防 CORS，客户端不接触密钥）。
               </p>
@@ -794,10 +784,10 @@ export function SettingsView({
           <IntentRulePanel rules={intentRules} onSave={onSaveIntentRules} />
 
           {/* Embedding engine routing */}
-          <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4">
+          <section className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
-                <h3 className="text-base font-semibold text-ink">Embedding 引擎适配</h3>
+                <h3 className="text-[14px] font-semibold text-ink">Embedding 引擎适配</h3>
                 <p className="text-xs text-ink-muted leading-relaxed">
                   向量化统一由服务端适配层代理，本地 WeMM-Embedding-Omni 与 Google Gemini Embedding
                   共用 <code className="font-mono text-[11px]">/api/ai/embed</code> 契约，后续新增引擎按同一接口扩展。
@@ -935,9 +925,9 @@ export function SettingsView({
           </section>
 
           {/* Speech-to-text engine (ASR) */}
-          <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4">
+          <section className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-4">
             <div className="space-y-1">
-              <h3 className="text-base font-semibold text-ink">语音转文字（ASR）</h3>
+              <h3 className="text-[14px] font-semibold text-ink">语音转文字（ASR）</h3>
               <p className="text-xs text-ink-muted leading-relaxed">
                 录音上传统一由服务端转发到 OpenAI 兼容的{' '}
                 <code className="font-mono text-[11px]">/v1/audio/transcriptions</code> 端点，本地默认
@@ -989,10 +979,10 @@ export function SettingsView({
               注意：「Blob 存储 local·s3」是 env 驱动的服务端 BlobStore（见上方健康行），
               与此处的同步通道同名异义。 */}
           <section
-            className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-2"
+            className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-2"
             data-sync-channel
           >
-            <h3 className="text-base font-semibold text-ink">多端同步（本版本未实现）</h3>
+            <h3 className="text-[14px] font-semibold text-ink">多端同步（本版本未实现）</h3>
             <p className="text-xs text-ink-muted leading-relaxed max-w-2xl">
               当前是单点部署：访问同一个服务的浏览器 / 设备共享同一份服务端数据，不需要同步通道。
               WebDAV 增量包、S3 对象存储中继、自托管中继节点均属 ADR-008 Phase 2/3，本版本没有任何
@@ -1003,7 +993,7 @@ export function SettingsView({
 
           {/* 设备标识（HLC 节点名）保留：它确实写进 SyncOp / 导出包，是真实现的字段，
               只是从「同步通道」里搬出来，不再和那堆预留选项混在一起。 */}
-          <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-2">
+          <section className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-2">
             <label
               htmlFor="device-id"
               className="text-xs font-medium text-ink-secondary"
@@ -1044,9 +1034,9 @@ export function SettingsView({
           {/* Spec Registry Browser：P2-6 收敛——raw JSON 浏览器是开发者控制台而非用户功能。
               只保留对象规范列表与一句「字段契约」说明，视图不再展开 actions / merge_rules /
               完整 JSON（设置页只留用户真正会用的东西）。 */}
-          <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-3" data-spec-browser>
+          <section className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-3" data-spec-browser>
             <div className="space-y-1">
-              <h3 className="text-base font-semibold text-ink">已注册对象规范（@shiguang/spec v1）</h3>
+              <h3 className="text-[14px] font-semibold text-ink">已注册对象规范（@shiguang/spec v1）</h3>
               <p className="text-xs text-ink-muted leading-relaxed max-w-2xl">
                 只增不减原则：未知字段原样透传，第三方或高版本未知 spec_urn 自动降级为通用只读卡片。
                 字段契约（<code className="font-mono">actions</code> /{' '}
@@ -1063,7 +1053,7 @@ export function SettingsView({
                   className="rounded-md bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-secondary"
                 >
                   {spec.title}
-                  <span className="ml-1.5 font-mono text-[10px] text-ink-muted">
+                  <span className="ml-1.5 font-mono text-[11px] text-ink-muted">
                     {spec.spec_urn.replace(/^urn:shiguang:object:/, '').replace(/:\d+$/, '')}
                   </span>
                 </li>

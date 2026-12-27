@@ -16,6 +16,8 @@ interface UnderlineTabBarProps {
   onChange: (id: string) => void;
   ariaLabel: string;
   rightSlot?: React.ReactNode;
+  /** 页头内嵌模式：无下边框、行高 44/32，和 CTA 共享一行 chrome。 */
+  inline?: boolean;
 }
 
 export function UnderlineTabBar({
@@ -24,6 +26,7 @@ export function UnderlineTabBar({
   onChange,
   ariaLabel,
   rightSlot,
+  inline = false,
 }: UnderlineTabBarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -73,12 +76,18 @@ export function UnderlineTabBar({
   };
 
   return (
-    <div className="flex min-w-0 max-w-full flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 sm:border-b sm:border-line">
+    <div
+      data-chrome
+      data-list-tabs={inline ? 'inline' : 'row'}
+      className={`flex min-w-0 max-w-full items-center justify-between gap-2 sm:gap-3 ${
+        inline ? '' : 'border-b border-line'
+      }`}
+    >
       <div
         ref={trackRef}
         role="tablist"
         aria-label={ariaLabel}
-        className="relative flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar max-w-full border-b border-line sm:border-b-0"
+        className="relative flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar max-w-full"
       >
         {items.map((item, index) => {
           const active = item.id === activeId;
@@ -95,9 +104,11 @@ export function UnderlineTabBar({
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(item.id)}
               onKeyDown={(e) => handleKeyDown(e, index)}
-              className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-[13px] font-medium whitespace-nowrap shrink-0 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-t-md disabled:cursor-not-allowed disabled:opacity-40 ${
-                active ? 'text-ink' : 'text-ink-muted hover:text-ink'
-              }`}
+              className={`relative inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40 ${
+                inline
+                  ? 'h-11 sm:h-8 px-2 sm:px-2.5 text-xs font-medium rounded-md'
+                  : 'h-11 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-[13px] font-medium rounded-t-md'
+              } ${active ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
             >
               <span className="inline-flex items-center gap-1.5">
                 {item.icon && <item.icon className="w-3.5 h-3.5 shrink-0" />}
@@ -126,7 +137,7 @@ export function UnderlineTabBar({
         />
       </div>
 
-      {rightSlot && <div className="flex w-full max-w-full items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:w-auto sm:shrink-0 sm:gap-3 sm:overflow-visible sm:pb-0">{rightSlot}</div>}
+      {rightSlot && <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">{rightSlot}</div>}
     </div>
   );
 }

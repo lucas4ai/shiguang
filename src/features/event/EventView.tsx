@@ -20,7 +20,7 @@ import {
 import {
   CountLine,
   EmptyState,
-  HeaderStrip,
+  ListTools,
   MetaChip,
   SearchInput,
   SortSelect,
@@ -29,7 +29,7 @@ import {
   StatusBadge,
   ViewSwitcher,
 } from '../../components/shared';
-import { useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY, useObjectView, type ObjectViewOption } from '../../design';
 import { TYPE_SCALE } from '../../utils/typography';
 import { dayKeyOf } from '../todo/todoDates';
 import { filterByQuery } from '../../components/shared/SearchInput';
@@ -122,7 +122,7 @@ function EventRow({
   return (
     <div
       data-object-row={obj.object_id}
-      className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-surface-muted/60"
+      className={`flex items-center gap-3 ${DENSITY.rowPadding} transition-colors hover:bg-surface-muted/60`}
     >
       <button
         type="button"
@@ -251,7 +251,7 @@ function EventDayPanelRow({
         {allDay ? '全天' : formatEventTimeRange(obj)}
       </span>
       {attendeeSummary && attendeeSummary.count > 0 && (
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] text-ink-muted tabular-nums">
+        <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] text-ink-muted tabular-nums">
           <Users className="h-2.5 w-2.5" aria-hidden="true" />
           {attendeeSummary.count}
         </span>
@@ -411,7 +411,7 @@ export default function EventView({
                 ? ` · 参与者 ${attendeeSummary?.names.join('、') ?? ''}`
                 : ''
             }`}
-            className={`flex min-w-0 w-full items-center gap-1 rounded px-1 py-0.5 text-left text-[10.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+            className={`flex min-w-0 w-full items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
               closed
                 ? 'bg-surface-muted text-ink-muted line-through'
                 : 'bg-accent-soft text-accent hover:brightness-95'
@@ -446,7 +446,7 @@ export default function EventView({
               type="button"
               onClick={() => onSelect(first)}
               title={String(first.payload?.title ?? '全天日程')}
-              className={`flex min-w-0 items-center gap-1 rounded-sm bg-accent/15 px-1 py-0.5 text-left text-[10px] font-medium text-accent transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+              className={`flex min-w-0 items-center gap-1 rounded-sm bg-accent/15 px-1 py-0.5 text-left text-[11px] font-medium text-accent transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                 spans.isStart ? 'rounded-l-md border-l-2 border-accent' : 'rounded-l-none'
               } ${spans.isEnd ? 'rounded-r-md border-r-2 border-accent' : 'rounded-r-none'}`}
             >
@@ -462,7 +462,7 @@ export default function EventView({
                 type="button"
                 onClick={() => onSelect(allDay[1])}
                 title={`${rest} 个全天日程`}
-                className="rounded px-1 text-left text-[9.5px] font-medium text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                className="rounded px-1 text-left text-[11px] font-medium text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
               >
                 全天 +{rest}
               </button>
@@ -507,7 +507,7 @@ export default function EventView({
       { key: 'past', title: '已过', items: buckets.past },
     ];
     return (
-      <div className="space-y-3 sm:space-y-5">
+      <div className={DENSITY.sectionGap}>
         {sections.map((section) =>
           section.items.length === 0 ? null : (
             <SectionGroup
@@ -542,13 +542,20 @@ export default function EventView({
     />
   );
   return (
-    <div className="space-y-3 sm:space-y-5">
+    <div className={DENSITY.sectionGap}>
       <ObjectPageHeader
         icon={CalendarDays}
         title="日程"
-        description="今天 / 即将 / 已过 · 月历"
         descriptionTitle="按时间区间管理日程与事件：今天 / 即将 / 已过分组 + 月历落格，点条目进入详情。"
-        meta={`${events.length} 条日程`}
+        views={
+          <ViewSwitcher
+            views={VIEWS}
+            activeId={viewId}
+            onChange={(id) => setViewId(id as EventViewId)}
+            ariaLabel="日程视图切换"
+            inline
+          />
+        }
         actions={
           onCreate ? (
             <button
@@ -556,7 +563,7 @@ export default function EventView({
               onClick={onCreate}
               aria-label="新建日程"
               title="新建日程"
-              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              className={DENSITY.button.primary}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建日程</span>
@@ -565,38 +572,11 @@ export default function EventView({
         }
       />
 
-      {/* P2-5：视图条移出页头 actions → 页头正下方（S2 统一槽位，读屏中页头后第一个 tablist 即视图切换）。 */}
-      <ViewSwitcher
-        views={VIEWS}
-        activeId={viewId}
-        onChange={(id) => setViewId(id as EventViewId)}
-        ariaLabel="日程视图切换"
-      />
-
-      {/* 手机首屏密度：今天 / 即将 / 已过 的计数已在下方分组标题里，摘要槽仅 ≥sm 显示。 */}
-      {events.length > 0 && (
-        <div className="hidden sm:block">
-          <HeaderStrip
-            name="event"
-            stats={[
-              {
-                label: '今天',
-                value: buckets.today.length,
-                hint: buckets.today.length > 0 ? '今天要赴约' : '今天没有日程',
-                tone: buckets.today.length > 0 ? 'accent' : 'default',
-              },
-              { label: '即将', value: buckets.upcoming.length, hint: '未来日程' },
-              { label: '已过', value: buckets.past.length, hint: '历史归档' },
-            ]}
-          />
-        </div>
-      )}
-
       {allEvents.length === 0 ? (
         <EmptyState
           icon={CalendarDays}
           title="还没有日程"
-          description="点右上 + 新建，或在下方输入框直接说「明天下午3点到5点开会」。"
+          description="点右上 + 新建或说一句话。"
           action={
             <>
               {onGoCapture && (
@@ -613,25 +593,40 @@ export default function EventView({
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CountLine total={allEvents.length} shown={events.length} unit="条日程" name="event" />
-            <div className="flex items-center gap-2">
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                ariaLabel="在日程中搜索"
-                name="event"
-                resultAnnouncement={`日程：${events.length} 条`}
-                onClear={() => setSearchQuery('')}
-              />
-              <SortSelect
-                options={EVENT_SORT_OPTIONS}
-                value={sortBy}
-                onChange={setSortBy}
-                ariaLabel="日程排序方式"
-                specUrn={SPEC_URNS.EVENT}
-              />
-            </div>
+          <div className="flex items-center justify-between gap-2">
+            <CountLine
+              total={allEvents.length}
+              shown={events.length}
+              unit="条日程"
+              extra={
+                viewId === 'list'
+                  ? `${buckets.today.length} 今天 · ${buckets.upcoming.length} 即将`
+                  : undefined
+              }
+              name="event"
+            />
+            <ListTools
+              name="event"
+              search={
+                <SearchInput
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  ariaLabel="在日程中搜索"
+                  name="event"
+                  resultAnnouncement={`日程：${events.length} 条`}
+                  onClear={() => setSearchQuery('')}
+                />
+              }
+              sort={
+                <SortSelect
+                  options={EVENT_SORT_OPTIONS}
+                  value={sortBy}
+                  onChange={setSortBy}
+                  ariaLabel="日程排序方式"
+                  specUrn={SPEC_URNS.EVENT}
+                />
+              }
+            />
           </div>
           <div key={`${animationKey}-${viewId}`} className="min-w-0">
             {viewId === 'calendar' ? renderCalendarView() : renderListView()}
@@ -670,10 +665,11 @@ function EventCalendarInner({
   });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 sm:space-y-3">
       <div
         role="tablist"
         aria-label="日历档位"
+        data-chrome
         className="inline-flex items-center gap-0.5 rounded-md border border-line p-0.5"
       >
         {(
@@ -688,7 +684,7 @@ function EventCalendarInner({
             role="tab"
             aria-selected={tier === t.id}
             onClick={() => setTier(t.id)}
-            className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+            className={`h-11 sm:h-8 rounded px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
               tier === t.id ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
             }`}
           >

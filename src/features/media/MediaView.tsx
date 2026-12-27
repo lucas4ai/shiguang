@@ -23,7 +23,7 @@ import {
 import {
   CountLine,
   EmptyState,
-  HeaderStrip,
+  ListTools,
   ObjectPageHeader,
   SearchInput,
   SectionGroup,
@@ -36,6 +36,7 @@ import { MediaTile } from '../../components/media/MediaTile';
 import { MediaDetail } from '../../components/media/MediaDetail';
 import { DetailScaffold } from '../../components/shared/DetailScaffold';
 import {
+  DENSITY,
   MOTION,
   useObjectView,
   type ObjectViewOption,
@@ -81,11 +82,11 @@ const VIEWS: readonly ObjectViewOption<MediaViewMode>[] = [
 const EMPTY_COPY = {
   all: {
     title: '还没有视觉记录',
-    hint: '去「记录」拍一张白板、票据或照片，AI 会自动识别并归档到这里。',
+    hint: '去「记录」拍一张白板或票据。',
   },
   filtered: {
     title: '没有符合筛选的媒体',
-    hint: '换一个类型筛选，或清除筛选条件查看全部。',
+    hint: '换一个类型筛选看看。',
   },
 };
 
@@ -295,78 +296,31 @@ export default function MediaView({
   };
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div className={DENSITY.sectionGap}>
       <ObjectPageHeader
         icon={ImageIcon}
         title="视觉"
-        description="白板 / 票据 / 照片回看"
         descriptionTitle="网格 / 时间线两视图浏览白板、票据、照片与音视频：按月份回看，或用类型筛选聚焦一类内容。"
-        meta={<span className="tabular-nums">{mediaList.length} 个媒体</span>}
+        views={
+          <ViewSwitcher
+            views={VIEWS}
+            activeId={viewId}
+            onChange={setViewId}
+            ariaLabel="视觉视图切换"
+            inline
+          />
+        }
         actions={
           <button
             type="button"
             onClick={onCreate}
             aria-label="新建视觉"
             title="新建视觉"
-            className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+            className={DENSITY.button.primary}
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span className="sg-page-cta-label">新建视觉</span>
           </button>
-        }
-      />
-
-      <HeaderStrip
-        name="media"
-        stats={[
-          { label: '全部媒体', value: mediaList.length, hint: `${counts.photo ?? 0} 张照片` },
-          {
-            label: '未回看',
-            value: unreviewedCount,
-            hint: unreviewedCount > 0 ? '回看一遍再归档' : '全部已回看',
-            tone: unreviewedCount > 0 ? 'accent' : 'default',
-          },
-          { label: '音视频', value: (counts.audio ?? 0) + (counts.video ?? 0), hint: '音频 + 视频' },
-        ]}
-      />
-
-      <ViewSwitcher
-        views={VIEWS}
-        activeId={viewId}
-        onChange={setViewId}
-        ariaLabel="视觉视图切换"
-        rightSlot={
-          viewId === 'timeline' ? (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-ink-muted">粒度</span>
-              <div
-                role="group"
-                aria-label="时间线粒度"
-                className="inline-flex items-center rounded-md border border-line bg-surface p-0.5"
-              >
-                {MEDIA_TIMELINE_GRANULARITIES.map((option) => {
-                  const active = granularity === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      aria-pressed={active}
-                      aria-label={`按${option.label}分组时间线`}
-                      title={`按${option.label}分组`}
-                      onClick={() => setGranularity(option.id)}
-                      className={`h-6 min-w-7 rounded px-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
-                        active
-                          ? 'bg-accent-soft text-accent'
-                          : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : undefined
         }
       />
 
@@ -376,23 +330,61 @@ export default function MediaView({
         onChange={(id) => setKindFilter(id as MediaKindFilter)}
         ariaLabel="按类型筛选视觉"
         rightSlot={
-          <div className="flex items-center gap-2">
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              ariaLabel="在视觉中搜索"
-              name="media"
-              resultAnnouncement={`视觉：${filtered.length} 个`}
-              onClear={() => setSearchQuery('')}
-            />
-            <SortSelect
-              options={MEDIA_SORT_OPTIONS}
-              value={sortBy}
-              onChange={setSortBy}
-              ariaLabel="视觉排序方式"
-              specUrn={SPEC_URNS.MEDIA}
-            />
-          </div>
+          <ListTools
+            name="media"
+            search={
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                ariaLabel="在视觉中搜索"
+                name="media"
+                resultAnnouncement={`视觉：${filtered.length} 个`}
+                onClear={() => setSearchQuery('')}
+              />
+            }
+            sort={
+              <SortSelect
+                options={MEDIA_SORT_OPTIONS}
+                value={sortBy}
+                onChange={setSortBy}
+                ariaLabel="视觉排序方式"
+                specUrn={SPEC_URNS.MEDIA}
+              />
+            }
+            extra={
+              viewId === 'timeline' ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-ink-muted">粒度</span>
+                  <div
+                    role="group"
+                    aria-label="时间线粒度"
+                    className="inline-flex items-center rounded-md border border-line bg-surface p-0.5"
+                  >
+                    {MEDIA_TIMELINE_GRANULARITIES.map((option) => {
+                      const active = granularity === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={active}
+                          aria-label={`按${option.label}分组时间线`}
+                          title={`按${option.label}分组`}
+                          onClick={() => setGranularity(option.id)}
+                          className={`h-9 min-w-10 rounded px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
+                            active
+                              ? 'bg-accent-soft text-accent'
+                              : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : undefined
+            }
+          />
         }
       />
 

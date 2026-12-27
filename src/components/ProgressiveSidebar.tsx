@@ -328,7 +328,7 @@ export function ProgressiveSidebar<T extends string>({
                   {showSection && (
                     <div className="h-7 flex items-center px-2.5">
                       {isVisuallyExpanded ? (
-                        <div className="text-[10.5px] font-semibold uppercase tracking-wider text-ink-muted/80">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted/80">
                           {item.section}
                         </div>
                       ) : (
@@ -373,7 +373,7 @@ export function ProgressiveSidebar<T extends string>({
                         <div className="flex items-center gap-1.5 shrink-0 ml-2">
                           {typeof count === 'number' && count > 0 && (
                             <span
-                              className={`rounded-full px-1.5 py-0.2 text-[10px] tabular-nums font-normal ${
+                              className={`rounded-full px-1.5 py-0.2 text-[11px] tabular-nums font-normal ${
                                 active
                                   ? 'bg-accent/15 text-accent'
                                   : 'bg-surface-muted text-ink-muted'
@@ -438,7 +438,7 @@ export function ProgressiveSidebar<T extends string>({
                             </div>
                             {typeof child.count === 'number' && child.count > 0 && (
                               <span
-                                className={`rounded-full px-1.5 py-0.2 text-[9.5px] tabular-nums ${
+                                className={`rounded-full px-1.5 py-0.2 text-[11px] tabular-nums ${
                                   childActive
                                     ? 'bg-accent/15 text-accent'
                                     : 'bg-surface-muted text-ink-muted'

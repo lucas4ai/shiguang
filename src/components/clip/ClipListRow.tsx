@@ -34,7 +34,7 @@ export function ClipListRow({ obj, onSelect }: ClipListRowProps) {
   return (
     <div
       data-object-row={obj.object_id}
-      className="group cursor-pointer px-4 py-3 transition-colors hover:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/70"
+      className="group cursor-pointer px-3 py-2.5 sm:px-4 sm:py-3 transition-colors hover:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/70"
       onClick={() => onSelect(obj)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget === e.target) {

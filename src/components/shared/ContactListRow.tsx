@@ -48,7 +48,7 @@ export function ContactListRow({ obj, nextCelebration, onSelect }: ContactListRo
           onSelect(obj);
         }
       }}
-      className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-line px-4 py-2.5 transition-colors hover:bg-surface-muted/70 focus-visible:bg-surface-muted/70 focus-visible:outline-none md:grid-cols-[minmax(96px,1.2fr)_minmax(110px,1fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_auto] md:gap-y-0"
+      className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-line px-3 py-2.5 sm:px-4 sm:py-3 transition-colors hover:bg-surface-muted/70 focus-visible:bg-surface-muted/70 focus-visible:outline-none md:grid-cols-[minmax(96px,1.2fr)_minmax(110px,1fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_auto] md:gap-y-0"
     >
       {/* 姓名（+分类次要信息折叠进 tooltip） */}
       <span className="flex min-w-0 items-center gap-2 max-md:col-start-1 max-md:row-start-1">

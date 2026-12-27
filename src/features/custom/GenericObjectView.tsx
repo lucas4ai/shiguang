@@ -4,7 +4,7 @@ import type { ShiguangObject } from '@shiguang/core';
 import {
   CountLine,
   EmptyState,
-  HeaderStrip,
+  ListTools,
   MetaChip,
   ObjectPageHeader,
   SearchInput,
@@ -15,7 +15,7 @@ import {
 } from '../../components/shared';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, type SortOption } from '../../components/shared/SortSelect';
-import { MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { buildSchemaFormModel, type SchemaField } from '../../utils/schemaForm';
 import { TYPE_SCALE } from '../../utils/typography';
 
@@ -172,24 +172,26 @@ export default function GenericObjectView({
   }, [visible, summaryField]);
 
   const facetFilters = enumFacets.length > 0 && (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-2">
       {enumFacets.map((facet) => (
-        <select
-          key={facet.key}
-          aria-label={`按${facet.label}筛选`}
-          value={facetValues[facet.key] ?? 'all'}
-          onChange={(e) =>
-            setFacetValues((prev) => ({ ...prev, [facet.key]: e.target.value }))
-          }
-          className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
-        >
-          <option value="all">全部{facet.label}</option>
-          {facet.options.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        <label key={facet.key} className="flex w-full items-center justify-between gap-2 text-xs text-ink-muted">
+          {facet.label}
+          <select
+            aria-label={`按${facet.label}筛选`}
+            value={facetValues[facet.key] ?? 'all'}
+            onChange={(e) =>
+              setFacetValues((prev) => ({ ...prev, [facet.key]: e.target.value }))
+            }
+            className="h-11 sm:h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-xs text-ink focus:border-accent focus:outline-none"
+          >
+            <option value="all">全部{facet.label}</option>
+            {facet.options.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
       ))}
       {Object.values(facetValues).some((v) => v && v !== 'all') && (
         <button
@@ -204,13 +206,20 @@ export default function GenericObjectView({
   );
 
   return (
-    <div className="space-y-3 sm:space-y-5">
+    <div className={DENSITY.sectionGap}>
       <ObjectPageHeader
         icon={Boxes}
         title={title}
-        description={specDescriptionShort ?? model.spec?.description}
-        descriptionTitle={model.spec?.description ?? '按自定义配方生成的通用对象视图，支持列表 / 表格与字段编辑。'}
-        meta={`${list.length} 条${title} · ${fields.length} 个字段`}
+        descriptionTitle={model.spec?.description ?? specDescriptionShort ?? '按自定义配方生成的通用对象视图，支持列表 / 表格与字段编辑。'}
+        views={
+          <ViewSwitcher
+            views={VIEWS}
+            activeId={viewId}
+            onChange={setViewId}
+            ariaLabel={`${title}视图切换`}
+            inline
+          />
+        }
         actions={
           onCreate ? (
             <button
@@ -218,7 +227,7 @@ export default function GenericObjectView({
               onClick={onCreate}
               aria-label={`新建${title}`}
               title={`新建${title}`}
-              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              className={DENSITY.button.primary}
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建{title}</span>
@@ -227,53 +236,51 @@ export default function GenericObjectView({
         }
       />
 
-      {/* S1.5 摘要槽：自定义配方只有计数事实（P2-5 会按字段类型补齐筛选/排序/搜索槽）。 */}
-      <HeaderStrip
-        name="custom"
-        stats={[
-          { label: `全部${title}`, value: list.length, hint: `${fields.length} 个字段` },
-          ...(summaryField && summaryTotal !== null && summaryTotal !== 0
-            ? [{ label: `${summaryField.label}合计`, value: String(summaryTotal), hint: '当前显示合计' }]
-            : []),
-        ]}
-      />
-
-      <ViewSwitcher
-        views={VIEWS}
-        activeId={viewId}
-        onChange={setViewId}
-        ariaLabel={`${title}视图切换`}
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <CountLine total={list.length} shown={facetedList.length} unit="条" name="custom" />
-        <div className="flex items-center gap-2">
-          <SearchInput
-            value={searchQuery}
-            onChange={setSearchQuery}
-            ariaLabel={`在${title}中搜索`}
-            name="custom"
-            resultAnnouncement={`${title}：${visible.length} 条`}
-            onClear={() => setSearchQuery('')}
-          />
-          <SortSelect
-            options={sortOptions}
-            value={sortBy}
-            onChange={setSortBy}
-            ariaLabel={`${title}排序方式`}
-            specUrn={specUrn}
-          />
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <CountLine
+          total={list.length}
+          shown={facetedList.length}
+          unit="条"
+          extra={
+            summaryField && summaryTotal !== null && summaryTotal !== 0 ? (
+              <span>
+                {summaryField.label}合计 {summaryTotal}
+              </span>
+            ) : undefined
+          }
+          name="custom"
+        />
+        <ListTools
+          name="custom"
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel={`在${title}中搜索`}
+              name="custom"
+              resultAnnouncement={`${title}：${visible.length} 条`}
+              onClear={() => setSearchQuery('')}
+            />
+          }
+          sort={
+            <SortSelect
+              options={sortOptions}
+              value={sortBy}
+              onChange={setSortBy}
+              ariaLabel={`${title}排序方式`}
+              specUrn={specUrn}
+            />
+          }
+          extra={facetFilters || undefined}
+        />
       </div>
-
-      {facetFilters}
 
       <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {list.length === 0 ? (
           <EmptyState
             icon={Boxes}
             title={`还没有${title}`}
-            description={`点击「新建${title}」或在底部输入框输入名称回车，即可创建第一条${title}。`}
+            description={`点「新建${title}」或说一句话。`}
             action={
               <>
                 {onGoCapture && (

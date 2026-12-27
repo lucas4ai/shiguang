@@ -6,7 +6,7 @@ export interface HeaderStripStat {
   label: string;
   /** 主值（金额 / 计数），等宽数字。 */
   value: React.ReactNode;
-  /** 值下方的一行解释（可选，10px muted）。 */
+  /** @deprecated 信息密度 v2：hint 解释行不再渲染，保留字段仅兼容旧调用。 */
   hint?: string;
   /** 值使用强调色（逾期 / 待处理）。 */
   tone?: 'default' | 'accent' | 'danger';
@@ -75,12 +75,12 @@ export function HeaderStrip({
   const iconClass = bannerTone === 'danger' ? 'text-status-danger' : 'text-accent';
 
   return (
-    <div className="space-y-2" data-header-strip={name ?? ''}>
+    <div className="space-y-2" data-header-strip={name ?? ''} data-chrome>
       {visibleStats.length > 0 && (
         <div
           role="status"
           aria-live="polite"
-          className="grid grid-cols-3 gap-x-2 gap-y-1 rounded-lg border border-line bg-surface px-2.5 py-2 sm:gap-x-6 sm:gap-y-2 sm:px-4 sm:py-3"
+          className="grid grid-cols-3 gap-x-2 gap-y-0.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 sm:gap-x-6 sm:px-3.5 sm:py-2"
         >
           {visibleStats.map((stat) => {
             const Icon = stat.icon;
@@ -92,14 +92,11 @@ export function HeaderStrip({
                   : 'text-ink';
             return (
               <div key={stat.label} className="min-w-0 space-y-0.5">
-                <p className="flex items-center gap-1 text-[10.5px] leading-4 text-ink-muted sm:text-[11px]">
+                <p className="flex items-center gap-1 text-[11px] leading-4 text-ink-muted">
                   {Icon ? <Icon className="h-3 w-3 shrink-0" /> : null}
                   <span className="truncate">{stat.label}</span>
                 </p>
-                <p className={`truncate text-[13px] font-semibold tabular-nums sm:text-sm ${valueClass}`}>{stat.value}</p>
-                {stat.hint ? (
-                  <p className="hidden text-[10px] leading-3.5 tabular-nums text-ink-muted sm:block">{stat.hint}</p>
-                ) : null}
+                <p className={`truncate text-[13px] font-semibold leading-5 tabular-nums sm:text-sm ${valueClass}`}>{stat.value}</p>
               </div>
             );
           })}
@@ -109,7 +106,7 @@ export function HeaderStrip({
       {hasBanner && (
         <div
           role="status"
-          className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-[11.5px] leading-4 text-ink sm:px-3.5 sm:py-2.5 sm:text-xs ${bannerClass}`}
+          className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-[12px] leading-4 text-ink sm:px-3 sm:py-2 ${bannerClass}`}
         >
           {BannerIcon ? (
             <BannerIcon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${iconClass}`} aria-hidden="true" />
@@ -155,7 +152,8 @@ export function CountLine({
       role="status"
       aria-live="polite"
       data-count-line={name ?? ''}
-      className="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums text-ink-muted"
+      data-chrome
+      className="flex flex-wrap items-center justify-between gap-2 text-[11px] leading-4 tabular-nums text-ink-muted"
     >
       <span>
         共 {total} {unit} · 当前显示 {shown} {unit}

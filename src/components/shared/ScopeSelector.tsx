@@ -126,7 +126,7 @@ export function ScopeSelector({
               );
             })}
           </div>
-          <p className="px-2 pt-1.5 text-[10px] leading-4 text-ink-muted">
+          <p className="px-2 pt-1.5 text-[11px] leading-4 text-ink-muted">
             不选即代表全部对象；输入将针对所选范围处理。
           </p>
         </div>

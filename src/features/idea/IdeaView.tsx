@@ -16,14 +16,14 @@ import { IdeaListRow } from '../../components/idea/IdeaListRow';
 import {
   CountLine,
   EmptyState,
-  HeaderStrip,
+  ListTools,
   ObjectPageHeader,
   SearchInput,
   SortSelect,
   ViewSwitcher,
 } from '../../components/shared';
 import { filterByQuery } from '../../components/shared/SearchInput';
-import { useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY, useObjectView, type ObjectViewOption } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
 import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
 
@@ -214,7 +214,7 @@ export default function IdeaView({
         <EmptyState
           icon={Lightbulb}
           title="还没有灵感"
-          description="念头一闪而过时随手记下，AI 会帮你补全触发场景与下一步问题，火花也能慢慢孵化成项目。"
+          description="随手记下一个念头，慢慢孵化。"
           action={
             <>
               {onGoCapture && (
@@ -232,9 +232,8 @@ export default function IdeaView({
       ) : (
         <EmptyState
           icon={Lightbulb}
-          compact
           title={`没有「${FILTERS.find((f) => f.id === filter)?.label ?? filter}」状态的灵感`}
-          description="换个成熟度筛选看看，或去卡片流里推进一条。"
+          description="换个成熟度筛选看看。"
           action={
             <button
               type="button"
@@ -283,13 +282,22 @@ export default function IdeaView({
   };
 
   return (
-    <div className="space-y-3 sm:space-y-5">
+    <div className={DENSITY.sectionGap}>
       <ObjectPageHeader
         icon={Sparkles}
         title="灵感"
-        description="火花 → 孵化中 → 可立项"
         descriptionTitle="轻量卡片流捕捉一闪而过的念头：火花 → 孵化中 → 可立项，写下来就走，随时推进成熟度。"
-        meta={`${ideas.length} 条灵感`}
+        views={
+          !showDetail ? (
+            <ViewSwitcher
+              views={VIEWS}
+              activeId={viewId}
+              onChange={setViewId}
+              ariaLabel="灵感视图切换"
+              inline
+            />
+          ) : undefined
+        }
         actions={
           onCreate ? (
             <button
@@ -297,7 +305,7 @@ export default function IdeaView({
               onClick={onCreate}
               aria-label="新建灵感"
               title="新建灵感"
-              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              className={DENSITY.button.primary}
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建灵感</span>
@@ -322,42 +330,26 @@ export default function IdeaView({
         />
       ) : (
         <>
-          <HeaderStrip
-            name="idea"
-            stats={[
-              { label: '全部灵感', value: ideas.length, hint: '随手写、慢慢孵化' },
-              {
-                label: '待孵化',
-                value: counts.spark,
-                hint: counts.spark > 0 ? '火花还没推进' : '没有待孵化',
-                tone: counts.spark > 0 ? 'accent' : 'default',
-              },
-              { label: '可立项', value: counts.ready, hint: '可以拆成任务' },
-            ]}
-          />
-          <ViewSwitcher
-            views={VIEWS}
-            activeId={viewId}
-            onChange={setViewId}
-            ariaLabel="灵感视图切换"
-          />
           <UnderlineTabBar
             items={filterTabs}
             activeId={filter}
             onChange={(id) => setFilter(id as MaturityFilter)}
             ariaLabel="按成熟度筛选灵感"
             rightSlot={
-              <div className="flex items-center gap-3">
-                <SearchInput
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  ariaLabel="在灵感中搜索"
-                  name="idea"
-                  resultAnnouncement={`灵感：${filtered.length} 条`}
-                  onClear={() => setSearchQuery('')}
-                />
-                {sortControl}
-              </div>
+              <ListTools
+                name="idea"
+                search={
+                  <SearchInput
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    ariaLabel="在灵感中搜索"
+                    name="idea"
+                    resultAnnouncement={`灵感：${filtered.length} 条`}
+                    onClear={() => setSearchQuery('')}
+                  />
+                }
+                sort={sortControl}
+              />
             }
           />
           <CountLine

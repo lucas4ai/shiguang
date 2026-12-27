@@ -255,7 +255,7 @@ export function HomeDigestPanel({
             <section aria-labelledby="home-digest-today-title" data-home-digest-today>
               <h2
                 id="home-digest-today-title"
-                className="text-[13px] font-medium text-ink-secondary"
+                className="text-[14px] font-medium text-ink-secondary"
               >
                 今天要处理的
                 <span className="ml-1.5 text-ink-muted tabular-nums">{todayRows.length}</span>
@@ -313,7 +313,7 @@ export function HomeDigestPanel({
             <section aria-labelledby="home-digest-recent-title" data-home-digest-recent>
               <h2
                 id="home-digest-recent-title"
-                className="flex items-center gap-1.5 text-[13px] font-medium text-ink-secondary"
+                className="flex items-center gap-1.5 text-[14px] font-medium text-ink-secondary"
               >
                 <BellRing className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 刚刚替你处理好的
@@ -340,7 +340,7 @@ export function HomeDigestPanel({
               </ul>
             </section>
           )}
-          <h2 className="text-[13px] font-medium text-ink-secondary" data-home-digest-ask>
+          <h2 className="text-[14px] font-medium text-ink-secondary" data-home-digest-ask>
             你随时能问
           </h2>
         </div>

@@ -10,6 +10,8 @@ export interface ViewSwitcherProps<Id extends string = string> {
   ariaLabel: string;
   /** Optional right-aligned controls (filters, sort, view settings). */
   rightSlot?: React.ReactNode;
+  /** 页头内嵌（单行 chrome，44/32 高，无下边框）。 */
+  inline?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export function ViewSwitcher<Id extends string = string>({
   onChange,
   ariaLabel,
   rightSlot,
+  inline = false,
 }: ViewSwitcherProps<Id>) {
   const items = views.map((view) => ({
     id: view.id,
@@ -39,6 +42,7 @@ export function ViewSwitcher<Id extends string = string>({
       onChange={(id) => onChange(id as Id)}
       ariaLabel={ariaLabel}
       rightSlot={rightSlot}
+      inline={inline}
     />
   );
 }

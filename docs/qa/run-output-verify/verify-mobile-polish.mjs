@@ -144,7 +144,7 @@ async function auditMobilePage(page, viewport, id) {
       const pageTitle = header?.querySelector('[data-page-title]') || visibleAll('[data-page-title]')[0] || null;
       const pageDesc = header?.querySelector('[data-page-desc]') || null;
       const meta = header?.querySelector('[data-page-meta]') || null;
-      const cta = header?.querySelector('button') || null;
+      const cta = header?.querySelector('.sg-page-cta') || null;
       const ctaLabel = cta?.querySelector('.sg-page-cta-label') || null;
       const strip = visibleAll('[data-header-strip]')[0] || null;
       // 可见文本节点最大字号（排除 aria-hidden 装饰）
@@ -168,7 +168,9 @@ async function auditMobilePage(page, viewport, id) {
       const maxFont = textNodes.length ? Math.max(...textNodes.map((n) => n.fs)) : 0;
 
       // 手机端所有可见 main 按钮触摸目标 ≥ 44（几何排除紧凑复选框）
+      // 信息密度 v2：composer chips / 工具栏图标视觉 32px，靠伪元素扩展 44px 热区（单独断言）
       const smallButtons = visibleAll('main button')
+        .filter((b) => !b.closest('.sg-composer-suggestions') && !b.closest('.sg-reveal-toolbar'))
         .filter((b) => !b.classList.contains('sg-todo-check') && !b.classList.contains('sg-card-check'))
         .filter((b) => b.getBoundingClientRect().height < 44 - 0.5)
         .map((b) => ({ text: (b.textContent || '').trim().slice(0, 12), h: Math.round(b.getBoundingClientRect().height) }));
@@ -272,7 +274,7 @@ async function auditMobilePage(page, viewport, id) {
       data.header.h <= 56 &&
         data.header.titleFs <= 20.5 &&
         data.header.titleFs >= 17 &&
-        data.header.descDisplay === 'none' &&
+        (data.header.descDisplay === 'none' || data.header.descDisplay === 'absent') &&
         (data.header.metaFs == null || (data.header.metaFs >= 10.5 && data.header.metaFs <= 12.5)) &&
         ctaOk,
       JSON.stringify(data.header)
@@ -398,7 +400,7 @@ async function auditEmptyState(width, height) {
       const card = visibleAll('[role="status"]').find((el) => el.className.includes('border-dashed')) || null;
       const buttons = card ? Array.from(card.querySelectorAll('button')) : [];
       const header = visibleAll('[data-page-header]')[0] || null;
-      const headerBtn = header?.querySelector('button') || null;
+      const headerBtn = header?.querySelector('.sg-page-cta') || null;
       const overflow =
         document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 ||
         document.body.scrollWidth > document.body.clientWidth + 1;
@@ -461,11 +463,32 @@ async function auditComposerMobile(width, height) {
             (b) => b.getClientRects().length > 0 && b.getAttribute('data-mobile-add') == null
           )
         : [];
+      const hit44 = (el) => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        return [-20, 20].every((dy) => {
+          const hit = document.elementFromPoint(x, y + dy);
+          return hit === el || el.contains(hit);
+        });
+      };
+      const chip = visibleAll('[data-composer-suggestions] button')[0];
       return {
         placeholder,
         len: placeholder.length,
         plus: plus
-          ? { w: Math.round(plus.getBoundingClientRect().width), h: Math.round(plus.getBoundingClientRect().height) }
+          ? {
+              w: Math.round(plus.getBoundingClientRect().width),
+              h: Math.round(plus.getBoundingClientRect().height),
+              hit44: hit44(plus),
+            }
+          : null,
+        chip: chip
+          ? {
+              h: Math.round(chip.getBoundingClientRect().height),
+              hit44: hit44(chip),
+            }
           : null,
         desktopVisible: desktopBtns.length,
         chips: (() => {
@@ -480,8 +503,18 @@ async function auditComposerMobile(width, height) {
   );
   check(
     viewport,
-    'composer 手机短占位（≤20 字）+ 单行 chips + 「+」44×44（桌面三按钮在手机隐藏）',
-    info.len > 0 && info.len <= 20 && info.plus?.w >= 44 && info.plus?.h >= 44 && info.desktopVisible === 0 && info.chips?.flexWrap === 'nowrap' && info.chips?.ox === 'auto',
+    'composer 手机短占位（≤20 字）+ 单行 chips 视觉 28-32px / 热区 44 + 「+」视觉 32 / 热区 44',
+    info.len > 0 &&
+      info.len <= 20 &&
+      info.plus?.w >= 32 &&
+      info.plus?.h >= 32 &&
+      info.plus?.hit44 &&
+      info.chip?.h >= 28 &&
+      info.chip?.h <= 32 &&
+      info.chip?.hit44 &&
+      info.desktopVisible === 0 &&
+      info.chips?.flexWrap === 'nowrap' &&
+      info.chips?.ox === 'auto',
     JSON.stringify(info)
   );
   await page.evaluate(() => document.querySelector('[data-mobile-add]')?.click());
@@ -613,7 +646,20 @@ async function auditMobileKeyboard() {
             }
           : null,
         toolbar: r(toolbar),
-        plus: plus ? r(plus) : null,
+        plus: plus
+          ? {
+              ...r(plus),
+              hit44: (() => {
+                const rect = plus.getBoundingClientRect();
+                const x = rect.left + rect.width / 2;
+                const y = rect.top + rect.height / 2;
+                return [-20, 20].every((dy) => {
+                  const hit = document.elementFromPoint(x, y + dy);
+                  return hit === plus || plus.contains(hit);
+                });
+              })(),
+            }
+          : null,
         overflowEls,
       };
     },
@@ -655,8 +701,9 @@ async function auditMobileKeyboard() {
       kb.chipsDisplay === 'none' &&
       kb.toolbar &&
       kb.toolbar.h <= 60 &&
-      kb.plus?.w >= 44 &&
-      kb.plus?.h >= 44,
+      kb.plus?.w >= 32 &&
+      kb.plus?.h >= 32 &&
+      kb.plus?.hit44,
     JSON.stringify({ scope: kb.scope, shellC: kb.shellC, ta: kb.ta, taPlaceholder: kb.taPlaceholder, chipsDisplay: kb.chipsDisplay, toolbar: kb.toolbar, plus: kb.plus, tabbar: kb.tabbar })
   );
   check(
@@ -763,7 +810,7 @@ async function auditDesktop(width, height) {
         const header = visibleAll('[data-page-header]')[0];
         const desc = header?.querySelector('[data-page-desc]');
         const h2 = header?.querySelector('[data-page-title]');
-        const cta = header?.querySelector('button');
+        const cta = header?.querySelector('.sg-page-cta');
         const label = cta?.querySelector('.sg-page-cta-label');
         const shell = visibleAll('.sg-composer-shell').pop();
         const ta = visibleAll('textarea').pop();
@@ -792,9 +839,9 @@ async function auditDesktop(width, height) {
     );
     check(
       viewport,
-      '桌面日程页无回归：描述可见 / 标题 19px / CTA 带文字 / 长占位 / 桌面附件按钮保留',
+      '桌面日程页无回归：说明归零 / 标题 18-20px / CTA 带文字 / 长占位 / 桌面附件按钮保留',
       !event.overflow &&
-        event.descDisplay !== 'none' &&
+        (event.descDisplay === 'absent' || event.descDisplay === 'none') &&
         event.titleFs >= 18.5 &&
         event.titleFs <= 20.5 &&
         event.cta &&

@@ -180,11 +180,22 @@ async function auditComposer(page) {
       const send = visibleAll('button[aria-label="发送"]').pop();
       const mic = visibleAll('button[aria-label="语音转文字"], button[aria-label="正在转文字"]').pop();
       const box = (el) => (el ? (({ width, height }) => ({ w: Math.round(width), h: Math.round(height) }))(el.getBoundingClientRect()) : null);
+      // 信息密度 v2：手机发送 / 语音视觉 32px，靠 ::after 扩展 ≥44px 触摸命中区。
+      const hit44 = (el) => {
+        if (!el) return false;
+        const b = el.getBoundingClientRect();
+        const x = b.left + b.width / 2;
+        const y = b.top + b.height / 2;
+        return [-20, 20].every((dy) => {
+          const hit = document.elementFromPoint(x, y + dy);
+          return hit === el || el.contains(hit);
+        });
+      };
       const modal = visibleAll('[data-object-meta-drawer], [data-doc-preview-modal], [data-trash-confirm-sheet]');
       return {
         shell: { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), w: Math.round(r.width) },
-        send: box(send),
-        mic: box(mic),
+        send: send ? { ...box(send), hit44: hit44(send) } : null,
+        mic: mic ? { ...box(mic), hit44: hit44(mic) } : null,
         viewportH: window.innerHeight,
         modalCount: modal.length,
       };
@@ -318,7 +329,17 @@ async function auditViewport(width, height, label) {
         comp.shell.bottom >= (shell.tabbarRect?.top ?? height) - 120,
       `composerBottom=${comp.shell.bottom} tabbarTop=${shell.tabbarRect?.top}`
     );
-    check(label, '发送/语音按钮 ≥44×44', comp.send?.w >= 44 && comp.send?.h >= 44 && comp.mic?.w >= 44 && comp.mic?.h >= 44, `send=${JSON.stringify(comp.send)} mic=${JSON.stringify(comp.mic)}`);
+    check(
+      label,
+      '发送/语音按钮视觉 32px、触摸命中区 ≥44',
+      comp.send?.w >= 32 &&
+        comp.send?.h >= 32 &&
+        comp.send?.hit44 &&
+        comp.mic?.w >= 32 &&
+        comp.mic?.h >= 32 &&
+        comp.mic?.hit44,
+      `send=${JSON.stringify(comp.send)} mic=${JSON.stringify(comp.mic)}`
+    );
   }
 
   // 3. todo list
@@ -649,7 +670,9 @@ async function auditViewport(width, height, label) {
         const { visibleAll } = new Function(`${visibleSrc}; return { visibleAll };`)();
         const controls = visibleAll('main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), main select, main textarea');
         const fontSizes = controls.map((el) => parseFloat(getComputedStyle(el).fontSize)).filter((n) => Number.isFinite(n));
-        const smallButtons = visibleAll('main button').filter((b) => b.getBoundingClientRect().height < 44).length;
+        const smallButtons = visibleAll('main button')
+          .filter((b) => !b.closest('.sg-composer-shell') && !b.closest('.sg-composer-suggestions'))
+          .filter((b) => b.getBoundingClientRect().height < 44).length;
         return {
           controls: controls.length,
           minFont: fontSizes.length ? Math.min(...fontSizes) : null,

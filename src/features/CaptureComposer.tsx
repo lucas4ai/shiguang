@@ -979,7 +979,7 @@ export function CaptureComposer({
           data-composer-suggestions="true"
           role="group"
           aria-label="快捷指令推荐"
-          className={`sg-composer-suggestions mb-1.5 flex flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden px-1.5 no-scrollbar sm:px-2 ${
+          className={`sg-composer-suggestions mb-0.5 flex flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden px-1.5 no-scrollbar sm:px-2 ${
             isBottom ? 'sm:flex-nowrap sm:overflow-x-auto sm:overflow-y-hidden' : 'sm:flex-wrap sm:overflow-visible'
           }`}
         >
@@ -996,7 +996,7 @@ export function CaptureComposer({
                 e.preventDefault();
               }}
               onClick={() => applySuggestion(item.template)}
-              className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface/90 px-2.5 sm:px-2.5 min-h-11 sm:min-h-0 sm:py-1 py-1.5 sm:text-[11px] text-xs font-medium text-ink-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+              className="inline-flex h-8 sm:h-auto shrink-0 items-center rounded-full border border-line bg-surface/90 px-2 sm:px-2.5 sm:py-1 text-[12px] sm:text-[11px] font-medium text-ink-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
             >
               {item.label}
             </button>
@@ -1208,7 +1208,7 @@ export function CaptureComposer({
                     <span
                       data-attachment-unreadable="true"
                       title={IMAGE_UNREADABLE_LABEL}
-                      className="absolute inset-x-0 bottom-0 z-10 bg-ink/80 px-1 py-0.5 text-[10px] leading-tight text-surface text-center"
+                      className="absolute inset-x-0 bottom-0 z-10 bg-ink/80 px-1 py-0.5 text-[11px] leading-tight text-surface text-center"
                     >
                       {IMAGE_UNREADABLE_LABEL}
                     </span>
@@ -1231,7 +1231,7 @@ export function CaptureComposer({
         {/* Minimal text input with calm crossfade idle prompt + real caret spotlight & keystroke ripple */}
         <div
           className={`sg-reveal-input relative overflow-hidden ${
-            isBottom ? 'px-4 sm:px-5 pt-2 pb-1' : 'px-5 sm:px-6 pt-5 pb-2.5'
+            isBottom ? 'px-3 sm:px-5 pt-1.5 pb-0.5 sm:pt-2 sm:pb-1' : 'px-5 sm:px-6 pt-5 pb-2.5'
           }`}
         >
           <label htmlFor={inputId} className="sr-only">
@@ -1297,7 +1297,7 @@ export function CaptureComposer({
                 aria-hidden="true"
                 data-mention-layer="true"
                 className={`sg-mention-layer absolute inset-0 z-20 overflow-hidden text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
-                  isBottom ? 'py-1 text-base sm:text-sm' : 'text-base'
+                  isBottom ? 'py-0.5 sm:py-1 text-base sm:text-sm' : 'text-base'
                 }`}
               >
                 {/* 内层随 textarea 的 scrollTop 平移；外层只负责裁剪到 textarea 同高。 */}
@@ -1409,7 +1409,7 @@ export function CaptureComposer({
             }}
             placeholder={showAnimatedHint ? '' : placeholder}
             className={`sg-composer-textarea relative z-10 w-full resize-none overflow-y-auto bg-transparent leading-relaxed placeholder:text-ink-muted focus:outline-none ${
-              isBottom ? 'py-1 text-base sm:text-sm' : 'text-base'
+              isBottom ? 'py-0.5 sm:py-1 text-base sm:text-sm' : 'text-base'
             } ${showMentionLayer ? 'sg-mention-textarea' : 'text-ink'}`}
           />
           </div>
@@ -1436,8 +1436,8 @@ export function CaptureComposer({
 
         {/* Clean single-row modality & submit toolbar (fitted cleanly for 390px mobile) */}
         <div
-          className={`sg-reveal-toolbar flex min-w-0 items-center justify-between gap-1 px-2 sm:px-3.5 ${
-            isBottom ? 'pb-1.5 pt-0' : 'pb-2 sm:pb-3 pt-1'
+          className={`sg-reveal-toolbar flex min-w-0 items-center justify-between gap-1 px-1.5 sm:px-3.5 ${
+            isBottom ? 'pb-1 sm:pb-1.5 pt-0' : 'pb-1.5 sm:pb-3 pt-0.5 sm:pt-1'
           }`}
           onMouseDown={(e) => {
             // Keep textarea focus intact across toolbar clicks so the idle overlay never intercepts mouseup
@@ -1446,7 +1446,7 @@ export function CaptureComposer({
             }
           }}
         >
-          <div className="flex flex-1 min-w-0 items-center gap-0.5 overflow-x-auto no-scrollbar sm:flex-none sm:gap-1 sm:overflow-visible">
+          <div className="sg-reveal-toolbar-row flex flex-1 min-w-0 items-center gap-0.5 overflow-x-auto no-scrollbar sm:flex-none sm:gap-1 sm:overflow-visible">
             {scopeControl && (
               <div className="mr-1 pr-1.5 max-md:mr-0.5 max-md:pr-1 border-r border-line flex items-center shrink-0">
                 {scopeControl}
@@ -1477,7 +1477,7 @@ export function CaptureComposer({
                     aria-controls={addMenuId}
                     disabled={transcribing}
                     onClick={() => setAddMenuOpen((open) => !open)}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                    className="sg-composer-icon-btn inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                   >
                     <Plus className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -1622,7 +1622,7 @@ export function CaptureComposer({
                 onClick={() => void startRecording('transcribe')}
                 aria-label={transcribing ? '正在转文字' : '语音转文字'}
                 title={transcribing ? '正在转文字…' : '语音转文字'}
-                className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
+                className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
               >
                 {transcribing ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1638,7 +1638,7 @@ export function CaptureComposer({
               onClick={() => void handleSubmit()}
               aria-label={submitting ? '正在保存' : '发送'}
               aria-busy={submitting}
-              className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
+              className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

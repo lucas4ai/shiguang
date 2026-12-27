@@ -13,7 +13,7 @@ import { TaskListRow } from '../../components/task/TaskListRow';
 import {
   CountLine,
   EmptyState,
-  HeaderStrip,
+  ListTools,
   ObjectPageHeader,
   SearchInput,
   SortSelect,
@@ -22,7 +22,7 @@ import {
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { taskArtifactsOf, taskLogsOf } from '@shiguang/core';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
-import { MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { isPlainLetterKey, shouldBlockShortcut } from '../../utils/objectShortcuts';
 // Importing the module registers the task scope handlers (module-load
 // registration survives list-view unmount when ObjectWorkspace owns the detail).
@@ -215,14 +215,14 @@ export default function TaskView({
   }));
 
   const filterControls = (
-    <div className="flex items-center gap-2">
-      <label className="flex items-center gap-1.5 text-xs text-ink-muted">
+    <div className="flex flex-col gap-2">
+      <label className="flex w-full items-center justify-between gap-2 text-xs text-ink-muted">
         权限
         <select
           aria-label="按权限范围筛选任务"
           value={permissionFilter}
           onChange={(e) => setPermissionFilter(e.target.value as TaskPermissionFilter)}
-          className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+          className="h-11 sm:h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-xs text-ink focus:border-accent focus:outline-none"
         >
           {TASK_PERMISSION_FILTERS.map((f) => (
             <option key={f.id} value={f.id}>
@@ -251,7 +251,7 @@ export default function TaskView({
         <EmptyState
           icon={Cpu}
           title="还没有任务"
-          description="把 AI 执行、调研或草拟文档派给任务对象：每一步都需要权限边界，产物与日志全程可追溯。"
+          description="把要 AI 执行的活派成任务。"
           action={
             <>
               {onGoCapture && (
@@ -269,9 +269,8 @@ export default function TaskView({
       ) : (
         <EmptyState
           icon={Cpu}
-          compact
           title="没有符合当前筛选的任务"
-          description="换个状态或权限范围看看，或清除筛选条件。"
+          description="换个状态或权限筛选看看。"
           action={
             <button
               type="button"
@@ -317,13 +316,22 @@ export default function TaskView({
   };
 
   return (
-    <div ref={rootRef} className="space-y-5">
+    <div ref={rootRef} className={DENSITY.sectionGap}>
       <ObjectPageHeader
         icon={Cpu}
         title="任务"
-        description="异步执行 · 待授权可见"
         descriptionTitle="异步受控执行：状态列流转、权限边界清晰，执行产物与日志全程可追溯。"
-        meta={`${tasks.length} 个任务 · ${stateCounts.awaiting_approval} 个待授权 · V 切换列表 ⇄ 看板`}
+        views={
+          !showDetail ? (
+            <ViewSwitcher
+              views={VIEWS}
+              activeId={viewId}
+              onChange={setViewId}
+              ariaLabel="任务视图切换"
+              inline
+            />
+          ) : undefined
+        }
         actions={
           onCreate ? (
             <button
@@ -331,7 +339,7 @@ export default function TaskView({
               onClick={() => onCreate()}
               aria-label="新建任务"
               title="新建任务"
-              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              className={DENSITY.button.primary}
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建任务</span>
@@ -355,47 +363,26 @@ export default function TaskView({
         />
       ) : (
         <>
-          <HeaderStrip
-            name="task"
-            stats={[
-              { label: '全部任务', value: tasks.length, hint: `${stateCounts.completed ?? 0} 条已完成` },
-              {
-                label: '待授权',
-                value: stateCounts.awaiting_approval ?? 0,
-                hint: (stateCounts.awaiting_approval ?? 0) > 0 ? '等待人工授权' : '没有待授权',
-                tone: (stateCounts.awaiting_approval ?? 0) > 0 ? 'danger' : 'default',
-              },
-              {
-                label: '执行中',
-                value: (stateCounts.running ?? 0) + (stateCounts.queued ?? 0),
-                hint: '排队 + 执行中',
-                tone: (stateCounts.running ?? 0) > 0 ? 'accent' : 'default',
-              },
-            ]}
-          />
-          <ViewSwitcher
-            views={VIEWS}
-            activeId={viewId}
-            onChange={setViewId}
-            ariaLabel="任务视图切换"
-          />
           <UnderlineTabBar
             items={filterTabs}
             activeId={stateFilter}
             onChange={(id) => setStateFilter(id as TaskStateFilter)}
             ariaLabel="按任务状态筛选"
             rightSlot={
-              <div className="flex items-center gap-2">
-                <SearchInput
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  ariaLabel="在任务中搜索"
-                  name="task"
-                  resultAnnouncement={`任务：${filtered.length} 条`}
-                  onClear={() => setSearchQuery('')}
-                />
-                {filterControls}
-              </div>
+              <ListTools
+                name="task"
+                search={
+                  <SearchInput
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    ariaLabel="在任务中搜索"
+                    name="task"
+                    resultAnnouncement={`任务：${filtered.length} 条`}
+                    onClear={() => setSearchQuery('')}
+                  />
+                }
+                extra={filterControls}
+              />
             }
           />
           <CountLine

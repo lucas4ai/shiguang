@@ -73,9 +73,9 @@ function bodyRows(text: string): number {
 }
 
 function FieldStatus({ pending, saved, dirty }: { pending: boolean; saved: boolean; dirty: boolean }) {
-  if (pending) return <span className="text-[10px] text-ink-muted">保存中…</span>;
-  if (saved) return <span className="text-[10px] text-accent">已保存</span>;
-  if (dirty) return <span className="text-[10px] text-ink-muted">未保存</span>;
+  if (pending) return <span className="text-[11px] text-ink-muted">保存中…</span>;
+  if (saved) return <span className="text-[11px] text-accent">已保存</span>;
+  if (dirty) return <span className="text-[11px] text-ink-muted">未保存</span>;
   return null;
 }
 

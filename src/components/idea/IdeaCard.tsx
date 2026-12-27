@@ -88,7 +88,7 @@ export function IdeaCard({
       data-object-row={obj.object_id}
       className={`group break-inside-avoid cursor-pointer rounded-lg border bg-surface transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
         pinned ? 'border-accent/40 bg-accent-soft/30' : 'border-line'
-      } ${compact ? 'p-3' : 'p-4'} ${className}`}
+      } ${compact ? 'p-3' : 'p-3 sm:p-4'} ${className}`}
       onClick={() => onSelect(obj)}
       tabIndex={0}
       onKeyDown={(e) => {

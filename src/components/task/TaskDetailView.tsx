@@ -69,9 +69,9 @@ function FieldStatus({
   saved: boolean;
   dirty: boolean;
 }) {
-  if (pending) return <span className="text-[10px] text-ink-muted">保存中…</span>;
-  if (saved) return <span className="text-[10px] text-accent">已保存</span>;
-  if (dirty) return <span className="text-[10px] text-ink-muted">未保存</span>;
+  if (pending) return <span className="text-[11px] text-ink-muted">保存中…</span>;
+  if (saved) return <span className="text-[11px] text-accent">已保存</span>;
+  if (dirty) return <span className="text-[11px] text-ink-muted">未保存</span>;
   return null;
 }
 
@@ -110,7 +110,7 @@ function ArtifactRow({
         <p className={`truncate ${DESIGN_TYPE_SCALE.chip} font-medium text-ink`} title={name}>
           {name}
         </p>
-        <p className="text-[10px] text-ink-muted truncate">
+        <p className="text-[11px] text-ink-muted truncate">
           {artifact.kind || blob?.mime_type || '产物'}
           {blob?.size_bytes ? ` · ${blob.size_bytes} B` : ''}
           {artifact.blob_id && !blob ? ' · 附件缺失' : ''}

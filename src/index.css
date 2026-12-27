@@ -1610,3 +1610,57 @@
     transition: none !important;
   }
 }
+
+/* 信息密度 v2：手机端 composer / 推荐 chips 紧凑档（视觉 32px，热区仍 ≥44px）。
+   只加在文件末尾，不改键盘适配区段。 */
+@media (max-width: 767px) {
+  .sg-composer-suggestions {
+    gap: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    margin-top: -6px;
+    margin-bottom: 1px;
+  }
+  .sg-composer-suggestions button {
+    position: relative;
+    min-height: 32px !important;
+    height: 32px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .sg-composer-suggestions button::before {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+  .sg-composer-shell .sg-reveal-toolbar-row {
+    overflow: visible;
+  }
+  .sg-composer-shell .sg-reveal-toolbar button:not([role='menuitem']) {
+    position: relative;
+    min-height: 32px;
+    min-width: 32px;
+  }
+  .sg-composer-shell .sg-reveal-toolbar button:not([role='menuitem'])::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+  .sg-composer-shell[data-variant='bottom'] .sg-composer-textarea {
+    min-height: 2rem;
+  }
+}
+
+/* 信息密度 v2：列表工具弹层里的搜索 / 排序控件（只影响弹层内部）。 */
+[data-list-tools-panel] [data-search-input],
+[data-list-tools-panel] [data-search-input] input {
+  width: 100%;
+}
+@media (max-width: 767px) {
+  .sg-composer-shell .sg-reveal-toolbar .sg-composer-icon-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+}

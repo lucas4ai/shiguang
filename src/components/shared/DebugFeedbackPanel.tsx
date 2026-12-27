@@ -98,7 +98,7 @@ export function DebugFeedbackPanel({
           );
         })}
         {badge && (
-          <span className="ml-auto text-[10px] text-ink-muted" data-debug-feedback-badge>
+          <span className="ml-auto text-[11px] text-ink-muted" data-debug-feedback-badge>
             {badge.text}
           </span>
         )}
@@ -133,7 +133,7 @@ export function DebugFeedbackPanel({
         </button>
         {savedAt !== null && !saving && !saveError && (
           <span
-            className="text-[10px] text-ink-muted"
+            className="text-[11px] text-ink-muted"
             data-debug-feedback-saved
             role="status"
             aria-live="polite"
@@ -143,7 +143,7 @@ export function DebugFeedbackPanel({
         )}
         {saveError && (
           <span
-            className="text-[10px] text-red-600 dark:text-red-400"
+            className="text-[11px] text-red-600 dark:text-red-400"
             data-debug-feedback-error
             role="alert"
           >

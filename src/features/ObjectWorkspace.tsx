@@ -528,10 +528,10 @@ export function ObjectWorkspace({
           >
             {label}
             {field.required && <span className="text-red-500">*</span>}
-            <span className="font-mono text-[10px] font-normal text-ink-muted">{field.key}</span>
+            <span className="font-mono text-[11px] font-normal text-ink-muted">{field.key}</span>
             {locked && (
               <span
-                className="inline-flex items-center gap-0.5 text-[10px] font-normal text-accent"
+                className="inline-flex items-center gap-0.5 text-[11px] font-normal text-accent"
                 title="该字段已人工锁定，AI 重解析不会覆盖"
               >
                 <Lock className="w-2.5 h-2.5" />
@@ -539,7 +539,7 @@ export function ObjectWorkspace({
               </span>
             )}
           </label>
-          <div className="flex items-center gap-2 text-[10px] tabular-nums">
+          <div className="flex items-center gap-2 text-[11px] tabular-nums">
             {hint && (
               <span className="rounded border border-line px-1.5 py-0.5 font-mono text-ink-muted">
                 {hint}
@@ -1128,7 +1128,7 @@ export function ObjectWorkspace({
                           <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
                             <dt className="text-[11px] text-ink-muted">
                               {field.label}
-                              <span className="ml-1.5 font-mono text-[10px]">{field.key}</span>
+                              <span className="ml-1.5 font-mono text-[11px]">{field.key}</span>
                             </dt>
                             <dd className="min-w-0 break-words text-xs leading-relaxed text-ink-secondary">
                               {obj.field_locks[field.path]?.locked_by === 'human' ? (
@@ -1236,7 +1236,7 @@ export function ObjectWorkspace({
                     <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
                       <dt className="text-[11px] text-ink-muted">
                         {field.label}
-                        <span className="ml-1.5 font-mono text-[10px]">{field.key}</span>
+                        <span className="ml-1.5 font-mono text-[11px]">{field.key}</span>
                       </dt>
                       <dd className="min-w-0 text-xs leading-relaxed text-ink-secondary break-words">
                         {obj.field_locks[field.path]?.locked_by === 'human' ? (

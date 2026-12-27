@@ -66,7 +66,7 @@ export function CustomObjectPanel({
                 <li key={spec.spec_urn} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
                     <p className="truncate text-xs font-medium text-ink">{spec.title}</p>
-                    <p className="truncate font-mono text-[10px] text-ink-muted">
+                    <p className="truncate font-mono text-[11px] text-ink-muted">
                       {spec.spec_urn} ·{' '}
                       {Object.keys(spec.payload_schema.properties ?? {}).length} 个字段
                       {count > 0 ? ` · ${count} 条存量对象` : ''}

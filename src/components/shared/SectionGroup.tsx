@@ -45,8 +45,8 @@ export function SectionGroup({
   };
 
   return (
-    <section className={`space-y-2 ${className}`}>
-      <div className="flex items-center justify-between gap-2">
+    <section className={`space-y-1.5 ${className}`} data-chrome>
+      <div className="flex min-h-6 items-center justify-between gap-2">
         <button
           type="button"
           onClick={toggle}

@@ -439,7 +439,7 @@ export function AiDebugLogPanel({
                         <p className="truncate text-xs font-medium text-ink">
                           {summarizeDebugInput(log)}
                         </p>
-                        <p className="text-[10px] text-ink-muted tabular-nums">
+                        <p className="text-[11px] text-ink-muted tabular-nums">
                           {formatFullTime(log.created_at)} · {MODE_LABELS[log.mode] ?? log.mode} ·{' '}
                           {log.scope_label ?? SCOPE_KIND_LABELS[log.scope_kind]}
                         </p>
@@ -452,7 +452,7 @@ export function AiDebugLogPanel({
                       {badge && (
                         <span
                           data-ai-debug-log-badge
-                          className={`rounded border px-1.5 py-0.5 text-[10px] ${toneClass(badge.tone)}`}
+                          className={`rounded border px-1.5 py-0.5 text-[11px] ${toneClass(badge.tone)}`}
                         >
                           {badge.text}
                         </span>
@@ -514,8 +514,8 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
         title={`${objectId}${specLabel ? ` · ${specLabel}` : ''}`}
       >
         <span className="truncate">{label}</span>
-        {specLabel && <span className="shrink-0 text-[10px] text-ink-muted">{specLabel}</span>}
-        {!obj && <span className="shrink-0 text-[10px] text-ink-muted">（已删除/缺失）</span>}
+        {specLabel && <span className="shrink-0 text-[11px] text-ink-muted">{specLabel}</span>}
+        {!obj && <span className="shrink-0 text-[11px] text-ink-muted">（已删除/缺失）</span>}
       </button>
     );
   };
@@ -530,7 +530,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
           <p className="whitespace-pre-wrap break-words rounded-md border border-line bg-surface p-2 text-[11px] leading-relaxed text-ink">
             {log.input_text || '（空输入）'}
           </p>
-          <p className="text-[10px] text-ink-muted tabular-nums">
+          <p className="text-[11px] text-ink-muted tabular-nums">
             {SCOPE_KIND_LABELS[log.scope_kind]}
             {log.scope_label ? ` · ${log.scope_label}` : ''}
             {typeof log.attachments === 'number' ? ` · ${log.attachments} 个附件` : ''}
@@ -540,7 +540,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
               : ''}
           </p>
           {log.context?.candidates && log.context.candidates.length > 0 && (
-            <p className="text-[10px] text-ink-muted tabular-nums">
+            <p className="text-[11px] text-ink-muted tabular-nums">
               候选对象 {log.context.candidates.length} 个（
               {log.context.candidates.slice(0, 3).join(', ')}
               {log.context.candidates.length > 3 ? ' …' : ''}）
@@ -549,14 +549,14 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
           {log.context?.preference_ids && log.context.preference_ids.length > 0 && (
             <p
               data-ai-debug-log-preferences
-              className="text-[10px] text-ink-muted tabular-nums"
+              className="text-[11px] text-ink-muted tabular-nums"
             >
               本轮注入偏好 {log.context.preference_ids.length} 条（
               {log.context.preference_ids.join(', ')}）——可在设置「偏好学习」里按这些 id 追溯/停用
             </p>
           )}
           {log.user_note_at_creation && (
-            <p className="text-[10px] text-ink-secondary">
+            <p className="text-[11px] text-ink-secondary">
               提交时的说明：{log.user_note_at_creation}
             </p>
           )}
@@ -566,7 +566,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
           <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">
             ② 系统处理
           </p>
-          <p className="text-[10px] text-ink-muted tabular-nums">
+          <p className="text-[11px] text-ink-muted tabular-nums">
             {MODE_LABELS[log.mode] ?? log.mode}
             {response?.provider ? ` · ${response.provider}` : ''}
             {response?.model ? ` · ${response.model}` : ''}
@@ -579,7 +579,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
           )}
           {response?.answer && (
             <div className="rounded-md border border-line bg-surface p-2">
-              <p className="text-[10px] font-medium text-ink-muted">answer</p>
+              <p className="text-[11px] font-medium text-ink-muted">answer</p>
               <p className="whitespace-pre-wrap break-words text-[11px] leading-relaxed text-ink">
                 {response.answer}
               </p>
@@ -596,7 +596,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
           )}
           {response?.corrections && response.corrections.length > 0 && (
             <div className="rounded-md border border-amber-200 bg-amber-50 p-2 dark:border-amber-900/60 dark:bg-amber-950/40">
-              <p className="text-[10px] font-medium text-amber-700 dark:text-amber-300">
+              <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
                 corrections（客户端拒绝执行的 AI 声明）
               </p>
               <ul className="list-disc pl-4 text-[11px] text-amber-700 dark:text-amber-300">
@@ -638,7 +638,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
           </p>
           {describeFeedbackBadge(log.feedback) && (
             <span
-              className={`rounded border px-1.5 py-0.5 text-[10px] ${toneClass(
+              className={`rounded border px-1.5 py-0.5 text-[11px] ${toneClass(
                 describeFeedbackBadge(log.feedback)!.tone
               )}`}
             >
@@ -673,7 +673,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
           />
         )}
         {log.feedback?.note === REJECT_AUTO_NOTE && (
-          <p className="text-[10px] text-ink-muted">
+          <p className="text-[11px] text-ink-muted">
             这条是你在 30s 撤销窗口内点「拒绝」时自动标注的。
           </p>
         )}
@@ -685,7 +685,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
 /** 三态图例（面板底部，帮助用户理解 ok/wrong/unsure 的含义）。 */
 export function DebugVerdictLegend() {
   return (
-    <p className="text-[10px] text-ink-muted">
+    <p className="text-[11px] text-ink-muted">
       {DEBUG_VERDICT_CHOICES.map((choice) => `${choice.emoji} ${choice.label}`).join(' / ')}
       ：标记只存在本机，导出时随日志一起带给开发。
     </p>

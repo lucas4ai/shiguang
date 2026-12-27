@@ -196,7 +196,7 @@ export function ToastCard({
                       className="flex items-start gap-2 text-[13px] leading-relaxed"
                     >
                       <div className="min-w-0 flex-1 break-words">
-                        <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[10px] text-ink-secondary">
+                        <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[11px] text-ink-secondary">
                           {line.specLabel}
                         </code>{' '}
                         <span className="text-ink">{line.text}</span>
@@ -294,7 +294,7 @@ export function ToastCard({
                   role="timer"
                   aria-live="off"
                   aria-atomic="true"
-                  className="ml-auto text-[10px] text-ink-muted tabular-nums select-none"
+                  className="ml-auto text-[11px] text-ink-muted tabular-nums select-none"
                 >
                   {`剩余 ${secondsLeft}s 可拒绝`}
                 </span>

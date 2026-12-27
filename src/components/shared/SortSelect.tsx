@@ -74,7 +74,10 @@ export function SortSelect<T extends string = string>({
   const activeLabel = options.find((option) => option.value === value)?.label ?? '';
 
   return (
-    <label className="flex items-center gap-1.5 text-xs text-ink-muted" data-sort-select={specUrn ?? ''}>
+    <label
+      className="flex w-full items-center justify-between gap-2 text-xs text-ink-muted"
+      data-sort-select={specUrn ?? ''}
+    >
       <span aria-hidden="true">{label}</span>
       <select
         aria-label={ariaLabel}
@@ -86,7 +89,7 @@ export function SortSelect<T extends string = string>({
           const nextLabel = options.find((option) => option.value === next)?.label ?? '';
           setAnnouncement(`已按${nextLabel}排序`);
         }}
-        className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        className="h-11 sm:h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-xs text-ink focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
