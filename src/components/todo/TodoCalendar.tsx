@@ -6,7 +6,7 @@
  * to three chips with a `+N` overflow, past days with unclosed todos carry
  * the red dot, and selecting a day expands the day panel of compact TodoRows.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { ShiguangObject, TodoStatus } from '@shiguang/core';
 import {
   dayKeyOf,
@@ -30,6 +30,14 @@ export interface TodoCalendarProps {
   onCursorChange: (cursor: { year: number; month: number }) => void;
 }
 
+const WEEKDAY_SHORT = ['日', '一', '二', '三', '四', '五', '六'] as const;
+
+function defaultTier(): 'week' | 'month' {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+    ? 'week'
+    : 'month';
+}
+
 export function TodoCalendar({
   todos,
   onSelect,
@@ -37,6 +45,7 @@ export function TodoCalendar({
   cursor,
   onCursorChange,
 }: TodoCalendarProps) {
+  const [tier, setTier] = useState<'week' | 'month'>(defaultTier);
   // One pass over all todos → Map<dayKey, items[]>; each cell lookup is O(1).
   const dayMap = useMemo(() => {
     const map = new Map<string, ShiguangObject[]>();
@@ -143,14 +152,110 @@ export function TodoCalendar({
     [dayMap]
   );
 
+  const weekDays = useMemo(() => {
+    const now = new Date();
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(base);
+      date.setDate(base.getDate() + index);
+      const key = dayKeyOf(date);
+      return { date, key, items: dayMap.get(key) ?? [] };
+    });
+  }, [dayMap]);
+
+  const todayKey = dayKeyOf(new Date());
+
   return (
-    <Calendar
-      source={source}
-      cursor={cursor}
-      onCursorChange={onCursorChange}
-      ariaLabel="待办月历"
-      onOpenFocused={onSelect}
-    />
+    <div className="space-y-2 sm:space-y-3">
+      {/* 手机默认紧凑周视图；月历折叠在「月」档下可展开。桌面默认月历。 */}
+      <div
+        role="tablist"
+        aria-label="待办日历档位"
+        data-chrome
+        className="inline-flex items-center gap-0.5 rounded-md border border-line p-0.5"
+      >
+        {(
+          [
+            { id: 'week', label: '周' },
+            { id: 'month', label: '月' },
+          ] as const
+        ).map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            role="tab"
+            aria-selected={tier === option.id}
+            onClick={() => setTier(option.id)}
+            className={`h-11 sm:h-8 rounded px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+              tier === option.id
+                ? 'bg-accent-soft text-accent'
+                : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {tier === 'month' ? (
+        <Calendar
+          source={source}
+          cursor={cursor}
+          onCursorChange={onCursorChange}
+          ariaLabel="待办月历"
+          onOpenFocused={onSelect}
+        />
+      ) : (
+        <div data-todo-week-view className="space-y-2">
+          {weekDays.map(({ date, key, items }, index) => {
+            const label =
+              key === todayKey
+                ? '今天'
+                : index === 1
+                  ? '明天'
+                  : `周${WEEKDAY_SHORT[date.getDay()]}`;
+            const showItems = items.slice(0, 3);
+            const extra = items.length - showItems.length;
+            return (
+              <section key={key} aria-label={`${label} ${date.getMonth() + 1}月${date.getDate()}日`}>
+                <div className="mb-1 flex items-center gap-2 px-1">
+                  <h3 className={`${key === todayKey ? 'text-accent' : 'text-ink'} text-[14px] font-medium`}>
+                    {label}
+                  </h3>
+                  <span className="text-[11px] tabular-nums text-ink-muted">
+                    {date.getMonth() + 1}/{date.getDate()} · {items.length} 项
+                  </span>
+                </div>
+                {items.length === 0 ? (
+                  <p className="px-1 pb-1 text-[12px] text-ink-muted">无待办</p>
+                ) : (
+                  <div className="rounded-md border border-line bg-surface px-1 py-0.5">
+                    {showItems.map((obj, i) => (
+                      <TodoRow
+                        key={obj.object_id}
+                        obj={obj}
+                        onSelect={onSelect}
+                        onSetTodoStatus={onSetTodoStatus}
+                        compact
+                        staggerIndex={i < 6 ? i : undefined}
+                      />
+                    ))}
+                    {extra > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setTier('month')}
+                        className="w-full rounded px-2 py-1 text-left text-[11px] font-medium text-accent hover:bg-surface-muted"
+                      >
+                        还有 {extra} 项，切到月历查看
+                      </button>
+                    )}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
