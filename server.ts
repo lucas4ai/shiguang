@@ -4,11 +4,19 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createApp } from './server/ai/app';
+import { checkStartupAuth, resolveAuthConfig } from './server/ai/auth';
 import { ServerRepository, createStoreBlobRecordPort } from './server/repo/engine';
 import { PersistentStore, resolveDataDir } from './server/repo/store';
 import { createBlobStoreFromEnv } from './packages/core/src/index';
 
 dotenv.config();
+
+// F-07 启动闸：非回环 HOST 必须配置 SHIGUANG_AUTH_TOKEN，否则拒绝启动（回环默认不变）。
+const startupAuth = checkStartupAuth(process.env);
+if (!startupAuth.ok) {
+  console.error(startupAuth.message ?? '拒绝启动：认证配置缺失。');
+  process.exit(1);
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,6 +31,7 @@ const PORT =
 /**
  * 默认仅绑定本机回环地址（ADR-005 定稿 §3.1）：AI 代理持有上游密钥，
  * 不应默认暴露到局域网。部署方可用 HOST 显式覆盖（如 HOST=0.0.0.0），
+ * F-07 起非回环 HOST 必须同时配置 SHIGUANG_AUTH_TOKEN（缺失启动即退出），
  * 并配合 APP_URL 放行跨域来源。
  */
 const HOST = process.env.HOST || '127.0.0.1';
@@ -84,7 +93,11 @@ async function startServer() {
 
   app.listen(PORT, HOST, () => {
     const stats = repository.stats();
+    const auth = resolveAuthConfig(process.env);
     console.log(`Shiguang server listening on http://${HOST}:${PORT}`);
+    console.log(
+      `Shiguang auth: ${auth.enabled ? 'bearer token required' : 'disabled (loopback / no token)'}; AI rate limit ${auth.rateLimitPerMin}/min`
+    );
     console.log(
       `Shiguang data dir: ${stats.data_dir} (objects=${stats.collections.objects}, search_docs=${stats.collections.search_docs})`
     );

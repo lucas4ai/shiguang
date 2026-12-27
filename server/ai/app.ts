@@ -21,6 +21,14 @@ import { createRepoRouter } from '../repo/routes';
 import { mountClipCaptureRoutes } from '../clip/routes';
 import { mountFetchPageRoute } from './fetch-page';
 import { mountDocRoutes } from '../doc/routes';
+import {
+  SlidingWindowRateLimiter,
+  createAuthMiddleware,
+  createRateLimitMiddleware,
+  resolveAuthConfig,
+  type AuthConfig,
+  type AuthRequest,
+} from './auth';
 
 dotenv.config();
 
@@ -43,6 +51,8 @@ export type ApiErrorCode =
   | 'upstream_timeout'
   | 'upstream_error'
   | 'forbidden'
+  | 'unauthorized'
+  | 'rate_limited'
   | 'not_found'
   | 'version_conflict'
   | 'internal_error';
@@ -185,9 +195,35 @@ export interface CreateAppOptions {
    * first data-plane request so AI-only usage never touches disk.
    */
   repository?: ServerRepository;
+  /**
+   * 认证/限流配置覆盖（测试用）。缺省从 env 解析：`SHIGUANG_AUTH_TOKEN`、
+   * `SHIGUANG_AUTH_ENABLED`、`AI_RATE_LIMIT_PER_MIN`。
+   */
+  auth?: Partial<AuthConfig>;
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
+  const envAuth = resolveAuthConfig(process.env);
+  const authConfig: AuthConfig = {
+    enabled: options.auth?.enabled ?? envAuth.enabled,
+    token: options.auth?.token !== undefined ? options.auth.token.trim() : envAuth.token,
+    rateLimitPerMin:
+      options.auth?.rateLimitPerMin !== undefined && options.auth.rateLimitPerMin > 0
+        ? options.auth.rateLimitPerMin
+        : envAuth.rateLimitPerMin,
+    rateLimitWindowMs:
+      options.auth?.rateLimitWindowMs !== undefined && options.auth.rateLimitWindowMs > 0
+        ? options.auth.rateLimitWindowMs
+        : envAuth.rateLimitWindowMs,
+  };
+  // 显式传入 token 但未指定 enabled 时，按「有 token 即启用」处理（测试便利）。
+  if (options.auth?.token !== undefined && options.auth.enabled === undefined) {
+    authConfig.enabled = authConfig.token.length > 0;
+  }
+  const rateLimiter = new SlidingWindowRateLimiter(
+    authConfig.rateLimitPerMin,
+    authConfig.rateLimitWindowMs
+  );
   const app = express();
   app.use(requestLogger);
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -197,6 +233,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
     }
     next();
   });
+  // F-07：bearer token 认证（白名单仅 GET /api/health 与 /api/repo/health）+
+  // AI 路由滑动窗口限流。回环无 token 场景 authConfig.enabled=false 直接放行。
+  app.use(createAuthMiddleware(authConfig));
+  app.use(createRateLimitMiddleware(rateLimiter));
   // Body-parser limits are route-aware: metadata writes stay at 2MB, while
   // triage (inline data_url) gets 10MB and batch writes get 5MB. Raw blob
   // uploads bypass JSON entirely (see routes.ts POST /blobs/raw).
@@ -221,7 +261,13 @@ export function createApp(options: CreateAppOptions = {}): Express {
     jsonMetaParser(req, res, next);
   });
 
-  app.get('/api/health', (_req: Request, res: Response) => {
+  app.get('/api/health', (req: Request, res: Response) => {
+    const auth = (req as AuthRequest).auth;
+    if (auth?.required && !auth.authenticated) {
+      // 匿名运维探测只暴露存活状态，不暴露引擎/密钥配置。
+      res.json({ ok: true });
+      return;
+    }
     const engines = describeAIEngines();
     res.json({
       ok: true,

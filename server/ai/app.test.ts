@@ -7,7 +7,8 @@ let server: http.Server;
 let base: string;
 
 test.before(async () => {
-  server = http.createServer(createApp());
+  // 本文件只测既有 AI 契约（不测限流）；限流单独在 auth.test.ts 覆盖。
+  server = http.createServer(createApp({ auth: { rateLimitPerMin: 1000 } }));
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const addr = server.address();
   assert.ok(addr && typeof addr === 'object');
