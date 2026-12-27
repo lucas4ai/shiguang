@@ -51,9 +51,10 @@ ENV NODE_ENV=production \
 WORKDIR /app
 
 # Production dependencies only (express, dotenv, @google/genai, ...).
-# `@shiguang/core` is NOT a real package — it is a vite alias and is already
-# bundled into dist/ and server.js, so no workspace sources are needed here.
-COPY package.json pnpm-lock.yaml ./
+# pnpm-workspace.yaml must come along: it holds pnpm 12's `allowBuilds`
+# approval for @google/genai / esbuild / protobufjs build scripts — without
+# it a `pnpm install --prod --frozen-lockfile` hard-fails (ERR_PNPM_IGNORED_BUILDS).
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN corepack enable && corepack prepare pnpm@12.21.0 --activate
 RUN pnpm install --prod --frozen-lockfile
 
