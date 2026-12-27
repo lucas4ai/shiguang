@@ -176,9 +176,13 @@
   bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
+  /* 底部 Tab 栏占据 56px + 安全区：浮层 / 固定 composer 抬到它上方。 */
   .sg-toast-host {
-    bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
+  }
+  .sg-fixed-bottom {
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
   }
 }
 

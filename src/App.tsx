@@ -125,6 +125,7 @@ import {
 import { validateCustomSpecRow } from '@shiguang/core';
 import { applySpecCreationDefaults } from './utils/objectDefaults';
 import { ProgressiveSidebar, type SidebarNavItem } from './components/ProgressiveSidebar';
+import { MobileTabBar } from './components/MobileTabBar';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
 import { HomeDigestPanel } from './features/home/HomeDigestPanel';
@@ -5773,8 +5774,9 @@ export default function App() {
             <button
               type="button"
               aria-label="打开导航菜单"
+              aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden rounded-md p-2 -ml-2 text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              className="md:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-md -ml-2 text-ink-secondary hover:bg-surface-muted hover:text-ink"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -5824,7 +5826,7 @@ export default function App() {
               type="button"
               aria-label={theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'}
               onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              className="rounded-md p-2 text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -6065,6 +6067,13 @@ export default function App() {
           </main>
 
         </div>
+        <MobileTabBar
+          items={navItems}
+          activeId={view}
+          onSelect={handleNavSelect}
+          onMore={() => setMobileMenuOpen(true)}
+          moreOpen={mobileMenuOpen}
+        />
       </div>
 
       {/* Floating metadata drawer: overlays from the right without squeezing content.
