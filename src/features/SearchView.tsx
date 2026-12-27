@@ -466,7 +466,7 @@ export function SearchView({
                       setSpecFilter(FILTER_TABS[next]!.id);
                       tabRefs.current[next]?.focus();
                     }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                    className={`inline-flex min-h-6 items-center rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                       active
                         ? 'bg-accent-soft text-accent'
                         : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
@@ -489,7 +489,7 @@ export function SearchView({
                       handleQueryInput(term);
                       searchInputRef.current?.focus();
                     }}
-                    className="text-ink-secondary hover:text-accent transition-colors whitespace-nowrap"
+                    className="inline-flex min-h-6 items-center text-ink-secondary hover:text-accent transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded"
                   >
                     {term}
                   </button>
@@ -525,7 +525,7 @@ export function SearchView({
                 type="button"
                 disabled={rebuilding}
                 onClick={handleRebuild}
-                className="inline-flex items-center gap-1 text-ink-muted hover:text-ink disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex min-h-6 items-center gap-1 text-ink-muted hover:text-ink disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${rebuilding ? 'animate-spin' : ''}`}

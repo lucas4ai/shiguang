@@ -46,7 +46,7 @@ function ActionButton({
         e.stopPropagation();
         onClick();
       }}
-      className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+      className="inline-flex min-h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-ink-muted transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
     >
       <Icon className="w-3.5 h-3.5" aria-hidden="true" />
       {label}

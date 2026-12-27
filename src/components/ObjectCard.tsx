@@ -367,7 +367,7 @@ function TodoCard({
                         e.stopPropagation();
                         onToggleSubtask(obj, st.id);
                       }}
-                      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                      className={`sg-card-check relative mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                         st.done
                           ? 'border-accent bg-accent text-white dark:text-slate-950'
                           : 'border-line-strong bg-surface hover:border-accent'
@@ -604,7 +604,7 @@ function IdeaCard({ obj, onSelect, onAdvanceIdea }: ObjectCardProps) {
               e.stopPropagation();
               onAdvanceIdea?.(obj);
             }}
-            className="text-xs font-medium text-accent hover:text-accent-hover whitespace-nowrap shrink-0"
+            className="inline-flex min-h-6 items-center text-xs font-medium text-accent hover:text-accent-hover whitespace-nowrap shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             {nextLabel}
           </button>

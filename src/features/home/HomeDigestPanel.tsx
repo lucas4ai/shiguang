@@ -297,7 +297,7 @@ export function HomeDigestPanel({
                       type="button"
                       data-home-digest-action={row.action}
                       onClick={() => runAction(row)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-colors"
+                      className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-colors"
                     >
                       {row.action === 'complete' && <Check className="h-3 w-3" aria-hidden="true" />}
                       {row.action === 'pay' && <Wallet className="h-3 w-3" aria-hidden="true" />}
@@ -325,7 +325,7 @@ export function HomeDigestPanel({
                       <button
                         type="button"
                         onClick={() => onOpenObject(line.objectId!)}
-                        className="w-full truncate rounded-md px-1 py-0.5 text-left text-[13px] leading-5 text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="inline-flex min-h-6 w-full items-center truncate rounded-md px-1 py-0.5 text-left text-[13px] leading-5 text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                         aria-label={`查看「${line.text}」关联对象`}
                       >
                         · {line.text}

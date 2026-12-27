@@ -140,7 +140,7 @@ export function ActivityTimelineView({
                   type="button"
                   onClick={() => toggle(entry.id)}
                   aria-expanded={isOpen}
-                  className="flex w-full items-start gap-2.5 text-left"
+                  className="flex min-h-6 w-full items-start gap-2.5 text-left"
                 >
                   {isOpen ? (
                     <ChevronDown className="w-3.5 h-3.5 mt-0.5 text-ink-muted shrink-0" aria-hidden="true" />
@@ -174,7 +174,7 @@ export function ActivityTimelineView({
                                 key={id}
                                 type="button"
                                 onClick={() => onSelectObject(target)}
-                                className="text-accent hover:underline"
+                                className="inline-flex min-h-6 items-center rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                               >
                                 {title}
                               </button>
