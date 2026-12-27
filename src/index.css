@@ -315,6 +315,21 @@
     height: 3.5rem;
     min-height: 3.5rem;
   }
+  .sg-composer-shell[data-variant='bottom'] .sg-composer-textarea {
+    min-height: 2rem;
+  }
+  /* 快捷 chips：手机单行横向滚动（隐藏滚动条），不换行撑高；键盘弹起时收起，优先保输入与内容区。 */
+  .sg-composer-suggestions {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .sg-composer-suggestions::-webkit-scrollbar {
+    display: none;
+  }
+  html.sg-keyboard-open .sg-composer-suggestions {
+    display: none;
+  }
 
   /* 底部 Tab 栏占据 56px + 安全区：浮层 / 固定 composer 抬到它上方。 */
   .sg-toast-host {

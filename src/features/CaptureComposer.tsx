@@ -958,10 +958,8 @@ export function CaptureComposer({
           data-composer-suggestions="true"
           role="group"
           aria-label="快捷指令推荐"
-          className={`mb-1.5 flex gap-1.5 px-1.5 sm:px-2 ${
-            isBottom
-              ? 'flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-              : 'flex-wrap'
+          className={`sg-composer-suggestions mb-1.5 flex flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden px-1.5 no-scrollbar sm:px-2 ${
+            isBottom ? 'sm:flex-nowrap sm:overflow-x-auto sm:overflow-y-hidden' : 'sm:flex-wrap sm:overflow-visible'
           }`}
         >
           {suggestions.map((item) => (

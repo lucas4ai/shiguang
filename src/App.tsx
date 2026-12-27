@@ -471,6 +471,10 @@ export default function App() {
       const zoomed = typeof vv.scale === 'number' && vv.scale > 1.05;
       const height = zoomed ? window.innerHeight : vv.height;
       rootEl.style.setProperty('--app-height', `${Math.round(height)}px`);
+      // 键盘弹起（visualViewport 高度明显小于窗口）时收起非关键元素（composer chips），
+      // 让输入框与内容区保持稳定排版；Android resizes-content 场景 layout 已自然缩小，无需额外 class。
+      const keyboardOpen = !zoomed && height < window.innerHeight - 120;
+      rootEl.classList.toggle('sg-keyboard-open', keyboardOpen);
       const offsetTop =
         !zoomed && typeof vv.offsetTop === 'number' && vv.offsetTop > 0 ? Math.round(vv.offsetTop) : 0;
       if (offsetTop > 0) {
@@ -519,6 +523,7 @@ export default function App() {
       document.removeEventListener('focusout', onFocusOut);
       rootEl.style.removeProperty('--app-height');
       rootEl.style.removeProperty('--app-offset-top');
+      rootEl.classList.remove('sg-keyboard-open');
       document.body.classList.remove('sg-app-lock');
     };
   }, []);
