@@ -25,14 +25,14 @@ import { ClipDetailView } from '../../components/clip/ClipDetailView';
 import {
   CountLine,
   EmptyState,
-  HeaderStrip,
+  ListTools,
   ObjectPageHeader,
   SearchInput,
   ViewSwitcher,
 } from '../../components/shared';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
-import { MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import './scopeHandler';
 import {
   CLIP_REVIEW_FILTERS,
@@ -195,12 +195,9 @@ export default function ClipView({
       return (
         <EmptyState
           icon={BookMarked}
-          compact
           title={reviewFilter === 'unreviewed' ? '没有未回看的剪藏' : '没有已回看的剪藏'}
           description={
-            reviewFilter === 'unreviewed'
-              ? '收藏的内容都回看过了，换个筛选看看全部。'
-              : '标记一条剪藏为已回看，它就会出现在这里。'
+            reviewFilter === 'unreviewed' ? '收藏都回看完了。' : '标记回看后会出现在这里。'
           }
           action={
             <button
@@ -218,7 +215,7 @@ export default function ClipView({
       <EmptyState
         icon={BookMarked}
         title="还没有剪藏"
-        description="看到值得回看的文章或文档，把链接收藏进来；高亮摘录与离线快照帮你安静地回看。"
+        description="收藏值得回看的链接，稍后再读。"
         action={
           <>
             {onGoCapture && (
@@ -243,13 +240,22 @@ export default function ClipView({
     filtered.length === 0 ? renderEmpty() : renderCardNodes(filtered);
 
   return (
-    <div className="space-y-3 sm:space-y-5">
+    <div className={DENSITY.sectionGap}>
       <ObjectPageHeader
         icon={BookMarked}
         title="剪藏"
-        description="链接收藏 · 高亮回看"
         descriptionTitle="稍后读与回看：链接安静收藏，高亮摘录沉淀成回看节奏，站点分组一览来源。"
-        meta={<span className="tabular-nums">{clips.length} 篇剪藏</span>}
+        views={
+          !showDetail ? (
+            <ViewSwitcher
+              views={VIEWS}
+              activeId={viewId}
+              onChange={setViewId}
+              ariaLabel="剪藏视图切换"
+              inline
+            />
+          ) : undefined
+        }
         actions={
           onCreate && (
             <button
@@ -257,7 +263,7 @@ export default function ClipView({
               onClick={onCreate}
               aria-label="新建剪藏"
               title="新建剪藏"
-              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              className={DENSITY.button.primary}
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建剪藏</span>
@@ -275,50 +281,35 @@ export default function ClipView({
         />
       ) : (
         <>
-          <HeaderStrip
-            name="clip"
-            stats={[
-              { label: '全部剪藏', value: clips.length, hint: '稍后读 + 已回看' },
-              {
-                label: '未回看',
-                value: counts.unreviewed,
-                hint: counts.unreviewed > 0 ? '读一遍再标记' : '全部已回看',
-                tone: counts.unreviewed > 0 ? 'accent' : 'default',
-              },
-              { label: '已回看', value: counts.reviewed, hint: '读完沉淀' },
-            ]}
-          />
-
-          <ViewSwitcher
-            views={VIEWS}
-            activeId={viewId}
-            onChange={setViewId}
-            ariaLabel="剪藏视图切换"
-          />
           <UnderlineTabBar
             items={filterTabs}
             activeId={reviewFilter}
             onChange={(id) => setReviewFilter(id as ClipReviewFilter)}
             ariaLabel="按回看状态筛选剪藏"
             rightSlot={
-              <div className="flex items-center gap-2">
-                <SearchInput
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  ariaLabel="在剪藏中搜索"
-                  name="clip"
-                  resultAnnouncement={`剪藏：${filtered.length} 篇`}
-                  onClear={() => setSearchQuery('')}
-                />
-                <SortSelect
-                  options={CLIP_SORT_OPTIONS}
-                  value={sortBy}
-                  onChange={setSortBy}
-                  ariaLabel="剪藏排序方式"
-                  specUrn={SPEC_URNS.CLIP}
-                />
-                {exportButton}
-              </div>
+              <ListTools
+                name="clip"
+                search={
+                  <SearchInput
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    ariaLabel="在剪藏中搜索"
+                    name="clip"
+                    resultAnnouncement={`剪藏：${filtered.length} 篇`}
+                    onClear={() => setSearchQuery('')}
+                  />
+                }
+                sort={
+                  <SortSelect
+                    options={CLIP_SORT_OPTIONS}
+                    value={sortBy}
+                    onChange={setSortBy}
+                    ariaLabel="剪藏排序方式"
+                    specUrn={SPEC_URNS.CLIP}
+                  />
+                }
+                extra={exportButton}
+              />
             }
           />
           <CountLine

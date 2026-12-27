@@ -362,13 +362,13 @@ export function SearchView({
   return (
     <div
       className={`mx-auto max-w-4xl transition-[padding] duration-200 ${
-        hasQuery ? 'pt-1 sm:pt-3 space-y-4 sm:space-y-6' : 'pt-[3vh] sm:pt-[9vh] space-y-5 sm:space-y-9'
+        hasQuery ? 'pt-1 sm:pt-2 space-y-2 sm:space-y-3' : 'pt-1 sm:pt-3 space-y-3 sm:space-y-5'
       }`}
     >
       {/* Centered upper-middle Netdisk-style search hero */}
       <section className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
         {!hasQuery && (
-          <h1 className="font-display text-center text-[18px] sm:text-[22px] font-semibold tracking-tight text-ink">
+          <h1 className="font-display text-center text-[18px] sm:text-[20px] font-semibold tracking-tight text-ink">
             检索全部拾光
           </h1>
         )}
@@ -407,7 +407,7 @@ export function SearchView({
             }}
             onChange={(e) => handleQueryInput(e.target.value)}
             placeholder="搜索笔记、待办、白板图片、音频或剪藏…"
-            className="w-full h-12 sm:h-14 bg-transparent px-3.5 text-sm sm:text-base text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="w-full h-11 sm:h-12 bg-transparent px-3.5 text-[13px] sm:text-sm text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
 
           <div className="flex items-center gap-2 pr-4 shrink-0">
@@ -502,8 +502,8 @@ export function SearchView({
 
       {/* Recommended Content Section (shown below centered input when not actively searching) */}
       {!hasQuery ? (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-4 border-b border-line pb-2.5">
+        <section className="space-y-2.5 sm:space-y-3">
+          <div className="flex items-center justify-between gap-4 border-b border-line pb-2">
             <div className="flex items-center gap-2.5">
               <h2 className="text-sm font-semibold text-ink">
                 {specFilter === 'all'
@@ -537,8 +537,8 @@ export function SearchView({
           </div>
 
           {recommendedDocs.length === 0 ? (
-            <div className="rounded-xl border border-line bg-surface py-14 px-6 text-center space-y-2">
-              <p className="text-sm font-medium text-ink">该分类下暂无推荐内容</p>
+            <div className="rounded-lg border border-dashed border-line-strong bg-surface py-6 sm:py-10 px-6 text-center space-y-1.5">
+              <p className="text-[14px] font-medium text-ink">该分类下暂无推荐内容</p>
               <button
                 type="button"
                 onClick={() => setSpecFilter('all')}
@@ -562,7 +562,7 @@ export function SearchView({
                     key={doc.object_id}
                     type="button"
                     onClick={() => obj && onSelectObject(obj)}
-                    className="group rounded-lg border border-line bg-surface p-4 text-left hover:border-accent/45 transition-colors flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                    className="group rounded-lg border border-line bg-surface p-3 sm:p-4 text-left hover:border-accent/45 transition-colors flex flex-col justify-between gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                   >
                     <div className="space-y-2.5 min-w-0">
                       {hasImage && firstThumb?.data_url ? (
@@ -658,10 +658,10 @@ export function SearchView({
             <div
               role="alert"
               data-search-error
-              className="py-16 px-4 text-center space-y-3"
+              className="py-6 sm:py-10 px-4 text-center space-y-1.5"
             >
-              <p className="text-base font-medium text-ink">搜索失败</p>
-              <p className="text-sm text-ink-muted">
+              <p className="text-[14px] font-medium text-ink">搜索失败</p>
+              <p className="text-[13px] text-ink-muted">
                 查询没有完成，可能是本地服务暂时不可用。{queryError ? `（${queryError}）` : ''}
               </p>
               <div className="pt-1">
@@ -677,10 +677,10 @@ export function SearchView({
               </div>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="py-16 px-4 text-center space-y-3">
-              <p className="text-base font-medium text-ink">未找到匹配的记录</p>
-              <p className="text-sm text-ink-muted">
-                尝试换一组关键词，或切换回全部类型。
+            <div className="py-6 sm:py-10 px-4 text-center space-y-1.5">
+              <p className="text-[14px] font-medium text-ink">未找到匹配的记录</p>
+              <p className="text-[12px] text-ink-muted">
+                换一组关键词或切换类型。
               </p>
               <div className="pt-1 flex items-center justify-center gap-4">
                 <button
@@ -729,7 +729,7 @@ export function SearchView({
                     role="group"
                     data-search-result={doc.object_id}
                     aria-label={`搜索结果：${doc.title}`}
-                    className="group w-full py-4 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-xl hover:bg-surface transition-colors flex items-start gap-4"
+                    className="group w-full py-3 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-lg hover:bg-surface transition-colors flex items-start gap-3"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted tabular-nums">
@@ -745,7 +745,7 @@ export function SearchView({
                         <span aria-hidden="true">·</span>
                         <span>{formatShortTime(doc.updated_at)}</span>
                         {doc.matched_fields?.length > 0 && (
-                          <span className="ml-1 inline-flex items-center gap-1 text-[10px] text-accent">
+                          <span className="ml-1 inline-flex items-center gap-1 text-[11px] text-accent">
                             命中：
                             {doc.matched_fields
                               .slice(0, 3)
@@ -761,7 +761,7 @@ export function SearchView({
                       </h3>
 
                       {doc.body && (
-                        <p className="text-sm text-ink-secondary line-clamp-2 leading-relaxed">
+                        <p className="text-[13px] text-ink-secondary line-clamp-2 leading-relaxed">
                           <HighlightText text={doc.body.replace(/\s+/g, ' ')} query={query} />
                         </p>
                       )}

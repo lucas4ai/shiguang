@@ -15,12 +15,14 @@ import {
   CountLine,
   EmptyState,
   HeaderStrip,
+  ListTools,
   MetaChip,
   SearchInput,
   ObjectPageHeader,
   StatusBadge,
   TagRow,
 } from '../../components/shared';
+import { DENSITY } from '../../design';
 import { TYPE_SCALE } from '../../utils/typography';
 import './scopeHandler';
 import {
@@ -95,7 +97,7 @@ export default function BillView({
     [bills, ops]
   );
 
-  /** S1.5 摘要槽：三行统计泛化为 `HeaderStrip`，只有非零事实才渲染（P2-2）。 */
+  /** S1.5 摘要槽：只保留 label+value 两行紧凑 stat（无 hint 解释行）。 */
   const renderStats = () => (
     <HeaderStrip
       name="bill"
@@ -103,51 +105,21 @@ export default function BillView({
         {
           label: '本月已付',
           value: formatMoneyByCurrency(stats.monthPaidByCurrency, formatMoney),
-          hint: `${stats.monthPaidCount} 笔已付（按操作留痕）`,
           icon: Check,
         },
         {
           label: '未来 7 天待扣',
           value: formatMoneyByCurrency(stats.upcoming7ByCurrency, formatMoney),
-          hint: `${stats.upcoming7Count} 笔将扣`,
           tone: stats.upcoming7Count > 0 ? 'accent' : 'default',
           icon: BellRing,
         },
         {
           label: '订阅年化成本',
           value: formatMoneyByCurrency(stats.annualSubscriptionByCurrency, formatMoney),
-          hint: '按周期折算一年',
         },
       ]}
     />
   );
-
-  /** 应用内待扣横幅（v1 提醒方案：未来 7 天 + 逾期，不做系统推送）。 */
-  const renderReminderBanner = () => {
-    if (stats.overdueCount === 0 && stats.upcoming7Count === 0) return null;
-    const overduePart = stats.overdueCount > 0
-      ? `逾期 ${stats.overdueCount} 笔（${formatMoneyByCurrency(stats.overdueByCurrency, formatMoney)}）`
-      : null;
-    const upcomingPart = stats.upcoming7Count > 0
-      ? `未来 7 天待扣 ${stats.upcoming7Count} 笔（${formatMoneyByCurrency(stats.upcoming7ByCurrency, formatMoney)}）`
-      : null;
-    return (
-      <HeaderStrip
-        name="bill-reminder"
-        bannerTone={stats.overdueCount > 0 ? 'danger' : 'accent'}
-        banner={
-          <>
-            {overduePart && (
-              <span className="font-medium text-status-danger">{overduePart}</span>
-            )}
-            {overduePart && upcomingPart && ' · '}
-            {upcomingPart}
-            {' —— 建议尽快处理'}
-          </>
-        }
-      />
-    );
-  };
 
   const renderList = () => {
     if (bills.length === 0) {
@@ -155,7 +127,7 @@ export default function BillView({
         <EmptyState
           icon={Wallet}
           title="还没有账单"
-          description="点击「新建账单」补全计费周期、下次扣款日与分类，或在底部输入框直接说「新房租 3000 每月 1 号」。"
+          description="点「新建账单」或直接说一句话。"
           action={
             <>
               {onGoCapture && (
@@ -194,7 +166,7 @@ export default function BillView({
               <div
                 key={obj.object_id}
                 data-object-row={obj.object_id}
-                className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-surface-muted/60"
+                className={`flex items-center gap-3 ${DENSITY.rowPadding} transition-colors hover:bg-surface-muted/60`}
               >
                 <button
                   type="button"
@@ -234,7 +206,7 @@ export default function BillView({
                     >
                       {formatMoney(amount, currency)}
                     </span>
-                    <span className="block text-[10px] leading-3.5 text-ink-muted">
+                    <span className="block text-[11px] leading-4 text-ink-muted">
                       {typeof obj.payload?.billing_cycle === 'string' ? obj.payload.billing_cycle : ''}
                     </span>
                   </span>
@@ -264,13 +236,11 @@ export default function BillView({
   };
 
   return (
-    <div className="space-y-3 sm:space-y-5">
+    <div className={DENSITY.sectionGap}>
       <ObjectPageHeader
         icon={Wallet}
         title="账单"
-        description="扣款排序 · 待付高亮"
         descriptionTitle="记账与订阅付费提醒：按下次扣款日排序、即将扣款高亮，标记已付自动推算下一周期。"
-        meta={`${bills.length} 笔账单`}
         actions={
           onCreate ? (
             <button
@@ -278,7 +248,7 @@ export default function BillView({
               onClick={onCreate}
               aria-label="新建账单"
               title="新建账单"
-              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              className={DENSITY.button.primary}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建账单</span>
@@ -289,28 +259,37 @@ export default function BillView({
 
       {renderStats()}
 
-      {renderReminderBanner()}
-
       {bills.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CountLine total={bills.length} shown={visibleBills.length} unit="笔账单" name="bill" />
-          <div className="flex items-center gap-2">
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              ariaLabel="在账单中搜索"
-              name="bill"
-              resultAnnouncement={`账单：${visibleBills.length} 笔`}
-              onClear={() => setSearchQuery('')}
-            />
-            <SortSelect
-              options={BILL_SORT_OPTIONS}
-              value={sortBy}
-              onChange={setSortBy}
-              ariaLabel="账单排序方式"
-              specUrn={SPEC_URNS.BILL}
-            />
-          </div>
+        <div className="flex items-center justify-between gap-2">
+          <CountLine
+            total={bills.length}
+            shown={visibleBills.length}
+            unit="笔账单"
+            extra={stats.overdueCount > 0 ? <span>{stats.overdueCount} 笔已逾期</span> : undefined}
+            name="bill"
+          />
+          <ListTools
+            name="bill"
+            search={
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                ariaLabel="在账单中搜索"
+                name="bill"
+                resultAnnouncement={`账单：${visibleBills.length} 笔`}
+                onClear={() => setSearchQuery('')}
+              />
+            }
+            sort={
+              <SortSelect
+                options={BILL_SORT_OPTIONS}
+                value={sortBy}
+                onChange={setSortBy}
+                ariaLabel="账单排序方式"
+                specUrn={SPEC_URNS.BILL}
+              />
+            }
+          />
         </div>
       )}
 

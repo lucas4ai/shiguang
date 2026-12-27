@@ -17,7 +17,7 @@ import { ObjectCard } from '../components/ObjectCard';
 import {
   CountLine,
   EmptyState,
-  HeaderStrip,
+  ListTools,
   ObjectPageHeader,
   SearchInput,
   SectionGroup,
@@ -28,6 +28,7 @@ import {
 import { filterByQuery } from '../components/shared/SearchInput';
 import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import {
+  DENSITY,
   MOTION,
   getObjectViewStorageKey,
   useObjectView,
@@ -76,11 +77,11 @@ const TODO_SORT_OPTIONS: ReadonlyArray<{ value: TodoSortKey; label: string }> = 
 ];
 
 const EMPTY_COPY: Record<TodoStatusFilter, { title: string; hint: string }> = {
-  all: { title: '还没有待办', hint: '点右上「新建待办」填表单，或在底部输入框说「明天下午 3 点交房租要提醒」，让 AI 帮你拆解。' },
-  active: { title: '没有未完成的待办', hint: '所有待办都已处理完毕，享受片刻清闲。' },
-  in_progress: { title: '没有进行中的待办', hint: '从「未完成」里挑一条开始做吧。' },
-  done: { title: '还没有已完成的待办', hint: '完成一条待办后，它会带着完成时间出现在这里。' },
-  cancelled: { title: '没有已取消的待办', hint: '取消的待办会保留记录，方便之后重新打开。' },
+  all: { title: '还没有待办', hint: '点「新建待办」或直接说一句话。' },
+  active: { title: '没有未完成的待办', hint: '所有待办都已完成。' },
+  in_progress: { title: '没有进行中的待办', hint: '从「未完成」里挑一条开始。' },
+  done: { title: '还没有已完成的待办', hint: '完成后会出现在这里。' },
+  cancelled: { title: '没有已取消的待办', hint: '取消后会保留在这里。' },
 };
 
 /** One-time migration: old `shiguang_todo_view_mode` → `shiguang_view_<urn>`. */
@@ -406,7 +407,7 @@ export function TodoView({
       );
     }
     return (
-      <div className="rounded-lg border border-line bg-surface p-3 sm:p-4">
+      <div className="rounded-lg border border-line bg-surface p-2.5 sm:p-4">
         <TodoCalendar
           todos={searched}
           onSelect={onSelect}
@@ -429,53 +430,32 @@ export function TodoView({
   );
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div className={DENSITY.sectionGap}>
       <ObjectPageHeader
         icon={CheckSquare}
         title="待办"
-        description="时间分组 / 优先级 / 三视图"
         descriptionTitle="列表 / 看板 / 日历三视图查看待办：时间分组、优先级标记、状态快捷流转，也可在下方输入框用自然语言改期与新建。"
+        views={
+          <ViewSwitcher
+            views={VIEWS}
+            activeId={viewMode}
+            onChange={setViewMode}
+            ariaLabel="待办视图切换"
+            inline
+          />
+        }
         actions={
           <button
             type="button"
             onClick={onCreate}
             aria-label="新建待办"
             title="新建待办"
-            className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-[13px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className={DENSITY.button.primary}
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span className="sg-page-cta-label">新建待办</span>
           </button>
         }
-      />
-
-      {/* 手机首屏密度：计数可在筛选条与分组标题看到，摘要槽仅 ≥sm 显示。 */}
-      <div className="hidden sm:block">
-        <HeaderStrip
-          name="todo"
-          stats={[
-            {
-              label: '未完成',
-              value: counts.active,
-              hint: `共 ${counts.all} 条待办`,
-              tone: counts.active > 0 ? 'accent' : 'default',
-            },
-            { label: '今天到期', value: dueTodayCount, hint: '按本地日期统计' },
-            {
-              label: '已逾期',
-              value: overdueCount,
-              hint: overdueCount > 0 ? '建议先处理' : '没有逾期',
-              tone: overdueCount > 0 ? 'danger' : 'default',
-            },
-          ]}
-        />
-      </div>
-
-      <ViewSwitcher
-        views={VIEWS}
-        activeId={viewMode}
-        onChange={setViewMode}
-        ariaLabel="待办视图切换"
       />
 
       <UnderlineTabBar
@@ -484,17 +464,20 @@ export function TodoView({
         onChange={(id) => handleStatusChange(id as TodoStatusFilter)}
         ariaLabel="按状态筛选待办"
         rightSlot={
-          <div className="flex items-center gap-2">
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              ariaLabel="在待办中搜索"
-              name="todo"
-              resultAnnouncement={`待办：${searched.length} 条`}
-              onClear={() => setSearchQuery('')}
-            />
-            {sortControl}
-          </div>
+          <ListTools
+            name="todo"
+            search={
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                ariaLabel="在待办中搜索"
+                name="todo"
+                resultAnnouncement={`待办：${searched.length} 条`}
+                onClear={() => setSearchQuery('')}
+              />
+            }
+            sort={sortControl || undefined}
+          />
         }
       />
 
@@ -502,7 +485,15 @@ export function TodoView({
         total={counts.all}
         shown={searched.length}
         unit="条待办"
-        extra={overdueCount > 0 ? <span>{overdueCount} 条已逾期</span> : undefined}
+        extra={
+          dueTodayCount > 0 || overdueCount > 0 ? (
+            <span>
+              {dueTodayCount > 0 ? `今天到期 ${dueTodayCount}` : ''}
+              {dueTodayCount > 0 && overdueCount > 0 ? ' · ' : ''}
+              {overdueCount > 0 ? `已逾期 ${overdueCount}` : ''}
+            </span>
+          ) : undefined
+        }
         onClearFilter={statusFilter !== 'all' ? () => handleStatusChange('all') : undefined}
         name="todo"
       />

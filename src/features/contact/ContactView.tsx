@@ -25,6 +25,7 @@ import {
   ContactListRow,
   CountLine,
   EmptyState,
+  ListTools,
   SearchInput,
   SortSelect,
   HeaderStrip,
@@ -35,7 +36,7 @@ import {
   TagRow,
   ViewSwitcher,
 } from '../../components/shared';
-import { MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { TYPE_SCALE } from '../../utils/typography';
 
 export type ContactSortKey = 'updated_desc' | 'title_asc' | 'category_asc';
@@ -284,13 +285,22 @@ export default function ContactView({
   };
 
   return (
-    <div className="space-y-3 sm:space-y-5">
+    <div className={DENSITY.sectionGap}>
       <ObjectPageHeader
         icon={Users}
         title="联系人"
-        description="人物档案 · 生日提醒"
         descriptionTitle="人物 / 机构档案：联系方式、关系分类、生日与纪念日；生日/纪念日按 MM-DD 每年重复并派生提醒。"
-        meta={`${allContacts.length} 位联系人`}
+        views={
+          allContacts.length > 0 ? (
+            <ViewSwitcher
+              views={CONTACT_VIEWS}
+              activeId={viewId}
+              onChange={setViewId}
+              ariaLabel="联系人视图切换"
+              inline
+            />
+          ) : undefined
+        }
         actions={
           onCreate ? (
             <button
@@ -298,7 +308,7 @@ export default function ContactView({
               onClick={onCreate}
               aria-label="新建联系人"
               title="新建联系人"
-              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              className={DENSITY.button.primary}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建联系人</span>
@@ -313,7 +323,7 @@ export default function ContactView({
         <EmptyState
           icon={Users}
           title="还没有联系人"
-          description="点击「新建联系人」填写姓名、电话、关系分类与生日，或在「记录」里直接说「张三是我大学同学，电话138xxxx，生日3月5号」。"
+          description="点「新建联系人」或说一句话。"
           action={
             <>
               {onGoCapture && (
@@ -329,15 +339,18 @@ export default function ContactView({
           }
         />
       ) : (
-        <div className="space-y-3 sm:space-y-5">
-          {/* S2 视图条：卡片 / 列表（UnderlineTabBar，持久化 shiguang_view_<specUrn>）；排序挂 rightSlot。 */}
-          <ViewSwitcher
-            views={CONTACT_VIEWS}
-            activeId={viewId}
-            onChange={setViewId}
-            ariaLabel="联系人视图切换"
-            rightSlot={
-              <div className="flex items-center gap-2">
+        <div className={DENSITY.sectionGap}>
+          <div className="flex items-center justify-between gap-2">
+            <CountLine
+              total={allContacts.length}
+              shown={contacts.length}
+              unit="位联系人"
+              extra={<span>{grouped.length} 个分类</span>}
+              name="contact"
+            />
+            <ListTools
+              name="contact"
+              search={
                 <SearchInput
                   value={searchQuery}
                   onChange={setSearchQuery}
@@ -346,6 +359,8 @@ export default function ContactView({
                   resultAnnouncement={`联系人：${contacts.length} 位`}
                   onClear={() => setSearchQuery('')}
                 />
+              }
+              sort={
                 <SortSelect
                   options={CONTACT_SORT_OPTIONS}
                   value={sortBy}
@@ -353,16 +368,9 @@ export default function ContactView({
                   ariaLabel="联系人排序方式"
                   specUrn={SPEC_URNS.CONTACT}
                 />
-              </div>
-            }
-          />
-          <CountLine
-            total={allContacts.length}
-            shown={contacts.length}
-            unit="位联系人"
-            extra={<span>{grouped.length} 个分类</span>}
-            name="contact"
-          />
+              }
+            />
+          </div>
           <div
             key={`${animationKey}::${viewId}`}
             className={`min-w-0 ${MOTION.viewEnterClass}`}

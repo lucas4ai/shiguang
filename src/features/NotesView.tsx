@@ -3,9 +3,12 @@ import { LayoutGrid, List, Pin } from 'lucide-react';
 import { SPEC_URNS, type BlobRecord, type NoteStatus, type ShiguangObject } from '@shiguang/core';
 import { formatShortTime, getObjectTitle, NOTE_STATUS_LABELS } from '../utils/format';
 import { CountLine } from '../components/shared/HeaderStrip';
+import { EmptyState } from '../components/shared/EmptyState';
+import { ListTools } from '../components/shared/ListTools';
 import { SortSelect } from '../components/shared/SortSelect';
 import { SearchInput, filterByQuery } from '../components/shared/SearchInput';
 import { ViewSwitcher } from '../components/shared/ViewSwitcher';
+import { DENSITY } from '../design';
 import type { ObjectViewOption } from '../design/useObjectView';
 import {
   NOTE_SORT_OPTIONS,
@@ -43,7 +46,7 @@ const NOTE_STATUS_BADGE: Record<NoteStatus, string> = {
 function NoteStatusBadge({ status }: { status: NoteStatus }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[10px] leading-none ${
+      className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[11px] leading-none ${
         NOTE_STATUS_BADGE[status] ?? NOTE_STATUS_BADGE.draft
       }`}
       title={`整理状态：${NOTE_STATUS_LABELS[status] ?? NOTE_STATUS_LABELS.draft}`}
@@ -56,7 +59,7 @@ function NoteStatusBadge({ status }: { status: NoteStatus }) {
 function TagList({ tags }: { tags: string[] }) {
   if (tags.length === 0) return null;
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-ink-muted">
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-ink-muted">
       {tags.map((tag) => (
         <span key={tag} className="whitespace-nowrap text-ink-secondary">
           #{tag}
@@ -82,12 +85,15 @@ function resolveCover(
 
 function EmptyFiltered({ onReset }: { onReset: () => void }) {
   return (
-    <div className="space-y-2 rounded-lg border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
-      <p className="text-sm font-medium text-ink">没有符合筛选条件的笔记</p>
-      <button type="button" onClick={onReset} className="text-xs text-accent hover:underline">
-        清除筛选条件
-      </button>
-    </div>
+    <EmptyState
+      title="没有符合筛选条件的笔记"
+      description="清除筛选条件看看全部。"
+      action={
+        <button type="button" onClick={onReset} className="text-xs text-accent hover:underline">
+          清除筛选条件
+        </button>
+      }
+    />
   );
 }
 
@@ -180,8 +186,8 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
             />
           </div>
         )}
-        <div className="flex flex-1 flex-col gap-2 p-4">
-          <div className="flex items-center justify-between gap-2 text-[10px] tabular-nums text-ink-muted">
+        <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums text-ink-muted">
             <span className="flex min-w-0 flex-wrap items-center gap-1.5">
               {meta.isPinned && <Pin className="w-3 h-3 shrink-0 text-accent" aria-label="已置顶" />}
               <NoteStatusBadge status={meta.status} />
@@ -194,22 +200,22 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
             <span className="shrink-0">{formatShortTime(meta.updatedAt)}</span>
           </div>
 
-          <h3 className="line-clamp-2 font-display text-[14.5px] font-semibold leading-snug text-ink">
+          <h3 className="line-clamp-2 font-display text-[13px] sm:text-[14px] font-semibold leading-snug text-ink">
             {getObjectTitle(obj)}
           </h3>
 
           {meta.preview && (
             // D-6.4 信息密度：正文预览两行封顶，完整内容进详情页。
-            <p className="line-clamp-2 text-xs leading-5 text-ink-secondary">{meta.preview}</p>
+            <p className="line-clamp-2 text-[13px] leading-5 text-ink-secondary">{meta.preview}</p>
           )}
 
           {meta.aliases.length > 0 && (
-            <p className="truncate text-[10px] text-ink-muted">别名：{meta.aliases.join(' / ')}</p>
+            <p className="truncate text-[11px] text-ink-muted">别名：{meta.aliases.join(' / ')}</p>
           )}
 
           <div className="mt-auto space-y-1.5 pt-1">
             {meta.tags.length > 0 && <TagList tags={meta.tags} />}
-            <div className="flex items-center justify-between gap-2 text-[10px] tabular-nums text-ink-muted">
+            <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums text-ink-muted">
               <span>
                 {meta.wordCount} 字 · 约 {meta.readingMinutes} 分钟
               </span>
@@ -231,7 +237,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
             type="button"
             data-object-row={obj.object_id}
             onClick={() => onSelect(obj)}
-            className="block w-full px-4 py-3 text-left transition-colors hover:bg-surface-muted/60 focus-visible:bg-surface-muted/60 focus-visible:outline-none"
+            className={`block w-full ${DENSITY.rowPadding} text-left transition-colors hover:bg-surface-muted/60 focus-visible:bg-surface-muted/60 focus-visible:outline-none`}
           >
             <div className="flex items-start justify-between gap-3">
               <span className="flex min-w-0 items-center gap-1.5">
@@ -239,7 +245,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
                 <span className="truncate text-sm font-medium text-ink">{getObjectTitle(obj)}</span>
                 <NoteStatusBadge status={meta.status} />
                 {meta.category && (
-                  <span className="hidden shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[10px] leading-none text-ink-secondary sm:inline">
+                  <span className="hidden shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[11px] leading-none text-ink-secondary sm:inline">
                     {meta.category}
                   </span>
                 )}
@@ -253,7 +259,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
               <p className="mt-1 truncate text-xs leading-5 text-ink-secondary">{meta.preview}</p>
             )}
 
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] tabular-nums text-ink-muted">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] tabular-nums text-ink-muted">
               <span>{meta.wordCount} 字</span>
               <span>约 {meta.readingMinutes} 分钟</span>
               {meta.aliases.length > 0 && (
@@ -269,30 +275,35 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
   );
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div className={DENSITY.sectionGap}>
       <ViewSwitcher
         views={NOTE_VIEWS}
         activeId={viewMode}
         onChange={setViewMode}
         ariaLabel="笔记视图切换"
         rightSlot={
-          <div className="flex items-center gap-2">
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              ariaLabel="在笔记中搜索"
-              name="note"
-              resultAnnouncement={`笔记：${notes.length} 篇`}
-              onClear={() => setSearchQuery('')}
-            />
-            <SortSelect
-              options={NOTE_SORT_OPTIONS}
-              value={sort}
-              onChange={setSort}
-              ariaLabel="笔记排序方式"
-              specUrn={SPEC_URNS.NOTE}
-            />
-          </div>
+          <ListTools
+            name="note"
+            search={
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                ariaLabel="在笔记中搜索"
+                name="note"
+                resultAnnouncement={`笔记：${notes.length} 篇`}
+                onClear={() => setSearchQuery('')}
+              />
+            }
+            sort={
+              <SortSelect
+                options={NOTE_SORT_OPTIONS}
+                value={sort}
+                onChange={setSort}
+                ariaLabel="笔记排序方式"
+                specUrn={SPEC_URNS.NOTE}
+              />
+            }
+          />
         }
       />
 
