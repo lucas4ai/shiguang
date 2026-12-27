@@ -242,7 +242,7 @@ function TodoCard({
             e.stopPropagation();
             onSetTodoStatus(obj, isClosed ? 'open' : 'done');
           }}
-          className={`sg-card-check mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[2px] border transition-colors ${
+          className={`sg-card-check relative mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[2px] border transition-colors ${
             isDone
               ? 'border-accent bg-accent text-white dark:text-slate-950'
               : isCancelled
