@@ -36,7 +36,9 @@ export function UnderlineTabBar({
   inline = false,
   role,
   className = '',
-}: UnderlineTabBarProps) {
+  // 调用方以 JSX 属性 `data-role="filter"` 传入（非 `role` prop），这里从原始 props 取。
+  ...rest
+}: UnderlineTabBarProps & { 'data-role'?: 'view' | 'filter' | 'tier' }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [indicator, setIndicator] = useState<{ x: number; width: number; ready: boolean }>({
@@ -88,7 +90,7 @@ export function UnderlineTabBar({
     <div
       data-chrome
       data-list-tabs={inline ? 'inline' : 'row'}
-      data-role={role}
+      data-role={rest['data-role'] ?? role}
       className={`flex min-w-0 max-w-full items-center justify-between gap-2 sm:gap-3 ${
         inline ? '' : 'border-b border-line'
       } ${className}`.trim()}
