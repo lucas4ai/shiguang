@@ -37,21 +37,21 @@
 - 分组 `objects / tools / help`：全部对象 + 9 内置对象类型 + 检索 / 历史 / 回收站 / 设置 / 快捷键，共 15 项，每项 `min-height:56px`；顶部返回按钮 `44×44`，Esc / 返回可关闭；
 - 顶部汉堡按钮（`aria-label="打开导航菜单"`）已从手机端移除；`ProgressiveSidebar` 的 mobile drawer 已删除，桌面侧栏 64→216 零位移断言仍通过。
 
-### 4) 键盘展开不变形（390×844 → 544）
+### 4) 键盘展开不变形（390×844 → 544，ADR-020 Orca inset 模型）
 
-模拟 `visualViewport.height 844→544`：
+模拟 `visualViewport.height 844→544`（键盘 300px，iPhone UA，无头环境 safe-area=0）：
 
 | 断言 | 实测 |
 | --- | --- |
-| `--app-height=544px` / shell `h=544 top=0` / header `top=0` | PASS |
+| `--keyboard-inset=300px` / shell 高度仍 844（未改根高度）/ padding-bottom=300px / header top=0 | PASS |
 | doc/body/main 无横向溢出、main 内无元素越界 | PASS |
 | 标题 `日程` 18px、`h=20 w=36`、`white-space: nowrap`（不竖排） | PASS |
-| composer `bottom=486 ≤ tabbar.top=498`，位于 header 下方 | PASS |
-| 键盘态 chips 收起（`display:none`）、输入框 `h=34 ≥28`、工具栏 `h=50`、「+」44×44 | PASS |
-| 内容滚动区 `h=334`（= shell−header−composer−tabbar 剩余）、`scrollHeight 489 > 334`、滚动 120px 生效 | PASS |
-| 键盘收起恢复 844 / 无残留 class / chips 回归 | PASS |
+| composer bottom=486 ≤ tabbar.top=498，tabbar.bottom=544，位于 header 下方 | PASS |
+| 键盘态 chips 保留（`display:flex`，不再隐藏内容）、输入框 `h=34 ≥28`、工具栏 `h=50`、「+」44×44 | PASS |
+| 内容滚动区 `h=284`（= shell−header−composer−tabbar 剩余）、`scrollHeight 489 > 284`、滚动 120px 生效 | PASS |
+| 键盘收起恢复 shell=844 / padding-bottom=0 / `--keyboard-inset=0px` / chips 仍在 | PASS |
 
-实现：`visualViewport` 高度差 >120px 时给 `<html>` 加 `sg-keyboard-open`（CSS 隐藏非关键 chips）；chips 行手机端 `flex-nowrap overflow-x-auto` 隐藏滚动条；输入框 `min-height` 保底。
+实现（ADR-020）：`useMobileKeyboard()` 按 Orca `pOe`/`vx` 语义写 `--keyboard-inset`（iOS 减 safe-area-bottom，Android 原值，桌面 0）；`.sg-app-shell` 保持 `height: 100dvh`，只对 `padding-bottom: var(--keyboard-inset)` 做 220ms 过渡；移除 `--app-height` / `--app-offset-top` / `sg-app-lock` / `sg-keyboard-open` / `scrollTo(0,0)`；`index.html` 去掉 `interactive-widget=resizes-content`；reveal 只滚焦点元素所在滚动容器（ADR-020 §3.3）。专项断言见 `mobile-kb.md`（17 PASS）。
 
 ### 5) composer 手机精简
 
@@ -61,13 +61,14 @@
 
 ## 既有脚本回归
 
+- `verify-mobile-kb.mjs`（新增）：390×844 / 375×667 / 1440×900，**17 PASS / 0 FAIL**（证据 `mobile-kb.txt` / `mobile-kb.md`）。
 - `verify-mobile-e2e.mjs`：抽屉断言按新设计更新为「更多」原生页（新增 4 项），**106 PASS / 0 FAIL**（原 102 项全保留并全部 PASS；`mobile-e2e.txt` 已更新）。
 - `verify-d6-two-viewports.mjs`：390×844 / 1440×900 全部 `overflowX: none`（联系人行数/布局一致，手机端导航改走「更多」页）。
 
 ## `pnpm check`
 
 - `tsc --noEmit`：通过
-- 单测：`tests 1082 / pass 1066 / fail 0 / skipped 16`（基线 1081 / 1065 / 0 / 16；新增 `buildScopePlaceholder` 手机短占位测试 1 条）
+- 单测：`tests 1088 / pass 1072 / fail 0 / skipped 16`（基线 1081 / 1065 / 0 / 16；新增 `buildScopePlaceholder` 1 条 + `mobileKeyboard` 6 条）
 - `vite build`：成功（零新依赖）
 
 ## 真机观感改进点

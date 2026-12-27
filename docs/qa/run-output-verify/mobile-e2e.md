@@ -46,24 +46,24 @@
 - `DocPreviewModal`（种子数据无文档附件，采用源码静态断言）：`p-0 sm:bg-black/55 sm:p-5` + `rounded-none border-0 sm:rounded-xl sm:border` + 关闭 44×44。
 - 合并改判行（`CaptureRoutePrompt`）：≤md `.sg-route-prompt` 变为贴底 result sheet（位于底部 Tab 上方），关闭/操作按钮 ≥44。
 
-### 5) 键盘交互（owner 必做项）
-模拟注入可驱动 `visualViewport` 代理（默认透传真实值；测试手动把高度 844 → 544、再设 offsetTop=80）：
+### 5) 键盘交互（ADR-020 Orca inset 模型）
+模拟注入可驱动 `visualViewport` 代理（默认透传真实值；测试用 iPhone UA，手动把高度 844 → 544、再设 offsetTop 折进高度公式）：
 
 | 断言 | 实测 | 结果 |
 | --- | --- | --- |
-| 键盘前 `--app-height` = 视口高、header top=0、文档无滚动 | shell h=844, headerTop=0, scrollTop/Y=0 | PASS |
-| 键盘弹起（844→544）：app shell 高度=544、布局自己缩短 | `--app-height: 544px`，shell `top=0 h=544` | PASS |
+| 键盘前 `--keyboard-inset=0px`、shell 高=视口高、header top=0、文档无滚动 | shell h=844, headerTop=0, scrollTop/Y=0 | PASS |
+| 键盘弹起（844→544）：shell 高度仍 844（未 resize），`padding-bottom=300px` 内容区变矮 | `--keyboard-inset: 300px`，shell `h=844 top=0`，header top=0 | PASS |
 | header 仍贴顶、页面无滚动 | `headerTop=0`，`docScrollTop=0`，`winScrollY=0` | PASS |
-| composer 不被键盘盖住 | composer `top=302 bottom=474`，tabbar `top=498 bottom=544` | PASS |
-| 聚焦 textarea 后页面不跳动 | `headerTop=0`，`composerBottom=474`，`winScrollY=0`，`docScrollTop=0`，activeElement=TEXTAREA | PASS |
-| offsetTop 补偿（iOS 键盘顶起页面） | `--app-offset-top: 80px`，shell `top=80`，header 视觉 top = `80−80 = 0`，`winScrollY=0`，transform `matrix(1,0,0,1,0,80)` | PASS |
-| 键盘收起恢复 | shell h=844，headerTop=0，无残留 offset | PASS |
+| composer 不被键盘盖住 | composer `top=314 bottom=486`，tabbar `top=498 bottom=544` | PASS |
+| 聚焦 textarea 后页面不跳动 | `headerTop=0`，`composerBottom=486`，`winScrollY=0`，`docScrollTop=0`，activeElement=TEXTAREA | PASS |
+| offsetTop 折进键盘高度（464+80 → inset=300） | `--keyboard-inset: 300px`，无 `--app-offset-top`，transform=`none`，shellTop=0 | PASS |
+| 键盘收起恢复 | shell h=844，padding-bottom=0，inset=0，无残留 offset | PASS |
 
-实现：`index.html` viewport 加 `interactive-widget=resizes-content`；`visualViewport` `resize/scroll` + `resize/orientationchange` + `focusin/focusout` 写入 `--app-height`（= `visualViewport.height`）与 `--app-offset-top`；`.sg-app-shell` 固定定位 `position: fixed; inset: 0; height: var(--app-height, 100dvh)`；`body.sg-app-lock { overflow: hidden; overscroll-behavior: none }` 锁死文档滚动；聚焦时仅归零 `window.scrollTo(0,0)`，不再调用 `scrollIntoView` 顶起整页。
+实现（ADR-020）：`index.html` 去掉 `interactive-widget=resizes-content`（只留 `viewport-fit=cover`）；`src/utils/mobileKeyboard.ts` 按 Orca `pOe`/`vx` 语义计算 `--keyboard-inset`（visualViewport resize/scroll + window resize，rAF 合并；iOS 减 safe-area-bottom，Android 原值，桌面 0）；`.sg-app-shell` 保持 `height: 100dvh` 只对 `padding-bottom` 做 220ms 过渡；移除 `--app-height` / `--app-offset-top` / `body.sg-app-lock` / `html.sg-keyboard-open` / `window.scrollTo(0,0)` / `focusin` 延时；reveal 仅滚动焦点元素所在滚动容器（最小 delta，不碰 window）。专项断言见 `mobile-kb.md`（17 PASS）。
 
 ### 6) 性能 / PWA
 - 移动端 header `backdropFilter = none`（桌面 768 保持 `blur(8px)`）；CSS 同时关闭移动端装饰性光晕/粒子动画，`prefers-reduced-motion` 规则保留。
-- `viewport` meta：`width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content`。
+- `viewport` meta：`width=device-width, initial-scale=1.0, viewport-fit=cover`（对齐 Orca，无 `interactive-widget`）。
 - `GET /manifest.webmanifest` → 200，`display: "standalone"`，icons=2，`start_url: "/"`；`apple-mobile-web-app-capable=yes`；**无 Service Worker**。
 
 ## 原有验证脚本回归
@@ -80,7 +80,7 @@
 
 ## iOS / Android 兼容注意点
 
-- **iOS Safari**：`100dvh` 不随键盘缩小，已由 `visualViewport.height` → `--app-height` 接管；键盘弹起时若 `visualViewport.offsetTop > 0`，shell 通过 `translateY(var(--app-offset-top))` 补偿，`window` 滚动锁死为 0；`viewport-fit=cover` + `env(safe-area-inset-*)` 覆盖刘海/home indicator（composer 与底部 Tab、弹层统一留白）。输入控件统一 16px 避免聚焦自动放大；`enterkeyhint=send` / `enter` 控制回车键文案。
-- **Android Chrome**：`interactive-widget=resizes-content` 让布局视口随键盘缩小，与 `visualViewport` 双保险；`100dvh` 跟随地址栏收放；`touch-action: manipulation` 去双击缩放延迟；禁用 `backdrop-filter` 降低低端机 GPU 压力。
+- **iOS Safari**：`100dvh` 不随键盘缩小，由 `visualViewport` `innerHeight − (height + offsetTop)` 算出键盘高并写 `--keyboard-inset`；iOS 减 `env(safe-area-inset-bottom)`（键盘高度含 home indicator），shell `padding-bottom` 220ms 过渡把内容与 composer 抬到键盘上沿；`offsetTop` 折进高度公式、不 translate（ADR-020），`window` 滚动全程 0；`viewport-fit=cover` + `env(safe-area-inset-*)` 覆盖刘海/home indicator。输入控件统一 16px 避免聚焦自动放大；`enterkeyhint=send` / `enter` 控制回车键文案。
+- **Android Chrome**：不再用 `interactive-widget=resizes-content`（避免与 JS 双重缩放）；默认 `resizes-visual` 下 visualViewport 缩、`innerHeight` 不变，同一公式算 `--keyboard-inset`；`100dvh` 跟随地址栏收放；`touch-action: manipulation` 去双击缩放延迟；禁用 `backdrop-filter` 降低低端机 GPU 压力。
 - **主屏 PWA**：`display=standalone` + apple meta 生效；未注册 Service Worker，避免缓存与服务端仓数据不一致。
 - **桌面**：≥768 底部 Tab 隐藏、侧栏恢复；所有改动仅加 `max-md:` / `@media (max-width:767px)` 或全端无害的固定 shell，桌面 1440×900 / 768×1024 验证脚本与 DOM 断言均无回归。

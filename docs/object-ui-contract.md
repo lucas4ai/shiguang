@@ -177,7 +177,7 @@ export interface ScopeComposerExtras {
    - KeepAlivePane 统一 `flex flex-col`（`.sg-view-pane:not([hidden])`）且 `flex-1 min-h-0`，内部内容才能被限制在一屏内。
    - 已删除的遗留规则：`.sg-main-grid`（旧 `min-height: calc(100vh - 56px)` 网格）与 `--sg-composer-space`（旧 sticky 补白），不要再加回来。
    - `ScopeComposer` 的 type/object variant 不自带 `sticky` / `fixed`；`search` variant 例外（`fixed bottom-3`，因为检索页是 `main` 级滚动）。
-5. **移动端（< 1024px）**：抽屉导航 `fixed inset-0 z-50`；页面内不出现横向溢出，composer 不被键盘或底部安全区遮挡（`flex-col` 下自然堆叠即可）。
+5. **移动端（< 1024px）**：抽屉导航 `fixed inset-0 z-50`；页面内不出现横向溢出，composer 不被键盘或底部安全区遮挡（`flex-col` 下自然堆叠即可）。键盘态按 ADR-020：app shell `height: 100dvh` 不重排，`padding-bottom: var(--keyboard-inset, 0px)` 220ms 过渡，聚焦 reveal 只滚焦点所在内容滚动容器（不碰 window / 不 translate / 不 `scrollTo`）；chips 不再因键盘隐藏。
 
 - **处理中反馈**：提交后输入框/附件按钮禁用，提交按钮切换为 `Loader2` 旋转态，表单带 `aria-busy` 与 `aria-live` 状态。
 - **附件能力**：`+` 按钮支持多选图片/音频/文档（`SUPPORTED_FILE_ACCEPT`，复用 `validateIncomingFiles` + `fileToBlobRecord`），已选附件以可移除小胶囊展示；提交时走 `extras.blobs` / `modality`，图片在 provider 支持视觉时以原图送入 `/api/ai/triage`，媒体/笔记结果自动写入 `media_refs`（对象详情页的附件也会追加 `media_refs`）。
