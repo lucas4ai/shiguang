@@ -5489,7 +5489,7 @@ export default function App() {
     if (paneView === 'todo') {
       return (
         <div className="flex flex-col h-full min-h-0">
-          <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6">
+          <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-6 sm:pb-8">
             <TodoView
               objects={objects}
               blobsById={blobsById}

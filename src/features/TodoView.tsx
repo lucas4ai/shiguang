@@ -249,24 +249,15 @@ export function TodoView({
     setSortBy(next);
   };
 
-  const emptyActions = (
-    <>
-      <button
-        type="button"
-        onClick={onCreate}
-        className="text-xs font-medium text-accent hover:underline"
-      >
-        新建待办
-      </button>
-      <button
-        type="button"
-        onClick={onGoCapture}
-        className="text-xs text-ink-muted hover:text-ink hover:underline"
-      >
-        去记录
-      </button>
-    </>
-  );
+  const emptyActions = onGoCapture ? (
+    <button
+      type="button"
+      onClick={onGoCapture}
+      className="text-xs text-ink-muted hover:text-ink hover:underline"
+    >
+      去记录
+    </button>
+  ) : undefined;
 
   const renderList = () => {
     if (searched.length === 0) {

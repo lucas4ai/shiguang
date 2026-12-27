@@ -276,16 +276,6 @@ export default function GenericObjectView({
             description={`点击「新建${title}」或在底部输入框输入名称回车，即可创建第一条${title}。`}
             action={
               <>
-                {onCreate && (
-                  <button
-                    type="button"
-                    onClick={onCreate}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-                  >
-                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                    新建{title}
-                  </button>
-                )}
                 {onGoCapture && (
                   <button
                     type="button"

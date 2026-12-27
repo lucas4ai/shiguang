@@ -316,16 +316,6 @@ export default function ContactView({
           description="点击「新建联系人」填写姓名、电话、关系分类与生日，或在「记录」里直接说「张三是我大学同学，电话138xxxx，生日3月5号」。"
           action={
             <>
-              {onCreate && (
-                <button
-                  type="button"
-                  onClick={onCreate}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  新建联系人
-                </button>
-              )}
               {onGoCapture && (
                 <button
                   type="button"

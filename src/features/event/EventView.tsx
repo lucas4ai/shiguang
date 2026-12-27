@@ -593,19 +593,9 @@ export default function EventView({
         <EmptyState
           icon={CalendarDays}
           title="还没有日程"
-          description="点击「新建日程」填写开始/结束时间、地点与提醒，或在「记录」里直接说「明天下午3点到5点开会」。"
+          description="点右上 + 新建，或在下方输入框直接说「明天下午3点到5点开会」。"
           action={
             <>
-              {onCreate && (
-                <button
-                  type="button"
-                  onClick={onCreate}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  新建日程
-                </button>
-              )}
               {onGoCapture && (
                 <button
                   type="button"

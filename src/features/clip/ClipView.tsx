@@ -221,16 +221,6 @@ export default function ClipView({
         description="看到值得回看的文章或文档，把链接收藏进来；高亮摘录与离线快照帮你安静地回看。"
         action={
           <>
-            {onCreate && (
-              <button
-                type="button"
-                onClick={onCreate}
-                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-              >
-                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                新建剪藏
-              </button>
-            )}
             {onGoCapture && (
               <button
                 type="button"

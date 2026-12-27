@@ -217,16 +217,6 @@ export default function IdeaView({
           description="念头一闪而过时随手记下，AI 会帮你补全触发场景与下一步问题，火花也能慢慢孵化成项目。"
           action={
             <>
-              {onCreate && (
-                <button
-                  type="button"
-                  onClick={onCreate}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  新建灵感
-                </button>
-              )}
               {onGoCapture && (
                 <button
                   type="button"

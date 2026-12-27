@@ -194,13 +194,6 @@ export default function MediaView({
   const emptyCopy = kindFilter === 'all' ? EMPTY_COPY.all : EMPTY_COPY.filtered;
   const emptyActions = (
     <>
-      <button
-        type="button"
-        onClick={onCreate}
-        className="text-xs font-medium text-accent hover:underline"
-      >
-        新建视觉
-      </button>
       {kindFilter !== 'all' ? (
         <button
           type="button"
