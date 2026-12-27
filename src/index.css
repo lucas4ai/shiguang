@@ -1502,6 +1502,32 @@
   animation: sg-wave-bar 0.85s ease-in-out infinite;
 }
 
+/* 移动端性能：低端机关闭 backdrop-blur（半透明底仍保持可读）与装饰性光晕动画，
+   不给移动端新增过渡；prefers-reduced-motion 规则继续生效且优先级更高。 */
+@media (max-width: 767px) {
+  [class*='backdrop-blur'],
+  .sg-drop-stage {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .sg-aurora-orb,
+  .sg-media-wash,
+  .sg-wake-ripple,
+  .sg-water-ring,
+  .sg-wake-sweep,
+  .sg-typing-beam::before,
+  .sg-caret-spotlight,
+  .sg-composer-bg {
+    display: none !important;
+  }
+
+  .sg-media-tile::after,
+  .sg-hint-crossfade {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* P2-7 ⑧：Tailwind 的 `animate-spin`（Loader2 / RefreshCw 等）也进名单，
      减少动态偏好下不再有旋转加载指示。 */
