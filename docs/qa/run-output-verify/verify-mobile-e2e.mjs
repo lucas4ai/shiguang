@@ -80,6 +80,11 @@ const FAKE_VV = () => {
 async function openPage(width, height) {
   const page = await browser.newPage();
   await page.setViewport({ width, height, isMobile: width < 768, hasTouch: width < 768 });
+  if (width < 768) {
+    await page.setUserAgent(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    );
+  }
   await page.evaluateOnNewDocument(FAKE_VV);
   await page.evaluateOnNewDocument(() => {
     try {
@@ -146,6 +151,7 @@ async function auditShell(page, width) {
       return {
         shell: shell ? { h: Math.round(shell.getBoundingClientRect().height), w: Math.round(shell.getBoundingClientRect().width) } : null,
         headerTop: header ? Math.round(header.getBoundingClientRect().top) : null,
+        keyboardInset: getComputedStyle(document.documentElement).getPropertyValue('--keyboard-inset').trim(),
         bodyOverflow: getComputedStyle(document.body).overflow,
         docScrollTop: document.documentElement.scrollTop,
         winScrollY: window.scrollY,
@@ -788,8 +794,8 @@ async function auditViewport(width, height, label) {
     const beforeKb = await auditShell(page, width);
     check(
       label,
-      '键盘前：--app-height = 视口高 & header 贴顶 & 文档无滚动',
-      beforeKb.shell?.h === height && beforeKb.headerTop === 0 && beforeKb.winScrollY === 0 && beforeKb.docScrollTop === 0,
+      '键盘前：--keyboard-inset=0 & shell 高=视口高 & header 贴顶 & 文档无滚动',
+      beforeKb.shell?.h === height && beforeKb.headerTop === 0 && beforeKb.winScrollY === 0 && beforeKb.docScrollTop === 0 && beforeKb.keyboardInset === '0px',
       JSON.stringify(beforeKb)
     );
     await page.evaluate(() => window.__kb?.set(544, 0));
@@ -808,8 +814,9 @@ async function auditViewport(width, height, label) {
         const hr = rect(header);
         const tr = rect(tabbar);
         return {
-          appHeightVar: getComputedStyle(document.documentElement).getPropertyValue('--app-height').trim(),
+          keyboardInsetVar: getComputedStyle(document.documentElement).getPropertyValue('--keyboard-inset').trim(),
           shell: sr ? { top: Math.round(sr.top), bottom: Math.round(sr.bottom), h: Math.round(sr.height) } : null,
+          shellPaddingBottom: shell ? getComputedStyle(shell).paddingBottom : null,
           headerTop: hr ? Math.round(hr.top) : null,
           tabbar: tr ? { top: Math.round(tr.top), bottom: Math.round(tr.bottom) } : null,
           composer: cr ? { top: Math.round(cr.top), bottom: Math.round(cr.bottom) } : null,
@@ -822,8 +829,8 @@ async function auditViewport(width, height, label) {
     );
     check(
       label,
-      '键盘弹起（visualViewport 高度 844→544）：app shell 高度 = 544，布局自己缩短',
-      kb.appHeightVar === '544px' && kb.shell?.h === 544 && kb.shell?.top === 0,
+      '键盘弹起（visualViewport 高度 844→544）：shell 高度仍 844（未 resize），padding-bottom=300 内容区变矮',
+      kb.keyboardInsetVar === '300px' && kb.shell?.h === 844 && kb.shell?.top === 0 && kb.shellPaddingBottom === '300px',
       JSON.stringify(kb)
     );
     check(
@@ -866,8 +873,9 @@ async function auditViewport(width, height, label) {
       focused.headerTop === 0 && focused.winScrollY === 0 && focused.docScrollTop === 0 && focused.composerBottom <= 544 && focused.activeTag === 'TEXTAREA',
       JSON.stringify(focused)
     );
-    // offsetTop 补偿（iOS 键盘可能滚动 visualViewport）
-    await page.evaluate(() => window.__kb?.set(544, 80));
+    // offsetTop 折叠进键盘高度（Orca pOe：kb = innerHeight − (vv.height + vv.offsetTop)），
+    // 不再 translate 根容器（避免与底 inset 双重补偿把 composer 压到键盘下）。
+    await page.evaluate(() => window.__kb?.set(464, 80));
     await wait(250);
     const offset = await page.evaluate(
       (visibleSrc) => {
@@ -877,11 +885,15 @@ async function auditViewport(width, height, label) {
         const header = visibleAll('header')[0];
         const sr = shell.getBoundingClientRect();
         const hr = header.getBoundingClientRect();
+        const cs = getComputedStyle(shell);
         return {
+          keyboardInsetVar: getComputedStyle(document.documentElement).getPropertyValue('--keyboard-inset').trim(),
           offsetVar: getComputedStyle(document.documentElement).getPropertyValue('--app-offset-top').trim(),
           shellTop: Math.round(sr.top),
-          headerVisualTop: Math.round(hr.top - 80),
-          transform: getComputedStyle(shell).transform,
+          shellHeight: Math.round(sr.height),
+          paddingBottom: cs.paddingBottom,
+          transform: cs.transform,
+          headerVisualTop: Math.round(hr.top),
           winScrollY: window.scrollY,
         };
       },
@@ -889,8 +901,15 @@ async function auditViewport(width, height, label) {
     );
     check(
       label,
-      'offsetTop 补偿：shell 上移补偿使 header 相对可视区仍贴顶（视觉 top=0）',
-      offset.offsetVar === '80px' && offset.shellTop === 80 && offset.headerVisualTop === 0 && offset.winScrollY === 0,
+      'offsetTop 折进键盘高度（464+80 → inset=300），不 translate / 不写 --app-offset-top',
+      offset.keyboardInsetVar === '300px' &&
+        offset.offsetVar === '' &&
+        offset.shellTop === 0 &&
+        offset.shellHeight === 844 &&
+        offset.paddingBottom === '300px' &&
+        offset.transform === 'none' &&
+        offset.headerVisualTop === 0 &&
+        offset.winScrollY === 0,
       JSON.stringify(offset)
     );
     // restore
@@ -899,8 +918,8 @@ async function auditViewport(width, height, label) {
     const restored = await auditShell(page, width);
     check(
       label,
-      '键盘收起后恢复原高度（844）且无残留 offset',
-      restored.shell?.h === height && restored.headerTop === 0,
+      '键盘收起后恢复（shell 高=视口高 / padding-bottom=0 / inset=0 / 无残留 offset）',
+      restored.shell?.h === height && restored.headerTop === 0 && restored.keyboardInset === '0px',
       JSON.stringify(restored)
     );
   }
@@ -914,8 +933,8 @@ async function auditViewport(width, height, label) {
   }));
   check(
     label,
-    'viewport meta 含 viewport-fit=cover + interactive-widget=resizes-content',
-    meta.viewport.includes('viewport-fit=cover') && meta.viewport.includes('interactive-widget=resizes-content'),
+    'viewport meta 含 viewport-fit=cover 且无 interactive-widget=resizes-content（对齐 Orca）',
+    meta.viewport.includes('viewport-fit=cover') && !meta.viewport.includes('interactive-widget'),
     meta.viewport
   );
   check(label, 'PWA manifest 与 apple-mobile-web-app meta 存在', meta.manifest === '/manifest.webmanifest' && meta.appleCapable === 'yes', JSON.stringify(meta));
