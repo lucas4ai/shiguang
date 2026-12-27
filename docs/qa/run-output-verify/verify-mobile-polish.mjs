@@ -78,6 +78,11 @@ const FAKE_VV = () => {
 async function openPage(width, height, options = {}) {
   const page = await browser.newPage();
   await page.setViewport({ width, height, isMobile: width < 768, hasTouch: width < 768 });
+  if (width < 768) {
+    await page.setUserAgent(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    );
+  }
   await page.evaluateOnNewDocument(FAKE_VV);
   await page.evaluateOnNewDocument((lastView) => {
     try {
@@ -621,11 +626,11 @@ async function auditMobileKeyboard() {
         .slice(0, 5)
         .map((el) => ({ tag: el.tagName, text: (el.textContent || '').trim().slice(0, 16) }));
       return {
-        appHeight: getComputedStyle(doc).getPropertyValue('--app-height').trim(),
-        kbClass: doc.classList.contains('sg-keyboard-open'),
+        keyboardInset: getComputedStyle(doc).getPropertyValue('--keyboard-inset').trim(),
         docOverflow: doc.scrollWidth > doc.clientWidth + 1 || body.scrollWidth > body.clientWidth + 1,
         mainOverflow: main.scrollWidth > main.clientWidth + 1,
         shell: r(shell),
+        shellPaddingBottom: shell ? getComputedStyle(shell).paddingBottom : null,
         header: r(header),
         tabbar: r(tabbar),
         scope: r(scope),
@@ -668,16 +673,16 @@ async function auditMobileKeyboard() {
   check(viewport, '键盘前 shell 高度 = 844', before.shell === 844, JSON.stringify(before));
   check(
     viewport,
-    '键盘弹起 844→544：shell=544 / header 贴顶 / 无横向溢出',
-    kb.appHeight === '544px' &&
-      kb.kbClass &&
-      kb.shell?.h === 544 &&
+    '键盘弹起 844→544：--keyboard-inset=300px / shell 高仍=844（padding-bottom=300）/ header 贴顶 / 无横向溢出',
+    kb.keyboardInset === '300px' &&
+      kb.shell?.h === 844 &&
       kb.shell?.top === 0 &&
+      kb.shellPaddingBottom === '300px' &&
       kb.header?.top === 0 &&
       !kb.docOverflow &&
       !kb.mainOverflow &&
       kb.overflowEls.length === 0,
-    JSON.stringify({ appHeight: kb.appHeight, kbClass: kb.kbClass, shell: kb.shell, header: kb.header, docOverflow: kb.docOverflow, mainOverflow: kb.mainOverflow, overflowEls: kb.overflowEls })
+    JSON.stringify({ keyboardInset: kb.keyboardInset, shell: kb.shell, shellPaddingBottom: kb.shellPaddingBottom, header: kb.header, docOverflow: kb.docOverflow, mainOverflow: kb.mainOverflow, overflowEls: kb.overflowEls })
   );
   check(
     viewport,
@@ -687,18 +692,20 @@ async function auditMobileKeyboard() {
   );
   check(
     viewport,
-    '键盘弹起：composer 贴 Tab 上方 / chips 收起 / 输入框保底可见',
+    '键盘弹起：composer 贴 Tab 上方 / chips 保留（不再隐藏内容）/ 输入框保底可见',
     kb.shellC &&
       kb.scope &&
       kb.tabbar &&
       kb.shellC.bottom <= kb.tabbar.top + 1 &&
       kb.scope.bottom <= kb.tabbar.top + 1 &&
+      kb.tabbar.bottom === 544 &&
       kb.shellC.top >= kb.header.bottom &&
       kb.ta &&
       kb.ta.h >= 28 &&
       kb.ta.h <= 120 &&
       kb.taPlaceholder.length <= 20 &&
-      kb.chipsDisplay === 'none' &&
+      kb.chipsDisplay !== 'none' &&
+      kb.chipsDisplay !== 'absent' &&
       kb.toolbar &&
       kb.toolbar.h <= 60 &&
       kb.plus?.w >= 32 &&
@@ -719,15 +726,19 @@ async function auditMobileKeyboard() {
   );
   await page.evaluate(() => window.__kb?.set(844, 0));
   await wait(300);
-  const restored = await page.evaluate(() => ({
-    h: Math.round(document.querySelector('.sg-app-shell')?.getBoundingClientRect().height ?? 0),
-    kbClass: document.documentElement.classList.contains('sg-keyboard-open'),
-    chipsVisible: Boolean(document.querySelector('[data-composer-suggestions]')?.getClientRects().length),
-  }));
+  const restored = await page.evaluate(() => {
+    const shell = document.querySelector('.sg-app-shell');
+    return {
+      h: Math.round(shell?.getBoundingClientRect().height ?? 0),
+      paddingBottom: shell ? getComputedStyle(shell).paddingBottom : null,
+      inset: getComputedStyle(document.documentElement).getPropertyValue('--keyboard-inset').trim(),
+      chipsVisible: Boolean(document.querySelector('[data-composer-suggestions]')?.getClientRects().length),
+    };
+  });
   check(
     viewport,
-    '键盘收起恢复（844 / 无残留 class / chips 回归）',
-    restored.h === 844 && !restored.kbClass && restored.chipsVisible,
+    '键盘收起恢复（shell=844 / padding-bottom=0 / inset=0 / chips 仍在）',
+    restored.h === 844 && restored.paddingBottom === '0px' && restored.inset === '0px' && restored.chipsVisible,
     JSON.stringify(restored)
   );
   await page.close();

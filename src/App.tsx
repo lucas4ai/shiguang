@@ -107,6 +107,7 @@ import { MobileMorePage } from './components/MobileMorePage';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
 import { HomeDigestPanel } from './features/home/HomeDigestPanel';
+import { useMobileKeyboard } from './utils/mobileKeyboard';
 import {
   ScopeComposer,
   buildMergeTargetOps,
@@ -457,76 +458,9 @@ export default function App() {
   }, []);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
-  // 移动端键盘交互（owner 必做）：visualViewport.height 驱动 --app-height
-  // （= 原高 − 键盘高），app shell 固定定位、文档滚动锁死；键盘弹起时布局自己
-  // 缩短贴合可视区，页面不会被浏览器整体顶上去。offsetTop 非 0 时补偿根容器。
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const rootEl = document.documentElement;
-    const vv = window.visualViewport;
-    document.body.classList.add('sg-app-lock');
-
-    const apply = () => {
-      if (!vv) return;
-      const zoomed = typeof vv.scale === 'number' && vv.scale > 1.05;
-      const height = zoomed ? window.innerHeight : vv.height;
-      rootEl.style.setProperty('--app-height', `${Math.round(height)}px`);
-      // 键盘弹起（visualViewport 高度明显小于窗口）时收起非关键元素（composer chips），
-      // 让输入框与内容区保持稳定排版；Android resizes-content 场景 layout 已自然缩小，无需额外 class。
-      const keyboardOpen = !zoomed && height < window.innerHeight - 120;
-      rootEl.classList.toggle('sg-keyboard-open', keyboardOpen);
-      const offsetTop =
-        !zoomed && typeof vv.offsetTop === 'number' && vv.offsetTop > 0 ? Math.round(vv.offsetTop) : 0;
-      if (offsetTop > 0) {
-        rootEl.style.setProperty('--app-offset-top', `${offsetTop}px`);
-      } else {
-        rootEl.style.removeProperty('--app-offset-top');
-      }
-      // 文档本身永不滚动：任何被浏览器带起的 window 滚动立即归零。
-      if (window.scrollX !== 0 || window.scrollY !== 0) {
-        window.scrollTo(0, 0);
-      }
-    };
-
-    const onFocusIn = (event: FocusEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (!target) return;
-      const tag = target.tagName;
-      if (tag !== 'TEXTAREA' && tag !== 'INPUT' && tag !== 'SELECT' && !target.isContentEditable) return;
-      // 聚焦后（iOS 键盘动画 ~250ms）再次校准：归零文档滚动，不调用 scrollIntoView，
-      // composer 已随 --app-height 贴在可视区底部，无需页面滚动。
-      window.setTimeout(apply, 60);
-      window.setTimeout(apply, 300);
-    };
-    const onFocusOut = () => {
-      window.setTimeout(apply, 150);
-    };
-    const onOrientation = () => {
-      apply();
-      window.setTimeout(apply, 250);
-    };
-
-    vv?.addEventListener('resize', apply);
-    vv?.addEventListener('scroll', apply);
-    window.addEventListener('resize', apply);
-    window.addEventListener('orientationchange', onOrientation);
-    document.addEventListener('focusin', onFocusIn);
-    document.addEventListener('focusout', onFocusOut);
-    apply();
-    if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
-    return () => {
-      vv?.removeEventListener('resize', apply);
-      vv?.removeEventListener('scroll', apply);
-      window.removeEventListener('resize', apply);
-      window.removeEventListener('orientationchange', onOrientation);
-      document.removeEventListener('focusin', onFocusIn);
-      document.removeEventListener('focusout', onFocusOut);
-      rootEl.style.removeProperty('--app-height');
-      rootEl.style.removeProperty('--app-offset-top');
-      rootEl.classList.remove('sg-keyboard-open');
-      document.body.classList.remove('sg-app-lock');
-    };
-  }, []);
+  // 移动端键盘适配（ADR-020）：照 Orca mobile-web 的 visualViewport 键盘高度 +
+  // app shell 底部 inset + 滚动容器 reveal，不改 root 高度 / 不 translate / 不 scrollTo。
+  useMobileKeyboard();
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
