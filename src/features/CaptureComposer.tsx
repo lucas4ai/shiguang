@@ -391,6 +391,22 @@ export function CaptureComposer({
     !transcribing &&
     attachments.length === 0;
 
+  // 移动端输入框高度自适应（rows 2 → 最高 30vh）：仅全变体（首页）在 ≤767px 生效；
+  // 桌面与底部单行变体不改高度。超过 30vh 后在 textarea 内部滚动（镜像层同步 scrollTop）。
+  useEffect(() => {
+    const ta = textareaRef.current;
+    if (!ta || typeof window === 'undefined') return;
+    const mobile = window.matchMedia('(max-width: 767px)').matches;
+    if (!mobile || isBottom) {
+      ta.style.height = '';
+      return;
+    }
+    ta.style.height = 'auto';
+    const maxHeight = Math.max(96, Math.floor(window.innerHeight * 0.3));
+    const next = Math.min(Math.max(ta.scrollHeight, 56), maxHeight);
+    ta.style.height = `${next}px`;
+  }, [text, isBottom, attachments.length]);
+
   useEffect(() => {
     if (!active || !showAnimatedHint) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -1282,6 +1298,7 @@ export function CaptureComposer({
             ref={textareaRef}
             id={inputId}
             rows={isBottom ? 1 : 3}
+            enterKeyHint={isBottom ? 'send' : 'enter'}
             aria-describedby={mentionQuery !== null ? mentionHintId : undefined}
             value={
               recording && recordMode === 'transcribe'
@@ -1372,8 +1389,8 @@ export function CaptureComposer({
               }
             }}
             placeholder={showAnimatedHint ? '' : placeholder}
-            className={`relative z-10 w-full resize-none bg-transparent leading-relaxed placeholder:text-ink-muted focus:outline-none ${
-              isBottom ? 'py-1 text-sm' : 'text-base'
+            className={`sg-composer-textarea relative z-10 w-full resize-none overflow-y-auto bg-transparent leading-relaxed placeholder:text-ink-muted focus:outline-none ${
+              isBottom ? 'py-1 text-base sm:text-sm' : 'text-base'
             } ${showMentionLayer ? 'sg-mention-textarea' : 'text-ink'}`}
           />
           </div>
@@ -1400,8 +1417,8 @@ export function CaptureComposer({
 
         {/* Clean single-row modality & submit toolbar (fitted cleanly for 390px mobile) */}
         <div
-          className={`sg-reveal-toolbar flex items-center justify-between gap-1 px-2.5 sm:px-3.5 ${
-            isBottom ? 'pb-1.5 pt-0' : 'pb-3 pt-1'
+          className={`sg-reveal-toolbar flex min-w-0 items-center justify-between gap-1 px-2 sm:px-3.5 ${
+            isBottom ? 'pb-1.5 pt-0' : 'pb-2 sm:pb-3 pt-1'
           }`}
           onMouseDown={(e) => {
             // Keep textarea focus intact across toolbar clicks so the idle overlay never intercepts mouseup
@@ -1410,9 +1427,9 @@ export function CaptureComposer({
             }
           }}
         >
-          <div className="flex items-center gap-0.5 sm:gap-1 min-w-0">
+          <div className="flex flex-1 min-w-0 items-center gap-0.5 overflow-x-auto no-scrollbar sm:flex-none sm:gap-1 sm:overflow-visible">
             {scopeControl && (
-              <div className="mr-1 pr-1.5 border-r border-line flex items-center shrink-0">
+              <div className="mr-1 pr-1.5 max-md:mr-0.5 max-md:pr-1 border-r border-line flex items-center shrink-0">
                 {scopeControl}
               </div>
             )}
@@ -1422,7 +1439,7 @@ export function CaptureComposer({
               disabled={recording || transcribing}
               onClick={() => setCameraModal({ open: true, mode: 'photo' })}
               title="拍照或拍视频"
-              className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg px-2.5 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
             >
               <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
               <span>拍摄</span>
@@ -1435,7 +1452,7 @@ export function CaptureComposer({
                 onClick={stopRecording}
                 aria-label="停止录音"
                 title="点击停止并添加录音"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-2.5 py-2 text-xs font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
+                className="inline-flex min-h-11 sm:min-h-0 items-center gap-1.5 rounded-lg bg-red-600 px-2 sm:px-2.5 py-2 text-xs font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
               >
                 <MiniWaveform />
                 <span>{formatTimer(recordSeconds)}</span>
@@ -1446,7 +1463,7 @@ export function CaptureComposer({
                 disabled={recording || transcribing}
                 onClick={() => void startRecording('attach')}
                 title="点击开始录音"
-                className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg px-2.5 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
               >
                 <AudioLines className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
                 <span>音频</span>
@@ -1464,7 +1481,7 @@ export function CaptureComposer({
               onDragLeave={() => setButtonDropTarget((cur) => (cur === 'file' ? null : cur))}
               onDrop={(e) => void handleDropPayload(e, 'file')}
               title="上传图片、视频、录音、办公文档"
-              className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-lg px-2.5 sm:px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 buttonDropTarget === 'file'
                   ? 'bg-accent-soft text-accent'
                   : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -1491,7 +1508,7 @@ export function CaptureComposer({
                 onClick={stopRecording}
                 aria-label="停止并转文字"
                 title="停止并转文字"
-                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-xl bg-red-600 px-2.5 text-xs font-medium text-white hover:bg-red-700 transition-colors shrink-0 tabular-nums"
+                className="inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-xl bg-red-600 px-2.5 text-xs font-medium text-white hover:bg-red-700 transition-colors shrink-0 tabular-nums"
               >
                 <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                 <MiniWaveform />
@@ -1503,7 +1520,7 @@ export function CaptureComposer({
                 onClick={() => void startRecording('transcribe')}
                 aria-label={transcribing ? '正在转文字' : '语音转文字'}
                 title={transcribing ? '正在转文字…' : '语音转文字'}
-                className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
+                className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
               >
                 {transcribing ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1519,7 +1536,7 @@ export function CaptureComposer({
               onClick={() => void handleSubmit()}
               aria-label={submitting ? '正在保存' : '发送'}
               aria-busy={submitting}
-              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
+              className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

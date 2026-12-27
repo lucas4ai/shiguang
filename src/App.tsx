@@ -478,6 +478,52 @@ export default function App() {
     setView(next);
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // 移动端软键盘适配：visualViewport 高度缩小时把 app shell 高度钉到可见区
+  // （--sg-app-height），composer 恒贴在键盘上方；聚焦输入控件时把 composer 滚到可见区。
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const rootEl = document.documentElement;
+    const apply = () => {
+      if (window.innerWidth >= 1024) {
+        rootEl.style.removeProperty('--sg-app-height');
+        return;
+      }
+      const heightDelta = window.innerHeight - vv.height;
+      if (heightDelta > 120) {
+        rootEl.style.setProperty('--sg-app-height', `${Math.round(vv.height)}px`);
+      } else {
+        rootEl.style.removeProperty('--sg-app-height');
+      }
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      const tag = target.tagName;
+      if (tag !== 'TEXTAREA' && tag !== 'INPUT' && tag !== 'SELECT' && !target.isContentEditable) return;
+      if (window.innerWidth >= 1024) return;
+      window.setTimeout(() => {
+        const shell = target.closest('.sg-composer-shell') ?? target;
+        if (typeof shell.scrollIntoView === 'function') {
+          shell.scrollIntoView({ block: 'nearest' });
+        }
+      }, 280);
+    };
+    vv.addEventListener('resize', apply);
+    vv.addEventListener('scroll', apply);
+    window.addEventListener('resize', apply);
+    document.addEventListener('focusin', onFocusIn);
+    apply();
+    return () => {
+      vv.removeEventListener('resize', apply);
+      vv.removeEventListener('scroll', apply);
+      window.removeEventListener('resize', apply);
+      document.removeEventListener('focusin', onFocusIn);
+      rootEl.style.removeProperty('--sg-app-height');
+    };
+  }, []);
+
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
       const saved = window.localStorage.getItem('shiguang_theme');

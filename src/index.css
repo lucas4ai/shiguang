@@ -221,6 +221,25 @@
     font-size: 16px;
   }
 
+  /* 输入区：手机常显工具栏（不因 idle 变淡/悬停才出现）；输入框最高 30vh 内部滚动。 */
+  .sg-composer-shell[data-state='idle'] .sg-reveal-toolbar {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .sg-composer-shell[data-state='idle'] .sg-reveal-input {
+    opacity: 0.72;
+    transform: none;
+    transition: none;
+  }
+  .sg-composer-shell .sg-composer-textarea {
+    max-height: 30vh;
+  }
+  .sg-composer-shell[data-variant='full'] .sg-composer-textarea {
+    height: 3.5rem;
+    min-height: 3.5rem;
+  }
+
   /* 底部 Tab 栏占据 56px + 安全区：浮层 / 固定 composer 抬到它上方。 */
   .sg-toast-host {
     bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
