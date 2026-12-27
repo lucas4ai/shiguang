@@ -244,7 +244,7 @@ export function ProgressiveSidebar<T extends string>({
       {/* Desktop & Tablet Sidebar */}
       <aside
         style={{ width: effectiveCollapsed ? 64 : sidebarWidth }}
-        className={`hidden md:block relative shrink-0 sticky top-0 h-screen select-none z-30 ${
+        className={`hidden md:block relative shrink-0 sticky top-0 h-full select-none z-30 ${
           resizingSidebar ? '' : 'transition-[width] duration-200 ease-out'
         }`}
       >

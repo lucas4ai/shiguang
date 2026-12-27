@@ -108,6 +108,12 @@
     color-scheme: dark;
   }
 
+  html {
+    /* 移动端基础：禁止 iOS 横竖屏切换时自动放大字号；点击不出现 300ms 延迟/双击缩放抖动。 */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   html,
   body {
     background-color: var(--sg-canvas);
@@ -115,6 +121,18 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  a,
+  summary,
+  select,
+  input,
+  textarea,
+  [role='button'],
+  [role='tab'] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1,
@@ -130,6 +148,37 @@
   .tabular-nums {
     font-family: var(--font-time);
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 移动端视口：100dvh 跟随 iOS/Android 地址栏收放，回退 100vh；键盘弹起时由
+   --sg-app-height（visualViewport）接管。安全区由 viewport-fit=cover 提供。 */
+.sg-app-shell {
+  height: 100vh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+@supports (height: 100dvh) {
+  .sg-app-shell {
+    height: 100dvh;
+    height: var(--sg-app-height, 100dvh);
+  }
+}
+
+/* 底部固定条 / composer 的安全区留白（iPhone home indicator）。 */
+.sg-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.sg-fixed-bottom {
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 639px) {
+  .sg-toast-host {
+    bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
   }
 }
 

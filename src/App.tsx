@@ -5398,7 +5398,7 @@ export default function App() {
           </EnterOnce>
         </div>
         </div>
-        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
+        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
           {renderScopeAnswerCard('object')}
           <ScopeComposer
             scope={{
@@ -5432,7 +5432,7 @@ export default function App() {
               onGoCapture={() => navigateView('capture')}
             />
           </div>
-          <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
+          <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
             <ScopeComposer
               scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
               mentionCandidates={mentionCandidates}
@@ -5718,7 +5718,7 @@ export default function App() {
         )}
         </div>
         </div>
-        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
+        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
           {/* 类型页里打开了对象详情时，回答卡归 'object'；切换页签则归 'type'。 */}
           {renderScopeAnswerCard('object')}
           {!(selectedObject && selectedObject.spec_urn === typeSpec && view === paneView) &&
@@ -5755,7 +5755,7 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen bg-canvas text-ink flex overflow-hidden">
+    <div className="sg-app-shell bg-canvas text-ink flex overflow-hidden">
       {/* Progressive Responsive Left Sidebar (Desktop Expanded -> Tablet Icon Rail -> Mobile Drawer) */}
       <ProgressiveSidebar
         items={navItems}
