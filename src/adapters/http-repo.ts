@@ -26,6 +26,7 @@ import {
 import { createSeedDataset } from './seed-data';
 import type { RepoHealth } from './repository';
 import { clearPendingBlobFile, getPendingBlobFile } from '../utils/crypto';
+import { getAuthToken, notifyUnauthorized } from '../services/authToken';
 import { mergeObjectScopedPayload } from '../components/shared/scopeActions';
 
 /**
@@ -59,6 +60,8 @@ export interface HttpRepositoryOptions {
    * boot (idempotent; the local IndexedDB copy is kept untouched). Default true.
    */
   migrateFromIndexedDb?: boolean;
+  /** 显式 token 覆盖（测试用）；缺省读 localStorage `shiguang_auth_token`。 */
+  authToken?: string;
 }
 
 interface RequestOptions {
@@ -156,6 +159,7 @@ export class HttpRepository implements ShiguangRepository {
   private readonly fetchImpl: typeof fetch;
   private readonly seedOnEmpty: boolean;
   private readonly migrateEnabled: boolean;
+  private readonly authTokenOverride?: string;
   private readonly pendingWrites: PendingWrite[] = [];
   private writeFlushScheduled = false;
   private writeFlushPromise: Promise<void> | null = null;
@@ -171,6 +175,7 @@ export class HttpRepository implements ShiguangRepository {
     this.fetchImpl = options.fetchImpl ?? ((...args) => globalThis.fetch(...args));
     this.seedOnEmpty = options.seedOnEmpty ?? true;
     this.migrateEnabled = options.migrateFromIndexedDb ?? true;
+    this.authTokenOverride = options.authToken;
   }
 
   private url(path: string): string {
@@ -192,7 +197,14 @@ export class HttpRepository implements ShiguangRepository {
     init: RequestInit = {}
   ): Promise<Response> {
     this.requestCount += 1;
-    return this.fetchImpl(this.url(path), { ...init, method });
+    const headers = new Headers(init.headers);
+    const token = this.authTokenOverride ?? getAuthToken();
+    if (token && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    const response = await this.fetchImpl(this.url(path), { ...init, method, headers });
+    if (response.status === 401) notifyUnauthorized();
+    return response;
   }
 
   private async request<T>(
@@ -913,7 +925,8 @@ export class HttpRepository implements ShiguangRepository {
    * `IndexedDBRepository.resetAll()` (clear + ensureSeeded).
    */
   async resetAll(): Promise<void> {
-    await this.write('POST', '/reset');
+    // F-07 二次确认：服务端 /reset 要求 { confirm: "RESET" }。
+    await this.write('POST', '/reset', { confirm: 'RESET' });
     await this.seedDemoDataset();
     await this.batch([
       { op: 'setMeta', args: { key: 'seeded_v1', value: true } },

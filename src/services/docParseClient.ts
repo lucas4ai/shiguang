@@ -9,6 +9,8 @@
  * `attachments[].extracted_text`，避免改动 BlobRecord / 仓储结构。
  */
 
+import { authFetch, withAuthTokenQuery } from './authToken';
+
 export type DocParserKind = 'native' | 'markitdown' | 'libreoffice';
 
 export interface DocParseSuccess {
@@ -73,12 +75,12 @@ export async function parseDoc(
   options: ParseDocOptions = {}
 ): Promise<DocParseResult> {
   const doFetch = options.fetchImpl ?? fetch;
-  const response = await doFetch('/api/doc/parse', {
+  const response = await authFetch('/api/doc/parse', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ blob_id }),
     signal: AbortSignal.timeout(options.timeoutMs ?? 35_000),
-  });
+  }, doFetch);
   const data = (await response.json()) as DocParseResult | { error?: string; code?: string };
   if (!response.ok) {
     throw new Error((data as { error?: string }).error || `文档解析请求失败（HTTP ${response.status}）`);
@@ -91,5 +93,5 @@ export async function parseDoc(
 /** 在线阅读链接（`format=html` 强制安全 HTML 阅读版，`format=pdf` 优先 inline PDF）。 */
 export function docPreviewUrl(blob_id: string, format?: 'html' | 'pdf'): string {
   const base = `/api/doc/preview/${encodeURIComponent(blob_id)}`;
-  return format ? `${base}?format=${format}` : base;
+  return withAuthTokenQuery(format ? `${base}?format=${format}` : base);
 }
