@@ -137,6 +137,9 @@ export interface CountLineProps {
 /**
  * S4 计数行：`共 N 条 · 当前显示 M 条`。10 个列表页固定同一句文案，
  * `role="status" aria-live="polite"` 让筛选变化被播报一次。
+ *
+ * 信息密度 v2：手机端未筛选时不渲染（与筛选 tab 的每条计数重复，不提供新信息），
+ * 只有真发生筛选（shown !== total 或有「清除筛选」）时这行才携带信息 → 桌面常显。
  */
 export function CountLine({
   total,
@@ -153,7 +156,9 @@ export function CountLine({
       aria-live="polite"
       data-count-line={name ?? ''}
       data-chrome
-      className="flex flex-wrap items-center justify-between gap-2 text-[11px] leading-4 tabular-nums text-ink-muted"
+      className={`flex flex-wrap items-center justify-between gap-2 text-[11px] leading-4 tabular-nums text-ink-muted ${
+        filtered || onClearFilter ? '' : 'max-sm:hidden'
+      }`.trim()}
     >
       <span>
         共 {total} {unit} · 当前显示 {shown} {unit}
