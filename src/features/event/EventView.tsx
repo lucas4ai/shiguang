@@ -507,7 +507,7 @@ export default function EventView({
       { key: 'past', title: '已过', items: buckets.past },
     ];
     return (
-      <div className="space-y-5">
+      <div className="space-y-3 sm:space-y-5">
         {sections.map((section) =>
           section.items.length === 0 ? null : (
             <SectionGroup
@@ -542,7 +542,7 @@ export default function EventView({
     />
   );
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <ObjectPageHeader
         icon={CalendarDays}
         title="日程"
@@ -554,10 +554,12 @@ export default function EventView({
             <button
               type="button"
               onClick={onCreate}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              aria-label="新建日程"
+              title="新建日程"
+              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              新建日程
+              <span className="sg-page-cta-label">新建日程</span>
             </button>
           ) : undefined
         }

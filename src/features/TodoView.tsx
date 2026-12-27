@@ -438,7 +438,7 @@ export function TodoView({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <ObjectPageHeader
         icon={CheckSquare}
         title="待办"
@@ -448,10 +448,12 @@ export function TodoView({
           <button
             type="button"
             onClick={onCreate}
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-[13px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            aria-label="新建待办"
+            title="新建待办"
+            className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-[13px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
-            新建待办
+            <span className="sg-page-cta-label">新建待办</span>
           </button>
         }
       />

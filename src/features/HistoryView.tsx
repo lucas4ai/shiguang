@@ -99,11 +99,11 @@ export function HistoryView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-[19px] font-semibold tracking-tight text-ink">输入血缘与操作留痕</h2>
-          <p className="text-sm text-ink-secondary">
+          <h2 className="text-[18px] font-semibold tracking-tight text-ink sm:text-[19px]">输入血缘与操作留痕</h2>
+          <p className="text-[13px] text-ink-secondary sm:text-sm">
             所有输入、AI 分流、字段补丁与检索动作统一留痕；原始输入只增不改，留痕不进倒排索引但可基于记录查找。
           </p>
         </div>

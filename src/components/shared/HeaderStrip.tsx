@@ -80,7 +80,7 @@ export function HeaderStrip({
         <div
           role="status"
           aria-live="polite"
-          className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-line bg-surface px-4 py-3 sm:grid-cols-3"
+          className="grid grid-cols-3 gap-x-2 gap-y-1 rounded-lg border border-line bg-surface px-2.5 py-2 sm:gap-x-6 sm:gap-y-2 sm:px-4 sm:py-3"
         >
           {visibleStats.map((stat) => {
             const Icon = stat.icon;
@@ -92,13 +92,13 @@ export function HeaderStrip({
                   : 'text-ink';
             return (
               <div key={stat.label} className="min-w-0 space-y-0.5">
-                <p className="flex items-center gap-1 text-[11px] leading-4 text-ink-muted">
+                <p className="flex items-center gap-1 text-[10.5px] leading-4 text-ink-muted sm:text-[11px]">
                   {Icon ? <Icon className="h-3 w-3 shrink-0" /> : null}
                   <span className="truncate">{stat.label}</span>
                 </p>
-                <p className={`text-sm font-semibold tabular-nums ${valueClass}`}>{stat.value}</p>
+                <p className={`truncate text-[13px] font-semibold tabular-nums sm:text-sm ${valueClass}`}>{stat.value}</p>
                 {stat.hint ? (
-                  <p className="text-[10px] leading-3.5 tabular-nums text-ink-muted">{stat.hint}</p>
+                  <p className="hidden text-[10px] leading-3.5 tabular-nums text-ink-muted sm:block">{stat.hint}</p>
                 ) : null}
               </div>
             );
@@ -109,7 +109,7 @@ export function HeaderStrip({
       {hasBanner && (
         <div
           role="status"
-          className={`flex items-start gap-2 rounded-lg border px-3.5 py-2.5 text-xs text-ink ${bannerClass}`}
+          className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-[11.5px] leading-4 text-ink sm:px-3.5 sm:py-2.5 sm:text-xs ${bannerClass}`}
         >
           {BannerIcon ? (
             <BannerIcon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${iconClass}`} aria-hidden="true" />

@@ -6,9 +6,9 @@
  */
 export const TYPE_SCALE = {
   /** Page-level h2: 19px semibold, clean balanced spacing. */
-  pageTitle: 'text-[19px] leading-6 font-semibold tracking-normal',
+  pageTitle: 'text-[18px] leading-5 sm:text-[19px] sm:leading-6 font-semibold tracking-normal',
   /** Page-level icon next to the h2: 18px. */
-  pageIcon: 'w-[18px] h-[18px]',
+  pageIcon: 'w-4 h-4 sm:w-[18px] sm:h-[18px]',
   /** Page description line: 13px secondary ink. */
   pageDesc: 'text-[13px] leading-5 text-ink-secondary',
   /** Quick-add input line: 14px, comfortable reading. */

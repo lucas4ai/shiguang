@@ -5422,7 +5422,7 @@ export default function App() {
       return (
         <div className="flex flex-col h-full min-h-0">
         <div className="min-h-0 flex-1 overflow-hidden">
-        <div className="h-full min-h-0 px-4 sm:px-6 lg:px-8 py-6 space-y-4">
+        <div className="h-full min-h-0 px-3 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-3 sm:space-y-4">
           <EnterOnce key={selectedObject.object_id} className="w-full h-full min-h-0">
             <ObjectWorkspace
             obj={selectedObject}
@@ -5466,7 +5466,7 @@ export default function App() {
           </EnterOnce>
         </div>
         </div>
-        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
+        <div className="shrink-0 px-3 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
           {renderScopeAnswerCard('object')}
           <ScopeComposer
             scope={{
@@ -5489,7 +5489,7 @@ export default function App() {
     if (paneView === 'todo') {
       return (
         <div className="flex flex-col h-full min-h-0">
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6">
             <TodoView
               objects={objects}
               blobsById={blobsById}
@@ -5500,7 +5500,7 @@ export default function App() {
               onGoCapture={() => navigateView('capture')}
             />
           </div>
-          <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
+          <div className="shrink-0 px-3 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
             <ScopeComposer
               scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
               mentionCandidates={mentionCandidates}
@@ -5516,13 +5516,13 @@ export default function App() {
     }
     if (paneView === 'objects') {
       return (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="space-y-1">
-              <h2 className={`${TYPE_SCALE.pageTitle} text-ink`}>
+        <div className="space-y-3 sm:space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:items-end sm:gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h2 className={`${TYPE_SCALE.pageTitle} text-ink`} title="按 Schema 展示全部字段，支持创建、编辑、软删除与检索索引同步。">
                 全部对象
               </h2>
-              <p className={TYPE_SCALE.pageDesc}>
+              <p className={`${TYPE_SCALE.pageDesc} hidden truncate sm:block`}>
                 按 Schema 展示全部字段，支持创建、编辑、软删除与检索索引同步。
               </p>
             </div>
@@ -5536,10 +5536,12 @@ export default function App() {
                       : specFilter,
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors shrink-0"
+              aria-label="新建对象"
+              title="新建对象"
+              className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors shrink-0"
             >
-              <Plus className="w-4 h-4" />
-              新建对象
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span className="sg-page-cta-label">新建对象</span>
             </button>
           </div>
           <UnderlineTabBar
@@ -5602,25 +5604,27 @@ export default function App() {
     return (
       <div className="flex flex-col h-full min-h-0">
         {/* P2-1：内边距 div 不滚动，只有 DetailScaffold / 专属视图的内容区滚动。 */}
-        <div className="min-h-0 flex-1 overflow-hidden px-4 sm:px-6 lg:px-8 py-6">
-        <div className="h-full min-h-0 space-y-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-6 sm:pb-8 sg-overlay-scroll">
+        <div className="h-full min-h-0 space-y-3 sm:space-y-5">
         {!hasDedicatedView && (
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:items-end sm:gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
               <h2 className={`${TYPE_SCALE.pageTitle} text-ink`}>
                 {getSpecLabel(typeSpec)}
               </h2>
-              <p className={TYPE_SCALE.pageDesc}>
+              <p className={`${TYPE_SCALE.pageDesc} hidden truncate sm:block`}>
                 {`${getSpecLabel(typeSpec)}对象的专属视图，按 Schema 展示全部字段。`}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setObjectForm({ initialSpecUrn: typeSpec })}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors shrink-0"
+              aria-label={`新建${getSpecLabel(typeSpec)}`}
+              title={`新建${getSpecLabel(typeSpec)}`}
+              className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors shrink-0"
             >
-              <Plus className="w-4 h-4" />
-              新建{getSpecLabel(typeSpec)}
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span className="sg-page-cta-label">新建{getSpecLabel(typeSpec)}</span>
             </button>
           </div>
         )}
@@ -5786,7 +5790,7 @@ export default function App() {
         )}
         </div>
         </div>
-        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
+        <div className="shrink-0 px-3 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
           {/* 类型页里打开了对象详情时，回答卡归 'object'；切换页签则归 'type'。 */}
           {renderScopeAnswerCard('object')}
           {!(selectedObject && selectedObject.spec_urn === typeSpec && view === paneView) &&
@@ -5836,7 +5840,7 @@ export default function App() {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Clean Contextual Top Header */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-line bg-surface/95 backdrop-blur-sm px-4 sm:px-6 h-14 shrink-0">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 sm:gap-4 border-b border-line bg-surface/95 backdrop-blur-sm px-3 sm:px-6 h-12 sm:h-14 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -5922,10 +5926,10 @@ export default function App() {
             className={`flex-1 min-w-0 w-full flex flex-col ${
               view === 'capture'
                 ? // D-6.3 移动端：≤sm 收紧内边距，三秒面板纵向堆叠（flex-col 已保证）
-                  'items-center justify-center px-3 sm:px-6 py-6 sm:py-10 overflow-hidden'
+                  'items-center justify-center px-3 sm:px-6 py-3 sm:py-10 overflow-hidden'
                 : isFixedSkeletonView
                   ? 'overflow-hidden'
-                  : 'overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6'
+                  : 'overflow-y-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6'
             }`}
           >
             {loading ? (
@@ -5991,7 +5995,7 @@ export default function App() {
                     active={view === 'search'}
                     className="w-full min-w-0"
                   >
-                    <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">
+                    <div className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <SearchView
                       active={view === 'search'}
                       query={searchQuery}
@@ -6026,7 +6030,7 @@ export default function App() {
                     active={view === 'history'}
                     className="w-full min-w-0"
                   >
-                    <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">
+                    <div className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <HistoryView
                       rawEntries={rawEntries}
                       processingRuns={processingRuns}
@@ -6053,7 +6057,7 @@ export default function App() {
 
                 {visitedViews.includes('trash') && (
                   <KeepAlivePane active={view === 'trash'} className="w-full min-w-0">
-                    <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">
+                    <div className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <TrashView
                         deletedObjects={deletedObjects}
                         onRestore={handleRestore}
@@ -6069,7 +6073,7 @@ export default function App() {
                     active={view === 'settings'}
                     className="w-full min-w-0"
                   >
-                    <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-4xl mx-auto">
+                    <div className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <SettingsView
                       aiSettings={aiSettings}
                       syncSettings={syncSettings}

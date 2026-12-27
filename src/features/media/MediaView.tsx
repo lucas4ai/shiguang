@@ -302,7 +302,7 @@ export default function MediaView({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <ObjectPageHeader
         icon={ImageIcon}
         title="视觉"
@@ -313,10 +313,12 @@ export default function MediaView({
           <button
             type="button"
             onClick={onCreate}
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+            aria-label="新建视觉"
+            title="新建视觉"
+            className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            新建视觉
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span className="sg-page-cta-label">新建视觉</span>
           </button>
         }
       />

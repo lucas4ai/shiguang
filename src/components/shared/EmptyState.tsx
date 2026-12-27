@@ -24,14 +24,18 @@ export function EmptyState({
   return (
     <div
       role="status"
-      className={`${compact ? 'py-10 px-5' : 'py-16 px-6'} text-center space-y-2 rounded-lg border border-dashed border-line-strong bg-surface ${className}`}
+      className={`${compact ? 'px-4 py-6 sm:px-5 sm:py-10' : 'px-4 py-6 sm:px-6 sm:py-16'} text-center space-y-1.5 sm:space-y-2 rounded-lg border border-dashed border-line-strong bg-surface ${className}`}
     >
-      <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-surface-muted text-ink-muted">
+      <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-surface-muted text-ink-muted sm:h-9 sm:w-9">
         <Icon className="w-4 h-4" aria-hidden="true" />
       </div>
       <p className={DESIGN_TYPE_SCALE.emptyTitle}>{title}</p>
-      {description && <p className={DESIGN_TYPE_SCALE.emptyDesc}>{description}</p>}
-      {action && <div className="pt-1 flex items-center justify-center gap-2">{action}</div>}
+      {description && (
+        <p className={`${DESIGN_TYPE_SCALE.emptyDesc} line-clamp-2 sm:line-clamp-none`}>{description}</p>
+      )}
+      {action && (
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-1">{action}</div>
+      )}
     </div>
   );
 }

@@ -269,7 +269,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <ViewSwitcher
         views={NOTE_VIEWS}
         activeId={viewMode}

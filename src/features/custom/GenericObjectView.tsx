@@ -204,7 +204,7 @@ export default function GenericObjectView({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <ObjectPageHeader
         icon={Boxes}
         title={title}
@@ -216,10 +216,12 @@ export default function GenericObjectView({
             <button
               type="button"
               onClick={onCreate}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              aria-label={`新建${title}`}
+              title={`新建${title}`}
+              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
-              新建{title}
+              <span className="sg-page-cta-label">新建{title}</span>
             </button>
           ) : undefined
         }

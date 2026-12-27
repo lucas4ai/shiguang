@@ -339,10 +339,12 @@ export default function TaskView({
             <button
               type="button"
               onClick={() => onCreate()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              aria-label="新建任务"
+              title="新建任务"
+              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
-              新建任务
+              <span className="sg-page-cta-label">新建任务</span>
             </button>
           ) : undefined
         }

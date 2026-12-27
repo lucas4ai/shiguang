@@ -284,7 +284,7 @@ export default function ContactView({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <ObjectPageHeader
         icon={Users}
         title="联系人"
@@ -296,10 +296,12 @@ export default function ContactView({
             <button
               type="button"
               onClick={onCreate}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              aria-label="新建联系人"
+              title="新建联系人"
+              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              新建联系人
+              <span className="sg-page-cta-label">新建联系人</span>
             </button>
           ) : undefined
         }
@@ -337,7 +339,7 @@ export default function ContactView({
           }
         />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3 sm:space-y-5">
           {/* S2 视图条：卡片 / 列表（UnderlineTabBar，持久化 shiguang_view_<specUrn>）；排序挂 rightSlot。 */}
           <ViewSwitcher
             views={CONTACT_VIEWS}

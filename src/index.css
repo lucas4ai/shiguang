@@ -202,6 +202,23 @@
 }
 
 @media (max-width: 767px) {
+  /* 手机排版体系（第二轮手机端打磨）：页头标题 18px、描述隐藏（tooltip 保留在
+     标题 title 上）、页头/内容间距收紧到 12px 体系；新建 CTA 收敛为 44×44 图标按钮。 */
+  .sg-page-cta {
+    width: 44px;
+    min-width: 44px;
+    padding-left: 0;
+    padding-right: 0;
+    justify-content: center;
+  }
+  .sg-page-cta-label {
+    display: none;
+  }
+  main h1,
+  main h2 {
+    text-wrap: pretty;
+  }
+
   /* 触摸目标与间距：手机上可点控件 ≥ 44×44（文字按钮只兜高度，图标按钮带
      aria-label 的同时兜宽度）；列表行 ≥ 56px。 */
   main button,

@@ -17,6 +17,7 @@ import {
   CountLine,
   EmptyState,
   HeaderStrip,
+  ObjectPageHeader,
   SearchInput,
   SortSelect,
   ViewSwitcher,
@@ -25,7 +26,6 @@ import { filterByQuery } from '../../components/shared/SearchInput';
 import { useObjectView, type ObjectViewOption } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
 import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
-import { TYPE_SCALE } from '../../utils/typography';
 
 type IdeaViewId = 'cards' | 'list';
 type MaturityFilter = 'all' | IdeaMaturity;
@@ -293,28 +293,28 @@ export default function IdeaView({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className={`flex items-center gap-2 ${TYPE_SCALE.pageTitle} text-ink`}>
-            <Sparkles className={TYPE_SCALE.pageIcon} aria-hidden="true" />
-            灵感
-          </h2>
-          <p className={`${TYPE_SCALE.pageDesc} truncate`} title="轻量卡片流捕捉一闪而过的念头：火花 → 孵化中 → 可立项，写下来就走，随时推进成熟度。">
-            火花 → 孵化中 → 可立项
-          </p>
-        </div>
-        {onCreate && (
-          <button
-            type="button"
-            onClick={onCreate}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            新建灵感
-          </button>
-        )}
-      </div>
+    <div className="space-y-3 sm:space-y-5">
+      <ObjectPageHeader
+        icon={Sparkles}
+        title="灵感"
+        description="火花 → 孵化中 → 可立项"
+        descriptionTitle="轻量卡片流捕捉一闪而过的念头：火花 → 孵化中 → 可立项，写下来就走，随时推进成熟度。"
+        meta={`${ideas.length} 条灵感`}
+        actions={
+          onCreate ? (
+            <button
+              type="button"
+              onClick={onCreate}
+              aria-label="新建灵感"
+              title="新建灵感"
+              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span className="sg-page-cta-label">新建灵感</span>
+            </button>
+          ) : undefined
+        }
+      />
 
       {showDetail && selected ? (
         <IdeaDetailView

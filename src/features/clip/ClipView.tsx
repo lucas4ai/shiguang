@@ -253,7 +253,7 @@ export default function ClipView({
     filtered.length === 0 ? renderEmpty() : renderCardNodes(filtered);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <ObjectPageHeader
         icon={BookMarked}
         title="剪藏"
@@ -265,10 +265,12 @@ export default function ClipView({
             <button
               type="button"
               onClick={onCreate}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              aria-label="新建剪藏"
+              title="新建剪藏"
+              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
-              新建剪藏
+              <span className="sg-page-cta-label">新建剪藏</span>
             </button>
           )
         }
