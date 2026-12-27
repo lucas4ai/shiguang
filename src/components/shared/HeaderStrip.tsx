@@ -132,6 +132,12 @@ export interface CountLineProps {
   onClearFilter?: () => void;
   /** 数据锚点。 */
   name?: string;
+  /**
+   * 手机端（<768px）隐藏：顶栏 badge 已带唯一计数（信息密度 v2「计数只出现一次」），
+   * 页内计数行不再重复；真发生筛选时的唯一恢复路径是弹层里的状态过滤（选中即全量）。
+   * 桌面（≥768px）保持原行为（常显 / 筛选时带「清除筛选」）。
+   */
+  mobile?: boolean;
 }
 
 /**
@@ -148,8 +154,11 @@ export function CountLine({
   extra,
   onClearFilter,
   name,
+  mobile = false,
 }: CountLineProps) {
   const filtered = shown !== total;
+  // 手机端计数行整体隐藏（含筛选态）—— badge 是唯一计数；桌面行为不变。
+  if (mobile) return null;
   return (
     <div
       role="status"

@@ -18,6 +18,13 @@ interface UnderlineTabBarProps {
   rightSlot?: React.ReactNode;
   /** 页头内嵌模式：无下边框、行高 44/32，和 CTA 共享一行 chrome。 */
   inline?: boolean;
+  /**
+   * 语义锚点（`data-role="view"` / `"filter"` / `"tier"`）：手机端布局降级需要
+   * 区分「视图切换 / 状态过滤 / 日历档位」三套 tablist（断言与样式钩子）。
+   */
+  role?: 'view' | 'filter' | 'tier';
+  /** 外层附加类（如手机端布局降级的响应式隐藏）。 */
+  className?: string;
 }
 
 export function UnderlineTabBar({
@@ -27,7 +34,11 @@ export function UnderlineTabBar({
   ariaLabel,
   rightSlot,
   inline = false,
-}: UnderlineTabBarProps) {
+  role,
+  className = '',
+  // 调用方以 JSX 属性 `data-role="filter"` 传入（非 `role` prop），这里从原始 props 取。
+  ...rest
+}: UnderlineTabBarProps & { 'data-role'?: 'view' | 'filter' | 'tier' }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [indicator, setIndicator] = useState<{ x: number; width: number; ready: boolean }>({
@@ -79,9 +90,10 @@ export function UnderlineTabBar({
     <div
       data-chrome
       data-list-tabs={inline ? 'inline' : 'row'}
+      data-role={rest['data-role'] ?? role}
       className={`flex min-w-0 max-w-full items-center justify-between gap-2 sm:gap-3 ${
         inline ? '' : 'border-b border-line'
-      }`}
+      } ${className}`.trim()}
     >
       <div
         ref={trackRef}

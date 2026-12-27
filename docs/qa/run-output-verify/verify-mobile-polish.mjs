@@ -273,12 +273,14 @@ async function auditMobilePage(page, viewport, id) {
         data.header.cta.h <= 56 &&
         data.header.cta.labelDisplay === 'none' &&
         Boolean(data.header.cta.aria));
+    // 手机端单工具条页头（mobile-ui3 双页头合并）：无可见大标题（顶栏唯一），
+    // titleFs=null 是该模式的合法形态；桌面页头仍按第二轮 17-20.5px 口径。
+    const toolbarMode = data.header.titleFs === null;
     check(
       viewport,
       `${id} 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标）`,
       data.header.h <= 56 &&
-        data.header.titleFs <= 20.5 &&
-        data.header.titleFs >= 17 &&
+        (toolbarMode || (data.header.titleFs <= 20.5 && data.header.titleFs >= 17)) &&
         (data.header.descDisplay === 'none' || data.header.descDisplay === 'absent') &&
         (data.header.metaFs == null || (data.header.metaFs >= 10.5 && data.header.metaFs <= 12.5)) &&
         ctaOk,
