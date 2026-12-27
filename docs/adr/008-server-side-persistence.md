@@ -191,7 +191,7 @@ App.tsx boot → repository.ensureSeeded()
 - 语义注意点：
   - `HttpRepository.resetAll()` = `POST /api/repo/reset` + 重新播种演示数据（对齐 `IndexedDBRepository.resetAll()` 清库后再 `ensureSeeded()` 的既有行为），不会重新触发 IndexedDB 迁移；
   - 迁移只在「服务端无对象且未 seeded」时发生一次，幂等；**不删除**浏览器本地 IndexedDB（保留为备份/逃生）；
-  - 本地信任模型：阶段 1 无 token / 无登录；依赖 `HOST=127.0.0.1` 默认回环绑定 + `server/ai/app.ts` 的全局 Origin 白名单（跨站浏览器请求 403 `forbidden`，在任何路由前拒绝）。**不要**在未加认证前把 `HOST=0.0.0.0` 暴露到不可信网络（`/api/repo` 与 AI 代理同权限）。
+  - 信任模型：回环本机（默认 `HOST=127.0.0.1` 且无 `SHIGUANG_AUTH_TOKEN`）无 token 兼容；**非回环 HOST 强制 `SHIGUANG_AUTH_TOKEN`**（缺失或 `SHIGUANG_AUTH_ENABLED=false` 启动即 `exit 1`），`/api/repo/*`、`/api/ai/*`、`/api/doc/*`、`/api/clip/*` 走 `Authorization: Bearer` 恒定时间校验（401 `unauthorized`），仅 `GET /api/health` / `GET /api/repo/health` 匿名放行且只暴露计数；`server/ai/app.ts` 的全局 Origin 白名单（跨站浏览器请求 403 `forbidden`）保留为第二道。`POST /api/repo/reset` 需 `{ confirm: "RESET" }`；`/api/ai/*` 有内存滑动窗口限流（默认 10 次/分钟/IP，429 `rate_limited`）。详见 `docs/deployment/README.md` §4.1。
 
 ### 5.1 部署方式
 
@@ -200,9 +200,9 @@ App.tsx boot → repository.ensureSeeded()
 pnpm dev
 # 生产
 pnpm build && pnpm start
-# 自定义数据目录 / 局域网共享（同网段多设备访问同一份数据；注意本地信任模型）
+# 自定义数据目录 / 局域网共享（非回环必须配置 SHIGUANG_AUTH_TOKEN，缺失拒绝启动）
 SHIGUANG_DATA_DIR=./data pnpm dev
-HOST=0.0.0.0 APP_URL=http://192.168.1.10:3000 pnpm dev
+HOST=0.0.0.0 APP_URL=http://192.168.1.10:3000 SHIGUANG_AUTH_TOKEN=$(openssl rand -hex 32) pnpm dev
 ```
 
 多端验证：浏览器 A 新建对象 → 无痕窗口 / 另一浏览器访问同一地址 → 同一份数据；重启服务后数据仍在（`*.json` 在 `SHIGUANG_DATA_DIR`）；`pnpm check` 后 `curl /api/repo/health` 可核对集合计数。
@@ -225,7 +225,7 @@ HOST=0.0.0.0 APP_URL=http://192.168.1.10:3000 pnpm dev
 
 | 阶段 | 范围 |
 | --- | --- |
-| **Phase 2：多用户 / 认证** | 登录、每用户命名空间（`SHIGUANG_DATA_DIR/users/<id>` 或多库）、`/api/repo` 鉴权中间件（token/cookie）、按用户隔离 origin 策略、审计 |
+| **Phase 2：多用户 / 认证** | 每用户命名空间（`SHIGUANG_DATA_DIR/users/<id>` 或多库）、会话/登录管理（替代 F-07 单 token）、按用户隔离 origin 策略、审计（F-07 已落地单 token 最小认证 + AI 限流，见 `docs/deployment/README.md` §4.1） |
 | **Phase 3：离线与同步** | 浏览器本地缓存（IndexedDB / Cache API）+ 离线写入队列；`SyncOp`/HLC 驱动的多端合并（`packages/core/src/sync-merge.ts` 已有 `applySyncOp`/`compareHLC` 基础）；服务端冲突仲裁；SSE/WebSocket 变更推送（当前多端一致性 = 「刷新即最新」，无实时推送） |
 | 其它 | 服务端集中备份/快照轮转、大附件对象存储（blobs 从 JSON 拆出）、SQLite/Postgres 存储后端（只替换 `PersistentStore`）、服务端检索（把 `query` 下沉到 SQL FTS，当前是内存倒排） |
 
