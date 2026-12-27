@@ -112,6 +112,7 @@
     /* 移动端基础：禁止 iOS 横竖屏切换时自动放大字号；点击不出现 300ms 延迟/双击缩放抖动。 */
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    height: 100%;
   }
 
   html,
@@ -121,6 +122,21 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    height: 100%;
+  }
+
+  /* App 挂载后锁死文档滚动：滚动只发生在内容区，键盘弹起时页面不会被浏览器顶上去。 */
+  body.sg-app-lock {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  #root:has(> .sg-app-shell) {
+    height: 100%;
+    overflow: hidden;
   }
 
   button,
@@ -151,10 +167,19 @@
   }
 }
 
-/* 移动端视口：100dvh 跟随 iOS/Android 地址栏收放，回退 100vh；键盘弹起时由
-   --sg-app-height（visualViewport）接管。安全区由 viewport-fit=cover 提供。 */
+/* 移动端视口：app shell 固定定位 + 高度由 JS 用 visualViewport.height 写入
+   `--app-height`（= 原高 − 键盘高），回退 100dvh/100vh；`--app-offset-top`
+   补偿 iOS 键盘弹起时被滚动偏移的 visualViewport，保证 header 始终贴顶可见。
+   安全区由 viewport-fit=cover 提供。 */
 .sg-app-shell {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
   height: 100vh;
+  transform: translateY(var(--app-offset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
@@ -163,7 +188,7 @@
 @supports (height: 100dvh) {
   .sg-app-shell {
     height: 100dvh;
-    height: var(--sg-app-height, 100dvh);
+    height: var(--app-height, 100dvh);
   }
 }
 

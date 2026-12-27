@@ -479,48 +479,69 @@ export default function App() {
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // 移动端软键盘适配：visualViewport 高度缩小时把 app shell 高度钉到可见区
-  // （--sg-app-height），composer 恒贴在键盘上方；聚焦输入控件时把 composer 滚到可见区。
+  // 移动端键盘交互（owner 必做）：visualViewport.height 驱动 --app-height
+  // （= 原高 − 键盘高），app shell 固定定位、文档滚动锁死；键盘弹起时布局自己
+  // 缩短贴合可视区，页面不会被浏览器整体顶上去。offsetTop 非 0 时补偿根容器。
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.visualViewport) return;
-    const vv = window.visualViewport;
+    if (typeof window === 'undefined') return;
     const rootEl = document.documentElement;
+    const vv = window.visualViewport;
+    document.body.classList.add('sg-app-lock');
+
     const apply = () => {
-      if (window.innerWidth >= 1024) {
-        rootEl.style.removeProperty('--sg-app-height');
-        return;
-      }
-      const heightDelta = window.innerHeight - vv.height;
-      if (heightDelta > 120) {
-        rootEl.style.setProperty('--sg-app-height', `${Math.round(vv.height)}px`);
+      if (!vv) return;
+      const zoomed = typeof vv.scale === 'number' && vv.scale > 1.05;
+      const height = zoomed ? window.innerHeight : vv.height;
+      rootEl.style.setProperty('--app-height', `${Math.round(height)}px`);
+      const offsetTop =
+        !zoomed && typeof vv.offsetTop === 'number' && vv.offsetTop > 0 ? Math.round(vv.offsetTop) : 0;
+      if (offsetTop > 0) {
+        rootEl.style.setProperty('--app-offset-top', `${offsetTop}px`);
       } else {
-        rootEl.style.removeProperty('--sg-app-height');
+        rootEl.style.removeProperty('--app-offset-top');
+      }
+      // 文档本身永不滚动：任何被浏览器带起的 window 滚动立即归零。
+      if (window.scrollX !== 0 || window.scrollY !== 0) {
+        window.scrollTo(0, 0);
       }
     };
+
     const onFocusIn = (event: FocusEvent) => {
       const target = event.target as HTMLElement | null;
       if (!target) return;
       const tag = target.tagName;
       if (tag !== 'TEXTAREA' && tag !== 'INPUT' && tag !== 'SELECT' && !target.isContentEditable) return;
-      if (window.innerWidth >= 1024) return;
-      window.setTimeout(() => {
-        const shell = target.closest('.sg-composer-shell') ?? target;
-        if (typeof shell.scrollIntoView === 'function') {
-          shell.scrollIntoView({ block: 'nearest' });
-        }
-      }, 280);
+      // 聚焦后（iOS 键盘动画 ~250ms）再次校准：归零文档滚动，不调用 scrollIntoView，
+      // composer 已随 --app-height 贴在可视区底部，无需页面滚动。
+      window.setTimeout(apply, 60);
+      window.setTimeout(apply, 300);
     };
-    vv.addEventListener('resize', apply);
-    vv.addEventListener('scroll', apply);
+    const onFocusOut = () => {
+      window.setTimeout(apply, 150);
+    };
+    const onOrientation = () => {
+      apply();
+      window.setTimeout(apply, 250);
+    };
+
+    vv?.addEventListener('resize', apply);
+    vv?.addEventListener('scroll', apply);
     window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', onOrientation);
     document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
     apply();
+    if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
     return () => {
-      vv.removeEventListener('resize', apply);
-      vv.removeEventListener('scroll', apply);
+      vv?.removeEventListener('resize', apply);
+      vv?.removeEventListener('scroll', apply);
       window.removeEventListener('resize', apply);
+      window.removeEventListener('orientationchange', onOrientation);
       document.removeEventListener('focusin', onFocusIn);
-      rootEl.style.removeProperty('--sg-app-height');
+      document.removeEventListener('focusout', onFocusOut);
+      rootEl.style.removeProperty('--app-height');
+      rootEl.style.removeProperty('--app-offset-top');
+      document.body.classList.remove('sg-app-lock');
     };
   }, []);
 
