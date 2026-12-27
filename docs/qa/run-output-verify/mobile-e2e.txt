@@ -1,0 +1,104 @@
+PASS [static] DocPreviewModal ≤md 全屏（p-0 / rounded-none / sm: 复原） | source classes ok
+PASS [static] 改判行 ≤md 底部 result sheet + 关闭/操作 ≥44 | source classes + .sg-route-prompt ok
+PASS [static] 移动端关闭 backdrop-blur 与装饰性光晕（CSS） | mobile perf rules present
+PASS [375x667] body 锁定滚动（overflow hidden） | body overflow=hidden
+PASS [375x667] 移动端 header 关闭 backdrop-blur（性能） | backdropFilter=none
+PASS [375x667] 底部导航可见性符合断点（<768 显示 / ≥768 隐藏） | tabbarVisible=true
+PASS [375x667] 底部导航 4 项且触摸目标 ≥44×44 | [{"id":"capture","w":94,"h":45,"selected":"true"},{"id":"todo","w":94,"h":45,"selected":"false"},{"id":"event","w":94,"h":45,"selected":"false"},{"id":"more","w":94,"h":45,"selected":"false"}]
+PASS [375x667] 底部导航当前项高亮（记录） | active=capture
+PASS [375x667] 首页无横向溢出 | none
+PASS [375x667] 首页 composer 可见且不超出视口 | {"top":425,"bottom":597,"h":172,"w":351}
+PASS [375x667] composer 位于底部导航上方且贴底 | composerBottom=597 tabbarTop=621
+PASS [375x667] 发送/语音按钮 ≥44×44 | send={"w":44,"h":44} mic={"w":44,"h":44}
+PASS [375x667] 待办页无横向溢出 | none
+PASS [375x667] 待办列表行高 ≥56px | rows=[60,60,60,60,60,60]
+PASS [375x667] 筛选条按钮 ≥44px 且可横向滚动 | tabs=[{"w":68,"h":44,"text":"列表"},{"w":68,"h":44,"text":"看板"},{"w":68,"h":44,"text":"日历"},{"w":60,"h":44,"text":"全部7"},{"w":72,"h":44,"text":"未完成6"},{"w":71,"h":44,"text":"进行中1"}]
+PASS [375x667] 待办页 composer 可见 | {"top":505,"bottom":609,"h":104,"w":343}
+PASS [375x667] 看板横向滚动只在容器内（不撑破页面） | board={"scrollW":995,"clientW":343,"overflowX":"auto"} overflow=none
+PASS [375x667] 详情页返回/操作条固定区存在 | {"hasHeader":true,"headerTop":80}
+PASS [375x667] 详情页内容区为唯一可滚动容器 | {"scrollable":true,"scrolledDelta":160}
+PASS [375x667] 详情页操作条单行横向滚动（≤md） | overflowX=auto
+PASS [375x667] 详情页 composer 恒底可见 | {"top":505,"bottom":609,"h":104,"w":343}
+PASS [375x667] 元数据抽屉手机化（贴底底部抽屉 + 关闭 ≥44） | {"sheet":{"left":0,"top":80,"right":375,"bottom":667,"w":375,"h":587},"close":{"w":44,"h":44},"vw":375,"vh":667}
+PASS [375x667] 抽屉宽度 ≤85vw 且有遮罩/关闭 ≥44 | {"panelW":288,"items":16,"minItemH":44,"close":{"w":44,"h":44}}
+PASS [375x667] 回收站页无溢出且行高 ≥56 / 操作按钮 ≥44 | {"overflow":"none","rows":[161],"purge":[{"w":82,"h":44}]}
+PASS [375x667] 回收站彻底删除确认 = 底部抽屉（role=dialog，按钮 ≥44） | {"role":"dialog","panel":{"left":0,"bottom":667,"w":375},"vw":375,"vh":667,"btns":[{"w":44,"h":44},{"w":341,"h":44},{"w":341,"h":44}]}
+PASS [375x667] 回收站确认弹层 Esc 可关闭 | closed=true
+PASS [375x667] 设置页无横向溢出 / 输入控件字号 ≥16px / 按钮 ≥44px | {"overflow":"none","controls":62,"minFont":16,"smallButtons":0}
+PASS [375x667] 联系人列表手机两行卡片（行高 ≥56 且无页面溢出） | {"overflow":"none","contact":{"rows":[60,60],"min":60,"hasList":true}}
+PASS [375x667] 新建对象弹层可用（按钮 ≥44，宽高不溢出） | {"w":343,"h":600,"minBtnH":44}
+PASS [375x667] viewport meta 含 viewport-fit=cover + interactive-widget=resizes-content | width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content
+PASS [375x667] PWA manifest 与 apple-mobile-web-app meta 存在 | {"viewport":"width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content","manifest":"/manifest.webmanifest","appleCapable":"yes","rootHeight":667}
+PASS [375x667] manifest.webmanifest 可访问（display=standalone / icons） | {"status":200,"display":"standalone","icons":2,"start":"/"}
+PASS [390x844] body 锁定滚动（overflow hidden） | body overflow=hidden
+PASS [390x844] 移动端 header 关闭 backdrop-blur（性能） | backdropFilter=none
+PASS [390x844] 底部导航可见性符合断点（<768 显示 / ≥768 隐藏） | tabbarVisible=true
+PASS [390x844] 底部导航 4 项且触摸目标 ≥44×44 | [{"id":"capture","w":98,"h":45,"selected":"true"},{"id":"todo","w":98,"h":45,"selected":"false"},{"id":"event","w":98,"h":45,"selected":"false"},{"id":"more","w":98,"h":45,"selected":"false"}]
+PASS [390x844] 底部导航当前项高亮（记录） | active=capture
+PASS [390x844] 首页无横向溢出 | none
+PASS [390x844] 首页 composer 可见且不超出视口 | {"top":572,"bottom":744,"h":172,"w":366}
+PASS [390x844] composer 位于底部导航上方且贴底 | composerBottom=744 tabbarTop=798
+PASS [390x844] 发送/语音按钮 ≥44×44 | send={"w":44,"h":44} mic={"w":44,"h":44}
+PASS [390x844] 待办页无横向溢出 | none
+PASS [390x844] 待办列表行高 ≥56px | rows=[60,60,60,60,60,60]
+PASS [390x844] 筛选条按钮 ≥44px 且可横向滚动 | tabs=[{"w":68,"h":44,"text":"列表"},{"w":68,"h":44,"text":"看板"},{"w":68,"h":44,"text":"日历"},{"w":60,"h":44,"text":"全部7"},{"w":72,"h":44,"text":"未完成6"},{"w":71,"h":44,"text":"进行中1"}]
+PASS [390x844] 待办页 composer 可见 | {"top":682,"bottom":786,"h":104,"w":358}
+PASS [390x844] 看板横向滚动只在容器内（不撑破页面） | board={"scrollW":996,"clientW":358,"overflowX":"auto"} overflow=none
+PASS [390x844] 详情页返回/操作条固定区存在 | {"hasHeader":true,"headerTop":80}
+PASS [390x844] 详情页内容区为唯一可滚动容器 | {"scrollable":true,"scrolledDelta":160}
+PASS [390x844] 详情页操作条单行横向滚动（≤md） | overflowX=auto
+PASS [390x844] 详情页 composer 恒底可见 | {"top":682,"bottom":786,"h":104,"w":358}
+PASS [390x844] 元数据抽屉手机化（贴底底部抽屉 + 关闭 ≥44） | {"sheet":{"left":0,"top":101,"right":390,"bottom":844,"w":390,"h":743},"close":{"w":44,"h":44},"vw":390,"vh":844}
+PASS [390x844] 抽屉宽度 ≤85vw 且有遮罩/关闭 ≥44 | {"panelW":288,"items":16,"minItemH":44,"close":{"w":44,"h":44}}
+PASS [390x844] 回收站页无溢出且行高 ≥56 / 操作按钮 ≥44 | {"overflow":"none","rows":[161],"purge":[{"w":82,"h":44}]}
+PASS [390x844] 回收站彻底删除确认 = 底部抽屉（role=dialog，按钮 ≥44） | {"role":"dialog","panel":{"left":0,"bottom":844,"w":390},"vw":390,"vh":844,"btns":[{"w":44,"h":44},{"w":356,"h":44},{"w":356,"h":44}]}
+PASS [390x844] 回收站确认弹层 Esc 可关闭 | closed=true
+PASS [390x844] 设置页无横向溢出 / 输入控件字号 ≥16px / 按钮 ≥44px | {"overflow":"none","controls":62,"minFont":16,"smallButtons":0}
+PASS [390x844] 联系人列表手机两行卡片（行高 ≥56 且无页面溢出） | {"overflow":"none","contact":{"rows":[60,60],"min":60,"hasList":true}}
+PASS [390x844] 新建对象弹层可用（按钮 ≥44，宽高不溢出） | {"w":358,"h":760,"minBtnH":44}
+PASS [390x844] 笔记页无横向溢出 | none
+PASS [390x844] 笔记详情内容区可滚动且 header 固定 / composer 恒底 | {"opened":true,"headerTop":80,"headerTopBefore":80,"scrollH":1381,"clientH":475,"delta":200,"composerBottom":786}
+PASS [390x844] 键盘前：--app-height = 视口高 & header 贴顶 & 文档无滚动 | {"shell":{"h":844,"w":390},"headerTop":0,"bodyOverflow":"hidden","docScrollTop":0,"winScrollY":0,"tabbarVisible":true,"tabbarRect":{"top":798,"bottom":844,"h":46},"asideVisible":false,"asideW":0,"tabs":[{"id":"capture","w":98,"h":45,"selected":"true"},{"id":"todo","w":98,"h":45,"selected":"false"},{"id":"event","w":98,"h":45,"selected":"false"},{"id":"more","w":98,"h":45,"selected":"false"}],"viewportW":390}
+PASS [390x844] 键盘弹起（visualViewport 高度 844→544）：app shell 高度 = 544，布局自己缩短 | {"appHeightVar":"544px","shell":{"top":0,"bottom":544,"h":544},"headerTop":0,"tabbar":{"top":498,"bottom":544},"composer":{"top":302,"bottom":474},"docScrollTop":0,"winScrollY":0,"bodyScrollTop":0}
+PASS [390x844] 键盘弹起：header 仍贴顶（top=0）且页面无滚动（scrollTop/scrollY=0） | {"headerTop":0,"docScrollTop":0,"winScrollY":0}
+PASS [390x844] 键盘弹起：composer 不被键盘盖住（底边 ≤ 544，位于底部 Tab 上方） | {"composer":{"top":302,"bottom":474},"tabbar":{"top":498,"bottom":544}}
+PASS [390x844] 聚焦输入框后页面不跳动（header top=0 / scroll=0 / composer 仍可见） | {"headerTop":0,"composerBottom":474,"winScrollY":0,"docScrollTop":0,"activeTag":"TEXTAREA"}
+PASS [390x844] offsetTop 补偿：shell 上移补偿使 header 相对可视区仍贴顶（视觉 top=0） | {"offsetVar":"80px","shellTop":80,"headerVisualTop":0,"transform":"matrix(1, 0, 0, 1, 0, 80)","winScrollY":0}
+PASS [390x844] 键盘收起后恢复原高度（844）且无残留 offset | {"shell":{"h":844,"w":390},"headerTop":0,"bodyOverflow":"hidden","docScrollTop":0,"winScrollY":0,"tabbarVisible":true,"tabbarRect":{"top":798,"bottom":844,"h":46},"asideVisible":false,"asideW":0,"tabs":[{"id":"capture","w":98,"h":45,"selected":"true"},{"id":"todo","w":98,"h":45,"selected":"false"},{"id":"event","w":98,"h":45,"selected":"false"},{"id":"more","w":98,"h":45,"selected":"false"}],"viewportW":390}
+PASS [390x844] viewport meta 含 viewport-fit=cover + interactive-widget=resizes-content | width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content
+PASS [390x844] PWA manifest 与 apple-mobile-web-app meta 存在 | {"viewport":"width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content","manifest":"/manifest.webmanifest","appleCapable":"yes","rootHeight":844}
+PASS [390x844] manifest.webmanifest 可访问（display=standalone / icons） | {"status":200,"display":"standalone","icons":2,"start":"/"}
+PASS [768x1024] body 锁定滚动（overflow hidden） | body overflow=hidden
+PASS [768x1024] 桌面端 header 保留 backdrop-blur | backdropFilter=blur(8px)
+PASS [768x1024] 底部导航可见性符合断点（<768 显示 / ≥768 隐藏） | tabbarVisible=false
+PASS [768x1024] 桌面/平板侧栏可见（≥768） | asideVisible=true width=64
+PASS [768x1024] 首页无横向溢出 | none
+PASS [768x1024] 首页 composer 可见且不超出视口 | {"top":638,"bottom":806,"h":168,"w":656}
+PASS [768x1024] 待办页无横向溢出 | none
+PASS [768x1024] 待办页 composer 可见 | {"top":919,"bottom":1012,"h":93,"w":656}
+PASS [768x1024] 看板横向滚动只在容器内（不撑破页面） | board={"scrollW":995,"clientW":656,"overflowX":"auto"} overflow=none
+PASS [768x1024] 详情页返回/操作条固定区存在 | {"hasHeader":true,"headerTop":80}
+PASS [768x1024] 详情页内容区为唯一可滚动容器 | {"scrollable":true,"scrolledDelta":19}
+PASS [768x1024] 详情页 composer 恒底可见 | {"top":919,"bottom":1012,"h":93,"w":656}
+PASS [768x1024] 桌面端元数据抽屉保持右侧（无回归） | {"left":348,"top":0,"right":768,"bottom":1024,"w":420,"h":1024}
+PASS [768x1024] viewport meta 含 viewport-fit=cover + interactive-widget=resizes-content | width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content
+PASS [768x1024] PWA manifest 与 apple-mobile-web-app meta 存在 | {"viewport":"width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content","manifest":"/manifest.webmanifest","appleCapable":"yes","rootHeight":1024}
+PASS [768x1024] manifest.webmanifest 可访问（display=standalone / icons） | {"status":200,"display":"standalone","icons":2,"start":"/"}
+PASS [1440x900] body 锁定滚动（overflow hidden） | body overflow=hidden
+PASS [1440x900] 桌面端 header 保留 backdrop-blur | backdropFilter=blur(8px)
+PASS [1440x900] 底部导航可见性符合断点（<768 显示 / ≥768 隐藏） | tabbarVisible=false
+PASS [1440x900] 桌面/平板侧栏可见（≥768） | asideVisible=true width=64
+PASS [1440x900] 首页无横向溢出 | none
+PASS [1440x900] 首页 composer 可见且不超出视口 | {"top":576,"bottom":744,"h":168,"w":672}
+PASS [1440x900] 待办页无横向溢出 | none
+PASS [1440x900] 待办页 composer 可见 | {"top":795,"bottom":888,"h":93,"w":1312}
+PASS [1440x900] 看板横向滚动只在容器内（不撑破页面） | board={"scrollW":1312,"clientW":1312,"overflowX":"auto"} overflow=none
+PASS [1440x900] 详情页返回/操作条固定区存在 | {"hasHeader":true,"headerTop":80}
+PASS [1440x900] 详情页内容区为唯一可滚动容器 | {"scrollable":true,"scrolledDelta":143}
+PASS [1440x900] 详情页 composer 恒底可见 | {"top":795,"bottom":888,"h":93,"w":1312}
+PASS [1440x900] 桌面端元数据抽屉保持右侧（无回归） | {"left":1020,"top":0,"right":1440,"bottom":900,"w":420,"h":900}
+PASS [1440x900] viewport meta 含 viewport-fit=cover + interactive-widget=resizes-content | width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content
+PASS [1440x900] PWA manifest 与 apple-mobile-web-app meta 存在 | {"viewport":"width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content","manifest":"/manifest.webmanifest","appleCapable":"yes","rootHeight":900}
+PASS [1440x900] manifest.webmanifest 可访问（display=standalone / icons） | {"status":200,"display":"standalone","icons":2,"start":"/"}
+
+SUMMARY {"PASS":102}
