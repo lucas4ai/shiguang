@@ -5435,14 +5435,10 @@ export default function App() {
       return (
         <div className="space-y-3 sm:space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 sm:items-end sm:gap-3">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h2 className={`${TYPE_SCALE.pageTitle} text-ink`} title="按 Schema 展示全部字段，支持创建、编辑、软删除与检索索引同步。">
-                全部对象
-              </h2>
-              <p className={`${TYPE_SCALE.pageDesc} hidden truncate sm:block`}>
-                按 Schema 展示全部字段，支持创建、编辑、软删除与检索索引同步。
-              </p>
-            </div>
+            {/* 信息密度 v2：无可见说明行（文案保留在 title tooltip）。 */}
+            <h2 className={`${TYPE_SCALE.pageTitle} text-ink`} title="按 Schema 展示全部字段，支持创建、编辑、软删除与检索索引同步。">
+              全部对象
+            </h2>
             <button
               type="button"
               onClick={() =>
@@ -5469,7 +5465,7 @@ export default function App() {
           />
 
           {filteredObjects.length === 0 ? (
-            <div className="rounded-lg border border-line bg-surface py-16 px-6 text-center space-y-2">
+            <div className="rounded-lg border border-line bg-surface py-16 px-6 text-center space-y-2" data-empty-state>
               <p className="text-sm font-medium text-ink">暂无对象</p>
               <button
                 type="button"
@@ -5488,16 +5484,17 @@ export default function App() {
           ) : (
             <div className="space-y-3">
               {filteredObjects.map((obj) => (
-                <ObjectCard
-                  key={obj.object_id}
-                  obj={obj}
-                  blobsById={blobsById}
-                  onSelect={(o) => openObjectById(o.object_id)}
-                  onSetTodoStatus={handleSetTodoStatus}
-                  onToggleSubtask={handleToggleSubtask}
-                  onAdvanceIdea={handleAdvanceIdea}
-                  onApproveTask={handleApproveTask}
-                />
+                <div key={obj.object_id} data-object-row={obj.object_id}>
+                  <ObjectCard
+                    obj={obj}
+                    blobsById={blobsById}
+                    onSelect={(o) => openObjectById(o.object_id)}
+                    onSetTodoStatus={handleSetTodoStatus}
+                    onToggleSubtask={handleToggleSubtask}
+                    onAdvanceIdea={handleAdvanceIdea}
+                    onApproveTask={handleApproveTask}
+                  />
+                </div>
               ))}
             </div>
           )}

@@ -45,14 +45,14 @@ export function SectionGroup({
   };
 
   return (
-    <section className={`space-y-1.5 ${className}`} data-chrome>
-      <div className="flex min-h-6 items-center justify-between gap-2">
+    <section className={`space-y-1.5 ${className}`}>
+      <div className="flex min-h-6 items-center justify-between gap-2" data-chrome>
         <button
           type="button"
           onClick={toggle}
           aria-expanded={isOpen}
           aria-controls={bodyId}
-          className="inline-flex items-center gap-1.5 rounded-md text-left hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="inline-flex min-h-6 items-center gap-1.5 rounded-md text-left hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
         >
           {isOpen ? (
             <ChevronDown className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />
