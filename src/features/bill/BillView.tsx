@@ -238,7 +238,7 @@ export default function BillView({
                   </span>
                   <span className="shrink-0 text-right">
                     <span
-                      className={`block text-[15px] font-semibold tabular-nums ${
+                      className={`block text-[14px] font-semibold tabular-nums ${
                         status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
                       }`}
                     >

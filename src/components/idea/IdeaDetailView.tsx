@@ -295,7 +295,7 @@ export function IdeaDetailView({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                 }}
-                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-2xl font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[2rem]"
+                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[18px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
               />
               <div className="mt-0.5 h-4">
                 <FieldStatus
@@ -306,7 +306,7 @@ export function IdeaDetailView({
               </div>
             </div>
           ) : (
-            <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-ink sm:text-[2rem]">
+            <h1 className="font-display text-[18px] font-bold leading-tight tracking-tight text-ink sm:text-[20px]">
               {getObjectTitle(obj)}
             </h1>
           )}

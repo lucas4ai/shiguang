@@ -590,7 +590,7 @@ function IdeaCard({ obj, onSelect, onAdvanceIdea }: ObjectCardProps) {
       <CardMetaHeader obj={obj} extra={[`成熟度：${statusLabel}`]} />
       <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
       {typeof p.content === 'string' && p.content && (
-        <p className="text-[13px] leading-5 text-ink-secondary line-clamp-3">{p.content}</p>
+        <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2" title={typeof p.content === 'string' ? p.content.slice(0, 200) : undefined}>{p.content}</p>
       )}
       {typeof p.next_question === 'string' && p.next_question && (
         <p className={`${TYPE_SCALE.rowMeta} text-ink-muted`}>待验证：{p.next_question}</p>

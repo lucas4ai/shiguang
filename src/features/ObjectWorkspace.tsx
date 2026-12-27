@@ -1024,7 +1024,7 @@ export function ObjectWorkspace({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     }}
-                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-3xl font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[2.5rem]"
+                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[18px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
                   />
                   {(errors.title || savingKeys.includes('title')) && (
                     <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">
@@ -1033,13 +1033,14 @@ export function ObjectWorkspace({
                   )}
                 </div>
               ) : (
-                <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-[2.5rem]">
+                <h1 className="font-display text-[18px] font-bold leading-tight tracking-tight text-ink sm:text-[20px]">
                   {getObjectTitle(obj)}
                 </h1>
               )}
 
               {noteSummary && (
-                <p className="text-[15px] leading-7 text-ink-secondary sm:text-base">{noteSummary}</p>
+                // D-6.4 字体层级：正文主 13–14px（原 15/16px 超层）。
+                <p className="text-[13.5px] leading-6 text-ink-secondary">{noteSummary}</p>
               )}
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums text-ink-muted">
@@ -1171,7 +1172,7 @@ export function ObjectWorkspace({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     }}
-                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-2xl font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted hover:border-line focus:border-accent focus:outline-none sm:text-3xl"
+                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[18px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
                   />
                   {(errors.title || savingKeys.includes('title')) && (
                     <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">
@@ -1180,7 +1181,7 @@ export function ObjectWorkspace({
                   )}
                 </div>
               ) : (
-                <h1 className="font-display text-2xl font-bold leading-tight text-ink sm:text-3xl">
+                <h1 className="font-display text-[18px] font-bold leading-tight text-ink sm:text-[20px]">
                   {getObjectTitle(obj)}
                 </h1>
               )}

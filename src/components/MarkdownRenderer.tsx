@@ -462,14 +462,14 @@ export function MarkdownRenderer({
 }: MarkdownRendererProps) {
   if (renderMode === 'plain') {
     return (
-      <div className={`sg-md whitespace-pre-wrap text-[15px] leading-[1.75] text-ink-secondary ${className}`}>
+      <div className={`sg-md whitespace-pre-wrap text-[14px] leading-[1.75] text-ink-secondary ${className}`}>
         {markdown}
       </div>
     );
   }
   const headings = extractMarkdownHeadings(markdown);
   return (
-    <div className={`sg-md space-y-5 text-[15px] leading-[1.75] text-ink-secondary ${className}`}>
+    <div className={`sg-md space-y-5 text-[14px] leading-[1.75] text-ink-secondary ${className}`}>
       {renderBlocks(markdown, headings, blobsById, 'md')}
     </div>
   );
