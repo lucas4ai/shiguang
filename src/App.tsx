@@ -5821,10 +5821,11 @@ export default function App() {
           <main
             className={`flex-1 min-w-0 w-full flex flex-col ${
               view === 'capture'
-                ? 'items-center justify-center px-4 sm:px-6 py-10 overflow-hidden'
+                ? // D-6.3 移动端：≤sm 收紧内边距，三秒面板纵向堆叠（flex-col 已保证）
+                  'items-center justify-center px-3 sm:px-6 py-6 sm:py-10 overflow-hidden'
                 : isFixedSkeletonView
                   ? 'overflow-hidden'
-                  : 'overflow-y-auto px-4 sm:px-6 lg:px-8 py-6'
+                  : 'overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6'
             }`}
           >
             {loading ? (

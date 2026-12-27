@@ -170,13 +170,14 @@ export function ScopeComposer({
   const searchPlaceholder = '搜索，或输入新内容由 AI 帮你创建…';
   const isFixed = isSearch;
   const fixedStyle = isFixed
-    ? { left: 'calc(50% + 32px)', transform: 'translateX(-50%)', width: 'min(56rem, calc(100vw - 96px))' }
+    ? // D-6.3 移动端：≤sm 全宽（左右 12px），桌面保持居中 + 侧栏补偿。
+      { left: 'calc(50% + 32px)', transform: 'translateX(-50%)', width: 'min(56rem, calc(100vw - 96px))' }
     : undefined;
 
   return (
       <div
         style={fixedStyle}
-        className={`${isFixed ? 'fixed bottom-3 z-10 max-w-4xl' : ''} z-10 ${className}`}
+        className={`${isFixed ? 'fixed bottom-3 z-10 max-w-4xl max-sm:left-3 max-sm:right-3 max-sm:translate-x-0 max-sm:w-auto' : ''} z-10 ${className}`}
         data-scope-kind={effectiveScope.kind}
         data-scope-urn={effectiveScope.specUrn ?? ''}
         data-scope-object={effectiveScope.objectId ?? ''}
