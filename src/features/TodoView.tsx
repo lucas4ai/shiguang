@@ -32,6 +32,7 @@ import {
   MOTION,
   getObjectViewStorageKey,
   useObjectView,
+  useMobileViewport,
   type ObjectViewOption,
 } from '../design';
 import { TodoRow } from '../components/todo/TodoRow';
@@ -83,6 +84,44 @@ const EMPTY_COPY: Record<TodoStatusFilter, { title: string; hint: string }> = {
   done: { title: '还没有已完成的待办', hint: '完成后会出现在这里。' },
   cancelled: { title: '没有已取消的待办', hint: '取消后会保留在这里。' },
 };
+
+/**
+ * 手机端状态过滤弹层面板：复用 ListTools 的 dialog，状态 tab 变成 44px 竖排
+ * 按钮列（计数右对齐），选中态 accent。语义与 UnderlineTabBar 等价，只是布局
+ * 从「独占一行」收敛进「筛选」弹层（顶栏 badge 已带唯一计数）。
+ */
+function MobileFilterPanel({
+  statusTabs,
+  activeId,
+  onChange,
+}: {
+  statusTabs: ReadonlyArray<{ id: TodoStatusFilter; label: string; count: number }>;
+  activeId: TodoStatusFilter;
+  onChange: (id: TodoStatusFilter) => void;
+}) {
+  return (
+    <div role="group" aria-label="按状态筛选待办" data-mobile-filter-panel className="flex flex-col">
+      {statusTabs.map((tab) => {
+        const active = tab.id === activeId;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            aria-pressed={active}
+            disabled={tab.count === 0 && !active}
+            onClick={() => onChange(tab.id)}
+            className={`flex min-h-11 items-center justify-between gap-3 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40 ${
+              active ? 'bg-accent-soft text-accent' : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+            }`}
+          >
+            <span>{tab.label}</span>
+            <span className="tabular-nums text-[11px] opacity-80">{tab.count}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /** One-time migration: old `shiguang_todo_view_mode` → `shiguang_view_<urn>`. */
 let todoViewModeMigrated = false;
@@ -136,6 +175,8 @@ export function TodoView({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  // 手机端布局降级（双页头合并 / 过滤收敛进弹层 / CountLine 隐藏）。桌面全保留。
+  const isMobile = useMobileViewport();
 
   const todos = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.TODO && !obj.deleted_at),
@@ -429,12 +470,40 @@ export function TodoView({
     />
   );
 
+  /** 搜索/排序/状态过滤三件套：桌面在过滤行右端，手机全部收进页头「筛选」弹层。 */
+  const renderListTools = (withFilterPanel: boolean) => (
+    <ListTools
+      name="todo"
+      search={
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          ariaLabel="在待办中搜索"
+          name="todo"
+          resultAnnouncement={`待办：${searched.length} 条`}
+          onClear={() => setSearchQuery('')}
+        />
+      }
+      sort={sortControl || undefined}
+      extra={withFilterPanel ? (
+        <MobileFilterPanel
+          statusTabs={statusTabs}
+          activeId={statusFilter}
+          onChange={handleStatusChange}
+        />
+      ) : undefined}
+    />
+  );
+
   return (
     <div className={DENSITY.sectionGap}>
+      {/* 双页头合并：手机端页头降级为单工具条（视图切换 + 筛选 + 新建），
+          「待办」大标题与计数只在 App 顶栏出现一次；桌面保持完整页头。 */}
       <ObjectPageHeader
         icon={CheckSquare}
         title="待办"
         descriptionTitle="列表 / 看板 / 日历三视图查看待办：时间分组、优先级标记、状态快捷流转，也可在下方输入框用自然语言改期与新建。"
+        mobileToolbar={isMobile}
         views={
           <ViewSwitcher
             views={VIEWS}
@@ -445,41 +514,34 @@ export function TodoView({
           />
         }
         actions={
-          <button
-            type="button"
-            onClick={onCreate}
-            aria-label="新建待办"
-            title="新建待办"
-            className={DENSITY.button.primary}
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span className="sg-page-cta-label">新建待办</span>
-          </button>
+          <>
+            {isMobile && renderListTools(true)}
+            <button
+              type="button"
+              onClick={onCreate}
+              aria-label="新建待办"
+              title="新建待办"
+              className={DENSITY.button.primary}
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span className="sg-page-cta-label">新建待办</span>
+            </button>
+          </>
         }
       />
 
-      <UnderlineTabBar
-        items={statusTabs}
-        activeId={statusFilter}
-        onChange={(id) => handleStatusChange(id as TodoStatusFilter)}
-        ariaLabel="按状态筛选待办"
-        rightSlot={
-          <ListTools
-            name="todo"
-            search={
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                ariaLabel="在待办中搜索"
-                name="todo"
-                resultAnnouncement={`待办：${searched.length} 条`}
-                onClear={() => setSearchQuery('')}
-              />
-            }
-            sort={sortControl || undefined}
-          />
-        }
-      />
+      {/* 状态过滤行：手机端不再独占一行（过滤收进上面的弹层，计数在顶栏 badge），
+          桌面保持 tab 行 + 搜索/排序。 */}
+      {!isMobile && (
+        <UnderlineTabBar
+          items={statusTabs}
+          activeId={statusFilter}
+          onChange={(id) => handleStatusChange(id as TodoStatusFilter)}
+          ariaLabel="按状态筛选待办"
+          data-role="filter"
+          rightSlot={renderListTools(false)}
+        />
+      )}
 
       <CountLine
         total={counts.all}
@@ -496,6 +558,7 @@ export function TodoView({
         }
         onClearFilter={statusFilter !== 'all' ? () => handleStatusChange('all') : undefined}
         name="todo"
+        mobile={isMobile}
       />
 
       <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
