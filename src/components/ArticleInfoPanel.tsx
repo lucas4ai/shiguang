@@ -100,7 +100,7 @@ export function ArticleInfoPanel({
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end" role="presentation">
+    <div className="fixed inset-0 z-50 flex justify-end max-md:items-end" role="presentation">
       <div
         className="absolute inset-0 bg-black/15 backdrop-blur-[1px] dark:bg-black/45"
         onClick={onClose}
@@ -110,7 +110,7 @@ export function ArticleInfoPanel({
         role="dialog"
         aria-modal="true"
         aria-label="文章目录"
-        className="sg-drawer-enter relative z-10 m-3 flex max-h-[calc(100vh-1.5rem)] w-[min(320px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-surface sm:m-4"
+        className="sg-drawer-enter relative z-10 m-3 flex max-h-[calc(100vh-1.5rem)] w-[min(320px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-surface max-md:m-0 max-md:max-h-[80dvh] max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom,0px)] sm:m-4"
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">

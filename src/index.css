@@ -108,6 +108,13 @@
     color-scheme: dark;
   }
 
+  html {
+    /* 移动端基础：禁止 iOS 横竖屏切换时自动放大字号；点击不出现 300ms 延迟/双击缩放抖动。 */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    height: 100%;
+  }
+
   html,
   body {
     background-color: var(--sg-canvas);
@@ -115,6 +122,33 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    height: 100%;
+  }
+
+  /* App 挂载后锁死文档滚动：滚动只发生在内容区，键盘弹起时页面不会被浏览器顶上去。 */
+  body.sg-app-lock {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  #root:has(> .sg-app-shell) {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  button,
+  a,
+  summary,
+  select,
+  input,
+  textarea,
+  [role='button'],
+  [role='tab'] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1,
@@ -130,6 +164,152 @@
   .tabular-nums {
     font-family: var(--font-time);
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 移动端视口：app shell 固定定位 + 高度由 JS 用 visualViewport.height 写入
+   `--app-height`（= 原高 − 键盘高），回退 100dvh/100vh；`--app-offset-top`
+   补偿 iOS 键盘弹起时被滚动偏移的 visualViewport，保证 header 始终贴顶可见。
+   安全区由 viewport-fit=cover 提供。 */
+.sg-app-shell {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100vh;
+  transform: translateY(var(--app-offset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+@supports (height: 100dvh) {
+  .sg-app-shell {
+    height: 100dvh;
+    height: var(--app-height, 100dvh);
+  }
+}
+
+/* 底部固定条 / composer 的安全区留白（iPhone home indicator）。 */
+.sg-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.sg-fixed-bottom {
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 767px) {
+  /* 触摸目标与间距：手机上可点控件 ≥ 44×44（文字按钮只兜高度，图标按钮带
+     aria-label 的同时兜宽度）；列表行 ≥ 56px。 */
+  main button,
+  main a[href],
+  main summary,
+  header button,
+  [data-mobile-tabbar] button,
+  [data-mobile-drawer] button,
+  [role='dialog'] button,
+  [role='dialog'] a[href],
+  [data-toast] button {
+    min-height: 44px;
+  }
+
+  button[aria-label],
+  a[aria-label] {
+    min-width: 44px;
+  }
+
+  /* 附件缩略图上的移除按钮保留紧凑视觉，不占满整块缩略图。 */
+  .sg-composer-shell [data-attachment-tile] button[aria-label] {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  [data-object-row],
+  [data-home-digest-row],
+  [data-trash-row] {
+    min-height: 56px;
+  }
+
+  /* 紧凑复选框：保留小视觉方块，但用 44×44 透明伪元素扩大触摸热区。 */
+  .sg-todo-check,
+  main .sg-card-check[aria-label] {
+    position: relative;
+    min-width: 20px !important;
+    min-height: 20px !important;
+  }
+  .sg-todo-check::after,
+  main .sg-card-check[aria-label]::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  main select,
+  [role='dialog'] select {
+    min-height: 44px;
+  }
+
+  /* 横向滚动容器（看板 / 时间线 / 筛选条）：惯性滚动且不把整页带走。 */
+  .sg-h-scroll,
+  [data-board-scroll] {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  /* 行内按钮组至少留 8px 间距，避免误触。 */
+  [data-toast] [data-toast-line] > div:last-child,
+  [data-trash-row] > div:last-child {
+    gap: 8px;
+  }
+
+  /* iOS 聚焦自动放大：输入控件统一 ≥ 16px 字号（桌面保持原字号）。 */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* 输入区：手机常显工具栏（不因 idle 变淡/悬停才出现）；输入框最高 30vh 内部滚动。 */
+  .sg-composer-shell[data-state='idle'] .sg-reveal-toolbar {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .sg-composer-shell[data-state='idle'] .sg-reveal-input {
+    opacity: 0.72;
+    transform: none;
+    transition: none;
+  }
+  .sg-composer-shell .sg-composer-textarea {
+    max-height: 30vh;
+  }
+  .sg-composer-shell[data-variant='full'] .sg-composer-textarea {
+    height: 3.5rem;
+    min-height: 3.5rem;
+  }
+
+  /* 底部 Tab 栏占据 56px + 安全区：浮层 / 固定 composer 抬到它上方。 */
+  .sg-toast-host {
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
+  }
+  .sg-fixed-bottom {
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
+  }
+  /* 合并改判行：≤md 变成贴底 result sheet（位于底部 Tab 上方，左右留白）。 */
+  .sg-route-prompt {
+    left: 0;
+    right: 0;
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    padding: 0 0.75rem;
   }
 }
 
@@ -1320,6 +1500,32 @@
   background-color: currentColor;
   transform-origin: center;
   animation: sg-wave-bar 0.85s ease-in-out infinite;
+}
+
+/* 移动端性能：低端机关闭 backdrop-blur（半透明底仍保持可读）与装饰性光晕动画，
+   不给移动端新增过渡；prefers-reduced-motion 规则继续生效且优先级更高。 */
+@media (max-width: 767px) {
+  [class*='backdrop-blur'],
+  .sg-drop-stage {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .sg-aurora-orb,
+  .sg-media-wash,
+  .sg-wake-ripple,
+  .sg-water-ring,
+  .sg-wake-sweep,
+  .sg-typing-beam::before,
+  .sg-caret-spotlight,
+  .sg-composer-bg {
+    display: none !important;
+  }
+
+  .sg-media-tile::after,
+  .sg-hint-crossfade {
+    animation: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

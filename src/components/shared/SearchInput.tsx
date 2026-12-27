@@ -146,7 +146,7 @@ export function SearchInput({
           onChange('');
           onClear?.();
         }}
-        className="w-44 rounded-md border border-line bg-surface py-1.5 pl-7 pr-7 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 [&::-webkit-search-cancel-button]:hidden"
+        className="min-h-11 w-40 rounded-md border border-line bg-surface py-1.5 pl-7 pr-11 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:min-h-0 sm:w-44 sm:pr-7 [&::-webkit-search-cancel-button]:hidden"
       />
       {hasValue && (
         <button
@@ -156,7 +156,7 @@ export function SearchInput({
             onClear?.();
           }}
           aria-label="清空搜索"
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded p-0.5 text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:right-1.5 sm:h-auto sm:w-auto"
         >
           <X className="h-3 w-3" aria-hidden="true" />
         </button>

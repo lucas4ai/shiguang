@@ -22,6 +22,7 @@ export function TaskBoard({ objects, onSelect, onCreateInStatus }: TaskBoardProp
 
   return (
     <div
+      data-board-scroll
       className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 no-scrollbar"
       aria-label="按任务状态分列的看板"
     >

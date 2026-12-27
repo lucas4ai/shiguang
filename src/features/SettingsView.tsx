@@ -323,7 +323,7 @@ export function SettingsView({
   };
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="space-y-6 sm:space-y-8 max-w-4xl">
       <div className="space-y-1">
         <h2 className="text-[19px] font-semibold tracking-tight text-ink">设置</h2>
         <p className="text-sm text-ink-secondary">
@@ -355,7 +355,7 @@ export function SettingsView({
         </div>
 
         {/* Data sovereignty & Export */}
-        <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+        <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
               <h3 className="text-base font-semibold text-ink">本地存储与无损导出</h3>
@@ -469,7 +469,7 @@ export function SettingsView({
         {/* 本地存储与健康（P0-9）：一次接入清掉 E4（漂移自愈指标）/ E5（重建中）/ E7（BlobStore）。
             服务端 `/api/repo/health` 是权威读者；前端只展示，不在本地推断一致性。 */}
         <section
-          className="rounded-lg border border-line bg-surface p-5 space-y-4"
+          className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4"
           data-repo-health
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -576,7 +576,7 @@ export function SettingsView({
           </p>
         </section>
 
-        <section className="rounded-lg border border-line bg-surface p-5 space-y-3">
+        <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-3">
           <div className="space-y-1">
             <h3 className="text-base font-semibold text-ink">检索与语义召回（实验）</h3>
             <p className="text-xs text-ink-muted leading-relaxed">
@@ -623,7 +623,7 @@ export function SettingsView({
 
         {/* 到点提醒说明：客户端 pass 已实现，有意不做后台定时器（P0-12 口径）。 */}
         <section
-          className="rounded-lg border border-line bg-surface p-5 space-y-2"
+          className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-2"
           data-reminder-notes
         >
           <h3 className="text-base font-semibold text-ink">到点提醒</h3>
@@ -685,7 +685,7 @@ export function SettingsView({
           />
 
           {/* AI Engine Routing（ADR-008 BYO-AI）：服务端代理转发，客户端不接触密钥。 */}
-          <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+          <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4">
             <div className="space-y-1">
               <h3 className="text-base font-semibold text-ink">AI 理解引擎路由（BYO-AI）</h3>
               <p className="text-xs text-ink-muted leading-relaxed">
@@ -794,7 +794,7 @@ export function SettingsView({
           <IntentRulePanel rules={intentRules} onSave={onSaveIntentRules} />
 
           {/* Embedding engine routing */}
-          <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+          <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <h3 className="text-base font-semibold text-ink">Embedding 引擎适配</h3>
@@ -935,7 +935,7 @@ export function SettingsView({
           </section>
 
           {/* Speech-to-text engine (ASR) */}
-          <section className="rounded-lg border border-line bg-surface p-5 space-y-4">
+          <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4">
             <div className="space-y-1">
               <h3 className="text-base font-semibold text-ink">语音转文字（ASR）</h3>
               <p className="text-xs text-ink-muted leading-relaxed">
@@ -989,7 +989,7 @@ export function SettingsView({
               注意：「Blob 存储 local·s3」是 env 驱动的服务端 BlobStore（见上方健康行），
               与此处的同步通道同名异义。 */}
           <section
-            className="rounded-lg border border-line bg-surface p-5 space-y-2"
+            className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-2"
             data-sync-channel
           >
             <h3 className="text-base font-semibold text-ink">多端同步（本版本未实现）</h3>
@@ -1003,7 +1003,7 @@ export function SettingsView({
 
           {/* 设备标识（HLC 节点名）保留：它确实写进 SyncOp / 导出包，是真实现的字段，
               只是从「同步通道」里搬出来，不再和那堆预留选项混在一起。 */}
-          <section className="rounded-lg border border-line bg-surface p-5 space-y-2">
+          <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-2">
             <label
               htmlFor="device-id"
               className="text-xs font-medium text-ink-secondary"
@@ -1044,7 +1044,7 @@ export function SettingsView({
           {/* Spec Registry Browser：P2-6 收敛——raw JSON 浏览器是开发者控制台而非用户功能。
               只保留对象规范列表与一句「字段契约」说明，视图不再展开 actions / merge_rules /
               完整 JSON（设置页只留用户真正会用的东西）。 */}
-          <section className="rounded-lg border border-line bg-surface p-5 space-y-3" data-spec-browser>
+          <section className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-3" data-spec-browser>
             <div className="space-y-1">
               <h3 className="text-base font-semibold text-ink">已注册对象规范（@shiguang/spec v1）</h3>
               <p className="text-xs text-ink-muted leading-relaxed max-w-2xl">

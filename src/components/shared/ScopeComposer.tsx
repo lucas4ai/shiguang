@@ -177,7 +177,7 @@ export function ScopeComposer({
   return (
       <div
         style={fixedStyle}
-        className={`${isFixed ? 'fixed bottom-3 z-10 max-w-4xl max-sm:left-3 max-sm:right-3 max-sm:translate-x-0 max-sm:w-auto' : ''} z-10 ${className}`}
+        className={`${isFixed ? 'sg-fixed-bottom fixed bottom-3 z-10 max-w-4xl max-sm:left-3 max-sm:right-3 max-sm:translate-x-0 max-sm:w-auto' : ''} z-10 ${className}`}
         data-scope-kind={effectiveScope.kind}
         data-scope-urn={effectiveScope.specUrn ?? ''}
         data-scope-object={effectiveScope.objectId ?? ''}

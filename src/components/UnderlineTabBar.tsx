@@ -126,7 +126,7 @@ export function UnderlineTabBar({
         />
       </div>
 
-      {rightSlot && <div className="flex items-center gap-3 shrink-0 pb-1.5 sm:pb-0">{rightSlot}</div>}
+      {rightSlot && <div className="flex w-full max-w-full items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:w-auto sm:shrink-0 sm:gap-3 sm:overflow-visible sm:pb-0">{rightSlot}</div>}
     </div>
   );
 }

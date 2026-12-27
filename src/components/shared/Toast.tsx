@@ -201,7 +201,7 @@ export function ToastCard({
                         </code>{' '}
                         <span className="text-ink">{line.text}</span>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-2">
                         {line.objectId && (
                           <button
                             type="button"
@@ -341,7 +341,7 @@ export function ToastHost({
     <div
       data-toast-host
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-3 bottom-3 z-[70] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[360px]"
+      className="sg-toast-host pointer-events-none fixed inset-x-3 bottom-3 z-[70] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[360px]"
     >
       {toasts.map((toast, index) => (
         <ToastCard

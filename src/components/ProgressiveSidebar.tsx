@@ -85,6 +85,16 @@ export function ProgressiveSidebar<T extends string>({
     });
   }, []);
 
+  // 移动端抽屉：Esc 关闭（与弹层一致），打开期间锁背景滚动链。
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
+
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -244,7 +254,7 @@ export function ProgressiveSidebar<T extends string>({
       {/* Desktop & Tablet Sidebar */}
       <aside
         style={{ width: effectiveCollapsed ? 64 : sidebarWidth }}
-        className={`hidden md:block relative shrink-0 sticky top-0 h-screen select-none z-30 ${
+        className={`hidden md:block relative shrink-0 sticky top-0 h-full select-none z-30 ${
           resizingSidebar ? '' : 'transition-[width] duration-200 ease-out'
         }`}
       >
@@ -492,14 +502,20 @@ export function ProgressiveSidebar<T extends string>({
 
       {/* Mobile Drawer (< md) */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div
+          className="fixed inset-0 z-50 md:hidden flex"
+          data-mobile-drawer
+          role="dialog"
+          aria-modal="true"
+          aria-label="全部导航菜单"
+        >
           <div
             className="fixed inset-0 bg-black/40 backdrop-blur-xs"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-surface border-r border-line flex flex-col h-full">
-            <div className="flex items-center justify-between px-4 py-3.5 border-b border-line">
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-surface border-r border-line flex flex-col h-full pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-line">
               <button
                 type="button"
                 onClick={() => {
@@ -517,7 +533,7 @@ export function ProgressiveSidebar<T extends string>({
                 type="button"
                 aria-label="关闭导航菜单"
                 onClick={onCloseMobile}
-                className="p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -548,7 +564,7 @@ export function ProgressiveSidebar<T extends string>({
                           onSelect(item.id);
                           onCloseMobile();
                         }}
-                        className={`flex-1 flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                        className={`flex-1 min-h-11 flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
                           active || (isChildActive && !isGroupExpanded)
                             ? 'bg-accent-soft text-accent'
                             : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -574,7 +590,7 @@ export function ProgressiveSidebar<T extends string>({
                           type="button"
                           aria-label={isGroupExpanded ? `折叠${item.label}` : `展开${item.label}`}
                           onClick={(e) => toggleGroup(item.id, e)}
-                          className="p-2 text-ink-muted hover:text-ink"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 text-ink-muted hover:text-ink"
                         >
                           {isGroupExpanded ? (
                             <ChevronDown className="w-4 h-4" />
@@ -600,7 +616,7 @@ export function ProgressiveSidebar<T extends string>({
                                 onSelect(child.id);
                                 onCloseMobile();
                               }}
-                              className={`w-full flex items-center justify-between rounded-md px-3 py-2 text-xs transition-colors ${
+                              className={`w-full min-h-11 flex items-center justify-between rounded-md px-3 py-2 text-xs transition-colors ${
                                 childActive
                                   ? 'bg-accent-soft text-accent font-medium'
                                   : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'

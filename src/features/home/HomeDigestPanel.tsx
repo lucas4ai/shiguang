@@ -250,7 +250,7 @@ export function HomeDigestPanel({
       }`}
     >
       {hasFacts && (
-        <div role="status" data-home-digest-facts className="shrink-0 space-y-3 pb-4">
+        <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-3 pb-4">
           {todayRows.length > 0 && (
             <section aria-labelledby="home-digest-today-title" data-home-digest-today>
               <h2

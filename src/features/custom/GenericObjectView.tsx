@@ -297,7 +297,47 @@ export default function GenericObjectView({
             }
           />
         ) : viewId === 'table' ? (
-          <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+          <>
+          {/* 手机端：表格改为卡片行（≤md 不横向挤宽）。 */}
+          <div className="space-y-2 md:hidden" data-custom-table-cards>
+            {facetedList.map((obj) => (
+              <button
+                key={obj.object_id}
+                type="button"
+                data-object-row={obj.object_id}
+                onClick={() => onSelect(obj)}
+                className="w-full rounded-lg border border-line bg-surface px-3.5 py-3 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+              >
+                <span className="block truncate text-sm font-medium text-ink">
+                  {displayFieldValue(
+                    fields.find((field) => field.key === 'title') ?? fields[0],
+                    obj.payload?.[(fields.find((field) => field.key === 'title') ?? fields[0])?.key ?? 'title']
+                  ) || '未命名'}
+                </span>
+                <span className="mt-1.5 block space-y-1">
+                  {fields
+                    .filter((field) => field.key !== 'title')
+                    .map((field) => {
+                      const value = obj.payload?.[field.key];
+                      return (
+                        <span key={field.key} className="flex items-baseline justify-between gap-3 text-xs">
+                          <span className="shrink-0 text-ink-muted">{field.label}</span>
+                          <span className="min-w-0 truncate text-right text-ink-secondary">
+                            {displayFieldValue(field, value) || '—'}
+                          </span>
+                        </span>
+                      );
+                    })}
+                  {(obj.tags ?? []).length > 0 && (
+                    <span className="block pt-1">
+                      <TagRow tags={obj.tags ?? []} max={3} />
+                    </span>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface md:block">
             <table className="w-full min-w-max text-left text-xs">
               <thead>
                 <tr className="border-b border-line bg-surface-muted/60">
@@ -351,6 +391,7 @@ export default function GenericObjectView({
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
             <div className="divide-y divide-line/60">

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { RotateCcw, Trash2, Info } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { RotateCcw, Trash2, Info, X } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { formatFullTime, getObjectTitle, getSpecLabel } from '../../utils/format';
 
@@ -60,6 +60,16 @@ export function TrashView({
   const [confirmPurgeId, setConfirmPurgeId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  // 二次确认弹层（≤md 底部抽屉 / ≥sm 居中）：Esc 关闭。
+  useEffect(() => {
+    if (!confirmPurgeId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) setConfirmPurgeId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmPurgeId]);
+
   const today = now ?? new Date();
   const rows = useMemo<TrashRow[]>(
     () =>
@@ -88,6 +98,10 @@ export function TrashView({
       setBusyId(null);
     }
   };
+
+  const confirmRow = confirmPurgeId
+    ? rows.find((row) => row.obj.object_id === confirmPurgeId) ?? null
+    : null;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6" data-trash-view>
@@ -119,7 +133,6 @@ export function TrashView({
         >
           {rows.map((row) => {
             const busy = busyId === row.obj.object_id;
-            const confirming = confirmPurgeId === row.obj.object_id;
             const restorable = !row.mergedInto && !row.expired;
             return (
               <li
@@ -164,47 +177,76 @@ export function TrashView({
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
                     恢复
                   </button>
-                  {confirming ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        data-trash-purge-confirm={row.obj.object_id}
-                        disabled={busy}
-                        onClick={() =>
-                          void run(row.obj.object_id, async () => {
-                            await onPurge(row.obj);
-                            setConfirmPurgeId(null);
-                          })
-                        }
-                        className="inline-flex items-center gap-1 rounded-md bg-red-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-50"
-                      >
-                        确认彻底删除
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmPurgeId(null)}
-                        className="text-[11px] text-ink-muted hover:text-ink transition-colors"
-                      >
-                        取消
-                      </button>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      data-trash-purge={row.obj.object_id}
-                      disabled={busy}
-                      onClick={() => setConfirmPurgeId(row.obj.object_id)}
-                      className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-[11px] text-ink-muted hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
-                    >
-                      <Trash2 className="h-3 w-3" aria-hidden="true" />
-                      彻底删除
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    data-trash-purge={row.obj.object_id}
+                    disabled={busy}
+                    onClick={() => setConfirmPurgeId(row.obj.object_id)}
+                    className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-[11px] text-ink-muted hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    彻底删除
+                  </button>
                 </div>
               </li>
             );
           })}
         </ul>
+      )}
+
+      {confirmRow && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="确认彻底删除"
+          data-trash-confirm-sheet
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setConfirmPurgeId(null);
+          }}
+        >
+          <div className="w-full max-w-md space-y-3 rounded-t-xl border border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:rounded-xl sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-base font-semibold text-ink">彻底删除这个对象？</h3>
+                <p className="text-xs leading-relaxed text-ink-secondary">
+                  「{getObjectTitle(confirmRow.obj)}」将被清空正文与附件并标记为已抹除，此操作不可撤销。
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="关闭确认"
+                onClick={() => setConfirmPurgeId(null)}
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setConfirmPurgeId(null)}
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-line-strong bg-surface px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                data-trash-purge-confirm={confirmRow.obj.object_id}
+                disabled={busyId === confirmRow.obj.object_id}
+                onClick={() =>
+                  void run(confirmRow.obj.object_id, async () => {
+                    await onPurge(confirmRow.obj);
+                    setConfirmPurgeId(null);
+                  })
+                }
+                className="inline-flex min-h-11 items-center justify-center rounded-md bg-red-600 px-4 py-2 text-xs font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-50"
+              >
+                确认彻底删除
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

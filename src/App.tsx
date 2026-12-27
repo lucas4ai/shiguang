@@ -125,6 +125,7 @@ import {
 import { validateCustomSpecRow } from '@shiguang/core';
 import { applySpecCreationDefaults } from './utils/objectDefaults';
 import { ProgressiveSidebar, type SidebarNavItem } from './components/ProgressiveSidebar';
+import { MobileTabBar } from './components/MobileTabBar';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
 import { HomeDigestPanel } from './features/home/HomeDigestPanel';
@@ -477,6 +478,73 @@ export default function App() {
     setView(next);
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // 移动端键盘交互（owner 必做）：visualViewport.height 驱动 --app-height
+  // （= 原高 − 键盘高），app shell 固定定位、文档滚动锁死；键盘弹起时布局自己
+  // 缩短贴合可视区，页面不会被浏览器整体顶上去。offsetTop 非 0 时补偿根容器。
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const rootEl = document.documentElement;
+    const vv = window.visualViewport;
+    document.body.classList.add('sg-app-lock');
+
+    const apply = () => {
+      if (!vv) return;
+      const zoomed = typeof vv.scale === 'number' && vv.scale > 1.05;
+      const height = zoomed ? window.innerHeight : vv.height;
+      rootEl.style.setProperty('--app-height', `${Math.round(height)}px`);
+      const offsetTop =
+        !zoomed && typeof vv.offsetTop === 'number' && vv.offsetTop > 0 ? Math.round(vv.offsetTop) : 0;
+      if (offsetTop > 0) {
+        rootEl.style.setProperty('--app-offset-top', `${offsetTop}px`);
+      } else {
+        rootEl.style.removeProperty('--app-offset-top');
+      }
+      // 文档本身永不滚动：任何被浏览器带起的 window 滚动立即归零。
+      if (window.scrollX !== 0 || window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      const tag = target.tagName;
+      if (tag !== 'TEXTAREA' && tag !== 'INPUT' && tag !== 'SELECT' && !target.isContentEditable) return;
+      // 聚焦后（iOS 键盘动画 ~250ms）再次校准：归零文档滚动，不调用 scrollIntoView，
+      // composer 已随 --app-height 贴在可视区底部，无需页面滚动。
+      window.setTimeout(apply, 60);
+      window.setTimeout(apply, 300);
+    };
+    const onFocusOut = () => {
+      window.setTimeout(apply, 150);
+    };
+    const onOrientation = () => {
+      apply();
+      window.setTimeout(apply, 250);
+    };
+
+    vv?.addEventListener('resize', apply);
+    vv?.addEventListener('scroll', apply);
+    window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', onOrientation);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    apply();
+    if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+    return () => {
+      vv?.removeEventListener('resize', apply);
+      vv?.removeEventListener('scroll', apply);
+      window.removeEventListener('resize', apply);
+      window.removeEventListener('orientationchange', onOrientation);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      rootEl.style.removeProperty('--app-height');
+      rootEl.style.removeProperty('--app-offset-top');
+      document.body.classList.remove('sg-app-lock');
+    };
+  }, []);
+
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
       const saved = window.localStorage.getItem('shiguang_theme');
@@ -5353,9 +5421,9 @@ export default function App() {
       const paneLabel = findNavEntry(paneView)?.label ?? currentNavLabel;
       return (
         <div className="flex flex-col h-full min-h-0">
-        <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-4">
-          <EnterOnce key={selectedObject.object_id} className="w-full">
+        <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="h-full min-h-0 px-4 sm:px-6 lg:px-8 py-6 space-y-4">
+          <EnterOnce key={selectedObject.object_id} className="w-full h-full min-h-0">
             <ObjectWorkspace
             obj={selectedObject}
             blobsById={blobsById}
@@ -5398,7 +5466,7 @@ export default function App() {
           </EnterOnce>
         </div>
         </div>
-        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
+        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
           {renderScopeAnswerCard('object')}
           <ScopeComposer
             scope={{
@@ -5432,7 +5500,7 @@ export default function App() {
               onGoCapture={() => navigateView('capture')}
             />
           </div>
-          <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
+          <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
             <ScopeComposer
               scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
               mentionCandidates={mentionCandidates}
@@ -5718,7 +5786,7 @@ export default function App() {
         )}
         </div>
         </div>
-        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3">
+        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
           {/* 类型页里打开了对象详情时，回答卡归 'object'；切换页签则归 'type'。 */}
           {renderScopeAnswerCard('object')}
           {!(selectedObject && selectedObject.spec_urn === typeSpec && view === paneView) &&
@@ -5755,7 +5823,7 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen bg-canvas text-ink flex overflow-hidden">
+    <div className="sg-app-shell bg-canvas text-ink flex overflow-hidden">
       {/* Progressive Responsive Left Sidebar (Desktop Expanded -> Tablet Icon Rail -> Mobile Drawer) */}
       <ProgressiveSidebar
         items={navItems}
@@ -5773,8 +5841,9 @@ export default function App() {
             <button
               type="button"
               aria-label="打开导航菜单"
+              aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden rounded-md p-2 -ml-2 text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              className="md:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-md -ml-2 text-ink-secondary hover:bg-surface-muted hover:text-ink"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -5824,7 +5893,7 @@ export default function App() {
               type="button"
               aria-label={theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'}
               onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              className="rounded-md p-2 text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -6065,13 +6134,20 @@ export default function App() {
           </main>
 
         </div>
+        <MobileTabBar
+          items={navItems}
+          activeId={view}
+          onSelect={handleNavSelect}
+          onMore={() => setMobileMenuOpen(true)}
+          moreOpen={mobileMenuOpen}
+        />
       </div>
 
       {/* Floating metadata drawer: overlays from the right without squeezing content.
           P0-11：真焦点陷阱（打开聚焦首元素 / Tab 循环 / Esc 关闭 / 关闭归还焦点 / 背景 inert）。 */}
       {workspaceObject && metaOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
+          className="fixed inset-0 z-50 flex justify-end max-md:items-end"
           role="dialog"
           aria-modal="true"
           aria-label="对象元数据档案"
@@ -6085,7 +6161,7 @@ export default function App() {
           <div
             ref={metaDrawerRef}
             tabIndex={-1}
-            className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] border-l border-line bg-surface focus:outline-none"
+            className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] border-l border-line bg-surface focus:outline-none max-md:h-[88dvh] max-md:max-h-[88dvh] max-md:max-w-none max-md:rounded-t-xl max-md:border-l-0 max-md:border-t max-md:pb-[env(safe-area-inset-bottom,0px)]"
           >
             <ObjectMetaPanel
               obj={workspaceObject}
@@ -6122,7 +6198,7 @@ export default function App() {
           （两段式语义保留：明确选「合并到 X」/「仍要新建」才写入；忽略 =
           只关闭行，原件已保存）。不阻塞当前视图，不抢焦点。 */}
       {routePrompt && (
-        <div className="pointer-events-none fixed bottom-6 left-6 z-[60] flex w-[420px] max-w-[calc(100vw-2rem)] flex-col items-stretch">
+        <div className="sg-route-prompt pointer-events-none fixed bottom-6 left-6 z-[60] flex w-[420px] max-w-[calc(100vw-2rem)] flex-col items-stretch">
           <CaptureRoutePrompt
             route={routePrompt.route}
             text={routePrompt.text}
