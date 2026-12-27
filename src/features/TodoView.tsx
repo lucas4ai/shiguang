@@ -85,6 +85,67 @@ const EMPTY_COPY: Record<TodoStatusFilter, { title: string; hint: string }> = {
   cancelled: { title: '没有已取消的待办', hint: '取消后会保留在这里。' },
 };
 
+/** 日历档位默认值：手机默认周历（紧凑），桌面默认月历（同 TodoCalendar 原口径）。 */
+export function defaultCalendarTier(): 'week' | 'month' {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+    ? 'week'
+    : 'month';
+}
+
+/**
+ * 周/月档位按钮组：手机并入页头工具条（inToolbar，无描边、44px 触摸目标），
+ * 桌面照旧在日历卡首行（data-calendar-tier，带描边 28px）。受控 props；
+ * TodoCalendar 桌面分支复用（TodoCalendar ↔ TodoView 同层循环引用在 ESM 下安全）。
+ */
+export function TierButtons({
+  tier,
+  onTierChange,
+  inToolbar = false,
+}: {
+  tier: 'week' | 'month';
+  onTierChange: (t: 'week' | 'month') => void;
+  /** 工具条内嵌模式（手机）：data-calendar-tier-anchor，与日历卡内档位互斥渲染。 */
+  inToolbar?: boolean;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label="待办日历档位"
+      data-chrome
+      {...(inToolbar ? { 'data-calendar-tier-anchor': '' } : { 'data-calendar-tier': '' })}
+      className={
+        inToolbar
+          ? 'inline-flex items-center gap-0.5'
+          : 'inline-flex items-center gap-0.5 rounded-md border border-line p-0.5'
+      }
+    >
+      {(
+        [
+          { id: 'week', label: '周' },
+          { id: 'month', label: '月' },
+        ] as const
+      ).map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          role="tab"
+          aria-selected={tier === option.id}
+          onClick={() => onTierChange(option.id)}
+          className={`${
+            inToolbar ? 'h-11 w-11 sm:h-7 sm:w-7' : 'h-11 sm:h-7 rounded px-2.5'
+          } text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+            tier === option.id
+              ? 'bg-accent-soft text-accent'
+              : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * 手机端状态过滤弹层面板：复用 ListTools 的 dialog，状态 tab 变成 44px 竖排
  * 按钮列（计数右对齐），选中态 accent。语义与 UnderlineTabBar 等价，只是布局
@@ -172,6 +233,9 @@ export function TodoView({
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
   });
+  // 周/月档位提升到视图层：手机端档位按钮并入页头工具条（不独占一行），
+  // TodoCalendar 变受控；桌面默认月历，手机默认周历（同 TodoCalendar 原口径）。
+  const [calendarTier, setCalendarTier] = useState<'week' | 'month'>(defaultCalendarTier);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
@@ -455,6 +519,8 @@ export function TodoView({
           onSetTodoStatus={onSetTodoStatus}
           cursor={calendarCursor}
           onCursorChange={setCalendarCursor}
+          tier={calendarTier}
+          onTierChange={setCalendarTier}
         />
       </div>
     );
@@ -471,7 +537,7 @@ export function TodoView({
   );
 
   /** 搜索/排序/状态过滤三件套：桌面在过滤行右端，手机全部收进页头「筛选」弹层。 */
-  const renderListTools = (withFilterPanel: boolean) => (
+  const renderListTools = (withFilterPanel: boolean, withSort = true) => (
     <ListTools
       name="todo"
       search={
@@ -484,7 +550,7 @@ export function TodoView({
           onClear={() => setSearchQuery('')}
         />
       }
-      sort={sortControl || undefined}
+      sort={withSort ? sortControl || undefined : undefined}
       extra={withFilterPanel ? (
         <MobileFilterPanel
           statusTabs={statusTabs}
@@ -495,9 +561,14 @@ export function TodoView({
     />
   );
 
+  /** 周/月档位控件（手机并入页头工具条，桌面照旧独立成行）。 */
+  const tierControl = viewMode === 'calendar' && (
+    <TierButtons tier={calendarTier} onTierChange={setCalendarTier} inToolbar />
+  );
+
   return (
     <div className={DENSITY.sectionGap}>
-      {/* 双页头合并：手机端页头降级为单工具条（视图切换 + 筛选 + 新建），
+      {/* 双页头合并：手机端页头降级为单工具条（视图切换 + 筛选 + 周/月 + 新建），
           「待办」大标题与计数只在 App 顶栏出现一次；桌面保持完整页头。 */}
       <ObjectPageHeader
         icon={CheckSquare}
@@ -515,7 +586,8 @@ export function TodoView({
         }
         actions={
           <>
-            {isMobile && renderListTools(true)}
+            {isMobile && tierControl}
+            {isMobile && renderListTools(true, viewMode !== 'calendar')}
             <button
               type="button"
               onClick={onCreate}

@@ -6,12 +6,13 @@
  * to three chips with a `+N` overflow, past days with unclosed todos carry
  * the red dot, and selecting a day expands the day panel of compact TodoRows.
  */
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { ShiguangObject, TodoStatus } from '@shiguang/core';
 import {
   dayKeyOf,
 } from '../../features/todo/todoDates';
 import { useMobileViewport } from '../../design/useMobileViewport';
+import { TierButtons } from '../../features/TodoView';
 import {
   PRIORITY_WEIGHT,
   calendarTimestampOf,
@@ -29,15 +30,13 @@ export interface TodoCalendarProps {
    * (the shared animationKey remounts the calendar content on every switch). */
   cursor: { year: number; month: number };
   onCursorChange: (cursor: { year: number; month: number }) => void;
+  /** Controlled 周/月档位（档位状态在 TodoView：手机端档位按钮在页头工具条）。 */
+  tier: 'week' | 'month';
+  onTierChange: (tier: 'week' | 'month') => void;
 }
 
 const WEEKDAY_SHORT = ['日', '一', '二', '三', '四', '五', '六'] as const;
 
-function defaultTier(): 'week' | 'month' {
-  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
-    ? 'week'
-    : 'month';
-}
 
 export function TodoCalendar({
   todos,
@@ -45,8 +44,9 @@ export function TodoCalendar({
   onSetTodoStatus,
   cursor,
   onCursorChange,
+  tier,
+  onTierChange,
 }: TodoCalendarProps) {
-  const [tier, setTier] = useState<'week' | 'month'>(defaultTier);
   // 手机端：<568px 时周视图日期行只保留「今天」标签，其余天仅编号（宽度受限）。
   const narrowWeek = useMobileViewport() && typeof window !== 'undefined' && window.innerWidth < 568;
   // One pass over all todos → Map<dayKey, items[]>; each cell lookup is O(1).
@@ -170,41 +170,10 @@ export function TodoCalendar({
 
   return (
     <div className="space-y-2 sm:space-y-3">
-      {/* 手机端：周/月档位并入日历卡首行（左「周视图」语义 + 右档位），不独占一行；
-          桌面端档位照旧独立成行。 */}
-      <div
-        role="tablist"
-        aria-label="待办日历档位"
-        data-chrome
-        data-calendar-tier
-        className="flex items-center justify-end sm:justify-start"
-      >
-        <div className="sm:hidden mr-auto text-[11px] leading-4 font-medium text-ink-muted">
-          周视图
-        </div>
-        <div className="inline-flex items-center gap-0.5 rounded-md border border-line p-0.5">
-        {(
-          [
-            { id: 'week', label: '周' },
-            { id: 'month', label: '月' },
-          ] as const
-        ).map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            role="tab"
-            aria-selected={tier === option.id}
-            onClick={() => setTier(option.id)}
-            className={`h-11 sm:h-7 rounded px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-              tier === option.id
-                ? 'bg-accent-soft text-accent'
-                : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-            }`}
-          >
-            {option.label}
-          </button>
-        ))}
-        </div>
+      {/* 手机端：周/月档位按钮已并入页头工具条（TodoView 渲染 data-calendar-tier-anchor），
+          日历卡内不再重复渲染档位行；桌面端档位照旧独立成行（data-calendar-tier）。 */}
+      <div className="hidden sm:block">
+        <TierButtons tier={tier} onTierChange={onTierChange} />
       </div>
       {tier === 'month' ? (
         <Calendar
@@ -281,7 +250,7 @@ export function TodoCalendar({
                   {extra > 0 && (
                     <button
                       type="button"
-                      onClick={() => setTier('month')}
+                      onClick={() => onTierChange('month')}
                       className="w-full rounded px-2 py-1 text-left text-[11px] font-medium text-accent hover:bg-surface-muted"
                     >
                       还有 {extra} 项，切到月历查看
