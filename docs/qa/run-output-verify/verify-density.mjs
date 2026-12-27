@@ -98,7 +98,7 @@ async function nav(page, width, id) {
 
 async function auditPage(page, viewport, width, height, id) {
   const data = await page.evaluate(
-    (visibleSrc, forbiddenSrc, vpW) => {
+    (visibleSrc, forbiddenSrc, vpW, height) => {
       // eslint-disable-next-line no-new-func
       const { visibleAll, isVisible } = new Function(`${visibleSrc}; return { visibleAll, isVisible };`)();
       const forbidden = new Function(`return ${forbiddenSrc};`)();
@@ -209,7 +209,8 @@ async function auditPage(page, viewport, width, height, id) {
     },
     visibleFn,
     JSON.stringify(FORBIDDEN_COPY),
-    width
+    width,
+    height
   );
 
   const overflowOk = Object.values(data.overflow).every((v) => v === 'none');
