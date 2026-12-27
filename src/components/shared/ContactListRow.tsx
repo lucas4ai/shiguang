@@ -48,30 +48,30 @@ export function ContactListRow({ obj, nextCelebration, onSelect }: ContactListRo
           onSelect(obj);
         }
       }}
-      className="grid cursor-pointer grid-cols-[minmax(96px,1.2fr)_minmax(110px,1fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_auto] items-center gap-x-3 border-b border-line px-4 py-2.5 transition-colors hover:bg-surface-muted/70 focus-visible:bg-surface-muted/70 focus-visible:outline-none"
+      className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-line px-4 py-2.5 transition-colors hover:bg-surface-muted/70 focus-visible:bg-surface-muted/70 focus-visible:outline-none md:grid-cols-[minmax(96px,1.2fr)_minmax(110px,1fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_auto] md:gap-y-0"
     >
       {/* 姓名（+分类次要信息折叠进 tooltip） */}
-      <span className="flex min-w-0 items-center gap-2">
+      <span className="flex min-w-0 items-center gap-2 max-md:col-start-1 max-md:row-start-1">
         <span className={`truncate ${TYPE_SCALE.cardTitle} text-ink`}>{title}</span>
         {status === 'archived' && <StatusBadge specUrn={obj.spec_urn} status={status} />}
       </span>
       {/* 电话 */}
       <span
-        className="truncate text-[12px] tabular-nums text-ink-secondary"
+        className="truncate text-[12px] tabular-nums text-ink-secondary max-md:col-start-1 max-md:row-start-2 max-md:text-[11px]"
         title={phone || undefined}
       >
         {phone || '—'}
       </span>
       {/* 组织（分类并入 tooltip） */}
       <span
-        className="truncate text-[12px] text-ink-secondary"
+        className="truncate text-[12px] text-ink-secondary max-md:col-start-2 max-md:row-start-2 max-md:max-w-[46vw] max-md:justify-self-end max-md:text-right max-md:text-[11px]"
         title={[organization, category].filter(Boolean).join(' · ') || undefined}
       >
         {organization || category || '—'}
       </span>
       {/* 生日 / 下一次纪念日 */}
       <span
-        className={`flex items-center gap-1 truncate text-[12px] tabular-nums ${
+        className={`flex items-center gap-1 truncate text-[12px] tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:justify-self-end max-md:text-[11px] ${
           nextCelebration && nextCelebration.daysUntil <= 7 ? 'text-accent' : 'text-ink-muted'
         }`}
         title={celebrationText}
@@ -79,7 +79,7 @@ export function ContactListRow({ obj, nextCelebration, onSelect }: ContactListRo
         <Cake className="h-3 w-3 shrink-0" aria-hidden="true" />
         {celebrationText}
       </span>
-      <span className="text-[11px] text-ink-muted">
+      <span className="text-[11px] text-ink-muted max-md:hidden">
         {phone ? <Phone className="h-3 w-3" aria-hidden="true" /> : null}
       </span>
     </div>

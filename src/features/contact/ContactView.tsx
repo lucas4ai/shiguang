@@ -379,7 +379,7 @@ export default function ContactView({
               /* S5 列表视图：姓名 / 电话 / 组织 / 生日一行四列（放不下截断，次
                  要信息折叠 tooltip），光格行式 1px 分隔。 */
               <div data-contact-list>
-                <div className="grid grid-cols-[minmax(96px,1.2fr)_minmax(110px,1fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_auto] gap-x-3 border-b border-line px-4 pb-1.5 text-[11px] font-medium text-ink-muted">
+                <div className="grid grid-cols-[minmax(96px,1.2fr)_minmax(110px,1fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_auto] gap-x-3 border-b border-line px-4 pb-1.5 text-[11px] font-medium text-ink-muted max-md:hidden">
                   <span>姓名</span>
                   <span>电话</span>
                   <span>组织</span>

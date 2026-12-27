@@ -242,7 +242,50 @@ export function HistoryView({
       )}
 
       {tab === 'runs' && (
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+        <>
+        {/* 手机端卡片行（≤md）；≥md 仍是表格。 */}
+        <div
+          className="divide-y divide-line rounded-lg border border-line bg-surface md:hidden"
+          data-history-runs-cards
+        >
+          {processingRuns.length === 0 ? (
+            <p className="px-4 py-8 text-center text-xs text-ink-muted">尚无 AI 流水线记录。</p>
+          ) : (
+            processingRuns.map((run) => (
+              <div key={run.run_id} className="space-y-1.5 p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate font-mono text-[11px] text-ink">{run.run_id}</span>
+                  <span
+                    className={`shrink-0 font-medium ${
+                      run.status === 'failed'
+                        ? 'text-red-600 dark:text-red-400'
+                        : run.status === 'succeeded'
+                          ? 'text-accent'
+                          : 'text-ink-muted'
+                    }`}
+                  >
+                    {RUN_STATUS_LABELS[run.status] ?? run.status}
+                  </span>
+                </div>
+                <p className="break-all font-mono text-[11px] text-ink-muted">原始输入 {run.raw_id}</p>
+                <p className="text-ink">
+                  {run.provider}
+                  <span className="font-mono text-[11px] text-ink-muted"> · {run.model_name}</span>
+                </p>
+                <p className="break-all font-mono text-[11px] text-ink-secondary" title={run.idempotency_key}>
+                  幂等键 {run.idempotency_key}
+                </p>
+                {run.error_message && (
+                  <p className="text-xs text-red-600 dark:text-red-400">{run.error_message}</p>
+                )}
+                <p className="font-mono text-[11px] tabular-nums text-ink-muted">
+                  {formatFullTime(run.created_at)}
+                </p>
+              </div>
+            ))
+          )}
+        </div>
+        <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface md:block">
           <table className="w-full text-left text-sm">
             <TableCaption>AI 流水线：每条原始输入的引擎、幂等键、状态与时间</TableCaption>
             <thead>
@@ -294,6 +337,7 @@ export function HistoryView({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {tab === 'oplog' && (
@@ -320,7 +364,57 @@ export function HistoryView({
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+          {/* 手机端卡片行（≤md）；≥md 仍是表格。 */}
+          <div className="space-y-3 md:hidden" data-history-oplog-cards>
+            <div className="divide-y divide-line rounded-lg border border-line bg-surface">
+              {visibleOps.slice(0, opVisible).map((op) => {
+                const target = objectsById[op.object_id];
+                return (
+                  <div key={op.op_id} data-history-oplog-card={op.op_id} className="space-y-1.5 p-3.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] tabular-nums text-ink-muted">{op.hlc}</span>
+                      <span className="shrink-0 text-ink">
+                        {op.actor_kind === 'human' ? '人工' : op.actor_kind === 'ai' ? 'AI' : '系统'}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      {target ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectObject(target)}
+                          className="break-all text-left font-mono text-[11px] text-accent hover:underline"
+                        >
+                          {op.object_id}
+                        </button>
+                      ) : (
+                        <span className="break-all font-mono text-[11px] text-ink-muted">{op.object_id}</span>
+                      )}
+                      <p className="break-all font-mono text-[11px] text-ink-secondary">{op.path}</p>
+                    </div>
+                    <p className="font-mono text-[11px] text-ink-secondary">
+                      {op.op_type} · {op.merge_hint || 'lww'}
+                    </p>
+                    <p className="break-all font-mono text-[11px] text-ink-muted">
+                      {op.value_json ?? '—'}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+            {visibleOps.length > opVisible && (
+              <div className="border-t border-line p-3 text-center">
+                <button
+                  type="button"
+                  data-history-load-more="oplog"
+                  onClick={() => setOpVisible((n) => n + HISTORY_PAGE_SIZE)}
+                  className="rounded-md border border-line px-4 py-2 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                >
+                  加载更多（已显示 {opVisible} / {visibleOps.length}）
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface md:block">
             <table className="w-full text-left text-sm">
               <TableCaption>字段级操作日志：HLC、对象路径、动作与补丁值</TableCaption>
               <thead>

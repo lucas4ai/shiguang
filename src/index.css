@@ -208,6 +208,36 @@
     min-height: 56px;
   }
 
+  /* 紧凑复选框：保留小视觉方块，但用 44×44 透明伪元素扩大触摸热区。 */
+  .sg-todo-check,
+  main .sg-card-check[aria-label] {
+    position: relative;
+    min-width: 20px !important;
+    min-height: 20px !important;
+  }
+  .sg-todo-check::after,
+  main .sg-card-check[aria-label]::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  main select,
+  [role='dialog'] select {
+    min-height: 44px;
+  }
+
+  /* 横向滚动容器（看板 / 时间线 / 筛选条）：惯性滚动且不把整页带走。 */
+  .sg-h-scroll,
+  [data-board-scroll] {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
   /* 行内按钮组至少留 8px 间距，避免误触。 */
   [data-toast] [data-toast-line] > div:last-child,
   [data-trash-row] > div:last-child {

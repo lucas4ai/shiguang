@@ -353,7 +353,7 @@ export function TodoView({
       );
     }
     return (
-      <div key={transitionKey} className="overflow-x-auto pb-2">
+      <div key={transitionKey} data-board-scroll className="overflow-x-auto pb-2">
         <div
           className="grid gap-3 items-start"
           style={{
