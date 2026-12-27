@@ -300,8 +300,8 @@ export default function IdeaView({
             <Sparkles className={TYPE_SCALE.pageIcon} aria-hidden="true" />
             灵感
           </h2>
-          <p className={TYPE_SCALE.pageDesc}>
-            轻量卡片流捕捉一闪而过的念头：火花 → 孵化中 → 可立项，写下来就走，随时推进成熟度。
+          <p className={`${TYPE_SCALE.pageDesc} truncate`} title="轻量卡片流捕捉一闪而过的念头：火花 → 孵化中 → 可立项，写下来就走，随时推进成熟度。">
+            火花 → 孵化中 → 可立项
           </p>
         </div>
         {onCreate && (

@@ -108,8 +108,9 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
         </div>
       </div>
 
-      <p className="text-[11px] text-ink-muted tabular-nums">
-        共 {rules.length} 条规则 · 已启用 {enabledCount} 条 · 修改即保存到当前数据目录（服务端）
+      <p className="text-[11px] text-ink-muted tabular-nums" data-intent-rules-counter>
+        共 {rules.length} 条规则 · 已启用 {enabledCount} 条 · 对应上方 {rules.length} 张规则卡，
+        修改即保存到当前数据目录（服务端）
         {notice ? ` · ${notice}` : ''}
       </p>
 

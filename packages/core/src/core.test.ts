@@ -15,6 +15,8 @@ import {
   compareHLC,
   mergedIntoReason,
   mergedIntoTargetId,
+  formatConvertCommandAnswer,
+  parseConvertIntent,
   receiveHLC,
   tickHLC,
   validateObjectPayload,
@@ -397,4 +399,67 @@ test('all known specs declare a merge rule for every payload property', () => {
       `${spec.spec_urn} is missing merge_rules for: ${missing.join(', ')}`
     );
   }
+});
+
+// ---------------------------------------------------------------------------
+// D-1：转类型意图解析（parseConvertIntent / formatConvertCommandAnswer）
+// 服务端兜底 server/ai/triage.ts 与客户端 parseConvertCommand 的同语义核心。
+// ---------------------------------------------------------------------------
+
+test('parseConvertIntent maps spoken convert phrases to spec urns (client parity)', () => {
+  assert.deepEqual(parseConvertIntent('把这条账单转成待办'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.TODO,
+    targetLabel: '待办',
+  });
+  assert.deepEqual(parseConvertIntent('把这条转成日程'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.EVENT,
+    targetLabel: '日程',
+  });
+  assert.deepEqual(parseConvertIntent('把这个联系人改成笔记'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.NOTE,
+    targetLabel: '笔记',
+  });
+  assert.deepEqual(parseConvertIntent('转为灵感'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.IDEA,
+    targetLabel: '灵感',
+  });
+  assert.deepEqual(parseConvertIntent('把这个变成任务。'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.TASK,
+    targetLabel: '任务',
+  });
+  // 立项 = 转成任务（客户端 parseConvertCommand 同款短语）。
+  assert.deepEqual(parseConvertIntent('这个想法可以立项了，帮我建个任务'), {
+    kind: 'convert',
+    targetSpecUrn: SPEC_URNS.TASK,
+    targetLabel: '任务',
+  });
+});
+
+test('parseConvertIntent does not fire on ordinary edits / questions / context blocks', () => {
+  // 普通修改与提问不命中。
+  assert.equal(parseConvertIntent('把优先级改成紧急'), null);
+  assert.equal(parseConvertIntent('这个账单金额多少'), null);
+  assert.equal(parseConvertIntent('提醒我明天续费'), null);
+  // 目标类型不在词表内不命中。
+  assert.equal(parseConvertIntent('把这条转成个东西'), null);
+  // 用户原文之后的【】注入上下文提到「转类型」不参与判定（调用方先切段）。
+  assert.equal(parseConvertIntent('把优先级改成紧急\n\n【默认目标对象】……合并/删除/转类型等……'), null);
+  // 空文本安全。
+  assert.equal(parseConvertIntent(''), null);
+});
+
+test('formatConvertCommandAnswer emits the canonical phrase anchored to the title', () => {
+  const intent = parseConvertIntent('把这条待办转成笔记');
+  assert.ok(intent);
+  const withTitle = formatConvertCommandAnswer(intent!, '交周报');
+  assert.match(withTitle, /「交周报」转成笔记/);
+  assert.match(withTitle, /请重新发送该指令/);
+  // 标题缺失回退「这条」。
+  const fallback = formatConvertCommandAnswer(intent!, '');
+  assert.match(fallback, /把这条转成笔记/);
 });

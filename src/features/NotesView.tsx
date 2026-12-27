@@ -194,12 +194,13 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
             <span className="shrink-0">{formatShortTime(meta.updatedAt)}</span>
           </div>
 
-          <h3 className="line-clamp-2 font-display text-[15px] font-semibold leading-snug text-ink">
+          <h3 className="line-clamp-2 font-display text-[14.5px] font-semibold leading-snug text-ink">
             {getObjectTitle(obj)}
           </h3>
 
           {meta.preview && (
-            <p className="line-clamp-3 text-xs leading-5 text-ink-secondary">{meta.preview}</p>
+            // D-6.4 信息密度：正文预览两行封顶，完整内容进详情页。
+            <p className="line-clamp-2 text-xs leading-5 text-ink-secondary">{meta.preview}</p>
           )}
 
           {meta.aliases.length > 0 && (

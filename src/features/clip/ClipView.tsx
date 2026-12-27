@@ -257,7 +257,8 @@ export default function ClipView({
       <ObjectPageHeader
         icon={BookMarked}
         title="剪藏"
-        description="稍后读与回看：链接安静收藏，高亮摘录沉淀成回看节奏，站点分组一览来源。"
+        description="链接收藏 · 高亮回看"
+        descriptionTitle="稍后读与回看：链接安静收藏，高亮摘录沉淀成回看节奏，站点分组一览来源。"
         meta={<span className="tabular-nums">{clips.length} 篇剪藏</span>}
         actions={
           onCreate && (

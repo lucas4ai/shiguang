@@ -75,6 +75,13 @@ export interface SpecPayloadCrop {
   payload: Record<string, unknown>;
   /** Payload keys that are not declared by the spec's `payload_schema.properties`. */
   dropped: string[];
+  /**
+   * D-4：true when the spec is NOT registered at crop time and the fallback
+   * strategy fired (title kept, everything else dropped). The caller MUST
+   * surface this as a correction / notice — the write is best-effort, never
+   * silently presented as schema-conformant.
+   */
+  unregisteredFallback?: boolean;
 }
 
 /**
@@ -113,6 +120,44 @@ export function cropPayloadToSpec(
     else dropped.push(key);
   }
   return { payload: kept, dropped };
+}
+
+/**
+ * D-4 写入兑底裁剪（缺陷清单 §3 D-4，发布条件）——与 `cropPayloadToSpec` 的
+ * 区别：**未注册 spec 不再原样放行**。
+ *
+ * 背景：`cropPayloadToSpec` 只在「已注册 spec」生效；AI 给自定义对象注入
+ * todo 字段的输入可能发生在 `custom_specs` 注册完成之前（启动时序），字段
+ * 就这样原样落库（A-custom-2 复发）。写入路径必须有一个统一调用点：
+ *
+ * - 已注册 spec → 同 `cropPayloadToSpec`（白名单裁剪）；
+ * - 未注册 spec → 兑底策略：保留 `title`（存在且为字符串时）+ 其余字段
+ *   全部丢弃 + 返回 `unregisteredFallback: true`，调用方必须记 correction
+ *   （不静默）。
+ *
+ * 返回新对象，不修改入参。
+ */
+export function cropPayloadForWrite(
+  specUrn: string,
+  payload: Record<string, unknown> | null | undefined
+): SpecPayloadCrop {
+  const source = payload ?? {};
+  const spec = registry.get(specUrn);
+  if (spec?.payload_schema?.properties) {
+    const cropped = cropPayloadToSpec(specUrn, source);
+    return cropped;
+  }
+  // 未注册 spec（启动时序 / 已删配方 / 第三方 URN）：保 title、丢其余、记 correction。
+  const kept: Record<string, unknown> = {};
+  const dropped: string[] = [];
+  const title = source.title;
+  if (typeof title === 'string' && title.trim()) kept.title = title;
+  for (const key of Object.keys(source)) {
+    // 无效 title（缺失 / 非字符串 / 空白）同样算被丢弃，而不是悄悄消失。
+    if (key === 'title' && typeof title === 'string' && title.trim()) continue;
+    dropped.push(key);
+  }
+  return { payload: kept, dropped, unregisteredFallback: true };
 }
 
 function flattenText(value: unknown): string {

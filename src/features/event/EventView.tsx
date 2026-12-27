@@ -546,7 +546,8 @@ export default function EventView({
       <ObjectPageHeader
         icon={CalendarDays}
         title="日程"
-        description="按时间区间管理日程与事件：今天 / 即将 / 已过分组 + 月历落格，点条目进入详情。"
+        description="今天 / 即将 / 已过 · 月历"
+        descriptionTitle="按时间区间管理日程与事件：今天 / 即将 / 已过分组 + 月历落格，点条目进入详情。"
         meta={`${events.length} 条日程`}
         actions={
           onCreate ? (

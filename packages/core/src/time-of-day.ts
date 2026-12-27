@@ -187,6 +187,35 @@ function adjustHourByPeriod(hour: number, period: TimeOfDayEntry | null): number
 }
 
 /**
+ * Resolves the spoken clock (hour + minute) implied by a text, without any
+ * date anchoring: explicit clock wins over the time-of-day table
+ * (「晚上8点」→ 20:00, 「下午3点半」→ 15:30, 「下午」→ 14:00).
+ *
+ * Used by the server-side event/todo time normalization (缺陷 D-3): when the
+ * model keeps the object's original DATE but gets the spoken CLOCK wrong,
+ * the deterministic clock lets us rewrite hour:minute while preserving the
+ * model's date + timezone offset.
+ *
+ * Returns null when the text mentions neither a clock nor a period word, or
+ * when the day anchor is in the past (昨天/前天 — never guess those).
+ */
+export function resolveSpokenClock(
+  text: string
+): { hour: number; minute: number } | null {
+  const clean = (text ?? '').trim();
+  if (!clean) return null;
+  if (PAST_DAY_RE.test(clean)) return null;
+  const period = findPeriod(clean);
+  const clock = findExplicitClock(clean);
+  if (!period && !clock) return null;
+  const hour = clock ? adjustHourByPeriod(clock.hour, period) : period!.hour;
+  const minute = clock ? clock.minute : period!.minute;
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+  if (hour < 0 || hour > 24 || minute < 0 || minute > 59) return null;
+  return { hour, minute };
+}
+
+/**
  * Resolves the default start time implied by a spoken input.
  *
  * - explicit clock wins over the time-of-day table (「晚上8点」→ 20:00);

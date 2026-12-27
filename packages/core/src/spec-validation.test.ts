@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SPEC_URNS,
+  cropPayloadForWrite,
   cropPayloadToSpec,
+  getSpec,
   registerSpec,
   unregisterSpec,
   validateCustomSpecRow,
@@ -232,4 +234,97 @@ test('cropPayloadToSpec passes unknown specs through untouched', () => {
   const result = cropPayloadToSpec('urn:shiguang:object:custom:unknown:1', payload);
   assert.deepEqual(result.payload, payload);
   assert.deepEqual(result.dropped, []);
+});
+
+// ---------------------------------------------------------------------------
+// cropPayloadForWrite (D-4)：写入兑底裁剪 — 未注册 spec 不再原样放行。
+// ---------------------------------------------------------------------------
+
+test('cropPayloadForWrite keeps registered-spec behavior identical to cropPayloadToSpec', () => {
+  const injected = {
+    title: '设计数据密集型应用',
+    author: 'Martin Kleppmann',
+    rating: 5,
+    status: 'completed',
+    started_at: '2026-12-26T14:52:02+08:00',
+  };
+  const registered = cropPayloadForWrite(SPEC_URNS.NOTE, injected);
+  const plain = cropPayloadToSpec(SPEC_URNS.NOTE, injected);
+  assert.deepEqual(registered.payload, plain.payload);
+  assert.deepEqual(registered.dropped, plain.dropped);
+  assert.equal(registered.unregisteredFallback, undefined);
+});
+
+test('cropPayloadForWrite: 未注册 spec 回退保留 title + 未知字段丢弃 + 标记不静默', () => {
+  // 模拟启动时序：custom spec 尚未注册（registry 里没有这个 URN）。
+  const urn = 'urn:shiguang:object:custom:qa-timing:1';
+  assert.equal(getSpec(urn), undefined);
+  const injected = {
+    title: '设计数据密集型应用',
+    author: 'Martin Kleppmann',
+    rating: 5,
+    status: 'completed',
+    priority: 'normal',
+    started_at: '2026-12-27T00:05:20+08:00',
+    due_at: null,
+    reminder_at: null,
+    tags: ['读书'],
+    notes: '评分 5',
+  };
+  const result = cropPayloadForWrite(urn, injected);
+  // 只保留 title。
+  assert.deepEqual(result.payload, { title: '设计数据密集型应用' });
+  assert.deepEqual(
+    result.dropped.sort(),
+    ['author', 'due_at', 'notes', 'priority', 'rating', 'reminder_at', 'started_at', 'status', 'tags'].sort()
+  );
+  // unregisteredFallback 标记：调用方必须据此记 correction（不静默）。
+  assert.equal(result.unregisteredFallback, true);
+  // 纯函数：入参不变。
+  assert.equal(Object.keys(injected).length, 10);
+  // title 缺失 / 非字符串时 payload 为空对象，但仍标记兜底。
+  const noTitle = cropPayloadForWrite(urn, { author: 'x', rating: 3 });
+  assert.deepEqual(noTitle.payload, {});
+  assert.deepEqual(noTitle.dropped.sort(), ['author', 'rating']);
+  assert.equal(noTitle.unregisteredFallback, true);
+  const nonStringTitle = cropPayloadForWrite(urn, { title: 42, author: 'x' });
+  assert.deepEqual(nonStringTitle.payload, {});
+  assert.deepEqual(nonStringTitle.dropped.sort(), ['author', 'title']);
+});
+
+test('cropPayloadForWrite: 注册完成后同一 URN 走白名单裁剪（时序自愈）', () => {
+  const urn = 'urn:shiguang:object:custom:qa-timing2:1';
+  const customSpec = {
+    spec_urn: urn,
+    schema_version: '1.0.0',
+    title: '书单',
+    description: '读书记录',
+    payload_schema: {
+      type: 'object',
+      required: ['title'],
+      properties: {
+        title: { type: 'string' },
+        author: { type: 'string' },
+        rating: { type: 'number' },
+      },
+      additionalProperties: true,
+    },
+    actions: [],
+    search_index: { title_field: 'title', body_fields: ['author'], facet_fields: ['rating'] },
+    merge_rules: { title: 'lww', author: 'lww', rating: 'lww' },
+  };
+  registerSpec(customSpec as never);
+  try {
+    const result = cropPayloadForWrite(urn, {
+      title: 'DDIA',
+      author: 'Martin Kleppmann',
+      rating: 5,
+      status: 'completed',
+    });
+    assert.deepEqual(result.payload, { title: 'DDIA', author: 'Martin Kleppmann', rating: 5 });
+    assert.deepEqual(result.dropped, ['status']);
+    assert.equal(result.unregisteredFallback, undefined);
+  } finally {
+    unregisterSpec(urn);
+  }
 });

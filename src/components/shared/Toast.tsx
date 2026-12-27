@@ -341,7 +341,7 @@ export function ToastHost({
     <div
       data-toast-host
       aria-live="polite"
-      className="pointer-events-none fixed right-6 bottom-6 z-[70] flex w-[360px] max-w-[calc(100vw-2rem)] flex-col items-stretch gap-2"
+      className="pointer-events-none fixed inset-x-3 bottom-3 z-[70] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[360px]"
     >
       {toasts.map((toast, index) => (
         <ToastCard

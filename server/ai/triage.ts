@@ -2,7 +2,11 @@
  * Multi-modal triage runner: turns one raw capture into structured objects
  * through whichever chat engine the registry resolved.
  */
-import { normalizeEventTimes } from './time-normalize';
+import { normalizeEventTimes, normalizeSpokenClockFields } from './time-normalize';
+import {
+  formatConvertCommandAnswer,
+  parseConvertIntent,
+} from '../../packages/core/src/object-lifecycle';
 import { sanitizeAnswer } from '../../packages/core/src/answer-citations';
 import type { AnswerPayload } from '../../packages/core/src/types';
 import { resolveChatProvider, resolveVisionProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
@@ -451,10 +455,22 @@ export function sanitizeItems(
     const note = typeof record.confidence_note === 'string' ? record.confidence_note.trim() : '';
     const objectId = sanitizeRefField(record.object_id);
     const tempId = sanitizeRefField(record.temp_id);
+    // D-3：口语钟点归一 — 模型在部分更新里常保留原日期却写错钟点
+    // （A-event-2 实测「改到下午4点」落 10:00）。event 归一 start_at/end_at，
+    // todo 归一 due_at/reminder_at/started_at（明确钟点压过时段表，日期不动）。
+    const spokenKeys =
+      specUrn === 'urn:shiguang:object:event:1'
+        ? ['start_at', 'end_at']
+        : specUrn === 'urn:shiguang:object:todo:1'
+          ? ['started_at', 'due_at', 'reminder_at']
+          : null;
+    const clockNormalized = spokenKeys
+      ? normalizeSpokenClockFields(payload, rawText, spokenKeys)
+      : payload;
     const normalizedPayload =
       specUrn === 'urn:shiguang:object:event:1'
-        ? normalizeEventTimes(payload, rawText, /提醒/.test(rawText))
-        : payload;
+        ? normalizeEventTimes(clockNormalized, rawText, /提醒/.test(rawText))
+        : clockNormalized;
     items.push({
       spec_urn: specUrn,
       tags,
@@ -612,6 +628,46 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
   return finalizeTriage(result, used, source, nowLocalIso, offsetSuffix, cleanText, unreadable, visionInfo);
 }
 
+/**
+ * D-1 服务端兑底（缺陷清单 §3 D-1，发布条件）的纯决策函数。
+ *
+ * 用户在对象详情页说「把这条X转成Y」时这是确定性生命周期命令 —— 模型必须
+ * 只回规范句式（items 为空），任何 items 都是对确定性命令的绕过（实测 9 例：
+ * 直接偷建目标对象）。这里用与客户端 `parseConvertCommand` 同语义的核心纯
+ * 函数检测意图：命中即丢弃 items、只保留 answer（没有 answer 或不像规范
+ * 句式时替模型生成一句），确定性写入留给用户重发句式后的客户端
+ * `handleObjectLifecycleCommand`。用户原文只取【】上下文块之前的部分，避免
+ * 注入的提示上下文误命中。
+ *
+ * 纯函数（解析器 / answer / items 清洗都由调用方注入），可独立单测。
+ *
+ * @returns 命中转类型意图时返回 `{ items: [], answer }` 形状的结果片段；
+ *          非转类型输入返回 null（调用方照常走 items 清洗）。
+ */
+export function applyConvertIntentGuard(
+  parsed: { items?: unknown; answer?: unknown },
+  parseAnswer: (raw: unknown) => AnswerPayload | undefined,
+  sanitizeItemsFn: (raw: unknown) => unknown[],
+  cleanText: string
+): { items: []; answer?: AnswerPayload } | null {
+  const userWords = cleanText.split(/\n\s*\n\s*【/)[0] ?? cleanText;
+  const convertIntent = parseConvertIntent(userWords);
+  if (!convertIntent) return null;
+  // 规范句式锚定当前对象标题（客户端 buildObjectContextBlock 注入的
+  // `title: ...` 行），不明确时回退「这条」。
+  const titleMatch = /\ntitle:\s*(.+)/.exec(cleanText);
+  const currentTitle = titleMatch ? titleMatch[1].trim() : '';
+  const canonical = formatConvertCommandAnswer(convertIntent, currentTitle);
+  // 转类型意图下 items 一律不可信：确定性命令才允许写入。
+  const droppedItems = sanitizeItemsFn(parsed.items);
+  const answer = parseAnswer(parsed.answer);
+  const finalAnswer =
+    droppedItems.length > 0 || !answer || !/转成|转为/.test(answer.text)
+      ? parseAnswer({ text: canonical })
+      : answer;
+  return { items: [], ...(finalAnswer ? { answer: finalAnswer } : {}) };
+}
+
 /** 结果形状清洗（与视觉通道解耦，降级重试也走同一条出口）。 */
 function finalizeTriage(
   result: { text: string; latency_ms: number },
@@ -624,6 +680,26 @@ function finalizeTriage(
   vision?: TriageVisionInfo
 ): TriageRunResult {
   const parsed = extractJsonObject(result.text);
+  const guard = applyConvertIntentGuard(
+    parsed,
+    (raw) => parseTriageAnswer(raw),
+    (raw) => sanitizeItems(raw, nowLocalIso, offsetSuffix, false, cleanText),
+    cleanText
+  );
+  if (guard) {
+    return {
+      provider_id: provider.id,
+      provider_label: provider.label,
+      model_name: provider.model,
+      latency_ms: result.latency_ms,
+      items: [],
+      ...(guard.answer ? { answer: guard.answer } : {}),
+      source,
+      supports_vision: provider.supports_vision,
+      unreadable,
+      ...(vision ? { vision } : {}),
+    };
+  }
   const answer = parseTriageAnswer(parsed.answer);
   const items = sanitizeItems(
     parsed.items,

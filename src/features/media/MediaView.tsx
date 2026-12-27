@@ -306,7 +306,8 @@ export default function MediaView({
       <ObjectPageHeader
         icon={ImageIcon}
         title="视觉"
-        description="网格 / 时间线两视图浏览白板、票据、照片与音视频：按月份回看，或用类型筛选聚焦一类内容。"
+        description="白板 / 票据 / 照片回看"
+        descriptionTitle="网格 / 时间线两视图浏览白板、票据、照片与音视频：按月份回看，或用类型筛选聚焦一类内容。"
         meta={<span className="tabular-nums">{mediaList.length} 个媒体</span>}
         actions={
           <button

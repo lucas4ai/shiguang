@@ -102,7 +102,7 @@ export function HistoryView({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">输入血缘与操作留痕</h2>
+          <h2 className="text-[19px] font-semibold tracking-tight text-ink">输入血缘与操作留痕</h2>
           <p className="text-sm text-ink-secondary">
             所有输入、AI 分流、字段补丁与检索动作统一留痕；原始输入只增不改，留痕不进倒排索引但可基于记录查找。
           </p>

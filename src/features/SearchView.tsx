@@ -368,7 +368,7 @@ export function SearchView({
       {/* Centered upper-middle Netdisk-style search hero */}
       <section className="mx-auto max-w-2xl space-y-4">
         {!hasQuery && (
-          <h1 className="font-display text-center text-2xl sm:text-[28px] font-semibold tracking-tight text-ink">
+          <h1 className="font-display text-center text-[19px] sm:text-[22px] font-semibold tracking-tight text-ink">
             检索全部拾光
           </h1>
         )}
@@ -756,7 +756,7 @@ export function SearchView({
                         )}
                       </div>
 
-                      <h3 className="text-[15px] font-semibold text-ink group-hover:text-accent transition-colors">
+                      <h3 className="text-[14px] font-semibold text-ink group-hover:text-accent transition-colors">
                         <HighlightText text={doc.title} query={query} />
                       </h3>
 
