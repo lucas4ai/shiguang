@@ -1140,7 +1140,7 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
           400,
           '重置需要二次确认：请在请求体传 { "confirm": "RESET" }。',
           'invalid_request',
-          { details: { required: { confirm: 'RESET' } } }
+          { required: { confirm: 'RESET' } }
         );
         return;
       }

@@ -337,6 +337,7 @@ test('POST /api/repo/reset requires { confirm: "RESET" } even with valid token',
     const missing = await request(srv.base, 'POST', '/api/repo/reset', { headers });
     assert.equal(missing.status, 400);
     assert.equal(missing.data.code, 'invalid_request');
+    assert.deepEqual(missing.data.details, { required: { confirm: 'RESET' } });
     const wrong = await request(srv.base, 'POST', '/api/repo/reset', {
       headers,
       body: { confirm: 'reset' },
