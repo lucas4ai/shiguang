@@ -449,24 +449,27 @@ export function TodoView({
         }
       />
 
-      <HeaderStrip
-        name="todo"
-        stats={[
-          {
-            label: '未完成',
-            value: counts.active,
-            hint: `共 ${counts.all} 条待办`,
-            tone: counts.active > 0 ? 'accent' : 'default',
-          },
-          { label: '今天到期', value: dueTodayCount, hint: '按本地日期统计' },
-          {
-            label: '已逾期',
-            value: overdueCount,
-            hint: overdueCount > 0 ? '建议先处理' : '没有逾期',
-            tone: overdueCount > 0 ? 'danger' : 'default',
-          },
-        ]}
-      />
+      {/* 手机首屏密度：计数可在筛选条与分组标题看到，摘要槽仅 ≥sm 显示。 */}
+      <div className="hidden sm:block">
+        <HeaderStrip
+          name="todo"
+          stats={[
+            {
+              label: '未完成',
+              value: counts.active,
+              hint: `共 ${counts.all} 条待办`,
+              tone: counts.active > 0 ? 'accent' : 'default',
+            },
+            { label: '今天到期', value: dueTodayCount, hint: '按本地日期统计' },
+            {
+              label: '已逾期',
+              value: overdueCount,
+              hint: overdueCount > 0 ? '建议先处理' : '没有逾期',
+              tone: overdueCount > 0 ? 'danger' : 'default',
+            },
+          ]}
+        />
+      </div>
 
       <ViewSwitcher
         views={VIEWS}

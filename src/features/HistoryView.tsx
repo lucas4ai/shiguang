@@ -99,7 +99,7 @@ export function HistoryView({
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-[18px] font-semibold tracking-tight text-ink sm:text-[19px]">输入血缘与操作留痕</h2>
@@ -194,7 +194,7 @@ export function HistoryView({
                     </button>
                   </div>
 
-                  <p className="text-sm text-ink leading-relaxed whitespace-pre-wrap">
+                  <p className="break-words text-sm text-ink leading-relaxed whitespace-pre-wrap">
                     {raw.content_text || '（纯多媒体附件输入）'}
                   </p>
 

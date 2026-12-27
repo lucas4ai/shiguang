@@ -73,12 +73,12 @@ export function UnderlineTabBar({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 sm:border-b sm:border-line">
+    <div className="flex min-w-0 max-w-full flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 sm:border-b sm:border-line">
       <div
         ref={trackRef}
         role="tablist"
         aria-label={ariaLabel}
-        className="relative flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full border-b border-line sm:border-b-0"
+        className="relative flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar max-w-full border-b border-line sm:border-b-0"
       >
         {items.map((item, index) => {
           const active = item.id === activeId;

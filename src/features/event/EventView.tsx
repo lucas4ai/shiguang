@@ -573,20 +573,23 @@ export default function EventView({
         ariaLabel="日程视图切换"
       />
 
+      {/* 手机首屏密度：今天 / 即将 / 已过 的计数已在下方分组标题里，摘要槽仅 ≥sm 显示。 */}
       {events.length > 0 && (
-        <HeaderStrip
-          name="event"
-          stats={[
-            {
-              label: '今天',
-              value: buckets.today.length,
-              hint: buckets.today.length > 0 ? '今天要赴约' : '今天没有日程',
-              tone: buckets.today.length > 0 ? 'accent' : 'default',
-            },
-            { label: '即将', value: buckets.upcoming.length, hint: '未来日程' },
-            { label: '已过', value: buckets.past.length, hint: '历史归档' },
-          ]}
-        />
+        <div className="hidden sm:block">
+          <HeaderStrip
+            name="event"
+            stats={[
+              {
+                label: '今天',
+                value: buckets.today.length,
+                hint: buckets.today.length > 0 ? '今天要赴约' : '今天没有日程',
+                tone: buckets.today.length > 0 ? 'accent' : 'default',
+              },
+              { label: '即将', value: buckets.upcoming.length, hint: '未来日程' },
+              { label: '已过', value: buckets.past.length, hint: '历史归档' },
+            ]}
+          />
+        </div>
       )}
 
       {allEvents.length === 0 ? (

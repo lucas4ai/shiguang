@@ -222,6 +222,11 @@
   main h2 {
     text-wrap: pretty;
   }
+  [data-page-title] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   /* 触摸目标与间距：手机上可点控件 ≥ 44×44（文字按钮只兜高度，图标按钮带
      aria-label 的同时兜宽度）；列表行 ≥ 56px。 */

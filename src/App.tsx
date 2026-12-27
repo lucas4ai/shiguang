@@ -5967,7 +5967,7 @@ export default function App() {
                     active={view === 'search'}
                     className="w-full min-w-0"
                   >
-                    <div className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <SearchView
                       active={view === 'search'}
                       query={searchQuery}
@@ -6002,7 +6002,7 @@ export default function App() {
                     active={view === 'history'}
                     className="w-full min-w-0"
                   >
-                    <div className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <HistoryView
                       rawEntries={rawEntries}
                       processingRuns={processingRuns}
@@ -6029,7 +6029,7 @@ export default function App() {
 
                 {visitedViews.includes('trash') && (
                   <KeepAlivePane active={view === 'trash'} className="w-full min-w-0">
-                    <div className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <TrashView
                         deletedObjects={deletedObjects}
                         onRestore={handleRestore}
@@ -6045,7 +6045,7 @@ export default function App() {
                     active={view === 'settings'}
                     className="w-full min-w-0"
                   >
-                    <div className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <SettingsView
                       aiSettings={aiSettings}
                       syncSettings={syncSettings}
