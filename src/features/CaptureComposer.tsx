@@ -961,7 +961,7 @@ export function CaptureComposer({
                 e.preventDefault();
               }}
               onClick={() => applySuggestion(item.template)}
-              className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+              className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface/90 px-2.5 sm:px-2.5 min-h-11 sm:min-h-0 sm:py-1 py-1.5 sm:text-[11px] text-xs font-medium text-ink-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
             >
               {item.label}
             </button>
@@ -1262,7 +1262,7 @@ export function CaptureComposer({
                 aria-hidden="true"
                 data-mention-layer="true"
                 className={`sg-mention-layer absolute inset-0 z-20 overflow-hidden text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
-                  isBottom ? 'py-1 text-sm' : 'text-base'
+                  isBottom ? 'py-1 text-base sm:text-sm' : 'text-base'
                 }`}
               >
                 {/* 内层随 textarea 的 scrollTop 平移；外层只负责裁剪到 textarea 同高。 */}

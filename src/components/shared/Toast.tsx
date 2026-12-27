@@ -201,7 +201,7 @@ export function ToastCard({
                         </code>{' '}
                         <span className="text-ink">{line.text}</span>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-2">
                         {line.objectId && (
                           <button
                             type="button"

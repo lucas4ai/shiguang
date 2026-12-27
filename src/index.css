@@ -177,6 +177,50 @@
 }
 
 @media (max-width: 767px) {
+  /* 触摸目标与间距：手机上可点控件 ≥ 44×44（文字按钮只兜高度，图标按钮带
+     aria-label 的同时兜宽度）；列表行 ≥ 56px。 */
+  main button,
+  main a[href],
+  main summary,
+  header button,
+  [data-mobile-tabbar] button,
+  [data-mobile-drawer] button,
+  [role='dialog'] button,
+  [role='dialog'] a[href],
+  [data-toast] button {
+    min-height: 44px;
+  }
+
+  button[aria-label],
+  a[aria-label] {
+    min-width: 44px;
+  }
+
+  /* 附件缩略图上的移除按钮保留紧凑视觉，不占满整块缩略图。 */
+  .sg-composer-shell [data-attachment-tile] button[aria-label] {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  [data-object-row],
+  [data-home-digest-row],
+  [data-trash-row] {
+    min-height: 56px;
+  }
+
+  /* 行内按钮组至少留 8px 间距，避免误触。 */
+  [data-toast] [data-toast-line] > div:last-child,
+  [data-trash-row] > div:last-child {
+    gap: 8px;
+  }
+
+  /* iOS 聚焦自动放大：输入控件统一 ≥ 16px 字号（桌面保持原字号）。 */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
   /* 底部 Tab 栏占据 56px + 安全区：浮层 / 固定 composer 抬到它上方。 */
   .sg-toast-host {
     bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
