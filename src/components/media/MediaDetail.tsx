@@ -113,7 +113,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
               />
             ))}
             {imageRefs.length > 8 && (
-              <span className="text-[10px] text-white/70 tabular-nums">+{imageRefs.length - 8}</span>
+              <span className="text-[11px] text-white/70 tabular-nums">+{imageRefs.length - 8}</span>
             )}
           </div>
         )}

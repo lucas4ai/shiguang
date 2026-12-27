@@ -130,7 +130,7 @@ export function MobileMorePage<T extends string>({
         >
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <h2 className="min-w-0 flex-1 text-[17px] font-semibold leading-5 text-ink">更多</h2>
+        <h2 className="min-w-0 flex-1 text-[18px] font-semibold leading-5 text-ink">更多</h2>
         <span className="w-11 shrink-0" aria-hidden="true" />
       </header>
 

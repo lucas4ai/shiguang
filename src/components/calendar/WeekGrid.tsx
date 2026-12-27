@@ -78,7 +78,7 @@ function WeekBlock({
       onClick={() => onSelect(obj)}
       title={`${title} · ${formatEventTimeRange(obj)}`}
       aria-label={`${title}，${formatEventTimeRange(obj)}`}
-      className={`absolute overflow-hidden rounded-sm border-l-2 px-1 py-px text-left text-[10.5px] leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+      className={`absolute overflow-hidden rounded-sm border-l-2 px-1 py-px text-left text-[11px] leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
         closed
           ? 'border-line-strong bg-surface-muted text-ink-muted line-through'
           : 'border-accent bg-accent-soft text-accent hover:brightness-95'
@@ -95,13 +95,13 @@ function WeekBlock({
         {compact && <Clock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
         <span className="min-w-0 flex-1 truncate">{title}</span>
         {stackExtra > 0 && (
-          <span className="shrink-0 rounded bg-surface px-1 text-[9px] font-medium tabular-nums" title={`${stackExtra} 条重叠日程`}>
+          <span className="shrink-0 rounded bg-surface px-1 text-[11px] font-medium tabular-nums" title={`${stackExtra} 条重叠日程`}>
             +{stackExtra}
           </span>
         )}
       </span>
       {!compact && (
-        <span className="block truncate text-[9px] opacity-70 tabular-nums">
+        <span className="block truncate text-[11px] opacity-70 tabular-nums">
           {formatEventTimeRange(obj)}
         </span>
       )}
@@ -234,7 +234,7 @@ export function WeekGrid({
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
         {/* All-day strip */}
         <div className="flex border-b border-line bg-surface-muted/40" role="row" aria-label="全天与到期">
-          <div className="w-10 shrink-0 py-1.5 text-center text-[10px] text-ink-muted">全天</div>
+          <div className="w-10 shrink-0 py-1.5 text-center text-[11px] text-ink-muted">全天</div>
           <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${dayCount}, 1fr)` }}>
             {weekDays.map((col) => {
               const allDay = allDayByDay.get(col.dayKey) ?? [];
@@ -249,7 +249,7 @@ export function WeekGrid({
                         type="button"
                         onClick={() => onSelect(obj)}
                         title={title}
-                        className="mb-0.5 flex w-full items-center gap-1 rounded-sm bg-accent/15 px-1 py-px text-left text-[10px] font-medium text-accent transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="mb-0.5 flex w-full items-center gap-1 rounded-sm bg-accent/15 px-1 py-px text-left text-[11px] font-medium text-accent transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
                         <span className="min-w-0 truncate">{title}</span>
                       </button>
@@ -285,7 +285,7 @@ export function WeekGrid({
                 >
                   {col.date.getDate()}
                 </span>
-                <span className="ml-1 text-[10px] text-ink-muted">
+                <span className="ml-1 text-[11px] text-ink-muted">
                   {WEEKDAY_HEADER[(col.date.getDay() + 6) % 7]}
                 </span>
               </div>
@@ -300,7 +300,7 @@ export function WeekGrid({
             {hours.map((h) => (
               <div
                 key={h}
-                className="relative text-right text-[9.5px] text-ink-muted tabular-nums"
+                className="relative text-right text-[11px] text-ink-muted tabular-nums"
                 style={{ height: WEEK_HOUR_PX }}
               >
                 <span className="absolute -top-1 right-1">{String(h).padStart(2, '0')}:00</span>

@@ -388,7 +388,7 @@ export function PreferenceLearningPanel({
               取消
             </button>
           </div>
-          <p className="text-[10px] text-ink-muted">
+          <p className="text-[11px] text-ink-muted">
             手写偏好没有反馈依据，置信度记为低；你随时可以关掉或删除。
           </p>
         </div>
@@ -403,7 +403,7 @@ export function PreferenceLearningPanel({
             <p className="text-xs font-medium text-ink">
               候选偏好（{candidates.length}）· {source === 'model' ? '模型提炼' : '离线聚类'}
             </p>
-            <span className="rounded border border-line-strong px-1.5 py-0.5 text-[10px] text-ink-muted">
+            <span className="rounded border border-line-strong px-1.5 py-0.5 text-[11px] text-ink-muted">
               默认全部不启用
             </span>
             <div className="ml-auto flex items-center gap-2">
@@ -467,7 +467,7 @@ export function PreferenceLearningPanel({
                   />
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <p className="break-words text-xs text-ink">{row.candidate.text}</p>
-                    <p className="text-[10px] text-ink-muted tabular-nums">
+                    <p className="text-[11px] text-ink-muted tabular-nums">
                       {ASSISTED_PREFERENCE_KIND_LABELS[row.candidate.kind]} · 依据{' '}
                       {row.candidate.evidence_log_ids.length} 条反馈
                       {row.candidate.evidence_log_ids.length <= 2
@@ -551,7 +551,7 @@ export function PreferenceLearningPanel({
                         </p>
                       </button>
                     )}
-                    <p className="text-[10px] text-ink-muted tabular-nums">
+                    <p className="text-[11px] text-ink-muted tabular-nums">
                       {ASSISTED_PREFERENCE_KIND_LABELS[pref.kind]} · 置信度{' '}
                       {confidenceLabel(pref.confidence)} · 依据 {pref.evidence_log_ids.length} 条反馈 ·{' '}
                       {pref.enabled ? '已注入提示词' : '未启用'} · 更新 {formatFullTime(pref.updated_at)}
@@ -563,7 +563,7 @@ export function PreferenceLearningPanel({
                       data-preference-evidence={pref.id}
                       onClick={() => setExpandedEvidenceId(evidenceOpen ? null : pref.id)}
                       disabled={pref.evidence_log_ids.length === 0}
-                      className="inline-flex items-center gap-1 rounded border border-line-strong px-1.5 py-0.5 text-[10px] text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded border border-line-strong px-1.5 py-0.5 text-[11px] text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors disabled:opacity-40"
                     >
                       {evidenceOpen ? (
                         <ChevronDown className="w-3 h-3" />
@@ -586,7 +586,7 @@ export function PreferenceLearningPanel({
                 </div>
                 {evidenceOpen && (
                   <div className="mt-2 space-y-1 rounded-md border border-line bg-canvas p-2">
-                    <p className="text-[10px] font-medium text-ink-muted">依据哪几条反馈</p>
+                    <p className="text-[11px] font-medium text-ink-muted">依据哪几条反馈</p>
                     {evidence.length === 0 ? (
                       <p className="text-[11px] text-ink-muted">这条偏好在日志里没有对应记录。</p>
                     ) : (
@@ -600,7 +600,7 @@ export function PreferenceLearningPanel({
                               title={item.logId}
                             >
                               <span className="break-words">{item.note ?? item.summary}</span>
-                              <span className="ml-1 text-[10px] text-ink-muted tabular-nums">
+                              <span className="ml-1 text-[11px] text-ink-muted tabular-nums">
                                 {item.createdAt ? formatFullTime(item.createdAt) : ''}
                               </span>
                             </button>
@@ -616,7 +616,7 @@ export function PreferenceLearningPanel({
         </ul>
       )}
 
-      <p className="text-[10px] text-ink-muted leading-relaxed">
+      <p className="text-[11px] text-ink-muted leading-relaxed">
         偏好块上限 {ASSISTED_PREFERENCE_LIMITS.promptBlock} 字：启用条目过多时按置信度降序截断，
         只有实际进入提示词的条目会写进调试日志的 <code className="font-mono">context.preference_ids</code>。
         偏好只注入每轮上下文，不写进服务端全局提示词（避免跨会话污染）。

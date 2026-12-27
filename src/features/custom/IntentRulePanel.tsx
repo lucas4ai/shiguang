@@ -139,7 +139,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                   aria-label="规则名称"
                   className="w-44 rounded border border-line bg-surface px-2 py-1 text-xs font-medium text-ink focus:border-accent focus:outline-none"
                 />
-                <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] text-ink-muted">
+                <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] text-ink-muted">
                   {rule.builtin ? '预置' : '自定义'}
                 </span>
               </label>

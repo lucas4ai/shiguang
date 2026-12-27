@@ -268,7 +268,7 @@ export function NoteBodyPanel({
 
         <div className="ml-auto flex items-center gap-2">
           {showStatus && (
-            <span className="text-[10px] tabular-nums text-ink-muted">
+            <span className="text-[11px] tabular-nums text-ink-muted">
               {saving && <span>保存中…</span>}
               {!saving && error && <span className="text-red-600 dark:text-red-400">{error}</span>}
               {!saving && !error && saved && (
@@ -304,7 +304,7 @@ export function NoteBodyPanel({
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-canvas focus-within:border-accent">
-            <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5 text-[10px] font-medium uppercase tracking-wide text-ink-muted">
+            <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
               <span>Markdown 源码</span>
               <span className="hidden font-normal normal-case tracking-normal sm:inline">
                 Ctrl/⌘+S 保存 · 公式 $$...$$ / $...$ · 流程图 ```mermaid
@@ -331,7 +331,7 @@ export function NoteBodyPanel({
             />
           </div>
           <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface-muted/20">
-            <div className="border-b border-line px-3 py-1.5 text-[10px] font-medium uppercase tracking-wide text-ink-muted">
+            <div className="border-b border-line px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
               实时预览
             </div>
             <div

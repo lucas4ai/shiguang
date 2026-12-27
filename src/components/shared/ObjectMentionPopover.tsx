@@ -54,7 +54,7 @@ export function ObjectMentionPopover({
       onMouseDown={(e) => e.preventDefault()}
       className="sg-overlay-scroll absolute bottom-full left-0 right-0 z-50 mb-2 rounded-lg border border-line bg-surface p-1.5 max-h-72 overflow-y-auto"
     >
-      <p id={resolvedHintId} className="px-2 py-1 text-[10px] text-ink-muted">
+      <p id={resolvedHintId} className="px-2 py-1 text-[11px] text-ink-muted">
         引用对象 · ↑↓ 选择 · Enter 插入 · Esc 关闭
       </p>
       {filtered.map((obj, idx) => {
@@ -72,7 +72,7 @@ export function ObjectMentionPopover({
           >
             <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-xs font-medium">{obj.title || obj.object_id}</span>
-            <span className="shrink-0 text-[10px] text-ink-muted">{getSpecLabel(obj.spec_urn)}</span>
+            <span className="shrink-0 text-[11px] text-ink-muted">{getSpecLabel(obj.spec_urn)}</span>
           </button>
         );
       })}

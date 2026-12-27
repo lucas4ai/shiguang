@@ -273,7 +273,7 @@ export function Calendar({
                     type="button"
                     onClick={() => setSelectedKey(key)}
                     aria-label={`还有 ${hidden} 项，展开 ${cell.getMonth() + 1}月${cell.getDate()}日清单`}
-                    className="rounded px-1 text-left text-[10px] font-medium text-ink-muted tabular-nums transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                    className="rounded px-1 text-left text-[11px] font-medium text-ink-muted tabular-nums transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                   >
                     +{hidden}
                   </button>
@@ -298,7 +298,7 @@ export function Calendar({
                 {selectedItems.length} 项
               </span>
               {selectedKey === todayKey && (
-                <span className="ml-1.5 rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                <span className="ml-1.5 rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent">
                   今天
                 </span>
               )}

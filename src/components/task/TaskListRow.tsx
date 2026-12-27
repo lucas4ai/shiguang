@@ -48,7 +48,7 @@ export function TaskListRow({ obj, onSelect, onSelectPermission }: TaskListRowPr
           onSelect(obj);
         }
       }}
-      className={`group flex cursor-pointer items-center gap-2.5 py-2 pl-2.5 pr-3 transition-colors hover:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/70 focus-visible:ring-1 focus-visible:ring-accent/40 ${
+      className={`group flex cursor-pointer items-center gap-2.5 py-2.5 pl-2.5 pr-3 sm:py-3 sm:pl-3 sm:pr-4 transition-colors hover:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/70 focus-visible:ring-1 focus-visible:ring-accent/40 ${
         awaiting
           ? 'border-l-2 border-l-status-warning bg-status-warning/[0.04] pl-2'
           : 'border-l-2 border-l-transparent'

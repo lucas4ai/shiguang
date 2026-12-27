@@ -84,7 +84,7 @@ function Section({
         <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
           {title}
         </h4>
-        {hint && <span className="text-[10px] text-ink-muted tabular-nums">{hint}</span>}
+        {hint && <span className="text-[11px] text-ink-muted tabular-nums">{hint}</span>}
       </div>
       {children}
     </section>
@@ -304,12 +304,12 @@ export function ObjectMetaPanel({
                     <li key={path} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
                       <div className="min-w-0">
                         <p className="truncate font-mono text-[11px] text-ink">{path}</p>
-                        <p className="truncate font-mono text-[10px] text-ink-muted">{lock.hlc}</p>
+                        <p className="truncate font-mono text-[11px] text-ink-muted">{lock.hlc}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => onToggleFieldLock(obj, path)}
-                        className="inline-flex shrink-0 items-center gap-1 text-[10px] text-ink-muted hover:text-accent transition-colors"
+                        className="inline-flex shrink-0 items-center gap-1 text-[11px] text-ink-muted hover:text-accent transition-colors"
                       >
                         <Unlock className="w-3 h-3" />
                         解锁
@@ -335,7 +335,7 @@ export function ObjectMetaPanel({
                   {unknownKeys.map((key) => (
                     <span
                       key={key}
-                      className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-secondary"
+                      className="rounded border border-line px-1.5 py-0.5 font-mono text-[11px] text-ink-secondary"
                     >
                       {key}
                     </span>
@@ -355,7 +355,7 @@ export function ObjectMetaPanel({
                 <div className="space-y-2">
                   {linkedRaws.map((raw) => (
                     <div key={raw.raw_id} className="rounded-md border border-line bg-canvas p-2.5 space-y-1">
-                      <p className="font-mono text-[10px] text-ink-muted tabular-nums">
+                      <p className="font-mono text-[11px] text-ink-muted tabular-nums">
                         {raw.raw_id} · {MODALITY_LABELS[raw.modality] ?? raw.modality} ·{' '}
                         {formatFullTime(raw.captured_at)}
                       </p>
@@ -363,7 +363,7 @@ export function ObjectMetaPanel({
                         {raw.content_text || '（纯多媒体附件输入）'}
                       </p>
                       {raw.blob_ids.length > 0 && (
-                        <p className="font-mono text-[10px] text-ink-muted truncate">
+                        <p className="font-mono text-[11px] text-ink-muted truncate">
                           {raw.blob_ids.join(', ')}
                         </p>
                       )}
@@ -396,7 +396,7 @@ export function ObjectMetaPanel({
                           {RUN_STATUS_LABELS[run.status] ?? run.status}
                         </span>
                       </div>
-                      <p className="truncate font-mono text-[10px] text-ink-muted">
+                      <p className="truncate font-mono text-[11px] text-ink-muted">
                         幂等键：{run.idempotency_key}
                       </p>
                       {run.error_message && (
@@ -492,13 +492,13 @@ export function ObjectMetaPanel({
                           · {op.op_type} ·{' '}
                           <span className="font-mono font-normal">{op.path}</span>
                         </span>
-                        <span className="shrink-0 font-mono text-[10px] text-ink-muted">
+                        <span className="shrink-0 font-mono text-[11px] text-ink-muted">
                           {op.merge_hint || 'lww'}
                         </span>
                       </div>
-                      <p className="truncate font-mono text-[10px] text-ink-muted">{op.hlc}</p>
+                      <p className="truncate font-mono text-[11px] text-ink-muted">{op.hlc}</p>
                       {op.value_json && (
-                        <p className="truncate font-mono text-[10px] text-ink-secondary">
+                        <p className="truncate font-mono text-[11px] text-ink-secondary">
                           {op.value_json}
                         </p>
                       )}

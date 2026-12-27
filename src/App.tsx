@@ -5348,7 +5348,7 @@ export default function App() {
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                        <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-medium text-accent">
                           {getSpecLabel(citation.spec_urn)}
                         </span>
                         <span className="truncate text-xs font-medium text-ink">{title}</span>
@@ -5364,7 +5364,7 @@ export default function App() {
                             <span
                               key={row.field}
                               data-answer-evidence-field={row.field}
-                              className="rounded bg-ink/5 px-1.5 py-0.5 text-[10px] text-ink-muted dark:bg-white/10"
+                              className="rounded bg-ink/5 px-1.5 py-0.5 text-[11px] text-ink-muted dark:bg-white/10"
                             >
                               {row.value ? `${row.field}: ${row.value}` : row.field}
                             </span>

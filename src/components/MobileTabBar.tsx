@@ -62,7 +62,7 @@ export function MobileTabBar<T extends string>({
               <Icon className="h-5 w-5" aria-hidden="true" />
               {typeof entry.count === 'number' && entry.count > 0 && (
                 <span
-                  className={`absolute -right-2.5 -top-1.5 min-w-[16px] rounded-full px-1 text-[9px] leading-4 tabular-nums ${
+                  className={`absolute -right-2.5 -top-1.5 min-w-[16px] rounded-full px-1 text-[11px] leading-4 tabular-nums ${
                     active ? 'bg-accent text-white dark:text-slate-950' : 'bg-surface-muted text-ink-muted'
                   }`}
                 >

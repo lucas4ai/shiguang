@@ -201,7 +201,7 @@ export function ActivityTimelineView({
                       </div>
                     )}
                     {entry.details && (
-                      <p className="break-all font-mono text-[10px] text-ink-muted">{entry.details}</p>
+                      <p className="break-all font-mono text-[11px] text-ink-muted">{entry.details}</p>
                     )}
                   </div>
                 )}
