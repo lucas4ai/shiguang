@@ -126,10 +126,7 @@
 
   body {
     height: 100%;
-  }
-
-  /* App 挂载后锁死文档滚动：滚动只发生在内容区，键盘弹起时页面不会被浏览器顶上去。 */
-  body.sg-app-lock {
+    /* 文档本身不滚动：滚动只发生在各内容容器（键盘适配也不再靠临时 class）。 */
     overflow: hidden;
     overscroll-behavior: none;
   }
@@ -167,10 +164,10 @@
   }
 }
 
-/* 移动端视口：app shell 固定定位 + 高度由 JS 用 visualViewport.height 写入
-   `--app-height`（= 原高 − 键盘高），回退 100dvh/100vh；`--app-offset-top`
-   补偿 iOS 键盘弹起时被滚动偏移的 visualViewport，保证 header 始终贴顶可见。
-   安全区由 viewport-fit=cover 提供。 */
+/* 移动端视口（ADR-020，对齐 Orca mobile-web）：
+   app shell 保持 100dvh 不随键盘重排；键盘高度写成 `--keyboard-inset`，
+   只让 shell 的 padding-bottom 做 ~220ms 过渡 → 内容区自然变矮、composer 贴键盘上沿。
+   不写 `--app-height`、不 translate、不 scrollTo，安全区由 viewport-fit=cover 提供。 */
 .sg-app-shell {
   position: fixed;
   top: 0;
@@ -179,16 +176,17 @@
   bottom: 0;
   width: 100%;
   height: 100vh;
-  transform: translateY(var(--app-offset-top, 0px));
+  height: 100dvh;
   padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: var(--keyboard-inset, 0px);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+  transition: padding-bottom 220ms ease-out;
 }
 
-@supports (height: 100dvh) {
+@media (prefers-reduced-motion: reduce) {
   .sg-app-shell {
-    height: 100dvh;
-    height: var(--app-height, 100dvh);
+    transition: none;
   }
 }
 
@@ -198,7 +196,7 @@
 }
 
 .sg-fixed-bottom {
-  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  bottom: calc(max(0.75rem, env(safe-area-inset-bottom, 0px)) + var(--keyboard-inset, 0px));
 }
 
 @media (max-width: 767px) {
@@ -323,7 +321,8 @@
   .sg-composer-shell[data-variant='bottom'] .sg-composer-textarea {
     min-height: 2rem;
   }
-  /* 快捷 chips：手机单行横向滚动（隐藏滚动条），不换行撑高；键盘弹起时收起，优先保输入与内容区。 */
+  /* 快捷 chips：手机单行横向滚动（隐藏滚动条），不换行撑高；键盘弹起后保留，
+     由 shell 的 bottom inset 压缩内容区高度自行滚动容纳。 */
   .sg-composer-suggestions {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
@@ -332,22 +331,20 @@
   .sg-composer-suggestions::-webkit-scrollbar {
     display: none;
   }
-  html.sg-keyboard-open .sg-composer-suggestions {
-    display: none;
-  }
 
-  /* 底部 Tab 栏占据 56px + 安全区：浮层 / 固定 composer 抬到它上方。 */
+  /* 底部 Tab 栏占据 56px + 安全区：浮层 / 固定 composer 抬到它上方；
+     键盘弹起时再抬 var(--keyboard-inset)（fixed 相对视口定位，不随 shell padding 移动）。 */
   .sg-toast-host {
-    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem + var(--keyboard-inset, 0px));
   }
   .sg-fixed-bottom {
-    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem + var(--keyboard-inset, 0px));
   }
   /* 合并改判行：≤md 变成贴底 result sheet（位于底部 Tab 上方，左右留白）。 */
   .sg-route-prompt {
     left: 0;
     right: 0;
-    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
     width: auto;
     max-width: none;
     padding: 0 0.75rem;
