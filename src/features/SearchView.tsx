@@ -362,13 +362,13 @@ export function SearchView({
   return (
     <div
       className={`mx-auto max-w-4xl transition-[padding] duration-200 ${
-        hasQuery ? 'pt-1 sm:pt-3 space-y-6' : 'pt-[5vh] sm:pt-[9vh] space-y-9'
+        hasQuery ? 'pt-1 sm:pt-3 space-y-4 sm:space-y-6' : 'pt-[3vh] sm:pt-[9vh] space-y-5 sm:space-y-9'
       }`}
     >
       {/* Centered upper-middle Netdisk-style search hero */}
-      <section className="mx-auto max-w-2xl space-y-4">
+      <section className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
         {!hasQuery && (
-          <h1 className="font-display text-center text-[19px] sm:text-[22px] font-semibold tracking-tight text-ink">
+          <h1 className="font-display text-center text-[18px] sm:text-[22px] font-semibold tracking-tight text-ink">
             检索全部拾光
           </h1>
         )}

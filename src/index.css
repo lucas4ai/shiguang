@@ -202,6 +202,32 @@
 }
 
 @media (max-width: 767px) {
+  /* 手机排版体系（第二轮手机端打磨）：页头标题 18px、描述隐藏（tooltip 保留在
+     标题 title 上）、页头/内容间距收紧到 12px 体系；新建 CTA 收敛为 44×44 图标按钮。 */
+  .sg-page-cta {
+    width: 44px;
+    min-width: 44px;
+    padding-left: 0;
+    padding-right: 0;
+    justify-content: center;
+  }
+  .sg-page-cta-label {
+    display: none;
+  }
+  /* 「更多」页列表项 ≥ 56px（高优先级覆盖 dialog button 的 44px 兜底）。 */
+  [data-mobile-more] [data-more-item] {
+    min-height: 56px;
+  }
+  main h1,
+  main h2 {
+    text-wrap: pretty;
+  }
+  [data-page-title] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* 触摸目标与间距：手机上可点控件 ≥ 44×44（文字按钮只兜高度，图标按钮带
      aria-label 的同时兜宽度）；列表行 ≥ 56px。 */
   main button,
@@ -293,6 +319,21 @@
   .sg-composer-shell[data-variant='full'] .sg-composer-textarea {
     height: 3.5rem;
     min-height: 3.5rem;
+  }
+  .sg-composer-shell[data-variant='bottom'] .sg-composer-textarea {
+    min-height: 2rem;
+  }
+  /* 快捷 chips：手机单行横向滚动（隐藏滚动条），不换行撑高；键盘弹起时收起，优先保输入与内容区。 */
+  .sg-composer-suggestions {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .sg-composer-suggestions::-webkit-scrollbar {
+    display: none;
+  }
+  html.sg-keyboard-open .sg-composer-suggestions {
+    display: none;
   }
 
   /* 底部 Tab 栏占据 56px + 安全区：浮层 / 固定 composer 抬到它上方。 */

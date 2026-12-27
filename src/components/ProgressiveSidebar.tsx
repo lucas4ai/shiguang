@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Pin, PinOff, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pin, PinOff } from 'lucide-react';
 import { ShiguangLogo } from './logo/ShiguangLogo';
 
 export interface SidebarNavItem<T extends string = string> {
@@ -15,16 +15,12 @@ interface ProgressiveSidebarProps<T extends string> {
   items: Array<SidebarNavItem<T>>;
   activeId: T;
   onSelect: (id: T) => void;
-  mobileOpen: boolean;
-  onCloseMobile: () => void;
 }
 
 export function ProgressiveSidebar<T extends string>({
   items,
   activeId,
   onSelect,
-  mobileOpen,
-  onCloseMobile,
 }: ProgressiveSidebarProps<T>) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -84,16 +80,6 @@ export function ProgressiveSidebar<T extends string>({
       return next;
     });
   }, []);
-
-  // 移动端抽屉：Esc 关闭（与弹层一致），打开期间锁背景滚动链。
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) onCloseMobile();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileOpen, onCloseMobile]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -250,8 +236,6 @@ export function ProgressiveSidebar<T extends string>({
   }, [activeId, expandGroup, items]);
 
   return (
-    <>
-      {/* Desktop & Tablet Sidebar */}
       <aside
         style={{ width: effectiveCollapsed ? 64 : sidebarWidth }}
         className={`hidden md:block relative shrink-0 sticky top-0 h-full select-none z-30 ${
@@ -500,153 +484,5 @@ export function ProgressiveSidebar<T extends string>({
         )}
       </aside>
 
-      {/* Mobile Drawer (< md) */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-50 md:hidden flex"
-          data-mobile-drawer
-          role="dialog"
-          aria-modal="true"
-          aria-label="全部导航菜单"
-        >
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
-            onClick={onCloseMobile}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-surface border-r border-line flex flex-col h-full pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-              <button
-                type="button"
-                onClick={() => {
-                  onSelect(items[0]?.id ?? activeId);
-                  onCloseMobile();
-                }}
-                aria-label="回到记录页"
-                title="回到记录页"
-                className="flex items-center gap-2 text-left font-display text-base font-bold tracking-tight text-ink"
-              >
-                <ShiguangLogo size={22} className="text-accent shrink-0" />
-                <span>拾光</span>
-              </button>
-              <button
-                type="button"
-                aria-label="关闭导航菜单"
-                onClick={onCloseMobile}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <nav role="tablist" aria-orientation="vertical" aria-label="移动端导航" className="p-3 space-y-1 overflow-y-auto no-scrollbar">
-              {items.map((item, index) => {
-                const Icon = item.icon;
-                const hasChildren = Boolean(item.children && item.children.length > 0);
-                const isGroupExpanded = Boolean(expandedGroups[item.id]);
-                const active = activeId === item.id;
-                const isChildActive = Boolean(item.children?.some((child) => child.id === activeId));
-                const showSection = Boolean(item.section) && item.section !== items[index - 1]?.section;
-
-                return (
-                  <React.Fragment key={item.id}>
-                    {showSection && (
-                      <div className="px-3 pt-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-ink-muted/80">
-                        {item.section}
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between rounded-lg">
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => {
-                          onSelect(item.id);
-                          onCloseMobile();
-                        }}
-                        className={`flex-1 min-h-11 flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                          active || (isChildActive && !isGroupExpanded)
-                            ? 'bg-accent-soft text-accent'
-                            : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <Icon className="w-4 h-4 shrink-0" />
-                          <span className="truncate">{item.label}</span>
-                        </div>
-                        {typeof item.count === 'number' && item.count > 0 && (
-                          <span
-                            className={`rounded-full px-1.5 py-0.2 text-[10px] tabular-nums ${
-                              active ? 'bg-accent/15 text-accent' : 'bg-surface-muted text-ink-muted'
-                            }`}
-                          >
-                            {item.count}
-                          </span>
-                        )}
-                      </button>
-
-                      {hasChildren && (
-                        <button
-                          type="button"
-                          aria-label={isGroupExpanded ? `折叠${item.label}` : `展开${item.label}`}
-                          onClick={(e) => toggleGroup(item.id, e)}
-                          className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 text-ink-muted hover:text-ink"
-                        >
-                          {isGroupExpanded ? (
-                            <ChevronDown className="w-4 h-4" />
-                          ) : (
-                            <ChevronRight className="w-4 h-4" />
-                          )}
-                        </button>
-                      )}
-                    </div>
-
-                    {hasChildren && isGroupExpanded && (
-                      <div className="ml-5 pl-2 space-y-1 border-l border-line/70 my-1">
-                        {item.children!.map((child) => {
-                          const ChildIcon = child.icon;
-                          const childActive = activeId === child.id;
-                          return (
-                            <button
-                              key={child.id}
-                              type="button"
-                              role="tab"
-                              aria-selected={childActive}
-                              onClick={() => {
-                                onSelect(child.id);
-                                onCloseMobile();
-                              }}
-                              className={`w-full min-h-11 flex items-center justify-between rounded-md px-3 py-2 text-xs transition-colors ${
-                                childActive
-                                  ? 'bg-accent-soft text-accent font-medium'
-                                  : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <ChildIcon className="w-3.5 h-3.5 shrink-0 opacity-80" />
-                                <span className="truncate">{child.label}</span>
-                              </div>
-                              {typeof child.count === 'number' && child.count > 0 && (
-                                <span
-                                  className={`rounded-full px-1.5 py-0.2 text-[9px] tabular-nums ${
-                                    childActive ? 'bg-accent/15 text-accent' : 'bg-surface-muted text-ink-muted'
-                                  }`}
-                                >
-                                  {child.count}
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </nav>
-          </aside>
-        </div>
-      )}
-    </>
   );
 }

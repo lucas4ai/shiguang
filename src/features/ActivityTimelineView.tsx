@@ -148,7 +148,7 @@ export function ActivityTimelineView({
                     <ChevronRight className="w-3.5 h-3.5 mt-0.5 text-ink-muted shrink-0" aria-hidden="true" />
                   )}
                   <ActorIcon actor={entry.actor_kind} />
-                  <span className="min-w-0 flex-1 text-sm text-ink leading-relaxed">{entry.summary}</span>
+                  <span className="min-w-0 flex-1 break-words text-sm text-ink leading-relaxed">{entry.summary}</span>
                   <span className="shrink-0 font-mono text-[11px] text-ink-muted tabular-nums whitespace-nowrap">
                     {formatFullTime(entry.at)}
                   </span>
@@ -159,7 +159,7 @@ export function ActivityTimelineView({
                     {entry.raw_text && (
                       <div className="space-y-1">
                         <p className="text-[11px] font-medium text-ink-secondary">原始内容</p>
-                        <p className="whitespace-pre-wrap text-ink leading-relaxed">{entry.raw_text}</p>
+                        <p className="whitespace-pre-wrap break-words text-ink leading-relaxed">{entry.raw_text}</p>
                       </div>
                     )}
                     {entry.object_ids.length > 0 && (
@@ -201,7 +201,7 @@ export function ActivityTimelineView({
                       </div>
                     )}
                     {entry.details && (
-                      <p className="font-mono text-[10px] text-ink-muted">{entry.details}</p>
+                      <p className="break-all font-mono text-[10px] text-ink-muted">{entry.details}</p>
                     )}
                   </div>
                 )}

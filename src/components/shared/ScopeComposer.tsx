@@ -16,6 +16,23 @@ import {
 
 export type { ScopeComposerExtras, ScopeComposerScope } from './scopeActions';
 
+/** 手机断点（< 768）监听：占位文案在手机上使用短句。 */
+function useMobileViewport(): boolean {
+  const [mobile, setMobile] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia('(max-width: 767px)').matches;
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  return mobile;
+}
+
 export interface ScopeComposerProps {
   /** Default scope for the integration points: home / type / object / search. */
   scope: ScopeComposerScope;
@@ -78,6 +95,7 @@ export function ScopeComposer({
 }: ScopeComposerProps) {
   const [selectedSpecUrns, setSelectedSpecUrns] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const isMobileViewport = useMobileViewport();
   const [scopeOverride, setScopeOverride] = useState<{
     key: string;
     scope: ScopeComposerScope;
@@ -162,12 +180,20 @@ export function ScopeComposer({
               : '') ||
             (effectiveTarget ? getObjectTitle(effectiveTarget) : '') ||
             specLabel,
+          mobile: isMobileViewport,
         })
       : effectiveScope.kind === 'type'
-        ? buildScopePlaceholder({ kind: 'type', specLabel, lockedLabel: specLabel })
+        ? buildScopePlaceholder({
+            kind: 'type',
+            specLabel,
+            lockedLabel: specLabel,
+            mobile: isMobileViewport,
+          })
         : undefined;
 
-  const searchPlaceholder = '搜索，或输入新内容由 AI 帮你创建…';
+  const searchPlaceholder = isMobileViewport
+    ? '搜一搜，或直接说'
+    : '搜索，或输入新内容由 AI 帮你创建…';
   const isFixed = isSearch;
   const fixedStyle = isFixed
     ? // D-6.3 移动端：≤sm 全宽（左右 12px），桌面保持居中 + 侧栏补偿。

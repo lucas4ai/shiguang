@@ -158,16 +158,6 @@ export default function BillView({
           description="点击「新建账单」补全计费周期、下次扣款日与分类，或在底部输入框直接说「新房租 3000 每月 1 号」。"
           action={
             <>
-              {onCreate && (
-                <button
-                  type="button"
-                  onClick={onCreate}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  新建账单
-                </button>
-              )}
               {onGoCapture && (
                 <button
                   type="button"
@@ -274,7 +264,7 @@ export default function BillView({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <ObjectPageHeader
         icon={Wallet}
         title="账单"
@@ -286,10 +276,12 @@ export default function BillView({
             <button
               type="button"
               onClick={onCreate}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              aria-label="新建账单"
+              title="新建账单"
+              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              新建账单
+              <span className="sg-page-cta-label">新建账单</span>
             </button>
           ) : undefined
         }

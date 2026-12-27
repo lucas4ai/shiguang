@@ -507,7 +507,7 @@ export default function EventView({
       { key: 'past', title: '已过', items: buckets.past },
     ];
     return (
-      <div className="space-y-5">
+      <div className="space-y-3 sm:space-y-5">
         {sections.map((section) =>
           section.items.length === 0 ? null : (
             <SectionGroup
@@ -542,7 +542,7 @@ export default function EventView({
     />
   );
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <ObjectPageHeader
         icon={CalendarDays}
         title="日程"
@@ -554,10 +554,12 @@ export default function EventView({
             <button
               type="button"
               onClick={onCreate}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              aria-label="新建日程"
+              title="新建日程"
+              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              新建日程
+              <span className="sg-page-cta-label">新建日程</span>
             </button>
           ) : undefined
         }
@@ -571,39 +573,32 @@ export default function EventView({
         ariaLabel="日程视图切换"
       />
 
+      {/* 手机首屏密度：今天 / 即将 / 已过 的计数已在下方分组标题里，摘要槽仅 ≥sm 显示。 */}
       {events.length > 0 && (
-        <HeaderStrip
-          name="event"
-          stats={[
-            {
-              label: '今天',
-              value: buckets.today.length,
-              hint: buckets.today.length > 0 ? '今天要赴约' : '今天没有日程',
-              tone: buckets.today.length > 0 ? 'accent' : 'default',
-            },
-            { label: '即将', value: buckets.upcoming.length, hint: '未来日程' },
-            { label: '已过', value: buckets.past.length, hint: '历史归档' },
-          ]}
-        />
+        <div className="hidden sm:block">
+          <HeaderStrip
+            name="event"
+            stats={[
+              {
+                label: '今天',
+                value: buckets.today.length,
+                hint: buckets.today.length > 0 ? '今天要赴约' : '今天没有日程',
+                tone: buckets.today.length > 0 ? 'accent' : 'default',
+              },
+              { label: '即将', value: buckets.upcoming.length, hint: '未来日程' },
+              { label: '已过', value: buckets.past.length, hint: '历史归档' },
+            ]}
+          />
+        </div>
       )}
 
       {allEvents.length === 0 ? (
         <EmptyState
           icon={CalendarDays}
           title="还没有日程"
-          description="点击「新建日程」填写开始/结束时间、地点与提醒，或在「记录」里直接说「明天下午3点到5点开会」。"
+          description="点右上 + 新建，或在下方输入框直接说「明天下午3点到5点开会」。"
           action={
             <>
-              {onCreate && (
-                <button
-                  type="button"
-                  onClick={onCreate}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  新建日程
-                </button>
-              )}
               {onGoCapture && (
                 <button
                   type="button"

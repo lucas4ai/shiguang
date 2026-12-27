@@ -323,10 +323,10 @@ export function SettingsView({
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8 max-w-4xl">
+    <div className="space-y-4 sm:space-y-8 max-w-4xl">
       <div className="space-y-1">
-        <h2 className="text-[19px] font-semibold tracking-tight text-ink">设置</h2>
-        <p className="text-sm text-ink-secondary">
+        <h2 className="text-[18px] font-semibold tracking-tight text-ink sm:text-[19px]">设置</h2>
+        <p className="text-[13px] text-ink-secondary sm:text-sm">
           三组：数据（导出 / 导入 · 主题 · 软删恢复）· 自动化（每日结算 · 提醒）· 高级（折叠）。
           日常只需要第一组，其余默认收起。
         </p>

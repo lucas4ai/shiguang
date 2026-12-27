@@ -254,16 +254,6 @@ export default function TaskView({
           description="把 AI 执行、调研或草拟文档派给任务对象：每一步都需要权限边界，产物与日志全程可追溯。"
           action={
             <>
-              {onCreate && (
-                <button
-                  type="button"
-                  onClick={() => onCreate()}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  新建任务
-                </button>
-              )}
               {onGoCapture && (
                 <button
                   type="button"
@@ -339,10 +329,12 @@ export default function TaskView({
             <button
               type="button"
               onClick={() => onCreate()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              aria-label="新建任务"
+              title="新建任务"
+              className="sg-page-cta inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
-              新建任务
+              <span className="sg-page-cta-label">新建任务</span>
             </button>
           ) : undefined
         }

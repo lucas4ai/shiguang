@@ -249,24 +249,15 @@ export function TodoView({
     setSortBy(next);
   };
 
-  const emptyActions = (
-    <>
-      <button
-        type="button"
-        onClick={onCreate}
-        className="text-xs font-medium text-accent hover:underline"
-      >
-        新建待办
-      </button>
-      <button
-        type="button"
-        onClick={onGoCapture}
-        className="text-xs text-ink-muted hover:text-ink hover:underline"
-      >
-        去记录
-      </button>
-    </>
-  );
+  const emptyActions = onGoCapture ? (
+    <button
+      type="button"
+      onClick={onGoCapture}
+      className="text-xs text-ink-muted hover:text-ink hover:underline"
+    >
+      去记录
+    </button>
+  ) : undefined;
 
   const renderList = () => {
     if (searched.length === 0) {
@@ -438,7 +429,7 @@ export function TodoView({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <ObjectPageHeader
         icon={CheckSquare}
         title="待办"
@@ -448,32 +439,37 @@ export function TodoView({
           <button
             type="button"
             onClick={onCreate}
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-[13px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            aria-label="新建待办"
+            title="新建待办"
+            className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-[13px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
-            新建待办
+            <span className="sg-page-cta-label">新建待办</span>
           </button>
         }
       />
 
-      <HeaderStrip
-        name="todo"
-        stats={[
-          {
-            label: '未完成',
-            value: counts.active,
-            hint: `共 ${counts.all} 条待办`,
-            tone: counts.active > 0 ? 'accent' : 'default',
-          },
-          { label: '今天到期', value: dueTodayCount, hint: '按本地日期统计' },
-          {
-            label: '已逾期',
-            value: overdueCount,
-            hint: overdueCount > 0 ? '建议先处理' : '没有逾期',
-            tone: overdueCount > 0 ? 'danger' : 'default',
-          },
-        ]}
-      />
+      {/* 手机首屏密度：计数可在筛选条与分组标题看到，摘要槽仅 ≥sm 显示。 */}
+      <div className="hidden sm:block">
+        <HeaderStrip
+          name="todo"
+          stats={[
+            {
+              label: '未完成',
+              value: counts.active,
+              hint: `共 ${counts.all} 条待办`,
+              tone: counts.active > 0 ? 'accent' : 'default',
+            },
+            { label: '今天到期', value: dueTodayCount, hint: '按本地日期统计' },
+            {
+              label: '已逾期',
+              value: overdueCount,
+              hint: overdueCount > 0 ? '建议先处理' : '没有逾期',
+              tone: overdueCount > 0 ? 'danger' : 'default',
+            },
+          ]}
+        />
+      </div>
 
       <ViewSwitcher
         views={VIEWS}

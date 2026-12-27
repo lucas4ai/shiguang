@@ -491,6 +491,32 @@ test('buildScopePlaceholder advertises AI capability and reacts to attachments',
   assert.match(objectWithFiles, /加到「会议纪要」/);
 });
 
+test('buildScopePlaceholder mobile returns short copy (≤20 chars)', () => {
+  const shortType = buildScopePlaceholder({
+    kind: 'type',
+    specLabel: '日程',
+    lockedLabel: '全部日程',
+    mobile: true,
+  });
+  assert.equal(shortType, '说点什么，AI 帮你处理');
+  assert.ok(shortType.length <= 20);
+  const shortObject = buildScopePlaceholder({
+    kind: 'object',
+    specLabel: '待办',
+    lockedLabel: '车辆保养',
+    mobile: true,
+  });
+  assert.ok(shortObject.length <= 20);
+  const withFiles = buildScopePlaceholder({
+    kind: 'type',
+    specLabel: '视觉',
+    lockedLabel: '全部视觉',
+    attachmentCount: 2,
+    mobile: true,
+  });
+  assert.ok(withFiles.length <= 20 && withFiles.includes('2 个附件'));
+});
+
 test('mergeObjectScopedPayload supersedes a null reminder_at on a bill (partial update)', () => {
   const bill = makeObject(SPEC_URNS.BILL, {
     title: 'OpenAI会员续费',

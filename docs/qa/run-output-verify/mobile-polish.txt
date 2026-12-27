@@ -1,0 +1,198 @@
+PASS [375x667] capture 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] capture 正文无 >20px 文本节点 | {"maxFont":16,"tooBig":[]}
+PASS [375x667] capture 可见按钮触摸目标 ≥44 | []
+PASS [375x667] capture 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] todo 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] todo 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] todo 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":null,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建待办"}}
+PASS [375x667] todo 可见按钮触摸目标 ≥44 | []
+PASS [375x667] todo 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":407,"top":48,"bottom":455,"sh":979,"ch":407,"oy":"auto"},"scope":{"top":455,"bottom":609},"tabbar":{"top":621,"bottom":667}}
+PASS [375x667] todo 首屏可见完整条目 ≥1 且行高 ≥56 | {"visibleRows":1,"rowHeights":[60,60,60,60,60,60,60]}
+PASS [375x667] todo 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] event 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] event 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] event 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建日程"}}
+PASS [375x667] event 可见按钮触摸目标 ≥44 | []
+PASS [375x667] event 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":407,"top":48,"bottom":455,"sh":489,"ch":407,"oy":"auto"},"scope":{"top":455,"bottom":609},"tabbar":{"top":621,"bottom":667}}
+PASS [375x667] event 首屏可见完整条目 ≥1（密度提升） | {"visibleRows":1,"rows":5,"rowHeights":[88,66,67,67,66]}
+PASS [375x667] event 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] bill 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] bill 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] bill 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建账单"}}
+PASS [375x667] bill 摘要槽手机单行紧凑（≤60px） | {"h":58}
+PASS [375x667] bill 可见按钮触摸目标 ≥44 | []
+PASS [375x667] bill 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":407,"top":48,"bottom":455,"sh":427,"ch":407,"oy":"auto"},"scope":{"top":455,"bottom":609},"tabbar":{"top":621,"bottom":667}}
+PASS [375x667] bill 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] contact 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] contact 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] contact 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建联系人"}}
+PASS [375x667] contact 可见按钮触摸目标 ≥44 | []
+PASS [375x667] contact 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":407,"top":48,"bottom":455,"sh":619,"ch":407,"oy":"auto"},"scope":{"top":455,"bottom":609},"tabbar":{"top":621,"bottom":667}}
+PASS [375x667] contact 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] note 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] note 正文无 >20px 文本节点 | {"maxFont":16,"tooBig":[]}
+PASS [375x667] note 可见按钮触摸目标 ≥44 | []
+PASS [375x667] note 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":407,"top":48,"bottom":455,"sh":1834,"ch":407,"oy":"auto"},"scope":{"top":455,"bottom":609},"tabbar":{"top":621,"bottom":667}}
+PASS [375x667] note 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] media 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] media 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] media 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建视觉"}}
+PASS [375x667] media 摘要槽手机单行紧凑（≤60px） | {"h":58}
+PASS [375x667] media 可见按钮触摸目标 ≥44 | []
+PASS [375x667] media 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":407,"top":48,"bottom":455,"sh":505,"ch":407,"oy":"auto"},"scope":{"top":455,"bottom":609},"tabbar":{"top":621,"bottom":667}}
+PASS [375x667] media 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] idea 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] idea 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] idea 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建灵感"}}
+PASS [375x667] idea 摘要槽手机单行紧凑（≤60px） | {"h":58}
+PASS [375x667] idea 可见按钮触摸目标 ≥44 | []
+PASS [375x667] idea 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":407,"top":48,"bottom":455,"sh":630,"ch":407,"oy":"auto"},"scope":{"top":455,"bottom":609},"tabbar":{"top":621,"bottom":667}}
+PASS [375x667] idea 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] task 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] task 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] task 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建任务"}}
+PASS [375x667] task 摘要槽手机单行紧凑（≤60px） | {"h":58}
+PASS [375x667] task 可见按钮触摸目标 ≥44 | []
+PASS [375x667] task 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":407,"top":48,"bottom":455,"sh":446,"ch":407,"oy":"auto"},"scope":{"top":455,"bottom":609},"tabbar":{"top":621,"bottom":667}}
+PASS [375x667] task 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] clip 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] clip 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] clip 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建剪藏"}}
+PASS [375x667] clip 摘要槽手机单行紧凑（≤60px） | {"h":58}
+PASS [375x667] clip 可见按钮触摸目标 ≥44 | []
+PASS [375x667] clip 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":407,"top":48,"bottom":455,"sh":651,"ch":407,"oy":"auto"},"scope":{"top":455,"bottom":609},"tabbar":{"top":621,"bottom":667}}
+PASS [375x667] clip 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] objects 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] objects 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] objects 可见按钮触摸目标 ≥44 | []
+PASS [375x667] objects 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] search 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] search 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] search 可见按钮触摸目标 ≥44 | []
+PASS [375x667] search 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] history 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] history 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] history 可见按钮触摸目标 ≥44 | []
+PASS [375x667] history 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] trash 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] trash 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] trash 可见按钮触摸目标 ≥44 | []
+PASS [375x667] trash 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] settings 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [375x667] settings 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [375x667] settings 可见按钮触摸目标 ≥44 | []
+PASS [375x667] settings 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [375x667] 「更多」原生全屏页（非左侧 drawer）+ 分组条目 ≥56 | {"rect":{"left":0,"top":0,"w":375,"h":667},"vw":390,"vh":844,"itemCount":15,"minItemH":56,"ids":["objects","todo","note","media","idea","task","clip","bill","event","contact","search","history","trash","settings","shortcuts"],"groups":["objects","tools","help"],"close":{"w":44,"h":44},"drawer":false,"asideVisible":false,"overflow":false}
+PASS [375x667] 「更多」页返回可关闭 | closed=true
+PASS [375x667] composer 手机短占位（≤20 字）+ 单行 chips + 「+」44×44（桌面三按钮在手机隐藏） | {"placeholder":"说点什么，AI 帮你处理","len":12,"plus":{"w":44,"h":44},"desktopVisible":0,"chips":{"ox":"auto","flexWrap":"nowrap","h":44}}
+PASS [375x667] 「+」附件菜单可用（拍摄/音频/文件，条目 ≥44 且在视口内） | {"rect":{"left":130,"top":408,"right":306,"bottom":550},"vw":375,"vh":667,"items":[{"id":"camera","h":44,"text":"拍摄"},{"id":"audio","h":44,"text":"音频"},{"id":"file","h":44,"text":"文件"}]}
+PASS [375x667] 「+」附件菜单 Esc 可关闭 | closed=true
+PASS [375x667] 空态日程页无横向溢出 | overflow=false
+PASS [375x667] 空态卡片紧凑且完全在 composer 之上（不遮挡） | {"card":{"left":12,"top":173,"w":351,"h":208,"bottom":381},"scroller":{"left":0,"top":48,"w":375,"h":407,"bottom":455,"oy":"auto"},"scope":{"left":12,"top":455,"w":351,"h":154,"bottom":609}}
+PASS [375x667] 空态无重复大新建按钮（仅文字链去记录）+ 页头 44 图标 CTA | {"actionButtons":[{"text":"去记录","h":44,"accent":false}],"headerBtn":{"aria":"新建日程","left":319,"top":60,"w":44,"h":44,"bottom":104}}
+PASS [390x844] capture 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] capture 正文无 >20px 文本节点 | {"maxFont":16,"tooBig":[]}
+PASS [390x844] capture 可见按钮触摸目标 ≥44 | []
+PASS [390x844] capture 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] todo 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] todo 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] todo 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":null,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建待办"}}
+PASS [390x844] todo 可见按钮触摸目标 ≥44 | []
+PASS [390x844] todo 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":584,"top":48,"bottom":632,"sh":979,"ch":584,"oy":"auto"},"scope":{"top":632,"bottom":786},"tabbar":{"top":798,"bottom":844}}
+PASS [390x844] todo 首屏可见完整条目 ≥1 且行高 ≥56 | {"visibleRows":3,"rowHeights":[60,60,60,60,60,60,60]}
+PASS [390x844] todo 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] event 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] event 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] event 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建日程"}}
+PASS [390x844] event 可见按钮触摸目标 ≥44 | []
+PASS [390x844] event 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":584,"top":48,"bottom":632,"sh":584,"ch":584,"oy":"auto"},"scope":{"top":632,"bottom":786},"tabbar":{"top":798,"bottom":844}}
+PASS [390x844] event 首屏可见完整条目 ≥3（密度提升） | {"visibleRows":3,"rows":5,"rowHeights":[88,66,67,67,66]}
+PASS [390x844] event 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] bill 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] bill 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] bill 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建账单"}}
+PASS [390x844] bill 摘要槽手机单行紧凑（≤60px） | {"h":58}
+PASS [390x844] bill 可见按钮触摸目标 ≥44 | []
+PASS [390x844] bill 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":584,"top":48,"bottom":632,"sh":584,"ch":584,"oy":"auto"},"scope":{"top":632,"bottom":786},"tabbar":{"top":798,"bottom":844}}
+PASS [390x844] bill 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] contact 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] contact 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] contact 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建联系人"}}
+PASS [390x844] contact 可见按钮触摸目标 ≥44 | []
+PASS [390x844] contact 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":584,"top":48,"bottom":632,"sh":619,"ch":584,"oy":"auto"},"scope":{"top":632,"bottom":786},"tabbar":{"top":798,"bottom":844}}
+PASS [390x844] contact 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] note 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] note 正文无 >20px 文本节点 | {"maxFont":16,"tooBig":[]}
+PASS [390x844] note 可见按钮触摸目标 ≥44 | []
+PASS [390x844] note 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":584,"top":48,"bottom":632,"sh":1814,"ch":584,"oy":"auto"},"scope":{"top":632,"bottom":786},"tabbar":{"top":798,"bottom":844}}
+PASS [390x844] note 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] media 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] media 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] media 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建视觉"}}
+PASS [390x844] media 摘要槽手机单行紧凑（≤60px） | {"h":58}
+PASS [390x844] media 可见按钮触摸目标 ≥44 | []
+PASS [390x844] media 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":584,"top":48,"bottom":632,"sh":584,"ch":584,"oy":"auto"},"scope":{"top":632,"bottom":786},"tabbar":{"top":798,"bottom":844}}
+PASS [390x844] media 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] idea 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] idea 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] idea 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建灵感"}}
+PASS [390x844] idea 摘要槽手机单行紧凑（≤60px） | {"h":58}
+PASS [390x844] idea 可见按钮触摸目标 ≥44 | []
+PASS [390x844] idea 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":584,"top":48,"bottom":632,"sh":630,"ch":584,"oy":"auto"},"scope":{"top":632,"bottom":786},"tabbar":{"top":798,"bottom":844}}
+PASS [390x844] idea 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] task 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] task 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] task 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建任务"}}
+PASS [390x844] task 摘要槽手机单行紧凑（≤60px） | {"h":58}
+PASS [390x844] task 可见按钮触摸目标 ≥44 | []
+PASS [390x844] task 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":584,"top":48,"bottom":632,"sh":584,"ch":584,"oy":"auto"},"scope":{"top":632,"bottom":786},"tabbar":{"top":798,"bottom":844}}
+PASS [390x844] task 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] clip 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] clip 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] clip 页头紧凑（≤56 高 / 标题 ≤20px / 描述隐藏 / meta 11-12px / CTA 44 图标） | {"h":44,"titleFs":18,"titleH":20,"descDisplay":"none","metaFs":11,"cta":{"w":44,"h":44,"labelDisplay":"none","aria":"新建剪藏"}}
+PASS [390x844] clip 摘要槽手机单行紧凑（≤60px） | {"h":58}
+PASS [390x844] clip 可见按钮触摸目标 ≥44 | []
+PASS [390x844] clip 内容区滚动容器与 composer 不重叠 | {"scroller":{"h":584,"top":48,"bottom":632,"sh":631,"ch":584,"oy":"auto"},"scope":{"top":632,"bottom":786},"tabbar":{"top":798,"bottom":844}}
+PASS [390x844] clip 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] objects 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] objects 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] objects 可见按钮触摸目标 ≥44 | []
+PASS [390x844] objects 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] search 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] search 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] search 可见按钮触摸目标 ≥44 | []
+PASS [390x844] search 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] history 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] history 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] history 可见按钮触摸目标 ≥44 | []
+PASS [390x844] history 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] trash 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] trash 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] trash 可见按钮触摸目标 ≥44 | []
+PASS [390x844] trash 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] settings 无横向溢出 | {"doc":"none","body":"none","main":"none"}
+PASS [390x844] settings 正文无 >20px 文本节点 | {"maxFont":18,"tooBig":[]}
+PASS [390x844] settings 可见按钮触摸目标 ≥44 | []
+PASS [390x844] settings 无侧栏抽屉/汉堡残留 | {"drawer":false,"burger":false}
+PASS [390x844] 「更多」原生全屏页（非左侧 drawer）+ 分组条目 ≥56 | {"rect":{"left":0,"top":0,"w":390,"h":844},"vw":390,"vh":844,"itemCount":15,"minItemH":56,"ids":["objects","todo","note","media","idea","task","clip","bill","event","contact","search","history","trash","settings","shortcuts"],"groups":["objects","tools","help"],"close":{"w":44,"h":44},"drawer":false,"asideVisible":false,"overflow":false}
+PASS [390x844] 「更多」页返回可关闭 | closed=true
+PASS [390x844] composer 手机短占位（≤20 字）+ 单行 chips + 「+」44×44（桌面三按钮在手机隐藏） | {"placeholder":"说点什么，AI 帮你处理","len":12,"plus":{"w":44,"h":44},"desktopVisible":0,"chips":{"ox":"auto","flexWrap":"nowrap","h":44}}
+PASS [390x844] 「+」附件菜单可用（拍摄/音频/文件，条目 ≥44 且在视口内） | {"rect":{"left":130,"top":585,"right":306,"bottom":727},"vw":390,"vh":844,"items":[{"id":"camera","h":44,"text":"拍摄"},{"id":"audio","h":44,"text":"音频"},{"id":"file","h":44,"text":"文件"}]}
+PASS [390x844] 「+」附件菜单 Esc 可关闭 | closed=true
+PASS [390x844] 空态日程页无横向溢出 | overflow=false
+PASS [390x844] 空态卡片紧凑且完全在 composer 之上（不遮挡） | {"card":{"left":12,"top":173,"w":366,"h":208,"bottom":381},"scroller":{"left":0,"top":48,"w":390,"h":584,"bottom":632,"oy":"auto"},"scope":{"left":12,"top":632,"w":366,"h":154,"bottom":786}}
+PASS [390x844] 空态无重复大新建按钮（仅文字链去记录）+ 页头 44 图标 CTA | {"actionButtons":[{"text":"去记录","h":44,"accent":false}],"headerBtn":{"aria":"新建日程","left":334,"top":60,"w":44,"h":44,"bottom":104}}
+PASS [375x667/390x844] 两档手机占位一致且均 ≤20 字 | {"375x667":{"placeholder":"说点什么，AI 帮你处理","desktopVisible":0,"plusVisible":true},"390x844":{"placeholder":"说点什么，AI 帮你处理","desktopVisible":0,"plusVisible":true}}
+PASS [390x844] 键盘前 shell 高度 = 844 | {"shell":844}
+PASS [390x844] 键盘弹起 844→544：shell=544 / header 贴顶 / 无横向溢出 | {"appHeight":"544px","kbClass":true,"shell":{"left":0,"top":0,"w":390,"h":544,"right":390,"bottom":544},"header":{"left":0,"top":0,"w":390,"h":48,"right":390,"bottom":48},"docOverflow":false,"mainOverflow":false,"overflowEls":[]}
+PASS [390x844] 键盘弹起：标题不变形（不换行成竖条 / 字号 ≤20） | {"title":{"left":36,"top":62,"w":36,"h":20,"right":72,"bottom":82},"titleFs":18,"whiteSpace":"nowrap"}
+PASS [390x844] 键盘弹起：composer 贴 Tab 上方 / chips 收起 / 输入框保底可见 | {"scope":{"left":12,"top":382,"w":366,"h":104,"right":378,"bottom":486},"shellC":{"left":12,"top":382,"w":366,"h":104,"right":378,"bottom":486},"ta":{"left":29,"top":391,"w":332,"h":34,"right":361,"bottom":425},"taPlaceholder":"说点什么，AI 帮你处理","chipsDisplay":"none","toolbar":{"left":13,"top":435,"w":364,"h":50,"right":377,"bottom":485},"plus":{"left":130,"top":435,"w":44,"h":44,"right":174,"bottom":479},"tabbar":{"left":0,"top":498,"w":390,"h":46,"right":390,"bottom":544}}
+PASS [390x844] 键盘弹起：内容区仍独立可滚动（高度 = 剩余空间，底部在 composer 之上） | {"left":0,"top":48,"w":390,"h":334,"right":390,"bottom":382,"oy":"auto","sh":489,"ch":334,"scrollDelta":120}
+PASS [390x844] 键盘收起恢复（844 / 无残留 class / chips 回归） | {"h":844,"kbClass":false,"chipsVisible":true}
+PASS [1440x900] 桌面/平板：无横向溢出 / 底部 Tab 隐藏 / 侧栏可见 / 「+」隐藏 / 首页 composer 在视口内 | {"overflow":false,"tabbar":false,"aside":true,"asideW":64,"compBottom":744,"plusVisible":0}
+PASS [1440x900] 侧栏 64→216 悬停展开且 logo 零位移 | {"before":{"left":12,"top":8},"expanded":{"expandW":216,"left":12,"top":8}}
+PASS [1440x900] 桌面日程页无回归：描述可见 / 标题 19px / CTA 带文字 / 长占位 / 桌面附件按钮保留 | {"overflow":false,"descDisplay":"block","titleFs":19,"cta":{"w":98,"labelDisplay":"block"},"placeholder":"对全部日程说点什么，AI 会规划时间、状态并更新，如「把车辆保养改到明天」或「新建 明天下午3点 开会」…","plusVisible":false,"desktopBtns":["拍摄","音频","文件"]}
+PASS [768x1024] 桌面/平板：无横向溢出 / 底部 Tab 隐藏 / 侧栏可见 / 「+」隐藏 / 首页 composer 在视口内 | {"overflow":false,"tabbar":false,"aside":true,"asideW":64,"compBottom":806,"plusVisible":0}
+PASS [768x1024] 768 平板日程页无横向溢出 / 无移动端「更多」页挂载 | {"overflow":false,"mainOverflow":false,"more":false}
+
+SUMMARY {"PASS":196}

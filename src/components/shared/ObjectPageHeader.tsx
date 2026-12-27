@@ -1,5 +1,5 @@
 import React, { useId, type ComponentType } from 'react';
-import { DESIGN_TYPE_SCALE, SPACING } from '../../design/designTokens';
+import { DESIGN_TYPE_SCALE } from '../../design/designTokens';
 
 export interface ObjectPageHeaderProps {
   icon?: ComponentType<{ className?: string }>;
@@ -30,25 +30,35 @@ export function ObjectPageHeader({
 }: ObjectPageHeaderProps) {
   const titleId = useId();
   return (
-    <header className={`flex flex-wrap items-end justify-between ${SPACING.md} ${className}`}>
+    <header data-page-header className={`flex flex-wrap items-center justify-between gap-2 sm:items-end sm:gap-3 ${className}`.trim()}>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-2 min-w-0">
           {Icon && <Icon className={`${DESIGN_TYPE_SCALE.pageIcon} text-accent shrink-0`} aria-hidden="true" />}
-          <h2 id={titleId} className={`${DESIGN_TYPE_SCALE.pageTitle} text-ink truncate`}>
+          <h2
+            id={titleId}
+            data-page-title
+            title={descriptionTitle ?? description}
+            className={`${DESIGN_TYPE_SCALE.pageTitle} text-ink truncate whitespace-nowrap`}
+          >
             {title}
           </h2>
         </div>
         {description && (
           <p
-            className={`${DESIGN_TYPE_SCALE.pageDesc} truncate`}
+            data-page-desc
+            className={`${DESIGN_TYPE_SCALE.pageDesc} hidden truncate sm:block`}
             {...(descriptionTitle ? { title: descriptionTitle } : {})}
           >
             {description}
           </p>
         )}
-        {meta && <div className="text-[11px] leading-4 text-ink-muted">{meta}</div>}
+        {meta && (
+          <div data-page-meta className="truncate text-[11px] leading-4 text-ink-muted">
+            {meta}
+          </div>
+        )}
       </div>
-      {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">{actions}</div>}
     </header>
   );
 }
