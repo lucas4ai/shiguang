@@ -1,10 +1,12 @@
 # 移动端适配 DOM 断言验证（D-mobile）
 
+> 第二轮手机端打磨后：`verify-mobile-e2e.mjs` 已改为通过移动端原生「更多」页导航（不再使用侧栏抽屉），并新增 4 项断言，当前 **106 PASS / 0 FAIL**；第二轮专项断言（排版密度 / 空态遮挡 / 键盘 844→544 / 「+」附件菜单）见 `mobile-polish.md`（196 PASS）。
+
 - 日期：2026-12-27
 - 环境：本机 Chromium（`C:/Program Files/Google/Chrome/Application/chrome.exe`，headless，puppeteer-core）+ `pnpm dev`（`PORT=3300`，`SHIGUANG_DATA_DIR` 指向种子数据副本）
 - 脚本：`docs/qa/run-output-verify/verify-mobile-e2e.mjs`（纯 DOM/JS 断言，**零截图**）
 - 原始输出：`docs/qa/run-output-verify/mobile-e2e.txt`
-- 结果：**102 PASS / 0 FAIL**
+- 结果：**106 PASS / 0 FAIL**（第二轮手机端打磨更新；原 102 项全部保留通过）
 
 ## 覆盖视口
 

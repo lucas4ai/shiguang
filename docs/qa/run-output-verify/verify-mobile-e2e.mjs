@@ -211,7 +211,7 @@ async function clickVisibleByText(page, selector, text) {
 
 async function gotoNav(page, width, label) {
   if (width < 768) {
-    // 优先底部 Tab；其余通过「更多」抽屉。
+    // 优先底部 Tab；其余通过原生「更多」全屏页（data-mobile-more）。
     const tabId = { 记录: 'capture', 待办: 'todo', 日程: 'event' }[label];
     if (tabId) {
       await page.evaluate((id) => {
@@ -221,18 +221,36 @@ async function gotoNav(page, width, label) {
       await wait(1200);
       return;
     }
+    const moreId = {
+      全部对象: 'objects',
+      对象: 'objects',
+      待办: 'todo',
+      笔记: 'note',
+      视觉: 'media',
+      灵感: 'idea',
+      任务: 'task',
+      剪藏: 'clip',
+      账单: 'bill',
+      日程: 'event',
+      联系人: 'contact',
+      检索: 'search',
+      历史: 'history',
+      回收站: 'trash',
+      设置: 'settings',
+    }[label];
     await page.evaluate(() => {
       const more = document.querySelector('[data-mobile-tab="more"]');
       if (more) more.click();
     });
     await wait(500);
-    await page.evaluate((txt) => {
-      const drawer = document.querySelector('[data-mobile-drawer]');
-      if (!drawer) return;
-      const buttons = Array.from(drawer.querySelectorAll('button'));
-      const hit = buttons.find((b) => (b.textContent || '').trim().replace(/\d+$/, '') === txt);
+    await page.evaluate((id) => {
+      const page = document.querySelector('[data-mobile-more]');
+      if (!page) return;
+      const hit = Array.from(page.querySelectorAll('[data-more-item]')).find(
+        (b) => b.getAttribute('data-more-item') === id
+      );
       if (hit) hit.click();
-    }, label);
+    }, moreId ?? label);
     await wait(1200);
   } else {
     // 侧栏悬停就地展开（与 docs/object-ui-contract §4.4 / 原 verify 脚本一致）
@@ -470,50 +488,83 @@ async function auditViewport(width, height, label) {
   await clickVisibleByText(page, 'button', '返回待办');
   await wait(600);
 
-  // 6. drawer / more sheet + trash confirm bottom sheet
+  // 6. mobile native "More" page (replaces desktop sidebar drawer) + trash confirm bottom sheet
   if (isMobile) {
-    await page.evaluate(() => document.querySelector('[data-mobile-tab="more"]')?.click());
-    await wait(400);
-    const drawerAudit = await page.evaluate(
+    const burgerVisible = await page.evaluate(
       (visibleSrc) => {
         // eslint-disable-next-line no-new-func
         const { visibleAll } = new Function(`${visibleSrc}; return { visibleAll };`)();
+        return visibleAll('button[aria-label="打开导航菜单"]').length;
+      },
+      visibleFn
+    );
+    check(label, '手机端顶部汉堡按钮已移除', burgerVisible === 0, `burger=${burgerVisible}`);
+    await page.evaluate(() => document.querySelector('[data-mobile-tab="more"]')?.click());
+    await wait(400);
+    const moreAudit = await page.evaluate(
+      (visibleSrc, vw, vh) => {
+        // eslint-disable-next-line no-new-func
+        const { visibleAll } = new Function(`${visibleSrc}; return { visibleAll };`)();
+        const more = visibleAll('[data-mobile-more]')[0];
         const drawer = visibleAll('[data-mobile-drawer]')[0];
-        const panel = drawer ? drawer.querySelector('aside') : null;
-        const close = visibleAll('[aria-label="关闭导航菜单"]')[0];
-        const items = drawer
-          ? Array.from(drawer.querySelectorAll('nav button')).filter((el) => !el.closest('[hidden]'))
-          : [];
+        const aside = visibleAll('main ~ aside, aside')[0];
+        const close = visibleAll('[data-mobile-more] button[aria-label="返回"]')[0];
+        const items = more ? Array.from(more.querySelectorAll('[data-more-item]')) : [];
         const heights = items.map((el) => Math.round(el.getBoundingClientRect().height));
+        const r = more ? more.getBoundingClientRect() : null;
         return {
-          drawer: drawer
+          more: more
             ? {
-                panelW: Math.round(panel.getBoundingClientRect().width),
+                role: more.getAttribute('role'),
+                rect: { left: Math.round(r.left), top: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
                 items: items.length,
+                itemIds: items.map((el) => el.getAttribute('data-more-item')),
+                groups: Array.from(more.querySelectorAll('[data-more-group]')).map((el) => el.getAttribute('data-more-group')),
                 minItemH: heights.length ? Math.min(...heights) : 0,
                 close: close ? { w: Math.round(close.getBoundingClientRect().width), h: Math.round(close.getBoundingClientRect().height) } : null,
               }
             : null,
+          drawerVisible: Boolean(drawer),
+          asideVisible: Boolean(aside),
+          vw,
+          vh,
         };
       },
-      visibleFn
+      visibleFn,
+      width,
+      height
     );
     check(
       label,
-      '抽屉宽度 ≤85vw 且有遮罩/关闭 ≥44',
-      drawerAudit.drawer &&
-        drawerAudit.drawer.panelW <= width * 0.85 + 1 &&
-        drawerAudit.drawer.close?.w >= 44 &&
-        drawerAudit.drawer.close?.h >= 44 &&
-        drawerAudit.drawer.minItemH >= 44,
-      JSON.stringify(drawerAudit.drawer)
+      '「更多」= 原生全屏页（data-mobile-more，非左侧 drawer）',
+      moreAudit.more &&
+        moreAudit.more.role === 'dialog' &&
+        moreAudit.more.rect.left === 0 &&
+        moreAudit.more.rect.top === 0 &&
+        moreAudit.more.rect.w >= moreAudit.vw - 1 &&
+        moreAudit.more.rect.h >= moreAudit.vh - 1 &&
+        !moreAudit.drawerVisible &&
+        !moreAudit.asideVisible,
+      JSON.stringify({ more: moreAudit.more, drawerVisible: moreAudit.drawerVisible, asideVisible: moreAudit.asideVisible })
     );
-    // Go to trash from drawer
+    check(
+      label,
+      '「更多」分组条目 ≥56px 且含对象/工具/帮助（全部对象+9 类型+检索/历史/回收站/设置/快捷键）',
+      moreAudit.more &&
+        moreAudit.more.minItemH >= 56 &&
+        moreAudit.more.items >= 14 &&
+        ['objects', 'tools', 'help'].every((g) => moreAudit.more.groups.includes(g)) &&
+        ['objects', 'todo', 'note', 'media', 'idea', 'task', 'clip', 'bill', 'event', 'contact', 'search', 'history', 'trash', 'settings', 'shortcuts'].every((id) =>
+          moreAudit.more.itemIds.includes(id)
+        ) &&
+        moreAudit.more.close?.w >= 44 &&
+        moreAudit.more.close?.h >= 44,
+      JSON.stringify(moreAudit.more)
+    );
+    // Go to trash from more page
     await page.evaluate(() => {
-      const drawer = document.querySelector('[data-mobile-drawer]');
-      const hit = Array.from(drawer?.querySelectorAll('button') ?? []).find(
-        (b) => (b.textContent || '').trim().replace(/\d+$/, '') === '回收站'
-      );
+      const page = document.querySelector('[data-mobile-more]');
+      const hit = page?.querySelector('[data-more-item="trash"]');
       if (hit) hit.click();
     });
     await wait(1000);

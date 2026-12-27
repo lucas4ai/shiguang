@@ -16,18 +16,13 @@ async function auditViewport(width, height, label) {
     if (width > 768) { try { await page.hover('aside'); await wait(900); } catch {} }
   };
   const clickNav = async (name) => {
-    if (width <= 768) {
-      await page.evaluate(() => {
-        const burger = Array.from(document.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === '打开导航菜单');
-        if (burger && burger.offsetParent !== null) burger.click();
-      });
-      await wait(700);
-      await page.evaluate((n) => {
-        const drawer = document.querySelector('[aria-label="移动端导航"]');
-        const items = drawer ? Array.from(drawer.querySelectorAll('button')) : [];
-        const target = items.find(b => (b.textContent || '').trim().replace(/\d+$/, '') === n);
-        if (target) target.click();
-      }, name);
+    if (width < 768) {
+      const idMap = { 待办: 'todo', 日程: 'event', 账单: 'bill', 联系人: 'contact', 检索: 'search', 设置: 'settings' };
+      await page.evaluate(() => document.querySelector('[data-mobile-tab="more"]')?.click());
+      await wait(400);
+      await page.evaluate((id) => {
+        document.querySelector(`[data-mobile-more] [data-more-item="${id}"]`)?.click();
+      }, idMap[name] ?? name);
     } else {
       await hoverSidebar();
       await page.evaluate((n) => {
