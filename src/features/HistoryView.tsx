@@ -100,13 +100,14 @@ export function HistoryView({
 
   return (
     <div className="min-w-0 space-y-2 sm:space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3" data-chrome>
-        <div className="space-y-0.5">
-          <h2 className="text-[18px] font-semibold tracking-tight text-ink sm:text-[20px]" title="所有输入、AI 分流、字段补丁与检索动作统一留痕；原始输入只增不改，留痕不进倒排索引但可基于记录查找。">输入血缘与操作留痕</h2>
-          <p className="text-[12px] text-ink-secondary">
-            输入、分流与操作统一留痕。
-          </p>
-        </div>
+      {/* 信息密度 v2：说明收进 title tooltip，动作按钮与标题同行；无可见描述行。 */}
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3" data-chrome>
+        <h2
+          className="text-[18px] font-semibold tracking-tight text-ink sm:text-[20px]"
+          title="所有输入、AI 分流、字段补丁与检索动作统一留痕；原始输入只增不改，留痕不进倒排索引但可基于记录查找。"
+        >
+          输入血缘与操作留痕
+        </h2>
         {tab === 'oplog' && (
           <button
             type="button"
@@ -210,7 +211,7 @@ export function HistoryView({
                               key={`${out.object_id}-${idx}`}
                               type="button"
                               onClick={() => onSelectObject(target)}
-                              className="text-accent hover:underline"
+                              className="inline-flex min-h-6 items-center rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                             >
                               {getSpecLabel(out.spec_urn)} · {out.object_id}
                             </button>
@@ -382,7 +383,7 @@ export function HistoryView({
                         <button
                           type="button"
                           onClick={() => onSelectObject(target)}
-                          className="break-all text-left font-mono text-[11px] text-accent hover:underline"
+                          className="inline-flex min-h-6 items-center break-all rounded text-left font-mono text-[11px] text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                         >
                           {op.object_id}
                         </button>
@@ -439,7 +440,7 @@ export function HistoryView({
                           <button
                             type="button"
                             onClick={() => onSelectObject(target)}
-                            className="font-mono text-xs text-accent hover:underline"
+                            className="inline-flex min-h-6 items-center rounded font-mono text-xs text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                           >
                             {op.object_id}
                           </button>

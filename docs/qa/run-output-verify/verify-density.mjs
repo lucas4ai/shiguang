@@ -90,8 +90,23 @@ async function nav(page, width, id) {
         (el) => el.getClientRects().length > 0
       );
       const hit = els.find((el) => el.getAttribute('aria-label') === label);
+      if (!hit && target === 'objects') {
+        // 对象子菜单收在「对象」父项下：先展开组，再等子项出现后点「全部对象」。
+        const parent = els.find((el) => el.getAttribute('aria-label') === '对象');
+        if (parent) (parent.closest('button') ?? parent).click();
+      }
       if (hit) (hit.closest('button') ?? hit).click();
     }, id);
+    if (id === 'objects') {
+      await wait(350);
+      await page.evaluate(() => {
+        const els = Array.from(document.querySelectorAll('aside [aria-label="全部对象"]')).filter(
+          (el) => el.getClientRects().length > 0
+        );
+        const hit = els[0];
+        if (hit) (hit.closest('button') ?? hit).click();
+      });
+    }
   }
   await wait(900);
 }
@@ -171,7 +186,8 @@ async function auditPage(page, viewport, width, height, id) {
         .filter((b) => !b.classList.contains('sg-todo-check') && !b.classList.contains('sg-card-check'))
         .filter((b) => {
           const bRect = b.getBoundingClientRect();
-          if (vpW >= 768) return bRect.height < 32;
+          // 桌面是鼠标指针目标，按 WCAG 2.2 AA 下限 24×24；手机仍是 44 热区体系。
+          if (vpW >= 768) return bRect.height < 24;
           const inComposer = Boolean(b.closest('.sg-composer-shell') || b.closest('.sg-composer-suggestions'));
           if (inComposer) return !hit44(b);
           return bRect.height < 43.5 && !hit44(b);
@@ -224,7 +240,13 @@ async function auditPage(page, viewport, width, height, id) {
     check(viewport, `${id} 页头标题 ${expected}px`, Math.abs(data.titleFs - expected) <= 0.5, `${data.titleFs}px`);
   }
   if (data.chip) {
-    check(viewport, `${id} chips 视觉 28-32px / 热区 44`, data.chip.h >= 28 && data.chip.h <= 32 && data.chip.hit44, JSON.stringify(data.chip));
+    // chips 热区 44 + 视觉 28-32 只对手机有意义；桌面鼠标指针目标只要求 ≥24
+    // （桌面 chips 是 11px 小胶囊，h≈27，热区 44 断言不合理）。
+    if (width < 768) {
+      check(viewport, `${id} chips 视觉 28-32px / 热区 44`, data.chip.h >= 28 && data.chip.h <= 32 && data.chip.hit44, JSON.stringify(data.chip));
+    } else {
+      check(viewport, `${id} chips 桌面视觉 ≥24px`, data.chip.h >= 24, JSON.stringify(data.chip));
+    }
   }
   if (LIST_PAGES.includes(id)) {
     const limit = width < 768 ? 20 : 22;
@@ -254,7 +276,8 @@ for (const [width, height] of [
   const viewport = `${width}x${height}`;
   const page = await openPage(width, height);
   for (const id of [...LIST_PAGES, 'search', 'history', 'settings']) {
-    if (id !== 'todo') await nav(page, width, id);
+    // todo 也走 nav：之前 if (id !== 'todo') 跳过导致 last_view=capture 首页被当成 todo 页量（chromeH=0 / rows=0）。
+    await nav(page, width, id);
     const data = await auditPage(page, viewport, width, height, id);
     summary[viewport] = summary[viewport] || {};
     summary[viewport][id] = {

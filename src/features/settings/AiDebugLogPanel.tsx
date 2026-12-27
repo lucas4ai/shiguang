@@ -286,7 +286,7 @@ export function AiDebugLogPanel({
             data-ai-debug-log-clear
             onClick={() => setConfirmClear(true)}
             disabled={logs.length === 0 || busy}
-            className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+            className="ml-auto inline-flex min-h-6 items-center gap-1.5 rounded text-xs text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <Eraser className="w-3.5 h-3.5" />
             清空全部
@@ -299,14 +299,14 @@ export function AiDebugLogPanel({
               data-ai-debug-log-clear-confirm
               onClick={() => void handleClear()}
               disabled={busy}
-              className="rounded bg-red-600 px-2.5 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-60"
+              className="inline-flex min-h-6 items-center rounded bg-red-600 px-2.5 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-60"
             >
               确认清空
             </button>
             <button
               type="button"
               onClick={() => setConfirmClear(false)}
-              className="text-ink-muted hover:text-ink"
+              className="inline-flex min-h-6 items-center rounded text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               取消
             </button>
@@ -421,7 +421,7 @@ export function AiDebugLogPanel({
                       type="button"
                       aria-expanded={expanded}
                       onClick={() => setExpandedId(expanded ? null : log.log_id)}
-                      className="mt-0.5 shrink-0 rounded p-0.5 text-ink-muted hover:text-ink transition-colors"
+                      className="mt-0.5 inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded text-ink-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                       aria-label={expanded ? '收起日志详情' : '展开日志详情'}
                     >
                       {expanded ? (
@@ -462,7 +462,7 @@ export function AiDebugLogPanel({
                         aria-label="删除这条日志"
                         onClick={() => void handleDelete(log.log_id)}
                         disabled={busy}
-                        className="rounded p-1 text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                        className="inline-flex min-h-6 min-w-6 items-center justify-center rounded p-1 text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

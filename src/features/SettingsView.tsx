@@ -407,7 +407,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                className="ml-auto inline-flex min-h-6 items-center gap-1.5 rounded text-xs text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 重置示例数据
@@ -424,14 +424,14 @@ export function SettingsView({
                     setConfirmReset(false);
                     setFeedback('已重置为初始示例数据。');
                   }}
-                  className="rounded bg-red-600 px-2.5 py-1 text-white font-medium hover:bg-red-700"
+                  className="inline-flex min-h-6 items-center rounded bg-red-600 px-2.5 py-1 text-white font-medium hover:bg-red-700"
                 >
                   确认重置
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="text-ink-muted hover:text-ink"
+                  className="inline-flex min-h-6 items-center rounded text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                 >
                   取消
                 </button>

@@ -31,7 +31,10 @@ export function MetaChip({
       : tone === 'muted'
         ? 'text-ink-muted border-line/70'
         : 'text-ink-secondary border-line';
-  const classes = `inline-flex shrink-0 items-center gap-1 ${RADIUS.pill} border px-2 py-0.5 ${DESIGN_TYPE_SCALE.chip} tabular-nums ${toneClass} ${className}`;
+  // 桌面鼠标指针目标下限 24×24（WCAG 2.2 AA）：chip 11px 文字 + py-0.5 只有 22px，
+  // 可交互 chip（onClick）统一补到 24px 视觉高度；纯展示 chip 保持紧凑节奏。
+  const sizeClass = onClick ? 'min-h-6 py-0' : 'py-0.5';
+  const classes = `inline-flex shrink-0 items-center gap-1 ${RADIUS.pill} border px-2 ${sizeClass} ${DESIGN_TYPE_SCALE.chip} tabular-nums ${toneClass} ${className}`;
 
   if (onClick) {
     return (
