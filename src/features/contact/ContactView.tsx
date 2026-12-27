@@ -7,9 +7,11 @@ import { useMemo, useState } from 'react';
 import {
   BellRing,
   Cake,
+  LayoutGrid,
   MapPin,
   Phone,
   Plus,
+  Rows3,
   User,
   Users,
 } from 'lucide-react';
@@ -20,6 +22,7 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import {
+  ContactListRow,
   CountLine,
   EmptyState,
   SearchInput,
@@ -30,10 +33,20 @@ import {
   SectionGroup,
   StatusBadge,
   TagRow,
+  ViewSwitcher,
 } from '../../components/shared';
+import { MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { TYPE_SCALE } from '../../utils/typography';
 
 export type ContactSortKey = 'updated_desc' | 'title_asc' | 'category_asc';
+
+export type ContactViewId = 'cards' | 'list';
+
+/** S2 视图条：卡片（分组卡流）/ 列表（一行四列关键信息）双视图，持久化 `shiguang_view_<specUrn>`。 */
+export const CONTACT_VIEWS: readonly ObjectViewOption<ContactViewId>[] = [
+  { id: 'cards', label: '卡片', icon: LayoutGrid },
+  { id: 'list', label: '列表', icon: Rows3 },
+];
 
 /** Sorts contacts by the chosen key. */
 export function sortContactsBy(contacts: readonly ShiguangObject[], sortBy: ContactSortKey): ShiguangObject[] {
@@ -165,6 +178,10 @@ export default function ContactView({
 }: ContactViewProps) {
   const now = new Date();
   const tzOffset = -now.getTimezoneOffset();
+  const { viewId, setViewId, animationKey } = useObjectView<ContactViewId>(
+    SPEC_URNS.CONTACT,
+    CONTACT_VIEWS
+  );
   const [sortBy, setSortBy] = useState<ContactSortKey>(() =>
     readSortValue(CONTACT_SORT_OPTIONS, SPEC_URNS.CONTACT)
   );
@@ -321,46 +338,83 @@ export default function ContactView({
         />
       ) : (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CountLine
-              total={allContacts.length}
-              shown={contacts.length}
-              unit="位联系人"
-              extra={<span>{grouped.length} 个分类</span>}
-              name="contact"
-            />
-            <div className="flex items-center gap-2">
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                ariaLabel="在联系人中搜索"
-                name="contact"
-                resultAnnouncement={`联系人：${contacts.length} 位`}
-                onClear={() => setSearchQuery('')}
-              />
-              <SortSelect
-                options={CONTACT_SORT_OPTIONS}
-                value={sortBy}
-                onChange={setSortBy}
-                ariaLabel="联系人排序方式"
-                specUrn={SPEC_URNS.CONTACT}
-              />
-            </div>
-          </div>
-          {grouped.map((group) => (
-            <SectionGroup key={group.category} title={group.category} count={group.items.length}>
-              <div className="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-3">
-                {group.items.map((obj) => (
-                  <ContactCard
+          {/* S2 视图条：卡片 / 列表（UnderlineTabBar，持久化 shiguang_view_<specUrn>）；排序挂 rightSlot。 */}
+          <ViewSwitcher
+            views={CONTACT_VIEWS}
+            activeId={viewId}
+            onChange={setViewId}
+            ariaLabel="联系人视图切换"
+            rightSlot={
+              <div className="flex items-center gap-2">
+                <SearchInput
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  ariaLabel="在联系人中搜索"
+                  name="contact"
+                  resultAnnouncement={`联系人：${contacts.length} 位`}
+                  onClear={() => setSearchQuery('')}
+                />
+                <SortSelect
+                  options={CONTACT_SORT_OPTIONS}
+                  value={sortBy}
+                  onChange={setSortBy}
+                  ariaLabel="联系人排序方式"
+                  specUrn={SPEC_URNS.CONTACT}
+                />
+              </div>
+            }
+          />
+          <CountLine
+            total={allContacts.length}
+            shown={contacts.length}
+            unit="位联系人"
+            extra={<span>{grouped.length} 个分类</span>}
+            name="contact"
+          />
+          <div
+            key={`${animationKey}::${viewId}`}
+            className={`min-w-0 ${MOTION.viewEnterClass}`}
+          >
+            {viewId === 'list' ? (
+              /* S5 列表视图：姓名 / 电话 / 组织 / 生日一行四列（放不下截断，次
+                 要信息折叠 tooltip），光格行式 1px 分隔。 */
+              <div data-contact-list>
+                <div className="grid grid-cols-[minmax(96px,1.2fr)_minmax(110px,1fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_auto] gap-x-3 border-b border-line px-4 pb-1.5 text-[11px] font-medium text-ink-muted">
+                  <span>姓名</span>
+                  <span>电话</span>
+                  <span>组织</span>
+                  <span>生日 / 纪念日</span>
+                  <span />
+                </div>
+                {contacts.map((obj) => (
+                  <ContactListRow
                     key={obj.object_id}
                     obj={obj}
                     nextCelebration={nextByObject.get(obj.object_id) ?? null}
                     onSelect={onSelect}
                   />
                 ))}
+                {contacts.length === 0 && (
+                  <p className="px-4 py-6 text-center text-xs text-ink-muted">没有匹配的联系人</p>
+                )}
               </div>
-            </SectionGroup>
-          ))}
+            ) : (
+              grouped.map((group) => (
+                <SectionGroup key={group.category} title={group.category} count={group.items.length}>
+                  <div className="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-3">
+                    {group.items.map((obj) => (
+                      <ContactCard
+                        key={obj.object_id}
+                        obj={obj}
+                        nextCelebration={nextByObject.get(obj.object_id) ?? null}
+                        onSelect={onSelect}
+                      />
+                    ))}
+                  </div>
+                </SectionGroup>
+              ))
+            )}
+          </div>
         </div>
       )}
     </div>

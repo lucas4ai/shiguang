@@ -1,0 +1,87 @@
+import { Cake, Phone } from 'lucide-react';
+import type { ShiguangObject } from '@shiguang/core';
+import { StatusBadge } from '../shared';
+import { TYPE_SCALE } from '../../utils/typography';
+
+export interface ContactListRowProps {
+  obj: ShiguangObject;
+  /** 下一次生日 / 纪念日（无则省略列）。 */
+  nextCelebration: { label: string; date: string; daysUntil: number } | null;
+  onSelect: (obj: ShiguangObject) => void;
+}
+
+function textOf(obj: ShiguangObject, key: string): string {
+  const value = obj.payload?.[key];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * 联系人列表视图行（D-6.2，光格行式：1px 分隔、无阴影）：一行内呈现
+ * 姓名 / 电话 / 组织 / 生日四列关键信息，放不下截断（两行封顶：次要信息
+ * 走 title tooltip）。对齐 object-view-matrix S5 内容区骨架。
+ */
+export function ContactListRow({ obj, nextCelebration, onSelect }: ContactListRowProps) {
+  const title = textOf(obj, 'title') || '未命名联系人';
+  const phone = textOf(obj, 'phone');
+  const organization = textOf(obj, 'organization');
+  const category = textOf(obj, 'category');
+  const birthday = textOf(obj, 'birthday');
+  const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'active';
+
+  const celebrationText = nextCelebration
+    ? nextCelebration.daysUntil === 0
+      ? `${nextCelebration.label} · 今天`
+      : nextCelebration.daysUntil <= 30
+        ? `${nextCelebration.label} · ${nextCelebration.daysUntil} 天`
+        : `${nextCelebration.label} · ${nextCelebration.date.slice(5)}`
+    : birthday || '—';
+
+  return (
+    <div
+      data-object-row={obj.object_id}
+      role="button"
+      tabIndex={0}
+      aria-label={`打开联系人「${title}」`}
+      onClick={() => onSelect(obj)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget === e.target) {
+          onSelect(obj);
+        }
+      }}
+      className="grid cursor-pointer grid-cols-[minmax(96px,1.2fr)_minmax(110px,1fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_auto] items-center gap-x-3 border-b border-line px-4 py-2.5 transition-colors hover:bg-surface-muted/70 focus-visible:bg-surface-muted/70 focus-visible:outline-none"
+    >
+      {/* 姓名（+分类次要信息折叠进 tooltip） */}
+      <span className="flex min-w-0 items-center gap-2">
+        <span className={`truncate ${TYPE_SCALE.cardTitle} text-ink`}>{title}</span>
+        {status === 'archived' && <StatusBadge specUrn={obj.spec_urn} status={status} />}
+      </span>
+      {/* 电话 */}
+      <span
+        className="truncate text-[12px] tabular-nums text-ink-secondary"
+        title={phone || undefined}
+      >
+        {phone || '—'}
+      </span>
+      {/* 组织（分类并入 tooltip） */}
+      <span
+        className="truncate text-[12px] text-ink-secondary"
+        title={[organization, category].filter(Boolean).join(' · ') || undefined}
+      >
+        {organization || category || '—'}
+      </span>
+      {/* 生日 / 下一次纪念日 */}
+      <span
+        className={`flex items-center gap-1 truncate text-[12px] tabular-nums ${
+          nextCelebration && nextCelebration.daysUntil <= 7 ? 'text-accent' : 'text-ink-muted'
+        }`}
+        title={celebrationText}
+      >
+        <Cake className="h-3 w-3 shrink-0" aria-hidden="true" />
+        {celebrationText}
+      </span>
+      <span className="text-[11px] text-ink-muted">
+        {phone ? <Phone className="h-3 w-3" aria-hidden="true" /> : null}
+      </span>
+    </div>
+  );
+}
