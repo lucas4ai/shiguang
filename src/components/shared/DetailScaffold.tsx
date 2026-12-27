@@ -82,23 +82,34 @@ export function DetailScaffold({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* 固定区：返回栏 + 操作条（只有内容区滚动）。 */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-2.5">
+      {/* 固定区：返回栏 + 操作条（只有内容区滚动）。≤md 紧凑：返回按钮 44px，
+          操作条单行横向滚动（不挤成两三行把内容区顶掉）。 */}
+      <div
+        data-detail-scaffold-header
+        className="flex shrink-0 items-center justify-between gap-2 border-b border-line pb-2 sm:gap-3 sm:pb-2.5 max-md:flex-nowrap"
+      >
         <button
           type="button"
           onClick={handleBack}
           title={`${backLabel}（Esc）`}
           aria-keyshortcuts="Escape"
-          className="-ml-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="-ml-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:min-h-0"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           {backLabel}
         </button>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? (
+          <div
+            data-detail-actions
+            className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:no-scrollbar max-md:[scroll-snap-type:x_proximity] [&>*]:shrink-0"
+          >
+            {actions}
+          </div>
+        ) : null}
       </div>
 
       {/* 唯一滚动容器。 */}
-      <div className="min-h-0 flex-1 overflow-y-auto py-4">
+      <div data-detail-scroll className="min-h-0 flex-1 overflow-y-auto py-4 max-md:py-3">
         <div
           className={
             fullWidth

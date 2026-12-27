@@ -49,16 +49,16 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
       aria-modal="true"
       aria-labelledby={titleId}
       data-doc-preview-modal
-      className="fixed inset-0 z-50 flex flex-col bg-black/55 p-2 sm:p-5"
+      className="fixed inset-0 z-50 flex flex-col bg-surface p-0 sm:bg-black/55 sm:p-5"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         ref={dialogRef}
-        className="mx-auto flex h-full w-full max-w-5xl min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface"
+        className="mx-auto flex h-full w-full max-w-5xl min-h-0 flex-col overflow-hidden rounded-none border-0 border-line bg-surface sm:rounded-xl sm:border"
       >
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+        <div data-doc-preview-toolbar className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-1.5 sm:py-2">
           <span
             id={titleId}
             className="min-w-0 truncate text-sm font-medium text-ink"
@@ -66,11 +66,11 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
           >
             {downloadName}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 py-1 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:px-2"
               title="全屏阅读"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -80,7 +80,7 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 py-1 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:px-2"
               title="在新标签页打开"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -89,7 +89,7 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
             <a
               href={downloadUrl}
               download={downloadName}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 py-1 text-xs text-ink-secondary hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:px-2"
               title="下载原始文件"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -99,7 +99,7 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
               type="button"
               onClick={onClose}
               aria-label="关闭预览"
-              className="rounded-md p-1 text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-1 text-ink-secondary hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:min-w-0"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

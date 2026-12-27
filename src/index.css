@@ -228,6 +228,15 @@
   .sg-fixed-bottom {
     bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
   }
+  /* 合并改判行：≤md 变成贴底 result sheet（位于底部 Tab 上方，左右留白）。 */
+  .sg-route-prompt {
+    left: 0;
+    right: 0;
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    padding: 0 0.75rem;
+  }
 }
 
 /* P2-7 ⑥：弹层 / 下拉内部的滚动到底不把背景页面带走（overscroll chaining）。 */

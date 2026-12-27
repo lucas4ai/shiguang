@@ -57,7 +57,7 @@ export function CaptureRoutePrompt({
           onClick={onDismiss}
           aria-label="忽略，稍后在历史中处理"
           data-route-prompt-dismiss
-          className="shrink-0 rounded-md p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:min-w-0"
         >
           <X className="w-4 h-4" />
         </button>
@@ -96,7 +96,7 @@ export function CaptureRoutePrompt({
             onClick={() => onMerge(candidate.object_id)}
             data-route-prompt-merge={candidate.object_id}
             title={`${getSpecLabel(candidate.spec_urn)} · ${candidate.object_id}`}
-            className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent-soft px-2.5 py-1 text-[12px] font-medium text-accent hover:bg-accent/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/40 bg-accent-soft px-3 py-1 text-[12px] font-medium text-accent hover:bg-accent/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50 transition-colors sm:min-h-0 sm:px-2.5"
           >
             {index === 0 && <GitMerge className="h-3.5 w-3.5" aria-hidden="true" />}
             {index === 0 && <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />}
@@ -108,7 +108,7 @@ export function CaptureRoutePrompt({
           disabled={busy}
           onClick={onCreate}
           data-route-prompt-create
-          className="inline-flex items-center gap-1 rounded-md border border-line-strong px-2.5 py-1 text-[12px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50 transition-colors"
+          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line-strong px-3 py-1 text-[12px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50 transition-colors sm:min-h-0 sm:px-2.5"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           {busy ? '处理中…' : '仍要新建'}

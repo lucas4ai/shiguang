@@ -979,7 +979,7 @@ export function ObjectWorkspace({
             noteMode === 'edit' ? 'max-w-6xl' : 'max-w-[70ch]'
           }`}
         >
-          <div className="space-y-6">
+          <div className="space-y-5 sm:space-y-6">
             {noteCoverBlob?.data_url && (
               <div className="overflow-hidden rounded-lg border border-line bg-surface-muted">
                 <img
@@ -991,7 +991,7 @@ export function ObjectWorkspace({
               </div>
             )}
 
-            <header className="space-y-4">
+            <header data-detail-note-header className="space-y-3 sm:space-y-4">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-muted">
                 {noteCategory && (
                   <span className="inline-flex items-center gap-1">
@@ -1147,7 +1147,7 @@ export function ObjectWorkspace({
           </div>
         </article>
       ) : (
-        <div className="rounded-xl border border-line bg-surface px-5 py-6 sm:px-7 sm:py-7 space-y-6">
+        <div data-detail-content-card className="rounded-xl border border-line bg-surface px-4 py-4 sm:px-7 sm:py-7 space-y-5 sm:space-y-6">
           <>
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">

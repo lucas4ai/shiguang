@@ -6080,7 +6080,7 @@ export default function App() {
           P0-11：真焦点陷阱（打开聚焦首元素 / Tab 循环 / Esc 关闭 / 关闭归还焦点 / 背景 inert）。 */}
       {workspaceObject && metaOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
+          className="fixed inset-0 z-50 flex justify-end max-md:items-end"
           role="dialog"
           aria-modal="true"
           aria-label="对象元数据档案"
@@ -6094,7 +6094,7 @@ export default function App() {
           <div
             ref={metaDrawerRef}
             tabIndex={-1}
-            className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] border-l border-line bg-surface focus:outline-none"
+            className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] border-l border-line bg-surface focus:outline-none max-md:h-[88dvh] max-md:max-h-[88dvh] max-md:max-w-none max-md:rounded-t-xl max-md:border-l-0 max-md:border-t max-md:pb-[env(safe-area-inset-bottom,0px)]"
           >
             <ObjectMetaPanel
               obj={workspaceObject}
@@ -6131,7 +6131,7 @@ export default function App() {
           （两段式语义保留：明确选「合并到 X」/「仍要新建」才写入；忽略 =
           只关闭行，原件已保存）。不阻塞当前视图，不抢焦点。 */}
       {routePrompt && (
-        <div className="pointer-events-none fixed bottom-6 left-6 z-[60] flex w-[420px] max-w-[calc(100vw-2rem)] flex-col items-stretch">
+        <div className="sg-route-prompt pointer-events-none fixed bottom-6 left-6 z-[60] flex w-[420px] max-w-[calc(100vw-2rem)] flex-col items-stretch">
           <CaptureRoutePrompt
             route={routePrompt.route}
             text={routePrompt.text}

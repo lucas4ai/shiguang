@@ -212,7 +212,7 @@ export function ObjectMetaPanel({
             onClick={onClose}
             aria-label="关闭元数据档案"
             title="关闭"
-            className="rounded-md p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors sm:min-h-0 sm:min-w-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -226,7 +226,7 @@ export function ObjectMetaPanel({
             type="button"
             onClick={() => setTab(item.id)}
             aria-current={tab === item.id ? 'true' : undefined}
-            className={`border-b-2 py-2 transition-colors ${
+            className={`inline-flex min-h-11 items-center border-b-2 py-2 transition-colors sm:min-h-0 ${
               tab === item.id
                 ? 'border-accent font-medium text-ink'
                 : 'border-transparent text-ink-muted hover:text-ink'
