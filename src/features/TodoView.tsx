@@ -442,7 +442,8 @@ export function TodoView({
       <ObjectPageHeader
         icon={CheckSquare}
         title="待办"
-        description="列表 / 看板 / 日历三视图查看待办：时间分组、优先级标记、状态快捷流转，也可在下方输入框用自然语言改期与新建。"
+        description="时间分组 / 优先级 / 三视图"
+        descriptionTitle="列表 / 看板 / 日历三视图查看待办：时间分组、优先级标记、状态快捷流转，也可在下方输入框用自然语言改期与新建。"
         actions={
           <button
             type="button"

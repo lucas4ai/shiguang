@@ -4,7 +4,13 @@ import { DESIGN_TYPE_SCALE, SPACING } from '../../design/designTokens';
 export interface ObjectPageHeaderProps {
   icon?: ComponentType<{ className?: string }>;
   title: string;
+  /**
+   * 一行短描述（D-6 信息密度：≤16 字）；更长的说明放 `descriptionTitle`
+   * （hover tooltip），不撑高页头。
+   */
   description?: string;
+  /** 完整说明文案，挂在 description 的 title 属性（tooltip）；无则不加。 */
+  descriptionTitle?: string;
   /** Right-aligned actions (新建、筛选、视图切换等). */
   actions?: React.ReactNode;
   /** Optional secondary line under the description (e.g. counts / scope hint). */
@@ -17,6 +23,7 @@ export function ObjectPageHeader({
   icon: Icon,
   title,
   description,
+  descriptionTitle,
   actions,
   meta,
   className = '',
@@ -31,7 +38,14 @@ export function ObjectPageHeader({
             {title}
           </h2>
         </div>
-        {description && <p className={DESIGN_TYPE_SCALE.pageDesc}>{description}</p>}
+        {description && (
+          <p
+            className={`${DESIGN_TYPE_SCALE.pageDesc} truncate`}
+            {...(descriptionTitle ? { title: descriptionTitle } : {})}
+          >
+            {description}
+          </p>
+        )}
         {meta && <div className="text-[11px] leading-4 text-ink-muted">{meta}</div>}
       </div>
       {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}

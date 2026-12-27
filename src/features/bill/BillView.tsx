@@ -278,7 +278,8 @@ export default function BillView({
       <ObjectPageHeader
         icon={Wallet}
         title="账单"
-        description="记账与订阅付费提醒：按下次扣款日排序、即将扣款高亮，标记已付自动推算下一周期。"
+        description="扣款排序 · 待付高亮"
+        descriptionTitle="记账与订阅付费提醒：按下次扣款日排序、即将扣款高亮，标记已付自动推算下一周期。"
         meta={`${bills.length} 笔账单`}
         actions={
           onCreate ? (

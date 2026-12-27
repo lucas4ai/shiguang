@@ -271,7 +271,8 @@ export default function ContactView({
       <ObjectPageHeader
         icon={Users}
         title="联系人"
-        description="人物 / 机构档案：联系方式、关系分类、生日与纪念日；生日/纪念日按 MM-DD 每年重复并派生提醒。"
+        description="人物档案 · 生日提醒"
+        descriptionTitle="人物 / 机构档案：联系方式、关系分类、生日与纪念日；生日/纪念日按 MM-DD 每年重复并派生提醒。"
         meta={`${allContacts.length} 位联系人`}
         actions={
           onCreate ? (

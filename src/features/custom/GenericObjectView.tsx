@@ -79,6 +79,12 @@ export default function GenericObjectView({
   const { viewId, setViewId, animationKey } = useObjectView<GenericViewId>(specUrn, VIEWS);
   const model = useMemo(() => buildSchemaFormModel(specUrn), [specUrn]);
   const title = model.spec?.title ?? '自定义对象';
+  // D-6 信息密度：自定义配方描述收敛为一行短描述，完整说明进 tooltip。
+  const specDescriptionShort = model.spec?.description
+    ? model.spec.description.length > 16
+      ? `${model.spec.description.slice(0, 15)}…`
+      : model.spec.description
+    : undefined;
   const fields = model.fields;
   const previewFields = useMemo(
     () => fields.filter((field) => field.key !== 'title').slice(0, 3),
@@ -202,7 +208,8 @@ export default function GenericObjectView({
       <ObjectPageHeader
         icon={Boxes}
         title={title}
-        description={model.spec?.description ?? '按自定义配方生成的通用对象视图，支持列表 / 表格与字段编辑。'}
+        description={specDescriptionShort ?? model.spec?.description}
+        descriptionTitle={model.spec?.description ?? '按自定义配方生成的通用对象视图，支持列表 / 表格与字段编辑。'}
         meta={`${list.length} 条${title} · ${fields.length} 个字段`}
         actions={
           onCreate ? (

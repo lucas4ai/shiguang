@@ -331,7 +331,8 @@ export default function TaskView({
       <ObjectPageHeader
         icon={Cpu}
         title="任务"
-        description="异步受控执行：状态列流转、权限边界清晰，执行产物与日志全程可追溯。"
+        description="异步执行 · 待授权可见"
+        descriptionTitle="异步受控执行：状态列流转、权限边界清晰，执行产物与日志全程可追溯。"
         meta={`${tasks.length} 个任务 · ${stateCounts.awaiting_approval} 个待授权 · V 切换列表 ⇄ 看板`}
         actions={
           onCreate ? (
