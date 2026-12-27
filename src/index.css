@@ -214,6 +214,10 @@
   .sg-page-cta-label {
     display: none;
   }
+  /* 「更多」页列表项 ≥ 56px（高优先级覆盖 dialog button 的 44px 兜底）。 */
+  [data-mobile-more] [data-more-item] {
+    min-height: 56px;
+  }
   main h1,
   main h2 {
     text-wrap: pretty;

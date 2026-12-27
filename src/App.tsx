@@ -1,28 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  Bookmark,
-  Boxes,
-  CalendarDays,
-  CheckSquare,
-  Cpu,
-  FileText,
-  History,
-  Image as ImageIcon,
-  Layers,
-  Loader2,
-  Menu,
-  Moon,
-  PenLine,
-  Plus,
-  Search,
-  Settings,
-  Sparkles,
-  Sun,
-  Trash2,
-  Users,
-  Wallet,
-  X,
-} from 'lucide-react';
+import { Bookmark, Boxes, CalendarDays, CheckSquare, Cpu, FileText, History, Image as ImageIcon, Layers, Loader2, Moon, PenLine, Plus, Search, Settings, Sparkles, Sun, Trash2, Users, Wallet, X } from 'lucide-react';
 import {
   SPEC_URNS,
   answerTextOf,
@@ -126,6 +103,7 @@ import { validateCustomSpecRow } from '@shiguang/core';
 import { applySpecCreationDefaults } from './utils/objectDefaults';
 import { ProgressiveSidebar, type SidebarNavItem } from './components/ProgressiveSidebar';
 import { MobileTabBar } from './components/MobileTabBar';
+import { MobileMorePage } from './components/MobileMorePage';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
 import { HomeDigestPanel } from './features/home/HomeDigestPanel';
@@ -477,7 +455,7 @@ export default function App() {
     setVisitedViews((prev) => (prev.includes(next) ? prev : [...prev, next]));
     setView(next);
   }, []);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   // 移动端键盘交互（owner 必做）：visualViewport.height 驱动 --app-height
   // （= 原高 − 键盘高），app shell 固定定位、文档滚动锁死；键盘弹起时布局自己
@@ -5833,24 +5811,13 @@ export default function App() {
         items={navItems}
         activeId={view}
         onSelect={handleNavSelect}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Clean Contextual Top Header */}
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 sm:gap-4 border-b border-line bg-surface/95 backdrop-blur-sm px-3 sm:px-6 h-12 sm:h-14 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              aria-label="打开导航菜单"
-              aria-expanded={mobileMenuOpen}
-              onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-md -ml-2 text-ink-secondary hover:bg-surface-muted hover:text-ink"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+          <div className="flex items-center gap-2.5 min-w-0">
             {selectedObject ? (
               <div className="flex items-center gap-2 text-sm min-w-0">
                 <button
@@ -6142,10 +6109,26 @@ export default function App() {
           items={navItems}
           activeId={view}
           onSelect={handleNavSelect}
-          onMore={() => setMobileMenuOpen(true)}
-          moreOpen={mobileMenuOpen}
+          onMore={() => setMobileMoreOpen(true)}
+          moreOpen={mobileMoreOpen}
         />
       </div>
+
+      {mobileMoreOpen && (
+        <MobileMorePage
+          items={navItems}
+          activeId={view}
+          onSelect={(next) => {
+            setMobileMoreOpen(false);
+            handleNavSelect(next);
+          }}
+          onClose={() => setMobileMoreOpen(false)}
+          onOpenShortcuts={() => {
+            setMobileMoreOpen(false);
+            setShortcutHelpOpen(true);
+          }}
+        />
+      )}
 
       {/* Floating metadata drawer: overlays from the right without squeezing content.
           P0-11：真焦点陷阱（打开聚焦首元素 / Tab 循环 / Esc 关闭 / 关闭归还焦点 / 背景 inert）。 */}

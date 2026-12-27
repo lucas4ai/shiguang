@@ -17,7 +17,7 @@ export interface MobileTabBarProps<T extends string> {
  * 移动端底部固定导航（< md）：首页 / 待办 / 日程 / 更多。
  * - 作为主列最后一个 shrink-0 成员，位于 composer 之下、不遮挡内容；
  * - 每个 Tab ≥ 56px 高、≥ 44px 宽，单手可点；
- * - 「更多」打开 ProgressiveSidebar 的抽屉（全量对象类型 / 检索 / 历史 / 回收站 / 设置）。
+ * - 「更多」打开移动端原生全屏「更多」页（MobileMorePage：对象类型 / 检索 / 历史 / 回收站 / 设置 / 快捷键）。
  */
 export function MobileTabBar<T extends string>({
   items,
