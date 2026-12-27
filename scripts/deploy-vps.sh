@@ -43,6 +43,25 @@ ENV_FILE=""
 RETRIES=6
 RETRY_SLEEP=3
 
+# 运行时透传到容器的环境变量（密钥不落盘、不入镜像；未设置则不传）。
+# F-07：HOST=0.0.0.0 必须带 SHIGUANG_AUTH_TOKEN，否则服务启动即退出。
+PASSTHROUGH_ENV_VARS=(
+  SHIGUANG_AUTH_TOKEN SHIGUANG_AUTH_ENABLED AI_RATE_LIMIT_PER_MIN
+  AI_CHAT_PROVIDER AI_CHAT_BASE_URL AI_CHAT_API_KEY AI_CHAT_MODEL
+  AI_CHAT_LABEL AI_CHAT_VISION AI_CHAT_TIMEOUT_MS
+  AI_VISION_PROVIDER AI_VISION_BASE_URL AI_VISION_API_KEY AI_VISION_MODEL
+  AI_VISION_API_STYLE AI_VISION_TIMEOUT_MS
+  AI_EMBEDDING_PROVIDER AI_EMBEDDING_BASE_URL AI_EMBEDDING_API_KEY
+  AI_EMBEDDING_MODEL AI_EMBEDDING_LABEL AI_EMBEDDING_DIMENSION
+  AI_EMBEDDING_DIMENSION_PARAM AI_EMBEDDING_TIMEOUT_MS
+  AI_ASR_BASE_URL AI_ASR_API_KEY AI_ASR_MODEL AI_ASR_LANGUAGE AI_ASR_TIMEOUT_MS
+  GEMINI_API_KEY GOOGLE_API_KEY AI_GEMINI_API_KEY
+  SHIGUANG_BLOB_STORE SHIGUANG_S3_ENDPOINT SHIGUANG_S3_BUCKET
+  SHIGUANG_S3_ACCESS_KEY_ID SHIGUANG_S3_SECRET_ACCESS_KEY
+  SHIGUANG_S3_REGION SHIGUANG_S3_PREFIX
+  VITE_USE_HTTP_REPO
+)
+
 usage() {
   sed -n '2,30p' "$0"
   exit 1
@@ -75,6 +94,16 @@ command -v curl     >/dev/null || die "curl 不可用"
 [[ "$SITE" != "" ]] || die "--site 不能为空"
 [[ -w "$(dirname "$CADDYFILE")" || "$(id -u)" -eq 0 ]] \
   || die "无权限写 $CADDYFILE（请用 root 或 sudo 运行）"
+
+# F-07 认证前置检查：容器固定以 HOST=0.0.0.0 启动，没有 SHIGUANG_AUTH_TOKEN 会被服务拒绝启动。
+if [[ -n "$ENV_FILE" ]]; then
+  [[ -f "$ENV_FILE" ]] || die "--env-file 不存在: $ENV_FILE"
+  grep -qE '^[[:space:]]*SHIGUANG_AUTH_TOKEN=[^[:space:]]+' "$ENV_FILE" \
+    || die "--env-file 缺少 SHIGUANG_AUTH_TOKEN（生成：openssl rand -hex 32 后写入 .env）"
+else
+  [[ -n "${SHIGUANG_AUTH_TOKEN:-}" ]] \
+    || die "缺少 SHIGUANG_AUTH_TOKEN：公网部署必须提供（生成：openssl rand -hex 32），通过 --env-file 或环境变量注入"
+fi
 
 log "站点=$SITE  tag=$TAG  data=$DATA_DIR  caddyfile=$CADDYFILE"
 
@@ -120,13 +149,26 @@ rollback() {
     prev="$(cat "$PREV_IMAGE_FILE")"
     log "  用上一版镜像 $prev 重启容器"
     docker rm -f shiguang >/dev/null 2>&1 || true
-    docker run -d --name shiguang \
-      -p "${BACKEND_HOST}:${BACKEND_PORT}:${BACKEND_PORT}" \
-      --restart unless-stopped \
-      -v "${DATA_DIR}:/data" \
-      -e SHIGUANG_DATA_DIR=/data -e HOST=0.0.0.0 -e PORT="${BACKEND_PORT}" \
-      -e APP_URL="${APP_URL}" -e NODE_ENV=production \
-      "$prev" || warn "旧容器恢复失败，请人工检查"
+    local rollback_args=(
+      -d --name shiguang
+      -p "${BACKEND_HOST}:${BACKEND_PORT}:${BACKEND_PORT}"
+      --restart unless-stopped
+      -v "${DATA_DIR}:/data"
+      -e SHIGUANG_DATA_DIR=/data -e HOST=0.0.0.0 -e PORT="${BACKEND_PORT}"
+      -e APP_URL="${APP_URL}" -e NODE_ENV=production
+    )
+    if [[ -n "$ENV_FILE" && -f "$ENV_FILE" ]]; then
+      rollback_args+=(--env-file "$ENV_FILE")
+    else
+      # 与主路径同一份透传清单（含认证 token 与 AI 密钥），回滚后功能不降级。
+      local var
+      for var in "${PASSTHROUGH_ENV_VARS[@]}"; do
+        if [[ -n "${!var:-}" ]]; then
+          rollback_args+=(-e "$var=${!var}")
+        fi
+      done
+    fi
+    docker run "${rollback_args[@]}" "$prev" || warn "旧容器恢复失败，请人工检查"
   fi
   die "部署失败并已回滚：$reason"
 }
@@ -158,22 +200,8 @@ if [[ -n "$ENV_FILE" ]]; then
   RUN_ARGS+=(--env-file "$ENV_FILE")
   log "  注入环境变量：env-file $ENV_FILE"
 else
-  # 从当前环境透传 AI_* / 持久化相关变量（未设置则不传；密钥不落镜像）
-  for var in \
-    AI_CHAT_PROVIDER AI_CHAT_BASE_URL AI_CHAT_API_KEY AI_CHAT_MODEL \
-    AI_CHAT_LABEL AI_CHAT_VISION AI_CHAT_TIMEOUT_MS \
-    AI_VISION_PROVIDER AI_VISION_BASE_URL AI_VISION_API_KEY AI_VISION_MODEL \
-    AI_VISION_API_STYLE AI_VISION_TIMEOUT_MS \
-    AI_EMBEDDING_PROVIDER AI_EMBEDDING_BASE_URL AI_EMBEDDING_API_KEY \
-    AI_EMBEDDING_MODEL AI_EMBEDDING_LABEL AI_EMBEDDING_DIMENSION \
-    AI_EMBEDDING_DIMENSION_PARAM AI_EMBEDDING_TIMEOUT_MS \
-    AI_ASR_BASE_URL AI_ASR_API_KEY AI_ASR_MODEL AI_ASR_LANGUAGE AI_ASR_TIMEOUT_MS \
-    GEMINI_API_KEY GOOGLE_API_KEY AI_GEMINI_API_KEY \
-    SHIGUANG_BLOB_STORE SHIGUANG_S3_ENDPOINT SHIGUANG_S3_BUCKET \
-    SHIGUANG_S3_ACCESS_KEY_ID SHIGUANG_S3_SECRET_ACCESS_KEY \
-    SHIGUANG_S3_REGION SHIGUANG_S3_PREFIX \
-    VITE_USE_HTTP_REPO
-  do
+  # 从当前环境透传认证 / AI_* / 持久化相关变量（未设置则不传；密钥不落镜像）
+  for var in "${PASSTHROUGH_ENV_VARS[@]}"; do
     if [[ -n "${!var:-}" ]]; then
       RUN_ARGS+=(-e "$var=${!var}")
     fi
@@ -253,8 +281,10 @@ cat <<EOF
 ---------------------------------------------------------------
 验证步骤：
   1. 外部访问：      curl -sI https://$SITE/        → 期望 HTTP/2 200
-  2. 健康接口：      curl -s  https://$SITE/api/repo/health → 200 + JSON
-  3. 页面加载：      浏览器打开 https://$SITE/     → 首页 composer 正常渲染
+  2. 健康接口：      curl -s  https://$SITE/api/repo/health → 200 + JSON（匿名只返回计数）
+  2b. 认证验证：     curl -s https://$SITE/api/repo/objects → 401 unauthorized；
+                     带 -H "Authorization: Bearer \$SHIGUANG_AUTH_TOKEN" → 200
+  3. 页面加载：      浏览器打开 https://$SITE/     → 显示访问令牌登录卡片，输入 token 后首页 composer 正常渲染
   4. 视觉上传：      在首页以「视觉」作用域上传图片  → 生成视觉对象（走 AI_VISION_*）
   5. 对话输入：      输入问题 → 结果条返回（走 AI_CHAT_*）
   6. 数据落盘：      ls $DATA_DIR                   → objects.json 等集合文件存在

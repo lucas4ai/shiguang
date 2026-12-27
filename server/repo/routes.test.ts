@@ -432,7 +432,15 @@ test('export / import round-trip across two servers; reset wipes the dataset', a
     const hits = await call(target.base, 'GET', `/api/repo/query?term=${encodeURIComponent('导出对象')}`);
     assert.deepEqual(hits.data.map((r: { object_id: string }) => r.object_id), ['obj_exp']);
 
-    const reset = await call(source.base, 'POST', '/api/repo/reset');
+    const resetMissing = await call(source.base, 'POST', '/api/repo/reset');
+    assert.equal(resetMissing.status, 400);
+    assert.equal(resetMissing.data.code, 'invalid_request');
+    const resetWrong = await call(source.base, 'POST', '/api/repo/reset', { confirm: 'yes' });
+    assert.equal(resetWrong.status, 400);
+    // 未确认时数据必须原样保留
+    assert.equal((await call(source.base, 'GET', '/api/repo/objects/obj_exp')).status, 200);
+
+    const reset = await call(source.base, 'POST', '/api/repo/reset', { confirm: 'RESET' });
     assert.equal(reset.status, 200);
     assert.deepEqual((await call(source.base, 'GET', '/api/repo/objects?include_deleted=1')).data, []);
     assert.deepEqual((await call(source.base, 'GET', '/api/repo/meta/seeded_v1')).data, { value: null });

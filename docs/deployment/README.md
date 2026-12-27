@@ -40,9 +40,16 @@
 docker build -t shiguang:local .
 docker run -d --name sg-test -p 127.0.0.1:3100:3000 \
   -e SHIGUANG_DATA_DIR=/data -e HOST=0.0.0.0 -e PORT=3000 \
+  -e SHIGUANG_AUTH_TOKEN="$(openssl rand -hex 32)" \
   -v "$HOME/.shiguang-docker-test":/data shiguang:local
+# 匿名健康探测只返回存活/计数（不含 data_dir / blob_store 等敏感字段）
 curl -s http://127.0.0.1:3100/api/repo/health
+# 无 token 访问数据面应为 401 unauthorized
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3100/api/repo/objects
 ```
+
+> 注意：`HOST=0.0.0.0`（非回环）时 `SHIGUANG_AUTH_TOKEN` 必填，缺失会直接
+> 拒绝启动；仅本机 `127.0.0.1` / `localhost` / `::1` 可无 token 运行（见 §4.1）。
 
 ## 2. GitHub Actions（路径 A）
 
@@ -66,12 +73,18 @@ VPS 前置：Ubuntu、Docker 27+、Caddy（`/etc/caddy/Caddyfile` 已有
 
 ```bash
 # 在 VPS 上（root 或可写 /etc/caddy 的账户）：
+# SHIGUANG_AUTH_TOKEN 用 openssl rand -hex 32 生成，只存部署环境 / --env-file
 AI_CHAT_API_KEY=sk-xxx \
 AI_VISION_API_KEY=sk-yyy \
+SHIGUANG_AUTH_TOKEN="$(openssl rand -hex 32)" \
 ./scripts/deploy-vps.sh \
   --repo https://github.com/lucas4ai/shiguang.git \
   --tag latest \
   --site shiguang.liferecords.top
+
+# 或使用 .env 文件（推荐；token 与 AI 密钥都不进仓库/镜像）：
+# ./scripts/deploy-vps.sh --image ghcr.io/lucas4ai/shiguang:latest \
+#   --site shiguang.liferecords.top --env-file /opt/shiguang/.env
 ```
 
 脚本执行序列：
@@ -81,7 +94,8 @@ AI_VISION_API_KEY=sk-yyy \
 3. **起容器**：`docker run -d --name shiguang -p 127.0.0.1:3000:3000
    --restart unless-stopped -v /opt/shiguang/data:/data -e SHIGUANG_DATA_DIR=/data
    -e HOST=0.0.0.0 -e PORT=3000 -e APP_URL=https://shiguang.liferecords.top
-   shiguang:<tag>`；AI 密钥从部署环境透传或用 `--env-file` 注入（不落盘、不入库）。
+   shiguang:<tag>`；AI 密钥与 `SHIGUANG_AUTH_TOKEN` 从部署环境透传或用
+   `--env-file` 注入（不落盘、不入库）。脚本在启动前强制检查 token，缺失直接退出。
 4. **Caddy**：备份 `/etc/caddy/Caddyfile` 后，用标记段幂等写入站点块：
    `tls certs-liferecords` + `request_body max_size 0`（大体积上传不限体）+
    `reverse_proxy 127.0.0.1:3000`，然后 `caddy reload`。
@@ -93,7 +107,8 @@ AI_VISION_API_KEY=sk-yyy \
 - 重复执行：标记段原位替换站点块，容器/镜像按 `--tag` 重建，数据目录不动。
 - 回滚：部署前自动记录上一版镜像到 `/opt/shiguang/.prev-image`，Caddyfile
   每次留 `Caddyfile.bak.<timestamp>` 备份；健康检查失败时脚本自动用旧镜像重启
-  容器并还原 Caddy 配置。手动回滚即重新执行上一版 `--tag` 的脚本。
+  容器并还原 Caddy 配置（回滚容器复用同一份 env 透传清单，含认证 token 与 AI 密钥）。
+  手动回滚即重新执行上一版 `--tag` 的脚本。
 
 用既有镜像部署（路径 A 拉取 GHCR / artifact 加载后）：
 
@@ -110,6 +125,9 @@ AI_VISION_API_KEY=sk-yyy \
 | `PORT` | 否 | 服务端口，默认 3000（容器内） |
 | `HOST` | 否 | 容器内固定 `0.0.0.0`（脚本已注入），本地默认 127.0.0.1 |
 | `NODE_ENV` | 否 | 生产设为 `production`（避免 dev 模式拉起 vite） |
+| `SHIGUANG_AUTH_TOKEN` | **非回环必填** | 访问令牌（`openssl rand -hex 32`）。`HOST` 非回环且缺失 → 服务拒绝启动；回环默认无需 token |
+| `SHIGUANG_AUTH_ENABLED` | 否 | 仅回环可设 `false` 显式关闭认证；非回环 + `false` 启动即拒绝 |
+| `AI_RATE_LIMIT_PER_MIN` | 否 | `/api/ai/triage\|agent\|embed\|transcribe` 每设备/IP 每分钟限流次数，默认 10；超限 429 `rate_limited` |
 | `APP_URL` | 建议 | 对外地址 `https://shiguang.liferecords.top`，同时加入 Origin 白名单（跨域放行） |
 | `SHIGUANG_DATA_DIR` | 建议 | 容器内 `/data`，对应宿主卷 `/opt/shiguang/data` |
 | `AI_CHAT_PROVIDER` / `AI_CHAT_BASE_URL` / `AI_CHAT_API_KEY` / `AI_CHAT_MODEL` | 对话必填 | OpenAI 兼容聊天网关（默认 `openai_compatible`） |
@@ -121,11 +139,63 @@ AI_VISION_API_KEY=sk-yyy \
 
 完整变量说明见仓库根目录 `.env.example`。
 
+### 4.1 认证配置（F-07 最小认证）
+
+公网部署必须完成以下三步；纯本机 `127.0.0.1` 使用可跳过（行为与历史版本一致）。
+
+1. **生成令牌**（仅存部署环境，不入仓库 / 镜像 / 聊天记录）：
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+2. **注入 `.env` 或 `--env-file`**（容器内 `HOST=0.0.0.0`，无 token 启动即退出）：
+
+   ```dotenv
+   # /opt/shiguang/.env（chmod 600）
+   SHIGUANG_AUTH_TOKEN=<上面生成的 64 位十六进制串>
+   # 可选：AI 限流阈值（默认 10 次/分钟/设备或 IP）
+   AI_RATE_LIMIT_PER_MIN=10
+   ```
+
+   启动日志会打印 `Shiguang auth: bearer token required; AI rate limit 10/min`
+   （绝不打印 token 本身）。非回环地址下如果 `SHIGUANG_AUTH_TOKEN` 为空或
+   `SHIGUANG_AUTH_ENABLED=false`，进程打印明确原因并以退出码 1 拒绝启动。
+
+3. **浏览器首次登录**：打开 `https://shiguang.liferecords.top/` → 出现
+   「拾光 · 需要访问令牌」卡片 → 粘贴 `SHIGUANG_AUTH_TOKEN` → 进入应用。
+   令牌保存在当前浏览器的 `localStorage["shiguang_auth_token"]`，之后所有
+   `/api/*` 请求自动附带 `Authorization: Bearer <token>`；任何请求返回 401
+   时会清除本地 token 并重新弹出登录卡片。更换令牌只需更新 `.env` 并重启容器，
+   再用新令牌重新登录一次。
+
+认证行为要点：
+
+- **保护范围**：`/api/repo/*`、`/api/ai/*`、`/api/doc/*`、`/api/clip/*` 全部要求
+  `Authorization: Bearer <SHIGUANG_AUTH_TOKEN>`（或 `X-Shiguang-Token` 头）；缺失/错误
+  → 401 `{ error, code: "unauthorized" }`。文档预览 / 原始附件这类浏览器直接导航的
+  只读 GET 也接受 `?token=` 查询参数。
+- **匿名白名单**：仅 `GET /api/health`（只返回 `{ ok: true }`）与
+  `GET /api/repo/health`（只返回集合计数 / 派生状态，不暴露 `data_dir` 与 `blob_store`），
+  供 Docker `HEALTHCHECK` 与部署探针使用；静态资源不受影响。
+- **Origin 白名单保留为第二道**：跨站浏览器请求仍先被 403 `forbidden` 拒绝。
+- **重置二次确认**：`POST /api/repo/reset` 必须带 JSON body `{ "confirm": "RESET" }`，
+  否则 400 `invalid_request` 且数据不变。
+- **AI 限流**：`/api/ai/triage|agent|embed|transcribe`（含 `/transcribe/stream`）按
+  来源 IP（可叠加 `X-Device-Id`）滑动窗口计数，默认 10 次/分钟，
+  `AI_RATE_LIMIT_PER_MIN` 可调；超限返回 429 `{ code: "rate_limited", details: { retry_after, limit, window_ms } }`
+  + `Retry-After` 响应头。
+- **安全提醒**：`SHIGUANG_AUTH_TOKEN` 是全部个人数据的全权凭证，请始终通过 HTTPS
+  访问，不要把 token 写进共享脚本或提交到 git；当前为单用户单 token，多用户/会话管理仍在
+  ADR-008 Phase 2。
+
 ## 5. 部署后验证
 
 1. `curl -sI https://shiguang.liferecords.top/` → HTTP/2 200
-2. `curl -s https://shiguang.liferecords.top/api/repo/health` → 200 + JSON
-3. 浏览器打开域名 → 首页 composer 正常渲染（静态资源经 Caddy 反代）
+2. `curl -s https://shiguang.liferecords.top/api/repo/health` → 200 + JSON（匿名仅计数）
+2. `curl -s -o /dev/null -w '%{http_code}\n' https://shiguang.liferecords.top/api/repo/objects` → `401`
+   （带 `-H "Authorization: Bearer $SHIGUANG_AUTH_TOKEN"` → `200 []`）
+3. 浏览器打开域名 → 出现访问令牌登录卡片，输入 token 后首页 composer 正常渲染（静态资源经 Caddy 反代）
 4. 视觉作用域上传图片 → 生成视觉对象（走 `AI_VISION_*`）
 5. 对话输入 → 结果条返回（走 `AI_CHAT_*`）
 6. `ls /opt/shiguang/data` → `objects.json` 等集合文件落盘
@@ -140,5 +210,10 @@ AI_VISION_API_KEY=sk-yyy \
   `certs-liferecords`（泛化块已含 `*.liferecords.top`）。
 - **回滚**：镜像按 tag 保留，`/opt/shiguang/.prev-image` 记录上一版；Caddyfile
   备份在 `/etc/caddy/Caddyfile.bak.*`。回滚 = 用上一版 tag 重跑脚本。
-- **多实例/认证/离线同步**：ADR-008 阶段 1 为单实例单用户，未含认证层，
-  不要将 3000 端口直接暴露公网（仅回环 + Caddy 反代）。
+- **多用户/离线同步**：阶段 1 为单实例单用户 + 单 token 最小认证（F-07）；
+  多用户、会话过期、审计仍在 ADR-008 Phase 2。容器仍只监听 `127.0.0.1` 由
+  Caddy 反代，不要把 3000 端口直接暴露公网。
+- **数据驻留与隐私**：公网部署后个人数据驻留在 VPS `/opt/shiguang/data`
+  （建议 `chmod 700` 目录、`600` 文件，并配置每日 cron 备份保留 ≥7 份）；
+  AI 请求内容会经服务端转发到上游模型网关；浏览器只持有 `SHIGUANG_AUTH_TOKEN`
+  这一把全权凭证。

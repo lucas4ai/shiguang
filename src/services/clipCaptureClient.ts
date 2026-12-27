@@ -8,6 +8,8 @@
  * - 请求失败（400 / 5xx / 网络断）：抛出 Error（调用方决定静默降级）。
  */
 
+import { authFetch } from './authToken';
+
 export interface ClipCaptureSuccess {
   ok: true;
   url: string;
@@ -64,7 +66,7 @@ export async function captureClip(
   const doFetch = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? 20_000;
   try {
-    const response = await doFetch('/api/clip/capture', {
+    const response = await authFetch('/api/clip/capture', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -72,7 +74,7 @@ export async function captureClip(
         ...(options.saveArchive === false ? { save_archive: false } : {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
-    });
+    }, doFetch);
     const data = (await response.json()) as
       | ClipCaptureResponse
       | { error: string; code: string; details?: { reason?: string } };
@@ -161,12 +163,12 @@ export async function fetchPageForAgent(
   const doFetch = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? 25_000;
   try {
-    const response = await doFetch('/api/ai/fetch-page', {
+    const response = await authFetch('/api/ai/fetch-page', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url, expected_text: expectedText }),
       signal: AbortSignal.timeout(timeoutMs),
-    });
+    }, doFetch);
     const data = (await response.json()) as
       | FetchPageResult
       | { error: string; code: string; details?: { reason?: string } };

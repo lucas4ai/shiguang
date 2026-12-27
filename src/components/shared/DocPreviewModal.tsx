@@ -13,6 +13,7 @@ import { useId, useRef } from 'react';
 import { Download, ExternalLink, Maximize2, X } from 'lucide-react';
 import type { BlobRecord } from '@shiguang/core';
 import { docPreviewUrl } from '../../services/docParseClient';
+import { withAuthTokenQuery } from '../../services/authToken';
 import { useFocusTrap } from './useFocusTrap';
 
 export interface DocPreviewModalProps {
@@ -27,8 +28,9 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
   const url = docPreviewUrl(blob.blob_id);
   // Prefer inline data_url for small/existing blobs; fall back to the raw
   // blob route (ADR-017 / F-03) when only metadata is present.
-  const downloadUrl =
-    blob.data_url || `/api/repo/blobs/${encodeURIComponent(blob.blob_id)}/raw`;
+  const downloadUrl = withAuthTokenQuery(
+    blob.data_url || `/api/repo/blobs/${encodeURIComponent(blob.blob_id)}/raw`
+  );
   const downloadName = blob.filename || '原始文件';
 
   // P0-11：打开聚焦工具栏首元素、Tab 循环、Esc 关闭、关闭归还焦点、背景 inert。

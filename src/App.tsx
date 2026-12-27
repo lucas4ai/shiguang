@@ -169,6 +169,8 @@ import { inferTimeOfDayAnnotation } from './utils/timeOfDayAnnotation';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
 import { getExtractedText } from './services/docParseClient';
 import { fetchVisionAvailable } from './services/aiClient';
+import { authFetch, isUnauthorizedError, onUnauthorized, setAuthToken } from './services/authToken';
+import { LoginGate } from './features/auth/LoginGate';
 import {
   buildAnswerCardState,
   collectAnswerAllowedIds,
@@ -484,6 +486,8 @@ export default function App() {
   });
 
   const [loading, setLoading] = useState(true);
+  // F-07：服务端启用 token 认证时，401 后切到最小登录卡片。
+  const [authRequired, setAuthRequired] = useState(false);
   const [objects, setObjects] = useState<ShiguangObject[]>([]);
   const [deletedObjects, setDeletedObjects] = useState<ShiguangObject[]>([]);
   const [blobs, setBlobs] = useState<BlobRecord[]>([]);
@@ -1000,10 +1004,13 @@ export default function App() {
     return registered;
   }, []);
 
+  useEffect(() => onUnauthorized(() => setAuthRequired(true)), []);
+
   useEffect(() => {
     let active = true;
     (async () => {
-      await repository.ensureSeeded();
+      try {
+        await repository.ensureSeeded();
       await syncCustomSpecsFromRepo();
       const [
         savedAI,
@@ -1058,6 +1065,17 @@ export default function App() {
       if (active) setLoading(false);
       // 交给下方启动自动结算的 effect（handler 声明在它之后，不在这里直跑）。
       if (active) setDailySweepBootReady(true);
+      } catch (err) {
+        if (!active) return;
+        if (isUnauthorizedError(err)) {
+          // F-07：401 → 清除 token 并显示登录卡片（订阅者也会同步置位）。
+          setAuthRequired(true);
+          setLoading(false);
+          return;
+        }
+        console.error('[boot] 启动加载失败：', err);
+        setLoading(false);
+      }
     })();
     return () => {
       active = false;
@@ -1768,7 +1786,7 @@ export default function App() {
         };
         // AI 调试日志（ADR-008）：只记路径与体量，不重复存大段上下文。
         options?.debugRecorder?.noteRequest('/api/ai/triage', requestBody, requestStartedMs);
-        const resp = await fetch('/api/ai/triage', {
+        const resp = await authFetch('/api/ai/triage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(requestBody),
@@ -2928,7 +2946,7 @@ export default function App() {
     try {
       const requestStartedMs = Date.now();
       debugRecorder?.noteRequest('/api/ai/agent', requestBody, requestStartedMs);
-      const resp = await fetch('/api/ai/agent', {
+      const resp = await authFetch('/api/ai/agent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
@@ -3239,7 +3257,7 @@ export default function App() {
       };
       const requestStartedMs = Date.now();
       debugRecorder?.noteRequest('/api/ai/agent', roundBody, requestStartedMs);
-      const resp = await fetch('/api/ai/agent', {
+      const resp = await authFetch('/api/ai/agent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(roundBody),
@@ -3621,7 +3639,7 @@ export default function App() {
       createObject: (specUrn, payload, tags, rawEntryIds) =>
         createScopedObject(specUrn, payload, tags, rawEntryIds, undo),
       triage: async (hintText) => {
-        const resp = await fetch('/api/ai/triage', {
+        const resp = await authFetch('/api/ai/triage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: hintText, modality: 'text', settings: aiSettings }),
@@ -5722,6 +5740,19 @@ export default function App() {
       </div>
     );
     };
+
+  if (authRequired) {
+    return (
+      <LoginGate
+        onLogin={(token) => {
+          setAuthToken(token);
+          setAuthRequired(false);
+          setLoading(true);
+          window.location.reload();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="h-screen bg-canvas text-ink flex overflow-hidden">

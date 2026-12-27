@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import type { ApiErrorCode } from '../ai/app';
+import type { AuthRequest } from '../ai/auth';
 import type { ServerRepository } from './engine';
 import {
   parseBlobDataUrl,
@@ -13,13 +14,14 @@ import {
 /**
  * `/api/repo/*` — data-plane HTTP API over the server-side repository (ADR-008).
  *
- * Trust model (Phase 1): single user, local deployment. There is no token /
- * login; protection relies on (a) the server binding `127.0.0.1` by default
- * (`HOST` overrides) and (b) the global Origin allowlist in `server/ai/app.ts`
- * rejecting cross-site browser requests before any route runs. Anyone who can
- * reach the port and talk HTTP without an `Origin` header (curl, local
- * processes) is trusted by design — do not expose `HOST=0.0.0.0` to untrusted
- * networks until Phase 2 auth lands.
+ * Trust model: single user. Loopback deployments (`HOST=127.0.0.1` without
+ * `SHIGUANG_AUTH_TOKEN`) keep the legacy no-token behavior and rely on the
+ * loopback bind + the global Origin allowlist in `server/ai/app.ts`.
+ * Non-loopback deployments are forced to configure `SHIGUANG_AUTH_TOKEN` and
+ * every `/api/*` request must present it as `Authorization: Bearer <token>`
+ * (see `server/ai/auth.ts`; 401 `unauthorized`); only `GET /api/health` and
+ * `GET /api/repo/health` are anonymously readable in a redacted shape.
+ * `POST /reset` additionally requires `{ confirm: "RESET" }`.
  *
  * Every handler returns the bare domain entity / array (or `{ ok: true }` for
  * writes); errors use the unified `{ error, code, details? }` contract.
@@ -328,8 +330,22 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
 
   // ---- health / introspection ----
 
-  router.get('/health', (_req: Request, res: Response) => {
+  router.get('/health', (req: Request, res: Response) => {
     const stats = repo().stats();
+    const auth = (req as AuthRequest).auth;
+    if (auth?.required && !auth.authenticated) {
+      // 匿名运维探测（Docker HEALTHCHECK / 部署探针）：只暴露计数与派生状态，
+      // 不暴露 data_dir 路径与 blob_store 端点/桶名等敏感字段。
+      res.json({
+        ok: true,
+        backend: stats.backend,
+        collections: stats.collections,
+        derived_consistent: stats.derived_consistent,
+        drift_repaired_count: stats.drift_repaired_count,
+        rebuilding: stats.rebuilding,
+      });
+      return;
+    }
     res.json({ ok: true, ...stats });
   });
 
@@ -1113,7 +1129,21 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
 
   router.post(
     '/reset',
-    wrap(async (_req, res) => {
+    wrap(async (req, res) => {
+      // F-07 二次确认：必须显式传 { confirm: "RESET" }，避免误触发清库。
+      const body = req.body;
+      const confirm =
+        isPlainObject(body) && typeof body.confirm === 'string' ? body.confirm.trim() : '';
+      if (confirm !== 'RESET') {
+        sendApiError(
+          res,
+          400,
+          '重置需要二次确认：请在请求体传 { "confirm": "RESET" }。',
+          'invalid_request',
+          { required: { confirm: 'RESET' } }
+        );
+        return;
+      }
       await repo().resetAll();
       ok(res);
     })

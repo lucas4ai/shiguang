@@ -63,7 +63,7 @@ ADR-008 的落盘方案把二进制以 base64 `data_url` 内嵌在 `blobs.json` 
 
 - 凭证只活在服务端 env（`SHIGUANG_S3_*`）；启动日志只打 `blob_store: s3 (endpoint=…, bucket=…, prefix=…)`，无密钥。
 - 前端无对象存储 URL：二进制经服务端代理（`/blobs/:id` JSON 回填或 `/blobs/:id/raw` 流式），`X-Blob-Source` header 标明来源（`local|blob_store`）便于运维观测。
-- Origin 白名单沿用 ADR-005（`/api/repo/*` 同源）。
+- Origin 白名单沿用 ADR-005（`/api/repo/*` 同源）；F-07 最小认证落地后 `/api/repo/blobs/*` 同样要求 `Authorization: Bearer`，仅 `GET /api/repo/blobs/:id/raw` 额外接受 `?token=` 供浏览器直接下载/预览导航。
 
 ## 6. 迁移：`scripts/blob-migrate.mjs`（`pnpm blob:migrate`）
 

@@ -1,4 +1,5 @@
 import type { EmbeddingProviderId, EmbeddingSettings } from '@shiguang/core';
+import { authFetch } from './authToken';
 
 /**
  * Browser-side client for the server AI gateway.
@@ -63,7 +64,7 @@ export interface EmbedResponse {
 }
 
 export async function fetchAIProviders(): Promise<AIEngineDescription> {
-  const response = await fetch('/api/ai/providers');
+  const response = await authFetch('/api/ai/providers');
   if (!response.ok) {
     throw new Error(`读取 AI 引擎状态失败：HTTP ${response.status}`);
   }
@@ -84,7 +85,7 @@ export async function embedTexts(
   texts: string[],
   settings?: Partial<EmbeddingSettings> | null
 ): Promise<EmbedResponse> {
-  const response = await fetch('/api/ai/embed', {
+  const response = await authFetch('/api/ai/embed', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ texts, settings: settings ?? undefined }),
@@ -140,7 +141,7 @@ export async function transcribeAudio(
   if (options?.model?.trim()) form.append('model', options.model.trim());
   if (options?.language?.trim()) form.append('language', options.language.trim());
 
-  const response = await fetch('/api/ai/transcribe', { method: 'POST', body: form });
+  const response = await authFetch('/api/ai/transcribe', { method: 'POST', body: form });
   const data = (await response.json().catch(() => null)) as
     | (Partial<TranscribeResponse> & { error?: string })
     | null;
@@ -174,7 +175,7 @@ export async function streamTranscribeAudio(
   if (options?.model?.trim()) form.append('model', options.model.trim());
   if (options?.language?.trim()) form.append('language', options.language.trim());
 
-  const response = await fetch('/api/ai/transcribe/stream', {
+  const response = await authFetch('/api/ai/transcribe/stream', {
     method: 'POST',
     body: form,
     signal: options?.signal,
@@ -316,7 +317,7 @@ export async function distillPreferences(
 ): Promise<DistillPreferencesResponse> {
   let response: Response;
   try {
-    response = await fetch('/api/ai/preferences/distill', {
+    response = await authFetch('/api/ai/preferences/distill', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ feedback_logs: feedbackLogs, settings: options?.settings ?? undefined }),
