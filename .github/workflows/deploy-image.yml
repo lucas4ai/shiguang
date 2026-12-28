@@ -5,9 +5,8 @@
 # GHCR (ghcr.io/lucas4ai/shiguang). The VPS then pulls the image
 # (`docker pull ghcr.io/lucas4ai/shiguang:latest`) — see docs/deployment/README.md.
 #
-# FALLBACK PATH: if this repository does not have GHCR package-write
-# permission (`packages: write` below), the `push-ghcr` job fails. That is
-# expected — in that case use the `image-artifact` job's tarball:
+# FALLBACK PATH: if GHCR package-write permission is unavailable
+# (`packages: write` below) or the push job fails, use the build job's tarball:
 #   1. download the `shiguang-image.tar` artifact from this run,
 #   2. scp it to the VPS, `docker load -i shiguang-image.tar`,
 #   3. run scripts/deploy-vps.sh (it detects a local image when no git
@@ -77,6 +76,11 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      # 必须先 checkout：build-push-action 的 context 是工作区，job 间不共享文件，
+      # 缺仓库文件会导致 `open Dockerfile: no such file or directory`（原失败根因）。
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Login to GHCR
         uses: docker/login-action@v3
         with:
