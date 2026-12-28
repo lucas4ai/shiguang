@@ -252,7 +252,6 @@ import {
   type DueReminderToastPayload,
 } from './utils/dueReminders';
 import { createReminderTicker } from './utils/reminderTicker';
-import { TYPE_SCALE } from './utils/typography';
 
 type BuiltinObjectView =
   | 'todo'
@@ -5445,10 +5444,15 @@ export default function App() {
       return (
         <div className="space-y-3 sm:space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 sm:items-end sm:gap-3">
-            {/* 信息密度 v2：无可见说明行（文案保留在 title tooltip）。 */}
-            <h2 className={`${TYPE_SCALE.pageTitle} text-ink`} title="按 Schema 展示全部字段，支持创建、编辑、软删除与检索索引同步。">
-              全部对象
-            </h2>
+            {/* R7：对象名归侧边栏，页面内只留一行图标 + 计数（统一 objectCountText）。 */}
+            <header data-page-header data-chrome aria-label="全部对象" className="flex min-w-0 flex-1 items-center gap-2">
+              <Layers className="h-[18px] w-[18px] text-accent shrink-0" aria-hidden="true" />
+              <span data-page-count className="text-meta leading-4 tabular-nums text-ink-muted whitespace-nowrap">
+                {filteredObjects.length === objects.length
+                  ? `共 ${objects.length} 条`
+                  : `共 ${filteredObjects.length} / ${objects.length} 条`}
+              </span>
+            </header>
             <button
               type="button"
               onClick={() =>
@@ -5805,7 +5809,6 @@ export default function App() {
                         objects={objects}
                         relations={relations}
                         onSelect={(o) => openObjectById(o.object_id)}
-                        onOpenDayItems={(o) => openObjectById(o.object_id)}
                       />
                     </div>
                   </KeepAlivePane>

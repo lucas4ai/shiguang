@@ -251,7 +251,6 @@ function buildContactColumns(
     {
       key: 'birthday',
       label: '生日 / 纪念日',
-      secondary: true,
       render: (obj) => {
         const next = nextByObject.get(obj.object_id) ?? null;
         const birthday = textOf(obj, 'birthday');

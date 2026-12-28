@@ -1,0 +1,575 @@
+{
+  "allMetrics": {
+    "todo-light": {
+      "shell": [
+        96,
+        24,
+        1312,
+        549
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        479
+      ],
+      "font": true,
+      "count": "共 7 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "note-light": {
+      "shell": [
+        96,
+        24,
+        1312,
+        370
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        300
+      ],
+      "font": true,
+      "count": "共 7 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "media-light": {
+      "shell": [
+        96,
+        24,
+        1312,
+        316
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        246
+      ],
+      "font": true,
+      "count": "共 2 条",
+      "tableOverflow": null
+    },
+    "idea-light": {
+      "shell": [
+        96,
+        24,
+        1312,
+        142
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        72
+      ],
+      "font": true,
+      "count": "共 1 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "task-light": {
+      "shell": [
+        96,
+        24,
+        1312,
+        142
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        72
+      ],
+      "font": true,
+      "count": "共 1 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "clip-light": {
+      "shell": [
+        96,
+        24,
+        1312,
+        180
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        110
+      ],
+      "font": true,
+      "count": "共 2 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "bill-light": {
+      "shell": [
+        96,
+        24,
+        1312,
+        246
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        176
+      ],
+      "font": true,
+      "count": "共 2 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "event-light": {
+      "shell": [
+        96,
+        24,
+        1312,
+        100
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        30
+      ],
+      "font": true,
+      "count": "共 5 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "contact-light": {
+      "shell": [
+        96,
+        24,
+        1312,
+        180
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        110
+      ],
+      "font": true,
+      "count": "共 2 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "todo-dark": {
+      "shell": [
+        96,
+        24,
+        1312,
+        549
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        479
+      ],
+      "font": true,
+      "count": "共 7 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "note-dark": {
+      "shell": [
+        96,
+        24,
+        1312,
+        370
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        300
+      ],
+      "font": true,
+      "count": "共 7 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "media-dark": {
+      "shell": [
+        96,
+        24,
+        1312,
+        316
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        246
+      ],
+      "font": true,
+      "count": "共 2 条",
+      "tableOverflow": null
+    },
+    "idea-dark": {
+      "shell": [
+        96,
+        24,
+        1312,
+        142
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        72
+      ],
+      "font": true,
+      "count": "共 1 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "task-dark": {
+      "shell": [
+        96,
+        24,
+        1312,
+        142
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        72
+      ],
+      "font": true,
+      "count": "共 1 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "clip-dark": {
+      "shell": [
+        96,
+        24,
+        1312,
+        180
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        110
+      ],
+      "font": true,
+      "count": "共 2 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "bill-dark": {
+      "shell": [
+        96,
+        24,
+        1312,
+        246
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        176
+      ],
+      "font": true,
+      "count": "共 2 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "event-dark": {
+      "shell": [
+        96,
+        24,
+        1312,
+        100
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        30
+      ],
+      "font": true,
+      "count": "共 5 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    },
+    "contact-dark": {
+      "shell": [
+        96,
+        24,
+        1312,
+        180
+      ],
+      "header": [
+        96,
+        24,
+        1312,
+        18
+      ],
+      "toolbar": [
+        96,
+        54,
+        1312,
+        28
+      ],
+      "content": [
+        96,
+        94,
+        1312,
+        110
+      ],
+      "font": true,
+      "count": "共 2 条",
+      "tableOverflow": {
+        "tableW": 1310,
+        "wrapW": 1312
+      }
+    }
+  },
+  "consoleErrors": []
+}

@@ -133,8 +133,6 @@ export interface GlobalCalendarViewProps {
   relations?: ObjectRelation[];
   /** 点击图例里的条目标题 / 日历事件条 → 直达对象详情。 */
   onSelect: (obj: ShiguangObject) => void;
-  /** 「查看当日全部」弹层里点击条目 → 直达对象详情（缺省回退 onSelect）。 */
-  onOpenDayItems?: (obj: ShiguangObject) => void;
 }
 
 /** 图例 hover/focus 面板里的一条条目（对象 + 当前月/周范围内的具体条目）。 */

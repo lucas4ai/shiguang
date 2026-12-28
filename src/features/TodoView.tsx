@@ -456,6 +456,7 @@ export function TodoView({
 
     if (grouped) {
       const groups = buildTodoGroups(searched, new Date());
+      const firstGroupKey = groups.find((g) => g.items.length > 0)?.key;
       return (
         <div key={transitionKey} className="space-y-2">
           {mobileTodoCards}
@@ -473,6 +474,8 @@ export function TodoView({
               >
                 <ObjectTable
                   name={`todo-${group.key}`}
+                  configStorageKey="shiguang_columns_todo"
+                  configurable={group.key === firstGroupKey}
                   columns={todoColumns}
                   rows={group.items}
                   rowKey={(obj) => obj.object_id}
@@ -491,6 +494,7 @@ export function TodoView({
         {mobileTodoCards}
         <ObjectTable
           name="todo-filtered"
+          configStorageKey="shiguang_columns_todo"
           columns={todoColumns}
           rows={searched}
           rowKey={(obj) => obj.object_id}

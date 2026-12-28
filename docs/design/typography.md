@@ -109,3 +109,16 @@ Inter 负责拉丁/数字、Microsoft YaHei UI 负责中文，同字号下不再
 
 > 改前为 R3/R5 线上/本地实测截图（Inter 未自托管，Windows 回退 Segoe UI + YaHei，审计/日历时间使用 mono）；
 > 改后为 R6 自托管字体版本（含 R5 第五轮控件统一后的页面对照）。
+
+
+## 6. R7 对象页一致性（2026-12-28）
+
+R7 只复用既有 token，**未新增字号/字重/字体**：
+- 对象页 Row1：专属 icon 18px + 计数 `text-meta leading-4 tabular-nums`（12/16）；对象名不在页面内渲染（归侧栏）。
+- Row2 控件：`ViewSwitcher` / `ListTools` 触发 / `FilterSelect` / 新建按钮统一 `text-meta leading-4 font-medium`（12/16）+ `h-11 sm:h-7`。
+- 表格：表头 `text-meta font-semibold text-ink-muted`（12/16），单元格 `text-body leading-5`（13/20）；
+  数值列 `tabular-nums`；长文本 `truncate` + hover `title`；次要列默认隐藏（字段配置可开启）。
+- 标签/状态/chip：`text-meta leading-4`；checkbox 可见方框 12px 与 13px 正文同量级。
+- 日历图例：icon-only + 面板 `text-meta leading-4 tabular-nums`；与事件条共用 `specCalendarVisual` 的对象色。
+- 回归：`src/utils/typography.test.ts` 继续断言自托管 Inter、`tabular-nums` 不改字体族与 `.sg-calendar` 上下文；
+  实机 `metrics.json` 记录每页 `font: true`（`document.fonts.check('13px Inter')` 为真）。

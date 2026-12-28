@@ -439,11 +439,11 @@ export function ObjectTable<T extends ShiguangObject>({
 
   return (
     <div
-      className="hidden min-w-0 overflow-hidden rounded-lg border border-line bg-surface md:block"
+      className="relative hidden min-w-0 overflow-hidden rounded-lg border border-line bg-surface md:block"
       data-object-table={name}
     >
       {configurable && (
-        <div className="flex h-9 items-center justify-end border-b border-line bg-surface-muted/30 px-2">
+        <div className="absolute right-2 top-1 z-10">
           <ColumnConfigButton
             columns={columns}
             prefs={prefs}
@@ -463,13 +463,15 @@ export function ObjectTable<T extends ShiguangObject>({
           </colgroup>
           <thead>
             <tr className="border-b border-line bg-surface-muted/60">
-              {safeColumns.map((col) => (
+              {safeColumns.map((col, idx) => (
                 <th
                   key={columnKey(col)}
                   scope="col"
                   title={col.ariaLabel ?? col.label}
                   className={`whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted ${
                     col.align === 'right' ? 'text-right' : ''
+                  } ${
+                    configurable && idx === safeColumns.length - 1 ? 'pr-[4.75rem]' : ''
                   }`}
                 >
                   {col.label}

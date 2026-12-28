@@ -373,6 +373,9 @@ const unregister = registerScopeActionHandler(
 
 ### 10.1 对象列表 = 表格（默认/主要形态；卡片作为可选视图按对象判断）
 
+> **R7 修订（owner Item 49+51）**：每对象至少两个视图（见 §12.3 最终视图矩阵），
+> 对象页内不再出现日历视图；下表「唯一视图」行以 §12.3 为准。
+
 > R5 第四轮「列表统一为 ObjectTable」被过度执行为「删掉所有卡片视图」；owner 第五轮纠偏：
 > **原意是默认/主要形态为表格**（淘汰不伦不类的 list 行），不是一刀切禁止卡片。
 > 是否保留/恢复卡片视图按「该对象是否适合卡片」逐个判断：
@@ -449,3 +452,80 @@ const unregister = registerScopeActionHandler(
 | 6 | 剪藏导出按钮自写 `px-2.5 py-1.5` 非控件高度；全部对象自定义 CTA `px-3.5 py-2` 非统一按钮 token | 剪藏导出改 `DENSITY.button.secondary w-full`；全部对象/自定义兜底 CTA 改统一 `h-11 sm:h-7 px-2.5` 主按钮样式 |
 | 7 | 表格单元格/圆角/行距在局部组件各自写死 | `ObjectTable` 使用 `OBJECT_SPACING.tableCellX/Y`、`tableRadius`；表头/行 padding 统一 `px-3 py-2` |
 | 8 | 表格视图切换与筛选不在同一行/同一尺寸（笔记页头） | 笔记页头 `views={ViewSwitcher inline}` + `actions={ListTools + 新建}`，三者同高同字号同圆角 |
+
+
+---
+
+## 12. 对象页统一骨架与表格改造（R7 第六轮+第七轮，2026-12-28）
+
+> 实现入口：`ObjectPageShell`（`src/components/shared/ObjectPageShell.tsx`）、
+> `ObjectTable`（`ObjectTable.tsx`）、`ObjectCheckbox`、`useObjectFilters`。
+> 逐对象审计与例外清单见 [`design/object-page-audit.md`](design/object-page-audit.md)。
+
+### 12.1 两行骨架（全对象页唯一结构）
+
+```
+Row1  [对象专属 icon 18px] [计数 text-meta 12/16 tabular-nums]     ← 页面内不渲染对象名/说明
+Row2  [左 ViewSwitcher] ………………… [右 ListTools(搜索/排序/字段筛选) + 新建{对象名}]
+Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）             ← 工具条下直接接上
+```
+
+- **对象名与说明归侧边栏**：页面内不再出现对象名大标题或 `pageDesc` 说明行；
+  `label` 仅作 `<header aria-label>` 读屏名；对象名只在侧栏与 `document.title` 出现。
+- **像素级对齐**：`ObjectPageShell` 统一 `max-w-[1440px]` + `flex-col gap-2 sm:gap-3`；
+  全部对象页 Row1/Row2/Row3 的 x/y 坐标一致（见 `docs/design/object-page-audit.md` §5 实测）。
+- **单视图不跳动**：无视图切换时 Row2 左侧保留 `h-11 sm:h-7` 等高占位。
+- **工具条**：`ViewSwitcher`、`ListTools` 触发、`FilterSelect`、新建按钮共用
+  `CONTROL_TOKENS.height = h-11 sm:h-7`、`text-meta leading-4`、`rounded-md`；搜索/排序/字段筛选
+  收进 `ListTools` 弹层，触发按钮显示生效筛选数徽标；新建按钮恒在最右。
+- **计数**：`objectCountText(shown, total)` → `共 N 条` / `共 shown / total 条`（Row1）。
+  已删除 `CountLine` 与独立状态 Tab 行。
+
+### 12.2 共享表格（`ObjectTable`）与真实筛选
+
+- **不横向滚动**：`table-fixed` + 百分比列宽（主列 30% / 其余均分 70%）+ `overflow-hidden`；
+  桌面 `md+` 渲染表格，手机由调用方提供 `md:hidden` 紧凑卡片降级（表格自身 `hidden md:block`）。
+- **主字段优先**：`标题/名称/姓名`（或 `primary: true`）恒排首列左对齐；数值列 `align:'right'` + `tabular-nums`。
+- **长文本**：单元格 `truncate`，列可提供 `cellTitle(obj)` 挂 hover 全文 tooltip。
+- **次要字段**：列 `secondary: true` 默认隐藏，核心列优先展示；用户可在「字段」配置里勾选显示/隐藏。
+- **列配置持久化**：表头右上「字段」popover —— `ObjectCheckbox` 勾选显示/隐藏、上下移动重排序
+  （主列锁定首位）、「恢复默认」；写 `shiguang_columns_<name>`（或 `configStorageKey`）；
+  分组表（todo 时间分组 / event 三段时间分组）共用同一 key，仅首个非空分组显示入口，避免重复工具条。
+- **真实筛选**：`useObjectFilters(specUrn, fields)` 返回 `values / setFilter / clearFilters /
+  activeCount / matches(obj, getFieldValue?) / filterNodes`；`filterNodes` 为 `FilterSelect` 列表，
+  放进 `ListTools.extra`；持久化 `shiguang_filters_<specUrn>`；判定纯函数 `matchesObjectFilters`
+  支持 tags 精确命中与自定义派生字段 getter（如 todo 未完成、clip/media 回看、task 状态/权限、custom enum）。
+- **勾选框**：`ObjectCheckbox` 可见 12px 方框（外层 20/16px 热区），表格、看板卡片、子任务、
+  列配置统一复用；禁止新增 `sg-todo-check` 之类自写方框。
+
+### 12.3 视图矩阵（每对象 ≥2 视图；对象页无日历）
+
+| 对象 | 视图（≥2） |
+| --- | --- |
+| todo | 表格 / 看板 |
+| task | 表格 / 看板 |
+| note | 表格 / 卡片 |
+| media | 网格 / 时间线（图片例外） |
+| idea | 表格 / 看板（成熟度四列） |
+| clip | 表格 / 卡片 |
+| bill | 表格 / 看板（未付/逾期/已付/已取消） |
+| event | 表格 / 看板（今天/即将/已过） |
+| contact | 表格 / 卡片 |
+| custom | 表格 / 卡片 |
+
+详情态（内嵌详情视图）直接渲染详情组件（`DetailScaffold` / 专属详情），不再包裹列表骨架。
+
+### 12.4 平台日历图例（`GlobalCalendarView`）
+
+- 每个对象只显示一个专属 icon（`specCalendarVisual`：icon + 对象色与月/周事件条同源）。
+- hover / focus / click 打开面板：`{对象名} · {当前月/周范围}内 N 条` + 具体条目标题列表，
+  每条为可点击文字按钮 → 直达对象详情（`data-calendar-legend-entry`）。
+- 范围与日历格子同源：月 = `monthRangeKeys`（周一起始 42 格），周 = `weekRangeKeys`（周一起始 7 天）；
+  纯函数 `buildLegendRanges(objects, range, legendSpecs?)` 供单测（`GlobalCalendarView.legend.test.ts`）。
+- 当日清单（点日期）在月历下方展开，条目点击同样直达对象详情。
+
+### 12.5 其他列表形态的例外
+
+首页摘要网格、详情关联区、检索结果、历史/回收站/审计流、全部对象跨 spec 卡片保留原形态，
+理由逐条见 `docs/design/object-page-audit.md` §4（不可统一的原因：固定骨架约束 / 非对象实体 /
+跨类型列语义不统一 / 行内动作与匹配摘要非字段列）。

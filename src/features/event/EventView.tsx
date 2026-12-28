@@ -83,10 +83,12 @@ function EventList({
   objects,
   attendeeSummaries,
   onSelect,
+  configurable = true,
 }: {
   objects: ShiguangObject[];
   attendeeSummaries?: Map<string, EventAttendeeSummary>;
   onSelect: (obj: ShiguangObject) => void;
+  configurable?: boolean;
 }) {
   /** 日程多列表格列（对象 UI 反馈 R6）：状态 / 标题 / 时间 / 地点 / 参与者 / 标签。 */
   const eventColumns: ReadonlyArray<ObjectTableColumn> = [
@@ -187,6 +189,8 @@ function EventList({
       </div>
       <ObjectTable
         name="event"
+        configStorageKey="shiguang_columns_event"
+        configurable={configurable}
         columns={eventColumns}
         rows={objects}
         rowKey={(obj) => obj.object_id}
@@ -262,6 +266,7 @@ export default function EventView({
       { key: 'upcoming', title: '即将', items: buckets.upcoming },
       { key: 'past', title: '已过', items: buckets.past },
     ];
+    const firstKey = sections.find((s) => s.items.length > 0)?.key;
     return (
       <div className={DENSITY.sectionGap}>
         {sections.map((section) =>
@@ -277,6 +282,7 @@ export default function EventView({
                   objects={section.items}
                   attendeeSummaries={attendeeSummaries}
                   onSelect={onSelect}
+                  configurable={section.key === firstKey}
                 />
               </div>
             </SectionGroup>
