@@ -1,0 +1,33 @@
+{
+  "id": "mobile-real-device-verify",
+  "name": "mobile-real-device-verify",
+  "title": "手机端真机复验",
+  "description": "手机端真机复验（对应 Orca Item #34，waiting）：真机验证移动端布局/键盘 inset/热区与对象页交互",
+  "status": "waiting",
+  "dev_type": null,
+  "scope": null,
+  "package": "core",
+  "priority": "P1",
+  "creator": "lucas",
+  "assignee": "lucas",
+  "createdAt": "2026-12-28",
+  "completedAt": null,
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [
+    "docs/adr/020-mobile-keyboard-inset.md",
+    "docs/object-ui-contract.md",
+    "src/utils/mobileKeyboard.ts",
+    "src/design/useMobileViewport.ts"
+  ],
+  "notes": "waiting；对应 Orca Item #34，需 owner 真机验证结果后推进；依赖 R8 UI 合并后再复验",
+  "meta": {
+    "orca_item": "34"
+  }
+}

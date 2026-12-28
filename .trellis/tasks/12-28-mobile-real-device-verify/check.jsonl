@@ -1,0 +1,4 @@
+{"file": "docs/adr/020-mobile-keyboard-inset.md", "reason": "移动端键盘适配契约（visualViewport 键盘高度 + inset + reveal）"}
+{"file": "docs/object-ui-contract.md", "reason": "布局铁律 §4.4 与移动端视图约定"}
+{"file": ".trellis/spec/core/frontend/component-guidelines.md", "reason": "共享组件交互/触摸热区与无障碍检查项"}
+{"file": ".trellis/spec/core/frontend/styling-and-theme.md", "reason": "字体 6 档 token 与浅深色核对"}

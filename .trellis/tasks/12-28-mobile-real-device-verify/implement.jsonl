@@ -1,0 +1,5 @@
+{"file": "docs/design/ui-r1-acceptance.md", "reason": "既往移动端降级卡片与 44px 热区验收口径"}
+{"file": "docs/design/ui-r8-acceptance.md", "reason": "R6+R7 对象页统一与表格验收基线（移动端不回归）"}
+{"file": "docs/design/typography.md", "reason": "字体系统与 6 档 Type Scale"}
+{"file": ".trellis/spec/core/frontend/index.md", "reason": "前端规范入口与检查清单"}
+{"file": ".trellis/spec/core/frontend/quality-guidelines.md", "reason": "测试策略与验收自查（pnpm check、截图）"}

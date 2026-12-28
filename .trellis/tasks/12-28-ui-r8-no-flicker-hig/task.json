@@ -1,0 +1,35 @@
+{
+  "id": "ui-r8-no-flicker-hig",
+  "name": "ui-r8-no-flicker-hig",
+  "title": "第八轮 UI：对象切换去闪烁 + Apple HIG 改造",
+  "description": "R8 UI 改造：对象切换去闪烁与 Apple HIG 视觉/交互统一（并行 worker ctx_d2d3b26de6cf 实施中）",
+  "status": "in_progress",
+  "dev_type": null,
+  "scope": null,
+  "package": "core",
+  "priority": "P0",
+  "creator": "lucas",
+  "assignee": "lucas",
+  "createdAt": "2026-12-28",
+  "completedAt": null,
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [
+    "docs/design/ui-r8-acceptance.md",
+    "docs/design/typography.md",
+    "docs/object-ui-contract.md",
+    "src/components/shared/",
+    "src/App.tsx"
+  ],
+  "notes": "in-progress；由并行 worker ctx_d2d3b26de6cf（worktree apple-hig-no-flicker）实施中，其他 worker 不要重复实施；范围与验收口径见 prd.md 与 docs/design/ui-r8-acceptance.md",
+  "meta": {
+    "orca_dispatch_id": "ctx_d2d3b26de6cf",
+    "orca_worktree": "apple-hig-no-flicker"
+  }
+}

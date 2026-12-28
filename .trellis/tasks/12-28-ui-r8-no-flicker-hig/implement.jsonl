@@ -1,0 +1,6 @@
+{"file": "docs/design/ui-r8-acceptance.md", "reason": "R6+R7 验收基线与验收口径（对象页坐标/双视图/ObjectTable/图例/设计审查）"}
+{"file": "docs/design/typography.md", "reason": "字体系统与 6 档 Type Scale（R8 不得新增字号）"}
+{"file": "docs/object-ui-contract.md", "reason": "布局铁律 §4.4 与对象 UI 契约"}
+{"file": ".trellis/spec/core/frontend/index.md", "reason": "前端规范入口与检查清单"}
+{"file": ".trellis/spec/core/frontend/component-guidelines.md", "reason": "共享组件（ObjectPageShell/ObjectTable/日历图例）规范"}
+{"file": ".trellis/spec/core/frontend/styling-and-theme.md", "reason": "样式 token、浅深色与交互/无障碍约定"}

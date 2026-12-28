@@ -1,0 +1,2 @@
+{"file": ".trellis/spec/core/frontend/quality-guidelines.md", "reason": "测试策略与验收自查（pnpm check、截图、设计审查）"}
+{"file": ".trellis/spec/core/frontend/component-guidelines.md", "reason": "共享组件交互/无障碍检查项"}
