@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FilterSelect } from './FilterSelect';
 
 export interface SortOption<T extends string = string> {
   value: T;
@@ -49,11 +50,9 @@ export function saveSortValue(value: string, specUrn?: string): void {
 }
 
 /**
- * 统一排序下拉（P2-3 / object-view-matrix §1.1 S2 rightSlot）。
- *
- * - 10 个列表页同一形态、同一位置（视图条右侧）、同一 `aria-label="{类型}排序方式"`；
- * - 持久化键 `shiguang_sort_<specUrn>`（传 specUrn 即自动读写）；
- * - 键盘可操作（原生 `select`），选择后读屏播报当前值（`role="status"` 的隐藏行）。
+ * 统一排序下拉（P2-3 / R5 统一控件）：与筛选/视图切换共用 28px 控件 token；
+ * 复用 FilterSelect popover（统一内边距/行高/hover/选中态），持久化键
+ * `shiguang_sort_<specUrn>`，选择后读屏播报当前值。
  */
 export function SortSelect<T extends string = string>({
   options,
@@ -74,33 +73,25 @@ export function SortSelect<T extends string = string>({
   const activeLabel = options.find((option) => option.value === value)?.label ?? '';
 
   return (
-    <label
-      className="flex w-full items-center justify-between gap-2 text-meta text-ink-muted"
-      data-sort-select={specUrn ?? ''}
-    >
-      <span aria-hidden="true">{label}</span>
-      <select
-        aria-label={ariaLabel}
+    <div data-sort-select={specUrn ?? ''} className="w-full">
+      <FilterSelect
+        label={label}
+        name="sort"
         value={value}
-        onChange={(e) => {
-          const next = e.target.value as T;
-          saveSortValue(next, specUrn);
-          onChange(next);
-          const nextLabel = options.find((option) => option.value === next)?.label ?? '';
+        options={options}
+        ariaLabel={ariaLabel}
+        onChange={(next) => {
+          const typed = next as T;
+          saveSortValue(typed, specUrn);
+          onChange(typed);
+          const nextLabel = options.find((option) => option.value === typed)?.label ?? '';
           setAnnouncement(`已按${nextLabel}排序`);
         }}
-        className="h-11 sm:h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-meta text-ink focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      />
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}
       </span>
       <span className="sr-only">当前排序：{activeLabel}</span>
-    </label>
+    </div>
   );
 }

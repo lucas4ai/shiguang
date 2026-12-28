@@ -77,7 +77,7 @@ function WeekBlock({
       onClick={() => onSelect(obj)}
       title={`${title} · ${formatEventTimeRange(obj)}`}
       aria-label={`${title}，${formatEventTimeRange(obj)}`}
-      className={`absolute overflow-hidden rounded-sm border-l-2 px-1 py-px text-left text-meta leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+      className={`absolute overflow-hidden rounded-sm border-l-2 px-1 py-px text-left text-meta leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
         closed
           ? 'border-line-strong bg-surface-muted text-ink-muted line-through'
           : 'border-accent bg-accent-soft text-accent hover:brightness-95'
@@ -198,7 +198,7 @@ export function WeekGrid({
   const hours = Array.from({ length: 24 }, (_, h) => h);
 
   return (
-    <div className="space-y-3" aria-label="日程周视图">
+    <div className="space-y-3 sg-calendar" aria-label="日程周视图">
       {/* Header: week label + today + ←/→ */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-1">
@@ -286,7 +286,7 @@ export function WeekGrid({
                 >
                   {col.date.getDate()}
                 </span>
-                <span className="ml-1 text-meta leading-4 text-ink-muted">
+                <span className="ml-1 text-meta leading-4 tabular-nums text-ink-muted">
                   {WEEKDAY_HEADER[(col.date.getDay() + 6) % 7]}
                 </span>
               </div>

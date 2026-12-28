@@ -1,6 +1,6 @@
 import React from 'react';
 import { ObjectPageHeader } from './ObjectPageHeader';
-import { DENSITY } from '../../design/designTokens';
+import { OBJECT_SPACING } from '../../design/designTokens';
 
 export interface ObjectPageShellProps {
   icon?: React.ComponentType<{ className?: string }>;
@@ -34,7 +34,7 @@ export function ObjectPageShell({
   return (
     <div
       data-object-page-shell
-      className={`mx-auto w-full max-w-[1440px] ${DENSITY.sectionGap} ${className}`.trim()}
+      className={`mx-auto w-full max-w-[1440px] ${OBJECT_SPACING.sectionGap} ${className}`.trim()}
     >
       <ObjectPageHeader
         icon={icon}

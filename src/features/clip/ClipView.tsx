@@ -160,7 +160,7 @@ export default function ClipView({
       disabled={filtered.length === 0}
       title={`导出当前 ${filtered.length} 篇剪藏为 Markdown（含高亮、快照与来源）`}
       aria-label={`导出 ${filtered.length} 篇剪藏为 Markdown`}
-      className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40"
+      className={`${DENSITY.button.secondary} w-full font-normal`}
     >
       <Download className="w-3.5 h-3.5" aria-hidden="true" />
       导出 Markdown

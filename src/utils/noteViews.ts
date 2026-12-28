@@ -7,7 +7,7 @@ import {
 import { countNoteWords, estimateReadingMinutes, stripMarkdown } from './markdown';
 import { getObjectTitle } from './format';
 
-export type NoteViewMode = 'card' | 'list';
+export type NoteViewMode = 'card' | 'table';
 export type NoteSortKey =
   | 'updated_desc'
   | 'created_desc'
@@ -15,7 +15,7 @@ export type NoteSortKey =
   | 'words_desc'
   | 'category_asc';
 
-export const NOTE_VIEW_MODES: readonly NoteViewMode[] = ['card', 'list'];
+export const NOTE_VIEW_MODES: readonly NoteViewMode[] = ['table', 'card'];
 
 export const NOTE_SORT_OPTIONS: ReadonlyArray<{ value: NoteSortKey; label: string }> = [
   { value: 'updated_desc', label: '最近更新' },
@@ -25,23 +25,23 @@ export const NOTE_SORT_OPTIONS: ReadonlyArray<{ value: NoteSortKey; label: strin
   { value: 'category_asc', label: '按分类' },
 ];
 
-// P2-4：视图持久化统一 `shiguang_view_<specUrn>`；旧键一次性迁移，`table` 视图砍掉后回退 `card`。
+// R5（owner 第五轮）：笔记恢复「表格 + 卡片」两档；表格仍是默认/主形态。
+// 视图持久化统一 `shiguang_view_<specUrn>`（并兼容旧键 `shiguang_note_view_mode`）。
 const VIEW_STORAGE_KEY = 'shiguang_view_urn:shiguang:object:note:1';
 const LEGACY_VIEW_STORAGE_KEY = 'shiguang_note_view_mode';
 const SORT_STORAGE_KEY = 'shiguang_note_sort';
 
 export function loadNoteViewMode(): NoteViewMode {
-  if (typeof window === 'undefined') return 'card';
+  if (typeof window === 'undefined') return 'table';
   let saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
   if (saved === null) {
-    // 一次性迁移：旧 `shiguang_note_view_mode` → 统一键（table → card）。
     const legacy = window.localStorage.getItem(LEGACY_VIEW_STORAGE_KEY);
     if (legacy === 'list' || legacy === 'table' || legacy === 'card') {
-      saved = legacy === 'table' ? 'card' : legacy;
+      saved = legacy === 'card' ? 'card' : 'table';
       window.localStorage.setItem(VIEW_STORAGE_KEY, saved);
     }
   }
-  return saved === 'list' ? 'list' : 'card';
+  return saved === 'card' ? 'card' : 'table';
 }
 
 export function saveNoteViewMode(mode: NoteViewMode): void {

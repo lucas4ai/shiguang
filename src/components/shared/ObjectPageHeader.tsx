@@ -1,5 +1,5 @@
 import React, { useId, type ComponentType } from 'react';
-import { DESIGN_TYPE_SCALE } from '../../design/designTokens';
+import { DESIGN_TYPE_SCALE, OBJECT_SPACING } from '../../design/designTokens';
 
 export interface ObjectPageHeaderProps {
   icon?: ComponentType<{ className?: string }>;
@@ -49,7 +49,7 @@ export function ObjectPageHeader({
       data-page-header-toolbar={mobileToolbar ? '' : undefined}
       aria-label={mobileToolbar ? `${title}工具条` : undefined}
       data-chrome
-      className={`flex flex-wrap items-center justify-between gap-2 sm:gap-3 ${className}`.trim()}
+      className={`flex flex-wrap items-center justify-between ${OBJECT_SPACING.headerGap} ${className}`.trim()}
     >
       {mobileToolbar ? (
         <>
@@ -59,7 +59,7 @@ export function ObjectPageHeader({
           <div className="sm:hidden">
             <span className="sr-only">{title}</span>
             {(views || actions) && (
-              <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+              <div className={`flex min-w-0 flex-1 items-center justify-between ${OBJECT_SPACING.actionGap}`}>
                 {views}
                 {actions}
               </div>
@@ -85,7 +85,7 @@ export function ObjectPageHeader({
             </h2>
           </div>
           {(views || actions) && (
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className={`flex shrink-0 items-center ${OBJECT_SPACING.actionGap}`}>
               {views}
               {actions}
             </div>

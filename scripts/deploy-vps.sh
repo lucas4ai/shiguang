@@ -91,6 +91,8 @@ die()  { printf '\033[1;31m[error]\033[0m %s\n' "$*" >&2; exit 1; }
 command -v docker >/dev/null || die "docker 不可用"
 command -v caddy    >/dev/null || die "caddy CLI 不可用"
 command -v curl     >/dev/null || die "curl 不可用"
+command -v python3  >/dev/null || die "python3 不可用（Caddyfile 全局 HTTP/3 校验需要）"
+command -v awk      >/dev/null || die "awk 不可用"
 [[ "$SITE" != "" ]] || die "--site 不能为空"
 [[ -w "$(dirname "$CADDYFILE")" || "$(id -u)" -eq 0 ]] \
   || die "无权限写 $CADDYFILE（请用 root 或 sudo 运行）"
@@ -210,7 +212,11 @@ else
 fi
 docker run "${RUN_ARGS[@]}" "$IMAGE_REF" >/dev/null
 
-# ---- ④ Caddy 站点块（标记段幂等替换，先备份） ---------------------------------
+# ---- ④ Caddy 配置：固化全局禁 HTTP/3 + 站点块（标记段幂等替换，先备份） -----------
+# R6 起不再用 awk 拼块：由 Python 同时维护
+#   1) 顶层全局 options 的 servers { protocols h1 h2; timeouts {...} }（即使 Caddyfile 原本没有
+#      global block 或 block 被别的脚本改坏，也会补齐；每次 deploy 后校验 adapt JSON 无 h3）；
+#   2) 站点块（标记段幂等替换 + 清理遗留未标记同名块）：Alt-Svc clear / encode zstd gzip / 长超时。
 log "④ 更新 Caddy 配置 $CADDYFILE"
 [[ -f "$CADDYFILE" ]] || die "Caddyfile 不存在: $CADDYFILE"
 CADDY_BAK="$CADDYFILE.bak.$(date +%Y%m%d%H%M%S)"
@@ -221,43 +227,162 @@ MARK_END="### shiguang-managed:end $SITE ###"
 
 NEW_BLOCK="$MARK_BEGIN
 $SITE {
-    # HTTP/3 (QUIC) 在本 VPS 网络上写大静态资源会 deadline exceeded（Edge 打不开页面），
-    # 明确清掉浏览器缓存的 h3 备选服务；配合 Caddy 全局 servers proto h1 h2 一起生效。
-    header Alt-Svc "clear"
+    # R6 固化：HTTP/3(QUIC) 在本 VPS 网络写大静态资源会 deadline exceeded；
+    # 全局 protocols h1 h2 + 本响应头清掉浏览器缓存的 h3 备选（Edge 下次直连 h2）。
+    header Alt-Svc \"clear\"
+    # 动态压缩：zstd 优先，gzip 回退（主包拆分后单文件更小，压缩后传输更稳）。
+    encode zstd gzip
     # 复用 liferecords.top 泛化证书（证书文件路径由 VPS 既有部署提供）
     tls /etc/caddy/certs-liferecords/fullchain.pem /etc/caddy/certs-liferecords/privkey.pem
     # 大体积上传（图片/音频/视频）不限制请求体
     request_body max_size 0
-    reverse_proxy ${BACKEND_HOST}:${BACKEND_PORT}
+    reverse_proxy ${BACKEND_HOST}:${BACKEND_PORT} {
+        transport http {
+            dial_timeout 10s
+            response_header_timeout 120s
+            read_timeout 300s
+            write_timeout 300s
+        }
+    }
 }
 $MARK_END"
 
-# 原位替换标记段；无标记段则追加到文件末尾（Caddy 站点块顺序无关）。
-# 清理早期手写、未带标记段的同名站点块，避免重复定义导致 reload 失败。
-TMP_FILE="$CADDYFILE.tmp.$$"
-CLEAN_FILE="$CADDYFILE.clean.$$"
-awk -v begin="$MARK_BEGIN" -v end="$MARK_END" -v block="$NEW_BLOCK" -v site="$SITE" '
-  $0 == begin { inblk = 1; print block; next }
-  inblk && $0 == end { inblk = 0; next }
-  inblk { next }
-  $0 ~ "^[[:space:]]*" site "[[:space:]]*\\{" { legacy = 1; next }
-  legacy { if ($0 ~ /^}/) { legacy = 0 }; next }
-  { print }
-' "$CADDYFILE" > "$CLEAN_FILE"
-if ! grep -qF "$MARK_BEGIN" "$CLEAN_FILE"; then
-  printf '\n%s\n' "$NEW_BLOCK" >> "$CLEAN_FILE"
+export SHIGUANG_CADDY_BEGIN="$MARK_BEGIN" SHIGUANG_CADDY_END="$MARK_END"
+export SHIGUANG_CADDY_SITE="$SITE" SHIGUANG_CADDY_BLOCK="$NEW_BLOCK"
+if ! python3 - "$CADDYFILE" <<'PY'
+import os
+import re
+import sys
+
+path = sys.argv[1]
+site = os.environ["SHIGUANG_CADDY_SITE"]
+begin = os.environ["SHIGUANG_CADDY_BEGIN"].strip()
+end = os.environ["SHIGUANG_CADDY_END"].strip()
+block = os.environ["SHIGUANG_CADDY_BLOCK"]
+
+with open(path, encoding="utf-8") as fh:
+    raw = fh.read()
+lines = raw.splitlines(keepends=True)
+lines = [line if line.endswith("\n") else line + "\n" for line in lines]
+
+
+def code(line):
+    return line.split("#", 1)[0]
+
+
+def matching_close(items, start):
+    depth = 0
+    seen_open = False
+    for j in range(start, len(items)):
+        c = code(items[j])
+        depth += c.count("{") - c.count("}")
+        if "{" in c:
+            seen_open = True
+        if seen_open and depth <= 0:
+            return j
+    raise SystemExit("unbalanced braces starting at line %d" % (start + 1))
+
+
+# 1) 删除既有 shiguang-managed 标记段（任意位置、支持多次重复执行）
+out = []
+i = 0
+while i < len(lines):
+    if lines[i].strip() == begin:
+        i += 1
+        while i < len(lines) and lines[i].strip() != end:
+            i += 1
+        if i >= len(lines):
+            raise SystemExit("managed block missing end marker")
+        i += 1
+        continue
+    out.append(lines[i])
+    i += 1
+lines = out
+
+# 2) 清理历史遗留的未带标记同名站点块，避免重复定义
+site_re = re.compile(r"^\s*" + re.escape(site) + r"\s*\{")
+out = []
+i = 0
+while i < len(lines):
+    if site_re.match(lines[i]):
+        i = matching_close(lines, i) + 1
+        continue
+    out.append(lines[i])
+    i += 1
+lines = out
+
+# 3) 全局 options：保证 servers { protocols h1 h2; timeouts ... }
+servers_lines = [
+    "\tservers {\n",
+    "\t\tprotocols h1 h2\n",
+    "\t\ttimeouts {\n",
+    "\t\t\tread_header 15s\n",
+    "\t\t\tread_body 120s\n",
+    "\t\t\twrite 300s\n",
+    "\t\t\tidle 300s\n",
+    "\t\t}\n",
+    "\t}\n",
+]
+i = 0
+while i < len(lines) and (not lines[i].strip() or lines[i].lstrip().startswith("#")):
+    i += 1
+if i < len(lines) and lines[i].strip() == "{":
+    end_idx = matching_close(lines, i)
+    inner = lines[i + 1 : end_idx]
+    kept = []
+    k = 0
+    while k < len(inner):
+        if re.match(r"^\s*servers\s*\{", inner[k]):
+            k = matching_close(inner, k) + 1
+            continue
+        kept.append(inner[k])
+        k += 1
+    # 去掉 global body 开头多余空行，保持干净
+    while kept and not kept[0].strip():
+        kept.pop(0)
+    lines = lines[: i + 1] + servers_lines + kept + lines[end_idx:]
+else:
+    lines = ["{\n"] + servers_lines + ["}\n", "\n"] + lines
+
+text = "".join(lines).rstrip() + "\n\n" + block.strip() + "\n"
+with open(path, "w", encoding="utf-8", newline="\n") as fh:
+    fh.write(text)
+PY
+then
+  rollback "Caddyfile 同步失败（见上方错误）"
 fi
-mv "$CLEAN_FILE" "$CADDYFILE"
-rm -f "$TMP_FILE"
-log "  Caddy 站点块已同步"
+log "  Caddy 文件已同步（全局 h1/h2 + 站点 Alt-Svc clear / encode / 长超时）"
+
+# 4) 校验 adapt 结果：所有 HTTP server 必须显式 protocols=[h1,h2]，绝不允许隐式 h3
+CADDY_ERR_FILE="/tmp/shiguang-caddy-adapt.$$"
+if ! CADDY_JSON="$(caddy adapt --config "$CADDYFILE" --adapter caddyfile 2>"$CADDY_ERR_FILE")"; then
+  ADAPT_ERR="$(cat "$CADDY_ERR_FILE" 2>/dev/null || true)"
+  rm -f "$CADDY_ERR_FILE"
+  rollback "Caddyfile adapt 失败: $ADAPT_ERR"
+fi
+rm -f "$CADDY_ERR_FILE"
+if ! printf '%s' "$CADDY_JSON" | python3 -c '
+import json, sys
+cfg = json.load(sys.stdin)
+servers = cfg.get("apps", {}).get("http", {}).get("servers", {})
+if not servers:
+    raise SystemExit("no http servers in adapted config")
+for name, srv in servers.items():
+    protos = srv.get("protocols") or []
+    if protos != ["h1", "h2"]:
+        raise SystemExit(f"{name} protocols={protos}, expected [h1, h2]")
+print(f"  protocols 校验通过：{len(servers)} 个 server 均为 h1 h2（无 h3）")
+'; then
+  rollback "Caddy 全局 protocols 校验失败（必须 h1 h2，禁 h3）"
+fi
 
 # ---- ⑤ reload ------------------------------------------------------------------
 log "⑤ caddy reload"
-if caddy reload --config "$CADDYFILE"; then
-  :
-else
-  warn "caddy reload 失败，回退 caddy start"
-  caddy start --config "$CADDYFILE"
+if ! caddy reload --config "$CADDYFILE"; then
+  rollback "caddy reload 失败"
+fi
+if ss -lunp 2>/dev/null | grep -E '[:.]443[[:space:]]' | grep -q caddy; then
+  rollback "reload 后 Caddy 仍在监听 UDP/443（HTTP/3 未禁用）"
 fi
 
 # ---- ⑥ 健康检查（失败回滚） ----------------------------------------------------
@@ -274,6 +399,13 @@ done
 
 if [[ "$HEALTH_OK" -ne 1 ]]; then
   rollback "健康检查 $RETRIES 次均未通过（https://$SITE/api/repo/health）"
+fi
+HOME_HEADERS="$(curl -sSI --max-time 10 "https://$SITE/" 2>/dev/null | tr -d '\r' || true)"
+if ! printf '%s' "$HOME_HEADERS" | grep -qiE '^HTTP/(1\.1|2) 200'; then
+  rollback "首页未返回 200: $(printf '%s' "$HOME_HEADERS" | head -1)"
+fi
+if ! printf '%s' "$HOME_HEADERS" | grep -qiE '^alt-svc:[[:space:]]*clear'; then
+  rollback "首页缺少 Alt-Svc: clear 响应头"
 fi
 
 # 保存本次镜像为下一轮换滚基线（旧基线已被本次成功部署取代）

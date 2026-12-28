@@ -196,7 +196,7 @@ export function ActivityTimelineView({
                   >
                     {formatIsoTimestamps(entry.summary)}
                   </span>
-                  <span className="w-full text-right font-mono text-meta leading-4 tabular-nums text-ink-muted whitespace-nowrap">
+                  <span className="sg-time w-full text-right text-meta leading-4 tabular-nums text-ink-muted whitespace-nowrap">
                     {formatFullTime(entry.at)}
                   </span>
                 </button>

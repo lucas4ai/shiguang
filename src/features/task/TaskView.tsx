@@ -13,6 +13,7 @@ import {
   CategoryChip,
   CountLine,
   EmptyState,
+  FilterSelect,
   ListTools,
   ObjectPageHeader,
   ObjectTable,
@@ -220,21 +221,17 @@ export default function TaskView({
 
   const filterControls = (
     <div className="flex flex-col gap-2">
-      <label className="flex w-full items-center justify-between gap-2 text-meta text-ink-muted">
-        权限
-        <select
-          aria-label="按权限范围筛选任务"
-          value={permissionFilter}
-          onChange={(e) => setPermissionFilter(e.target.value as TaskPermissionFilter)}
-          className="h-11 sm:h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-meta text-ink focus:border-accent focus:outline-none"
-        >
-          {TASK_PERMISSION_FILTERS.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.label} ({permissionCounts[f.id]})
-            </option>
-          ))}
-        </select>
-      </label>
+      <FilterSelect
+        label="权限"
+        name="task-permission"
+        value={permissionFilter}
+        onChange={(next) => setPermissionFilter(next as TaskPermissionFilter)}
+        ariaLabel="按权限范围筛选任务"
+        options={TASK_PERMISSION_FILTERS.map((f) => ({
+          value: f.id,
+          label: `${f.label} (${permissionCounts[f.id]})`,
+        }))}
+      />
       {viewId === 'list' && (
         <SortSelect
           options={TASK_SORT_OPTIONS}

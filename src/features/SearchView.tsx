@@ -427,7 +427,7 @@ export function SearchView({
               !inputFocused && (
                 <kbd
                   aria-hidden="true"
-                  className="hidden sm:inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-line bg-canvas px-2 font-mono text-meta text-ink-muted"
+                  className="hidden sm:inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-line bg-canvas px-2 text-meta tabular-nums text-ink-muted"
                 >
                   /
                 </kbd>

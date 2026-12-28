@@ -371,20 +371,24 @@ const unregister = registerScopeActionHandler(
 
 ## 10. 统一与复用规则（R5 第四轮，2026-12-28）
 
-### 10.1 对象列表 = 表格（默认且唯一列表形态）
+### 10.1 对象列表 = 表格（默认/主要形态；卡片作为可选视图按对象判断）
 
-| 对象 | 列表形态 | 说明 |
-| --- | --- | --- |
-| todo | `ObjectTable`（列表/默认）+ 看板 | 主字段列（标题）恒首列左对齐；子任务层级就地展开 |
-| note | `ObjectTable`（唯一视图） | 卡片流/切换器已删；`ObjectPageShell` + `ObjectPageHeader` 统一页头 |
-| idea | `ObjectTable`（唯一视图） | 列表/表格两档合并为一 |
-| clip | `ObjectTable`（唯一视图） | 列表/表格两档合并为一 |
-| task | `ObjectTable`（列表/默认）+ 看板 | — |
-| bill | `ObjectTable`（唯一列表） | 名称首列 |
-| event | `ObjectTable`（唯一视图） | 对象内日历已移除 |
-| contact | `ObjectTable`（唯一列表） | 卡片流视图已删 |
-| custom | `ObjectTable`（唯一表格） | 配方字段展开，标题首列 |
-| media | 网格 / 时间线（例外） | 图片/音视频对象以缩略图为主，表格无法表达视觉内容；保留网格/时间线 |
+> R5 第四轮「列表统一为 ObjectTable」被过度执行为「删掉所有卡片视图」；owner 第五轮纠偏：
+> **原意是默认/主要形态为表格**（淘汰不伦不类的 list 行），不是一刀切禁止卡片。
+> 是否保留/恢复卡片视图按「该对象是否适合卡片」逐个判断：
+
+| 对象 | 默认/主要形态 | 可选视图 | 决策理由 |
+| --- | --- | --- | --- |
+| note | `ObjectTable`（表格，默认） | **卡片网格（恢复）** | 长文对象的自然形态：标题 / 摘要 / 标签 / 更新时间 + 可选封面，紧凑 2–3 列网格；视图切换两档「表格 / 卡片」，持久化 `shiguang_view_urn:shiguang:object:note:1`（兼容旧键）。表格视图手机端仍用紧凑卡片降级。 |
+| idea | `ObjectTable`（唯一视图） | 无 | R1 已按 owner 要求取消「灵感卡片流」；成熟度推进 + 密集筛选/扫描更适合表格；手机端保留响应式紧凑卡片降级。 |
+| clip | `ObjectTable`（唯一视图） | 无 | 回看状态 / 存档 / 站点 / 收藏时间属于分诊信息，表格最有效；摘录与快照是详情页主内容，卡片会重复展示且信息不完整；手机端响应式卡片降级。 |
+| contact | `ObjectTable`（唯一视图） | 无 | 联系方式 / 关系分类 / 生日纪念日等结构化字段多，卡片放不下；手机端响应式卡片降级。 |
+| task | `ObjectTable`（列表）+ 看板 | 看板（已经是卡片形态） | 列表与看板双形态已覆盖「扫描」与「阶段卡片」需求，无需第三套卡片列表。 |
+| todo | `ObjectTable`（列表）+ 看板 | 看板（已经是卡片形态） | 同上；主字段列标题恒首列左对齐，子任务层级就地展开。 |
+| bill | `ObjectTable`（唯一列表） | 无 | 金额 / 周期 / 到期日 / 状态是数值型字段，表格对齐 + tabular-nums 最清晰。 |
+| event | `ObjectTable`（唯一列表） | 无 | 对象内日历已移除，平台日历是唯一时间轴入口；表格按今天/即将/已过分组。 |
+| custom | `ObjectTable`（唯一表格） | 无 | 配方字段动态展开，行式字段对齐是通用方案。 |
+| media | 网格 / 时间线（例外） | — | 图片/音视频以缩略图为主，表格无法表达视觉内容。 |
 
 统一约定：**主字段列（标题/名称/姓名）恒排首列并左对齐**（`orderObjectTableColumns`），数值列 `tabular-nums` 右对齐，徽章/芯片 `inline-flex items-center` 不改变行高，手机端统一卡片降级（`ObjectTable` 调用方提供）。
 
@@ -400,3 +404,48 @@ const unregister = registerScopeActionHandler(
 
 - 全站 `text-[Npx]` 硬编码字号：**430+ 处 → 0 处**；统一到 `@theme` 语义 token：`text-meta` 12/16、`text-body` 13/20、`text-title` 14/20、`text-strong` 16/24、`text-display` 20/28、`text-hero` 24/32（且 `text-xs/sm/base/2xl` 一并归并到同名 token），详见 `docs/design/typography.md`。
 - 字重限定 400/500/600/700；数字列（金额/计数/时间戳/日期）统一 `tabular-nums`；`.tabular-nums` 不再覆盖字体族。
+
+
+---
+
+## 11. 控件、间距与细节一致性（R5 第五轮，2026-12-28）
+
+### 11.1 间距 token 表（4px 基准，`src/design/designTokens.ts`）
+
+| Token | 值 | Tailwind | 用途（落点） |
+| --- | --- | --- | --- |
+| `space-1` | 4px | `gap-1` / `p-1` | chip 内 gap / 图标文字 / 表格 chip 间距（`ObjectTable` `TagChips` `OBJECT_SPACING.chipGap`） |
+| `space-2` | 8px | `gap-2` / `p-2` | 工具条控件 gap / 按钮群 / 弹层行距 / 列表行间（`ObjectPageHeader` `UnderlineTabBar` `ListTools` `OBJECT_SPACING.actionGap/popoverGap`） |
+| `space-3` | 12px | `gap-3` / `p-3` | 页头与内容 / 每页区块之间 / 卡片网格间距 / 卡片内边距（`ObjectPageShell` `OBJECT_SPACING.sectionGap/cardGridGap/cardPadding`） |
+| `space-4` | 16px | `gap-4` / `p-4` | 卡片内边距（桌面）/ 大区块（`sm:p-4`） |
+| `space-5` | 20px | `gap-5` | 详情/表单内大分区间距 |
+| `space-6` | 24px | `gap-6` / `py-6` | 页面容器上下留白（桌面 `py-4 sm:py-6`） |
+
+页面容器统一：`px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-6 sm:pb-8`（App 对象窗/详情/日历/检索/历史/回收站/设置同一边距；底部 composer 外层同 `px-4 sm:px-6 lg:px-8 pb-3`）。
+表格统一：表头/单元格 `px-3 py-2`、圆角 `rounded-lg`、行分隔 `divide-y divide-line/60`；卡片 `p-3 sm:p-4`、网格 `gap-3`。
+
+### 11.2 控件 token（`CONTROL_TOKENS` / `DENSITY.button` / `UnderlineTabBar`）
+
+| 控件 | 高度 | 字号 | 圆角/描边 | 说明 |
+| --- | --- | --- | --- | --- |
+| 视图切换（inline tab） | `h-11 sm:h-7`（44/28px） | `text-meta leading-4`（12/16） | `rounded-md` | 页头内联；桌面与筛选/新建同高 |
+| 筛选触发（`ListTools`） | `h-11 sm:h-7` | `text-meta leading-4` | `rounded-md border border-line bg-surface` | 激活态 `border-accent/60 bg-accent-soft text-accent` |
+| 排序/筛选下拉（`FilterSelect`） | `h-11 sm:h-7` | `text-meta leading-4` | 同上 | 弃用原生 select；popover `rounded-lg border-line p-1`，选项 `h-8 px-2 rounded-md`，hover `bg-surface-muted`，选中 `bg-accent-soft text-accent` + Check |
+| 搜索框（`SearchInput`） | `h-11 sm:h-7` | `text-meta leading-4` | 同上 | 清除按钮桌面 28×28 / 手机 44×44 |
+| 新建主按钮（`DENSITY.button.primary`） | `h-11 sm:h-7` | `text-meta leading-4 font-medium` | `rounded-md bg-accent` | 手机 44×44 图标 CTA |
+| 次按钮（`DENSITY.button.secondary`） | `h-11 sm:h-7` | `text-meta leading-4 font-medium` | `rounded-md border border-line bg-surface` | 剪藏导出等 |
+| 行式 Tab（`UnderlineTabBar` row） | `h-11 sm:h-7` | `text-meta leading-4 font-medium` | `rounded-md` + 底部分隔线 | 状态筛选行 |
+| 工具条弹层面板（`ListTools`） | — | `text-meta` | `rounded-lg border border-line bg-surface p-2.5` | `gap-2`，宽 `min(18rem, calc(100vw-2rem))`；右侧对齐 |
+
+### 11.3 全站细节一致性自查（发现 → 修复）
+
+| # | 问题 | 修复 |
+| --- | --- | --- |
+| 1 | 笔记视图被删成只剩表格；分类/标签筛选状态无 UI 入口 | 恢复卡片网格 + 表格双视图（视图切换持久化）；ListTools 内补分类/标签 `FilterSelect`；补「新建笔记」主按钮 |
+| 2 | 工具条控件高度不齐：inline 视图切换 32px、ListTools 触发 36px、行 Tab 36px、新建 36px、Task/Generic 原生 select 36px | 统一 `CONTROL_TOKENS.height = h-11 sm:h-7`（手机 44 / 桌面 28），`DENSITY.button.*`、`UnderlineTabBar`、`ListTools`、`SearchInput`、`SortSelect/FilterSelect` 全部接入 |
+| 3 | 原生 `<select>` 弹层跨平台样式不一；排序/权限/自定义配方筛选各自实现 | 新增共享 `FilterSelect`（统一触发 + popover + 选项 hover/选中态）；`SortSelect`、Task 权限筛选、GenericObjectView facet 筛选、笔记分类/标签全部复用它 |
+| 4 | 工具条/页头/弹层间距散落（gap-2/2.5/3、p-3/2.5、gap-1.5/2） | `OBJECT_SPACING` / `CONTROL_TOKENS` 收敛：页头 `gap-2 sm:gap-3`、actions `gap-1.5 sm:gap-2`、tab 组 `gap-0.5`、弹层 `gap-2 p-2.5`、chip `gap-1` |
+| 5 | 对象窗左右/上下 padding 不统一（`px-3` vs `px-4`、`py-3` vs `py-4`、`space-y-3 sm:space-y-5`） | App 对象窗/详情/日历/检索/历史/回收站/设置统一 `px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-6 sm:pb-8`；composer 外层 `px-4 sm:px-6 lg:px-8 pb-3`；通用嵌套 `space-y-2 sm:space-y-3` |
+| 6 | 剪藏导出按钮自写 `px-2.5 py-1.5` 非控件高度；全部对象自定义 CTA `px-3.5 py-2` 非统一按钮 token | 剪藏导出改 `DENSITY.button.secondary w-full`；全部对象/自定义兜底 CTA 改统一 `h-11 sm:h-7 px-2.5` 主按钮样式 |
+| 7 | 表格单元格/圆角/行距在局部组件各自写死 | `ObjectTable` 使用 `OBJECT_SPACING.tableCellX/Y`、`tableRadius`；表头/行 padding 统一 `px-3 py-2` |
+| 8 | 表格视图切换与筛选不在同一行/同一尺寸（笔记页头） | 笔记页头 `views={ViewSwitcher inline}` + `actions={ListTools + 新建}`，三者同高同字号同圆角 |

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
+import { CONTROL_TOKENS, OBJECT_SPACING } from '../../design/designTokens';
 
 export interface ListToolsProps {
   /** 页内搜索控件（默认折叠，展开后可用）。 */
@@ -50,7 +51,10 @@ export function ListTools({ search, sort, extra, name }: ListToolsProps) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-11 sm:h-9 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        data-list-tools-trigger
+        className={`${CONTROL_TOKENS.trigger} ${
+          open ? 'border-accent/60 bg-accent-soft text-accent' : ''
+        }`}
       >
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="hidden sm:inline">筛选</span>
@@ -61,7 +65,7 @@ export function ListTools({ search, sort, extra, name }: ListToolsProps) {
         aria-label="筛选与排序"
         data-list-tools-panel={name ?? ''}
         hidden={!open}
-        className="absolute right-0 top-full z-40 mt-1.5 flex w-[min(19rem,calc(100vw-2rem))] flex-col gap-2.5 rounded-lg border border-line bg-surface p-3"
+        className={`absolute right-0 top-full z-40 mt-1.5 flex w-[min(18rem,calc(100vw-2rem))] flex-col ${OBJECT_SPACING.popoverGap} ${CONTROL_TOKENS.popover}`}
       >
         {search}
         {sort}

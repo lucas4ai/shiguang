@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FileText, Pin } from 'lucide-react';
+import { FileText, LayoutGrid, Pin, Plus, Table2 } from 'lucide-react';
 import { SPEC_URNS, type BlobRecord, type ShiguangObject } from '@shiguang/core';
 import { formatShortTime, getObjectTitle } from '../utils/format';
 import { CountLine } from '../components/shared/HeaderStrip';
 import { EmptyState } from '../components/shared/EmptyState';
 import { ListTools } from '../components/shared/ListTools';
+import { ViewSwitcher } from '../components/shared/ViewSwitcher';
+import { FilterSelect } from '../components/shared/FilterSelect';
 import { SortSelect } from '../components/shared/SortSelect';
 import { SearchInput, filterByQuery } from '../components/shared/SearchInput';
 import { CategoryChip, ObjectPageShell, ObjectTable, StatusCell, TagChips, type ObjectTableColumn } from '../components/shared';
+import { DENSITY, OBJECT_SPACING, useObjectView, type ObjectViewOption } from '../design';
 import {
   NOTE_SORT_OPTIONS,
   collectNoteFacets,
@@ -16,12 +19,34 @@ import {
   loadNoteSort,
   saveNoteSort,
   type NoteSortKey,
+  type NoteMeta,
+  type NoteViewMode,
 } from '../utils/noteViews';
 
 export interface NotesViewProps {
   objects: ShiguangObject[];
   blobsById: Record<string, BlobRecord>;
   onSelect: (obj: ShiguangObject) => void;
+  onCreate?: () => void;
+}
+
+const NOTE_VIEWS: readonly ObjectViewOption<NoteViewMode>[] = [
+  { id: 'table', label: '表格', icon: Table2 },
+  { id: 'card', label: '卡片', icon: LayoutGrid },
+];
+
+function resolveCover(
+  meta: NoteMeta,
+  blobsById: Record<string, BlobRecord>
+): BlobRecord | undefined {
+  const candidates = [meta.coverRef, ...meta.mediaRefs].filter(
+    (ref): ref is string => Boolean(ref)
+  );
+  for (const ref of candidates) {
+    const blob = blobsById[ref];
+    if (blob?.data_url && blob.mime_type.startsWith('image/')) return blob;
+  }
+  return undefined;
 }
 
 function EmptyFiltered({ onReset }: { onReset: () => void }) {
@@ -43,9 +68,9 @@ function EmptyFiltered({ onReset }: { onReset: () => void }) {
  * card gallery, compact list and metadata table, with category/tag filters,
  * sorting and pinned-first ordering.
  */
-export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
+export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewProps) {
   const [sort, setSort] = useState<NoteSortKey>(loadNoteSort);
-  void blobsById;
+  const { viewId, setViewId, animationKey } = useObjectView<NoteViewMode>(SPEC_URNS.NOTE, NOTE_VIEWS);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [tagFilter, setTagFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -92,6 +117,73 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
   const resetFilters = () => {
     setCategoryFilter('all');
     setTagFilter('all');
+  };
+
+  /** 笔记卡片（R5 恢复）：标题/摘要/标签/更新时间，紧凑网格，深浅色一致；长文对象的自然形态。 */
+  const renderNoteCard = (obj: ShiguangObject) => {
+    const meta = getNoteMeta(obj);
+    const cover = resolveCover(meta, blobsById);
+    return (
+      <article
+        key={obj.object_id}
+        data-object-row={obj.object_id}
+        data-note-card
+        role="button"
+        tabIndex={0}
+        aria-label={`打开笔记「${getObjectTitle(obj)}」`}
+        onClick={() => onSelect(obj)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelect(obj);
+          }
+        }}
+        className="group flex cursor-pointer flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      >
+        {cover?.data_url && (
+          <div className="h-24 shrink-0 overflow-hidden border-b border-line bg-surface-muted">
+            <img
+              src={cover.data_url}
+              alt={cover.filename || getObjectTitle(obj)}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
+            />
+          </div>
+        )}
+        <div className={`flex flex-1 flex-col gap-2 ${OBJECT_SPACING.cardPadding}`}>
+          <div className="flex items-center justify-between gap-2 text-meta leading-4 tabular-nums text-ink-muted">
+            <span className={`flex min-w-0 flex-wrap items-center ${OBJECT_SPACING.chipGap}`}>
+              {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+              <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />
+              {meta.category && <CategoryChip>{meta.category}</CategoryChip>}
+            </span>
+            <span className="shrink-0">{formatShortTime(meta.updatedAt)}</span>
+          </div>
+
+          <h3 className="line-clamp-2 text-title font-semibold leading-5 text-ink">
+            {getObjectTitle(obj)}
+          </h3>
+
+          {meta.preview && (
+            <p className="line-clamp-2 text-body leading-5 text-ink-secondary">{meta.preview}</p>
+          )}
+
+          {meta.aliases.length > 0 && (
+            <p className="truncate text-meta leading-4 text-ink-muted">别名：{meta.aliases.join(' / ')}</p>
+          )}
+
+          <div className="mt-auto space-y-1.5 pt-1">
+            {meta.tags.length > 0 && <TagChips tags={meta.tags} max={4} />}
+            <div className="flex items-center justify-between gap-2 text-meta leading-4 tabular-nums text-ink-muted">
+              <span>
+                {meta.wordCount} 字 · 约 {meta.readingMinutes} 分钟
+              </span>
+              {meta.reviewedAt && <span>回看 {formatShortTime(meta.reviewedAt)}</span>}
+            </div>
+          </div>
+        </div>
+      </article>
+    );
   };
 
   /** 笔记多列表格（对象 UI 反馈 R6）：状态 / 分类 / 标题 / 摘要 / 标签 / 字数 / 更新时间。 */
@@ -209,30 +301,85 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
     <ObjectPageShell
       icon={FileText}
       title="笔记"
-      descriptionTitle="多列表格查看笔记：状态、分类、标题、摘要、标签、字数与更新时间；点行进入详情阅读。"
-      actions={
-        <ListTools
-          name="note"
-          search={
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              ariaLabel="在笔记中搜索"
-              name="note"
-              resultAnnouncement={`笔记：${notes.length} 篇`}
-              onClear={() => setSearchQuery('')}
-            />
-          }
-          sort={
-            <SortSelect
-              options={NOTE_SORT_OPTIONS}
-              value={sort}
-              onChange={setSort}
-              ariaLabel="笔记排序方式"
-              specUrn={SPEC_URNS.NOTE}
-            />
-          }
+      descriptionTitle="表格与卡片双视图查看笔记：状态、分类、标题、摘要、标签、字数与更新时间；点行/卡片进入详情阅读。"
+      views={
+        <ViewSwitcher
+          views={NOTE_VIEWS}
+          activeId={viewId}
+          onChange={setViewId}
+          ariaLabel="笔记视图切换"
+          inline
         />
+      }
+      actions={
+        <>
+          <ListTools
+            name="note"
+            search={
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                ariaLabel="在笔记中搜索"
+                name="note"
+                resultAnnouncement={`笔记：${notes.length} 篇`}
+                onClear={() => setSearchQuery('')}
+              />
+            }
+            sort={
+              <SortSelect
+                options={NOTE_SORT_OPTIONS}
+                value={sort}
+                onChange={setSort}
+                ariaLabel="笔记排序方式"
+                specUrn={SPEC_URNS.NOTE}
+              />
+            }
+            extra={
+              <>
+                <FilterSelect
+                  label="分类"
+                  name="note-category"
+                  value={categoryFilter}
+                  options={[
+                    { value: 'all', label: '全部分类' },
+                    ...facets.categories.map((c) => ({
+                      value: c.value,
+                      label: `${c.value} (${c.count})`,
+                    })),
+                  ]}
+                  onChange={setCategoryFilter}
+                  ariaLabel="按分类筛选笔记"
+                />
+                <FilterSelect
+                  label="标签"
+                  name="note-tag"
+                  value={tagFilter}
+                  options={[
+                    { value: 'all', label: '全部标签' },
+                    ...facets.tags.map((t) => ({
+                      value: t.value,
+                      label: `${t.value} (${t.count})`,
+                    })),
+                  ]}
+                  onChange={setTagFilter}
+                  ariaLabel="按标签筛选笔记"
+                />
+              </>
+            }
+          />
+          {onCreate && (
+            <button
+              type="button"
+              onClick={onCreate}
+              aria-label="新建笔记"
+              title="新建笔记"
+              className={DENSITY.button.primary}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span className="sg-page-cta-label">新建笔记</span>
+            </button>
+          )}
+        </>
       }
     >
       <CountLine
@@ -250,8 +397,16 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
 
       {notes.length === 0 ? (
         <EmptyFiltered onReset={resetFilters} />
+      ) : viewId === 'card' ? (
+        <div
+          key={animationKey}
+          data-note-card-grid
+          className={`grid ${OBJECT_SPACING.cardGridGap} sm:grid-cols-2 xl:grid-cols-3`}
+        >
+          {notes.map(renderNoteCard)}
+        </div>
       ) : (
-        <>
+        <div key={animationKey} className="min-w-0 sg-object-view-enter">
           {mobileNoteCards}
           <ObjectTable
             name="note"
@@ -260,7 +415,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
             rowKey={(obj) => obj.object_id}
             onRowOpen={onSelect}
           />
-        </>
+        </div>
       )}
     </ObjectPageShell>
   );

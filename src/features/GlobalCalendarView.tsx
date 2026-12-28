@@ -220,7 +220,7 @@ function DayItemRow({
         </span>
       )}
       <span
-        className={`min-w-0 flex-1 truncate text-body ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+        className={`min-w-0 flex-1 truncate text-meta leading-4 font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
       >
         {getObjectTitle(obj)}
       </span>
@@ -616,7 +616,7 @@ export default function GlobalCalendarView({
   );
 
   return (
-    <div className="space-y-2 sm:space-y-3" data-global-calendar>
+    <div className="space-y-2 sm:space-y-3 sg-calendar" data-global-calendar>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
           role="tablist"

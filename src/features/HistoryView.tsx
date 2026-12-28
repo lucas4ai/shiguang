@@ -279,7 +279,7 @@ export function HistoryView({
                 {run.error_message && (
                   <p className="text-meta leading-4 text-red-600 dark:text-red-400">{run.error_message}</p>
                 )}
-                <p className="font-mono text-meta leading-4 tabular-nums text-ink-muted">
+                <p className="sg-time text-meta leading-4 tabular-nums text-ink-muted">
                   {formatFullTime(run.created_at)}
                 </p>
               </div>
@@ -330,7 +330,7 @@ export function HistoryView({
                       {RUN_STATUS_LABELS[run.status] ?? run.status}
                     </span>
                   </td>
-                  <td className="py-2.5 px-4 align-top text-right font-mono text-meta leading-4 text-ink-muted tabular-nums whitespace-nowrap">
+                  <td className="sg-time py-2.5 px-4 align-top text-right text-meta leading-4 text-ink-muted tabular-nums whitespace-nowrap">
                     {formatFullTime(run.created_at)}
                   </td>
                 </tr>

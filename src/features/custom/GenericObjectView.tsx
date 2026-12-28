@@ -4,6 +4,7 @@ import type { ShiguangObject } from '@shiguang/core';
 import {
   CountLine,
   EmptyState,
+  FilterSelect,
   ListTools,
   MetaChip,
   ObjectPageHeader,
@@ -169,24 +170,20 @@ export default function GenericObjectView({
   const facetFilters = enumFacets.length > 0 && (
     <div className="flex flex-col gap-2">
       {enumFacets.map((facet) => (
-        <label key={facet.key} className="flex w-full items-center justify-between gap-2 text-meta text-ink-muted">
-          {facet.label}
-          <select
-            aria-label={`按${facet.label}筛选`}
-            value={facetValues[facet.key] ?? 'all'}
-            onChange={(e) =>
-              setFacetValues((prev) => ({ ...prev, [facet.key]: e.target.value }))
-            }
-            className="h-11 sm:h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-meta text-ink focus:border-accent focus:outline-none"
-          >
-            <option value="all">全部{facet.label}</option>
-            {facet.options.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FilterSelect
+          key={facet.key}
+          label={facet.label}
+          name={`facet-${facet.key}`}
+          ariaLabel={`按${facet.label}筛选`}
+          value={facetValues[facet.key] ?? 'all'}
+          onChange={(next) =>
+            setFacetValues((prev) => ({ ...prev, [facet.key]: next }))
+          }
+          options={[
+            { value: 'all', label: `全部${facet.label}` },
+            ...facet.options.map((opt) => ({ value: opt.value, label: opt.label })),
+          ]}
+        />
       ))}
       {Object.values(facetValues).some((v) => v && v !== 'all') && (
         <button

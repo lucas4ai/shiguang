@@ -21,3 +21,4 @@ export * from './ShortcutHelp';
 export * from './ContactListRow';
 export * from './ObjectTable';
 export * from './ObjectPageShell';
+export * from './FilterSelect';

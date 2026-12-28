@@ -1,80 +1,111 @@
-# 拾光字体系统与 Type Scale（R3 字体规范）
+# 拾光字体系统与 Type Scale（R6 字体落地版）
 
 > 适用：全 app（首页 / 对象列表与详情 / 平台日历 / 审计页 / 弹层 / toast / 设置）。
-> 单一来源：`src/index.css`（字体变量与基础层）、`src/utils/typography.ts`（`TYPE_SCALE`）、
-> `src/design/designTokens.ts`（`DESIGN_TYPE_SCALE`）。
+> 单一来源：`src/index.css`（`@font-face` + `@theme` 变量与基础层）、
+> `src/utils/typography.ts`（`TYPE_SCALE`）、`src/design/designTokens.ts`（`DESIGN_TYPE_SCALE`）。
+> 自托管字体：`public/assets/fonts/inter-latin-var.woff2`（48KB）+ `inter-latin-ext-var.woff2`（84KB）+
+> `OFL.txt`（SIL Open Font License 1.1）。
 
-## 1. 参考成熟项目的做法
+## 1. R6 决策：真正自托管 Inter（拉丁）+ 系统黑体（中文）
 
-| 参考 | 做法（公开设计规范/实现事实） | 拾光借鉴 |
+R3 文档写了 `"Inter", "SF Pro", "Segoe UI", ...`，但仓库里没有 Inter 字体文件，
+Windows Edge 实际回退成 Segoe UI（拉丁/数字）+ Microsoft YaHei（中文）混排，不同字形宽度、
+基线和高宽比让表格数字、日历与正文观感「奇怪」。R6 起把字体**真正落地**：
+
+| 项 | 决策 | 体积 / 来源 |
 | --- | --- | --- |
-| Linear | 界面用 Inter（系统回退），数字/计数等宽对齐（tabular-nums）；层级靠字号/字重/对比度而非多字体 | 拉丁首选 Inter，数字统一 `tabular-nums` |
-| Vercel Dashboard（Geist） | 无衬线为主，mono 只给代码/ID；正文 13–14px、辅助 12px | 正文 13–14、辅助 12、ID/代码走 mono |
-| GitHub Primer | 系统字体栈 `-apple-system, BlinkMacSystemFont, "Segoe UI", ...`，表格数字 tabular | 中文优先系统黑体，不下载大字体包 |
-| Notion / Things 3 / Todoist | 系统原生字体栈（macOS 用 SF、Windows 用 Segoe UI/微软雅黑），正文 14px 左右、行高 1.4–1.5 | 中文走系统黑体优先级，标题字重克制（600） |
-| Raycast / Arc | 拉丁 Inter/SF、深色下靠色阶对比而非增加字重；标签多为 12px medium | 统一 12px 辅助与标签，避免 11/10px 杂糅 |
+| 拉丁 / 数字 / 标点 | **自托管 Inter 可变字体**（wght 400–700），按 unicode-range 拆为 latin + latin-ext 两个 woff2 子集 | 48KB + 84KB = **132KB**（`public/assets/fonts/`，随 `/assets/fonts/` 发布） |
+| 中文字形 | **系统 UI 黑体栈**，不自托管：Windows `Microsoft YaHei UI` / `Microsoft YaHei`；macOS `PingFang SC`；Linux `Noto Sans SC` / `Noto Sans CJK SC` | 0KB（思源/Inter CJK 全量需数 MB~10MB+，对本地优先首屏不划算） |
+| 加载策略 | `@font-face` 声明 `font-weight: 400 700; font-display: swap`；`index.html` 只 preload latin 子集（`crossorigin`），latin-ext 由 unicode-range 按需加载 | 首屏阻塞 0，回退时短暂显示系统 sans 后切换 |
+| 外链 | 无（不使用 Google Fonts / CDN，离线与服务端自托管一致） | — |
 
-结论：**不引入第二套花哨字库**；拉丁用 Inter（本机已安装则用，否则系统无衬线），
-中文用系统黑体优先级栈，等宽仅用于 ID / 代码 / 日志级等宽场景；数字（时间戳、金额、计数、
-日期）统一 `font-variant-numeric: tabular-nums`。所有字号收敛到 6 档阶梯。
-
-## 2. 字体栈（`src/index.css` `@theme`）
+字体栈（`src/index.css @theme`，`--font-display` 与 `--font-sans` 同序）：
 
 ```css
---font-display: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont,
-  "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI",
-  "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
---font-sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont,
-  "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI",
-  "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
---font-time: var(--font-sans); /* 旧衬线日晷字体废弃，统一无衬线 + tabular-nums */
---font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas,
-  "Liberation Mono", monospace;
+"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI",
+"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei",
+"HarmonyOS Sans SC", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif
 ```
 
-- **中文优先级**：PingFang SC（macOS/iOS）→ HarmonyOS Sans SC → Microsoft YaHei UI / Microsoft YaHei（Windows）→ Noto Sans SC / Noto Sans CJK SC（Linux）→ system-ui。
-- **拉丁**：Inter → SF Pro → Segoe UI → system-ui。
-- **离线 / 本地优先**：零外链 CDN 字体（不增加首屏网络请求，离线可用）。
-  若后续要自托管 Inter：只取 latin 子集 woff2（权重 400/500/600，合计约 60–90KB，
-  或可变字体 ~45KB），放 `public/fonts/` 并 `font-display: swap`；中文仍走系统字体
-  （思源黑体全量数 MB，不适合本地首屏）。
-- `.tabular-nums` 只设 `font-variant-numeric: tabular-nums`，**不得再覆盖 font-family**
-  （旧实现把 tabular-nums 同时映射成衬线 `--font-time`，是日历/表格字体“抽象”的根因）。
-  `.sg-time` 也已切回无衬线。
+- 拉丁/数字命中 `Inter`（woff2）；中文在该字体无字形时按顺序回退到平台系统黑体：
+  Windows → Microsoft YaHei UI，macOS → PingFang SC，Linux → Noto Sans CJK SC。
+- `--font-time: var(--font-sans)`；`.sg-time` 与 `.tabular-nums` 只加
+  `font-variant-numeric: tabular-nums`，**不覆盖 font-family**（R3 之前的衬线根因已彻底移除）。
+- `--font-mono` 只给 **ID / 对象 id / 路径 / 代码块 / JSON / 日志行 / 快捷键 kbd**；
+  时间戳、日期、金额、计数、日历数字一律 sans + `tabular-nums`，禁止 mono/serif 数字混搭。
+- 日历根节点带 `.sg-calendar`：统一 `font-family: var(--font-sans)` + `font-variant-numeric: tabular-nums` +
+  `font-feature-settings: normal`，不混用 stylistic sets / mono / serif。
+
+### Windows 实机渲染结论
+
+在 Windows Edge/Chromium 上以真实页面（深浅色）核对首页、日历月/周、待办表格、审计页：
+Inter 负责拉丁/数字、Microsoft YaHei UI 负责中文，同字号下不再出现 Segoe UI 与 YaHei 数字基线错位；
+标题/正文/数字列层级由 6 档 token 统一，日历中日期数字、星期表头、日程条、当日清单同一字体栈、
+同一 12/16px 微字号阶（仅月份/日期标题用 14/20px semibold）。若未来中文字重仍不满足品牌要求，
+再评估只自托管一款 CJK 子集（成本约数 MB，需单独决策），不默认引入。
+
+## 2. 自托管字体清单与校验
+
+- `public/assets/fonts/inter-latin-var.woff2` — 48,368 B；unicode-range：拉丁基本区 + 数字 + 常用标点/货币（U+0000-00FF, U+2000-206F, U+20AC 等）。
+- `public/assets/fonts/inter-latin-ext-var.woff2` — 85,164 B；unicode-range：Latin Extended（U+0100-02BA 等）。
+- `public/assets/fonts/OFL.txt` — Inter 的 SIL OFL 1.1 授权文本。
+- 自动校验：`src/utils/typography.test.ts` 断言字体文件存在与体积范围、`@font-face`/preload/无外链、
+  fallback 顺序、`.tabular-nums` 不改字体族、`.sg-calendar` 三个根节点均带统一上下文。
 
 ## 3. Type Scale（唯一阶梯：12 / 13 / 14 / 16 / 20 / 24）
 
 实现：`src/index.css @theme` 定义语义字号 token（Tailwind 工具类）：
 `text-meta` 12/16 · `text-body` 13/20 · `text-title` 14/20 · `text-strong` 16/24 · `text-display` 20/28 · `text-hero` 24/32。
-全站 `text-[Npx]` 硬编码已清零（违规清单 430+ → 0）；`text-xs/sm/base/2xl` 也统一映射到同名 token。
+全站 `text-[Npx]` 硬编码已清零；`text-xs/sm/base/2xl` 也统一映射到同名 token。
 
 | Token | 字号 / 行高 | 字重 | 用途 |
 | --- | --- | --- | --- |
-| `meta` / `rowMeta` / `chip` / `status` | 12px / 16px | 400（标签 500） | 辅助说明、时间戳、计数、标签 chip、表头、toast 次行 |
-| `body` / `bodySm` | 13px / 20px | 400 | 正文、列表摘要、字段值、弹层说明 |
-| `cardTitle` / `sectionTitle` / `groupHeader` | 14px / 20px | 500–600 | 行标题、区块标题、卡片标题、表单分组 |
-| `composerInput` / `quickAddInput` | 14px / 20px | 400 | 输入框正文 |
-| `emptyTitle` / 大号正文 | 14px / 20px | 500 | 空态标题 |
-| `text-lg` 档（16px / 24px） | 16px / 24px | 500–600 | 强调数字、少量大号正文 |
-| `pageTitle` / `detailTitle` | 20px / 28px | 600 | 页面标题 / 详情标题 |
-| 特大标题（`text-2xl`，仅 logo 等） | 24px / 32px | 600–700 | 品牌字标等 |
+| `meta` | 12px / 16px | 400（标签 500） | 辅助说明、时间戳、计数、标签 chip、表头、日历星期/日期/日程条/当日清单 |
+| `body` | 13px / 20px | 400 | 正文、列表摘要、字段值、弹层说明 |
+| `title` | 14px / 20px | 500–600 | 行标题、区块标题、卡片标题、表单分组、日历月/周标题与当日清单标题 |
+| `strong` | 16px / 24px | 500–600 | 强调数字、少量大号正文 |
+| `display` | 20px / 28px | 600 | 页面标题 / 详情标题 |
+| `hero` | 24px / 32px | 600–700 | 品牌字标等 |
 
 规则：
-- 禁止 <12px 的正文/说明；旧 `10/10.5/11/11.5px` 全部归并到 12px；
-  `12.5 → 13`、`13.5 → 14`、`14.5 → 14`、`15/15.5 → 16`、`18/19 → 20`。
-- 字重只用 400 / 500 / 600 / 700（极少）；标题 600，正文 400，交互标签 500。
-- 数字列（金额、计数、时间戳、日期、HLC）必须 `tabular-nums`；日期/时间不再用衬线字体。
-- 等宽只用于 ID / path / 代码 / JSON / 日志行（`font-mono`）；时间戳优先
-  `font-mono text-[12px] leading-4 tabular-nums` 或 sans + tabular-nums。
-- 日历与审计页的星期表头 / 日期数字 / 事件条 / 行正文 / 时间戳统一落表内档位：
-  12px 辅助与 chip、13px 正文、14px 区块标题、20px 页面标题。
+- 禁止 <12px 正文/说明；字重只用 400 / 500 / 600 / 700（极少）。
+- 数字列（金额、计数、时间戳、日期、HLC 展示值）必须 `tabular-nums`；日期/时间一律无衬线。
+- 等宽只用于 ID / path / 代码 / JSON / 日志行（`font-mono`）。
+- **日历规范（R6）**：星期表头、日期数字、事件 chip 文字、周视图小时尺、当日清单全部使用
+  `sg-calendar` 上下文 + `text-meta leading-4`（12/16px）+ tabular-nums；日历内标题（月份/周范围/选定日标题）
+  用 `text-title leading-5 font-semibold`（14/20px），不出现第三种字号或 mono 数字。
+- **审计页规范（R6）**：时间列统一 `sg-time text-meta leading-4 tabular-nums`（无衬线）；
+  run_id/raw_id/对象 id/路径/JSON 保留 `font-mono`；字段值中的裸 ISO 时间继续由
+  `formatIsoTimestamps` 格式化为本地 `YYYY-MM-DD HH:mm`。
 
-## 4. 本轮改动落点
+## 4. 变更落点（R5 → R6）
 
-- `src/index.css`：重写 `--font-*` 四组变量；修复 `.tabular-nums`（去掉 serif 覆盖）。
-- `src/utils/typography.ts` / `src/design/designTokens.ts`：`TYPE_SCALE` / `DESIGN_TYPE_SCALE`
-  对齐 12/13/14/16/20/24 阶梯（pageTitle 20、cardTitle 14、rowMeta 12、chip 12、biometric）。
-- 全 `src/**` 批量把游离字号（10/10.5/11/11.5/12.5/13.5/14.5/15/15.5/18/19）归并到阶梯；
-  统一 tabular-nums 用于时间/计数/金额/日期。
-- 平台日历（`Calendar.tsx` / `WeekGrid.tsx` / `GlobalCalendarView.tsx` / `CalendarMarks.tsx`）
-  与审计页（`HistoryView.tsx` / `ActivityTimelineView.tsx`）按本表重定层级、列对齐与筛选条。
+- `src/index.css`：新增 Inter `@font-face`（latin / latin-ext，swap）；重写 `--font-display/--font-sans`
+  （Inter + 系统中文黑体 fallback）；新增 `.sg-calendar`；保持 `.tabular-nums` 只设 `font-variant-numeric`。
+- `index.html`：preload `/assets/fonts/inter-latin-var.woff2`；移除过时的「仅系统字体栈」注释。
+- `src/components/calendar/{Calendar,WeekGrid}.tsx` / `src/features/GlobalCalendarView.tsx`：
+  `.sg-calendar` 根上下文；日历微字号统一 `text-meta leading-4`（含当日清单标题/时间/标签）；
+  周视图全天/日程块/星期表头统一 sans + tabular-nums。
+- `TaskDetailView` / `ActivityTimelineView` / `HistoryView` / `TrashView` / `SearchView`：
+  时间/日期/计数展示去掉 `font-mono`，改 `sg-time` / sans + `tabular-nums`。
+- `public/assets/fonts/`：新增 Inter 两个 woff2 子集 + OFL 授权。
+- `src/utils/typography.test.ts`：字体落地与规则回归测试。
+
+## 5. 截图对照（Windows Edge / Chromium 实测）
+
+目录：`docs/design/ui-r6-shots/`
+
+| 场景 | 改前 | 改后 |
+| --- | --- | --- |
+| 首页（浅） | `before-home-light.png` | `after-home-light.png` |
+| 首页（深） | `before-home-dark.png` | `after-home-dark.png` |
+| 日历月（浅） | `before-calendar-month-light.png` | `after-calendar-month-light.png` |
+| 日历周（浅） | `before-calendar-week-light.png` | `after-calendar-week-light.png` |
+| 日历月（深） | `before-calendar-month-dark.png` | `after-calendar-month-dark.png` |
+| 待办表格（浅） | `before-todo-light.png` | `after-todo-light.png` |
+| 待办表格（深） | `before-todo-dark.png` | `after-todo-dark.png` |
+| 审计页（浅） | `before-audit-light.png` | `after-audit-light.png` |
+| 审计页（深） | `before-audit-dark.png` | `after-audit-dark.png` |
+
+> 改前为 R3/R5 线上/本地实测截图（Inter 未自托管，Windows 回退 Segoe UI + YaHei，审计/日历时间使用 mono）；
+> 改后为 R6 自托管字体版本（含 R5 第五轮控件统一后的页面对照）。

@@ -96,16 +96,35 @@ SHIGUANG_AUTH_TOKEN="$(openssl rand -hex 32)" \
    -e HOST=0.0.0.0 -e PORT=3000 -e APP_URL=https://shiguang.liferecords.top
    shiguang:<tag>`；AI 密钥与 `SHIGUANG_AUTH_TOKEN` 从部署环境透传或用
    `--env-file` 注入（不落盘、不入库）。脚本在启动前强制检查 token，缺失直接退出。
-4. **Caddy**：备份 `/etc/caddy/Caddyfile` 后，用标记段幂等写入站点块：
-   `tls certs-liferecords` + `request_body max_size 0`（大体积上传不限体）+
-   `reverse_proxy 127.0.0.1:3000`，然后 `caddy reload`。
+4. **Caddy**：备份 `/etc/caddy/Caddyfile` 后，用脚本内嵌 Python 事务性重写（幂等）：
+   - 顶层全局 options 补齐/修正 `servers { protocols h1 h2; timeouts { read_header 15s read_body 120s write 300s idle 300s } }`；
+     即使原文件没有 global block 或旧的 `protocols` 被改坏，也会强制归一（保留其他全局指令）。
+   - 站点块（标记段幂等替换 + 清理未标记遗留同名块）写入：
+     `header Alt-Svc "clear"`、`encode zstd gzip`、`tls /etc/caddy/certs-liferecords/...`、
+     `request_body max_size 0`、`reverse_proxy 127.0.0.1:3000 { transport http { dial_timeout 10s
+     response_header_timeout 120s read_timeout 300s write_timeout 300s } }`。
+   - 写入后先 `caddy adapt` + JSON 断言所有 HTTP server 的 `protocols` 严格为 `["h1","h2"]`（禁止隐式 h3），
+     再 `caddy reload`，并检查 UDP/443 无 caddy 监听；任何一步失败自动回滚 Caddyfile 与容器。
 5. **健康检查**：`curl -fsS https://shiguang.liferecords.top/api/repo/health`，
    重试 6 次；失败自动回滚（恢复旧容器镜像 + 还原 Caddyfile 备份）。
 
-> **HTTP/3 注意**：若 VPS 网络对 UDP/443 QUIC 写大资源不稳定（表现为 Caddy 日志
-> `HTTP/3.0 … writing: deadline exceeded`、Edge 打不开页面而 curl/HTTP2 正常），
-> 在 `/etc/caddy/Caddyfile` 顶部加全局块 `{ servers { protocols h1 h2 } }` 关闭 HTTP/3，
-> 脚本生成的站点块同时发送 `header Alt-Svc "clear"` 清掉浏览器缓存的 h3。
+> **HTTP/3 注意（R6 固化）**：本 VPS 网络对 UDP/443 QUIC 写大资源会 `deadline exceeded`
+> （Edge 表现为打不开/白屏）。`deploy-vps.sh` 现在负责同时维护全局 `protocols h1 h2` 与站点
+> `Alt-Svc: clear`，并拒绝缺少该配置的部署；连续多次部署结果一致（仅站点标记段/全局 servers 块原位更新）。
+> 部署后验证：`curl -sI https://shiguang.liferecords.top/` 返回 `Alt-Svc: clear`，`ss -lunp | grep :443` 无 caddy。
+>
+> **R6 前端拆包与压缩**：`vite.config.ts` 用 `rolldownOptions.output.codeSplitting` 将原 1.48MB raw /
+> 432KB gzip 的单文件主包拆出 vendor-react（202KB / gzip 63KB）、vendor-katex（261KB / 77KB）、
+> vendor-icons（27KB / 9KB）与若干 vendor 子包；业务入口从 1.48MB / 432KB gzip 降到 857KB / 240KB gzip
+> （压缩后首屏主包约 240KB，经 Caddy `encode zstd gzip` 进一步降到 ~200KB 级）。曾尝试将 `src/features`
+> / `src/components` 也拆成多块，但该应用存在跨模块循环依赖，拆包后浏览器初始化为空（已回退，保留 vendor 拆包，
+> 避免为追求数字牺牲可用性）。`server.ts` 对带 hash 的 `assets/*-<hash>.js|css` 发
+> `Cache-Control: public, max-age=31536000, immutable`，`index.html` 发 `no-cache`，字体 7 天缓存；
+> mermaid 的 `flowchart-elk`/`cytoscape` 仍是按需异步 chunk（不随首页加载）。
+>
+> **401 与缓存排查**：若首页打开仍异常，先在 Edge 清除 `https://shiguang.liferecords.top` 的站点数据/缓存
+> （或 InPrivate / 强制刷新 Ctrl+Shift+R），并访问 `edge://net-internals/#dns` 清 DNS、
+> `edge://net-internals/#quic`（或 `#sockets`）清 QUIC 连接缓存；服务端已不发 `Alt-Svc: h3`。
 
 幂等与回滚：
 
@@ -212,7 +231,8 @@ SHIGUANG_AUTH_TOKEN="$(openssl rand -hex 32)" \
 - **数据卷**：`/opt/shiguang/data` 是全部业务数据，迁移/备份直接拷目录；
   容器重建不丢数据。
 - **Caddy 反代**：站点块 `request_body max_size 0` 放开大体积上传；证书复用
-  `certs-liferecords`（泛化块已含 `*.liferecords.top`）。
+  `certs-liferecords`（泛化块已含 `*.liferecords.top`）；全局 `protocols h1 h2` 禁 HTTP/3；
+  `encode zstd gzip` 压缩；站点/上游写超时 300s；每次 deploy 后 `caddy adapt` 校验协议。
 - **回滚**：镜像按 tag 保留，`/opt/shiguang/.prev-image` 记录上一版；Caddyfile
   备份在 `/etc/caddy/Caddyfile.bak.*`。回滚 = 用上一版 tag 重跑脚本。
 - **多用户/离线同步**：阶段 1 为单实例单用户 + 单 token 最小认证（F-07）；

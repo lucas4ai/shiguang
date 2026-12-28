@@ -149,7 +149,7 @@ export function TrashView({
                   >
                     {getObjectTitle(row.obj)}
                   </button>
-                  <p className="font-mono text-meta text-ink-muted tabular-nums">
+                  <p className="text-meta text-ink-muted tabular-nums">
                     {getSpecLabel(row.obj.spec_urn)} · 删除于 {formatFullTime(row.deletedAt)}
                   </p>
                   <p className="text-meta text-ink-muted">

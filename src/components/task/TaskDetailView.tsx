@@ -566,7 +566,7 @@ export function TaskDetailView({
                     />
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       {timestamp && (
-                        <time className="font-mono text-meta leading-4 tabular-nums text-ink-muted">
+                        <time className="sg-time text-meta leading-4 tabular-nums text-ink-muted">
                           {timestamp}
                         </time>
                       )}

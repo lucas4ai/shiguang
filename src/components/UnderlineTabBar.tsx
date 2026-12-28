@@ -1,5 +1,6 @@
 import React, { useCallback, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { getNextTabIndex } from '../utils/progressiveNav';
+import { CONTROL_TOKENS, OBJECT_SPACING } from '../design/designTokens';
 
 export interface TabOption {
   id: string;
@@ -91,7 +92,7 @@ export function UnderlineTabBar({
       data-chrome
       data-list-tabs={inline ? 'inline' : 'row'}
       data-role={rest['data-role'] ?? role}
-      className={`flex min-w-0 max-w-full items-center justify-between gap-2 sm:gap-3 ${
+      className={`flex min-w-0 max-w-full items-center justify-between ${OBJECT_SPACING.headerGap} ${
         inline ? '' : 'border-b border-line'
       } ${className}`.trim()}
     >
@@ -99,7 +100,7 @@ export function UnderlineTabBar({
         ref={trackRef}
         role="tablist"
         aria-label={ariaLabel}
-        className="relative flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar max-w-full"
+        className={`relative flex min-w-0 flex-1 items-center ${OBJECT_SPACING.toolbarItemGap} overflow-x-auto no-scrollbar max-w-full`}
       >
         {items.map((item, index) => {
           const active = item.id === activeId;
@@ -118,8 +119,8 @@ export function UnderlineTabBar({
               onKeyDown={(e) => handleKeyDown(e, index)}
               className={`relative inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40 ${
                 inline
-                  ? 'h-11 sm:h-8 px-2 sm:px-2.5 text-meta font-medium rounded-md'
-                  : 'h-11 sm:h-9 px-2.5 sm:px-3 text-meta sm:text-body font-medium rounded-t-md'
+                  ? `${CONTROL_TOKENS.height} px-2.5 text-meta font-medium leading-4 rounded-md`
+                  : `${CONTROL_TOKENS.height} px-2.5 text-meta font-medium leading-4 rounded-md`
               } ${active ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
             >
               <span className="inline-flex items-center gap-1.5">
@@ -149,7 +150,9 @@ export function UnderlineTabBar({
         />
       </div>
 
-      {rightSlot && <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">{rightSlot}</div>}
+      {rightSlot && (
+        <div className={`flex shrink-0 items-center ${OBJECT_SPACING.actionGap}`}>{rightSlot}</div>
+      )}
     </div>
   );
 }

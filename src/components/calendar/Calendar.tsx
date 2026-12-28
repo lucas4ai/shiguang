@@ -12,7 +12,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
-import { TYPE_SCALE } from '../../utils/typography';
 import { WEEKDAY_LABELS, buildMonthGrid, dayKeyOf, dayKeyToDate } from '../../features/todo/todoDates';
 import { sliceVisibleItems } from './calendarAdapter';
 
@@ -154,7 +153,7 @@ export function Calendar({
   const monthAnnouncement = `${cursor.year} 年 ${cursor.month + 1} 月，本月共 ${monthCount} 项条目`;
 
   return (
-    <div className="space-y-4" onKeyDown={handleGridKeyDown}>
+    <div className="space-y-4 sg-calendar" onKeyDown={handleGridKeyDown}>
       {/* SR: announces the month summary once on cursor change (polite). */}
       <div role="status" aria-live="polite" className="sr-only">
         {monthAnnouncement}
@@ -183,13 +182,13 @@ export function Calendar({
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <span className={`${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums`}>
+          <span className={`text-meta leading-4 text-ink-muted tabular-nums`}>
             本月 {monthCount} 项
           </span>
           <button
             type="button"
             onClick={goToday}
-            className={`rounded-md border border-line px-2.5 py-1 ${TYPE_SCALE.rowMeta} font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
+            className={`rounded-md border border-line px-2.5 py-1 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
           >
             今天
           </button>
@@ -204,7 +203,7 @@ export function Calendar({
         aria-label="星期"
       >
         {WEEKDAY_LABELS.map((label) => (
-          <span key={label} className="text-meta leading-4 font-medium text-ink-muted">
+          <span key={label} className="text-meta leading-4 font-medium tabular-nums text-ink-muted">
             {label}
           </span>
         ))}
@@ -313,7 +312,7 @@ export function Calendar({
             </button>
           </div>
           {selectedItems.length === 0 ? (
-            <p className={`px-1 py-3 text-center ${TYPE_SCALE.rowMeta} text-ink-muted`}>
+            <p className={`px-1 py-3 text-center text-meta leading-4 text-ink-muted`}>
               这一天没有条目，点击日期上的数字关闭此清单。
             </p>
           ) : (

@@ -1,7 +1,7 @@
 import React from 'react';
 import type { ShiguangObject } from '@shiguang/core';
 import { STATUS_SEMANTICS, resolveStatus } from '../../design/statusSemantics';
-import { STATUS_TONE_CLASS, DESIGN_TYPE_SCALE, RADIUS } from '../../design/designTokens';
+import { STATUS_TONE_CLASS, DESIGN_TYPE_SCALE, RADIUS, OBJECT_SPACING } from '../../design/designTokens';
 
 /**
  * 光格系彩色 chip（对象 UI 反馈 R6/R7/R10）：不同字段类型各有自己的视觉语言，
@@ -51,7 +51,7 @@ export function TagChips({
   const visible = tags.slice(0, max);
   const overflow = tags.slice(max);
   return (
-    <span className="inline-flex flex-wrap items-center gap-1" role="list" aria-label={ariaLabel}>
+    <span className={`inline-flex flex-wrap items-center ${OBJECT_SPACING.chipGap}`} role="list" aria-label={ariaLabel}>
       {visible.map((tag) => (
         <span
           key={tag}
@@ -191,7 +191,7 @@ export function ObjectTable<T extends ShiguangObject>({
 }: ObjectTableProps<T>) {
   const orderedColumns = orderObjectTableColumns(columns);
   return (
-    <div className={`hidden overflow-x-auto rounded-lg border border-line bg-surface md:block`} data-object-table={name}>
+    <div className={`hidden overflow-x-auto ${OBJECT_SPACING.tableRadius} border border-line bg-surface md:block`} data-object-table={name}>
       <table className="w-full min-w-max text-left">
         <thead>
           <tr className="border-b border-line bg-surface-muted/60">
@@ -200,7 +200,7 @@ export function ObjectTable<T extends ShiguangObject>({
                 key={col.label}
                 scope="col"
                 title={col.ariaLabel}
-                className="whitespace-nowrap px-3 py-2 text-left text-meta font-semibold text-ink-muted"
+                className={`whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted`}
               >
                 {col.label}
               </th>
@@ -233,7 +233,7 @@ export function ObjectTable<T extends ShiguangObject>({
                     {orderedColumns.map((col) => (
                       <td
                         key={col.label}
-                        className="max-w-[280px] px-3 py-2 text-left align-top text-body leading-5 text-ink-secondary"
+                        className={`max-w-[280px] ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} text-left align-top text-body leading-5 text-ink-secondary`}
                       >
                         {col.render(obj)}
                       </td>
@@ -241,7 +241,7 @@ export function ObjectTable<T extends ShiguangObject>({
                   </tr>
                   {expanded && (
                     <tr data-subtask-expanded-row={rowKey(obj)} className="bg-surface-muted/25">
-                      <td colSpan={orderedColumns.length} className="px-3 pb-2.5 pt-1">
+                      <td colSpan={orderedColumns.length} className="px-3 pb-2 pt-1">
                         {renderExpanded(obj)}
                       </td>
                     </tr>

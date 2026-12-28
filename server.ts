@@ -84,8 +84,24 @@ async function startServer() {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
+      // R6 缓存策略：带内容 hash 的 Vite 产物（assets/*-<hash>.js|css）长缓存 immutable；
+      // index.html 与公开字体不走 immutable，避免部署后旧 index 引用已删除的旧哈希 JS 白屏。
+      app.use(
+        express.static(distDir, {
+          setHeaders(res, filePath) {
+            const rel = path.relative(distDir, filePath).replace(/\\/g, '/');
+            if (/^assets\/.+-[A-Za-z0-9_-]{8}\.(?:js|css|woff2?)$/.test(rel)) {
+              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            } else if (rel === 'index.html') {
+              res.setHeader('Cache-Control', 'no-cache');
+            } else if (rel.startsWith('assets/fonts/')) {
+              res.setHeader('Cache-Control', 'public, max-age=604800');
+            }
+          },
+        })
+      );
       app.get('*', (_req, res) => {
+        res.setHeader('Cache-Control', 'no-cache');
         res.sendFile(path.join(distDir, 'index.html'));
       });
     }

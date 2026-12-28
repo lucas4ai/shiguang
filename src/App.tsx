@@ -5348,7 +5348,7 @@ export default function App() {
       return (
         <div className="flex flex-col h-full min-h-0">
         <div className="min-h-0 flex-1 overflow-hidden">
-        <div className="h-full min-h-0 px-3 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-3 sm:space-y-4">
+        <div className="h-full min-h-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-3 sm:space-y-4">
           <EnterOnce key={selectedObject.object_id} className="w-full h-full min-h-0">
             <ObjectWorkspace
             obj={selectedObject}
@@ -5392,7 +5392,7 @@ export default function App() {
           </EnterOnce>
         </div>
         </div>
-        <div className="shrink-0 px-3 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
+        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
           {renderScopeAnswerCard('object')}
           <ScopeComposer
             scope={{
@@ -5415,7 +5415,7 @@ export default function App() {
     if (paneView === 'todo') {
       return (
         <div className="flex flex-col h-full min-h-0">
-          <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-6 sm:pb-8">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-6 sm:pb-8">
             <TodoView
               objects={objects}
               blobsById={blobsById}
@@ -5427,7 +5427,7 @@ export default function App() {
               onGoCapture={() => navigateView('capture')}
             />
           </div>
-          <div className="shrink-0 px-3 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
+          <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
             <ScopeComposer
               scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
               mentionCandidates={mentionCandidates}
@@ -5461,7 +5461,7 @@ export default function App() {
               }
               aria-label="新建对象"
               title="新建对象"
-              className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors shrink-0"
+              className="sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建对象</span>
@@ -5490,6 +5490,7 @@ export default function App() {
               objects={filteredObjects}
               blobsById={blobsById}
               onSelect={(o) => openObjectById(o.object_id)}
+              onCreate={() => setObjectForm({ initialSpecUrn: SPEC_URNS.NOTE })}
             />
           ) : (
             <div className="space-y-3">
@@ -5528,7 +5529,7 @@ export default function App() {
     return (
       <div className="flex flex-col h-full min-h-0">
         {/* P2-1：内边距 div 不滚动，只有 DetailScaffold / 专属视图的内容区滚动。 */}
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-6 sm:pb-8 sg-overlay-scroll">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-6 sm:pb-8 sg-overlay-scroll">
         <div className="h-full min-h-0 space-y-3 sm:space-y-5">
         {!hasDedicatedView && (
           <div className="flex flex-wrap items-center justify-between gap-2 sm:items-end sm:gap-3">
@@ -5545,7 +5546,7 @@ export default function App() {
               onClick={() => setObjectForm({ initialSpecUrn: typeSpec })}
               aria-label={`新建${getSpecLabel(typeSpec)}`}
               title={`新建${getSpecLabel(typeSpec)}`}
-              className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors shrink-0"
+              className="sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建{getSpecLabel(typeSpec)}</span>
@@ -5574,6 +5575,7 @@ export default function App() {
             objects={typeObjects}
             blobsById={blobsById}
             onSelect={(o) => openObjectById(o.object_id)}
+            onCreate={() => setObjectForm({ initialSpecUrn: SPEC_URNS.NOTE })}
           />
         ) : paneView === 'media' ? (
           <MediaView
@@ -5714,7 +5716,7 @@ export default function App() {
         )}
         </div>
         </div>
-        <div className="shrink-0 px-3 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
+        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
           {/* 类型页里打开了对象详情时，回答卡归 'object'；切换页签则归 'type'。 */}
           {renderScopeAnswerCard('object')}
           {!(selectedObject && selectedObject.spec_urn === typeSpec && view === paneView) &&
@@ -5791,7 +5793,7 @@ export default function App() {
                   'items-center justify-center px-3 sm:px-6 py-3 sm:py-10 overflow-hidden'
                 : isFixedSkeletonView
                   ? 'overflow-hidden'
-                  : 'overflow-y-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6'
+                  : 'overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6'
             }`}
           >
             {loading ? (
@@ -5854,7 +5856,7 @@ export default function App() {
 
                 {visitedViews.includes('calendar') && (
                   <KeepAlivePane active={view === 'calendar'} className="w-full min-w-0">
-                    <div className="w-full min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-5xl mx-auto">
+                    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-5xl mx-auto">
                       <GlobalCalendarView
                         objects={objects}
                         relations={relations}
@@ -5869,7 +5871,7 @@ export default function App() {
                     active={view === 'search'}
                     className="w-full min-w-0"
                   >
-                    <div className="w-full min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <SearchView
                       active={view === 'search'}
                       query={searchQuery}
@@ -5904,7 +5906,7 @@ export default function App() {
                     active={view === 'history'}
                     className="w-full min-w-0"
                   >
-                    <div className="w-full min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <HistoryView
                       rawEntries={rawEntries}
                       processingRuns={processingRuns}
@@ -5931,7 +5933,7 @@ export default function App() {
 
                 {visitedViews.includes('trash') && (
                   <KeepAlivePane active={view === 'trash'} className="w-full min-w-0">
-                    <div className="w-full min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <TrashView
                         deletedObjects={deletedObjects}
                         onRestore={handleRestore}
@@ -5947,7 +5949,7 @@ export default function App() {
                     active={view === 'settings'}
                     className="w-full min-w-0"
                   >
-                    <div className="w-full min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
                       <SettingsView
                       aiSettings={aiSettings}
                       syncSettings={syncSettings}

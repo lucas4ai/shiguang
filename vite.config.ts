@@ -29,6 +29,23 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      // R6：拆包把 1.5MB 单文件主包拆成多个 ≤~350KB 的稳定 vendor chunk，
+      // 避免任何慢网络/代理下「一个大 JS 写不完」直接白屏（详见 docs/design/typography.md / deployment README）。
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            maxSize: 320 * 1024,
+            groups: [
+              { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
+              { name: 'vendor-katex', test: /[\\/]node_modules[\\/]katex[\\/]/, priority: 35 },
+              { name: 'vendor-icons', test: /[\\/]node_modules[\\/]lucide-react[\\/]/, priority: 30 },
+              { name: 'vendor', test: /[\\/]node_modules[\\/]/, priority: 10 },
+            ],
+          },
+        },
+      },
+    },
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
