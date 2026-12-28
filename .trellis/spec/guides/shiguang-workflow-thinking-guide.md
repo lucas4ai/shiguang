@@ -40,6 +40,12 @@
 3. 一次任务一个目标、小步改；每次改完跑 `pnpm check`；提交信息用中文说明「为什么 + 改了什么」。
 4. 收尾：`task.py finish` + `task.py archive <name>`（归档写 `status=completed`）；有新学到的模式回写 `.trellis/spec/`，用 `add_session.py` 记一条 workspace journal。
 5. 并行在途工作（如 R8 UI 改造、手机端真机复验）在 `.trellis/tasks/` 里有登记，不要重复实施或抢改其文件。
+6. **Trellis 操作注意点**：
+   - 补本地 `.developer` 用交互式 `trellis init -u lucas`，**不要加 `-y`**（非交互会重写 `config.yaml` 与模板、覆盖已填实 spec）；误覆盖用 `git restore --source=HEAD --staged --worktree -- .` + `git clean -fd` 恢复。
+   - `task.py start` / `archive` 要求任务有独立分支（`set-branch`，不能是 `main`）；无 hook 会话设 `TRELLIS_CONTEXT_ID`。
+   - `implement.jsonl`/`check.jsonl` 引用文件受 `context_injection.max_file_bytes`（默认 32768B）限制，超大会截断（如 54KB 的 `docs/object-ui-contract.md`）——优先引用小 spec，或显式调大阈值。
+   - 收尾：工作提交 → `finish` → `archive` → `add_session.py` 分步记账，不 amend；并行 worker 时先 `git fetch && rebase origin/main`。
+   - 完整说明见 `docs/design/trellis-workflow.md`。
 
 ## 5. 验收前自检
 
