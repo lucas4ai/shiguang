@@ -43,3 +43,42 @@
 
 - 并行 worker 完成 R8 UI 并合并；owner 真机执行手机端复验（Item #34）
 - owner 在主 checkout E:\Project\OPC\shiguang 运行 trellis init -u lucas 生成本地 .developer（已 gitignore）
+
+
+## Session 2: 文档走查：Trellis 流程首例 + 使用手册
+<!-- trellis-session: v=2 fp=42259068744414fb -->
+
+**Date**: 2026-12-28
+**Task**: 文档走查：Trellis 流程首例 + 使用手册
+**Package**: core
+**Branch**: `lucas4ai/doc-walkthrough-trellis-flow`
+
+### Summary
+
+按 workflow.md 完整走一遍 Plan/Execute/Finish：新增 docs/design/trellis-workflow.md、README 入口、guides 操作注意点，登记并归档文档走查任务，修复审计发现的文档缺口。
+
+### Main Changes
+
+- 新增 docs/design/trellis-workflow.md（目录/spec 索引/任务台账/命令速查/开工收尾/5 条踩坑）
+- README 契约文档索引追加 Trellis 手册入口；guides 增补 Trellis 操作注意点（init -y 坑、jsonl 32KB 阈值、archive 分支前置、会话身份）
+- 审计 .trellis/spec 23 文件 + 新文档/README：0 断链；任务已归档 archive/2026-12/
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `09a970c` | docs(trellis): 新增 Trellis 使用手册 + README 入口 + guides 操作注意点 |
+| `b8cea63` | chore(trellis): 文档走查任务台账（prd/design/implement/research/jsonl） |
+
+### Testing
+
+- [OK] pnpm check 全绿（typecheck + 1087 tests + build）
+- [OK] task.py validate 通过；文档链接扫描 25 文件 0 断链
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 等待 owner 手机端真机复验（任务 12-28-mobile-real-device-verify / Orca Item #34）
