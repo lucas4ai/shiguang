@@ -1,0 +1,4 @@
+{"file": ".trellis/spec/guides/shiguang-workflow-thinking-guide.md", "reason": "开工前五问/红线/任务提交节奏，文档改动需遵守的仓库约定"}
+{"file": ".trellis/spec/guides/index.md", "reason": "共享思考指南索引与使用触发点"}
+{"file": ".trellis/spec/core/frontend/quality-guidelines.md", "reason": "pnpm check 门禁与文档/验收口径"}
+{"file": ".trellis/tasks/12-28-doc-walkthrough-trellis-flow/research/doc-audit.md", "reason": "本轮文档审计发现与修复清单"}
