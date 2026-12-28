@@ -54,14 +54,12 @@ export function ListTools({ search, sort, extra, activeCount = 0, name }: ListTo
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
         data-list-tools-trigger
-        className={`${CONTROL_TOKENS.trigger} ${
-          open ? 'border-accent/60 bg-accent-soft text-accent' : ''
-        }`}
+        className={`${CONTROL_TOKENS.trigger} ${open ? 'border-accent/60 bg-accent-soft text-accent' : ''}`}
       >
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="hidden sm:inline">筛选</span>
         {activeCount > 0 && (
-          <span className="rounded-full bg-accent px-1 text-meta leading-4 text-white dark:text-slate-950 tabular-nums">
+          <span className="rounded-full bg-accent px-1.5 text-meta leading-4 text-white dark:text-slate-950 tabular-nums">
             {activeCount}
           </span>
         )}

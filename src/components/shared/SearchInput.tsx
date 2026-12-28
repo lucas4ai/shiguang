@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { CONTROL_TOKENS } from '../../design/designTokens';
 
 export interface SearchInputProps {
   /** 受控查询串。 */
   value: string;
   onChange: (value: string) => void;
-  /** 读屏标签：`在{类型}中搜索`（如「在待办中搜索」）。 */
+  /** 读屏标签：`在{类型}中搜索`（如「在待办中搜索」）；缺省按范围生成占位文案。 */
   ariaLabel: string;
-  /** 占位提示（默认 `搜索（/ 聚焦，Esc 清空）`）。 */
+  /** 占位提示（默认按 `ariaLabel` 派生「搜索{类型}」，HIG：placeholder 说明搜索范围）。 */
   placeholder?: string;
   /** 结果数变化时由 `aria-live` 播报的句子，例如 `找到 3 条`。 */
   resultAnnouncement?: string;
@@ -79,13 +78,16 @@ export function SearchInput({
   value,
   onChange,
   ariaLabel,
-  placeholder = '搜索（/ 聚焦，Esc 清空）',
+  placeholder,
   resultAnnouncement,
   onClear,
   name,
 }: SearchInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [focused, setFocused] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  // HIG Search fields：占位文案强化当前搜索范围（如「搜索待办」）。
+  const scopedPlaceholder = placeholder ?? ariaLabel.replace(/^在(.+)中搜索$/, '搜索$1');
 
   useEffect(() => {
     if (!resultAnnouncement) return;
@@ -124,43 +126,74 @@ export function SearchInput({
 
   const hasValue = value.length > 0;
 
+  const clear = () => {
+    onChange('');
+    onClear?.();
+  };
+
   return (
-    <div className="relative w-full" data-search-input={name ?? ''}>
-      <label className="sr-only" htmlFor={`${name ?? 'object'}-search-input`}>
-        {ariaLabel}
-      </label>
-      <Search
-        className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
-        aria-hidden="true"
-      />
-      <input
-        ref={inputRef}
-        id={`${name ?? 'object'}-search-input`}
-        type="search"
-        value={value}
-        placeholder={placeholder}
-        aria-label={ariaLabel}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (!shouldClearSearchOnEscape(e, value)) return;
-          e.preventDefault();
-          onChange('');
-          onClear?.();
-        }}
-        className={`${CONTROL_TOKENS.height} w-full rounded-md border border-line bg-surface pl-7 pr-11 text-meta leading-4 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:pr-8 [&::-webkit-search-cancel-button]:hidden`}
-      />
-      {hasValue && (
+    <div className="flex min-w-0 items-center gap-1.5 w-full" data-search-input={name ?? ''}>
+      <div className="sg-search-field relative min-w-0 flex-1">
+        <label className="sr-only" htmlFor={`${name ?? 'object'}-search-input`}>
+          {ariaLabel}
+        </label>
+        <Search
+          className="pointer-events-none absolute left-3 h-3.5 w-3.5 shrink-0 text-ink-muted"
+          aria-hidden="true"
+        />
+        <input
+          ref={inputRef}
+          id={`${name ?? 'object'}-search-input`}
+          type="search"
+          value={value}
+          placeholder={scopedPlaceholder}
+          aria-label={ariaLabel}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (!shouldClearSearchOnEscape(e, value)) return;
+            e.preventDefault();
+            clear();
+          }}
+          className="h-full w-full min-w-0 bg-transparent pl-8 pr-9 text-meta leading-4 text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        />
+        {hasValue && (
+          <button
+            type="button"
+            onClick={() => {
+              clear();
+              inputRef.current?.focus();
+            }}
+            aria-label="清空搜索"
+            className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:right-0.5 sm:h-7 sm:w-7"
+          >
+            <span className="sg-search-clear" aria-hidden="true">
+              <X className="h-2.5 w-2.5" />
+            </span>
+          </button>
+        )}
+      </div>
+      {/* HIG iOS：聚焦搜索时提供 Cancel，退出搜索并收起键盘；桌面以 Esc 提示替代。 */}
+      {(focused || hasValue) && (
         <button
           type="button"
           onClick={() => {
-            onChange('');
-            onClear?.();
+            clear();
+            inputRef.current?.blur();
           }}
-          aria-label="清空搜索"
-          className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded p-0.5 text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:right-0 sm:h-7 sm:w-7"
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-md px-2 text-meta font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:hidden"
         >
-          <X className="h-3 w-3" aria-hidden="true" />
+          取消
         </button>
+      )}
+      {focused && !hasValue && (
+        <kbd
+          aria-hidden="true"
+          className="hidden sm:inline-flex h-6 shrink-0 items-center rounded border border-line bg-surface-muted/60 px-1.5 text-meta tabular-nums text-ink-muted"
+        >
+          Esc
+        </kbd>
       )}
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}

@@ -359,7 +359,7 @@ export function TodoView({
           <div
             key={obj.object_id}
             data-object-row={obj.object_id}
-            className="rounded-lg border border-line bg-surface"
+            className="rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]"
           >
             <div className="flex w-full items-center gap-1.5 px-2 py-2">
               {nested.length > 0 ? (
@@ -460,6 +460,7 @@ export function TodoView({
       return (
         <div key={transitionKey} className="space-y-2">
           {mobileTodoCards}
+          <div className="hidden md:block space-y-2">
           {groups.map((group) =>
             group.items.length === 0 ? null : (
               <SectionGroup
@@ -485,6 +486,7 @@ export function TodoView({
               </SectionGroup>
             )
           )}
+          </div>
         </div>
       );
     }

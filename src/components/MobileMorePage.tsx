@@ -76,10 +76,10 @@ export function MobileMorePage<T extends string>({
 
   const renderGroup = (title: string, rows: Array<MoreRow<T>>, testKey: string) => (
     <section aria-label={title} data-more-group={testKey}>
-      <h3 className="px-1 pb-1.5 text-meta font-semibold uppercase tracking-wider text-ink-muted">
+      <h3 className="px-1 pb-1.5 text-meta font-semibold text-ink-muted">
         {title}
       </h3>
-      <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
         {rows.map((row) => {
           const Icon = row.icon;
           return (
@@ -139,10 +139,10 @@ export function MobileMorePage<T extends string>({
         {renderGroup('工具', toolRows, 'tools')}
 
         <section aria-label="帮助" data-more-group="help">
-          <h3 className="px-1 pb-1.5 text-meta font-semibold uppercase tracking-wider text-ink-muted">
+          <h3 className="px-1 pb-1.5 text-meta font-semibold text-ink-muted">
             帮助
           </h3>
-          <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
             <button
               type="button"
               data-more-item="shortcuts"

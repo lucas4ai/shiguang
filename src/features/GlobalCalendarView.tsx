@@ -931,7 +931,7 @@ export default function GlobalCalendarView({
           role="tablist"
           aria-label="日历档位"
           data-chrome
-          className="inline-flex items-center gap-0.5 rounded-md border border-line p-0.5"
+          className="inline-flex items-center gap-0.5 rounded-lg bg-surface-muted/80 p-0.5"
         >
           {(
             [
@@ -945,10 +945,10 @@ export default function GlobalCalendarView({
               role="tab"
               aria-selected={tier === t.id}
               onClick={() => setTier(t.id)}
-              className={`h-11 sm:h-8 rounded px-3 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+              className={`h-11 sm:h-8 rounded-md px-3 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                 tier === t.id
-                  ? 'bg-accent-soft text-accent'
-                  : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+                  ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
+                  : 'text-ink-muted hover:text-ink'
               }`}
             >
               {t.label}

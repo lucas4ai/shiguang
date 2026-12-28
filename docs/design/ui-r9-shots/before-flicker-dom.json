@@ -1,0 +1,23 @@
+{
+  "captured": "2026-12-28T20:24:00+08:00",
+  "viewport": "1440x900",
+  "url": "http://127.0.0.1:3000/",
+  "method": "MutationObserver on main subtree (class/hidden attributes) + getComputedStyle(opacity,animationName) at each mutation",
+  "sequence": ["记录 -> 待办", "待办 -> 笔记", "笔记 -> 日程"],
+  "observations": [
+    { "t_ms": 67431, "class": "sg-view-pane ... sg-view-switch-enter", "animationName": "sg-view-switch-enter", "opacity": "0", "hidden": false },
+    { "t_ms": 67570, "class": "sg-view-pane ...", "animationName": "none", "opacity": "1", "hidden": false },
+    { "t_ms": 67720, "class": "sg-view-pane ... sg-view-switch-enter", "animationName": "sg-view-switch-enter", "opacity": "0", "hidden": false },
+    { "t_ms": 67864, "class": "sg-view-pane ...", "animationName": "none", "opacity": "1", "hidden": false }
+  ],
+  "frozen_frame_probe": {
+    "class": "sg-view-pane ... sg-view-switch-enter",
+    "opacity": "0",
+    "animationName": "sg-view-switch-enter",
+    "animationPlayState": "paused",
+    "screenshot": "before-switch-blank-frame.png"
+  },
+  "console_errors": [
+    "Encountered two children with the same key, `all` (3x on first visit to 待办 -> 任务 filter options duplicated with useObjectFilters 'all' sentinel)"
+  ]
+}

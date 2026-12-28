@@ -35,7 +35,7 @@ export function MobileTabBar<T extends string>({
       role="tablist"
       aria-label="底部主导航"
       aria-orientation="horizontal"
-      className="md:hidden shrink-0 flex items-stretch border-t border-line bg-surface pb-[env(safe-area-inset-bottom,0px)]"
+      className="md:hidden shrink-0 flex items-stretch sg-material border-t border-line pb-[env(safe-area-inset-bottom,0px)]"
     >
       {entries.map((entry) => {
         const active = activeId === entry.id;
@@ -48,18 +48,12 @@ export function MobileTabBar<T extends string>({
             aria-selected={active}
             data-mobile-tab={entry.id}
             onClick={() => onSelect(entry.id)}
-            className={`relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 ${
+            className={`relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
               active ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
             }`}
           >
-            {active && (
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-accent"
-              />
-            )}
             <span className="relative">
-              <Icon className="h-5 w-5" aria-hidden="true" />
+              <Icon className="h-[22px] w-[22px]" aria-hidden="true" />
               {typeof entry.count === 'number' && entry.count > 0 && (
                 <span
                   className={`absolute -right-2.5 -top-1.5 min-w-[16px] rounded-full px-1 text-meta leading-4 tabular-nums ${
@@ -83,17 +77,11 @@ export function MobileTabBar<T extends string>({
         aria-label="更多导航（打开全部菜单）"
         data-mobile-tab="more"
         onClick={onMore}
-        className={`relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 ${
+        className={`relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
           moreActive || moreOpen ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
         }`}
       >
-        {(moreActive || moreOpen) && (
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-accent"
-          />
-        )}
-        <Menu className="h-5 w-5" aria-hidden="true" />
+        <Menu className="h-[22px] w-[22px]" aria-hidden="true" />
         <span className="leading-none">更多</span>
       </button>
     </nav>

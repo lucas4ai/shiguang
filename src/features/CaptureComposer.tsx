@@ -401,7 +401,8 @@ export function CaptureComposer({
   const [mentionScrollTop, setMentionScrollTop] = useState(0);
 
   // Calm crossfading idle prompt & zero-allocation coalesced caret typing telemetry
-  const [hintIdx, setHintIdx] = useState(0);
+  // R9（HIG Motion）：闲置提示改为静态文案，不再轮换/闪烁动画。
+  const [hintIdx] = useState(0);
   const [caretIdx, setCaretIdx] = useState(0);
   const [caretPos, setCaretPos] = useState<{ x: number; y: number } | null>(null);
   const [typeBeatParity, setTypeBeatParity] = useState<0 | 1 | null>(null);
@@ -449,18 +450,6 @@ export function CaptureComposer({
     const next = Math.min(Math.max(ta.scrollHeight, 56), maxHeight);
     ta.style.height = `${next}px`;
   }, [text, isBottom, attachments.length]);
-
-  useEffect(() => {
-    if (!active || !showAnimatedHint) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setHintIdx(0);
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setHintIdx((prev) => (prev + 1) % IDLE_PROMPTS.length);
-    }, 3600);
-    return () => window.clearInterval(timer);
-  }, [active, showAnimatedHint]);
 
   useEffect(() => {
     if (!active) return;
@@ -1337,9 +1326,7 @@ export function CaptureComposer({
               aria-hidden="true"
               className="pointer-events-none select-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-strong leading-relaxed text-ink-secondary/85 truncate"
             >
-              <span key={hintIdx} className="inline-block sg-hint-crossfade">
-                {IDLE_PROMPTS[hintIdx]}
-              </span>
+              <span>{IDLE_PROMPTS[hintIdx]}</span>
             </div>
           )}
 

@@ -39,6 +39,14 @@ export function matchesObjectFilters(
   return true;
 }
 
+/** R9 修复重复 key：把字段选项里自带的 `all` 哨兵剔除后，再补统一的「全部X」项。 */
+export function withAllOption(field: ObjectFilterField): Array<{ value: string; label: string }> {
+  return [
+    { value: 'all', label: `全部${field.label}` },
+    ...field.options.filter((option) => option.value !== 'all'),
+  ];
+}
+
 /**
  * Real, persisted field filters for object tables (R7):
  * keys are field names (status/category/priority/tags/...), values are option values or 'all'.
@@ -95,7 +103,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
             <FilterSelect
               label={field.label}
               value={values[field.key] ?? 'all'}
-              options={[{ value: 'all', label: `全部${field.label}` }, ...field.options]}
+              options={withAllOption(field)}
               onChange={(next) => setFilter(field.key, next)}
               ariaLabel={`按${field.label}筛选`}
               name={field.key}

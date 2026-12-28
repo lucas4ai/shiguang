@@ -1,0 +1,27 @@
+{
+  "captured": "2026-12-28T20:52:00+08:00",
+  "viewport": "1440x900",
+  "url": "http://127.0.0.1:3000/",
+  "method": "MutationObserver on body subtree (class/hidden attributes) + getComputedStyle(opacity,animationName) on .sg-view-pane",
+  "sequence": ["待办", "笔记", "日程"],
+  "observations": [
+    { "t_ms": 2637, "class": "sg-view-pane w-full min-w-0 flex-1 min-h-0 sg-view-pane--clip", "animationName": "none", "opacity": "1", "hidden": true }
+  ],
+  "assertions": {
+    "pane_enter_animation_classes": 0,
+    "any_pane_opacity_below_1": false,
+    "console_errors": 0,
+    "main_geometry": {
+      "views_checked": ["记录", "待办", "笔记", "日程", "日历", "检索", "历史", "设置"],
+      "x": 64,
+      "paddingLeft": "32px",
+      "paddingTop": "24px",
+      "overflowY_by_view": { "对象页/记录/日历": "hidden", "检索/历史/设置": "auto" }
+    },
+    "scroll_memory": {
+      "viewport": "1440x520",
+      "todo_scrollTop_set": 180,
+      "after_switch_to_note_and_back": 180
+    }
+  }
+}

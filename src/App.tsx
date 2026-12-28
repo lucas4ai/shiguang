@@ -333,34 +333,11 @@ function getInitialView(): NavView {
 }
 
 /**
- * Plays the one-shot enter animation only on first mount, then drops the
- * animation class so toggling an ancestor's `hidden` never replays it.
- */
-function EnterOnce({
-  className = '',
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const [entering, setEntering] = useState(true);
-  useEffect(() => {
-    if (!entering) return;
-    const timer = window.setTimeout(() => setEntering(false), 140);
-    return () => window.clearTimeout(timer);
-  }, [entering]);
-  return (
-    <div className={`${className} ${entering ? 'sg-view-enter' : ''}`.trim()}>{children}</div>
-  );
-}
-
-/**
  * Keep-alive pane: mounted on first visit, kept in the DOM afterwards and
  * hidden with the `hidden` attribute (display:none, non-focusable, out of tab order).
- * First mount plays `sg-view-enter`; later activations play a short opacity-only
- * `sg-view-switch-enter` fade. Only the active pane is ever rendered (visible),
- * so two panes never split the flex column — that split was what made the
- * workspace jump and flash a scrollbar mid-switch.
+ * R9 零闪烁：切换时只切换 `hidden`，不挂任何 opacity/transform 入场动画，
+ * 也不在 useEffect 中先绘制一帧 opacity:1 再回落到 0（原白屏闪现根因）。
+ * 滚动位置由各 pane 内部滚动容器随 display:none 保留，配合 App 的滚动记忆策略。
  */
 function KeepAlivePane({
   active,
@@ -371,41 +348,8 @@ function KeepAlivePane({
   className?: string;
   children: React.ReactNode;
 }) {
-  const [entering, setEntering] = useState(true);
-  const [switching, setSwitching] = useState(false);
-  const wasActiveRef = useRef(active);
-
-  useEffect(() => {
-    if (!entering) return;
-    const timer = window.setTimeout(() => setEntering(false), 140);
-    return () => window.clearTimeout(timer);
-  }, [entering]);
-
-  useEffect(() => {
-    if (!active) {
-      wasActiveRef.current = false;
-      setSwitching(false);
-      return;
-    }
-    if (wasActiveRef.current) return;
-    wasActiveRef.current = true;
-    if (entering) return;
-    setSwitching(true);
-    const timer = window.setTimeout(() => setSwitching(false), 140);
-    return () => window.clearTimeout(timer);
-  }, [active, entering]);
-
-  const classes = [
-    'sg-view-pane',
-    className,
-    entering ? 'sg-view-enter' : '',
-    active && switching ? 'sg-view-switch-enter' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
   return (
-    <div hidden={!active} className={classes}>
+    <div hidden={!active} className={`sg-view-pane ${className}`.trim()}>
       {children}
     </div>
   );
@@ -5347,8 +5291,7 @@ export default function App() {
       return (
         <div className="flex flex-col h-full min-h-0">
         <div className="min-h-0 flex-1 overflow-hidden">
-        <div className="h-full min-h-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-3 sm:space-y-4">
-          <EnterOnce key={selectedObject.object_id} className="w-full h-full min-h-0">
+        <div className="h-full min-h-0 space-y-2 sm:space-y-3">
             <ObjectWorkspace
             obj={selectedObject}
             blobsById={blobsById}
@@ -5388,10 +5331,9 @@ export default function App() {
             onSetEventAttendees={handleSetEventAttendees}
             onOpenObjectById={openObjectById}
             />
-          </EnterOnce>
         </div>
         </div>
-        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
+        <div className="shrink-0 pb-3 sg-safe-bottom">
           {renderScopeAnswerCard('object')}
           <ScopeComposer
             scope={{
@@ -5414,7 +5356,7 @@ export default function App() {
     if (paneView === 'todo') {
       return (
         <div className="flex flex-col h-full min-h-0">
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-6 sm:pb-8">
+          <div className="flex-1 min-h-0 overflow-y-auto pb-6 sm:pb-8">
             <TodoView
               objects={objects}
               blobsById={blobsById}
@@ -5426,7 +5368,7 @@ export default function App() {
               onGoCapture={() => navigateView('capture')}
             />
           </div>
-          <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
+          <div className="shrink-0 pb-3 sg-safe-bottom">
             <ScopeComposer
               scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
               mentionCandidates={mentionCandidates}
@@ -5523,7 +5465,7 @@ export default function App() {
     return (
       <div className="flex flex-col h-full min-h-0">
         {/* P2-1：内边距 div 不滚动，只有 DetailScaffold / 专属视图的内容区滚动。 */}
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-6 sm:pb-8 sg-overlay-scroll">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6 sm:pb-8 sg-overlay-scroll">
         <div className="h-full min-h-0 space-y-3 sm:space-y-5">
         {paneView === 'note' ? (
           <NotesView
@@ -5664,7 +5606,7 @@ export default function App() {
         )}
         </div>
         </div>
-        <div className="shrink-0 px-4 sm:px-6 lg:px-8 pb-3 sg-safe-bottom">
+        <div className="shrink-0 pb-3 sg-safe-bottom">
           {/* 类型页里打开了对象详情时，回答卡归 'object'；切换页签则归 'type'。 */}
           {renderScopeAnswerCard('object')}
           {!(selectedObject && selectedObject.spec_urn === typeSpec && view === paneView) &&
@@ -5735,13 +5677,13 @@ export default function App() {
             composer). */}
         <div className="flex-1 flex min-w-0 min-h-0">
           <main
-            className={`flex-1 min-w-0 w-full flex flex-col ${
+            className={`flex-1 min-w-0 w-full flex flex-col px-4 sm:px-6 lg:px-8 py-4 sm:py-6 ${
               view === 'capture'
                 ? // D-6.3 移动端：≤sm 收紧内边距，三秒面板纵向堆叠（flex-col 已保证）
-                  'items-center justify-center px-3 sm:px-6 py-3 sm:py-10 overflow-hidden'
+                  'items-center justify-center overflow-hidden'
                 : isFixedSkeletonView
                   ? 'overflow-hidden'
-                  : 'overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6'
+                  : 'overflow-y-auto'
             }`}
           >
             {loading ? (
@@ -5804,7 +5746,7 @@ export default function App() {
 
                 {visitedViews.includes('calendar') && (
                   <KeepAlivePane active={view === 'calendar'} className="w-full min-w-0">
-                    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-5xl mx-auto">
+                    <div className="w-full min-w-0 max-w-5xl mx-auto">
                       <GlobalCalendarView
                         objects={objects}
                         relations={relations}
@@ -5819,7 +5761,7 @@ export default function App() {
                     active={view === 'search'}
                     className="w-full min-w-0"
                   >
-                    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 max-w-4xl mx-auto">
                       <SearchView
                       active={view === 'search'}
                       query={searchQuery}
@@ -5854,7 +5796,7 @@ export default function App() {
                     active={view === 'history'}
                     className="w-full min-w-0"
                   >
-                    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 max-w-4xl mx-auto">
                       <HistoryView
                       rawEntries={rawEntries}
                       processingRuns={processingRuns}
@@ -5881,7 +5823,7 @@ export default function App() {
 
                 {visitedViews.includes('trash') && (
                   <KeepAlivePane active={view === 'trash'} className="w-full min-w-0">
-                    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 max-w-4xl mx-auto">
                       <TrashView
                         deletedObjects={deletedObjects}
                         onRestore={handleRestore}
@@ -5897,7 +5839,7 @@ export default function App() {
                     active={view === 'settings'}
                     className="w-full min-w-0"
                   >
-                    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
+                    <div className="w-full min-w-0 max-w-4xl mx-auto">
                       <SettingsView
                       aiSettings={aiSettings}
                       syncSettings={syncSettings}
@@ -6005,7 +5947,7 @@ export default function App() {
           <div
             ref={metaDrawerRef}
             tabIndex={-1}
-            className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] border-l border-line bg-surface focus:outline-none max-md:h-[88dvh] max-md:max-h-[88dvh] max-md:max-w-none max-md:rounded-t-xl max-md:border-l-0 max-md:border-t max-md:pb-[env(safe-area-inset-bottom,0px)]"
+            className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] border-l border-line bg-surface shadow-[var(--sg-shadow-popover)] focus:outline-none max-md:h-[88dvh] max-md:max-h-[88dvh] max-md:max-w-none max-md:rounded-t-3xl max-md:border-l-0 max-md:border-t max-md:shadow-[var(--sg-shadow-sheet)] max-md:pb-[env(safe-area-inset-bottom,0px)]"
           >
             <ObjectMetaPanel
               obj={workspaceObject}

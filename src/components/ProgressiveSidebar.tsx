@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Moon, Pin, PinOff, Sun } from 'lucide-react';
 import { ShiguangLogo } from './logo/ShiguangLogo';
 
@@ -180,56 +180,9 @@ export function ProgressiveSidebar<T extends string>({
     onSelect(items[0]?.id ?? activeId);
   }, [activeId, items, onSelect]);
 
-  // Flattened item list to track active indicator offset
+  // Apple HIG Sidebars：两级导航 + 折叠分组，选中态用圆角填充而非侧边金条。
   const flattenedRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const navContainerRef = useRef<HTMLElement>(null);
-  const [indicator, setIndicator] = useState<{ y: number; height: number; ready: boolean }>({
-    y: 0,
-    height: 0,
-    ready: false,
-  });
-
-  const syncIndicator = useCallback(() => {
-    const nav = navContainerRef.current;
-    if (!nav) {
-      setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
-      return;
-    }
-    let targetEl = flattenedRefs.current[activeId];
-    if (!targetEl) {
-      for (const item of items) {
-        if (item.children?.some((child) => child.id === activeId)) {
-          targetEl = flattenedRefs.current[item.id] ?? null;
-          break;
-        }
-      }
-    }
-    if (!targetEl) {
-      setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
-      return;
-    }
-    const navRect = nav.getBoundingClientRect();
-    const elRect = targetEl.getBoundingClientRect();
-    const itemHeight = Math.round(elRect.height);
-    const indicatorHeight = 22;
-    const topOffset = elRect.top - navRect.top + nav.scrollTop + (itemHeight - indicatorHeight) / 2;
-    setIndicator({ y: Math.round(topOffset), height: indicatorHeight, ready: true });
-  }, [activeId, items]);
-
-  useLayoutEffect(() => {
-    syncIndicator();
-    const rafId = window.requestAnimationFrame(syncIndicator);
-    const list = navContainerRef.current;
-    if (!list || typeof ResizeObserver === 'undefined') {
-      return () => window.cancelAnimationFrame(rafId);
-    }
-    const ro = new ResizeObserver(syncIndicator);
-    ro.observe(list);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      ro.disconnect();
-    };
-  }, [syncIndicator, isVisuallyExpanded, expandedGroups]);
 
   // Check if active item is inside a collapsed group; if so, auto-expand it
   useEffect(() => {
@@ -260,11 +213,9 @@ export function ProgressiveSidebar<T extends string>({
           style={{
             width: isVisuallyExpanded ? sidebarWidth : 64,
           }}
-          className={`absolute left-0 top-0 bottom-0 flex flex-col bg-surface border-r border-line z-30 transition-[width] duration-200 ease-out overflow-x-hidden`}
+          className={`absolute left-0 top-0 bottom-0 flex flex-col sg-material border-r border-line z-30 transition-[width] duration-200 ease-out overflow-x-hidden`}
         >
-          {/* Header with Logo and Pin button.
-              Fixed left geometry: pl-3 (12) + pl-[9px] => logo left edge at x=21 in both
-              collapsed and expanded states, so the logo never shifts on hover expand. */}
+          {/* Header with Logo and Pin button. */}
           <div className="h-14 flex items-center border-b border-line shrink-0 justify-between pl-3 pr-2">
             <button
               type="button"
@@ -309,17 +260,6 @@ export function ProgressiveSidebar<T extends string>({
             aria-label="主导航"
             className="relative flex-1 py-3 px-2 space-y-1 overflow-y-auto no-scrollbar overflow-x-hidden"
           >
-            {/* Sliding vertical active bar matched flush to the active item height */}
-            <span
-              aria-hidden="true"
-              className="sg-sidebar-indicator"
-              style={{
-                height: indicator.height,
-                opacity: indicator.ready ? 1 : 0,
-                transform: `translate3d(0, ${indicator.y}px, 0)`,
-              }}
-            />
-
             {items.map((item, index) => {
               const Icon = item.icon;
               const hasChildren = Boolean(item.children && item.children.length > 0);
@@ -334,11 +274,11 @@ export function ProgressiveSidebar<T extends string>({
                   {showSection && (
                     <div className="h-7 flex items-center px-2.5">
                       {isVisuallyExpanded ? (
-                        <div className="text-meta font-semibold uppercase tracking-wider text-ink-muted/80">
+                        <div className="text-meta font-semibold text-ink-muted">
                           {item.section}
                         </div>
                       ) : (
-                        <div className="w-full h-px bg-line/80" />
+                        <div className="w-full h-px bg-line" />
                       )}
                     </div>
                   )}
@@ -359,7 +299,7 @@ export function ProgressiveSidebar<T extends string>({
                           expandGroup(item.id);
                         }
                       }}
-                      className={`w-full h-10 flex items-center justify-between pl-4 pr-3 rounded-lg text-title font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                      className={`w-full h-11 flex items-center justify-between pl-3 pr-2 rounded-lg text-title font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                         active
                           ? 'bg-accent-soft text-accent font-semibold'
                           : isChildActive && (!isGroupExpanded || !isVisuallyExpanded)
@@ -417,7 +357,7 @@ export function ProgressiveSidebar<T extends string>({
 
                   {/* Sub-menu (Children) */}
                   {hasChildren && isGroupExpanded && isVisuallyExpanded && (
-                    <div className="ml-4 pl-2 space-y-0.5 border-l border-line/70 my-1">
+                    <div className="ml-4 pl-2 space-y-0.5 border-l border-line my-1">
                       {item.children!.map((child) => {
                         const ChildIcon = child.icon;
                         const childActive = activeId === child.id;
@@ -432,7 +372,7 @@ export function ProgressiveSidebar<T extends string>({
                             aria-selected={childActive}
                             aria-label={child.label}
                             onClick={() => onSelect(child.id)}
-                            className={`w-full h-8 flex items-center justify-between rounded-md px-2.5 text-body transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
+                            className={`w-full h-10 flex items-center justify-between rounded-md px-2.5 text-body transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                               childActive
                                 ? 'bg-accent-soft text-accent font-medium'
                                 : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -476,7 +416,7 @@ export function ProgressiveSidebar<T extends string>({
                 aria-pressed={theme === 'dark'}
                 title={theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'}
                 onClick={onToggleTheme}
-                className={`flex w-full h-10 items-center rounded-lg text-title font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                className={`flex w-full h-11 items-center rounded-lg text-title font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                   isVisuallyExpanded ? 'justify-start gap-3 pl-4 pr-3' : 'justify-center'
                 } ${
                   theme === 'dark'

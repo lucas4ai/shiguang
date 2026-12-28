@@ -55,7 +55,7 @@ export function ObjectPageShell({
       >
         {Icon && (
           <Icon
-            className={`${'h-[18px] w-[18px]'} text-accent shrink-0`}
+            className="h-[18px] w-[18px] text-accent shrink-0"
             aria-hidden="true"
           />
         )}
@@ -70,7 +70,7 @@ export function ObjectPageShell({
       </header>
       <div
         data-object-toolbar
-        className={`flex items-center justify-between ${OBJECT_SPACING.headerGap}`}
+        className={`flex items-center justify-between border-b border-line pb-2 sm:pb-2.5 ${OBJECT_SPACING.headerGap}`}
       >
         <div className={`flex min-w-0 flex-1 items-center ${CONTROL_TOKENS.height}`}>
           {views ?? <span aria-hidden="true" className="block h-11 w-px sm:h-7" />}

@@ -97,13 +97,13 @@ export const CONTROL_TOKENS = {
   gap: 'gap-1.5 sm:gap-2',
   iconGap: 'gap-1.5',
   trigger:
-    'inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta font-medium leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta font-medium leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40',
   field:
-    'h-11 sm:h-7 w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-meta leading-4 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50',
+    'h-11 sm:h-7 w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-meta leading-4 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50',
   popover:
-    'rounded-lg border border-line bg-surface p-2.5',
+    'sg-popover p-2',
   option:
-    'flex h-8 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-meta leading-4 transition-colors',
+    'flex h-11 sm:h-8 w-full items-center justify-between gap-2 rounded-md px-2.5 text-left text-meta leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
 } as const;
 
 /**
@@ -128,13 +128,13 @@ export const DENSITY = {
   button: {
     /** 页头主按钮（桌面 28px 高，与筛选/视图切换同高；手机 CSS 收敛为 44×44 图标 CTA）。 */
     primary:
-      'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+      'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
     /** 次按钮（描边）：手机 44 / 桌面 28。 */
     secondary:
-      'inline-flex h-11 sm:h-7 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta font-medium leading-4 text-ink-secondary hover:border-line-strong hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+      'inline-flex h-11 sm:h-7 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta font-medium leading-4 text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
     /** 图标按钮：手机 44×44 / 桌面 28×28。 */
     icon:
-      'inline-flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+      'inline-flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
   },
 } as const;
 
@@ -153,24 +153,18 @@ export const SPACING = {
 } as const;
 
 export const RADIUS = {
-  /** 格（chip / 徽标 / 状态点所在小格）：2px，纸格语义。 */
-  cell: 'rounded-[2px]',
-  /** 控件（按钮 / 输入条 / 下拉）：6px。 */
+  /** Apple HIG 连续圆角：小格 4 / 控件 8 / 卡片 12 / 弹层 14 / 输入面 16。 */
+  cell: 'rounded-xs',
   control: 'rounded-md',
-  /** 卡片：12px（光格只保留 2/6/12 三档 + 状态点 full）。 */
   card: 'rounded-lg',
-  /** 输入框 / 弹层：12px。 */
-  panel: 'rounded-lg',
-  composer: 'rounded-lg',
-  /** 胶囊（唯一保留的 full 圆角，仅用于状态点 / 刻度徽标）。 */
+  panel: 'rounded-xl',
+  composer: 'rounded-2xl',
+  /** 胶囊（状态点 / 搜索框 / 分段控件选中态）。 */
   pill: 'rounded-full',
 } as const;
 
-/**
- * 光格圆角三档数值源（P1-4）：格 2px / 控件 6px / 输入框 12px。
- * Tailwind 侧已在 `src/index.css` @theme 把 `--radius-sm..3xl` 全部钉死到这三档，
- * 所以现有 `rounded-*` 类名渲染结果不会超出 2/6/12。 */
-export const DESIGN_RADIUS = { cell: 2, control: 6, input: 12 } as const;
+/** Apple HIG 圆角数值源（4 / 8 / 12 / 14 / 16 / 20）。 */
+export const DESIGN_RADIUS = { cell: 4, control: 8, card: 12, popover: 14, input: 16, sheet: 20 } as const;
 
 export const BORDER = {
   hairline: 'border border-line',
@@ -218,12 +212,12 @@ export const STATUS_TONE_CLASS: Record<StatusTone, string> = {
   muted: 'bg-status-muted',
 };
 
-/** Motion base: 340ms expo-out, matching the keep-alive pane & TodoView transitions. */
+/** Motion（R9 Apple HIG）：高频视图切换零动效；仅保留用户触发的折叠反馈。 */
 export const MOTION = {
   easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-  durationMs: 340,
-  /** Class applied to object view content on every view switch. */
-  viewEnterClass: 'sg-object-view-enter',
+  durationMs: 220,
+  /** 对象视图切换不做入场动画（零闪烁，HIG Motion）。 */
+  viewEnterClass: '',
   /** Class applied to collapsible SectionGroup bodies. */
   collapseClass: 'sg-section-collapse',
 } as const;

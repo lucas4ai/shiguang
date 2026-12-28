@@ -360,12 +360,8 @@ export function SearchView({
   };
 
   return (
-    <div
-      className={`mx-auto max-w-4xl transition-[padding] duration-200 ${
-        hasQuery ? 'pt-1 sm:pt-2 space-y-2 sm:space-y-3' : 'pt-1 sm:pt-3 space-y-3 sm:space-y-5'
-      }`}
-    >
-      {/* Centered upper-middle Netdisk-style search hero */}
+    <div className="mx-auto max-w-4xl space-y-2 sm:space-y-3">
+      {/* Apple HIG Search fields：搜索作为独立标签页入口，字段置顶、默认宽范围、边输边搜。 */}
       <section className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
         {!hasQuery && (
           <h1 className="font-display text-center text-display font-semibold tracking-tight text-ink">
@@ -373,44 +369,35 @@ export function SearchView({
           </h1>
         )}
 
-        <div
-          className={`relative flex items-center rounded-full border bg-surface transition-[border-color,box-shadow] duration-150 ${
-            inputFocused
-              ? 'border-accent/70 ring-4 ring-accent/12'
-              : 'border-line hover:border-line-strong'
-          }`}
-        >
-          <Search
-            className={`w-4 h-4 sm:w-[18px] sm:h-[18px] ml-5 shrink-0 transition-colors pointer-events-none ${
-              inputFocused ? 'text-accent' : 'text-ink-muted'
-            }`}
-            aria-hidden="true"
-          />
-          <label htmlFor="unified-search-input" className="sr-only">
-            搜索全部记录
-          </label>
-          <input
-            ref={searchInputRef}
-            id="unified-search-input"
-            type="search"
-            value={query}
-            onFocus={() => setInputFocused(true)}
-            onBlur={() => setInputFocused(false)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                if (query) {
-                  handleQueryInput('');
-                } else {
-                  e.currentTarget.blur();
+        <div className="flex items-center gap-2">
+          <div className="sg-search-field relative min-w-0 flex-1">
+            <Search
+              className="pointer-events-none absolute left-3.5 h-4 w-4 shrink-0 text-ink-muted"
+              aria-hidden="true"
+            />
+            <label htmlFor="unified-search-input" className="sr-only">
+              搜索全部记录
+            </label>
+            <input
+              ref={searchInputRef}
+              id="unified-search-input"
+              type="search"
+              value={query}
+              onFocus={() => setInputFocused(true)}
+              onBlur={() => setInputFocused(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  if (query) {
+                    handleQueryInput('');
+                  } else {
+                    e.currentTarget.blur();
+                  }
                 }
-              }
-            }}
-            onChange={(e) => handleQueryInput(e.target.value)}
-            placeholder="搜索笔记、待办、白板图片、音频或剪藏…"
-            className="w-full h-11 sm:h-12 bg-transparent px-3.5 text-body sm:text-title text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-          />
-
-          <div className="flex items-center gap-2 pr-4 shrink-0">
+              }}
+              onChange={(e) => handleQueryInput(e.target.value)}
+              placeholder="搜索笔记、待办、视觉或剪藏…"
+              className="h-full w-full min-w-0 bg-transparent pl-10 pr-10 text-body sm:text-title text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
             {query ? (
               <button
                 type="button"
@@ -419,31 +406,45 @@ export function SearchView({
                   handleQueryInput('');
                   searchInputRef.current?.focus();
                 }}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
+                className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:right-1 sm:h-7 sm:w-7"
               >
-                <X className="w-4 h-4" />
+                <span className="sg-search-clear" aria-hidden="true">
+                  <X className="h-2.5 w-2.5" />
+                </span>
               </button>
             ) : (
               !inputFocused && (
                 <kbd
                   aria-hidden="true"
-                  className="hidden sm:inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-line bg-canvas px-2 text-meta tabular-nums text-ink-muted"
+                  className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded border border-line bg-surface/80 px-1.5 text-meta tabular-nums text-ink-muted sm:inline-flex"
                 >
                   /
                 </kbd>
               )
             )}
           </div>
+          {/* HIG iOS：聚焦时显示 Cancel，清空查询并退出搜索态。 */}
+          {(inputFocused || query) && (
+            <button
+              type="button"
+              onClick={() => {
+                handleQueryInput('');
+                searchInputRef.current?.blur();
+              }}
+              className="inline-flex h-11 shrink-0 items-center rounded-lg px-2 text-meta font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:hidden"
+            >
+              取消
+            </button>
+          )}
         </div>
 
-        {/* Quick category tabs + hot query suggestions shown in landing state */}
+        {/* Apple HIG Scope bar：默认全部（宽范围），可横向滚动细分类型。 */}
         {!hasQuery && (
           <div className="flex flex-col items-center gap-2.5 pt-0.5">
-            {/* 首屏筛选：与 UnderlineTabBar 同一套 roving tabindex + ←/→/Home/End（P0-11 ⑥）。 */}
             <div
               role="tablist"
               aria-label="按类型筛选"
-              className="flex flex-wrap items-center justify-center gap-1"
+              className="sg-h-scroll flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-surface-muted/80 p-0.5 no-scrollbar"
             >
               {FILTER_TABS.map((tab, index) => {
                 const active = specFilter === tab.id;
@@ -466,10 +467,10 @@ export function SearchView({
                       setSpecFilter(FILTER_TABS[next]!.id);
                       tabRefs.current[next]?.focus();
                     }}
-                    className={`inline-flex min-h-6 items-center rounded-lg px-3 py-1.5 text-meta font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                    className={`inline-flex h-11 sm:h-8 items-center justify-center rounded-md px-3 text-meta font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                       active
-                        ? 'bg-accent-soft text-accent'
-                        : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+                        ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
+                        : 'text-ink-muted hover:text-ink'
                     }`}
                   >
                     {tab.label}
@@ -489,7 +490,7 @@ export function SearchView({
                       handleQueryInput(term);
                       searchInputRef.current?.focus();
                     }}
-                    className="inline-flex min-h-6 items-center text-ink-secondary hover:text-accent transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded"
+                    className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-8 items-center justify-center px-2 sm:px-0 text-meta text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded"
                   >
                     {term}
                   </button>
@@ -678,7 +679,7 @@ export function SearchView({
             </div>
           ) : filtered.length === 0 ? (
             <div className="py-6 sm:py-10 px-4 text-center space-y-1.5">
-              <p className="text-title font-medium text-ink">未找到匹配的记录</p>
+              <p className="text-title font-medium text-ink">未找到与「{query}」匹配的记录</p>
               <p className="text-meta text-ink-muted">
                 换一组关键词或切换类型。
               </p>

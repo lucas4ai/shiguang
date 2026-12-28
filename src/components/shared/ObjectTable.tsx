@@ -439,7 +439,7 @@ export function ObjectTable<T extends ShiguangObject>({
 
   return (
     <div
-      className="relative hidden min-w-0 overflow-hidden rounded-lg border border-line bg-surface md:block"
+      className="relative hidden min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:block"
       data-object-table={name}
     >
       {configurable && (
@@ -462,7 +462,7 @@ export function ObjectTable<T extends ShiguangObject>({
             ))}
           </colgroup>
           <thead>
-            <tr className="border-b border-line bg-surface-muted/60">
+            <tr className="border-b border-line bg-surface-muted/50">
               {safeColumns.map((col, idx) => (
                 <th
                   key={columnKey(col)}
@@ -479,7 +479,7 @@ export function ObjectTable<T extends ShiguangObject>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/60">
+          <tbody className="divide-y divide-line/70">
             {rows.length === 0 ? (
               <tr>
                 <td
@@ -508,7 +508,7 @@ export function ObjectTable<T extends ShiguangObject>({
                           onRowOpen(obj);
                         }
                       }}
-                      className="cursor-pointer align-middle transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent/40"
+                      className="cursor-pointer align-middle transition-colors hover:bg-surface-muted/45 focus-visible:outline-none focus-visible:bg-surface-muted/45 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30"
                     >
                       {safeColumns.map((col) => {
                         const title = col.cellTitle?.(obj);

@@ -25,26 +25,26 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* 字体系统（R6，docs/design/typography.md）：
-     - 拉丁/数字：自托管 Inter 变量字体（latin + latin-ext 子集，400..700）；
-     - 中文：系统 UI 黑体栈（Windows: Microsoft YaHei UI / macOS: PingFang SC / Linux: Noto Sans CJK SC）；
+  /* 字体系统（R9 Apple HIG Typography）：
+     - Apple 平台优先 -apple-system / SF Pro（HIG 系统字体栈）；
+     - 非 Apple 平台回退自托管 Inter（R6 拉丁/数字子集）+ 系统中文黑体；
      - 不引入第二套装饰字体，不依赖外链 CDN；等宽只用于 ID / 路径 / 代码 / JSON。 */
-  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "HarmonyOS Sans SC", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "HarmonyOS Sans SC", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Inter", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "HarmonyOS Sans SC", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Inter", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "HarmonyOS Sans SC", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
   /* 时刻 / 日期 / 金额 / 日历统一走同一套无衬线 + tabular-nums（禁止 serif/mono 数字混搭）。 */
   --font-time: var(--font-sans);
-  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, "JetBrains Mono", "Liberation Mono", monospace;
 
-  /* 光格圆角三档：格 2px / 控件 6px / 输入框 12px（status 点仍用 full）。
-   裸 `rounded`（默认 0.25rem）也钉进三档，旧类名零改写即收敛。 */
-  --radius-xs: 2px;
-  --radius-sm: 6px;
-  --radius-md: 6px;
+  /* Apple HIG 连续圆角阶梯：小格 4 / 控件 8 / 卡片 12 / 弹层 14 / 输入面 16 / sheet 20。
+   裸 `rounded` 钉到 8px，旧类名零改写即收敛。 */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 8px;
   --radius-lg: 12px;
-  --radius-xl: 12px;
-  --radius-2xl: 12px;
-  --radius-3xl: 12px;
-  --radius: 6px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius: 8px;
 
   --color-canvas: var(--sg-canvas);
   --color-surface: var(--sg-surface);
@@ -81,57 +81,66 @@
   --text-hero--line-height: 32px;
 }
 
-/* 光格 token（P1-4）：冷矿青灰纸面 / 靛墨 / 拾光金，暗色为夜光靛。
-   全部文字色按 WCAG AA ≥ 4.5:1 对 canvas 与 surface 双背景校验（对比度/canvas·surface）：
-   亮 ink #1B2430 = 13.62/14.81 · ink-secondary = 8.23/8.95 · quiet #5B6A73 = 4.87/5.29 ·
-   金 #9D5E0C = 4.52/4.92 · hover #7E4A09 = 6.37/6.92 ·
-   neutral 4.87/5.29 · info #2C6E8A = 4.93/5.36 · success #35774E = 4.69/5.10 ·
-   warning #895A19 = 5.16/5.61 · danger #B4443C = 4.77/5.18 · muted #5E6B63 = 4.86/5.29；
-   暗 ink #DCE4E1 = 12.72/10.83 · ink-secondary = 8.75/7.45 · quiet #94A5B2 = 6.49/5.53 ·
-   金 #E0A24A = 7.40/6.30 · hover #EAB266 = 8.67/7.38 ·
-   neutral 6.49/5.53 · info #639FB5 = 5.61/4.78 · success #63A47C = 5.59/4.76 ·
-   warning #CD9E52 = 6.75/5.75 · danger #D6817C = 5.72/4.87 · muted #7E8C98 = 4.78/4.07（弱化提示 ≥ 4.5 仅对 canvas）；
-   拾光金亮色取 #9D5E0C（规格色 #C07A24 对 canvas 只有 3.02:1，正文不达 AA，故压深保金相）。
-   层级只靠纸面色差 + 1px 分隔线，零阴影、零渐变。 */
+/* R9 Apple HIG 语义色（Color / Dark Mode / Materials / Hairline）：
+   - 中性层对齐 Apple systemGroupedBackground / secondarySystemGroupedBackground /
+     tertiarySystemFill / separator / label 层级；
+   - 品牌强调色沿用「拾光金」，按 HIG Color「app accent color」贯穿全站；
+   - 全部文字色按 WCAG AA ≥ 4.5:1 对 canvas 与 surface 双背景校验
+     亮：ink #1C1C1E 15.25/17.01 · secondary #424245 8.97/10.01 · muted #6E6E73 4.54/5.07 ·
+         accent #9D5E0C 4.66/5.20 · info #0B6BB5 4.97/5.55 · success #1F7A45 4.79/5.35 ·
+         warning #9A5B00 4.86/5.43 · danger #C62F2F 4.89/5.46；
+     暗：ink #FFFFFF 21.00/17.01 · secondary #E5E5EA 16.73/13.55 · muted #A1A1A6 8.16/6.61 ·
+         accent #F0B154 11.12/9.01 · info #5AC8FA 11.08/8.97 · success #5DD47E 11.18/9.06 ·
+         warning #FF9F0A 10.22/8.28 · danger #FF6B6B 7.57/6.13。 */
 :root {
-  --sg-canvas: #edf0ec;
-  --sg-surface: #f8f9f6;
-  --sg-surface-muted: #e3e8e2;
-  --sg-line: #cbd4d0;
-  --sg-line-strong: #9faea6;
-  --sg-ink: #1b2430;
-  --sg-ink-secondary: #3c4754;
-  --sg-ink-muted: #5b6a73;
+  --sg-canvas: #f2f2f7;
+  --sg-surface: #ffffff;
+  --sg-surface-muted: #e9e9ee;
+  --sg-line: rgba(60, 60, 67, 0.16);
+  --sg-line-strong: rgba(60, 60, 67, 0.28);
+  --sg-ink: #1c1c1e;
+  --sg-ink-secondary: #424245;
+  --sg-ink-muted: #6e6e73;
   --sg-accent: #9d5e0c;
   --sg-accent-hover: #7e4a09;
-  --sg-accent-soft: color-mix(in srgb, #9d5e0c 6%, var(--sg-surface));
-  --sg-status-neutral: #5b6a73;
-  --sg-status-info: #2c6e8a;
-  --sg-status-success: #35774e;
-  --sg-status-warning: #895a19;
-  --sg-status-danger: #b4443c;
-  --sg-status-muted: #5e6b63;
+  --sg-accent-soft: color-mix(in srgb, #9d5e0c 10%, var(--sg-surface));
+  --sg-status-neutral: #6e6e73;
+  --sg-status-info: #0b6bb5;
+  --sg-status-success: #1f7a45;
+  --sg-status-warning: #9a5b00;
+  --sg-status-danger: #c62f2f;
+  --sg-status-muted: #6e6e73;
+  /* Apple 材质与阴影层级：导航层半透明 + vibrancy；内容层实心；sheet/popover 才抬升。 */
+  --sg-material: color-mix(in srgb, var(--sg-surface) 82%, transparent);
+  --sg-material-strong: color-mix(in srgb, var(--sg-surface) 92%, transparent);
+  --sg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --sg-shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --sg-shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.14);
 }
 
-/* 暗色 = 入夜的玻璃匣：夜光靛底 + 同一拾光金提亮，线更淡、点更亮。 */
 .dark {
-  --sg-canvas: #16202b;
-  --sg-surface: #202d3a;
-  --sg-surface-muted: #2a3846;
-  --sg-line: #344453;
-  --sg-line-strong: #4d6072;
-  --sg-ink: #dce4e1;
-  --sg-ink-secondary: #b3bfc4;
-  --sg-ink-muted: #94a5b2;
-  --sg-accent: #e0a24a;
-  --sg-accent-hover: #eab266;
-  --sg-accent-soft: color-mix(in srgb, #e0a24a 16%, var(--sg-canvas));
-  --sg-status-neutral: #94a5b2;
-  --sg-status-info: #639fb5;
-  --sg-status-success: #63a47c;
-  --sg-status-warning: #cd9e52;
-  --sg-status-danger: #d6817c;
-  --sg-status-muted: #7e8c98;
+  --sg-canvas: #000000;
+  --sg-surface: #1c1c1e;
+  --sg-surface-muted: #2c2c2e;
+  --sg-line: rgba(84, 84, 88, 0.62);
+  --sg-line-strong: rgba(116, 116, 121, 0.72);
+  --sg-ink: #ffffff;
+  --sg-ink-secondary: #e5e5ea;
+  --sg-ink-muted: #a1a1a6;
+  --sg-accent: #f0b154;
+  --sg-accent-hover: #f7c57d;
+  --sg-accent-soft: color-mix(in srgb, #f0b154 16%, var(--sg-surface));
+  --sg-status-neutral: #a1a1a6;
+  --sg-status-info: #5ac8fa;
+  --sg-status-success: #5dd47e;
+  --sg-status-warning: #ff9f0a;
+  --sg-status-danger: #ff6b6b;
+  --sg-status-muted: #a1a1a6;
+  --sg-material: color-mix(in srgb, var(--sg-surface) 82%, transparent);
+  --sg-material-strong: color-mix(in srgb, var(--sg-surface) 94%, transparent);
+  --sg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --sg-shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.62), 0 1px 3px rgba(0, 0, 0, 0.45);
+  --sg-shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.6);
 }
 
 @layer base {
@@ -173,6 +182,30 @@
   #root:has(> .sg-app-shell) {
     height: 100%;
     overflow: hidden;
+  }
+
+  /* Apple HIG 细滚动条（overlay 语义：track 透明、thumb 半透明，不制造切换跳变）。 */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--sg-ink-muted) 32%, transparent) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--sg-ink-muted) 32%, transparent);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--sg-accent) 22%, transparent);
+    color: var(--sg-ink);
   }
 
   button,
@@ -237,6 +270,75 @@
   }
 }
 
+/* Apple HIG 组件材质与层级（Materials / Hairline / Elevation）：
+   - 导航层（sidebar / tab bar / toolbar）用半透明材质 + vibrancy 与 1px hairline；
+   - 内容层（卡片 / 表格）实心 + 细分隔线，仅轻量 card shadow；
+   - 弹层 / sheet 用明确阴影层级抬升，与内容层区分。 */
+.sg-material {
+  background: var(--sg-material);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+.sg-card {
+  background: var(--sg-surface);
+  border: 1px solid var(--sg-line);
+  border-radius: 12px;
+  box-shadow: var(--sg-shadow-card);
+}
+
+.sg-popover {
+  background: var(--sg-material-strong);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--sg-line);
+  border-radius: 14px;
+  box-shadow: var(--sg-shadow-popover);
+}
+
+.sg-sheet {
+  background: var(--sg-surface);
+  border-radius: 20px 20px 0 0;
+  box-shadow: var(--sg-shadow-sheet);
+}
+
+/* Apple HIG Search fields：胶囊输入框、前置放大镜、输入后清除按钮、移动端 Cancel。 */
+.sg-search-field {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--sg-line);
+  background: color-mix(in srgb, var(--sg-surface-muted) 62%, var(--sg-surface));
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+@media (min-width: 640px) {
+  .sg-search-field {
+    height: 32px;
+  }
+}
+
+.sg-search-field:focus-within {
+  border-color: color-mix(in srgb, var(--sg-accent) 62%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 18%, transparent);
+}
+
+.sg-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sg-ink-muted) 55%, transparent);
+  color: var(--sg-surface);
+}
+
+.sg-search-clear:hover {
+  background: color-mix(in srgb, var(--sg-ink-muted) 78%, transparent);
+}
+
 /* 底部固定条 / composer 的安全区留白（iPhone home indicator）。 */
 .sg-safe-bottom {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
@@ -274,7 +376,7 @@
   }
 
   /* 触摸目标与间距：手机上可点控件 ≥ 44×44（文字按钮只兜高度，图标按钮带
-     aria-label 的同时兜宽度）；列表行 ≥ 56px。 */
+     aria-label 的同时兜宽度）；列表行 ≥ 56px；分段/范围控件兜宽 44px。 */
   main button,
   main a[href],
   main summary,
@@ -285,6 +387,12 @@
   [role='dialog'] a[href],
   [data-toast] button {
     min-height: 44px;
+  }
+
+  main [role='tablist'] button,
+  main button[aria-pressed],
+  [role='dialog'] button[aria-pressed] {
+    min-width: 44px;
   }
 
   button[aria-label],
@@ -452,40 +560,20 @@
 @keyframes sg-dropdown-enter {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
 .sg-dropdown-enter {
-  animation: sg-dropdown-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sg-dropdown-enter 120ms ease-out both;
 }
 
-/* View enter/switch animations are opacity-only ON PURPOSE: any translate/scale
-   on a pane changes the scrollable overflow area of its scroll container for the
-   duration of the animation, which made short pages flash a scrollbar and the
-   workspace visibly jump when switching objects. Do not reintroduce transforms
-   (or `will-change: transform`) here. */
-@keyframes sg-view-enter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.sg-view-enter {
-  animation: sg-view-enter 120ms ease-out both;
-}
-
-/* Keep-alive view panes: each pane is a flex column that fills the viewport
-   height minus the 56px header, so page-level panes (object list / detail /
-   search / history / settings) size themselves inside `flex-1 min-h-0`.
-   Any child that must not participate in flex layout can override display. */
+/* R9 零闪烁对象切换：pane 级 opacity / transform 入场动画全部删除。
+   KeepAlivePane 仅切换 hidden（display:none），命中同一帧直接呈现，
+   杜绝「先画 opacity:1 → 回落 opacity:0 渐入」的空白闪烁。
+   HIG Motion：高频 UI 交互不添加装饰动效；保留用户触发的折叠与弹层反馈。 */
 .sg-view-pane {
   position: relative;
   min-height: 0;
@@ -526,23 +614,6 @@
   opacity: 1;
   transform: none;
   transition: none;
-}
-
-/* Opacity-only fade-in for an already-mounted pane that becomes active again.
-   The outgoing pane is hidden immediately (no cross-fade) so two panes never
-   share the flex column at once — a fading sibling used to halve the incoming
-   pane's height and flash an inner scrollbar. */
-@keyframes sg-view-switch-enter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.sg-view-switch-enter {
-  animation: sg-view-switch-enter 120ms ease-out both;
 }
 
 /* Floating drawers (article TOC + metadata archive) */
@@ -601,21 +672,18 @@
   font-size: 1.06em;
 }
 
-/* Shared object UI: 340ms expo-out view switch + quiet collapsible groups */
-@keyframes sg-object-view-enter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.sg-object-view-enter {
-  animation: sg-object-view-enter 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
+/* R9：内容列表 / 视图切换的高频入场动画全部关闭（原 340ms translate + opacity 0
+   导致筛选/排序/切换视图时内容先消失再回落，产生闪烁与跳动）。保留类名兼容调用点。 */
+.sg-object-view-enter,
+.sg-todo-enter,
+.sg-todo-enter--scale,
+.sg-todo-enter--sort,
+.sg-todo-exit,
+.sg-todo-exit--scale,
+.sg-todo-exit--sort,
+.sg-todo-stagger {
+  animation: none !important;
+  will-change: auto;
 }
 
 .sg-section-collapse {
@@ -1003,61 +1071,50 @@
   }
 }
 
-/* Composer shell：光格输入匣。1px 灰线外壳 + 拾光金内边线（opacity 随状态呼吸），
-   无彩虹、无 blur 光晕、无渐变装饰。 */
+/* Composer shell（R9 Apple HIG）：实心卡片 + 1px hairline + 聚焦时 accent 光环，
+   去掉装饰性金线与持续光晕动画，保持输入区始终稳定、不因 idle/active 重排。 */
 .sg-composer-shell {
   position: relative;
-  border-radius: 12px;
+  border-radius: 16px;
   border: 1px solid var(--sg-line);
   background: var(--sg-surface);
-  /* 光格边：拾光金常驻细线，替代旧彩虹棱镜（层级仍是 1px 线，不是阴影）。 */
+  box-shadow: var(--sg-shadow-card);
   --sg-rainbow: var(--sg-accent);
-  --sg-spot-color: rgba(157, 94, 12, 0.24);
-  --sg-spot-outer: rgba(157, 94, 12, 0.14);
-  --sg-mote-core: rgba(157, 94, 12, 0.55);
-  --sg-orb-1: rgba(157, 94, 12, 0.24);
-  --sg-orb-2: rgba(44, 110, 138, 0.22);
-  --sg-wash-color: rgba(157, 94, 12, 0.26);
-  --sg-breathe-speed: 4.2s;
-  --sg-breathe-min: 0.16;
-  --sg-breathe-max: 0.42;
-  transition: border-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  --sg-drop-bg: var(--sg-surface);
+  --sg-drop-border: var(--sg-accent);
+  --sg-drop-tint: var(--sg-accent);
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.sg-composer-shell:focus-within {
+  border-color: color-mix(in srgb, var(--sg-accent) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 16%, transparent);
 }
 
 .dark .sg-composer-shell {
   --sg-rainbow: var(--sg-accent);
-  --sg-spot-color: rgba(224, 162, 74, 0.26);
-  --sg-spot-outer: rgba(224, 162, 74, 0.14);
-  --sg-mote-core: rgba(224, 162, 74, 0.65);
-  --sg-orb-1: rgba(224, 162, 74, 0.2);
-  --sg-orb-2: rgba(99, 159, 181, 0.2);
+  --sg-drop-bg: var(--sg-surface);
+  --sg-drop-border: var(--sg-accent);
+  --sg-drop-tint: var(--sg-accent);
 }
 
-/* 拾光金边线（平铺 1px，无光晕）：待机最淡，悬停 / 激活 / 输入逐档加深。 */
-.sg-composer-shell::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--sg-rainbow);
-  opacity: 0.18;
-  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-  z-index: 1;
-  mix-blend-mode: normal;
-}
-
-.sg-composer-shell[data-state='active']::before,
-.sg-composer-shell[data-state='typing']::before {
-  opacity: 1;
+/* 装饰性光晕 / 呼吸层在 R9 统一隐藏（HIG Motion：不添加无功能动效）。 */
+.sg-composer-shell::before,
+.sg-composer-bg,
+.sg-aurora-orb,
+.sg-typing-beam,
+.sg-wake-ripple,
+.sg-water-ring,
+.sg-wake-sweep,
+.sg-hint-crossfade {
+  display: none !important;
 }
 
 .sg-composer-card {
   position: relative;
   z-index: 2;
-  border-radius: 11px;
+  border-radius: 15px;
   background: var(--sg-surface);
-  transition: background-color 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sg-composer-bg {
@@ -1179,20 +1236,17 @@
     transform 1150ms cubic-bezier(0.16, 1, 0.3, 1) 420ms;
 }
 
+/* R9（HIG）：输入区不再因 idle 变暗 / 平移（高频交互不加动效，内容始终清晰）。 */
 .sg-composer-shell[data-state='idle'] .sg-reveal-input {
-  opacity: 0.22;
-  transform: translateY(8px);
-  transition:
-    opacity 540ms ease,
-    transform 640ms ease;
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 
 .sg-composer-shell[data-state='idle'] .sg-reveal-toolbar {
-  opacity: 0.32;
-  transform: translateY(4px);
-  transition:
-    opacity 520ms ease,
-    transform 640ms ease;
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 
 /* Warm dawn-mist clearing unhurriedly from center when waking from the lagoon */

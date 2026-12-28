@@ -122,3 +122,15 @@ R7 只复用既有 token，**未新增字号/字重/字体**：
 - 日历图例：icon-only + 面板 `text-meta leading-4 tabular-nums`；与事件条共用 `specCalendarVisual` 的对象色。
 - 回归：`src/utils/typography.test.ts` 继续断言自托管 Inter、`tabular-nums` 不改字体族与 `.sg-calendar` 上下文；
   实机 `metrics.json` 记录每页 `font: true`（`document.fonts.check('13px Inter')` 为真）。
+
+## 7. R9 Apple HIG 字体栈（2026-12-28）
+
+R9 按 Apple HIG Typography / Color 收敛字体与色彩，**未新增任何字号 / 字重 / 字体文件**，六档 type scale（12 / 13 / 14 / 16 / 20 / 24）与 `tabular-nums` 规则不变。
+
+- 字体栈改为 **Apple 系统字体优先**（`src/index.css @theme`，`--font-display/--font-sans` 同序）：
+  `-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Inter", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", ...`
+  - macOS / iOS：`-apple-system` 命中 SF Pro（HIG 系统字体，Dynamic Type 语义一致）；
+  - Windows / Linux：回退自托管 Inter（R6 子集，`font-display: swap`，preload 不变）+ 系统中文黑体，保留既有可读性；
+  - `--font-time: var(--font-sans)`、`.tabular-nums` 不改字体族、`.sg-calendar` 统一上下文均保持并通过 `src/utils/typography.test.ts`。
+- 语义色同步迁移到 Apple 中性层（亮 `#F2F2F7` canvas / `#FFFFFF` surface / `#1C1C1E` ink；暗 `#000000` / `#1C1C1E` / `#FFFFFF`），品牌强调色保留拾光金，全部正文色实测 WCAG AA ≥ 4.5:1（明细见 `src/index.css` 注释与 `docs/design/ui-r9-acceptance.md` §2）。
+- 新增回归：`src/utils/uiR9.test.ts` 断言 Apple 字体栈前缀、HIG token 与零闪烁约束。

@@ -1,6 +1,6 @@
-import React, { useCallback, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
+import React, { useRef, type ComponentType } from 'react';
 import { getNextTabIndex } from '../utils/progressiveNav';
-import { CONTROL_TOKENS, OBJECT_SPACING } from '../design/designTokens';
+import { OBJECT_SPACING } from '../design/designTokens';
 
 export interface TabOption {
   id: string;
@@ -28,6 +28,11 @@ interface UnderlineTabBarProps {
   className?: string;
 }
 
+/**
+ * Apple HIG Segmented controls：等宽成组的相邻视图/范围切换，
+ * 选中段以实心胶囊 + 轻阴影抬升；取消旧版滑动下划线（消除重排与闪烁）。
+ * 移动端每段热区 ≥44px，桌面 28px；支持 ←/→/Home/End roving tabindex。
+ */
 export function UnderlineTabBar({
   items,
   activeId,
@@ -40,41 +45,7 @@ export function UnderlineTabBar({
   // 调用方以 JSX 属性 `data-role="filter"` 传入（非 `role` prop），这里从原始 props 取。
   ...rest
 }: UnderlineTabBarProps & { 'data-role'?: 'view' | 'filter' | 'tier' }) {
-  const trackRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [indicator, setIndicator] = useState<{ x: number; width: number; ready: boolean }>({
-    x: 0,
-    width: 0,
-    ready: false,
-  });
-
-  const syncIndicator = useCallback(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const idx = items.findIndex((item) => item.id === activeId);
-    const el = idx >= 0 ? tabRefs.current[idx] : null;
-    if (!el) {
-      setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
-      return;
-    }
-    const x = el.offsetLeft;
-    const width = el.offsetWidth;
-    const ready = width > 0;
-    setIndicator((prev) =>
-      prev.x === x && prev.width === width && prev.ready === ready
-        ? prev
-        : { x, width, ready }
-    );
-  }, [activeId, items]);
-
-  useLayoutEffect(() => {
-    syncIndicator();
-    const track = trackRef.current;
-    if (!track || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(syncIndicator);
-    ro.observe(track);
-    return () => ro.disconnect();
-  }, [syncIndicator]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     const next = getNextTabIndex(index, e.key, items.length);
@@ -92,15 +63,12 @@ export function UnderlineTabBar({
       data-chrome
       data-list-tabs={inline ? 'inline' : 'row'}
       data-role={rest['data-role'] ?? role}
-      className={`flex min-w-0 max-w-full items-center justify-between ${OBJECT_SPACING.headerGap} ${
-        inline ? '' : 'border-b border-line'
-      } ${className}`.trim()}
+      className={`flex min-w-0 max-w-full items-center justify-between ${OBJECT_SPACING.headerGap} ${className}`.trim()}
     >
       <div
-        ref={trackRef}
         role="tablist"
         aria-label={ariaLabel}
-        className={`relative flex min-w-0 flex-1 items-center ${OBJECT_SPACING.toolbarItemGap} overflow-x-auto no-scrollbar max-w-full`}
+        className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar max-w-full rounded-lg bg-surface-muted/80 p-0.5"
       >
         {items.map((item, index) => {
           const active = item.id === activeId;
@@ -117,11 +85,11 @@ export function UnderlineTabBar({
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(item.id)}
               onKeyDown={(e) => handleKeyDown(e, index)}
-              className={`relative inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40 ${
-                inline
-                  ? `${CONTROL_TOKENS.height} px-2.5 text-meta font-medium leading-4 rounded-md`
-                  : `${CONTROL_TOKENS.height} px-2.5 text-meta font-medium leading-4 rounded-md`
-              } ${active ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
+              className={`inline-flex h-11 sm:h-7 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-meta font-medium leading-4 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40 ${
+                active
+                  ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
             >
               <span className="inline-flex items-center gap-1.5">
                 {item.icon && <item.icon className="w-3.5 h-3.5 shrink-0" />}
@@ -139,15 +107,6 @@ export function UnderlineTabBar({
             </button>
           );
         })}
-
-        <span
-          aria-hidden="true"
-          className="sg-tab-indicator sg-tab-indicator--thin"
-          style={{
-            opacity: indicator.ready ? 1 : 0,
-            transform: `translate3d(${indicator.x}px, 0, 0) scaleX(${Math.max(1, indicator.width)})`,
-          }}
-        />
       </div>
 
       {rightSlot && (
