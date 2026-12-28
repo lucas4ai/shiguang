@@ -5,7 +5,9 @@
 import { useMemo, useState } from 'react';
 import {
   CalendarDays,
+  LayoutGrid,
   Plus,
+  Table2,
 } from 'lucide-react';
 import {
   SPEC_URNS,
@@ -13,19 +15,21 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import {
-  CountLine,
   EmptyState,
   ListTools,
   ObjectTable,
   SearchInput,
   SortSelect,
-  ObjectPageHeader,
+  ObjectPageShell,
+  objectCountText,
   SectionGroup,
   StatusCell,
   TagChips,
+  ViewSwitcher,
   type ObjectTableColumn,
 } from '../../components/shared';
-import { DENSITY } from '../../design';
+import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue } from '../../components/shared/SortSelect';
 import './scopeHandler';
@@ -40,6 +44,20 @@ import {
   type EventAttendeeSummary,
 } from './eventUtils';
 
+type EventBucketKey = 'today' | 'upcoming' | 'past';
+type EventViewMode = 'table' | 'board';
+
+const EVENT_VIEWS: readonly ObjectViewOption<EventViewMode>[] = [
+  { id: 'table', label: '表格', icon: Table2 },
+  { id: 'board', label: '看板', icon: LayoutGrid },
+];
+
+const EVENT_BOARD_BUCKETS: ReadonlyArray<{ key: EventBucketKey; label: string }> = [
+  { key: 'today', label: '今天' },
+  { key: 'upcoming', label: '即将' },
+  { key: 'past', label: '已过' },
+];
+
 export interface EventViewProps {
   objects: ShiguangObject[];
   /** Relations store snapshot (attendee: src=event, dst=contact). */
@@ -51,6 +69,14 @@ export interface EventViewProps {
   onGoCapture?: () => void;
   /** 快速切换日程状态（status）。 */
   onSetStatus?: (obj: ShiguangObject, next: string) => void | Promise<void>;
+}
+
+function CategorylessLocation({ text }: { text: string }) {
+  return (
+    <span className="inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px text-meta leading-4 text-ink-secondary">
+      <span className="truncate">{text}</span>
+    </span>
+  );
 }
 
 function EventList({
@@ -65,6 +91,7 @@ function EventList({
   /** 日程多列表格列（对象 UI 反馈 R6）：状态 / 标题 / 时间 / 地点 / 参与者 / 标签。 */
   const eventColumns: ReadonlyArray<ObjectTableColumn> = [
     {
+      key: 'status',
       label: '状态',
       render: (obj) => (
         <StatusCell
@@ -74,7 +101,9 @@ function EventList({
       ),
     },
     {
+      key: 'title',
       label: '标题',
+      cellTitle: (obj) => String(obj.payload?.title ?? '未命名日程'),
       render: (obj) => {
         const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
         const closed = status === 'done' || status === 'cancelled';
@@ -89,6 +118,7 @@ function EventList({
       },
     },
     {
+      key: 'time',
       label: '时间',
       render: (obj) => (
         <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary">
@@ -97,14 +127,18 @@ function EventList({
       ),
     },
     {
+      key: 'location',
       label: '地点',
+      secondary: true,
       render: (obj) => {
         const location = typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
         return location ? <span className="truncate" title={location}>{location}</span> : <span className="text-ink-muted/50">—</span>;
       },
     },
     {
+      key: 'attendees',
       label: '参与者',
+      secondary: true,
       render: (obj) => {
         const summary = attendeeSummaries?.get(obj.object_id);
         return summary && summary.count > 0 ? (
@@ -117,7 +151,9 @@ function EventList({
       },
     },
     {
+      key: 'tags',
       label: '标签',
+      secondary: true,
       render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
     },
   ];
@@ -160,8 +196,6 @@ function EventList({
   );
 }
 
-type EventBucketKey = 'today' | 'upcoming' | 'past';
-
 export default function EventView({
   objects,
   relations,
@@ -183,19 +217,27 @@ export default function EventView({
   );
 
   /** 页内搜索（P2-3）：标题 / 地点 / 备注 / 标签。 */
+  const filter = useObjectFilters(SPEC_URNS.EVENT, [
+    { key: 'status', label: '状态', options: [
+      { value: 'scheduled', label: '待进行' },
+      { value: 'done', label: '已完成' },
+      { value: 'cancelled', label: '已取消' },
+    ] },
+    { key: 'tags', label: '标签', options: Array.from(new Set(allEvents.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+  ]);
+
+  const { viewId, setViewId, animationKey } = useObjectView<EventViewMode>(SPEC_URNS.EVENT, EVENT_VIEWS);
   const events = useMemo(
     () =>
-      [
-        ...filterByQuery(sortEventsBy(allEvents, sortBy), searchQuery, (obj) =>
-          [
-            String(obj.payload?.title ?? ''),
-            String(obj.payload?.location ?? ''),
-            String(obj.payload?.notes ?? ''),
-            ...(Array.isArray(obj.tags) ? obj.tags : []),
-          ].join(' ')
-        ),
-      ],
-    [allEvents, searchQuery, sortBy]
+      filterByQuery(sortEventsBy(allEvents.filter((obj) => filter.matches(obj)), sortBy), searchQuery, (obj) =>
+        [
+          String(obj.payload?.title ?? ''),
+          String(obj.payload?.location ?? ''),
+          String(obj.payload?.notes ?? ''),
+          ...(Array.isArray(obj.tags) ? obj.tags : []),
+        ].join(' ')
+      ),
+    [allEvents, searchQuery, sortBy, filter.matches]
   );
 
   const buckets = useMemo(
@@ -244,27 +286,134 @@ export default function EventView({
     );
   };
 
+  const renderBoard = () => (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-event-board>
+      {EVENT_BOARD_BUCKETS.map((bucket) => {
+        const items = buckets[bucket.key];
+        return (
+          <section
+            key={bucket.key}
+            aria-label={`${bucket.label}列`}
+            className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-2"
+          >
+            <header className="flex items-center justify-between gap-2 px-1 pt-0.5">
+              <span className="text-title font-medium leading-5 text-ink">
+                {bucket.label}
+              </span>
+              <span className="text-meta leading-4 tabular-nums text-ink-muted">
+                {items.length}
+              </span>
+            </header>
+            {items.length === 0 ? (
+              <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-meta text-ink-muted">
+                暂无
+              </div>
+            ) : (
+              items.map((obj) => {
+                const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
+                const closed = status === 'done' || status === 'cancelled';
+                const summary = attendeeSummaries.get(obj.object_id);
+                const location = typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
+                return (
+                  <button
+                    key={obj.object_id}
+                    type="button"
+                    data-object-row={obj.object_id}
+                    onClick={() => onSelect(obj)}
+                    className="w-full rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <StatusCell specUrn={SPEC_URNS.EVENT} status={status} />
+                      <span className="shrink-0 text-meta leading-4 tabular-nums text-ink-muted">
+                        {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
+                      </span>
+                    </span>
+                    <span
+                      className={`mt-1.5 block truncate text-body font-medium ${
+                        closed ? 'text-ink-muted line-through' : 'text-ink'
+                      }`}
+                      title={String(obj.payload?.title ?? '未命名日程')}
+                    >
+                      {String(obj.payload?.title ?? '未命名日程')}
+                    </span>
+                    {(location || (summary && summary.count > 0) || (obj.tags?.length ?? 0) > 0) && (
+                      <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {location && <CategorylessLocation text={location} />}
+                        {summary && summary.count > 0 && (
+                          <span className="text-meta leading-4 text-ink-muted" title={summary.names.join('、')}>
+                            {summary.label}
+                          </span>
+                        )}
+                        <TagChips tags={obj.tags ?? []} max={2} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <div className={DENSITY.sectionGap}>
-      <ObjectPageHeader
-        icon={CalendarDays}
-        title="日程"
-        descriptionTitle="按时间区间管理日程与事件：今天 / 即将 / 已过分组表格，点条目进入详情。平台级日历在左侧「日历」入口统一查看。"
-        actions={
-          onCreate ? (
-            <button
-              type="button"
-              onClick={onCreate}
-              aria-label="新建日程"
-              title="新建日程"
-              className={DENSITY.button.primary}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span className="sg-page-cta-label">新建日程</span>
-            </button>
-          ) : undefined
-        }
-      />
+    <ObjectPageShell
+      icon={CalendarDays}
+      label="日程"
+      count={objectCountText(events.length, allEvents.length)}
+      views={
+        <ViewSwitcher
+          views={EVENT_VIEWS}
+          activeId={viewId}
+          onChange={setViewId}
+          ariaLabel="日程视图切换"
+          inline
+        />
+      }
+      tools={
+        <>
+        <ListTools
+          name="event"
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在日程中搜索"
+              name="event"
+              resultAnnouncement={`日程：${events.length} 条`}
+              onClear={() => setSearchQuery('')}
+            />
+          }
+          sort={
+            <SortSelect
+              options={EVENT_SORT_OPTIONS}
+              value={sortBy}
+              onChange={setSortBy}
+              ariaLabel="日程排序方式"
+              specUrn={SPEC_URNS.EVENT}
+            />
+          }
+          activeCount={filter.activeCount}
+          extra={filter.filterNodes}
+        />
+        </>
+      }
+      create={
+        onCreate ? (
+          <button
+            type="button"
+            onClick={onCreate}
+            aria-label="新建日程"
+            title="新建日程"
+            className={DENSITY.button.primary}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="sg-page-cta-label">新建日程</span>
+          </button>
+        ) : undefined
+      }
+    >
 
       {allEvents.length === 0 ? (
         <EmptyState
@@ -286,43 +435,13 @@ export default function EventView({
           }
         />
       ) : (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <CountLine
-              total={allEvents.length}
-              shown={events.length}
-              unit="条日程"
-              extra={`${buckets.today.length} 今天 · ${buckets.upcoming.length} 即将`}
-              name="event"
-            />
-            <ListTools
-              name="event"
-              search={
-                <SearchInput
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  ariaLabel="在日程中搜索"
-                  name="event"
-                  resultAnnouncement={`日程：${events.length} 条`}
-                  onClear={() => setSearchQuery('')}
-                />
-              }
-              sort={
-                <SortSelect
-                  options={EVENT_SORT_OPTIONS}
-                  value={sortBy}
-                  onChange={setSortBy}
-                  ariaLabel="日程排序方式"
-                  specUrn={SPEC_URNS.EVENT}
-                />
-              }
-            />
-          </div>
-          <div key={`${sortBy}::${searchQuery}`} className="min-w-0">
-            {renderListView()}
-          </div>
-        </>
+        <div
+          key={`${animationKey}::${sortBy}::${searchQuery}::${filter.values.status ?? ''}`}
+          className={`min-w-0 ${MOTION.viewEnterClass}`}
+        >
+          {viewId === 'board' ? renderBoard() : renderListView()}
+        </div>
       )}
-    </div>
+    </ObjectPageShell>
   );
 }

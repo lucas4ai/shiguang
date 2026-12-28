@@ -9,6 +9,8 @@ export interface ListToolsProps {
   sort?: React.ReactNode;
   /** 额外筛选项（权限 / 粒度 / 导出等）。 */
   extra?: React.ReactNode;
+  /** 当前生效的字段筛选数量（在触发按钮上显示紧凑徽标）。 */
+  activeCount?: number;
   /** 数据锚点。 */
   name?: string;
 }
@@ -18,7 +20,7 @@ export interface ListToolsProps {
  * 44px（桌面 36px）的触发按钮弹层，首屏不再四行工具条全铺。
  * 面板保持挂载（`hidden`）以保留 SearchInput 的 `/` 快捷键与输入状态。
  */
-export function ListTools({ search, sort, extra, name }: ListToolsProps) {
+export function ListTools({ search, sort, extra, activeCount = 0, name }: ListToolsProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -58,6 +60,11 @@ export function ListTools({ search, sort, extra, name }: ListToolsProps) {
       >
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="hidden sm:inline">筛选</span>
+        {activeCount > 0 && (
+          <span className="rounded-full bg-accent px-1 text-meta leading-4 text-white dark:text-slate-950 tabular-nums">
+            {activeCount}
+          </span>
+        )}
       </button>
       <div
         id={panelId}

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Check } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import {
   countNestedSubtasks,
@@ -7,6 +6,7 @@ import {
   type NestedSubtask,
 } from '../../features/todo/todoUtils';
 import { formatShortTime } from '../../utils/format';
+import { ObjectCheckbox } from '../shared/ObjectCheckbox';
 
 /** 缩进最大层级（超出后同一缩进并给出说明，避免深层嵌套吃光列宽）。 */
 export const MAX_SUBTASK_DEPTH = 4;
@@ -62,23 +62,11 @@ function SubtaskNodeRow({
         {indent > 0 && (
           <span aria-hidden="true" className="-ml-2 mr-0.5 h-3.5 w-2 border-l border-b border-line-strong/60" />
         )}
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={node.done}
-          aria-label={`${node.done ? '取消完成' : '完成'}子任务「${node.text}」`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggle(node.id);
-          }}
-          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-            node.done
-              ? 'border-accent bg-accent text-white dark:text-slate-950'
-              : 'border-line-strong bg-surface hover:border-accent'
-          }`}
-        >
-          {node.done && <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />}
-        </button>
+        <ObjectCheckbox
+          checked={node.done}
+          ariaLabel={`${node.done ? '取消完成' : '完成'}子任务「${node.text}」`}
+          onChange={() => onToggle(node.id)}
+        />
         {editing ? (
           <input
             autoFocus

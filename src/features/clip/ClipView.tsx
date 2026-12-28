@@ -9,30 +9,34 @@
  * 详情态：selectedObjectId 命中时内嵌渲染 ClipDetailView（摘录增删、标记已回看、
  * 快照渲染），onSelect 冒泡给宿主。
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  BookMarked,
+  Bookmark,
   Download,
+  LayoutGrid,
   Plus,
+  Table2,
 } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
-import { UnderlineTabBar } from '../../components/UnderlineTabBar';
 import { ClipDetailView } from '../../components/clip/ClipDetailView';
+import { ClipCard } from '../../components/clip/ClipCard';
 import {
   CategoryChip,
-  CountLine,
   EmptyState,
   ListTools,
-  ObjectPageHeader,
+  ObjectPageShell,
+  objectCountText,
   ObjectTable,
   SearchInput,
   StatusCell,
+  ViewSwitcher,
   TagChips,
   type ObjectTableColumn,
 } from '../../components/shared';
+import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
-import { DENSITY } from '../../design';
+import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import './scopeHandler';
 import {
   CLIP_REVIEW_FILTERS,
@@ -40,11 +44,9 @@ import {
   clipCapturedAtOf,
   clipContentOf,
   clipKeyPointsOf,
-  clipReviewCounts,
   clipSiteNameOf,
   isClipArchived,
   isClipObject,
-  matchesClipReviewFilter,
   CLIP_SORT_OPTIONS,
   sortClipsBy,
   type ClipSortKey,
@@ -52,6 +54,13 @@ import {
 } from './clipUtils';
 import { triggerFileDownload, formatShortTime } from '../../utils/format';
 
+
+type ClipViewMode = 'table' | 'card';
+
+const CLIP_VIEWS: readonly ObjectViewOption<ClipViewMode>[] = [
+  { id: 'table', label: '表格', icon: Table2 },
+  { id: 'card', label: '卡片', icon: LayoutGrid },
+];
 
 export interface ClipViewProps {
   objects: ShiguangObject[];
@@ -74,16 +83,6 @@ export interface ClipViewProps {
   onGoCapture?: () => void;
 }
 
-const FILTER_STORAGE_KEY = 'shiguang_clip_review_filter';
-
-function readReviewFilter(): ClipReviewFilter {
-  if (typeof window === 'undefined') return 'all';
-  const saved = window.localStorage.getItem(FILTER_STORAGE_KEY);
-  return saved && CLIP_REVIEW_FILTERS.some((f) => f.id === saved)
-    ? (saved as ClipReviewFilter)
-    : 'all';
-}
-
 /**
  * 剪藏对象视图：Readwise 式摘录回看 + Pocket 式稍后读列表。
  * 回看状态筛选（含计数）与站点分组可选，持久化到 localStorage；
@@ -99,35 +98,44 @@ export default function ClipView({
   onCreate,
   onGoCapture,
 }: ClipViewProps) {
-  const [reviewFilter, setReviewFilter] = useState<ClipReviewFilter>(readReviewFilter);
   const [sortBy, setSortBy] = useState<ClipSortKey>(() => readSortValue(CLIP_SORT_OPTIONS, SPEC_URNS.CLIP));
   const [searchQuery, setSearchQuery] = useState('');
-
-  useEffect(() => {
-    window.localStorage.setItem(FILTER_STORAGE_KEY, reviewFilter);
-  }, [reviewFilter]);
+  const { viewId, setViewId, animationKey } = useObjectView<ClipViewMode>(SPEC_URNS.CLIP, CLIP_VIEWS);
 
   const clips = useMemo(() => objects.filter(isClipObject), [objects]);
 
-  const counts = useMemo(() => clipReviewCounts(clips), [clips]);
+  const filter = useObjectFilters(SPEC_URNS.CLIP, [
+    { key: 'review', label: '回看', options: CLIP_REVIEW_FILTERS.map((f) => ({ value: f.id, label: f.label })) },
+    { key: 'tags', label: '标签', options: Array.from(new Set(clips.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+  ]);
+  const reviewFilter = (filter.values.review ?? 'all') as ClipReviewFilter;
 
   const filtered = useMemo(
     () =>
-      [
-        ...filterByQuery(
-          sortClipsBy(clips.filter((obj) => matchesClipReviewFilter(obj, reviewFilter)), sortBy),
-          searchQuery,
-          (obj) =>
-            [
-              String(obj.payload?.title ?? ''),
-              clipSiteNameOf(obj),
-              clipContentOf(obj).slice(0, 400),
-              ...(clipKeyPointsOf(obj).slice(0, 10)),
-              ...(Array.isArray(obj.tags) ? obj.tags : []),
-            ].join(' ')
+      filterByQuery(
+        sortClipsBy(
+          clips.filter((obj) =>
+            filter.matches(obj, (o, key) =>
+              key === 'review'
+                ? typeof o.payload?.reviewed_at === 'string' && o.payload.reviewed_at
+                  ? 'reviewed'
+                  : 'unreviewed'
+                : (o.tags ?? []).join(',')
+            )
+          ),
+          sortBy
         ),
-      ],
-    [clips, reviewFilter, searchQuery, sortBy]
+        searchQuery,
+        (obj) =>
+          [
+            String(obj.payload?.title ?? ''),
+            clipSiteNameOf(obj),
+            clipContentOf(obj).slice(0, 400),
+            ...(clipKeyPointsOf(obj).slice(0, 10)),
+            ...(Array.isArray(obj.tags) ? obj.tags : []),
+          ].join(' ')
+      ),
+    [clips, searchQuery, sortBy, filter.matches]
   );
 
   const selected =
@@ -136,11 +144,6 @@ export default function ClipView({
       : null;
   const showDetail = selectedObjectId != null && selected;
 
-  const filterTabs = CLIP_REVIEW_FILTERS.map((f) => ({
-    id: f.id,
-    label: f.label,
-    count: counts[f.id],
-  }));
 
   /** 导出当前筛选下的剪藏为一个 Markdown 归档（Blob 下载，零依赖）。 */
   const exportArchive = () => {
@@ -171,6 +174,7 @@ export default function ClipView({
   const clipColumns: ReadonlyArray<ObjectTableColumn> = useMemo(
     () => [
       {
+        key: 'review',
         label: '回看',
         render: (obj) => {
           const reviewed = typeof obj.payload?.reviewed_at === 'string' && obj.payload.reviewed_at;
@@ -178,7 +182,9 @@ export default function ClipView({
         },
       },
       {
+        key: 'title',
         label: '标题',
+        cellTitle: (obj) => String(obj.payload?.title ?? '未命名'),
         render: (obj) => (
           <span
             className="min-w-0 truncate font-medium text-ink"
@@ -189,6 +195,7 @@ export default function ClipView({
         ),
       },
       {
+        key: 'site',
         label: '站点',
         render: (obj) => {
           const site = clipSiteNameOf(obj);
@@ -196,7 +203,9 @@ export default function ClipView({
         },
       },
       {
+        key: 'excerpt',
         label: '摘录',
+        cellTitle: (obj) => clipKeyPointsOf(obj)[0],
         render: (obj) => {
           const points = clipKeyPointsOf(obj);
           return points.length > 0 ? (
@@ -210,7 +219,9 @@ export default function ClipView({
         },
       },
       {
+        key: 'archive',
         label: '存档',
+        secondary: true,
         render: (obj) => (
           <span
             className={`whitespace-nowrap text-meta font-medium ${
@@ -222,10 +233,13 @@ export default function ClipView({
         ),
       },
       {
+        key: 'tags',
         label: '标签',
+        secondary: true,
         render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
       },
       {
+        key: 'captured',
         label: '收藏于',
         render: (obj) => (
           <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
@@ -290,11 +304,22 @@ export default function ClipView({
     </>
   );
 
+  if (showDetail && selected) {
+    return (
+      <ClipDetailView
+        obj={selected}
+        onBack={onBack ?? (() => onSelect(selected))}
+        onMarkReviewed={onMarkReviewed}
+        onSaveField={onSaveField}
+      />
+    );
+  }
+
   const renderEmpty = () => {
     if (reviewFilter !== 'all') {
       return (
         <EmptyState
-          icon={BookMarked}
+          icon={Bookmark}
           title={reviewFilter === 'unreviewed' ? '没有未回看的剪藏' : '没有已回看的剪藏'}
           description={
             reviewFilter === 'unreviewed' ? '收藏都回看完了。' : '标记回看后会出现在这里。'
@@ -302,10 +327,10 @@ export default function ClipView({
           action={
             <button
               type="button"
-              onClick={() => setReviewFilter('all')}
+              onClick={filter.clearFilters}
               className="text-meta font-medium text-accent hover:underline"
             >
-              查看全部剪藏
+              清除筛选
             </button>
           }
         />
@@ -313,7 +338,7 @@ export default function ClipView({
     }
     return (
       <EmptyState
-        icon={BookMarked}
+        icon={Bookmark}
         title="还没有剪藏"
         description="收藏值得回看的链接，稍后再读。"
         action={
@@ -333,86 +358,81 @@ export default function ClipView({
     );
   };
 
-  const renderList = () =>
-    filtered.length === 0 ? renderEmpty() : renderTable();
 
   return (
-    <div className={DENSITY.sectionGap}>
-      <ObjectPageHeader
-        icon={BookMarked}
-        title="剪藏"
-        descriptionTitle="稍后读与回看：链接安静收藏，高亮摘录沉淀成回看节奏，站点分组一览来源。"
-        actions={
-          onCreate && (
-            <button
-              type="button"
-              onClick={onCreate}
-              aria-label="新建剪藏"
-              title="新建剪藏"
-              className={DENSITY.button.primary}
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span className="sg-page-cta-label">新建剪藏</span>
-            </button>
-          )
-        }
-      />
-
-      {showDetail && selected ? (
-        <ClipDetailView
-          obj={selected}
-          onBack={onBack ?? (() => onSelect(selected))}
-          onMarkReviewed={onMarkReviewed}
-          onSaveField={onSaveField}
+    <ObjectPageShell
+      icon={Bookmark}
+      label="剪藏"
+      count={objectCountText(filtered.length, clips.length)}
+      views={
+        <ViewSwitcher
+          views={CLIP_VIEWS}
+          activeId={viewId}
+          onChange={setViewId}
+          ariaLabel="剪藏视图切换"
+          inline
         />
-      ) : (
+      }
+      tools={
         <>
-          <UnderlineTabBar
-            items={filterTabs}
-            activeId={reviewFilter}
-            onChange={(id) => setReviewFilter(id as ClipReviewFilter)}
-            ariaLabel="按回看状态筛选剪藏"
-            rightSlot={
-              <ListTools
-                name="clip"
-                search={
-                  <SearchInput
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    ariaLabel="在剪藏中搜索"
-                    name="clip"
-                    resultAnnouncement={`剪藏：${filtered.length} 篇`}
-                    onClear={() => setSearchQuery('')}
-                  />
-                }
-                sort={
-                  <SortSelect
-                    options={CLIP_SORT_OPTIONS}
-                    value={sortBy}
-                    onChange={setSortBy}
-                    ariaLabel="剪藏排序方式"
-                    specUrn={SPEC_URNS.CLIP}
-                  />
-                }
-                extra={exportButton}
-              />
-            }
-          />
-          <CountLine
-            total={clips.length}
-            shown={filtered.length}
-            unit="篇"
-            onClearFilter={reviewFilter !== 'all' ? () => setReviewFilter('all') : undefined}
-            name="clip"
-          />
-          <div
-            key={`${reviewFilter}::${sortBy}`}
-            className="min-w-0 sg-object-view-enter"
-          >
-            {renderList()}
-          </div>
+        <ListTools
+          name="clip"
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在剪藏中搜索"
+              name="clip"
+              resultAnnouncement={`剪藏：${filtered.length} 篇`}
+              onClear={() => setSearchQuery('')}
+            />
+          }
+          sort={
+            <SortSelect
+              options={CLIP_SORT_OPTIONS}
+              value={sortBy}
+              onChange={setSortBy}
+              ariaLabel="剪藏排序方式"
+              specUrn={SPEC_URNS.CLIP}
+            />
+          }
+          activeCount={filter.activeCount}
+          extra={<>{filter.filterNodes}{exportButton}</>}
+        />
         </>
-      )}
-    </div>
+      }
+      create={
+        onCreate ? (
+          <button
+            type="button"
+            onClick={onCreate}
+            aria-label="新建剪藏"
+            title="新建剪藏"
+            className={DENSITY.button.primary}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="sg-page-cta-label">新建剪藏</span>
+          </button>
+        ) : undefined
+      }
+    >
+
+      <div
+        key={`${animationKey}::${reviewFilter}::${sortBy}::${searchQuery}`}
+        className={`min-w-0 ${MOTION.viewEnterClass}`}
+      >
+        {filtered.length === 0 ? (
+          renderEmpty()
+        ) : viewId === 'card' ? (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-clip-card-grid>
+            {filtered.map((obj) => (
+              <ClipCard key={obj.object_id} obj={obj} onSelect={onSelect} />
+            ))}
+          </div>
+        ) : (
+          renderTable()
+        )}
+      </div>
+    </ObjectPageShell>
   );
 }

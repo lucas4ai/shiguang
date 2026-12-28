@@ -5516,61 +5516,12 @@ export default function App() {
     if (!typeSpec) return null;
     const typeObjects = sortPinnedNotes(objects.filter((o) => o.spec_urn === typeSpec));
     const isCustomType = isCustomSpecUrn(typeSpec);
-    const hasDedicatedView =
-      paneView === 'note' ||
-      paneView === 'media' ||
-      paneView === 'idea' ||
-      paneView === 'task' ||
-      paneView === 'clip' ||
-      paneView === 'bill' ||
-      paneView === 'event' ||
-      paneView === 'contact' ||
-      isCustomType;
     return (
       <div className="flex flex-col h-full min-h-0">
         {/* P2-1：内边距 div 不滚动，只有 DetailScaffold / 专属视图的内容区滚动。 */}
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-6 sm:pb-8 sg-overlay-scroll">
         <div className="h-full min-h-0 space-y-3 sm:space-y-5">
-        {!hasDedicatedView && (
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:items-end sm:gap-3">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h2 className={`${TYPE_SCALE.pageTitle} text-ink`}>
-                {getSpecLabel(typeSpec)}
-              </h2>
-              <p className={`${TYPE_SCALE.pageDesc} hidden truncate sm:block`}>
-                {`${getSpecLabel(typeSpec)}对象的专属视图，按 Schema 展示全部字段。`}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setObjectForm({ initialSpecUrn: typeSpec })}
-              aria-label={`新建${getSpecLabel(typeSpec)}`}
-              title={`新建${getSpecLabel(typeSpec)}`}
-              className="sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span className="sg-page-cta-label">新建{getSpecLabel(typeSpec)}</span>
-            </button>
-          </div>
-        )}
-
-        {typeObjects.length === 0 && paneView !== 'event' && paneView !== 'contact' ? (
-          <div className="rounded-lg border border-line bg-surface py-16 px-6 text-center space-y-2">
-            <p className="text-title font-medium text-ink">
-              暂无{getSpecLabel(typeSpec)}
-            </p>
-            <p className="text-meta text-ink-muted">
-              点击「新建{getSpecLabel(typeSpec)}」，或去「记录」捕捉一条内容。
-            </p>
-            <button
-              type="button"
-              onClick={() => navigateView('capture')}
-              className="text-meta text-accent hover:underline"
-            >
-              去记录
-            </button>
-          </div>
-        ) : paneView === 'note' ? (
+        {paneView === 'note' ? (
           <NotesView
             objects={typeObjects}
             blobsById={blobsById}
@@ -5699,20 +5650,13 @@ export default function App() {
             onGoCapture={() => navigateView('capture')}
           />
         ) : (
-          <div className="space-y-3">
-            {typeObjects.map((obj) => (
-              <ObjectCard
-                key={obj.object_id}
-                obj={obj}
-                blobsById={blobsById}
-                onSelect={(o) => openObjectById(o.object_id)}
-                onSetTodoStatus={handleSetTodoStatus}
-                onToggleSubtask={handleToggleSubtask}
-                onAdvanceIdea={handleAdvanceIdea}
-                onApproveTask={handleApproveTask}
-              />
-            ))}
-          </div>
+          <GenericObjectView
+            specUrn={typeSpec}
+            objects={typeObjects}
+            onSelect={(o) => openObjectById(o.object_id)}
+            onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onGoCapture={() => navigateView('capture')}
+          />
         )}
         </div>
         </div>
@@ -5861,6 +5805,7 @@ export default function App() {
                         objects={objects}
                         relations={relations}
                         onSelect={(o) => openObjectById(o.object_id)}
+                        onOpenDayItems={(o) => openObjectById(o.object_id)}
                       />
                     </div>
                   </KeepAlivePane>

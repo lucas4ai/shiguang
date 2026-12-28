@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cpu, LayoutGrid, Plus, Table2 } from 'lucide-react';
 import {
   SPEC_URNS,
-  TASK_STATES,
   type BlobRecord,
   type ShiguangObject,
   type TaskState,
@@ -11,11 +10,10 @@ import { TaskBoard } from '../../components/task/TaskBoard';
 import { TaskDetailView } from '../../components/task/TaskDetailView';
 import {
   CategoryChip,
-  CountLine,
   EmptyState,
-  FilterSelect,
   ListTools,
-  ObjectPageHeader,
+  ObjectPageShell,
+  objectCountText,
   ObjectTable,
   SearchInput,
   SortSelect,
@@ -23,10 +21,10 @@ import {
   ViewSwitcher,
   type ObjectTableColumn,
 } from '../../components/shared';
+import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { taskArtifactsOf, taskLogsOf, normalizeTaskState, taskPermissionScopeOf, TASK_PERMISSION_LABELS } from '@shiguang/core';
 import { formatShortTime, getObjectTitle } from '../../utils/format';
-import { UnderlineTabBar } from '../../components/UnderlineTabBar';
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { isPlainLetterKey, shouldBlockShortcut } from '../../utils/objectShortcuts';
 // Importing the module registers the task scope handlers (module-load
@@ -36,23 +34,14 @@ import {
   TASK_PERMISSION_FILTERS,
   TASK_STATE_FILTERS,
   isTaskObject,
-  matchesTaskPermissionFilter,
-  matchesTaskStateFilter,
+  taskStateOfObject,
   sortTasks,
-  taskPermissionCounts,
-  taskStateCounts,
   type TaskPermissionFilter,
   type TaskSortKey,
   type TaskStateFilter,
 } from './taskUtils';
 
 type TaskViewId = 'list' | 'board';
-
-const TASK_SORT_OPTIONS: ReadonlyArray<{ value: TaskSortKey; label: string }> = [
-  { value: 'status', label: '状态优先' },
-  { value: 'updated', label: '最近更新' },
-  { value: 'created', label: '最近创建' },
-];
 
 export interface TaskViewProps {
   objects: ShiguangObject[];
@@ -89,25 +78,13 @@ const VIEWS: readonly ObjectViewOption<TaskViewId>[] = [
   { id: 'board', label: '看板', icon: LayoutGrid },
 ];
 
-const STATE_FILTER_KEY = 'shiguang_task_state_filter';
-const PERMISSION_FILTER_KEY = 'shiguang_task_permission_filter';
+const TASK_SORT_OPTIONS: ReadonlyArray<{ value: TaskSortKey; label: string }> = [
+  { value: 'status', label: '按状态' },
+  { value: 'updated', label: '按最近更新' },
+  { value: 'created', label: '按创建时间' },
+];
+
 const SORT_KEY = 'shiguang_task_sort';
-
-function readStateFilter(): TaskStateFilter {
-  if (typeof window === 'undefined') return 'all';
-  const saved = window.localStorage.getItem(STATE_FILTER_KEY);
-  return saved === 'all' || TASK_STATES.includes(saved as TaskState)
-    ? (saved as TaskStateFilter)
-    : 'all';
-}
-
-function readPermissionFilter(): TaskPermissionFilter {
-  if (typeof window === 'undefined') return 'all';
-  const saved = window.localStorage.getItem(PERMISSION_FILTER_KEY);
-  return TASK_PERMISSION_FILTERS.some((f) => f.id === saved)
-    ? (saved as TaskPermissionFilter)
-    : 'all';
-}
 
 function readSort(): TaskSortKey {
   if (typeof window === 'undefined') return 'status';
@@ -141,9 +118,6 @@ export default function TaskView({
 }: TaskViewProps) {
   const { viewId, setViewId, animationKey } = useObjectView<TaskViewId>(SPEC_URNS.TASK, VIEWS);
   const [searchQuery, setSearchQuery] = useState('');
-  const [stateFilter, setStateFilter] = useState<TaskStateFilter>(readStateFilter);
-  const [permissionFilter, setPermissionFilter] =
-    useState<TaskPermissionFilter>(readPermissionFilter);
   const [sort, setSort] = useState<TaskSortKey>(readSort);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -170,26 +144,28 @@ export default function TaskView({
   }, [setViewId, viewId]);
 
   useEffect(() => {
-    window.localStorage.setItem(STATE_FILTER_KEY, stateFilter);
-  }, [stateFilter]);
-
-  useEffect(() => {
-    window.localStorage.setItem(PERMISSION_FILTER_KEY, permissionFilter);
-  }, [permissionFilter]);
-
-  useEffect(() => {
     window.localStorage.setItem(SORT_KEY, sort);
   }, [sort]);
 
   const tasks = useMemo(() => objects.filter(isTaskObject), [objects]);
-  const stateCounts = useMemo(() => taskStateCounts(tasks), [tasks]);
-  const permissionCounts = useMemo(() => taskPermissionCounts(tasks), [tasks]);
+
+  const filter = useObjectFilters(SPEC_URNS.TASK, [
+    { key: 'state', label: '状态', options: TASK_STATE_FILTERS.map((f) => ({ value: f.id, label: f.label })) },
+    { key: 'permission', label: '权限', options: TASK_PERMISSION_FILTERS.map((f) => ({ value: f.id, label: f.label })) },
+    { key: 'tags', label: '标签', options: Array.from(new Set(tasks.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+  ]);
+  const stateFilter = (filter.values.state ?? 'all') as TaskStateFilter;
+  const permissionFilter = (filter.values.permission ?? 'all') as TaskPermissionFilter;
+  const setStateFilter = (v: string) => filter.setFilter('state', v);
+  const setPermissionFilter = (v: string) => filter.setFilter('permission', v);
 
   const filtered = useMemo(() => {
-    const list = tasks.filter(
-      (obj) =>
-        matchesTaskStateFilter(obj, stateFilter) &&
-        matchesTaskPermissionFilter(obj, permissionFilter)
+    const list = tasks.filter((obj) =>
+      filter.matches(obj, (o, key) => {
+        if (key === 'state') return taskStateOfObject(o);
+        if (key === 'permission') return taskPermissionScopeOf(o) ?? '';
+        return (o.tags ?? []).join(',');
+      })
     );
     // 页内搜索（P2-3）：标题 / 权限 / 产物名 / 日志行。
     const base = list.filter((obj) =>
@@ -202,49 +178,15 @@ export default function TaskView({
         ].join(' ')
       ).length > 0
     );
-    const sorted = sortTasks(base, sort);
     // In the board view, status columns own the order; keep each column by updated time.
-    return viewId === 'board' ? sortTasks(list, 'updated') : sorted;
-  }, [tasks, stateFilter, permissionFilter, sort, viewId, searchQuery]);
+    return sortTasks(base, viewId === 'board' ? 'updated' : sort);
+  }, [tasks, sort, viewId, searchQuery, filter.matches]);
 
   const selected =
     selectedObjectId != null
       ? (tasks.find((obj) => obj.object_id === selectedObjectId) ?? null)
       : null;
   const showDetail = selectedObjectId != null && selected;
-
-  const filterTabs = TASK_STATE_FILTERS.map((f) => ({
-    id: f.id,
-    label: f.label,
-    count: stateCounts[f.id],
-  }));
-
-  const filterControls = (
-    <div className="flex flex-col gap-2">
-      <FilterSelect
-        label="权限"
-        name="task-permission"
-        value={permissionFilter}
-        onChange={(next) => setPermissionFilter(next as TaskPermissionFilter)}
-        ariaLabel="按权限范围筛选任务"
-        options={TASK_PERMISSION_FILTERS.map((f) => ({
-          value: f.id,
-          label: `${f.label} (${permissionCounts[f.id]})`,
-        }))}
-      />
-      {viewId === 'list' && (
-        <SortSelect
-          options={TASK_SORT_OPTIONS}
-          value={sort}
-          onChange={setSort}
-          ariaLabel="任务排序方式"
-          specUrn={SPEC_URNS.TASK}
-        />
-      )}
-    </div>
-  );
-
-  const isFiltered = stateFilter !== 'all' || permissionFilter !== 'all';
 
   const renderContent = () => {
     if (filtered.length === 0) {
@@ -301,11 +243,14 @@ export default function TaskView({
     /** 任务多列表格列（对象 UI 反馈 R6）：状态 / 标题 / 权限 / 产物 / 日志 / 更新时间。 */
     const taskColumns: ReadonlyArray<ObjectTableColumn> = [
       {
+        key: 'status',
         label: '状态',
         render: (obj) => <StatusCell specUrn={obj.spec_urn} status={normalizeTaskState(obj.payload.status)} />,
       },
       {
+        key: 'title',
         label: '标题',
+        cellTitle: (obj) => getObjectTitle(obj),
         render: (obj) => (
           <span
             className={`min-w-0 truncate font-medium ${
@@ -318,6 +263,7 @@ export default function TaskView({
         ),
       },
       {
+        key: 'permission',
         label: '权限',
         render: (obj) => {
           const permission = taskPermissionScopeOf(obj);
@@ -331,6 +277,7 @@ export default function TaskView({
         },
       },
       {
+        key: 'artifacts',
         label: '产物',
         render: (obj) => {
           const artifacts = taskArtifactsOf(obj);
@@ -344,7 +291,9 @@ export default function TaskView({
         },
       },
       {
+        key: 'logs',
         label: '日志',
+        secondary: true,
         render: (obj) => {
           const logs = taskLogsOf(obj);
           return logs.length > 0 ? (
@@ -357,6 +306,7 @@ export default function TaskView({
         },
       },
       {
+        key: 'updated',
         label: '更新时间',
         render: (obj) => (
           <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
@@ -404,103 +354,81 @@ export default function TaskView({
     );
   };
 
-  return (
-    <div ref={rootRef} className={DENSITY.sectionGap}>
-      <ObjectPageHeader
-        icon={Cpu}
-        title="任务"
-        descriptionTitle="异步受控执行：状态列流转、权限边界清晰，执行产物与日志全程可追溯。"
-        views={
-          !showDetail ? (
-            <ViewSwitcher
-              views={VIEWS}
-              activeId={viewId}
-              onChange={setViewId}
-              ariaLabel="任务视图切换"
-              inline
-            />
-          ) : undefined
-        }
-        actions={
-          onCreate ? (
-            <button
-              type="button"
-              onClick={() => onCreate()}
-              aria-label="新建任务"
-              title="新建任务"
-              className={DENSITY.button.primary}
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span className="sg-page-cta-label">新建任务</span>
-            </button>
-          ) : undefined
-        }
+  if (showDetail && selected) {
+    return (
+      <TaskDetailView
+        key={selected.object_id}
+        obj={selected}
+        blobsById={blobsById}
+        onBack={onBack ?? (() => onSelect(selected))}
+        onApproveTask={onApproveTask}
+        onCancelTask={onCancelTask}
+        onSetState={onSetState}
+        onSaveField={onSaveField}
+        onSaveTags={onSaveTags}
+        onOpenMetadata={onOpenMetadata}
       />
+    );
+  }
 
-      {showDetail && selected ? (
-        <TaskDetailView
-          key={selected.object_id}
-          obj={selected}
-          blobsById={blobsById}
-          onBack={onBack ?? (() => onSelect(selected))}
-          onApproveTask={onApproveTask}
-          onCancelTask={onCancelTask}
-          onSetState={onSetState}
-          onSaveField={onSaveField}
-          onSaveTags={onSaveTags}
-          onOpenMetadata={onOpenMetadata}
-        />
-      ) : (
+  return (
+    <ObjectPageShell
+      icon={Cpu}
+      label="任务"
+      count={objectCountText(filtered.length, tasks.length)}
+      views={
+        <ViewSwitcher views={VIEWS} activeId={viewId} onChange={setViewId} ariaLabel="任务视图切换" inline />
+      }
+      tools={
         <>
-          <UnderlineTabBar
-            items={filterTabs}
-            activeId={stateFilter}
-            onChange={(id) => setStateFilter(id as TaskStateFilter)}
-            ariaLabel="按任务状态筛选"
-            rightSlot={
-              <ListTools
-                name="task"
-                search={
-                  <SearchInput
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    ariaLabel="在任务中搜索"
-                    name="task"
-                    resultAnnouncement={`任务：${filtered.length} 条`}
-                    onClear={() => setSearchQuery('')}
-                  />
-                }
-                extra={filterControls}
-              />
-            }
-          />
-          <CountLine
-            total={tasks.length}
-            shown={filtered.length}
-            unit="条任务"
-            extra={
-              isFiltered ? (
-                <span>
-                  {TASK_STATE_FILTERS.find((f) => f.id === stateFilter)?.label} ·{' '}
-                  {TASK_PERMISSION_FILTERS.find((f) => f.id === permissionFilter)?.label}
-                </span>
-              ) : undefined
-            }
-            onClearFilter={
-              isFiltered
-                ? () => {
-                    setStateFilter('all');
-                    setPermissionFilter('all');
-                  }
-                : undefined
-            }
-            name="task"
-          />
-          <div key={`${animationKey}::${stateFilter}::${permissionFilter}::${sort}`} className={MOTION.viewEnterClass}>
-            {renderContent()}
-          </div>
+        <ListTools
+          name="task"
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在任务中搜索"
+              name="task"
+              resultAnnouncement={`任务：${filtered.length} 条`}
+              onClear={() => setSearchQuery('')}
+            />
+          }
+          sort={
+            <SortSelect
+              options={TASK_SORT_OPTIONS}
+              value={sort}
+              onChange={setSort}
+              ariaLabel="任务排序方式"
+              specUrn={SPEC_URNS.TASK}
+            />
+          }
+          activeCount={filter.activeCount}
+          extra={filter.filterNodes}
+        />
         </>
-      )}
-    </div>
+      }
+      create={
+        onCreate ? (
+          <button
+            type="button"
+            onClick={() => onCreate()}
+            aria-label="新建任务"
+            title="新建任务"
+            className={DENSITY.button.primary}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="sg-page-cta-label">新建任务</span>
+          </button>
+        ) : undefined
+      }
+    >
+
+      <div
+        key={`${animationKey}::${stateFilter}::${permissionFilter}::${sort}`}
+        className={MOTION.viewEnterClass}
+      >
+        {renderContent()}
+      </div>
+    </ObjectPageShell>
   );
 }

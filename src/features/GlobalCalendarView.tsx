@@ -13,7 +13,7 @@
  * - 每条/每段带所属对象 icon 与对象色；点条目进入对象详情；点日期看当天全部清单；
  * - 顶部图例（icon ↔ 对象名）+ 空态说明。
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import {
   Bookmark,
@@ -35,6 +35,7 @@ import {
 import { Calendar, type CalendarCursor, type CalendarSource } from '../components/calendar/Calendar';
 import { WeekGrid } from '../components/calendar/WeekGrid';
 import { EmptyState, StatusCell } from '../components/shared';
+import { CONTROL_TOKENS } from '../design/designTokens';
 import { dayKeyOf } from '../features/todo/todoDates';
 import {
   allDayBarSpans,
@@ -130,7 +131,284 @@ const LEGEND_SPECS: readonly string[] = [
 export interface GlobalCalendarViewProps {
   objects: ShiguangObject[];
   relations?: ObjectRelation[];
+  /** 点击图例里的条目标题 / 日历事件条 → 直达对象详情。 */
   onSelect: (obj: ShiguangObject) => void;
+  /** 「查看当日全部」弹层里点击条目 → 直达对象详情（缺省回退 onSelect）。 */
+  onOpenDayItems?: (obj: ShiguangObject) => void;
+}
+
+/** 图例 hover/focus 面板里的一条条目（对象 + 当前月/周范围内的具体条目）。 */
+export interface LegendEntry {
+  key: string;
+  objectId: string;
+  obj: ShiguangObject;
+  title: string;
+  label: string;
+  timeText: string;
+}
+
+export interface LegendSpecRange {
+  specUrn: string;
+  entries: LegendEntry[];
+}
+
+/** 日历当前范围（月：42 格网格；周：7 天）。 */
+export interface CalendarRange {
+  kind: 'month' | 'week';
+  startKey: string;
+  endKey: string;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function dateKeyOf(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+/** 当前月（周一开始的 6×7 网格）范围 key。 */
+export function monthRangeKeys(cursor: { year: number; month: number }): CalendarRange {
+  const first = new Date(cursor.year, cursor.month, 1);
+  const lead = (first.getDay() + 6) % 7;
+  const start = new Date(cursor.year, cursor.month, 1 - lead);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 41);
+  return { kind: 'month', startKey: dateKeyOf(start), endKey: dateKeyOf(end) };
+}
+
+/** 当前周（周一开始，锚定 cursor.day）范围 key。 */
+export function weekRangeKeys(cursor: CalendarCursor, dayCount: 7 | 3 = 7): CalendarRange {
+  const anchor = new Date(cursor.year, cursor.month, cursor.day ?? 1);
+  const lead = (anchor.getDay() + 6) % 7;
+  const start = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - lead);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + dayCount - 1);
+  return { kind: 'week', startKey: dateKeyOf(start), endKey: dateKeyOf(end) };
+}
+
+function monthDayInRange(raw: unknown, range: CalendarRange): boolean {
+  const md = monthDayOf(raw);
+  if (!md) return false;
+  const startMd = range.startKey.slice(5);
+  const endMd = range.endKey.slice(5);
+  if (range.startKey.slice(0, 4) === range.endKey.slice(0, 4)) {
+    return md >= startMd && md <= endMd;
+  }
+  return md >= startMd || md <= endMd;
+}
+
+function isoDayKey(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const dateOnly = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(raw.trim());
+  const date = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(raw);
+  if (Number.isNaN(date.getTime())) return null;
+  return dateKeyOf(date);
+}
+
+/**
+ * 纯函数（单测覆盖）：给定对象与当前月/周范围，按对象类型聚合出图例面板里的具体条目。
+ * 范围判定与日历格子同源（同一套日期字段解析）。
+ */
+export function buildLegendRanges(
+  objects: readonly ShiguangObject[],
+  range: CalendarRange,
+  legendSpecs: readonly string[] = LEGEND_SPECS
+): LegendSpecRange[] {
+  const inRange = (key: string | null) => Boolean(key && key >= range.startKey && key <= range.endKey);
+  const live = objects.filter((obj) => !obj.deleted_at && !obj.purged_at);
+  const entriesBySpec = new Map<string, LegendEntry[]>();
+  const push = (specUrn: string, entry: LegendEntry) => {
+    const bucket = entriesBySpec.get(specUrn) ?? [];
+    if (bucket.some((e) => e.key === entry.key)) return;
+    bucket.push(entry);
+    entriesBySpec.set(specUrn, bucket);
+  };
+
+  for (const obj of live) {
+    const title = getObjectTitle(obj);
+    const urn = obj.spec_urn;
+    if (urn === SPEC_URNS.EVENT) {
+      const start = eventStartDate(obj);
+      if (!start) continue;
+      const startKey = dateKeyOf(start);
+      const end = eventEndDate(obj);
+      const lastDay = end
+        ? new Date(end.getFullYear(), end.getMonth(), end.getDate() - (isEventAllDay(obj) ? 1 : 0))
+        : start;
+      if (!inRange(startKey) && !inRange(dateKeyOf(lastDay))) continue;
+      const timeText = isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj);
+      push(urn, { key: `${obj.object_id}::event`, objectId: obj.object_id, obj, title, label: '日程', timeText });
+    }
+    // 提醒 reminder_at（所有带该字段的对象）
+    const reminderRaw = typeof obj.payload?.reminder_at === 'string' ? obj.payload.reminder_at : '';
+    if (reminderRaw && inRange(isoDayKey(reminderRaw))) {
+      push(urn, {
+        key: `${obj.object_id}::reminder`,
+        objectId: obj.object_id,
+        obj,
+        title,
+        label: '提醒',
+        timeText: formatShortTime(reminderRaw),
+      });
+    }
+    if (urn === SPEC_URNS.TODO) {
+      const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+      if (dueRaw && inRange(isoDayKey(dueRaw))) {
+        push(urn, { key: `${obj.object_id}::due`, objectId: obj.object_id, obj, title, label: '截止', timeText: formatShortTime(dueRaw) });
+      }
+    } else if (urn === SPEC_URNS.BILL) {
+      const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+      const key = isoDayKey(dueRaw);
+      if (key && inRange(key)) {
+        const currency = typeof obj.payload?.currency === 'string' && obj.payload.currency ? obj.payload.currency : 'CNY';
+        push(urn, {
+          key: `${obj.object_id}::due`,
+          objectId: obj.object_id,
+          obj,
+          title,
+          label: '到期',
+          timeText: formatMoney(billAmountOf(obj), currency),
+        });
+      }
+    } else if (urn === SPEC_URNS.CONTACT) {
+      const birthday = typeof obj.payload?.birthday === 'string' ? obj.payload.birthday : '';
+      if (birthday && monthDayInRange(birthday, range)) {
+        push(urn, { key: `${obj.object_id}::birthday`, objectId: obj.object_id, obj, title, label: '生日', timeText: '生日' });
+      }
+      const anniversaries = Array.isArray(obj.payload?.anniversaries) ? (obj.payload.anniversaries as unknown[]) : [];
+      for (const item of anniversaries) {
+        if (!item || typeof item !== 'object') continue;
+        const record = item as { label?: unknown; date?: unknown };
+        if (!monthDayInRange(record.date, range)) continue;
+        const label = typeof record.label === 'string' && record.label.trim() ? record.label.trim() : '纪念日';
+        push(urn, { key: `${obj.object_id}::anniv::${label}`, objectId: obj.object_id, obj, title, label, timeText: label });
+      }
+    }
+  }
+
+  return legendSpecs.map((specUrn) => {
+    const entries = entriesBySpec.get(specUrn) ?? [];
+    entries.sort((a, b) => a.key.localeCompare(b.key));
+    return { specUrn, entries };
+  });
+}
+
+/** 图例：每个对象只显示一个专属 icon；hover/focus 展示当前月/周范围内的条目数与可点击标题列表。 */
+function CalendarLegend({
+  ranges,
+  rangeLabel,
+  onNavigate,
+}: {
+  ranges: ReadonlyArray<LegendSpecRange>;
+  rangeLabel: string;
+  onNavigate: (obj: ShiguangObject) => void;
+}) {
+  const [openSpec, setOpenSpec] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const bySpec = new Map(ranges.map((r) => [r.specUrn, r.entries]));
+
+  useEffect(() => {
+    if (openSpec === null) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (target && target.closest('[data-calendar-legend="hover"]')) return;
+      setOpenSpec(null);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [openSpec]);
+
+  return (
+    <div
+      ref={rootRef}
+      data-calendar-legend
+      role="list"
+      aria-label="对象图例"
+      className="relative flex flex-wrap items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-meta leading-4 text-ink-secondary"
+    >
+      <span className="sr-only">图例</span>
+      {ranges.map(({ specUrn, entries }) => {
+        const visual = specCalendarVisual(specUrn);
+        const Icon = visual.icon;
+        const specLabel = getSpecLabel(specUrn);
+        const open = openSpec === specUrn;
+        const panelId = `calendar-legend-panel-${specUrn.replace(/[^a-z0-9]+/gi, '-')}`;
+        return (
+          <span
+            key={specUrn}
+            role="listitem"
+            className="relative"
+            onMouseEnter={() => setOpenSpec(specUrn)}
+            onMouseLeave={() => setOpenSpec((cur) => (cur === specUrn ? null : cur))}
+          >
+            <button
+              type="button"
+              aria-label={`${specLabel}：${rangeLabel}内 ${entries.length} 条，查看列表`}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              aria-controls={panelId}
+              onFocus={() => setOpenSpec(specUrn)}
+              onClick={() => setOpenSpec((cur) => (cur === specUrn ? null : specUrn))}
+              onBlur={(e) => {
+                const next = e.relatedTarget as Node | null;
+                if (next && e.currentTarget.parentElement?.contains(next)) return;
+                setOpenSpec((cur) => (cur === specUrn ? null : cur));
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setOpenSpec(null);
+              }}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                open ? 'bg-surface-muted' : 'hover:bg-surface-muted/70'
+              }`}
+            >
+              <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
+            </button>
+            <span
+              id={panelId}
+              role="dialog"
+              aria-label={`${specLabel} ${rangeLabel}条目`}
+              hidden={!open}
+              data-calendar-legend="hover"
+              className={`absolute left-0 top-full z-50 mt-1 block w-64 max-w-[min(18rem,calc(100vw-2rem))] ${CONTROL_TOKENS.popover} p-2`}
+            >
+              <span className="flex items-center gap-1.5 px-1 pb-1 text-meta leading-4 font-medium text-ink">
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
+                <span>{specLabel}</span>
+                <span className="ml-auto tabular-nums text-ink-muted">
+                  {rangeLabel}内 {entries.length} 条
+                </span>
+              </span>
+              {entries.length === 0 ? (
+                <span className="block px-1 py-1.5 text-meta leading-4 text-ink-muted">
+                  {rangeLabel}内没有{specLabel}条目
+                </span>
+              ) : (
+                <span className="block max-h-64 overflow-y-auto">
+                  {(bySpec.get(specUrn) ?? []).map((entry) => (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      data-calendar-legend-entry={entry.objectId}
+                      onClick={() => onNavigate(entry.obj)}
+                      className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-meta leading-4 text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      <span className="min-w-0 truncate" title={entry.title}>
+                        {entry.title}
+                      </span>
+                      <span className="shrink-0 text-meta tabular-nums text-ink-muted">
+                        {entry.timeText || entry.label}
+                      </span>
+                    </button>
+                  ))}
+                </span>
+              )}
+            </span>
+          </span>
+        );
+      })}
+    </div>
+  );
 }
 
 type CalendarTier = 'month' | 'week';
@@ -163,9 +441,6 @@ function narrowDayCount(): 7 | 3 {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 500px)').matches ? 3 : 7;
 }
 
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
 
 /** `YYYY-MM-DD` / `MM-DD` → `MM-DD`（联系人每年的重复月日）。 */
 function monthDayOf(raw: unknown): string | null {
@@ -245,6 +520,7 @@ export default function GlobalCalendarView({
   const [tier, setTier] = useState<CalendarTier>(defaultTier);
   const [dayCount] = useState<7 | 3>(narrowDayCount);
   const now = useMemo(() => new Date(), []);
+  const [dayPanel, setDayPanel] = useState<string | null>(null);
   const [monthCursor, setMonthCursor] = useState({
     year: now.getFullYear(),
     month: now.getMonth(),
@@ -478,6 +754,37 @@ export default function GlobalCalendarView({
     };
   }, [objects]);
 
+  const range = useMemo<CalendarRange>(
+    () => (tier === 'month' ? monthRangeKeys(monthCursor) : weekRangeKeys(weekCursor, dayCount)),
+    [tier, monthCursor, weekCursor, dayCount]
+  );
+  const legendRanges = useMemo<LegendSpecRange[]>(
+    () => buildLegendRanges(model.live, range),
+    [model.live, range]
+  );
+  const rangeLabel = useMemo(() => {
+    if (tier === 'month') return `${monthCursor.year}年${monthCursor.month + 1}月`;
+    const start = new Date(`${range.startKey}T00:00:00`);
+    const end = new Date(`${range.endKey}T00:00:00`);
+    const fmt = (d: Date) => `${d.getMonth() + 1}月${d.getDate()}日`;
+    return `${fmt(start)} – ${fmt(end)}`;
+  }, [tier, monthCursor, range]);
+
+  useEffect(() => {
+    setDayPanel(null);
+  }, [tier, monthCursor, weekCursor]);
+
+  useEffect(() => {
+    if (dayPanel === null) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (target && target.closest('[data-calendar-day-panel]')) return;
+      setDayPanel(null);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [dayPanel]);
+
   const source = useMemo<CalendarSource>(
     () => ({
       itemsOn: model.itemsOn,
@@ -609,7 +916,11 @@ export default function GlobalCalendarView({
             </div>
           );
         }
-        return <div className="divide-y divide-line/70">{nodes}</div>;
+        return (
+          <div data-calendar-day-panel className="divide-y divide-line/70">
+            {nodes}
+          </div>
+        );
       },
     }),
     [model, onSelect]
@@ -651,25 +962,8 @@ export default function GlobalCalendarView({
         </p>
       </div>
 
-      {/* 图例：icon ↔ 对象名（每个对象的专属图标与对象色） */}
-      <div
-        data-calendar-legend
-        role="list"
-        aria-label="对象图例"
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta leading-4 text-ink-secondary"
-      >
-        <span className="font-medium text-ink-muted">图例</span>
-        {LEGEND_SPECS.map((urn) => {
-          const visual = specCalendarVisual(urn);
-          const Icon = visual.icon;
-          return (
-            <span key={urn} role="listitem" className="inline-flex items-center gap-1">
-              <Icon className={`h-3 w-3 shrink-0 ${visual.accent}`} aria-hidden="true" />
-              <span>{getSpecLabel(urn)}</span>
-            </span>
-          );
-        })}
-      </div>
+      {/* 图例：每个对象只显示专属 icon；hover/focus 展示当前范围条目数与可点击标题列表。 */}
+      <CalendarLegend ranges={legendRanges} rangeLabel={rangeLabel} onNavigate={onSelect} />
 
       {!model.hasAny ? (
         <EmptyState
@@ -678,13 +972,17 @@ export default function GlobalCalendarView({
           description="日程、待办截止、提醒、账单到期与联系人生日会汇聚到这里。"
         />
       ) : tier === 'month' ? (
-        <Calendar
-          source={source}
-          cursor={monthCursor}
-          onCursorChange={setMonthCursor}
-          ariaLabel="全部对象月历"
-          onOpenFocused={(obj) => onSelect(model.entryOf(obj).obj)}
-        />
+        <div className="relative">
+          <Calendar
+            source={source}
+            cursor={monthCursor}
+            onCursorChange={setMonthCursor}
+            ariaLabel="全部对象月历"
+            selectedKey={dayPanel}
+            onSelectedKeyChange={setDayPanel}
+            onOpenFocused={(obj) => onSelect(model.entryOf(obj).obj)}
+          />
+        </div>
       ) : (
         <WeekGrid
           events={model.events}

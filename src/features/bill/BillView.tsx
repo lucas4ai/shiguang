@@ -7,24 +7,27 @@ import { useMemo, useState } from 'react';
 import {
   BellRing,
   Check,
+  LayoutGrid,
   Plus,
+  Table2,
   Wallet,
 } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject, type SyncOp } from '@shiguang/core';
 import {
   CategoryChip,
-  CountLine,
   EmptyState,
   HeaderStrip,
   ListTools,
   ObjectTable,
   SearchInput,
-  ObjectPageHeader,
+  ObjectPageShell,
+  objectCountText,
   StatusCell,
   TagChips,
+  ViewSwitcher,
   type ObjectTableColumn,
 } from '../../components/shared';
-import { DENSITY } from '../../design';
+import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import './scopeHandler';
 import {
   billAmountOf,
@@ -36,8 +39,18 @@ import {
   type BillSortKey,
 } from './billUtils';
 import { computeBillStats, formatMoneyByCurrency } from './billStats';
+import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
+
+type BillViewMode = 'table' | 'board';
+
+const BILL_VIEWS: readonly ObjectViewOption<BillViewMode>[] = [
+  { id: 'table', label: '表格', icon: Table2 },
+  { id: 'board', label: '看板', icon: LayoutGrid },
+];
+
+const BILL_BOARD_STATUSES = ['unpaid', 'overdue', 'paid', 'cancelled'] as const;
 
 export interface BillViewProps {
   objects: ShiguangObject[];
@@ -65,6 +78,7 @@ export default function BillView({
   void onMarkPaid;
   const [sortBy, setSortBy] = useState<BillSortKey>(() => readSortValue(BILL_SORT_OPTIONS, SPEC_URNS.BILL));
   const [searchQuery, setSearchQuery] = useState('');
+  const { viewId, setViewId, animationKey } = useObjectView<BillViewMode>(SPEC_URNS.BILL, BILL_VIEWS);
 
   const bills = useMemo(
     () =>
@@ -76,10 +90,31 @@ export default function BillView({
   );
 
   /** 页内搜索（P2-3）：名称 / 分类 / 账户 / 计费周期 / 标签。 */
+  const filter = useObjectFilters(SPEC_URNS.BILL, [
+    { key: 'status', label: '状态', options: [
+      { value: 'unpaid', label: '未付' },
+      { value: 'paid', label: '已付' },
+      { value: 'overdue', label: '已逾期' },
+      { value: 'cancelled', label: '已取消' },
+    ] },
+    { key: 'category', label: '分类', options: Array.from(new Set(bills.map((b) => String(b.payload?.category ?? '')).filter(Boolean))).map((v) => ({ value: v, label: v })) },
+    { key: 'tags', label: '标签', options: Array.from(new Set(bills.flatMap((b) => b.tags ?? []))).map((v) => ({ value: v, label: v })) },
+  ]);
+
   const visibleBills = useMemo(
     () =>
-      [
-        ...filterByQuery(bills, searchQuery, (obj) =>
+      filterByQuery(
+        bills.filter((obj) =>
+          filter.matches(obj, (b, key) =>
+            key === 'status'
+              ? billStatusOf(b)
+              : key === 'tags'
+                ? (b.tags ?? []).join(',')
+                : String(b.payload?.[key] ?? '')
+          )
+        ),
+        searchQuery,
+        (obj) =>
           [
             String(obj.payload?.title ?? ''),
             String(obj.payload?.category ?? ''),
@@ -87,9 +122,8 @@ export default function BillView({
             String(obj.payload?.billing_cycle ?? ''),
             ...(Array.isArray(obj.tags) ? obj.tags : []),
           ].join(' ')
-        ),
-      ],
-    [bills, searchQuery]
+      ),
+    [bills, searchQuery, filter.matches]
   );
 
   // 不冻结：keep-alive 面板不会重挂载，每次渲染都取当前时间。
@@ -148,15 +182,40 @@ export default function BillView({
       );
     }
 
+    if (visibleBills.length === 0) {
+      return (
+        <EmptyState
+          icon={Wallet}
+          title="没有符合筛选条件的账单"
+          description="清除筛选条件看看全部账单。"
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                filter.clearFilters();
+                setSearchQuery('');
+              }}
+              className="text-meta font-medium text-accent hover:underline"
+            >
+              查看全部账单
+            </button>
+          }
+        />
+      );
+    }
+
     /** 账单多列表格列（对象 UI 反馈 R6）：状态 / 名称 / 金额 / 周期 / 分类 /
      *  账户 / 扣款日 / 标签；金额右对齐等宽，扣款日逾期红、临近 accent。 */
     const billColumns: ReadonlyArray<ObjectTableColumn> = [
       {
+        key: 'status',
         label: '状态',
         render: (obj) => <StatusCell specUrn={SPEC_URNS.BILL} status={billStatusOf(obj)} />,
       },
       {
+        key: 'title',
         label: '名称',
+        cellTitle: (obj) => String(obj.payload?.title ?? '未命名账单'),
         render: (obj) => (
           <span
             className="min-w-0 truncate font-medium text-ink"
@@ -167,7 +226,9 @@ export default function BillView({
         ),
       },
       {
+        key: 'amount',
         label: '金额',
+        align: 'right',
         render: (obj) => {
           const status = billStatusOf(obj);
           return (
@@ -185,27 +246,34 @@ export default function BillView({
         },
       },
       {
+        key: 'cycle',
         label: '周期',
+        secondary: true,
         render: (obj) => {
           const cycle = typeof obj.payload?.billing_cycle === 'string' ? obj.payload.billing_cycle : '';
           return cycle ? <CategoryChip>{cycle}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
         },
       },
       {
+        key: 'category',
         label: '分类',
+        secondary: true,
         render: (obj) => {
           const category = typeof obj.payload?.category === 'string' ? obj.payload.category.trim() : '';
           return category ? <CategoryChip>{category}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
         },
       },
       {
+        key: 'account',
         label: '账户',
+        secondary: true,
         render: (obj) => {
           const account = typeof obj.payload?.account === 'string' ? obj.payload.account.trim() : '';
           return account ? <span className="truncate" title={account}>{account}</span> : <span className="text-ink-muted/50">—</span>;
         },
       },
       {
+        key: 'due',
         label: '扣款日',
         render: (obj) => {
           const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
@@ -227,7 +295,9 @@ export default function BillView({
         },
       },
       {
+        key: 'tags',
         label: '标签',
+        secondary: true,
         render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
       },
     ];
@@ -287,65 +357,154 @@ export default function BillView({
     );
   };
 
-  return (
-    <div className={DENSITY.sectionGap}>
-      <ObjectPageHeader
-        icon={Wallet}
-        title="账单"
-        descriptionTitle="记账与订阅付费提醒：按下次扣款日排序、即将扣款高亮，标记已付自动推算下一周期。"
-        actions={
-          onCreate ? (
-            <button
-              type="button"
-              onClick={onCreate}
-              aria-label="新建账单"
-              title="新建账单"
-              className={DENSITY.button.primary}
+  const renderBoard = () => {
+    if (bills.length === 0) return renderList();
+    if (visibleBills.length === 0) return renderList();
+    return (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-bill-board>
+        {BILL_BOARD_STATUSES.map((status) => {
+          const items = visibleBills.filter((obj) => billStatusOf(obj) === status);
+          return (
+            <section
+              key={status}
+              aria-label={`${status}列`}
+              className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-2"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span className="sg-page-cta-label">新建账单</span>
-            </button>
-          ) : undefined
-        }
-      />
+              <header className="flex items-center justify-between gap-2 px-1 pt-0.5">
+                <StatusCell specUrn={SPEC_URNS.BILL} status={status} />
+                <span className="text-meta leading-4 tabular-nums text-ink-muted">
+                  {items.length}
+                </span>
+              </header>
+              {items.length === 0 ? (
+                <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-meta text-ink-muted">
+                  暂无
+                </div>
+              ) : (
+                items.map((obj) => {
+                  const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+                  const due = dueRaw ? formatBillDueMeta(dueRaw, now) : null;
+                  const currency =
+                    typeof obj.payload?.currency === 'string' && obj.payload.currency
+                      ? obj.payload.currency
+                      : 'CNY';
+                  return (
+                    <button
+                      key={obj.object_id}
+                      type="button"
+                      data-object-row={obj.object_id}
+                      onClick={() => onSelect(obj)}
+                      className="w-full rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+                    >
+                      <span className="flex items-start justify-between gap-2">
+                        <span
+                          className={`min-w-0 flex-1 truncate text-body font-medium ${
+                            status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
+                          }`}
+                          title={String(obj.payload?.title ?? '未命名账单')}
+                        >
+                          {String(obj.payload?.title ?? '未命名账单')}
+                        </span>
+                        <span
+                          className={`shrink-0 text-body font-semibold tabular-nums ${
+                            status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
+                          }`}
+                        >
+                          {formatMoney(billAmountOf(obj), currency)}
+                        </span>
+                      </span>
+                      <span className="mt-1.5 flex items-center gap-1.5">
+                        {due && (
+                          <span
+                            className={`text-meta tabular-nums ${
+                              due.overdue
+                                ? 'font-medium text-status-danger'
+                                : due.soon
+                                  ? 'font-medium text-accent'
+                                  : 'text-ink-muted'
+                            }`}
+                          >
+                            {due.text}
+                          </span>
+                        )}
+                        <TagChips tags={obj.tags ?? []} max={2} />
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </section>
+          );
+        })}
+      </div>
+    );
+  };
 
-      {renderStats()}
+  return (
+    <ObjectPageShell
+      icon={Wallet}
+      label="账单"
+      count={objectCountText(visibleBills.length, bills.length)}
+      views={
+        <ViewSwitcher
+          views={BILL_VIEWS}
+          activeId={viewId}
+          onChange={setViewId}
+          ariaLabel="账单视图切换"
+          inline
+        />
+      }
+      tools={
+        <>
+        <ListTools
+          name="bill"
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在账单中搜索"
+              name="bill"
+              resultAnnouncement={`账单：${visibleBills.length} 笔`}
+              onClear={() => setSearchQuery('')}
+            />
+          }
+          sort={
+            <SortSelect
+              options={BILL_SORT_OPTIONS}
+              value={sortBy}
+              onChange={setSortBy}
+              ariaLabel="账单排序方式"
+              specUrn={SPEC_URNS.BILL}
+            />
+          }
+          activeCount={filter.activeCount}
+          extra={filter.filterNodes}
+        />
+        </>
+      }
+      create={
+        onCreate ? (
+          <button
+            type="button"
+            onClick={onCreate}
+            aria-label="新建账单"
+            title="新建账单"
+            className={DENSITY.button.primary}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="sg-page-cta-label">新建账单</span>
+          </button>
+        ) : undefined
+      }
+    >
 
-      {bills.length > 0 && (
-        <div className="flex items-center justify-between gap-2">
-          <CountLine
-            total={bills.length}
-            shown={visibleBills.length}
-            unit="笔账单"
-            extra={stats.overdueCount > 0 ? <span>{stats.overdueCount} 笔已逾期</span> : undefined}
-            name="bill"
-          />
-          <ListTools
-            name="bill"
-            search={
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                ariaLabel="在账单中搜索"
-                name="bill"
-                resultAnnouncement={`账单：${visibleBills.length} 笔`}
-                onClear={() => setSearchQuery('')}
-              />
-            }
-            sort={
-              <SortSelect
-                options={BILL_SORT_OPTIONS}
-                value={sortBy}
-                onChange={setSortBy}
-                ariaLabel="账单排序方式"
-                specUrn={SPEC_URNS.BILL}
-              />
-            }
-          />
-        </div>
-      )}
-
-      <div className="min-w-0">{renderList()}</div>
-    </div>
+      <div
+        key={`${animationKey}::${JSON.stringify(filter.values)}::${sortBy}::${searchQuery}`}
+        className={`min-w-0 space-y-2 sm:space-y-3 ${MOTION.viewEnterClass}`}
+      >
+        {renderStats()}
+        {viewId === 'board' ? renderBoard() : renderList()}
+      </div>
+    </ObjectPageShell>
   );
 }

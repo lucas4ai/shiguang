@@ -7,10 +7,12 @@ import { useMemo, useState } from 'react';
 import {
   BellRing,
   Cake,
+  LayoutGrid,
   MapPin,
   Phone,
   Plus,
   Rows3,
+  Table2,
   User,
   Users,
 } from 'lucide-react';
@@ -21,20 +23,21 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import {
-  CountLine,
   EmptyState,
   ListTools,
   SearchInput,
   SortSelect,
   HeaderStrip,
   MetaChip,
-  ObjectPageHeader,
+  ObjectPageShell,
+  objectCountText,
   ObjectTable,
   CategoryChip,
   StatusCell,
   TagChips,
   StatusBadge,
   TagRow,
+  ViewSwitcher,
   type ObjectTableColumn,
 } from '../../components/shared';
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
@@ -42,12 +45,14 @@ import { TYPE_SCALE } from '../../utils/typography';
 
 export type ContactSortKey = 'updated_desc' | 'title_asc' | 'category_asc';
 
-export type ContactViewId = 'list';
+export type ContactViewId = 'list' | 'card';
 
-/** S2 视图条：卡片（分组卡流）/ 列表（一行四列关键信息）双视图，持久化 `shiguang_view_<specUrn>`。 */
+/** S2 视图条：表格 / 卡片（联系人卡片网格）双视图，持久化 `shiguang_view_<specUrn>`。 */
 export const CONTACT_VIEWS: readonly ObjectViewOption<ContactViewId>[] = [
-  { id: 'list', label: '表格', icon: Rows3 },
+  { id: 'list', label: '表格', icon: Table2 },
+  { id: 'card', label: '卡片', icon: LayoutGrid },
 ];
+void Rows3;
 
 /** Sorts contacts by the chosen key. */
 export function sortContactsBy(contacts: readonly ShiguangObject[], sortBy: ContactSortKey): ShiguangObject[] {
@@ -70,6 +75,7 @@ export const CONTACT_SORT_OPTIONS: ReadonlyArray<{ value: ContactSortKey; label:
   { value: 'title_asc', label: '姓名 A→Z' },
   { value: 'category_asc', label: '按分类' },
 ];
+import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue } from '../../components/shared/SortSelect';
 import './scopeHandler';
@@ -183,7 +189,9 @@ function buildContactColumns(
   void onSelect;
   return [
     {
+      key: 'title',
       label: '姓名',
+      cellTitle: (obj) => contactTitle(obj),
       render: (obj) => (
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="min-w-0 truncate font-medium text-ink">{contactTitle(obj)}</span>
@@ -194,6 +202,7 @@ function buildContactColumns(
       ),
     },
     {
+      key: 'category',
       label: '分类',
       render: (obj) => {
         const category = textOf(obj, 'category');
@@ -201,6 +210,7 @@ function buildContactColumns(
       },
     },
     {
+      key: 'phone',
       label: '电话',
       render: (obj) => {
         const phone = textOf(obj, 'phone');
@@ -212,28 +222,36 @@ function buildContactColumns(
       },
     },
     {
+      key: 'email',
       label: '邮箱',
+      secondary: true,
       render: (obj) => {
         const email = textOf(obj, 'email');
         return email ? <span className="truncate" title={email}>{email}</span> : <span className="text-ink-muted/50">—</span>;
       },
     },
     {
+      key: 'organization',
       label: '组织',
+      secondary: true,
       render: (obj) => {
         const org = textOf(obj, 'organization');
         return org ? <span className="truncate" title={org}>{org}</span> : <span className="text-ink-muted/50">—</span>;
       },
     },
     {
+      key: 'location',
       label: '所在地',
+      secondary: true,
       render: (obj) => {
         const location = textOf(obj, 'location');
         return location ? <span className="truncate" title={location}>{location}</span> : <span className="text-ink-muted/50">—</span>;
       },
     },
     {
+      key: 'birthday',
       label: '生日 / 纪念日',
+      secondary: true,
       render: (obj) => {
         const next = nextByObject.get(obj.object_id) ?? null;
         const birthday = textOf(obj, 'birthday');
@@ -258,7 +276,9 @@ function buildContactColumns(
       },
     },
     {
+      key: 'tags',
       label: '标签',
+      secondary: true,
       render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
     },
   ];
@@ -272,7 +292,7 @@ export default function ContactView({
 }: ContactViewProps) {
   const now = new Date();
   const tzOffset = -now.getTimezoneOffset();
-  useObjectView<ContactViewId>(SPEC_URNS.CONTACT, CONTACT_VIEWS);
+  const { viewId, setViewId, animationKey } = useObjectView<ContactViewId>(SPEC_URNS.CONTACT, CONTACT_VIEWS);
   const [sortBy, setSortBy] = useState<ContactSortKey>(() =>
     readSortValue(CONTACT_SORT_OPTIONS, SPEC_URNS.CONTACT)
   );
@@ -284,44 +304,28 @@ export default function ContactView({
   );
 
   /** 页内搜索（P2-3）：姓名 / 组织 / 电话 / 分类 / 标签。 */
+  const filter = useObjectFilters(SPEC_URNS.CONTACT, [
+    { key: 'category', label: '分类', options: Array.from(new Set(allContacts.map((o) => textOf(o, 'category')).filter(Boolean))).map((v) => ({ value: v, label: v })) },
+    { key: 'status', label: '状态', options: [
+      { value: 'active', label: '活跃' },
+      { value: 'archived', label: '已归档' },
+    ] },
+    { key: 'tags', label: '标签', options: Array.from(new Set(allContacts.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+  ]);
+
   const contacts = useMemo(
     () =>
-      [
-        ...filterByQuery(sortContactsBy(allContacts, sortBy), searchQuery, (obj) =>
-          [
-            contactTitle(obj),
-            textOf(obj, 'organization'),
-            textOf(obj, 'phone'),
-            textOf(obj, 'category'),
-            ...(Array.isArray(obj.tags) ? obj.tags : []),
-          ].join(' ')
-        ),
-      ],
-    [allContacts, searchQuery, sortBy]
+      filterByQuery(sortContactsBy(allContacts.filter((obj) => filter.matches(obj)), sortBy), searchQuery, (obj) =>
+        [
+          contactTitle(obj),
+          textOf(obj, 'organization'),
+          textOf(obj, 'phone'),
+          textOf(obj, 'category'),
+          ...(Array.isArray(obj.tags) ? obj.tags : []),
+        ].join(' ')
+      ),
+    [allContacts, searchQuery, sortBy, filter.matches]
   );
-
-  const grouped = useMemo(() => {
-    const map = new Map<string, ShiguangObject[]>();
-    for (const obj of contacts) {
-      const category = textOf(obj, 'category') || '未分类';
-      const list = map.get(category) ?? [];
-      list.push(obj);
-      map.set(category, list);
-    }
-    const groups = Array.from(map.entries()).map(([category, items]) => ({
-      category,
-      items: [...items].sort((a, b) => {
-        if (a.spec_urn !== b.spec_urn) return 0;
-        return contactTitle(a).localeCompare(contactTitle(b), 'zh-CN');
-      }),
-    }));
-    groups.sort((a, b) => {
-      if (a.category === '未分类') return 1;
-      if (b.category === '未分类') return -1;
-      return a.category.localeCompare(b.category, 'zh-CN');
-    });
-    return groups;
-  }, [contacts]);
 
   const upcoming = useMemo<CelebrationEntry[]>(() => {
     const entries: CelebrationEntry[] = [];
@@ -379,27 +383,76 @@ export default function ContactView({
     );
   };
 
+  const renderCards = () => (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-contact-card-grid>
+      {contacts.map((obj) => (
+        <ContactCard
+          key={obj.object_id}
+          obj={obj}
+          nextCelebration={nextByObject.get(obj.object_id) ?? null}
+          onSelect={onSelect}
+        />
+      ))}
+    </div>
+  );
+
   return (
-    <div className={DENSITY.sectionGap}>
-      <ObjectPageHeader
-        icon={Users}
-        title="联系人"
-        descriptionTitle="人物 / 机构档案：联系方式、关系分类、生日与纪念日；生日/纪念日按 MM-DD 每年重复并派生提醒。"
-        actions={
-          onCreate ? (
-            <button
-              type="button"
-              onClick={onCreate}
-              aria-label="新建联系人"
-              title="新建联系人"
-              className={DENSITY.button.primary}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span className="sg-page-cta-label">新建联系人</span>
-            </button>
-          ) : undefined
-        }
-      />
+    <ObjectPageShell
+      icon={Users}
+      label="联系人"
+      count={objectCountText(contacts.length, allContacts.length)}
+      views={
+        <ViewSwitcher
+          views={CONTACT_VIEWS}
+          activeId={viewId}
+          onChange={setViewId}
+          ariaLabel="联系人视图切换"
+          inline
+        />
+      }
+      tools={
+        <>
+        <ListTools
+          name="contact"
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在联系人中搜索"
+              name="contact"
+              resultAnnouncement={`联系人：${contacts.length} 位`}
+              onClear={() => setSearchQuery('')}
+            />
+          }
+          sort={
+            <SortSelect
+              options={CONTACT_SORT_OPTIONS}
+              value={sortBy}
+              onChange={setSortBy}
+              ariaLabel="联系人排序方式"
+              specUrn={SPEC_URNS.CONTACT}
+            />
+          }
+          activeCount={filter.activeCount}
+          extra={filter.filterNodes}
+        />
+        </>
+      }
+      create={
+        onCreate ? (
+          <button
+            type="button"
+            onClick={onCreate}
+            aria-label="新建联系人"
+            title="新建联系人"
+            className={DENSITY.button.primary}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="sg-page-cta-label">新建联系人</span>
+          </button>
+        ) : undefined
+      }
+    >
 
       {renderBanner()}
 
@@ -424,42 +477,13 @@ export default function ContactView({
         />
       ) : (
         <div className={DENSITY.sectionGap}>
-          <div className="flex items-center justify-between gap-2">
-            <CountLine
-              total={allContacts.length}
-              shown={contacts.length}
-              unit="位联系人"
-              extra={<span>{grouped.length} 个分类</span>}
-              name="contact"
-            />
-            <ListTools
-              name="contact"
-              search={
-                <SearchInput
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  ariaLabel="在联系人中搜索"
-                  name="contact"
-                  resultAnnouncement={`联系人：${contacts.length} 位`}
-                  onClear={() => setSearchQuery('')}
-                />
-              }
-              sort={
-                <SortSelect
-                  options={CONTACT_SORT_OPTIONS}
-                  value={sortBy}
-                  onChange={setSortBy}
-                  ariaLabel="联系人排序方式"
-                  specUrn={SPEC_URNS.CONTACT}
-                />
-              }
-            />
-          </div>
           <div
-            key={grouped.length}
+            key={`${animationKey}::${contacts.length}`}
             className={`min-w-0 ${MOTION.viewEnterClass}`}
           >
-            {( 
+            {viewId === 'card' ? (
+              renderCards()
+            ) : (
               /* 对象 UI 反馈 R10：联系人列表改多列表格 —— 姓名 / 分类 / 电话 /
                  邮箱 / 组织 / 所在地 / 生日·纪念日 / 标签；手机降级紧凑卡片行。 */
               <div data-contact-list>
@@ -515,6 +539,6 @@ export default function ContactView({
           </div>
         </div>
       )}
-    </div>
+    </ObjectPageShell>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Lightbulb, Pin, Plus, Sparkles } from 'lucide-react';
+import { LayoutGrid, Lightbulb, Pin, Plus, Table2 } from 'lucide-react';
 import {
   SPEC_URNS,
   advanceIdeaMaturity,
@@ -9,23 +9,25 @@ import {
   type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
-import { UnderlineTabBar } from '../../components/UnderlineTabBar';
 import { IdeaDetailView } from '../../components/idea/IdeaDetailView';
+import { IdeaCard } from '../../components/idea/IdeaCard';
 import {
   CategoryChip,
-  CountLine,
   EmptyState,
   ListTools,
-  ObjectPageHeader,
+  ObjectPageShell,
+  objectCountText,
   ObjectTable,
   SearchInput,
   SortSelect,
   StatusCell,
   TagChips,
+  ViewSwitcher,
   type ObjectTableColumn,
 } from '../../components/shared';
+import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
-import { DENSITY } from '../../design';
+import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
 import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
 import { formatShortTime } from '../../utils/format';
@@ -33,6 +35,12 @@ import { ideaDisplayTitle } from '../../components/idea/ideaMaturity';
 
 type MaturityFilter = 'all' | IdeaMaturity;
 type SortKey = 'updated' | 'created';
+type IdeaViewMode = 'table' | 'board';
+
+const IDEA_VIEWS: readonly ObjectViewOption<IdeaViewMode>[] = [
+  { id: 'table', label: '表格', icon: Table2 },
+  { id: 'board', label: '看板', icon: LayoutGrid },
+];
 
 const IDEA_SORT_OPTIONS: ReadonlyArray<{ value: SortKey; label: string }> = [
   { value: 'updated', label: '按最近更新' },
@@ -81,16 +89,7 @@ const FILTERS: ReadonlyArray<{ id: MaturityFilter; label: string }> = [
   { id: 'archived', label: '已归档' },
 ];
 
-const FILTER_STORAGE_KEY = 'shiguang_idea_filter';
 const SORT_STORAGE_KEY = 'shiguang_idea_sort';
-
-function readFilter(): MaturityFilter {
-  if (typeof window === 'undefined') return 'all';
-  const saved = window.localStorage.getItem(FILTER_STORAGE_KEY);
-  return saved && (saved === 'all' || FILTERS.some((f) => f.id === saved))
-    ? (saved as MaturityFilter)
-    : 'all';
-}
 
 function readSort(): SortKey {
   if (typeof window === 'undefined') return 'updated';
@@ -122,16 +121,12 @@ export default function IdeaView({
   onOpenObjectById,
   relations = [],
 }: IdeaViewProps) {
-  const [filter, setFilter] = useState<MaturityFilter>(readFilter);
   const [sort, setSort] = useState<SortKey>(readSort);
   const [searchQuery, setSearchQuery] = useState('');
+  const { viewId, setViewId, animationKey } = useObjectView<IdeaViewMode>(SPEC_URNS.IDEA, IDEA_VIEWS);
 
   // 灵感专属命令处理（type: 新建灵感/推进；object: 推进成熟度/追加）。
   useEffect(() => registerIdeaScopeHandlers(), []);
-
-  useEffect(() => {
-    window.localStorage.setItem(FILTER_STORAGE_KEY, filter);
-  }, [filter]);
 
   useEffect(() => {
     window.localStorage.setItem(SORT_STORAGE_KEY, sort);
@@ -142,36 +137,25 @@ export default function IdeaView({
     [objects]
   );
 
-  const counts = useMemo(() => {
-    const base: Record<MaturityFilter, number> = {
-      all: ideas.length,
-      spark: 0,
-      growing: 0,
-      ready: 0,
-      archived: 0,
-    };
-    for (const obj of ideas) {
-      base[normalizeIdeaMaturity(obj.payload.status)] += 1;
-    }
-    return base;
-  }, [ideas]);
+  const filter = useObjectFilters(SPEC_URNS.IDEA, [
+    { key: 'status', label: '成熟度', options: FILTERS.filter((f) => f.id !== 'all').map((f) => ({ value: f.id, label: f.label })) },
+    { key: 'tags', label: '标签', options: Array.from(new Set(ideas.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+  ]);
 
   const filtered = useMemo(() => {
-    const list = ideas.filter(
-      (obj) => filter === 'all' || normalizeIdeaMaturity(obj.payload.status) === filter
-    );
+    const list = ideas.filter((obj) => filter.matches(obj, (o, key) =>
+      key === 'status' ? normalizeIdeaMaturity(o.payload.status) : (o.tags ?? []).join(',')
+    ));
     // 页内搜索（P2-3）：标题 / 正文 / 触发场景 / 标签。
-    return [
-      ...filterByQuery(sortIdeasForFlow(list, sort), searchQuery, (obj) =>
-        [
-          String(obj.payload?.title ?? ''),
-          String(obj.payload?.content ?? ''),
-          String(obj.payload?.trigger_context ?? ''),
-          ...(Array.isArray(obj.tags) ? obj.tags : []),
-        ].join(' ')
-      ),
-    ];
-  }, [ideas, filter, sort, searchQuery]);
+    return filterByQuery(sortIdeasForFlow(list, sort), searchQuery, (obj) =>
+      [
+        String(obj.payload?.title ?? ''),
+        String(obj.payload?.content ?? ''),
+        String(obj.payload?.trigger_context ?? ''),
+        ...(Array.isArray(obj.tags) ? obj.tags : []),
+      ].join(' ')
+    );
+  }, [ideas, filter.matches, sort, searchQuery]);
 
   const selected =
     selectedObjectId != null ? (ideas.find((o) => o.object_id === selectedObjectId) ?? null) : null;
@@ -202,13 +186,16 @@ export default function IdeaView({
   const ideaColumns: ReadonlyArray<ObjectTableColumn> = useMemo(
     () => [
       {
+        key: 'status',
         label: '成熟度',
         render: (obj) => (
           <StatusCell specUrn={SPEC_URNS.IDEA} status={normalizeIdeaMaturity(obj.payload.status)} />
         ),
       },
       {
+        key: 'title',
         label: '标题',
+        cellTitle: (obj) => ideaDisplayTitle(obj),
         render: (obj) => (
           <span className="flex min-w-0 items-center gap-1.5">
             {isIdeaPinned(obj) && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
@@ -219,7 +206,12 @@ export default function IdeaView({
         ),
       },
       {
+        key: 'summary',
         label: '摘要',
+        cellTitle: (obj) => {
+          const content = typeof obj.payload?.content === 'string' ? obj.payload.content.trim() : '';
+          return content || undefined;
+        },
         render: (obj) => {
           const content = typeof obj.payload?.content === 'string' ? obj.payload.content.trim() : '';
           return content ? (
@@ -232,6 +224,7 @@ export default function IdeaView({
         },
       },
       {
+        key: 'trigger',
         label: '触发场景',
         render: (obj) => {
           const ctx = typeof obj.payload?.trigger_context === 'string' ? obj.payload.trigger_context.trim() : '';
@@ -239,10 +232,13 @@ export default function IdeaView({
         },
       },
       {
+        key: 'tags',
         label: '标签',
-        render: (obj) => <TagChips tags={obj.tags ?? []} max={3} />, 
+        secondary: true,
+        render: (obj) => <TagChips tags={obj.tags ?? []} max={3} />,
       },
       {
+        key: 'updated',
         label: '更新时间',
         render: (obj) => (
           <span className="whitespace-nowrap text-ink-muted tabular-nums text-meta">
@@ -253,8 +249,6 @@ export default function IdeaView({
     ],
     []
   );
-
-  const filterTabs = FILTERS.map((f) => ({ id: f.id, label: f.label, count: counts[f.id] }));
 
   const sortControl = (
     <SortSelect
@@ -268,7 +262,7 @@ export default function IdeaView({
 
   const renderList = () => {
     if (filtered.length === 0) {
-      return filter === 'all' ? (
+      return filter.activeCount === 0 ? (
         <EmptyState
           icon={Lightbulb}
           title="还没有灵感"
@@ -290,12 +284,12 @@ export default function IdeaView({
       ) : (
         <EmptyState
           icon={Lightbulb}
-          title={`没有「${FILTERS.find((f) => f.id === filter)?.label ?? filter}」状态的灵感`}
-          description="换个成熟度筛选看看。"
+          title="没有符合筛选条件的灵感"
+          description="清除筛选条件看看全部。"
           action={
             <button
               type="button"
-              onClick={() => setFilter('all')}
+              onClick={filter.clearFilters}
               className="text-meta font-medium text-accent hover:underline"
             >
               查看全部灵感
@@ -352,87 +346,130 @@ export default function IdeaView({
           rows={filtered}
           rowKey={(obj) => obj.object_id}
           onRowOpen={onSelect}
-          emptyText={filter === 'all' ? undefined : '没有匹配的灵感'}
+          emptyText={filter.activeCount === 0 ? undefined : '没有匹配的灵感'}
         />
       </>
     );
   };
 
-  return (
-    <div className={DENSITY.sectionGap}>
-      <ObjectPageHeader
-        icon={Sparkles}
-        title="灵感"
-        descriptionTitle="轻量卡片流捕捉一闪而过的念头：火花 → 孵化中 → 可立项，写下来就走，随时推进成熟度。"
-        actions={
-          onCreate ? (
-            <button
-              type="button"
-              onClick={onCreate}
-              aria-label="新建灵感"
-              title="新建灵感"
-              className={DENSITY.button.primary}
+  const renderBoard = () => {
+    const columns = FILTERS.filter((f) => f.id !== 'all');
+    return (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-idea-board>
+        {columns.map((col) => {
+          const items = (filtered as ShiguangObject[]).filter(
+            (obj) => normalizeIdeaMaturity(obj.payload.status) === col.id
+          );
+          return (
+            <section
+              key={col.id}
+              aria-label={`${col.label}列`}
+              className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-2"
             >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span className="sg-page-cta-label">新建灵感</span>
-            </button>
-          ) : undefined
-        }
-      />
-
-      {showDetail && selected ? (
-        <IdeaDetailView
-          obj={selected}
-          objects={objects}
-          relations={relations}
-          onBack={onBack ?? (() => onSelect(selected))}
-          onAdvanceIdea={onAdvanceIdea}
-          onSetMaturity={onSetMaturity}
-          onSaveField={onSaveField}
-          onSaveTags={onSaveTags}
-          onPromoteToNote={onPromoteToNote}
-          onOpenMetadata={onOpenMetadata}
-          onOpenObjectById={onOpenObjectById}
-        />
-      ) : (
-        <>
-          <UnderlineTabBar
-            items={filterTabs}
-            activeId={filter}
-            onChange={(id) => setFilter(id as MaturityFilter)}
-            ariaLabel="按成熟度筛选灵感"
-            rightSlot={
-              <ListTools
-                name="idea"
-                search={
-                  <SearchInput
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    ariaLabel="在灵感中搜索"
-                    name="idea"
-                    resultAnnouncement={`灵感：${filtered.length} 条`}
-                    onClear={() => setSearchQuery('')}
+              <header className="flex items-center justify-between gap-2 px-1 pt-0.5">
+                <StatusCell specUrn={SPEC_URNS.IDEA} status={col.id} />
+                <span className="text-meta leading-4 tabular-nums text-ink-muted">
+                  {items.length}
+                </span>
+              </header>
+              {items.length === 0 ? (
+                <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-meta text-ink-muted">
+                  暂无
+                </div>
+              ) : (
+                items.map((obj) => (
+                  <IdeaCard
+                    key={obj.object_id}
+                    obj={obj}
+                    compact
+                    pinned={isIdeaPinned(obj)}
+                    onSelect={onSelect}
+                    onAdvance={onAdvanceIdea ? advanceObj : undefined}
+                    onPin={onSaveField ? togglePin : undefined}
                   />
-                }
-                sort={sortControl}
-              />
-            }
-          />
-          <CountLine
-            total={ideas.length}
-            shown={filtered.length}
-            unit="条灵感"
-            onClearFilter={filter !== 'all' ? () => setFilter('all') : undefined}
-            name="idea"
-          />
-          <div
-            key={`${filter}::${sort}`}
-            className="sg-object-view-enter min-w-0"
-          >
-            {renderList()}
-          </div>
+                ))
+              )}
+            </section>
+          );
+        })}
+      </div>
+    );
+  };
+
+  if (showDetail && selected) {
+    return (
+      <IdeaDetailView
+        obj={selected}
+        objects={objects}
+        relations={relations}
+        onBack={onBack ?? (() => onSelect(selected))}
+        onAdvanceIdea={onAdvanceIdea}
+        onSetMaturity={onSetMaturity}
+        onSaveField={onSaveField}
+        onSaveTags={onSaveTags}
+        onPromoteToNote={onPromoteToNote}
+        onOpenMetadata={onOpenMetadata}
+        onOpenObjectById={onOpenObjectById}
+      />
+    );
+  }
+
+  return (
+    <ObjectPageShell
+      icon={Lightbulb}
+      label="灵感"
+      count={objectCountText(filtered.length, ideas.length)}
+      views={
+        <ViewSwitcher
+          views={IDEA_VIEWS}
+          activeId={viewId}
+          onChange={setViewId}
+          ariaLabel="灵感视图切换"
+          inline
+        />
+      }
+      tools={
+        <>
+        <ListTools
+          name="idea"
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在灵感中搜索"
+              name="idea"
+              resultAnnouncement={`灵感：${filtered.length} 条`}
+              onClear={() => setSearchQuery('')}
+            />
+          }
+          sort={sortControl}
+          activeCount={filter.activeCount}
+          extra={filter.filterNodes}
+        />
         </>
-      )}
-    </div>
+      }
+      create={
+        onCreate ? (
+          <button
+            type="button"
+            onClick={onCreate}
+            aria-label="新建灵感"
+            title="新建灵感"
+            className={DENSITY.button.primary}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="sg-page-cta-label">新建灵感</span>
+          </button>
+        ) : undefined
+      }
+    >
+
+      <div
+        key={`${animationKey}::${filter.activeCount > 0 ? JSON.stringify(filter.values) : ''}::${sort}::${searchQuery}`}
+        className={`min-w-0 ${MOTION.viewEnterClass}`}
+      >
+        {filtered.length === 0 || viewId === 'table' ? renderList() : renderBoard()}
+      </div>
+    </ObjectPageShell>
   );
 }

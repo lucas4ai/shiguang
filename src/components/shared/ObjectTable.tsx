@@ -1,7 +1,15 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Columns3, RotateCcw } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { STATUS_SEMANTICS, resolveStatus } from '../../design/statusSemantics';
-import { STATUS_TONE_CLASS, DESIGN_TYPE_SCALE, RADIUS, OBJECT_SPACING } from '../../design/designTokens';
+import {
+  STATUS_TONE_CLASS,
+  DESIGN_TYPE_SCALE,
+  RADIUS,
+  OBJECT_SPACING,
+  CONTROL_TOKENS,
+} from '../../design/designTokens';
+import { ObjectCheckbox } from './ObjectCheckbox';
 
 /**
  * 光格系彩色 chip（对象 UI 反馈 R6/R7/R10）：不同字段类型各有自己的视觉语言，
@@ -51,13 +59,17 @@ export function TagChips({
   const visible = tags.slice(0, max);
   const overflow = tags.slice(max);
   return (
-    <span className={`inline-flex flex-wrap items-center ${OBJECT_SPACING.chipGap}`} role="list" aria-label={ariaLabel}>
+    <span
+      className={`inline-flex min-w-0 max-w-full items-center overflow-hidden ${OBJECT_SPACING.chipGap}`}
+      role="list"
+      aria-label={ariaLabel}
+    >
       {visible.map((tag) => (
         <span
           key={tag}
           role="listitem"
           title={`#${tag}`}
-          className={`inline-flex max-w-[120px] items-center rounded-full border px-1.5 py-px text-meta leading-4 whitespace-nowrap ${tagChipClass(tag)}`}
+          className={`inline-flex max-w-[120px] shrink-0 items-center rounded-full border px-1.5 py-px text-meta leading-4 whitespace-nowrap ${tagChipClass(tag)}`}
         >
           <span className="truncate"># {tag}</span>
         </span>
@@ -132,13 +144,23 @@ export function hasStatusSemantics(specUrn: string): boolean {
 }
 
 export interface ObjectTableColumn<T extends ShiguangObject = ShiguangObject> {
-  /** 列头文案。 */
+  /** Stable field key (defaults to label); used by column configuration persistence. */
+  key?: string;
+  /** Column header text. */
   label: string;
-  /** 列宽（CSS grid template / table col class 的宽度语义）。 */
+  /** Secondary fields are hidden by default; users can enable them in 字段配置. */
+  secondary?: boolean;
+  /** Marks the primary column (标题/名称/姓名 detected automatically; custom tables can opt in). */
+  primary?: boolean;
+  /** Relative CSS width hint (e.g. '28%'); rest columns share remaining width evenly. */
   width?: string;
-  /** 单元格渲染。 */
+  /** Numeric columns align right with tabular-nums. */
+  align?: 'left' | 'right';
+  /** Cell renderer. */
   render: (obj: T) => React.ReactNode;
-  /** 导出语义（不渲染）。 */
+  /** Plain-text full value for hover tooltip (truncated cells show full text). */
+  cellTitle?: (obj: T) => string | undefined;
+  /** Export semantics (not rendered). */
   ariaLabel?: string;
 }
 
@@ -147,31 +169,50 @@ export interface ObjectTableProps<T extends ShiguangObject = ShiguangObject> {
   rows: readonly T[];
   rowKey: (obj: T) => string;
   onRowOpen: (obj: T) => void;
-  /** `data-*` 锚点前缀（如 `todo-table`）。 */
+  /** `data-*` anchor prefix (e.g. `todo-table`). */
   name: string;
-  /** 空态文案（筛选无结果时）。 */
+  /** Empty state text when filter yields nothing. */
   emptyText?: string;
-  /** 行展开态（层级视图）：为 true 时在父行下方插入展开内容行。 */
+  /** Expanded row predicate (hierarchical subtasks). */
   isExpanded?: (obj: T) => boolean;
-  /** 展开行内容（如子任务树）；渲染为跨所有列的 `<tr>` 紧随父行。 */
+  /** Expanded row content inserted below parent row. */
   renderExpanded?: (obj: T) => React.ReactNode;
+  /** Enable user column configuration (字段配置 popover). Defaults to true. */
+  configurable?: boolean;
+  /** localStorage key; defaults to `shiguang_columns_<name>`. */
+  configStorageKey?: string;
 }
 
-/**
- * 全对象多列表格骨架（对象 UI 反馈 R4/R6/R7/R10）：
- * - 桌面（≥md）：真 `<table>`，列头 11px muted + 行 13px，1px 分隔，hover 高亮；
- *   行点击 / Enter 打开详情，焦点环沿用光格 accent；
- * - 手机（<md）：调用方渲染卡片降级（本组件不重复手机卡片，保持单列职责）。
- *
- * 列语义由调用方注入（各对象字段不同），色彩语言统一走本文件 chip 族。
- */
 const PRIMARY_COLUMN_LABELS = new Set(['标题', '名称', '姓名']);
+const COLUMN_CONFIG_PREFIX = 'shiguang_columns_';
 
-/** 统一规则（docs/object-ui-contract.md §10）：主字段列（标题/名称/姓名）恒排首列并左对齐。 */
+interface ColumnPrefs {
+  order: string[];
+  hidden: string[];
+}
+
+function columnKey<T extends ShiguangObject>(col: ObjectTableColumn<T>): string {
+  return col.key ?? col.label;
+}
+
+function isPrimary<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
+  return col.primary === true || PRIMARY_COLUMN_LABELS.has(col.label);
+}
+
+function defaultPrefs<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>
+): ColumnPrefs {
+  return {
+    order: columns.map(columnKey),
+    hidden: columns.filter((c) => c.secondary && !isPrimary(c)).map(columnKey),
+  };
+}
+
+/** Primary field column (标题/名称/姓名) always first and left-aligned. */
 export function orderObjectTableColumns<T extends ShiguangObject>(
   columns: ReadonlyArray<ObjectTableColumn<T>>
 ): ReadonlyArray<ObjectTableColumn<T>> {
-  const idx = columns.findIndex((col) => PRIMARY_COLUMN_LABELS.has(col.label));
+  const idx = columns.findIndex(isPrimary);
   if (idx <= 0) return columns;
   const next = [...columns];
   const [primary] = next.splice(idx, 1);
@@ -179,6 +220,179 @@ export function orderObjectTableColumns<T extends ShiguangObject>(
   return next;
 }
 
+function loadColumnPrefs<T extends ShiguangObject>(
+  storageKey: string,
+  columns: ReadonlyArray<ObjectTableColumn<T>>
+): ColumnPrefs {
+  const keys = columns.map(columnKey);
+  const fallback = defaultPrefs(columns);
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<ColumnPrefs>;
+    const storedOrder = Array.isArray(parsed.order)
+      ? parsed.order.filter((k): k is string => typeof k === 'string' && keys.includes(k))
+      : [];
+    const order = [...storedOrder, ...keys.filter((k) => !storedOrder.includes(k))];
+    const hidden = Array.isArray(parsed.hidden)
+      ? parsed.hidden
+          .filter((k): k is string => typeof k === 'string' && keys.includes(k))
+          .filter((k) => !isPrimary(columns.find((c) => columnKey(c) === k)!))
+      : fallback.hidden;
+    return { order, hidden };
+  } catch {
+    return fallback;
+  }
+}
+
+/** Shared table column configuration popover (R7): checkboxes + reorder + reset. */
+function ColumnConfigButton<T extends ShiguangObject>({
+  columns,
+  prefs,
+  onPrefsChange,
+}: {
+  columns: ReadonlyArray<ObjectTableColumn<T>>;
+  prefs: ColumnPrefs;
+  onPrefsChange: (next: ColumnPrefs) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const ordered = prefs.order
+    .map((k) => columns.find((c) => columnKey(c) === k))
+    .filter((c): c is ObjectTableColumn<T> => Boolean(c));
+
+  const toggle = (key: string) => {
+    const col = columns.find((c) => columnKey(c) === key);
+    if (!col || isPrimary(col)) return;
+    const hidden = prefs.hidden.includes(key)
+      ? prefs.hidden.filter((k) => k !== key)
+      : [...prefs.hidden, key];
+    onPrefsChange({ ...prefs, hidden });
+  };
+
+  const move = (key: string, delta: -1 | 1) => {
+    const col = columns.find((c) => columnKey(c) === key);
+    if (!col || isPrimary(col)) return;
+    const idx = prefs.order.indexOf(key);
+    const primaryKey = columns.find(isPrimary) ? columnKey(columns.find(isPrimary)!) : null;
+    const minIndex = primaryKey ? 1 : 0;
+    const target = idx + delta;
+    if (idx < 0 || target < minIndex || target >= prefs.order.length) return;
+    // Never move another column before the primary column.
+    if (primaryKey && prefs.order[target] === primaryKey) return;
+    const order = [...prefs.order];
+    const [item] = order.splice(idx, 1);
+    order.splice(target, 0, item);
+    onPrefsChange({ ...prefs, order });
+  };
+
+  return (
+    <div ref={rootRef} className="relative shrink-0" data-table-column-config>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label="配置表格字段"
+        title="配置表格字段"
+        onClick={() => setOpen((v) => !v)}
+        className={`${CONTROL_TOKENS.trigger} ${open ? 'border-accent/60 bg-accent-soft text-accent' : ''}`}
+      >
+        <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>字段</span>
+      </button>
+      <div
+        role="dialog"
+        aria-label="配置表格字段"
+        hidden={!open}
+        className={`absolute right-0 top-full z-50 mt-1 w-56 ${CONTROL_TOKENS.popover} p-1`}
+      >
+        <div className="max-h-64 overflow-y-auto">
+          {ordered.map((col) => {
+            const key = columnKey(col);
+            const visible = !prefs.hidden.includes(key);
+            const locked = isPrimary(col);
+            return (
+              <div
+                key={key}
+                className="flex items-center gap-1 rounded-md px-1 py-0.5 hover:bg-surface-muted/60"
+              >
+                <ObjectCheckbox
+                  checked={visible}
+                  disabled={locked}
+                  ariaLabel={`显示${col.label}列`}
+                  onChange={() => toggle(key)}
+                />
+                <span
+                  className={`min-w-0 flex-1 truncate text-meta leading-4 ${
+                    visible ? 'text-ink' : 'text-ink-muted'
+                  }`}
+                >
+                  {col.label}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`上移${col.label}`}
+                  title="上移"
+                  disabled={locked}
+                  onClick={() => move(key, -1)}
+                  className="rounded p-0.5 text-ink-muted hover:text-ink disabled:opacity-30"
+                >
+                  <ArrowUp className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`下移${col.label}`}
+                  title="下移"
+                  disabled={locked}
+                  onClick={() => move(key, 1)}
+                  className="rounded p-0.5 text-ink-muted hover:text-ink disabled:opacity-30"
+                >
+                  <ArrowDown className="h-3 w-3" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-1 border-t border-line pt-1">
+          <button
+            type="button"
+            onClick={() => onPrefsChange(defaultPrefs(columns))}
+            className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-meta text-ink-secondary hover:bg-surface-muted"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            恢复默认
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 全对象多列表格骨架（R4/R6/R7）：
+ * - 桌面（≥md）：`table-fixed` + 百分比列宽 + 单元格 truncate，默认不出现横向滚动条；
+ * - hover 单元格看全文（`cellTitle`）；次要列默认隐藏，可在字段配置里勾选显示；
+ * - 字段配置 popover：勾选显示/隐藏、上下重排、恢复默认，按对象持久化 localStorage；
+ * - 手机（<md）：表格隐藏，由调用方渲染卡片降级。
+ */
 export function ObjectTable<T extends ShiguangObject>({
   columns,
   rows,
@@ -188,70 +402,147 @@ export function ObjectTable<T extends ShiguangObject>({
   emptyText = '没有匹配的记录',
   isExpanded,
   renderExpanded,
+  configurable = true,
+  configStorageKey,
 }: ObjectTableProps<T>) {
-  const orderedColumns = orderObjectTableColumns(columns);
+  const storageKey = configStorageKey ?? `${COLUMN_CONFIG_PREFIX}${name}`;
+  const columnsSig = columns.map(columnKey).join('|');
+  const [prefs, setPrefs] = useState<ColumnPrefs>(() => loadColumnPrefs(storageKey, columns));
+
+  useEffect(() => {
+    setPrefs(loadColumnPrefs(storageKey, columns));
+    // columnsSig tracks column key/order changes; avoids identity-only reruns.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey, columnsSig]);
+
+  const updatePrefs = (next: ColumnPrefs) => {
+    setPrefs(next);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(storageKey, JSON.stringify(next));
+    }
+  };
+
+  const primary = orderObjectTableColumns(columns).find(isPrimary);
+  const orderedRest = prefs.order
+    .map((k) => columns.find((c) => columnKey(c) === k))
+    .filter((c): c is ObjectTableColumn<T> => Boolean(c) && !isPrimary(c!));
+  const visibleRest = orderedRest.filter((c) => !prefs.hidden.includes(columnKey(c)));
+  const activeColumns = [
+    ...(primary ? [primary] : []),
+    ...visibleRest,
+  ];
+  const safeColumns = activeColumns.length > 0 ? activeColumns : columns.slice(0, 1);
+  const primaryWidth =
+    safeColumns.length <= 1 ? '100%' : (safeColumns[0]?.width ?? '30%');
+  const restWidth =
+    safeColumns.length > 1 ? `${(70 / (safeColumns.length - 1)).toFixed(2)}%` : undefined;
+
   return (
-    <div className={`hidden overflow-x-auto ${OBJECT_SPACING.tableRadius} border border-line bg-surface md:block`} data-object-table={name}>
-      <table className="w-full min-w-max text-left">
-        <thead>
-          <tr className="border-b border-line bg-surface-muted/60">
-            {orderedColumns.map((col) => (
-              <th
-                key={col.label}
-                scope="col"
-                title={col.ariaLabel}
-                className={`whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted`}
-              >
-                {col.label}
-              </th>
+    <div
+      className="hidden min-w-0 overflow-hidden rounded-lg border border-line bg-surface md:block"
+      data-object-table={name}
+    >
+      {configurable && (
+        <div className="flex h-9 items-center justify-end border-b border-line bg-surface-muted/30 px-2">
+          <ColumnConfigButton
+            columns={columns}
+            prefs={prefs}
+            onPrefsChange={updatePrefs}
+          />
+        </div>
+      )}
+      <div className="min-w-0 overflow-hidden">
+        <table className="w-full table-fixed text-left">
+          <colgroup>
+            {safeColumns.map((col, idx) => (
+              <col
+                key={columnKey(col)}
+                style={{ width: idx === 0 ? primaryWidth : (col.width ?? restWidth) }}
+              />
             ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line/60">
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={orderedColumns.length} className="px-3 py-6 text-center text-meta text-ink-muted">
-                {emptyText}
-              </td>
+          </colgroup>
+          <thead>
+            <tr className="border-b border-line bg-surface-muted/60">
+              {safeColumns.map((col) => (
+                <th
+                  key={columnKey(col)}
+                  scope="col"
+                  title={col.ariaLabel ?? col.label}
+                  className={`whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted ${
+                    col.align === 'right' ? 'text-right' : ''
+                  }`}
+                >
+                  {col.label}
+                </th>
+              ))}
             </tr>
-          ) : (
-            rows.map((obj) => {
-              const expanded = isExpanded?.(obj) === true && typeof renderExpanded === 'function';
-              return (
-                <React.Fragment key={rowKey(obj)}>
-                  <tr
-                    data-object-row={rowKey(obj)}
-                    tabIndex={0}
-                    onClick={() => onRowOpen(obj)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget === e.target) {
-                        onRowOpen(obj);
-                      }
-                    }}
-                    className={`cursor-pointer align-top transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent/40`}
-                  >
-                    {orderedColumns.map((col) => (
-                      <td
-                        key={col.label}
-                        className={`max-w-[280px] ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} text-left align-top text-body leading-5 text-ink-secondary`}
-                      >
-                        {col.render(obj)}
-                      </td>
-                    ))}
-                  </tr>
-                  {expanded && (
-                    <tr data-subtask-expanded-row={rowKey(obj)} className="bg-surface-muted/25">
-                      <td colSpan={orderedColumns.length} className="px-3 pb-2 pt-1">
-                        {renderExpanded(obj)}
-                      </td>
+          </thead>
+          <tbody className="divide-y divide-line/60">
+            {rows.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={safeColumns.length}
+                  className="px-3 py-6 text-center text-meta text-ink-muted"
+                >
+                  {emptyText}
+                </td>
+              </tr>
+            ) : (
+              rows.map((obj) => {
+                const expanded =
+                  isExpanded?.(obj) === true && typeof renderExpanded === 'function';
+                return (
+                  <React.Fragment key={rowKey(obj)}>
+                    <tr
+                      data-object-row={rowKey(obj)}
+                      tabIndex={0}
+                      onClick={() => onRowOpen(obj)}
+                      onKeyDown={(e) => {
+                        if (
+                          e.key === 'Enter' &&
+                          !e.nativeEvent.isComposing &&
+                          e.currentTarget === e.target
+                        ) {
+                          onRowOpen(obj);
+                        }
+                      }}
+                      className="cursor-pointer align-middle transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent/40"
+                    >
+                      {safeColumns.map((col) => {
+                        const title = col.cellTitle?.(obj);
+                        return (
+                          <td
+                            key={columnKey(col)}
+                            className={`max-w-0 overflow-hidden ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} text-left align-middle text-body leading-5 text-ink-secondary ${
+                              col.align === 'right' ? 'text-right tabular-nums' : ''
+                            }`}
+                          >
+                            <div
+                              className={`min-w-0 ${
+                                col.align === 'right' ? '' : 'truncate'
+                              }`}
+                              title={title}
+                            >
+                              {col.render(obj)}
+                            </div>
+                          </td>
+                        );
+                      })}
                     </tr>
-                  )}
-                </React.Fragment>
-              );
-            })
-          )}
-        </tbody>
-      </table>
+                    {expanded && (
+                      <tr data-subtask-expanded-row={rowKey(obj)} className="bg-surface-muted/25">
+                        <td colSpan={safeColumns.length} className="px-3 pb-2 pt-1">
+                          {renderExpanded(obj)}
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

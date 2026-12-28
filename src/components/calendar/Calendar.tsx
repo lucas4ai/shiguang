@@ -9,7 +9,7 @@
  * member — it renders its own internal scrolling grid and never introduces
  * page-level scrolling or squeezes the bottom composer.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { WEEKDAY_LABELS, buildMonthGrid, dayKeyOf, dayKeyToDate } from '../../features/todo/todoDates';
@@ -72,6 +72,9 @@ export interface CalendarProps {
   ariaLabel: string;
   /** Called with the focused item when `Enter` is pressed on a chip row (open object). */
   onOpenFocused?: (obj: ShiguangObject) => void;
+  /** Controlled selected day key（缺省内部 state）：日历页用它在日期格旁弹出当日清单。 */
+  selectedKey?: string | null;
+  onSelectedKeyChange?: (key: string | null) => void;
 }
 
 function weekdayLabel(date: Date): string {
@@ -84,10 +87,21 @@ export function Calendar({
   onCursorChange,
   ariaLabel,
   onOpenFocused,
+  selectedKey: selectedKeyProp,
+  onSelectedKeyChange,
 }: CalendarProps) {
   const today = useMemo(() => new Date(), []);
   const todayKey = dayKeyOf(today);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [innerSelectedKey, setInnerSelectedKey] = useState<string | null>(null);
+  const controlled = selectedKeyProp !== undefined;
+  const selectedKey = controlled ? selectedKeyProp : innerSelectedKey;
+  const setSelectedKey = useCallback(
+    (next: string | null) => {
+      if (!controlled) setInnerSelectedKey(next);
+      onSelectedKeyChange?.(next);
+    },
+    [controlled, onSelectedKeyChange]
+  );
 
   const cells = useMemo(
     () => buildMonthGrid(cursor.year, cursor.month),
@@ -286,7 +300,7 @@ export function Calendar({
 
       {/* Day panel (expands below the grid) */}
       {selectedKey && selectedDate && (
-        <div className="sg-todo-enter rounded-lg border border-line bg-surface p-3" role="region" aria-label="当日清单">
+        <div data-calendar-day-panel className="sg-todo-enter rounded-lg border border-line bg-surface p-3 shadow-sm" role="region" aria-label="当日清单">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h3 className="text-title leading-5 font-semibold tabular-nums text-ink">
               {selectedDate.getMonth() + 1}月

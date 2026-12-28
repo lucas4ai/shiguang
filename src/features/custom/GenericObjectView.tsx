@@ -1,27 +1,31 @@
 import { useMemo, useState } from 'react';
-import { Boxes, Plus } from 'lucide-react';
+import { Boxes, LayoutGrid, Plus, Table2 } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import {
-  CountLine,
   EmptyState,
-  FilterSelect,
   ListTools,
-  MetaChip,
-  ObjectPageHeader,
+  ObjectPageShell,
+  objectCountText,
   ObjectTable,
   TagChips,
   type ObjectTableColumn,
   SearchInput,
   SortSelect,
-  StatusBadge,
   TagRow,
 } from '../../components/shared';
+import { useObjectFilters } from '../../components/shared/useObjectFilters';
+import { ViewSwitcher } from '../../components/shared/ViewSwitcher';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, type SortOption } from '../../components/shared/SortSelect';
-import { DENSITY } from '../../design';
+import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { buildSchemaFormModel, type SchemaField } from '../../utils/schemaForm';
-import { TYPE_SCALE } from '../../utils/typography';
 
+type GenericViewMode = 'table' | 'card';
+
+const GENERIC_VIEWS: readonly ObjectViewOption<GenericViewMode>[] = [
+  { id: 'table', label: '表格', icon: Table2 },
+  { id: 'card', label: '卡片', icon: LayoutGrid },
+];
 
 export interface GenericObjectViewProps {
   specUrn: string;
@@ -76,16 +80,7 @@ export default function GenericObjectView({
   const model = useMemo(() => buildSchemaFormModel(specUrn), [specUrn]);
   const title = model.spec?.title ?? '自定义对象';
   // D-6 信息密度：自定义配方描述收敛为一行短描述，完整说明进 tooltip。
-  const specDescriptionShort = model.spec?.description
-    ? model.spec.description.length > 16
-      ? `${model.spec.description.slice(0, 15)}…`
-      : model.spec.description
-    : undefined;
   const fields = model.fields;
-  const previewFields = useMemo(
-    () => fields.filter((field) => field.key !== 'title').slice(0, 3),
-    [fields]
-  );
   const list = useMemo(
     () => objects.filter((obj) => obj.spec_urn === specUrn && !obj.deleted_at),
     [objects, specUrn]
@@ -93,6 +88,8 @@ export default function GenericObjectView({
 
   // P2-3 / P2-5：任意新配方即刻有页内搜索与统一排序（键 `shiguang_sort_<specUrn>`）。
   const [searchQuery, setSearchQuery] = useState('');
+  const { viewId, setViewId, animationKey } = useObjectView<GenericViewMode>(specUrn, GENERIC_VIEWS);
+  const titleField = fields.find((field) => field.key === 'title') ?? fields[0];
   const [sortBy, setSortBy] = useState<string>(() => readSortValue(sortOptionsFor(fields), specUrn));
   const sortOptions = useMemo(() => sortOptionsFor(fields), [fields]);
 
@@ -139,125 +136,84 @@ export default function GenericObjectView({
       fields
         .filter((field) => field.enumOptions && field.enumOptions.length > 0)
         .slice(0, 2)
-        .map((field) => ({ key: field.key, label: field.label, options: field.enumOptions ?? [] })),
+        .map((field) => ({
+          key: field.key,
+          label: field.label,
+          options: (field.enumOptions ?? []).map((opt) => ({ value: opt.value, label: opt.label })),
+        })),
     [fields]
   );
-  const [facetValues, setFacetValues] = useState<Record<string, string>>({});
-  const facetedList = useMemo(() => {
-    let result = visible;
-    for (const facet of enumFacets) {
-      const selected = facetValues[facet.key];
-      if (!selected || selected === 'all') continue;
-      result = result.filter((obj) => String(obj.payload?.[facet.key] ?? '') === selected);
-    }
-    return [...result];
-  }, [visible, enumFacets, facetValues]);
-
-  // money / number 字段 → S1.5 计数摘要（求和，只有非零事实才渲染）。
-  const summaryField = useMemo(
-    () => fields.find((field) => field.kind === 'money' || field.kind === 'number'),
-    [fields]
-  );
-  const summaryTotal = useMemo(() => {
-    if (!summaryField) return null;
-    const total = visible.reduce((sum, obj) => {
-      const v = Number(obj.payload?.[summaryField.key]);
-      return Number.isFinite(v) ? sum + v : sum;
-    }, 0);
-    return total;
-  }, [visible, summaryField]);
-
-  const facetFilters = enumFacets.length > 0 && (
-    <div className="flex flex-col gap-2">
-      {enumFacets.map((facet) => (
-        <FilterSelect
-          key={facet.key}
-          label={facet.label}
-          name={`facet-${facet.key}`}
-          ariaLabel={`按${facet.label}筛选`}
-          value={facetValues[facet.key] ?? 'all'}
-          onChange={(next) =>
-            setFacetValues((prev) => ({ ...prev, [facet.key]: next }))
-          }
-          options={[
-            { value: 'all', label: `全部${facet.label}` },
-            ...facet.options.map((opt) => ({ value: opt.value, label: opt.label })),
-          ]}
-        />
-      ))}
-      {Object.values(facetValues).some((v) => v && v !== 'all') && (
-        <button
-          type="button"
-          onClick={() => setFacetValues({})}
-          className="text-meta text-accent hover:underline"
-        >
-          清除筛选
-        </button>
-      )}
-    </div>
+  const filter = useObjectFilters(specUrn, [
+    ...enumFacets,
+    {
+      key: 'tags',
+      label: '标签',
+      options: Array.from(new Set(list.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })),
+    },
+  ]);
+  const facetedList = useMemo(
+    () =>
+      visible.filter((obj) =>
+        filter.matches(obj, (o, key) =>
+          key === 'tags' ? (o.tags ?? []).join(',') : String(o.payload?.[key] ?? '')
+        )
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visible, filter.matches]
   );
 
   const customColumns: ReadonlyArray<ObjectTableColumn> = [
-    ...fields.map((field) => ({
-      label: field.label,
-      render: (obj: ShiguangObject) => {
-        const value = obj.payload?.[field.key];
-        const numeric = field.kind === 'number' || field.kind === 'money';
-        return (
-          <span
-            className={`${field.key === 'title' ? 'font-medium text-ink' : 'text-ink-secondary'} ${
-              numeric ? 'tabular-nums' : ''
-            }`}
-          >
-            {field.key === 'title'
-              ? displayFieldValue(field, value) || '未命名'
-              : displayFieldValue(field, value)}
-          </span>
-        );
-      },
-    })),
+    ...fields.map((field, idx) => {
+      const label = field.key === 'title' ? '标题' : field.label;
+      const valueText = (obj: ShiguangObject) => displayFieldValue(field, obj.payload?.[field.key]);
+      return {
+        key: field.key,
+        label,
+        primary: field.key === 'title' || idx === 0,
+        secondary: idx >= 4 && field.key !== 'title',
+        align: field.kind === 'number' || field.kind === 'money' ? ('right' as const) : undefined,
+        cellTitle: (obj: ShiguangObject) => {
+          const text = valueText(obj);
+          return text && text !== '—' ? text : undefined;
+        },
+        render: (obj: ShiguangObject) => {
+          const numeric = field.kind === 'number' || field.kind === 'money';
+          return (
+            <span
+              className={`${
+                field.key === 'title' ? 'font-medium text-ink' : 'text-ink-secondary'
+              } ${numeric ? 'tabular-nums' : ''}`}
+            >
+              {field.key === 'title' ? valueText(obj) || '未命名' : valueText(obj)}
+            </span>
+          );
+        },
+      };
+    }),
     {
+      key: 'tags',
       label: '标签',
+      secondary: true,
       render: (obj: ShiguangObject) => <TagChips tags={obj.tags ?? []} max={3} />,
     },
   ];
 
   return (
-    <div className={DENSITY.sectionGap}>
-      <ObjectPageHeader
-        icon={Boxes}
-        title={title}
-        descriptionTitle={model.spec?.description ?? specDescriptionShort ?? '按自定义配方生成的通用对象视图，支持列表 / 表格与字段编辑。'}
-        actions={
-          onCreate ? (
-            <button
-              type="button"
-              onClick={onCreate}
-              aria-label={`新建${title}`}
-              title={`新建${title}`}
-              className={DENSITY.button.primary}
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span className="sg-page-cta-label">新建{title}</span>
-            </button>
-          ) : undefined
-        }
-      />
-
-      <div className="flex items-center justify-between gap-2">
-        <CountLine
-          total={list.length}
-          shown={facetedList.length}
-          unit="条"
-          extra={
-            summaryField && summaryTotal !== null && summaryTotal !== 0 ? (
-              <span>
-                {summaryField.label}合计 {summaryTotal}
-              </span>
-            ) : undefined
-          }
-          name="custom"
+    <ObjectPageShell
+      icon={Boxes}
+      label={title}
+      count={objectCountText(facetedList.length, list.length)}
+      views={
+        <ViewSwitcher
+          views={GENERIC_VIEWS}
+          activeId={viewId}
+          onChange={setViewId}
+          ariaLabel={`${title}视图切换`}
+          inline
         />
+      }
+      tools={
+        <>
         <ListTools
           name="custom"
           search={
@@ -279,33 +235,85 @@ export default function GenericObjectView({
               specUrn={specUrn}
             />
           }
-          extra={facetFilters || undefined}
+          activeCount={filter.activeCount}
+          extra={filter.filterNodes}
         />
-      </div>
+        </>
+      }
+      create={
+        onCreate ? (
+          <button
+            type="button"
+            onClick={onCreate}
+            aria-label={`新建${title}`}
+            title={`新建${title}`}
+            className={DENSITY.button.primary}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="sg-page-cta-label">{`新建${title}`}</span>
+          </button>
+        ) : undefined
+      }
+    >
 
-      <div className="min-w-0">
-        {list.length === 0 ? (
-          <EmptyState
-            icon={Boxes}
-            title={`还没有${title}`}
-            description={`点「新建${title}」或说一句话。`}
-            action={
-              <>
-                {onGoCapture && (
-                  <button
-                    type="button"
-                    onClick={onGoCapture}
-                    className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
-                  >
-                    去记录
-                  </button>
+      {list.length === 0 ? (
+        <EmptyState
+          icon={Boxes}
+          title={`还没有${title}`}
+          description={`点「新建${title}」或说一句话。`}
+          action={
+            onGoCapture ? (
+              <button
+                type="button"
+                onClick={onGoCapture}
+                className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+              >
+                去记录
+              </button>
+            ) : undefined
+          }
+        />
+      ) : viewId === 'card' ? (
+        <div
+          key={`${animationKey}::${facetedList.length}`}
+          className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-3 ${MOTION.viewEnterClass}`}
+          data-custom-card-grid
+        >
+          {facetedList.map((obj) => (
+            <button
+              key={obj.object_id}
+              type="button"
+              data-object-row={obj.object_id}
+              onClick={() => onSelect(obj)}
+              className="rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+            >
+              <span className="block truncate text-title font-semibold leading-5 text-ink">
+                {displayFieldValue(titleField, obj.payload?.[titleField?.key ?? 'title']) || '未命名'}
+              </span>
+              <span className="mt-1.5 block space-y-1">
+                {fields
+                  .filter((field) => field.key !== (titleField?.key ?? 'title'))
+                  .slice(0, 4)
+                  .map((field) => (
+                    <span key={field.key} className="flex items-baseline justify-between gap-3 text-meta leading-4">
+                      <span className="shrink-0 text-ink-muted">{field.label}</span>
+                      <span className="min-w-0 truncate text-right text-ink-secondary">
+                        {displayFieldValue(field, obj.payload?.[field.key]) || '—'}
+                      </span>
+                    </span>
+                  ))}
+                {(obj.tags ?? []).length > 0 && (
+                  <span className="block pt-1">
+                    <TagRow tags={obj.tags ?? []} max={3} />
+                  </span>
                 )}
-              </>
-            }
-          />
-        ) : true ? (
-          <>
-          {/* 手机端：表格改为卡片行（≤md 不横向挤宽）。 */}
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div key={`${animationKey}::${facetedList.length}`} className={`min-w-0 ${MOTION.viewEnterClass}`}>
+          {/* 手机端：表格隐藏，改卡片行（<md）。 */}
           <div className="space-y-2 md:hidden" data-custom-table-cards>
             {facetedList.map((obj) => (
               <button
@@ -313,33 +321,21 @@ export default function GenericObjectView({
                 type="button"
                 data-object-row={obj.object_id}
                 onClick={() => onSelect(obj)}
-                className="w-full rounded-lg border border-line bg-surface px-3.5 py-3 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
               >
-                <span className="block truncate text-title font-medium text-ink">
-                  {displayFieldValue(
-                    fields.find((field) => field.key === 'title') ?? fields[0],
-                    obj.payload?.[(fields.find((field) => field.key === 'title') ?? fields[0])?.key ?? 'title']
-                  ) || '未命名'}
+                <span className="block truncate text-body font-medium leading-5 text-ink">
+                  {displayFieldValue(titleField, obj.payload?.[titleField?.key ?? 'title']) || '未命名'}
                 </span>
-                <span className="mt-1.5 block space-y-1">
+                <span className="mt-1 flex flex-wrap items-center gap-1.5">
                   {fields
-                    .filter((field) => field.key !== 'title')
-                    .map((field) => {
-                      const value = obj.payload?.[field.key];
-                      return (
-                        <span key={field.key} className="flex items-baseline justify-between gap-3 text-meta">
-                          <span className="shrink-0 text-ink-muted">{field.label}</span>
-                          <span className="min-w-0 truncate text-right text-ink-secondary">
-                            {displayFieldValue(field, value) || '—'}
-                          </span>
-                        </span>
-                      );
-                    })}
-                  {(obj.tags ?? []).length > 0 && (
-                    <span className="block pt-1">
-                      <TagRow tags={obj.tags ?? []} max={3} />
-                    </span>
-                  )}
+                    .filter((field) => field.key !== (titleField?.key ?? 'title'))
+                    .slice(0, 2)
+                    .map((field) => (
+                      <span key={field.key} className="text-meta leading-4 text-ink-muted">
+                        {field.label}：{displayFieldValue(field, obj.payload?.[field.key])}
+                      </span>
+                    ))}
+                  <TagChips tags={obj.tags ?? []} max={2} />
                 </span>
               </button>
             ))}
@@ -352,49 +348,8 @@ export default function GenericObjectView({
             onRowOpen={onSelect}
             emptyText="没有匹配的记录"
           />
-          </>
-        ) : (
-          <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
-            <div className="divide-y divide-line/60">
-              {facetedList.map((obj) => {
-                const statusRaw = obj.payload?.status;
-                return (
-                  <button
-                    key={obj.object_id}
-                    type="button"
-                    data-object-row={obj.object_id}
-                    onClick={() => onSelect(obj)}
-                    className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        {typeof statusRaw === 'string' && statusRaw && (
-                          <StatusBadge specUrn={specUrn} status={statusRaw} />
-                        )}
-                        <span className={`truncate ${TYPE_SCALE.cardTitle} text-ink`}>
-                          {String(obj.payload?.title ?? '未命名')}
-                        </span>
-                      </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {previewFields.map((field) => {
-                          const value = obj.payload?.[field.key];
-                          if (value === undefined || value === null || value === '') return null;
-                          return (
-                            <MetaChip key={field.key} tone="muted">
-                              {field.label}：{displayFieldValue(field, value)}
-                            </MetaChip>
-                          );
-                        })}
-                        <TagRow tags={obj.tags ?? []} max={3} />
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </ObjectPageShell>
   );
 }

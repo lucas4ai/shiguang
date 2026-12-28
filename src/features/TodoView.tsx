@@ -15,10 +15,11 @@ import {
 import { ObjectCard } from '../components/ObjectCard';
 import { SubtaskList, subtasksOfObject } from '../components/todo/SubtaskList';
 import {
-  CountLine,
   EmptyState,
   ListTools,
-  ObjectPageHeader,
+  ObjectCheckbox,
+  ObjectPageShell,
+  objectCountText,
   ObjectTable,
   PriorityCell,
   SearchInput,
@@ -29,14 +30,12 @@ import {
   ViewSwitcher,
   type ObjectTableColumn,
 } from '../components/shared';
+import { useObjectFilters } from '../components/shared/useObjectFilters';
 import { filterByQuery } from '../components/shared/SearchInput';
-import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import {
   DENSITY,
   MOTION,
-  getObjectViewStorageKey,
   useObjectView,
-  useMobileViewport,
   type ObjectViewOption,
 } from '../design';
 // Side-effect import: registers the todo scope handlers at module load so
@@ -57,8 +56,6 @@ import {
 import { TYPE_SCALE } from '../utils/typography';
 import { formatDueMeta } from '../utils/format';
 
-const TODO_TABLE_DONE = '✓';
-
 type TodoViewMode = 'list' | 'board';
 
 /**
@@ -77,15 +74,19 @@ function buildTodoColumns(
 ): ReadonlyArray<ObjectTableColumn> {
   return [
     {
+      key: 'status',
       label: '状态',
       render: (obj) => <StatusCell specUrn={SPEC_URNS.TODO} status={todoStatusOf(obj)} />,
     },
     {
+      key: 'priority',
       label: '优先级',
       render: (obj) => <PriorityCell priority={todoPriorityOf(obj)} labels={PRIORITY_LABELS_LOCAL} />,
     },
     {
+      key: 'title',
       label: '标题',
+      cellTitle: (obj) => String(obj.payload?.title ?? '未命名待办'),
       render: (obj) => {
         const status = todoStatusOf(obj);
         const title = String(obj.payload?.title ?? '未命名待办');
@@ -116,27 +117,12 @@ function buildTodoColumns(
             ) : (
               <span className="h-5 w-5 shrink-0" aria-hidden="true" />
             )}
-            <button
-              type="button"
-              data-todo-table-check
-              aria-label={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
-              title={closed ? '重新打开' : '完成'}
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggle(obj);
-              }}
-              className={`sg-todo-check flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-                status === 'done'
-                  ? 'border-accent bg-accent text-white dark:text-slate-950'
-                  : status === 'cancelled'
-                    ? 'border-line-strong bg-surface-muted text-ink-muted'
-                    : 'border-line-strong bg-surface hover:border-accent'
-              }`}
-            >
-              {status === 'done' && (
-                <span className="text-meta font-bold leading-none">{TODO_TABLE_DONE}</span>
-              )}
-            </button>
+            <ObjectCheckbox
+              checked={status === 'done'}
+              ariaLabel={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
+              onChange={() => onToggle(obj)}
+              className={status === 'cancelled' ? 'opacity-60' : ''}
+            />
             <span
               className={`min-w-0 truncate font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
               title={title}
@@ -148,6 +134,7 @@ function buildTodoColumns(
       },
     },
     {
+      key: 'due',
       label: '截止',
       render: (obj) => {
         const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
@@ -166,6 +153,7 @@ function buildTodoColumns(
       },
     },
     {
+      key: 'subtasks',
       label: '子任务',
       render: (obj) => {
         const subtasks = subtaskSummaryOf(obj);
@@ -179,7 +167,9 @@ function buildTodoColumns(
       },
     },
     {
+      key: 'tags',
       label: '标签',
+      secondary: true,
       render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
     },
   ];
@@ -199,7 +189,7 @@ interface TodoViewProps {
 }
 
 const VIEWS: readonly ObjectViewOption<TodoViewMode>[] = [
-  { id: 'list', label: '列表', icon: ListTodo },
+  { id: 'list', label: '表格', icon: ListTodo },
   { id: 'board', label: '看板', icon: LayoutGrid },
 ];
 
@@ -217,60 +207,6 @@ const EMPTY_COPY: Record<TodoStatusFilter, { title: string; hint: string }> = {
   cancelled: { title: '没有已取消的待办', hint: '取消后会保留在这里。' },
 };
 
-/**
- * 手机端状态过滤弹层面板：复用 ListTools 的 dialog，状态 tab 变成 44px 竖排
- * 按钮列（计数右对齐），选中态 accent。语义与 UnderlineTabBar 等价，只是布局
- * 从「独占一行」收敛进「筛选」弹层（顶栏 badge 已带唯一计数）。
- */
-function MobileFilterPanel({
-  statusTabs,
-  activeId,
-  onChange,
-}: {
-  statusTabs: ReadonlyArray<{ id: TodoStatusFilter; label: string; count: number }>;
-  activeId: TodoStatusFilter;
-  onChange: (id: TodoStatusFilter) => void;
-}) {
-  return (
-    <div role="group" aria-label="按状态筛选待办" data-mobile-filter-panel className="flex flex-col">
-      {statusTabs.map((tab) => {
-        const active = tab.id === activeId;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            aria-pressed={active}
-            disabled={tab.count === 0 && !active}
-            onClick={() => onChange(tab.id)}
-            className={`flex min-h-11 items-center justify-between gap-3 rounded-md px-2 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40 ${
-              active ? 'bg-accent-soft text-accent' : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
-            }`}
-          >
-            <span>{tab.label}</span>
-            <span className="tabular-nums text-meta opacity-80">{tab.count}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** One-time migration: old `shiguang_todo_view_mode` → `shiguang_view_<urn>`. */
-let todoViewModeMigrated = false;
-function migrateLegacyTodoViewMode(): void {
-  if (todoViewModeMigrated || typeof window === 'undefined') return;
-  todoViewModeMigrated = true;
-  const legacyRaw = window.localStorage.getItem('shiguang_todo_view_mode');
-  // 「日历」视图已抽掉（平台级日历是唯一日历入口）；旧值回退到列表。
-  const legacy = legacyRaw === 'calendar' ? 'list' : legacyRaw;
-  if (legacy !== 'list' && legacy !== 'board') return;
-  const key = getObjectViewStorageKey(SPEC_URNS.TODO);
-  if (window.localStorage.getItem(key) === null) {
-    window.localStorage.setItem(key, legacy);
-  }
-}
-migrateLegacyTodoViewMode();
-
 export function TodoView({
   objects,
   blobsById,
@@ -281,17 +217,6 @@ export function TodoView({
   onCreate,
   onGoCapture,
 }: TodoViewProps) {
-  const [statusFilter, setStatusFilter] = useState<TodoStatusFilter>(() => {
-    if (typeof window === 'undefined') return 'all';
-    const saved = window.localStorage.getItem('shiguang_todo_filter');
-    return saved === 'all' ||
-      saved === 'active' ||
-      saved === 'in_progress' ||
-      saved === 'done' ||
-      saved === 'cancelled'
-      ? saved
-      : 'all';
-  });
   const [sortBy, setSortBy] = useState<TodoSortKey>(() => {
     if (typeof window === 'undefined') return 'priority';
     const saved = window.localStorage.getItem('shiguang_todo_sort');
@@ -314,7 +239,6 @@ export function TodoView({
     });
   };
   // 手机端布局降级（双页头合并 / 过滤收敛进弹层 / CountLine 隐藏）。桌面全保留。
-  const isMobile = useMobileViewport();
 
   const todos = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.TODO && !obj.deleted_at),
@@ -333,24 +257,41 @@ export function TodoView({
     return base;
   }, [todos]);
 
-  const statusTabs = useMemo(
-    () => [
-      { id: 'all' as const, label: '全部', count: counts.all },
-      { id: 'active' as const, label: '未完成', count: counts.active },
-      { id: 'in_progress' as const, label: '进行中', count: counts.in_progress },
-      { id: 'done' as const, label: '已完成', count: counts.done },
-      { id: 'cancelled' as const, label: '已取消', count: counts.cancelled },
-    ],
-    [counts]
-  );
+  const filter = useObjectFilters(SPEC_URNS.TODO, [
+    { key: 'status', label: '状态', options: [
+      { value: 'active', label: '未完成' },
+      { value: 'in_progress', label: '进行中' },
+      { value: 'done', label: '已完成' },
+      { value: 'cancelled', label: '已取消' },
+    ] },
+    { key: 'priority', label: '优先级', options: [
+      { value: 'urgent', label: '紧急' },
+      { value: 'high', label: '高' },
+      { value: 'normal', label: '常规' },
+      { value: 'low', label: '低' },
+    ] },
+    { key: 'tags', label: '标签', options: Array.from(new Set(todos.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+  ]);
+  const statusFilter = (filter.values.status ?? 'all') as TodoStatusFilter;
 
   const filtered = useMemo(
     () =>
       sortTodos(
-        todos.filter((obj) => matchesTodoFilter(todoStatusOf(obj), statusFilter)),
+        todos.filter((obj) =>
+          filter.matches(obj, (o, key) => {
+            if (key === 'status') {
+              const status = todoStatusOf(o);
+              if (statusFilter === 'active') {
+                return status === 'open' || status === 'in_progress' ? 'active' : status;
+              }
+              return status;
+            }
+            return key === 'priority' ? todoPriorityOf(o) : (o.tags ?? []).join(',');
+          })
+        ),
         sortBy
       ),
-    [todos, statusFilter, sortBy]
+    [todos, statusFilter, sortBy, filter.matches]
   );
 
   /** 页内搜索（P2-3）：只过滤本页列表，与全局检索无关。 */
@@ -365,36 +306,8 @@ export function TodoView({
     [filtered, searchQuery]
   );
 
-  /** S1.5 摘要槽事实：今天到期（本地日期，含已逾期当天之后的判断留白）。 */
-  const dueTodayCount = useMemo(() => {
-    const now = new Date();
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const endOfDay = startOfDay + 24 * 3600 * 1000;
-    return todos.filter((obj) => {
-      const status = todoStatusOf(obj);
-      if (status === 'done' || status === 'cancelled') return false;
-      const due = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
-      if (!due) return false;
-      const at = new Date(due).getTime();
-      return Number.isFinite(at) && at >= startOfDay && at < endOfDay;
-    }).length;
-  }, [todos]);
-
-  /** S1.5 摘要槽事实：未完成且已过截止时间（只有非零才渲染）。 */
-  const overdueCount = useMemo(() => {
-    const now = Date.now();
-    return todos.filter((obj) => {
-      const status = todoStatusOf(obj);
-      if (status === 'done' || status === 'cancelled') return false;
-      const due = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
-      if (!due) return false;
-      const at = new Date(due).getTime();
-      return Number.isFinite(at) && at < now;
-    }).length;
-  }, [todos]);
-
   const boardColumns = useMemo(() => {
-    const allowed = new Set<TodoStatus>(
+    const allowed = new Set(
       BOARD_COLUMNS.map((col) => col.status).filter((status) =>
         matchesTodoFilter(status, statusFilter)
       )
@@ -412,17 +325,8 @@ export function TodoView({
   const transitionKey = `${statusFilter}-${sortBy}`;
 
   useEffect(() => {
-    window.localStorage.setItem('shiguang_todo_filter', statusFilter);
-  }, [statusFilter]);
-
-  useEffect(() => {
     window.localStorage.setItem('shiguang_todo_sort', sortBy);
   }, [sortBy]);
-
-  const handleStatusChange = (id: TodoStatusFilter) => {
-    if (id === statusFilter) return;
-    setStatusFilter(id);
-  };
 
   const handleSortChange = (next: TodoSortKey) => {
     if (next === sortBy) return;
@@ -475,25 +379,12 @@ export function TodoView({
               ) : (
                 <span className="h-6 w-6 shrink-0" aria-hidden="true" />
               )}
-              <button
-                type="button"
-                aria-label={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void onSetTodoStatus(obj, closed ? 'open' : 'done');
-                }}
-                className={`sg-todo-check flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-                  status === 'done'
-                    ? 'border-accent bg-accent text-white dark:text-slate-950'
-                    : status === 'cancelled'
-                      ? 'border-line-strong bg-surface-muted text-ink-muted'
-                      : 'border-line-strong bg-surface hover:border-accent'
-                }`}
-              >
-                {status === 'done' && (
-                  <span className="text-meta font-bold leading-none">{TODO_TABLE_DONE}</span>
-                )}
-              </button>
+              <ObjectCheckbox
+                checked={status === 'done'}
+                ariaLabel={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
+                onChange={() => void onSetTodoStatus(obj, status === 'done' ? 'open' : 'done')}
+                className={status === 'cancelled' ? 'opacity-60' : ''}
+              />
               <button
                 type="button"
                 onClick={() => onSelect(obj)}
@@ -684,101 +575,55 @@ export function TodoView({
     />
   );
 
-  /** 搜索/排序/状态过滤三件套：桌面在过滤行右端，手机全部收进页头「筛选」弹层。 */
-  const renderListTools = (withFilterPanel: boolean, withSort = true) => (
-    <ListTools
-      name="todo"
-      search={
-        <SearchInput
-          value={searchQuery}
-          onChange={setSearchQuery}
-          ariaLabel="在待办中搜索"
-          name="todo"
-          resultAnnouncement={`待办：${searched.length} 条`}
-          onClear={() => setSearchQuery('')}
+  return (
+    <ObjectPageShell
+      icon={CheckSquare}
+      label="待办"
+      count={objectCountText(searched.length, counts.all)}
+      views={
+        <ViewSwitcher
+          views={VIEWS}
+          activeId={viewMode}
+          onChange={setViewMode}
+          ariaLabel="待办视图切换"
+          inline
         />
       }
-      sort={withSort ? sortControl || undefined : undefined}
-      extra={withFilterPanel ? (
-        <MobileFilterPanel
-          statusTabs={statusTabs}
-          activeId={statusFilter}
-          onChange={handleStatusChange}
+      tools={
+        <ListTools
+          name="todo"
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="在待办中搜索"
+              name="todo"
+              resultAnnouncement={`待办：${searched.length} 条`}
+              onClear={() => setSearchQuery('')}
+            />
+          }
+          sort={sortControl}
+          activeCount={filter.activeCount}
+          extra={filter.filterNodes}
         />
-      ) : undefined}
-    />
-  );
-
-  return (
-    <div className={DENSITY.sectionGap}>
-      {/* 双页头合并：手机端页头降级为单工具条（视图切换 + 筛选 + 周/月 + 新建），
-          「待办」大标题与计数只在 App 顶栏出现一次；桌面保持完整页头。 */}
-      <ObjectPageHeader
-        icon={CheckSquare}
-        title="待办"
-        descriptionTitle="列表 / 看板双视图查看待办：时间分组、优先级标记、状态快捷流转，也可在下方输入框用自然语言改期与新建。平台级日历在左侧「日历」入口统一查看。"
-        mobileToolbar={isMobile}
-        views={
-          <ViewSwitcher
-            views={VIEWS}
-            activeId={viewMode}
-            onChange={setViewMode}
-            ariaLabel="待办视图切换"
-            inline
-          />
-        }
-        actions={
-          <>
-            {isMobile && renderListTools(true)}
-            <button
-              type="button"
-              onClick={onCreate}
-              aria-label="新建待办"
-              title="新建待办"
-              className={DENSITY.button.primary}
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span className="sg-page-cta-label">新建待办</span>
-            </button>
-          </>
-        }
-      />
-
-      {/* 状态过滤行：手机端不再独占一行（过滤收进上面的弹层，计数在顶栏 badge），
-          桌面保持 tab 行 + 搜索/排序。 */}
-      {!isMobile && (
-        <UnderlineTabBar
-          items={statusTabs}
-          activeId={statusFilter}
-          onChange={(id) => handleStatusChange(id as TodoStatusFilter)}
-          ariaLabel="按状态筛选待办"
-          data-role="filter"
-          rightSlot={renderListTools(false)}
-        />
-      )}
-
-      <CountLine
-        total={counts.all}
-        shown={searched.length}
-        unit="条待办"
-        extra={
-          dueTodayCount > 0 || overdueCount > 0 ? (
-            <span>
-              {dueTodayCount > 0 ? `今天到期 ${dueTodayCount}` : ''}
-              {dueTodayCount > 0 && overdueCount > 0 ? ' · ' : ''}
-              {overdueCount > 0 ? `已逾期 ${overdueCount}` : ''}
-            </span>
-          ) : undefined
-        }
-        onClearFilter={statusFilter !== 'all' ? () => handleStatusChange('all') : undefined}
-        name="todo"
-        mobile={isMobile}
-      />
-
+      }
+      create={
+        <button
+          type="button"
+          onClick={onCreate}
+          aria-label="新建待办"
+          title="新建待办"
+          className={DENSITY.button.primary}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span className="sg-page-cta-label">新建待办</span>
+        </button>
+      }
+    >
       <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {viewMode === 'list' && renderList()}
         {viewMode === 'board' && renderBoard()}
       </div>
-    </div>
+    </ObjectPageShell>
   );
 }

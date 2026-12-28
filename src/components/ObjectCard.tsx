@@ -46,6 +46,7 @@ import { countNoteWords, estimateReadingMinutes, stripMarkdown } from '../utils/
 import { safeExternalUrl } from '../features/clip/clipUtils';
 import { countNestedSubtasks, readNestedSubtasks } from '../features/todo/todoUtils';
 import { SubtaskList } from './todo/SubtaskList';
+import { ObjectCheckbox } from './shared/ObjectCheckbox';
 
 export interface ObjectCardProps {
   obj: ShiguangObject;
@@ -237,35 +238,16 @@ function TodoCard({
       )}
 
       <div className={`${compactBoard ? '' : 'mt-2.5 '}flex items-start gap-2.5`}>
-        <button
-          type="button"
-          aria-label={
+        <ObjectCheckbox
+          checked={isDone}
+          ariaLabel={
             isClosed
               ? `重新打开待办「${getObjectTitle(obj)}」`
               : `完成待办「${getObjectTitle(obj)}」`
           }
-          onClick={(e) => {
-            e.stopPropagation();
-            onSetTodoStatus(obj, isClosed ? 'open' : 'done');
-          }}
-          className={`sg-card-check relative mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border transition-colors ${
-            isDone
-              ? 'border-accent bg-accent text-white dark:text-slate-950'
-              : isCancelled
-                ? 'border-line-strong bg-surface-muted text-ink-muted hover:border-accent'
-                : status === 'in_progress'
-                  ? 'border-accent bg-accent-soft/80 hover:bg-accent-soft'
-                  : priorityKey === 'urgent'
-                    ? 'border-rose-400/90 dark:border-rose-500/80 bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30'
-                    : priorityKey === 'high'
-                      ? 'border-amber-400/90 dark:border-amber-500/80 bg-surface hover:bg-amber-50 dark:hover:bg-amber-950/30'
-                      : 'border-line-strong bg-surface hover:border-accent'
-          }`}
-        >
-          {isDone && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-          {isCancelled && <Ban className="w-2.5 h-2.5" />}
-          {status === 'in_progress' && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />}
-        </button>
+          onChange={() => onSetTodoStatus(obj, isClosed ? 'open' : 'done')}
+          className={`relative mt-0.5 ${isCancelled ? 'opacity-60' : ''}`}
+        />
 
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-start justify-between gap-2">

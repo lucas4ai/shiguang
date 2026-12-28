@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FileText, LayoutGrid, Pin, Plus, Table2 } from 'lucide-react';
 import { SPEC_URNS, type BlobRecord, type ShiguangObject } from '@shiguang/core';
-import { formatShortTime, getObjectTitle } from '../utils/format';
-import { CountLine } from '../components/shared/HeaderStrip';
+import { formatShortTime, getObjectTitle, NOTE_STATUS_LABELS } from '../utils/format';
 import { EmptyState } from '../components/shared/EmptyState';
 import { ListTools } from '../components/shared/ListTools';
 import { ViewSwitcher } from '../components/shared/ViewSwitcher';
-import { FilterSelect } from '../components/shared/FilterSelect';
+import { useObjectFilters } from '../components/shared/useObjectFilters';
 import { SortSelect } from '../components/shared/SortSelect';
 import { SearchInput, filterByQuery } from '../components/shared/SearchInput';
-import { CategoryChip, ObjectPageShell, ObjectTable, StatusCell, TagChips, type ObjectTableColumn } from '../components/shared';
+import { CategoryChip, ObjectPageShell, objectCountText, ObjectTable, StatusCell, TagChips, type ObjectTableColumn } from '../components/shared';
 import { DENSITY, OBJECT_SPACING, useObjectView, type ObjectViewOption } from '../design';
 import {
   NOTE_SORT_OPTIONS,
@@ -49,15 +48,24 @@ function resolveCover(
   return undefined;
 }
 
-function EmptyFiltered({ onReset }: { onReset: () => void }) {
+function EmptyFiltered({
+  filtered,
+  onReset,
+}: {
+  filtered: boolean;
+  onReset: () => void;
+}) {
   return (
     <EmptyState
-      title="没有符合筛选条件的笔记"
-      description="清除筛选条件看看全部。"
+      icon={FileText}
+      title={filtered ? '没有符合筛选条件的笔记' : '还没有笔记'}
+      description={filtered ? '清除筛选条件看看全部笔记。' : '点「新建笔记」或说一句话。'}
       action={
-        <button type="button" onClick={onReset} className="text-meta text-accent hover:underline">
-          清除筛选条件
-        </button>
+        filtered ? (
+          <button type="button" onClick={onReset} className="text-meta text-accent hover:underline">
+            清除筛选
+          </button>
+        ) : undefined
       }
     />
   );
@@ -71,8 +79,6 @@ function EmptyFiltered({ onReset }: { onReset: () => void }) {
 export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewProps) {
   const [sort, setSort] = useState<NoteSortKey>(loadNoteSort);
   const { viewId, setViewId, animationKey } = useObjectView<NoteViewMode>(SPEC_URNS.NOTE, NOTE_VIEWS);
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [tagFilter, setTagFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -85,39 +91,36 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
   );
   const facets = useMemo(() => collectNoteFacets(noteObjects), [noteObjects]);
 
-  // Drop stale filters when notes/categories change.
-  useEffect(() => {
-    if (categoryFilter !== 'all' && !facets.categories.some((c) => c.value === categoryFilter)) {
-      setCategoryFilter('all');
-    }
-  }, [categoryFilter, facets.categories]);
-
-  useEffect(() => {
-    if (tagFilter !== 'all' && !facets.tags.some((t) => t.value === tagFilter)) {
-      setTagFilter('all');
-    }
-  }, [tagFilter, facets.tags]);
+  const filter = useObjectFilters(SPEC_URNS.NOTE, [
+    {
+      key: 'status',
+      label: '状态',
+      options: facets.statuses.map((s) => ({
+        value: s.value,
+        label: `${NOTE_STATUS_LABELS[s.value] ?? s.value} (${s.count})`,
+      })),
+    },
+    {
+      key: 'category',
+      label: '分类',
+      options: facets.categories.map((c) => ({ value: c.value, label: `${c.value} (${c.count})` })),
+    },
+    {
+      key: 'tags',
+      label: '标签',
+      options: facets.tags.map((t) => ({ value: t.value, label: `${t.value} (${t.count})` })),
+    },
+  ]);
 
   const notes = useMemo(() => {
-    const filtered = filterAndSortNotes(noteObjects, {
-      sort,
-      category: categoryFilter,
-      tag: tagFilter,
+    const filtered = filterAndSortNotes(noteObjects, { sort, category: 'all', tag: 'all' }).filter((obj) =>
+      filter.matches(obj)
+    );
+    return filterByQuery(filtered, searchQuery, (obj) => {
+      const meta = getNoteMeta(obj);
+      return [getObjectTitle(obj), meta.preview, meta.category, meta.tags.join(' ')].join(' ');
     });
-    // 页内搜索（P2-3）：只过滤本页列表（标题 / 摘要 / 分类 / 标签）。
-    return [
-      ...filterByQuery(filtered, searchQuery, (obj) => {
-        const meta = getNoteMeta(obj);
-        return [getObjectTitle(obj), meta.preview, meta.category, meta.tags.join(' ')].join(' ');
-      }),
-    ];
-  }, [noteObjects, sort, categoryFilter, tagFilter, searchQuery]);
-
-  const hasActiveFilter = categoryFilter !== 'all' || tagFilter !== 'all';
-  const resetFilters = () => {
-    setCategoryFilter('all');
-    setTagFilter('all');
-  };
+  }, [noteObjects, sort, searchQuery, filter.matches]);
 
   /** 笔记卡片（R5 恢复）：标题/摘要/标签/更新时间，紧凑网格，深浅色一致；长文对象的自然形态。 */
   const renderNoteCard = (obj: ShiguangObject) => {
@@ -190,7 +193,9 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
   const noteColumns: ReadonlyArray<ObjectTableColumn> = useMemo(
     () => [
       {
+        key: '标题',
         label: '标题',
+        cellTitle: (obj) => getObjectTitle(obj),
         render: (obj) => {
           const meta = getNoteMeta(obj);
           return (
@@ -207,6 +212,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
         },
       },
       {
+        key: '状态',
         label: '状态',
         render: (obj) => {
           const meta = getNoteMeta(obj);
@@ -214,6 +220,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
         },
       },
       {
+        key: '分类',
         label: '分类',
         render: (obj) => {
           const meta = getNoteMeta(obj);
@@ -225,7 +232,10 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
         },
       },
       {
+        key: '摘要',
         label: '摘要',
+        secondary: true,
+        cellTitle: (obj) => getNoteMeta(obj).preview || undefined,
         render: (obj) => {
           const meta = getNoteMeta(obj);
           return meta.preview ? (
@@ -238,11 +248,14 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
         },
       },
       {
+        key: '标签',
         label: '标签',
         render: (obj) => <TagChips tags={getNoteMeta(obj).tags} max={2} />,
       },
       {
+        key: '字数',
         label: '字数',
+        secondary: true,
         render: (obj) => (
           <span className="whitespace-nowrap tabular-nums text-meta text-ink-muted">
             {getNoteMeta(obj).wordCount}
@@ -250,6 +263,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
         ),
       },
       {
+        key: '更新时间',
         label: '更新时间',
         render: (obj) => (
           <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
@@ -300,8 +314,8 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
   return (
     <ObjectPageShell
       icon={FileText}
-      title="笔记"
-      descriptionTitle="表格与卡片双视图查看笔记：状态、分类、标题、摘要、标签、字数与更新时间；点行/卡片进入详情阅读。"
+      label="笔记"
+      count={objectCountText(notes.length, noteObjects.length)}
       views={
         <ViewSwitcher
           views={NOTE_VIEWS}
@@ -311,7 +325,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
           inline
         />
       }
-      actions={
+      tools={
         <>
           <ListTools
             name="note"
@@ -334,69 +348,28 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
                 specUrn={SPEC_URNS.NOTE}
               />
             }
-            extra={
-              <>
-                <FilterSelect
-                  label="分类"
-                  name="note-category"
-                  value={categoryFilter}
-                  options={[
-                    { value: 'all', label: '全部分类' },
-                    ...facets.categories.map((c) => ({
-                      value: c.value,
-                      label: `${c.value} (${c.count})`,
-                    })),
-                  ]}
-                  onChange={setCategoryFilter}
-                  ariaLabel="按分类筛选笔记"
-                />
-                <FilterSelect
-                  label="标签"
-                  name="note-tag"
-                  value={tagFilter}
-                  options={[
-                    { value: 'all', label: '全部标签' },
-                    ...facets.tags.map((t) => ({
-                      value: t.value,
-                      label: `${t.value} (${t.count})`,
-                    })),
-                  ]}
-                  onChange={setTagFilter}
-                  ariaLabel="按标签筛选笔记"
-                />
-              </>
-            }
+            activeCount={filter.activeCount}
+            extra={filter.filterNodes}
           />
-          {onCreate && (
-            <button
-              type="button"
-              onClick={onCreate}
-              aria-label="新建笔记"
-              title="新建笔记"
-              className={DENSITY.button.primary}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span className="sg-page-cta-label">新建笔记</span>
-            </button>
-          )}
         </>
       }
+      create={
+        onCreate ? (
+          <button
+            type="button"
+            onClick={onCreate}
+            aria-label="新建笔记"
+            title="新建笔记"
+            className={DENSITY.button.primary}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="sg-page-cta-label">新建笔记</span>
+          </button>
+        ) : undefined
+      }
     >
-      <CountLine
-        total={noteObjects.length}
-        shown={notes.length}
-        unit="篇"
-        extra={
-          <span>
-            {facets.categories.length} 个分类 · {facets.tags.length} 个标签
-          </span>
-        }
-        onClearFilter={hasActiveFilter ? resetFilters : undefined}
-        name="note"
-      />
-
       {notes.length === 0 ? (
-        <EmptyFiltered onReset={resetFilters} />
+        <EmptyFiltered filtered={noteObjects.length > 0 || searchQuery.length > 0} onReset={() => { filter.clearFilters(); setSearchQuery(''); }} />
       ) : viewId === 'card' ? (
         <div
           key={animationKey}
