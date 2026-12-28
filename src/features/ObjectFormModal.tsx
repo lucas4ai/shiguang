@@ -86,8 +86,8 @@ export function ObjectFormModal({
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5 shrink-0">
           <div>
-            <h2 className="text-base font-semibold text-ink">新建结构化对象</h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
+            <h2 className="text-strong font-semibold text-ink">新建结构化对象</h2>
+            <p className="mt-0.5 text-meta text-ink-muted">
               选择分流协议并填写字段，创建后直接进入内容工作台继续编辑
             </p>
           </div>
@@ -103,14 +103,14 @@ export function ObjectFormModal({
 
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
           <div className="space-y-1.5">
-            <label htmlFor="object-spec-select" className="text-xs font-medium text-ink-secondary">
+            <label htmlFor="object-spec-select" className="text-meta font-medium text-ink-secondary">
               对象协议（spec_urn）*
             </label>
             <select
               id="object-spec-select"
               value={specUrn}
               onChange={(e) => handleSpecChange(e.target.value)}
-              className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+              className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-title text-ink focus:border-accent focus:outline-none"
             >
               {specs.map((spec) => (
                 <option key={spec.spec_urn} value={spec.spec_urn}>
@@ -119,12 +119,12 @@ export function ObjectFormModal({
               ))}
             </select>
             {model.spec?.description && (
-              <p className="text-[12px] text-ink-muted">{model.spec.description}</p>
+              <p className="text-meta text-ink-muted">{model.spec.description}</p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="object-tags-input" className="text-xs font-medium text-ink-secondary">
+            <label htmlFor="object-tags-input" className="text-meta font-medium text-ink-secondary">
               标签（逗号分隔）
             </label>
             <input
@@ -133,7 +133,7 @@ export function ObjectFormModal({
               value={tagsRaw}
               onChange={(e) => setTagsRaw(e.target.value)}
               placeholder="例如：同步内核, 协议文档"
-              className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+              className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-title text-ink focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -149,19 +149,19 @@ export function ObjectFormModal({
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 shrink-0">
-          <div className="min-w-0 truncate text-xs text-red-600 dark:text-red-400">{error}</div>
+          <div className="min-w-0 truncate text-meta text-red-600 dark:text-red-400">{error}</div>
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted"
+              className="rounded-md border border-line px-3 py-1.5 text-meta font-medium text-ink-secondary hover:bg-surface-muted"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
               {saving ? '创建中…' : '创建对象'}

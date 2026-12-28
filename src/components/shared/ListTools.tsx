@@ -50,7 +50,7 @@ export function ListTools({ search, sort, extra, name }: ListToolsProps) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-11 sm:h-9 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        className="inline-flex h-11 sm:h-9 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
       >
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="hidden sm:inline">筛选</span>

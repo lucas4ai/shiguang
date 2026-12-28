@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { DESIGN_TYPE_SCALE } from '../../design/designTokens';
+import { DESIGN_TYPE_SCALE, DETAIL_LAYOUT } from '../../design/designTokens';
 import { focusObjectRow, shouldBackOnEscape } from '../../utils/detailFocus';
 
 export interface DetailScaffoldProps {
@@ -93,7 +93,7 @@ export function DetailScaffold({
           onClick={handleBack}
           title={`${backLabel}（Esc）`}
           aria-keyshortcuts="Escape"
-          className="-ml-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:min-h-0"
+          className="-ml-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-meta font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:min-h-0"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           {backLabel}
@@ -115,7 +115,7 @@ export function DetailScaffold({
           className={
             fullWidth
               ? contentClassName
-              : `mx-auto w-full max-w-[900px] ${contentClassName}`.trim()
+              : `mx-auto w-full ${DETAIL_LAYOUT.maxWidth} text-left ${contentClassName}`.trim()
           }
         >
           {children}

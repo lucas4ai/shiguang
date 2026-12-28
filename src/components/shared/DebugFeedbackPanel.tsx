@@ -70,11 +70,11 @@ export function DebugFeedbackPanel({
     <div
       data-debug-feedback-panel
       className={`space-y-2 rounded-lg border border-line bg-surface-muted/60 p-2.5 ${
-        compact ? 'text-[12px]' : 'text-xs'
+        compact ? 'text-meta' : 'text-meta'
       }`}
     >
       {summary && (
-        <p className="line-clamp-2 text-[12px] leading-relaxed text-ink-muted">{summary}</p>
+        <p className="line-clamp-2 text-meta leading-relaxed text-ink-muted">{summary}</p>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
         {DEBUG_VERDICT_CHOICES.map((choice) => {
@@ -86,7 +86,7 @@ export function DebugFeedbackPanel({
               data-debug-verdict={choice.verdict}
               aria-pressed={active}
               onClick={() => pickVerdict(choice.verdict)}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[12px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-meta font-medium transition-colors ${
                 active
                   ? 'border-accent bg-accent text-white dark:text-slate-950'
                   : 'border-line-strong bg-surface text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -98,7 +98,7 @@ export function DebugFeedbackPanel({
           );
         })}
         {badge && (
-          <span className="ml-auto text-[12px] text-ink-muted" data-debug-feedback-badge>
+          <span className="ml-auto text-meta text-ink-muted" data-debug-feedback-badge>
             {badge.text}
           </span>
         )}
@@ -109,7 +109,7 @@ export function DebugFeedbackPanel({
         onChange={(e) => setNote(e.target.value)}
         placeholder="我发现的问题…（例如：应该关联到另一篇笔记）"
         rows={compact ? 2 : 3}
-        className="w-full resize-y rounded-md border border-line bg-surface px-2 py-1.5 text-[12px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+        className="w-full resize-y rounded-md border border-line bg-surface px-2 py-1.5 text-meta leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
       />
       <div className="flex items-center gap-2">
         <button
@@ -117,7 +117,7 @@ export function DebugFeedbackPanel({
           data-debug-feedback-save
           disabled={saving}
           onClick={() => void persist({ verdict, note })}
-          className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[12px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-60"
         >
           <Check className="w-3 h-3" aria-hidden="true" />
           保存反馈
@@ -126,14 +126,14 @@ export function DebugFeedbackPanel({
           type="button"
           data-debug-feedback-cancel
           onClick={onCancel}
-          className="inline-flex items-center gap-1 rounded-md border border-line-strong px-2.5 py-1 text-[12px] text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+          className="inline-flex items-center gap-1 rounded-md border border-line-strong px-2.5 py-1 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
         >
           <X className="w-3 h-3" aria-hidden="true" />
           收起
         </button>
         {savedAt !== null && !saving && !saveError && (
           <span
-            className="text-[12px] text-ink-muted"
+            className="text-meta text-ink-muted"
             data-debug-feedback-saved
             role="status"
             aria-live="polite"
@@ -143,7 +143,7 @@ export function DebugFeedbackPanel({
         )}
         {saveError && (
           <span
-            className="text-[12px] text-red-600 dark:text-red-400"
+            className="text-meta text-red-600 dark:text-red-400"
             data-debug-feedback-error
             role="alert"
           >

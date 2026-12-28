@@ -146,7 +146,7 @@ export function SearchInput({
           onChange('');
           onClear?.();
         }}
-        className="h-11 sm:h-9 w-full rounded-md border border-line bg-surface pl-7 pr-11 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:pr-8 [&::-webkit-search-cancel-button]:hidden"
+        className="h-11 sm:h-9 w-full rounded-md border border-line bg-surface pl-7 pr-11 text-meta text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:pr-8 [&::-webkit-search-cancel-button]:hidden"
       />
       {hasValue && (
         <button

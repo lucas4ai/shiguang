@@ -35,11 +35,11 @@ export function CustomObjectPanel({
           <Plus className="w-4 h-4" aria-hidden="true" />
         </span>
         <div className="space-y-1">
-          <h3 className="text-base font-semibold text-ink">新建对象 · 自定义对象配方</h3>
-          <p className="text-xs text-ink-muted leading-relaxed">
+          <h3 className="text-strong font-semibold text-ink">新建对象 · 自定义对象配方</h3>
+          <p className="text-meta text-ink-muted leading-relaxed">
             用声明式配方创建自己的对象类型：填写显示名并逐行添加字段（文本 / 数值 / 金额 /
             日期 / 枚举 / 布尔六类），自动生成{' '}
-            <code className="font-mono text-[12px]">urn:shiguang:object:custom:&lt;slug&gt;:1</code>{' '}
+            <code className="font-mono text-meta">urn:shiguang:object:custom:&lt;slug&gt;:1</code>{' '}
             并接入侧边栏「对象」二级菜单、作用域输入、检索与操作留痕。新建对象只在设置页此处创建。
           </p>
         </div>
@@ -54,7 +54,7 @@ export function CustomObjectPanel({
 
       {customSpecs.length > 0 && (
         <div className="space-y-2 border-t border-line pt-4">
-          <p className="text-xs font-medium text-ink-secondary tabular-nums">
+          <p className="text-meta font-medium text-ink-secondary tabular-nums">
             已创建的自定义对象（{customSpecs.length}）
           </p>
           <ul className="divide-y divide-line rounded-md border border-line bg-canvas px-3">
@@ -65,8 +65,8 @@ export function CustomObjectPanel({
               return (
                 <li key={spec.spec_urn} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-medium text-ink">{spec.title}</p>
-                    <p className="truncate font-mono text-[12px] text-ink-muted">
+                    <p className="truncate text-meta font-medium text-ink">{spec.title}</p>
+                    <p className="truncate font-mono text-meta text-ink-muted">
                       {spec.spec_urn} ·{' '}
                       {Object.keys(spec.payload_schema.properties ?? {}).length} 个字段
                       {count > 0 ? ` · ${count} 条存量对象` : ''}
@@ -77,13 +77,13 @@ export function CustomObjectPanel({
                       type="button"
                       onClick={() => setConfirmingUrn(spec.spec_urn)}
                       aria-label={`删除自定义对象 ${spec.title}`}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-[12px] font-medium text-ink-secondary hover:border-red-400 hover:text-red-600 transition-colors"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-meta font-medium text-ink-secondary hover:border-red-400 hover:text-red-600 transition-colors"
                     >
                       <Trash2 className="w-3 h-3" aria-hidden="true" />
                       删除定义
                     </button>
                   ) : (
-                    <span className="flex shrink-0 items-center gap-2 text-[12px]">
+                    <span className="flex shrink-0 items-center gap-2 text-meta">
                       {count > 0 && (
                         <span className="text-red-600 dark:text-red-400">
                           将有 {count} 条对象降级为只读
@@ -118,7 +118,7 @@ export function CustomObjectPanel({
               );
             })}
           </ul>
-          <p className="text-[12px] text-ink-muted">
+          <p className="text-meta text-ink-muted">
             删除只移除对象定义：已有对象保留并自动降级为只读 JSON 展示，检索索引立即重建，对应视图强制关闭。
           </p>
         </div>

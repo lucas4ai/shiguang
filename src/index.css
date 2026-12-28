@@ -41,6 +41,22 @@
   --color-status-warning: var(--sg-status-warning);
   --color-status-danger: var(--sg-status-danger);
   --color-status-muted: var(--sg-status-muted);
+
+  /* Type scale tokens（docs/design/typography.md）：语义字号工具类
+     text-meta 12/16 · text-body 13/20 · text-title 14/20 · text-strong 16/24 ·
+     text-display 20/28 · text-hero 24/32 */
+  --text-meta: 12px;
+  --text-meta--line-height: 16px;
+  --text-body: 13px;
+  --text-body--line-height: 20px;
+  --text-title: 14px;
+  --text-title--line-height: 20px;
+  --text-strong: 16px;
+  --text-strong--line-height: 24px;
+  --text-display: 20px;
+  --text-display--line-height: 28px;
+  --text-hero: 24px;
+  --text-hero--line-height: 32px;
 }
 
 /* 光格 token（P1-4）：冷矿青灰纸面 / 靛墨 / 拾光金，暗色为夜光靛。

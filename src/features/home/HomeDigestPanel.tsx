@@ -255,7 +255,7 @@ export function HomeDigestPanel({
             <section aria-labelledby="home-digest-today-title" data-home-digest-today>
               <h2
                 id="home-digest-today-title"
-                className="text-[14px] font-medium text-ink-secondary"
+                className="text-title font-medium text-ink-secondary"
               >
                 今天要处理的
                 <span className="ml-1.5 text-ink-muted tabular-nums">{todayRows.length}</span>
@@ -275,7 +275,7 @@ export function HomeDigestPanel({
                       aria-label={`打开${row.specLabel}「${row.title}」`}
                     >
                       <span
-                        className={`shrink-0 rounded px-1.5 py-0.5 text-[12px] font-medium ${
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-meta font-medium ${
                           row.urgent
                             ? 'bg-status-warning/10 text-status-warning'
                             : 'bg-surface-muted text-ink-secondary'
@@ -283,11 +283,11 @@ export function HomeDigestPanel({
                       >
                         {row.specLabel}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-[13px] text-ink">
+                      <span className="min-w-0 flex-1 truncate text-body text-ink">
                         {row.title}
                       </span>
                       <span
-                        className={`shrink-0 text-[12px] tabular-nums ${
+                        className={`shrink-0 text-meta tabular-nums ${
                           row.urgent ? 'text-status-warning' : 'text-ink-muted'
                         }`}
                       >
@@ -298,7 +298,7 @@ export function HomeDigestPanel({
                       type="button"
                       data-home-digest-action={row.action}
                       onClick={() => runAction(row)}
-                      className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-0.5 text-[12px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-colors"
+                      className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-0.5 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-colors"
                     >
                       {row.action === 'complete' && <Check className="h-3 w-3" aria-hidden="true" />}
                       {row.action === 'pay' && <Wallet className="h-3 w-3" aria-hidden="true" />}
@@ -314,7 +314,7 @@ export function HomeDigestPanel({
             <section aria-labelledby="home-digest-recent-title" data-home-digest-recent>
               <h2
                 id="home-digest-recent-title"
-                className="flex items-center gap-1.5 text-[14px] font-medium text-ink-secondary"
+                className="flex items-center gap-1.5 text-title font-medium text-ink-secondary"
               >
                 <BellRing className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 刚刚替你处理好的
@@ -326,13 +326,13 @@ export function HomeDigestPanel({
                       <button
                         type="button"
                         onClick={() => onOpenObject(line.objectId!)}
-                        className="inline-flex min-h-6 w-full items-center truncate rounded-md px-1 py-0.5 text-left text-[13px] leading-5 text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="inline-flex min-h-6 w-full items-center truncate rounded-md px-1 py-0.5 text-left text-body leading-5 text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                         aria-label={`查看「${line.text}」关联对象`}
                       >
                         · {line.text}
                       </button>
                     ) : (
-                      <p className="truncate px-1 py-0.5 text-[13px] leading-5 text-ink-secondary">
+                      <p className="truncate px-1 py-0.5 text-body leading-5 text-ink-secondary">
                         · {line.text}
                       </p>
                     )}
@@ -341,7 +341,7 @@ export function HomeDigestPanel({
               </ul>
             </section>
           )}
-          <h2 className="text-[14px] font-medium text-ink-secondary" data-home-digest-ask>
+          <h2 className="text-title font-medium text-ink-secondary" data-home-digest-ask>
             你随时能问
           </h2>
         </div>

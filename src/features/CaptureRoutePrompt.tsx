@@ -43,10 +43,10 @@ export function CaptureRoutePrompt({
     >
       <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-ink">
+          <p className="text-body font-semibold text-ink">
             这条输入要合并到已有对象吗？
           </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+          <p className="mt-0.5 text-meta leading-relaxed text-ink-secondary">
             {text ? `输入：${text}` : '（无纯文本输入）'}
             {' —— '}
             看起来和相关对象有关，但不够确定。
@@ -65,15 +65,15 @@ export function CaptureRoutePrompt({
 
       {plannedPayload && typeof plannedPayload.title === 'string' && plannedPayload.title && (
         <div className="mt-2 space-y-1 rounded-md border border-line bg-canvas px-3 py-2">
-          <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted">
+          <div className="flex items-center justify-between gap-2 text-meta text-ink-muted">
             <span className="font-medium text-ink-secondary">AI 规划结果</span>
             <span>
               状态：{TODO_STATUS_LABELS[String(plannedPayload.status ?? 'open')] ?? '未开始'}
               {' · '}优先级：{String(plannedPayload.priority ?? 'normal')}
             </span>
           </div>
-          <p className="text-[13px] font-medium text-ink">{plannedPayload.title}</p>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-ink-muted tabular-nums">
+          <p className="text-body font-medium text-ink">{plannedPayload.title}</p>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-meta text-ink-muted tabular-nums">
             {typeof plannedPayload.started_at === 'string' && plannedPayload.started_at && (
               <span>开始 {formatShortTime(plannedPayload.started_at)}</span>
             )}
@@ -96,7 +96,7 @@ export function CaptureRoutePrompt({
             onClick={() => onMerge(candidate.object_id)}
             data-route-prompt-merge={candidate.object_id}
             title={`${getSpecLabel(candidate.spec_urn)} · ${candidate.object_id}`}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/40 bg-accent-soft px-3 py-1 text-[12px] font-medium text-accent hover:bg-accent/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50 transition-colors sm:min-h-0 sm:px-2.5"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/40 bg-accent-soft px-3 py-1 text-meta font-medium text-accent hover:bg-accent/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50 transition-colors sm:min-h-0 sm:px-2.5"
           >
             {index === 0 && <GitMerge className="h-3.5 w-3.5" aria-hidden="true" />}
             {index === 0 && <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />}
@@ -108,7 +108,7 @@ export function CaptureRoutePrompt({
           disabled={busy}
           onClick={onCreate}
           data-route-prompt-create
-          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line-strong px-3 py-1 text-[12px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50 transition-colors sm:min-h-0 sm:px-2.5"
+          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line-strong px-3 py-1 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50 transition-colors sm:min-h-0 sm:px-2.5"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           {busy ? '处理中…' : '仍要新建'}

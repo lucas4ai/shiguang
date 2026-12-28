@@ -134,7 +134,7 @@ function buildTodoColumns(
               }`}
             >
               {status === 'done' && (
-                <span className="text-[12px] font-bold leading-none">{TODO_TABLE_DONE}</span>
+                <span className="text-meta font-bold leading-none">{TODO_TABLE_DONE}</span>
               )}
             </button>
             <span
@@ -156,7 +156,7 @@ function buildTodoColumns(
         const overdue = Boolean(meta?.overdue) && !['done', 'cancelled'].includes(todoStatusOf(obj));
         return (
           <span
-            className={`whitespace-nowrap tabular-nums text-[12px] ${
+            className={`whitespace-nowrap tabular-nums text-meta ${
               overdue ? 'font-medium text-status-danger' : meta?.soon ? 'font-medium text-accent' : 'text-ink-muted'
             }`}
           >
@@ -170,7 +170,7 @@ function buildTodoColumns(
       render: (obj) => {
         const subtasks = subtaskSummaryOf(obj);
         return subtasks.total > 0 ? (
-          <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-secondary">
+          <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary">
             {subtasks.done}/{subtasks.total}
           </span>
         ) : (
@@ -242,12 +242,12 @@ function MobileFilterPanel({
             aria-pressed={active}
             disabled={tab.count === 0 && !active}
             onClick={() => onChange(tab.id)}
-            className={`flex min-h-11 items-center justify-between gap-3 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`flex min-h-11 items-center justify-between gap-3 rounded-md px-2 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40 ${
               active ? 'bg-accent-soft text-accent' : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
             }`}
           >
             <span>{tab.label}</span>
-            <span className="tabular-nums text-[12px] opacity-80">{tab.count}</span>
+            <span className="tabular-nums text-meta opacity-80">{tab.count}</span>
           </button>
         );
       })}
@@ -433,7 +433,7 @@ export function TodoView({
     <button
       type="button"
       onClick={onGoCapture}
-      className="text-xs text-ink-muted hover:text-ink hover:underline"
+      className="text-meta text-ink-muted hover:text-ink hover:underline"
     >
       去记录
     </button>
@@ -491,19 +491,19 @@ export function TodoView({
                 }`}
               >
                 {status === 'done' && (
-                  <span className="text-[12px] font-bold leading-none">{TODO_TABLE_DONE}</span>
+                  <span className="text-meta font-bold leading-none">{TODO_TABLE_DONE}</span>
                 )}
               </button>
               <button
                 type="button"
                 onClick={() => onSelect(obj)}
-                className={`min-w-0 flex-1 truncate text-left text-[13px] leading-5 font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+                className={`min-w-0 flex-1 truncate text-left text-body leading-5 font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
               >
                 {title}
               </button>
               {dueMeta && (
                 <span
-                  className={`shrink-0 text-[12px] leading-4 tabular-nums ${overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}
+                  className={`shrink-0 text-meta leading-4 tabular-nums ${overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}
                 >
                   {dueMeta.text}
                 </span>
@@ -647,7 +647,7 @@ export function TodoView({
                   </span>
                 </header>
                 {col.items.length === 0 ? (
-                  <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-[12px] text-ink-muted">
+                  <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-meta text-ink-muted">
                     暂无
                   </div>
                 ) : (

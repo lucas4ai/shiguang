@@ -366,3 +366,37 @@ const unregister = registerScopeActionHandler(
 | clip | Readeck、Linkwarden、Karakeep | Readeck 阅读+高亮/标注+EPUB 导出；Linkwarden 截图/PDF/全文归档；Karakeep AI 自动标签（已落地：列表/详情「导出 Markdown」，`buildClipMarkdown` 零依赖 Blob 下载；**ADR-010：服务端抓取正文 Markdown + 原始 HTML Blob 存档 + 已存档/仅链接徽标 + 重新抓取**） |
 
 来源：linear.app/docs/board-layout、docs.photoprism.app（Result Views）、usememos.com、immich #12022、openorchstr（Readeck vs Linkwarden vs Karakeep）等。
+
+---
+
+## 10. 统一与复用规则（R5 第四轮，2026-12-28）
+
+### 10.1 对象列表 = 表格（默认且唯一列表形态）
+
+| 对象 | 列表形态 | 说明 |
+| --- | --- | --- |
+| todo | `ObjectTable`（列表/默认）+ 看板 | 主字段列（标题）恒首列左对齐；子任务层级就地展开 |
+| note | `ObjectTable`（唯一视图） | 卡片流/切换器已删；`ObjectPageShell` + `ObjectPageHeader` 统一页头 |
+| idea | `ObjectTable`（唯一视图） | 列表/表格两档合并为一 |
+| clip | `ObjectTable`（唯一视图） | 列表/表格两档合并为一 |
+| task | `ObjectTable`（列表/默认）+ 看板 | — |
+| bill | `ObjectTable`（唯一列表） | 名称首列 |
+| event | `ObjectTable`（唯一视图） | 对象内日历已移除 |
+| contact | `ObjectTable`（唯一列表） | 卡片流视图已删 |
+| custom | `ObjectTable`（唯一表格） | 配方字段展开，标题首列 |
+| media | 网格 / 时间线（例外） | 图片/音视频对象以缩略图为主，表格无法表达视觉内容；保留网格/时间线 |
+
+统一约定：**主字段列（标题/名称/姓名）恒排首列并左对齐**（`orderObjectTableColumns`），数值列 `tabular-nums` 右对齐，徽章/芯片 `inline-flex items-center` 不改变行高，手机端统一卡片降级（`ObjectTable` 调用方提供）。
+
+### 10.2 共享骨架与组件清单
+
+- `ObjectPageShell`（`src/components/shared/ObjectPageShell.tsx`）：统一对象页容器（`max-w-[1440px]`、`DENSITY.sectionGap`、`data-object-page-shell`）+ 内嵌 `ObjectPageHeader`，对象视图只提供数据与槽位。
+- `ObjectPageHeader`：统一页头（icon 20px + title 20px/600 + views/actions 槽位；手机单工具条）。
+- `ObjectTable`：统一表格（首列主字段左对齐、行 hover、可展开行 `isExpanded/renderExpanded`、手机卡片降级由调用方提供）。
+- `DetailScaffold` + `DETAIL_LAYOUT` token：返回栏/标题/操作条固定，内容区唯一滚动；字段型详情与长文共用 `max-w-[900px]`，长文正文列 `max-w-[72ch]` 居中且内部左对齐（`ObjectWorkspace` 笔记、`IdeaDetailView` 对齐；`TaskDetailView` 不再自写 900px）。
+- `UnderlineTabBar` / `ListTools` / `CountLine` / `EmptyState` / `StatusCell` / `TagChips` / `PriorityCell`：所有对象页共用页内筛选、搜索排序、计数、空态与字段视觉。
+
+### 10.3 字体违规清单 → 清零
+
+- 全站 `text-[Npx]` 硬编码字号：**430+ 处 → 0 处**；统一到 `@theme` 语义 token：`text-meta` 12/16、`text-body` 13/20、`text-title` 14/20、`text-strong` 16/24、`text-display` 20/28、`text-hero` 24/32（且 `text-xs/sm/base/2xl` 一并归并到同名 token），详见 `docs/design/typography.md`。
+- 字重限定 400/500/600/700；数字列（金额/计数/时间戳/日期）统一 `tabular-nums`；`.tabular-nums` 不再覆盖字体族。

@@ -14,8 +14,6 @@ import {
   BookMarked,
   Download,
   Plus,
-  Table2,
-  Rows3,
 } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
@@ -30,12 +28,11 @@ import {
   SearchInput,
   StatusCell,
   TagChips,
-  ViewSwitcher,
   type ObjectTableColumn,
 } from '../../components/shared';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
-import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY } from '../../design';
 import './scopeHandler';
 import {
   CLIP_REVIEW_FILTERS,
@@ -55,7 +52,6 @@ import {
 } from './clipUtils';
 import { triggerFileDownload, formatShortTime } from '../../utils/format';
 
-type ClipViewId = 'list' | 'table';
 
 export interface ClipViewProps {
   objects: ShiguangObject[];
@@ -77,11 +73,6 @@ export interface ClipViewProps {
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
 }
-
-const VIEWS: readonly ObjectViewOption<ClipViewId>[] = [
-  { id: 'list', label: '列表', icon: Table2 },
-  { id: 'table', label: '字段表', icon: Rows3 },
-];
 
 const FILTER_STORAGE_KEY = 'shiguang_clip_review_filter';
 
@@ -108,7 +99,6 @@ export default function ClipView({
   onCreate,
   onGoCapture,
 }: ClipViewProps) {
-  const { viewId, setViewId, animationKey } = useObjectView<ClipViewId>(SPEC_URNS.CLIP, VIEWS);
   const [reviewFilter, setReviewFilter] = useState<ClipReviewFilter>(readReviewFilter);
   const [sortBy, setSortBy] = useState<ClipSortKey>(() => readSortValue(CLIP_SORT_OPTIONS, SPEC_URNS.CLIP));
   const [searchQuery, setSearchQuery] = useState('');
@@ -170,7 +160,7 @@ export default function ClipView({
       disabled={filtered.length === 0}
       title={`导出当前 ${filtered.length} 篇剪藏为 Markdown（含高亮、快照与来源）`}
       aria-label={`导出 ${filtered.length} 篇剪藏为 Markdown`}
-      className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40"
     >
       <Download className="w-3.5 h-3.5" aria-hidden="true" />
       导出 Markdown
@@ -223,7 +213,7 @@ export default function ClipView({
         label: '存档',
         render: (obj) => (
           <span
-            className={`whitespace-nowrap text-[12px] font-medium ${
+            className={`whitespace-nowrap text-meta font-medium ${
               isClipArchived(obj) ? 'text-status-success' : 'text-ink-muted'
             }`}
           >
@@ -238,7 +228,7 @@ export default function ClipView({
       {
         label: '收藏于',
         render: (obj) => (
-          <span className="whitespace-nowrap text-[12px] tabular-nums text-ink-muted">
+          <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
             {formatShortTime(clipCapturedAtOf(obj).capturedAt)}
           </span>
         ),
@@ -266,15 +256,15 @@ export default function ClipView({
                 specUrn={obj.spec_urn}
                 status={reviewed ? 'reviewed' : 'unreviewed'}
               />
-              <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+              <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
                 {String(obj.payload?.title ?? '未命名')}
               </span>
-              <span className="shrink-0 text-[12px] tabular-nums text-ink-muted">
+              <span className="shrink-0 text-meta tabular-nums text-ink-muted">
                 {formatShortTime(clipCapturedAtOf(obj).capturedAt)}
               </span>
             </span>
             {points[0] && (
-              <span className="mt-1 block truncate text-[12px] text-ink-secondary">{points[0].slice(0, 80)}</span>
+              <span className="mt-1 block truncate text-meta text-ink-secondary">{points[0].slice(0, 80)}</span>
             )}
             <span className="mt-1.5 flex items-center gap-1.5">
               {clipSiteNameOf(obj) && <CategoryChip>{clipSiteNameOf(obj)}</CategoryChip>}
@@ -313,7 +303,7 @@ export default function ClipView({
             <button
               type="button"
               onClick={() => setReviewFilter('all')}
-              className="text-xs font-medium text-accent hover:underline"
+              className="text-meta font-medium text-accent hover:underline"
             >
               查看全部剪藏
             </button>
@@ -332,7 +322,7 @@ export default function ClipView({
               <button
                 type="button"
                 onClick={onGoCapture}
-                className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
               >
                 去记录
               </button>
@@ -352,17 +342,6 @@ export default function ClipView({
         icon={BookMarked}
         title="剪藏"
         descriptionTitle="稍后读与回看：链接安静收藏，高亮摘录沉淀成回看节奏，站点分组一览来源。"
-        views={
-          !showDetail ? (
-            <ViewSwitcher
-              views={VIEWS}
-              activeId={viewId}
-              onChange={setViewId}
-              ariaLabel="剪藏视图切换"
-              inline
-            />
-          ) : undefined
-        }
         actions={
           onCreate && (
             <button
@@ -427,8 +406,8 @@ export default function ClipView({
             name="clip"
           />
           <div
-            key={`${animationKey}::${reviewFilter}`}
-            className={`min-w-0 ${MOTION.viewEnterClass}`}
+            key={`${reviewFilter}::${sortBy}`}
+            className="min-w-0 sg-object-view-enter"
           >
             {renderList()}
           </div>

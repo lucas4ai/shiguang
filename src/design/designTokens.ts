@@ -15,27 +15,27 @@ import { TYPE_SCALE } from '../utils/typography';
 export const DESIGN_TYPE_SCALE = {
   ...TYPE_SCALE,
   /** Detail headline: 20px semibold（原 24px 偏大，统一收一档）. */
-  detailTitle: 'text-[20px] leading-7 font-semibold tracking-tight',
+  detailTitle: 'text-display leading-7 font-semibold tracking-tight',
   /** Page title: mobile 18px / desktop 20px. */
-  pageTitle: 'text-[20px] leading-5 sm:text-[20px] sm:leading-7 font-semibold tracking-normal',
+  pageTitle: 'text-display leading-5 sm:text-display sm:leading-7 font-semibold tracking-normal',
   /** Section / group label inside a page: 14px medium. */
-  sectionTitle: 'text-[14px] leading-5 font-medium text-ink',
+  sectionTitle: 'text-title leading-5 font-medium text-ink',
   /** Default reading copy: 13px. */
-  body: 'text-[13px] leading-5 text-ink-secondary',
+  body: 'text-body leading-5 text-ink-secondary',
   /** Quiet inline metadata: 11px mobile / 12px desktop. */
-  meta: 'text-[12px] leading-4 sm:text-[12px] text-ink-muted',
+  meta: 'text-meta leading-4 sm:text-meta text-ink-muted',
   /** Inline chip / tag text: 11px. */
-  chip: 'text-[12px] leading-4',
+  chip: 'text-meta leading-4',
   /** Status dot label: 11px medium. */
-  status: 'text-[12px] leading-4 font-medium',
+  status: 'text-meta leading-4 font-medium',
   /** Bottom scope composer input: 13.5px. */
-  composerInput: 'text-[14px] leading-5',
+  composerInput: 'text-title leading-5',
   /** Bottom scope composer submit button: 12px. */
-  composerButton: 'text-[12px]',
+  composerButton: 'text-meta',
   /** Empty state headline: 14px medium. */
-  emptyTitle: 'text-[14px] leading-5 font-medium text-ink',
+  emptyTitle: 'text-title leading-5 font-medium text-ink',
   /** Empty state supporting copy: 12px muted（单行 ≤24 字）. */
-  emptyDesc: 'text-[12px] leading-5 text-ink-muted',
+  emptyDesc: 'text-meta leading-5 text-ink-muted',
 } as const;
 
 /**
@@ -60,10 +60,10 @@ export const DENSITY = {
   button: {
     /** 页头主按钮（手机 CSS 收敛为 44×44 图标 CTA）。 */
     primary:
-      'sg-page-cta inline-flex h-11 sm:h-9 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-3.5 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+      'sg-page-cta inline-flex h-11 sm:h-9 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-3.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
     /** 次按钮（描边）：手机 44 / 桌面 36。 */
     secondary:
-      'inline-flex h-11 sm:h-9 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+      'inline-flex h-11 sm:h-9 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
     /** 图标按钮：手机 44×44 / 桌面 36×36（桌面下限 32）。 */
     icon:
       'inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
@@ -167,4 +167,13 @@ export const DESIGN_TOKENS = {
   border: BORDER,
   color: COLOR_SEMANTICS,
   motion: MOTION,
+} as const;
+
+/** 详情页统一布局 token（R5）：字段型详情与长文阅读共用一档最大宽度；
+ * 长文正文列居中但内部左对齐，元数据区/返回栏位置由 DetailScaffold 统一。 */
+export const DETAIL_LAYOUT = {
+  /** 字段型详情 / 长文外壳最大宽度。 */
+  maxWidth: 'max-w-[900px]',
+  /** 长文可读宽度（笔记 / 灵感正文列，居中摆放、内部左对齐）。 */
+  readingWidth: 'max-w-[72ch]',
 } as const;

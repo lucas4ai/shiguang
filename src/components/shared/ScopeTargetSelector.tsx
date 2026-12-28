@@ -122,7 +122,7 @@ export function ScopeTargetSelector({
   };
 
   const optionRow = (selected: boolean): string =>
-    `flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors ${BORDER.focusRing} ${
+    `flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-meta transition-colors ${BORDER.focusRing} ${
       selected
         ? 'bg-accent-soft/70 text-ink font-medium'
         : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -168,7 +168,7 @@ export function ScopeTargetSelector({
           className="sg-dropdown-enter absolute left-0 bottom-full mb-2 z-40 w-64 rounded-lg border border-line bg-surface p-2"
         >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b border-line">
-            <span className="text-[12px] font-medium text-ink-muted">
+            <span className="text-meta font-medium text-ink-muted">
               输入目标（默认当前{baseIsObject ? '对象' : '类型'}，可切换）
             </span>
             {!sameScope(value, baseScope) && (
@@ -176,7 +176,7 @@ export function ScopeTargetSelector({
                 type="button"
                 data-scope-option="reset"
                 onClick={() => pick(baseScope)}
-                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] text-ink-secondary hover:bg-surface-muted transition-colors ${BORDER.focusRing}`}
+                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-meta text-ink-secondary hover:bg-surface-muted transition-colors ${BORDER.focusRing}`}
               >
                 回到默认
               </button>
@@ -186,11 +186,11 @@ export function ScopeTargetSelector({
           <div className="max-h-[min(20rem,55vh)] overflow-y-auto pt-1 space-y-1">
             {baseIsObject && (
               <section aria-label="同类对象">
-                <p className="px-1.5 pt-1 pb-1 text-[12px] font-medium text-ink-muted">
+                <p className="px-1.5 pt-1 pb-1 text-meta font-medium text-ink-muted">
                   同类对象（{liveObjects.length}）
                 </p>
                 {liveObjects.length === 0 ? (
-                  <p className="px-2 py-1 text-[12px] text-ink-muted">暂无可切换的同类对象</p>
+                  <p className="px-2 py-1 text-meta text-ink-muted">暂无可切换的同类对象</p>
                 ) : (
                   <div className="space-y-0.5" role="group" aria-label="同类对象列表">
                     {liveObjects.slice(0, 20).map((obj) => {
@@ -212,7 +212,7 @@ export function ScopeTargetSelector({
                         >
                           <span className="min-w-0 flex-1 truncate">{getObjectTitle(obj)}</span>
                           {isDefault && (
-                            <span className="shrink-0 rounded bg-surface-muted px-1 py-0.5 text-[12px] text-ink-muted">
+                            <span className="shrink-0 rounded bg-surface-muted px-1 py-0.5 text-meta text-ink-muted">
                               默认
                             </span>
                           )}
@@ -226,7 +226,7 @@ export function ScopeTargetSelector({
             )}
 
             <section aria-label="对象类型">
-              <p className="px-1.5 pt-1 pb-1 text-[12px] font-medium text-ink-muted">
+              <p className="px-1.5 pt-1 pb-1 text-meta font-medium text-ink-muted">
                 {baseIsObject ? '切换为其他类型（全部对象）' : '对象类型'}
               </p>
               <div className="space-y-0.5" role="group" aria-label="对象类型列表">
@@ -245,7 +245,7 @@ export function ScopeTargetSelector({
                     >
                       <span className="min-w-0 flex-1 truncate">{getSpecLabel(urn)}</span>
                       {isDefault && (
-                        <span className="shrink-0 rounded bg-surface-muted px-1 py-0.5 text-[12px] text-ink-muted">
+                        <span className="shrink-0 rounded bg-surface-muted px-1 py-0.5 text-meta text-ink-muted">
                           默认
                         </span>
                       )}
@@ -266,7 +266,7 @@ export function ScopeTargetSelector({
               >
                 <span className="min-w-0 flex-1 truncate">
                   <span className="block">全部对象（自由输入）</span>
-                  <span className="block text-[12px] font-normal text-ink-muted">
+                  <span className="block text-meta font-normal text-ink-muted">
                     AI 自主分流，可新建任意类型对象
                   </span>
                 </span>
@@ -275,7 +275,7 @@ export function ScopeTargetSelector({
             </section>
           </div>
 
-          <p className="px-2 pt-1.5 text-[12px] leading-4 text-ink-muted">
+          <p className="px-2 pt-1.5 text-meta leading-4 text-ink-muted">
             默认不切换时只操作当前{baseIsObject ? '对象' : '类型'}；切换后本次输入按所选目标处理。
           </p>
         </div>

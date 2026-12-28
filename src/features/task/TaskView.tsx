@@ -220,13 +220,13 @@ export default function TaskView({
 
   const filterControls = (
     <div className="flex flex-col gap-2">
-      <label className="flex w-full items-center justify-between gap-2 text-xs text-ink-muted">
+      <label className="flex w-full items-center justify-between gap-2 text-meta text-ink-muted">
         权限
         <select
           aria-label="按权限范围筛选任务"
           value={permissionFilter}
           onChange={(e) => setPermissionFilter(e.target.value as TaskPermissionFilter)}
-          className="h-11 sm:h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-xs text-ink focus:border-accent focus:outline-none"
+          className="h-11 sm:h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-meta text-ink focus:border-accent focus:outline-none"
         >
           {TASK_PERMISSION_FILTERS.map((f) => (
             <option key={f.id} value={f.id}>
@@ -262,7 +262,7 @@ export default function TaskView({
                 <button
                   type="button"
                   onClick={onGoCapture}
-                  className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                  className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                 >
                   去记录
                 </button>
@@ -282,7 +282,7 @@ export default function TaskView({
                 setStateFilter('all');
                 setPermissionFilter('all');
               }}
-              className="text-xs font-medium text-accent hover:underline"
+              className="text-meta font-medium text-accent hover:underline"
             >
               查看全部任务
             </button>
@@ -338,7 +338,7 @@ export default function TaskView({
         render: (obj) => {
           const artifacts = taskArtifactsOf(obj);
           return artifacts.length > 0 ? (
-            <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-secondary">
+            <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary">
               {artifacts.length}
             </span>
           ) : (
@@ -351,7 +351,7 @@ export default function TaskView({
         render: (obj) => {
           const logs = taskLogsOf(obj);
           return logs.length > 0 ? (
-            <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-secondary">
+            <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary">
               {logs.length}
             </span>
           ) : (
@@ -362,7 +362,7 @@ export default function TaskView({
       {
         label: '更新时间',
         render: (obj) => (
-          <span className="whitespace-nowrap text-[12px] tabular-nums text-ink-muted">
+          <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
             {formatShortTime(obj.updated_at)}
           </span>
         ),
@@ -385,10 +385,10 @@ export default function TaskView({
               >
                 <span className="flex items-center gap-2">
                   <StatusCell specUrn={obj.spec_urn} status={status} />
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+                  <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
                     {getObjectTitle(obj)}
                   </span>
-                  <span className="shrink-0 text-[12px] tabular-nums text-ink-muted">
+                  <span className="shrink-0 text-meta tabular-nums text-ink-muted">
                     {formatShortTime(obj.updated_at)}
                   </span>
                 </span>

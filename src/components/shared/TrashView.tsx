@@ -107,22 +107,22 @@ export function TrashView({
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6" data-trash-view>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h2 className="text-[20px] font-semibold tracking-tight text-ink sm:text-[20px]">回收站</h2>
-          <p className="text-sm text-ink-secondary">
+          <h2 className="text-display font-semibold tracking-tight text-ink sm:text-display">回收站</h2>
+          <p className="text-title text-ink-secondary">
             删除的对象在这里留 {TRASH_RETENTION_DAYS} 天，期间随时可以恢复；彻底删除不可撤销。
           </p>
         </div>
-        <p className="text-xs text-ink-muted tabular-nums" role="status" aria-live="polite">
+        <p className="text-meta text-ink-muted tabular-nums" role="status" aria-live="polite">
           共 {rows.length} 条 · 可恢复 {rows.filter((row) => !row.expired && !row.mergedInto).length} 条
         </p>
       </div>
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-line bg-surface px-6 py-14 text-center space-y-2">
-          <p className="text-sm font-medium text-ink">回收站是空的</p>
-          <p className="text-xs text-ink-muted">
+          <p className="text-title font-medium text-ink">回收站是空的</p>
+          <p className="text-meta text-ink-muted">
             列表里点删除会立刻把对象移到这里；误删了在 {TRASH_RETENTION_DAYS} 天内回来点「恢复」即可，
-            也可以用 <kbd className="rounded border border-line px-1 font-mono text-[12px]">⌘Z</kbd>
+            也可以用 <kbd className="rounded border border-line px-1 font-mono text-meta">⌘Z</kbd>
             直接撤回刚才那一次删除。
           </p>
         </div>
@@ -145,14 +145,14 @@ export function TrashView({
                     type="button"
                     onClick={() => onOpenObject?.(row.obj.object_id)}
                     disabled={!onOpenObject || row.mergedInto !== null}
-                    className="max-w-full truncate text-left text-sm font-medium text-ink hover:text-accent disabled:opacity-60 disabled:hover:text-ink"
+                    className="max-w-full truncate text-left text-title font-medium text-ink hover:text-accent disabled:opacity-60 disabled:hover:text-ink"
                   >
                     {getObjectTitle(row.obj)}
                   </button>
-                  <p className="font-mono text-[12px] text-ink-muted tabular-nums">
+                  <p className="font-mono text-meta text-ink-muted tabular-nums">
                     {getSpecLabel(row.obj.spec_urn)} · 删除于 {formatFullTime(row.deletedAt)}
                   </p>
-                  <p className="text-[12px] text-ink-muted">
+                  <p className="text-meta text-ink-muted">
                     {row.mergedInto ? (
                       <span className="inline-flex items-center gap-1">
                         <Info className="h-3 w-3" aria-hidden="true" />
@@ -172,7 +172,7 @@ export function TrashView({
                     data-trash-restore={row.obj.object_id}
                     disabled={!restorable || busy}
                     onClick={() => void run(row.obj.object_id, () => onRestore(row.obj))}
-                    className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-[12px] font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-40 disabled:hover:bg-surface"
+                    className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-40 disabled:hover:bg-surface"
                   >
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
                     恢复
@@ -182,7 +182,7 @@ export function TrashView({
                     data-trash-purge={row.obj.object_id}
                     disabled={busy}
                     onClick={() => setConfirmPurgeId(row.obj.object_id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-[12px] text-ink-muted hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-meta text-ink-muted hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden="true" />
                     彻底删除
@@ -208,8 +208,8 @@ export function TrashView({
           <div className="w-full max-w-md space-y-3 rounded-t-xl border border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:rounded-xl sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
-                <h3 className="text-base font-semibold text-ink">彻底删除这个对象？</h3>
-                <p className="text-xs leading-relaxed text-ink-secondary">
+                <h3 className="text-strong font-semibold text-ink">彻底删除这个对象？</h3>
+                <p className="text-meta leading-relaxed text-ink-secondary">
                   「{getObjectTitle(confirmRow.obj)}」将被清空正文与附件并标记为已抹除，此操作不可撤销。
                 </p>
               </div>
@@ -226,7 +226,7 @@ export function TrashView({
               <button
                 type="button"
                 onClick={() => setConfirmPurgeId(null)}
-                className="inline-flex min-h-11 items-center justify-center rounded-md border border-line-strong bg-surface px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-line-strong bg-surface px-4 py-2 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
               >
                 取消
               </button>
@@ -240,7 +240,7 @@ export function TrashView({
                     setConfirmPurgeId(null);
                   })
                 }
-                className="inline-flex min-h-11 items-center justify-center rounded-md bg-red-600 px-4 py-2 text-xs font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-md bg-red-600 px-4 py-2 text-meta font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-50"
               >
                 确认彻底删除
               </button>

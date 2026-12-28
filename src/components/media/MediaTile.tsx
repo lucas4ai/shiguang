@@ -73,7 +73,7 @@ export function MediaTile({ obj, blobsById, onSelect, className = '' }: MediaTil
         ) : (
           <span className="flex h-full w-full flex-col items-center justify-center gap-2 text-ink-muted">
             <MediaKindGlyph kind={kind} className="w-7 h-7 sm:w-8 sm:h-8" />
-            <span className="max-w-[80%] truncate text-[12px] leading-4 px-2">{title}</span>
+            <span className="max-w-[80%] truncate text-meta leading-4 px-2">{title}</span>
           </span>
         )}
       </span>
@@ -83,8 +83,8 @@ export function MediaTile({ obj, blobsById, onSelect, className = '' }: MediaTil
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 hidden translate-y-1 flex-col gap-0.5 bg-gradient-to-t from-black/70 via-black/40 to-transparent px-2.5 pb-2 pt-6 opacity-0 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:flex motion-reduce:transition-none"
       >
-        <span className="truncate text-[12px] font-medium text-white">{title}</span>
-        <span className="flex items-center gap-1.5 text-[12px] text-white/75">
+        <span className="truncate text-meta font-medium text-white">{title}</span>
+        <span className="flex items-center gap-1.5 text-meta text-white/75">
           <span>{kind}</span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">{capturedLabel}</span>
@@ -94,7 +94,7 @@ export function MediaTile({ obj, blobsById, onSelect, className = '' }: MediaTil
       {/* Small-screen always-visible label row. */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-black/55 px-2 py-1 text-[12px] text-white sm:hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-black/55 px-2 py-1 text-meta text-white sm:hidden"
       >
         <span className="truncate">{title}</span>
         <span className="shrink-0 tabular-nums">{capturedLabel}</span>
@@ -102,7 +102,7 @@ export function MediaTile({ obj, blobsById, onSelect, className = '' }: MediaTil
 
       {/* Duration chip for audio/video. */}
       {duration !== null && (
-        <span className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[12px] font-medium text-white tabular-nums">
+        <span className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-meta font-medium text-white tabular-nums">
           {formatMediaDuration(duration)}
         </span>
       )}

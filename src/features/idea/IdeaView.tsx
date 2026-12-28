@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Lightbulb, List as ListIcon, Pin, Plus, Sparkles, Table2 } from 'lucide-react';
+import { Lightbulb, Pin, Plus, Sparkles } from 'lucide-react';
 import {
   SPEC_URNS,
   advanceIdeaMaturity,
@@ -22,17 +22,15 @@ import {
   SortSelect,
   StatusCell,
   TagChips,
-  ViewSwitcher,
   type ObjectTableColumn,
 } from '../../components/shared';
 import { filterByQuery } from '../../components/shared/SearchInput';
-import { DENSITY, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
 import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
 import { formatShortTime } from '../../utils/format';
 import { ideaDisplayTitle } from '../../components/idea/ideaMaturity';
 
-type IdeaViewId = 'list' | 'table';
 type MaturityFilter = 'all' | IdeaMaturity;
 type SortKey = 'updated' | 'created';
 
@@ -74,11 +72,6 @@ export interface IdeaViewProps {
   /** 共享 relations store：详情页关联对象从 relations 读取。 */
   relations?: ObjectRelation[];
 }
-
-const VIEWS: readonly ObjectViewOption<IdeaViewId>[] = [
-  { id: 'list', label: '列表', icon: Table2 },
-  { id: 'table', label: '字段表', icon: ListIcon },
-];
 
 const FILTERS: ReadonlyArray<{ id: MaturityFilter; label: string }> = [
   { id: 'all', label: '全部' },
@@ -129,7 +122,6 @@ export default function IdeaView({
   onOpenObjectById,
   relations = [],
 }: IdeaViewProps) {
-  const { viewId, setViewId, animationKey } = useObjectView<IdeaViewId>(SPEC_URNS.IDEA, VIEWS);
   const [filter, setFilter] = useState<MaturityFilter>(readFilter);
   const [sort, setSort] = useState<SortKey>(readSort);
   const [searchQuery, setSearchQuery] = useState('');
@@ -253,7 +245,7 @@ export default function IdeaView({
       {
         label: '更新时间',
         render: (obj) => (
-          <span className="whitespace-nowrap text-ink-muted tabular-nums text-[12px]">
+          <span className="whitespace-nowrap text-ink-muted tabular-nums text-meta">
             {formatShortTime(obj.updated_at)}
           </span>
         ),
@@ -287,7 +279,7 @@ export default function IdeaView({
                 <button
                   type="button"
                   onClick={onGoCapture}
-                  className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                  className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                 >
                   去记录
                 </button>
@@ -304,7 +296,7 @@ export default function IdeaView({
             <button
               type="button"
               onClick={() => setFilter('all')}
-              className="text-xs font-medium text-accent hover:underline"
+              className="text-meta font-medium text-accent hover:underline"
             >
               查看全部灵感
             </button>
@@ -329,15 +321,15 @@ export default function IdeaView({
             >
               <span className="flex items-center gap-2">
                 <StatusCell specUrn={SPEC_URNS.IDEA} status={normalizeIdeaMaturity(obj.payload.status)} />
-                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+                <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
                   {ideaDisplayTitle(obj)}
                 </span>
-                <span className="shrink-0 text-[12px] tabular-nums text-ink-muted">
+                <span className="shrink-0 text-meta tabular-nums text-ink-muted">
                   {formatShortTime(obj.updated_at)}
                 </span>
               </span>
               {content && (
-                <span className="mt-1 block truncate text-[12px] text-ink-secondary">{content.slice(0, 80)}</span>
+                <span className="mt-1 block truncate text-meta text-ink-secondary">{content.slice(0, 80)}</span>
               )}
               {(ctx || obj.tags.length > 0) && (
                 <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -372,17 +364,6 @@ export default function IdeaView({
         icon={Sparkles}
         title="灵感"
         descriptionTitle="轻量卡片流捕捉一闪而过的念头：火花 → 孵化中 → 可立项，写下来就走，随时推进成熟度。"
-        views={
-          !showDetail ? (
-            <ViewSwitcher
-              views={VIEWS}
-              activeId={viewId}
-              onChange={setViewId}
-              ariaLabel="灵感视图切换"
-              inline
-            />
-          ) : undefined
-        }
         actions={
           onCreate ? (
             <button
@@ -445,7 +426,7 @@ export default function IdeaView({
             name="idea"
           />
           <div
-            key={`${animationKey}::${filter}::${sort}`}
+            key={`${filter}::${sort}`}
             className="sg-object-view-enter min-w-0"
           >
             {renderList()}

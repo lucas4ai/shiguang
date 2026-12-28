@@ -20,3 +20,4 @@ export * from './DebugFeedbackPanel';
 export * from './ShortcutHelp';
 export * from './ContactListRow';
 export * from './ObjectTable';
+export * from './ObjectPageShell';

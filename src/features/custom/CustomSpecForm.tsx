@@ -88,7 +88,7 @@ export function CustomSpecForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label htmlFor="custom-object-name" className="text-xs font-medium text-ink-secondary">
+          <label htmlFor="custom-object-name" className="text-meta font-medium text-ink-secondary">
             对象显示名 *（≤40 字）
           </label>
           <input
@@ -98,11 +98,11 @@ export function CustomSpecForm({
             maxLength={40}
             onChange={(e) => setName(e.target.value)}
             placeholder="例如：书单"
-            className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+            className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-title text-ink focus:border-accent focus:outline-none"
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="custom-object-slug" className="text-xs font-medium text-ink-secondary">
+          <label htmlFor="custom-object-slug" className="text-meta font-medium text-ink-secondary">
             标识 slug（可选）
           </label>
           <input
@@ -111,18 +111,18 @@ export function CustomSpecForm({
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             placeholder="留空自动生成，如 books"
-            className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+            className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none"
           />
         </div>
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-medium text-ink-secondary">字段列表 *（最多 31 个）</p>
+          <p className="text-meta font-medium text-ink-secondary">字段列表 *（最多 31 个）</p>
           <button
             type="button"
             onClick={() => setRows((prev) => [...prev, newRow()])}
-            className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-[12px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+            className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
           >
             <Plus className="w-3 h-3" aria-hidden="true" />
             添加字段
@@ -140,7 +140,7 @@ export function CustomSpecForm({
                 onChange={(e) => updateRow(row.id, { name: e.target.value })}
                 placeholder={`字段名 #${index + 1}（如 author）`}
                 aria-label={`字段 ${index + 1} 字段名`}
-                className="rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-meta text-ink focus:border-accent focus:outline-none"
               />
               <input
                 type="text"
@@ -148,7 +148,7 @@ export function CustomSpecForm({
                 onChange={(e) => updateRow(row.id, { label: e.target.value })}
                 placeholder="标签（如 作者）"
                 aria-label={`字段 ${index + 1} 标签`}
-                className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
               />
               <select
                 value={row.type}
@@ -156,7 +156,7 @@ export function CustomSpecForm({
                   updateRow(row.id, { type: e.target.value as CustomFieldType })
                 }
                 aria-label={`字段 ${index + 1} 类型`}
-                className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
               >
                 {CUSTOM_FIELD_TYPES.map((type) => (
                   <option key={type} value={type}>
@@ -171,7 +171,7 @@ export function CustomSpecForm({
                 disabled={row.type !== 'enum'}
                 placeholder={row.type === 'enum' ? '选项，逗号分隔：想读,在读,已读' : '仅枚举类型需要选项'}
                 aria-label={`字段 ${index + 1} 枚举选项`}
-                className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-45"
+                className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-45"
               />
               <button
                 type="button"
@@ -192,13 +192,13 @@ export function CustomSpecForm({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
+          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-meta font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
           {saving ? '创建中…' : submitLabel}
         </button>
-        {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}
-        {feedback && <span className="text-xs text-accent">{feedback}</span>}
+        {error && <span className="text-meta text-red-600 dark:text-red-400">{error}</span>}
+        {feedback && <span className="text-meta text-accent">{feedback}</span>}
       </div>
     </form>
   );

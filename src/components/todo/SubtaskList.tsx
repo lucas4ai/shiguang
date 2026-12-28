@@ -95,7 +95,7 @@ function SubtaskNodeRow({
                 setEditing(false);
               }
             }}
-            className="min-w-0 flex-1 rounded border border-accent/60 bg-surface px-1.5 py-0.5 text-[13px] leading-5 text-ink focus:outline-none"
+            className="min-w-0 flex-1 rounded border border-accent/60 bg-surface px-1.5 py-0.5 text-body leading-5 text-ink focus:outline-none"
           />
         ) : (
           <button
@@ -111,7 +111,7 @@ function SubtaskNodeRow({
                 onToggle(node.id);
               }
             }}
-            className={`min-w-0 flex-1 truncate rounded text-left text-[13px] leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+            className={`min-w-0 flex-1 truncate rounded text-left text-body leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
               node.done ? 'text-ink-muted line-through' : 'text-ink-secondary'
             }`}
           >
@@ -119,10 +119,10 @@ function SubtaskNodeRow({
           </button>
         )}
         {dueText && (
-          <span className="shrink-0 text-[12px] leading-4 tabular-nums text-ink-muted">{dueText}</span>
+          <span className="shrink-0 text-meta leading-4 tabular-nums text-ink-muted">{dueText}</span>
         )}
         <span
-          className={`shrink-0 text-[12px] leading-4 tabular-nums ${
+          className={`shrink-0 text-meta leading-4 tabular-nums ${
             node.done ? 'text-status-success' : 'text-ink-muted'
           }`}
         >
@@ -159,7 +159,7 @@ export function SubtaskList({ subtasks, onToggle, onRename, size = 'compact' }: 
   return (
     <div className="space-y-0.5" data-subtask-tree aria-label="子任务列表">
       {maxDepth > MAX_SUBTASK_DEPTH && (
-        <p className="px-1 text-[12px] leading-4 text-ink-muted">
+        <p className="px-1 text-meta leading-4 text-ink-muted">
           子任务层级较深，缩进最多展示 {MAX_SUBTASK_DEPTH} 层（更深层级仍可勾选与编辑）。
         </p>
       )}

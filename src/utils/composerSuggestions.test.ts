@@ -34,6 +34,8 @@ function assertChips(list: ComposerSuggestion[], min = 2, max = 4) {
     assert.ok(item.label.trim().length > 0, 'label 不能为空');
     assert.ok(item.label.length <= 8, `chip 文案应 ≤8 字：${item.label}`);
     assert.ok(item.template.trim().length > 0, 'template 不能为空');
+    assert.ok(item.sentence.trim().length > 0, 'sentence 不能为空');
+    assert.ok(item.icon.trim().length > 0, 'icon 不能为空');
   }
 }
 

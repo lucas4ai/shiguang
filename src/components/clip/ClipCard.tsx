@@ -47,7 +47,7 @@ export function ClipCard({ obj, onSelect, className = '' }: ClipCardProps) {
           {/* ADR-010 存档徽标 */}
           <span
             title={archived ? '已保存离线正文快照' : '仅存链接，无离线快照'}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] leading-4 ${
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-meta leading-4 ${
               archived
                 ? 'border-status-success/40 bg-status-success/10 text-status-success'
                 : 'border-line bg-surface-muted text-ink-muted'
@@ -67,7 +67,7 @@ export function ClipCard({ obj, onSelect, className = '' }: ClipCardProps) {
       </div>
 
       <h3
-        className="mt-1.5 line-clamp-2 min-w-0 text-[14px] leading-6 font-medium text-ink"
+        className="mt-1.5 line-clamp-2 min-w-0 text-title leading-6 font-medium text-ink"
         title={title || '未命名剪藏'}
       >
         {title || '未命名剪藏'}

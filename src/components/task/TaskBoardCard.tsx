@@ -58,7 +58,7 @@ export function TaskBoardCard({ obj, onSelect }: TaskBoardCardProps) {
       </h4>
 
       {content && (
-        <p className="text-[12px] leading-[1.6] text-ink-secondary line-clamp-2" title={content}>
+        <p className="text-meta leading-[1.6] text-ink-secondary line-clamp-2" title={content}>
           {content}
         </p>
       )}

@@ -17,15 +17,100 @@ export interface ComposerSuggestionScope {
   objectId?: string;
 }
 
+export type ComposerSuggestionIcon =
+  | 'todo'
+  | 'note'
+  | 'media'
+  | 'idea'
+  | 'task'
+  | 'clip'
+  | 'bill'
+  | 'event'
+  | 'contact'
+  | 'reminder'
+  | 'deadline'
+  | 'subtask'
+  | 'archive'
+  | 'convert'
+  | 'check'
+  | 'restore';
+
 export interface ComposerSuggestion {
-  /** chip 短文案（≤8 字）。 */
+  /** 短标签（≤8 字，供兼容与 aria 使用）。 */
   label: string;
   /** 点击后写入输入框的指令模板。 */
   template: string;
+  /** 完整可读建议句（推荐卡主文案，不是抽象短语）。 */
+  sentence: string;
+  /** 专属对象/动作 icon（推荐卡左侧图标）。 */
+  icon: ComposerSuggestionIcon;
+}
+
+/** 推荐卡主文案 + 图标：按 label 统一映射，补齐所有作用域。 */
+const SUGGESTION_META: Record<string, { icon: ComposerSuggestionIcon; sentence: string }> = {
+  记一笔账单: { icon: 'bill', sentence: '记一笔账单：把这笔支出记下来' },
+  明天提醒我: { icon: 'reminder', sentence: '明天提醒我：给重要的事设个提醒' },
+  新建日程: { icon: 'event', sentence: '新建日程：明天下午 3 点开会' },
+  整理成笔记: { icon: 'note', sentence: '整理成笔记：把这段想法整理成笔记' },
+  新建待办: { icon: 'todo', sentence: '新建待办：整理本周要完成的事项' },
+  加子任务: { icon: 'subtask', sentence: '加子任务：把这件事拆成更小的步骤' },
+  改截止日: { icon: 'deadline', sentence: '改截止日：把这批待办改到明天' },
+  新建账单: { icon: 'bill', sentence: '新建账单：记录一笔固定订阅支出' },
+  标记已付: { icon: 'bill', sentence: '标记已付：把这笔账单标为已支付' },
+  到期提醒: { icon: 'reminder', sentence: '到期提醒：在扣款前提醒我续费' },
+  加参与者: { icon: 'contact', sentence: '加参与者：把联系人加入这场日程' },
+  设提醒: { icon: 'reminder', sentence: '设提醒：在开始前提醒我' },
+  新建联系人: { icon: 'contact', sentence: '新建联系人：记下姓名、电话与关系' },
+  记生日: { icon: 'contact', sentence: '记生日：把对方的生日存进档案' },
+  记电话: { icon: 'contact', sentence: '记电话：记下对方的联系电话' },
+  新建笔记: { icon: 'note', sentence: '新建笔记：记录一段完整的想法' },
+  加摘要: { icon: 'note', sentence: '加摘要：给这篇笔记补一句摘要' },
+  追加备注: { icon: 'note', sentence: '追加备注：补充一条说明或进展' },
+  记录灵感: { icon: 'idea', sentence: '记录灵感：抓住一闪而过的念头' },
+  推进成熟度: { icon: 'idea', sentence: '推进成熟度：把灵感往可落地推进一步' },
+  新建任务: { icon: 'task', sentence: '新建任务：把这件事交给助理执行' },
+  设为进行中: { icon: 'task', sentence: '设为进行中：开始推进这条任务' },
+  剪藏链接: { icon: 'clip', sentence: '剪藏链接：把这篇好文章收藏起来' },
+  加摘录: { icon: 'clip', sentence: '加摘录：把值得回看的句子存进来' },
+  新建视觉: { icon: 'media', sentence: '新建视觉：记下照片或白板里的内容' },
+  '记 OCR': { icon: 'media', sentence: '记 OCR：把图片里的文字提取出来' },
+  标记已回看: { icon: 'check', sentence: '标记已回看：这条内容已经看过' },
+  新增记录: { icon: 'note', sentence: '新增记录：给这个对象添加一条内容' },
+  改金额: { icon: 'bill', sentence: '改金额：把这笔账单的金额更正' },
+  取消订阅: { icon: 'archive', sentence: '取消订阅：停掉这项自动续费' },
+  重新打开: { icon: 'restore', sentence: '重新打开：把这条待办恢复为未开始' },
+  标记完成: { icon: 'check', sentence: '标记完成：把这件事标为已完成' },
+  转成待办: { icon: 'convert', sentence: '转成待办：把这条内容变成可执行事项' },
+  转成灵感: { icon: 'convert', sentence: '转成灵感：把它收进灵感库继续孵化' },
+  转成笔记: { icon: 'convert', sentence: '转成笔记：把它整理成一篇完整笔记' },
+  追加想法: { icon: 'idea', sentence: '追加想法：给这条灵感补一段新思考' },
+  孵化笔记: { icon: 'convert', sentence: '孵化笔记：把灵感展开成一篇笔记' },
+  追加日志: { icon: 'task', sentence: '追加日志：记录一条执行进展' },
+  授权执行: { icon: 'check', sentence: '授权执行：允许助理继续执行这条任务' },
+  取消回看: { icon: 'restore', sentence: '取消回看：把它重新标为未回看' },
+  追加描述: { icon: 'media', sentence: '追加描述：给这份视觉素材补充说明' },
+  标记已完成: { icon: 'check', sentence: '标记已完成：这场日程已经结束' },
+  标记进行中: { icon: 'event', sentence: '标记进行中：这场日程正在进行' },
+  取消日程: { icon: 'archive', sentence: '取消日程：这场安排不去了' },
+  恢复已安排: { icon: 'restore', sentence: '恢复已安排：把日程重新排回待办' },
+  归档: { icon: 'archive', sentence: '归档：把这位联系人收起保存' },
+  恢复活跃: { icon: 'restore', sentence: '恢复活跃：把联系人重新放回活跃列表' },
+};
+
+function enrich(list: ReadonlyArray<{ label: string; template: string }>): ComposerSuggestion[] {
+  return list.map((item) => {
+    const meta = SUGGESTION_META[item.label];
+    return {
+      label: item.label,
+      template: item.template,
+      sentence: meta?.sentence ?? item.label,
+      icon: meta?.icon ?? 'note',
+    };
+  });
 }
 
 /** Home / 自由输入：不限类型的常见入口。 */
-const HOME_SUGGESTIONS: readonly ComposerSuggestion[] = [
+const HOME_SUGGESTIONS: ReadonlyArray<{ label: string; template: string }> = [
   { label: '记一笔账单', template: '记一笔账单：' },
   { label: '明天提醒我', template: '明天提醒我：' },
   { label: '新建日程', template: '新建日程：' },
@@ -33,7 +118,7 @@ const HOME_SUGGESTIONS: readonly ComposerSuggestion[] = [
 ];
 
 /** 类型页：按 spec 差异化的快捷入口。 */
-function typeSuggestions(urn: string): ComposerSuggestion[] {
+function typeSuggestions(urn: string): ReadonlyArray<{ label: string; template: string }> {
   switch (urn) {
     case SPEC_URNS.TODO:
       return [
@@ -95,7 +180,7 @@ function typeSuggestions(urn: string): ComposerSuggestion[] {
 function objectSuggestions(
   urn: string,
   target: ShiguangObject | null | undefined
-): ComposerSuggestion[] {
+): ReadonlyArray<{ label: string; template: string }> {
   const status = typeof target?.payload?.status === 'string' ? target.payload.status : '';
   switch (urn) {
     case SPEC_URNS.BILL: {
@@ -201,10 +286,10 @@ export function getComposerSuggestions(
   target?: ShiguangObject | null
 ): ComposerSuggestion[] {
   if (scope.kind === 'search') return [];
-  if (scope.kind === 'home') return [...HOME_SUGGESTIONS];
+  if (scope.kind === 'home') return enrich(HOME_SUGGESTIONS);
   const urn = specUrn || scope.specUrn || target?.spec_urn || '';
-  if (scope.kind === 'object') return objectSuggestions(urn, target);
-  return typeSuggestions(urn);
+  if (scope.kind === 'object') return enrich(objectSuggestions(urn, target));
+  return enrich(typeSuggestions(urn));
 }
 
 /**

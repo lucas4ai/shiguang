@@ -246,8 +246,8 @@ export function PreferenceLearningPanel({
       className="rounded-lg border border-line bg-surface p-5 space-y-4"
     >
       <div className="space-y-1">
-        <h3 className="text-base font-semibold text-ink">偏好学习（从反馈提炼）</h3>
-        <p className="text-xs text-ink-muted leading-relaxed max-w-2xl">
+        <h3 className="text-strong font-semibold text-ink">偏好学习（从反馈提炼）</h3>
+        <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
           从「AI 调试日志」里你写过的 👎 / 🤔 反馈归纳可复用偏好，<strong className="text-ink">必须你逐条采纳</strong>
           才会注入提示词。偏好只影响提示词（更懂你的习惯），
           <strong className="text-ink">不会自动改任何对象</strong>，每条都可随时关掉或删除。
@@ -260,7 +260,7 @@ export function PreferenceLearningPanel({
           data-preference-distill
           onClick={() => void runDistill()}
           disabled={busy !== 'idle' || distillable === 0}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
         >
           {busy === 'distilling' ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -274,7 +274,7 @@ export function PreferenceLearningPanel({
           data-preference-cluster-offline
           onClick={runOffline}
           disabled={busy !== 'idle' || distillable === 0}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors disabled:opacity-50"
           title="不调用模型，按关键词场景聚类，直接沿用你的原话作为候选"
         >
           离线聚类
@@ -286,12 +286,12 @@ export function PreferenceLearningPanel({
             setAdding((prev) => !prev);
             setEditingId(null);
           }}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
           手写一条
         </button>
-        <span className="ml-auto text-[12px] text-ink-muted tabular-nums">
+        <span className="ml-auto text-meta text-ink-muted tabular-nums">
           共 {stats.total} 条 · 已启用 {stats.enabled} · 未启用 {stats.disabled} · 依据{' '}
           {stats.evidenceLogs} 条反馈
         </span>
@@ -302,7 +302,7 @@ export function PreferenceLearningPanel({
           data-preference-notice
           role="status"
           aria-live="polite"
-          className="rounded-md bg-accent-soft px-3.5 py-2 text-xs text-accent"
+          className="rounded-md bg-accent-soft px-3.5 py-2 text-meta text-accent"
         >
           {notice}
         </p>
@@ -311,7 +311,7 @@ export function PreferenceLearningPanel({
         <p
           data-preference-error
           role="alert"
-          className="rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+          className="rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2 text-meta text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
         >
           {error}
         </p>
@@ -322,7 +322,7 @@ export function PreferenceLearningPanel({
         <p
           role="status"
           data-preference-undo
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-strong bg-surface-muted px-3.5 py-2 text-xs text-ink-secondary"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-strong bg-surface-muted px-3.5 py-2 text-meta text-ink-secondary"
         >
           <span className="min-w-0 truncate">已删除偏好「{undo.pref.text}」</span>
           <span className="flex shrink-0 items-center gap-2">
@@ -355,7 +355,7 @@ export function PreferenceLearningPanel({
             <select
               value={newKind}
               onChange={(e) => setNewKind(e.target.value as keyof typeof ASSISTED_PREFERENCE_KIND_LABELS)}
-              className="rounded-md border border-line-strong bg-surface px-2 py-1 text-xs text-ink"
+              className="rounded-md border border-line-strong bg-surface px-2 py-1 text-meta text-ink"
             >
               {KIND_ORDER.map((kind) => (
                 <option key={kind} value={kind}>
@@ -369,26 +369,26 @@ export function PreferenceLearningPanel({
               maxLength={ASSISTED_PREFERENCE_LIMITS.text}
               onChange={(e) => setNewText(e.target.value)}
               placeholder="一句话偏好，例如「笔记标题不要自动加日期前缀」"
-              className="min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-2 py-1 text-xs text-ink"
+              className="min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-2 py-1 text-meta text-ink"
             />
             <button
               type="button"
               data-preference-add-confirm
               onClick={() => void addManual()}
               disabled={busy !== 'idle' || !newText.trim()}
-              className="rounded bg-accent px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50 dark:text-slate-950"
+              className="rounded bg-accent px-2.5 py-1 text-meta font-medium text-white disabled:opacity-50 dark:text-slate-950"
             >
               添加并启用
             </button>
             <button
               type="button"
               onClick={() => setAdding(false)}
-              className="text-xs text-ink-muted hover:text-ink"
+              className="text-meta text-ink-muted hover:text-ink"
             >
               取消
             </button>
           </div>
-          <p className="text-[12px] text-ink-muted">
+          <p className="text-meta text-ink-muted">
             手写偏好没有反馈依据，置信度记为低；你随时可以关掉或删除。
           </p>
         </div>
@@ -400,10 +400,10 @@ export function PreferenceLearningPanel({
           className="space-y-2 rounded-md border border-line bg-canvas p-3"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-medium text-ink">
+            <p className="text-meta font-medium text-ink">
               候选偏好（{candidates.length}）· {source === 'model' ? '模型提炼' : '离线聚类'}
             </p>
-            <span className="rounded border border-line-strong px-1.5 py-0.5 text-[12px] text-ink-muted">
+            <span className="rounded border border-line-strong px-1.5 py-0.5 text-meta text-ink-muted">
               默认全部不启用
             </span>
             <div className="ml-auto flex items-center gap-2">
@@ -412,7 +412,7 @@ export function PreferenceLearningPanel({
                 onClick={() =>
                   setCandidates((prev) => (prev ?? []).map((row) => ({ ...row, adopt: true })))
                 }
-                className="text-[12px] text-ink-muted hover:text-ink"
+                className="text-meta text-ink-muted hover:text-ink"
               >
                 全选
               </button>
@@ -421,7 +421,7 @@ export function PreferenceLearningPanel({
                 onClick={() =>
                   setCandidates((prev) => (prev ?? []).map((row) => ({ ...row, adopt: false })))
                 }
-                className="text-[12px] text-ink-muted hover:text-ink"
+                className="text-meta text-ink-muted hover:text-ink"
               >
                 全不选
               </button>
@@ -430,7 +430,7 @@ export function PreferenceLearningPanel({
                 data-preference-adopt
                 onClick={() => void adoptSelected()}
                 disabled={busy !== 'idle'}
-                className="rounded bg-accent px-2.5 py-1 text-[12px] font-medium text-white disabled:opacity-50 dark:text-slate-950"
+                className="rounded bg-accent px-2.5 py-1 text-meta font-medium text-white disabled:opacity-50 dark:text-slate-950"
               >
                 采纳选中
               </button>
@@ -440,14 +440,14 @@ export function PreferenceLearningPanel({
                   setCandidates(null);
                   setNotice(null);
                 }}
-                className="text-[12px] text-ink-muted hover:text-ink"
+                className="text-meta text-ink-muted hover:text-ink"
               >
                 放弃
               </button>
             </div>
           </div>
           {candidates.length === 0 ? (
-            <p className="text-[12px] text-ink-muted">没有候选条目。</p>
+            <p className="text-meta text-ink-muted">没有候选条目。</p>
           ) : (
             <ul className="divide-y divide-line rounded-md border border-line bg-surface">
               {candidates.map((row, index) => (
@@ -466,8 +466,8 @@ export function PreferenceLearningPanel({
                     aria-label={`采纳候选：${row.candidate.text}`}
                   />
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="break-words text-xs text-ink">{row.candidate.text}</p>
-                    <p className="text-[12px] text-ink-muted tabular-nums">
+                    <p className="break-words text-meta text-ink">{row.candidate.text}</p>
+                    <p className="text-meta text-ink-muted tabular-nums">
                       {ASSISTED_PREFERENCE_KIND_LABELS[row.candidate.kind]} · 依据{' '}
                       {row.candidate.evidence_log_ids.length} 条反馈
                       {row.candidate.evidence_log_ids.length <= 2
@@ -483,7 +483,7 @@ export function PreferenceLearningPanel({
       )}
 
       {preferences.length === 0 ? (
-        <p className="text-xs text-ink-muted">
+        <p className="text-meta text-ink-muted">
           还没有偏好。先去「AI 调试日志」给几条不对的结果写 👎 / 🤔 说明，再回来提炼。
         </p>
       ) : (
@@ -512,21 +512,21 @@ export function PreferenceLearningPanel({
                           value={draftText}
                           maxLength={ASSISTED_PREFERENCE_LIMITS.text}
                           onChange={(e) => setDraftText(e.target.value)}
-                          className="min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-2 py-1 text-xs text-ink"
+                          className="min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-2 py-1 text-meta text-ink"
                         />
                         <button
                           type="button"
                           data-preference-save-text={pref.id}
                           onClick={() => void saveText(pref)}
                           disabled={busy !== 'idle'}
-                          className="rounded bg-accent px-2 py-1 text-[12px] font-medium text-white disabled:opacity-50 dark:text-slate-950"
+                          className="rounded bg-accent px-2 py-1 text-meta font-medium text-white disabled:opacity-50 dark:text-slate-950"
                         >
                           保存
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="text-[12px] text-ink-muted hover:text-ink"
+                          className="text-meta text-ink-muted hover:text-ink"
                         >
                           取消
                         </button>
@@ -543,7 +543,7 @@ export function PreferenceLearningPanel({
                         title="点击编辑偏好文本"
                       >
                         <p
-                          className={`break-words text-xs ${
+                          className={`break-words text-meta ${
                             pref.enabled ? 'text-ink' : 'text-ink-muted line-through'
                           }`}
                         >
@@ -551,7 +551,7 @@ export function PreferenceLearningPanel({
                         </p>
                       </button>
                     )}
-                    <p className="text-[12px] text-ink-muted tabular-nums">
+                    <p className="text-meta text-ink-muted tabular-nums">
                       {ASSISTED_PREFERENCE_KIND_LABELS[pref.kind]} · 置信度{' '}
                       {confidenceLabel(pref.confidence)} · 依据 {pref.evidence_log_ids.length} 条反馈 ·{' '}
                       {pref.enabled ? '已注入提示词' : '未启用'} · 更新 {formatFullTime(pref.updated_at)}
@@ -563,7 +563,7 @@ export function PreferenceLearningPanel({
                       data-preference-evidence={pref.id}
                       onClick={() => setExpandedEvidenceId(evidenceOpen ? null : pref.id)}
                       disabled={pref.evidence_log_ids.length === 0}
-                      className="inline-flex items-center gap-1 rounded border border-line-strong px-1.5 py-0.5 text-[12px] text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded border border-line-strong px-1.5 py-0.5 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors disabled:opacity-40"
                     >
                       {evidenceOpen ? (
                         <ChevronDown className="w-3 h-3" />
@@ -586,13 +586,13 @@ export function PreferenceLearningPanel({
                 </div>
                 {evidenceOpen && (
                   <div className="mt-2 space-y-1 rounded-md border border-line bg-canvas p-2">
-                    <p className="text-[12px] font-medium text-ink-muted">依据哪几条反馈</p>
+                    <p className="text-meta font-medium text-ink-muted">依据哪几条反馈</p>
                     {evidence.length === 0 ? (
-                      <p className="text-[12px] text-ink-muted">这条偏好在日志里没有对应记录。</p>
+                      <p className="text-meta text-ink-muted">这条偏好在日志里没有对应记录。</p>
                     ) : (
                       <ul className="space-y-1">
                         {evidence.map((item) => (
-                          <li key={item.logId} className="text-[12px] text-ink-secondary">
+                          <li key={item.logId} className="text-meta text-ink-secondary">
                             <button
                               type="button"
                               onClick={() => onOpenDebugLog?.(item.logId)}
@@ -600,7 +600,7 @@ export function PreferenceLearningPanel({
                               title={item.logId}
                             >
                               <span className="break-words">{item.note ?? item.summary}</span>
-                              <span className="ml-1 text-[12px] text-ink-muted tabular-nums">
+                              <span className="ml-1 text-meta text-ink-muted tabular-nums">
                                 {item.createdAt ? formatFullTime(item.createdAt) : ''}
                               </span>
                             </button>
@@ -616,7 +616,7 @@ export function PreferenceLearningPanel({
         </ul>
       )}
 
-      <p className="text-[12px] text-ink-muted leading-relaxed">
+      <p className="text-meta text-ink-muted leading-relaxed">
         偏好块上限 {ASSISTED_PREFERENCE_LIMITS.promptBlock} 字：启用条目过多时按置信度降序截断，
         只有实际进入提示词的条目会写进调试日志的 <code className="font-mono">context.preference_ids</code>。
         偏好只注入每轮上下文，不写进服务端全局提示词（避免跨会话污染）。

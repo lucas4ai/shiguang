@@ -62,7 +62,7 @@ export function SectionGroup({
           {Icon && <Icon className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />}
           <span className={DESIGN_TYPE_SCALE.groupHeader}>{title}</span>
           {typeof count === 'number' && (
-            <span className="text-[12px] leading-4 tabular-nums text-ink-muted">{count}</span>
+            <span className="text-meta leading-4 tabular-nums text-ink-muted">{count}</span>
           )}
         </button>
         {rightSlot && <div className="flex items-center gap-2 shrink-0">{rightSlot}</div>}

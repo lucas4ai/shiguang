@@ -61,8 +61,8 @@ const TAB_ITEMS: Array<{ id: MetaTab; label: string }> = [
 function MetaRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[84px_1fr] items-baseline gap-2 py-1">
-      <dt className="text-[12px] text-ink-muted">{label}</dt>
-      <dd className="min-w-0 font-mono text-[12px] leading-relaxed text-ink-secondary break-all">
+      <dt className="text-meta text-ink-muted">{label}</dt>
+      <dd className="min-w-0 font-mono text-meta leading-relaxed text-ink-secondary break-all">
         {children}
       </dd>
     </div>
@@ -81,10 +81,10 @@ function Section({
   return (
     <section className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+        <h4 className="text-meta font-semibold uppercase tracking-wide text-ink-muted">
           {title}
         </h4>
-        {hint && <span className="text-[12px] text-ink-muted tabular-nums">{hint}</span>}
+        {hint && <span className="text-meta text-ink-muted tabular-nums">{hint}</span>}
       </div>
       {children}
     </section>
@@ -167,7 +167,7 @@ export function ObjectMetaPanel({
     >
       <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-3 shrink-0">
         <div className="min-w-0 space-y-1">
-          <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+          <p className="flex items-center gap-1.5 text-meta font-semibold uppercase tracking-wide text-ink-muted">
             <Database className="w-3 h-3" />
             元数据档案
             <span className="font-normal normal-case tracking-normal">
@@ -175,7 +175,7 @@ export function ObjectMetaPanel({
             </span>
           </p>
           <div className="flex items-center gap-1.5">
-            <p className="truncate font-mono text-[12px] text-ink-secondary">{obj.object_id}</p>
+            <p className="truncate font-mono text-meta text-ink-secondary">{obj.object_id}</p>
             <button
               type="button"
               onClick={handleCopyId}
@@ -219,7 +219,7 @@ export function ObjectMetaPanel({
         </div>
       </div>
 
-      <div className="flex items-center gap-4 border-b border-line px-4 text-xs shrink-0">
+      <div className="flex items-center gap-4 border-b border-line px-4 text-meta shrink-0">
         {TAB_ITEMS.map((item) => (
           <button
             key={item.id}
@@ -255,7 +255,7 @@ export function ObjectMetaPanel({
             )}
 
             {!spec && (
-              <p className="rounded-md border border-dashed border-line-strong bg-surface-muted p-2.5 text-[12px] leading-relaxed text-ink-secondary">
+              <p className="rounded-md border border-dashed border-line-strong bg-surface-muted p-2.5 text-meta leading-relaxed text-ink-secondary">
                 未注册的扩展协议，字段按 Protobuf 规则原样保留。
               </p>
             )}
@@ -295,7 +295,7 @@ export function ObjectMetaPanel({
 
             <Section title="字段锁" hint={`${lockEntries.length} 个`}>
               {lockEntries.length === 0 ? (
-                <p className="text-[12px] text-ink-muted">
+                <p className="text-meta text-ink-muted">
                   暂无人工锁。人工编辑某个字段后会自动加锁，AI 重解析不再覆盖它。
                 </p>
               ) : (
@@ -303,13 +303,13 @@ export function ObjectMetaPanel({
                   {lockEntries.map(([path, lock]) => (
                     <li key={path} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
                       <div className="min-w-0">
-                        <p className="truncate font-mono text-[12px] text-ink">{path}</p>
-                        <p className="truncate font-mono text-[12px] text-ink-muted">{lock.hlc}</p>
+                        <p className="truncate font-mono text-meta text-ink">{path}</p>
+                        <p className="truncate font-mono text-meta text-ink-muted">{lock.hlc}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => onToggleFieldLock(obj, path)}
-                        className="inline-flex shrink-0 items-center gap-1 text-[12px] text-ink-muted hover:text-accent transition-colors"
+                        className="inline-flex shrink-0 items-center gap-1 text-meta text-ink-muted hover:text-accent transition-colors"
                       >
                         <Unlock className="w-3 h-3" />
                         解锁
@@ -324,7 +324,7 @@ export function ObjectMetaPanel({
               title="payload 原文"
               hint={unknownKeys.length > 0 ? `${unknownKeys.length} 个未知字段` : undefined}
             >
-              <pre className="max-h-[420px] overflow-auto rounded-md border border-line bg-canvas p-3 font-mono text-[12px] leading-relaxed text-ink-secondary">
+              <pre className="max-h-[420px] overflow-auto rounded-md border border-line bg-canvas p-3 font-mono text-meta leading-relaxed text-ink-secondary">
                 {JSON.stringify(obj.payload, null, 2)}
               </pre>
             </Section>
@@ -335,7 +335,7 @@ export function ObjectMetaPanel({
                   {unknownKeys.map((key) => (
                     <span
                       key={key}
-                      className="rounded border border-line px-1.5 py-0.5 font-mono text-[12px] text-ink-secondary"
+                      className="rounded border border-line px-1.5 py-0.5 font-mono text-meta text-ink-secondary"
                     >
                       {key}
                     </span>
@@ -350,20 +350,20 @@ export function ObjectMetaPanel({
           <>
             <Section title="不可变原始输入" hint={`${linkedRaws.length} 条`}>
               {linkedRaws.length === 0 ? (
-                <p className="text-[12px] text-ink-muted">暂无关联原始输入（手工创建的对象）。</p>
+                <p className="text-meta text-ink-muted">暂无关联原始输入（手工创建的对象）。</p>
               ) : (
                 <div className="space-y-2">
                   {linkedRaws.map((raw) => (
                     <div key={raw.raw_id} className="rounded-md border border-line bg-canvas p-2.5 space-y-1">
-                      <p className="font-mono text-[12px] text-ink-muted tabular-nums">
+                      <p className="font-mono text-meta text-ink-muted tabular-nums">
                         {raw.raw_id} · {MODALITY_LABELS[raw.modality] ?? raw.modality} ·{' '}
                         {formatFullTime(raw.captured_at)}
                       </p>
-                      <p className="text-xs leading-relaxed text-ink whitespace-pre-wrap break-words">
+                      <p className="text-meta leading-relaxed text-ink whitespace-pre-wrap break-words">
                         {raw.content_text || '（纯多媒体附件输入）'}
                       </p>
                       {raw.blob_ids.length > 0 && (
-                        <p className="font-mono text-[12px] text-ink-muted truncate">
+                        <p className="font-mono text-meta text-ink-muted truncate">
                           {raw.blob_ids.join(', ')}
                         </p>
                       )}
@@ -372,7 +372,7 @@ export function ObjectMetaPanel({
                   <button
                     type="button"
                     onClick={() => onReparseRaw(linkedRaws[0])}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-2.5 py-1.5 text-[12px] font-medium text-ink hover:bg-surface-muted transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-2.5 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
                   >
                     <RefreshCw className="w-3 h-3" />
                     重新解析原始输入
@@ -383,11 +383,11 @@ export function ObjectMetaPanel({
 
             <Section title="AI 处理流水线" hint={`${linkedRuns.length} 条`}>
               {linkedRuns.length === 0 ? (
-                <p className="text-[12px] text-ink-muted">尚无处理记录。</p>
+                <p className="text-meta text-ink-muted">尚无处理记录。</p>
               ) : (
                 <ul className="divide-y divide-line rounded-md border border-line">
                   {linkedRuns.map((run) => (
-                    <li key={run.run_id} className="space-y-1 px-2.5 py-1.5 text-[12px]">
+                    <li key={run.run_id} className="space-y-1 px-2.5 py-1.5 text-meta">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-ink">
                           {run.provider} · {run.model_name}
@@ -396,7 +396,7 @@ export function ObjectMetaPanel({
                           {RUN_STATUS_LABELS[run.status] ?? run.status}
                         </span>
                       </div>
-                      <p className="truncate font-mono text-[12px] text-ink-muted">
+                      <p className="truncate font-mono text-meta text-ink-muted">
                         幂等键：{run.idempotency_key}
                       </p>
                       {run.error_message && (
@@ -410,11 +410,11 @@ export function ObjectMetaPanel({
 
             <Section title="引用关系" hint={`引用了 ${outgoingRefs.length} · 被引用 ${incomingRefs.length}`}>
               {outgoingRefs.length === 0 && incomingRefs.length === 0 ? (
-                <p className="text-[12px] text-ink-muted">暂无 @ 或 [[双链]] 引用。</p>
+                <p className="text-meta text-ink-muted">暂无 @ 或 [[双链]] 引用。</p>
               ) : (
                 <ul className="space-y-1.5">
                   {outgoingRefs.map((rel, idx) => (
-                    <li key={`out-${idx}`} className="flex items-center gap-1.5 text-[12px] text-ink-secondary">
+                    <li key={`out-${idx}`} className="flex items-center gap-1.5 text-meta text-ink-secondary">
                       <span className="shrink-0 text-ink-muted">引用了</span>
                       <button
                         type="button"
@@ -426,7 +426,7 @@ export function ObjectMetaPanel({
                     </li>
                   ))}
                   {incomingRefs.map((rel, idx) => (
-                    <li key={`in-${idx}`} className="flex items-center gap-1.5 text-[12px] text-ink-secondary">
+                    <li key={`in-${idx}`} className="flex items-center gap-1.5 text-meta text-ink-secondary">
                       <span className="shrink-0 text-ink-muted">被引用</span>
                       <button
                         type="button"
@@ -443,7 +443,7 @@ export function ObjectMetaPanel({
 
             <Section title="关系图" hint={`${linkedRelations.length} 条`}>
               {linkedRelations.length === 0 ? (
-                <p className="text-[12px] text-ink-muted">暂无关系。</p>
+                <p className="text-meta text-ink-muted">暂无关系。</p>
               ) : (
                 <ul className="space-y-1">
                   {linkedRelations.map((rel, idx) => {
@@ -452,7 +452,7 @@ export function ObjectMetaPanel({
                     return (
                       <li
                         key={`${rel.kind}-${idx}`}
-                        className="flex items-center gap-1.5 text-[12px] text-ink-secondary"
+                        className="flex items-center gap-1.5 text-meta text-ink-secondary"
                       >
                         <span className="font-mono text-ink-muted">{rel.kind}</span>
                         <ArrowRight className="w-3 h-3 text-ink-muted" aria-hidden="true" />
@@ -481,24 +481,24 @@ export function ObjectMetaPanel({
           <>
             <Section title="同步操作日志" hint={`${linkedOps.length} 条`}>
               {linkedOps.length === 0 ? (
-                <p className="text-[12px] text-ink-muted">暂无字段变更日志。</p>
+                <p className="text-meta text-ink-muted">暂无字段变更日志。</p>
               ) : (
                 <ul className="divide-y divide-line rounded-md border border-line">
                   {linkedOps.map((op) => (
                     <li key={op.op_id} className="space-y-1 px-2.5 py-1.5">
-                      <div className="flex items-baseline justify-between gap-2 text-[12px]">
+                      <div className="flex items-baseline justify-between gap-2 text-meta">
                         <span className="min-w-0 truncate font-medium text-ink">
                           {op.actor_kind === 'human' ? '人工' : op.actor_kind === 'ai' ? 'AI' : '系统'}{' '}
                           · {op.op_type} ·{' '}
                           <span className="font-mono font-normal">{op.path}</span>
                         </span>
-                        <span className="shrink-0 font-mono text-[12px] text-ink-muted">
+                        <span className="shrink-0 font-mono text-meta text-ink-muted">
                           {op.merge_hint || 'lww'}
                         </span>
                       </div>
-                      <p className="truncate font-mono text-[12px] text-ink-muted">{op.hlc}</p>
+                      <p className="truncate font-mono text-meta text-ink-muted">{op.hlc}</p>
                       {op.value_json && (
-                        <p className="truncate font-mono text-[12px] text-ink-secondary">
+                        <p className="truncate font-mono text-meta text-ink-secondary">
                           {op.value_json}
                         </p>
                       )}
@@ -513,7 +513,7 @@ export function ObjectMetaPanel({
 
       <div className="shrink-0 border-t border-line px-4 py-2.5">
         {obj.deleted_at && !obj.purged_at ? (
-          <div className="flex items-center justify-between gap-2 text-[12px]">
+          <div className="flex items-center justify-between gap-2 text-meta">
             <span className="text-ink-muted">已软删除，不在列表与检索中显示</span>
             <button
               type="button"
@@ -525,7 +525,7 @@ export function ObjectMetaPanel({
             </button>
           </div>
         ) : !obj.purged_at ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-meta">
             <button
               type="button"
               onClick={() => onSoftDelete(obj)}
@@ -564,7 +564,7 @@ export function ObjectMetaPanel({
             )}
           </div>
         ) : (
-          <p className="text-[12px] text-ink-muted">内容已彻底抹除，不可恢复。</p>
+          <p className="text-meta text-ink-muted">内容已彻底抹除，不可恢复。</p>
         )}
       </div>
     </aside>

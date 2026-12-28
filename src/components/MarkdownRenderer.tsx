@@ -266,11 +266,11 @@ function renderBlocks(
       blocks.push(
         <div key={key} className="relative overflow-hidden rounded-xl border border-line/80 bg-surface-muted/60">
           {lang && (
-            <span className="absolute right-3 top-2 font-mono text-[12px] uppercase tracking-wide text-ink-muted">
+            <span className="absolute right-3 top-2 font-mono text-meta uppercase tracking-wide text-ink-muted">
               {lang}
             </span>
           )}
-          <pre className="overflow-x-auto px-4 pb-4 pt-7 font-mono text-[13px] leading-6 text-ink">
+          <pre className="overflow-x-auto px-4 pb-4 pt-7 font-mono text-body leading-6 text-ink">
             <code>{codeLines.join('\n')}</code>
           </pre>
         </div>
@@ -339,7 +339,7 @@ function renderBlocks(
       }
       blocks.push(
         <div key={key} className="overflow-x-auto rounded-xl border border-line/80 bg-surface">
-          <table className="w-full border-collapse text-[13px] leading-6">
+          <table className="w-full border-collapse text-body leading-6">
             <thead>
               <tr>
                 {headers.map((cell, idx) => (
@@ -462,14 +462,14 @@ export function MarkdownRenderer({
 }: MarkdownRendererProps) {
   if (renderMode === 'plain') {
     return (
-      <div className={`sg-md whitespace-pre-wrap text-[14px] leading-[1.75] text-ink-secondary ${className}`}>
+      <div className={`sg-md whitespace-pre-wrap text-title leading-[1.75] text-ink-secondary ${className}`}>
         {markdown}
       </div>
     );
   }
   const headings = extractMarkdownHeadings(markdown);
   return (
-    <div className={`sg-md space-y-5 text-[14px] leading-[1.75] text-ink-secondary ${className}`}>
+    <div className={`sg-md space-y-5 text-title leading-[1.75] text-ink-secondary ${className}`}>
       {renderBlocks(markdown, headings, blobsById, 'md')}
     </div>
   );

@@ -76,7 +76,7 @@ export function MobileMorePage<T extends string>({
 
   const renderGroup = (title: string, rows: Array<MoreRow<T>>, testKey: string) => (
     <section aria-label={title} data-more-group={testKey}>
-      <h3 className="px-1 pb-1.5 text-[12px] font-semibold uppercase tracking-wider text-ink-muted">
+      <h3 className="px-1 pb-1.5 text-meta font-semibold uppercase tracking-wider text-ink-muted">
         {title}
       </h3>
       <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
@@ -92,7 +92,7 @@ export function MobileMorePage<T extends string>({
                 onClose();
                 onSelect(row.id);
               }}
-              className={`flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 ${
+              className={`flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left text-title transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 ${
                 row.active
                   ? 'bg-accent-soft font-semibold text-accent'
                   : 'text-ink hover:bg-surface-muted active:bg-surface-muted'
@@ -130,7 +130,7 @@ export function MobileMorePage<T extends string>({
         >
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <h2 className="min-w-0 flex-1 text-[20px] font-semibold leading-5 text-ink">更多</h2>
+        <h2 className="min-w-0 flex-1 text-display font-semibold leading-5 text-ink">更多</h2>
         <span className="w-11 shrink-0" aria-hidden="true" />
       </header>
 
@@ -139,7 +139,7 @@ export function MobileMorePage<T extends string>({
         {renderGroup('工具', toolRows, 'tools')}
 
         <section aria-label="帮助" data-more-group="help">
-          <h3 className="px-1 pb-1.5 text-[12px] font-semibold uppercase tracking-wider text-ink-muted">
+          <h3 className="px-1 pb-1.5 text-meta font-semibold uppercase tracking-wider text-ink-muted">
             帮助
           </h3>
           <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
@@ -147,7 +147,7 @@ export function MobileMorePage<T extends string>({
               type="button"
               data-more-item="shortcuts"
               onClick={onOpenShortcuts}
-              className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left text-[14px] text-ink transition-colors hover:bg-surface-muted active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+              className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left text-title text-ink transition-colors hover:bg-surface-muted active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
             >
               <Keyboard className="h-[18px] w-[18px] shrink-0 text-ink-muted" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">快捷键</span>
@@ -156,7 +156,7 @@ export function MobileMorePage<T extends string>({
           </div>
         </section>
 
-        <p className="px-1 pb-2 text-center text-[12px] leading-4 text-ink-muted">
+        <p className="px-1 pb-2 text-center text-meta leading-4 text-ink-muted">
           拾光 · 本地优先的个人多模态中枢
         </p>
       </div>

@@ -11,7 +11,7 @@ export interface NotePropertiesEditorProps {
 }
 
 const CONTROL_CLASS =
-  'w-full rounded-md border border-line bg-canvas px-2 py-1 text-[12px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none';
+  'w-full rounded-md border border-line bg-canvas px-2 py-1 text-meta text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none';
 
 function isoToLocalInput(value: unknown): string {
   if (typeof value !== 'string' || !value) return '';
@@ -43,7 +43,7 @@ function splitList(raw: string): string[] {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[64px_1fr] items-start gap-2">
-      <span className="pt-1 text-[12px] text-ink-muted">{label}</span>
+      <span className="pt-1 text-meta text-ink-muted">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -151,7 +151,7 @@ export function NotePropertiesEditor({
   return (
     <div className="space-y-2.5">
       {!isNote && (
-        <p className="text-[12px] text-ink-muted">仅笔记对象支持在此编辑属性。</p>
+        <p className="text-meta text-ink-muted">仅笔记对象支持在此编辑属性。</p>
       )}
 
       <Row label="分类">
@@ -217,7 +217,7 @@ export function NotePropertiesEditor({
       </Row>
 
       <Row label="置顶">
-        <label className="inline-flex cursor-pointer items-center gap-2 pt-0.5 text-[12px] text-ink-secondary">
+        <label className="inline-flex cursor-pointer items-center gap-2 pt-0.5 text-meta text-ink-secondary">
           <input
             type="checkbox"
             checked={external.pinnedAt !== null}
@@ -320,7 +320,7 @@ export function NotePropertiesEditor({
 
       <Row label="附件">
         {external.mediaRefs.length === 0 ? (
-          <p className="pt-1 text-[12px] text-ink-muted">暂无附件</p>
+          <p className="pt-1 text-meta text-ink-muted">暂无附件</p>
         ) : (
           <ul className="space-y-1">
             {external.mediaRefs.map((refId) => {
@@ -328,7 +328,7 @@ export function NotePropertiesEditor({
               return (
                 <li
                   key={refId}
-                  className="flex items-center justify-between gap-2 rounded-md border border-line bg-canvas px-2 py-1 text-[12px]"
+                  className="flex items-center justify-between gap-2 rounded-md border border-line bg-canvas px-2 py-1 text-meta"
                 >
                   <span className="min-w-0 truncate text-ink-secondary">
                     {blob?.filename || refId}
@@ -348,7 +348,7 @@ export function NotePropertiesEditor({
         )}
       </Row>
 
-      {error && <p className="text-[12px] text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="text-meta text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
 }

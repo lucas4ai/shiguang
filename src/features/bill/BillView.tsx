@@ -137,7 +137,7 @@ export default function BillView({
                 <button
                   type="button"
                   onClick={onGoCapture}
-                  className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                  className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                 >
                   去记录
                 </button>
@@ -172,7 +172,7 @@ export default function BillView({
           const status = billStatusOf(obj);
           return (
             <span
-              className={`whitespace-nowrap text-right text-[13px] font-semibold tabular-nums ${
+              className={`whitespace-nowrap text-right text-body font-semibold tabular-nums ${
                 status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
               }`}
             >
@@ -213,7 +213,7 @@ export default function BillView({
           if (!due) return <span className="text-ink-muted/50">—</span>;
           return (
             <span
-              className={`whitespace-nowrap tabular-nums text-[12px] ${
+              className={`whitespace-nowrap tabular-nums text-meta ${
                 due.overdue
                   ? 'font-medium text-status-danger'
                   : due.soon
@@ -249,11 +249,11 @@ export default function BillView({
                 className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
               >
                 <span className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+                  <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
                     {String(obj.payload?.title ?? '未命名账单')}
                   </span>
                   <span
-                    className={`shrink-0 text-[13px] font-semibold tabular-nums ${
+                    className={`shrink-0 text-body font-semibold tabular-nums ${
                       status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
                     }`}
                   >
@@ -266,7 +266,7 @@ export default function BillView({
                 <span className="mt-1 flex items-center gap-1.5">
                   <StatusCell specUrn={SPEC_URNS.BILL} status={status} />
                   {due && (
-                    <span className={`text-[12px] tabular-nums ${due.overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}>
+                    <span className={`text-meta tabular-nums ${due.overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}>
                       {due.text}
                     </span>
                   )}

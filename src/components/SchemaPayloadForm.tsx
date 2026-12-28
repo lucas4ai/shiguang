@@ -49,10 +49,10 @@ export function SchemaPayloadForm({
   if (!model.spec) {
     return (
       <div className="space-y-3">
-        <div className="rounded-md border border-dashed border-line-strong bg-surface-muted p-3 text-xs text-ink-secondary leading-relaxed">
+        <div className="rounded-md border border-dashed border-line-strong bg-surface-muted p-3 text-meta text-ink-secondary leading-relaxed">
           未注册的扩展协议（{specUrn}），已按只读降级模式渲染并原样保留所有未知字段。
         </div>
-        <pre className="font-mono text-xs text-ink-secondary bg-surface-muted rounded-md p-3.5 overflow-x-auto leading-relaxed">
+        <pre className="font-mono text-meta text-ink-secondary bg-surface-muted rounded-md p-3.5 overflow-x-auto leading-relaxed">
           {JSON.stringify(payload, null, 2)}
         </pre>
       </div>
@@ -70,15 +70,15 @@ export function SchemaPayloadForm({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor={`schema-field-${field.key}`}
-                className="text-xs font-medium text-ink-secondary"
+                className="text-meta font-medium text-ink-secondary"
               >
                 {field.label}
                 {field.required && <span className="ml-1 text-red-500">*</span>}
-                <span className="ml-1.5 font-mono text-[12px] font-normal text-ink-muted">
+                <span className="ml-1.5 font-mono text-meta font-normal text-ink-muted">
                   {field.key}
                 </span>
               </label>
-              <div className="flex items-center gap-2 text-[12px] text-ink-muted tabular-nums">
+              <div className="flex items-center gap-2 text-meta text-ink-muted tabular-nums">
                 {hint && (
                   <span className="rounded border border-line px-1.5 py-0.5 font-mono">{hint}</span>
                 )}
@@ -107,18 +107,18 @@ export function SchemaPayloadForm({
               />
             </div>
             {field.description && (
-              <p className="text-[12px] text-ink-muted">{field.description}</p>
+              <p className="text-meta text-ink-muted">{field.description}</p>
             )}
           </div>
         );
       })}
 
       {obj && (
-        <details className="rounded-md border border-line bg-surface-muted/60 px-3 py-2 text-xs">
+        <details className="rounded-md border border-line bg-surface-muted/60 px-3 py-2 text-meta">
           <summary className="cursor-pointer font-medium text-ink-secondary">
             未知字段透传（{Object.keys(obj.payload).filter((k) => !model.fields.some((f) => f.key === k)).length}）
           </summary>
-          <pre className="mt-2 font-mono text-[12px] text-ink-muted overflow-x-auto whitespace-pre-wrap">
+          <pre className="mt-2 font-mono text-meta text-ink-muted overflow-x-auto whitespace-pre-wrap">
             {JSON.stringify(
               Object.fromEntries(
                 Object.entries(obj.payload).filter((k) => !model.fields.some((f) => f.key === k[0]))
@@ -131,7 +131,7 @@ export function SchemaPayloadForm({
       )}
 
       {obj && (
-        <p className="text-[12px] text-ink-muted">
+        <p className="text-meta text-ink-muted">
           原始信封：{Object.keys(obj).length} 个字段 · 规范版本 {obj.schema_version} ·{' '}
           {formatFieldValue(obj.payload).length} 字符载荷
         </p>

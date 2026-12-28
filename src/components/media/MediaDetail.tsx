@@ -87,7 +87,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
             />
             <span
               aria-hidden="true"
-              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-black/55 px-2.5 py-1.5 text-[12px] font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-black/55 px-2.5 py-1.5 text-meta font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
             >
               <Maximize2 className="w-3.5 h-3.5" />
               点击放大
@@ -96,7 +96,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
         ) : (
           <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 py-14 text-ink-muted">
             <MediaKindGlyph kind={kind} className="w-10 h-10" />
-            <p className="text-xs">{audioRefs.length + videoRefs.length > 0 ? '音视频内容' : '该对象暂无可显示的图片附件'}</p>
+            <p className="text-meta">{audioRefs.length + videoRefs.length > 0 ? '音视频内容' : '该对象暂无可显示的图片附件'}</p>
           </div>
         )}
         {imageRefs.length > 1 && (
@@ -113,7 +113,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
               />
             ))}
             {imageRefs.length > 8 && (
-              <span className="text-[12px] text-white/70 tabular-nums">+{imageRefs.length - 8}</span>
+              <span className="text-meta text-white/70 tabular-nums">+{imageRefs.length - 8}</span>
             )}
           </div>
         )}
@@ -147,7 +147,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
               onClick={() => onMarkReviewed(obj, reviewedAt ? null : new Date().toISOString())}
               aria-pressed={Boolean(reviewedAt)}
               title={reviewedAt ? '取消已回看标记' : '标记为已回看'}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                 reviewedAt
                   ? 'border-status-success/40 bg-status-success/10 text-status-success'
                   : 'border-line bg-surface text-ink-secondary hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
@@ -200,7 +200,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
             specUrn={obj.spec_urn}
             status={reviewedAt ? 'reviewed' : 'unreviewed'}
           />
-          <span className="text-[12px] text-ink-muted tabular-nums">
+          <span className="text-meta text-ink-muted tabular-nums">
             创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
           </span>
         </div>
@@ -211,27 +211,27 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
       {/* Quiet info panels: caption / OCR */}
       <div className="grid gap-4 lg:grid-cols-2">
         <section className={`${RADIUS.card} ${BORDER.hairline} bg-surface p-4 space-y-2`}>
-          <h3 className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+          <h3 className="flex items-center gap-1.5 text-meta font-medium text-ink-secondary">
             <ImageIcon className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             画面描述
           </h3>
           {caption ? (
             <p className={`${DESIGN_TYPE_SCALE.body} whitespace-pre-wrap break-words`}>{caption}</p>
           ) : (
-            <p className="text-xs text-ink-muted">暂无描述。</p>
+            <p className="text-meta text-ink-muted">暂无描述。</p>
           )}
         </section>
         <section className={`${RADIUS.card} ${BORDER.hairline} bg-surface p-4 space-y-2`}>
-          <h3 className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+          <h3 className="flex items-center gap-1.5 text-meta font-medium text-ink-secondary">
             <Camera className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             OCR / 转写文本
           </h3>
           {ocrText ? (
-            <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[12px] leading-5 text-ink-secondary">
+            <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted px-3 py-2.5 font-mono text-meta leading-5 text-ink-secondary">
               {ocrText}
             </pre>
           ) : (
-            <p className="text-xs text-ink-muted">暂无识别文本。</p>
+            <p className="text-meta text-ink-muted">暂无识别文本。</p>
           )}
         </section>
       </div>
@@ -239,7 +239,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
       {/* Related objects row (same-capture chain) */}
       {refs.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-xs font-medium text-ink-secondary">附件（{refs.length}）</h3>
+          <h3 className="text-meta font-medium text-ink-secondary">附件（{refs.length}）</h3>
           <div className="flex flex-wrap gap-2">
             {refs.map((ref) => {
               const blob = blobsById[ref];
@@ -255,14 +255,14 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
                   ) : (
                     <MediaKindGlyph kind={kind} className="w-4 h-4 text-ink-muted" />
                   )}
-                  <span className="max-w-[160px] truncate text-[12px] text-ink-muted">
+                  <span className="max-w-[160px] truncate text-meta text-ink-muted">
                     {blob?.filename || '附件缺失'}
                   </span>
                   {blob && isParseableDoc(blob) && (
                     <button
                       type="button"
                       onClick={() => setPreviewBlob(blob)}
-                      className="shrink-0 text-[12px] text-accent hover:underline"
+                      className="shrink-0 text-meta text-accent hover:underline"
                     >
                       预览
                     </button>

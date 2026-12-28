@@ -7,7 +7,6 @@ import { useMemo, useState } from 'react';
 import {
   BellRing,
   Cake,
-  LayoutGrid,
   MapPin,
   Phone,
   Plus,
@@ -34,10 +33,8 @@ import {
   CategoryChip,
   StatusCell,
   TagChips,
-  SectionGroup,
   StatusBadge,
   TagRow,
-  ViewSwitcher,
   type ObjectTableColumn,
 } from '../../components/shared';
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
@@ -45,12 +42,11 @@ import { TYPE_SCALE } from '../../utils/typography';
 
 export type ContactSortKey = 'updated_desc' | 'title_asc' | 'category_asc';
 
-export type ContactViewId = 'cards' | 'list';
+export type ContactViewId = 'list';
 
 /** S2 视图条：卡片（分组卡流）/ 列表（一行四列关键信息）双视图，持久化 `shiguang_view_<specUrn>`。 */
 export const CONTACT_VIEWS: readonly ObjectViewOption<ContactViewId>[] = [
-  { id: 'cards', label: '卡片', icon: LayoutGrid },
-  { id: 'list', label: '列表', icon: Rows3 },
+  { id: 'list', label: '表格', icon: Rows3 },
 ];
 
 /** Sorts contacts by the chosen key. */
@@ -99,7 +95,7 @@ function textOf(obj: ShiguangObject, key: string): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function ContactCard({
+export function ContactCard({
   obj,
   nextCelebration,
   onSelect,
@@ -135,7 +131,7 @@ function ContactCard({
               {contactTitle(obj)}
             </span>
             {(category || organization) && (
-              <span className="block truncate text-[12px] text-ink-muted">
+              <span className="block truncate text-meta text-ink-muted">
                 {[category, organization].filter(Boolean).join(' · ')}
               </span>
             )}
@@ -144,7 +140,7 @@ function ContactCard({
         <StatusBadge specUrn={SPEC_URNS.CONTACT} status={status} />
       </div>
 
-      {summary && <p className="line-clamp-2 text-xs leading-5 text-ink-secondary">{summary}</p>}
+      {summary && <p className="line-clamp-2 text-meta leading-5 text-ink-secondary">{summary}</p>}
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {category && <MetaChip tone="muted">{category}</MetaChip>}
@@ -250,7 +246,7 @@ function buildContactColumns(
           : birthday || '—';
         return (
           <span
-            className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-[12px] ${
+            className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-meta ${
               next && next.daysUntil <= 7 ? 'font-medium text-accent' : 'text-ink-muted'
             }`}
             title={text}
@@ -276,10 +272,7 @@ export default function ContactView({
 }: ContactViewProps) {
   const now = new Date();
   const tzOffset = -now.getTimezoneOffset();
-  const { viewId, setViewId, animationKey } = useObjectView<ContactViewId>(
-    SPEC_URNS.CONTACT,
-    CONTACT_VIEWS
-  );
+  useObjectView<ContactViewId>(SPEC_URNS.CONTACT, CONTACT_VIEWS);
   const [sortBy, setSortBy] = useState<ContactSortKey>(() =>
     readSortValue(CONTACT_SORT_OPTIONS, SPEC_URNS.CONTACT)
   );
@@ -392,17 +385,6 @@ export default function ContactView({
         icon={Users}
         title="联系人"
         descriptionTitle="人物 / 机构档案：联系方式、关系分类、生日与纪念日；生日/纪念日按 MM-DD 每年重复并派生提醒。"
-        views={
-          allContacts.length > 0 ? (
-            <ViewSwitcher
-              views={CONTACT_VIEWS}
-              activeId={viewId}
-              onChange={setViewId}
-              ariaLabel="联系人视图切换"
-              inline
-            />
-          ) : undefined
-        }
         actions={
           onCreate ? (
             <button
@@ -432,7 +414,7 @@ export default function ContactView({
                 <button
                   type="button"
                   onClick={onGoCapture}
-                  className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                  className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                 >
                   去记录
                 </button>
@@ -474,10 +456,10 @@ export default function ContactView({
             />
           </div>
           <div
-            key={`${animationKey}::${viewId}`}
+            key={grouped.length}
             className={`min-w-0 ${MOTION.viewEnterClass}`}
           >
-            {viewId === 'list' ? (
+            {( 
               /* 对象 UI 反馈 R10：联系人列表改多列表格 —— 姓名 / 分类 / 电话 /
                  邮箱 / 组织 / 所在地 / 生日·纪念日 / 标签；手机降级紧凑卡片行。 */
               <div data-contact-list>
@@ -496,11 +478,11 @@ export default function ContactView({
                         className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
                       >
                         <span className="flex items-center gap-2">
-                          <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+                          <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
                             {contactTitle(obj)}
                           </span>
                           {next && (
-                            <span className="inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums text-accent">
+                            <span className="inline-flex shrink-0 items-center gap-1 text-meta tabular-nums text-accent">
                               <Cake className="h-3 w-3" aria-hidden="true" />
                               {next.daysUntil === 0 ? '今天' : `${next.daysUntil} 天`}
                             </span>
@@ -509,15 +491,15 @@ export default function ContactView({
                         <span className="mt-1 flex flex-wrap items-center gap-1.5">
                           {category && <CategoryChip>{category}</CategoryChip>}
                           {phone && (
-                            <span className="text-[12px] tabular-nums text-ink-secondary">{phone}</span>
+                            <span className="text-meta tabular-nums text-ink-secondary">{phone}</span>
                           )}
-                          {organization && <span className="text-[12px] text-ink-muted">{organization}</span>}
+                          {organization && <span className="text-meta text-ink-muted">{organization}</span>}
                         </span>
                       </button>
                     );
                   })}
                   {contacts.length === 0 && (
-                    <p className="px-4 py-6 text-center text-xs text-ink-muted">没有匹配的联系人</p>
+                    <p className="px-4 py-6 text-center text-meta text-ink-muted">没有匹配的联系人</p>
                   )}
                 </div>
                 <ObjectTable
@@ -529,21 +511,6 @@ export default function ContactView({
                   emptyText="没有匹配的联系人"
                 />
               </div>
-            ) : (
-              grouped.map((group) => (
-                <SectionGroup key={group.category} title={group.category} count={group.items.length}>
-                  <div className="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-3">
-                    {group.items.map((obj) => (
-                      <ContactCard
-                        key={obj.object_id}
-                        obj={obj}
-                        nextCelebration={nextByObject.get(obj.object_id) ?? null}
-                        onSelect={onSelect}
-                      />
-                    ))}
-                  </div>
-                </SectionGroup>
-              ))
             )}
           </div>
         </div>

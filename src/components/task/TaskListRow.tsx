@@ -67,7 +67,7 @@ export function TaskListRow({ obj, onSelect, onSelectPermission }: TaskListRowPr
 
       {awaiting && (
         <span
-          className="hidden shrink-0 items-center gap-1 text-[12px] font-medium text-status-warning sm:inline-flex"
+          className="hidden shrink-0 items-center gap-1 text-meta font-medium text-status-warning sm:inline-flex"
           title="该任务正在等待人工授权"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-status-warning" aria-hidden="true" />

@@ -46,7 +46,7 @@ function ActionButton({
         e.stopPropagation();
         onClick();
       }}
-      className="inline-flex min-h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-ink-muted transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+      className="inline-flex min-h-6 items-center gap-1 rounded-md px-1.5 text-meta font-medium text-ink-muted transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
     >
       <Icon className="w-3.5 h-3.5" aria-hidden="true" />
       {label}
@@ -117,7 +117,7 @@ export function IdeaCard({
       </div>
 
       <h3
-        className={`mt-2 min-w-0 ${compact ? 'text-[13px] leading-5' : TYPE_SCALE.cardTitle} font-medium text-ink`}
+        className={`mt-2 min-w-0 ${compact ? 'text-body leading-5' : TYPE_SCALE.cardTitle} font-medium text-ink`}
         title={ideaDisplayTitle(obj)}
       >
         {ideaDisplayTitle(obj)}
@@ -125,7 +125,7 @@ export function IdeaCard({
 
       {content && (
         <p
-          className={`mt-1.5 whitespace-pre-line text-[13px] text-ink-secondary ${
+          className={`mt-1.5 whitespace-pre-line text-body text-ink-secondary ${
             compact ? 'leading-[1.6] line-clamp-2' : 'leading-[1.7] line-clamp-4'
           }`}
         >

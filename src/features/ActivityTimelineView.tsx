@@ -67,7 +67,7 @@ function FilterGroup<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(item.id)}
-            className={`inline-flex h-11 sm:h-7 shrink-0 items-center rounded px-2.5 text-[12px] leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+            className={`inline-flex h-11 sm:h-7 shrink-0 items-center rounded px-2.5 text-meta leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
               active
                 ? 'bg-accent-soft text-accent'
                 : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
@@ -132,7 +132,7 @@ export function ActivityTimelineView({
           aria-label="按对象类型筛选时间线"
           value={specUrn}
           onChange={(e) => setSpecUrn(e.target.value)}
-          className="h-11 sm:h-7 rounded-md border border-line bg-surface px-2 text-[12px] leading-4 text-ink-secondary focus:border-accent focus:outline-none"
+          className="h-11 sm:h-7 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink-secondary focus:border-accent focus:outline-none"
         >
           <option value="all">全部类型</option>
           {specOptions.map((urn) => (
@@ -157,18 +157,18 @@ export function ActivityTimelineView({
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="在本地留痕中查找…"
             aria-label="在本地留痕中查找"
-            className="h-11 sm:h-7 w-full rounded-md border border-line bg-surface pl-8 pr-2 text-[12px] leading-4 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+            className="h-11 sm:h-7 w-full rounded-md border border-line bg-surface pl-8 pr-2 text-meta leading-4 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
           />
         </label>
       </div>
 
-      <p className="text-[12px] leading-4 text-ink-muted tabular-nums" data-audit-count>
+      <p className="text-meta leading-4 text-ink-muted tabular-nums" data-audit-count>
         共 {filtered.length} 条留痕（原始输入 / AI 流水线 / 字段补丁 / 检索动作）· 留痕不进倒排索引
       </p>
 
       <div className="divide-y divide-line rounded-lg border border-line bg-surface" data-audit-list>
         {visible.length === 0 ? (
-          <p className="py-10 text-center text-[13px] leading-5 text-ink-muted">当前筛选下暂无留痕。</p>
+          <p className="py-10 text-center text-body leading-5 text-ink-muted">当前筛选下暂无留痕。</p>
         ) : (
           visible.map((entry) => {
             const isOpen = expanded.has(entry.id);
@@ -191,28 +191,28 @@ export function ActivityTimelineView({
                     <ActorIcon actor={entry.actor_kind} />
                   </span>
                   <span
-                    className="min-w-0 truncate text-[13px] leading-5 text-ink"
+                    className="min-w-0 truncate text-body leading-5 text-ink"
                     title={entry.summary}
                   >
                     {formatIsoTimestamps(entry.summary)}
                   </span>
-                  <span className="w-full text-right font-mono text-[12px] leading-4 tabular-nums text-ink-muted whitespace-nowrap">
+                  <span className="w-full text-right font-mono text-meta leading-4 tabular-nums text-ink-muted whitespace-nowrap">
                     {formatFullTime(entry.at)}
                   </span>
                 </button>
 
                 {isOpen && (
                   <div className="px-3 pb-3 sm:px-4">
-                    <div className="ml-[52px] space-y-2.5 rounded-md border border-line bg-canvas px-3 py-2.5 text-[13px] leading-5 sm:ml-[60px]">
+                    <div className="ml-[52px] space-y-2.5 rounded-md border border-line bg-canvas px-3 py-2.5 text-body leading-5 sm:ml-[60px]">
                       {entry.raw_text && (
                         <div className="space-y-1">
-                          <p className="text-[12px] leading-4 font-medium text-ink-secondary">原始内容</p>
+                          <p className="text-meta leading-4 font-medium text-ink-secondary">原始内容</p>
                           <p className="whitespace-pre-wrap break-words text-ink">{entry.raw_text}</p>
                         </div>
                       )}
                       {entry.object_ids.length > 0 && (
                         <div className="space-y-1">
-                          <p className="text-[12px] leading-4 font-medium text-ink-secondary">涉及对象</p>
+                          <p className="text-meta leading-4 font-medium text-ink-secondary">涉及对象</p>
                           <div className="flex flex-wrap gap-x-3 gap-y-1">
                             {entry.object_ids.map((id) => {
                               const target = objectsById[id];
@@ -222,12 +222,12 @@ export function ActivityTimelineView({
                                   key={id}
                                   type="button"
                                   onClick={() => onSelectObject(target)}
-                                  className="inline-flex min-h-6 items-center rounded text-[13px] text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                                  className="inline-flex min-h-6 items-center rounded text-body text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                                 >
                                   {title}
                                 </button>
                               ) : (
-                                <span key={id} className="font-mono text-[12px] leading-4 text-ink-muted">{title}</span>
+                                <span key={id} className="font-mono text-meta leading-4 text-ink-muted">{title}</span>
                               );
                             })}
                           </div>
@@ -235,8 +235,8 @@ export function ActivityTimelineView({
                       )}
                       {entry.field_changes && entry.field_changes.length > 0 && (
                         <div className="space-y-1">
-                          <p className="text-[12px] leading-4 font-medium text-ink-secondary">字段级改动（old → new）</p>
-                          <ul className="space-y-1 font-mono text-[12px] leading-5">
+                          <p className="text-meta leading-4 font-medium text-ink-secondary">字段级改动（old → new）</p>
+                          <ul className="space-y-1 font-mono text-meta leading-5">
                             {entry.field_changes.map((change, idx) => (
                               <li key={`${change.path}-${idx}`} className="break-all text-ink-secondary">
                                 <span className="text-ink">{change.path}</span>：
@@ -260,7 +260,7 @@ export function ActivityTimelineView({
                       )}
                       {entry.details && (
                         <p
-                          className="break-all font-mono text-[12px] leading-5 text-ink-muted"
+                          className="break-all font-mono text-meta leading-5 text-ink-muted"
                           title={entry.details}
                         >
                           {formatIsoTimestamps(entry.details)}
@@ -280,7 +280,7 @@ export function ActivityTimelineView({
           <button
             type="button"
             onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
-            className="inline-flex h-11 sm:h-9 items-center rounded-md border border-line px-4 text-[12px] leading-4 font-medium text-ink-secondary hover:bg-surface hover:text-ink transition-colors"
+            className="inline-flex h-11 sm:h-9 items-center rounded-md border border-line px-4 text-meta leading-4 font-medium text-ink-secondary hover:bg-surface hover:text-ink transition-colors"
           >
             加载更多（已显示 {visibleCount} / {filtered.length}）
           </button>

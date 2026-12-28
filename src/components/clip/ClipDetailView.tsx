@@ -180,7 +180,7 @@ export function ClipDetailView({
             onClick={exportMarkdown}
             aria-label="导出这条剪藏为 Markdown"
             title="导出 Markdown（高亮摘录 + 离线快照 + 来源信息）"
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-meta font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             导出 Markdown
@@ -190,7 +190,7 @@ export function ClipDetailView({
             onClick={toggleReviewed}
             aria-pressed={reviewed}
             title={reviewed ? '取消已回看标记' : '标记为已回看'}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
               reviewed
                 ? 'border-status-success/40 bg-status-success/10 text-status-success'
                 : 'border-line bg-surface text-ink-secondary hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
@@ -222,7 +222,7 @@ export function ClipDetailView({
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[12px] leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-2 py-0.5 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
               title={`打开原文（新窗口）：${safeUrl}`}
               aria-label={`打开原文链接 ${safeUrl}`}
             >
@@ -280,7 +280,7 @@ export function ClipDetailView({
                 ? '已保存离线正文快照，原文变更/下线不影响回看'
                 : '仅存了链接，没有离线快照：可在下方「重新抓取」或手动编辑正文'
             }
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] leading-4 font-medium ${
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-meta leading-4 font-medium ${
               archived
                 ? 'border-status-success/40 bg-status-success/10 text-status-success'
                 : 'border-line bg-surface-muted text-ink-muted'
@@ -298,7 +298,7 @@ export function ClipDetailView({
               </>
             )}
           </span>
-          <span className="text-[12px] leading-4 text-ink-muted tabular-nums">
+          <span className="text-meta leading-4 text-ink-muted tabular-nums">
             创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
           </span>
         </div>
@@ -310,14 +310,14 @@ export function ClipDetailView({
           正文直接作为主阅读区呈现；重新抓取与仅链接提示保留。 */}
       <section className="space-y-2" data-clip-snapshot>
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+          <h3 className="flex items-center gap-1.5 text-meta font-medium text-ink-secondary">
             <BookOpen className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             原文快照
           </h3>
           <div className="flex items-center gap-2">
             {captureHint && (
               <span
-                className={`max-w-[280px] truncate text-[12px] ${
+                className={`max-w-[280px] truncate text-meta ${
                   captureHint.startsWith('已重新抓取') ? 'text-status-success' : 'text-ink-muted'
                 }`}
                 title={captureHint}
@@ -331,7 +331,7 @@ export function ClipDetailView({
                 onClick={() => void refetchContent()}
                 disabled={capturing || busy}
                 title="重新抓取原文并更新离线快照（正文用最新抓取结果替换）"
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50 ${
                   archived
                     ? 'border-line bg-surface text-ink-secondary hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
                     : 'border-accent/50 bg-accent-soft text-accent hover:border-accent'
@@ -354,7 +354,7 @@ export function ClipDetailView({
           </div>
         ) : (
           <div
-            className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-xs text-ink-muted space-y-2`}
+            className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-meta text-ink-muted space-y-2`}
           >
             <p className="flex items-center gap-1.5">
               <LinkIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -371,14 +371,14 @@ export function ClipDetailView({
           {/* Highlights: full quote list, per-item remove + append input */}
       <section className={`space-y-2`}>
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+          <h3 className="flex items-center gap-1.5 text-meta font-medium text-ink-secondary">
             <Bookmark className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             高亮摘录（{keyPoints.length}）
           </h3>
-          {hint && <span className="text-[12px] text-ink-muted">{hint}</span>}
+          {hint && <span className="text-meta text-ink-muted">{hint}</span>}
         </div>
         {keyPoints.length === 0 ? (
-          <p className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-xs text-ink-muted`}>
+          <p className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-meta text-ink-muted`}>
             还没有摘录，从原文里挑几句值得回看的话存进来。
           </p>
         ) : (
@@ -388,7 +388,7 @@ export function ClipDetailView({
                 key={`${index}-${highlight.slice(0, 24)}`}
                 className={`group relative ${RADIUS.control} border-l-2 border-accent/50 bg-surface px-3.5 py-2.5`}
               >
-                <blockquote className="whitespace-pre-wrap break-words text-[13px] leading-6 text-ink-secondary">
+                <blockquote className="whitespace-pre-wrap break-words text-body leading-6 text-ink-secondary">
                   {highlight}
                 </blockquote>
                 {editable && (
@@ -425,13 +425,13 @@ export function ClipDetailView({
               placeholder="追加高亮摘录，Enter 提交"
               aria-label="追加高亮摘录"
               disabled={busy}
-              className={`min-w-0 flex-1 ${RADIUS.control} border border-line bg-surface px-3 py-2 text-[13px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-50`}
+              className={`min-w-0 flex-1 ${RADIUS.control} border border-line bg-surface px-3 py-2 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-50`}
             />
             <button
               type="button"
               onClick={commitHighlight}
               disabled={busy || !draft.trim()}
-              className={`inline-flex shrink-0 items-center gap-1.5 ${RADIUS.control} border border-line bg-surface px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40`}
+              className={`inline-flex shrink-0 items-center gap-1.5 ${RADIUS.control} border border-line bg-surface px-3 py-2 text-meta font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40`}
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               添加

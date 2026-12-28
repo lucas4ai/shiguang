@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Boxes, LayoutGrid, Plus, Table2 } from 'lucide-react';
+import { Boxes, Plus } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import {
   CountLine,
@@ -7,24 +7,20 @@ import {
   ListTools,
   MetaChip,
   ObjectPageHeader,
+  ObjectTable,
+  TagChips,
+  type ObjectTableColumn,
   SearchInput,
   SortSelect,
   StatusBadge,
   TagRow,
-  ViewSwitcher,
 } from '../../components/shared';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, type SortOption } from '../../components/shared/SortSelect';
-import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY } from '../../design';
 import { buildSchemaFormModel, type SchemaField } from '../../utils/schemaForm';
 import { TYPE_SCALE } from '../../utils/typography';
 
-type GenericViewId = 'list' | 'table';
-
-const VIEWS: readonly ObjectViewOption<GenericViewId>[] = [
-  { id: 'list', label: '列表', icon: LayoutGrid },
-  { id: 'table', label: '表格', icon: Table2 },
-];
 
 export interface GenericObjectViewProps {
   specUrn: string;
@@ -76,7 +72,6 @@ export default function GenericObjectView({
   onCreate,
   onGoCapture,
 }: GenericObjectViewProps) {
-  const { viewId, setViewId, animationKey } = useObjectView<GenericViewId>(specUrn, VIEWS);
   const model = useMemo(() => buildSchemaFormModel(specUrn), [specUrn]);
   const title = model.spec?.title ?? '自定义对象';
   // D-6 信息密度：自定义配方描述收敛为一行短描述，完整说明进 tooltip。
@@ -174,7 +169,7 @@ export default function GenericObjectView({
   const facetFilters = enumFacets.length > 0 && (
     <div className="flex flex-col gap-2">
       {enumFacets.map((facet) => (
-        <label key={facet.key} className="flex w-full items-center justify-between gap-2 text-xs text-ink-muted">
+        <label key={facet.key} className="flex w-full items-center justify-between gap-2 text-meta text-ink-muted">
           {facet.label}
           <select
             aria-label={`按${facet.label}筛选`}
@@ -182,7 +177,7 @@ export default function GenericObjectView({
             onChange={(e) =>
               setFacetValues((prev) => ({ ...prev, [facet.key]: e.target.value }))
             }
-            className="h-11 sm:h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-xs text-ink focus:border-accent focus:outline-none"
+            className="h-11 sm:h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-meta text-ink focus:border-accent focus:outline-none"
           >
             <option value="all">全部{facet.label}</option>
             {facet.options.map((opt) => (
@@ -197,7 +192,7 @@ export default function GenericObjectView({
         <button
           type="button"
           onClick={() => setFacetValues({})}
-          className="text-xs text-accent hover:underline"
+          className="text-meta text-accent hover:underline"
         >
           清除筛选
         </button>
@@ -205,21 +200,37 @@ export default function GenericObjectView({
     </div>
   );
 
+  const customColumns: ReadonlyArray<ObjectTableColumn> = [
+    ...fields.map((field) => ({
+      label: field.label,
+      render: (obj: ShiguangObject) => {
+        const value = obj.payload?.[field.key];
+        const numeric = field.kind === 'number' || field.kind === 'money';
+        return (
+          <span
+            className={`${field.key === 'title' ? 'font-medium text-ink' : 'text-ink-secondary'} ${
+              numeric ? 'tabular-nums' : ''
+            }`}
+          >
+            {field.key === 'title'
+              ? displayFieldValue(field, value) || '未命名'
+              : displayFieldValue(field, value)}
+          </span>
+        );
+      },
+    })),
+    {
+      label: '标签',
+      render: (obj: ShiguangObject) => <TagChips tags={obj.tags ?? []} max={3} />,
+    },
+  ];
+
   return (
     <div className={DENSITY.sectionGap}>
       <ObjectPageHeader
         icon={Boxes}
         title={title}
         descriptionTitle={model.spec?.description ?? specDescriptionShort ?? '按自定义配方生成的通用对象视图，支持列表 / 表格与字段编辑。'}
-        views={
-          <ViewSwitcher
-            views={VIEWS}
-            activeId={viewId}
-            onChange={setViewId}
-            ariaLabel={`${title}视图切换`}
-            inline
-          />
-        }
         actions={
           onCreate ? (
             <button
@@ -275,7 +286,7 @@ export default function GenericObjectView({
         />
       </div>
 
-      <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
+      <div className="min-w-0">
         {list.length === 0 ? (
           <EmptyState
             icon={Boxes}
@@ -287,7 +298,7 @@ export default function GenericObjectView({
                   <button
                     type="button"
                     onClick={onGoCapture}
-                    className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                    className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                   >
                     去记录
                   </button>
@@ -295,7 +306,7 @@ export default function GenericObjectView({
               </>
             }
           />
-        ) : viewId === 'table' ? (
+        ) : true ? (
           <>
           {/* 手机端：表格改为卡片行（≤md 不横向挤宽）。 */}
           <div className="space-y-2 md:hidden" data-custom-table-cards>
@@ -307,7 +318,7 @@ export default function GenericObjectView({
                 onClick={() => onSelect(obj)}
                 className="w-full rounded-lg border border-line bg-surface px-3.5 py-3 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
               >
-                <span className="block truncate text-sm font-medium text-ink">
+                <span className="block truncate text-title font-medium text-ink">
                   {displayFieldValue(
                     fields.find((field) => field.key === 'title') ?? fields[0],
                     obj.payload?.[(fields.find((field) => field.key === 'title') ?? fields[0])?.key ?? 'title']
@@ -319,7 +330,7 @@ export default function GenericObjectView({
                     .map((field) => {
                       const value = obj.payload?.[field.key];
                       return (
-                        <span key={field.key} className="flex items-baseline justify-between gap-3 text-xs">
+                        <span key={field.key} className="flex items-baseline justify-between gap-3 text-meta">
                           <span className="shrink-0 text-ink-muted">{field.label}</span>
                           <span className="min-w-0 truncate text-right text-ink-secondary">
                             {displayFieldValue(field, value) || '—'}
@@ -336,60 +347,14 @@ export default function GenericObjectView({
               </button>
             ))}
           </div>
-          <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface md:block">
-            <table className="w-full min-w-max text-left text-xs">
-              <thead>
-                <tr className="border-b border-line bg-surface-muted/60">
-                  {fields.map((field) => (
-                    <th
-                      key={field.key}
-                      scope="col"
-                      className="whitespace-nowrap px-3 py-2 text-[12px] font-semibold text-ink-muted"
-                    >
-                      {field.label}
-                    </th>
-                  ))}
-                  <th scope="col" className="whitespace-nowrap px-3 py-2 text-[12px] font-semibold text-ink-muted">
-                    标签
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/60">
-                {facetedList.map((obj) => (
-                  <tr
-                    key={obj.object_id}
-                    data-object-row={obj.object_id}
-                    tabIndex={0}
-                    onClick={() => onSelect(obj)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') onSelect(obj);
-                    }}
-                    className="cursor-pointer transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
-                  >
-                    {fields.map((field) => {
-                      const value = obj.payload?.[field.key];
-                      const numeric = field.kind === 'number' || field.kind === 'money';
-                      return (
-                        <td
-                          key={field.key}
-                          className={`whitespace-nowrap px-3 py-2 ${
-                            field.key === 'title' ? 'font-medium text-ink' : 'text-ink-secondary'
-                          } ${numeric ? 'tabular-nums text-right' : ''}`}
-                        >
-                          {field.key === 'title'
-                            ? displayFieldValue(field, value) || '未命名'
-                            : displayFieldValue(field, value)}
-                        </td>
-                      );
-                    })}
-                    <td className="whitespace-nowrap px-3 py-2">
-                      <TagRow tags={obj.tags ?? []} max={3} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ObjectTable
+            name="custom"
+            columns={customColumns}
+            rows={facetedList}
+            rowKey={(obj) => obj.object_id}
+            onRowOpen={onSelect}
+            emptyText="没有匹配的记录"
+          />
           </>
         ) : (
           <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">

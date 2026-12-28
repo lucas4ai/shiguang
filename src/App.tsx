@@ -5229,10 +5229,10 @@ export default function App() {
       <div
         role="status"
         aria-label="AI 回答"
-        className="mb-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm text-ink"
+        className="mb-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-title text-ink"
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-accent min-w-0">
+          <div className="flex items-center gap-1.5 text-meta font-medium text-accent min-w-0">
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">AI 回答{scopeAnswer.title ? ` · ${scopeAnswer.title}` : ''}</span>
           </div>
@@ -5255,7 +5255,7 @@ export default function App() {
             data-answer-basis
             className="mt-2 border-t border-accent/20 pt-2"
           >
-            <h4 id="answer-basis-title" className="text-xs font-medium text-accent">
+            <h4 id="answer-basis-title" className="text-meta font-medium text-accent">
               依据 {scopeAnswer.citations.length} 条
             </h4>
             <ul className="mt-1 space-y-1">
@@ -5291,12 +5291,12 @@ export default function App() {
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[12px] font-medium text-accent">
+                        <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-meta font-medium text-accent">
                           {getSpecLabel(citation.spec_urn)}
                         </span>
-                        <span className="truncate text-xs font-medium text-ink">{title}</span>
+                        <span className="truncate text-meta font-medium text-ink">{title}</span>
                         {missing && (
-                          <span className="shrink-0 text-[12px] text-status-warning">对象已删除</span>
+                          <span className="shrink-0 text-meta text-status-warning">对象已删除</span>
                         )}
                       </span>
                       {/* P1-2 ②：字段 chips 升级为「字段名：值」证据行（值从 payload
@@ -5307,7 +5307,7 @@ export default function App() {
                             <span
                               key={row.field}
                               data-answer-evidence-field={row.field}
-                              className="rounded bg-ink/5 px-1.5 py-0.5 text-[12px] text-ink-muted dark:bg-white/10"
+                              className="rounded bg-ink/5 px-1.5 py-0.5 text-meta text-ink-muted dark:bg-white/10"
                             >
                               {row.value ? `${row.field}: ${row.value}` : row.field}
                             </span>
@@ -5323,14 +5323,14 @@ export default function App() {
         )}
         {scopeAnswer.dropped > 0 && (
           <p
-            className="mt-2 border-t border-accent/20 pt-2 text-[12px] text-status-warning"
+            className="mt-2 border-t border-accent/20 pt-2 text-meta text-status-warning"
             aria-label="未通过校验的引用"
           >
             {scopeAnswer.dropped} 条引用未通过校验
           </p>
         )}
         {scopeAnswer.changedSummary && (
-          <p className="mt-2 border-t border-accent/20 pt-2 text-xs text-ink-muted">
+          <p className="mt-2 border-t border-accent/20 pt-2 text-meta text-ink-muted">
             {scopeAnswer.changedSummary}
           </p>
         )}
@@ -5461,7 +5461,7 @@ export default function App() {
               }
               aria-label="新建对象"
               title="新建对象"
-              className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors shrink-0"
+              className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors shrink-0"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建对象</span>
@@ -5476,11 +5476,11 @@ export default function App() {
 
           {filteredObjects.length === 0 ? (
             <div className="rounded-lg border border-line bg-surface py-16 px-6 text-center space-y-2" data-empty-state>
-              <p className="text-sm font-medium text-ink">暂无对象</p>
+              <p className="text-title font-medium text-ink">暂无对象</p>
               <button
                 type="button"
                 onClick={() => navigateView('capture')}
-                className="text-xs text-accent hover:underline"
+                className="text-meta text-accent hover:underline"
               >
                 去记录
               </button>
@@ -5545,7 +5545,7 @@ export default function App() {
               onClick={() => setObjectForm({ initialSpecUrn: typeSpec })}
               aria-label={`新建${getSpecLabel(typeSpec)}`}
               title={`新建${getSpecLabel(typeSpec)}`}
-              className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors shrink-0"
+              className="sg-page-cta inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors shrink-0"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建{getSpecLabel(typeSpec)}</span>
@@ -5555,16 +5555,16 @@ export default function App() {
 
         {typeObjects.length === 0 && paneView !== 'event' && paneView !== 'contact' ? (
           <div className="rounded-lg border border-line bg-surface py-16 px-6 text-center space-y-2">
-            <p className="text-sm font-medium text-ink">
+            <p className="text-title font-medium text-ink">
               暂无{getSpecLabel(typeSpec)}
             </p>
-            <p className="text-xs text-ink-muted">
+            <p className="text-meta text-ink-muted">
               点击「新建{getSpecLabel(typeSpec)}」，或去「记录」捕捉一条内容。
             </p>
             <button
               type="button"
               onClick={() => navigateView('capture')}
-              className="text-xs text-accent hover:underline"
+              className="text-meta text-accent hover:underline"
             >
               去记录
             </button>
@@ -5773,7 +5773,7 @@ export default function App() {
             role="status"
             aria-live="polite"
             data-repo-rebuilding
-            className="flex shrink-0 items-center gap-2 border-b border-line bg-accent-soft px-4 py-2 text-xs text-accent sm:px-6"
+            className="flex shrink-0 items-center gap-2 border-b border-line bg-accent-soft px-4 py-2 text-meta text-accent sm:px-6"
           >
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             <span>检索索引重建中，稍后自动刷新（期间搜索结果可能为空）。</span>

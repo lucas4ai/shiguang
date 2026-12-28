@@ -55,7 +55,7 @@ export function MermaidBlock({ code }: MermaidBlockProps) {
 
   return (
     <div className="overflow-hidden rounded-xl border border-line/80 bg-surface-muted/30">
-      <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5 text-[12px] text-ink-muted">
+      <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5 text-meta text-ink-muted">
         <span className="inline-flex items-center gap-1.5 font-medium">
           <GitBranch className="w-3 h-3" />
           流程图
@@ -71,9 +71,9 @@ export function MermaidBlock({ code }: MermaidBlockProps) {
       </div>
 
       {error ? (
-        <div className="space-y-2 p-3 text-xs">
+        <div className="space-y-2 p-3 text-meta">
           <p className="text-red-600 dark:text-red-400">渲染失败：{error}</p>
-          <pre className="overflow-x-auto font-mono text-[12px] text-ink-secondary">{code}</pre>
+          <pre className="overflow-x-auto font-mono text-meta text-ink-secondary">{code}</pre>
         </div>
       ) : svg ? (
         <div
@@ -81,11 +81,11 @@ export function MermaidBlock({ code }: MermaidBlockProps) {
           dangerouslySetInnerHTML={{ __html: svg }}
         />
       ) : (
-        <p className="p-4 text-center text-[12px] text-ink-muted">流程图渲染中…</p>
+        <p className="p-4 text-center text-meta text-ink-muted">流程图渲染中…</p>
       )}
 
       {showSource && (
-        <pre className="overflow-x-auto border-t border-line bg-surface p-3 font-mono text-[12px] text-ink-secondary">
+        <pre className="overflow-x-auto border-t border-line bg-surface p-3 font-mono text-meta text-ink-secondary">
           {code}
         </pre>
       )}

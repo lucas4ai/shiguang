@@ -118,8 +118,8 @@ export function UnderlineTabBar({
               onKeyDown={(e) => handleKeyDown(e, index)}
               className={`relative inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40 ${
                 inline
-                  ? 'h-11 sm:h-8 px-2 sm:px-2.5 text-xs font-medium rounded-md'
-                  : 'h-11 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-[13px] font-medium rounded-t-md'
+                  ? 'h-11 sm:h-8 px-2 sm:px-2.5 text-meta font-medium rounded-md'
+                  : 'h-11 sm:h-9 px-2.5 sm:px-3 text-meta sm:text-body font-medium rounded-t-md'
               } ${active ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
             >
               <span className="inline-flex items-center gap-1.5">
@@ -128,7 +128,7 @@ export function UnderlineTabBar({
               </span>
               {typeof item.count === 'number' && (
                 <span
-                  className={`text-[12px] tabular-nums ${
+                  className={`text-meta tabular-nums ${
                     active ? 'text-accent font-semibold' : 'text-ink-muted/80'
                   }`}
                 >

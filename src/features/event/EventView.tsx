@@ -91,7 +91,7 @@ function EventList({
     {
       label: '时间',
       render: (obj) => (
-        <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-secondary">
+        <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary">
           {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
         </span>
       ),
@@ -108,7 +108,7 @@ function EventList({
       render: (obj) => {
         const summary = attendeeSummaries?.get(obj.object_id);
         return summary && summary.count > 0 ? (
-          <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-secondary" title={summary.names.join('、')}>
+          <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary" title={summary.names.join('、')}>
             {summary.label}
           </span>
         ) : (
@@ -138,11 +138,11 @@ function EventList({
             >
               <span className="flex items-center gap-2">
                 <StatusCell specUrn={SPEC_URNS.EVENT} status={status} />
-                <span className={`min-w-0 flex-1 truncate text-[13px] font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}>
+                <span className={`min-w-0 flex-1 truncate text-body font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}>
                   {String(obj.payload?.title ?? '未命名日程')}
                 </span>
               </span>
-              <span className="mt-1 block text-[12px] tabular-nums text-ink-muted">
+              <span className="mt-1 block text-meta tabular-nums text-ink-muted">
                 {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
               </span>
             </button>
@@ -277,7 +277,7 @@ export default function EventView({
                 <button
                   type="button"
                   onClick={onGoCapture}
-                  className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                  className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                 >
                   去记录
                 </button>

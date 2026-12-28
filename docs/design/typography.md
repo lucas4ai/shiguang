@@ -44,6 +44,10 @@
 
 ## 3. Type Scale（唯一阶梯：12 / 13 / 14 / 16 / 20 / 24）
 
+实现：`src/index.css @theme` 定义语义字号 token（Tailwind 工具类）：
+`text-meta` 12/16 · `text-body` 13/20 · `text-title` 14/20 · `text-strong` 16/24 · `text-display` 20/28 · `text-hero` 24/32。
+全站 `text-[Npx]` 硬编码已清零（违规清单 430+ → 0）；`text-xs/sm/base/2xl` 也统一映射到同名 token。
+
 | Token | 字号 / 行高 | 字重 | 用途 |
 | --- | --- | --- | --- |
 | `meta` / `rowMeta` / `chip` / `status` | 12px / 16px | 400（标签 500） | 辅助说明、时间戳、计数、标签 chip、表头、toast 次行 |

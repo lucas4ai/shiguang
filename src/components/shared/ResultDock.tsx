@@ -93,7 +93,7 @@ export function ResultDock({
         <p
           role="status"
           data-result-dock-advance
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] leading-5 text-ink-secondary"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-body leading-5 text-ink-secondary"
         >
           <span className="font-medium text-ink">今日推进：</span>
           {advanceFacts.sweepText || `${advanceFacts.reminderText}。`}
@@ -115,7 +115,7 @@ export function ResultDock({
             onReject={onReject}
             onSaveFeedback={onSaveFeedback}
           />
-          <p className="mt-0.5 px-1 text-[12px] text-ink-muted">
+          <p className="mt-0.5 px-1 text-meta text-ink-muted">
             {`结果条内 ${totalSeconds}s 内可整批拒绝`}
           </p>
         </div>
