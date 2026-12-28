@@ -260,13 +260,25 @@ export async function runAIAgent(input: AgentRunInput): Promise<AgentRunResult> 
       const specUrn = typeof args.spec_urn === 'string' ? args.spec_urn.trim() : '';
       const payload = args.payload;
       if (specUrn === 'urn:shiguang:object:event:1' && payload && typeof payload === 'object' && !Array.isArray(payload)) {
-        const nextPayload = normalizeEventTimes(payload as Record<string, unknown>, cleanText, askedReminder);
+        const nextPayload = normalizeEventTimes(
+          payload as Record<string, unknown>,
+          cleanText,
+          askedReminder,
+          now,
+          offsetMinutes
+        );
         if (nextPayload !== payload) return { ...step, args: { ...args, payload: nextPayload } };
       }
     } else if (tool === 'patch_object') {
       const payload = args.payload;
       if (payload && typeof payload === 'object' && !Array.isArray(payload) && 'start_at' in (payload as Record<string, unknown>)) {
-        const nextPayload = normalizeEventTimes(payload as Record<string, unknown>, cleanText, askedReminder);
+        const nextPayload = normalizeEventTimes(
+          payload as Record<string, unknown>,
+          cleanText,
+          askedReminder,
+          now,
+          offsetMinutes
+        );
         if (nextPayload !== payload) return { ...step, args: { ...args, payload: nextPayload } };
       }
     }

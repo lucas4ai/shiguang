@@ -92,18 +92,27 @@ test('event object scope marks done / cancels / starts', async () => {
 });
 
 test('eventUtils groups today / upcoming / past and formats ranges', () => {
-  const now = new Date('2026-12-25T10:00:00+08:00');
+  // 分桶按本地日历日：锚点用本地 Date 构造，任意机器时区下都是「今天 10:00」。
+  const local = (m: number, d: number, h = 0, min = 0) =>
+    new Date(2026, m - 1, d, h, min, 0, 0);
+  const now = local(12, 25, 10, 0);
   const todayEvent = makeEvent(
-    { title: '今天', start_at: '2026-12-25T15:00:00+08:00', end_at: '2026-12-25T17:00:00+08:00' },
+    { title: '今天', start_at: local(12, 25, 15).toISOString(), end_at: local(12, 25, 17).toISOString() },
     'e_today'
   );
-  const upcomingEvent = makeEvent({ title: '明天', start_at: '2026-12-26T09:00:00+08:00' }, 'e_up');
-  const pastEvent = makeEvent({ title: '昨天', start_at: '2026-12-24T09:00:00+08:00' }, 'e_past');
+  const upcomingEvent = makeEvent(
+    { title: '明天', start_at: local(12, 26, 9).toISOString() },
+    'e_up'
+  );
+  const pastEvent = makeEvent(
+    { title: '昨天', start_at: local(12, 24, 9).toISOString() },
+    'e_past'
+  );
   const allDay = makeEvent(
     {
       title: '全天',
-      start_at: '2026-12-26T00:00:00+08:00',
-      end_at: '2026-12-27T00:00:00+08:00',
+      start_at: local(12, 26, 0).toISOString(),
+      end_at: local(12, 27, 0).toISOString(),
       all_day: true,
     },
     'e_allday'

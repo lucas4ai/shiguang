@@ -851,7 +851,17 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
         }
         now = new Date(ms);
       }
-      res.json(await repo().listDueReminders(now));
+      // Client local offset (minutes east of UTC) decides the bill `due_at`
+      // day boundary — the server machine's timezone (Docker = UTC) must not.
+      const rawTz = queryString(req.query.tz_offset_minutes);
+      let tzOffsetMinutes: number | undefined;
+      if (rawTz !== undefined) {
+        const parsedTz = Number(rawTz.trim());
+        if (Number.isFinite(parsedTz) && parsedTz >= -840 && parsedTz <= 840) {
+          tzOffsetMinutes = Math.round(parsedTz);
+        }
+      }
+      res.json(await repo().listDueReminders(now, tzOffsetMinutes));
     })
   );
 
@@ -892,6 +902,15 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
         }
         now = new Date(ms);
       }
+      // Client local offset (see /reminders/due): date-only due_at ack rows
+      // compute「已过 N 分钟」in the user's wall clock, not the server's.
+      let ackTzOffsetMinutes: number | undefined;
+      if (body.tz_offset_minutes !== undefined) {
+        const parsedTz = Number(body.tz_offset_minutes);
+        if (Number.isFinite(parsedTz) && parsedTz >= -840 && parsedTz <= 840) {
+          ackTzOffsetMinutes = Math.round(parsedTz);
+        }
+      }
       const items: ReminderAckInput[] = [];
       for (const item of body.items) {
         if (!isPlainObject(item)) {
@@ -916,7 +935,7 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
         }
         items.push({ object_id: objectId, reminder_at: reminderAt });
       }
-      await repo().ackDueReminders(items, now);
+      await repo().ackDueReminders(items, now, ackTzOffsetMinutes);
       ok(res);
     })
   );

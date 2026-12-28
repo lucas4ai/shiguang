@@ -1059,7 +1059,8 @@ export class IndexedDBRepository implements ShiguangRepository {
   // kernel over the local objects and keeps the same `meta.reminder_seen_v1`
   // map, so switching repositories never re-rings an already-acked reminder.
   async listDueReminders(
-    now: Date = new Date()
+    now: Date = new Date(),
+    tzOffsetMinutes?: number
   ): Promise<{ reminders: DueReminder[]; seen: ReminderSeenMap }> {
     const [objects, seen] = await Promise.all([
       this.listObjects(),
@@ -1071,13 +1072,22 @@ export class IndexedDBRepository implements ShiguangRepository {
       now,
       objects,
       seen: safeSeen,
-      options: { tzOffsetMinutes: -now.getTimezoneOffset() },
+      options: {
+        tzOffsetMinutes:
+          typeof tzOffsetMinutes === 'number' && Number.isFinite(tzOffsetMinutes)
+            ? tzOffsetMinutes
+            : -now.getTimezoneOffset(),
+      },
     });
     return { reminders, seen: safeSeen };
   }
 
   /** Acks reminders locally: seen map + one `kind:'system'` ActivityLog row. */
-  async ackDueReminders(items: ReadonlyArray<ReminderAckInput>, now: Date = new Date()): Promise<void> {
+  async ackDueReminders(
+    items: ReadonlyArray<ReminderAckInput>,
+    now: Date = new Date(),
+    tzOffsetMinutes?: number
+  ): Promise<void> {
     const accepted = (items ?? []).filter(
       (item) =>
         Boolean(item) &&
@@ -1102,7 +1112,8 @@ export class IndexedDBRepository implements ShiguangRepository {
             ? { title: object.payload.title }
             : {}),
         },
-        now
+        now,
+        tzOffsetMinutes
       );
       await this.putActivityLog(toReminderActivityLog(reminder, now));
     }

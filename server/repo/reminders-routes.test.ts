@@ -16,6 +16,8 @@ import { PersistentStore } from './store';
 
 const ISO = (local: string) => new Date(local).toISOString();
 const NOW_ISO = ISO('2026-12-25T10:00:00+08:00');
+/** 用户本地时区偏移（+08:00 → 480）：bill due_at 的本地日界由它决定，UTC 服务器上也一致。 */
+const USER_TZ_OFFSET = 480;
 
 const dirs: string[] = [];
 
@@ -105,7 +107,7 @@ function billObject(id: string, dueAt: string): ShiguangObject {
 }
 
 const dueRoute = (now: string = NOW_ISO) =>
-  `/api/repo/reminders/due?now=${encodeURIComponent(now)}`;
+  `/api/repo/reminders/due?now=${encodeURIComponent(now)}&tz_offset_minutes=${USER_TZ_OFFSET}`;
 
 test('GET /reminders/due is read-only and reports every due reminder', async () => {
   const srv = await start();

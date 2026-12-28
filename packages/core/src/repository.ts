@@ -140,17 +140,28 @@ export interface ShiguangRepository extends ObjectStore, OpLogStore, BlobRecordS
    * Due reminders that should ring right now (ADR-015): a read-only query over
    * the objects + the `reminder_seen_v1` idempotency map. `now` defaults to the
    * caller's clock; the pure kernel (`collectDueReminders`) does the deciding.
-   * Implementations must NOT mutate any object or mark anything as seen.
+   * `tzOffsetMinutes` is the client's local offset in minutes east of UTC
+   * (`-now.getTimezoneOffset()`) — it decides the bill `due_at` local day
+   * boundary for servers running in UTC (Docker). Implementations must NOT
+   * mutate any object or mark anything as seen.
    */
-  listDueReminders?(now?: Date): Promise<{ reminders: DueReminder[]; seen: ReminderSeenMap }>;
+  listDueReminders?(
+    now?: Date,
+    tzOffsetMinutes?: number
+  ): Promise<{ reminders: DueReminder[]; seen: ReminderSeenMap }>;
   /**
    * Marks reminders as rung: updates `reminder_seen_v1` and appends one
    * `kind: 'system'` ActivityLog row per item (ADR-015 §3). No object field is
    * ever written — a reminder never changes what it reminds about. `now`
    * defaults to the caller's clock; passing the ring time keeps the log copy
    * byte-identical between the client row and the authoritative server row.
+   * `tzOffsetMinutes` is the client's local offset (see `listDueReminders`).
    */
-  ackDueReminders?(items: ReadonlyArray<ReminderAckInput>, now?: Date): Promise<void>;
+  ackDueReminders?(
+    items: ReadonlyArray<ReminderAckInput>,
+    now?: Date,
+    tzOffsetMinutes?: number
+  ): Promise<void>;
   exportBundle(deviceId: string): Promise<ExportBundle>;
   importBundle(bundle: ExportBundle): Promise<{ objects: number; rawEntries: number; ops: number }>;
   resetAll(): Promise<void>;

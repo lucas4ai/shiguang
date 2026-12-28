@@ -1120,7 +1120,8 @@ export class ServerRepository implements ShiguangRepository {
    * re-queries) observe the same answer until someone acks.
    */
   async listDueReminders(
-    now: Date = new Date()
+    now: Date = new Date(),
+    tzOffsetMinutes?: number
   ): Promise<{ reminders: DueReminder[]; seen: ReminderSeenMap }> {
     const seen = (this.store.get<ReminderSeenMap>('meta', REMINDER_SEEN_META_KEY) ?? {}) as
       | ReminderSeenMap
@@ -1132,9 +1133,13 @@ export class ServerRepository implements ShiguangRepository {
       objects: this.store.getAll<ShiguangObject>('objects'),
       seen: safeSeen,
       options: {
-        // Server-side has no browser timezone: write the reminder's own offset
-        // through the pure kernel by using the local offset of `now`.
-        tzOffsetMinutes: -now.getTimezoneOffset(),
+        // The client's local offset rides on the query: bill `due_at` day
+        // boundaries follow the user's wall clock, not the server's (a Docker
+        // server defaults to UTC, which shifted the day for UTC+8 users).
+        tzOffsetMinutes:
+          typeof tzOffsetMinutes === 'number' && Number.isFinite(tzOffsetMinutes)
+            ? tzOffsetMinutes
+            : -now.getTimezoneOffset(),
         silenceWindowHours: DUE_REMINDER_DEFAULTS.silenceWindowHours,
       },
     });
@@ -1146,7 +1151,11 @@ export class ServerRepository implements ShiguangRepository {
    * `kind: 'system'` ActivityLog row is appended per item. Objects are never
    * touched (ADR-015 §4 — a reminder must not mutate what it reminds about).
    */
-  async ackDueReminders(items: ReadonlyArray<ReminderAckInput>, now: Date = new Date()): Promise<void> {
+  async ackDueReminders(
+    items: ReadonlyArray<ReminderAckInput>,
+    now: Date = new Date(),
+    tzOffsetMinutes?: number
+  ): Promise<void> {
     const accepted = (items ?? []).filter(
       (item): item is ReminderAckInput =>
         Boolean(item) && typeof item.object_id === 'string' && Boolean(item.object_id.trim()) &&
@@ -1171,7 +1180,8 @@ export class ServerRepository implements ShiguangRepository {
           ...(object ? { spec_urn: object.spec_urn } : {}),
           ...(object ? { title: typeof object.payload?.title === 'string' ? object.payload.title : '' } : {}),
         },
-        now
+        now,
+        tzOffsetMinutes
       );
       this.store.put(
         'activity_log',

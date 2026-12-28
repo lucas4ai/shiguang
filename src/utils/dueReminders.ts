@@ -49,6 +49,8 @@ export interface DueReminderToastPayload {
 
 export interface LoadDueRemindersOptions {
   now?: Date;
+  /** Client local offset in minutes east of UTC (default: `-now.getTimezoneOffset()`). */
+  tzOffsetMinutes?: number;
 }
 
 /**
@@ -64,8 +66,14 @@ export async function loadDueReminders(
   options: LoadDueRemindersOptions = {}
 ): Promise<{ reminders: DueReminder[]; seen: ReminderSeenMap }> {
   const now = options.now ?? new Date();
+  // The client's local offset rides along so the SERVER (possibly UTC in
+  // Docker) evaluates bill `due_at` day boundaries in the user's timezone.
+  const tzOffsetMinutes =
+    typeof options.tzOffsetMinutes === 'number' && Number.isFinite(options.tzOffsetMinutes)
+      ? Math.round(options.tzOffsetMinutes)
+      : -now.getTimezoneOffset();
   if (typeof repository.listDueReminders === 'function') {
-    const result = await repository.listDueReminders(now);
+    const result = await repository.listDueReminders(now, tzOffsetMinutes);
     return { reminders: result?.reminders ?? [], seen: result?.seen ?? {} };
   }
   const [objects, seen] = await Promise.all([
@@ -76,7 +84,7 @@ export async function loadDueReminders(
     now,
     objects: objects as ShiguangObject[],
     seen: seen ?? {},
-    options: { tzOffsetMinutes: -now.getTimezoneOffset() },
+    options: { tzOffsetMinutes },
   });
   return { reminders, seen: seen ?? {} };
 }
@@ -163,6 +171,8 @@ export function toDueReminderAckItems(reminders: readonly DueReminder[]): DueRem
 export interface RunDueReminderPassOptions {
   repository: AppRepository;
   now?: Date;
+  /** Client local offset in minutes east of UTC (default: `-now.getTimezoneOffset()`). */
+  tzOffsetMinutes?: number;
   /** Mirrors the seen map into meta on the fallback (no-op on the server path). */
   ackLocally?: boolean;
 }
@@ -188,7 +198,11 @@ export async function runDueReminderPass(
 ): Promise<RunDueReminderPassResult> {
   const { repository } = options;
   const now = options.now ?? new Date();
-  const { reminders } = await loadDueReminders(repository, { now });
+  const tzOffsetMinutes =
+    typeof options.tzOffsetMinutes === 'number' && Number.isFinite(options.tzOffsetMinutes)
+      ? Math.round(options.tzOffsetMinutes)
+      : -now.getTimezoneOffset();
+  const { reminders } = await loadDueReminders(repository, { now, tzOffsetMinutes });
   if (reminders.length === 0) return { reminders: [], toast: null, logged: 0, acked: true };
 
   let logged = 0;
@@ -206,7 +220,7 @@ export async function runDueReminderPass(
   if (items.length > 0) {
     try {
       if (typeof repository.ackDueReminders === 'function') {
-        await repository.ackDueReminders(items, now);
+        await repository.ackDueReminders(items, now, tzOffsetMinutes);
         acked = true;
       } else if (options.ackLocally) {
         const previous = await repository

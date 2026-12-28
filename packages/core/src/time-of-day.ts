@@ -223,7 +223,25 @@ export function resolveSpokenClock(
  * - returns ISO 8601 with the local offset, or `null` when the text carries
  *   neither a clock nor a time-of-day word (all-day / no-time input).
  */
-export function resolveDefaultStart(text: string, now: Date = new Date()): string | null {
+/**
+ * Resolves the default start time implied by a spoken input.
+ *
+ * - explicit clock wins over the time-of-day table (「晚上8点」→ 20:00);
+ * - 「今天/明天/今晚上/明晚/后天」 shifts the local calendar day;
+ * - returns ISO 8601 with the offset suffix, or `null` when the text carries
+ *   neither a clock nor a time-of-day word (all-day / no-time input).
+ *
+ * `tzOffsetMinutes` (minutes east of UTC, e.g. +480 for +08:00) injects the
+ * user's timezone: server-side callers MUST pass the client's offset from the
+ * request so resolution never depends on the server machine's timezone. When
+ * omitted, the client-side browser local timezone is used (render with the
+ * machine's current offset).
+ */
+export function resolveDefaultStart(
+  text: string,
+  now: Date = new Date(),
+  tzOffsetMinutes?: number
+): string | null {
   const clean = (text ?? '').trim();
   if (!clean) return null;
 
@@ -235,6 +253,28 @@ export function resolveDefaultStart(text: string, now: Date = new Date()): strin
   const dayOffset = findDayOffset(clean) ?? 0;
   const hour = clock ? adjustHourByPeriod(clock.hour, period) : period!.hour;
   const minute = clock ? clock.minute : period!.minute;
+
+  if (typeof tzOffsetMinutes === 'number' && Number.isFinite(tzOffsetMinutes)) {
+    const offset = Math.round(tzOffsetMinutes);
+    // Wall-clock fields of `now` in the target offset, read via UTC getters.
+    const shiftedNow = new Date(now.getTime() + offset * 60_000);
+    const wallUtcMs = Date.UTC(
+      shiftedNow.getUTCFullYear(),
+      shiftedNow.getUTCMonth(),
+      shiftedNow.getUTCDate() + dayOffset,
+      hour,
+      minute,
+      0,
+      0
+    );
+    if (!Number.isFinite(wallUtcMs)) return null;
+    const wall = new Date(wallUtcMs);
+    return `${wall.getUTCFullYear()}-${pad2(wall.getUTCMonth() + 1)}-${pad2(
+      wall.getUTCDate()
+    )}T${pad2(wall.getUTCHours())}:${pad2(wall.getUTCMinutes())}:${pad2(
+      wall.getUTCSeconds()
+    )}${formatOffsetSuffix(offset)}`;
+  }
 
   // Date constructor normalizes day overflow across months / years in LOCAL time.
   const target = new Date(

@@ -44,7 +44,9 @@ test('buildClipMarkdown exports source info, key points and content', () => {
   assert.match(md, /^# Vite 7 发布说明/);
   assert.match(md, /- 来源站点：vite\.dev/);
   assert.match(md, /- 原文链接：https:\/\/vite\.dev\/blog\/2026/);
-  assert.match(md, /- 回看状态：已回看（2026-12-20 08:00）/);
+  // 回看时刻以查看者本地墙钟渲染（2026-12-20T08:00+08:00），偏移随时区变化，
+  // 断言只锁「日期 + 已回看」语义（UTC 机器上是 2026-12-20 00:00，同样合法）。
+  assert.match(md, /- 回看状态：已回看（2026-12-20 \d{2}:\d{2}）/);
   assert.match(md, /- 阅读进度：75%/);
   assert.match(md, /## 高亮摘录/);
   assert.match(md, /> 第一段摘录/);

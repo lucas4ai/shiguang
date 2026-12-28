@@ -39,6 +39,8 @@ import {
 
 const NOW = new Date('2026-12-25T10:00:00+08:00');
 const ISO = (local: string) => new Date(local).toISOString();
+/** 用户本地时区偏移（+08:00 → 480）：账单 due_at 的本地日界随它计算，服务器在 UTC 也一致。 */
+const USER_TZ_OFFSET = 480;
 
 const dirs: string[] = [];
 let counter = 0;
@@ -257,21 +259,21 @@ test('http repository: due list is read-only and ack makes it empty', async () =
     await harness.http.putObject(todo);
     await harness.http.putObject(bill);
 
-    const first = await harness.http.listDueReminders(NOW);
+    const first = await harness.http.listDueReminders(NOW, USER_TZ_OFFSET);
     assert.deepEqual(
       first.reminders.map((r) => r.object_id).sort(),
       [todo.object_id, bill.object_id].sort()
     );
     assert.deepEqual(first.seen, {});
     // 只读：查两次结果完全一致，seen 不会被顺手写掉。
-    const second = await harness.http.listDueReminders(NOW);
+    const second = await harness.http.listDueReminders(NOW, USER_TZ_OFFSET);
     assert.deepEqual(second, first);
 
     // 未经 ack 的查询也不写 ActivityLog。
     assert.deepEqual(await harness.http.listActivityLogs(), []);
 
-    await runDueReminderPass({ repository: harness.http, now: NOW });
-    const afterAck = await harness.http.listDueReminders(NOW);
+    await runDueReminderPass({ repository: harness.http, now: NOW, tzOffsetMinutes: USER_TZ_OFFSET });
+    const afterAck = await harness.http.listDueReminders(NOW, USER_TZ_OFFSET);
     assert.deepEqual(afterAck.reminders, []);
     assert.equal(Object.keys(afterAck.seen).length, 2);
 
@@ -307,14 +309,14 @@ test('http repository: ack swallows nothing — second pass logs nothing new', a
     });
     await harness.http.putObject(event);
 
-    const firstPass = await runDueReminderPass({ repository: harness.http, now: NOW });
+    const firstPass = await runDueReminderPass({ repository: harness.http, now: NOW, tzOffsetMinutes: USER_TZ_OFFSET });
     assert.equal(firstPass.reminders.length, 1);
     assert.equal(firstPass.logged, 1);
     assert.equal(firstPass.acked, true);
     assert.ok(firstPass.toast);
     assert.equal(firstPass.toast!.lines[0]!.text, '提醒：日程「聚餐」已到提醒时间（已过 30 分钟）');
 
-    const secondPass = await runDueReminderPass({ repository: harness.http, now: NOW });
+    const secondPass = await runDueReminderPass({ repository: harness.http, now: NOW, tzOffsetMinutes: USER_TZ_OFFSET });
     assert.deepEqual(secondPass.reminders, []);
     assert.equal(secondPass.toast, null);
     assert.equal(secondPass.logged, 0);

@@ -80,13 +80,22 @@ async function endpointReachable(endpoint: string, bucket: string, accessKeyId: 
   }
 }
 
-const shouldRun = config !== undefined && (await endpointReachable(config!.endpoint, config!.bucket, config!.accessKeyId, config!.secretAccessKey, config!.region));
+const shouldRun =
+  config !== null &&
+  (await endpointReachable(
+    config.endpoint,
+    config.bucket,
+    config.accessKeyId,
+    config.secretAccessKey,
+    config.region
+  ));
 
 const options = { skip: shouldRun ? false : `S3 endpoint 不可达或 SHIGUANG_S3_* 凭证缺失，真机集成测试跳过。` } as const;
 
 function makeStore(): S3BlobStore {
+  if (!config) throw new Error('unreachable: makeStore is only called when config exists');
   return new S3BlobStore({
-    ...config!,
+    ...config,
     prefix: IT_PREFIX,
     timeoutMs: 30_000,
   });

@@ -114,9 +114,12 @@ export function extractUserText(rawText: string): string {
 export function normalizeEventStart(
   payload: Record<string, unknown>,
   rawText: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  tzOffsetMinutes?: number
 ): Record<string, unknown> {
-  const resolved = resolveDefaultStart(extractUserText(rawText), now);
+  // Server-side resolution must use the user's timezone (client offset), never
+  // the server machine's local timezone (Docker defaults to UTC).
+  const resolved = resolveDefaultStart(extractUserText(rawText), now, tzOffsetMinutes);
   if (!resolved) return payload;
   const startAt = typeof payload.start_at === 'string' ? payload.start_at.trim() : '';
   if (startAt) {
@@ -133,9 +136,10 @@ export function normalizeEventTimes(
   payload: Record<string, unknown>,
   rawText: string,
   askedReminder: boolean,
-  now: Date = new Date()
+  now: Date = new Date(),
+  tzOffsetMinutes?: number
 ): Record<string, unknown> {
-  const started = normalizeEventStart(payload, rawText, now);
+  const started = normalizeEventStart(payload, rawText, now, tzOffsetMinutes);
   return normalizeEventReminder(started, askedReminder);
 }
 

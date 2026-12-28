@@ -34,6 +34,8 @@ import {
 import { sanitizeAgentSteps } from '@shiguang/core';
 
 const NOW = new Date('2026-12-25T11:20:00+08:00');
+/** 日志行首的本地 HH:mm 戳（随运行机器时区，墙钟取自 NOW 本地时间）。 */
+const NOW_STAMP = NOW.toTimeString().slice(0, 5);
 
 function payload(extra: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -82,7 +84,7 @@ test('buildTaskRuntimeCreatePayload: queued task with content/logs and local_wri
   assert.equal(built.runtime, 'agent');
   const logs = taskLogsOf({ payload: built });
   assert.equal(logs.length, 1);
-  assert.match(logs[0]!, /^11:20 \[系统\] 任务已创建/);
+  assert.ok(logs[0]!.startsWith(`${NOW_STAMP} [系统] 任务已创建`), `实际: ${logs[0]}`);
   assert.equal('approval_reasons' in built, false);
 });
 
@@ -201,7 +203,10 @@ test('buildTaskRoundUpdate: per-step logs + completed objects as artifacts', () 
     NOW
   );
   assert.equal(update.logs.length, 3);
-  assert.match(update.logs[0]!, /11:20 \[系统\] 第1轮 step#1 search_objects 成功：检索「郭飞」命中 2 条/);
+  assert.ok(
+    update.logs[0]!.startsWith(`${NOW_STAMP} [系统] 第1轮 step#1 search_objects 成功：检索「郭飞」命中 2 条`),
+    `实际: ${update.logs[0]}`
+  );
   assert.match(update.logs[1]!, /第1轮 step#2 patch_object 失败：人工锁拦截/);
   assert.match(update.logs[2]!, /第1轮执行完成：成功 1 \/ 失败 1/);
   // 只有 created 产物进 artifacts，object_id 一起记录

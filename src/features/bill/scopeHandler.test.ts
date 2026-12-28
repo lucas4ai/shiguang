@@ -373,7 +373,8 @@ test('object scope: 「取消提醒」「到期提醒我」仍走提醒分支而
   ctx.text = '到期提醒我续费';
   const setReminder = await handleBillObjectCommand(ctx, new Date(2026, 11, 24));
   assert.equal(setReminder?.handled, true);
-  assert.equal(patches[0].fields.reminder_at, '2027-12-25T09:00:00+08:00');
+  // 提醒落在 due_at 当天本地 09:00（机器时区决定偏移后缀，墙钟不变）。
+  assert.match(String(patches[0].fields.reminder_at), /^2027-12-25T09:00:00[+-]\d{2}:\d{2}$/);
   assert.equal('status' in patches[0].fields, false);
 });
 

@@ -166,7 +166,8 @@ test('runDailySweep: lands system patches, writes ActivityLog + meta, keeps one 
   assert.equal(event?.payload.status, 'done');
   assert.equal(typeof event?.payload.reviewed_at, 'string');
   const contact = await repo.getObject('obj_contact');
-  assert.equal(contact?.payload.reminder_at, '2027-03-05T09:00:00+08:00');
+  // 生日提醒落在下一个生日当天本地 09:00（偏移后缀随机器时区，墙钟语义不变）。
+  assert.match(String(contact?.payload.reminder_at ?? ''), /^2027-03-05T09:00:00[+-]\d{2}:\d{2}$/);
 
   // Notices for todo / bill / clip; no field writes for them.
   assert.deepEqual(run.result.notices.map((notice) => notice.kind).sort(), [
@@ -561,7 +562,8 @@ test('runDailySweep: system ops carry app id, lww hint and the exact patched pat
   assert.equal(ops[0]!.merge_hint, 'lww');
   assert.equal(ops[0]!.op_type, 'set');
   assert.equal(ops[0]!.device_id, 'dev_sweep');
-  assert.equal(JSON.parse(ops[0]!.value_json ?? 'null'), '2027-03-05T09:00:00+08:00');
+  // 生日提醒 = 下一个生日当天本地 09:00（偏移后缀随机器时区，墙钟语义不变）。
+  assert.match(JSON.parse(ops[0]!.value_json ?? 'null'), /^2027-03-05T09:00:00[+-]\d{2}:\d{2}$/);
   assert.equal(run.batch?.text, '');
 });
 

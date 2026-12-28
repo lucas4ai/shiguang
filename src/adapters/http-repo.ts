@@ -879,9 +879,13 @@ export class HttpRepository implements ShiguangRepository {
   // ---- due reminders (ADR-015; server is the authoritative reader) ----
 
   async listDueReminders(
-    now: Date = new Date()
+    now: Date = new Date(),
+    tzOffsetMinutes?: number
   ): Promise<{ reminders: DueReminder[]; seen: ReminderSeenMap }> {
     const params = new URLSearchParams({ now: now.toISOString() });
+    if (typeof tzOffsetMinutes === 'number' && Number.isFinite(tzOffsetMinutes)) {
+      params.set('tz_offset_minutes', String(Math.round(tzOffsetMinutes)));
+    }
     const result = await this.request<{ reminders: DueReminder[]; seen: ReminderSeenMap }>(
       'GET',
       `/reminders/due?${params.toString()}`
@@ -891,10 +895,17 @@ export class HttpRepository implements ShiguangRepository {
 
   async ackDueReminders(
     items: ReadonlyArray<ReminderAckInput>,
-    now: Date = new Date()
+    now: Date = new Date(),
+    tzOffsetMinutes?: number
   ): Promise<void> {
     if (!items || items.length === 0) return;
-    await this.write('POST', '/reminders/ack', { items, now: now.toISOString() });
+    await this.write('POST', '/reminders/ack', {
+      items,
+      now: now.toISOString(),
+      ...(typeof tzOffsetMinutes === 'number' && Number.isFinite(tzOffsetMinutes)
+        ? { tz_offset_minutes: Math.round(tzOffsetMinutes) }
+        : {}),
+    });
   }
 
   // ---- export / import / reset ----

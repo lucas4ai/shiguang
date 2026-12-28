@@ -165,16 +165,19 @@ test('month grouping buckets by captured_at and preserves order', () => {
 });
 
 test('day grouping buckets by calendar day', () => {
+  // 本地日历日分桶：用本地 Date 构造同一/相邻日，任何时区下分组语义一致。
+  const local = (m: number, d: number, h: number, min: number) =>
+    new Date(2026, m - 1, d, h, min, 0, 0).toISOString();
   const list = [
-    makeMedia({ title: 'A', captured_at: '2026-03-01T10:00:00.000Z' }),
-    makeMedia({ title: 'B', captured_at: '2026-03-01T23:59:00.000Z' }),
-    makeMedia({ title: 'C', captured_at: '2026-03-02T00:01:00.000Z' }),
+    makeMedia({ title: 'A', captured_at: local(3, 1, 10, 0) }),
+    makeMedia({ title: 'B', captured_at: local(3, 1, 23, 59) }),
+    makeMedia({ title: 'C', captured_at: local(3, 2, 0, 1) }),
   ];
   const groups = groupMediaByDay(list);
   assert.equal(groups.length, 2);
-  assert.equal(groups[0].items.length, 1);
-  assert.equal(groups[0].items[0].payload.title, 'A');
-  assert.equal(groups[0].key, groups[1].key === groups[0].key ? groups[0].key : '2026-03-01');
+  const day1 = groups.find((g) => g.items.some((obj) => obj.payload.title === 'A'))!;
+  assert.deepEqual(day1.items.map((obj) => obj.payload.title), ['A', 'B']);
+  assert.notEqual(day1.key, groups.find((g) => g.items.some((obj) => obj.payload.title === 'C'))!.key);
 });
 
 test('fuzzy title matching scores exact above contains', () => {

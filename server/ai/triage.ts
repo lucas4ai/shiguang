@@ -426,6 +426,14 @@ function sanitizeRefField(raw: unknown): string | undefined {
   return trimmed;
 }
 
+/** `+08:00` / `-05:30` → minutes east of UTC (the client offset suffix). */
+function offsetMinutesFromSuffix(suffix: string): number | undefined {
+  const match = /^([+-])(\d{2}):?(\d{2})$/.exec((suffix ?? '').trim());
+  if (!match) return undefined;
+  const sign = match[1] === '-' ? -1 : 1;
+  return sign * (Number(match[2]) * 60 + Number(match[3]));
+}
+
 /**
  * Shape-only item sanitizer (ADR-006 §2.1.1): keeps the optional `object_id` /
  * `temp_id` references (non-empty string, ≤ 64 chars) alongside the existing
@@ -439,6 +447,9 @@ export function sanitizeItems(
   rawText = ''
 ): TriageItem[] {
   if (!Array.isArray(raw)) return [];
+  const tzOffsetMinutes = offsetMinutesFromSuffix(offsetSuffix);
+  const localNow = new Date(nowLocalIso);
+  const normalizeNow = Number.isNaN(localNow.getTime()) ? undefined : localNow;
   const items: TriageItem[] = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') continue;
@@ -469,7 +480,13 @@ export function sanitizeItems(
       : payload;
     const normalizedPayload =
       specUrn === 'urn:shiguang:object:event:1'
-        ? normalizeEventTimes(clockNormalized, rawText, /提醒/.test(rawText))
+        ? normalizeEventTimes(
+            clockNormalized,
+            rawText,
+            /提醒/.test(rawText),
+            normalizeNow,
+            tzOffsetMinutes
+          )
         : clockNormalized;
     items.push({
       spec_urn: specUrn,
