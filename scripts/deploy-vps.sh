@@ -141,7 +141,7 @@ rollback() {
   if [[ -n "$CADDY_BAK" && -f "$CADDY_BAK" ]]; then
     log "  恢复 Caddyfile 备份 $CADDY_BAK"
     cp "$CADDY_BAK" "$CADDYFILE"
-    caddy reload 2>/dev/null || caddy start 2>/dev/null || true
+    caddy reload --config "$CADDYFILE" 2>/dev/null || caddy start --config "$CADDYFILE" 2>/dev/null || true
   fi
   # 恢复旧容器（若本次部署前存在）
   if [[ -f "$PREV_IMAGE_FILE" ]]; then
@@ -221,37 +221,40 @@ MARK_END="### shiguang-managed:end $SITE ###"
 
 NEW_BLOCK="$MARK_BEGIN
 $SITE {
-    # 复用 liferecords.top 泛化证书（named cert: certs-liferecords）
-    tls certs-liferecords
+    # 复用 liferecords.top 泛化证书（证书文件路径由 VPS 既有部署提供）
+    tls /etc/caddy/certs-liferecords/fullchain.pem /etc/caddy/certs-liferecords/privkey.pem
     # 大体积上传（图片/音频/视频）不限制请求体
     request_body max_size 0
     reverse_proxy ${BACKEND_HOST}:${BACKEND_PORT}
 }
 $MARK_END"
 
-# 原位替换标记段；无标记段则追加到文件末尾（Caddy 站点块顺序无关）
+# 原位替换标记段；无标记段则追加到文件末尾（Caddy 站点块顺序无关）。
+# 清理早期手写、未带标记段的同名站点块，避免重复定义导致 reload 失败。
 TMP_FILE="$CADDYFILE.tmp.$$"
-awk -v begin="$MARK_BEGIN" -v end="$MARK_END" -v block="$NEW_BLOCK" '
+CLEAN_FILE="$CADDYFILE.clean.$$"
+awk -v begin="$MARK_BEGIN" -v end="$MARK_END" -v block="$NEW_BLOCK" -v site="$SITE" '
   $0 == begin { inblk = 1; print block; next }
   inblk && $0 == end { inblk = 0; next }
-  !inblk { print }
-' "$CADDYFILE" > "$TMP_FILE"
-if grep -qF "$MARK_BEGIN" "$CADDYFILE"; then
-  mv "$TMP_FILE" "$CADDYFILE"
-  log "  Caddy 标记段原位替换完成"
-else
-  printf '\n%s\n' "$NEW_BLOCK" >> "$CADDYFILE"
-  rm -f "$TMP_FILE"
-  log "  Caddy 站点块追加完成"
+  inblk { next }
+  $0 ~ "^[[:space:]]*" site "[[:space:]]*\\{" { legacy = 1; next }
+  legacy { if ($0 ~ /^}/) { legacy = 0 }; next }
+  { print }
+' "$CADDYFILE" > "$CLEAN_FILE"
+if ! grep -qF "$MARK_BEGIN" "$CLEAN_FILE"; then
+  printf '\n%s\n' "$NEW_BLOCK" >> "$CLEAN_FILE"
 fi
+mv "$CLEAN_FILE" "$CADDYFILE"
+rm -f "$TMP_FILE"
+log "  Caddy 站点块已同步"
 
 # ---- ⑤ reload ------------------------------------------------------------------
 log "⑤ caddy reload"
-if caddy reload; then
+if caddy reload --config "$CADDYFILE"; then
   :
 else
   warn "caddy reload 失败，回退 caddy start"
-  caddy start
+  caddy start --config "$CADDYFILE"
 fi
 
 # ---- ⑥ 健康检查（失败回滚） ----------------------------------------------------
