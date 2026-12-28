@@ -57,3 +57,14 @@
 - skip：ASR / 语义召回两项因本地服务未启动（非阻塞）
 - 端点抖动：503/429/空 content 由重试恢复，未触发中止条件
 
+## 6. 最终放行结论（2026-12-28 更新）
+
+**已发布（放行）。**
+
+- 发布条件 D-1~D-6 全部关闭（见 `docs/audit/release-gate-report.md` §2 复核：D-1 转类型服务端兜底、D-2 计数文案、D-3 口语钟点归一、D-4 写入兜底裁剪、D-5 卡号脱敏复测通过、D-6 环境项非阻塞）
+- 商业级审计 F-01~F-07 全部修复合入（F-07 非回环 HOST 无 token 拒绝启动 + bearer timingSafeEqual）
+- 质量门禁：`pnpm check` 全绿（typecheck + 1088 单测 0 fail + build）；移动端 DOM 断言 ui3 16 / density 193 / polish 188 / e2e 106 / kb 17 全部 FAIL=0
+- 2026-12-27 正式上线 `https://shiguang.liferecords.top`（VPS Docker 容器，Caddy 反代，AI 端点智谱官方 glm-4.5/glm-4.5v）
+- 上线后历经三轮真机驱动的移动端返工（R2 打磨 → 键盘 Orca 模型重写 ADR-020 → 信息密度 v2 → 待办页布局精修），均已部署验证
+- 后续可选增强（不阻塞已发布状态）：F-08 质量门禁自动化、F-09 App.tsx 拆分、F-11 多端同步、F-12 静态加密；遗留 skip 两项待线上实例补跑
+
