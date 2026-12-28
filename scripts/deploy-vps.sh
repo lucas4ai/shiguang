@@ -221,6 +221,9 @@ MARK_END="### shiguang-managed:end $SITE ###"
 
 NEW_BLOCK="$MARK_BEGIN
 $SITE {
+    # HTTP/3 (QUIC) 在本 VPS 网络上写大静态资源会 deadline exceeded（Edge 打不开页面），
+    # 明确清掉浏览器缓存的 h3 备选服务；配合 Caddy 全局 servers proto h1 h2 一起生效。
+    header Alt-Svc "clear"
     # 复用 liferecords.top 泛化证书（证书文件路径由 VPS 既有部署提供）
     tls /etc/caddy/certs-liferecords/fullchain.pem /etc/caddy/certs-liferecords/privkey.pem
     # 大体积上传（图片/音频/视频）不限制请求体

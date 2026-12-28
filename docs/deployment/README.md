@@ -102,6 +102,11 @@ SHIGUANG_AUTH_TOKEN="$(openssl rand -hex 32)" \
 5. **健康检查**：`curl -fsS https://shiguang.liferecords.top/api/repo/health`，
    重试 6 次；失败自动回滚（恢复旧容器镜像 + 还原 Caddyfile 备份）。
 
+> **HTTP/3 注意**：若 VPS 网络对 UDP/443 QUIC 写大资源不稳定（表现为 Caddy 日志
+> `HTTP/3.0 … writing: deadline exceeded`、Edge 打不开页面而 curl/HTTP2 正常），
+> 在 `/etc/caddy/Caddyfile` 顶部加全局块 `{ servers { protocols h1 h2 } }` 关闭 HTTP/3，
+> 脚本生成的站点块同时发送 `header Alt-Svc "clear"` 清掉浏览器缓存的 h3。
+
 幂等与回滚：
 
 - 重复执行：标记段原位替换站点块，容器/镜像按 `--tag` 重建，数据目录不动。
