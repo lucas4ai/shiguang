@@ -17,6 +17,24 @@ interface ActivityTimelineViewProps {
 
 const PAGE_SIZE = 200;
 
+const ISO_IN_TEXT_RE =
+  /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g;
+
+/** 行内裸 ISO 时间戳统一为本地 YYYY-MM-DD HH:mm（hover 可看原始文本）。 */
+function formatIsoTimestamps(text: string): string {
+  if (!text || !ISO_IN_TEXT_RE.test(text)) {
+    ISO_IN_TEXT_RE.lastIndex = 0;
+    return text;
+  }
+  ISO_IN_TEXT_RE.lastIndex = 0;
+  return text.replace(ISO_IN_TEXT_RE, (match) => {
+    const d = new Date(match);
+    if (Number.isNaN(d.getTime())) return match;
+    return formatFullTime(d.toISOString());
+  });
+}
+
+
 function ActorIcon({ actor }: { actor: TimelineEntry['actor_kind'] }) {
   if (actor === 'ai') return <Bot className="h-4 w-4 text-accent" aria-hidden="true" />;
   if (actor === 'system') return <Cpu className="h-4 w-4 text-ink-muted" aria-hidden="true" />;
@@ -176,7 +194,7 @@ export function ActivityTimelineView({
                     className="min-w-0 truncate text-[13px] leading-5 text-ink"
                     title={entry.summary}
                   >
-                    {entry.summary}
+                    {formatIsoTimestamps(entry.summary)}
                   </span>
                   <span className="w-full text-right font-mono text-[12px] leading-4 tabular-nums text-ink-muted whitespace-nowrap">
                     {formatFullTime(entry.at)}
@@ -222,16 +240,31 @@ export function ActivityTimelineView({
                             {entry.field_changes.map((change, idx) => (
                               <li key={`${change.path}-${idx}`} className="break-all text-ink-secondary">
                                 <span className="text-ink">{change.path}</span>：
-                                <span className="text-ink-muted">{formatFieldValue(change.old_value, 160)}</span>
+                                <span
+                                  className="text-ink-muted"
+                                  title={formatFieldValue(change.old_value, 160)}
+                                >
+                                  {formatIsoTimestamps(formatFieldValue(change.old_value, 160))}
+                                </span>
                                 {' → '}
-                                <span className="text-accent">{formatFieldValue(change.new_value, 160)}</span>
+                                <span
+                                  className="text-accent"
+                                  title={formatFieldValue(change.new_value, 160)}
+                                >
+                                  {formatIsoTimestamps(formatFieldValue(change.new_value, 160))}
+                                </span>
                               </li>
                             ))}
                           </ul>
                         </div>
                       )}
                       {entry.details && (
-                        <p className="break-all font-mono text-[12px] leading-5 text-ink-muted">{entry.details}</p>
+                        <p
+                          className="break-all font-mono text-[12px] leading-5 text-ink-muted"
+                          title={entry.details}
+                        >
+                          {formatIsoTimestamps(entry.details)}
+                        </p>
                       )}
                     </div>
                   </div>
