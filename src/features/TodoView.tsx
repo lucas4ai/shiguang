@@ -3,7 +3,6 @@ import {
   CalendarDays,
   CheckSquare,
   LayoutGrid,
-  List as ListIcon,
   ListTodo,
   Plus,
 } from 'lucide-react';
@@ -19,11 +18,15 @@ import {
   EmptyState,
   ListTools,
   ObjectPageHeader,
+  ObjectTable,
+  PriorityCell,
   SearchInput,
   SectionGroup,
   SortSelect,
-  StatusBadge,
+  StatusCell,
+  TagChips,
   ViewSwitcher,
+  type ObjectTableColumn,
 } from '../components/shared';
 import { filterByQuery } from '../components/shared/SearchInput';
 import { UnderlineTabBar } from '../components/UnderlineTabBar';
@@ -35,7 +38,6 @@ import {
   useMobileViewport,
   type ObjectViewOption,
 } from '../design';
-import { TodoRow } from '../components/todo/TodoRow';
 import { TodoCalendar } from '../components/todo/TodoCalendar';
 // Side-effect import: registers the todo scope handlers at module load so
 // they also cover todo detail pages (where the list view is not mounted).
@@ -44,15 +46,114 @@ import {
   BOARD_COLUMNS,
   buildTodoGroups,
   matchesTodoFilter,
+  PRIORITY_LABELS_LOCAL,
   sortTodos,
   subtaskSummaryOf,
+  todoPriorityOf,
   todoStatusOf,
   type TodoSortKey,
   type TodoStatusFilter,
 } from './todo/todoUtils';
 import { TYPE_SCALE } from '../utils/typography';
+import { formatDueMeta } from '../utils/format';
+
+const TODO_TABLE_DONE = '✓';
 
 type TodoViewMode = 'list' | 'board' | 'calendar';
+
+/**
+ * 待办多列表格列（对象 UI 反馈 R4）：状态 / 优先级 / 标题 / 截止 / 提醒 / 子任务 /
+ * 标签，字段横向展开。列语义与 TodoRow 元数据一致（同一份数据两种密度）。
+ */
+function buildTodoColumns(
+  onToggle: (obj: ShiguangObject) => void,
+  now: Date
+): ReadonlyArray<ObjectTableColumn> {
+  return [
+    {
+      label: '状态',
+      render: (obj) => <StatusCell specUrn={SPEC_URNS.TODO} status={todoStatusOf(obj)} />,
+    },
+    {
+      label: '优先级',
+      render: (obj) => <PriorityCell priority={todoPriorityOf(obj)} labels={PRIORITY_LABELS_LOCAL} />,
+    },
+    {
+      label: '标题',
+      render: (obj) => {
+        const status = todoStatusOf(obj);
+        const title = String(obj.payload?.title ?? '未命名待办');
+        const closed = status === 'done' || status === 'cancelled';
+        return (
+          <span className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              data-todo-table-check
+              aria-label={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
+              title={closed ? '重新打开' : '完成'}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggle(obj);
+              }}
+              className={`sg-todo-check flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                status === 'done'
+                  ? 'border-accent bg-accent text-white dark:text-slate-950'
+                  : status === 'cancelled'
+                    ? 'border-line-strong bg-surface-muted text-ink-muted'
+                    : 'border-line-strong bg-surface hover:border-accent'
+              }`}
+            >
+              {status === 'done' && (
+                <span className="text-[10px] font-bold leading-none">{TODO_TABLE_DONE}</span>
+              )}
+            </button>
+            <span
+              className={`min-w-0 truncate font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+              title={title}
+            >
+              {title}
+            </span>
+          </span>
+        );
+      },
+    },
+    {
+      label: '截止',
+      render: (obj) => {
+        const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+        if (!dueRaw) return <span className="text-ink-muted/50">—</span>;
+        const meta = formatDueMeta(dueRaw, now);
+        const overdue = Boolean(meta?.overdue) && !['done', 'cancelled'].includes(todoStatusOf(obj));
+        return (
+          <span
+            className={`whitespace-nowrap tabular-nums text-[12px] ${
+              overdue ? 'font-medium text-status-danger' : meta?.soon ? 'font-medium text-accent' : 'text-ink-muted'
+            }`}
+          >
+            {meta?.text ?? dueRaw}
+          </span>
+        );
+      },
+    },
+    {
+      label: '子任务',
+      render: (obj) => {
+        const subtasks = subtaskSummaryOf(obj);
+        return subtasks.total > 0 ? (
+          <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-secondary">
+            {subtasks.done}/{subtasks.total}
+          </span>
+        ) : (
+          <span className="text-ink-muted/50">—</span>
+        );
+      },
+    },
+    {
+      label: '标签',
+      render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
+    },
+  ];
+}
 
 interface TodoViewProps {
   objects: ShiguangObject[];
@@ -66,7 +167,7 @@ interface TodoViewProps {
 }
 
 const VIEWS: readonly ObjectViewOption<TodoViewMode>[] = [
-  { id: 'list', label: '列表', icon: ListIcon },
+  { id: 'list', label: '列表', icon: ListTodo },
   { id: 'board', label: '看板', icon: LayoutGrid },
   { id: 'calendar', label: '日历', icon: CalendarDays },
 ];
@@ -365,6 +466,61 @@ export function TodoView({
     </button>
   ) : undefined;
 
+  /** 手机端紧凑卡片降级（<md）：标题 + 截止 + 状态，点击打开。 */
+  const mobileTodoCards = (
+    <div className="space-y-1.5 md:hidden" data-todo-table-cards>
+      {searched.map((obj) => {
+        const status = todoStatusOf(obj);
+        const title = String(obj.payload?.title ?? '未命名待办');
+        const closed = status === 'done' || status === 'cancelled';
+        const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+        const dueMeta = dueRaw ? formatDueMeta(dueRaw) : null;
+        const overdue = Boolean(dueMeta?.overdue) && !closed;
+        return (
+          <button
+            key={obj.object_id}
+            type="button"
+            data-object-row={obj.object_id}
+            onClick={() => onSelect(obj)}
+            className="flex w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+          >
+            <button
+              type="button"
+              aria-label={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
+              onClick={(e) => {
+                e.stopPropagation();
+                void onSetTodoStatus(obj, closed ? 'open' : 'done');
+              }}
+              className={`sg-todo-check flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                status === 'done'
+                  ? 'border-accent bg-accent text-white dark:text-slate-950'
+                  : status === 'cancelled'
+                    ? 'border-line-strong bg-surface-muted text-ink-muted'
+                    : 'border-line-strong bg-surface hover:border-accent'
+              }`}
+            >
+              {status === 'done' && (
+                <span className="text-[10px] font-bold leading-none">{TODO_TABLE_DONE}</span>
+              )}
+            </button>
+            <span
+              className={`min-w-0 flex-1 truncate text-[13px] font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+            >
+              {title}
+            </span>
+            {dueMeta && (
+              <span
+                className={`shrink-0 text-[11px] tabular-nums ${overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}
+              >
+                {dueMeta.text}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const renderList = () => {
     if (searched.length === 0) {
       return (
@@ -377,20 +533,20 @@ export function TodoView({
       );
     }
 
-    const staggerFor = (index: number) => (index < 9 ? index : undefined);
+    // 对象 UI 反馈 R4：列表一律表格化（状态/优先级/标题/截止/子任务/标签多列），
+    // 时间分组折叠为表格上方的安静分组条（可收起），不再用卡片行。
+    const todoColumns = buildTodoColumns(
+      (obj) => void onSetTodoStatus(obj, todoStatusOf(obj) === 'done' ? 'open' : 'done'),
+      new Date()
+    );
 
     if (grouped) {
       const groups = buildTodoGroups(searched, new Date());
-      let flatIndex = 0;
       return (
-        <div
-          key={transitionKey}
-          className="rounded-lg border border-line bg-surface px-3 py-2 space-y-1 overflow-hidden"
-        >
-          {groups.map((group) => {
-            const startIndex = flatIndex;
-            flatIndex += group.items.length;
-            return (
+        <div key={transitionKey} className="space-y-2">
+          {mobileTodoCards}
+          {groups.map((group) =>
+            group.items.length === 0 ? null : (
               <SectionGroup
                 key={group.key}
                 title={group.label}
@@ -399,41 +555,32 @@ export function TodoView({
                 onOpenChange={(open) =>
                   setCollapsedGroups((prev) => ({ ...prev, [group.key]: !open }))
                 }
-                bodyClassName="pb-1.5"
+                bodyClassName="pb-1"
               >
-                <div className="space-y-0.5">
-                  {group.items.map((obj, idx) => (
-                    <TodoRow
-                      key={obj.object_id}
-                      obj={obj}
-                      onSelect={onSelect}
-                      onSetTodoStatus={onSetTodoStatus}
-                      staggerIndex={staggerFor(startIndex + idx)}
-                    />
-                  ))}
-                </div>
+                <ObjectTable
+                  name={`todo-${group.key}`}
+                  columns={todoColumns}
+                  rows={group.items}
+                  rowKey={(obj) => obj.object_id}
+                  onRowOpen={onSelect}
+                />
               </SectionGroup>
-            );
-          })}
+            )
+          )}
         </div>
       );
     }
 
-    // Board / Kanban view
     return (
-      <div
-        key={transitionKey}
-        className="rounded-lg border border-line bg-surface px-1.5 py-1.5 overflow-hidden"
-      >
-        {searched.map((obj, index) => (
-          <TodoRow
-            key={obj.object_id}
-            obj={obj}
-            onSelect={onSelect}
-            onSetTodoStatus={onSetTodoStatus}
-            staggerIndex={staggerFor(index)}
-          />
-        ))}
+      <div key={transitionKey} className="space-y-2">
+        {mobileTodoCards}
+        <ObjectTable
+          name="todo-filtered"
+          columns={todoColumns}
+          rows={searched}
+          rowKey={(obj) => obj.object_id}
+          onRowOpen={onSelect}
+        />
       </div>
     );
   };
@@ -452,9 +599,9 @@ export function TodoView({
     return (
       <div key={transitionKey} data-board-scroll className="overflow-x-auto pb-2">
         <div
-          className="grid gap-3 items-start"
+          className="grid gap-2.5 items-start"
           style={{
-            gridTemplateColumns: `repeat(${Math.max(1, boardColumns.length)}, minmax(240px, 1fr))`,
+            gridTemplateColumns: `repeat(${Math.max(1, boardColumns.length)}, minmax(210px, 1fr))`,
           }}
         >
           {boardColumns.map((col, colIndex) => {
@@ -464,22 +611,22 @@ export function TodoView({
               <section
                 key={col.status}
                 aria-label={`${col.label}列`}
-                className="rounded-lg border border-line bg-canvas/60 p-2.5 space-y-2.5 min-w-0 sg-todo-stagger"
+                className="rounded-lg border border-line bg-canvas/60 p-2 space-y-2 min-w-0 sg-todo-stagger"
                 style={{ animationDelay: `${colIndex * 45}ms` }}
               >
                 <header className="flex items-center justify-between gap-2 px-1 pt-0.5">
-                  <StatusBadge specUrn={SPEC_URNS.TODO} status={col.status} />
+                  <StatusCell specUrn={SPEC_URNS.TODO} status={col.status} />
                   <span className={`${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums`}>
                     {col.items.length}
                     {totalSubtasks > 0 ? ` · 子任务 ${doneSubtasks}/${totalSubtasks}` : ''}
                   </span>
                 </header>
                 {col.items.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-line/90 px-3 py-10 text-center text-xs text-ink-muted">
-                    暂无待办
+                  <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-[11px] text-ink-muted">
+                    暂无
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     {col.items.map((obj) => (
                       <ObjectCard
                         key={obj.object_id}
@@ -488,6 +635,7 @@ export function TodoView({
                         onSelect={onSelect}
                         onSetTodoStatus={onSetTodoStatus}
                         onToggleSubtask={onToggleSubtask}
+                        compactBoard
                       />
                     ))}
                   </div>

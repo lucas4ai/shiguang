@@ -131,6 +131,7 @@ export function buildSidebarNavSkeleton(
 ): SidebarNavSkeletonItem[] {
   return [
     { id: 'capture', label: '记录' },
+    { id: 'calendar', label: '日历', section: '视图' },
     {
       id: 'objects',
       label: '对象',
@@ -170,6 +171,7 @@ export function listScopeSpecUrns(specs: readonly SpecDefinition[] = listSpecs()
 
 const FIXED_NAV_VIEW_IDS = new Set<string>([
   'capture',
+  'calendar',
   'objects',
   'search',
   'history',

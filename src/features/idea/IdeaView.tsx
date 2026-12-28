@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LayoutGrid, Lightbulb, List as ListIcon, Plus, Sparkles } from 'lucide-react';
+import { Lightbulb, List as ListIcon, Pin, Plus, Sparkles, Table2 } from 'lucide-react';
 import {
   SPEC_URNS,
   advanceIdeaMaturity,
@@ -10,24 +10,29 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
-import { IdeaCard } from '../../components/idea/IdeaCard';
 import { IdeaDetailView } from '../../components/idea/IdeaDetailView';
-import { IdeaListRow } from '../../components/idea/IdeaListRow';
 import {
+  CategoryChip,
   CountLine,
   EmptyState,
   ListTools,
   ObjectPageHeader,
+  ObjectTable,
   SearchInput,
   SortSelect,
+  StatusCell,
+  TagChips,
   ViewSwitcher,
+  type ObjectTableColumn,
 } from '../../components/shared';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { DENSITY, useObjectView, type ObjectViewOption } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
 import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
+import { formatShortTime } from '../../utils/format';
+import { ideaDisplayTitle } from '../../components/idea/ideaMaturity';
 
-type IdeaViewId = 'cards' | 'list';
+type IdeaViewId = 'list' | 'table';
 type MaturityFilter = 'all' | IdeaMaturity;
 type SortKey = 'updated' | 'created';
 
@@ -71,8 +76,8 @@ export interface IdeaViewProps {
 }
 
 const VIEWS: readonly ObjectViewOption<IdeaViewId>[] = [
-  { id: 'cards', label: '卡片流', icon: LayoutGrid },
-  { id: 'list', label: '列表', icon: ListIcon },
+  { id: 'list', label: '列表', icon: Table2 },
+  { id: 'table', label: '字段表', icon: ListIcon },
 ];
 
 const FILTERS: ReadonlyArray<{ id: MaturityFilter; label: string }> = [
@@ -101,10 +106,10 @@ function readSort(): SortKey {
 }
 
 /**
- * 灵感对象视图（对标 Flomo 卡片流 + Bear 孵化标签/成熟度）:
- * - 卡片流（默认）：CSS columns 零依赖 masonry，content 为主角，触发场景 MetaChip、
- *   status StatusBadge、TagRow 标签、hover 快捷推进/归档。
- * - 列表：紧凑行（成熟度色点 + 标题/首行 + 时间）。
+ * 灵感对象视图（对象 UI 反馈 R7：卡片流取消，列表一律表格化）:
+ * - 列表（默认）：多列表格 —— 成熟度 / 标题 / 摘要 / 触发场景 / 标签 / 更新时间，
+ *   手机降级为紧凑卡片行；置顶行置顶（payload.pinned_at）。
+ * - 字段表：多列字段展开（同表格骨架，含置顶列）。
  * - 成熟度快速筛选（含计数）与排序，持久化到 localStorage。
  * - 挂载时注册灵感专属 ScopeActionHandler（type/object 两类作用域）。
  */
@@ -188,6 +193,7 @@ export default function IdeaView({
     const next = advanceIdeaMaturity(normalizeIdeaMaturity(obj.payload.status));
     if (next && onSetMaturity) void onSetMaturity(obj, next);
   };
+  void advanceObj;
 
   /** 置顶 / 取消置顶：payload.pinned_at（ISO/null，lww），走 human patch。 */
   const togglePin = (obj: ShiguangObject) => {
@@ -195,6 +201,66 @@ export default function IdeaView({
     const next = isIdeaPinned(obj) ? null : new Date().toISOString();
     void onSaveField(obj, 'payload.pinned_at', next);
   };
+  void togglePin;
+
+  /**
+   * 多列表格列（对象 UI 反馈 R7）：成熟度 / 标题 / 摘要 / 触发场景 / 标签 / 更新时间。
+   * 字段横向展开，长文本列截断；两视图共用同一套列语义。
+   */
+  const ideaColumns: ReadonlyArray<ObjectTableColumn> = useMemo(
+    () => [
+      {
+        label: '成熟度',
+        render: (obj) => (
+          <StatusCell specUrn={SPEC_URNS.IDEA} status={normalizeIdeaMaturity(obj.payload.status)} />
+        ),
+      },
+      {
+        label: '标题',
+        render: (obj) => (
+          <span className="flex min-w-0 items-center gap-1.5">
+            {isIdeaPinned(obj) && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+            <span className="min-w-0 truncate font-medium text-ink" title={ideaDisplayTitle(obj)}>
+              {ideaDisplayTitle(obj)}
+            </span>
+          </span>
+        ),
+      },
+      {
+        label: '摘要',
+        render: (obj) => {
+          const content = typeof obj.payload?.content === 'string' ? obj.payload.content.trim() : '';
+          return content ? (
+            <span className="line-clamp-1 text-ink-secondary/90" title={content.slice(0, 200)}>
+              {content.slice(0, 60)}
+            </span>
+          ) : (
+            <span className="text-ink-muted/50">—</span>
+          );
+        },
+      },
+      {
+        label: '触发场景',
+        render: (obj) => {
+          const ctx = typeof obj.payload?.trigger_context === 'string' ? obj.payload.trigger_context.trim() : '';
+          return ctx ? <CategoryChip title={ctx}>{ctx}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
+        },
+      },
+      {
+        label: '标签',
+        render: (obj) => <TagChips tags={obj.tags ?? []} max={3} />, 
+      },
+      {
+        label: '更新时间',
+        render: (obj) => (
+          <span className="whitespace-nowrap text-ink-muted tabular-nums text-[12px]">
+            {formatShortTime(obj.updated_at)}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
 
   const filterTabs = FILTERS.map((f) => ({ id: f.id, label: f.label, count: counts[f.id] }));
 
@@ -247,37 +313,56 @@ export default function IdeaView({
       );
     }
 
-    if (viewId === 'cards') {
-      return (
-        <div
-          className="gap-3 columns-1 sm:columns-2 xl:columns-3"
-          aria-label="灵感卡片流"
-        >
-          {filtered.map((obj) => (
-            <IdeaCard
+    /** 手机端紧凑卡片降级（<md，表格骨架自身不渲染）。 */
+    const mobileCards = (
+      <div className="space-y-2 md:hidden" data-idea-table-cards>
+        {filtered.map((obj) => {
+          const content = typeof obj.payload?.content === 'string' ? obj.payload.content.trim() : '';
+          const ctx = typeof obj.payload?.trigger_context === 'string' ? obj.payload.trigger_context.trim() : '';
+          return (
+            <button
               key={obj.object_id}
-              obj={obj}
-              className="mb-3"
-              pinned={isIdeaPinned(obj)}
-              onPin={onSaveField ? togglePin : undefined}
-              onSelect={onSelect}
-              onAdvance={onAdvanceIdea || onSetMaturity ? advanceObj : undefined}
-              onArchive={onSetMaturity ? (o) => onSetMaturity(o, 'archived') : undefined}
-              onRestore={onSetMaturity ? (o) => onSetMaturity(o, 'spark') : undefined}
-            />
-          ))}
-        </div>
-      );
-    }
+              type="button"
+              data-object-row={obj.object_id}
+              onClick={() => onSelect(obj)}
+              className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+            >
+              <span className="flex items-center gap-2">
+                <StatusCell specUrn={SPEC_URNS.IDEA} status={normalizeIdeaMaturity(obj.payload.status)} />
+                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+                  {ideaDisplayTitle(obj)}
+                </span>
+                <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">
+                  {formatShortTime(obj.updated_at)}
+                </span>
+              </span>
+              {content && (
+                <span className="mt-1 block truncate text-[12px] text-ink-secondary">{content.slice(0, 80)}</span>
+              )}
+              {(ctx || obj.tags.length > 0) && (
+                <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {ctx && <CategoryChip>{ctx}</CategoryChip>}
+                  <TagChips tags={obj.tags ?? []} max={3} />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
 
     return (
-      <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
-        <div className="divide-y divide-line/60">
-          {filtered.map((obj) => (
-            <IdeaListRow key={obj.object_id} obj={obj} onSelect={onSelect} />
-          ))}
-        </div>
-      </div>
+      <>
+        {mobileCards}
+        <ObjectTable
+          name="idea"
+          columns={ideaColumns}
+          rows={filtered}
+          rowKey={(obj) => obj.object_id}
+          onRowOpen={onSelect}
+          emptyText={filter === 'all' ? undefined : '没有匹配的灵感'}
+        />
+      </>
     );
   };
 

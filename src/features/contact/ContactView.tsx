@@ -22,7 +22,6 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import {
-  ContactListRow,
   CountLine,
   EmptyState,
   ListTools,
@@ -31,10 +30,15 @@ import {
   HeaderStrip,
   MetaChip,
   ObjectPageHeader,
+  ObjectTable,
+  CategoryChip,
+  StatusCell,
+  TagChips,
   SectionGroup,
   StatusBadge,
   TagRow,
   ViewSwitcher,
+  type ObjectTableColumn,
 } from '../../components/shared';
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { TYPE_SCALE } from '../../utils/typography';
@@ -171,6 +175,99 @@ function ContactCard({
   );
 }
 
+/**
+ * 联系人表格列（对象 UI 反馈 R10）：姓名 / 分类 / 电话 / 邮箱 / 组织 / 所在地 /
+ * 生日·纪念日 / 标签 多列展开；分类用 CategoryChip、标签用彩色 TagChips，
+ * 生日临近 7 天内用 accent 色。
+ */
+function buildContactColumns(
+  onSelect: (obj: ShiguangObject) => void,
+  nextByObject: Map<string, ContactCelebration>
+): ReadonlyArray<ObjectTableColumn> {
+  void onSelect;
+  return [
+    {
+      label: '姓名',
+      render: (obj) => (
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="min-w-0 truncate font-medium text-ink">{contactTitle(obj)}</span>
+          {obj.payload?.status === 'archived' && (
+            <StatusCell specUrn={SPEC_URNS.CONTACT} status="archived" />
+          )}
+        </span>
+      ),
+    },
+    {
+      label: '分类',
+      render: (obj) => {
+        const category = textOf(obj, 'category');
+        return category ? <CategoryChip>{category}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
+      },
+    },
+    {
+      label: '电话',
+      render: (obj) => {
+        const phone = textOf(obj, 'phone');
+        return phone ? (
+          <span className="whitespace-nowrap tabular-nums">{phone}</span>
+        ) : (
+          <span className="text-ink-muted/50">—</span>
+        );
+      },
+    },
+    {
+      label: '邮箱',
+      render: (obj) => {
+        const email = textOf(obj, 'email');
+        return email ? <span className="truncate" title={email}>{email}</span> : <span className="text-ink-muted/50">—</span>;
+      },
+    },
+    {
+      label: '组织',
+      render: (obj) => {
+        const org = textOf(obj, 'organization');
+        return org ? <span className="truncate" title={org}>{org}</span> : <span className="text-ink-muted/50">—</span>;
+      },
+    },
+    {
+      label: '所在地',
+      render: (obj) => {
+        const location = textOf(obj, 'location');
+        return location ? <span className="truncate" title={location}>{location}</span> : <span className="text-ink-muted/50">—</span>;
+      },
+    },
+    {
+      label: '生日 / 纪念日',
+      render: (obj) => {
+        const next = nextByObject.get(obj.object_id) ?? null;
+        const birthday = textOf(obj, 'birthday');
+        const text = next
+          ? next.daysUntil === 0
+            ? `${next.label} · 今天`
+            : next.daysUntil <= 30
+              ? `${next.label} · ${next.daysUntil} 天`
+              : `${next.label} · ${next.date.slice(5)}`
+          : birthday || '—';
+        return (
+          <span
+            className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-[12px] ${
+              next && next.daysUntil <= 7 ? 'font-medium text-accent' : 'text-ink-muted'
+            }`}
+            title={text}
+          >
+            <Cake className="h-3 w-3 shrink-0" aria-hidden="true" />
+            {text}
+          </span>
+        );
+      },
+    },
+    {
+      label: '标签',
+      render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
+    },
+  ];
+}
+
 export default function ContactView({
   objects,
   onSelect,
@@ -259,6 +356,11 @@ export default function ContactView({
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contacts]);
+
+  const contactColumns = useMemo(
+    () => buildContactColumns(onSelect, nextByObject),
+    [onSelect, nextByObject]
+  );
 
   const renderBanner = () => {
     if (upcoming.length === 0) return null;
@@ -376,27 +478,56 @@ export default function ContactView({
             className={`min-w-0 ${MOTION.viewEnterClass}`}
           >
             {viewId === 'list' ? (
-              /* S5 列表视图：姓名 / 电话 / 组织 / 生日一行四列（放不下截断，次
-                 要信息折叠 tooltip），光格行式 1px 分隔。 */
+              /* 对象 UI 反馈 R10：联系人列表改多列表格 —— 姓名 / 分类 / 电话 /
+                 邮箱 / 组织 / 所在地 / 生日·纪念日 / 标签；手机降级紧凑卡片行。 */
               <div data-contact-list>
-                <div className="grid grid-cols-[minmax(96px,1.2fr)_minmax(110px,1fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_auto] gap-x-3 border-b border-line px-4 pb-1.5 text-[11px] font-medium text-ink-muted max-md:hidden">
-                  <span>姓名</span>
-                  <span>电话</span>
-                  <span>组织</span>
-                  <span>生日 / 纪念日</span>
-                  <span />
+                <div className="space-y-2 md:hidden" data-contact-table-cards>
+                  {contacts.map((obj) => {
+                    const phone = textOf(obj, 'phone');
+                    const organization = textOf(obj, 'organization');
+                    const category = textOf(obj, 'category');
+                    const next = nextByObject.get(obj.object_id) ?? null;
+                    return (
+                      <button
+                        key={obj.object_id}
+                        type="button"
+                        data-object-row={obj.object_id}
+                        onClick={() => onSelect(obj)}
+                        className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+                            {contactTitle(obj)}
+                          </span>
+                          {next && (
+                            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-accent">
+                              <Cake className="h-3 w-3" aria-hidden="true" />
+                              {next.daysUntil === 0 ? '今天' : `${next.daysUntil} 天`}
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {category && <CategoryChip>{category}</CategoryChip>}
+                          {phone && (
+                            <span className="text-[12px] tabular-nums text-ink-secondary">{phone}</span>
+                          )}
+                          {organization && <span className="text-[12px] text-ink-muted">{organization}</span>}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {contacts.length === 0 && (
+                    <p className="px-4 py-6 text-center text-xs text-ink-muted">没有匹配的联系人</p>
+                  )}
                 </div>
-                {contacts.map((obj) => (
-                  <ContactListRow
-                    key={obj.object_id}
-                    obj={obj}
-                    nextCelebration={nextByObject.get(obj.object_id) ?? null}
-                    onSelect={onSelect}
-                  />
-                ))}
-                {contacts.length === 0 && (
-                  <p className="px-4 py-6 text-center text-xs text-ink-muted">没有匹配的联系人</p>
-                )}
+                <ObjectTable
+                  name="contact"
+                  columns={contactColumns}
+                  rows={contacts}
+                  rowKey={(obj) => obj.object_id}
+                  onRowOpen={onSelect}
+                  emptyText="没有匹配的联系人"
+                />
               </div>
             ) : (
               grouped.map((group) => (

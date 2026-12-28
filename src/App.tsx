@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Boxes, CalendarDays, CheckSquare, Cpu, FileText, History, Image as ImageIcon, Layers, Loader2, Moon, PenLine, Plus, Search, Settings, Sparkles, Sun, Trash2, Users, Wallet, X } from 'lucide-react';
+import { Bookmark, Boxes, CalendarDays, CheckSquare, Cpu, FileText, History, Image as ImageIcon, Layers, Loader2, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, Wallet, X } from 'lucide-react';
 import {
   SPEC_URNS,
   answerTextOf,
@@ -201,6 +201,7 @@ import { semanticRetriever } from './services/semanticRetriever';
 import { SearchView } from './features/SearchView';
 import { HistoryView } from './features/HistoryView';
 import { TodoView } from './features/TodoView';
+import GlobalCalendarView from './features/GlobalCalendarView';
 import { SettingsView } from './features/SettingsView';
 import { TrashView } from './components/shared/TrashView';
 import { randomId } from './utils/crypto';
@@ -274,6 +275,8 @@ type NavView =
   | 'capture'
   | BuiltinObjectView
   | 'objects'
+  /** 全 app 日历（对象 UI 反馈 R5）：整合全部对象的 app 级视图。 */
+  | 'calendar'
   | 'search'
   | 'history'
   /** 回收站（P2-9）：侧栏「工具」分组下的独立页面，30 天内可恢复。 */
@@ -281,12 +284,13 @@ type NavView =
   | 'settings'
   | `custom:${string}`;
 
-type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'trash' | 'settings'>;
+type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'trash' | 'settings' | 'calendar'>;
 
 /** 侧边栏图标按 id 映射（一级项与二级对象类型共用一张表）。 */
 const NAV_ICON_BY_ID: Record<string, React.ComponentType<{ className?: string }>> = {
   capture: PenLine,
   objects: Layers,
+  calendar: CalendarDays,
   search: Search,
   history: History,
   trash: Trash2,
@@ -305,6 +309,7 @@ const CUSTOM_SPEC_ICON = Boxes;
 
 const INITIAL_VIEW_IDS = new Set<string>([
   'capture',
+  'calendar',
   ...BUILTIN_NAV_SPECS.map((entry) => entry.viewId),
   'objects',
   'search',
@@ -5123,7 +5128,6 @@ export default function App() {
     return undefined;
   };
   const currentNavLabel = findNavEntry(view)?.label ?? '记录';
-  const CurrentNavIcon = findNavEntry(view)?.icon ?? Layers;
 
   /** P1-1：首页「今天要处理的」行的主动作 —— 待办「完成」。 */
   const handleDigestCompleteTodo = useCallback(
@@ -5747,65 +5751,14 @@ export default function App() {
         items={navItems}
         activeId={view}
         onSelect={handleNavSelect}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
       />
 
-      {/* Main Column */}
+      {/* Main Column. 对象 UI 反馈 R3：顶部整条取消（原「图标+标题+主题切换」条与
+          页内对象名双重重复），页面内容列直接顶到视口；主题切换挪到 ProgressiveSidebar
+          底部工具区，页面标题由各视图的 ObjectPageHeader 承担（单一来源）。 */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Clean Contextual Top Header */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 sm:gap-4 border-b border-line bg-surface/95 backdrop-blur-sm px-3 sm:px-6 h-12 sm:h-14 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {selectedObject ? (
-              <div className="flex items-center gap-2 text-sm min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setSelectedObjectId(null)}
-                  className="flex items-center gap-1.5 text-ink-muted hover:text-ink transition-colors font-medium shrink-0"
-                >
-                  <CurrentNavIcon className="w-4 h-4 text-accent" />
-                  <span>{currentNavLabel}</span>
-                </button>
-                <span className="text-ink-muted/50" aria-hidden="true">
-                  /
-                </span>
-                <span className="font-semibold text-ink whitespace-nowrap truncate max-w-[200px] sm:max-w-[360px]">
-                  {getSpecLabel(selectedObject.spec_urn)} · {getObjectTitle(selectedObject)}
-                </span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2.5 text-sm min-w-0">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/10 text-accent shrink-0">
-                  <CurrentNavIcon className="w-4 h-4" />
-                </div>
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-semibold text-ink text-[15px] tracking-normal">
-                    {currentNavLabel}
-                  </span>
-                  {view === 'todo' && (
-                    <span className="rounded-full bg-accent-soft text-accent px-2 py-0.5 text-xs font-medium tabular-nums">
-                      {todoActiveCount > 0 ? `${todoActiveCount} 项待处理` : '全部搞定'}
-                    </span>
-                  )}
-                  {view === 'objects' && (
-                    <span className="rounded-full bg-surface-muted text-ink-muted px-2 py-0.5 text-xs font-medium tabular-nums">
-                      {objects.length} 个对象
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              aria-label={theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'}
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-          </div>
-        </header>
         {/* 服务端派生索引重建中（P0-9 / E5）：重建期间 /query 返回 [] 并带
             `X-Repo-Rebuilding: 1`，不清掉就会把「重建中」误判成「数据丢了」。
             下一次成功查询 / health 报 rebuilding:false 自动消失。 */}
@@ -5892,6 +5845,18 @@ export default function App() {
                       {renderObjectPane(paneView as ObjectView)}
                     </KeepAlivePane>
                   ))}
+
+                {visitedViews.includes('calendar') && (
+                  <KeepAlivePane active={view === 'calendar'} className="w-full min-w-0">
+                    <div className="w-full min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-5xl mx-auto">
+                      <GlobalCalendarView
+                        objects={objects}
+                        relations={relations}
+                        onSelect={(o) => openObjectById(o.object_id)}
+                      />
+                    </div>
+                  </KeepAlivePane>
+                )}
 
                 {visitedViews.includes('search') && (
                   <KeepAlivePane

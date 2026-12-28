@@ -260,7 +260,8 @@ export function HomeDigestPanel({
                 今天要处理的
                 <span className="ml-1.5 text-ink-muted tabular-nums">{todayRows.length}</span>
               </h2>
-              <ul className="mt-1.5 space-y-1">
+              {/* 对象 UI 反馈 R1：一行两条（桌面双列网格，手机单列）。 */}
+              <ul className="mt-1.5 grid grid-cols-1 gap-1 md:grid-cols-2">
                 {todayRows.map((row) => (
                   <li
                     key={row.key}

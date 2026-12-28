@@ -73,17 +73,17 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
           e.stopPropagation();
           onSetTodoStatus(obj, isClosed ? 'open' : 'done');
         }}
-        className={`sg-todo-check flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[6px] border-2 transition-colors ${
+        className={`sg-todo-check flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
           isDone
             ? 'border-accent bg-accent text-white dark:text-slate-950'
             : isCancelled
               ? 'border-line-strong bg-surface-muted text-ink-muted hover:border-accent'
               : status === 'in_progress'
-                ? `${PRIORITY_CHECK_BORDER[priority] ?? 'border-line-strong'} ring-2 ring-accent/15 bg-surface hover:bg-accent-soft`
+                ? `${PRIORITY_CHECK_BORDER[priority] ?? 'border-line-strong'} ring-1 ring-accent/15 bg-surface hover:bg-accent-soft`
                 : `${PRIORITY_CHECK_BORDER[priority] ?? 'border-line-strong'} bg-surface hover:bg-accent-soft`
         }`}
       >
-        {isDone && <Check className="w-3 h-3 stroke-[3]" />}
+        {isDone && <Check className="w-2.5 h-2.5 stroke-[3]" />}
         {isCancelled && <Ban className="w-2.5 h-2.5" />}
       </button>
 

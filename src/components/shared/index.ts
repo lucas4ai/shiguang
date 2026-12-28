@@ -19,3 +19,4 @@ export * from './ResultDock';
 export * from './DebugFeedbackPanel';
 export * from './ShortcutHelp';
 export * from './ContactListRow';
+export * from './ObjectTable';

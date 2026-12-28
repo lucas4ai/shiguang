@@ -111,10 +111,11 @@ interface CaptureComposerProps {
   onSubmit: (payload: CaptureSubmitPayload) => Promise<void>;
 }
 
-const IDLE_PROMPTS = [  '记下此刻的想法…',
-  '拖入白板照片或截图…',
-  '点麦克风，说话自动转文字…',
-  '放入视频、音频或任意文件…',
+const IDLE_PROMPTS = [
+  '一句话，AI 替你记下、分流、归档…',
+  '今天待办、最近账单、刚记的灵感，都能从这里继续推进…',
+  '拖入白板或截图，转成可检索的结构化记录…',
+  '点麦克风说一段，自动转文字并整理成条目…',
 ];
 
 /** ADR-019：视觉未启用时的 tile 标记文案（与服务端 unreadable 文案同义）。 */
@@ -1448,9 +1449,7 @@ export function CaptureComposer({
         >
           <div className="sg-reveal-toolbar-row flex flex-1 min-w-0 items-center gap-0.5 overflow-x-auto no-scrollbar sm:flex-none sm:gap-1 sm:overflow-visible">
             {scopeControl && (
-              <div className="mr-1 pr-1.5 max-md:mr-0.5 max-md:pr-1 border-r border-line flex items-center shrink-0">
-                {scopeControl}
-              </div>
+              <div className="flex items-center shrink-0">{scopeControl}</div>
             )}
             {/* 手机端：拍摄 / 音频 / 文件收进一个 44×44「+」菜单，工具栏保持单行不挤压输入框。 */}
             <div ref={addMenuRef} className="relative shrink-0 md:hidden">
@@ -1541,9 +1540,9 @@ export function CaptureComposer({
               disabled={recording || transcribing}
               onClick={() => setCameraModal({ open: true, mode: 'photo' })}
               title="拍照或拍视频"
-              className="hidden md:inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+              className="hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
             >
-              <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              <Camera className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>拍摄</span>
             </button>
 
@@ -1554,7 +1553,7 @@ export function CaptureComposer({
                 onClick={stopRecording}
                 aria-label="停止录音"
                 title="点击停止并添加录音"
-                className="hidden md:inline-flex min-h-11 sm:min-h-0 items-center gap-1.5 rounded-lg bg-red-600 px-2 sm:px-2.5 py-2 text-xs font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
+                className="hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
               >
                 <MiniWaveform />
                 <span>{formatTimer(recordSeconds)}</span>
@@ -1565,9 +1564,9 @@ export function CaptureComposer({
                 disabled={recording || transcribing}
                 onClick={() => void startRecording('attach')}
                 title="点击开始录音"
-                className="hidden md:inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
               >
-                <AudioLines className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                <AudioLines className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>音频</span>
               </button>
             )}
@@ -1583,13 +1582,13 @@ export function CaptureComposer({
               onDragLeave={() => setButtonDropTarget((cur) => (cur === 'file' ? null : cur))}
               onDrop={(e) => void handleDropPayload(e, 'file')}
               title="上传图片、视频、录音、办公文档"
-              className={`hidden md:inline-flex min-h-11 sm:min-h-0 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                 buttonDropTarget === 'file'
                   ? 'bg-accent-soft text-accent'
-                  : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                  : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
               }`}
             >
-              <Paperclip className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              <Paperclip className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>文件</span>
             </button>
           </div>

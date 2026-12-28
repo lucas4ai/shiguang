@@ -12,18 +12,19 @@ import {
 } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject, type SyncOp } from '@shiguang/core';
 import {
+  CategoryChip,
   CountLine,
   EmptyState,
   HeaderStrip,
   ListTools,
-  MetaChip,
+  ObjectTable,
   SearchInput,
   ObjectPageHeader,
-  StatusBadge,
-  TagRow,
+  StatusCell,
+  TagChips,
+  type ObjectTableColumn,
 } from '../../components/shared';
 import { DENSITY } from '../../design';
-import { TYPE_SCALE } from '../../utils/typography';
 import './scopeHandler';
 import {
   billAmountOf,
@@ -60,6 +61,8 @@ export default function BillView({
   onCreate,
   onGoCapture,
 }: BillViewProps) {
+  // 「标记已付」保留为详情页与 composer 确定性命令路径；列表表格化后行内不再放按钮。
+  void onMarkPaid;
   const [sortBy, setSortBy] = useState<BillSortKey>(() => readSortValue(BILL_SORT_OPTIONS, SPEC_URNS.BILL));
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -145,93 +148,142 @@ export default function BillView({
       );
     }
 
+    /** 账单多列表格列（对象 UI 反馈 R6）：状态 / 名称 / 金额 / 周期 / 分类 /
+     *  账户 / 扣款日 / 标签；金额右对齐等宽，扣款日逾期红、临近 accent。 */
+    const billColumns: ReadonlyArray<ObjectTableColumn> = [
+      {
+        label: '状态',
+        render: (obj) => <StatusCell specUrn={SPEC_URNS.BILL} status={billStatusOf(obj)} />,
+      },
+      {
+        label: '名称',
+        render: (obj) => (
+          <span
+            className="min-w-0 truncate font-medium text-ink"
+            title={String(obj.payload?.title ?? '未命名账单')}
+          >
+            {String(obj.payload?.title ?? '未命名账单')}
+          </span>
+        ),
+      },
+      {
+        label: '金额',
+        render: (obj) => {
+          const status = billStatusOf(obj);
+          return (
+            <span
+              className={`whitespace-nowrap text-right text-[13px] font-semibold tabular-nums ${
+                status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
+              }`}
+            >
+              {formatMoney(billAmountOf(obj),
+                typeof obj.payload?.currency === 'string' && obj.payload.currency
+                  ? obj.payload.currency
+                  : 'CNY')}
+            </span>
+          );
+        },
+      },
+      {
+        label: '周期',
+        render: (obj) => {
+          const cycle = typeof obj.payload?.billing_cycle === 'string' ? obj.payload.billing_cycle : '';
+          return cycle ? <CategoryChip>{cycle}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
+        },
+      },
+      {
+        label: '分类',
+        render: (obj) => {
+          const category = typeof obj.payload?.category === 'string' ? obj.payload.category.trim() : '';
+          return category ? <CategoryChip>{category}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
+        },
+      },
+      {
+        label: '账户',
+        render: (obj) => {
+          const account = typeof obj.payload?.account === 'string' ? obj.payload.account.trim() : '';
+          return account ? <span className="truncate" title={account}>{account}</span> : <span className="text-ink-muted/50">—</span>;
+        },
+      },
+      {
+        label: '扣款日',
+        render: (obj) => {
+          const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+          const due = dueRaw ? formatBillDueMeta(dueRaw, now) : null;
+          if (!due) return <span className="text-ink-muted/50">—</span>;
+          return (
+            <span
+              className={`whitespace-nowrap tabular-nums text-[12px] ${
+                due.overdue
+                  ? 'font-medium text-status-danger'
+                  : due.soon
+                    ? 'font-medium text-accent'
+                    : 'text-ink-muted'
+              }`}
+            >
+              {due.text}
+            </span>
+          );
+        },
+      },
+      {
+        label: '标签',
+        render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
+      },
+    ];
+
     return (
-      <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
-        <div className="divide-y divide-line/60">
+      <>
+        {/* 手机端紧凑卡片降级（<md）：保留原行式关键信息。 */}
+        <div className="space-y-1.5 md:hidden" data-bill-table-cards>
           {visibleBills.map((obj) => {
             const status = billStatusOf(obj);
-            const amount = billAmountOf(obj);
-            const currency =
-              typeof obj.payload?.currency === 'string' && obj.payload.currency
-                ? obj.payload.currency
-                : 'CNY';
-            const dueRaw =
-              typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+            const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
             const due = dueRaw ? formatBillDueMeta(dueRaw, now) : null;
-            const category =
-              typeof obj.payload?.category === 'string' ? obj.payload.category.trim() : '';
-            const account =
-              typeof obj.payload?.account === 'string' ? obj.payload.account.trim() : '';
             return (
-              <div
+              <button
                 key={obj.object_id}
+                type="button"
                 data-object-row={obj.object_id}
-                className={`flex items-center gap-3 ${DENSITY.rowPadding} transition-colors hover:bg-surface-muted/60`}
+                onClick={() => onSelect(obj)}
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
               >
-                <button
-                  type="button"
-                  onClick={() => onSelect(obj)}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-                >
-                  <StatusBadge specUrn={SPEC_URNS.BILL} status={status} />
-                  <span className="min-w-0 flex-1">
-                    <span className={`block truncate ${TYPE_SCALE.cardTitle} text-ink`}>
-                      {String(obj.payload?.title ?? '未命名账单')}
-                    </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      {category && <MetaChip tone="muted">{category}</MetaChip>}
-                      {account && <MetaChip tone="muted">{account}</MetaChip>}
-                      {due && (
-                        <MetaChip
-                          tone={due.soon ? 'accent' : 'muted'}
-                          className={
-                            due.overdue
-                              ? 'border-red-500/40 text-red-600 dark:text-red-400'
-                              : due.soon
-                                ? 'font-medium'
-                                : ''
-                          }
-                        >
-                          {due.text}
-                        </MetaChip>
-                      )}
-                      <TagRow tags={obj.tags ?? []} max={3} />
-                    </span>
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+                    {String(obj.payload?.title ?? '未命名账单')}
                   </span>
-                  <span className="shrink-0 text-right">
-                    <span
-                      className={`block text-[14px] font-semibold tabular-nums ${
-                        status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
-                      }`}
-                    >
-                      {formatMoney(amount, currency)}
-                    </span>
-                    <span className="block text-[11px] leading-4 text-ink-muted">
-                      {typeof obj.payload?.billing_cycle === 'string' ? obj.payload.billing_cycle : ''}
-                    </span>
-                  </span>
-                </button>
-                {onMarkPaid && status !== 'paid' && status !== 'cancelled' && (
-                  <button
-                    type="button"
-                    onClick={() => void onMarkPaid(obj)}
-                    className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  <span
+                    className={`shrink-0 text-[13px] font-semibold tabular-nums ${
+                      status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
+                    }`}
                   >
-                    <Check className="h-3 w-3" aria-hidden="true" />
-                    标记已付
-                  </button>
-                )}
-                {status === 'paid' && (
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-status-success">
-                    <Check className="h-3 w-3" aria-hidden="true" />
-                    已付
+                    {formatMoney(billAmountOf(obj),
+                      typeof obj.payload?.currency === 'string' && obj.payload.currency
+                        ? obj.payload.currency
+                        : 'CNY')}
                   </span>
-                )}
-              </div>
+                </span>
+                <span className="mt-1 flex items-center gap-1.5">
+                  <StatusCell specUrn={SPEC_URNS.BILL} status={status} />
+                  {due && (
+                    <span className={`text-[11px] tabular-nums ${due.overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}>
+                      {due.text}
+                    </span>
+                  )}
+                  <TagChips tags={obj.tags ?? []} max={2} />
+                </span>
+              </button>
             );
           })}
         </div>
-      </div>
+        <ObjectTable
+          name="bill"
+          columns={billColumns}
+          rows={visibleBills}
+          rowKey={(obj) => obj.object_id}
+          onRowOpen={onSelect}
+        />
+      </>
     );
   };
 

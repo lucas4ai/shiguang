@@ -242,7 +242,7 @@ function TodoCard({
             e.stopPropagation();
             onSetTodoStatus(obj, isClosed ? 'open' : 'done');
           }}
-          className={`sg-card-check relative mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[2px] border transition-colors ${
+          className={`sg-card-check relative mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border transition-colors ${
             isDone
               ? 'border-accent bg-accent text-white dark:text-slate-950'
               : isCancelled
@@ -256,9 +256,9 @@ function TodoCard({
                       : 'border-line-strong bg-surface hover:border-accent'
           }`}
         >
-          {isDone && <Check className="w-3 h-3 stroke-[3]" />}
+          {isDone && <Check className="w-2.5 h-2.5 stroke-[3]" />}
           {isCancelled && <Ban className="w-2.5 h-2.5" />}
-          {status === 'in_progress' && <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />}
+          {status === 'in_progress' && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />}
         </button>
 
         <div className="min-w-0 flex-1 space-y-2">

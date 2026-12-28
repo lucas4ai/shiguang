@@ -145,23 +145,25 @@ export interface ScopeComposerExtras {
 
 ```
 视口 (h-screen overflow-hidden)
-├─ 侧边栏 ProgressiveSidebar（文档流，悬停就地变宽）
-└─ 主列 flex-col
-   ├─ 页头 header（h-14 固定，不随内容滚动）
+├─ 侧边栏 ProgressiveSidebar（文档流，悬停就地变宽；底部工具区含深浅色主题切换，R3）
+└─ 主列 flex-col（**无 App 顶部条**，R3：原「图标+标题+主题切换」条已移除，
+   页面标题由各视图 ObjectPageHeader / DetailScaffold 单一承担，双对象名消除）
    └─ main（视图类型二选一：见 4.4.2）
       ├─ 关键信息区（返回栏 / 标题 / 操作栏）—— 固定
       ├─ 内容区 flex-1 min-h-0 overflow-y-auto —— **唯一滚动容器**
       └─ 底部 ScopeComposer —— shrink-0 固定，不参与滚动
 ```
 
-1. **除整页滚动型视图（设置 / 历史 / 全部对象）外，关键信息区（页头、返回栏、标题栏、操作栏）不得随内容滚走**。详情页（ObjectWorkspace）的「返回X」栏 + 标题必须固定，只有正文 / 字段表单区域滚动。
+1. **除整页滚动型视图（设置 / 历史 / 全部对象 / 全 app 日历）外，关键信息区（页头、返回栏、标题栏、操作栏）不得随内容滚走**。详情页（ObjectWorkspace）的「返回X」栏 + 标题必须固定，只有正文 / 字段表单区域滚动。
+1a. **App 顶部条已删除（对象 UI 反馈 R3）**：原桌面 sticky header（nav 图标+标题+计数 badge+主题按钮）整体移除——对象名在顶栏与页头双重出现即 owner 指出的「双对象名」；主题切换固定在 `ProgressiveSidebar` 底部工具区（`data-theme-toggle-sidebar`）。手机端（<md）保留顶栏作为唯一标题来源（`ObjectPageHeader mobileToolbar` 模式依赖它）。
 2. **底部 composer（type / object 作用域）永远是 flex 列的 `shrink-0` 成员**，不是 sticky，不用 `pb-28` 补白：数据区滚动时它几何不动，且必须完整落在视口底部（底边 ≤ 视口高度 - 内边距）。
 3. **滚动容器归属（每类视图固定）**：
 
 | 视图 | 滚动容器 | 说明 |
 | --- | --- | --- |
-| 首页 `capture` | **不滚动** | 一页呈现；`main` 为 `flex flex-col overflow-hidden`。输入列（`max-w-2xl mx-auto`）子项 `shrink-0`，空态时列在视口内垂直居中（`justify-center`），三秒面板有事实时列从顶部排布（`justify-start`），两种状态下 composer 都是**列的最后成员、不 sticky、不被裁**（D1，见 [`frontend/grill-log.md`](frontend/grill-log.md) Q11） |
-| 对象类型页（todo / note / media / idea / task / clip / bill / 自定义） | 数据区（`flex-1 min-h-0 overflow-y-auto`） | 页头固定 + 数据区内部滚动 + composer 固定在底部（`shrink-0`） |
+| 首页 `capture` | **不滚动** | 一页呈现；`main` 为 `flex flex-col overflow-hidden`。输入列（`max-w-2xl mx-auto`）子项 `shrink-0`，空态时列在视口内垂直居中（`justify-center`），三秒面板有事实时列从顶部排布（`justify-start`），两种状态下 composer 都是**列的最后成员、不 sticky、不被裁**（D1，见 [`frontend/grill-log.md`](frontend/grill-log.md) Q11）；「今天要处理的」桌面双列网格（R1，一行两条） |
+| **全 app 日历 `calendar`（R5）** | **`main` 级整页滚动** | 无 composer；整合全部对象（日程按持续时长铺开 / 待办按截止落格 / 账单徽标 / 提醒打点 + 当日全部条目清单），月 / 周两档；对象内日历视图保留为带该对象过滤的复用 |
+| 对象类型页（todo / note / media / idea / task / clip / bill / 自定义） | 数据区（`flex-1 min-h-0 overflow-y-auto`） | 页头固定 + 数据区内部滚动 + composer 固定在底部（`shrink-0`）；列表视图统一多列表格（R4/R6/R7/R10，共享 `ObjectTable`，手机降级卡片行） |
 | 对象详情页（ObjectWorkspace，note / bill / 自定义对象） | `DetailScaffold` 内容区 | 返回栏 + 操作条固定 + 内容区内部滚动 + composer 固定在底部（object 作用域） |
 | 详情页（media / idea / task / clip 专属视图内嵌） | `DetailScaffold` 内容区 | 同上；详情仍由专属视图渲染，composer 由 pane 底部提供 |
 | 全部对象 `objects` | **`main` 级整页滚动** | 无 composer；`main` 是滚动容器，内容自然流动 |

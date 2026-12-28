@@ -5,11 +5,7 @@
 import { useMemo, useState } from 'react';
 import {
   CalendarDays,
-  Clock,
-  List as ListIcon,
-  MapPin,
   Plus,
-  Repeat,
   Users,
 } from 'lucide-react';
 import {
@@ -21,16 +17,18 @@ import {
   CountLine,
   EmptyState,
   ListTools,
-  MetaChip,
+  ObjectTable,
   SearchInput,
   SortSelect,
   ObjectPageHeader,
   SectionGroup,
   StatusBadge,
+  StatusCell,
+  TagChips,
   ViewSwitcher,
+  type ObjectTableColumn,
 } from '../../components/shared';
 import { DENSITY, useObjectView, type ObjectViewOption } from '../../design';
-import { TYPE_SCALE } from '../../utils/typography';
 import { dayKeyOf } from '../todo/todoDates';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue } from '../../components/shared/SortSelect';
@@ -48,7 +46,6 @@ import {
   buildEventDayMap,
   eventEndDate,
   eventStartDate,
-  formatEventDayLabel,
   formatEventTimeRange,
   groupEventsByTime,
   isEventAllDay,
@@ -77,149 +74,114 @@ export interface EventViewProps {
 }
 
 const VIEWS: readonly ObjectViewOption<EventViewId>[] = [
-  { id: 'list', label: '列表', icon: ListIcon },
+  { id: 'list', label: '列表', icon: CalendarDays },
   { id: 'calendar', label: '日历', icon: CalendarDays },
 ];
-
-const PRIORITY_TONE: Record<string, 'default' | 'accent' | 'muted'> = {
-  urgent: 'accent',
-  high: 'accent',
-  normal: 'muted',
-  low: 'muted',
-};
-
-const PRIORITY_LABELS: Record<string, string> = {
-  urgent: '紧急',
-  high: '高',
-  normal: '常规',
-  low: '低',
-};
-
-function EventRow({
-  obj,
-  attendeeSummary,
-  onSelect,
-  onSetStatus,
-}: {
-  obj: ShiguangObject;
-  attendeeSummary?: EventAttendeeSummary;
-  onSelect: (obj: ShiguangObject) => void;
-  onSetStatus?: (obj: ShiguangObject, next: string) => void | Promise<void>;
-}) {
-  const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
-  const allDay = isEventAllDay(obj);
-  const location =
-    typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
-  const recurrence =
-    typeof obj.payload?.recurrence === 'string' ? obj.payload.recurrence.trim() : '';
-  const priority =
-    typeof obj.payload?.priority === 'string' ? obj.payload.priority : 'normal';
-  const start = eventStartDate(obj);
-  const closed = status === 'done' || status === 'cancelled';
-  const dateLabel = start ? formatEventDayLabel(start) : '时间待定';
-  const showDateLabel = !start || start.getFullYear() !== new Date().getFullYear();
-
-  return (
-    <div
-      data-object-row={obj.object_id}
-      className={`flex items-center gap-3 ${DENSITY.rowPadding} transition-colors hover:bg-surface-muted/60`}
-    >
-      <button
-        type="button"
-        onClick={() => onSelect(obj)}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-      >
-        <StatusBadge specUrn={SPEC_URNS.EVENT} status={status} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-2">
-            <span
-              className={`min-w-0 truncate ${TYPE_SCALE.cardTitle} ${
-                closed ? 'text-ink-muted line-through' : 'text-ink'
-              }`}
-            >
-              {String(obj.payload?.title ?? '未命名日程')}
-            </span>
-            {priority !== 'normal' && (
-              <MetaChip tone={PRIORITY_TONE[priority] ?? 'muted'}>
-                {PRIORITY_LABELS[priority] ?? priority}
-              </MetaChip>
-            )}
-          </span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            {showDateLabel && <MetaChip tone="muted">{dateLabel}</MetaChip>}
-            <MetaChip
-              icon={allDay ? CalendarDays : Clock}
-              tone={allDay ? 'muted' : 'default'}
-            >
-              {formatEventTimeRange(obj)}
-            </MetaChip>
-            {location && (
-              <MetaChip icon={MapPin} tone="muted">
-                {location}
-              </MetaChip>
-            )}
-            {recurrence && (
-              <MetaChip icon={Repeat} tone="muted">
-                {recurrence}
-              </MetaChip>
-            )}
-            {attendeeSummary && attendeeSummary.count > 0 && (
-              <MetaChip
-                icon={Users}
-                tone="muted"
-                label={`参与者 ${attendeeSummary.count} 人`}
-                title={attendeeSummary.names.join('、')}
-              >
-                {attendeeSummary.label}
-              </MetaChip>
-            )}
-            {Array.isArray(obj.tags) &&
-              obj.tags.slice(0, 3).map((tag) => (
-                <span key={tag} className="text-[11px] text-ink-muted">
-                  #{tag}
-                </span>
-              ))}
-          </span>
-        </span>
-      </button>
-      {onSetStatus && !closed && (
-        <button
-          type="button"
-          onClick={() => void onSetStatus(obj, 'done')}
-          className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-        >
-          标记完成
-        </button>
-      )}
-    </div>
-  );
-}
 
 function EventList({
   objects,
   attendeeSummaries,
   onSelect,
-  onSetStatus,
 }: {
   objects: ShiguangObject[];
   attendeeSummaries?: Map<string, EventAttendeeSummary>;
   onSelect: (obj: ShiguangObject) => void;
-  onSetStatus?: (obj: ShiguangObject, next: string) => void | Promise<void>;
 }) {
+  /** 日程多列表格列（对象 UI 反馈 R6）：状态 / 标题 / 时间 / 地点 / 参与者 / 标签。 */
+  const eventColumns: ReadonlyArray<ObjectTableColumn> = [
+    {
+      label: '状态',
+      render: (obj) => (
+        <StatusCell
+          specUrn={SPEC_URNS.EVENT}
+          status={typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled'}
+        />
+      ),
+    },
+    {
+      label: '标题',
+      render: (obj) => {
+        const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
+        const closed = status === 'done' || status === 'cancelled';
+        return (
+          <span
+            className={`min-w-0 truncate font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+            title={String(obj.payload?.title ?? '未命名日程')}
+          >
+            {String(obj.payload?.title ?? '未命名日程')}
+          </span>
+        );
+      },
+    },
+    {
+      label: '时间',
+      render: (obj) => (
+        <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-secondary">
+          {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
+        </span>
+      ),
+    },
+    {
+      label: '地点',
+      render: (obj) => {
+        const location = typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
+        return location ? <span className="truncate" title={location}>{location}</span> : <span className="text-ink-muted/50">—</span>;
+      },
+    },
+    {
+      label: '参与者',
+      render: (obj) => {
+        const summary = attendeeSummaries?.get(obj.object_id);
+        return summary && summary.count > 0 ? (
+          <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-secondary" title={summary.names.join('、')}>
+            {summary.label}
+          </span>
+        ) : (
+          <span className="text-ink-muted/50">—</span>
+        );
+      },
+    },
+    {
+      label: '标签',
+      render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
+    },
+  ];
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
-      <div className="divide-y divide-line/60">
-        {objects.map((obj) => (
-          <EventRow
-            key={obj.object_id}
-            obj={obj}
-            attendeeSummary={attendeeSummaries?.get(obj.object_id)}
-            onSelect={onSelect}
-            onSetStatus={onSetStatus}
-          />
-        ))}
+    <>
+      {/* 手机端紧凑卡片降级（<md）。 */}
+      <div className="space-y-1.5 md:hidden" data-event-table-cards>
+        {objects.map((obj) => {
+          const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
+          const closed = status === 'done' || status === 'cancelled';
+          return (
+            <button
+              key={obj.object_id}
+              type="button"
+              data-object-row={obj.object_id}
+              onClick={() => onSelect(obj)}
+              className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+            >
+              <span className="flex items-center gap-2">
+                <StatusCell specUrn={SPEC_URNS.EVENT} status={status} />
+                <span className={`min-w-0 flex-1 truncate text-[13px] font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}>
+                  {String(obj.payload?.title ?? '未命名日程')}
+                </span>
+              </span>
+              <span className="mt-1 block text-[11px] tabular-nums text-ink-muted">
+                {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
+              </span>
+            </button>
+          );
+        })}
       </div>
-    </div>
+      <ObjectTable
+        name="event"
+        columns={eventColumns}
+        rows={objects}
+        rowKey={(obj) => obj.object_id}
+        onRowOpen={onSelect}
+      />
+    </>
   );
 }
 
@@ -284,6 +246,8 @@ export default function EventView({
   onGoCapture,
   onSetStatus,
 }: EventViewProps) {
+  // 「标记完成」保留在详情页 / composer 确定性命令；表格化后列表行内不放状态按钮。
+  void onSetStatus;
   const { viewId, setViewId, animationKey } = useObjectView<EventViewId>(SPEC_URNS.EVENT, VIEWS);
   const now = new Date();
   const [sortBy, setSortBy] = useState<EventSortKey>(() => readSortValue(EVENT_SORT_OPTIONS, SPEC_URNS.EVENT));
@@ -521,7 +485,6 @@ export default function EventView({
                   objects={section.items}
                   attendeeSummaries={attendeeSummaries}
                   onSelect={onSelect}
-                  onSetStatus={onSetStatus}
                 />
               </div>
             </SectionGroup>

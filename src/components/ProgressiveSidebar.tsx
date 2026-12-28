@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Pin, PinOff } from 'lucide-react';
+import { ChevronDown, ChevronRight, Moon, Pin, PinOff, Sun } from 'lucide-react';
 import { ShiguangLogo } from './logo/ShiguangLogo';
 
 export interface SidebarNavItem<T extends string = string> {
@@ -15,12 +15,18 @@ interface ProgressiveSidebarProps<T extends string> {
   items: Array<SidebarNavItem<T>>;
   activeId: T;
   onSelect: (id: T) => void;
+  /** 当前主题：底部工具区「深浅色切换」按钮的图标态（对象 UI 反馈 R3）。 */
+  theme?: 'light' | 'dark';
+  /** 切换主题（与设置页「外观」开关同一路径）。 */
+  onToggleTheme?: () => void;
 }
 
 export function ProgressiveSidebar<T extends string>({
   items,
   activeId,
   onSelect,
+  theme = 'light',
+  onToggleTheme,
 }: ProgressiveSidebarProps<T>) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -456,6 +462,39 @@ export function ProgressiveSidebar<T extends string>({
               );
             })}
           </nav>
+
+          {/* Bottom utility area: theme toggle（对象 UI 反馈 R3：从顶部条挪到侧栏底）。 */}
+          <div
+            data-sidebar-utility
+            className="shrink-0 border-t border-line px-2 py-2"
+          >
+            {onToggleTheme ? (
+              <button
+                type="button"
+                data-theme-toggle-sidebar
+                aria-label={theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'}
+                aria-pressed={theme === 'dark'}
+                title={theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'}
+                onClick={onToggleTheme}
+                className={`flex w-full h-10 items-center rounded-lg text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                  isVisuallyExpanded ? 'justify-start gap-3 pl-4 pr-3' : 'justify-center'
+                } ${
+                  theme === 'dark'
+                    ? 'text-amber-400/90 hover:bg-surface-muted hover:text-amber-300'
+                    : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                }`}
+              >
+                {theme === 'dark' ? (
+                  <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                )}
+                {isVisuallyExpanded && (
+                  <span className="whitespace-nowrap">{theme === 'dark' ? '浅色模式' : '深色模式'}</span>
+                )}
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {/* Desktop Sidebar Resize Drag Handle */}

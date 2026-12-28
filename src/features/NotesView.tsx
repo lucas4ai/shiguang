@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LayoutGrid, List, Pin } from 'lucide-react';
+import { LayoutGrid, Pin, Rows3 } from 'lucide-react';
 import { SPEC_URNS, type BlobRecord, type NoteStatus, type ShiguangObject } from '@shiguang/core';
 import { formatShortTime, getObjectTitle, NOTE_STATUS_LABELS } from '../utils/format';
 import { CountLine } from '../components/shared/HeaderStrip';
@@ -8,6 +8,7 @@ import { ListTools } from '../components/shared/ListTools';
 import { SortSelect } from '../components/shared/SortSelect';
 import { SearchInput, filterByQuery } from '../components/shared/SearchInput';
 import { ViewSwitcher } from '../components/shared/ViewSwitcher';
+import { CategoryChip, ObjectTable, StatusCell, TagChips, type ObjectTableColumn } from '../components/shared';
 import { DENSITY } from '../design';
 import type { ObjectViewOption } from '../design/useObjectView';
 import {
@@ -30,10 +31,10 @@ export interface NotesViewProps {
   onSelect: (obj: ShiguangObject) => void;
 }
 
-/** P2-4：表格视图砍（与「全部对象」字段表三重重复），保留卡片 / 列表两视图。 */
+/** P2-4 表格砍被对象 UI 反馈 R6 否决：列表视图恢复为多列表格（状态/分类/标题/摘要/标签/字数/更新时间）。 */
 const NOTE_VIEWS: readonly ObjectViewOption<NoteViewMode>[] = [
   { id: 'card', label: '卡片', icon: LayoutGrid },
-  { id: 'list', label: '列表', icon: List },
+  { id: 'list', label: '列表', icon: Rows3 },
 ];
 
 const NOTE_STATUS_BADGE: Record<NoteStatus, string> = {
@@ -227,8 +228,84 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
     );
   };
 
-  const renderListView = () => (
-    <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+  /** 笔记多列表格（对象 UI 反馈 R6）：状态 / 分类 / 标题 / 摘要 / 标签 / 字数 / 更新时间。 */
+  const noteColumns: ReadonlyArray<ObjectTableColumn> = useMemo(
+    () => [
+      {
+        label: '状态',
+        render: (obj) => {
+          const meta = getNoteMeta(obj);
+          return <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />;
+        },
+      },
+      {
+        label: '分类',
+        render: (obj) => {
+          const meta = getNoteMeta(obj);
+          return meta.category ? (
+            <CategoryChip>{meta.category}</CategoryChip>
+          ) : (
+            <span className="text-ink-muted/50">—</span>
+          );
+        },
+      },
+      {
+        label: '标题',
+        render: (obj) => {
+          const meta = getNoteMeta(obj);
+          return (
+            <span className="flex min-w-0 items-center gap-1.5">
+              {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+              <span
+                className="min-w-0 truncate font-medium text-ink"
+                title={getObjectTitle(obj)}
+              >
+                {getObjectTitle(obj)}
+              </span>
+            </span>
+          );
+        },
+      },
+      {
+        label: '摘要',
+        render: (obj) => {
+          const meta = getNoteMeta(obj);
+          return meta.preview ? (
+            <span className="line-clamp-1 text-ink-secondary/90" title={meta.preview.slice(0, 200)}>
+              {meta.preview.slice(0, 60)}
+            </span>
+          ) : (
+            <span className="text-ink-muted/50">—</span>
+          );
+        },
+      },
+      {
+        label: '标签',
+        render: (obj) => <TagChips tags={getNoteMeta(obj).tags} max={2} />,
+      },
+      {
+        label: '字数',
+        render: (obj) => (
+          <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-muted">
+            {getNoteMeta(obj).wordCount}
+          </span>
+        ),
+      },
+      {
+        label: '更新时间',
+        render: (obj) => (
+          <span className="whitespace-nowrap text-[12px] tabular-nums text-ink-muted">
+            {formatShortTime(getNoteMeta(obj).updatedAt)}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
+
+  /** 手机端紧凑卡片降级（<md）。 */
+  const mobileNoteCards = (
+    <div className="space-y-1.5 md:hidden" data-note-table-cards>
       {notes.map((obj) => {
         const meta = getNoteMeta(obj);
         return (
@@ -237,37 +314,25 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
             type="button"
             data-object-row={obj.object_id}
             onClick={() => onSelect(obj)}
-            className={`block w-full ${DENSITY.rowPadding} text-left transition-colors hover:bg-surface-muted/60 focus-visible:bg-surface-muted/60 focus-visible:outline-none`}
+            className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
           >
-            <div className="flex items-start justify-between gap-3">
-              <span className="flex min-w-0 items-center gap-1.5">
-                {meta.isPinned && <Pin className="w-3 h-3 shrink-0 text-accent" aria-label="已置顶" />}
-                <span className="truncate text-sm font-medium text-ink">{getObjectTitle(obj)}</span>
-                <NoteStatusBadge status={meta.status} />
-                {meta.category && (
-                  <span className="hidden shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[11px] leading-none text-ink-secondary sm:inline">
-                    {meta.category}
-                  </span>
-                )}
+            <span className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+                {getObjectTitle(obj)}
               </span>
               <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">
                 {formatShortTime(meta.updatedAt)}
               </span>
-            </div>
-
+            </span>
             {meta.preview && (
-              <p className="mt-1 truncate text-xs leading-5 text-ink-secondary">{meta.preview}</p>
+              <span className="mt-1 block truncate text-[12px] text-ink-secondary">
+                {meta.preview.slice(0, 80)}
+              </span>
             )}
-
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] tabular-nums text-ink-muted">
-              <span>{meta.wordCount} 字</span>
-              <span>约 {meta.readingMinutes} 分钟</span>
-              {meta.aliases.length > 0 && (
-                <span className="truncate">别名 {meta.aliases.join(' / ')}</span>
-              )}
-              {meta.tags.length > 0 && <TagList tags={meta.tags} />}
-              {meta.reviewedAt && <span>回看 {formatShortTime(meta.reviewedAt)}</span>}
-            </div>
+            <span className="mt-1 flex items-center gap-1.5">
+              <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />
+              {meta.category && <CategoryChip>{meta.category}</CategoryChip>}
+            </span>
           </button>
         );
       })}
@@ -325,7 +390,16 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
       ) : viewMode === 'card' ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{notes.map(renderCard)}</div>
       ) : (
-        renderListView()
+        <>
+          {mobileNoteCards}
+          <ObjectTable
+            name="note"
+            columns={noteColumns}
+            rows={notes}
+            rowKey={(obj) => obj.object_id}
+            onRowOpen={onSelect}
+          />
+        </>
       )}
     </div>
   );

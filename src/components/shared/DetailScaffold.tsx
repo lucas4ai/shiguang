@@ -109,7 +109,8 @@ export function DetailScaffold({
       </div>
 
       {/* 唯一滚动容器。 */}
-      <div data-detail-scroll className="min-h-0 flex-1 overflow-y-auto py-4 max-md:pb-6 max-md:pt-3">
+      {/* 唯一滚动容器。笔记详情返回栏间距收紧（对象 UI 反馈 R6）。 */}
+      <div data-detail-scroll className="min-h-0 flex-1 overflow-y-auto py-3 max-md:pb-6 max-md:pt-2">
         <div
           className={
             fullWidth

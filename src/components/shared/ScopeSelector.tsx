@@ -67,16 +67,16 @@ export function ScopeSelector({
         aria-haspopup="dialog"
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex items-center gap-1 rounded-lg border px-2 sm:px-2.5 py-2 ${DESIGN_TYPE_SCALE.composerButton} font-medium transition-colors disabled:opacity-45 ${BORDER.focusRing} ${
+        className={`inline-flex items-center gap-1 rounded-lg border px-1.5 sm:px-2 py-1 sm:py-1.5 ${DESIGN_TYPE_SCALE.chip} font-medium transition-colors disabled:opacity-45 ${BORDER.focusRing} ${
           isAll
             ? 'border-line text-ink-secondary hover:bg-surface-muted hover:text-ink'
             : 'border-accent/40 bg-accent-soft text-accent'
         }`}
       >
-        <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span className="max-w-[84px] sm:max-w-[140px] truncate">{summary}</span>
         <ChevronDown
-          className={`w-3 h-3 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`w-2.5 h-2.5 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>

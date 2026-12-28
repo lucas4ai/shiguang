@@ -306,7 +306,69 @@ export function ClipDetailView({
         {obj.tags.length > 0 && <TagRow tags={obj.tags} ariaLabel="剪藏标签" />}
       </div>
 
+      {/* 原文快照 = 详情主内容（对象 UI 反馈 R9）：不再叠在「离线快照」折叠项里，
+          正文直接作为主阅读区呈现；重新抓取与仅链接提示保留。 */}
+      <section className="space-y-2" data-clip-snapshot>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+            <BookOpen className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
+            原文快照
+          </h3>
+          <div className="flex items-center gap-2">
+            {captureHint && (
+              <span
+                className={`max-w-[280px] truncate text-[11px] ${
+                  captureHint.startsWith('已重新抓取') ? 'text-status-success' : 'text-ink-muted'
+                }`}
+                title={captureHint}
+              >
+                {captureHint}
+              </span>
+            )}
+            {editable && safeUrl && (
+              <button
+                type="button"
+                onClick={() => void refetchContent()}
+                disabled={capturing || busy}
+                title="重新抓取原文并更新离线快照（正文用最新抓取结果替换）"
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50 ${
+                  archived
+                    ? 'border-line bg-surface text-ink-secondary hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
+                    : 'border-accent/50 bg-accent-soft text-accent hover:border-accent'
+                }`}
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${capturing ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                重新抓取
+              </button>
+            )}
+          </div>
+        </div>
+        {content.trim() ? (
+          <div
+            className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-4 py-3`}
+          >
+            <MarkdownRenderer markdown={content} />
+          </div>
+        ) : (
+          <div
+            className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-xs text-ink-muted space-y-2`}
+          >
+            <p className="flex items-center gap-1.5">
+              <LinkIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              这条剪藏只有链接，还没有快照正文：点「重新抓取」存档原文，或通过字段编辑手动粘贴。
+            </p>
+            {safeUrl && (
+              <p className="text-ink-muted/80">原文可在新窗口打开：{safeUrl}</p>
+            )}
+          </div>
+        )}
+      </section>
+
       {/* Highlights: full quote list, per-item remove + append input */}
+          {/* Highlights: full quote list, per-item remove + append input */}
       <section className={`space-y-2`}>
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
@@ -315,7 +377,6 @@ export function ClipDetailView({
           </h3>
           {hint && <span className="text-[11px] text-ink-muted">{hint}</span>}
         </div>
-
         {keyPoints.length === 0 ? (
           <p className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-xs text-ink-muted`}>
             还没有摘录，从原文里挑几句值得回看的话存进来。
@@ -379,66 +440,6 @@ export function ClipDetailView({
         )}
       </section>
 
-      {/* Snapshot: read-only shared markdown rendering + ADR-010 重新抓取 */}
-      <section className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
-            <BookOpen className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
-            离线快照
-          </h3>
-          <div className="flex items-center gap-2">
-            {captureHint && (
-              <span
-                className={`max-w-[280px] truncate text-[11px] ${
-                  captureHint.startsWith('已重新抓取') ? 'text-status-success' : 'text-ink-muted'
-                }`}
-                title={captureHint}
-              >
-                {captureHint}
-              </span>
-            )}
-            {editable && safeUrl && (
-              <button
-                type="button"
-                onClick={() => void refetchContent()}
-                disabled={capturing || busy}
-                title="重新抓取原文并更新离线快照（正文用最新抓取结果替换）"
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50 ${
-                  archived
-                    ? 'border-line bg-surface text-ink-secondary hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
-                    : 'border-accent/50 bg-accent-soft text-accent hover:border-accent'
-                }`}
-              >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${capturing ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-                重新抓取
-              </button>
-            )}
-          </div>
-        </div>
-        {content.trim() ? (
-          <div
-            className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-4 py-3 max-h-[720px] overflow-y-auto`}
-          >
-            <MarkdownRenderer markdown={content} />
-          </div>
-        ) : (
-          <div
-            className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-xs text-ink-muted space-y-2`}
-          >
-            <p className="flex items-center gap-1.5">
-              <LinkIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              这条剪藏只有链接，还没有离线快照：点上方「重新抓取」存档正文，或
-              通过字段编辑手动粘贴正文。
-            </p>
-            {safeUrl && (
-              <p className="text-ink-muted/80">原文可在新窗口打开：{safeUrl}</p>
-            )}
-          </div>
-        )}
-      </section>
-    </DetailScaffold>
+</DetailScaffold>
   );
 }

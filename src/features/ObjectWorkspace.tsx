@@ -922,7 +922,7 @@ export function ObjectWorkspace({
       onBack={onBack}
       objectId={obj.object_id}
       fullWidth
-      contentClassName="space-y-6"
+      contentClassName="space-y-4"
       actions={
         <>
           {onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0 && (
@@ -979,7 +979,7 @@ export function ObjectWorkspace({
             noteMode === 'edit' ? 'max-w-6xl' : 'max-w-[70ch]'
           }`}
         >
-          <div className="space-y-5 sm:space-y-6">
+          <div className="space-y-4">
             {noteCoverBlob?.data_url && (
               <div className="overflow-hidden rounded-lg border border-line bg-surface-muted">
                 <img
@@ -1147,7 +1147,7 @@ export function ObjectWorkspace({
           </div>
         </article>
       ) : (
-        <div data-detail-content-card className="rounded-xl border border-line bg-surface px-4 py-4 sm:px-7 sm:py-7 space-y-5 sm:space-y-6">
+        <div data-detail-content-card className="rounded-xl border border-line bg-surface px-4 py-3.5 sm:px-6 sm:py-5 space-y-4">
           <>
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">

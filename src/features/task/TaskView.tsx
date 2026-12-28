@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Cpu, LayoutGrid, List as ListIcon, Plus } from 'lucide-react';
+import { Cpu, LayoutGrid, Plus, Table2 } from 'lucide-react';
 import {
   SPEC_URNS,
   TASK_STATES,
@@ -9,18 +9,22 @@ import {
 } from '@shiguang/core';
 import { TaskBoard } from '../../components/task/TaskBoard';
 import { TaskDetailView } from '../../components/task/TaskDetailView';
-import { TaskListRow } from '../../components/task/TaskListRow';
 import {
+  CategoryChip,
   CountLine,
   EmptyState,
   ListTools,
   ObjectPageHeader,
+  ObjectTable,
   SearchInput,
   SortSelect,
+  StatusCell,
   ViewSwitcher,
+  type ObjectTableColumn,
 } from '../../components/shared';
 import { filterByQuery } from '../../components/shared/SearchInput';
-import { taskArtifactsOf, taskLogsOf } from '@shiguang/core';
+import { taskArtifactsOf, taskLogsOf, normalizeTaskState, taskPermissionScopeOf, TASK_PERMISSION_LABELS } from '@shiguang/core';
+import { formatShortTime, getObjectTitle } from '../../utils/format';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { isPlainLetterKey, shouldBlockShortcut } from '../../utils/objectShortcuts';
@@ -80,7 +84,7 @@ export interface TaskViewProps {
 }
 
 const VIEWS: readonly ObjectViewOption<TaskViewId>[] = [
-  { id: 'list', label: '列表', icon: ListIcon },
+  { id: 'list', label: '列表', icon: Table2 },
   { id: 'board', label: '看板', icon: LayoutGrid },
 ];
 
@@ -297,21 +301,109 @@ export default function TaskView({
       );
     }
 
+    /** 任务多列表格列（对象 UI 反馈 R6）：状态 / 标题 / 权限 / 产物 / 日志 / 更新时间。 */
+    const taskColumns: ReadonlyArray<ObjectTableColumn> = [
+      {
+        label: '状态',
+        render: (obj) => <StatusCell specUrn={obj.spec_urn} status={normalizeTaskState(obj.payload.status)} />,
+      },
+      {
+        label: '标题',
+        render: (obj) => (
+          <span
+            className={`min-w-0 truncate font-medium ${
+              normalizeTaskState(obj.payload.status) === 'completed' ? 'text-ink-muted' : 'text-ink'
+            }`}
+            title={getObjectTitle(obj)}
+          >
+            {getObjectTitle(obj)}
+          </span>
+        ),
+      },
+      {
+        label: '权限',
+        render: (obj) => {
+          const permission = taskPermissionScopeOf(obj);
+          return permission ? (
+            <CategoryChip title={`权限范围：${TASK_PERMISSION_LABELS[permission]}`}>
+              {TASK_PERMISSION_LABELS[permission]}
+            </CategoryChip>
+          ) : (
+            <span className="text-ink-muted/50">—</span>
+          );
+        },
+      },
+      {
+        label: '产物',
+        render: (obj) => {
+          const artifacts = taskArtifactsOf(obj);
+          return artifacts.length > 0 ? (
+            <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-secondary">
+              {artifacts.length}
+            </span>
+          ) : (
+            <span className="text-ink-muted/50">—</span>
+          );
+        },
+      },
+      {
+        label: '日志',
+        render: (obj) => {
+          const logs = taskLogsOf(obj);
+          return logs.length > 0 ? (
+            <span className="whitespace-nowrap tabular-nums text-[12px] text-ink-secondary">
+              {logs.length}
+            </span>
+          ) : (
+            <span className="text-ink-muted/50">—</span>
+          );
+        },
+      },
+      {
+        label: '更新时间',
+        render: (obj) => (
+          <span className="whitespace-nowrap text-[12px] tabular-nums text-ink-muted">
+            {formatShortTime(obj.updated_at)}
+          </span>
+        ),
+      },
+    ];
+
     return (
-      <div className="overflow-hidden rounded-lg border border-line bg-surface py-1">
-        <div className="divide-y divide-line/60">
-          {filtered.map((obj) => (
-            <TaskListRow
-              key={obj.object_id}
-              obj={obj}
-              onSelect={onSelect}
-              onSelectPermission={(scope) =>
-                setPermissionFilter((current) => (current === scope ? 'all' : scope))
-              }
-            />
-          ))}
+      <>
+        {/* 手机端紧凑卡片降级（<md）。 */}
+        <div className="space-y-1.5 md:hidden" data-task-table-cards>
+          {filtered.map((obj) => {
+            const status = normalizeTaskState(obj.payload.status);
+            return (
+              <button
+                key={obj.object_id}
+                type="button"
+                data-object-row={obj.object_id}
+                onClick={() => onSelect(obj)}
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+              >
+                <span className="flex items-center gap-2">
+                  <StatusCell specUrn={obj.spec_urn} status={status} />
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+                    {getObjectTitle(obj)}
+                  </span>
+                  <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">
+                    {formatShortTime(obj.updated_at)}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </div>
+        <ObjectTable
+          name="task"
+          columns={taskColumns}
+          rows={filtered}
+          rowKey={(obj) => obj.object_id}
+          onRowOpen={onSelect}
+        />
+      </>
     );
   };
 

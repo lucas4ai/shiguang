@@ -13,22 +13,25 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BookMarked,
   Download,
-  LayoutGrid,
-  List as ListIcon,
   Plus,
+  Table2,
+  Rows3,
 } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import { UnderlineTabBar } from '../../components/UnderlineTabBar';
-import { ClipCard } from '../../components/clip/ClipCard';
-import { ClipListRow } from '../../components/clip/ClipListRow';
 import { ClipDetailView } from '../../components/clip/ClipDetailView';
 import {
+  CategoryChip,
   CountLine,
   EmptyState,
   ListTools,
   ObjectPageHeader,
+  ObjectTable,
   SearchInput,
+  StatusCell,
+  TagChips,
   ViewSwitcher,
+  type ObjectTableColumn,
 } from '../../components/shared';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
@@ -37,10 +40,12 @@ import './scopeHandler';
 import {
   CLIP_REVIEW_FILTERS,
   buildClipsMarkdownArchive,
+  clipCapturedAtOf,
   clipContentOf,
   clipKeyPointsOf,
   clipReviewCounts,
   clipSiteNameOf,
+  isClipArchived,
   isClipObject,
   matchesClipReviewFilter,
   CLIP_SORT_OPTIONS,
@@ -48,9 +53,9 @@ import {
   type ClipSortKey,
   type ClipReviewFilter,
 } from './clipUtils';
-import { triggerFileDownload } from '../../utils/format';
+import { triggerFileDownload, formatShortTime } from '../../utils/format';
 
-type ClipViewId = 'list' | 'cards';
+type ClipViewId = 'list' | 'table';
 
 export interface ClipViewProps {
   objects: ShiguangObject[];
@@ -74,8 +79,8 @@ export interface ClipViewProps {
 }
 
 const VIEWS: readonly ObjectViewOption<ClipViewId>[] = [
-  { id: 'list', label: '列表', icon: ListIcon },
-  { id: 'cards', label: '卡片', icon: LayoutGrid },
+  { id: 'list', label: '列表', icon: Table2 },
+  { id: 'table', label: '字段表', icon: Rows3 },
 ];
 
 const FILTER_STORAGE_KEY = 'shiguang_clip_review_filter';
@@ -172,22 +177,127 @@ export default function ClipView({
     </button>
   );
 
-  const renderRowNodes = (items: readonly ShiguangObject[]) => (
-    <div className="overflow-hidden rounded-lg border border-line bg-surface">
-      <div className="divide-y divide-line/60">
-        {items.map((obj) => (
-          <ClipListRow key={obj.object_id} obj={obj} onSelect={onSelect} />
-        ))}
-      </div>
+  /** 剪藏多列表格列（对象 UI 反馈 R7）：回看状态 / 存档 / 标题 / 摘录 / 站点 / 标签 / 收藏时间。 */
+  const clipColumns: ReadonlyArray<ObjectTableColumn> = useMemo(
+    () => [
+      {
+        label: '回看',
+        render: (obj) => {
+          const reviewed = typeof obj.payload?.reviewed_at === 'string' && obj.payload.reviewed_at;
+          return <StatusCell specUrn={obj.spec_urn} status={reviewed ? 'reviewed' : 'unreviewed'} />;
+        },
+      },
+      {
+        label: '标题',
+        render: (obj) => (
+          <span
+            className="min-w-0 truncate font-medium text-ink"
+            title={String(obj.payload?.title ?? '未命名')}
+          >
+            {String(obj.payload?.title ?? '未命名')}
+          </span>
+        ),
+      },
+      {
+        label: '站点',
+        render: (obj) => {
+          const site = clipSiteNameOf(obj);
+          return site ? <CategoryChip>{site}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
+        },
+      },
+      {
+        label: '摘录',
+        render: (obj) => {
+          const points = clipKeyPointsOf(obj);
+          return points.length > 0 ? (
+            <span className="line-clamp-1 text-ink-secondary/90" title={points[0]}>
+              {points[0].slice(0, 50)}
+              {points.length > 1 ? ` (+${points.length - 1})` : ''}
+            </span>
+          ) : (
+            <span className="text-ink-muted/50">—</span>
+          );
+        },
+      },
+      {
+        label: '存档',
+        render: (obj) => (
+          <span
+            className={`whitespace-nowrap text-[11px] font-medium ${
+              isClipArchived(obj) ? 'text-status-success' : 'text-ink-muted'
+            }`}
+          >
+            {isClipArchived(obj) ? '已存档' : '仅链接'}
+          </span>
+        ),
+      },
+      {
+        label: '标签',
+        render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
+      },
+      {
+        label: '收藏于',
+        render: (obj) => (
+          <span className="whitespace-nowrap text-[12px] tabular-nums text-ink-muted">
+            {formatShortTime(clipCapturedAtOf(obj).capturedAt)}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
+
+  /** 手机端紧凑卡片降级（<md）。 */
+  const mobileClipCards = (
+    <div className="space-y-2 md:hidden" data-clip-table-cards>
+      {filtered.map((obj) => {
+        const reviewed = typeof obj.payload?.reviewed_at === 'string' && obj.payload.reviewed_at;
+        const points = clipKeyPointsOf(obj);
+        return (
+          <button
+            key={obj.object_id}
+            type="button"
+            data-object-row={obj.object_id}
+            onClick={() => onSelect(obj)}
+            className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+          >
+            <span className="flex items-center gap-2">
+              <StatusCell
+                specUrn={obj.spec_urn}
+                status={reviewed ? 'reviewed' : 'unreviewed'}
+              />
+              <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+                {String(obj.payload?.title ?? '未命名')}
+              </span>
+              <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">
+                {formatShortTime(clipCapturedAtOf(obj).capturedAt)}
+              </span>
+            </span>
+            {points[0] && (
+              <span className="mt-1 block truncate text-[12px] text-ink-secondary">{points[0].slice(0, 80)}</span>
+            )}
+            <span className="mt-1.5 flex items-center gap-1.5">
+              {clipSiteNameOf(obj) && <CategoryChip>{clipSiteNameOf(obj)}</CategoryChip>}
+              <TagChips tags={obj.tags ?? []} max={2} />
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 
-  const renderCardNodes = (items: readonly ShiguangObject[]) => (
-    <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-      {items.map((obj) => (
-        <ClipCard key={obj.object_id} obj={obj} onSelect={onSelect} />
-      ))}
-    </div>
+  const renderTable = () => (
+    <>
+      {mobileClipCards}
+      <ObjectTable
+        name="clip"
+        columns={clipColumns}
+        rows={filtered}
+        rowKey={(obj) => obj.object_id}
+        onRowOpen={onSelect}
+        emptyText="没有匹配的剪藏"
+      />
+    </>
   );
 
   const renderEmpty = () => {
@@ -234,10 +344,7 @@ export default function ClipView({
   };
 
   const renderList = () =>
-    filtered.length === 0 ? renderEmpty() : renderRowNodes(filtered);
-
-  const renderCards = () =>
-    filtered.length === 0 ? renderEmpty() : renderCardNodes(filtered);
+    filtered.length === 0 ? renderEmpty() : renderTable();
 
   return (
     <div className={DENSITY.sectionGap}>
@@ -323,7 +430,7 @@ export default function ClipView({
             key={`${animationKey}::${reviewFilter}`}
             className={`min-w-0 ${MOTION.viewEnterClass}`}
           >
-            {viewId === 'list' ? renderList() : renderCards()}
+            {renderList()}
           </div>
         </>
       )}
