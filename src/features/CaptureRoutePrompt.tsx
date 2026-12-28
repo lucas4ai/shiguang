@@ -65,7 +65,7 @@ export function CaptureRoutePrompt({
 
       {plannedPayload && typeof plannedPayload.title === 'string' && plannedPayload.title && (
         <div className="mt-2 space-y-1 rounded-md border border-line bg-canvas px-3 py-2">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted">
+          <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted">
             <span className="font-medium text-ink-secondary">AI 规划结果</span>
             <span>
               状态：{TODO_STATUS_LABELS[String(plannedPayload.status ?? 'open')] ?? '未开始'}
@@ -73,7 +73,7 @@ export function CaptureRoutePrompt({
             </span>
           </div>
           <p className="text-[13px] font-medium text-ink">{plannedPayload.title}</p>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-muted tabular-nums">
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-ink-muted tabular-nums">
             {typeof plannedPayload.started_at === 'string' && plannedPayload.started_at && (
               <span>开始 {formatShortTime(plannedPayload.started_at)}</span>
             )}

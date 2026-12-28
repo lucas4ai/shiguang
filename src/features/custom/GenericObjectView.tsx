@@ -344,12 +344,12 @@ export default function GenericObjectView({
                     <th
                       key={field.key}
                       scope="col"
-                      className="whitespace-nowrap px-3 py-2 text-[11px] font-semibold text-ink-muted"
+                      className="whitespace-nowrap px-3 py-2 text-[12px] font-semibold text-ink-muted"
                     >
                       {field.label}
                     </th>
                   ))}
-                  <th scope="col" className="whitespace-nowrap px-3 py-2 text-[11px] font-semibold text-ink-muted">
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 text-[12px] font-semibold text-ink-muted">
                     标签
                   </th>
                 </tr>

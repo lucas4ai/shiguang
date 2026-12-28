@@ -57,21 +57,21 @@ export function ContactListRow({ obj, nextCelebration, onSelect }: ContactListRo
       </span>
       {/* 电话 */}
       <span
-        className="truncate text-[12px] tabular-nums text-ink-secondary max-md:col-start-1 max-md:row-start-2 max-md:text-[11px]"
+        className="truncate text-[12px] tabular-nums text-ink-secondary max-md:col-start-1 max-md:row-start-2 max-md:text-[12px]"
         title={phone || undefined}
       >
         {phone || '—'}
       </span>
       {/* 组织（分类并入 tooltip） */}
       <span
-        className="truncate text-[12px] text-ink-secondary max-md:col-start-2 max-md:row-start-2 max-md:max-w-[46vw] max-md:justify-self-end max-md:text-right max-md:text-[11px]"
+        className="truncate text-[12px] text-ink-secondary max-md:col-start-2 max-md:row-start-2 max-md:max-w-[46vw] max-md:justify-self-end max-md:text-right max-md:text-[12px]"
         title={[organization, category].filter(Boolean).join(' · ') || undefined}
       >
         {organization || category || '—'}
       </span>
       {/* 生日 / 下一次纪念日 */}
       <span
-        className={`flex items-center gap-1 truncate text-[12px] tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:justify-self-end max-md:text-[11px] ${
+        className={`flex items-center gap-1 truncate text-[12px] tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:justify-self-end max-md:text-[12px] ${
           nextCelebration && nextCelebration.daysUntil <= 7 ? 'text-accent' : 'text-ink-muted'
         }`}
         title={celebrationText}
@@ -79,7 +79,7 @@ export function ContactListRow({ obj, nextCelebration, onSelect }: ContactListRo
         <Cake className="h-3 w-3 shrink-0" aria-hidden="true" />
         {celebrationText}
       </span>
-      <span className="text-[11px] text-ink-muted max-md:hidden">
+      <span className="text-[12px] text-ink-muted max-md:hidden">
         {phone ? <Phone className="h-3 w-3" aria-hidden="true" /> : null}
       </span>
     </div>

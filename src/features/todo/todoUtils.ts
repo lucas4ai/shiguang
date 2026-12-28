@@ -68,21 +68,6 @@ export function dueTimestampOf(obj: ShiguangObject): number {
   return Number.isNaN(t) ? Number.POSITIVE_INFINITY : t;
 }
 
-/** Calendar anchor: due_at first, reminder_at as fallback. */
-export function calendarTimestampOf(obj: ShiguangObject): number | null {
-  const due = obj.payload.due_at;
-  if (typeof due === 'string' && due) {
-    const t = new Date(due).getTime();
-    if (!Number.isNaN(t)) return t;
-  }
-  const reminder = obj.payload.reminder_at;
-  if (typeof reminder === 'string' && reminder) {
-    const t = new Date(reminder).getTime();
-    if (!Number.isNaN(t)) return t;
-  }
-  return null;
-}
-
 export function sortTodos(list: ShiguangObject[], sortBy: TodoSortKey): ShiguangObject[] {
   const next = [...list];
   next.sort((a, b) => {
@@ -105,14 +90,90 @@ export function sortTodos(list: ShiguangObject[], sortBy: TodoSortKey): Shiguang
   return next;
 }
 
-export function subtaskSummaryOf(obj: ShiguangObject): { done: number; total: number } {
-  const subtasks = Array.isArray(obj.payload.subtasks)
-    ? (obj.payload.subtasks as SubtaskItem[])
-    : [];
-  return {
-    done: subtasks.filter((st) => st?.done).length,
-    total: subtasks.length,
+export interface NestedSubtask extends SubtaskItem {
+  /** 可选的下级子任务（层级视图；schema 未知字段原样保留）。 */
+  subtasks?: NestedSubtask[];
+  children?: NestedSubtask[];
+  due_at?: string | null;
+}
+
+/** 读取（可能含多层的）子任务数组，过滤非法项并递归归一。 */
+export function readNestedSubtasks(raw: unknown): NestedSubtask[] {
+  if (!Array.isArray(raw)) return [];
+  const out: NestedSubtask[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const id = typeof rec.id === 'string' ? rec.id : '';
+    const text = typeof rec.text === 'string' ? rec.text : '';
+    if (!id && !text) continue;
+    const node: NestedSubtask = {
+      id: id || `st_${out.length}`,
+      text,
+      done: rec.done === true,
+    };
+    const due = typeof rec.due_at === 'string' ? rec.due_at : null;
+    if (due) node.due_at = due;
+    const nestedRaw = Array.isArray(rec.subtasks)
+      ? rec.subtasks
+      : Array.isArray(rec.children)
+        ? rec.children
+        : null;
+    if (nestedRaw) {
+      const nested = readNestedSubtasks(nestedRaw);
+      if (nested.length > 0) {
+        if (Array.isArray(rec.children) && !Array.isArray(rec.subtasks)) node.children = nested;
+        else node.subtasks = nested;
+      }
+    }
+    out.push(node);
+  }
+  return out;
+}
+
+/** 递归切换 / 重命名指定 id 的子任务（保留层级与其它未知字段）。 */
+export function mapNestedSubtask(
+  list: readonly NestedSubtask[],
+  id: string,
+  patch: (node: NestedSubtask) => Partial<NestedSubtask>
+): NestedSubtask[] {
+  return list.map((node) => {
+    let next: NestedSubtask = node;
+    if (node.id === id) next = { ...next, ...patch(node) };
+    if (Array.isArray(next.subtasks)) {
+      const mapped = mapNestedSubtask(next.subtasks, id, patch);
+      if (mapped !== next.subtasks) next = { ...next, subtasks: mapped };
+    }
+    if (Array.isArray(next.children)) {
+      const mapped = mapNestedSubtask(next.children, id, patch);
+      if (mapped !== next.children) next = { ...next, children: mapped };
+    }
+    return next;
+  });
+}
+
+/** 递归统计（含子层级）子任务完成进度。 */
+export function countNestedSubtasks(list: readonly NestedSubtask[]): { done: number; total: number; maxDepth: number } {
+  let done = 0;
+  let total = 0;
+  let maxDepth = 0;
+  const walk = (nodes: readonly NestedSubtask[], depth: number) => {
+    for (const node of nodes) {
+      total += 1;
+      if (node.done) done += 1;
+      if (depth > maxDepth) maxDepth = depth;
+      const children = node.subtasks ?? node.children;
+      if (Array.isArray(children) && children.length > 0) walk(children, depth + 1);
+    }
   };
+  walk(list, 1);
+  return { done, total, maxDepth };
+}
+
+export function subtaskSummaryOf(obj: ShiguangObject): { done: number; total: number } {
+  const nested = readNestedSubtasks(obj.payload.subtasks);
+  const { done, total } = countNestedSubtasks(nested);
+  return { done, total };
 }
 
 /** Things 3 style time buckets, evaluated against the due timestamp. */

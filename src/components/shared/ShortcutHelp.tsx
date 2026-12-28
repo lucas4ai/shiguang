@@ -94,7 +94,7 @@ export function ShortcutHelp({ open, onClose }: ShortcutHelpProps) {
         <div className="max-h-[70vh] overflow-y-auto px-4 py-3" data-shortcut-help-table>
           {GROUPS.map((group) => (
             <section key={group.title} className="mb-3 last:mb-0" data-shortcut-help-group={group.title}>
-              <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                 {group.title}
               </h3>
               <ul className="space-y-1">
@@ -105,7 +105,7 @@ export function ShortcutHelp({ open, onClose }: ShortcutHelpProps) {
                     className="flex items-baseline justify-between gap-3 rounded-md px-1 py-1 text-xs"
                   >
                     <span className="text-ink-secondary">{row.label}</span>
-                    <kbd className="shrink-0 rounded border border-line bg-surface-muted/60 px-1.5 py-0.5 font-mono text-[11px] text-ink-muted">
+                    <kbd className="shrink-0 rounded border border-line bg-surface-muted/60 px-1.5 py-0.5 font-mono text-[12px] text-ink-muted">
                       {row.keys}
                     </kbd>
                   </li>

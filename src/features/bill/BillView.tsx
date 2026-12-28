@@ -266,7 +266,7 @@ export default function BillView({
                 <span className="mt-1 flex items-center gap-1.5">
                   <StatusCell specUrn={SPEC_URNS.BILL} status={status} />
                   {due && (
-                    <span className={`text-[11px] tabular-nums ${due.overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}>
+                    <span className={`text-[12px] tabular-nums ${due.overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}>
                       {due.text}
                     </span>
                   )}

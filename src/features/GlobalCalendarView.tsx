@@ -1,39 +1,40 @@
 /**
- * 全 app 日历视图（对象 UI 反馈 R5）：
+ * 全 app 日历视图（对象 UI 反馈 R5 / owner 澄清版）：
  *
- * 日历不再是某个对象的专属视图，而是整合全部对象的 app 级视图：
- * - 日程（event）按持续时间在时间轴上铺开（周视图 time-axis / 月视图整天条）；
- * - 待办按 due_at 落格、账单按 due_at 徽标、其余对象有 reminder_at 时打点；
- * - 不同对象类型用专属 lucide icon 区分（与侧栏 NAV_ICON_BY_ID 同源映射）；
- * - 选中某天可看当天全部条目（按类型分组的清单，每行可跳详情）。
- *
- * 月视图复用共享 `Calendar`（CalendarSource 注入全局数据），周视图复用
- * `WeekGrid`（时间轴 block，event 时长即 block 高度）。对象内的日历视图保留，
- * 作为带该对象过滤的复用（IdeaView/EventView/TodoView 各自入口不变）。
+ * 平台级日历是**唯一**的日历入口（各对象内部不再有日历视图）。它整合全部对象的
+ * 时间数据并以所属对象的专属 icon + 对象色区分：
+ * - 日程 event：start/end 按持续时长在周时间轴铺开（WeekGrid），月视图有定时 chip
+ *   与全天跨日条；
+ * - 待办 todo：截止 due_at 落格；
+ * - 账单 bill：到期 due_at 落格（带金额）；
+ * - 联系人 contact：生日 / 纪念日（MM-DD 每年重复）落格；
+ * - 提醒 reminder_at：所有带 reminder_at 的对象在提醒当天落格（当天已有主时间字段
+ *   的对象不重复占位）；
+ * - 每条/每段带所属对象 icon 与对象色；点条目进入对象详情；点日期看当天全部清单；
+ * - 顶部图例（icon ↔ 对象名）+ 空态说明。
  */
 import { useMemo, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import {
+  Bookmark,
+  CalendarDays,
+  CheckSquare,
+  Cpu,
+  FileText,
+  Image as ImageIcon,
+  Lightbulb,
+  Sparkles,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import {
   SPEC_URNS,
   type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
-import {
-  Bookmark,
-  CalendarDays as EventIcon,
-  CheckSquare,
-  FileText,
-  Image as ImageIcon,
-  Sparkles,
-  Users,
-  Wallet,
-  Cpu,
-} from 'lucide-react';
 import { Calendar, type CalendarCursor, type CalendarSource } from '../components/calendar/Calendar';
 import { WeekGrid } from '../components/calendar/WeekGrid';
-import { BillDueBadge, ReminderDot, buildBillDayMap } from '../components/calendar/CalendarMarks';
-import { StatusCell } from '../components/shared';
+import { EmptyState, StatusCell } from '../components/shared';
 import { dayKeyOf } from '../features/todo/todoDates';
 import {
   allDayBarSpans,
@@ -43,24 +44,88 @@ import {
   formatEventTimeRange,
   isEventAllDay,
 } from '../features/event/eventUtils';
+import { billAmountOf, formatMoney } from '../features/bill/billUtils';
 import { formatShortTime, getSpecLabel, getObjectTitle } from '../utils/format';
 
-/** 对象类型 → 专属 icon（与侧栏同源，日历 chip / 清单行共用）。 */
-const SPEC_CALENDAR_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
-  [SPEC_URNS.TODO]: CheckSquare,
-  [SPEC_URNS.NOTE]: FileText,
-  [SPEC_URNS.MEDIA]: ImageIcon,
-  [SPEC_URNS.IDEA]: Sparkles,
-  [SPEC_URNS.TASK]: Cpu,
-  [SPEC_URNS.CLIP]: Bookmark,
-  [SPEC_URNS.BILL]: Wallet,
-  [SPEC_URNS.EVENT]: EventIcon,
-  [SPEC_URNS.CONTACT]: Users,
+interface SpecCalendarVisual {
+  icon: ComponentType<{ className?: string }>;
+  /** 对象色的 chip 样式（文字 + 浅底 + 描边），浅/深色都保持对比度。 */
+  chip: string;
+  /** 仅用于 icon / 文字的对象色。 */
+  accent: string;
+}
+
+/** 对象类型 → 专属 icon + 对象色（图例、chip、清单行共用同一映射）。 */
+const SPEC_CALENDAR_VISUAL: Record<string, SpecCalendarVisual> = {
+  [SPEC_URNS.TODO]: {
+    icon: CheckSquare,
+    chip: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    accent: 'text-emerald-600 dark:text-emerald-400',
+  },
+  [SPEC_URNS.EVENT]: {
+    icon: CalendarDays,
+    chip: 'border-accent/30 bg-accent-soft text-accent',
+    accent: 'text-accent',
+  },
+  [SPEC_URNS.BILL]: {
+    icon: Wallet,
+    chip: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+    accent: 'text-rose-600 dark:text-rose-400',
+  },
+  [SPEC_URNS.CONTACT]: {
+    icon: Users,
+    chip: 'border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300',
+    accent: 'text-teal-600 dark:text-teal-400',
+  },
+  [SPEC_URNS.NOTE]: {
+    icon: FileText,
+    chip: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
+    accent: 'text-violet-600 dark:text-violet-400',
+  },
+  [SPEC_URNS.TASK]: {
+    icon: Cpu,
+    chip: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300',
+    accent: 'text-cyan-600 dark:text-cyan-400',
+  },
+  [SPEC_URNS.IDEA]: {
+    icon: Lightbulb,
+    chip: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    accent: 'text-amber-600 dark:text-amber-400',
+  },
+  [SPEC_URNS.CLIP]: {
+    icon: Bookmark,
+    chip: 'border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300',
+    accent: 'text-orange-600 dark:text-orange-400',
+  },
+  [SPEC_URNS.MEDIA]: {
+    icon: ImageIcon,
+    chip: 'border-pink-500/30 bg-pink-500/10 text-pink-700 dark:text-pink-300',
+    accent: 'text-pink-600 dark:text-pink-400',
+  },
 };
 
-export function specCalendarIcon(specUrn: string): React.ComponentType<{ className?: string }> {
-  return SPEC_CALENDAR_ICON[specUrn] ?? CalendarDays;
+const FALLBACK_VISUAL: SpecCalendarVisual = {
+  icon: Sparkles,
+  chip: 'border-line bg-surface-muted text-ink-secondary',
+  accent: 'text-ink-muted',
+};
+
+export function specCalendarVisual(specUrn: string): SpecCalendarVisual {
+  return SPEC_CALENDAR_VISUAL[specUrn] ?? FALLBACK_VISUAL;
 }
+
+/** 图例顺序（icon ↔ 对象名）。 */
+const LEGEND_SPECS: readonly string[] = [
+  SPEC_URNS.EVENT,
+  SPEC_URNS.TODO,
+  SPEC_URNS.BILL,
+  SPEC_URNS.CONTACT,
+  SPEC_URNS.NOTE,
+  SPEC_URNS.TASK,
+  SPEC_URNS.IDEA,
+  SPEC_URNS.CLIP,
+  SPEC_URNS.MEDIA,
+];
 
 export interface GlobalCalendarViewProps {
   objects: ShiguangObject[];
@@ -69,6 +134,24 @@ export interface GlobalCalendarViewProps {
 }
 
 type CalendarTier = 'month' | 'week';
+
+type EntryKind = 'event' | 'todo_due' | 'bill_due' | 'contact' | 'reminder';
+
+interface CalendarEntry {
+  /** Synthetic id (`<object_id>::<kind>`), unique even if the same object has
+   * two fields on one day; maps back to the original object for navigation. */
+  id: string;
+  obj: ShiguangObject;
+  synthetic: ShiguangObject;
+  kind: EntryKind;
+  /** 字段标签（截止 / 提醒 / 生日 / 纪念日 …）。 */
+  label: string;
+  /** 清单行右侧时间 / 金额文案。 */
+  timeText: string;
+  /** chip 里显示的时间前缀（有钟点时）。 */
+  clockText: string;
+  sortMs: number;
+}
 
 function defaultTier(): CalendarTier {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches
@@ -80,47 +163,78 @@ function narrowDayCount(): 7 | 3 {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 500px)').matches ? 3 : 7;
 }
 
-/** 今天（或选定日）清单行：icon + 标题 + 时间 + 语义状态，整行可点开详情。 */
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/** `YYYY-MM-DD` / `MM-DD` → `MM-DD`（联系人每年的重复月日）。 */
+function monthDayOf(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const match = /^(?:\d{4}-)?(\d{1,2})-(\d{1,2})$/.exec(raw.trim());
+  if (!match) return null;
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return `${pad2(month)}-${pad2(day)}`;
+}
+
+function isClosedStatus(obj: ShiguangObject): boolean {
+  const status = typeof obj.payload?.status === 'string' ? obj.payload.status : '';
+  return status === 'done' || status === 'cancelled' || status === 'completed' || status === 'paid';
+}
+
+function clockOf(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+/** 今天（或选定日）清单行：对象色 icon + 类型 + 字段标签 + 标题 + 状态 + 时间。 */
 function DayItemRow({
-  obj,
+  entry,
   onSelect,
-  timeText,
 }: {
-  obj: ShiguangObject;
+  entry: CalendarEntry;
   onSelect: (obj: ShiguangObject) => void;
-  timeText: string;
 }) {
-  const Icon = specCalendarIcon(obj.spec_urn);
-  const closed =
-    obj.payload?.status === 'done' ||
-    obj.payload?.status === 'cancelled' ||
-    obj.payload?.status === 'completed' ||
-    obj.payload?.status === 'paid';
+  const { obj, kind, label, timeText } = entry;
+  const visual = specCalendarVisual(obj.spec_urn);
+  const Icon = visual.icon;
+  const closed = isClosedStatus(obj) && kind !== 'contact';
   return (
     <button
       type="button"
       data-calendar-day-item={obj.object_id}
+      data-calendar-entry-kind={kind}
       onClick={() => onSelect(obj)}
+      title={`${getSpecLabel(obj.spec_urn)} · ${label} · ${getObjectTitle(obj)}`}
       className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
     >
-      <Icon className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-      <span className="shrink-0 text-[11px] font-medium text-ink-muted">{getSpecLabel(obj.spec_urn)}</span>
+      <Icon className={`h-4 w-4 shrink-0 ${visual.accent}`} aria-hidden="true" />
+      <span className={`shrink-0 text-[12px] leading-4 font-medium ${visual.accent}`}>
+        {getSpecLabel(obj.spec_urn)}
+      </span>
+      {label && (
+        <span className="shrink-0 rounded border border-line bg-surface-muted px-1 text-[12px] leading-4 text-ink-secondary tabular-nums">
+          {label}
+        </span>
+      )}
       <span
         className={`min-w-0 flex-1 truncate text-[13px] ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
       >
         {getObjectTitle(obj)}
       </span>
-      {typeof obj.payload?.status === 'string' && obj.payload.status && (
+      {typeof obj.payload?.status === 'string' && obj.payload.status && kind !== 'contact' && (
         <StatusCell specUrn={obj.spec_urn} status={String(obj.payload.status)} />
       )}
-      <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">{timeText}</span>
+      <span className="shrink-0 text-[12px] leading-4 tabular-nums text-ink-muted">{timeText}</span>
     </button>
   );
 }
 
 /**
- * 全 app 日历视图：月历（共享 Calendar + 全对象 source）+ 周时间轴（WeekGrid）。
- * 顶部月/周档位与「今天」快捷回跳；选中某天展开当日全部条目清单。
+ * 全 app 日历视图：月历（共享 Calendar + 全对象 entries）+ 周时间轴（WeekGrid）。
+ * 顶部月/周档位、图例与「今天」快捷回跳；选中某天展开当日全部条目清单。
  */
 export default function GlobalCalendarView({
   objects,
@@ -141,145 +255,295 @@ export default function GlobalCalendarView({
     day: now.getDate(),
   });
 
-  const live = useMemo(() => objects.filter((obj) => !obj.deleted_at), [objects]);
+  const model = useMemo(() => {
+    const live = objects.filter((obj) => !obj.deleted_at && !obj.purged_at);
+    const events = live.filter((obj) => obj.spec_urn === SPEC_URNS.EVENT);
+    const entriesById = new Map<string, CalendarEntry>();
+    const entriesByDay = new Map<string, CalendarEntry[]>();
+    const primaryByDay = new Map<string, Set<string>>();
+    /** 联系人每年重复的生日 / 纪念日：`MM-DD` → entries。 */
+    const contactRepeatByMonthDay = new Map<string, CalendarEntry[]>();
 
-  // 日程：时间轴 / 整天条数据源。
-  const events = useMemo(() => live.filter((obj) => obj.spec_urn === SPEC_URNS.EVENT), [live]);
-  // 待办：due_at 落格。
-  const todos = useMemo(() => live.filter((obj) => obj.spec_urn === SPEC_URNS.TODO), [live]);
-  // 账单徽标 + 其余对象提醒点。
-  const billByDay = useMemo(() => buildBillDayMap(live, now), [live, now]);
-  const reminderByDay = useMemo(() => {
-    const map = new Map<string, ShiguangObject[]>();
-    for (const obj of live) {
-      const raw = obj.payload?.reminder_at;
-      if (typeof raw !== 'string' || !raw) continue;
-      const t = new Date(raw).getTime();
-      if (Number.isNaN(t)) continue;
-      const key = dayKeyOf(new Date(t));
-      const bucket = map.get(key) ?? [];
-      bucket.push(obj);
-      map.set(key, bucket);
-    }
-    return map;
-  }, [live]);
-
-  /** 待办 + 日程按天归位（月历 chip 主来源）。 */
-  const itemsByDay = useMemo(() => {
-    const map = new Map<string, ShiguangObject[]>();
-    const push = (key: string, obj: ShiguangObject) => {
-      const bucket = map.get(key) ?? [];
-      bucket.push(obj);
-      map.set(key, bucket);
+    const makeEntry = (
+      obj: ShiguangObject,
+      kind: EntryKind,
+      label: string,
+      timeText: string,
+      clockText: string,
+      sortMs: number,
+      dayKey: string,
+      repeatMonthDay?: string
+    ): CalendarEntry => {
+      const id = `${obj.object_id}::${kind}::${label}`;
+      let entry = entriesById.get(id);
+      if (!entry) {
+        entry = {
+          id,
+          obj,
+          synthetic: { ...obj, object_id: id },
+          kind,
+          label,
+          timeText,
+          clockText,
+          sortMs,
+        };
+        entriesById.set(id, entry);
+      }
+      if (repeatMonthDay) {
+        const bucket = contactRepeatByMonthDay.get(repeatMonthDay) ?? [];
+        if (!bucket.includes(entry)) bucket.push(entry);
+        contactRepeatByMonthDay.set(repeatMonthDay, bucket);
+      } else {
+        const bucket = entriesByDay.get(dayKey) ?? [];
+        if (!bucket.includes(entry)) bucket.push(entry);
+        entriesByDay.set(dayKey, bucket);
+      }
+      return entry;
     };
-    for (const todo of todos) {
-      const dueRaw = typeof todo.payload?.due_at === 'string' ? todo.payload.due_at : '';
-      if (!dueRaw) continue;
-      const t = new Date(dueRaw).getTime();
-      if (Number.isNaN(t)) continue;
-      push(dayKeyOf(new Date(t)), todo);
-    }
+
+    const markPrimary = (dayKey: string, objectId: string) => {
+      const set = primaryByDay.get(dayKey) ?? new Set<string>();
+      set.add(objectId);
+      primaryByDay.set(dayKey, set);
+    };
+
+    // 1) 日程：全天条走 renderDayTop；定时事件按开始日落 chip。
+    const timedEvents: ShiguangObject[] = [];
     for (const event of events) {
       const start = eventStartDate(event);
       if (!start) continue;
-      push(dayKeyOf(start), event);
+      if (isEventAllDay(event)) continue;
+      timedEvents.push(event);
+      const dayKey = dayKeyOf(start);
+      makeEntry(
+        event,
+        'event',
+        '日程',
+        formatEventTimeRange(event),
+        clockOf(start.toISOString()),
+        start.getTime(),
+        dayKey
+      );
+      markPrimary(dayKey, event.object_id);
     }
-    return map;
-  }, [todos, events]);
 
-  // 周时间轴（WeekGrid）只吃 event（时长铺开）；all-day / timed 两路。
-  const allDayByDay = useMemo(() => buildAllDayDayMap(events), [events]);
-  const allDayRanges = useMemo(() => {
-    const map = new Map<string, { startDay: string; lastDay: string }>();
+    // 2) 待办截止 due_at。
+    for (const todo of live) {
+      if (todo.spec_urn !== SPEC_URNS.TODO) continue;
+      const dueRaw = typeof todo.payload?.due_at === 'string' ? todo.payload.due_at : '';
+      if (!dueRaw) continue;
+      const due = new Date(dueRaw);
+      if (Number.isNaN(due.getTime())) continue;
+      const dayKey = dayKeyOf(due);
+      makeEntry(
+        todo,
+        'todo_due',
+        '截止',
+        formatShortTime(dueRaw),
+        clockOf(dueRaw),
+        due.getTime(),
+        dayKey
+      );
+      markPrimary(dayKey, todo.object_id);
+    }
+
+    // 3) 账单到期 due_at（含金额；已付 / 取消的保留但置灰）。
+    for (const bill of live) {
+      if (bill.spec_urn !== SPEC_URNS.BILL) continue;
+      const dueRaw = typeof bill.payload?.due_at === 'string' ? bill.payload.due_at : '';
+      if (!dueRaw) continue;
+      const dateOnly = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(dueRaw.trim());
+      const due = dateOnly
+        ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+        : new Date(dueRaw);
+      if (Number.isNaN(due.getTime())) continue;
+      const dayKey = dayKeyOf(due);
+      const currency =
+        typeof bill.payload?.currency === 'string' && bill.payload.currency
+          ? bill.payload.currency
+          : 'CNY';
+      makeEntry(
+        bill,
+        'bill_due',
+        '到期',
+        formatMoney(billAmountOf(bill), currency),
+        '',
+        due.getTime(),
+        dayKey
+      );
+      markPrimary(dayKey, bill.object_id);
+    }
+
+    // 4) 联系人生日 / 纪念日（date-only 每年按 MM-DD 重复）。
+    for (const contact of live) {
+      if (contact.spec_urn !== SPEC_URNS.CONTACT) continue;
+      const birthdayMd = monthDayOf(contact.payload?.birthday);
+      if (birthdayMd) {
+        makeEntry(contact, 'contact', '生日', '生日', '', 0, '', birthdayMd);
+      }
+      const anniversaries = Array.isArray(contact.payload?.anniversaries)
+        ? (contact.payload.anniversaries as unknown[])
+        : [];
+      for (const item of anniversaries) {
+        if (!item || typeof item !== 'object') continue;
+        const record = item as { label?: unknown; date?: unknown };
+        const md = monthDayOf(record.date);
+        if (!md) continue;
+        const label =
+          typeof record.label === 'string' && record.label.trim()
+            ? record.label.trim()
+            : '纪念日';
+        makeEntry(contact, 'contact', label, label, '', 0, '', md);
+      }
+    }
+
+    // 5) 提醒 reminder_at（所有对象）：当天已有主日期条目则不重复占位。
+    for (const obj of live) {
+      const raw = typeof obj.payload?.reminder_at === 'string' ? obj.payload.reminder_at : '';
+      if (!raw) continue;
+      const at = new Date(raw);
+      if (Number.isNaN(at.getTime())) continue;
+      const dayKey = dayKeyOf(at);
+      if (primaryByDay.get(dayKey)?.has(obj.object_id)) continue;
+      const mmdd = dayKey.slice(5);
+      const contactToday = (contactRepeatByMonthDay.get(mmdd) ?? []).some(
+        (entry) => entry.obj.object_id === obj.object_id
+      );
+      if (contactToday) continue;
+      makeEntry(obj, 'reminder', '提醒', formatShortTime(raw), clockOf(raw), at.getTime(), dayKey);
+    }
+
+    // 排序：按触发时刻升序（联系人重复日同一天按标签稳定排序）。
+    for (const bucket of entriesByDay.values()) {
+      bucket.sort((a, b) => a.sortMs - b.sortMs || a.id.localeCompare(b.id));
+    }
+    for (const bucket of contactRepeatByMonthDay.values()) {
+      bucket.sort((a, b) => a.label.localeCompare(b.label, 'zh-CN'));
+    }
+
+    const allDayByDay = buildAllDayDayMap(events);
+    const allDayRanges = new Map<string, { startDay: string; lastDay: string }>();
     for (const obj of events) {
       if (!isEventAllDay(obj)) continue;
       const start = eventStartDate(obj);
       if (!start) continue;
       const end = eventEndDate(obj);
       const startDay = dayKeyOf(start);
-      const lastDay = end
-        ? dayKeyOf(
-            (() => {
-              const lastDate = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
-              const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-              return lastDate < startDate ? startDate : lastDate;
-            })()
-          )
-        : startDay;
-      map.set(obj.object_id, { startDay, lastDay });
+      let lastDay = startDay;
+      if (end) {
+        const lastDate = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
+        const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+        lastDay = dayKeyOf(lastDate < startDate ? startDate : lastDate);
+      }
+      allDayRanges.set(obj.object_id, { startDay, lastDay });
     }
-    return map;
-  }, [events]);
+
+    const hasAny =
+      entriesByDay.size > 0 || contactRepeatByMonthDay.size > 0 || allDayByDay.size > 0;
+
+    const itemsOn = (key: string): ShiguangObject[] => {
+      const staticEntries = entriesByDay.get(key) ?? [];
+      const repeatEntries = contactRepeatByMonthDay.get(key.slice(5)) ?? [];
+      return [...staticEntries, ...repeatEntries].map((entry) => entry.synthetic);
+    };
+
+    const entryOf = (obj: ShiguangObject): CalendarEntry => {
+      const byId = entriesById.get(obj.object_id);
+      if (byId) return byId;
+      // all-day events are real objects (renderDayTop / day panel).
+      return {
+        id: `${obj.object_id}::all_day`,
+        obj,
+        synthetic: obj,
+        kind: 'event',
+        label: '全天',
+        timeText: '全天',
+        clockText: '',
+        sortMs: 0,
+      };
+    };
+
+    return {
+      live,
+      events,
+      timedEvents,
+      entriesById,
+      entriesByDay,
+      contactRepeatByMonthDay,
+      allDayByDay,
+      allDayRanges,
+      hasAny,
+      itemsOn,
+      entryOf,
+    };
+  }, [objects]);
 
   const source = useMemo<CalendarSource>(
     () => ({
-      itemsOn: (key) => itemsByDay.get(key) ?? [],
+      itemsOn: model.itemsOn,
       maxPerDay: 3,
-      extraCountOn: (key) => allDayByDay.get(key)?.length ?? 0,
+      extraCountOn: (key) => model.allDayByDay.get(key)?.length ?? 0,
       summarizeDay: (items) => {
         const bySpec = new Map<string, number>();
-        for (const obj of items) bySpec.set(obj.spec_urn, (bySpec.get(obj.spec_urn) ?? 0) + 1);
-        return Array.from(bySpec.entries())
-          .map(([urn, n]) => `${n} 个${getSpecLabel(urn)}`)
-          .join('、') || '0 项';
-      },
-      renderCellMarks: (key) => <ReminderDot items={reminderByDay.get(key) ?? []} />,
-      renderCellBottom: (key) => {
-        const dayBills = billByDay.get(key);
-        if (!dayBills || dayBills.length === 0) return null;
-        return <BillDueBadge bills={dayBills} onSelect={onSelect} />;
+        for (const item of items) {
+          const entry = model.entryOf(item);
+          const urn = entry.obj.spec_urn;
+          bySpec.set(urn, (bySpec.get(urn) ?? 0) + 1);
+        }
+        return (
+          Array.from(bySpec.entries())
+            .map(([urn, n]) => `${n} 个${getSpecLabel(urn)}`)
+            .join('、') || '0 项'
+        );
       },
       renderChip: (obj) => {
-        const Icon = specCalendarIcon(obj.spec_urn);
-        const closed =
-          obj.payload?.status === 'done' ||
-          obj.payload?.status === 'cancelled' ||
-          obj.payload?.status === 'paid';
-        const isEvent = obj.spec_urn === SPEC_URNS.EVENT;
-        const start = isEvent ? eventStartDate(obj) : null;
-        const timeLabel = start
-          ? `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`
-          : '';
+        const entry = model.entryOf(obj);
+        const original = entry.obj;
+        const visual = specCalendarVisual(original.spec_urn);
+        const Icon = visual.icon;
+        const closed = isClosedStatus(original) && entry.kind !== 'contact';
+        const title = getObjectTitle(original);
+        const displayTitle =
+          entry.kind === 'contact' ? `${entry.label} · ${title}` : title;
+        const typeLabel = getSpecLabel(original.spec_urn);
         return (
           <button
-            key={obj.object_id}
+            key={entry.id}
             type="button"
-            onClick={() => onSelect(obj)}
-            title={`${getSpecLabel(obj.spec_urn)} · ${getObjectTitle(obj)}${
-              isEvent ? ` · ${formatEventTimeRange(obj)}` : ''
-            }`}
-            className={`flex min-w-0 w-full items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-              closed
-                ? 'bg-surface-muted text-ink-muted line-through'
-                : isEvent
-                  ? 'bg-accent-soft text-accent hover:brightness-95'
-                  : 'bg-surface-muted text-ink-secondary hover:bg-accent-soft hover:text-accent'
+            onClick={() => onSelect(original)}
+            title={`${typeLabel} · ${entry.label} · ${title}${entry.timeText ? ` · ${entry.timeText}` : ''}`}
+            className={`flex min-w-0 w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left text-[12px] leading-4 transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.chip} ${
+              closed ? 'opacity-60 line-through' : ''
             }`}
           >
-            <Icon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-            {timeLabel && <span className="shrink-0 tabular-nums opacity-80">{timeLabel}</span>}
-            <span className="min-w-0 flex-1 truncate">{getObjectTitle(obj)}</span>
+            <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+            {entry.clockText && (
+              <span className="shrink-0 text-[12px] leading-4 tabular-nums opacity-80">{entry.clockText}</span>
+            )}
+            <span className="min-w-0 flex-1 truncate">{displayTitle}</span>
           </button>
         );
       },
       renderDayTop: (key) => {
-        const allDay = allDayByDay.get(key) ?? [];
+        const allDay = model.allDayByDay.get(key) ?? [];
         if (allDay.length === 0) return null;
         const first = allDay[0];
-        const range = allDayRanges.get(first.object_id);
+        const range = model.allDayRanges.get(first.object_id);
         const spans = range ? allDayBarSpans(first, key, range) : { isStart: true, isEnd: true };
         const rest = allDay.length - 1;
+        const visual = specCalendarVisual(SPEC_URNS.EVENT);
+        const Icon = visual.icon;
         return (
           <div className="mb-0.5 flex flex-col gap-0.5">
             <button
               type="button"
               onClick={() => onSelect(first)}
               title={String(first.payload?.title ?? '全天日程')}
-              className={`flex min-w-0 items-center gap-1 rounded-sm bg-accent/15 px-1 py-0.5 text-left text-[11px] font-medium text-accent transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+              className={`flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 text-left text-[12px] leading-4 font-medium transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.chip} ${
                 spans.isStart ? 'rounded-l-md border-l-2 border-accent' : 'rounded-l-none'
               } ${spans.isEnd ? 'rounded-r-md border-r-2 border-accent' : 'rounded-r-none'}`}
             >
-              <EventIcon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+              <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">
                 {!spans.isStart && '← '}
                 {String(first.payload?.title ?? '全天日程')}
@@ -291,7 +555,7 @@ export default function GlobalCalendarView({
                 type="button"
                 onClick={() => onSelect(allDay[1])}
                 title={`${rest} 个全天日程`}
-                className="rounded px-1 text-left text-[11px] font-medium text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                className="rounded px-1 text-left text-[12px] leading-4 font-medium tabular-nums text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
               >
                 全天 +{rest}
               </button>
@@ -299,41 +563,48 @@ export default function GlobalCalendarView({
           </div>
         );
       },
-      /** 当日全部条目清单：待办 + 日程 + 提醒 + 账单，按类型排序、每行可跳。 */
+      /** 当日全部条目清单：定时事件 / 全天事件 / 截止 / 提醒 / 账单 / 生日。 */
       renderDayPanel: (key, items) => {
-        const reminders = reminderByDay.get(key) ?? [];
-        const bills = billByDay.get(key) ?? [];
-        const seen = new Set(items.map((obj) => obj.object_id));
-        const extra = [...reminders, ...bills].filter(
-          (obj) => !seen.has(obj.object_id) && !obj.deleted_at
-        );
-        const all = [...items, ...extra];
-        if (all.length === 0) return null;
-        const timeOf = (obj: ShiguangObject): string => {
-          if (obj.spec_urn === SPEC_URNS.EVENT) {
-            const start = eventStartDate(obj);
-            return start ? formatShortTime(start.toISOString()) : '全天';
-          }
-          const reminder = typeof obj.payload?.reminder_at === 'string' ? obj.payload.reminder_at : '';
-          if (reminder) return formatShortTime(reminder);
-          const due = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
-          return due ? due.slice(5) : '';
-        };
-        const grouped = new Map<string, ShiguangObject[]>();
-        for (const obj of all) {
-          const bucket = grouped.get(obj.spec_urn) ?? [];
-          bucket.push(obj);
-          grouped.set(obj.spec_urn, bucket);
+        const entryMap = new Map<string, CalendarEntry>();
+        for (const item of items) {
+          const entry = model.entryOf(item);
+          entryMap.set(entry.id, entry);
         }
+        const allDay = model.allDayByDay.get(key) ?? [];
+        for (const obj of allDay) {
+          const entry = model.entryOf(obj);
+          entryMap.set(`all_day::${obj.object_id}`, entry);
+        }
+        const all = Array.from(entryMap.values());
+        if (all.length === 0) return null;
+        const grouped = new Map<string, CalendarEntry[]>();
+        for (const entry of all) {
+          const bucket = grouped.get(entry.obj.spec_urn) ?? [];
+          bucket.push(entry);
+          grouped.set(entry.obj.spec_urn, bucket);
+        }
+        const order = new Map(LEGEND_SPECS.map((urn, idx) => [urn, idx]));
         const nodes: ReactNode[] = [];
-        for (const [urn, list] of grouped) {
+        const sortedGroups = Array.from(grouped.entries()).sort(
+          (a, b) => (order.get(a[0]) ?? 99) - (order.get(b[0]) ?? 99)
+        );
+        for (const [urn, list] of sortedGroups) {
+          const visual = specCalendarVisual(urn);
+          const Icon = visual.icon;
           nodes.push(
             <div key={urn} className="py-1">
-              <p className="px-2 pb-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              <p
+                className={`flex items-center gap-1 px-2 pb-0.5 text-[12px] leading-4 font-medium ${visual.accent}`}
+              >
+                <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
                 {getSpecLabel(urn)} · {list.length}
               </p>
-              {list.map((obj) => (
-                <DayItemRow key={obj.object_id} obj={obj} onSelect={onSelect} timeText={timeOf(obj)} />
+              {list.map((entry) => (
+                <DayItemRow
+                  key={entry.id}
+                  entry={entry}
+                  onSelect={onSelect}
+                />
               ))}
             </div>
           );
@@ -341,7 +612,7 @@ export default function GlobalCalendarView({
         return <div className="divide-y divide-line/70">{nodes}</div>;
       },
     }),
-    [itemsByDay, allDayByDay, allDayRanges, reminderByDay, billByDay, onSelect]
+    [model, onSelect]
   );
 
   return (
@@ -375,22 +646,49 @@ export default function GlobalCalendarView({
             </button>
           ))}
         </div>
-        <p className="text-[11px] leading-4 text-ink-muted">
-          整合全部对象：日程按时长铺开、待办按截止落格、账单扣款与提醒打点；点日期看当天全部条目。
+        <p className="text-[12px] leading-4 text-ink-muted">
+          整合全部对象：日程按持续时长铺开，待办截止、提醒、账单到期、生日落格；点条目进入对象详情，点日期看当天全部条目。
         </p>
       </div>
-      {tier === 'month' ? (
+
+      {/* 图例：icon ↔ 对象名（每个对象的专属图标与对象色） */}
+      <div
+        data-calendar-legend
+        role="list"
+        aria-label="对象图例"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12px] leading-4 text-ink-secondary"
+      >
+        <span className="font-medium text-ink-muted">图例</span>
+        {LEGEND_SPECS.map((urn) => {
+          const visual = specCalendarVisual(urn);
+          const Icon = visual.icon;
+          return (
+            <span key={urn} role="listitem" className="inline-flex items-center gap-1">
+              <Icon className={`h-3 w-3 shrink-0 ${visual.accent}`} aria-hidden="true" />
+              <span>{getSpecLabel(urn)}</span>
+            </span>
+          );
+        })}
+      </div>
+
+      {!model.hasAny ? (
+        <EmptyState
+          icon={CalendarDays}
+          title="日历还没有带时间的条目"
+          description="日程、待办截止、提醒、账单到期与联系人生日会汇聚到这里。"
+        />
+      ) : tier === 'month' ? (
         <Calendar
           source={source}
           cursor={monthCursor}
           onCursorChange={setMonthCursor}
           ariaLabel="全部对象月历"
-          onOpenFocused={onSelect}
+          onOpenFocused={(obj) => onSelect(model.entryOf(obj).obj)}
         />
       ) : (
         <WeekGrid
-          events={events}
-          allObjects={live}
+          events={model.events}
+          allObjects={model.live}
           cursor={weekCursor}
           onCursorChange={setWeekCursor}
           dayCount={dayCount}

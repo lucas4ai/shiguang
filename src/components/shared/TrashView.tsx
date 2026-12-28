@@ -107,7 +107,7 @@ export function TrashView({
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6" data-trash-view>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h2 className="text-[18px] font-semibold tracking-tight text-ink sm:text-[19px]">回收站</h2>
+          <h2 className="text-[20px] font-semibold tracking-tight text-ink sm:text-[20px]">回收站</h2>
           <p className="text-sm text-ink-secondary">
             删除的对象在这里留 {TRASH_RETENTION_DAYS} 天，期间随时可以恢复；彻底删除不可撤销。
           </p>
@@ -122,7 +122,7 @@ export function TrashView({
           <p className="text-sm font-medium text-ink">回收站是空的</p>
           <p className="text-xs text-ink-muted">
             列表里点删除会立刻把对象移到这里；误删了在 {TRASH_RETENTION_DAYS} 天内回来点「恢复」即可，
-            也可以用 <kbd className="rounded border border-line px-1 font-mono text-[11px]">⌘Z</kbd>
+            也可以用 <kbd className="rounded border border-line px-1 font-mono text-[12px]">⌘Z</kbd>
             直接撤回刚才那一次删除。
           </p>
         </div>
@@ -149,10 +149,10 @@ export function TrashView({
                   >
                     {getObjectTitle(row.obj)}
                   </button>
-                  <p className="font-mono text-[11px] text-ink-muted tabular-nums">
+                  <p className="font-mono text-[12px] text-ink-muted tabular-nums">
                     {getSpecLabel(row.obj.spec_urn)} · 删除于 {formatFullTime(row.deletedAt)}
                   </p>
-                  <p className="text-[11px] text-ink-muted">
+                  <p className="text-[12px] text-ink-muted">
                     {row.mergedInto ? (
                       <span className="inline-flex items-center gap-1">
                         <Info className="h-3 w-3" aria-hidden="true" />
@@ -172,7 +172,7 @@ export function TrashView({
                     data-trash-restore={row.obj.object_id}
                     disabled={!restorable || busy}
                     onClick={() => void run(row.obj.object_id, () => onRestore(row.obj))}
-                    className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-40 disabled:hover:bg-surface"
+                    className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-[12px] font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-40 disabled:hover:bg-surface"
                   >
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
                     恢复
@@ -182,7 +182,7 @@ export function TrashView({
                     data-trash-purge={row.obj.object_id}
                     disabled={busy}
                     onClick={() => setConfirmPurgeId(row.obj.object_id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-[11px] text-ink-muted hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-[12px] text-ink-muted hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden="true" />
                     彻底删除

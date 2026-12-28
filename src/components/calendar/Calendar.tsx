@@ -170,7 +170,7 @@ export function Calendar({
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <span className={`min-w-[96px] text-center ${TYPE_SCALE.cardTitle} text-ink tabular-nums`}>
+          <span className="min-w-[96px] text-center text-[14px] leading-5 font-semibold tabular-nums text-ink">
             {cursor.year} 年 {cursor.month + 1} 月
           </span>
           <button
@@ -204,7 +204,7 @@ export function Calendar({
         aria-label="星期"
       >
         {WEEKDAY_LABELS.map((label) => (
-          <span key={label} className={`${TYPE_SCALE.rowMeta} font-semibold text-ink-muted`}>
+          <span key={label} className="text-[12px] leading-4 font-medium text-ink-muted">
             {label}
           </span>
         ))}
@@ -241,7 +241,7 @@ export function Calendar({
                   onClick={() => setSelectedKey(isSelected ? null : key)}
                   aria-pressed={isSelected}
                   aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
-                  className={`inline-flex min-h-[20px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                  className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[12px] leading-4 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                     isToday
                       ? 'bg-accent text-white dark:text-slate-950'
                       : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -273,7 +273,7 @@ export function Calendar({
                     type="button"
                     onClick={() => setSelectedKey(key)}
                     aria-label={`还有 ${hidden} 项，展开 ${cell.getMonth() + 1}月${cell.getDate()}日清单`}
-                    className="rounded px-1 text-left text-[11px] font-medium text-ink-muted tabular-nums transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                    className="rounded px-1 text-left text-[12px] font-medium text-ink-muted tabular-nums transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                   >
                     +{hidden}
                   </button>
@@ -289,16 +289,16 @@ export function Calendar({
       {selectedKey && selectedDate && (
         <div className="sg-todo-enter rounded-lg border border-line bg-surface p-3" role="region" aria-label="当日清单">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h3 className="text-[13px] font-semibold text-ink">
+            <h3 className="text-[14px] leading-5 font-semibold tabular-nums text-ink">
               {selectedDate.getMonth() + 1}月
               {selectedDate.getDate()}日
               {' · '}
               {weekdayLabel(selectedDate)}
-              <span className="ml-2 text-[11px] font-normal text-ink-muted tabular-nums">
+              <span className="ml-2 text-[12px] leading-4 font-normal text-ink-muted tabular-nums">
                 {selectedItems.length} 项
               </span>
               {selectedKey === todayKey && (
-                <span className="ml-1.5 rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent">
+                <span className="ml-1.5 rounded bg-accent-soft px-1.5 py-0.5 text-[12px] font-medium text-accent">
                   今天
                 </span>
               )}

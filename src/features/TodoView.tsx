@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CalendarDays,
   CheckSquare,
+  ChevronRight,
   LayoutGrid,
   ListTodo,
   Plus,
@@ -13,6 +13,7 @@ import {
   type TodoStatus,
 } from '@shiguang/core';
 import { ObjectCard } from '../components/ObjectCard';
+import { SubtaskList, subtasksOfObject } from '../components/todo/SubtaskList';
 import {
   CountLine,
   EmptyState,
@@ -38,7 +39,6 @@ import {
   useMobileViewport,
   type ObjectViewOption,
 } from '../design';
-import { TodoCalendar } from '../components/todo/TodoCalendar';
 // Side-effect import: registers the todo scope handlers at module load so
 // they also cover todo detail pages (where the list view is not mounted).
 import './todo/scopeHandler';
@@ -59,7 +59,7 @@ import { formatDueMeta } from '../utils/format';
 
 const TODO_TABLE_DONE = '✓';
 
-type TodoViewMode = 'list' | 'board' | 'calendar';
+type TodoViewMode = 'list' | 'board';
 
 /**
  * 待办多列表格列（对象 UI 反馈 R4）：状态 / 优先级 / 标题 / 截止 / 提醒 / 子任务 /
@@ -67,7 +67,13 @@ type TodoViewMode = 'list' | 'board' | 'calendar';
  */
 function buildTodoColumns(
   onToggle: (obj: ShiguangObject) => void,
-  now: Date
+  now: Date,
+  opts: {
+    expanded: Set<string>;
+    onToggleExpand: (obj: ShiguangObject) => void;
+    onToggleSubtask: (obj: ShiguangObject, subtaskId: string) => void | Promise<void>;
+    onRenameSubtask?: (obj: ShiguangObject, subtaskId: string, text: string) => void | Promise<void>;
+  }
 ): ReadonlyArray<ObjectTableColumn> {
   return [
     {
@@ -84,8 +90,32 @@ function buildTodoColumns(
         const status = todoStatusOf(obj);
         const title = String(obj.payload?.title ?? '未命名待办');
         const closed = status === 'done' || status === 'cancelled';
+        const nested = subtasksOfObject(obj);
+        const hasSubtasks = nested.length > 0;
+        const isExpanded = opts.expanded.has(obj.object_id);
         return (
-          <span className="flex min-w-0 items-center gap-2">
+          <span className="flex min-w-0 items-center gap-1.5">
+            {hasSubtasks ? (
+              <button
+                type="button"
+                data-todo-subtask-toggle={obj.object_id}
+                aria-expanded={isExpanded}
+                aria-label={`${isExpanded ? '折叠' : '展开'}子任务「${title}」`}
+                title={`${isExpanded ? '折叠' : '展开'} ${nested.length} 个子任务`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  opts.onToggleExpand(obj);
+                }}
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              >
+                <ChevronRight
+                  className={`h-3.5 w-3.5 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+            ) : (
+              <span className="h-5 w-5 shrink-0" aria-hidden="true" />
+            )}
             <button
               type="button"
               data-todo-table-check
@@ -104,7 +134,7 @@ function buildTodoColumns(
               }`}
             >
               {status === 'done' && (
-                <span className="text-[10px] font-bold leading-none">{TODO_TABLE_DONE}</span>
+                <span className="text-[12px] font-bold leading-none">{TODO_TABLE_DONE}</span>
               )}
             </button>
             <span
@@ -161,6 +191,8 @@ interface TodoViewProps {
   onSelect: (obj: ShiguangObject) => void;
   onSetTodoStatus: (obj: ShiguangObject, next: TodoStatus) => void | Promise<void>;
   onToggleSubtask: (obj: ShiguangObject, subtaskId: string) => void | Promise<void>;
+  /** 子任务就地重命名（层级视图）；缺省时点击子任务文本仅切换完成态。 */
+  onRenameSubtask?: (obj: ShiguangObject, subtaskId: string, text: string) => void | Promise<void>;
   onDeleteTodo?: (obj: ShiguangObject) => void | Promise<void>;
   onCreate: () => void;
   onGoCapture: () => void;
@@ -169,7 +201,6 @@ interface TodoViewProps {
 const VIEWS: readonly ObjectViewOption<TodoViewMode>[] = [
   { id: 'list', label: '列表', icon: ListTodo },
   { id: 'board', label: '看板', icon: LayoutGrid },
-  { id: 'calendar', label: '日历', icon: CalendarDays },
 ];
 
 const TODO_SORT_OPTIONS: ReadonlyArray<{ value: TodoSortKey; label: string }> = [
@@ -185,67 +216,6 @@ const EMPTY_COPY: Record<TodoStatusFilter, { title: string; hint: string }> = {
   done: { title: '还没有已完成的待办', hint: '完成后会出现在这里。' },
   cancelled: { title: '没有已取消的待办', hint: '取消后会保留在这里。' },
 };
-
-/** 日历档位默认值：手机默认周历（紧凑），桌面默认月历（同 TodoCalendar 原口径）。 */
-export function defaultCalendarTier(): 'week' | 'month' {
-  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
-    ? 'week'
-    : 'month';
-}
-
-/**
- * 周/月档位按钮组：手机并入页头工具条（inToolbar，无描边、44px 触摸目标），
- * 桌面照旧在日历卡首行（data-calendar-tier，带描边 28px）。受控 props；
- * TodoCalendar 桌面分支复用（TodoCalendar ↔ TodoView 同层循环引用在 ESM 下安全）。
- */
-export function TierButtons({
-  tier,
-  onTierChange,
-  inToolbar = false,
-}: {
-  tier: 'week' | 'month';
-  onTierChange: (t: 'week' | 'month') => void;
-  /** 工具条内嵌模式（手机）：data-calendar-tier-anchor，与日历卡内档位互斥渲染。 */
-  inToolbar?: boolean;
-}) {
-  return (
-    <div
-      role="tablist"
-      aria-label="待办日历档位"
-      data-chrome
-      {...(inToolbar ? { 'data-calendar-tier-anchor': '' } : { 'data-calendar-tier': '' })}
-      className={
-        inToolbar
-          ? 'inline-flex items-center gap-0.5'
-          : 'inline-flex items-center gap-0.5 rounded-md border border-line p-0.5'
-      }
-    >
-      {(
-        [
-          { id: 'week', label: '周' },
-          { id: 'month', label: '月' },
-        ] as const
-      ).map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          role="tab"
-          aria-selected={tier === option.id}
-          onClick={() => onTierChange(option.id)}
-          className={`${
-            inToolbar ? 'h-11 w-11 sm:h-7 sm:w-7' : 'h-11 sm:h-7 rounded px-2.5'
-          } text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-            tier === option.id
-              ? 'bg-accent-soft text-accent'
-              : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /**
  * 手机端状态过滤弹层面板：复用 ListTools 的 dialog，状态 tab 变成 44px 竖排
@@ -277,7 +247,7 @@ function MobileFilterPanel({
             }`}
           >
             <span>{tab.label}</span>
-            <span className="tabular-nums text-[11px] opacity-80">{tab.count}</span>
+            <span className="tabular-nums text-[12px] opacity-80">{tab.count}</span>
           </button>
         );
       })}
@@ -290,8 +260,10 @@ let todoViewModeMigrated = false;
 function migrateLegacyTodoViewMode(): void {
   if (todoViewModeMigrated || typeof window === 'undefined') return;
   todoViewModeMigrated = true;
-  const legacy = window.localStorage.getItem('shiguang_todo_view_mode');
-  if (legacy !== 'list' && legacy !== 'board' && legacy !== 'calendar') return;
+  const legacyRaw = window.localStorage.getItem('shiguang_todo_view_mode');
+  // 「日历」视图已抽掉（平台级日历是唯一日历入口）；旧值回退到列表。
+  const legacy = legacyRaw === 'calendar' ? 'list' : legacyRaw;
+  if (legacy !== 'list' && legacy !== 'board') return;
   const key = getObjectViewStorageKey(SPEC_URNS.TODO);
   if (window.localStorage.getItem(key) === null) {
     window.localStorage.setItem(key, legacy);
@@ -305,6 +277,7 @@ export function TodoView({
   onSelect,
   onSetTodoStatus,
   onToggleSubtask,
+  onRenameSubtask,
   onCreate,
   onGoCapture,
 }: TodoViewProps) {
@@ -328,18 +301,18 @@ export function TodoView({
     SPEC_URNS.TODO,
     VIEWS
   );
-  // Calendar month cursor lives here so it survives view switches (the shared
-  // animationKey remounts the calendar on every switch for the enter animation).
-  const [calendarCursor, setCalendarCursor] = useState(() => {
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() };
-  });
-  // 周/月档位提升到视图层：手机端档位按钮并入页头工具条（不独占一行），
-  // TodoCalendar 变受控；桌面默认月历，手机默认周历（同 TodoCalendar 原口径）。
-  const [calendarTier, setCalendarTier] = useState<'week' | 'month'>(defaultCalendarTier);
-
   const [searchQuery, setSearchQuery] = useState('');
+  const [expandedSubtasks, setExpandedSubtasks] = useState<Set<string>>(() => new Set());
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  const toggleSubtaskExpand = (obj: ShiguangObject) => {
+    setExpandedSubtasks((prev) => {
+      const next = new Set(prev);
+      if (next.has(obj.object_id)) next.delete(obj.object_id);
+      else next.add(obj.object_id);
+      return next;
+    });
+  };
   // 手机端布局降级（双页头合并 / 过滤收敛进弹层 / CountLine 隐藏）。桌面全保留。
   const isMobile = useMobileViewport();
 
@@ -466,7 +439,7 @@ export function TodoView({
     </button>
   ) : undefined;
 
-  /** 手机端紧凑卡片降级（<md）：标题 + 截止 + 状态，点击打开。 */
+  /** 手机端紧凑卡片降级（<md）：标题 + 截止 + 状态；有子任务时就地折叠展开。 */
   const mobileTodoCards = (
     <div className="space-y-1.5 md:hidden" data-todo-table-cards>
       {searched.map((obj) => {
@@ -476,46 +449,78 @@ export function TodoView({
         const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
         const dueMeta = dueRaw ? formatDueMeta(dueRaw) : null;
         const overdue = Boolean(dueMeta?.overdue) && !closed;
+        const nested = subtasksOfObject(obj);
+        const isExpanded = expandedSubtasks.has(obj.object_id);
         return (
-          <button
+          <div
             key={obj.object_id}
-            type="button"
             data-object-row={obj.object_id}
-            onClick={() => onSelect(obj)}
-            className="flex w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+            className="rounded-lg border border-line bg-surface"
           >
-            <button
-              type="button"
-              aria-label={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
-              onClick={(e) => {
-                e.stopPropagation();
-                void onSetTodoStatus(obj, closed ? 'open' : 'done');
-              }}
-              className={`sg-todo-check flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-                status === 'done'
-                  ? 'border-accent bg-accent text-white dark:text-slate-950'
-                  : status === 'cancelled'
-                    ? 'border-line-strong bg-surface-muted text-ink-muted'
-                    : 'border-line-strong bg-surface hover:border-accent'
-              }`}
-            >
-              {status === 'done' && (
-                <span className="text-[10px] font-bold leading-none">{TODO_TABLE_DONE}</span>
+            <div className="flex w-full items-center gap-1.5 px-2 py-2">
+              {nested.length > 0 ? (
+                <button
+                  type="button"
+                  data-todo-subtask-toggle={obj.object_id}
+                  aria-expanded={isExpanded}
+                  aria-label={`${isExpanded ? '折叠' : '展开'}子任务「${title}」`}
+                  onClick={() => toggleSubtaskExpand(obj)}
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  <ChevronRight
+                    className={`h-3.5 w-3.5 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : (
+                <span className="h-6 w-6 shrink-0" aria-hidden="true" />
               )}
-            </button>
-            <span
-              className={`min-w-0 flex-1 truncate text-[13px] font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
-            >
-              {title}
-            </span>
-            {dueMeta && (
-              <span
-                className={`shrink-0 text-[11px] tabular-nums ${overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}
+              <button
+                type="button"
+                aria-label={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void onSetTodoStatus(obj, closed ? 'open' : 'done');
+                }}
+                className={`sg-todo-check flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                  status === 'done'
+                    ? 'border-accent bg-accent text-white dark:text-slate-950'
+                    : status === 'cancelled'
+                      ? 'border-line-strong bg-surface-muted text-ink-muted'
+                      : 'border-line-strong bg-surface hover:border-accent'
+                }`}
               >
-                {dueMeta.text}
-              </span>
+                {status === 'done' && (
+                  <span className="text-[12px] font-bold leading-none">{TODO_TABLE_DONE}</span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelect(obj)}
+                className={`min-w-0 flex-1 truncate text-left text-[13px] leading-5 font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+              >
+                {title}
+              </button>
+              {dueMeta && (
+                <span
+                  className={`shrink-0 text-[12px] leading-4 tabular-nums ${overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}
+                >
+                  {dueMeta.text}
+                </span>
+              )}
+            </div>
+            {nested.length > 0 && isExpanded && (
+              <div className="border-t border-line/60 px-2 py-1.5">
+                <SubtaskList
+                  subtasks={nested}
+                  onToggle={(id) => void onToggleSubtask(obj, id)}
+                  onRename={
+                    onRenameSubtask ? (id, text) => void onRenameSubtask(obj, id, text) : undefined
+                  }
+                />
+              </div>
             )}
-          </button>
+          </div>
         );
       })}
     </div>
@@ -537,8 +542,26 @@ export function TodoView({
     // 时间分组折叠为表格上方的安静分组条（可收起），不再用卡片行。
     const todoColumns = buildTodoColumns(
       (obj) => void onSetTodoStatus(obj, todoStatusOf(obj) === 'done' ? 'open' : 'done'),
-      new Date()
+      new Date(),
+      {
+        expanded: expandedSubtasks,
+        onToggleExpand: toggleSubtaskExpand,
+        onToggleSubtask,
+        onRenameSubtask,
+      }
     );
+    const expandedRowProps = {
+      isExpanded: (obj: ShiguangObject) => expandedSubtasks.has(obj.object_id),
+      renderExpanded: (obj: ShiguangObject) => (
+        <div className="pl-6">
+          <SubtaskList
+            subtasks={subtasksOfObject(obj)}
+            onToggle={(id) => void onToggleSubtask(obj, id)}
+            onRename={onRenameSubtask ? (id, text) => void onRenameSubtask(obj, id, text) : undefined}
+          />
+        </div>
+      ),
+    };
 
     if (grouped) {
       const groups = buildTodoGroups(searched, new Date());
@@ -563,6 +586,7 @@ export function TodoView({
                   rows={group.items}
                   rowKey={(obj) => obj.object_id}
                   onRowOpen={onSelect}
+                  {...expandedRowProps}
                 />
               </SectionGroup>
             )
@@ -580,6 +604,7 @@ export function TodoView({
           rows={searched}
           rowKey={(obj) => obj.object_id}
           onRowOpen={onSelect}
+          {...expandedRowProps}
         />
       </div>
     );
@@ -622,7 +647,7 @@ export function TodoView({
                   </span>
                 </header>
                 {col.items.length === 0 ? (
-                  <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-[11px] text-ink-muted">
+                  <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-[12px] text-ink-muted">
                     暂无
                   </div>
                 ) : (
@@ -635,6 +660,7 @@ export function TodoView({
                         onSelect={onSelect}
                         onSetTodoStatus={onSetTodoStatus}
                         onToggleSubtask={onToggleSubtask}
+                        onRenameSubtask={onRenameSubtask}
                         compactBoard
                       />
                     ))}
@@ -648,33 +674,7 @@ export function TodoView({
     );
   };
 
-  const renderCalendar = () => {
-    if (searched.length === 0) {
-      return (
-        <EmptyState
-          icon={CalendarDays}
-          title={emptyCopy.title}
-          description={emptyCopy.hint}
-          action={emptyActions}
-        />
-      );
-    }
-    return (
-      <div className="rounded-lg border border-line bg-surface p-2.5 sm:p-4">
-        <TodoCalendar
-          todos={searched}
-          onSelect={onSelect}
-          onSetTodoStatus={onSetTodoStatus}
-          cursor={calendarCursor}
-          onCursorChange={setCalendarCursor}
-          tier={calendarTier}
-          onTierChange={setCalendarTier}
-        />
-      </div>
-    );
-  };
-
-  const sortControl = viewMode !== 'calendar' && (
+  const sortControl = (
     <SortSelect
       options={TODO_SORT_OPTIONS}
       value={sortBy}
@@ -709,11 +709,6 @@ export function TodoView({
     />
   );
 
-  /** 周/月档位控件（手机并入页头工具条，桌面照旧独立成行）。 */
-  const tierControl = viewMode === 'calendar' && (
-    <TierButtons tier={calendarTier} onTierChange={setCalendarTier} inToolbar />
-  );
-
   return (
     <div className={DENSITY.sectionGap}>
       {/* 双页头合并：手机端页头降级为单工具条（视图切换 + 筛选 + 周/月 + 新建），
@@ -721,7 +716,7 @@ export function TodoView({
       <ObjectPageHeader
         icon={CheckSquare}
         title="待办"
-        descriptionTitle="列表 / 看板 / 日历三视图查看待办：时间分组、优先级标记、状态快捷流转，也可在下方输入框用自然语言改期与新建。"
+        descriptionTitle="列表 / 看板双视图查看待办：时间分组、优先级标记、状态快捷流转，也可在下方输入框用自然语言改期与新建。平台级日历在左侧「日历」入口统一查看。"
         mobileToolbar={isMobile}
         views={
           <ViewSwitcher
@@ -734,8 +729,7 @@ export function TodoView({
         }
         actions={
           <>
-            {isMobile && tierControl}
-            {isMobile && renderListTools(true, viewMode !== 'calendar')}
+            {isMobile && renderListTools(true)}
             <button
               type="button"
               onClick={onCreate}
@@ -784,7 +778,6 @@ export function TodoView({
       <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {viewMode === 'list' && renderList()}
         {viewMode === 'board' && renderBoard()}
-        {viewMode === 'calendar' && renderCalendar()}
       </div>
     </div>
   );

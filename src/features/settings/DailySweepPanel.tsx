@@ -103,7 +103,7 @@ export function DailySweepPanel({
               ))}
             </ul>
           ) : null}
-          <p className="text-[11px] text-ink-muted leading-relaxed">
+          <p className="text-[12px] text-ink-muted leading-relaxed">
             本次自动推进 {summary.patchCount} 个对象
             {summary.longOverdueBills > 0
               ? ` · 其中 ${summary.longOverdueBills} 个账单长期逾期待确认`

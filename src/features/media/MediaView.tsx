@@ -273,7 +273,7 @@ export default function MediaView({
             <section key={group.key} aria-label={`${group.label}时间线`}>
               <div className="sticky top-14 z-[5] -mx-1 mb-2 flex items-center gap-2 bg-canvas/95 px-1 py-1.5 backdrop-blur-sm">
                 <h3 className="text-[13px] font-medium text-ink">{group.label}</h3>
-                <span className="text-[11px] text-ink-muted tabular-nums">
+                <span className="text-[12px] text-ink-muted tabular-nums">
                   {group.items.length} 项
                 </span>
               </div>
@@ -370,7 +370,7 @@ export default function MediaView({
                           aria-label={`按${option.label}分组时间线`}
                           title={`按${option.label}分组`}
                           onClick={() => setGranularity(option.id)}
-                          className={`h-9 min-w-10 rounded px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
+                          className={`h-9 min-w-10 rounded px-2 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
                             active
                               ? 'bg-accent-soft text-accent'
                               : 'text-ink-muted hover:bg-surface-muted hover:text-ink'

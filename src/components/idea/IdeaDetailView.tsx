@@ -73,9 +73,9 @@ function bodyRows(text: string): number {
 }
 
 function FieldStatus({ pending, saved, dirty }: { pending: boolean; saved: boolean; dirty: boolean }) {
-  if (pending) return <span className="text-[11px] text-ink-muted">保存中…</span>;
-  if (saved) return <span className="text-[11px] text-accent">已保存</span>;
-  if (dirty) return <span className="text-[11px] text-ink-muted">未保存</span>;
+  if (pending) return <span className="text-[12px] text-ink-muted">保存中…</span>;
+  if (saved) return <span className="text-[12px] text-accent">已保存</span>;
+  if (dirty) return <span className="text-[12px] text-ink-muted">未保存</span>;
   return null;
 }
 
@@ -98,7 +98,7 @@ function IdeaTagEditor({
   };
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-ink-muted">
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-4 text-ink-muted">
       {tags.map((tag) => (
         <span key={tag} className="inline-flex items-center gap-0.5 whitespace-nowrap text-ink-secondary">
           #{tag}
@@ -127,7 +127,7 @@ function IdeaTagEditor({
           onBlur={commitDraft}
           placeholder="+ 标签"
           aria-label="添加标签"
-          className="w-24 rounded-md border border-dashed border-line-strong bg-transparent px-1.5 py-0.5 text-[11px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+          className="w-24 rounded-md border border-dashed border-line-strong bg-transparent px-1.5 py-0.5 text-[12px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
         />
       )}
     </span>
@@ -275,7 +275,7 @@ export function IdeaDetailView({
                 提醒 {formatFullTime(reminderValue)}
               </MetaChip>
             )}
-            <span className="text-[11px] leading-4 tabular-nums text-ink-muted">
+            <span className="text-[12px] leading-4 tabular-nums text-ink-muted">
               更新于 {formatFullTime(obj.updated_at)}
             </span>
           </div>
@@ -295,7 +295,7 @@ export function IdeaDetailView({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                 }}
-                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[18px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
+                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[20px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
               />
               <div className="mt-0.5 h-4">
                 <FieldStatus
@@ -306,7 +306,7 @@ export function IdeaDetailView({
               </div>
             </div>
           ) : (
-            <h1 className="font-display text-[18px] font-bold leading-tight tracking-tight text-ink sm:text-[20px]">
+            <h1 className="font-display text-[20px] font-bold leading-tight tracking-tight text-ink sm:text-[20px]">
               {getObjectTitle(obj)}
             </h1>
           )}
@@ -400,7 +400,7 @@ export function IdeaDetailView({
               rows={bodyRows(drafts.content)}
               placeholder="这条灵感是什么？随手写下来就走。"
               onChange={(e) => setDraft('content', e.target.value)}
-              className="w-full resize-none rounded-lg border border-transparent bg-transparent px-0 py-1 text-[15.5px] leading-8 text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:bg-surface focus:px-3 focus:outline-none"
+              className="w-full resize-none rounded-lg border border-transparent bg-transparent px-0 py-1 text-[16px] leading-8 text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:bg-surface focus:px-3 focus:outline-none"
             />
             <div className="flex items-center justify-end gap-2">
               <FieldStatus
@@ -411,7 +411,7 @@ export function IdeaDetailView({
             </div>
           </div>
         ) : (
-          <p className="whitespace-pre-line text-[15.5px] leading-8 text-ink">
+          <p className="whitespace-pre-line text-[16px] leading-8 text-ink">
             {payloadString(obj.payload, 'content') || '（暂无内容）'}
           </p>
         )}
@@ -422,7 +422,7 @@ export function IdeaDetailView({
           className="space-y-2.5 rounded-lg border border-line bg-surface-muted/60 px-3.5 py-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-muted">
               <MapPin className="w-3 h-3" aria-hidden="true" />
               触发场景
             </span>
@@ -458,7 +458,7 @@ export function IdeaDetailView({
           className="space-y-2 rounded-lg border border-accent/25 bg-accent-soft/70 px-3.5 py-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-accent">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent">
               <HelpCircle className="w-3 h-3" aria-hidden="true" />
               下一步问题
             </span>
@@ -478,10 +478,10 @@ export function IdeaDetailView({
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
               }}
               onBlur={() => void commitField('next_question')}
-              className="w-full rounded-md border border-transparent bg-transparent text-[13.5px] font-medium leading-6 text-ink placeholder:text-ink-muted transition-colors hover:border-accent/40 focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
+              className="w-full rounded-md border border-transparent bg-transparent text-[14px] font-medium leading-6 text-ink placeholder:text-ink-muted transition-colors hover:border-accent/40 focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
             />
           ) : (
-            <p className="text-[13.5px] font-medium leading-6 text-ink">
+            <p className="text-[14px] font-medium leading-6 text-ink">
               {payloadString(obj.payload, 'next_question') || '—'}
             </p>
           )}
@@ -489,7 +489,7 @@ export function IdeaDetailView({
 
         {/* 提醒时间（可选编辑） */}
         {editable && (
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
+          <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-muted">
             <Clock className="w-3 h-3" aria-hidden="true" />
             <label htmlFor="idea-detail-reminder" className="flex items-center gap-1.5">
               提醒
@@ -517,7 +517,7 @@ export function IdeaDetailView({
         {/* 关联对象（共享 relations store） */}
         {relatedIds.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[11px] leading-4 text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 text-[12px] leading-4 text-ink-muted">
               <Link2 className="w-3 h-3" aria-hidden="true" />
               关联对象
             </span>
@@ -550,7 +550,7 @@ export function IdeaDetailView({
           </div>
         )}
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[11px] text-ink-muted">
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[12px] text-ink-muted">
           <span className="tabular-nums">
             创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
           </span>

@@ -48,7 +48,7 @@ export function MobileTabBar<T extends string>({
             aria-selected={active}
             data-mobile-tab={entry.id}
             onClick={() => onSelect(entry.id)}
-            className={`relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 ${
+            className={`relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 ${
               active ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
             }`}
           >
@@ -62,7 +62,7 @@ export function MobileTabBar<T extends string>({
               <Icon className="h-5 w-5" aria-hidden="true" />
               {typeof entry.count === 'number' && entry.count > 0 && (
                 <span
-                  className={`absolute -right-2.5 -top-1.5 min-w-[16px] rounded-full px-1 text-[11px] leading-4 tabular-nums ${
+                  className={`absolute -right-2.5 -top-1.5 min-w-[16px] rounded-full px-1 text-[12px] leading-4 tabular-nums ${
                     active ? 'bg-accent text-white dark:text-slate-950' : 'bg-surface-muted text-ink-muted'
                   }`}
                 >
@@ -83,7 +83,7 @@ export function MobileTabBar<T extends string>({
         aria-label="更多导航（打开全部菜单）"
         data-mobile-tab="more"
         onClick={onMore}
-        className={`relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 ${
+        className={`relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 ${
           moreActive || moreOpen ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
         }`}
       >

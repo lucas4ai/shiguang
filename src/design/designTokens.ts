@@ -8,28 +8,28 @@
 import { TYPE_SCALE } from '../utils/typography';
 
 /**
- * 信息密度 v2 字阶（全站唯一来源）：
- * 页面标题 手机 18 / 桌面 20 · 区块标题 14 · 行标题 13-14 · 正文 13 · 辅助 11-12。
- * 禁止 <11px 的正文/说明文字（无 10px 正文）。
+ * 信息密度 v2 字阶（全站唯一来源，详见 docs/design/typography.md）：
+ * 标题 20 · 区块 14 · 行标题 14 · 正文 13-14 · 辅助 12。
+ * 阶梯：12 / 13 / 14 / 16 / 20 / 24；禁止 12px 以下的正文/说明文字。
  */
 export const DESIGN_TYPE_SCALE = {
   ...TYPE_SCALE,
   /** Detail headline: 20px semibold（原 24px 偏大，统一收一档）. */
   detailTitle: 'text-[20px] leading-7 font-semibold tracking-tight',
   /** Page title: mobile 18px / desktop 20px. */
-  pageTitle: 'text-[18px] leading-5 sm:text-[20px] sm:leading-7 font-semibold tracking-normal',
+  pageTitle: 'text-[20px] leading-5 sm:text-[20px] sm:leading-7 font-semibold tracking-normal',
   /** Section / group label inside a page: 14px medium. */
   sectionTitle: 'text-[14px] leading-5 font-medium text-ink',
   /** Default reading copy: 13px. */
   body: 'text-[13px] leading-5 text-ink-secondary',
   /** Quiet inline metadata: 11px mobile / 12px desktop. */
-  meta: 'text-[11px] leading-4 sm:text-[12px] text-ink-muted',
+  meta: 'text-[12px] leading-4 sm:text-[12px] text-ink-muted',
   /** Inline chip / tag text: 11px. */
-  chip: 'text-[11px] leading-4',
+  chip: 'text-[12px] leading-4',
   /** Status dot label: 11px medium. */
-  status: 'text-[11px] leading-4 font-medium',
+  status: 'text-[12px] leading-4 font-medium',
   /** Bottom scope composer input: 13.5px. */
-  composerInput: 'text-[13.5px] leading-5',
+  composerInput: 'text-[14px] leading-5',
   /** Bottom scope composer submit button: 12px. */
   composerButton: 'text-[12px]',
   /** Empty state headline: 14px medium. */

@@ -122,7 +122,7 @@ export function CustomSpecForm({
           <button
             type="button"
             onClick={() => setRows((prev) => [...prev, newRow()])}
-            className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+            className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-[12px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
           >
             <Plus className="w-3 h-3" aria-hidden="true" />
             添加字段

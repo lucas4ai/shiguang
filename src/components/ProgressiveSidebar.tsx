@@ -334,7 +334,7 @@ export function ProgressiveSidebar<T extends string>({
                   {showSection && (
                     <div className="h-7 flex items-center px-2.5">
                       {isVisuallyExpanded ? (
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted/80">
+                        <div className="text-[12px] font-semibold uppercase tracking-wider text-ink-muted/80">
                           {item.section}
                         </div>
                       ) : (
@@ -359,7 +359,7 @@ export function ProgressiveSidebar<T extends string>({
                           expandGroup(item.id);
                         }
                       }}
-                      className={`w-full h-10 flex items-center justify-between pl-4 pr-3 rounded-lg text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                      className={`w-full h-10 flex items-center justify-between pl-4 pr-3 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                         active
                           ? 'bg-accent-soft text-accent font-semibold'
                           : isChildActive && (!isGroupExpanded || !isVisuallyExpanded)
@@ -379,7 +379,7 @@ export function ProgressiveSidebar<T extends string>({
                         <div className="flex items-center gap-1.5 shrink-0 ml-2">
                           {typeof count === 'number' && count > 0 && (
                             <span
-                              className={`rounded-full px-1.5 py-0.2 text-[11px] tabular-nums font-normal ${
+                              className={`rounded-full px-1.5 py-0.2 text-[12px] tabular-nums font-normal ${
                                 active
                                   ? 'bg-accent/15 text-accent'
                                   : 'bg-surface-muted text-ink-muted'
@@ -432,7 +432,7 @@ export function ProgressiveSidebar<T extends string>({
                             aria-selected={childActive}
                             aria-label={child.label}
                             onClick={() => onSelect(child.id)}
-                            className={`w-full h-8 flex items-center justify-between rounded-md px-2.5 text-[12.5px] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
+                            className={`w-full h-8 flex items-center justify-between rounded-md px-2.5 text-[13px] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
                               childActive
                                 ? 'bg-accent-soft text-accent font-medium'
                                 : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -444,7 +444,7 @@ export function ProgressiveSidebar<T extends string>({
                             </div>
                             {typeof child.count === 'number' && child.count > 0 && (
                               <span
-                                className={`rounded-full px-1.5 py-0.2 text-[11px] tabular-nums ${
+                                className={`rounded-full px-1.5 py-0.2 text-[12px] tabular-nums ${
                                   childActive
                                     ? 'bg-accent/15 text-accent'
                                     : 'bg-surface-muted text-ink-muted'
@@ -476,7 +476,7 @@ export function ProgressiveSidebar<T extends string>({
                 aria-pressed={theme === 'dark'}
                 title={theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'}
                 onClick={onToggleTheme}
-                className={`flex w-full h-10 items-center rounded-lg text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                className={`flex w-full h-10 items-center rounded-lg text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                   isVisuallyExpanded ? 'justify-start gap-3 pl-4 pr-3' : 'justify-center'
                 } ${
                   theme === 'dark'

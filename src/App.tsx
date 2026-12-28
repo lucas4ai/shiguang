@@ -47,7 +47,6 @@ import {
   type SearchDoc,
   type ShiguangObject,
   type SpecDefinition,
-  type SubtaskItem,
   type SyncOp,
   type SyncSettings,
   type TodoStatus,
@@ -201,6 +200,7 @@ import { semanticRetriever } from './services/semanticRetriever';
 import { SearchView } from './features/SearchView';
 import { HistoryView } from './features/HistoryView';
 import { TodoView } from './features/TodoView';
+import { mapNestedSubtask, readNestedSubtasks } from './features/todo/todoUtils';
 import GlobalCalendarView from './features/GlobalCalendarView';
 import { SettingsView } from './features/SettingsView';
 import { TrashView } from './components/shared/TrashView';
@@ -4429,10 +4429,15 @@ export default function App() {
   };
 
   const handleToggleSubtask = async (obj: ShiguangObject, subtaskId: string) => {
-    const subtasks = Array.isArray(obj.payload.subtasks)
-      ? (obj.payload.subtasks as SubtaskItem[])
-      : [];
-    const next = subtasks.map((st) => (st.id === subtaskId ? { ...st, done: !st.done } : st));
+    const subtasks = readNestedSubtasks(obj.payload.subtasks);
+    const next = mapNestedSubtask(subtasks, subtaskId, (node) => ({ done: !node.done }));
+    await applyHumanFieldPatch(obj, 'payload.subtasks', next);
+  };
+
+  /** 子任务就地重命名（层级视图，递归定位任意层级节点）。 */
+  const handleRenameSubtask = async (obj: ShiguangObject, subtaskId: string, text: string) => {
+    const subtasks = readNestedSubtasks(obj.payload.subtasks);
+    const next = mapNestedSubtask(subtasks, subtaskId, () => ({ text }));
     await applyHumanFieldPatch(obj, 'payload.subtasks', next);
   };
 
@@ -5286,12 +5291,12 @@ export default function App() {
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-medium text-accent">
+                        <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[12px] font-medium text-accent">
                           {getSpecLabel(citation.spec_urn)}
                         </span>
                         <span className="truncate text-xs font-medium text-ink">{title}</span>
                         {missing && (
-                          <span className="shrink-0 text-[11px] text-status-warning">对象已删除</span>
+                          <span className="shrink-0 text-[12px] text-status-warning">对象已删除</span>
                         )}
                       </span>
                       {/* P1-2 ②：字段 chips 升级为「字段名：值」证据行（值从 payload
@@ -5302,7 +5307,7 @@ export default function App() {
                             <span
                               key={row.field}
                               data-answer-evidence-field={row.field}
-                              className="rounded bg-ink/5 px-1.5 py-0.5 text-[11px] text-ink-muted dark:bg-white/10"
+                              className="rounded bg-ink/5 px-1.5 py-0.5 text-[12px] text-ink-muted dark:bg-white/10"
                             >
                               {row.value ? `${row.field}: ${row.value}` : row.field}
                             </span>
@@ -5318,7 +5323,7 @@ export default function App() {
         )}
         {scopeAnswer.dropped > 0 && (
           <p
-            className="mt-2 border-t border-accent/20 pt-2 text-[11px] text-status-warning"
+            className="mt-2 border-t border-accent/20 pt-2 text-[12px] text-status-warning"
             aria-label="未通过校验的引用"
           >
             {scopeAnswer.dropped} 条引用未通过校验
@@ -5417,6 +5422,7 @@ export default function App() {
               onSelect={(o) => openObjectById(o.object_id)}
               onSetTodoStatus={handleSetTodoStatus}
               onToggleSubtask={handleToggleSubtask}
+              onRenameSubtask={handleRenameSubtask}
               onCreate={() => setObjectForm({ initialSpecUrn: SPEC_URNS.TODO })}
               onGoCapture={() => navigateView('capture')}
             />

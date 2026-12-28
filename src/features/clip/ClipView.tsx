@@ -223,7 +223,7 @@ export default function ClipView({
         label: '存档',
         render: (obj) => (
           <span
-            className={`whitespace-nowrap text-[11px] font-medium ${
+            className={`whitespace-nowrap text-[12px] font-medium ${
               isClipArchived(obj) ? 'text-status-success' : 'text-ink-muted'
             }`}
           >
@@ -269,7 +269,7 @@ export default function ClipView({
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
                 {String(obj.payload?.title ?? '未命名')}
               </span>
-              <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">
+              <span className="shrink-0 text-[12px] tabular-nums text-ink-muted">
                 {formatShortTime(clipCapturedAtOf(obj).capturedAt)}
               </span>
             </span>

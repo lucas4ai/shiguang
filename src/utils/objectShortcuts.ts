@@ -193,7 +193,7 @@ export function cycleObjectViewViaDom(): boolean {
 }
 
 /**
- * `T` 今天：点当前可见日历的「今天」按钮（TodoCalendar / Event 月历都提供）。
+ * `T` 今天：点当前可见日历的「今天」按钮（平台日历月/周视图提供）。
  * 只有日历视图可用时才有该按钮（「日历可用时」的判定即按钮存在）；否则 no-op。
  */
 export function clickVisibleTodayButton(): boolean {

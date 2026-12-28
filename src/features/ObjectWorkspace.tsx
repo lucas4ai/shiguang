@@ -195,11 +195,11 @@ function MediaPreview({
               <video controls src={blob.data_url} className="max-h-[420px] w-full" />
             )}
             {!blob && (
-              <div className="flex h-20 items-center justify-center text-[11px] text-ink-muted">
+              <div className="flex h-20 items-center justify-center text-[12px] text-ink-muted">
                 附件缺失
               </div>
             )}
-            <p className="truncate px-2.5 py-1.5 text-[11px] text-ink-muted">
+            <p className="truncate px-2.5 py-1.5 text-[12px] text-ink-muted">
               {blob?.filename || '未命名附件'}
             </p>
             {onRemove && (
@@ -245,7 +245,7 @@ function TagEditor({
       {tags.map((tag) => (
         <span
           key={tag}
-          className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[11px] text-ink-secondary"
+          className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[12px] text-ink-secondary"
         >
           {tag}
           <button
@@ -270,7 +270,7 @@ function TagEditor({
         onBlur={commitDraft}
         placeholder="+ 标签"
         aria-label="添加标签"
-        className="w-20 rounded-full border border-dashed border-line-strong bg-transparent px-2 py-0.5 text-[11px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+        className="w-20 rounded-full border border-dashed border-line-strong bg-transparent px-2 py-0.5 text-[12px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
       />
     </div>
   );
@@ -528,10 +528,10 @@ export function ObjectWorkspace({
           >
             {label}
             {field.required && <span className="text-red-500">*</span>}
-            <span className="font-mono text-[11px] font-normal text-ink-muted">{field.key}</span>
+            <span className="font-mono text-[12px] font-normal text-ink-muted">{field.key}</span>
             {locked && (
               <span
-                className="inline-flex items-center gap-0.5 text-[11px] font-normal text-accent"
+                className="inline-flex items-center gap-0.5 text-[12px] font-normal text-accent"
                 title="该字段已人工锁定，AI 重解析不会覆盖"
               >
                 <Lock className="w-2.5 h-2.5" />
@@ -539,7 +539,7 @@ export function ObjectWorkspace({
               </span>
             )}
           </label>
-          <div className="flex items-center gap-2 text-[11px] tabular-nums">
+          <div className="flex items-center gap-2 text-[12px] tabular-nums">
             {hint && (
               <span className="rounded border border-line px-1.5 py-0.5 font-mono text-ink-muted">
                 {hint}
@@ -579,7 +579,7 @@ export function ObjectWorkspace({
           )}
         </div>
         {field.description && field.description !== field.label && (
-          <p className="mt-1 text-[11px] text-ink-muted">{field.description}</p>
+          <p className="mt-1 text-[12px] text-ink-muted">{field.description}</p>
         )}
       </div>
     );
@@ -676,17 +676,17 @@ export function ObjectWorkspace({
               />
             </label>
             {typeof drafts.started_at === 'string' && drafts.started_at && (
-              <span className="text-[11px] text-ink-muted tabular-nums">
+              <span className="text-[12px] text-ink-muted tabular-nums">
                 开始于 {formatFullTime(drafts.started_at)}
               </span>
             )}
             {typeof drafts.completed_at === 'string' && drafts.completed_at && (
-              <span className="text-[11px] text-ink-muted tabular-nums">
+              <span className="text-[12px] text-ink-muted tabular-nums">
                 完成于 {formatFullTime(drafts.completed_at)}
               </span>
             )}
             {typeof drafts.cancelled_at === 'string' && drafts.cancelled_at && (
-              <span className="text-[11px] text-ink-muted tabular-nums">
+              <span className="text-[12px] text-ink-muted tabular-nums">
                 取消于 {formatFullTime(drafts.cancelled_at)}
               </span>
             )}
@@ -767,7 +767,7 @@ export function ObjectWorkspace({
                 ).length > 0 && (
                   <ul
                     aria-label="授权原因"
-                    className="basis-full space-y-1 rounded-md border border-status-warning/40 bg-status-warning/10 px-2.5 py-2 text-[11px] text-ink-secondary"
+                    className="basis-full space-y-1 rounded-md border border-status-warning/40 bg-status-warning/10 px-2.5 py-2 text-[12px] text-ink-secondary"
                   >
                     {(obj.payload.approval_reasons as unknown[])
                       .filter(
@@ -966,7 +966,7 @@ export function ObjectWorkspace({
             </button>
           )}
           {!isNote && (
-            <span className="text-[11px] text-ink-muted tabular-nums">
+            <span className="text-[12px] text-ink-muted tabular-nums">
               {formatFullTime(obj.updated_at)} · {opCount} 条操作
             </span>
           )}
@@ -1024,26 +1024,26 @@ export function ObjectWorkspace({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     }}
-                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[18px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
+                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[20px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
                   />
                   {(errors.title || savingKeys.includes('title')) && (
-                    <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">
+                    <p className="mt-1 text-[12px] text-red-600 dark:text-red-400">
                       {errors.title || '保存中…'}
                     </p>
                   )}
                 </div>
               ) : (
-                <h1 className="font-display text-[18px] font-bold leading-tight tracking-tight text-ink sm:text-[20px]">
+                <h1 className="font-display text-[20px] font-bold leading-tight tracking-tight text-ink sm:text-[20px]">
                   {getObjectTitle(obj)}
                 </h1>
               )}
 
               {noteSummary && (
                 // D-6.4 字体层级：正文主 13–14px（原 15/16px 超层）。
-                <p className="text-[13.5px] leading-6 text-ink-secondary">{noteSummary}</p>
+                <p className="text-[14px] leading-6 text-ink-secondary">{noteSummary}</p>
               )}
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums text-ink-muted">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink-muted">
                 <span>
                   {noteWords} 字 · 约 {noteMinutes} 分钟
                 </span>
@@ -1098,7 +1098,7 @@ export function ObjectWorkspace({
                 <div className="mt-4 space-y-5">
                   {noteKeyPoints.length > 0 && (
                     <section className="space-y-2">
-                      <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                      <h4 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                         关键要点
                       </h4>
                       <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-6 text-ink-secondary marker:text-ink-muted">
@@ -1111,7 +1111,7 @@ export function ObjectWorkspace({
 
                   {noteMediaRefs.length > 0 && (
                     <section className="space-y-2">
-                      <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                      <h4 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                         附件
                       </h4>
                       <MediaPreview refs={noteMediaRefs} blobsById={blobsById} />
@@ -1120,15 +1120,15 @@ export function ObjectWorkspace({
 
                   {readonlyFields.length > 0 && (
                     <section className="space-y-2">
-                      <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                      <h4 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                         协议字段（只读）
                       </h4>
                       <dl className="divide-y divide-line/60 rounded-lg border border-line/70 bg-surface px-3">
                         {readonlyFields.map((field) => (
                           <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
-                            <dt className="text-[11px] text-ink-muted">
+                            <dt className="text-[12px] text-ink-muted">
                               {field.label}
-                              <span className="ml-1.5 font-mono text-[11px]">{field.key}</span>
+                              <span className="ml-1.5 font-mono text-[12px]">{field.key}</span>
                             </dt>
                             <dd className="min-w-0 break-words text-xs leading-relaxed text-ink-secondary">
                               {obj.field_locks[field.path]?.locked_by === 'human' ? (
@@ -1150,7 +1150,7 @@ export function ObjectWorkspace({
         <div data-detail-content-card className="rounded-xl border border-line bg-surface px-4 py-3.5 sm:px-6 sm:py-5 space-y-4">
           <>
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
+              <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-muted">
                 <span className="rounded-full border border-line px-2 py-0.5 font-medium text-ink-secondary">
                   {getSpecLabel(obj.spec_urn)}
                 </span>
@@ -1172,22 +1172,22 @@ export function ObjectWorkspace({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     }}
-                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[18px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
+                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[20px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
                   />
                   {(errors.title || savingKeys.includes('title')) && (
-                    <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">
+                    <p className="mt-1 text-[12px] text-red-600 dark:text-red-400">
                       {errors.title || '保存中…'}
                     </p>
                   )}
                 </div>
               ) : (
-                <h1 className="font-display text-[18px] font-bold leading-tight text-ink sm:text-[20px]">
+                <h1 className="font-display text-[20px] font-bold leading-tight text-ink sm:text-[20px]">
                   {getObjectTitle(obj)}
                 </h1>
               )}
 
               <TagEditor tags={obj.tags ?? []} onCommit={handleTags} />
-              {tagsBusy && <p className="text-[11px] text-ink-muted">标签同步中…</p>}
+              {tagsBusy && <p className="text-[12px] text-ink-muted">标签同步中…</p>}
             </div>
 
             {!model.spec && (
@@ -1195,7 +1195,7 @@ export function ObjectWorkspace({
                 <p>
                   未注册的扩展协议（{obj.spec_urn}），当前视图按只读降级渲染，所有未知字段原样保留。
                 </p>
-                <pre className="overflow-x-auto font-mono text-[11px] text-ink">
+                <pre className="overflow-x-auto font-mono text-[12px] text-ink">
                   {JSON.stringify(obj.payload, null, 2)}
                 </pre>
               </div>
@@ -1228,15 +1228,15 @@ export function ObjectWorkspace({
 
             {model.spec && readonlyFields.length > 0 && (
               <section className="space-y-2 border-t border-line pt-4">
-                <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                <h4 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                   自动生成与协议字段（只读）
                 </h4>
                 <dl className="divide-y divide-line/70 rounded-md border border-line bg-canvas px-3">
                   {readonlyFields.map((field) => (
                     <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
-                      <dt className="text-[11px] text-ink-muted">
+                      <dt className="text-[12px] text-ink-muted">
                         {field.label}
-                        <span className="ml-1.5 font-mono text-[11px]">{field.key}</span>
+                        <span className="ml-1.5 font-mono text-[12px]">{field.key}</span>
                       </dt>
                       <dd className="min-w-0 text-xs leading-relaxed text-ink-secondary break-words">
                         {obj.field_locks[field.path]?.locked_by === 'human' ? (
@@ -1247,14 +1247,14 @@ export function ObjectWorkspace({
                     </div>
                   ))}
                 </dl>
-                <p className="text-[11px] text-ink-muted">
+                <p className="text-[12px] text-ink-muted">
                   这些字段由 AI 分流或协议约定产生，工作台不直接修改；需要改内容请重新输入一条信息。
                 </p>
               </section>
             )}
 
             {model.spec && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-ink-muted">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[12px] text-ink-muted">
                 <span className="inline-flex items-center gap-1">
                   <Database className="w-3 h-3" />
                   改动失焦即写入人工 SyncOp，可在元数据档案中核对

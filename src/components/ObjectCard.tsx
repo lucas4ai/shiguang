@@ -3,6 +3,7 @@ import {
   Ban,
   CalendarDays,
   Check,
+  ChevronRight,
   Clock,
   Flag,
   Lock,
@@ -23,7 +24,6 @@ import {
   normalizeTodoStatus,
   type BlobRecord,
   type ShiguangObject,
-  type SubtaskItem,
   type TaskArtifactItem,
   type TodoStatus,
 } from '@shiguang/core';
@@ -44,6 +44,8 @@ import {
 import { TYPE_SCALE } from '../utils/typography';
 import { countNoteWords, estimateReadingMinutes, stripMarkdown } from '../utils/markdown';
 import { safeExternalUrl } from '../features/clip/clipUtils';
+import { countNestedSubtasks, readNestedSubtasks } from '../features/todo/todoUtils';
+import { SubtaskList } from './todo/SubtaskList';
 
 export interface ObjectCardProps {
   obj: ShiguangObject;
@@ -51,6 +53,8 @@ export interface ObjectCardProps {
   onSelect: (obj: ShiguangObject) => void;
   onSetTodoStatus: (obj: ShiguangObject, next: TodoStatus) => void | Promise<void>;
   onToggleSubtask: (obj: ShiguangObject, subtaskId: string) => void | Promise<void>;
+  /** 子任务就地重命名（层级视图）；缺省时点击子任务文本切换完成态。 */
+  onRenameSubtask?: (obj: ShiguangObject, subtaskId: string, text: string) => void | Promise<void>;
   onAdvanceIdea?: (obj: ShiguangObject) => void | Promise<void>;
   onApproveTask?: (obj: ShiguangObject) => void | Promise<void>;
   onDelete?: (obj: ShiguangObject) => void | Promise<void>;
@@ -156,18 +160,20 @@ function TodoCard({
   onSelect,
   onSetTodoStatus,
   onToggleSubtask,
+  onRenameSubtask,
   onDelete,
   compactBoard = false,
 }: ObjectCardProps) {
   const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [subtasksOpen, setSubtasksOpen] = React.useState(false);
   const p = obj.payload;
   const status = normalizeTodoStatus(p.status);
   const isDone = status === 'done';
   const isCancelled = status === 'cancelled';
   const isClosed = isDone || isCancelled;
-  const subtasks = Array.isArray(p.subtasks) ? (p.subtasks as SubtaskItem[]) : [];
-  const doneCount = subtasks.filter((s) => s.done).length;
-  const progress = subtasks.length ? Math.round((doneCount / subtasks.length) * 100) : 0;
+  const subtasks = readNestedSubtasks(p.subtasks);
+  const { done: doneCount, total: subtaskTotal } = countNestedSubtasks(subtasks);
+  const progress = subtaskTotal ? Math.round((doneCount / subtaskTotal) * 100) : 0;
   const statusLabel = TODO_STATUS_LABELS[status] ?? TODO_STATUS_LABELS.open;
   const priorityKey = typeof p.priority === 'string' && p.priority ? p.priority : 'normal';
   const priorityLabel = PRIORITY_LABELS[priorityKey] ?? priorityKey;
@@ -225,7 +231,7 @@ function TodoCard({
           obj={obj}
           extra={[
             statusLabel,
-            ...(subtasks.length ? [`${doneCount}/${subtasks.length} 子任务`] : []),
+            ...(subtaskTotal ? [`${doneCount}/${subtaskTotal} 子任务`] : []),
           ]}
         />
       )}
@@ -273,7 +279,7 @@ function TodoCard({
             {!compactBoard && priorityKey !== 'normal' && (
               <span
                 title={`优先级：${priorityLabel}`}
-                className={`inline-flex shrink-0 items-center gap-1 pt-0.5 text-[11.5px] font-medium ${priorityTone}`}
+                className={`inline-flex shrink-0 items-center gap-1 pt-0.5 text-[12px] font-medium ${priorityTone}`}
               >
                 <Flag
                   className={`w-3 h-3 ${
@@ -337,14 +343,25 @@ function TodoCard({
           {typeof p.notes === 'string' && p.notes && (
             <p className="text-[13px] leading-5 text-ink-secondary line-clamp-2">{p.notes}</p>
           )}
-          {subtasks.length > 0 && (
-            <div className="space-y-1 pt-1">
-              <div className={`flex items-center gap-2 ${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums`}>
+          {subtaskTotal > 0 && (
+            <div className="space-y-1 pt-1" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                data-card-subtask-toggle={obj.object_id}
+                aria-expanded={subtasksOpen}
+                aria-label={`${subtasksOpen ? '折叠' : '展开'}子任务「${getObjectTitle(obj)}」`}
+                onClick={() => setSubtasksOpen((open) => !open)}
+                className={`inline-flex items-center gap-1.5 rounded-md py-0.5 pr-1 text-left ${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
+              >
+                <ChevronRight
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${subtasksOpen ? 'rotate-90' : ''}`}
+                  aria-hidden="true"
+                />
                 <span>
-                  {doneCount}/{subtasks.length} 子任务
+                  {doneCount}/{subtaskTotal} 子任务
                 </span>
                 <span
-                  className="h-1 w-24 overflow-hidden rounded-full bg-surface-muted"
+                  className="h-1 w-20 overflow-hidden rounded-full bg-surface-muted"
                   role="progressbar"
                   aria-valuenow={progress}
                   aria-valuemin={0}
@@ -356,33 +373,18 @@ function TodoCard({
                     style={{ width: `${progress}%` }}
                   />
                 </span>
-              </div>
-              <ul className="space-y-1">
-                {subtasks.slice(0, 3).map((st) => (
-                  <li key={st.id} className="flex items-start gap-2 text-[13px] leading-5">
-                    <button
-                      type="button"
-                      aria-label={`切换子任务「${st.text}」`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleSubtask(obj, st.id);
-                      }}
-                      className={`sg-card-check relative mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-                        st.done
-                          ? 'border-accent bg-accent text-white dark:text-slate-950'
-                          : 'border-line-strong bg-surface hover:border-accent'
-                      }`}
-                    >
-                      {st.done && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                    </button>
-                    <span className={st.done ? 'line-through text-ink-muted' : 'text-ink-secondary'}>
-                      {st.text}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {subtasks.length > 3 && (
-                <p className={`${TYPE_SCALE.rowMeta} text-ink-muted`}>还有 {subtasks.length - 3} 项子任务</p>
+              </button>
+              {subtasksOpen && (
+                <div data-card-subtasks={obj.object_id} className="rounded-md border border-line/70 bg-canvas/60 px-1.5 py-1">
+                  <SubtaskList
+                    subtasks={subtasks}
+                    onToggle={(id) => void onToggleSubtask(obj, id)}
+                    onRename={
+                      onRenameSubtask ? (id, text) => void onRenameSubtask(obj, id, text) : undefined
+                    }
+                    size="compact"
+                  />
+                </div>
               )}
             </div>
           )}
@@ -405,7 +407,7 @@ function TodoCard({
                       setConfirmDelete(false);
                       void onDelete?.(obj);
                     }}
-                    className="inline-flex items-center gap-1 rounded-md border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-[11px] font-medium text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-100 dark:hover:bg-rose-900/50"
+                    className="inline-flex items-center gap-1 rounded-md border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-[12px] font-medium text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-100 dark:hover:bg-rose-900/50"
                   >
                     <Trash2 className="w-3 h-3" aria-hidden="true" />
                     确认删除
@@ -413,7 +415,7 @@ function TodoCard({
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="inline-flex items-center rounded-md border border-line px-2 py-1 text-[11px] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                    className="inline-flex items-center rounded-md border border-line px-2 py-1 text-[12px] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
                   >
                     取消
                   </button>
@@ -427,7 +429,7 @@ function TodoCard({
                         key={action.next}
                         type="button"
                         onClick={() => onSetTodoStatus(obj, action.next)}
-                        className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent"
+                        className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[12px] font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent"
                       >
                         <ActionIcon className="w-3 h-3" aria-hidden="true" />
                         {action.label}
@@ -439,7 +441,7 @@ function TodoCard({
                       type="button"
                       aria-label={`删除「${getObjectTitle(obj)}」`}
                       onClick={() => setConfirmDelete(true)}
-                      className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-800 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                      className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[12px] font-medium text-ink-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-800 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                     >
                       <Trash2 className="w-3 h-3" aria-hidden="true" />
                       删除

@@ -119,7 +119,7 @@ export function ObjectFormModal({
               ))}
             </select>
             {model.spec?.description && (
-              <p className="text-[11px] text-ink-muted">{model.spec.description}</p>
+              <p className="text-[12px] text-ink-muted">{model.spec.description}</p>
             )}
           </div>
 

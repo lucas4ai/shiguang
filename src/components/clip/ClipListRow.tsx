@@ -58,7 +58,7 @@ export function ClipListRow({ obj, onSelect }: ClipListRowProps) {
               ? '已保存离线正文快照'
               : '仅存链接，无离线快照（详情页可重新抓取）'
           }
-          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] leading-4 ${
+          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] leading-4 ${
             archived
               ? 'border-status-success/40 bg-status-success/10 text-status-success'
               : 'border-line bg-surface-muted text-ink-muted'
@@ -108,14 +108,14 @@ export function ClipListRow({ obj, onSelect }: ClipListRowProps) {
           {keyPoints.slice(0, 2).map((highlight, i) => (
             <blockquote
               key={`${i}-${highlight.slice(0, 16)}`}
-              className="border-l-2 border-accent/50 pl-2.5 text-[12.5px] leading-5 text-ink-secondary line-clamp-2"
+              className="border-l-2 border-accent/50 pl-2.5 text-[13px] leading-5 text-ink-secondary line-clamp-2"
               title={highlight}
             >
               {highlight}
             </blockquote>
           ))}
           {keyPoints.length > 2 && (
-            <p className="pl-2.5 text-[11px] leading-4 text-ink-muted tabular-nums">
+            <p className="pl-2.5 text-[12px] leading-4 text-ink-muted tabular-nums">
               +{keyPoints.length - 2} 条摘录
             </p>
           )}

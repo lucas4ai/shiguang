@@ -69,9 +69,9 @@ function FieldStatus({
   saved: boolean;
   dirty: boolean;
 }) {
-  if (pending) return <span className="text-[11px] text-ink-muted">保存中…</span>;
-  if (saved) return <span className="text-[11px] text-accent">已保存</span>;
-  if (dirty) return <span className="text-[11px] text-ink-muted">未保存</span>;
+  if (pending) return <span className="text-[12px] text-ink-muted">保存中…</span>;
+  if (saved) return <span className="text-[12px] text-accent">已保存</span>;
+  if (dirty) return <span className="text-[12px] text-ink-muted">未保存</span>;
   return null;
 }
 
@@ -110,7 +110,7 @@ function ArtifactRow({
         <p className={`truncate ${DESIGN_TYPE_SCALE.chip} font-medium text-ink`} title={name}>
           {name}
         </p>
-        <p className="text-[11px] text-ink-muted truncate">
+        <p className="text-[12px] text-ink-muted truncate">
           {artifact.kind || blob?.mime_type || '产物'}
           {blob?.size_bytes ? ` · ${blob.size_bytes} B` : ''}
           {artifact.blob_id && !blob ? ' · 附件缺失' : ''}
@@ -122,7 +122,7 @@ function ArtifactRow({
           download={blob.filename || name}
           aria-label={`下载产物 ${name}`}
           title="下载产物"
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] text-ink-secondary transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-[12px] text-ink-secondary transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
         >
           <Download className="w-3 h-3" aria-hidden="true" />
           下载
@@ -334,7 +334,7 @@ export function TaskDetailView({
                 预估 {estimateMinutes} 分钟
               </MetaChip>
             )}
-            <span className="text-[11px] leading-4 tabular-nums text-ink-muted">
+            <span className="text-[12px] leading-4 tabular-nums text-ink-muted">
               更新于 {formatFullTime(obj.updated_at)}
             </span>
           </div>
@@ -356,7 +356,7 @@ export function TaskDetailView({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                 }}
-                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[18px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
+                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-[20px] font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-[20px]"
               />
               <div className="h-4">
                 <FieldStatus
@@ -367,7 +367,7 @@ export function TaskDetailView({
               </div>
             </div>
           ) : (
-            <h1 className="font-display text-[18px] font-bold leading-tight tracking-tight text-ink sm:text-[20px]">
+            <h1 className="font-display text-[20px] font-bold leading-tight tracking-tight text-ink sm:text-[20px]">
               {title}
             </h1>
           )}
@@ -431,14 +431,14 @@ export function TaskDetailView({
             </button>
           )}
           {status === 'awaiting_approval' && (
-            <span className="text-[11px] text-status-warning">
+            <span className="text-[12px] text-status-warning">
               该任务正在等待人工授权，授权后方可进入执行队列。
             </span>
           )}
           {status === 'awaiting_approval' && approvalReasons.length > 0 && (
             <ul
               aria-label="授权原因"
-              className="space-y-1 rounded-md border border-status-warning/40 bg-status-warning/10 px-2.5 py-2 text-[11px] text-ink-secondary"
+              className="space-y-1 rounded-md border border-status-warning/40 bg-status-warning/10 px-2.5 py-2 text-[12px] text-ink-secondary"
             >
               {approvalReasons.map((reason) => (
                 <li key={reason} className="flex items-start gap-1.5">
@@ -458,7 +458,7 @@ export function TaskDetailView({
           className="space-y-2 rounded-lg border border-accent/25 bg-accent-soft/60 px-4 py-3.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-accent">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-accent">
               <Target className="w-3.5 h-3.5" aria-hidden="true" />
               执行目标 · content
             </span>
@@ -476,10 +476,10 @@ export function TaskDetailView({
               aria-label="执行目标"
               onChange={(e) => setDraft('content', e.target.value)}
               onBlur={() => void commitField('content')}
-              className="w-full resize-y rounded-md border border-transparent bg-transparent text-[14.5px] leading-7 text-ink placeholder:text-ink-muted transition-colors hover:border-accent/40 focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
+              className="w-full resize-y rounded-md border border-transparent bg-transparent text-[14px] leading-7 text-ink placeholder:text-ink-muted transition-colors hover:border-accent/40 focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
             />
           ) : (
-            <p className="whitespace-pre-line text-[14.5px] leading-7 text-ink">
+            <p className="whitespace-pre-line text-[14px] leading-7 text-ink">
               {payloadString(obj.payload, 'content') || '（未填写执行目标）'}
             </p>
           )}
@@ -489,7 +489,7 @@ export function TaskDetailView({
         {(editable || payloadString(obj.payload, 'summary')) && (
           <section aria-label="执行摘要" className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-muted">
                 <FileText className="w-3 h-3" aria-hidden="true" />
                 执行摘要
               </span>
@@ -566,11 +566,11 @@ export function TaskDetailView({
                     />
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       {timestamp && (
-                        <time className="font-mono text-[11px] leading-4 tabular-nums text-ink-muted">
+                        <time className="font-mono text-[12px] leading-4 tabular-nums text-ink-muted">
                           {timestamp}
                         </time>
                       )}
-                      <span className="text-[12.5px] leading-5 text-ink-secondary whitespace-pre-wrap">
+                      <span className="text-[13px] leading-5 text-ink-secondary whitespace-pre-wrap">
                         {message}
                       </span>
                     </div>
@@ -581,7 +581,7 @@ export function TaskDetailView({
           )}
         </SectionGroup>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[11px] text-ink-muted tabular-nums">
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[12px] text-ink-muted tabular-nums">
           <span>
             创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
             {completedAt ? ` · 完成于 ${formatFullTime(completedAt)}` : ''}

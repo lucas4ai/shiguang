@@ -37,13 +37,13 @@ export function LoginGate({ onLogin, notice }: LoginGateProps) {
             <KeyRound className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[15px] font-semibold tracking-normal text-ink">拾光 · 需要访问令牌</h1>
-            <p className="text-[11px] leading-4 text-ink-muted">本地优先的个人多模态中枢</p>
+            <h1 className="text-[16px] font-semibold tracking-normal text-ink">拾光 · 需要访问令牌</h1>
+            <p className="text-[12px] leading-4 text-ink-muted">本地优先的个人多模态中枢</p>
           </div>
         </div>
 
         <p className="mt-4 text-[13px] leading-6 text-ink-secondary">
-          此部署已开启访问认证。请输入管理员配置的访问令牌（<code className="rounded bg-surface-muted px-1 py-0.5 text-[11px]">SHIGUANG_AUTH_TOKEN</code>），
+          此部署已开启访问认证。请输入管理员配置的访问令牌（<code className="rounded bg-surface-muted px-1 py-0.5 text-[12px]">SHIGUANG_AUTH_TOKEN</code>），
           令牌仅保存在当前浏览器本地。
         </p>
 

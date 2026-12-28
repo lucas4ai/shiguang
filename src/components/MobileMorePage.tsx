@@ -76,7 +76,7 @@ export function MobileMorePage<T extends string>({
 
   const renderGroup = (title: string, rows: Array<MoreRow<T>>, testKey: string) => (
     <section aria-label={title} data-more-group={testKey}>
-      <h3 className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+      <h3 className="px-1 pb-1.5 text-[12px] font-semibold uppercase tracking-wider text-ink-muted">
         {title}
       </h3>
       <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
@@ -130,7 +130,7 @@ export function MobileMorePage<T extends string>({
         >
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <h2 className="min-w-0 flex-1 text-[18px] font-semibold leading-5 text-ink">更多</h2>
+        <h2 className="min-w-0 flex-1 text-[20px] font-semibold leading-5 text-ink">更多</h2>
         <span className="w-11 shrink-0" aria-hidden="true" />
       </header>
 
@@ -139,7 +139,7 @@ export function MobileMorePage<T extends string>({
         {renderGroup('工具', toolRows, 'tools')}
 
         <section aria-label="帮助" data-more-group="help">
-          <h3 className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+          <h3 className="px-1 pb-1.5 text-[12px] font-semibold uppercase tracking-wider text-ink-muted">
             帮助
           </h3>
           <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
@@ -156,7 +156,7 @@ export function MobileMorePage<T extends string>({
           </div>
         </section>
 
-        <p className="px-1 pb-2 text-center text-[11px] leading-4 text-ink-muted">
+        <p className="px-1 pb-2 text-center text-[12px] leading-4 text-ink-muted">
           拾光 · 本地优先的个人多模态中枢
         </p>
       </div>

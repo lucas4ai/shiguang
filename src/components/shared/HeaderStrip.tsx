@@ -92,7 +92,7 @@ export function HeaderStrip({
                   : 'text-ink';
             return (
               <div key={stat.label} className="min-w-0 space-y-0.5">
-                <p className="flex items-center gap-1 text-[11px] leading-4 text-ink-muted">
+                <p className="flex items-center gap-1 text-[12px] leading-4 text-ink-muted">
                   {Icon ? <Icon className="h-3 w-3 shrink-0" /> : null}
                   <span className="truncate">{stat.label}</span>
                 </p>
@@ -165,7 +165,7 @@ export function CountLine({
       aria-live="polite"
       data-count-line={name ?? ''}
       data-chrome
-      className={`flex flex-wrap items-center justify-between gap-2 text-[11px] leading-4 tabular-nums text-ink-muted ${
+      className={`flex flex-wrap items-center justify-between gap-2 text-[12px] leading-4 tabular-nums text-ink-muted ${
         filtered || onClearFilter ? '' : 'max-sm:hidden'
       }`.trim()}
     >

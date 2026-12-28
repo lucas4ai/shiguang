@@ -162,7 +162,7 @@ export interface ScopeComposerExtras {
 | 视图 | 滚动容器 | 说明 |
 | --- | --- | --- |
 | 首页 `capture` | **不滚动** | 一页呈现；`main` 为 `flex flex-col overflow-hidden`。输入列（`max-w-2xl mx-auto`）子项 `shrink-0`，空态时列在视口内垂直居中（`justify-center`），三秒面板有事实时列从顶部排布（`justify-start`），两种状态下 composer 都是**列的最后成员、不 sticky、不被裁**（D1，见 [`frontend/grill-log.md`](frontend/grill-log.md) Q11）；「今天要处理的」桌面双列网格（R1，一行两条） |
-| **全 app 日历 `calendar`（R5）** | **`main` 级整页滚动** | 无 composer；整合全部对象（日程按持续时长铺开 / 待办按截止落格 / 账单徽标 / 提醒打点 + 当日全部条目清单），月 / 周两档；对象内日历视图保留为带该对象过滤的复用 |
+| **全 app 日历 `calendar`（R5）** | **`main` 级整页滚动** | 无 composer；整合全部对象（日程按持续时长铺开 / 待办按截止落格 / 账单到期 / 联系人生日纪念日 / 提醒落格 + 当日全部条目清单），每条带所属对象 icon 与对象色；月 / 周两档；**唯一日历入口**（各对象内部不再提供日历视图） |
 | 对象类型页（todo / note / media / idea / task / clip / bill / 自定义） | 数据区（`flex-1 min-h-0 overflow-y-auto`） | 页头固定 + 数据区内部滚动 + composer 固定在底部（`shrink-0`）；列表视图统一多列表格（R4/R6/R7/R10，共享 `ObjectTable`，手机降级卡片行） |
 | 对象详情页（ObjectWorkspace，note / bill / 自定义对象） | `DetailScaffold` 内容区 | 返回栏 + 操作条固定 + 内容区内部滚动 + composer 固定在底部（object 作用域） |
 | 详情页（media / idea / task / clip 专属视图内嵌） | `DetailScaffold` 内容区 | 同上；详情仍由专属视图渲染，composer 由 pane 底部提供 |
@@ -329,14 +329,14 @@ const unregister = registerScopeActionHandler(
 
 | 对象 | 市面对标（1–2 个） | 视图（P2-4 后） | 设计要点 |
 | --- | --- | --- | --- |
-| 待办 todo | **Todoist**（快速添加、优先级色、自然语言日期）、**Things 3**（今日/计划分组、克制的行高与完成动效） | 列表 / 看板 / 日历 | `SectionGroup` 做时间分组；状态筛选统一 `UnderlineTabBar`；**页内速加行已砍（P2-4）**：新建 = 右上「新建待办」+ composer（`N` 聚焦） | 
+| 待办 todo | **Todoist**（快速添加、优先级色、自然语言日期）、**Things 3**（今日/计划分组、克制的行高与完成动效） | 列表 / 看板 | `SectionGroup` 做时间分组；状态筛选统一 `UnderlineTabBar`；**页内速加行已砍（P2-4）**：新建 = 右上「新建待办」+ composer（`N` 聚焦） | 
 | 笔记 note | **Notion**（数据库多视图与属性）、**语雀 / Obsidian**（长文阅读、双链与别名、大纲） | 卡片 / 列表（**表格已砍，P2-4**） | 视图切换迁共享 `ViewSwitcher`（旧键 `shiguang_note_view_mode` 一次性迁移到 `shiguang_view_<specUrn>`，`table` 回退 `card`）；沿用 Markdown 阅读、悬浮目录、元数据抽屉、两态编辑 |
 | 视觉 media | **Google Photos**（按时间线的沉浸网格、大图优先）、**Lightroom**（按 kind/拍摄信息筛选与细节检视） | 网格 / 时间线 | 类型筛选统一 `UnderlineTabBar`；时间线粒度是全站唯一保留的展示旋钮；页内搜索命中 OCR / caption |
 | 灵感 idea | **Flomo**（轻量卡片流、触发场景）、**Bear**（标签与成熟的孵化状态） | 卡片 / 列表 | **列数 1/2/3 + 紧凑两旋钮已砍（P2-4）**：响应式列 `columns-1 sm:columns-2 xl:columns-3`；详情页支持快速推进成熟度 |
 | 任务 task | **Linear**（状态列、执行日志与权限边界）、**GitHub Issues**（标签/状态筛选、可追溯产物） | 列表 / 看板 | `awaiting_approval` 用 warning 色点；页内搜索命中权限/产物/日志；`V` 切换视图 |
 | 剪藏 clip | **Readwise**（高亮摘录与回看）、**Pocket**（离线快照与稍后读列表） | 列表 / 卡片 | **站点分组开关已砍（P2-4）**：站点进页内搜索 facet；存档状态徽标 + 查看原链接 + 重新抓取保留（ADR-010）；提醒意图给统一显式提示（无 `reminder_at` 字段，不静默） |
 | 视觉 media 提醒 | — | — | 同 clip：composer 收到提醒意图时返回同一句明确文案（`explainReminderUnsupported`），绝不静默丢弃 |
-| 日程 event | **Google Calendar**（`1/2/3` 视图、`c` 创建、`/` 搜索）、**Apple Calendar**（`⌘1–4`） | 列表 / 日历 | **视图条已移出页头 actions → 页头正下方（P2-5）**；type 作用域确定性新建：「新建日程 明天下午3点 评审会」（无钟点 → 全天） |
+| 日程 event | **Google Calendar**（`1/2/3` 视图、`c` 创建、`/` 搜索）、**Apple Calendar**（`⌘1–4`） | 列表（表格） | **视图条已移出页头 actions → 页头正下方（P2-5）**；type 作用域确定性新建：「新建日程 明天下午3点 评审会」（无钟点 → 全天） |
 | 联系人 contact | **Apple Contacts**（`⌘N`）、**Google Contacts**（左上新建 + Labels 分组） | 分类卡片（单视图） | type 作用域确定性新建：「新建联系人 张三 电话138xxxx 生日3月5号」（生日派生 `reminder_at`） |
 | 自定义 custom | — | 列表 / 表格（固定） | **P2-5 骨架自动套用**：任意新配方即刻有页内搜索 + 统一排序（`shiguang_sort_<specUrn>`）+ enum 字段筛选下拉（≤2 组）+ money/number 字段合计摘要槽；无 `reminder_at` 不渲染「设提醒」 |
 

@@ -325,7 +325,7 @@ export function SettingsView({
   return (
     <div className="space-y-3 sm:space-y-5 max-w-4xl">
       <div className="space-y-0.5" data-chrome>
-        <h2 className="text-[18px] font-semibold tracking-tight text-ink sm:text-[20px]" title="数据（导出 / 导入 · 主题 · 软删恢复）· 自动化（每日结算 · 提醒）· 高级（折叠）。日常只需要第一组，其余默认收起。">设置</h2>
+        <h2 className="text-[20px] font-semibold tracking-tight text-ink sm:text-[20px]" title="数据（导出 / 导入 · 主题 · 软删恢复）· 自动化（每日结算 · 提醒）· 高级（折叠）。日常只需要第一组，其余默认收起。">设置</h2>
         <p className="text-[12px] text-ink-secondary">数据 · 自动化 · 高级，日常只需第一组。</p>
       </div>
 
@@ -534,7 +534,7 @@ export function SettingsView({
             </div>
             <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
               <dt className="text-ink-muted">数据目录</dt>
-              <dd className="max-w-[60%] truncate font-mono text-[11px] text-ink" title={repoHealth?.data_dir ?? ''}>
+              <dd className="max-w-[60%] truncate font-mono text-[12px] text-ink" title={repoHealth?.data_dir ?? ''}>
                 {repoHealth?.data_dir ?? '—'}
               </dd>
             </div>
@@ -564,7 +564,7 @@ export function SettingsView({
             )}
           </div>
 
-          <p className="text-[11px] text-ink-muted leading-relaxed">
+          <p className="text-[12px] text-ink-muted leading-relaxed">
             手动重建走后端权威：空请求体、服务端用自己的 objects 全量重建，
             不使用浏览器快照（多端场景不会用陈旧快照覆盖索引）。
           </p>
@@ -587,7 +587,7 @@ export function SettingsView({
               className="h-4 w-4 accent-[var(--sg-accent)]"
             />
             <span>语义召回（实验）</span>
-            <span className="text-[11px] text-ink-muted">默认关闭 · 本地偏好</span>
+            <span className="text-[12px] text-ink-muted">默认关闭 · 本地偏好</span>
           </label>
           <p className="text-xs text-ink-muted tabular-nums">
             最近词法查询：{searchPerf.samples} 次采样 · p95{' '}
@@ -679,7 +679,7 @@ export function SettingsView({
             <div className="space-y-1">
               <h3 className="text-[14px] font-semibold text-ink">AI 理解引擎路由（BYO-AI）</h3>
               <p className="text-xs text-ink-muted leading-relaxed">
-                服务端默认按 <code className="font-mono text-[11px]">AI_CHAT_*</code> 环境变量路由（OpenAI 兼容网关），未配置时自动回退到 Gemini；也可切换为自定义 OpenAI 兼容节点（由服务端代理转发防 CORS，客户端不接触密钥）。
+                服务端默认按 <code className="font-mono text-[12px]">AI_CHAT_*</code> 环境变量路由（OpenAI 兼容网关），未配置时自动回退到 Gemini；也可切换为自定义 OpenAI 兼容节点（由服务端代理转发防 CORS，客户端不接触密钥）。
               </p>
             </div>
 
@@ -790,7 +790,7 @@ export function SettingsView({
                 <h3 className="text-[14px] font-semibold text-ink">Embedding 引擎适配</h3>
                 <p className="text-xs text-ink-muted leading-relaxed">
                   向量化统一由服务端适配层代理，本地 WeMM-Embedding-Omni 与 Google Gemini Embedding
-                  共用 <code className="font-mono text-[11px]">/api/ai/embed</code> 契约，后续新增引擎按同一接口扩展。
+                  共用 <code className="font-mono text-[12px]">/api/ai/embed</code> 契约，后续新增引擎按同一接口扩展。
                 </p>
               </div>
               <label className="flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none">
@@ -903,7 +903,7 @@ export function SettingsView({
             </div>
 
             {embeddingDraft.provider === 'google' && (
-              <p className="text-[11px] text-ink-muted leading-relaxed border border-line rounded-md bg-surface-muted px-3 py-2">
+              <p className="text-[12px] text-ink-muted leading-relaxed border border-line rounded-md bg-surface-muted px-3 py-2">
                 {googleKeySource === 'gemini_env'
                   ? 'Google 引擎复用服务端现有的 GEMINI_API_KEY，无需修改任何 Google 相关环境变量，也不影响 AI Studio 部署。'
                   : 'Google 引擎需要服务端提供 GEMINI_API_KEY（部署时注入即可）。请勿改动已有的 Google 环境变量；其它引擎改用 AI_* 变量，互不影响。'}
@@ -911,7 +911,7 @@ export function SettingsView({
             )}
 
             {engineStatus && (
-              <p className="text-[11px] text-ink-muted leading-relaxed">
+              <p className="text-[12px] text-ink-muted leading-relaxed">
                 服务端默认 {engineStatus.embedding.default_provider} · 当前生效{' '}
                 {engineStatus.embedding.active_provider ?? '未配置'}
                 {engineStatus.embedding.providers.map(
@@ -930,7 +930,7 @@ export function SettingsView({
               <h3 className="text-[14px] font-semibold text-ink">语音转文字（ASR）</h3>
               <p className="text-xs text-ink-muted leading-relaxed">
                 录音上传统一由服务端转发到 OpenAI 兼容的{' '}
-                <code className="font-mono text-[11px]">/v1/audio/transcriptions</code> 端点，本地默认
+                <code className="font-mono text-[12px]">/v1/audio/transcriptions</code> 端点，本地默认
                 Qwen3-ASR-1.7B；浏览器只收发文本，不接触任何密钥。
               </p>
             </div>
@@ -958,7 +958,7 @@ export function SettingsView({
             </div>
 
             {engineStatus?.asr && (
-              <p className="text-[11px] text-ink-muted leading-relaxed">
+              <p className="text-[12px] text-ink-muted leading-relaxed">
                 服务端默认 {engineStatus.asr.default_provider} · 当前生效{' '}
                 {engineStatus.asr.active_provider ?? '未配置'}
                 {engineStatus.asr.providers.map(
@@ -1007,7 +1007,7 @@ export function SettingsView({
               onChange={(e) => setSyncDraft({ ...syncDraft, device_id: e.target.value })}
               className="w-full max-w-sm rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
             />
-            <p className="text-[11px] text-ink-muted">
+            <p className="text-[12px] text-ink-muted">
               写入 SyncOp 的节点名，导入/导出包与 OpLog 靠它区分来源。
             </p>
             <div className="flex justify-end">
@@ -1053,7 +1053,7 @@ export function SettingsView({
                   className="rounded-md bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-secondary"
                 >
                   {spec.title}
-                  <span className="ml-1.5 font-mono text-[11px] text-ink-muted">
+                  <span className="ml-1.5 font-mono text-[12px] text-ink-muted">
                     {spec.spec_urn.replace(/^urn:shiguang:object:/, '').replace(/:\d+$/, '')}
                   </span>
                 </li>

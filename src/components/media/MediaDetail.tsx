@@ -87,7 +87,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
             />
             <span
               aria-hidden="true"
-              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-black/55 px-2.5 py-1.5 text-[11px] font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-black/55 px-2.5 py-1.5 text-[12px] font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
             >
               <Maximize2 className="w-3.5 h-3.5" />
               点击放大
@@ -113,7 +113,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
               />
             ))}
             {imageRefs.length > 8 && (
-              <span className="text-[11px] text-white/70 tabular-nums">+{imageRefs.length - 8}</span>
+              <span className="text-[12px] text-white/70 tabular-nums">+{imageRefs.length - 8}</span>
             )}
           </div>
         )}
@@ -200,7 +200,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
             specUrn={obj.spec_urn}
             status={reviewedAt ? 'reviewed' : 'unreviewed'}
           />
-          <span className="text-[11px] text-ink-muted tabular-nums">
+          <span className="text-[12px] text-ink-muted tabular-nums">
             创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
           </span>
         </div>
@@ -255,14 +255,14 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
                   ) : (
                     <MediaKindGlyph kind={kind} className="w-4 h-4 text-ink-muted" />
                   )}
-                  <span className="max-w-[160px] truncate text-[11px] text-ink-muted">
+                  <span className="max-w-[160px] truncate text-[12px] text-ink-muted">
                     {blob?.filename || '附件缺失'}
                   </span>
                   {blob && isParseableDoc(blob) && (
                     <button
                       type="button"
                       onClick={() => setPreviewBlob(blob)}
-                      className="shrink-0 text-[11px] text-accent hover:underline"
+                      className="shrink-0 text-[12px] text-accent hover:underline"
                     >
                       预览
                     </button>

@@ -368,7 +368,7 @@ export function SearchView({
       {/* Centered upper-middle Netdisk-style search hero */}
       <section className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
         {!hasQuery && (
-          <h1 className="font-display text-center text-[18px] sm:text-[20px] font-semibold tracking-tight text-ink">
+          <h1 className="font-display text-center text-[20px] font-semibold tracking-tight text-ink">
             检索全部拾光
           </h1>
         )}
@@ -427,7 +427,7 @@ export function SearchView({
               !inputFocused && (
                 <kbd
                   aria-hidden="true"
-                  className="hidden sm:inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-line bg-canvas px-2 font-mono text-[11px] text-ink-muted"
+                  className="hidden sm:inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-line bg-canvas px-2 font-mono text-[12px] text-ink-muted"
                 >
                   /
                 </kbd>
@@ -581,7 +581,7 @@ export function SearchView({
                           <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent shrink-0">
                             <SpecIcon className="w-4 h-4" aria-hidden="true" />
                           </span>
-                          <span className="text-[11px] text-ink-muted tabular-nums whitespace-nowrap">
+                          <span className="text-[12px] text-ink-muted tabular-nums whitespace-nowrap">
                             {formatShortTime(doc.updated_at)}
                           </span>
                         </div>
@@ -599,7 +599,7 @@ export function SearchView({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted tabular-nums pt-1 border-t border-line/60">
+                    <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted tabular-nums pt-1 border-t border-line/60">
                       <span className="font-medium text-ink-secondary truncate">
                         {getSpecLabel(doc.spec_urn)}
                         {doc.tags[0] ? ` · ${doc.tags[0]}` : ''}
@@ -745,7 +745,7 @@ export function SearchView({
                         <span aria-hidden="true">·</span>
                         <span>{formatShortTime(doc.updated_at)}</span>
                         {doc.matched_fields?.length > 0 && (
-                          <span className="ml-1 inline-flex items-center gap-1 text-[11px] text-accent">
+                          <span className="ml-1 inline-flex items-center gap-1 text-[12px] text-accent">
                             命中：
                             {doc.matched_fields
                               .slice(0, 3)
@@ -770,7 +770,7 @@ export function SearchView({
                         (doc.history_text ?? []).some((text) =>
                           text.toLowerCase().includes(query.trim().toLowerCase())
                         ) && (
-                          <p className="rounded bg-surface-muted px-2 py-1 text-[11px] text-ink-muted line-clamp-2">
+                          <p className="rounded bg-surface-muted px-2 py-1 text-[12px] text-ink-muted line-clamp-2">
                             历史输入：
                             {doc.history_text
                               ?.find((text) =>
@@ -786,7 +786,7 @@ export function SearchView({
                       )}
 
                       {(outgoingRefs.length > 0 || incomingRefs.length > 0) && (
-                        <p className="text-[11px] text-ink-muted pt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                        <p className="text-[12px] text-ink-muted pt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                           {outgoingRefs.length > 0 && (
                             <span>
                               引用了：
@@ -864,7 +864,7 @@ export function SearchView({
                       data-search-result-open={doc.object_id}
                       aria-label={`打开对象 ${doc.title}`}
                       onClick={() => obj && onSelectObject(obj)}
-                      className="shrink-0 self-center rounded-md px-2.5 py-1.5 text-[11px] font-medium text-accent border border-line hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 transition-colors"
+                      className="shrink-0 self-center rounded-md px-2.5 py-1.5 text-[12px] font-medium text-accent border border-line hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 transition-colors"
                     >
                       打开
                     </button>

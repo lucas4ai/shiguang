@@ -155,7 +155,7 @@ export function EventAttendeeSection({
             type="button"
             aria-expanded={pickerOpen}
             onClick={() => setPickerOpen((open) => !open)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-[12px] font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
             {pickerOpen ? '收起选择器' : '添加参与者'}
@@ -253,7 +253,7 @@ export function EventAttendeeSection({
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{name}</span>
                         {meta && (
-                          <span className="block truncate text-[11px] text-ink-muted">
+                          <span className="block truncate text-[12px] text-ink-muted">
                             {meta}
                           </span>
                         )}

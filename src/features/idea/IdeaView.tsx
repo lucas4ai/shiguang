@@ -332,7 +332,7 @@ export default function IdeaView({
                 <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
                   {ideaDisplayTitle(obj)}
                 </span>
-                <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">
+                <span className="shrink-0 text-[12px] tabular-nums text-ink-muted">
                   {formatShortTime(obj.updated_at)}
                 </span>
               </span>

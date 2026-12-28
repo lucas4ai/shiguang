@@ -266,11 +266,11 @@ function renderBlocks(
       blocks.push(
         <div key={key} className="relative overflow-hidden rounded-xl border border-line/80 bg-surface-muted/60">
           {lang && (
-            <span className="absolute right-3 top-2 font-mono text-[11px] uppercase tracking-wide text-ink-muted">
+            <span className="absolute right-3 top-2 font-mono text-[12px] uppercase tracking-wide text-ink-muted">
               {lang}
             </span>
           )}
-          <pre className="overflow-x-auto px-4 pb-4 pt-7 font-mono text-[12.5px] leading-6 text-ink">
+          <pre className="overflow-x-auto px-4 pb-4 pt-7 font-mono text-[13px] leading-6 text-ink">
             <code>{codeLines.join('\n')}</code>
           </pre>
         </div>

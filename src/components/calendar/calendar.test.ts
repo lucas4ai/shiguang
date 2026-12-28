@@ -20,7 +20,8 @@ import {
   layoutWeekDay,
   trackWidthPercent,
 } from '../../features/event/weekLayout';
-import { OVERDUE_INLINE_MAX } from '../todo/todoCalendar.test';
+/** Day-panel inline cap for overdue todos (noise reduction). */
+const OVERDUE_INLINE_MAX = 3;
 
 function makeTodo(id: string, payload: Record<string, unknown>): ShiguangObject {
   return {

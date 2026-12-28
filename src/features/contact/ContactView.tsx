@@ -135,7 +135,7 @@ function ContactCard({
               {contactTitle(obj)}
             </span>
             {(category || organization) && (
-              <span className="block truncate text-[11px] text-ink-muted">
+              <span className="block truncate text-[12px] text-ink-muted">
                 {[category, organization].filter(Boolean).join(' · ')}
               </span>
             )}
@@ -500,7 +500,7 @@ export default function ContactView({
                             {contactTitle(obj)}
                           </span>
                           {next && (
-                            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-accent">
+                            <span className="inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums text-accent">
                               <Cake className="h-3 w-3" aria-hidden="true" />
                               {next.daysUntil === 0 ? '今天' : `${next.daysUntil} 天`}
                             </span>

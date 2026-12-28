@@ -128,7 +128,7 @@ export function UnderlineTabBar({
               </span>
               {typeof item.count === 'number' && (
                 <span
-                  className={`text-[11px] tabular-nums ${
+                  className={`text-[12px] tabular-nums ${
                     active ? 'text-accent font-semibold' : 'text-ink-muted/80'
                   }`}
                 >

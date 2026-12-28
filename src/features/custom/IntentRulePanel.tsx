@@ -108,7 +108,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
         </div>
       </div>
 
-      <p className="text-[11px] text-ink-muted tabular-nums" data-intent-rules-counter>
+      <p className="text-[12px] text-ink-muted tabular-nums" data-intent-rules-counter>
         共 {rules.length} 条规则 · 已启用 {enabledCount} 条 · 对应上方 {rules.length} 张规则卡，
         修改即保存到当前数据目录（服务端）
         {notice ? ` · ${notice}` : ''}
@@ -139,7 +139,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                   aria-label="规则名称"
                   className="w-44 rounded border border-line bg-surface px-2 py-1 text-xs font-medium text-ink focus:border-accent focus:outline-none"
                 />
-                <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] text-ink-muted">
+                <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[12px] text-ink-muted">
                   {rule.builtin ? '预置' : '自定义'}
                 </span>
               </label>
@@ -149,7 +149,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                 disabled={saving}
                 data-intent-rule-delete={rule.id}
                 aria-label={`删除规则 ${rule.name}`}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 删除
@@ -160,7 +160,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
               <div className="space-y-1">
                 <label
                   htmlFor={`intent-rule-keywords-${rule.id}`}
-                  className="text-[11px] font-medium text-ink-secondary"
+                  className="text-[12px] font-medium text-ink-secondary"
                 >
                   关键词（用「、」或逗号分隔，任一命中即触发）
                 </label>
@@ -180,7 +180,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
               <div className="space-y-1">
                 <label
                   htmlFor={`intent-rule-spec-${rule.id}`}
-                  className="text-[11px] font-medium text-ink-secondary"
+                  className="text-[12px] font-medium text-ink-secondary"
                 >
                   首选对象类型
                 </label>
@@ -205,7 +205,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
               <div className="space-y-1 sm:col-span-2">
                 <label
                   htmlFor={`intent-rule-scope-${rule.id}`}
-                  className="text-[11px] font-medium text-ink-secondary"
+                  className="text-[12px] font-medium text-ink-secondary"
                 >
                   生效作用域
                 </label>
@@ -229,7 +229,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
               <div className="space-y-1 sm:col-span-2">
                 <label
                   htmlFor={`intent-rule-instruction-${rule.id}`}
-                  className="text-[11px] font-medium text-ink-secondary"
+                  className="text-[12px] font-medium text-ink-secondary"
                 >
                   处理指令（命中后注入 AI 提示）
                 </label>

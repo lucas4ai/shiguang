@@ -47,7 +47,7 @@ const NOTE_STATUS_BADGE: Record<NoteStatus, string> = {
 function NoteStatusBadge({ status }: { status: NoteStatus }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[11px] leading-none ${
+      className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[12px] leading-none ${
         NOTE_STATUS_BADGE[status] ?? NOTE_STATUS_BADGE.draft
       }`}
       title={`整理状态：${NOTE_STATUS_LABELS[status] ?? NOTE_STATUS_LABELS.draft}`}
@@ -60,7 +60,7 @@ function NoteStatusBadge({ status }: { status: NoteStatus }) {
 function TagList({ tags }: { tags: string[] }) {
   if (tags.length === 0) return null;
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-ink-muted">
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-ink-muted">
       {tags.map((tag) => (
         <span key={tag} className="whitespace-nowrap text-ink-secondary">
           #{tag}
@@ -188,7 +188,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
           </div>
         )}
         <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
-          <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums text-ink-muted">
+          <div className="flex items-center justify-between gap-2 text-[12px] tabular-nums text-ink-muted">
             <span className="flex min-w-0 flex-wrap items-center gap-1.5">
               {meta.isPinned && <Pin className="w-3 h-3 shrink-0 text-accent" aria-label="已置顶" />}
               <NoteStatusBadge status={meta.status} />
@@ -211,12 +211,12 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
           )}
 
           {meta.aliases.length > 0 && (
-            <p className="truncate text-[11px] text-ink-muted">别名：{meta.aliases.join(' / ')}</p>
+            <p className="truncate text-[12px] text-ink-muted">别名：{meta.aliases.join(' / ')}</p>
           )}
 
           <div className="mt-auto space-y-1.5 pt-1">
             {meta.tags.length > 0 && <TagList tags={meta.tags} />}
-            <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums text-ink-muted">
+            <div className="flex items-center justify-between gap-2 text-[12px] tabular-nums text-ink-muted">
               <span>
                 {meta.wordCount} 字 · 约 {meta.readingMinutes} 分钟
               </span>
@@ -320,7 +320,7 @@ export function NotesView({ objects, blobsById, onSelect }: NotesViewProps) {
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
                 {getObjectTitle(obj)}
               </span>
-              <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">
+              <span className="shrink-0 text-[12px] tabular-nums text-ink-muted">
                 {formatShortTime(meta.updatedAt)}
               </span>
             </span>

@@ -37,7 +37,7 @@ export function TaskBoard({ objects, onSelect, onCreateInStatus }: TaskBoardProp
             <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
               <span className="inline-flex min-w-0 items-center gap-2">
                 <StatusBadge specUrn={SPEC_URNS.TASK} status={col.status} />
-                <span className="text-[11px] leading-4 tabular-nums text-ink-muted">
+                <span className="text-[12px] leading-4 tabular-nums text-ink-muted">
                   {items.length}
                 </span>
               </span>
@@ -55,7 +55,7 @@ export function TaskBoard({ objects, onSelect, onCreateInStatus }: TaskBoardProp
             </header>
             <div className="space-y-2 p-2">
               {items.length === 0 ? (
-                <p className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-[11px] text-ink-muted">
+                <p className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-[12px] text-ink-muted">
                   暂无任务
                 </p>
               ) : (

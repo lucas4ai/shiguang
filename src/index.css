@@ -5,12 +5,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* 光格字体：正文与标题走系统黑体栈（零外链、零网络请求）；
-   --font-time 是全产品唯一的字体个性，只给时刻 / 日期 / 倒计时刻字。 */
-  --font-display: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-  --font-time: Georgia, "Songti SC", "SimSun", serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* 字体系统（docs/design/typography.md）：拉丁优先 Inter / system-ui，中文按
+     系统黑体优先级回退；零外链、零网络请求（本地优先），不引 CDN 字体。 */
+  --font-display: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  /* 时刻 / 日期 / 金额统一走无衬线 + tabular-nums（不再是衬线宋体）。 */
+  --font-time: var(--font-sans);
+  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
 
   /* 光格圆角三档：格 2px / 控件 6px / 输入框 12px（status 点仍用 full）。
    裸 `rounded`（默认 0.25rem）也钉进三档，旧类名零改写即收敛。 */
@@ -156,9 +157,11 @@
     text-wrap: balance;
   }
 
-  /* 时刻 / 日期 / 倒计时：日晷刻字，全产品唯一的衬线个性。 */
-  .sg-time,
+  /* 数字对齐：tabular-nums 只锁等宽数字，不改字体家族（统一无衬线气质）。 */
   .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .sg-time {
     font-family: var(--font-time);
     font-variant-numeric: tabular-nums;
   }

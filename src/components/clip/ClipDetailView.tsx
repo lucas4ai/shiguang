@@ -222,7 +222,7 @@ export function ClipDetailView({
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[11px] leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[12px] leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
               title={`打开原文（新窗口）：${safeUrl}`}
               aria-label={`打开原文链接 ${safeUrl}`}
             >
@@ -280,7 +280,7 @@ export function ClipDetailView({
                 ? '已保存离线正文快照，原文变更/下线不影响回看'
                 : '仅存了链接，没有离线快照：可在下方「重新抓取」或手动编辑正文'
             }
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] leading-4 font-medium ${
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] leading-4 font-medium ${
               archived
                 ? 'border-status-success/40 bg-status-success/10 text-status-success'
                 : 'border-line bg-surface-muted text-ink-muted'
@@ -298,7 +298,7 @@ export function ClipDetailView({
               </>
             )}
           </span>
-          <span className="text-[11px] leading-4 text-ink-muted tabular-nums">
+          <span className="text-[12px] leading-4 text-ink-muted tabular-nums">
             创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
           </span>
         </div>
@@ -317,7 +317,7 @@ export function ClipDetailView({
           <div className="flex items-center gap-2">
             {captureHint && (
               <span
-                className={`max-w-[280px] truncate text-[11px] ${
+                className={`max-w-[280px] truncate text-[12px] ${
                   captureHint.startsWith('已重新抓取') ? 'text-status-success' : 'text-ink-muted'
                 }`}
                 title={captureHint}
@@ -375,7 +375,7 @@ export function ClipDetailView({
             <Bookmark className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             高亮摘录（{keyPoints.length}）
           </h3>
-          {hint && <span className="text-[11px] text-ink-muted">{hint}</span>}
+          {hint && <span className="text-[12px] text-ink-muted">{hint}</span>}
         </div>
         {keyPoints.length === 0 ? (
           <p className={`${RADIUS.card} ${BORDER.hairline} bg-surface px-3.5 py-3 text-xs text-ink-muted`}>

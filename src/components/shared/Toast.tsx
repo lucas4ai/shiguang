@@ -196,7 +196,7 @@ export function ToastCard({
                       className="flex items-start gap-2 text-[13px] leading-relaxed"
                     >
                       <div className="min-w-0 flex-1 break-words">
-                        <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[11px] text-ink-secondary">
+                        <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[12px] text-ink-secondary">
                           {line.specLabel}
                         </code>{' '}
                         <span className="text-ink">{line.text}</span>
@@ -208,7 +208,7 @@ export function ToastCard({
                             data-toast-view
                             data-toast-view-line={line.objectId}
                             onClick={() => onViewObject(toast.id, line.objectId!)}
-                            className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                            className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-0.5 text-[12px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
                           >
                             <Eye className="w-3 h-3" aria-hidden="true" />
                             查看
@@ -220,7 +220,7 @@ export function ToastCard({
                             data-toast-reject
                             data-toast-reject-line={line.objectId}
                             onClick={() => onReject(toast.id)}
-                            className="inline-flex items-center rounded-md border border-line-strong px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                            className="inline-flex items-center rounded-md border border-line-strong px-2 py-0.5 text-[12px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
                           >
                             拒绝
                           </button>
@@ -229,7 +229,7 @@ export function ToastCard({
                     </div>
                   ))}
                   {group.hiddenCount > 0 && (
-                    <p data-toast-lines-overflow className="text-[11px] text-ink-muted">
+                    <p data-toast-lines-overflow className="text-[12px] text-ink-muted">
                       等 {group.hiddenCount} 条
                     </p>
                   )}
@@ -246,7 +246,7 @@ export function ToastCard({
             role="status"
             aria-live="assertive"
             aria-atomic="true"
-            className={showDeadlineWarning ? 'text-[11px] font-medium text-ink-secondary' : 'sr-only'}
+            className={showDeadlineWarning ? 'text-[12px] font-medium text-ink-secondary' : 'sr-only'}
           >
             {showDeadlineWarning ? '5 秒后将自动接受，按 Esc 或「拒绝」可撤销' : ''}
           </span>
@@ -259,7 +259,7 @@ export function ToastCard({
                   type="button"
                   data-toast-view
                   onClick={() => onViewObject(toast.id, toast.objectId!)}
-                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[11px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[12px] font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
                 >
                   <Check className="w-3 h-3" aria-hidden="true" />
                   查看对象
@@ -270,7 +270,7 @@ export function ToastCard({
                   type="button"
                   data-toast-reject
                   onClick={() => onReject(toast.id)}
-                  className="inline-flex items-center rounded-md border border-line-strong px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                  className="inline-flex items-center rounded-md border border-line-strong px-2.5 py-1 text-[12px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
                 >
                   拒绝
                 </button>
@@ -281,7 +281,7 @@ export function ToastCard({
                   data-toast-feedback
                   aria-expanded={feedbackOpen}
                   onClick={() => setFeedbackOpen((prev) => !prev)}
-                  className="inline-flex items-center gap-1 rounded-md border border-line-strong px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                  className="inline-flex items-center gap-1 rounded-md border border-line-strong px-2.5 py-1 text-[12px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
                 >
                   <MessageSquarePlus className="w-3 h-3" aria-hidden="true" />
                   反馈
@@ -294,7 +294,7 @@ export function ToastCard({
                   role="timer"
                   aria-live="off"
                   aria-atomic="true"
-                  className="ml-auto text-[11px] text-ink-muted tabular-nums select-none"
+                  className="ml-auto text-[12px] text-ink-muted tabular-nums select-none"
                 >
                   {`剩余 ${secondsLeft}s 可拒绝`}
                 </span>

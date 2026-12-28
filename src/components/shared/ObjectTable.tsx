@@ -57,7 +57,7 @@ export function TagChips({
           key={tag}
           role="listitem"
           title={`#${tag}`}
-          className={`inline-flex max-w-[120px] items-center rounded-full border px-1.5 py-px text-[11px] leading-4 whitespace-nowrap ${tagChipClass(tag)}`}
+          className={`inline-flex max-w-[120px] items-center rounded-full border px-1.5 py-px text-[12px] leading-4 whitespace-nowrap ${tagChipClass(tag)}`}
         >
           <span className="truncate"># {tag}</span>
         </span>
@@ -65,7 +65,7 @@ export function TagChips({
       {overflow.length > 0 && (
         <span
           role="listitem"
-          className="text-[11px] tabular-nums text-ink-muted"
+          className="text-[12px] tabular-nums text-ink-muted"
           title={overflow.map((t) => `#${t}`).join('、')}
         >
           +{overflow.length}
@@ -80,7 +80,7 @@ export function CategoryChip({ children, title }: { children: React.ReactNode; t
   return (
     <span
       title={title}
-      className="inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px text-[11px] leading-4 text-ink-secondary whitespace-nowrap"
+      className="inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px text-[12px] leading-4 text-ink-secondary whitespace-nowrap"
     >
       <span className="truncate">{children}</span>
     </span>
@@ -105,7 +105,7 @@ export function PriorityCell({
   const conf = PRIORITY_DOT[priority] ?? null;
   if (!conf) return <span className="text-ink-muted/70">{labels[priority] ?? priority}</span>;
   return (
-    <span className={`inline-flex items-center gap-1 text-[11px] leading-4 ${conf.text}`}>
+    <span className={`inline-flex items-center gap-1 text-[12px] leading-4 ${conf.text}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${conf.dot}`} aria-hidden="true" />
       {labels[priority] ?? priority}
     </span>
@@ -116,7 +116,7 @@ export function PriorityCell({
 export function StatusCell({ specUrn, status }: { specUrn: string; status: string }) {
   const semantic = resolveStatus(specUrn, status);
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] leading-4 text-ink-secondary">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12px] leading-4 text-ink-secondary">
       <span
         className={`h-1.5 w-1.5 rounded-full ${STATUS_TONE_CLASS[semantic.tone] ?? STATUS_TONE_CLASS.neutral}`}
         aria-hidden="true"
@@ -151,6 +151,10 @@ export interface ObjectTableProps<T extends ShiguangObject = ShiguangObject> {
   name: string;
   /** 空态文案（筛选无结果时）。 */
   emptyText?: string;
+  /** 行展开态（层级视图）：为 true 时在父行下方插入展开内容行。 */
+  isExpanded?: (obj: T) => boolean;
+  /** 展开行内容（如子任务树）；渲染为跨所有列的 `<tr>` 紧随父行。 */
+  renderExpanded?: (obj: T) => React.ReactNode;
 }
 
 /**
@@ -168,6 +172,8 @@ export function ObjectTable<T extends ShiguangObject>({
   onRowOpen,
   name,
   emptyText = '没有匹配的记录',
+  isExpanded,
+  renderExpanded,
 }: ObjectTableProps<T>) {
   return (
     <div className={`hidden overflow-x-auto rounded-lg border border-line bg-surface md:block`} data-object-table={name}>
@@ -179,7 +185,7 @@ export function ObjectTable<T extends ShiguangObject>({
                 key={col.label}
                 scope="col"
                 title={col.ariaLabel}
-                className="whitespace-nowrap px-3 py-2 text-[11px] font-semibold text-ink-muted"
+                className="whitespace-nowrap px-3 py-2 text-[12px] font-semibold text-ink-muted"
               >
                 {col.label}
               </th>
@@ -194,26 +200,37 @@ export function ObjectTable<T extends ShiguangObject>({
               </td>
             </tr>
           ) : (
-            rows.map((obj) => (
-              <tr
-                key={rowKey(obj)}
-                data-object-row={rowKey(obj)}
-                tabIndex={0}
-                onClick={() => onRowOpen(obj)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget === e.target) {
-                    onRowOpen(obj);
-                  }
-                }}
-                className={`cursor-pointer align-top transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent/40`}
-              >
-                {columns.map((col) => (
-                  <td key={col.label} className="max-w-[280px] px-3 py-2 text-[13px] leading-5 text-ink-secondary">
-                    {col.render(obj)}
-                  </td>
-                ))}
-              </tr>
-            ))
+            rows.map((obj) => {
+              const expanded = isExpanded?.(obj) === true && typeof renderExpanded === 'function';
+              return (
+                <React.Fragment key={rowKey(obj)}>
+                  <tr
+                    data-object-row={rowKey(obj)}
+                    tabIndex={0}
+                    onClick={() => onRowOpen(obj)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget === e.target) {
+                        onRowOpen(obj);
+                      }
+                    }}
+                    className={`cursor-pointer align-top transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent/40`}
+                  >
+                    {columns.map((col) => (
+                      <td key={col.label} className="max-w-[280px] px-3 py-2 text-[13px] leading-5 text-ink-secondary">
+                        {col.render(obj)}
+                      </td>
+                    ))}
+                  </tr>
+                  {expanded && (
+                    <tr data-subtask-expanded-row={rowKey(obj)} className="bg-surface-muted/25">
+                      <td colSpan={columns.length} className="px-3 pb-2.5 pt-1">
+                        {renderExpanded(obj)}
+                      </td>
+                    </tr>
+                  )}
+                </React.Fragment>
+              );
+            })
           )}
         </tbody>
       </table>

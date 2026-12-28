@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /**
- * 手机断点（<768px）监听：与 ScopeComposer / TodoCalendar 的
+ * 手机断点（<768px）监听：与 ScopeComposer / 平台日历的
  * `matchMedia('(max-width: 767px)')` 口径一致，集中成 hook 供布局降级
  * （手机单工具条页头 / 过滤收敛进弹层）使用。
  *
