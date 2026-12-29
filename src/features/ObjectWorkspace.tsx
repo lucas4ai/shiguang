@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  Ban,
   ChevronDown,
   Database,
   ExternalLink,
@@ -33,6 +34,7 @@ import { NoteBodyPanel, type NoteBodyMode } from '../features/NoteBodyPanel';
 import { EventAttendeeSection } from './event/EventAttendeeSection';
 import { ContactEventsSection } from './contact/ContactEventsSection';
 import { buildSchemaFormModel, type SchemaField } from '../utils/schemaForm';
+import { nextTodoStatusFromCheckbox } from './todo/todoUtils';
 import { formatFullTime, formatLocalIsoString, getObjectTitle, getSpecLabel, NOTE_STATUS_LABELS } from '../utils/format';
 import { countNoteWords, estimateReadingMinutes } from '../utils/markdown';
 import { safeExternalUrl } from './clip/clipUtils';
@@ -693,6 +695,9 @@ export function ObjectWorkspace({
     if (obj.spec_urn === SPEC_URNS.TODO) {
       const status = String(pendingHeroValue('status') ?? 'open');
       const done = status === 'done';
+      // 取消是独立终态：与完成一样只提供「重新打开」，不再提示「完成」。
+      const cancelled = status === 'cancelled';
+      const closed = done || cancelled;
       const applyTodoStatus = (next: TodoStatus) => {
         setDrafts((prev) => ({ ...prev, status: next }));
         if (onSetTodoStatus) {
@@ -702,7 +707,7 @@ export function ObjectWorkspace({
         }
       };
       const toggleDone = () => {
-        const next: TodoStatus = done ? 'open' : 'done';
+        const next: TodoStatus = nextTodoStatusFromCheckbox(done ? 'done' : cancelled ? 'cancelled' : status);
         applyTodoStatus(next);
         // 任务侧联动：状态迁移时由核心 helper 统一写入/清理 started_at、completed_at、cancelled_at。
         if (!onSetTodoStatus) {
@@ -714,15 +719,19 @@ export function ObjectWorkspace({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              aria-label={done ? '重新打开待办' : '完成待办'}
+              aria-label={closed ? '重新打开待办' : '完成待办'}
+              title={cancelled ? '已取消 · 重新打开' : closed ? '重新打开' : '完成'}
               onClick={toggleDone}
               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
                 done
                   ? 'border-accent bg-accent text-white dark:text-slate-950'
-                  : 'border-line-strong bg-surface hover:border-accent'
+                  : cancelled
+                    ? 'border-line-strong bg-surface-muted text-ink-muted hover:border-accent'
+                    : 'border-line-strong bg-surface hover:border-accent'
               }`}
             >
               {done && <Check className="w-4 h-4 stroke-[2.5]" />}
+              {cancelled && <Ban className="w-3.5 h-3.5" aria-hidden="true" />}
             </button>
             <select
               aria-label="待办状态"

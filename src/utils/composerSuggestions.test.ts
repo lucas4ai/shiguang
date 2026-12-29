@@ -236,3 +236,34 @@ test('applyComposerSuggestion fills the empty input and keeps the caret after a 
   // 空模板不改变现有文本。
   assert.deepEqual(applyComposerSuggestion('abc', '   '), { text: 'abc', caret: 3 });
 });
+
+test('终态（取消 / 完成 / 失败）对象不再提示完成类主动作', () => {
+  const labelsFor = (specUrn: string, payload: Record<string, unknown>) =>
+    getComposerSuggestions(
+      { kind: 'object', specUrn, objectId: 'obj_1' },
+      specUrn,
+      makeObject(specUrn, payload)
+    ).map((s) => s.label);
+
+  // 待办：已取消与已完成一样只给「重新打开」，不给「标记完成」
+  for (const status of ['done', 'cancelled']) {
+    const labels = labelsFor(SPEC_URNS.TODO, { title: '周报', status });
+    assert.ok(!labels.includes('标记完成'), `todo ${status} 仍提示标记完成：${labels.join(',')}`);
+    assert.ok(labels.includes('重新打开'));
+  }
+  // 账单：已取消与已付一样不再给「标记已付」
+  for (const status of ['paid', 'cancelled']) {
+    const labels = labelsFor(SPEC_URNS.BILL, { title: '订阅', amount: 10, status });
+    assert.ok(!labels.includes('标记已付'), `bill ${status} 仍提示标记已付：${labels.join(',')}`);
+  }
+  // 日程：已取消与完成一样不再给「标记已完成」
+  for (const status of ['done', 'cancelled']) {
+    const labels = labelsFor(SPEC_URNS.EVENT, { title: '周会', status });
+    assert.ok(!labels.includes('标记已完成'), `event ${status} 仍提示标记已完成：${labels.join(',')}`);
+  }
+  // 任务：用户取消写 failed；completed / failed / cancelled 都不再给「标记完成」
+  for (const status of ['completed', 'failed', 'cancelled']) {
+    const labels = labelsFor(SPEC_URNS.TASK, { title: '备份', status });
+    assert.ok(!labels.includes('标记完成'), `task ${status} 仍提示标记完成：${labels.join(',')}`);
+  }
+});

@@ -29,6 +29,19 @@ export interface RectLike {
 /** 缩放容忍阈值（超过视为用户双指缩放，忽略键盘高度）。 */
 export const KEYBOARD_ZOOM_THRESHOLD = 1.05;
 
+/**
+ * 键盘态收起的「等待键盘出现」宽限期（ms）：可输入焦点落下后先用宽限期收起 chrome，
+ * 真正的键盘高度（inset > 0）通常在 100–400ms 内到达 visualViewport；宽限期结束仍
+ * 没有键盘（硬件键盘 / 程序化聚焦 / 焦点残留）就把 chrome 放回来。
+ */
+export const KEYBOARD_CHROME_GRACE_MS = 600;
+
+/**
+ * 键盘 inset 上限占视口高度的比例：防止旋转 / 视口瞬时错报导致 inset 大于 shell
+ * 高度、把 100dvh 外壳的 padding-bottom 撑到内容区高度为 0（整屏只剩 canvas 底色）。
+ */
+export const KEYBOARD_MAX_VIEWPORT_RATIO = 0.6;
+
 /** 平台判定（与 Orca `xI()` 同源：iPadOS 桌面 UA 用 MacIntel + touch 兜底）。 */
 export function detectMobilePlatform(input: {
   userAgent?: string;
@@ -72,6 +85,13 @@ export function computeKeyboardInset(input: {
   return Math.round(kb);
 }
 
+/** 把键盘 inset 夹到视口高度的合理上限（非有限 / 非正视口高度时原样返回）。 */
+export function clampKeyboardInset(inset: number, innerHeight: number): number {
+  const safe = Math.max(0, Math.round(Number.isFinite(inset) ? inset : 0));
+  if (!Number.isFinite(innerHeight) || innerHeight <= 0) return safe;
+  return Math.min(safe, Math.round(innerHeight * KEYBOARD_MAX_VIEWPORT_RATIO));
+}
+
 /**
  * Orca `Dk(t,e,n)` 语义：把目标元素带入容器可视带的最小滚动 delta。
  * - 元素已完整落在交集带内 → 0；
@@ -97,28 +117,83 @@ export function computeRevealDelta(
 /**
  * R17（Owner 追加 B）：键盘 / 输入聚焦时的移动端 chrome 收起判定。
  * - 仅手机视口（<768px）生效，桌面永不为 true；
- * - 可输入焦点聚焦（即使 visualViewport 尚未上报键盘高度）或键盘 inset > 0 时为 true；
+ * - 键盘 inset > 0（键盘真的在屏幕上）→ 收起；
+ * - 可输入焦点刚落下、visualViewport 还没上报键盘高度 → 在一个宽限期内收起
+ *   （`focusedForMs <= KEYBOARD_CHROME_GRACE_MS`），键盘一到就由 inset 接管；
+ * - 键盘出现过又收起（iOS 下滑收起键盘 / 滚动收起键盘但焦点仍留在 textarea）→
+ *   `keyboardSeen` 为 true，不再收起：否则焦点挂着就会把首页整屏收成只剩 composer，
+ *   暗色主题下就是整屏纯黑（r18 线上反馈的「整屏/大块黑屏」根因）。
  * - 用途：隐藏底部 Tab Bar、收起 composer 推荐 chips / 首页上方卡片，让 composer 紧贴键盘上沿。
  */
 export function shouldKeyboardChromeCollapse(input: {
   viewportWidth: number;
   editableFocused: boolean;
   keyboardInset: number;
+  /** 本次焦点会话里键盘是否真的出现过（inset > 0）。 */
+  keyboardSeen?: boolean;
+  /** 距本次可输入焦点落下的毫秒数；缺省视为仍在宽限期内。 */
+  focusedForMs?: number;
 }): boolean {
   if (input.viewportWidth >= 768) return false;
-  return input.editableFocused || input.keyboardInset > 0;
+  if (input.keyboardInset > 0) return true;
+  if (!input.editableFocused) return false;
+  // 键盘已经出现过又收回（焦点残留）：立即放回 chrome，绝不永久收起。
+  if (input.keyboardSeen) return false;
+  // 焦点刚落下但键盘迟迟不来（硬件键盘 / 非文本控件 / 程序化聚焦）：宽限期后放回。
+  if (typeof input.focusedForMs === 'number' && input.focusedForMs >= KEYBOARD_CHROME_GRACE_MS) {
+    return false;
+  }
+  return true;
 }
 
-/** 是否是可输入焦点（input / textarea / select / contenteditable）。 */
+/**
+ * 会拉起软键盘的 `<input type>` 白名单（缺省 / 空 type 视作 text）。
+ * checkbox / radio / button / file / range / color / date 等控件在 iOS Safari 上
+ * 被点按后同样会保持焦点但不弹键盘 —— 不能算作「可输入焦点」。
+ */
+const TEXT_ENTRY_INPUT_TYPES = new Set([
+  '',
+  'text',
+  'search',
+  'email',
+  'url',
+  'tel',
+  'password',
+  'number',
+]);
+
+export function isTextEntryInputType(type: string | null | undefined): boolean {
+  const normalized = (type ?? '').trim().toLowerCase();
+  return TEXT_ENTRY_INPUT_TYPES.has(normalized);
+}
+
+/** 纯函数版「可输入焦点」判定（便于单测；DOM 包装见 isEditableFocusTarget）。 */
+export function isEditableDescriptor(input: {
+  tagName: string;
+  inputType?: string | null;
+  isContentEditable?: boolean;
+  contenteditableAttr?: string | null;
+}): boolean {
+  const tag = input.tagName.toUpperCase();
+  if (tag === 'INPUT') return isTextEntryInputType(input.inputType);
+  if (tag === 'TEXTAREA') return true;
+  if (tag === 'SELECT') return false;
+  if (input.isContentEditable) return true;
+  const attr = input.contenteditableAttr;
+  return attr === '' || attr === 'true';
+}
+
+/** 是否是可输入焦点（会拉起软键盘的 input 类型 / textarea / contenteditable）。 */
 export function isEditableFocusTarget(target: Element | null): boolean {
   if (!target || typeof HTMLElement === 'undefined' || !(target instanceof HTMLElement)) {
     return false;
   }
-  const tag = target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  if (target.isContentEditable) return true;
-  const attr = target.getAttribute('contenteditable');
-  return attr === '' || attr === 'true';
+  return isEditableDescriptor({
+    tagName: target.tagName,
+    inputType: target.tagName === 'INPUT' ? target.getAttribute('type') : null,
+    isContentEditable: target.isContentEditable,
+    contenteditableAttr: target.getAttribute('contenteditable'),
+  });
 }
 
 function isScrollableY(el: HTMLElement): boolean {
@@ -225,15 +300,43 @@ export function useMobileKeyboard(): void {
     let editableFocused = false;
     let observer: ResizeObserver | null = null;
     let lastInset = -1;
+    /** 本次可输入焦点会话中键盘是否真的出现过（inset > 0）。 */
+    let keyboardSeen = false;
+    /** 本次可输入焦点落下的时间戳（0 = 无）。 */
+    let focusedAt = 0;
+    /** 宽限期结束后的补算定时器（键盘一直不来时把 chrome 放回来）。 */
+    let graceTimer: number | null = null;
+
+    const clearGraceTimer = () => {
+      if (graceTimer !== null) {
+        window.clearTimeout(graceTimer);
+        graceTimer = null;
+      }
+    };
 
     const syncChrome = (inset: number) => {
+      if (inset > 0) keyboardSeen = true;
       const collapsed = shouldKeyboardChromeCollapse({
         viewportWidth: window.innerWidth,
         editableFocused,
         keyboardInset: inset,
+        keyboardSeen,
+        focusedForMs: focusedAt ? Date.now() - focusedAt : undefined,
       });
       if (collapsed) rootEl.setAttribute('data-keyboard-open', 'true');
       else rootEl.removeAttribute('data-keyboard-open');
+      // 还在「等键盘出现」的宽限期里：到点重算一次，避免键盘始终不出现时永久收起。
+      if (collapsed && inset <= 0 && editableFocused && !keyboardSeen) {
+        clearGraceTimer();
+        const elapsed = focusedAt ? Date.now() - focusedAt : 0;
+        const wait = Math.max(0, KEYBOARD_CHROME_GRACE_MS - elapsed) + 30;
+        graceTimer = window.setTimeout(() => {
+          graceTimer = null;
+          applyInset();
+        }, wait);
+      } else {
+        clearGraceTimer();
+      }
     };
 
     const getMetrics = (): VisualViewportMetrics | null =>
@@ -241,11 +344,14 @@ export function useMobileKeyboard(): void {
 
     const applyInset = (): number => {
       const rawKb = rawKeyboardHeight(window.innerHeight, getMetrics());
-      const inset = computeKeyboardInset({
-        rawKeyboardHeight: rawKb,
-        platform,
-        safeAreaBottom: platform === 'ios' ? readSafeAreaBottom(safeAreaProbe) : 0,
-      });
+      const inset = clampKeyboardInset(
+        computeKeyboardInset({
+          rawKeyboardHeight: rawKb,
+          platform,
+          safeAreaBottom: platform === 'ios' ? readSafeAreaBottom(safeAreaProbe) : 0,
+        }),
+        window.innerHeight
+      );
       if (inset !== lastInset) {
         lastInset = inset;
         rootEl.style.setProperty('--keyboard-inset', `${inset}px`);
@@ -293,7 +399,11 @@ export function useMobileKeyboard(): void {
       if (!(target instanceof HTMLElement)) return;
       if (target === document.body || target === document.documentElement) return;
       activeTarget = target;
-      if (isEditableFocusTarget(target)) editableFocused = true;
+      if (isEditableFocusTarget(target)) {
+        editableFocused = true;
+        keyboardSeen = lastInset > 0;
+        focusedAt = Date.now();
+      }
       syncChrome(lastInset);
       observeRevealChain(target);
       schedule(true);
@@ -303,6 +413,9 @@ export function useMobileKeyboard(): void {
       const next = event.relatedTarget;
       if (!(next instanceof HTMLElement) || !isEditableFocusTarget(next)) {
         editableFocused = false;
+        keyboardSeen = false;
+        focusedAt = 0;
+        clearGraceTimer();
         syncChrome(lastInset);
       }
       activeTarget = null;
@@ -329,6 +442,7 @@ export function useMobileKeyboard(): void {
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      clearGraceTimer();
       disconnectObserver();
       vv?.removeEventListener('resize', onViewportChange);
       vv?.removeEventListener('scroll', onViewportChange);

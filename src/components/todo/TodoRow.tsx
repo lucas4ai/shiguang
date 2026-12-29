@@ -8,7 +8,7 @@ import type { ShiguangObject, TodoStatus } from '@shiguang/core';
 import { MetaChip, TagRow } from '../shared';
 import { formatDueMeta, formatShortTime, PRIORITY_LABELS } from '../../utils/format';
 import { TYPE_SCALE } from '../../utils/typography';
-import { subtaskSummaryOf, todoPriorityOf, todoStatusOf } from '../../features/todo/todoUtils';
+import { isTodoClosed, nextTodoStatusFromCheckbox, subtaskSummaryOf, todoPriorityOf, todoStatusOf } from '../../features/todo/todoUtils';
 
 export interface TodoRowProps {
   obj: ShiguangObject;
@@ -30,7 +30,7 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
   const status = todoStatusOf(obj);
   const isDone = status === 'done';
   const isCancelled = status === 'cancelled';
-  const isClosed = isDone || isCancelled;
+  const isClosed = isTodoClosed(status);
   const title = typeof p.title === 'string' && p.title.trim() ? p.title.trim() : String(p.name ?? '未命名待办');
   const priority = todoPriorityOf(obj);
   const priorityLabel = PRIORITY_LABELS[priority] ?? priority;
@@ -50,8 +50,9 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
     icon: React.ComponentType<{ className?: string }>;
   }> = [];
   if (status === 'open') quickActions.push({ key: 'start', label: '开始', next: 'in_progress', icon: Play });
-  if (status !== 'done') quickActions.push({ key: 'done', label: '完成', next: 'done', icon: Check });
-  if (status === 'done' || status === 'cancelled') {
+  // 完成只对活跃待办提供；已取消 / 已完成是终态，只给「重新打开」。
+  if (!isClosed) quickActions.push({ key: 'done', label: '完成', next: 'done', icon: Check });
+  if (isClosed) {
     quickActions.push({ key: 'reopen', label: '重新打开', next: 'open', icon: RotateCcw });
   }
   if (status !== 'cancelled') quickActions.push({ key: 'cancel', label: '取消', next: 'cancelled', icon: Ban });
@@ -71,7 +72,7 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
         title={isClosed ? '重新打开' : `完成（优先级：${priorityLabel}）`}
         onClick={(e) => {
           e.stopPropagation();
-          onSetTodoStatus(obj, isClosed ? 'open' : 'done');
+          onSetTodoStatus(obj, nextTodoStatusFromCheckbox(status));
         }}
         className={`sg-todo-check flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
           isDone
@@ -148,7 +149,7 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
                 : undefined
             }
           >
-            {dueMeta.text}
+            {isClosed && dueRaw ? formatShortTime(dueRaw) : dueMeta.text}
           </MetaChip>
         )}
 

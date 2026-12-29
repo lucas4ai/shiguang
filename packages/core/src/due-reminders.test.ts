@@ -167,8 +167,8 @@ test('soft-deleted and purged objects never ring', () => {
   assert.deepEqual(collect([deleted, purged]), []);
 });
 
-test('terminal statuses are skipped (done / completed / cancelled / paid / archived)', () => {
-  const statuses = ['done', 'completed', 'cancelled', 'paid', 'archived'];
+test('terminal statuses are skipped (done / completed / failed / cancelled / paid / archived)', () => {
+  const statuses = ['done', 'completed', 'failed', 'cancelled', 'paid', 'archived'];
   const objects = statuses.map((status, index) =>
     makeObj(
       SPEC_URNS.TODO,

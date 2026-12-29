@@ -2,6 +2,22 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — 修复笔记 Mermaid 流程图线上渲染失败（2026-12-29）
+
+### Fixed
+
+- **```mermaid 流程图生产构建渲染失败（`渲染失败：A is not a function`）**：根因不是 iOS Safari，而是 `vite.config.ts` 的全局 `codeSplitting.maxSize = 320KB` 把 mermaid.core 内部互相循环 import 的模块切成了多个彼此 import 的 chunk，模块顶层 `getConfig()` 在依赖 chunk 求值前被调用 → 生产构建下必崩（Chrome / Safari 一样；dev 预打包成单文件所以不复现）。新增 `vendor-mermaid` 分组（`maxSize: Infinity`、不递归吞依赖），mermaid 整包一个按需异步 chunk。
+- **mermaid 10.9.3 → 11.17.2（exact 锁定）**：API 兼容（`initialize` / 异步 `render`）；同时把传递依赖 dompurify 从 3.1.6 带到 3.5.2，关闭 `pnpm audit` 之前那条 high（GHSA-hrxw-jjj6-2g2j）。
+- **`MermaidBlock` 并发/主题健壮性**：`import('mermaid')` 只做一次（失败不缓存）、`initialize` 按主题只做一次、所有 `render` 进同一条串行队列、每次唯一渲染 id（同屏多张图不再互踩全局状态）；跟随 App 浅色/暗色主题切换换配色；手机 390px 保持自然尺寸 + 卡片内横向滚动（不再压到 ~6px 字高），≥640px 仍自适应收进卡片；语法错误仍降级为「错误文案 + 源码 + 查看/收起源码」，不阻断笔记编辑与滚动。
+- 新增 `src/utils/mermaidDiagram.ts` + `src/utils/mermaidDiagram.test.ts`（主题变量 / 串行队列 / 唯一 id / 错误文案 / 拆包配置回归守卫）。
+
+## [Unreleased] — 修复 iPhone Safari「整屏 / 大块黑屏」（2026-12-29）
+
+### Fixed
+
+- **移动端键盘态挂死（暗色主题整屏黑）**：`useMobileKeyboard` 旧判定 `editableFocused || keyboardInset > 0` 在 iOS Safari 收键盘但焦点仍留在 textarea（下滑 / 滚动收起键盘）时不清 `html[data-keyboard-open='true']`，Tab Bar / 首页卡片 / 标题被隐藏只剩 composer，暗色 canvas `#000000` 即整屏纯黑。改为：`inset > 0` 才持续收起；焦点刚落下只在宽限期（`KEYBOARD_CHROME_GRACE_MS`）内收起；键盘出现过又收起（`keyboardSeen`）立刻放回 chrome；可输入焦点只认会弹软键盘的控件（textarea / text-search-email-url-tel-password-number / contenteditable，排除 select / checkbox / radio / date）；`--keyboard-inset` 夹到视口 60% 防旋转瞬时错报压成 0 高内容区。
+- **顶层渲染异常兜底**：`src/main.tsx` 挂 `AppErrorBoundary`（此前无 ErrorBoundary，任一组件渲染 throw 就卸载整棵树、暗色主题下整屏纯黑）；fallback 自带 canvas/ink 语义色 + 重新加载入口。
+
 ## [Unreleased] — AI 功能层：自我联系人（「我」）+ 日程参与者 AI 解析 + 过期信息策略设计（2026-12-29）
 
 ### Added

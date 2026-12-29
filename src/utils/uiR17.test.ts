@@ -79,9 +79,22 @@ test('B: 键盘 / 输入聚焦 — 手机隐藏 Tab Bar、composer 贴键盘上�
   assert.equal(shouldKeyboardChromeCollapse({ viewportWidth: 390, editableFocused: false, keyboardInset: 0 }), false);
   assert.equal(shouldKeyboardChromeCollapse({ viewportWidth: 390, editableFocused: true, keyboardInset: 0 }), true);
   assert.equal(shouldKeyboardChromeCollapse({ viewportWidth: 390, editableFocused: false, keyboardInset: 300 }), true);
+  // 回归（r18 整屏黑）：键盘出现过又收起后即使焦点残留也必须放回 chrome
+  assert.equal(
+    shouldKeyboardChromeCollapse({
+      viewportWidth: 390,
+      editableFocused: true,
+      keyboardInset: 0,
+      keyboardSeen: true,
+      focusedForMs: 10,
+    }),
+    false
+  );
   assert.match(keyboard, /rootEl\.setAttribute\('data-keyboard-open', 'true'\)/);
   assert.match(keyboard, /syncChrome\(/);
-  assert.match(keyboard, /isEditableFocusTarget\(target\)\) editableFocused = true/);
+  assert.match(keyboard, /isEditableFocusTarget\(target\)\) \{\s*editableFocused = true/);
+  assert.match(keyboard, /keyboardSeen/);
+  assert.match(keyboard, /clampKeyboardInset\(/);
   assert.match(keyboard, /rootEl\.removeAttribute\('data-keyboard-open'\)/);
   // CSS：隐藏 Tab Bar / chips / 首页卡片 / 标题；composer 贴键盘上沿；无过渡跳动
   const kbCss = css.slice(css.indexOf("html[data-keyboard-open='true'] [data-mobile-tabbar]"));

@@ -12,9 +12,12 @@ import {
   buildTodoCreatePayload,
   buildTodoGroups,
   fuzzyMatchTodoTitle,
+  isTodoClosed,
   matchesTodoFilter,
+  nextTodoStatusFromCheckbox,
   resolveTodoStatusWord,
   sortTodos,
+  todoGroupOf,
   type TodoSortKey,
 } from './todoUtils';
 import type { ShiguangObject } from '@shiguang/core';
@@ -217,4 +220,36 @@ test('buildMonthGrid returns a Monday-first 42-cell grid covering the month', ()
   assert.equal(dayKeyOf(cells[3]), '2025-05-01'); // Thursday slot
   const mayDays = cells.filter((c) => c.getMonth() === 4);
   assert.equal(mayDays.length, 31);
+});
+
+test('todoGroupOf / buildTodoGroups: cancelled is its own terminal bucket, never overdue/today', () => {
+  assert.equal(todoGroupOf(makeTodo('c1', { status: 'cancelled', due_at: localIso(2025, 5, 10) }), NOW), 'cancelled');
+  assert.equal(todoGroupOf(makeTodo('c2', { status: 'cancelled', due_at: localIso(2025, 5, 14, 18) }), NOW), 'cancelled');
+  assert.equal(todoGroupOf(makeTodo('d1', { status: 'done', due_at: localIso(2025, 5, 10) }), NOW), 'done');
+
+  const list = [
+    makeTodo('overdue', { status: 'open', due_at: localIso(2025, 5, 10, 9) }),
+    makeTodo('cancelled-overdue', { status: 'cancelled', due_at: localIso(2025, 5, 10, 9) }),
+    makeTodo('done', { status: 'done' }),
+  ];
+  const groups = buildTodoGroups(list, NOW);
+  assert.deepEqual(
+    groups.map((g) => [g.key, g.items.map((o) => o.object_id)]),
+    [
+      ['overdue', ['overdue']],
+      ['done', ['done']],
+      ['cancelled', ['cancelled-overdue']],
+    ]
+  );
+});
+
+test('isTodoClosed / nextTodoStatusFromCheckbox: cancelled only reopens, never marks done', () => {
+  assert.equal(isTodoClosed('open'), false);
+  assert.equal(isTodoClosed('in_progress'), false);
+  assert.equal(isTodoClosed('done'), true);
+  assert.equal(isTodoClosed('cancelled'), true);
+  assert.equal(nextTodoStatusFromCheckbox('open'), 'done');
+  assert.equal(nextTodoStatusFromCheckbox('in_progress'), 'done');
+  assert.equal(nextTodoStatusFromCheckbox('done'), 'open');
+  assert.equal(nextTodoStatusFromCheckbox('cancelled'), 'open');
 });

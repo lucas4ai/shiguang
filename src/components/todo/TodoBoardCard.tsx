@@ -10,9 +10,11 @@ import { SubtaskList } from './SubtaskList';
 import {
   PRIORITY_LABELS_LOCAL,
   countNestedSubtasks,
+  isTodoClosed,
+  nextTodoStatusFromCheckbox,
   readNestedSubtasks,
 } from '../../features/todo/todoUtils';
-import { formatDueMeta, getObjectTitle } from '../../utils/format';
+import { formatDueMeta, formatShortTime, getObjectTitle } from '../../utils/format';
 
 const PRIORITY_TEXT: Record<string, string> = {
   urgent: 'text-status-danger',
@@ -56,7 +58,7 @@ export function TodoBoardCard({
   const status = normalizeTodoStatus(obj.payload?.status);
   const isDone = status === 'done';
   const isCancelled = status === 'cancelled';
-  const isClosed = isDone || isCancelled;
+  const isClosed = isTodoClosed(status);
   const title = getObjectTitle(obj);
   const priorityKey = typeof obj.payload?.priority === 'string' && obj.payload.priority ? obj.payload.priority : 'normal';
   const priorityLabel = PRIORITY_LABELS_LOCAL[priorityKey] ?? priorityKey;
@@ -86,7 +88,7 @@ export function TodoBoardCard({
           <ObjectCheckbox
             checked={isDone}
             ariaLabel={isClosed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
-            onChange={() => void onSetTodoStatus(obj, isClosed ? 'open' : 'done')}
+            onChange={() => void onSetTodoStatus(obj, nextTodoStatusFromCheckbox(status))}
             className={isCancelled ? 'opacity-60' : ''}
           />
         </span>
@@ -104,9 +106,15 @@ export function TodoBoardCard({
                     ? 'font-medium text-accent'
                     : 'text-ink-muted'
             }`}
-            title={dueOverdue && dueMeta ? `逾期：${dueMeta.text}` : `截止：${dueMeta?.text ?? dueRaw}`}
+            title={
+              isClosed
+                ? `截止：${formatShortTime(dueRaw)}`
+                : dueOverdue && dueMeta
+                  ? `逾期：${dueMeta.text}`
+                  : `截止：${dueMeta?.text ?? dueRaw}`
+            }
           >
-            {dueMeta?.text ?? dueRaw.slice(5, 10)}
+            {isClosed ? formatShortTime(dueRaw) : dueMeta?.text ?? dueRaw.slice(5, 10)}
           </span>
         )}
       </div>
