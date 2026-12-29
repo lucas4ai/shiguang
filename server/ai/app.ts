@@ -13,6 +13,7 @@ import { isAllowedProxyUrl } from './net';
 import { runPreferenceDistill } from './preferences';
 import { decodeDataUrl, runOcrEngine, type OcrFailureReason } from './ocr';
 import { attachSemanticIndex } from './semantic-index';
+import { runExternalServicesHealth } from './services';
 import { parseAudioMultipart } from './transcription/multipart';
 import { streamTranscribeViaOpenAICompatible } from './transcription/openai-compatible';
 import { AIProviderError } from './types';
@@ -301,6 +302,23 @@ export function createApp(options: CreateAppOptions = {}): Express {
   /** Provider descriptors for the settings UI (no secrets). */
   app.get('/api/ai/providers', (_req: Request, res: Response) => {
     res.json(describeAIEngines());
+  });
+
+  // 外部服务健康检查（需求 10）：逐项轻量探测，5s 超时 + 并发 3 + 服务端 5 分钟缓存；
+  // `?refresh=1` 强制重探，`?only=<id>` 只探单项（设置页行内「检测」按钮）。
+  app.get('/api/ai/services/health', async (req: Request, res: Response) => {
+    try {
+      const refresh = req.query.refresh === '1' || req.query.refresh === 'true';
+      const only =
+        typeof req.query.only === 'string' && req.query.only.trim()
+          ? req.query.only.trim()
+          : undefined;
+      const health = await runExternalServicesHealth({ refresh, only });
+      res.json(health);
+    } catch (err) {
+      logError(req, '/api/ai/services/health', err);
+      sendApiError(res, 500, '外部服务检测失败。', 'internal_error');
+    }
   });
 
   app.post(

@@ -39,6 +39,7 @@ import { PreferenceLearningPanel } from './settings/PreferenceLearningPanel';
 import { DailySweepPanel } from './settings/DailySweepPanel';
 import { OcrPanel } from './ocr/OcrPanel';
 import { SemanticIndexPanel } from './settings/SemanticIndexPanel';
+import { ExternalServicesPanel } from './settings/ExternalServicesPanel';
 import type { IntentRule } from '../utils/intentRules';
 import type { DailySweepSummary } from '../utils/dailySweep';
 import type { RepoHealth } from '../adapters/repository';
@@ -647,6 +648,8 @@ export function SettingsView({
         <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
           <h3 className="text-title font-semibold tracking-wide text-ink">外部服务</h3>
         </div>
+
+        <ExternalServicesPanel />
 
         <OcrPanel
           deviceId={syncSettings.device_id}
