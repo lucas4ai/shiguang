@@ -121,7 +121,7 @@ test('R12: 行选择 opt-in（全选 / 半选 / 单行）复用 ObjectCheckbox�
   assert.match(checkbox, /inline-flex h-5 w-5 shrink-0/, '热区仍 20/16px');
   assert.ok(!/<input/.test(checkbox), '不使用原生 checkbox');
   // 笔记表格接入 opt-in 选择 + 清除选择
-  assert.match(notesView, /selectable\n/, 'NotesView 表格启用 selectable');
+  assert.match(notesView, /\bselectable\b/, 'NotesView 表格启用 selectable');
   assert.match(notesView, /data-table-selection-bar/, '选择条钩子');
   assert.match(notesView, /清除选择/);
   assert.match(notesView, /onSelectionChange=\{setSelectedNotes\}/);
