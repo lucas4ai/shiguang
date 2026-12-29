@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Boxes, CalendarDays, CheckSquare, Cpu, FileText, History, Image as ImageIcon, Inbox, Layers, Loader2, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, Wallet, X } from 'lucide-react';
+import { Bookmark, Boxes, CalendarDays, CheckSquare, ChevronRight, Cpu, FileText, History, Image as ImageIcon, Inbox, Keyboard, Layers, Loader2, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, Wallet, X } from 'lucide-react';
 import {
   SPEC_URNS,
   answerTextOf,
@@ -106,7 +106,6 @@ import { validateCustomSpecRow } from '@shiguang/core';
 import { applySpecCreationDefaults } from './utils/objectDefaults';
 import { ProgressiveSidebar, type SidebarNavItem } from './components/ProgressiveSidebar';
 import { MobileTabBar } from './components/MobileTabBar';
-import { MobileMorePage } from './components/MobileMorePage';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
 import { HomeDigestPanel } from './features/home/HomeDigestPanel';
@@ -460,7 +459,6 @@ export default function App() {
     setVisitedViews((prev) => (prev.includes(next) ? prev : [...prev, next]));
     setView(next);
   }, []);
-  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   // 移动端键盘适配（ADR-020）：照 Orca mobile-web 的 visualViewport 键盘高度 +
   // app shell 底部 inset + 滚动容器 reveal，不改 root 高度 / 不 translate / 不 scrollTo。
@@ -5931,8 +5929,107 @@ export default function App() {
       );
     }
     if (paneView === 'objects') {
+      const objectTypeChildren = navItems.find((item) => item.id === 'objects')?.children ?? [];
+      const mobileRowClass =
+        'flex min-h-11 w-full items-center gap-3 px-3 py-1.5 text-left text-title transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40';
       return (
-        <div className="space-y-3 sm:space-y-5">
+        <>
+          {/* R15 移动端「对象」Tab：对象类型总览页（对象类型 + 待确认收件箱 + 历史 / 回收站 / 设置 / 快捷键）。
+              桌面端仍为原对象浏览器（hidden md:block 保持原样）。 */}
+          <div data-mobile-objects-overview className="min-w-0 space-y-3 md:hidden">
+            <header className="flex items-center justify-between gap-2 pt-0.5">
+              <h1 data-mobile-page-title className="sg-large-title truncate">对象</h1>
+              <button
+                type="button"
+                aria-label="新建对象"
+                onClick={() => setObjectForm({})}
+                className="inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-accent text-white shadow-[var(--sg-shadow-card)] transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </header>
+
+            <section aria-label="对象类型">
+              <h2 className="px-1 pb-1 text-meta leading-4 font-semibold text-ink-muted">对象类型</h2>
+              <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
+                {objectTypeChildren.map((child) => {
+                  const Icon = child.icon;
+                  const count =
+                    specCounts[objectMenu.objectViewSpec[child.id] ?? ''] ?? 0;
+                  return (
+                    <button
+                      key={child.id}
+                      type="button"
+                      data-mobile-object-type={child.id}
+                      onClick={() => navigateView(child.id as NavView)}
+                      className={mobileRowClass}
+                    >
+                      <Icon className="h-[18px] w-[18px] shrink-0 text-accent" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{child.label}</span>
+                      {count > 0 && (
+                        <span className="text-meta leading-4 tabular-nums text-ink-muted">{count}</span>
+                      )}
+                      <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted/60" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section aria-label="收件箱">
+              <h2 className="px-1 pb-1 text-meta leading-4 font-semibold text-ink-muted">收件箱</h2>
+              <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
+                <button
+                  type="button"
+                  data-mobile-objects-tool="pending"
+                  onClick={() => navigateView('pending')}
+                  className={mobileRowClass}
+                >
+                  <Inbox className="h-[18px] w-[18px] shrink-0 text-accent" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">待确认</span>
+                  {pendingReviews.length > 0 && (
+                    <span className="text-meta leading-4 tabular-nums text-ink-muted">
+                      {pendingReviews.length}
+                    </span>
+                  )}
+                  <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted/60" aria-hidden="true" />
+                </button>
+              </div>
+            </section>
+
+            <section aria-label="工具">
+              <h2 className="px-1 pb-1 text-meta leading-4 font-semibold text-ink-muted">工具</h2>
+              <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
+                {[
+                  { id: 'history', label: '历史', icon: History, count: undefined as number | undefined, onClick: () => navigateView('history') },
+                  { id: 'trash', label: '回收站', icon: Trash2, count: deletedObjects.length, onClick: () => navigateView('trash') },
+                  { id: 'settings', label: '设置', icon: Settings, count: undefined as number | undefined, onClick: () => navigateView('settings') },
+                  { id: 'shortcuts', label: '快捷键', icon: Keyboard, count: undefined as number | undefined, onClick: () => setShortcutHelpOpen(true) },
+                ].map((row) => {
+                  const Icon = row.icon;
+                  return (
+                    <button
+                      key={row.id}
+                      type="button"
+                      data-mobile-objects-tool={row.id}
+                      onClick={row.onClick}
+                      className={mobileRowClass}
+                    >
+                      <Icon className="h-[18px] w-[18px] shrink-0 text-ink-muted" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                      {typeof row.count === 'number' && row.count > 0 && (
+                        <span className="text-meta leading-4 tabular-nums text-ink-muted">{row.count}</span>
+                      )}
+                      <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted/60" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+
+          {/* 桌面端对象浏览器（原样保留，手机隐藏）。 */}
+          <div data-desktop-objects-browser className="hidden space-y-3 sm:space-y-5 md:block">
           <div className="flex flex-wrap items-center justify-between gap-2 sm:items-end sm:gap-3">
             {/* R7：对象名归侧边栏，页面内只留一行图标 + 计数（统一 objectCountText）。 */}
             <header data-page-header data-chrome aria-label="全部对象" className="flex min-w-0 flex-1 items-center gap-2">
@@ -6004,7 +6101,8 @@ export default function App() {
               ))}
             </div>
           )}
-        </div>
+          </div>
+        </>
       );
     }
     const typeSpec = objectMenu.objectViewSpec[paneView];
@@ -6494,26 +6592,8 @@ export default function App() {
           items={navItems}
           activeId={view}
           onSelect={handleNavSelect}
-          onMore={() => setMobileMoreOpen(true)}
-          moreOpen={mobileMoreOpen}
         />
       </div>
-
-      {mobileMoreOpen && (
-        <MobileMorePage
-          items={navItems}
-          activeId={view}
-          onSelect={(next) => {
-            setMobileMoreOpen(false);
-            handleNavSelect(next);
-          }}
-          onClose={() => setMobileMoreOpen(false)}
-          onOpenShortcuts={() => {
-            setMobileMoreOpen(false);
-            setShortcutHelpOpen(true);
-          }}
-        />
-      )}
 
       {/* Floating metadata drawer: overlays from the right without squeezing content.
           P0-11：真焦点陷阱（打开聚焦首元素 / Tab 循环 / Esc 关闭 / 关闭归还焦点 / 背景 inert）。 */}

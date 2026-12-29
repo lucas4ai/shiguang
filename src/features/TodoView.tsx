@@ -399,7 +399,7 @@ export function TodoView({
         data-object-row={obj.object_id}
         className={`bg-surface ${collapsing.has(obj.object_id) ? 'sg-row-collapse' : ''}`}
       >
-        <div className="flex min-h-14 items-center gap-1.5 px-3 py-2">
+        <div className="flex min-h-12 items-center gap-1.5 px-3 py-1.5">
           {nested.length > 0 ? (
             <button
               type="button"
@@ -407,7 +407,7 @@ export function TodoView({
               aria-expanded={isExpanded}
               aria-label={`${isExpanded ? '折叠' : '展开'}子任务「${title}」`}
               onClick={() => toggleSubtaskExpand(obj)}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               <ChevronRight
                 className={`h-4 w-4 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
@@ -441,7 +441,7 @@ export function TodoView({
               />
             </span>
             {tags.length > 0 && (
-              <span className="mt-1 flex flex-wrap items-center gap-1">
+              <span className="mt-0.5 flex flex-wrap items-center gap-1">
                 <TagChips tags={tags} max={2} />
               </span>
             )}
@@ -473,10 +473,10 @@ export function TodoView({
 
   /** 手机端分组卡片列表（<md）：逾期 / 今天 / 明天 / 未来 分组标题 + inset grouped 圆角卡片。 */
   const mobileTodoCards = grouped ? (
-    <div className="space-y-3 md:hidden" data-todo-table-cards>
+    <div className="space-y-2 md:hidden" data-todo-table-cards>
       {buildTodoGroups(searched, new Date()).map((group) => (
         <section key={group.key} aria-label={group.label} data-todo-mobile-group={group.key}>
-          <h2 className="px-1 pb-1.5 text-meta leading-5 font-semibold text-ink-muted">
+          <h2 className="px-1 pb-1 text-meta leading-4 font-semibold text-ink-muted">
             {group.label}
             <span className="ml-1.5 font-normal tabular-nums">{group.items.length}</span>
           </h2>

@@ -239,26 +239,28 @@ composer 上方的快捷推荐（suggestion chips）按「参考主流 AI 对话
 回归：`src/utils/typography.test.ts` 追加 3 条（输入框 / 内容 / 历史 / 设置 / 元数据 零裸字号、Markdown 源码编辑 reading 档、新建对象弹窗输入框同档）。
 
 
-## R14 移动端 iOS 字号收口（2026-12-29）
+## R14/R15 移动端 iOS 字号收口（2026-12-29）
 
-> 只在 `<768px` 断点覆盖语义字号 token（`src/index.css` 末尾 R14 区段），**桌面端（≥768）全部原值不变**，
-> 因此本表 R13 的桌面阶梯仍是权威。手机端字号 / 行高按 Apple HIG 惯用值收口：
+> 只在 `<768px` 断点覆盖语义字号 token（`src/index.css` 末尾 R14/R15 区段），**桌面端（≥768）全部原值不变**，
+> 因此本文件 R13 的桌面阶梯仍是权威。R14 先按 Apple HIG 惯用值落地；**R15（Owner 反馈「整体偏大」）再收紧一档**：
+> 辅助 12 / 列表正文 14 / 行标题 15 / 输入 16 / Large Title 28（滚动后收 20）。
 
-| Token | 桌面 | 手机（<768px） | HIG 语义 |
+| Token | 桌面 | 手机（<768px，R15） | HIG 语义 |
 | --- | --- | --- | --- |
-| `--text-meta` | 12/16 | **13/18** | Footnote（辅助信息、时间戳、表头） |
-| `--text-body` | 13/20 | **15/22** | Subhead（列表正文） |
-| `--text-title` | 15/22 | **17/24** | Headline（行标题） |
-| `--text-strong` | 16/24 | **17/24** | Body（输入框 / 强调正文） |
-| `--text-reading` | 16/28 | **17/29** | 长文阅读正文 |
-| `--text-section` | 17/24 | **20/26** | Title 3 |
-| `--text-display` | 22/30 | **28/34** | Title 1 |
-| `--text-hero` | 28/36 | **34/40** | Large Title（`.sg-large-title`） |
+| `--text-meta` | 12/16 | **12/16** | Footnote（辅助信息、时间戳、表头） |
+| `--text-body` | 13/20 | **14/20** | Subhead（列表正文 / 摘要） |
+| `--text-title` | 15/22 | **15/21** | Headline（行标题） |
+| `--text-strong` | 16/24 | **16/22** | Body（输入框 / 强调正文，与输入控件 16px 同档） |
+| `--text-reading` | 16/28 | **16/26** | 长文阅读正文 |
+| `--text-section` | 17/24 | **18/24** | Title 3 |
+| `--text-display` | 22/30 | **24/30** | Title 1（详情标题） |
+| `--text-hero` / `.sg-large-title` | 28/36 | **28/34**（滚动收起 20/26） | Large Title |
 
-- `--sg-text-*` / `--sg-leading-*` 同源同步覆盖，`.sg-meta` / `.sg-body` / `.sg-reading` 等工具类随 token 生效。
-- **输入控件 ≥17px**：手机断点下 `input / textarea / select` 统一 17px（防 iOS Safari 聚焦自动放大）；
-  `CaptureComposer` textarea 与 `@` 引用镜像层共用 `text-strong`（17px），仍逐像素同档（§4.5 度量铁律）。
-- Tab Bar 标签固定 11/13（CSS 钩子 `[data-mobile-tabbar] button > span:last-child`）。
+- `--sg-text-*` / `--sg-leading-*` 同源同步覆盖（meta 12/16、body 14/20、ui 14/18、title 15/21、strong 16/22、
+  reading 16/26、section 18/24、display 24/30、hero 28/34），`.sg-meta` / `.sg-body` / `.sg-reading` 等工具类随 token 生效。
+- **输入控件 ≥16px**：手机断点下 `input / textarea / select` 统一 16px（防 iOS Safari 聚焦自动放大）；
+  `CaptureComposer` textarea 与 `@` 引用镜像层共用 `text-strong`（16px），仍逐像素同档（§4.5 度量铁律）。
+- Tab Bar 标签固定 **10/12**（CSS 钩子 `[data-mobile-tabbar] button > span:last-child`），数字徽标 `.sg-tab-badge` 10/14。
 - 数字（日期 / 金额 / 计数 / 日历）继续 `.tabular-nums`；字体栈与 R9 Apple 系统字体优先不变，未新增字体文件或依赖。
-- 回归：`src/utils/uiMobile.test.ts` 锁定手机断点 token 覆盖、17px 输入规则、`.sg-large-title` / `.sg-mobile-sheet` / iOS 开关样式；
-  `typography.test.ts` 继续断言桌面 @theme 原值（12 / 13 / 15 / 22 / 28）。
+- 回归：`src/utils/uiMobile.test.ts` 锁定手机断点 token 覆盖（12/14/15/16/28）、16px 输入规则、`.sg-large-title`（28 + compact 20）/
+  `.sg-mobile-sheet` / iOS 开关 44×26 样式；`typography.test.ts` 继续断言桌面 @theme 原值（12 / 13 / 15 / 22 / 28）。

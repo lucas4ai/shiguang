@@ -62,6 +62,13 @@
 3. 完成短条初版只避让 composer，在首页会压住「今日推进」结果条 → `measureBottomOffset` 改为同时避让 `[data-result-dock]` 与 `[data-mobile-tabbar]`（实测 bar 与 dock 间距 12px）。
 4. 过期策略 `defer` 顺延次数未跨轮累计（`max_defers` 永远不触发）→ 新增 `state.deferCounts` 并由内核累加、执行器持久化。
 
+### 合并 R15（be7d6d0）后的说明
+
+本页移动端截图（5 Tab：记录 / 待办 / 日历 / 检索 / 更多）拍摄于 R15 合并之前；main 合入后移动端改为
+**4 Tab（记录 / 检索 / 日历 / 对象）**，待确认入口收到「对象」Tab 总览页工具行（`data-mobile-objects-tool="pending"`），
+待办在「对象」Tab 下的类型页。完成反馈层不依赖导航结构：底部短条仍读取 `[data-mobile-tabbar]` / `[data-scope-kind]` /
+`[data-result-dock]` 顶部避让；两处冲突（`TodoView` 手机端行密度、`HomeDigestPanel` 事实区间距）取 R15 紧凑值并保留全部完成反馈逻辑。
+
 ## 4. 自动化验证
 
 - `pnpm check` 全绿（`tsc --noEmit` + 全部单测 + `vite build`）。

@@ -1,33 +1,29 @@
-import { Menu } from 'lucide-react';
 import type { SidebarNavItem } from './ProgressiveSidebar';
-import { buildMobileTabEntries, isMoreTabActive } from '../utils/mobileNav';
+import { buildMobileTabEntries } from '../utils/mobileNav';
 
-export { MOBILE_TAB_IDS, buildMobileTabEntries, isMoreTabActive } from '../utils/mobileNav';
+export { MOBILE_TAB_IDS, buildMobileTabEntries, isFixedMobileTab } from '../utils/mobileNav';
 
 export interface MobileTabBarProps<T extends string> {
   items: ReadonlyArray<SidebarNavItem<T>>;
   activeId: T;
   onSelect: (id: T) => void;
-  onMore: () => void;
-  /** 抽屉是否打开（aria-expanded）。 */
-  moreOpen?: boolean;
 }
 
 /**
- * 移动端底部固定导航（< md）：首页 / 待办 / 日程 / 更多。
+ * 移动端底部固定导航（< md）：记录 / 检索 / 日历 / 对象（4 项，Owner 2026-12-29 指定顺序）。
  * - 作为主列最后一个 shrink-0 成员，位于 composer 之下、不遮挡内容；
- * - 每个 Tab ≥ 56px 高、≥ 44px 宽，单手可点；
- * - 「更多」打开移动端原生全屏「更多」页（MobileMorePage：对象类型 / 检索 / 历史 / 回收站 / 设置 / 快捷键）。
+ * - 4 等分，每项 ≥48px 高、≥44px 宽，单手可点；
+ * - 「对象」Tab 进入对象类型总览页（对象类型 + 待确认收件箱 + 历史 / 回收站 / 设置 / 快捷键入口）；
+ * - 进入任意对象类型 / 工具页时，父级「对象」Tab 保持高亮。
  */
 export function MobileTabBar<T extends string>({
   items,
   activeId,
   onSelect,
-  onMore,
-  moreOpen = false,
 }: MobileTabBarProps<T>) {
   const entries = buildMobileTabEntries(items);
-  const moreActive = isMoreTabActive(items, activeId);
+  const nestedUnderObjects =
+    activeId !== 'capture' && activeId !== 'search' && activeId !== 'calendar';
 
   return (
     <nav
@@ -38,7 +34,8 @@ export function MobileTabBar<T extends string>({
       className="md:hidden shrink-0 flex items-stretch sg-material border-t border-line pb-[env(safe-area-inset-bottom,0px)]"
     >
       {entries.map((entry) => {
-        const active = activeId === entry.id;
+        const active =
+          activeId === entry.id || (entry.id === 'objects' && nestedUnderObjects);
         const Icon = entry.icon;
         return (
           <button
@@ -48,15 +45,15 @@ export function MobileTabBar<T extends string>({
             aria-selected={active}
             data-mobile-tab={entry.id}
             onClick={() => onSelect(entry.id)}
-            className={`relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
+            className={`relative flex min-h-12 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
               active ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
             }`}
           >
             <span className="relative">
-              <Icon className="h-[22px] w-[22px]" aria-hidden="true" />
+              <Icon className="h-5 w-5" aria-hidden="true" />
               {typeof entry.count === 'number' && entry.count > 0 && (
                 <span
-                  className={`absolute -right-2.5 -top-1.5 min-w-[16px] rounded-full px-1 text-meta leading-4 tabular-nums ${
+                  className={`sg-tab-badge absolute -right-2 -top-1 min-w-[14px] rounded-full px-0.5 tabular-nums ${
                     active ? 'bg-accent text-white dark:text-slate-950' : 'bg-surface-muted text-ink-muted'
                   }`}
                 >
@@ -68,22 +65,6 @@ export function MobileTabBar<T extends string>({
           </button>
         );
       })}
-      <button
-        type="button"
-        role="tab"
-        aria-selected={moreActive}
-        aria-haspopup="dialog"
-        aria-expanded={moreOpen}
-        aria-label="更多导航（打开全部菜单）"
-        data-mobile-tab="more"
-        onClick={onMore}
-        className={`relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
-          moreActive || moreOpen ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
-        }`}
-      >
-        <Menu className="h-[22px] w-[22px]" aria-hidden="true" />
-        <span className="leading-none">更多</span>
-      </button>
     </nav>
   );
 }

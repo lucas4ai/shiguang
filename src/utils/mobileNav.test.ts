@@ -1,10 +1,10 @@
 import test from 'node:test';
 import type { ComponentType } from 'react';
 import assert from 'node:assert/strict';
-import { PenLine, CheckSquare, CalendarDays, Layers, Search } from 'lucide-react';
+import { PenLine, CheckSquare, CalendarDays, Search, Layers, History, Inbox, Settings, Trash2 } from 'lucide-react';
 import { buildSidebarNavSkeleton, deriveObjectMenu } from './objectMenu';
 import type { SidebarNavItem } from '../components/ProgressiveSidebar';
-import { buildMobileTabEntries, isMoreTabActive, MOBILE_TAB_IDS } from './mobileNav';
+import { buildMobileTabEntries, isFixedMobileTab, MOBILE_TAB_IDS } from './mobileNav';
 
 function navItems(): Array<SidebarNavItem<string>> {
   const menu = deriveObjectMenu();
@@ -15,6 +15,10 @@ function navItems(): Array<SidebarNavItem<string>> {
     event: CalendarDays,
     calendar: CalendarDays,
     search: Search,
+    history: History,
+    pending: Inbox,
+    settings: Settings,
+    trash: Trash2,
   };
   return buildSidebarNavSkeleton(menu.navSpecViews).map((entry) => ({
     id: entry.id,
@@ -32,7 +36,7 @@ function navItems(): Array<SidebarNavItem<string>> {
   }));
 }
 
-test('mobile tabs reuse buildSidebarNavSkeleton labels (capture / todo / calendar / search)', () => {
+test('mobile tabs reuse buildSidebarNavSkeleton labels — 记录 / 检索 / 日历 / 对象（Owner 定稿顺序）', () => {
   const entries = buildMobileTabEntries(navItems());
   assert.deepEqual(
     entries.map((entry) => entry.id),
@@ -40,18 +44,18 @@ test('mobile tabs reuse buildSidebarNavSkeleton labels (capture / todo / calenda
   );
   assert.deepEqual(
     entries.map((entry) => entry.label),
-    ['记录', '待办', '日历', '检索']
+    ['记录', '检索', '日历', '对象']
   );
+  assert.deepEqual([...MOBILE_TAB_IDS], ['capture', 'search', 'calendar', 'objects']);
 });
 
-test('more tab is active only outside the fixed tabs', () => {
+test('fixed mobile tab check covers the four tabs; nested object/tool views belong to 对象', () => {
   const items = navItems();
-  assert.equal(isMoreTabActive(items, 'capture'), false);
-  assert.equal(isMoreTabActive(items, 'todo'), false);
-  assert.equal(isMoreTabActive(items, 'calendar'), false);
-  assert.equal(isMoreTabActive(items, 'search'), false);
-  assert.equal(isMoreTabActive(items, 'event'), true);
-  assert.equal(isMoreTabActive(items, 'objects'), true);
-  assert.equal(isMoreTabActive(items, 'note'), true);
-  assert.equal(isMoreTabActive(items, 'settings'), true);
+  assert.equal(isFixedMobileTab(items, 'capture'), true);
+  assert.equal(isFixedMobileTab(items, 'search'), true);
+  assert.equal(isFixedMobileTab(items, 'calendar'), true);
+  assert.equal(isFixedMobileTab(items, 'objects'), true);
+  assert.equal(isFixedMobileTab(items, 'todo'), false);
+  assert.equal(isFixedMobileTab(items, 'note'), false);
+  assert.equal(isFixedMobileTab(items, 'settings'), false);
 });
