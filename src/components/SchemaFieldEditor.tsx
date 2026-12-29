@@ -301,6 +301,9 @@ export function SchemaFieldEditor({
 
   const inputClass =
     'w-full rounded-md border border-line bg-canvas px-3 py-2 text-title text-ink focus:border-accent focus:outline-none read-only:opacity-70';
+  // Markdown 源码编辑与笔记正文源码编辑器（NoteBodyPanel）同一档：等宽 + 16/28 阅读字号。
+  const markdownInputClass =
+    'w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-reading leading-7 text-ink focus:border-accent focus:outline-none read-only:opacity-70 resize-y';
 
   if (field.kind === 'enum' && field.enumOptions) {
     const isBoolean = typeof value === 'boolean';
@@ -344,7 +347,11 @@ export function SchemaFieldEditor({
         rows={field.rows ?? (field.kind === 'markdown' ? 7 : 4)}
         value={typeof value === 'string' ? value : ''}
         onChange={(e) => onChange(e.target.value)}
-        className={`${inputClass} leading-relaxed resize-y ${field.kind === 'markdown' ? 'font-mono text-meta' : ''}`}
+        className={
+          field.kind === 'markdown'
+            ? markdownInputClass
+            : `${inputClass} leading-relaxed resize-y`
+        }
       />
     );
   }

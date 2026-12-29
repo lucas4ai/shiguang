@@ -218,3 +218,22 @@ composer 上方的快捷推荐（suggestion chips）按「参考主流 AI 对话
 - `TagChip` / `TagList` / `SuggestedTagList`：12px 胶囊 + 淡色底 + 边框，`--sg-tag-h` 按标签名 FNV 稳定散列取色，
   同一标签全站同色；超出 `max` 折叠 `+N`（tooltip 列全部）；AI 标签虚线描边 + `AI` 小标识（`tone="ai"`），
   建议态（`tone="suggested"`）带一键采纳 / 忽略按钮；工作台可「确认 AI 标签」转为普通标签。
+
+## R13+ 输入框 / 内容 / 历史 / 设置 / 元数据 字体核查（2026-12-29）
+
+逐面核查（代码 + 浏览器 computed style），全部沿用既有字号阶梯，**未新增字号 / 字重 / 字体**：
+
+| 面 | 字号档位 | 说明 |
+| --- | --- | --- |
+| 首页 / 对象详情底部 composer 主输入 | `text-strong` 16/24（镜像层同档） | `CaptureComposer` 输入层与 `@` 引用镜像层同字体、同行高（§4.5 度量铁律） |
+| 检索页主搜索框 | `text-body` 13 / `sm:text-title` 15 | 边输边搜，标题 / 输入框 / scope bar 常驻同址 |
+| 新建对象弹窗输入框 | `text-title` 15/22（AI 指令输入、标签输入、字段输入同档） | R13+ 修正：AI 指令输入与标签输入曾是 13px `text-body`，与同弹窗字段输入 15px 混用 |
+| 详情字段输入（ObjectWorkspace / SchemaFieldEditor） | `text-title` 15/22；`textarea` 同档 `leading-relaxed` | 表单字段值编辑档 |
+| Markdown 内容源码编辑（笔记 / 自定义 markdown 字段） | `font-mono text-reading` 16/28 | R13+ 修正：`SchemaFieldEditor` markdown 字段曾回退 `font-mono text-meta` 12px，现与 `NoteBodyPanel` 源码编辑器同档 |
+| 长文阅读正文（笔记 / 灵感 / 剪藏渲染） | `text-reading` 16/28（笔记 `MarkdownRenderer`）/ `text-strong leading-8`（灵感正文） | 阅读列宽 `72ch` |
+| 对象页工具条搜索 / 筛选 / 设置项控件 / 元数据面板属性编辑 | `text-meta` 12/16（`CONTROL_TOKENS` / `UI_INPUT` 同源） | 紧凑控件密度档，输入框与标签同档不抢内容 |
+| 历史记录 | 页标题 `text-display`；原始输入正文 `text-body` 13/20；时间 / run_id / 模型 / idempotency `text-meta` + `sg-time` / `font-mono` | `run_id`、`raw_id`、model、幂等键走 mono；时间走 `sg-time tabular-nums` |
+| 设置页 | 页标题 `text-display`；分组 / 卡片标题 `text-title` 15；说明与状态行 `text-meta` 12/16 + `tabular-nums` | 面板内 `dt` 标签 `shrink-0 whitespace-nowrap`（不被长值挤换行） |
+| 元数据档案抽屉（`ObjectMetaPanel` / `NotePropertiesEditor`） | 全面板 `text-meta` 12/16；`object_id` / 路径 / lock HLC / JSON / 原始 run 走 `font-mono`；数值 / 时间 `tabular-nums` | 与对象 id / 路径 / JSON 的 mono 规则一致，不改字体族 |
+
+回归：`src/utils/typography.test.ts` 追加 3 条（输入框 / 内容 / 历史 / 设置 / 元数据 零裸字号、Markdown 源码编辑 reading 档、新建对象弹窗输入框同档）。

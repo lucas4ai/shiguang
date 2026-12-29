@@ -41,3 +41,46 @@ test('R6: 字体栈拉丁 Inter + 中文系统黑体 fallback，数字/日历统
     assert.match(src, /sg-calendar/, `${file} 根节点应带 sg-calendar 统一字体上下文`);
   }
 });
+
+test('R13+: 输入框 / 内容 / 历史 / 设置 / 元数据 全部走语义字号阶梯，无 text-xs/sm/base 裸字号', () => {
+  const surfaces = [
+    'src/features/SearchView.tsx',
+    'src/features/CaptureComposer.tsx',
+    'src/features/ObjectFormModal.tsx',
+    'src/components/SchemaFieldEditor.tsx',
+    'src/features/HistoryView.tsx',
+    'src/features/SettingsView.tsx',
+    'src/features/settings/SemanticIndexPanel.tsx',
+    'src/features/settings/ExternalServicesPanel.tsx',
+    'src/features/NoteBodyPanel.tsx',
+    'src/components/ObjectMetaPanel.tsx',
+    'src/components/NotePropertiesEditor.tsx',
+    'src/components/idea/IdeaDetailView.tsx',
+    'src/features/ObjectWorkspace.tsx',
+  ];
+  for (const file of surfaces) {
+    const src = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.ok(
+      !/className="[^"]*\btext-(xs|sm|base|lg|xl|2xl)\b/.test(src),
+      `${file} 不得使用 Tailwind 裸字号（用 text-meta/body/title/strong/reading/section/display/hero）`
+    );
+  }
+});
+
+test('R13+: Markdown 内容源码编辑器与笔记正文源码同档（等宽 + 16/28 阅读字号，不用 12px 元信息档）', () => {
+  const field = fs.readFileSync(path.join(root, 'src/components/SchemaFieldEditor.tsx'), 'utf8');
+  assert.match(field, /const markdownInputClass =[\s\S]*?font-mono text-reading leading-7/, 'markdown 字段用 reading 档');
+  assert.ok(!/field\.kind === 'markdown' \? 'font-mono text-meta'/.test(field), 'markdown 内容不得回退 12px 元信息档');
+  assert.match(field, /field\.kind === 'markdown'\s*\? markdownInputClass/, 'markdown textarea 走 markdownInputClass');
+  const body = fs.readFileSync(path.join(root, 'src/features/NoteBodyPanel.tsx'), 'utf8');
+  assert.match(body, /font-mono text-reading leading-7/, '笔记源码编辑器保持同档');
+});
+
+test('R13+: 新建对象弹窗输入框同档（AI 指令输入 / 标签输入 / 字段输入同为 15px text-title）', () => {
+  const modal = fs.readFileSync(path.join(root, 'src/features/ObjectFormModal.tsx'), 'utf8');
+  assert.ok(!/text-body leading-5/.test(modal), '弹窗输入框不得残留 13px text-body 与 15px 字段输入混用');
+  assert.match(modal, /data-object-form-ai-input[\s\S]{0,200}text-title leading-5/, 'AI 指令输入 15px');
+  assert.match(modal, /placeholder="例如：工作[\s\S]{0,160}text-title leading-5/, '标签输入 15px');
+  const schema = fs.readFileSync(path.join(root, 'src/components/SchemaFieldEditor.tsx'), 'utf8');
+  assert.match(schema, /const inputClass =\s*\n?\s*'w-full[^']*text-title/, '表单字段输入 15px');
+});
