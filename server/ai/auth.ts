@@ -198,6 +198,7 @@ export const AI_RATE_LIMITED_PATHS = new Set([
   '/api/ai/triage',
   '/api/ai/agent',
   '/api/ai/embed',
+  '/api/ai/ocr',
   '/api/ai/transcribe',
   '/api/ai/transcribe/stream',
 ]);

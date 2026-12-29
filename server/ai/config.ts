@@ -89,6 +89,25 @@ interface OpenAICompatibleTranscriptionConfig {
   timeout_ms: number;
 }
 
+/**
+ * SiliconFlow OCR (PaddleOCR-VL) — OpenAI-compatible `/chat/completions` with an
+ * `image_url` data URL. Reads the shared SiliconFlow key/base URL so OCR and
+ * the semantic embedding index share one credential (`SILICONFLOW_API_KEY`).
+ */
+export interface OcrEngineConfig {
+  base_url: string;
+  api_key: string;
+  model: string;
+  label: string;
+  /** Raw image byte cap before base64 upload (SILICONFLOW_OCR_MAX_BYTES). */
+  max_bytes: number;
+  /** Extracted text cap returned to the browser (SILICONFLOW_OCR_MAX_CHARS). */
+  max_chars: number;
+  timeout_ms: number;
+  /** Explicit base URL + model + key (or a keyless loopback endpoint). */
+  enabled: boolean;
+}
+
 export interface ChatEngineConfig {
   provider: ChatProviderId;
   openai: OpenAICompatibleChatConfig;
@@ -114,6 +133,7 @@ export interface AIEngineConfig {
   vision: VisionEngineConfig;
   embedding: EmbeddingEngineConfig;
   transcription: OpenAICompatibleTranscriptionConfig;
+  ocr: OcrEngineConfig;
 }
 
 const DEFAULTS = {
@@ -131,6 +151,13 @@ const DEFAULTS = {
   transcription_base_url: 'http://localhost:8000/v1',
   transcription_model: 'qwen3-asr-1.7b',
   transcription_timeout_ms: 180_000,
+  siliconflow_base_url: 'https://api.siliconflow.cn/v1',
+  ocr_model: 'PaddlePaddle/PaddleOCR-VL-1.5',
+  ocr_label: 'SiliconFlow · PaddleOCR-VL',
+  ocr_max_bytes: 10 * 1024 * 1024,
+  ocr_max_chars: 100_000,
+  // PaddleOCR-VL cold start can take ~30s on SiliconFlow; 90s leaves headroom.
+  ocr_timeout_ms: 90_000,
 } as const;
 
 function envStr(key: string): string {
@@ -438,6 +465,25 @@ export function readAIEngineConfig(): AIEngineConfig {
       language: envStr('AI_ASR_LANGUAGE'),
       timeout_ms: envNum('AI_ASR_TIMEOUT_MS', DEFAULTS.transcription_timeout_ms),
     },
+    ocr: (() => {
+      const baseUrl = normalizeBaseUrl(
+        envStr('SILICONFLOW_BASE_URL') || DEFAULTS.siliconflow_base_url
+      );
+      const apiKey = envStr('SILICONFLOW_API_KEY');
+      const model = envStr('SILICONFLOW_OCR_MODEL') || DEFAULTS.ocr_model;
+      return {
+        base_url: baseUrl,
+        api_key: apiKey,
+        model,
+        label: envStr('SILICONFLOW_OCR_LABEL') || DEFAULTS.ocr_label,
+        max_bytes: envNum('SILICONFLOW_OCR_MAX_BYTES', DEFAULTS.ocr_max_bytes),
+        max_chars: envNum('SILICONFLOW_OCR_MAX_CHARS', DEFAULTS.ocr_max_chars),
+        timeout_ms: envNum('SILICONFLOW_OCR_TIMEOUT_MS', DEFAULTS.ocr_timeout_ms),
+        enabled: Boolean(
+          baseUrl && model && isAllowedProxyUrl(baseUrl) && (apiKey || isLocalEndpoint(baseUrl))
+        ),
+      };
+    })(),
   };
 }
 

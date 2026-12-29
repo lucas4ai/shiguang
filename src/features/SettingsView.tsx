@@ -37,6 +37,7 @@ import { IntentRulePanel } from './custom/IntentRulePanel';
 import { AiDebugLogPanel } from './settings/AiDebugLogPanel';
 import { PreferenceLearningPanel } from './settings/PreferenceLearningPanel';
 import { DailySweepPanel } from './settings/DailySweepPanel';
+import { OcrPanel } from './ocr/OcrPanel';
 import type { IntentRule } from '../utils/intentRules';
 import type { DailySweepSummary } from '../utils/dailySweep';
 import type { RepoHealth } from '../adapters/repository';
@@ -122,6 +123,8 @@ interface SettingsViewProps {
   onRefreshRepoHealth: () => void;
   /** 服务端权威派生状态全量重建（空请求体），返回重建后的条目数。 */
   onRebuildDerivedState: () => Promise<number>;
+  /** OCR 面板保存为视觉对象后刷新 App 级状态（对象 / 检索索引）。 */
+  onOcrObjectSaved?: (obj: ShiguangObject) => void | Promise<void>;
 }
 
 export function SettingsView({
@@ -174,6 +177,7 @@ export function SettingsView({
   repoHealthError,
   onRefreshRepoHealth,
   onRebuildDerivedState,
+  onOcrObjectSaved,
 }: SettingsViewProps) {
   const specs = listSpecs();
   const [aiDraft, setAiDraft] = useState<AISettings>(aiSettings);
@@ -630,6 +634,20 @@ export function SettingsView({
             点了「知道了」就写 ack，同一条不会重复响；切回标签页会立刻补跑一次。
           </p>
         </section>
+      </section>
+
+      {/* ============================ 组三：外部服务 ============================
+          OCR 图片识字 +（下方）外部服务健康检查。都是「依赖外部能力」的次级信息，
+          样式克制：不抢数据库/自动化两组的铳点。 */}
+      <section className="space-y-2.5" data-settings-group="services">
+        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
+          <h3 className="text-title font-semibold tracking-wide text-ink">外部服务</h3>
+        </div>
+
+        <OcrPanel
+          deviceId={syncSettings.device_id}
+          onSaved={onOcrObjectSaved}
+        />
       </section>
 
       {/* ============================ 组三：高级（折叠） ============================
