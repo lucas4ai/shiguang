@@ -1,0 +1,4 @@
+{"file": ".trellis/spec/core/frontend/quality-guidelines.md", "reason": "frontend quality verification requirements"}
+{"file": "docs/design/ui-r9-acceptance.md", "reason": "R9 44pt touch target and visual/heat-area decoupling invariant"}
+{"file": "docs/design/ui-r10-composer-suggestions.md", "reason": "R10 suggestion quiet baseline to compare against"}
+{"file": "docs/design/typography.md", "reason": "type scale and no-new-size regression rule"}

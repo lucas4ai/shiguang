@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 3
+- **Total Sessions**: 4
 - **Last Active**: 2026-12-29
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~123 | Active |
+| `journal-1.md` | ~164 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 4 | 2026-12-29 | R12 首页去拥挤（内容列/composer 放宽到 896px）+ 快捷推荐重设计 | `9d16ce1`, `b327f74` | `lucas4ai/home-composer-breathing` |
 | 3 | 2026-12-29 | R10 输入框快捷推荐样式收敛（去框、小字、弱化） | `8eb6357`, `6b447f7` | `lucas4ai/composer-suggestions-quiet` |
 | 2 | 2026-12-28 | 文档走查：Trellis 流程首例 + 使用手册 | `09a970c`, `b8cea63` | `lucas4ai/doc-walkthrough-trellis-flow` |
 | 1 | 2026-12-28 | Trellis 接入与 spec 基线 | `05394ad` | `lucas4ai/trellis-setup` |

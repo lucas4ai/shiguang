@@ -121,3 +121,44 @@ composer 上方快捷推荐去掉外框/卡片底/彩色 icon 盒，文案收敛
 ### Next Steps
 
 - 无；线上 https://shiguang.liferecords.top 已部署 shiguang:composer-quiet-8eb6357 并复核新样式命中
+
+
+## Session 4: R12 首页去拥挤（内容列/composer 放宽到 896px）+ 快捷推荐重设计
+<!-- trellis-session: v=2 fp=e8839c9f2f131cc1 -->
+
+**Date**: 2026-12-29
+**Task**: R12 首页去拥挤（内容列/composer 放宽到 896px）+ 快捷推荐重设计
+**Package**: core
+**Branch**: `lucas4ai/home-composer-breathing`
+
+### Summary
+
+首页内容列与 composer 从 max-w-2xl(672px) 放宽到 max-w-4xl(896px)，推荐区 4 项单行、digest 总高 524→494px；快捷推荐升级为发丝线小胶囊 + 6px 语义圆点 + 双色调 12/400 文案（容器仍无框、不抢焦点），R9 44px 热区与 §4.4 布局铁律不变；线上已部署复核。
+
+### Main Changes
+
+- HomeDigestPanel / App 首页列 max-w-2xl → max-w-4xl（896px）
+- CaptureComposer 推荐区：1px 发丝线小胶囊 + 6px 对象语义圆点 + 双色调两段文案，hover/focus 轻填充、无位移
+- composerSuggestions 新增 suggestionAccentClass / splitSuggestionSentence；index.css 移动端热区补偿 inset -7px -1px
+- uiR10ComposerSuggestions R12 修订 + 新增 uiR12HomeBreathing；契约/typography/spec 与 R12 验收记录 + 32 张截图 + 浏览器回归脚本
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `9d16ce1` | fix(ui): R12 首页去拥挤（内容列/composer 放宽到 896px）+ 快捷推荐重设计 |
+| `b327f74` | docs(r12): 补首页去拥挤与快捷推荐线上部署及生产复核记录 |
+
+### Testing
+
+- [OK] pnpm check 全绿：1145 tests / 1129 pass / 0 fail / 16 skipped
+- [OK] 真实浏览器 verify-home-breathing.mjs 165/165 断言通过（1440/1280/390/375 × 浅/深）
+- [OK] 线上 https://shiguang.liferecords.top 200，容器 shiguang:r12-9d16ce1 healthy，bundle 含 R12 标记
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 无；CI 与 deploy-image 对 b327f74 运行中，若需回滚用镜像 shiguang:r12-9d16ce1
