@@ -267,7 +267,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
             type="button"
             data-object-row={obj.object_id}
             onClick={() => onSelect(obj)}
-            className="flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors active:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+            className="flex min-h-[52px] w-full items-center gap-2.5 px-3 py-2 text-left transition-colors active:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/60"
           >
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
@@ -285,7 +285,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
                 </span>
               </span>
             </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted/60" aria-hidden="true" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-muted/60" aria-hidden="true" />
           </button>
         );
       })}
