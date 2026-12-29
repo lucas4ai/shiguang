@@ -64,7 +64,7 @@ export function MobileMorePage<T extends string>({
     }
   }
 
-  const toolIds = ['search', 'history', 'trash', 'settings'] as const;
+  const toolIds = ['pending', 'history', 'trash', 'settings'] as const;
   const toolRows: Array<MoreRow<T>> = items
     .filter((item) => (toolIds as readonly string[]).includes(item.id))
     .map((item) => ({

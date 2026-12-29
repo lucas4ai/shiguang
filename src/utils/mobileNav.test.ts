@@ -1,7 +1,7 @@
 import test from 'node:test';
 import type { ComponentType } from 'react';
 import assert from 'node:assert/strict';
-import { PenLine, CheckSquare, CalendarDays, Layers } from 'lucide-react';
+import { PenLine, CheckSquare, CalendarDays, Layers, Search } from 'lucide-react';
 import { buildSidebarNavSkeleton, deriveObjectMenu } from './objectMenu';
 import type { SidebarNavItem } from '../components/ProgressiveSidebar';
 import { buildMobileTabEntries, isMoreTabActive, MOBILE_TAB_IDS } from './mobileNav';
@@ -13,6 +13,8 @@ function navItems(): Array<SidebarNavItem<string>> {
     objects: Layers,
     todo: CheckSquare,
     event: CalendarDays,
+    calendar: CalendarDays,
+    search: Search,
   };
   return buildSidebarNavSkeleton(menu.navSpecViews).map((entry) => ({
     id: entry.id,
@@ -30,7 +32,7 @@ function navItems(): Array<SidebarNavItem<string>> {
   }));
 }
 
-test('mobile tabs reuse buildSidebarNavSkeleton labels (capture / todo / event)', () => {
+test('mobile tabs reuse buildSidebarNavSkeleton labels (capture / todo / calendar / search)', () => {
   const entries = buildMobileTabEntries(navItems());
   assert.deepEqual(
     entries.map((entry) => entry.id),
@@ -38,7 +40,7 @@ test('mobile tabs reuse buildSidebarNavSkeleton labels (capture / todo / event)'
   );
   assert.deepEqual(
     entries.map((entry) => entry.label),
-    ['记录', '待办', '日程']
+    ['记录', '待办', '日历', '检索']
   );
 });
 
@@ -46,7 +48,9 @@ test('more tab is active only outside the fixed tabs', () => {
   const items = navItems();
   assert.equal(isMoreTabActive(items, 'capture'), false);
   assert.equal(isMoreTabActive(items, 'todo'), false);
-  assert.equal(isMoreTabActive(items, 'event'), false);
+  assert.equal(isMoreTabActive(items, 'calendar'), false);
+  assert.equal(isMoreTabActive(items, 'search'), false);
+  assert.equal(isMoreTabActive(items, 'event'), true);
   assert.equal(isMoreTabActive(items, 'objects'), true);
   assert.equal(isMoreTabActive(items, 'note'), true);
   assert.equal(isMoreTabActive(items, 'settings'), true);

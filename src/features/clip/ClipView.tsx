@@ -397,6 +397,7 @@ export default function ClipView({
             />
           }
           activeCount={filter.activeCount}
+            onReset={filter.clearFilters}
           extra={<>{filter.filterNodes}{exportButton}</>}
         />
         </>

@@ -528,9 +528,9 @@ interface CalendarEntry {
 }
 
 function defaultTier(): CalendarTier {
-  return typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches
-    ? 'week'
-    : 'month';
+  // R14 移动端适配：手机默认月历紧凑档（日期数字 + 对象色点，点日期底部 Sheet 看清单）；
+  // 周时间轴降为次级档位（用户可手动切换）。桌面保持月历默认。
+  return 'month';
 }
 
 function narrowDayCount(): 7 | 3 {
@@ -923,6 +923,11 @@ export default function GlobalCalendarView({
             .join('、') || '0 项'
         );
       },
+      renderDot: (obj) => {
+        const entry = model.entryOf(obj);
+        const visual = specCalendarVisual(entry.obj.spec_urn);
+        return <span className={`h-1.5 w-1.5 rounded-full bg-current ${visual.accent}`} />;
+      },
       renderChip: (obj) => {
         const entry = model.entryOf(obj);
         const original = entry.obj;
@@ -1051,6 +1056,7 @@ export default function GlobalCalendarView({
 
   return (
     <div className="space-y-2 sm:space-y-3 sg-calendar" data-global-calendar>
+      <h1 data-mobile-page-title className="sg-large-title md:hidden">日历</h1>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
           role="tablist"
@@ -1080,13 +1086,15 @@ export default function GlobalCalendarView({
             </button>
           ))}
         </div>
-        <p className="text-meta leading-4 text-ink-muted">
+        <p className="hidden text-meta leading-4 text-ink-muted md:block">
           整合全部对象：日程按持续时长铺开，待办截止、提醒、账单到期、生日落格；点条目进入对象详情，点日期看当天全部条目。
         </p>
       </div>
 
-      {/* 图例：每个对象只显示专属 icon；hover/focus 展示当前范围条目数与可点击标题列表。 */}
-      <CalendarLegend ranges={legendRanges} rangeLabel={rangeLabel} onNavigate={onSelect} />
+      {/* 图例：每个对象只显示专属 icon；hover/focus 展示当前范围条目数与可点击标题列表。手机隐藏（点日期看清单分组即可）。 */}
+      <div className="hidden md:block">
+        <CalendarLegend ranges={legendRanges} rangeLabel={rangeLabel} onNavigate={onSelect} />
+      </div>
 
       {!model.hasAny ? (
         <EmptyState

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FileText, LayoutGrid, Pin, Plus, Table2 } from 'lucide-react';
+import { ChevronRight, FileText, LayoutGrid, Pin, Plus, Table2 } from 'lucide-react';
 import { SPEC_URNS, type BlobRecord, type ShiguangObject } from '@shiguang/core';
 import { formatShortTime, getObjectTitle } from '../utils/format';
 import { EmptyState } from '../components/shared/EmptyState';
@@ -250,9 +250,15 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
     []
   );
 
-  /** 手机端紧凑卡片降级（<md）。 */
+  /**
+   * 手机端精简行（<md，Apple HIG 信息克制）：只给 3 个核心字段 ——
+   * 标题 + 摘要一行 + 更新时间；状态 / 分类 / 标签收进详情。
+   */
   const mobileNoteCards = (
-    <div className="space-y-1.5 md:hidden" data-note-table-cards>
+    <div
+      className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:hidden"
+      data-note-table-cards
+    >
       {notes.map((obj) => {
         const meta = getNoteMeta(obj);
         return (
@@ -261,25 +267,25 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
             type="button"
             data-object-row={obj.object_id}
             onClick={() => onSelect(obj)}
-            className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+            className="flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors active:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/60"
           >
-            <span className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
-                {getObjectTitle(obj)}
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+                <span className="min-w-0 flex-1 truncate text-title font-medium text-ink">
+                  {getObjectTitle(obj)}
+                </span>
               </span>
-              <span className="shrink-0 text-meta tabular-nums text-ink-muted">
-                {formatShortTime(meta.updatedAt)}
+              <span className="mt-0.5 flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate text-meta text-ink-secondary">
+                  {meta.preview || '（无摘要）'}
+                </span>
+                <span className="shrink-0 text-meta tabular-nums text-ink-muted">
+                  {formatShortTime(meta.updatedAt)}
+                </span>
               </span>
             </span>
-            {meta.preview && (
-              <span className="mt-1 block truncate text-meta text-ink-secondary">
-                {meta.preview.slice(0, 80)}
-              </span>
-            )}
-            <span className="mt-1 flex items-center gap-1.5">
-              <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />
-              {meta.category && <CategoryChip>{meta.category}</CategoryChip>}
-            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted/60" aria-hidden="true" />
           </button>
         );
       })}
@@ -325,6 +331,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
               />
             }
             activeCount={filter.activeCount}
+            onReset={filter.clearFilters}
             extra={filter.filterNodes}
           />
         </>

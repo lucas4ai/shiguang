@@ -470,6 +470,7 @@ export default function ContactView({
             />
           }
           activeCount={filter.activeCount}
+            onReset={filter.clearFilters}
           extra={filter.filterNodes}
         />
         </>

@@ -1,8 +1,12 @@
 import type { ComponentType } from 'react';
 import type { SidebarNavItem } from '../components/ProgressiveSidebar';
 
-/** 底部导航固定项：记录 / 待办 / 日程（数据源同桌面侧栏 buildSidebarNavSkeleton → navItems）。 */
-export const MOBILE_TAB_IDS = ['capture', 'todo', 'event'] as const;
+/**
+ * 底部导航固定项（HIG Tab Bar 最多 5 项）：记录 / 待办 / 日历 / 检索 + 「更多」。
+ * 数据源同桌面侧栏 buildSidebarNavSkeleton → navItems（待办为「对象」子项）。
+ * 日历与检索是手机高频视图，独立成 Tab；其余对象类型与历史 / 回收站 / 设置收进「更多」。
+ */
+export const MOBILE_TAB_IDS = ['capture', 'todo', 'calendar', 'search'] as const;
 
 export interface MobileTabEntry<T extends string> {
   id: T;

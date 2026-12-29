@@ -9,11 +9,13 @@
  * member — it renders its own internal scrolling grid and never introduces
  * page-level scrolling or squeezes the bottom composer.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { WEEKDAY_LABELS, buildMonthGrid, dayKeyOf, dayKeyToDate } from '../../features/todo/todoDates';
 import { sliceVisibleItems } from './calendarAdapter';
+import { useMobileViewport } from '../../design/useMobileViewport';
+import { MobileSheet } from '../shared/MobileSheet';
 
 /** Controlled cursor; `day` anchors the shown week (defaults to day 1). */
 export interface CalendarCursor {
@@ -62,6 +64,8 @@ export interface CalendarSource {
   renderCellMarks?: (dayKey: string, date: Date) => ReactNode;
   /** Marks rendered at the bottom of a cell (e.g. bill badge). */
   renderCellBottom?: (dayKey: string, date: Date) => ReactNode;
+  /** 手机紧凑月历格内的对象色点（缺省用 accent 点）。 */
+  renderDot?: (obj: ShiguangObject) => ReactNode;
 }
 
 export interface CalendarProps {
@@ -90,6 +94,7 @@ export function Calendar({
   selectedKey: selectedKeyProp,
   onSelectedKeyChange,
 }: CalendarProps) {
+  const isMobile = useMobileViewport();
   const today = useMemo(() => new Date(), []);
   const todayKey = dayKeyOf(today);
   const [innerSelectedKey, setInnerSelectedKey] = useState<string | null>(null);
@@ -142,11 +147,11 @@ export function Calendar({
   // 选中日期后把面板滚进可见区（block:nearest 不扰头部的月导航）。
   const dayPanelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!selectedKey) return;
+    if (!selectedKey || isMobile) return;
     const panel = dayPanelRef.current;
     if (!panel) return;
     panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [selectedKey]);
+  }, [selectedKey, isMobile]);
 
   const goToday = () => {
     onCursorChange({ year: today.getFullYear(), month: today.getMonth() });
@@ -237,7 +242,78 @@ export function Calendar({
         ))}
       </div>
 
-      {/* Month grid：等行高（auto-rows-fr），每天一格；日期数字居中与星期表头对齐。 */}
+      {/* Month grid：桌面等行高（auto-rows-fr）+ 格内对象 chip；手机（<md）紧凑：
+          日期数字居中 + 对象色点，点日期从底部 Sheet 看当日清单。 */}
+      {isMobile ? (
+        <div
+          role="grid"
+          aria-label={ariaLabel}
+          className="grid auto-rows-fr grid-cols-7 gap-0.5"
+          data-calendar-compact
+        >
+          {cells.map((cell) => {
+            const key = dayKeyOf(cell);
+            const inMonth = cell.getMonth() === cursor.month;
+            const isToday = key === todayKey;
+            const items = monthItems.get(key) ?? [];
+            const extra = source.extraCountOn?.(key) ?? 0;
+            const totalDots = Math.min(4, items.length + extra);
+            const isSelected = key === selectedKey;
+            const srSummary = source.summarizeDay
+              ? source.summarizeDay(items)
+              : `${items.length + extra} 项`;
+            return (
+              <div
+                key={key}
+                role="gridcell"
+                aria-label={`${cell.getMonth() + 1}月${cell.getDate()}日，${srSummary}`}
+                data-calendar-cell={key}
+                className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-xl ${
+                  isSelected
+                    ? 'bg-accent-soft/70'
+                    : isToday
+                      ? 'bg-accent-soft/30'
+                      : inMonth
+                        ? ''
+                        : 'opacity-40'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey(isSelected ? null : key)}
+                  aria-pressed={isSelected}
+                  aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
+                  data-calendar-date={key}
+                  data-calendar-today={isToday ? 'true' : undefined}
+                  className={`inline-flex h-9 min-w-9 items-center justify-center rounded-full px-1.5 text-body leading-5 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                    isToday
+                      ? 'bg-accent font-semibold text-white dark:text-slate-950'
+                      : isSelected
+                        ? 'font-semibold text-accent'
+                        : 'text-ink hover:bg-surface-muted'
+                  }`}
+                >
+                  {cell.getDate()}
+                </button>
+                <span className="flex h-1.5 items-center justify-center gap-0.5" aria-hidden="true">
+                  {items.slice(0, totalDots).map((obj) => (
+                    <Fragment key={obj.object_id}>
+                      {source.renderDot ? (
+                        source.renderDot(obj)
+                      ) : (
+                        <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                      )}
+                    </Fragment>
+                  ))}
+                  {Array.from({ length: Math.max(0, totalDots - items.length) }).map((_, i) => (
+                    <span key={`extra-${i}`} className="h-1.5 w-1.5 rounded-full bg-ink-muted/60" />
+                  ))}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
       <div role="grid" aria-label={ariaLabel} className="grid auto-rows-fr grid-cols-7 gap-1">
         {cells.map((cell) => {
           const key = dayKeyOf(cell);
@@ -317,42 +393,83 @@ export function Calendar({
           );
         })}
       </div>
+      )}
 
-      {/* Day panel (expands below the grid) */}
+      {/* Day panel：桌面就地展开在网格下方；手机（<md）从底部 Sheet 展示（不挤在屏外）。 */}
       {selectedKey && selectedDate && (
-        <div ref={dayPanelRef} data-calendar-day-panel className="sg-todo-enter rounded-lg border border-line bg-surface p-3 shadow-sm" role="region" aria-label="当日清单">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <h3 className="text-title font-semibold tabular-nums text-ink">
-              {selectedDate.getMonth() + 1}月
-              {selectedDate.getDate()}日
-              {' · '}
-              {weekdayLabel(selectedDate)}
-              <span className="ml-2 text-meta leading-4 font-normal text-ink-muted tabular-nums">
-                {selectedItems.length} 项
-              </span>
-              {selectedKey === todayKey && (
-                <span className="ml-1.5 rounded bg-accent-soft px-1.5 py-0.5 text-meta font-medium text-accent">
-                  今天
-                </span>
+        <>
+          {!isMobile && (
+            <div ref={dayPanelRef} data-calendar-day-panel className="sg-todo-enter rounded-lg border border-line bg-surface p-3 shadow-sm" role="region" aria-label="当日清单">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h3 className="text-title font-semibold tabular-nums text-ink">
+                  {selectedDate.getMonth() + 1}月
+                  {selectedDate.getDate()}日
+                  {' · '}
+                  {weekdayLabel(selectedDate)}
+                  <span className="ml-2 text-meta leading-4 font-normal text-ink-muted tabular-nums">
+                    {selectedItems.length} 项
+                  </span>
+                  {selectedKey === todayKey && (
+                    <span className="ml-1.5 rounded bg-accent-soft px-1.5 py-0.5 text-meta font-medium text-accent">
+                      今天
+                    </span>
+                  )}
+                </h3>
+                <button
+                  type="button"
+                  aria-label="关闭当日清单"
+                  onClick={() => setSelectedKey(null)}
+                  className="rounded p-1 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+              {selectedItems.length === 0 ? (
+                <p className={`px-1 py-3 text-center text-meta leading-4 text-ink-muted`}>
+                  这一天没有条目，点击日期上的数字关闭此清单。
+                </p>
+              ) : (
+                source.renderDayPanel?.(selectedKey, selectedItems) ?? null
               )}
-            </h3>
-            <button
-              type="button"
-              aria-label="关闭当日清单"
-              onClick={() => setSelectedKey(null)}
-              className="rounded p-1 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-          {selectedItems.length === 0 ? (
-            <p className={`px-1 py-3 text-center text-meta leading-4 text-ink-muted`}>
-              这一天没有条目，点击日期上的数字关闭此清单。
-            </p>
-          ) : (
-            source.renderDayPanel?.(selectedKey, selectedItems) ?? null
+            </div>
           )}
-        </div>
+          <MobileSheet
+            open={isMobile}
+            onClose={() => setSelectedKey(null)}
+            ariaLabel="当日清单"
+            title={
+              <span className="tabular-nums">
+                {selectedDate.getMonth() + 1}月{selectedDate.getDate()}日 · {weekdayLabel(selectedDate)}
+                <span className="ml-2 text-meta font-normal text-ink-muted tabular-nums">
+                  {selectedItems.length} 项
+                </span>
+                {selectedKey === todayKey && (
+                  <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-meta font-medium text-accent">
+                    今天
+                  </span>
+                )}
+              </span>
+            }
+            dataAttributes={{ 'data-calendar-day-panel': '', 'data-calendar-day-sheet': '' }}
+            headerRight={
+              <button
+                type="button"
+                onClick={() => setSelectedKey(null)}
+                className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              >
+                关闭
+              </button>
+            }
+          >
+            {selectedItems.length === 0 ? (
+              <p className="px-1 py-8 text-center text-body text-ink-muted">
+                这一天没有条目。
+              </p>
+            ) : (
+              source.renderDayPanel?.(selectedKey, selectedItems) ?? null
+            )}
+          </MobileSheet>
+        </>
       )}
     </div>
   );

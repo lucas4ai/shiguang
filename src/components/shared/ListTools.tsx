@@ -1,7 +1,9 @@
 import { useId, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { CONTROL_TOKENS, OBJECT_SPACING } from '../../design/designTokens';
+import { useMobileViewport } from '../../design/useMobileViewport';
 import { Popover } from './Popover';
+import { MobileSheet } from './MobileSheet';
 
 export interface ListToolsProps {
   /** 页内搜索控件（默认折叠，展开后可用）。 */
@@ -12,6 +14,8 @@ export interface ListToolsProps {
   extra?: React.ReactNode;
   /** 当前生效的字段筛选数量（在触发按钮上显示紧凑徽标）。 */
   activeCount?: number;
+  /** 手机底部 Sheet「重置」：清空全部筛选条件（不传则隐藏重置按钮）。 */
+  onReset?: () => void;
   /** 数据锚点。 */
   name?: string;
 }
@@ -21,12 +25,21 @@ export interface ListToolsProps {
  * 44px（桌面 36px）的触发按钮弹层，首屏不再四行工具条全铺。
  * 面板保持挂载（`hidden`）以保留 SearchInput 的 `/` 快捷键与输入状态。
  */
-export function ListTools({ search, sort, extra, activeCount = 0, name }: ListToolsProps) {
+export function ListTools({ search, sort, extra, activeCount = 0, onReset, name }: ListToolsProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const isMobile = useMobileViewport();
 
   if (!search && !sort && !extra) return null;
+
+  const panelBody = (
+    <>
+      {search}
+      {sort}
+      {extra}
+    </>
+  );
 
   return (
     <div className="relative shrink-0" data-list-tools={name ?? ''}>
@@ -50,25 +63,58 @@ export function ListTools({ search, sort, extra, activeCount = 0, name }: ListTo
           </span>
         )}
       </button>
+      {/* 移动端（<md）：筛选 / 排序 / 条件收进底部 Sheet（Drag 指示条 + 重置 / 应用）。 */}
+      {isMobile ? (
+        <MobileSheet
+          open={open}
+          onClose={() => setOpen(false)}
+          title="筛选与排序"
+          ariaLabel="筛选与排序"
+          dataAttributes={{ 'data-list-tools-panel': name ?? '', 'data-list-tools-sheet': '' }}
+          footer={
+            <>
+              <button
+                type="button"
+                data-list-tools-reset
+                disabled={!onReset || activeCount === 0}
+                onClick={() => onReset?.()}
+                className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              >
+                重置
+              </button>
+              <button
+                type="button"
+                data-list-tools-apply
+                onClick={() => setOpen(false)}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
+              >
+                应用
+              </button>
+            </>
+          }
+        >
+          <div className={`flex flex-col pb-1 ${OBJECT_SPACING.popoverGap}`}>{panelBody}</div>
+        </MobileSheet>
+      ) : null}
       {/* R10：筛选/排序面板 portal 到 body（main overflow-hidden 不再裁剪），保持挂载以保留搜索输入态。 */}
-      <Popover
-        open={open}
-        onClose={() => setOpen(false)}
-        anchorRef={triggerRef}
-        id={panelId}
-        role="dialog"
-        ariaLabel="筛选与排序"
-        align="end"
-        side="bottom"
-        offset={6}
-        keepMounted
-        dataAttributes={{ 'data-list-tools-panel': name ?? '' }}
-        className={`flex w-[min(18rem,calc(100vw-2rem))] flex-col ${OBJECT_SPACING.popoverGap} ${CONTROL_TOKENS.popover}`}
-      >
-        {search}
-        {sort}
-        {extra}
-      </Popover>
+      {!isMobile && (
+        <Popover
+          open={open}
+          onClose={() => setOpen(false)}
+          anchorRef={triggerRef}
+          id={panelId}
+          role="dialog"
+          ariaLabel="筛选与排序"
+          align="end"
+          side="bottom"
+          offset={6}
+          keepMounted
+          dataAttributes={{ 'data-list-tools-panel': name ?? '' }}
+          className={`flex w-[min(18rem,calc(100vw-2rem))] flex-col ${OBJECT_SPACING.popoverGap} ${CONTROL_TOKENS.popover}`}
+        >
+          {panelBody}
+        </Popover>
+      )}
     </div>
   );
 }

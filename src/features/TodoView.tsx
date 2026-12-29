@@ -338,77 +338,105 @@ export function TodoView({
     </button>
   ) : undefined;
 
-  /** 手机端紧凑卡片降级（<md）：标题 + 截止 + 状态；有子任务时就地折叠展开。 */
-  const mobileTodoCards = (
-    <div className="space-y-1.5 md:hidden" data-todo-table-cards>
-      {searched.map((obj) => {
-        const status = todoStatusOf(obj);
-        const title = String(obj.payload?.title ?? '未命名待办');
-        const closed = status === 'done' || status === 'cancelled';
-        const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
-        const dueMeta = dueRaw ? formatDueMeta(dueRaw) : null;
-        const overdue = Boolean(dueMeta?.overdue) && !closed;
-        const nested = subtasksOfObject(obj);
-        const isExpanded = expandedSubtasks.has(obj.object_id);
-        return (
-          <div
-            key={obj.object_id}
-            data-object-row={obj.object_id}
-            className="rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]"
-          >
-            <div className="flex w-full items-center gap-1.5 px-2 py-2">
-              {nested.length > 0 ? (
-                <button
-                  type="button"
-                  data-todo-subtask-toggle={obj.object_id}
-                  aria-expanded={isExpanded}
-                  aria-label={`${isExpanded ? '折叠' : '展开'}子任务「${title}」`}
-                  onClick={() => toggleSubtaskExpand(obj)}
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-                >
-                  <ChevronRight
-                    className={`h-3.5 w-3.5 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              ) : (
-                <span className="h-6 w-6 shrink-0" aria-hidden="true" />
-              )}
-              <ObjectCheckbox
-                checked={status === 'done'}
-                ariaLabel={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
-                onChange={() => void onSetTodoStatus(obj, status === 'done' ? 'open' : 'done')}
-                className={status === 'cancelled' ? 'opacity-60' : ''}
+  /** 手机端紧凑行（<md，HIG inset grouped）：标题 + 截止/逾期 + 标签，最多 2 个标签；有子任务就地折叠。 */
+  const renderMobileTodoRow = (obj: ShiguangObject) => {
+    const status = todoStatusOf(obj);
+    const title = String(obj.payload?.title ?? '未命名待办');
+    const closed = status === 'done' || status === 'cancelled';
+    const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+    const dueMeta = dueRaw ? formatDueMeta(dueRaw) : null;
+    const overdue = Boolean(dueMeta?.overdue) && !closed;
+    const nested = subtasksOfObject(obj);
+    const isExpanded = expandedSubtasks.has(obj.object_id);
+    const tags = (obj.tags ?? []).slice(0, 2);
+    return (
+      <div key={obj.object_id} data-object-row={obj.object_id} className="bg-surface">
+        <div className="flex min-h-14 items-center gap-1.5 px-3 py-2">
+          {nested.length > 0 ? (
+            <button
+              type="button"
+              data-todo-subtask-toggle={obj.object_id}
+              aria-expanded={isExpanded}
+              aria-label={`${isExpanded ? '折叠' : '展开'}子任务「${title}」`}
+              onClick={() => toggleSubtaskExpand(obj)}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              <ChevronRight
+                className={`h-4 w-4 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
+                aria-hidden="true"
               />
-              <button
-                type="button"
-                onClick={() => onSelect(obj)}
-                className={`min-w-0 flex-1 truncate text-left text-body leading-5 font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
-              >
-                {title}
-              </button>
-              {dueMeta && (
-                <span
-                  className={`shrink-0 text-meta leading-4 tabular-nums ${overdue ? 'font-medium text-status-danger' : 'text-ink-muted'}`}
-                >
-                  {dueMeta.text}
-                </span>
-              )}
-            </div>
-            {nested.length > 0 && isExpanded && (
-              <div className="border-t border-line/60 px-2 py-1.5">
-                <SubtaskList
-                  subtasks={nested}
-                  onToggle={(id) => void onToggleSubtask(obj, id)}
-                  onRename={
-                    onRenameSubtask ? (id, text) => void onRenameSubtask(obj, id, text) : undefined
-                  }
-                />
-              </div>
+            </button>
+          ) : null}
+          <ObjectCheckbox
+            checked={status === 'done'}
+            ariaLabel={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
+            onChange={() => void onSetTodoStatus(obj, status === 'done' ? 'open' : 'done')}
+            className={status === 'cancelled' ? 'opacity-60' : ''}
+          />
+          <button
+            type="button"
+            onClick={() => onSelect(obj)}
+            className="min-w-0 flex-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded-md"
+          >
+            <span
+              className={`block truncate text-title font-medium leading-6 ${
+                closed ? 'text-ink-muted line-through' : 'text-ink'
+              }`}
+            >
+              {title}
+            </span>
+            {tags.length > 0 && (
+              <span className="mt-1 flex flex-wrap items-center gap-1">
+                <TagChips tags={tags} max={2} />
+              </span>
             )}
+          </button>
+          {dueMeta && (
+            <span
+              className={`shrink-0 text-meta leading-5 tabular-nums ${
+                overdue ? 'font-medium text-status-danger' : 'text-ink-muted'
+              }`}
+            >
+              {dueMeta.text}
+            </span>
+          )}
+        </div>
+        {nested.length > 0 && isExpanded && (
+          <div className="border-t border-line/60 px-3 py-2">
+            <SubtaskList
+              subtasks={nested}
+              onToggle={(id) => void onToggleSubtask(obj, id)}
+              onRename={
+                onRenameSubtask ? (id, text) => void onRenameSubtask(obj, id, text) : undefined
+              }
+            />
           </div>
-        );
-      })}
+        )}
+      </div>
+    );
+  };
+
+  /** 手机端分组卡片列表（<md）：逾期 / 今天 / 明天 / 未来 分组标题 + inset grouped 圆角卡片。 */
+  const mobileTodoCards = grouped ? (
+    <div className="space-y-3 md:hidden" data-todo-table-cards>
+      {buildTodoGroups(searched, new Date()).map((group) => (
+        <section key={group.key} aria-label={group.label} data-todo-mobile-group={group.key}>
+          <h2 className="px-1 pb-1.5 text-meta leading-5 font-semibold text-ink-muted">
+            {group.label}
+            <span className="ml-1.5 font-normal tabular-nums">{group.items.length}</span>
+          </h2>
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
+            {group.items.map((obj) => renderMobileTodoRow(obj))}
+          </div>
+        </section>
+      ))}
+    </div>
+  ) : (
+    <div
+      className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:hidden"
+      data-todo-table-cards
+    >
+      {searched.map((obj) => renderMobileTodoRow(obj))}
     </div>
   );
 
@@ -594,6 +622,7 @@ export function TodoView({
           }
           sort={sortControl}
           activeCount={filter.activeCount}
+            onReset={filter.clearFilters}
           extra={filter.filterNodes}
         />
       }

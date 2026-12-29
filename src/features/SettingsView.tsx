@@ -329,9 +329,13 @@ export function SettingsView({
   };
 
   return (
-    <div className="space-y-3 sm:space-y-5 max-w-4xl">
+    <div className="space-y-3 sm:space-y-5 max-w-4xl" data-settings-root>
       <div className="space-y-0.5" data-chrome>
-        <h2 className="text-display font-semibold tracking-tight text-ink sm:text-display" title="数据（导出 / 导入 · 主题 · 软删恢复）· 自动化（每日结算 · 提醒）· 高级（折叠）。日常只需要第一组，其余默认收起。">设置</h2>
+        <h2
+          className="sg-large-title text-display font-semibold tracking-tight text-ink sm:text-display"
+          data-mobile-page-title
+          title="数据（导出 / 导入 · 主题 · 软删恢复）· 自动化（每日结算 · 提醒）· 高级（折叠）。日常只需要第一组，其余默认收起。"
+        >设置</h2>
         <p className="text-meta text-ink-secondary">数据 · 自动化 · 高级，日常只需第一组。</p>
       </div>
 

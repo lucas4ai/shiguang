@@ -226,6 +226,7 @@ export default function GenericObjectView({
             />
           }
           activeCount={filter.activeCount}
+            onReset={filter.clearFilters}
           extra={filter.filterNodes}
         />
         </>
