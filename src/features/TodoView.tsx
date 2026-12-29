@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckSquare,
   ChevronRight,
@@ -57,6 +57,7 @@ import {
   type TodoStatusFilter,
 } from './todo/todoUtils';
 import { formatDueMeta } from '../utils/format';
+import { motionEffectsEnabled } from '../utils/completionFeedback';
 import { useObjectFieldConfig } from '../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../utils/objectFilterFields';
 
@@ -128,10 +129,17 @@ function buildTodoColumns(
               className={status === 'cancelled' ? 'opacity-60' : ''}
             />
             <span
-              className={`min-w-0 truncate font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+              className={`relative min-w-0 truncate font-medium ${closed ? 'text-ink-muted' : 'text-ink'}`}
               title={title}
             >
               {title}
+              <span
+                aria-hidden="true"
+                data-todo-strike
+                className={`pointer-events-none absolute left-0 top-1/2 h-px w-full origin-left bg-ink-muted/80 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                  closed ? 'scale-x-100' : 'scale-x-0'
+                }`}
+              />
             </span>
           </span>
         );
@@ -232,6 +240,42 @@ export function TodoView({
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedSubtasks, setExpandedSubtasks] = useState<Set<string>>(() => new Set());
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  /** 完成反馈：行收起淡出期间的对象（~210ms 后再提交状态，不排队堆叠、不闪表）。 */
+  const [collapsing, setCollapsing] = useState<Set<string>>(() => new Set());
+  const collapseTimers = useRef<Map<string, number>>(new Map());
+  useEffect(
+    () => () => {
+      for (const timer of collapseTimers.current.values()) window.clearTimeout(timer);
+      collapseTimers.current.clear();
+    },
+    []
+  );
+  /** 勾选完成：先在原地收起淡出（动效开启时），再落状态；其它状态变化直接走。 */
+  const requestStatusChange = (obj: ShiguangObject, next: TodoStatus) => {
+    const id = obj.object_id;
+    const isCompleting = next === 'done' && todoStatusOf(obj) !== 'done';
+    if (!isCompleting || !motionEffectsEnabled() || collapseTimers.current.has(id)) {
+      void onSetTodoStatus(obj, next);
+      return;
+    }
+    setCollapsing((prev) => {
+      const set = new Set(prev);
+      set.add(id);
+      return set;
+    });
+    const timer = window.setTimeout(() => {
+      collapseTimers.current.delete(id);
+      // 状态落库 + 列表刷新完成后再撤掉收起态（避免行先展开再消失的闪烁）。
+      void Promise.resolve(onSetTodoStatus(obj, 'done')).finally(() => {
+        setCollapsing((prev) => {
+          const set = new Set(prev);
+          set.delete(id);
+          return set;
+        });
+      });
+    }, 190);
+    collapseTimers.current.set(id, timer);
+  };
 
   const toggleSubtaskExpand = (obj: ShiguangObject) => {
     setExpandedSubtasks((prev) => {
@@ -350,7 +394,11 @@ export function TodoView({
     const isExpanded = expandedSubtasks.has(obj.object_id);
     const tags = (obj.tags ?? []).slice(0, 2);
     return (
-      <div key={obj.object_id} data-object-row={obj.object_id} className="bg-surface">
+      <div
+        key={obj.object_id}
+        data-object-row={obj.object_id}
+        className={`bg-surface ${collapsing.has(obj.object_id) ? 'sg-row-collapse' : ''}`}
+      >
         <div className="flex min-h-14 items-center gap-1.5 px-3 py-2">
           {nested.length > 0 ? (
             <button
@@ -370,7 +418,7 @@ export function TodoView({
           <ObjectCheckbox
             checked={status === 'done'}
             ariaLabel={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
-            onChange={() => void onSetTodoStatus(obj, status === 'done' ? 'open' : 'done')}
+            onChange={() => requestStatusChange(obj, status === 'done' ? 'open' : 'done')}
             className={status === 'cancelled' ? 'opacity-60' : ''}
           />
           <button
@@ -379,11 +427,18 @@ export function TodoView({
             className="min-w-0 flex-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded-md"
           >
             <span
-              className={`block truncate text-title font-medium leading-6 ${
-                closed ? 'text-ink-muted line-through' : 'text-ink'
+              className={`relative block truncate text-title font-medium leading-6 ${
+                closed ? 'text-ink-muted' : 'text-ink'
               }`}
             >
               {title}
+              <span
+                aria-hidden="true"
+                data-todo-strike
+                className={`pointer-events-none absolute left-0 top-1/2 h-px w-full origin-left bg-ink-muted/80 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                  closed ? 'scale-x-100' : 'scale-x-0'
+                }`}
+              />
             </span>
             {tags.length > 0 && (
               <span className="mt-1 flex flex-wrap items-center gap-1">
@@ -455,7 +510,7 @@ export function TodoView({
     // 对象 UI 反馈 R4：列表一律表格化（状态/优先级/标题/截止/子任务/标签多列），
     // 时间分组折叠为表格上方的安静分组条（可收起），不再用卡片行。
     const todoColumns = buildTodoColumns(
-      (obj) => void onSetTodoStatus(obj, todoStatusOf(obj) === 'done' ? 'open' : 'done'),
+      (obj) => requestStatusChange(obj, todoStatusOf(obj) === 'done' ? 'open' : 'done'),
       new Date(),
       {
         expanded: expandedSubtasks,
@@ -506,6 +561,7 @@ export function TodoView({
                   rowKey={(obj) => obj.object_id}
                   onRowOpen={onSelect}
                   {...expandedRowProps}
+                  rowClassName={(obj) => (collapsing.has(obj.object_id) ? 'sg-row-fade' : undefined)}
                 />
               </SectionGroup>
             )
@@ -527,6 +583,7 @@ export function TodoView({
           rowKey={(obj) => obj.object_id}
           onRowOpen={onSelect}
           {...expandedRowProps}
+          rowClassName={(obj) => (collapsing.has(obj.object_id) ? 'sg-row-fade' : undefined)}
         />
       </div>
     );

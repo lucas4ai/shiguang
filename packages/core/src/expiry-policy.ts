@@ -83,6 +83,11 @@ export interface ExpiryPendingRecord {
 
 export interface ExpiryPolicyState {
   pending: Record<string, ExpiryPendingRecord>;
+  /**
+   * 每对象累计顺延次数（`defer` 动作 / `fallback_action='defer'` 超时后累加）。
+   * 超出 `rule.max_defers` 时顺延收敛为归档；可选字段，缺省视为空。
+   */
+  deferCounts?: Record<string, { rule_id: string; count: number }>;
 }
 
 export interface ExpiryOp {
@@ -142,23 +147,6 @@ export const DEFAULT_EXPIRY_RULES: ExpiredRule[] = [
     fallback_action: 'archive',
     escalate_if: ['priority_high', 'deferred_too_many'],
     ask_copy: '待办「{title}」已逾期 {days} 天，做完了吗？',
-  },
-  {
-    id: 'todo_high_priority_downgrade',
-    spec_urn: SPEC_URNS.TODO,
-    when_status: ['open', 'in_progress'],
-    anchor: 'due_at',
-    skip_recurring: true,
-    grace_hours: 24,
-    trigger_after_hours: 72,
-    action: 'ask',
-    confirm_timeout_days: 7,
-    fallback_action: 'defer',
-    defer_days: 1,
-    max_defers: 3,
-    params: { downgrade_steps: 1 },
-    escalate_if: ['priority_high'],
-    ask_copy: '高优待办「{title}」已逾期，顺延 1 天吗？',
   },
   {
     id: 'task_stale_close',
@@ -253,12 +241,38 @@ export const DEFAULT_EXPIRY_POLICY_CONFIG: ExpiryPolicyConfig = {
 export function mergeExpiryPolicyConfig(override?: Partial<ExpiryPolicyConfig> | null): ExpiryPolicyConfig {
   const base = DEFAULT_EXPIRY_POLICY_CONFIG;
   if (!override || typeof override !== 'object') return { ...base, rules: [...DEFAULT_EXPIRY_RULES] };
-  const rules = Array.isArray(override.rules)
-    ? [...override.rules]
-    : base.rules.map((rule) => {
-        const patch = (override.rules as unknown as Record<string, Partial<ExpiredRule>> | undefined)?.[rule.id];
-        return patch ? { ...rule, ...patch } : rule;
-      });
+  const mergedRules: ExpiredRule[] = (() => {
+    const overrideRules = override.rules as unknown;
+    if (!overrideRules || typeof overrideRules !== 'object') {
+      return base.rules.map((rule) => ({ ...rule }));
+    }
+    // 对象形态（按 id 覆盖）或数组形态（按 id 合并默认规则，未知 id 且字段完整则追加）。
+    const patches = new Map<string, Partial<ExpiredRule>>();
+    const extra: ExpiredRule[] = [];
+    if (Array.isArray(overrideRules)) {
+      for (const entry of overrideRules as Array<Partial<ExpiredRule>>) {
+        if (!entry || typeof entry.id !== 'string') continue;
+        const isFullRule =
+          typeof entry.spec_urn === 'string' && typeof entry.anchor === 'string';
+        if (isFullRule && !base.rules.some((rule) => rule.id === entry.id)) {
+          extra.push({ ...(entry as ExpiredRule) });
+        } else {
+          patches.set(entry.id, entry);
+        }
+      }
+    } else {
+      for (const [id, patch] of Object.entries(
+        overrideRules as Record<string, Partial<ExpiredRule>>
+      )) {
+        if (patch && typeof patch === 'object') patches.set(id, patch);
+      }
+    }
+    const merged = base.rules.map((rule) => {
+      const patch = patches.get(rule.id);
+      return patch ? { ...rule, ...patch } : { ...rule };
+    });
+    return [...merged, ...extra];
+  })();
   return {
     version: 1,
     enabled: override.enabled !== false,
@@ -277,7 +291,7 @@ export function mergeExpiryPolicyConfig(override?: Partial<ExpiryPolicyConfig> |
       typeof override.silence_window_hours === 'number' && override.silence_window_hours >= 0
         ? override.silence_window_hours
         : base.silence_window_hours,
-    rules,
+    rules: mergedRules,
   };
 }
 
@@ -529,6 +543,8 @@ export function evaluateExpiryPolicy(input: {
       : input.tzOffsetMinutes ?? -now.getTimezoneOffset();
   const pendingIn = input.state?.pending ?? {};
   const pendingOut: Record<string, ExpiryPendingRecord> = { ...pendingIn };
+  const deferCountsIn = input.state?.deferCounts ?? {};
+  const deferCountsOut: Record<string, { rule_id: string; count: number }> = { ...deferCountsIn };
   const patches: ExpiryPatch[] = [];
   const asks: ExpiryAsk[] = [];
   const notices: ExpiryNotice[] = [];
@@ -538,6 +554,18 @@ export function evaluateExpiryPolicy(input: {
 
   const sortedObjects = [...objects].sort((a, b) => a.object_id.localeCompare(b.object_id));
   let autoCount = 0;
+  const deferCountFor = (objectId: string, ruleId: string): number => {
+    const entry = deferCountsOut[objectId];
+    return entry && entry.rule_id === ruleId ? entry.count : 0;
+  };
+  const bumpDeferCount = (objectId: string, ruleId: string, current: number): number => {
+    const next = current + 1;
+    deferCountsOut[objectId] = { rule_id: ruleId, count: next };
+    return next;
+  };
+  const clearDeferCount = (objectId: string): void => {
+    delete deferCountsOut[objectId];
+  };
 
   for (const obj of sortedObjects) {
     if (isDeleted(obj)) continue;
@@ -575,21 +603,34 @@ export function evaluateExpiryPolicy(input: {
           skipped.push(`${obj.object_id}:max_auto_actions`);
           continue;
         }
+        const priorDefers = Math.max(
+          pending.defer_count,
+          deferCountFor(obj.object_id, rule.id)
+        );
         const patch = buildActionPatch(
           obj,
           rule,
           fallback,
           { ...(rule.fallback_params ?? {}), ...(rule.fallback_params?.defer_days !== undefined ? { defer_days: rule.fallback_params.defer_days } : {}) },
           now,
-          pending.defer_count
+          priorDefers
         );
         if (patch) {
           patches.push({
             ...patch,
             reason: `expiry:${rule.id}:timeout`,
-            ops: [...patch.ops, ...(fallback === 'defer' ? [] : [])],
           });
           autoCount += 1;
+          // 顺延才累计次数；次数用尽后 buildActionPatch 已自动改用归档。
+          if (fallback === 'defer') {
+            if (patch.ops.some((op) => op.path !== 'payload.status')) {
+              bumpDeferCount(obj.object_id, rule.id, priorDefers);
+            } else {
+              clearDeferCount(obj.object_id);
+            }
+          } else {
+            clearDeferCount(obj.object_id);
+          }
         } else {
           skipped.push(`${obj.object_id}:protection`);
         }
@@ -603,18 +644,15 @@ export function evaluateExpiryPolicy(input: {
     let handled = false;
     for (const rule of matchingRules) {
       if (handled) break;
-      if (rule.skip_recurring && isRecurring(obj)) {
-        skipped.push(`${obj.object_id}:recurring`);
-        continue;
-      }
       const anchor = resolveExpiryAnchorMs(obj, rule, tz);
       if (anchor === null) continue;
       const triggerMs = anchor + rule.trigger_after_hours * HOUR_MS;
       if (nowMs < triggerMs) continue;
 
-      // 循环对象：稳妥优先，只提示不动整条对象。
+      // 循环对象（owner 决策 5）：本轮只 notify 提醒，绝不动整条记录（不归档 / 不关闭 / 不询问）。
+      const recurringNotifyOnly = isRecurring(obj);
       const action: ExpiryAction =
-        isRecurring(obj) && rule.action !== 'notify' ? 'notify' : rule.action;
+        recurringNotifyOnly && rule.action !== 'notify' ? 'notify' : rule.action;
       const overdueDays = Math.floor((nowMs - anchor) / DAY_MS);
       const escalateReasons = hasEscalation(rule, obj, overdueDays, 0);
       const escalated = escalateReasons.length > 0;
@@ -641,12 +679,58 @@ export function evaluateExpiryPolicy(input: {
           handled = true;
           break;
         }
-        // 每天汇总上限内才生成问询（0 = 不生成任何 ask）。
-        if (asks.length >= Math.max(0, config.global_ask_cap_per_day === 0 ? 0 : Number.MAX_SAFE_INTEGER)) {
-          // 上限按「聚合卡」语义：全部聚合展示，不受单条限制；global_ask_cap_per_day=0 表示不提问。
-        }
+        // 每日汇总卡上限：所有 ask 聚合为一张卡（不逐条弹），0 = 不提问只提示。
         if (config.global_ask_cap_per_day <= 0) {
-          skipped.push(`${obj.object_id}:ask_cap`);
+          notices.push({
+            object_id: obj.object_id,
+            spec_urn: obj.spec_urn,
+            rule_id: rule.id,
+            text: renderCopy(rule.ask_copy ?? '「{title}」已过期，请确认', obj, overdueDays),
+          });
+          handled = true;
+          break;
+        }
+        const deferCount = deferCountFor(obj.object_id, rule.id);
+        // mode='auto'：不问直接按默认动作收敛（owner 决策 4 的显式覆盖项）。
+        if (config.mode === 'auto') {
+          if (autoCount >= config.max_auto_actions_per_run) {
+            skipped.push(`${obj.object_id}:max_auto_actions`);
+            handled = true;
+            break;
+          }
+          const fallback = rule.fallback_action ?? 'archive';
+          const patch = buildActionPatch(
+            obj,
+            rule,
+            fallback,
+            { ...(rule.fallback_params ?? {}) },
+            now,
+            deferCount
+          );
+          if (!patch) {
+            skipped.push(`${obj.object_id}:protection`);
+            handled = true;
+            break;
+          }
+          patches.push({ ...patch, reason: `expiry:${rule.id}:auto` });
+          autoCount += 1;
+          if (fallback === 'defer') {
+            if (patch.ops.some((op) => op.path !== 'payload.status')) {
+              bumpDeferCount(obj.object_id, rule.id, deferCount);
+            } else {
+              clearDeferCount(obj.object_id);
+            }
+          } else {
+            clearDeferCount(obj.object_id);
+          }
+          if (rule.note_copy ?? rule.ask_copy) {
+            notices.push({
+              object_id: obj.object_id,
+              spec_urn: obj.spec_urn,
+              rule_id: rule.id,
+              text: renderCopy(rule.note_copy ?? rule.ask_copy ?? '', obj, overdueDays),
+            });
+          }
           handled = true;
           break;
         }
@@ -662,12 +746,12 @@ export function evaluateExpiryPolicy(input: {
           fallback_action: rule.fallback_action ?? 'archive',
           escalated,
           escalate_reasons: escalateReasons,
-          defer_count: 0,
+          defer_count: deferCount,
         });
         pendingOut[obj.object_id] = {
           rule_id: rule.id,
           asked_at: askedAt,
-          defer_count: 0,
+          defer_count: deferCount,
         };
         handled = true;
         break;
@@ -689,7 +773,8 @@ export function evaluateExpiryPolicy(input: {
         handled = true;
         break;
       }
-      const patch = buildActionPatch(obj, rule, action, {}, now, 0);
+      const deferCount = deferCountFor(obj.object_id, rule.id);
+      const patch = buildActionPatch(obj, rule, action, {}, now, deferCount);
       if (!patch) {
         skipped.push(`${obj.object_id}:protection`);
         handled = true;
@@ -697,6 +782,15 @@ export function evaluateExpiryPolicy(input: {
       }
       patches.push(patch);
       autoCount += 1;
+      if (action === 'defer') {
+        if (patch.ops.some((op) => op.path !== 'payload.status')) {
+          bumpDeferCount(obj.object_id, rule.id, deferCount);
+        } else {
+          clearDeferCount(obj.object_id);
+        }
+      } else {
+        clearDeferCount(obj.object_id);
+      }
       if (rule.note_copy) {
         notices.push({
           object_id: obj.object_id,
@@ -713,7 +807,13 @@ export function evaluateExpiryPolicy(input: {
     }
   }
 
-  return { patches, asks, notices, skipped, state: { pending: pendingOut } };
+  return {
+    patches,
+    asks,
+    notices,
+    skipped,
+    state: { pending: pendingOut, deferCounts: deferCountsOut },
+  };
 }
 
 /** 用户采纳待确认：做完了（done/paid）——生成写入 ops（不伪造账单已付由调用方按对象语义选择状态）。 */

@@ -1,6 +1,6 @@
 # 过期信息处理策略设计（expired-info-policy）
 
-> 日期：2026-12-29 · 状态：**待 owner 拍板**（5 个决策点见 §8）
+> 日期：2026-12-29 · 状态：**Owner 已拍板并落地**（5 个决策点全部采用推荐项，落地校准见 §11）
 > 归属：**策略与配置 schema 由 AI 功能层（Worker C）设计；机制实现归 Worker A**。
 > 本文只定义「什么算过期、过期后做什么、谁来问、怎么收敛、怎么撤销」，
 > 以及 Worker A 的机制要**直接消费**的配置 schema；本文不含业务代码改动。
@@ -437,3 +437,27 @@ export function evaluateExpiryPolicy(input: {
 - [ ] 每日聚合上限（1 张卡）与自动动作上限（50）生效，不刷屏不雪崩。
 - [ ] `enabled=false` / `mode='off'` 完全退化为 ADR-012 现状。
 - [ ] 内核纯函数：无 DOM/无仓储/无 `Date.now()` 默认值。
+
+## 11. Owner 拍板与落地校准（2026-12-29）
+
+§8 的 5 个决策点已由 Owner 拍板，全部采用推荐项（默认值）；同时把 R13 已落地的内核按拍板结果校准。
+实现以 `packages/core/src/expiry-policy.ts`（纯函数内核）+ `src/utils/expiryPolicy.ts`（执行器）为准，
+阈值/动作仍是配置化的 `ExpiryPolicyConfig`（内置默认表 + `expiry_policy_config_v1` 用户覆盖层）。
+
+| # | 决策点 | 拍板（默认值） | 落地位置 / 校准 |
+| --- | --- | --- | --- |
+| 1 | 沉默超时后自动收敛 | 开启（`enabled: true`；`ask` 超时后执行 `fallback_action`） | 内核 `confirm_timeout_days` 到点路径；`loadExpiryState` 保留 `deferCounts`（顺延累计跨轮不丢） |
+| 2 | 逾期待办沉默归 `archived` 而非 `done` | 归档（不伪造完成；`done` 仅保留为 opt-in） | `todo_overdue_ask` = `ask` → 沉默 `archive`；移除重复的 `todo_high_priority_downgrade` 默认规则（原第二条 todo 规则永不命中且会把沉默归宿变成顺延），高优只通过 `escalate_if: ['priority_high']` 升级提醒，归宿不变 |
+| 3 | 保守阈值 | todo 逾期 3 天问 → 沉默 7 天归档；bill 逾期 30 天问 → 沉默 14 天归档（保留 `due_at`/`amount`，永不 `paid`）；note/idea 90 天；event 按结束时间（`end_at`，缺省 `start_at + 2h`，`grace 6h`） | 默认规则表：`trigger_after_hours: 72 / 720 / 2160`、`confirm_timeout_days: 7 / 14`、`anchor: 'event_end'`；`mergeExpiryPolicyConfig` 支持按 id 覆盖默认规则（数组或对象形态），未列出的默认规则保留 |
+| 4 | 偏好默认 `mode=ask` | 先问一次，沉默超时后按默认动作收敛；`auto` = 不问直接执行 fallback；`off` = 只提示不写 | `DEFAULT_EXPIRY_POLICY_CONFIG.mode = 'ask'`；内核新增 `mode='auto'` 分支（直接落 `fallback_action`，reason `expiry:<rule_id>:auto`）；待确认页策略选择默认「问一次，沉默超时收敛」 |
+| 5 | 循环对象本轮只 notify | 只提醒，不自动处理整条记录（不归档/不关闭/不询问） | 内核 `recurringNotifyOnly`：命中规则的循环对象一律降级为 `notify`（`note_copy ?? ask_copy` 渲染），不写 patch、不生成 ask、不进入 `pending_confirmation` |
+
+附带校准（验收中发现）：
+- `listPendingReviews` 的 `{days}` 之前按「问询时长」计算（当天永远 0 天），改为按锚点算**已逾期天数**，与内核 copy 同源；
+  `bill_long_overdue`（账单逾期 > 30 天）升级提醒之前未在待确认视图生效，已补齐（warning 描边 + 「需要优先处理」）。
+- 合计顺延次数（`state.deferCounts`）：`defer` 动作 / `fallback_action='defer'` 超时后累加，达到 `max_defers` 自动改为归档，不再无限顺延。
+
+配置项（均可经 meta `expiry_policy_config_v1` 覆盖，缺省见 `DEFAULT_EXPIRY_POLICY_CONFIG`）：
+`enabled`、`mode`、`tz_offset_minutes`、`max_auto_actions_per_run(50)`、`global_ask_cap_per_day(1)`、`silence_window_hours(24)`、`rules[]`（每条规则的 `anchor` / `when_status` / `skip_recurring` / `grace_hours` / `trigger_after_hours` / `action` / `confirm_timeout_days` / `fallback_action` / `fallback_params` / `defer_days` / `max_defers` / `params` / `escalate_if` / `forbid_writes` / `ask_copy` / `note_copy`）。
+
+单测：`packages/core/src/expiry-policy.test.ts`（5 项默认值断言、`auto` 直接收敛、顺延累计 → 归档、循环对象 notify-only、配置按 id 合并、`bill` 永不 `paid`、`off` 退化、`max_auto_actions` 上限）。

@@ -34,3 +34,4 @@ export * from './blob-store';
 export * from './fetch-gate';
 export * from './preference-learning';
 export * from './expiry-policy';
+export * from './completion-feedback';

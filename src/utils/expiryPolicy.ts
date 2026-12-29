@@ -13,6 +13,7 @@ import {
   buildExpiryDismissOps,
   evaluateExpiryPolicy,
   mergeExpiryPolicyConfig,
+  resolveExpiryAnchorMs,
   type ActivityLog,
   type ExpiredRule,
   type ExpiryAsk,
@@ -111,9 +112,11 @@ export async function saveExpiryConfig(
 export async function loadExpiryState(repository: AppRepository): Promise<ExpiryPolicyState> {
   const raw = await repository.getMeta<ExpiryPolicyState>(EXPIRY_STATE_KEY).catch(() => null);
   if (raw && typeof raw === 'object' && raw.pending && typeof raw.pending === 'object') {
-    return { pending: { ...raw.pending } };
+    const deferCounts =
+      raw.deferCounts && typeof raw.deferCounts === 'object' ? { ...raw.deferCounts } : {};
+    return { pending: { ...raw.pending }, deferCounts };
   }
-  return { pending: {} };
+  return { pending: {}, deferCounts: {} };
 }
 
 export async function saveExpiryState(
@@ -331,21 +334,30 @@ export async function listPendingReviews(
     const rule = config.rules.find((entry) => entry.id === record.rule_id) ?? null;
     const askedMs = Date.parse(record.asked_at);
     const timeoutDays = rule?.confirm_timeout_days ?? 7;
-    const days = Number.isFinite(askedMs)
-      ? Math.max(0, Math.floor((now.getTime() - askedMs) / 86_400_000))
-      : 0;
+    // {days} 是「已逾期天数」（相对锚点，不是问询时长）——与内核 copy 同源。
+    const anchorMs = rule
+      ? resolveExpiryAnchorMs(obj, rule, config.tz_offset_minutes ?? -now.getTimezoneOffset())
+      : null;
+    const overdueDays =
+      anchorMs !== null ? Math.max(0, Math.floor((now.getTime() - anchorMs) / 86_400_000)) : 0;
     const copy = (rule?.ask_copy ?? '「{title}」已过期，需要处理吗？')
       .replace(/\{title\}/g, titleOf(obj))
-      .replace(/\{days\}/g, String(days));
+      .replace(/\{days\}/g, String(overdueDays));
     const escalated =
       (rule?.escalate_if ?? []).some((flag) => {
         if (flag === 'priority_high') {
           const p = obj.payload?.priority;
           return p === 'high' || p === 'urgent';
         }
+        if (flag === 'bill_long_overdue') {
+          return obj.spec_urn === 'urn:shiguang:object:bill:1' && overdueDays > 30;
+        }
         if (flag === 'deferred_too_many') return record.defer_count >= 2;
         if (flag === 'awaiting_approval_stale') {
-          return obj.payload?.status === 'awaiting_approval';
+          return (
+            obj.payload?.status === 'awaiting_approval' &&
+            (anchorMs !== null ? overdueDays >= 7 : true)
+          );
         }
         return false;
       });

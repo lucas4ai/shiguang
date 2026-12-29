@@ -2098,3 +2098,221 @@
     border-radius: 10px;
   }
 }
+
+/* ============================================================================
+   完成反馈（收尾实现 A）：只在原地 / 短暂 / 不打断 / 可关闭。
+   - 动效总开关：`html.sg-motion-off`（设置页「动效与庆祝」关闭时由 App 写到根元素）
+   - 系统偏好：`prefers-reduced-motion: reduce` 同样全部停用
+   - 文案 / 撤销 / 声音不受这里控制（声音由设置里的提示音开关单独控制）
+   ============================================================================ */
+
+@keyframes sg-check-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.3;
+  }
+  60% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.sg-check-pop {
+  animation: sg-check-pop 200ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes sg-checkbox-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--sg-accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+.sg-checkbox-ring {
+  animation: sg-checkbox-ring 240ms ease-out;
+}
+
+/* 状态流转成功色描边脉冲：300ms 后回落，只播放一次（由事件总线加/去 class）。 */
+@keyframes sg-success-pulse {
+  0% {
+    box-shadow: inset 0 0 0 0 transparent;
+    background-color: color-mix(in srgb, var(--sg-status-success) 0%, transparent);
+  }
+  30% {
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sg-status-success) 60%, transparent);
+    background-color: color-mix(in srgb, var(--sg-status-success) 10%, transparent);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 transparent;
+    background-color: color-mix(in srgb, var(--sg-status-success) 0%, transparent);
+  }
+}
+
+.sg-success-pulse {
+  animation: sg-success-pulse 300ms ease-out;
+  border-radius: 8px;
+}
+
+/* 行完成后的收起淡出（手机卡片行 / 桌面表格行共用；200ms，不排队堆叠）。 */
+@keyframes sg-row-collapse {
+  0% {
+    max-height: 6rem;
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.5;
+  }
+  100% {
+    max-height: 0;
+    opacity: 0;
+  }
+}
+
+.sg-row-collapse {
+  animation: sg-row-collapse 210ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@keyframes sg-row-fade {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+}
+
+.sg-row-fade {
+  animation: sg-row-fade 200ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+/* 今日完成计数滚数 +1 / 进度条平滑推进。 */
+@keyframes sg-count-bump {
+  0% {
+    opacity: 0.2;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sg-count-bump {
+  animation: sg-count-bump 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 底部居中短条：进入淡入上移，不改变布局流。 */
+@keyframes sg-completion-bar-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.sg-completion-bar {
+  animation: sg-completion-bar-in 160ms ease-out both;
+  will-change: transform, opacity;
+}
+
+/* 里程碑：极轻量光晕 + 纸屑（0.8–1s，每天最多一次）。 */
+@keyframes sg-celebration-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+.sg-celebration-layer {
+  animation: sg-celebration-glow 900ms ease-out both;
+  background: radial-gradient(
+    ellipse at 50% 62%,
+    color-mix(in srgb, var(--sg-status-success) 16%, transparent) 0%,
+    transparent 62%
+  );
+}
+
+.sg-celebration-glow {
+  position: absolute;
+  inset: 0;
+}
+
+@keyframes sg-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-12vh) rotate(0deg) scale(0.8);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(38vh) rotate(220deg) scale(1);
+  }
+}
+
+.sg-confetti {
+  position: absolute;
+  top: 34%;
+  width: 5px;
+  height: 8px;
+  border-radius: 2px;
+  animation: sg-confetti-fall 900ms cubic-bezier(0.25, 0.8, 0.4, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-check-pop,
+  .sg-checkbox-ring,
+  .sg-success-pulse,
+  .sg-row-collapse,
+  .sg-row-fade,
+  .sg-count-bump,
+  .sg-completion-bar,
+  .sg-celebration-layer,
+  .sg-confetti {
+    animation: none !important;
+  }
+  .sg-row-collapse {
+    opacity: 0;
+  }
+}
+
+/* 设置页关闭「动效与庆祝」：全部完成反馈动效停用（元素仍保留，仅无动画）。 */
+html.sg-motion-off .sg-check-pop,
+html.sg-motion-off .sg-checkbox-ring,
+html.sg-motion-off .sg-success-pulse,
+html.sg-motion-off .sg-row-collapse,
+html.sg-motion-off .sg-row-fade,
+html.sg-motion-off .sg-count-bump,
+html.sg-motion-off .sg-completion-bar,
+html.sg-motion-off .sg-celebration-layer,
+html.sg-motion-off .sg-confetti {
+  animation: none !important;
+}
+html.sg-motion-off .sg-row-collapse {
+  opacity: 0;
+}
+html.sg-motion-off .sg-celebration-layer {
+  display: none;
+}

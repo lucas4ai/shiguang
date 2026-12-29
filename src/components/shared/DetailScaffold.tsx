@@ -81,7 +81,7 @@ export function DetailScaffold({
   }, []);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col" data-object-frame={objectId}>
       {/* 固定区：返回栏 + 操作条（只有内容区滚动）。≤md 紧凑：返回按钮 44px，
           操作条单行横向滚动（不挤成两三行把内容区顶掉）。 */}
       <div

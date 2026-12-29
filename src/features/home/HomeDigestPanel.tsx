@@ -25,6 +25,7 @@ import type { ReactNode } from 'react';
 import { BellRing, Check, Eye, Wallet } from 'lucide-react';
 import {
   SPEC_URNS,
+  computeTodayTodoProgress,
   type ActivityLog,
   type DueReminder,
   type ShiguangObject,
@@ -232,7 +233,12 @@ export function HomeDigestPanel({
     () => buildHomeDigestRecentLines(dailySweepSummary, activityLogs),
     [dailySweepSummary, activityLogs]
   );
-  const hasFacts = todayRows.length > 0 || recentLines.length > 0;
+  // 今日完成进度：完成计数滚数 +1 / 进度条平滑推进（收尾实现 A）。
+  const todayProgress = useMemo(
+    () => computeTodayTodoProgress(objects, new Date(), -new Date().getTimezoneOffset()),
+    [objects]
+  );
+  const hasFacts = todayRows.length > 0 || recentLines.length > 0 || todayProgress.total > 0;
 
   const runAction = (row: HomeDigestRow) => {
     const target = objects.find((o) => o.object_id === row.objectId);
@@ -258,6 +264,35 @@ export function HomeDigestPanel({
       </h1>
       {hasFacts && (
         <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-3 pb-4">
+          {todayProgress.total > 0 && (
+            <section aria-label="今日完成进度" data-today-progress className="flex items-center gap-2.5">
+              <span className="whitespace-nowrap text-meta text-ink-secondary tabular-nums">
+                今日已完成{' '}
+                <span
+                  key={todayProgress.doneToday}
+                  data-today-done-count
+                  className="sg-count-bump inline-block font-semibold text-ink"
+                >
+                  {todayProgress.doneToday}
+                </span>
+                /{todayProgress.total}
+              </span>
+              <div
+                className="h-1 flex-1 overflow-hidden rounded-full bg-surface-muted"
+                role="progressbar"
+                aria-label="今日待办完成进度"
+                aria-valuemin={0}
+                aria-valuemax={todayProgress.total}
+                aria-valuenow={todayProgress.doneToday}
+              >
+                <div
+                  data-today-progress-fill
+                  className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                  style={{ width: `${Math.round(todayProgress.ratio * 100)}%` }}
+                />
+              </div>
+            </section>
+          )}
           {todayRows.length > 0 && (
             <section aria-labelledby="home-digest-today-title" data-home-digest-today>
               <h2

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Check, Minus } from 'lucide-react';
 
 export interface ObjectCheckboxProps {
@@ -23,6 +24,20 @@ export function ObjectCheckbox({
   indeterminate = false,
 }: ObjectCheckboxProps) {
   const mixed = indeterminate && !checked;
+  // 勾选时的“小勾扩散”微动效（~200ms，不排队堆叠）：只在 false → true 瞬间触发。
+  const [burst, setBurst] = useState(false);
+  const burstTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (burstTimer.current !== null) window.clearTimeout(burstTimer.current);
+    },
+    []
+  );
+  const triggerBurst = () => {
+    setBurst(true);
+    if (burstTimer.current !== null) window.clearTimeout(burstTimer.current);
+    burstTimer.current = window.setTimeout(() => setBurst(false), 260);
+  };
   return (
     <button
       type="button"
@@ -32,7 +47,10 @@ export function ObjectCheckbox({
       disabled={disabled}
       onClick={(e) => {
         e.stopPropagation();
-        if (!disabled) onChange(!checked);
+        if (disabled) return;
+        const next = !checked;
+        if (next) triggerBurst();
+        onChange(next);
       }}
       className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-40 sm:h-4 sm:w-4 ${className}`}
     >
@@ -42,9 +60,9 @@ export function ObjectCheckbox({
           checked || mixed
             ? 'border-accent bg-accent text-white dark:text-slate-950'
             : 'border-line-strong bg-surface hover:border-accent'
-        }`}
+        } ${burst ? 'sg-checkbox-ring' : ''}`}
       >
-        {checked && <Check className="h-2 w-2 stroke-[3]" />}
+        {checked && <Check className={`h-2 w-2 stroke-[3] ${burst ? 'sg-check-pop' : ''}`} />}
         {mixed && <Minus className="h-2 w-2 stroke-[3]" />}
       </span>
     </button>

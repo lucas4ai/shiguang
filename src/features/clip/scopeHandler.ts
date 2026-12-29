@@ -22,6 +22,7 @@ import {
   type ScopeActionResult,
 } from '../../components/shared';
 import { getObjectTitle } from '../../utils/format';
+import { emitCompletionEvent } from '../../utils/completionFeedback';
 import {
   appendClipKeyPoint,
   buildClipCreatePayload,
@@ -184,6 +185,15 @@ export async function handleClipTypeScope(ctx: ScopeActionContext): Promise<Scop
       const created = await ctx.createObject(CLIP_URN, buildClipCreatePayload(url, title || null));
       const { outcome: captureOutcome, title: finalTitle } = await enrichClipWithCapture(ctx, created, url);
       const savedTitle = finalTitle || url;
+      // 剪藏成功（已存档正文）→「已收好」微反馈 + 就地脉冲（撤销走结果条自带的 UndoBatch）。
+      if (captureOutcome === 'archived') {
+        emitCompletionEvent({
+          kind: 'object-stowed',
+          objectId: created.object_id,
+          specUrn: CLIP_URN,
+          toStatus: 'archived',
+        });
+      }
       return {
         handled: true,
         message:

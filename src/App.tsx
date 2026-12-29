@@ -139,6 +139,23 @@ import {
 } from './components/shared';
 import type { ComposerDraftHandle } from './features/CaptureComposer';
 import {
+  CompletionFeedbackLayer,
+  type CompletionFeedbackIntent,
+} from './components/shared/CompletionFeedbackLayer';
+import {
+  classifyStatusTransition,
+  emitCompletionEvent,
+  motionEffectsEnabled,
+  noteTodoCompletion,
+  playCompletionChime,
+  readFeedbackPrefs,
+  subscribeCompletionEvents,
+  subscribeFeedbackPrefs,
+  writeFeedbackPrefs,
+  type CompletionFeedbackPrefs,
+  type StatusFeedbackKind,
+} from './utils/completionFeedback';
+import {
   UNDO_WINDOW_MS,
   createUndoBatch,
   finalizeUndoBatch,
@@ -517,6 +534,37 @@ export default function App() {
   const [expiryBusy, setExpiryBusy] = useState(false);
   const [expiryMode, setExpiryMode] = useState<'ask' | 'auto' | 'off'>('ask');
   const expiryBootRef = useRef(false);
+  // 完成反馈（收尾实现 A）：动效与庆祝 / 提示音开关（默认开 / 关）+ 底部居中短条。
+  const [feedbackPrefs, setFeedbackPrefs] = useState<CompletionFeedbackPrefs>(() =>
+    readFeedbackPrefs()
+  );
+  const [completionFeedback, setCompletionFeedback] = useState<CompletionFeedbackIntent | null>(null);
+  const completionUndoRef = useRef<Map<string, UndoBatch>>(new Map());
+  // 设置页「动效与庆祝」关闭 → 根元素挂 sg-motion-off（index.css 停用全部完成反馈动效）。
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle('sg-motion-off', !feedbackPrefs.motion);
+  }, [feedbackPrefs.motion]);
+  useEffect(() => subscribeFeedbackPrefs((prefs) => setFeedbackPrefs(prefs)), []);
+  // 状态流转脉冲：事件总线 → 命中行/卡片/详情骨架加 .sg-success-pulse（300ms 后回落，不重播）。
+  useEffect(
+    () =>
+      subscribeCompletionEvents((event) => {
+        if (!motionEffectsEnabled() || typeof document === 'undefined') return;
+        const nodes = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            `[data-object-row="${event.objectId}"], [data-object-frame="${event.objectId}"]`
+          )
+        );
+        for (const node of nodes) {
+          node.classList.remove('sg-success-pulse');
+          void node.offsetWidth;
+          node.classList.add('sg-success-pulse');
+          window.setTimeout(() => node.classList.remove('sg-success-pulse'), 320);
+        }
+      }),
+    []
+  );
   // R13 数据级字段配置（对象类型一份，所有视图共用；服务端 meta 权威 + localStorage 镜像）。
   const [fieldConfigMap, setFieldConfigMap] = useState<ObjectFieldConfigMap>(() =>
     normalizeFieldConfigMap(loadCachedFieldConfigs())
@@ -4166,6 +4214,106 @@ export default function App() {
     }
   };
 
+  /* ---------------------------------------------------------------------- *
+   * 完成反馈（收尾实现 A）
+   * - 待办勾选完成：底部居中「已完成 · 撤销」（4s 悬浮暂停）+ 偶发文案 +
+   *   里程碑庆祝（每天最多一次）+ 今日进度（HomeDigestPanel 消费对象刷新）；
+   * - 其它对象归档 / 剪藏成功（stowed）：「已收好 · 撤销」；
+   * - 任务 / 日程 / 账单状态流转（transition）：仅事件总线脉冲（300ms 回落）。
+   * 批量操作不逐行发事件（applyHumanFieldPatchBatch 不发），只由调用方给一次 toast。
+   * ---------------------------------------------------------------------- */
+
+  /** 对象状态流转后的统一反馈：脉冲事件 + （归档类）「已收好」短条。 */
+  const afterStatusFeedback = useCallback(
+    async (
+      obj: ShiguangObject,
+      fromStatus: string | null,
+      toStatus: string | null,
+      kind: StatusFeedbackKind,
+      ownBatch: UndoBatch | null
+    ) => {
+      if (!kind) return;
+      if (ownBatch) {
+        await finalizeUndoBatch(repository, ownBatch);
+        completionUndoRef.current.set(ownBatch.id, ownBatch);
+      }
+      emitCompletionEvent({
+        kind: kind === 'stowed' ? 'object-stowed' : 'object-transition',
+        objectId: obj.object_id,
+        specUrn: obj.spec_urn,
+        fromStatus,
+        toStatus,
+      });
+      if (kind === 'stowed') {
+        playCompletionChime('stowed');
+        setCompletionFeedback({
+          id: randomId('cf'),
+          kind: 'stowed',
+          text: '已收好',
+          undoId: ownBatch?.id ?? null,
+        });
+      }
+    },
+    [repository]
+  );
+
+  /** 待办完成后的瞬间反馈：事件脉冲 + 今日进度 / 偶发文案 / 里程碑 +「已完成 · 撤销」。 */
+  const announceTodoCompletion = useCallback(
+    async (obj: ShiguangObject, undoId: string | null) => {
+      const now = new Date();
+      let objectsAfter: ShiguangObject[];
+      try {
+        objectsAfter = await repository.listObjects();
+      } catch {
+        objectsAfter = [];
+      }
+      const moment = noteTodoCompletion({
+        objectsAfter,
+        now,
+        tzOffsetMinutes: -now.getTimezoneOffset(),
+      });
+      emitCompletionEvent({
+        kind: 'todo-completed',
+        objectId: obj.object_id,
+        specUrn: obj.spec_urn,
+        fromStatus: 'open',
+        toStatus: 'done',
+      });
+      playCompletionChime(moment.milestone ? 'milestone' : 'completion');
+      setCompletionFeedback({
+        id: randomId('cf'),
+        kind: 'completion',
+        text: '已完成',
+        encouragement: moment.encouragement,
+        milestone: moment.milestone,
+        undoId,
+      });
+    },
+    [repository]
+  );
+
+  /** 「已完成 / 已收好」短条上的「撤销」：按 UndoBatch 精确回滚（乐观并发守卫沿用）。 */
+  const handleCompletionUndo = useCallback(
+    async (undoId: string) => {
+      const batch = completionUndoRef.current.get(undoId);
+      if (!batch) return;
+      completionUndoRef.current.delete(undoId);
+      try {
+        const result = await rollbackUndoBatch(repository, batch, {
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+        });
+        await refreshState();
+        if (result.skippedIds.length > 0) {
+          showNotice('error', `有 ${result.skippedIds.length} 个对象已被后续修改，未回滚。`);
+        }
+      } catch (err) {
+        showNotice('error', `撤销失败：${err instanceof Error ? err.message : String(err)}`);
+      }
+    },
+    [repository, refreshState, showNotice, syncSettings.device_id, nextClock]
+  );
+
   const applyHumanFieldPatch = async (
     obj: ShiguangObject,
     path: string,
@@ -4173,10 +4321,26 @@ export default function App() {
     opType: SyncOp['op_type'] = 'set',
     undo?: UndoBatch | null
   ) => {
-    if (undo) await recordUndoObjectBefore(repository, undo, obj.object_id);
     // Always patch the freshest persisted copy so concurrent field edits from the
     // workspace queue never resurrect a stale payload snapshot.
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    // 状态流转反馈（待办完成由 handleSetTodoStatus 统一发；这里只管其它对象）。
+    const previousStatus =
+      typeof latest.payload?.status === 'string' ? latest.payload.status : null;
+    const statusKind: StatusFeedbackKind =
+      path === 'payload.status'
+        ? classifyStatusTransition(
+            latest.spec_urn,
+            previousStatus,
+            typeof value === 'string' ? value : null
+          )
+        : null;
+    const stowOwnBatch =
+      statusKind === 'stowed' && latest.spec_urn !== SPEC_URNS.TODO && !undo
+        ? createUndoBatch({ id: randomId('undo'), text: '', blobs: [], nowMs: Date.now() })
+        : null;
+    const effectiveUndo = undo ?? stowOwnBatch ?? null;
+    if (effectiveUndo) await recordUndoObjectBefore(repository, effectiveUndo, obj.object_id);
     const hlc = nextClock();
     const now = new Date().toISOString();
     const op: SyncOp = {
@@ -4289,6 +4453,15 @@ export default function App() {
 
     // ADR-003 §3.5: 单对象 patch 只刷新受影响切片，不再 9 连全量。
     await refreshObjectSlices(latest.object_id, appliedOps);
+    if (statusKind && latest.spec_urn !== SPEC_URNS.TODO) {
+      await afterStatusFeedback(
+        latest,
+        previousStatus,
+        typeof value === 'string' ? value : null,
+        statusKind,
+        stowOwnBatch
+      );
+    }
   };
 
   /**
@@ -4720,9 +4893,23 @@ export default function App() {
     if (currentStatus === nextStatus) return;
     const now = new Date().toISOString();
     const patch = buildTodoStatusPatch(latest.payload, nextStatus, now);
-    await applyHumanFieldPatch(latest, 'payload.status', nextStatus, 'set', undo);
+    const isCompletion = nextStatus === 'done' && currentStatus !== 'done';
+    // 勾选完成：自建 UndoBatch（「已完成 · 撤销」短条 4s 内可整条撤回）。
+    const ownBatch =
+      isCompletion && !undo
+        ? createUndoBatch({ id: randomId('undo'), text: '', blobs: [], nowMs: Date.now() })
+        : null;
+    const effectiveUndo = undo ?? ownBatch ?? null;
+    await applyHumanFieldPatch(latest, 'payload.status', nextStatus, 'set', effectiveUndo);
     for (const [key, value] of Object.entries(patch)) {
-      await applyHumanFieldPatch(latest, `payload.${key}`, value, 'set', undo);
+      await applyHumanFieldPatch(latest, `payload.${key}`, value, 'set', effectiveUndo);
+    }
+    if (isCompletion) {
+      if (ownBatch) {
+        await finalizeUndoBatch(repository, ownBatch);
+        completionUndoRef.current.set(ownBatch.id, ownBatch);
+      }
+      await announceTodoCompletion(latest, ownBatch?.id ?? null);
     }
   };
 
@@ -6253,6 +6440,13 @@ export default function App() {
                       customSpecObjectCounts={customSpecObjectCounts}
                       onCreateCustomSpec={handleCreateCustomSpec}
                       onDeleteCustomSpec={handleDeleteCustomSpec}
+                      feedbackPrefs={feedbackPrefs}
+                      onToggleFeedbackMotion={(next) => {
+                        setFeedbackPrefs(writeFeedbackPrefs({ motion: next }));
+                      }}
+                      onToggleFeedbackSound={(next) => {
+                        setFeedbackPrefs(writeFeedbackPrefs({ sound: next }));
+                      }}
                       debugLogsEnabled={debugLogsEnabled}
                       onToggleDebugLogs={handleToggleDebugLogs}
                       aiDebugLogs={aiDebugLogs}
@@ -6401,6 +6595,14 @@ export default function App() {
       {/* Bottom-right toast host: notices + AI result「查看对象」/「拒绝」。
           P1-3：撤销窗口内的批次同时内嵌在首页结果条（ResultDock），
           浮层里隐藏对应卡，避免同一份结果出现两遍。 */}
+      {/* 完成反馈：底部居中短条「已完成 / 已收好 · 撤销」+ 里程碑轻量庆祝。 */}
+      <CompletionFeedbackLayer
+        feedback={completionFeedback}
+        onUndo={(undoId) => void handleCompletionUndo(undoId)}
+        onDismiss={(id) =>
+          setCompletionFeedback((current) => (current && current.id === id ? null : current))
+        }
+      />
       <ToastHost
         toasts={toasts.filter((toast) => !dockToastIds.has(toast.id))}
         onExpire={handleToastExpire}

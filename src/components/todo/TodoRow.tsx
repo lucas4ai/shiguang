@@ -97,7 +97,7 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
         {title}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute left-0 top-1/2 h-px w-full origin-left bg-ink-muted/80 transition-transform duration-[340ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+          className={`pointer-events-none absolute left-0 top-1/2 h-px w-full origin-left bg-ink-muted/80 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
             isDone ? 'scale-x-100' : 'scale-x-0'
           }`}
         />

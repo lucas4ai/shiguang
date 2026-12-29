@@ -37,11 +37,13 @@ import { IntentRulePanel } from './custom/IntentRulePanel';
 import { AiDebugLogPanel } from './settings/AiDebugLogPanel';
 import { PreferenceLearningPanel } from './settings/PreferenceLearningPanel';
 import { DailySweepPanel } from './settings/DailySweepPanel';
+import { FeedbackPanel } from './settings/FeedbackPanel';
 import { OcrPanel } from './ocr/OcrPanel';
 import { SemanticIndexPanel } from './settings/SemanticIndexPanel';
 import { ExternalServicesPanel } from './settings/ExternalServicesPanel';
 import type { IntentRule } from '../utils/intentRules';
 import type { DailySweepSummary } from '../utils/dailySweep';
+import type { CompletionFeedbackPrefs } from '../utils/completionFeedback';
 import type { RepoHealth } from '../adapters/repository';
 
 interface SettingsViewProps {
@@ -111,6 +113,10 @@ interface SettingsViewProps {
   debugLogFocusId: string | null;
   onDebugLogFocusHandled: () => void;
   onDebugLogFocus: (logId: string) => void;
+  /** 完成反馈（收尾实现 A）：动效与庆祝 / 提示音开关（集中在设置页一项）。 */
+  feedbackPrefs: CompletionFeedbackPrefs;
+  onToggleFeedbackMotion: (next: boolean) => void;
+  onToggleFeedbackSound: (next: boolean) => void;
   /** 每日结算（ADR-012）：开关 + 上次摘要 + 「立即扫描」。 */
   dailySweepEnabled: boolean;
   dailySweepSummary: DailySweepSummary | null;
@@ -152,6 +158,9 @@ export function SettingsView({
   onDeleteCustomSpec,
   intentRules,
   onSaveIntentRules,
+  feedbackPrefs,
+  onToggleFeedbackMotion,
+  onToggleFeedbackSound,
   debugLogsEnabled,
   onToggleDebugLogs,
   aiDebugLogs,
@@ -469,6 +478,13 @@ export function SettingsView({
             </button>
           </div>
         </section>
+
+        {/* 动效与庆祝（收尾实现 A）：所有完成反馈动效开关集中在这一项里。 */}
+        <FeedbackPanel
+          prefs={feedbackPrefs}
+          onToggleMotion={onToggleFeedbackMotion}
+          onToggleSound={onToggleFeedbackSound}
+        />
 
         {/* 本地存储与健康（P0-9）：一次接入清掉 E4（漂移自愈指标）/ E5（重建中）/ E7（BlobStore）。
             服务端 `/api/repo/health` 是权威读者；前端只展示，不在本地推断一致性。 */}

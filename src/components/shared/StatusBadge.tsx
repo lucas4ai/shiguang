@@ -33,13 +33,13 @@ export function StatusBadge({
   const resolvedLabel = label ?? semantic.label;
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 ${DESIGN_TYPE_SCALE.status} text-ink-secondary ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 ${DESIGN_TYPE_SCALE.status} text-ink-secondary transition-colors duration-200 ${className}`}
       title={status ? `${resolvedLabel} (${status})` : resolvedLabel}
     >
       {dot && (
         <span
           aria-hidden="true"
-          className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_TONE_CLASS[resolvedTone]}`}
+          className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-200 ${STATUS_TONE_CLASS[resolvedTone]}`}
         />
       )}
       <span>{resolvedLabel}</span>

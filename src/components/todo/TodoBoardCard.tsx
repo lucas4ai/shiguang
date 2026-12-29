@@ -81,7 +81,7 @@ export function TodoBoardCard({
 
   return (
     <>
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-2" data-object-frame={obj.object_id}>
         <span data-board-no-drag className="shrink-0 pt-0.5">
           <ObjectCheckbox
             checked={isDone}

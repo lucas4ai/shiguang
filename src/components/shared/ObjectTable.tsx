@@ -170,6 +170,8 @@ export interface ObjectTableProps<T extends ShiguangObject = ShiguangObject> {
   resizable?: boolean;
   /** R13 对象类型 spec：提供后表格读取对象类型级字段配置（显示名/可见性/字段配置入口）。 */
   specUrn?: string;
+  /** 行级附加 class（完成反馈的收起滑出等瞬时动效；缺省不变）。 */
+  rowClassName?: (obj: T) => string | undefined;
 }
 
 export * from './objectTableModel';
@@ -352,6 +354,7 @@ interface ObjectTableRowViewProps<T extends ShiguangObject> {
   expanded: boolean;
   onRowOpen: (obj: T) => void;
   renderExpanded?: (obj: T) => React.ReactNode;
+  rowClassName?: string;
 }
 
 function ObjectTableRowView<T extends ShiguangObject>({
@@ -362,6 +365,7 @@ function ObjectTableRowView<T extends ShiguangObject>({
   expanded,
   onRowOpen,
   renderExpanded,
+  rowClassName,
 }: ObjectTableRowViewProps<T>) {
   const obj = row.original;
   return (
@@ -379,7 +383,7 @@ function ObjectTableRowView<T extends ShiguangObject>({
         }}
         className={`cursor-pointer align-middle transition-colors hover:bg-surface-muted/45 focus-visible:outline-none focus-visible:bg-surface-muted/45 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
           selected ? 'bg-accent-soft/40' : ''
-        }`}
+        } ${rowClassName ?? ''}`}
       >
         {row.getVisibleCells().map((cell) => {
           const meta = cell.column.columnDef.meta as ObjectTableMeta<T> | undefined;
@@ -436,7 +440,8 @@ function areRowViewPropsEqual<T extends ShiguangObject>(
     prev.selected === next.selected &&
     prev.expanded === next.expanded &&
     prev.onRowOpen === next.onRowOpen &&
-    prev.renderExpanded === next.renderExpanded
+    prev.renderExpanded === next.renderExpanded &&
+    prev.rowClassName === next.rowClassName
   );
 }
 
@@ -500,6 +505,7 @@ export function ObjectTable<T extends ShiguangObject>({
   selectionResetKey,
   resizable = true,
   specUrn,
+  rowClassName,
 }: ObjectTableProps<T>) {
   const storageKey = configStorageKey ?? `${COLUMN_CONFIG_PREFIX}${name}`;
   // R13 数据级字段配置：显示名 / 可见性以对象类型配置为准（表格偏好只管顺序与列宽）。
@@ -1028,6 +1034,7 @@ export function ObjectTable<T extends ShiguangObject>({
                   expanded={row.getIsExpanded() && typeof renderExpanded === 'function'}
                   onRowOpen={onRowOpen}
                   renderExpanded={renderExpanded}
+                  rowClassName={rowClassName ? rowClassName(row.original) : undefined}
                 />
               ))
             )}

@@ -233,7 +233,7 @@ test('defer action moves due date and archives after max_defers exhausted during
   assert.deepEqual(exhausted.patches[0]!.ops, [{ path: 'payload.status', value: 'archived' }]);
 });
 
-test('recurring object is notify-only (whole object never archived / closed)', () => {
+test('recurring object is notify-only (whole object never archived / closed / asked)', () => {
   const recurring = makeObj('t4', SPEC_URNS.TODO, {
     title: '每周复盘',
     status: 'open',
@@ -249,6 +249,9 @@ test('recurring object is notify-only (whole object never archived / closed)', (
     tzOffsetMinutes: 480,
   });
   assert.equal(result.patches.length, 0);
+  assert.equal(result.asks.length, 0);
+  assert.ok(result.notices.length >= 1, 'recurring object should still get a notify-only reminder');
+  assert.ok(result.notices[0]!.text.includes('每周复盘'));
   const result2 = evaluateExpiryPolicy({
     now: NOW0,
     objects: [recurring],
@@ -256,9 +259,10 @@ test('recurring object is notify-only (whole object never archived / closed)', (
     state: emptyState,
     tzOffsetMinutes: 480,
   });
-  // skip_recurring=true 的 todo 规则直接跳过；不会问、不会写。
   assert.equal(result2.patches.length, 0);
-  assert.ok(result2.skipped.includes('t4:recurring'));
+  assert.equal(result2.asks.length, 0);
+  assert.ok(result2.notices.length >= 1);
+  assert.deepEqual(result2.state.pending, {}, 'recurring object never enters pending_confirmation');
 });
 
 test('objects without due anchor never expire (no deadline ≠ overdue)', () => {
@@ -280,6 +284,156 @@ test('objects without due anchor never expire (no deadline ≠ overdue)', () => 
   assert.equal(result.notices.length, 0);
 });
 
+test('defaults match owner-pinned values: enabled, mode=ask, conservative thresholds, todo→archived', () => {
+  assert.equal(DEFAULT_EXPIRY_POLICY_CONFIG.enabled, true);
+  assert.equal(DEFAULT_EXPIRY_POLICY_CONFIG.mode, 'ask');
+  assert.equal(DEFAULT_EXPIRY_POLICY_CONFIG.max_auto_actions_per_run, 50);
+  assert.equal(DEFAULT_EXPIRY_POLICY_CONFIG.global_ask_cap_per_day, 1);
+  assert.equal(DEFAULT_EXPIRY_POLICY_CONFIG.silence_window_hours, 24);
+
+  const rules = DEFAULT_EXPIRY_POLICY_CONFIG.rules;
+  const todoRule = rules.find((rule) => rule.id === 'todo_overdue_ask')!;
+  assert.equal(todoRule.trigger_after_hours, 72, 'todo asks after 3 days overdue');
+  assert.equal(todoRule.confirm_timeout_days, 7, 'todo archives after 7 silent days');
+  assert.equal(todoRule.fallback_action, 'archive', 'todo silence archived, never done');
+  // 不允许重复 todo 规则（否则哪个先命中不确定）；高优只升级提醒不改默认归宿。
+  assert.equal(rules.filter((rule) => rule.spec_urn === SPEC_URNS.TODO).length, 1);
+  assert.ok(todoRule.escalate_if?.includes('priority_high'));
+
+  const billRule = rules.find((rule) => rule.id === 'bill_overdue_ask')!;
+  assert.equal(billRule.trigger_after_hours, 720, 'bill asks after 30 days overdue');
+  assert.equal(billRule.confirm_timeout_days, 14, 'bill silence archives after 14 days');
+  assert.equal(billRule.fallback_action, 'archive');
+  assert.ok(billRule.forbid_writes?.includes('payload.status:paid'), 'bill never auto-paid');
+
+  assert.equal(rules.find((rule) => rule.id === 'note_stale_archive')!.trigger_after_hours, 2160);
+  assert.equal(rules.find((rule) => rule.id === 'idea_stale_archive')!.trigger_after_hours, 2160);
+  const eventRule = rules.find((rule) => rule.id === 'event_ended_done')!;
+  assert.equal(eventRule.anchor, 'event_end');
+  assert.equal(eventRule.grace_hours, 6);
+});
+
+test('mode=auto executes the fallback action immediately without asking', () => {
+  const todo = makeObj('t8', SPEC_URNS.TODO, {
+    title: '自动收敛',
+    status: 'open',
+    priority: 'normal',
+    due_at: '2026-12-20T09:00:00+08:00',
+  });
+  const result = evaluateExpiryPolicy({
+    now: NOW0,
+    objects: [todo],
+    config: mergeExpiryPolicyConfig({ mode: 'auto' }),
+    state: emptyState,
+    tzOffsetMinutes: 480,
+  });
+  assert.equal(result.asks.length, 0);
+  assert.equal(result.patches.length, 1);
+  assert.equal(result.patches[0]!.reason, 'expiry:todo_overdue_ask:auto');
+  assert.deepEqual(result.patches[0]!.ops, [{ path: 'payload.status', value: 'archived' }]);
+  assert.deepEqual(result.state.pending, {});
+});
+
+test('defer counts accumulate across timeouts and archive once max_defers is exhausted', () => {
+  const todo = makeObj('t9', SPEC_URNS.TODO, {
+    title: '顺延累计',
+    status: 'open',
+    priority: 'normal',
+    due_at: '2026-12-20T09:00:00+08:00',
+  });
+  const config: ExpiryPolicyConfig = {
+    ...DEFAULT_EXPIRY_POLICY_CONFIG,
+    rules: [
+      {
+        id: 'todo_defer',
+        spec_urn: SPEC_URNS.TODO,
+        when_status: ['open'],
+        anchor: 'due_at',
+        trigger_after_hours: 1,
+        action: 'ask',
+        confirm_timeout_days: 1,
+        fallback_action: 'defer',
+        defer_days: 1,
+        max_defers: 2,
+        ask_copy: '是否顺延？',
+      },
+    ],
+  };
+  // 第一次问询
+  const ask1 = evaluateExpiryPolicy({ now: NOW0, objects: [todo], config, state: emptyState, tzOffsetMinutes: 480 });
+  assert.equal(ask1.asks.length, 1);
+  // 沉默超时 → 顺延 1 天，deferCounts 记 1
+  const timeout1 = evaluateExpiryPolicy({
+    now: new Date('2026-12-31T10:00:00+08:00'),
+    objects: [todo],
+    config,
+    state: ask1.state,
+    tzOffsetMinutes: 480,
+  });
+  assert.equal(timeout1.patches.length, 1);
+  assert.ok(timeout1.patches[0]!.ops.some((op) => op.path === 'payload.due_at'));
+  assert.equal(timeout1.state.deferCounts?.['t9']?.count, 1);
+  // 再次问询时带上已顺延次数
+  const moved = makeObj('t9', SPEC_URNS.TODO, {
+    title: '顺延累计',
+    status: 'open',
+    priority: 'normal',
+    due_at: '2026-12-21T09:00:00+08:00',
+  });
+  const ask2 = evaluateExpiryPolicy({
+    now: new Date('2027-01-05T10:00:00+08:00'),
+    objects: [moved],
+    config,
+    state: timeout1.state,
+    tzOffsetMinutes: 480,
+  });
+  assert.equal(ask2.asks.length, 1);
+  assert.equal(ask2.asks[0]!.defer_count, 1);
+  // 第二次超时 → 顺延到上限 2
+  const timeout2 = evaluateExpiryPolicy({
+    now: new Date('2027-01-07T10:00:00+08:00'),
+    objects: [moved],
+    config,
+    state: ask2.state,
+    tzOffsetMinutes: 480,
+  });
+  assert.equal(timeout2.state.deferCounts?.['t9']?.count, 2);
+  // 第三次问询 + 超时 → 次数用尽，归档而不是继续顺延
+  const ask3 = evaluateExpiryPolicy({
+    now: new Date('2027-01-15T10:00:00+08:00'),
+    objects: [moved],
+    config,
+    state: timeout2.state,
+    tzOffsetMinutes: 480,
+  });
+  const timeout3 = evaluateExpiryPolicy({
+    now: new Date('2027-01-17T10:00:00+08:00'),
+    objects: [moved],
+    config,
+    state: ask3.state,
+    tzOffsetMinutes: 480,
+  });
+  assert.deepEqual(timeout3.patches[0]!.ops, [{ path: 'payload.status', value: 'archived' }]);
+});
+
+test('config override merges default rules by id without dropping the rest', () => {
+  const merged = mergeExpiryPolicyConfig({
+    mode: 'auto',
+    rules: [{ id: 'todo_overdue_ask', trigger_after_hours: 24 } as never],
+  });
+  assert.equal(merged.mode, 'auto');
+  assert.equal(merged.rules.length, DEFAULT_EXPIRY_POLICY_CONFIG.rules.length);
+  const todoRule = merged.rules.find((rule) => rule.id === 'todo_overdue_ask')!;
+  assert.equal(todoRule.trigger_after_hours, 24);
+  assert.equal(todoRule.fallback_action, 'archive', 'unspecified fields keep the default');
+  assert.ok(merged.rules.some((rule) => rule.id === 'bill_overdue_ask'), 'other default rules retained');
+  // 默认配置不被 merge 污染
+  assert.equal(
+    DEFAULT_EXPIRY_POLICY_CONFIG.rules.find((rule) => rule.id === 'todo_overdue_ask')!.trigger_after_hours,
+    72
+  );
+});
+
 test('mode off / disabled degrades to notice-only (no writes, no asks)', () => {
   const todo = makeObj('t6', SPEC_URNS.TODO, {
     title: '归档测试',
@@ -297,7 +451,8 @@ test('mode off / disabled degrades to notice-only (no writes, no asks)', () => {
   assert.equal(off.patches.length, 0);
   assert.equal(off.asks.length, 0);
   assert.ok(off.notices.length >= 1);
-  assert.deepEqual(off.state, emptyState);
+  assert.deepEqual(off.state.pending, {});
+  assert.deepEqual(off.state.deferCounts ?? {}, {});
 });
 
 test('max_auto_actions_per_run caps auto patches; rest wait for next run', () => {
