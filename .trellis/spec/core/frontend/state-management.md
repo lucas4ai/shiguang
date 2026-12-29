@@ -10,9 +10,9 @@
 | --- | --- | --- |
 | 持久化业务数据 | `ShiguangRepository`（默认 `HttpRepository` → `/api/repo/*`；`VITE_USE_HTTP_REPO=0` 回退 IndexedDB） | objects / raw_entries / blobs / relations / ops / snapshots / search_docs / inverted_index / doc_tokens / run_contributions / embeddings / activity_log / custom_specs / meta |
 | 页面/全局 UI 状态 | `src/App.tsx` 的 `useState` / context | 当前路由与视图、主题（`shiguang_theme`）、scope 作用域、回答卡 `scopeAnswer`、toast、撤销批次、对象列表与派生索引缓存 |
-| 视图偏好 | `localStorage`（`shiguang_*` 键，见 `hook-guidelines.md`） | 视图切换、筛选、列配置、排序、侧栏宽度/折叠、搜索历史等 |
+| 视图偏好 | `localStorage`（`shiguang_*` 键，见 `hook-guidelines.md`） | 视图切换、筛选、列配置（`shiguang_columns_<name>`：`{order, hidden}` + R12 可选 `widths` 百分比）、排序、侧栏宽度/折叠、搜索历史等 |
 
-**没有全局状态库**（无 Redux/Zustand/Jotai），只用 React 19 内置能力；不要引入新依赖。
+**没有全局状态库**（无 Redux/Zustand/Jotai），只用 React 19 内置能力；不要引入新依赖（表格库 `@tanstack/react-table` 为 ADR-022 唯一例外，仅 `ObjectTable` 使用）。
 
 ## 2. 写入路径（唯一权威）
 

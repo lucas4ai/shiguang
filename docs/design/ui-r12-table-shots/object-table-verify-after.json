@@ -1,0 +1,1600 @@
+{
+  "base": "http://127.0.0.1:3115",
+  "phase": "after",
+  "started_at": "2026-12-29T04:01:02.622Z",
+  "checks": [
+    {
+      "name": "desktop-1440-light: 笔记表格渲染（12 行）",
+      "ok": true,
+      "detail": {
+        "rows": 12
+      }
+    },
+    {
+      "name": "desktop-1440-light: 列宽百分比恒和 100",
+      "ok": true,
+      "detail": {
+        "colSum": 100,
+        "cols": [
+          "3.2%",
+          "29.24%",
+          "16.89%",
+          "16.89%",
+          "16.89%",
+          "16.89%"
+        ]
+      }
+    },
+    {
+      "name": "desktop-1440-light: 表格无横向滚动（容器/页面）",
+      "ok": true,
+      "detail": {
+        "tableScrollWidth": 1310,
+        "tableClientWidth": 1310,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-light: 长文本截断（truncate + title 全文）",
+      "ok": true,
+      "detail": {
+        "truncated": 102,
+        "withTitle": 24
+      }
+    },
+    {
+      "name": "desktop-1440-light: 待办分组表（≥2 组，首组才有列配置）",
+      "ok": true,
+      "detail": {
+        "tableCount": 6,
+        "names": [
+          "todo-overdue",
+          "todo-today",
+          "todo-tomorrow",
+          "todo-future",
+          "todo-none",
+          "todo-done"
+        ],
+        "configButtons": 1,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-light: 待办分组表无横向溢出",
+      "ok": true,
+      "detail": {
+        "tableCount": 6,
+        "names": [
+          "todo-overdue",
+          "todo-today",
+          "todo-tomorrow",
+          "todo-future",
+          "todo-none",
+          "todo-done"
+        ],
+        "configButtons": 1,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-light-task: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 25,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-light-idea: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 31,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-light-bill: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 37,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-light-event: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 43,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-light-contact: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 49,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-light-clip: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 55,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-dark: 笔记表格渲染（12 行）",
+      "ok": true,
+      "detail": {
+        "rows": 12
+      }
+    },
+    {
+      "name": "desktop-1440-dark: 列宽百分比恒和 100",
+      "ok": true,
+      "detail": {
+        "colSum": 100,
+        "cols": [
+          "3.2%",
+          "29.24%",
+          "16.89%",
+          "16.89%",
+          "16.89%",
+          "16.89%"
+        ]
+      }
+    },
+    {
+      "name": "desktop-1440-dark: 表格无横向滚动（容器/页面）",
+      "ok": true,
+      "detail": {
+        "tableScrollWidth": 1310,
+        "tableClientWidth": 1310,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-dark: 长文本截断（truncate + title 全文）",
+      "ok": true,
+      "detail": {
+        "truncated": 102,
+        "withTitle": 24
+      }
+    },
+    {
+      "name": "desktop-1440-dark: 待办分组表（≥2 组，首组才有列配置）",
+      "ok": true,
+      "detail": {
+        "tableCount": 6,
+        "names": [
+          "todo-overdue",
+          "todo-today",
+          "todo-tomorrow",
+          "todo-future",
+          "todo-none",
+          "todo-done"
+        ],
+        "configButtons": 1,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-dark: 待办分组表无横向溢出",
+      "ok": true,
+      "detail": {
+        "tableCount": 6,
+        "names": [
+          "todo-overdue",
+          "todo-today",
+          "todo-tomorrow",
+          "todo-future",
+          "todo-none",
+          "todo-done"
+        ],
+        "configButtons": 1,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-dark-task: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 31,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-dark-idea: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 37,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-dark-bill: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 43,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-dark-event: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 49,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-dark-contact: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 55,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1440-dark-clip: 表格渲染且无横向溢出",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "rows": 55,
+        "overflow": true,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440
+      }
+    },
+    {
+      "name": "desktop-1280-light: 笔记表格渲染（12 行）",
+      "ok": true,
+      "detail": {
+        "rows": 12
+      }
+    },
+    {
+      "name": "desktop-1280-light: 列宽百分比恒和 100",
+      "ok": true,
+      "detail": {
+        "colSum": 100,
+        "cols": [
+          "3.2%",
+          "29.24%",
+          "16.89%",
+          "16.89%",
+          "16.89%",
+          "16.89%"
+        ]
+      }
+    },
+    {
+      "name": "desktop-1280-light: 表格无横向滚动（容器/页面）",
+      "ok": true,
+      "detail": {
+        "tableScrollWidth": 1150,
+        "tableClientWidth": 1150,
+        "pageScrollWidth": 1280,
+        "viewportWidth": 1280
+      }
+    },
+    {
+      "name": "desktop-1280-light: 长文本截断（truncate + title 全文）",
+      "ok": true,
+      "detail": {
+        "truncated": 102,
+        "withTitle": 24
+      }
+    },
+    {
+      "name": "desktop-1280-light: 待办分组表（≥2 组，首组才有列配置）",
+      "ok": true,
+      "detail": {
+        "tableCount": 6,
+        "names": [
+          "todo-overdue",
+          "todo-today",
+          "todo-tomorrow",
+          "todo-future",
+          "todo-none",
+          "todo-done"
+        ],
+        "configButtons": 1,
+        "overflow": true,
+        "pageScrollWidth": 1280,
+        "viewportWidth": 1280
+      }
+    },
+    {
+      "name": "desktop-1280-light: 待办分组表无横向溢出",
+      "ok": true,
+      "detail": {
+        "tableCount": 6,
+        "names": [
+          "todo-overdue",
+          "todo-today",
+          "todo-tomorrow",
+          "todo-future",
+          "todo-none",
+          "todo-done"
+        ],
+        "configButtons": 1,
+        "overflow": true,
+        "pageScrollWidth": 1280,
+        "viewportWidth": 1280
+      }
+    },
+    {
+      "name": "mobile-390-light: 移动端表格隐藏 + 卡片降级",
+      "ok": true,
+      "detail": {
+        "visibleRows": 0,
+        "cardRows": 12,
+        "pageScrollWidth": 390,
+        "viewportWidth": 390
+      }
+    },
+    {
+      "name": "mobile-390-light: 移动端无横向溢出",
+      "ok": true,
+      "detail": {
+        "visibleRows": 0,
+        "cardRows": 12,
+        "pageScrollWidth": 390,
+        "viewportWidth": 390
+      }
+    },
+    {
+      "name": "mobile-390-dark: 移动端表格隐藏 + 卡片降级",
+      "ok": true,
+      "detail": {
+        "visibleRows": 0,
+        "cardRows": 12,
+        "pageScrollWidth": 390,
+        "viewportWidth": 390
+      }
+    },
+    {
+      "name": "mobile-390-dark: 移动端无横向溢出",
+      "ok": true,
+      "detail": {
+        "visibleRows": 0,
+        "cardRows": 12,
+        "pageScrollWidth": 390,
+        "viewportWidth": 390
+      }
+    },
+    {
+      "name": "mobile-375-light: 移动端表格隐藏 + 卡片降级",
+      "ok": true,
+      "detail": {
+        "visibleRows": 0,
+        "cardRows": 12,
+        "pageScrollWidth": 375,
+        "viewportWidth": 375
+      }
+    },
+    {
+      "name": "mobile-375-light: 移动端无横向溢出",
+      "ok": true,
+      "detail": {
+        "visibleRows": 0,
+        "cardRows": 12,
+        "pageScrollWidth": 375,
+        "viewportWidth": 375
+      }
+    },
+    {
+      "name": "mobile-375-dark: 移动端表格隐藏 + 卡片降级",
+      "ok": true,
+      "detail": {
+        "visibleRows": 0,
+        "cardRows": 12,
+        "pageScrollWidth": 375,
+        "viewportWidth": 375
+      }
+    },
+    {
+      "name": "mobile-375-dark: 移动端无横向溢出",
+      "ok": true,
+      "detail": {
+        "visibleRows": 0,
+        "cardRows": 12,
+        "pageScrollWidth": 375,
+        "viewportWidth": 375
+      }
+    },
+    {
+      "name": "排序：可排序列有表头按钮",
+      "ok": true,
+      "detail": {
+        "firstRow": "L-复盘总结",
+        "asc": false,
+        "btn": true
+      }
+    },
+    {
+      "name": "排序：首次点击 asc（aria-sort=ascending）且首行变为 A-",
+      "ok": true,
+      "detail": {
+        "ariaSort": "ascending",
+        "firstRow": "A-周会纪要",
+        "iconUp": true
+      }
+    },
+    {
+      "name": "排序：再次点击 desc（aria-sort=descending）且首行变为 L-",
+      "ok": true,
+      "detail": {
+        "ariaSort": "descending",
+        "firstRow": "L-复盘总结",
+        "lastRow": "A-周会纪要"
+      }
+    },
+    {
+      "name": "排序：第三次点击清除排序（aria-sort=none，恢复默认序）",
+      "ok": true,
+      "detail": {
+        "ariaSort": "none",
+        "firstRow": "L-复盘总结"
+      }
+    },
+    {
+      "name": "筛选：按状态=已完成 过滤后仅剩 1 行",
+      "ok": true,
+      "detail": {
+        "rows": 1,
+        "activeBadge": null
+      }
+    },
+    {
+      "name": "列配置：弹层 portal 到 body、视口内、不被表格裁剪",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "portalParent": true,
+        "inViewport": true,
+        "clippedByTable": true
+      }
+    },
+    {
+      "name": "列配置：勾选「摘要」后表头出现该列",
+      "ok": true,
+      "detail": {
+        "headers": [
+          "",
+          "标题",
+          "状态",
+          "分类",
+          "摘要",
+          "标签",
+          "更新时间"
+        ]
+      }
+    },
+    {
+      "name": "列配置：下移「分类」后表头顺序变化",
+      "ok": true,
+      "detail": {
+        "before": [
+          "",
+          "标题",
+          "状态",
+          "分类",
+          "摘要",
+          "标签",
+          "更新时间"
+        ],
+        "after": [
+          "",
+          "标题",
+          "状态",
+          "摘要",
+          "分类",
+          "标签",
+          "更新时间"
+        ]
+      }
+    },
+    {
+      "name": "列配置：刷新后保持（摘要可见、顺序保留、storage 键兼容）",
+      "ok": true,
+      "detail": {
+        "headers": [
+          "",
+          "标题",
+          "状态",
+          "摘要",
+          "分类",
+          "标签",
+          "更新时间"
+        ],
+        "storage": "{\"order\":[\"标题\",\"状态\",\"摘要\",\"分类\",\"标签\",\"字数\",\"更新时间\"],\"hidden\":[\"字数\"]}"
+      }
+    },
+    {
+      "name": "列配置：恢复默认（摘要隐藏、顺序还原）+ Esc 关闭弹层",
+      "ok": true,
+      "detail": {
+        "headers": [
+          "",
+          "标题",
+          "状态",
+          "分类",
+          "标签",
+          "更新时间"
+        ],
+        "panelOpen": false
+      }
+    },
+    {
+      "name": "列宽：拖拽标题列手柄后列宽增加",
+      "ok": true,
+      "detail": {
+        "beforeTitle": 29.24,
+        "afterTitle": 36.11
+      }
+    },
+    {
+      "name": "列宽：拖拽后仍恒和 100 且无横向溢出",
+      "ok": true,
+      "detail": {
+        "colSum": 100,
+        "tableScrollWidth": 1310,
+        "tableClientWidth": 1310
+      }
+    },
+    {
+      "name": "列宽：键盘 → 调宽生效且仍无横滚",
+      "ok": true,
+      "detail": {
+        "keyTitle": 38.13,
+        "colSum": 100
+      }
+    },
+    {
+      "name": "列宽：恢复默认后回到默认比例（≈29.2% / 均分）",
+      "ok": true,
+      "detail": {
+        "before": 29.24,
+        "after": 29.24,
+        "colWidths": [
+          "3.2%",
+          "29.24%",
+          "16.89%",
+          "16.89%",
+          "16.89%",
+          "16.89%"
+        ]
+      }
+    },
+    {
+      "name": "选择：opt-in 选择列渲染（表头全选 + 每行复选框）",
+      "ok": true,
+      "detail": {
+        "selectable": "true",
+        "headerBox": true,
+        "rows": 12,
+        "rowBoxes": 12
+      }
+    },
+    {
+      "name": "选择：全选 → 12 行选中 + 选择条显示已选 12 条",
+      "ok": true,
+      "detail": {
+        "headerState": "true",
+        "checkedRows": 12,
+        "barText": "已选 12 条笔记清除选择"
+      }
+    },
+    {
+      "name": "选择：取消一行 → 表头半选（aria-checked=mixed）且已选 11 条",
+      "ok": true,
+      "detail": {
+        "headerState": "mixed",
+        "checkedRows": 11,
+        "barText": "已选 11 条笔记清除选择",
+        "hasMinusIcon": true
+      }
+    },
+    {
+      "name": "选择：清除选择 → 0 选中、表头恢复未选、选择条消失",
+      "ok": true,
+      "detail": {
+        "checkedRows": 0,
+        "headerState": "false",
+        "bar": false
+      }
+    },
+    {
+      "name": "空态：空结果展示占位/空态文案，不塌陷",
+      "ok": true,
+      "detail": {
+        "table": false,
+        "emptyVisible": true
+      }
+    },
+    {
+      "name": "展开：子任务展开行出现且渲染内容",
+      "ok": true,
+      "detail": {
+        "shown": true,
+        "text": "梳理验收口径未完成补齐截图已完成"
+      }
+    },
+    {
+      "name": "展开：再次点击折叠（展开行移除）",
+      "ok": true,
+      "detail": {
+        "rows": 0
+      }
+    },
+    {
+      "name": "键盘：行 Enter 可打开详情",
+      "ok": true,
+      "detail": {
+        "rowFocus": true,
+        "openedDetail": true
+      }
+    },
+    {
+      "name": "性能：500 行笔记表格挂载/工具栏排序可测（DOM 行数 = 500+）",
+      "ok": true,
+      "detail": {
+        "rows": 512,
+        "mountMs": 285.7,
+        "tMountTotal": 752.4,
+        "toolbarSortRuns": [
+          465,
+          502.1,
+          482.7
+        ],
+        "toolbarSortMsAvg": 483.3,
+        "headerSortRuns": [
+          599.7,
+          422.1,
+          388.7
+        ],
+        "headerSortMsAvg": 470.2
+      }
+    },
+    {
+      "name": "性能：表头点击排序可测（三态切换）",
+      "ok": true,
+      "detail": {
+        "headerSortRuns": [
+          599.7,
+          422.1,
+          388.7
+        ],
+        "headerSortMsAvg": 470.2
+      }
+    },
+    {
+      "name": "性能：500 行时表格仍无横向溢出",
+      "ok": true,
+      "detail": {
+        "rows": 512,
+        "overflow": true,
+        "pageOverflow": true
+      }
+    },
+    {
+      "name": "全程 0 页面错误 / console error",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "metrics": {
+    "desktop-1440-light-note": {
+      "found": true,
+      "rows": 12,
+      "cols": 6,
+      "colWidths": [
+        "3.2%",
+        "29.24%",
+        "16.89%",
+        "16.89%",
+        "16.89%",
+        "16.89%"
+      ],
+      "titleIdx": 1,
+      "titleWidth": 29.24,
+      "colSum": 100,
+      "tableScrollWidth": 1310,
+      "tableClientWidth": 1310,
+      "wrapScrollWidth": 1310,
+      "wrapClientWidth": 1310,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440,
+      "truncatedCount": 102,
+      "truncatedEllipsis": true,
+      "truncatedWithTitle": 24,
+      "headers": [
+        {
+          "text": "",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": null
+        },
+        {
+          "text": "标题",
+          "ariaSort": "none",
+          "sortBtn": "标题",
+          "resizeHandle": "标题"
+        },
+        {
+          "text": "状态",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "状态"
+        },
+        {
+          "text": "分类",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "分类"
+        },
+        {
+          "text": "标签",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "标签"
+        },
+        {
+          "text": "更新时间",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "更新时间"
+        }
+      ],
+      "firstRowText": "L-复盘总结已定稿读书# 技术今天 12:00",
+      "checkboxCount": 13
+    },
+    "desktop-1440-light-todo": {
+      "tableCount": 6,
+      "names": [
+        "todo-overdue",
+        "todo-today",
+        "todo-tomorrow",
+        "todo-future",
+        "todo-none",
+        "todo-done"
+      ],
+      "configButtons": 1,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-light-task": {
+      "found": true,
+      "rows": 25,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-light-idea": {
+      "found": true,
+      "rows": 31,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-light-bill": {
+      "found": true,
+      "rows": 37,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-light-event": {
+      "found": true,
+      "rows": 43,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-light-contact": {
+      "found": true,
+      "rows": 49,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-light-clip": {
+      "found": true,
+      "rows": 55,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-dark-note": {
+      "found": true,
+      "rows": 12,
+      "cols": 6,
+      "colWidths": [
+        "3.2%",
+        "29.24%",
+        "16.89%",
+        "16.89%",
+        "16.89%",
+        "16.89%"
+      ],
+      "titleIdx": 1,
+      "titleWidth": 29.24,
+      "colSum": 100,
+      "tableScrollWidth": 1310,
+      "tableClientWidth": 1310,
+      "wrapScrollWidth": 1310,
+      "wrapClientWidth": 1310,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440,
+      "truncatedCount": 102,
+      "truncatedEllipsis": true,
+      "truncatedWithTitle": 24,
+      "headers": [
+        {
+          "text": "",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": null
+        },
+        {
+          "text": "标题",
+          "ariaSort": "none",
+          "sortBtn": "标题",
+          "resizeHandle": "标题"
+        },
+        {
+          "text": "状态",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "状态"
+        },
+        {
+          "text": "分类",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "分类"
+        },
+        {
+          "text": "标签",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "标签"
+        },
+        {
+          "text": "更新时间",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "更新时间"
+        }
+      ],
+      "firstRowText": "L-复盘总结已定稿读书# 技术今天 12:00",
+      "checkboxCount": 13
+    },
+    "desktop-1440-dark-todo": {
+      "tableCount": 6,
+      "names": [
+        "todo-overdue",
+        "todo-today",
+        "todo-tomorrow",
+        "todo-future",
+        "todo-none",
+        "todo-done"
+      ],
+      "configButtons": 1,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-dark-task": {
+      "found": true,
+      "rows": 31,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-dark-idea": {
+      "found": true,
+      "rows": 37,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-dark-bill": {
+      "found": true,
+      "rows": 43,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-dark-event": {
+      "found": true,
+      "rows": 49,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-dark-contact": {
+      "found": true,
+      "rows": 55,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1440-dark-clip": {
+      "found": true,
+      "rows": 55,
+      "overflow": true,
+      "pageScrollWidth": 1440,
+      "viewportWidth": 1440
+    },
+    "desktop-1280-light-note": {
+      "found": true,
+      "rows": 12,
+      "cols": 6,
+      "colWidths": [
+        "3.2%",
+        "29.24%",
+        "16.89%",
+        "16.89%",
+        "16.89%",
+        "16.89%"
+      ],
+      "titleIdx": 1,
+      "titleWidth": 29.24,
+      "colSum": 100,
+      "tableScrollWidth": 1150,
+      "tableClientWidth": 1150,
+      "wrapScrollWidth": 1150,
+      "wrapClientWidth": 1150,
+      "pageScrollWidth": 1280,
+      "viewportWidth": 1280,
+      "truncatedCount": 102,
+      "truncatedEllipsis": true,
+      "truncatedWithTitle": 24,
+      "headers": [
+        {
+          "text": "",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": null
+        },
+        {
+          "text": "标题",
+          "ariaSort": "none",
+          "sortBtn": "标题",
+          "resizeHandle": "标题"
+        },
+        {
+          "text": "状态",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "状态"
+        },
+        {
+          "text": "分类",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "分类"
+        },
+        {
+          "text": "标签",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "标签"
+        },
+        {
+          "text": "更新时间",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "更新时间"
+        }
+      ],
+      "firstRowText": "L-复盘总结已定稿读书# 技术今天 12:00",
+      "checkboxCount": 13
+    },
+    "desktop-1280-light-todo": {
+      "tableCount": 6,
+      "names": [
+        "todo-overdue",
+        "todo-today",
+        "todo-tomorrow",
+        "todo-future",
+        "todo-none",
+        "todo-done"
+      ],
+      "configButtons": 1,
+      "overflow": true,
+      "pageScrollWidth": 1280,
+      "viewportWidth": 1280
+    },
+    "mobile-390-light-note": {
+      "found": true,
+      "rows": 12,
+      "cols": 6,
+      "colWidths": [
+        "3.2%",
+        "29.24%",
+        "16.89%",
+        "16.89%",
+        "16.89%",
+        "16.89%"
+      ],
+      "titleIdx": 1,
+      "titleWidth": 29.24,
+      "colSum": 100,
+      "tableScrollWidth": 0,
+      "tableClientWidth": 0,
+      "wrapScrollWidth": 0,
+      "wrapClientWidth": 0,
+      "pageScrollWidth": 390,
+      "viewportWidth": 390,
+      "truncatedCount": 102,
+      "truncatedEllipsis": true,
+      "truncatedWithTitle": 24,
+      "headers": [
+        {
+          "text": "",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": null
+        },
+        {
+          "text": "标题",
+          "ariaSort": "none",
+          "sortBtn": "标题",
+          "resizeHandle": "标题"
+        },
+        {
+          "text": "状态",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "状态"
+        },
+        {
+          "text": "分类",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "分类"
+        },
+        {
+          "text": "标签",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "标签"
+        },
+        {
+          "text": "更新时间",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "更新时间"
+        }
+      ],
+      "firstRowText": "L-复盘总结已定稿读书# 技术今天 12:00",
+      "checkboxCount": 13
+    },
+    "mobile-390-light-note-mobile": {
+      "visibleRows": 0,
+      "cardRows": 12,
+      "pageScrollWidth": 390,
+      "viewportWidth": 390
+    },
+    "mobile-390-dark-note": {
+      "found": true,
+      "rows": 12,
+      "cols": 6,
+      "colWidths": [
+        "3.2%",
+        "29.24%",
+        "16.89%",
+        "16.89%",
+        "16.89%",
+        "16.89%"
+      ],
+      "titleIdx": 1,
+      "titleWidth": 29.24,
+      "colSum": 100,
+      "tableScrollWidth": 0,
+      "tableClientWidth": 0,
+      "wrapScrollWidth": 0,
+      "wrapClientWidth": 0,
+      "pageScrollWidth": 390,
+      "viewportWidth": 390,
+      "truncatedCount": 102,
+      "truncatedEllipsis": true,
+      "truncatedWithTitle": 24,
+      "headers": [
+        {
+          "text": "",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": null
+        },
+        {
+          "text": "标题",
+          "ariaSort": "none",
+          "sortBtn": "标题",
+          "resizeHandle": "标题"
+        },
+        {
+          "text": "状态",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "状态"
+        },
+        {
+          "text": "分类",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "分类"
+        },
+        {
+          "text": "标签",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "标签"
+        },
+        {
+          "text": "更新时间",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "更新时间"
+        }
+      ],
+      "firstRowText": "L-复盘总结已定稿读书# 技术今天 12:00",
+      "checkboxCount": 13
+    },
+    "mobile-390-dark-note-mobile": {
+      "visibleRows": 0,
+      "cardRows": 12,
+      "pageScrollWidth": 390,
+      "viewportWidth": 390
+    },
+    "mobile-375-light-note": {
+      "found": true,
+      "rows": 12,
+      "cols": 6,
+      "colWidths": [
+        "3.2%",
+        "29.24%",
+        "16.89%",
+        "16.89%",
+        "16.89%",
+        "16.89%"
+      ],
+      "titleIdx": 1,
+      "titleWidth": 29.24,
+      "colSum": 100,
+      "tableScrollWidth": 0,
+      "tableClientWidth": 0,
+      "wrapScrollWidth": 0,
+      "wrapClientWidth": 0,
+      "pageScrollWidth": 375,
+      "viewportWidth": 375,
+      "truncatedCount": 102,
+      "truncatedEllipsis": true,
+      "truncatedWithTitle": 24,
+      "headers": [
+        {
+          "text": "",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": null
+        },
+        {
+          "text": "标题",
+          "ariaSort": "none",
+          "sortBtn": "标题",
+          "resizeHandle": "标题"
+        },
+        {
+          "text": "状态",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "状态"
+        },
+        {
+          "text": "分类",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "分类"
+        },
+        {
+          "text": "标签",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "标签"
+        },
+        {
+          "text": "更新时间",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "更新时间"
+        }
+      ],
+      "firstRowText": "L-复盘总结已定稿读书# 技术今天 12:00",
+      "checkboxCount": 13
+    },
+    "mobile-375-light-note-mobile": {
+      "visibleRows": 0,
+      "cardRows": 12,
+      "pageScrollWidth": 375,
+      "viewportWidth": 375
+    },
+    "mobile-375-dark-note": {
+      "found": true,
+      "rows": 12,
+      "cols": 6,
+      "colWidths": [
+        "3.2%",
+        "29.24%",
+        "16.89%",
+        "16.89%",
+        "16.89%",
+        "16.89%"
+      ],
+      "titleIdx": 1,
+      "titleWidth": 29.24,
+      "colSum": 100,
+      "tableScrollWidth": 0,
+      "tableClientWidth": 0,
+      "wrapScrollWidth": 0,
+      "wrapClientWidth": 0,
+      "pageScrollWidth": 375,
+      "viewportWidth": 375,
+      "truncatedCount": 102,
+      "truncatedEllipsis": true,
+      "truncatedWithTitle": 24,
+      "headers": [
+        {
+          "text": "",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": null
+        },
+        {
+          "text": "标题",
+          "ariaSort": "none",
+          "sortBtn": "标题",
+          "resizeHandle": "标题"
+        },
+        {
+          "text": "状态",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "状态"
+        },
+        {
+          "text": "分类",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "分类"
+        },
+        {
+          "text": "标签",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "标签"
+        },
+        {
+          "text": "更新时间",
+          "ariaSort": null,
+          "sortBtn": null,
+          "resizeHandle": "更新时间"
+        }
+      ],
+      "firstRowText": "L-复盘总结已定稿读书# 技术今天 12:00",
+      "checkboxCount": 13
+    },
+    "mobile-375-dark-note-mobile": {
+      "visibleRows": 0,
+      "cardRows": 12,
+      "pageScrollWidth": 375,
+      "viewportWidth": 375
+    },
+    "interact-sort": {
+      "sortInitial": {
+        "firstRow": "L-复盘总结",
+        "asc": false,
+        "btn": true
+      },
+      "sortAsc": {
+        "ariaSort": "ascending",
+        "firstRow": "A-周会纪要",
+        "iconUp": true
+      },
+      "sortDesc": {
+        "ariaSort": "descending",
+        "firstRow": "L-复盘总结",
+        "lastRow": "A-周会纪要"
+      },
+      "sortNone": {
+        "ariaSort": "none",
+        "firstRow": "L-复盘总结"
+      }
+    },
+    "interact-filter": {
+      "rows": 1,
+      "activeBadge": null
+    },
+    "interact-resize": {
+      "beforeResize": {
+        "found": true,
+        "rows": 12,
+        "cols": 6,
+        "colWidths": [
+          "3.2%",
+          "29.24%",
+          "16.89%",
+          "16.89%",
+          "16.89%",
+          "16.89%"
+        ],
+        "titleIdx": 1,
+        "titleWidth": 29.24,
+        "colSum": 100,
+        "tableScrollWidth": 1310,
+        "tableClientWidth": 1310,
+        "wrapScrollWidth": 1310,
+        "wrapClientWidth": 1310,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440,
+        "truncatedCount": 102,
+        "truncatedEllipsis": true,
+        "truncatedWithTitle": 24,
+        "headers": [
+          {
+            "text": "",
+            "ariaSort": null,
+            "sortBtn": null,
+            "resizeHandle": null
+          },
+          {
+            "text": "标题",
+            "ariaSort": "none",
+            "sortBtn": "标题",
+            "resizeHandle": "标题"
+          },
+          {
+            "text": "状态",
+            "ariaSort": null,
+            "sortBtn": null,
+            "resizeHandle": "状态"
+          },
+          {
+            "text": "分类",
+            "ariaSort": null,
+            "sortBtn": null,
+            "resizeHandle": "分类"
+          },
+          {
+            "text": "标签",
+            "ariaSort": null,
+            "sortBtn": null,
+            "resizeHandle": "标签"
+          },
+          {
+            "text": "更新时间",
+            "ariaSort": null,
+            "sortBtn": null,
+            "resizeHandle": "更新时间"
+          }
+        ],
+        "firstRowText": "L-复盘总结已定稿读书# 技术今天 12:00",
+        "checkboxCount": 13
+      },
+      "afterDrag": {
+        "found": true,
+        "rows": 12,
+        "cols": 6,
+        "colWidths": [
+          "3.2%",
+          "36.11%",
+          "10.02%",
+          "16.89%",
+          "16.89%",
+          "16.89%"
+        ],
+        "titleIdx": 1,
+        "titleWidth": 36.11,
+        "colSum": 100,
+        "tableScrollWidth": 1310,
+        "tableClientWidth": 1310,
+        "wrapScrollWidth": 1310,
+        "wrapClientWidth": 1310,
+        "pageScrollWidth": 1440,
+        "viewportWidth": 1440,
+        "truncatedCount": 102,
+        "truncatedEllipsis": true,
+        "truncatedWithTitle": 24,
+        "headers": [
+          {
+            "text": "",
+            "ariaSort": null,
+            "sortBtn": null,
+            "resizeHandle": null
+          },
+          {
+            "text": "标题",
+            "ariaSort": "none",
+            "sortBtn": "标题",
+            "resizeHandle": "标题"
+          },
+          {
+            "text": "状态",
+            "ariaSort": null,
+            "sortBtn": null,
+            "resizeHandle": "状态"
+          },
+          {
+            "text": "分类",
+            "ariaSort": null,
+            "sortBtn": null,
+            "resizeHandle": "分类"
+          },
+          {
+            "text": "标签",
+            "ariaSort": null,
+            "sortBtn": null,
+            "resizeHandle": "标签"
+          },
+          {
+            "text": "更新时间",
+            "ariaSort": null,
+            "sortBtn": null,
+            "resizeHandle": "更新时间"
+          }
+        ],
+        "firstRowText": "L-复盘总结已定稿读书# 技术今天 12:00",
+        "checkboxCount": 13
+      }
+    },
+    "perf-500-overflow": {
+      "rows": 512,
+      "overflow": true,
+      "pageOverflow": true
+    }
+  },
+  "screenshots": [
+    "docs/design/ui-r12-table-shots/after-desktop-1440-light-note.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-light-todo.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-light-task.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-light-idea.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-light-bill.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-light-event.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-light-contact.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-light-clip.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-dark-note.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-dark-todo.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-dark-task.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-dark-idea.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-dark-bill.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-dark-event.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-dark-contact.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1440-dark-clip.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1280-light-note.png",
+    "docs/design/ui-r12-table-shots/after-desktop-1280-light-todo.png",
+    "docs/design/ui-r12-table-shots/after-mobile-390-light-note.png",
+    "docs/design/ui-r12-table-shots/after-mobile-390-light-todo.png",
+    "docs/design/ui-r12-table-shots/after-mobile-390-dark-note.png",
+    "docs/design/ui-r12-table-shots/after-mobile-390-dark-todo.png",
+    "docs/design/ui-r12-table-shots/after-mobile-375-light-note.png",
+    "docs/design/ui-r12-table-shots/after-mobile-375-light-todo.png",
+    "docs/design/ui-r12-table-shots/after-mobile-375-dark-note.png",
+    "docs/design/ui-r12-table-shots/after-mobile-375-dark-todo.png",
+    "docs/design/ui-r12-table-shots/after-interact-sort-asc.png",
+    "docs/design/ui-r12-table-shots/after-interact-sort-desc.png",
+    "docs/design/ui-r12-table-shots/after-interact-filter-done.png",
+    "docs/design/ui-r12-table-shots/after-interact-column-config.png",
+    "docs/design/ui-r12-table-shots/after-interact-column-resize.png",
+    "docs/design/ui-r12-table-shots/after-interact-selection-all.png",
+    "docs/design/ui-r12-table-shots/after-interact-selection-indeterminate.png",
+    "docs/design/ui-r12-table-shots/after-interact-empty-state.png",
+    "docs/design/ui-r12-table-shots/after-interact-todo-subtasks-expanded.png",
+    "docs/design/ui-r12-table-shots/after-perf-500-rows-note.png"
+  ],
+  "perf": {
+    "500-rows-note": {
+      "runs": [
+        {
+          "rows": 512,
+          "mountMs": 267,
+          "tMountTotal": 661,
+          "toolbarSortRuns": [
+            563.1,
+            510.7,
+            535.5
+          ],
+          "toolbarSortMsAvg": 536.4,
+          "headerSortRuns": [
+            100.2,
+            477.4,
+            500.6
+          ],
+          "headerSortMsAvg": 359.4
+        },
+        {
+          "rows": 512,
+          "mountMs": 285.7,
+          "tMountTotal": 752.4,
+          "toolbarSortRuns": [
+            465,
+            502.1,
+            482.7
+          ],
+          "toolbarSortMsAvg": 483.3,
+          "headerSortRuns": [
+            599.7,
+            422.1,
+            388.7
+          ],
+          "headerSortMsAvg": 470.2
+        }
+      ],
+      "chosen": {
+        "rows": 512,
+        "mountMs": 285.7,
+        "tMountTotal": 752.4,
+        "toolbarSortRuns": [
+          465,
+          502.1,
+          482.7
+        ],
+        "toolbarSortMsAvg": 483.3,
+        "headerSortRuns": [
+          599.7,
+          422.1,
+          388.7
+        ],
+        "headerSortMsAvg": 470.2
+      }
+    }
+  }
+}

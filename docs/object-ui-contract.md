@@ -499,6 +499,16 @@ Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）         
   支持 tags 精确命中与自定义派生字段 getter（如 todo 未完成、clip/media 回看、task 状态/权限、custom enum）。
 - **勾选框**：`ObjectCheckbox` 可见 12px 方框（外层 20/16px 热区），表格、看板卡片、子任务、
   列配置统一复用；禁止新增 `sg-todo-check` 之类自写方框。
+- **R12（TanStack Table v8，ADR-022）**：`ObjectTable` 列/行模型由 `@tanstack/react-table@8.21.3`
+  （headless，唯一允许的表格依赖）驱动；新增可选能力（旧调用点零改动）：
+  - 表头三态排序（`sortValue` 优先、`cellTitle` 兜底；`th[aria-sort]` + 指示 icon + 中文拼音/数字自然序；
+    单列排序，与工具栏 `SortSelect` 互不冲突）；
+  - 列宽可调：表头 `role="separator"` 手柄拖拽 + 键盘 ←/→，**百分比权重恒和 100**（含选择列 3.2%），
+    最小宽度主列 18% / 数据列 8%，邻列转移；任何状态不横向溢出、长文本继续 `truncate + title`；
+  - 列配置持久化 `shiguang_columns_<name>` 兼容 `{order, hidden}`，新增可选 `widths`；恢复默认同时重置列宽；
+  - opt-in 行选择 `selectable`（列首选择列：全选 / 半选 `aria-checked="mixed"` / 单行；`NotesView` 已接入 +
+    安静选择条「已选 N 条笔记 / 清除选择」）；`onSelectionChange` / `selectionResetKey` 可选 props；
+  - 行展开仍由调用方 `isExpanded` 驱动、`data-subtask-expanded-row` 不变；空态 `colSpan` 占位与 R10 弹层基座不变。
 
 ### 12.3 视图矩阵（每对象 ≥2 视图；对象页无日历）
 

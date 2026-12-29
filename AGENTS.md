@@ -49,7 +49,9 @@
 ## 工程约束
 
 - **`pnpm check` 必须全绿**（`tsc --noEmit` + 全部单测 + `vite build`）。提交前自己先跑。
-- **零新依赖**：只用 React 19、Tailwind CSS 4、现有 `lucide-react` 与 `@shiguang/core`。
+- **零新依赖（唯一例外：表格库）**：只用 React 19、Tailwind CSS 4、现有 `lucide-react` 与 `@shiguang/core`。
+  例外（Owner 2026-12-29 授权、ADR-022 / R12）：表格能力允许且仅允许 `@tanstack/react-table`（v8 exact，headless / MIT，见
+  `src/components/shared/ObjectTable.tsx`）；仍禁止引入组件库、状态库、测试框架或自带强样式的重型 DataGrid。
 - **AI 测试禁 mock**：`server/ai/*.test.ts` 走真实端点，端点不可达时自动 skip，不要写 mock。
 - 共享层与 `src/App.tsx` 导航骨架不允许被对象 worker 随意改写（见 object-ui-contract §6）。
 - `@ 引用`：输入框内呈现为可移除 chip（`src/utils/mentionSegments.ts` + `CaptureComposer` 镜像层），
