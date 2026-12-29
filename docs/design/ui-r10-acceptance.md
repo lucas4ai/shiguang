@@ -92,7 +92,12 @@
 | `mobile-390-composer-add-menu-light.png` | 移动端「+」附件菜单（portal 向上） |
 | `popover-verify.json` | 上述 115 项断言与面板几何原始记录 |
 
-## 4. 部署
+## 4. 部署与线上复核
 
-- 提交推送 `origin/main` → CI `deploy-image`（`pnpm check` → docker build → GHCR）→ VPS 拉取部署（`scripts/deploy-vps.sh --image ghcr.io/lucas4ai/shiguang:latest`）。
-- 线上复核见最终回报（HTTP 200 / 新构建资源生效 / `Alt-Svc: clear`）。
+- 提交 `d2401a6` 推送 `origin/main` → CI `check`（typecheck + test + build）成功、`deploy-image`（docker build → 推送 GHCR）成功。
+- VPS（115.159.34.20）以该提交源码 tar 构建镜像 `shiguang:r10-d2401a6`，`scripts/deploy-vps.sh --image shiguang:r10-d2401a6 --tag latest --env-file /opt/shiguang/.env` 部署成功（日志 `/opt/shiguang/deploy-r10.log`，回滚基线镜像 `shiguang:r9-52bbb67`）。
+- 线上复核：
+  - `curl -sI https://shiguang.liferecords.top/` → HTTP 200 + `Alt-Svc: clear`；
+  - `GET /api/repo/health` → 200；容器 `shiguang` 状态 healthy（镜像 `shiguang:r10-d2401a6`）；
+  - 线上 bundle `assets/index-JnEV5N4h.js` 含 `data-sg-popover` / `data-popover-side`（新弹层基座已生效）；
+  - **生产环境实机回放 owner 场景**（真实线上数据，只读操作）：任务页点击「字段」→ 列配置弹层 `parent=BODY`、`position:fixed`、rect `{top:142,bottom:313,left:1175,right:1399}` 完整落在 1440×900 视口内、越过表格底边（表格 rect `top:105,bottom:177`）完整显示。
