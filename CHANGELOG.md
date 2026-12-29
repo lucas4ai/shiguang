@@ -2,6 +2,13 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — 修复 iPhone Safari「整屏 / 大块黑屏」（2026-12-29）
+
+### Fixed
+
+- **移动端键盘态挂死（暗色主题整屏黑）**：`useMobileKeyboard` 旧判定 `editableFocused || keyboardInset > 0` 在 iOS Safari 收键盘但焦点仍留在 textarea（下滑 / 滚动收起键盘）时不清 `html[data-keyboard-open='true']`，Tab Bar / 首页卡片 / 标题被隐藏只剩 composer，暗色 canvas `#000000` 即整屏纯黑。改为：`inset > 0` 才持续收起；焦点刚落下只在宽限期（`KEYBOARD_CHROME_GRACE_MS`）内收起；键盘出现过又收起（`keyboardSeen`）立刻放回 chrome；可输入焦点只认会弹软键盘的控件（textarea / text-search-email-url-tel-password-number / contenteditable，排除 select / checkbox / radio / date）；`--keyboard-inset` 夹到视口 60% 防旋转瞬时错报压成 0 高内容区。
+- **顶层渲染异常兜底**：`src/main.tsx` 挂 `AppErrorBoundary`（此前无 ErrorBoundary，任一组件渲染 throw 就卸载整棵树、暗色主题下整屏纯黑）；fallback 自带 canvas/ink 语义色 + 重新加载入口。
+
 ## [Unreleased] — AI 功能层：自我联系人（「我」）+ 日程参与者 AI 解析 + 过期信息策略设计（2026-12-29）
 
 ### Added
