@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  KEYBOARD_CHROME_GRACE_MS,
+  clampKeyboardInset,
   computeKeyboardInset,
   computeRevealDelta,
   detectMobilePlatform,
+  isEditableDescriptor,
   isEditableFocusTarget,
+  isTextEntryInputType,
   rawKeyboardHeight,
+  shouldKeyboardChromeCollapse,
 } from './mobileKeyboard';
 
 test('detectMobilePlatform: iPhone / iPad / Android / desktop', () => {
@@ -79,7 +84,105 @@ test('computeRevealDelta: already visible / below / above / taller than band', (
   assert.equal(computeRevealDelta(container, { top: 200, bottom: 300 }, 600, 544), 0);
 });
 
-test('isEditableFocusTarget: input/textarea/select/contenteditable only', () => {
+test('clampKeyboardInset caps stale/orientation-transient insets to 60% of viewport', () => {
+  // 正常键盘高度（iOS 844 视口 + 安全区）不受影响
+  assert.equal(clampKeyboardInset(300, 844), 300);
+  assert.equal(clampKeyboardInset(266, 844), 266);
+  // 旋转 / 视口瞬时错报：inset ≥ 视口高度会把 shell 内容区压成 0（整屏只剩 canvas）
+  assert.equal(clampKeyboardInset(810, 844), Math.round(844 * 0.6));
+  assert.equal(clampKeyboardInset(454, 390), Math.round(390 * 0.6));
+  assert.equal(clampKeyboardInset(-20, 844), 0);
+  assert.equal(clampKeyboardInset(Number.NaN, 844), 0);
+  assert.equal(clampKeyboardInset(300, 0), 300);
+});
+
+test('isTextEntryInputType / isEditableDescriptor: 只有会弹软键盘的控件算可输入焦点', () => {
+  for (const type of [null, '', 'text', 'search', 'email', 'url', 'tel', 'password', 'number', 'TEXT']) {
+    assert.equal(isTextEntryInputType(type), true, `type=${String(type)} 应拉起键盘`);
+  }
+  // iOS Safari 点按后仍保持焦点但不弹键盘的控件 → 不算（否则 chrome 永久收起）
+  for (const type of ['checkbox', 'radio', 'button', 'submit', 'file', 'range', 'color', 'date', 'time', 'hidden']) {
+    assert.equal(isTextEntryInputType(type), false, `type=${type} 不弹键盘`);
+  }
+  assert.equal(isEditableDescriptor({ tagName: 'TEXTAREA' }), true);
+  assert.equal(isEditableDescriptor({ tagName: 'INPUT', inputType: 'text' }), true);
+  assert.equal(isEditableDescriptor({ tagName: 'INPUT', inputType: null }), true);
+  assert.equal(isEditableDescriptor({ tagName: 'INPUT', inputType: 'checkbox' }), false);
+  assert.equal(isEditableDescriptor({ tagName: 'SELECT' }), false);
+  assert.equal(isEditableDescriptor({ tagName: 'DIV', contenteditableAttr: 'true' }), true);
+  assert.equal(isEditableDescriptor({ tagName: 'DIV', contenteditableAttr: '' }), true);
+  assert.equal(isEditableDescriptor({ tagName: 'DIV' }), false);
+});
+
+/**
+ * 回归：线上 r18「整屏 / 大块黑屏」根因 ——
+ * iOS Safari 下滑/滚动收起键盘后焦点仍留在 textarea（或点按 select/checkbox 保持焦点），
+ * visualViewport 已回到满高（inset = 0），但旧判定 `editableFocused || inset > 0` 仍为 true，
+ * `html[data-keyboard-open='true']` 挂死在 <html> 上：底部 Tab Bar / 首页卡片 / 标题被
+ * `display:none !important` 隐藏，首页只剩 composer；暗色主题 canvas = #000 即整屏纯黑。
+ */
+test('shouldKeyboardChromeCollapse: 键盘出现过又收起后不再收起 chrome（黑屏回归）', () => {
+  // 正常：手机 + 键盘在屏 → 收起
+  assert.equal(
+    shouldKeyboardChromeCollapse({ viewportWidth: 390, editableFocused: true, keyboardInset: 300 }),
+    true
+  );
+  // 正常：桌面永不收起
+  assert.equal(
+    shouldKeyboardChromeCollapse({ viewportWidth: 1440, editableFocused: true, keyboardInset: 300 }),
+    false
+  );
+  // 正常：无焦点无键盘 → 不收起
+  assert.equal(
+    shouldKeyboardChromeCollapse({ viewportWidth: 390, editableFocused: false, keyboardInset: 0 }),
+    false
+  );
+  // 正常：刚聚焦、键盘还没上报（宽限期内）→ 先收起，等键盘接管
+  assert.equal(
+    shouldKeyboardChromeCollapse({
+      viewportWidth: 390,
+      editableFocused: true,
+      keyboardInset: 0,
+      keyboardSeen: false,
+      focusedForMs: 50,
+    }),
+    true
+  );
+  // 回归：键盘已出现过又收起（焦点仍挂在 textarea，inset 回到 0）→ 必须放回 chrome
+  assert.equal(
+    shouldKeyboardChromeCollapse({
+      viewportWidth: 390,
+      editableFocused: true,
+      keyboardInset: 0,
+      keyboardSeen: true,
+      focusedForMs: 10,
+    }),
+    false
+  );
+  // 回归：键盘始终没来（硬件键盘 / 程序化聚焦）→ 宽限期结束放回 chrome
+  assert.equal(
+    shouldKeyboardChromeCollapse({
+      viewportWidth: 390,
+      editableFocused: true,
+      keyboardInset: 0,
+      keyboardSeen: false,
+      focusedForMs: KEYBOARD_CHROME_GRACE_MS,
+    }),
+    false
+  );
+  // 键盘已在屏（inset > 0）时即便 keyboardSeen 未置位也收起
+  assert.equal(
+    shouldKeyboardChromeCollapse({
+      viewportWidth: 390,
+      editableFocused: false,
+      keyboardInset: 266,
+      keyboardSeen: false,
+    }),
+    true
+  );
+});
+
+test('isEditableFocusTarget: 无 DOM 环境安全返回 false', () => {
   const fake = (tagName: string, attrs: Record<string, string> = {}, contentEditable = false) =>
     ({
       tagName,
