@@ -31,7 +31,7 @@
 ### 3.1 `pnpm check` 全绿
 
 - `pnpm typecheck`：0 error。
-- `pnpm test`：**1105 tests / 1089 pass / 0 fail / 16 skipped**（AI 真端点按可达性自动 skip；含新增 `uiR10ComposerSuggestions.test.ts` 4 例）；`src/utils/typography.test.ts` 通过。
+- `pnpm test`：**1130 tests / 1114 pass / 0 fail / 16 skipped**（rebase 到 `origin/main` 后含 AI 候选池等新用例；AI 真端点按可达性自动 skip；含新增 `uiR10ComposerSuggestions.test.ts` 4 例）；`src/utils/typography.test.ts` 通过。
 - `pnpm build`：`vite build` + `esbuild server.ts` 成功。
 
 ### 3.2 真实浏览器回归（`docs/qa/scripts/verify-composer-suggestions.mjs`）
@@ -82,4 +82,14 @@
 
 ## 4. 部署与线上复核
 
-- 待 push `origin/main` 后补：CI 状态、deploy-image / VPS 部署、`https://shiguang.liferecords.top` 200 与线上样式生效复核。
+- 提交 `8eb6357`（rebase 到 `origin/main`，包含 `68c0220` ADR-021 多模型候选池与 `81647f3` 及灵感图谱等同期变更）推送 `origin/main`。
+- GitHub Actions：
+  - `CI`（run `52436703943`）：typecheck + test + build **success**（1m2s）。
+  - `deploy-image`（run `52436703949`）：docker build + 推送 GHCR **success**。
+- VPS（115.159.34.20）兜底部署：VPS 直连 GitHub `git fetch` 因 TLS/HTTP2 网络失败，改用本机 `git archive origin/main` 生成源码 tar 上传 `/opt/shiguang/src` 后本地 `docker build -t shiguang:composer-quiet-8eb6357`，再 `scripts/deploy-vps.sh --image shiguang:composer-quiet-8eb6357 --tag latest --env-file /opt/shiguang/.env` 部署成功；
+  - 日志：`/opt/shiguang/build-composer-quiet.log`、`/opt/shiguang/deploy-composer-quiet.log`；
+  - 容器：`shiguang` → `shiguang:composer-quiet-8eb6357`，状态 `Up ... (healthy)`；上一版镜像 `shiguang:ai-pool-81647f3` 仍在 VPS 本地可回滚。
+- 线上复核：
+  - `curl -sI https://shiguang.liferecords.top/` → `HTTP/1.1 200 OK` + `Alt-Svc: clear`（Caddy h1/h2，无 h3）；
+  - `GET https://shiguang.liferecords.top/api/repo/health` → 200；
+  - 线上 bundle `assets/index-1KxqVjBD.js`：新样式字符串 `text-meta font-normal leading-4 text-ink-muted` 命中 1 处，旧样式 `border-accent/45 bg-accent-soft/70` 命中 0 处（推荐去框弱化已生效）。
