@@ -105,6 +105,20 @@ test('parseChatCandidateEnv: JSON 数组、继承共享 key、去重与非法行
   assert.equal(list[0]!.configured, true);
 });
 
+test('parseChatCandidateEnv: 兼容 docker --env-file 保留的整串引号', () => {
+  const raw = `"${MS_URL}|deepseek-ai/DeepSeek-V4.1-Flash-1214:auto|${MS_KEY}|ModelScope DS-1214;${MS_URL}|ZhipuAI/GLM-5.3-Flash:auto|${MS_KEY}|ModelScope GLM-5.3"`;
+  const restore = setEnv({ AI_CHAT_CANDIDATES: raw });
+  try {
+    const config = readAIEngineConfig();
+    assert.equal(config.chat.candidates.length, 2);
+    assert.equal(config.chat.candidates[0]!.base_url, MS_URL);
+    assert.equal(config.chat.candidates[1]!.label, 'ModelScope GLM-5.3');
+    assert.ok(config.chat.candidates.every((c) => c.configured));
+  } finally {
+    restore();
+  }
+});
+
 test('parseChatCandidateEnv: AI_CHAT_MODELS + 共享 base/key 兼容旧配置', () => {
   const list = parseChatCandidateEnv('', 'glm-4.5;glm-4.6,glm-4.5v', {
     base_url: 'https://open.bigmodel.cn/api/coding/paas/v4',

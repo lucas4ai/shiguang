@@ -135,7 +135,18 @@ const DEFAULTS = {
 
 function envStr(key: string): string {
   const raw = process.env[key];
-  return typeof raw === 'string' ? raw.trim() : '';
+  if (typeof raw !== 'string') return '';
+  // docker run --env-file keeps surrounding quotes verbatim on some versions;
+  // strip them so semicolon/JSON candidate lists parse identically everywhere.
+  let value = raw.trim();
+  if (
+    value.length >= 2 &&
+    ((value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'")))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
 }
 
 function envNum(key: string, fallback: number): number {
@@ -272,7 +283,9 @@ export function parseChatCandidateEnv(
     }
   } else {
     for (const line of rawCandidates.split(/[;\n]+/)) {
-      const parts = line.split('|').map((part) => part.trim());
+      const parts = line
+        .split('|')
+        .map((part) => part.trim().replace(/^["']|["']$/g, '').trim());
       const baseUrl = normalizeBaseUrl(parts[0]);
       const model = parts[1] ?? '';
       if (!baseUrl || !model || !isAllowedProxyUrl(baseUrl)) continue;
