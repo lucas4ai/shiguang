@@ -94,6 +94,21 @@ export function computeRevealDelta(
   return targetRect.bottom > bottom ? targetRect.bottom - bottom : targetRect.top - top;
 }
 
+/**
+ * R17（Owner 追加 B）：键盘 / 输入聚焦时的移动端 chrome 收起判定。
+ * - 仅手机视口（<768px）生效，桌面永不为 true；
+ * - 可输入焦点聚焦（即使 visualViewport 尚未上报键盘高度）或键盘 inset > 0 时为 true；
+ * - 用途：隐藏底部 Tab Bar、收起 composer 推荐 chips / 首页上方卡片，让 composer 紧贴键盘上沿。
+ */
+export function shouldKeyboardChromeCollapse(input: {
+  viewportWidth: number;
+  editableFocused: boolean;
+  keyboardInset: number;
+}): boolean {
+  if (input.viewportWidth >= 768) return false;
+  return input.editableFocused || input.keyboardInset > 0;
+}
+
 /** 是否是可输入焦点（input / textarea / select / contenteditable）。 */
 export function isEditableFocusTarget(target: Element | null): boolean {
   if (!target || typeof HTMLElement === 'undefined' || !(target instanceof HTMLElement)) {
@@ -207,8 +222,19 @@ export function useMobileKeyboard(): void {
     let rafId: number | null = null;
     let pendingFocusOrInput = false;
     let activeTarget: HTMLElement | null = null;
+    let editableFocused = false;
     let observer: ResizeObserver | null = null;
     let lastInset = -1;
+
+    const syncChrome = (inset: number) => {
+      const collapsed = shouldKeyboardChromeCollapse({
+        viewportWidth: window.innerWidth,
+        editableFocused,
+        keyboardInset: inset,
+      });
+      if (collapsed) rootEl.setAttribute('data-keyboard-open', 'true');
+      else rootEl.removeAttribute('data-keyboard-open');
+    };
 
     const getMetrics = (): VisualViewportMetrics | null =>
       vv ? { height: vv.height, offsetTop: vv.offsetTop, scale: vv.scale } : null;
@@ -224,6 +250,7 @@ export function useMobileKeyboard(): void {
         lastInset = inset;
         rootEl.style.setProperty('--keyboard-inset', `${inset}px`);
       }
+      syncChrome(inset);
       return rawKb;
     };
 
@@ -266,17 +293,27 @@ export function useMobileKeyboard(): void {
       if (!(target instanceof HTMLElement)) return;
       if (target === document.body || target === document.documentElement) return;
       activeTarget = target;
+      if (isEditableFocusTarget(target)) editableFocused = true;
+      syncChrome(lastInset);
       observeRevealChain(target);
       schedule(true);
     };
 
-    const onFocusOut = () => {
+    const onFocusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget;
+      if (!(next instanceof HTMLElement) || !isEditableFocusTarget(next)) {
+        editableFocused = false;
+        syncChrome(lastInset);
+      }
       activeTarget = null;
       disconnectObserver();
     };
 
     const onViewportChange = () => schedule(false);
-    const onWindowResize = () => schedule(false);
+    const onWindowResize = () => {
+      syncChrome(lastInset);
+      schedule(false);
+    };
     const onInput = () => schedule(true);
 
     // 先同步写一次初始值（0px / 当前键盘高度），避免首帧无变量。
@@ -301,6 +338,7 @@ export function useMobileKeyboard(): void {
       document.removeEventListener('focusout', onFocusOut);
       document.removeEventListener('input', onInput, true);
       rootEl.style.removeProperty('--keyboard-inset');
+      rootEl.removeAttribute('data-keyboard-open');
       safeAreaProbe?.remove();
     };
   }, []);

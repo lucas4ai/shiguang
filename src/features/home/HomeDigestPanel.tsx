@@ -263,7 +263,7 @@ export function HomeDigestPanel({
         记录
       </h1>
       {hasFacts && (
-        <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-2.5 pb-3">
+        <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-2 pb-2">
           {todayProgress.total > 0 && (
             <section aria-label="今日完成进度" data-today-progress className="flex items-center gap-2.5">
               <span className="whitespace-nowrap text-meta text-ink-secondary tabular-nums">

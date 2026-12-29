@@ -86,7 +86,7 @@ export function DetailScaffold({
           操作条单行横向滚动（不挤成两三行把内容区顶掉）。 */}
       <div
         data-detail-scaffold-header
-        className="flex shrink-0 items-center justify-between gap-2 border-b border-line pb-1.5 sm:gap-3 sm:pb-2.5 max-md:flex-nowrap"
+        className="flex shrink-0 items-center justify-between gap-2 border-b border-line pb-1 sm:gap-3 sm:pb-2.5 max-md:flex-nowrap"
       >
         <button
           type="button"
@@ -110,7 +110,7 @@ export function DetailScaffold({
 
       {/* 唯一滚动容器。 */}
       {/* 唯一滚动容器。笔记详情返回栏间距收紧（对象 UI 反馈 R6）。 */}
-      <div data-detail-scroll className="min-h-0 flex-1 overflow-y-auto py-2.5 max-md:pb-5 max-md:pt-1.5">
+      <div data-detail-scroll className="min-h-0 flex-1 overflow-y-auto py-2.5 max-md:pb-4 max-md:pt-1">
         <div
           className={
             fullWidth

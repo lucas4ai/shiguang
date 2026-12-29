@@ -264,3 +264,34 @@ composer 上方的快捷推荐（suggestion chips）按「参考主流 AI 对话
 - 数字（日期 / 金额 / 计数 / 日历）继续 `.tabular-nums`；字体栈与 R9 Apple 系统字体优先不变，未新增字体文件或依赖。
 - 回归：`src/utils/uiMobile.test.ts` 锁定手机断点 token 覆盖（12/14/15/16/28）、16px 输入规则、`.sg-large-title`（28 + compact 20）/
   `.sg-mobile-sheet` / iOS 开关 44×26 样式；`typography.test.ts` 继续断言桌面 @theme 原值（12 / 13 / 15 / 22 / 28）。
+
+
+## R17-C 全站统一尺寸规范（PC + 手机同一套 token，2026-12-29）
+
+> 唯一来源：`src/index.css :root` + `@media (max-width: 767px)` 的降档覆盖，以及
+> `src/design/designTokens.ts` 的 `UNIFIED_SIZE_TOKENS`（测试 `src/utils/uiR17.test.ts` 断言双方一致）。
+> 桌面与手机共用同一语义 token；**手机端只把对应 token 值降一档**，不另起一套类名。
+
+| 维度 | Token | PC（默认） | 手机（<768px） | 语义工具类 / 用途 |
+| --- | --- | --- | --- | --- |
+| 字重 | `--sg-weight-*` | 400 / 500 / 600 / 700 | 同 | regular / medium / semibold / bold |
+| 间距 | `--sg-space-1` / `-1-5` / `-2` / `-3` / `-4` / `-5` | **4 / 6 / 8 / 12 / 16 / 24** | 同 | 全站间距唯一尺度（弃用 20 / 32 零散档） |
+| 圆角 | `--sg-radius-control` / `-card` / `-popover` / `-pill` | 8 / 12 / 14 / 999 | 同 | 控件 / 卡片 / 弹层 / 胶囊 |
+| 控件高度 | `--sg-control-h` / `--sg-control-h-sm` | 32 / 28 | **36 / 32** | 紧凑分段 32、工具栏 36（视觉 36 + `::after` 热区 40）；桌面控件 28–32 |
+| 触控最小 | `--sg-touch-min` | 40 | **40** | 所有可点目标 ≥40；关键操作（Tab、发送等）保持 40+ |
+| 图标 | `--sg-icon-xs/sm/md/lg` | 12 / 14 / 16 / 20 | **12 / 12 / 14 / 18** | `.sg-icon-xs|sm|md|lg` |
+| 卡片内边距 | `--sg-card-pad` | 12 | **10** | `.sg-card-pad`（Settings / OCR / 外部服务 / Feedback 卡片统一） |
+| 区块间距 | `--sg-section-gap` | 12 | **8** | `.sg-section-stack` / `.sg-section-gap`（App 页面栈、ObjectPageShell、Settings 根） |
+| 列表行高 | `--sg-list-row-h` | 44 | **44**（实际 44–48） | `[data-object-row]` / 待办 48、笔记·灵感 48 |
+| 极小号文字 | `--sg-text-2xs` / `--sg-leading-2xs` | 10 / 14 | 同 | `.sg-text-2xs`（头像首字、表格行号） |
+
+- **PC 同步收紧**（与手机同一 token）：`OBJECT_SPACING.pagePaddingY` 24→16（`py-3 sm:py-4`）、`cardPadding` 16→12（`sg-card-pad`）、
+  `sectionGap` → `sg-section-stack`（Settings 根 20→12）、`headerGap` 12→8、表格单元格 `px-3 py-2 → px-2 sm:px-3 py-1.5`（水平 12→8/12、垂直 8→6）、
+  `DENSITY.rowPadding` 桌面 16→12、`DENSITY.empty` 桌面 40→24。
+- **审计**：Settings / OCR / ExternalServices / FeedbackPanel 的 14 处 `p-3 sm:p-4` 全部替换 `sg-card-pad`；`text-[10px]` 2 处替换 `sg-text-2xs`；
+  关键共享组件（ObjectPageShell / ObjectTable / SettingsView / App / Toast / DetailScaffold / MobileSheet / MobileTabBar / ResultDock / SearchView / HomeDigestPanel）零 `text-[Npx]`、零 `p-3 sm:p-4`、零 Tailwind 裸字号 —— 由 `uiR17.test.ts` 静态断言守住。
+- 移动端 R16/R17 关键尺寸：Tab Bar 41（按钮 40 + 图标 18 + 标签 10）；对象类型页**不再渲染页内对象名标题**（对象名显示在底部「对象」Tab 位置）；
+  分段控件轨道 36（段 32 / 热区 40）；工具栏按钮 36 视觉 + 40 热区；Composer 圆角 12 / 底部条 64（实测 70）/ 发送·语音 34 视觉 + 40 热区 / 与 Tab 间隙 4px；
+  Sheet 顶圆角 14 / 78dvh / 拖拽条 28×3；新建对象 sheet 88dvh；结果卡片折叠 80px（单行摘要 12/16 + 内联 3 图标 30 视觉 + 40 热区 + 2px 进度条）。
+- 回归：`src/utils/uiR17.test.ts`（token 完整性与对齐、关键组件使用 token、硬编码审计）、`src/utils/uiMobile.test.ts`（手机断点行为）、
+  `typography.test.ts`（桌面 @theme 原值不变）。

@@ -399,7 +399,7 @@ export function TodoView({
         data-object-row={obj.object_id}
         className={`bg-surface ${collapsing.has(obj.object_id) ? 'sg-row-collapse' : ''}`}
       >
-        <div className="flex min-h-12 items-center gap-1.5 px-3 py-1.5">
+        <div className="flex min-h-11 items-center gap-1.5 px-3 py-1">
           {nested.length > 0 ? (
             <button
               type="button"
@@ -427,7 +427,7 @@ export function TodoView({
             className="min-w-0 flex-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded-md"
           >
             <span
-              className={`relative block truncate text-title font-medium leading-6 ${
+              className={`relative block truncate text-title font-medium ${
                 closed ? 'text-ink-muted' : 'text-ink'
               }`}
             >
@@ -473,10 +473,10 @@ export function TodoView({
 
   /** 手机端分组卡片列表（<md）：逾期 / 今天 / 明天 / 未来 分组标题 + inset grouped 圆角卡片。 */
   const mobileTodoCards = grouped ? (
-    <div className="space-y-2 md:hidden" data-todo-table-cards>
+    <div className="space-y-1.5 md:hidden" data-todo-table-cards>
       {buildTodoGroups(searched, new Date()).map((group) => (
         <section key={group.key} aria-label={group.label} data-todo-mobile-group={group.key}>
-          <h2 className="px-1 pb-1 text-meta leading-4 font-semibold text-ink-muted">
+          <h2 className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">
             {group.label}
             <span className="ml-1.5 font-normal tabular-nums">{group.items.length}</span>
           </h2>

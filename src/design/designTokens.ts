@@ -59,29 +59,29 @@ export const SPACING_SCALE = {
 
 /** 对象页布局/控件间距权威 token（ObjectPageShell / ListTools / ObjectTable / 工具栏共用）。 */
 export const OBJECT_SPACING = {
-  /** 顶栏与内容、内容区块之间：8 / 12px。 */
-  sectionGap: 'space-y-2 sm:space-y-3',
-  /** 页面容器左右/上下留白（App 对象窗外壳 + ObjectPageShell 约定）。 */
+  /** 顶栏与内容、内容区块之间：8 / 12px（token --sg-section-gap）。 */
+  sectionGap: 'sg-section-stack',
+  /** 页面容器左右/上下留白（App 对象窗外壳 + ObjectPageShell 约定；PC 收紧 24→16）。 */
   pagePaddingX: 'px-4 sm:px-6 lg:px-8',
-  pagePaddingY: 'py-4 sm:py-6',
+  pagePaddingY: 'py-3 sm:py-4',
   /** 页头两端与 actions 内部间距：6 / 8px。 */
-  headerGap: 'gap-2 sm:gap-3',
+  headerGap: 'gap-1.5 sm:gap-2',
   actionGap: 'gap-1.5 sm:gap-2',
   /** 工具条/页签条内部 gap：2 / 4px。 */
   toolbarItemGap: 'gap-0.5',
   /** 行内 chip / 图标文字间距：4px。 */
   chipGap: 'gap-1',
-  /** 卡片网格间距：12px。 */
-  cardGridGap: 'gap-3',
-  /** 卡片内边距：12 / 16px。 */
-  cardPadding: 'p-3 sm:p-4',
-  /** 弹层（ListTools / FilterSelect popover）：10px padding / 8px gap。 */
-  popoverPadding: 'p-2.5',
+  /** 卡片网格间距：8 / 12px。 */
+  cardGridGap: 'gap-2 sm:gap-3',
+  /** 卡片内边距：--sg-card-pad（PC 12px / 手机 10px）。 */
+  cardPadding: 'sg-card-pad',
+  /** 弹层（ListTools / FilterSelect popover）：8px padding / 8px gap。 */
+  popoverPadding: 'p-2',
   popoverGap: 'gap-2',
-  /** 表格单元格：水平 12px / 垂直 8px。 */
-  tableCellX: 'px-3',
-  tableCellY: 'py-2',
-  tableHeadY: 'py-2',
+  /** 表格单元格：水平 8 / 12px，垂直 6px（PC 同步收紧）。 */
+  tableCellX: 'px-2 sm:px-3',
+  tableCellY: 'py-1.5',
+  tableHeadY: 'py-1.5',
   tableRadius: 'rounded-lg',
 } as const;
 
@@ -122,11 +122,11 @@ export const DENSITY = {
   inlineControlHeight: CONTROL_TOKENS.height,
   /** 区块 / 列表根间距：手机 8px / 桌面 12px。 */
   sectionGap: OBJECT_SPACING.sectionGap,
-  /** 列表行 / 卡片 padding（统一两档）。 */
-  rowPadding: 'px-3 py-2.5 sm:px-4 sm:py-3',
+  /** 列表行 / 卡片 padding（统一两档：12/8px，PC 收紧 3→2.5）。 */
+  rowPadding: 'px-3 py-2',
   cardPadding: OBJECT_SPACING.cardPadding,
-  /** EmptyState 垂直 padding：手机 py-6 / 桌面 py-10；图标圈统一 32px。 */
-  empty: 'px-4 py-6 sm:px-6 sm:py-10',
+  /** EmptyState padding：统一 px-4 py-6（PC 收紧 40→24）。 */
+  empty: 'px-4 py-6',
   button: {
     /** 页头主按钮（桌面 28px 高，与筛选/视图切换同高；手机 CSS 收敛为 44×44 图标 CTA）。 */
     primary:
@@ -138,6 +138,40 @@ export const DENSITY = {
     icon:
       'inline-flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
   },
+} as const;
+
+/**
+ * R17-C 全站统一尺寸规范（唯一来源，与 `src/index.css` :root token 一一对应；移动端在
+ * `@media (max-width: 767px)` 内整体降一档，桌面与手机共用同一套语义 token）。
+ */
+export const UNIFIED_SIZE_TOKENS = {
+  fontWeights: { regular: 400, medium: 500, semibold: 600, bold: 700 },
+  /** 4 / 6 / 8 / 12 / 16 / 24 */
+  spacing: [4, 6, 8, 12, 16, 24],
+  radii: { control: 8, card: 12, popover: 14, pill: 999 },
+  typography: {
+    '2xs': { desktop: [10, 14], mobile: [10, 14] },
+    meta: { desktop: [12, 16], mobile: [12, 16] },
+    body: { desktop: [13, 20], mobile: [14, 20] },
+    ui: { desktop: [14, 22], mobile: [14, 18] },
+    title: { desktop: [15, 22], mobile: [15, 21] },
+    strong: { desktop: [16, 24], mobile: [16, 22] },
+    reading: { desktop: [16, 28], mobile: [16, 26] },
+    section: { desktop: [17, 24], mobile: [18, 24] },
+    display: { desktop: [20, 30], mobile: [24, 30] },
+    hero: { desktop: [24, 32], mobile: [28, 34] },
+  },
+  control: {
+    desktop: { regular: 32, compact: 28, touchMin: 40 },
+    mobile: { regular: 36, compact: 32, touchMin: 40 },
+  },
+  icons: {
+    desktop: { xs: 12, sm: 14, md: 16, lg: 20 },
+    mobile: { xs: 12, sm: 12, md: 14, lg: 18 },
+  },
+  cardPadding: { desktop: 12, mobile: 10 },
+  sectionGap: { desktop: 12, mobile: 8 },
+  listRowHeight: { desktop: 44, mobile: 44 },
 } as const;
 
 export const SPACING = {
