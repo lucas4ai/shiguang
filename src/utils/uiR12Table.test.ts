@@ -57,7 +57,7 @@ test('R12: ObjectTable 由 TanStack Table v8 驱动（core / sorted / expanded /
   assert.match(objectTable, /rowSelection,/, 'rowSelection 受控状态');
   assert.match(objectTable, /expanded: expandedState/, 'expanded 受调用方 isExpanded 派生');
   assert.match(objectTable, /getRowId: \(row\) => rowKeyRef\.current\(row\)/);
-  assert.match(objectTable, /enableMultiSort: false/, '单列排序，避免与工具栏 SortSelect 双源冲突');
+  assert.match(objectTable, /enableMultiSort: true/, 'R13 多级排序（Shift 点击追加次级排序）');
   assert.match(objectTable, /getRowCanExpand: \(\) => typeof renderExpanded === 'function'/);
 });
 
@@ -65,8 +65,8 @@ test('R12: 表头排序三态 + aria-sort + 排序指示 icon，仅可排序列�
   assert.match(objectTable, /aria-sort=\{ariaSort\}/, 'th 挂 aria-sort');
   assert.match(objectTable, /'ascending'/, 'asc → ascending');
   assert.match(objectTable, /'descending'/, 'desc → descending');
-  assert.match(objectTable, /nextSortDirection\(/, '三态循环走纯函数');
-  assert.match(objectTable, /aria-label=\{`按\$\{col\.label\}排序`\}/, '排序按钮有 aria-label');
+  assert.match(objectTable, /nextMultiSort\(/, '三态 / 多级排序走纯函数');
+  assert.match(objectTable, /aria-label=\{`按\$\{col\.label\}排序/, '排序按钮有 aria-label');
   assert.match(objectTable, /function SortIndicator/, '排序指示 icon 组件');
   assert.match(objectTable, /ChevronsUpDown/, '未排序弱化指示');
   assert.match(objectTable, /sortUndefined: 'last'/, '空值恒排末尾（asc/desc 均然）');
