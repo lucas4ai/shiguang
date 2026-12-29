@@ -136,8 +136,8 @@ export interface ScopeComposerExtras {
 | 详情页 `object` | 与当前对象可执行的确定性命令对齐：bill 标记已付 / 改金额 / 到期提醒（已付时改为改金额 / 追加备注 / 取消订阅）；todo 标记完成 / 加子任务 / 追加备注（已完成时重新打开）；event 标记已完成·进行中·取消日程；contact 记生日 / 记电话；idea 推进成熟度 / 追加想法 / 孵化笔记；task 标记完成 / 追加日志 / 授权执行；clip 加摘录 / 标记已回看；note 追加备注 / 转成待办 / 转成灵感 |
 
 - 点击 chip **只把模板写入输入框并聚焦**（`applyComposerSuggestion`：空输入则替换，非空则空格追接；模板以「：」结尾时光标落在冒号后），**不自动提交**，用户可继续编辑再发送。
-- 样式克制（R10 去框弱化）：推荐区与 chip **无描边 / 无卡片底色 / 无圆角卡片**，仅 hover / focus-visible 时出现轻微底色与字色变化；文案用既有最小档 `text-meta`（12/16）+ `font-normal`（400）+ 弱化色 `text-ink-muted`，首项不做主按钮式高亮、不渲染彩色描边 icon 盒；`full` 变体桌面可换行、`bottom` 变体单行横向滚动（隐藏滚动条），不撑破 composer 高度；移动端保持 R9 的 32px 视觉 + `::before` 44px 热区；`search` 作用域不给推荐。
-- `data-composer-suggestions` / `data-suggestion`（chip 文案）/ `data-suggestion-template` 供单测与浏览器验证使用。
+- 样式克制（R10 去框弱化 → R12 轻量升级）：**推荐区容器不得有描边 / 卡片底色 / 圆角卡片观感**（外层永远不做卡片块）；每个 chip 是「发丝线小胶囊」——1px `border-line` hairline + 既有档位 `rounded-lg`（12px），**无常驻底色**，hover / focus-visible 才出现 `bg-surface` 轻填充 + `border-line-strong` 描边加深（`transition-colors`，无位移 / 缩放动画，也不用 `transition: all`）；chip 左侧 6px 语义小圆点（`rounded-full bg-current`，颜色走 `suggestionAccentClass(icon)`，与 `GlobalCalendarView` 的 `SPEC_CALENDAR_VISUAL[*].accent` 同一对象色板；没有专属对象语义的动作回落 `text-ink-muted`），不放彩色描边 icon 盒；文案维持既有最小档 `text-meta`（12/16）+ `font-normal`（400），用 `splitSuggestionSentence` 按全角冒号拆两段做双色调层级（指令标签 `text-ink-secondary` + 说明 `text-ink-muted`），`head + tail` 与原句逐字符相等；首项不做主按钮式高亮。`full` 变体桌面可换行（首页 896px 列下一行排开）、`bottom` 变体单行横向滚动（隐藏滚动条），不撑破 composer 高度；移动端保持 R9 的 32px 视觉 + 44px 热区（R12 chip 带 1px 边框后 `::before` 外扩改 7px、容器 padding/margin 同步 ±7px，热区实数仍为 44px）；`search` 作用域不给推荐。
+- `data-composer-suggestions` / `data-suggestion`（chip 文案）/ `data-suggestion-template` / `data-suggestion-primary` / `data-suggestion-icon` / `data-suggestion-dot` 供单测与浏览器验证使用。
 
 ### 4.4 布局铁律（唯一权威）
 
@@ -161,7 +161,7 @@ export interface ScopeComposerExtras {
 
 | 视图 | 滚动容器 | 说明 |
 | --- | --- | --- |
-| 首页 `capture` | **不滚动** | 一页呈现；`main` 为 `flex flex-col overflow-hidden`。输入列（`max-w-2xl mx-auto`）子项 `shrink-0`，空态时列在视口内垂直居中（`justify-center`），三秒面板有事实时列从顶部排布（`justify-start`），两种状态下 composer 都是**列的最后成员、不 sticky、不被裁**（D1，见 [`frontend/grill-log.md`](frontend/grill-log.md) Q11）；「今天要处理的」桌面双列网格（R1，一行两条） |
+| 首页 `capture` | **不滚动** | 一页呈现；`main` 为 `flex flex-col overflow-hidden`。输入列（`max-w-4xl mx-auto`，R12 从 672px 放宽到 896px，用宽度换高度）子项 `shrink-0`，空态时列在视口内垂直居中（`justify-center`），三秒面板有事实时列从顶部排布（`justify-start`），两种状态下 composer 都是**列的最后成员、不 sticky、不被裁**（D1，见 [`frontend/grill-log.md`](frontend/grill-log.md) Q11）；「今天要处理的」桌面双列网格（R1，一行两条） |
 | **全 app 日历 `calendar`（R5）** | **`main` 级整页滚动** | 无 composer；整合全部对象（日程按持续时长铺开 / 待办按截止落格 / 账单到期 / 联系人生日纪念日 / 提醒落格 + 当日全部条目清单），每条带所属对象 icon 与对象色；月 / 周两档；**唯一日历入口**（各对象内部不再提供日历视图） |
 | 对象类型页（todo / note / media / idea / task / clip / bill / 自定义） | 数据区（`flex-1 min-h-0 overflow-y-auto`） | 页头固定 + 数据区内部滚动 + composer 固定在底部（`shrink-0`）；列表视图统一多列表格（R4/R6/R7/R10，共享 `ObjectTable`，手机降级卡片行） |
 | 对象详情页（ObjectWorkspace，note / bill / 自定义对象） | `DetailScaffold` 内容区 | 返回栏 + 操作条固定 + 内容区内部滚动 + composer 固定在底部（object 作用域） |

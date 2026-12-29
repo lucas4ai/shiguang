@@ -52,13 +52,16 @@
 - ❌ 硬编码颜色/圆角/间距魔法数字而不用 token（`designTokens.ts` 已导出 `RADIUS`、`OBJECT_SPACING`、`CONTROL_TOKENS`、`DESIGN_TYPE_SCALE`）。
 - ❌ 只做浅色截图就交付（深色回归必须覆盖）。
 
-## 7. 输入框上方快捷推荐（suggestion chips）样式约定（R10）
+## 7. 输入框上方快捷推荐（suggestion chips）样式约定（R10 → R12）
 
-`src/features/CaptureComposer.tsx` 的 `[data-composer-suggestions]` 是输入框上方的轻量推荐，视觉权重必须**低于**输入框本身（参考主流 AI 对话产品）：
+`src/features/CaptureComposer.tsx` 的 `[data-composer-suggestions]` 是输入框上方的轻量推荐，视觉权重必须**低于**输入框本身（参考 Apple HIG 与主流 AI 对话产品）：
 
-- 容器与 chip **禁止描边 / 卡片底色 / 圆角卡片观感**（不要 `border`、常驻 `bg-*`、`rounded-xl` 卡片块）；需要点击反馈只用 `hover:` / `focus-visible:` 的轻微底色 + 字色变化（`transition-colors`，不写 `transition: all` / 位移动画）。
-- 文字只用既有最小档 `text-meta leading-4`（12/16）+ `font-normal`（400）+ 弱化色 `text-ink-muted`；不要 `font-medium`/bold、不要主按钮式高亮，也不要彩色描边 icon 盒。
-- 保留 `sg-composer-suggestions` 类、`role="group"`、`aria-label="快捷指令推荐"` 与 `data-suggestion` / `data-suggestion-template` / `data-suggestion-primary` 测试钩子；`onMouseDown preventDefault` + 点击只填模板并聚焦，不自动提交。
-- 位置固定为 `.sg-composer-shell` 前一个兄弟（外部上方、`mb-1.5`、`full` 桌面可换行 / `bottom` 单行横向滚动并隐藏滚动条）。
-- 移动端继续沿用 R9 口径：视觉高度 32px + `::before` 上下外扩 6px 形成 44px 热区（`src/index.css` 末尾紧凑档），视觉小字与触控热区解耦，不要改回 36/44px 视觉块。
-- 回归锁定：`src/utils/uiR10ComposerSuggestions.test.ts`。
+- **容器永远不做卡片块**：无边框 / 无底色 / 无圆角（不要 `border`、常驻 `bg-*`、`rounded-*` 卡片外框）。
+- **chip = 发丝线小胶囊（R12）**：1px `border-line` hairline + 既有档位 `rounded-lg`（12px）+ 常驻 `bg-transparent`；`hover:` / `focus-visible:` 才出现 `bg-surface` 轻填充与 `border-line-strong` 描边加深；只用 `transition-colors`（不写 `transition: all`，不加位移 / 缩放 / 动画）。禁止 `border-2` 等加粗描边、禁止 `rounded-xl` 卡片级圆角块。
+- **文字只用既有最小档**：`text-meta leading-4`（12/16）+ `font-normal`（400）；层级靠色彩而非字重：`splitSuggestionSentence` 拆 `head`（`text-ink-secondary`）+ `tail`（`text-ink-muted`），两段同字号同字重，`head + tail === sentence`；禁止 `font-medium`/bold、禁止 `text-[Npx]`、禁止主按钮式 primary 高亮。
+- **语义圆点（R12）**：chip 左侧 6px `rounded-full bg-current` 圆点，颜色由 `suggestionAccentClass(icon)` 给出，必须与 `GlobalCalendarView` 的 `SPEC_CALENDAR_VISUAL[*].accent` 同一对象色板（单一色板，禁另造色）；无专属对象语义的动作回落 `text-ink-muted`；不得回到彩色描边 icon 盒 / 大图标。
+- 保留 `sg-composer-suggestions` 类、`role="group"`、`aria-label="快捷指令推荐"` 与 `data-suggestion` / `data-suggestion-template` / `data-suggestion-primary` / `data-suggestion-icon` / `data-suggestion-dot` 测试钩子；`onMouseDown preventDefault` + 点击只填模板并聚焦，不自动提交。
+- 位置固定为 `.sg-composer-shell` 前一个兄弟（外部上方、`mb-1.5`、`full` 桌面可换行 / `bottom` 单行横向滚动并隐藏滚动条）；`bg-current` 圆点带 `aria-hidden="true"`。
+- 移动端继续沿用 R9 口径：视觉高度 32px + 44px 热区（`src/index.css` 末尾紧凑档），视觉小字与触控热区解耦，不要改回 36/44px 视觉块。**R12 注意**：chip 带 1px 边框后 border-box 的 padding-box 只剩 30px，`::before` 必须外扩 7px（`inset: -7px -1px`）、容器 `padding-top/bottom: 7px` + `margin-top: -7px` 同步，热区实数才是 44px（改回 -6px 会掉到 42px）。
+- **首页列宽（R12）**：首页（`capture`）内容列与 composer 共用 `max-w-4xl`（896px，`HomeDigestPanel` 与 App 首页加载骨架同步），不要再改回 `max-w-2xl`（672px 会让 4 个推荐折行、双列网格标题被截断）。
+- 回归锁定：`src/utils/uiR10ComposerSuggestions.test.ts`（R12 修订）+ `src/utils/uiR12HomeBreathing.test.ts`。

@@ -4,10 +4,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * R10 回归锁定：输入框上方快捷推荐样式收敛（owner 第九轮反馈）——
- * 推荐区与 chip 不得再有外框 / 卡片底 / 高亮主按钮观感；
- * 字号只用既有最小档 text-meta（12/16），字重 400 + 弱化色；
- * 位置、aria/测试钩子、点击填模板不提交、R9 移动端 32px 视觉 + 44px 热区保持不变。
+ * R10 回归锁定（**R12 修订**）：输入框上方快捷推荐样式。
+ *
+ * R10（owner 第九轮）把推荐区从「带框卡片块」收敛为「无框小字」；
+ * R12（owner 第十一轮「推荐为啥有点过于普通」）在不恢复卡片块的前提下
+ * 把每个 chip 升级为「发丝线小胶囊 + 对象语义小圆点 + 双色调 12px 文案」。
+ *
+ * 仍锁定的不变量：
+ * - 推荐区容器不得有 border / 卡片底 / 圆角卡片观感（外层永远不做卡片）；
+ * - chip 不得是卡片：只有 1px hairline（border-line）+ rounded-lg，无常驻底色，
+ *   hover / focus-visible 才出现轻填充；
+ * - 文案仍是既有最小档 text-meta（12/16）+ font-normal（400），不新增字号/字重；
+ * - primary 不做主按钮式高亮分支；
+ * - 位置、aria/测试钩子、点击填模板不提交、R9 移动端 32px 视觉 + 44px 热区保持不变。
  */
 
 const root = process.cwd();
@@ -26,7 +35,7 @@ function suggestionBlock(): string {
   return composer.slice(from, end);
 }
 
-test('R10: 推荐区去框 —— 容器与 chip 均无 border / 卡片底 / 圆角卡片', () => {
+test('R10/R12: 推荐区容器仍然去框 —— 无 border / 卡片底 / 圆角卡片', () => {
   const block = suggestionBlock();
   const container = block.slice(block.indexOf('data-composer-suggestions="true"'), block.indexOf('{suggestions.map'));
   assert.ok(!/\bborder\b|\bborder-\[|\bborder-\(/.test(container), '推荐区容器不得有描边');
@@ -35,27 +44,57 @@ test('R10: 推荐区去框 —— 容器与 chip 均无 border / 卡片底 / 圆
 
   assert.ok(/\bsg-composer-suggestions\b/.test(container), '保留 sg-composer-suggestions 钩子类');
   assert.ok(/role="group"/.test(block) && /aria-label="快捷指令推荐"/.test(block), '保留 aria 语义');
+});
 
+test('R12: chip = 发丝线小胶囊 —— 仅 1px hairline、无常驻底色、无卡片化/高亮分支', () => {
+  const block = suggestionBlock();
   const chipClassLine = block.split('\n').find((line) => line.includes('className=') && line.includes('text-meta'));
   assert.ok(chipClassLine, '找不到 chip 样式行');
   const chipTokens = (chipClassLine.match(/className="([^"]+)"/)?.[1] ?? '').split(/\s+/).filter(Boolean);
-  assert.ok(!chipTokens.some((t) => /^border(?:-|$)/.test(t)), 'chip 不得有描边');
-  const bgTokens = chipTokens.filter((t) => /(?:^|:)bg-/.test(t));
+
+  // hairline：只有 1px、走 line token，且只在 chip 上（容器层仍无 border）
+  const borderTokens = chipTokens.filter((t) => /^border(?:-|$)/.test(t));
+  assert.deepEqual(borderTokens.sort(), ['border', 'border-line'], 'chip 只允许 1px hairline（border + border-line）');
+  assert.ok(!chipTokens.some((t) => /^border-(2|4|8)$/.test(t)), 'chip 不得加粗描边（不做卡片边框）');
+
+  // 形状：既有 rounded-lg（12px）档位，近似柔和胶囊；不得用卡片级圆角块
+  assert.ok(chipTokens.includes('rounded-lg'), 'chip 用既有圆角档位 rounded-lg');
+  assert.ok(!chipTokens.some((t) => /^rounded-(xl|2xl|3xl)$/.test(t)), 'chip 不得是卡片级圆角块');
+
+  // 底色：常驻透明，只有 hover / focus-visible 才有轻填充
+  assert.ok(chipTokens.includes('bg-transparent'), 'chip 常驻无底色');
+  const bgTokens = chipTokens.filter((t) => /(?:^|:)bg-/.test(t) && t !== 'bg-transparent');
   assert.ok(bgTokens.length > 0 && bgTokens.every((t) => /^(hover|focus-visible):/.test(t)), 'chip 底色只允许出现在 hover/focus-visible 状态');
   assert.ok(/hover:bg-/.test(chipClassLine) && /focus-visible:bg-/.test(chipClassLine), 'hover/focus 才出现轻微底色反馈');
-  assert.ok(!/SUGGESTION_ICON_VISUAL/.test(block), '不得再渲染彩色描边 icon 盒');
+  assert.ok(/hover:border-line-strong/.test(chipClassLine), 'hover 时发丝线加深（替代位移/缩放）');
+
+  // 无位移/缩放动画（HIG Motion：只走颜色过渡）
+  assert.ok(chipTokens.includes('transition-colors'), '只允许 transition-colors');
+  assert.ok(!/hover:-?translate|hover:scale|\banimate-/.test(chipClassLine), 'chip 不得有位移动画 / 缩放');
+
+  // primary 不再有单独高亮分支；不再有彩色描边 icon 盒
   assert.ok(!/className=\{`[^`]*\bprimary\b/.test(block), 'primary 不得再走单独高亮分支');
+  assert.ok(!/SUGGESTION_ICON_VISUAL/.test(block), '不得再渲染彩色描边 icon 盒');
+  assert.ok(!/<(CheckSquare|Wallet|CalendarDays|FileText|Lightbulb|Cpu|Bookmark|ImageIcon)\b/.test(block), 'chip 不得内嵌大图标（只保留小圆点）');
 });
 
-test('R10: 小字与弱化 —— text-meta 最小档、常规字重、弱化 token 色', () => {
+test('R12: 小字 + 双色调层级 —— text-meta 最小档 / 400 / 两段同源文案', () => {
   const block = suggestionBlock();
   const chipClassLine = block.split('\n').find((line) => line.includes('className=') && line.includes('text-meta')) ?? '';
   assert.ok(/\btext-meta\b/.test(chipClassLine), 'chip 文案必须走既有最小档 text-meta');
   assert.ok(/\bfont-normal\b/.test(chipClassLine), 'chip 文案必须常规字重 400');
-  assert.ok(!/\bfont-(medium|semibold|bold)\b/.test(chipClassLine), 'chip 文案不得加粗');
-  assert.ok(/\btext-ink-muted\b/.test(chipClassLine), 'chip 文案用弱化文字色');
+  assert.ok(!/\bfont-(medium|semibold|bold)\b/.test(block), '推荐区任何位置不得加粗');
+  assert.ok(/\btext-ink-muted\b/.test(chipClassLine), 'chip 基准文字色为弱化 token');
   assert.ok(!/text-\[[^\]]*px\]/.test(block), '不得出现 text-[Npx] 硬编码字号');
   assert.ok(/text-left/.test(chipClassLine), 'chip 文案保持左对齐');
+
+  // 双色调层级：head = text-ink-secondary，tail = text-ink-muted，均由 splitSuggestionSentence 拆分
+  assert.ok(/splitSuggestionSentence\(item\.sentence\)/.test(block), '文案必须经 splitSuggestionSentence 拆成两段');
+  assert.ok(/<span className="text-ink-secondary">\{head\}<\/span>/.test(block), '指令标签段用 text-ink-secondary');
+  assert.ok(/<span className="text-ink-muted">\{tail\}<\/span>/.test(block), '说明段用 text-ink-muted');
+  // 语义圆点
+  assert.ok(/data-suggestion-dot/.test(block) && /aria-hidden="true"[\s\S]*?rounded-full bg-current \$\{suggestionAccentClass\(item\.icon\)\}/.test(block), '语义圆点：aria-hidden + rounded-full + bg-current + suggestionAccentClass(item.icon)');
+  assert.ok(/h-1\.5 w-1\.5/.test(block), '圆点尺寸 6px（低饱和小尺寸，不做色块）');
 });
 
 test('R10: 位置 / 交互 / 测试钩子不变', () => {
@@ -72,17 +111,18 @@ test('R10: 位置 / 交互 / 测试钩子不变', () => {
   assert.ok(/onClick=\{\(\) => applySuggestion\(item\.template\)\}/.test(block), '点击只调用 applySuggestion');
   assert.ok(/onMouseDown=\{\(e\) => \{[\s\S]*?e\.preventDefault\(\);/.test(block), 'mousedown 不抢 textarea 焦点');
   assert.ok(!/onSubmit|handleSubmit/.test(block), '推荐区不得触发提交');
-  for (const hook of ['data-suggestion=', 'data-suggestion-template=', 'data-suggestion-primary=', 'title={`填入：${item.template}`}']) {
+  for (const hook of ['data-suggestion=', 'data-suggestion-template=', 'data-suggestion-primary=', 'data-suggestion-icon=', 'title={`填入：${item.template}`}']) {
     assert.ok(block.includes(hook), `保留测试钩子 ${hook}`);
   }
 });
 
-test('R10: R9 不变量 —— 移动端视觉 32px + ::before 44px 热区（视觉与热区解耦）', () => {
+test('R10/R12: R9 不变量 —— 移动端视觉 32px + ::before 44px 热区（视觉与热区解耦）', () => {
   const marker = css.indexOf('信息密度 v2：手机端 composer 推荐 chips 紧凑档');
   assert.ok(marker > 0, '找不到移动端 composer 推荐 chips 紧凑档 CSS');
   const mobileCss = css.slice(marker);
   assert.match(mobileCss, /\.sg-composer-suggestions button\s*\{[\s\S]*?min-height:\s*32px\s*!important;[\s\S]*?height:\s*32px;/, '移动端 chip 视觉高度保持 32px');
-  assert.match(mobileCss, /\.sg-composer-suggestions button::before\s*\{[\s\S]*?inset:\s*-6px 0;/, '::before 上下外扩 6px 保持 44px 热区');
-  assert.match(mobileCss, /\.sg-composer-suggestions\s*\{[\s\S]*?padding-top:\s*6px;[\s\S]*?padding-bottom:\s*6px;[\s\S]*?margin-top:\s*-6px;/, '移动端容器为热区留白且不撑高 composer');
+  // R12：chip 带 1px hairline（border-box 下 padding-box 高 30），外扩 7px 仍是 44px 热区
+  assert.match(mobileCss, /\.sg-composer-suggestions button::before\s*\{[\s\S]*?inset:\s*-7px -1px;/, '::before 外扩 7px（30 + 7×2 = 44px 热区）');
+  assert.match(mobileCss, /\.sg-composer-suggestions\s*\{[\s\S]*?padding-top:\s*7px;[\s\S]*?padding-bottom:\s*7px;[\s\S]*?margin-top:\s*-7px;/, '移动端容器为 44px 热区留白且不撑高 composer');
   assert.match(css, /\.sg-composer-suggestions::-webkit-scrollbar\s*\{\s*display:\s*none;\s*\}/, '移动端隐藏横向滚动条');
 });

@@ -1714,10 +1714,10 @@
 @media (max-width: 767px) {
   .sg-composer-suggestions {
     gap: 6px;
-    padding-top: 6px;
-    padding-bottom: 6px;
-    margin-top: -6px;
-    margin-bottom: 1px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    margin-top: -7px;
+    margin-bottom: 0;
   }
   .sg-composer-suggestions button {
     position: relative;
@@ -1726,10 +1726,12 @@
     padding: 0 8px;
     font-size: 12px;
   }
+  /* R12：chip 有 1px 发丝线边框（border-box 下 padding-box 高 30px），
+     故外扩 7px 才能维持 44px 热区（30 + 7×2 = 44），容器 padding/margin 同步 ±7。 */
   .sg-composer-suggestions button::before {
     content: '';
     position: absolute;
-    inset: -6px 0;
+    inset: -7px -1px;
   }
   .sg-composer-shell .sg-reveal-toolbar-row {
     overflow: visible;
@@ -1762,6 +1764,6 @@
    不改水平流（单行横滚契约不动）。 */
 @media (max-width: 767px) {
   .sg-composer-suggestions button::before {
-    inset: -6px 0;
+    inset: -7px -1px;
   }
 }

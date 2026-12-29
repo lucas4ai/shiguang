@@ -245,7 +245,7 @@ export function HomeDigestPanel({
   return (
     <div
       data-home-digest={hasFacts ? 'facts' : 'empty'}
-      className={`flex min-h-0 w-full max-w-2xl flex-col mx-auto ${
+      className={`flex min-h-0 w-full max-w-4xl flex-col mx-auto ${
         hasFacts ? 'justify-start' : 'justify-center'
       }`}
     >

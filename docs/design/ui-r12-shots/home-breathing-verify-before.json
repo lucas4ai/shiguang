@@ -1,0 +1,2788 @@
+{
+  "base": "http://127.0.0.1:3112",
+  "phase": "before",
+  "started_at": "2026-12-29T03:25:03.462Z",
+  "checks": [
+    {
+      "name": "全程 0 页面错误 / console error",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "metrics": {
+    "desktop-1440-light-home": {
+      "home": {
+        "digestState": "facts",
+        "digest": {
+          "w": 672,
+          "h": 524,
+          "top": 188,
+          "bottom": 712,
+          "left": 416,
+          "right": 1088
+        },
+        "facts": {
+          "w": 672,
+          "h": 246,
+          "top": 188,
+          "bottom": 434,
+          "left": 416,
+          "right": 1088
+        },
+        "shell": {
+          "w": 672,
+          "h": 168,
+          "top": 544,
+          "bottom": 712,
+          "left": 416,
+          "right": 1088
+        },
+        "main": {
+          "w": 1376,
+          "h": 900,
+          "top": 0,
+          "bottom": 900,
+          "left": 64,
+          "right": 1440
+        },
+        "mainScroll": {
+          "scrollHeight": 900,
+          "clientHeight": 900,
+          "scrollable": false
+        },
+        "factsScroll": {
+          "scrollHeight": 246,
+          "clientHeight": 246
+        },
+        "rows": [
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 107,
+            "titleScrollW": 169,
+            "titleTruncated": true
+          },
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 95,
+            "titleScrollW": 95,
+            "titleTruncated": false
+          },
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 135,
+            "titleScrollW": 135,
+            "titleTruncated": false
+          }
+        ],
+        "rowsTruncated": 1,
+        "docScrollW": 1440,
+        "innerW": 1440,
+        "innerH": 900
+      },
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "wrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 672,
+          "clientWidth": 672,
+          "rect": {
+            "top": 480,
+            "bottom": 538,
+            "left": 416,
+            "right": 1088
+          },
+          "shellGap": 6
+        },
+        "rows": 2,
+        "chips": [
+          {
+            "label": "记一笔账单",
+            "template": "记一笔账单：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "记一笔账单：把这笔支出记下来",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 480,
+              "bottom": 508,
+              "left": 416,
+              "right": 600
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "明天提醒我",
+            "template": "明天提醒我：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "明天提醒我：给重要的事设个提醒",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 480,
+              "bottom": 508,
+              "left": 602,
+              "right": 798
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "新建日程",
+            "template": "新建日程：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建日程：明天下午 3 点开会",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 480,
+              "bottom": 508,
+              "left": 800,
+              "right": 974
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "整理成笔记",
+            "template": "整理成笔记：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "整理成笔记：把这段想法整理成笔记",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 510,
+              "bottom": 538,
+              "left": 416,
+              "right": 624
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          }
+        ]
+      }
+    },
+    "desktop-1440-light-todo": {
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 1312,
+          "clientWidth": 1312,
+          "rect": {
+            "top": 737,
+            "bottom": 765,
+            "left": 96,
+            "right": 1408
+          },
+          "shellGap": 6
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "新建待办",
+            "template": "新建待办：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建待办：整理本周要完成的事项",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 737,
+              "bottom": 765,
+              "left": 96,
+              "right": 292
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "加子任务",
+            "template": "加子任务：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "加子任务：把这件事拆成更小的步骤",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 737,
+              "bottom": 765,
+              "left": 294,
+              "right": 502
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "改截止日",
+            "template": "改到明天",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "改截止日：把这批待办改到明天",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 737,
+              "bottom": 765,
+              "left": 504,
+              "right": 688
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          }
+        ]
+      }
+    },
+    "desktop-1440-dark-home": {
+      "home": {
+        "digestState": "facts",
+        "digest": {
+          "w": 672,
+          "h": 524,
+          "top": 188,
+          "bottom": 712,
+          "left": 416,
+          "right": 1088
+        },
+        "facts": {
+          "w": 672,
+          "h": 246,
+          "top": 188,
+          "bottom": 434,
+          "left": 416,
+          "right": 1088
+        },
+        "shell": {
+          "w": 672,
+          "h": 168,
+          "top": 544,
+          "bottom": 712,
+          "left": 416,
+          "right": 1088
+        },
+        "main": {
+          "w": 1376,
+          "h": 900,
+          "top": 0,
+          "bottom": 900,
+          "left": 64,
+          "right": 1440
+        },
+        "mainScroll": {
+          "scrollHeight": 900,
+          "clientHeight": 900,
+          "scrollable": false
+        },
+        "factsScroll": {
+          "scrollHeight": 246,
+          "clientHeight": 246
+        },
+        "rows": [
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 107,
+            "titleScrollW": 169,
+            "titleTruncated": true
+          },
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 95,
+            "titleScrollW": 95,
+            "titleTruncated": false
+          },
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 135,
+            "titleScrollW": 135,
+            "titleTruncated": false
+          }
+        ],
+        "rowsTruncated": 1,
+        "docScrollW": 1440,
+        "innerW": 1440,
+        "innerH": 900
+      },
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "wrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 672,
+          "clientWidth": 672,
+          "rect": {
+            "top": 480,
+            "bottom": 538,
+            "left": 416,
+            "right": 1088
+          },
+          "shellGap": 6
+        },
+        "rows": 2,
+        "chips": [
+          {
+            "label": "记一笔账单",
+            "template": "记一笔账单：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "记一笔账单：把这笔支出记下来",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 480,
+              "bottom": 508,
+              "left": 416,
+              "right": 600
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "明天提醒我",
+            "template": "明天提醒我：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "明天提醒我：给重要的事设个提醒",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 480,
+              "bottom": 508,
+              "left": 602,
+              "right": 798
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "新建日程",
+            "template": "新建日程：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建日程：明天下午 3 点开会",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 480,
+              "bottom": 508,
+              "left": 800,
+              "right": 974
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "整理成笔记",
+            "template": "整理成笔记：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "整理成笔记：把这段想法整理成笔记",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 510,
+              "bottom": 538,
+              "left": 416,
+              "right": 624
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          }
+        ]
+      }
+    },
+    "desktop-1440-dark-todo": {
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 1312,
+          "clientWidth": 1312,
+          "rect": {
+            "top": 737,
+            "bottom": 765,
+            "left": 96,
+            "right": 1408
+          },
+          "shellGap": 6
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "新建待办",
+            "template": "新建待办：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建待办：整理本周要完成的事项",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 737,
+              "bottom": 765,
+              "left": 96,
+              "right": 292
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "加子任务",
+            "template": "加子任务：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "加子任务：把这件事拆成更小的步骤",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 737,
+              "bottom": 765,
+              "left": 294,
+              "right": 502
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "改截止日",
+            "template": "改到明天",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "改截止日：把这批待办改到明天",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 737,
+              "bottom": 765,
+              "left": 504,
+              "right": 688
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          }
+        ]
+      }
+    },
+    "desktop-1280-light-home": {
+      "home": {
+        "digestState": "facts",
+        "digest": {
+          "w": 672,
+          "h": 524,
+          "top": 138,
+          "bottom": 662,
+          "left": 336,
+          "right": 1008
+        },
+        "facts": {
+          "w": 672,
+          "h": 246,
+          "top": 138,
+          "bottom": 384,
+          "left": 336,
+          "right": 1008
+        },
+        "shell": {
+          "w": 672,
+          "h": 168,
+          "top": 494,
+          "bottom": 662,
+          "left": 336,
+          "right": 1008
+        },
+        "main": {
+          "w": 1216,
+          "h": 800,
+          "top": 0,
+          "bottom": 800,
+          "left": 64,
+          "right": 1280
+        },
+        "mainScroll": {
+          "scrollHeight": 800,
+          "clientHeight": 800,
+          "scrollable": false
+        },
+        "factsScroll": {
+          "scrollHeight": 246,
+          "clientHeight": 246
+        },
+        "rows": [
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 107,
+            "titleScrollW": 169,
+            "titleTruncated": true
+          },
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 95,
+            "titleScrollW": 95,
+            "titleTruncated": false
+          },
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 135,
+            "titleScrollW": 135,
+            "titleTruncated": false
+          }
+        ],
+        "rowsTruncated": 1,
+        "docScrollW": 1280,
+        "innerW": 1280,
+        "innerH": 800
+      },
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "wrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 672,
+          "clientWidth": 672,
+          "rect": {
+            "top": 430,
+            "bottom": 488,
+            "left": 336,
+            "right": 1008
+          },
+          "shellGap": 6
+        },
+        "rows": 2,
+        "chips": [
+          {
+            "label": "记一笔账单",
+            "template": "记一笔账单：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "记一笔账单：把这笔支出记下来",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 430,
+              "bottom": 458,
+              "left": 336,
+              "right": 520
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "明天提醒我",
+            "template": "明天提醒我：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "明天提醒我：给重要的事设个提醒",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 430,
+              "bottom": 458,
+              "left": 522,
+              "right": 718
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "新建日程",
+            "template": "新建日程：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建日程：明天下午 3 点开会",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 430,
+              "bottom": 458,
+              "left": 720,
+              "right": 894
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "整理成笔记",
+            "template": "整理成笔记：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "整理成笔记：把这段想法整理成笔记",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 460,
+              "bottom": 488,
+              "left": 336,
+              "right": 544
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          }
+        ]
+      }
+    },
+    "desktop-1280-light-todo": {
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 1152,
+          "clientWidth": 1152,
+          "rect": {
+            "top": 637,
+            "bottom": 665,
+            "left": 96,
+            "right": 1248
+          },
+          "shellGap": 6
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "新建待办",
+            "template": "新建待办：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建待办：整理本周要完成的事项",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 637,
+              "bottom": 665,
+              "left": 96,
+              "right": 292
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "加子任务",
+            "template": "加子任务：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "加子任务：把这件事拆成更小的步骤",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 637,
+              "bottom": 665,
+              "left": 294,
+              "right": 502
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "改截止日",
+            "template": "改到明天",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "改截止日：把这批待办改到明天",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 637,
+              "bottom": 665,
+              "left": 504,
+              "right": 688
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          }
+        ]
+      }
+    },
+    "desktop-1280-dark-home": {
+      "home": {
+        "digestState": "facts",
+        "digest": {
+          "w": 672,
+          "h": 524,
+          "top": 138,
+          "bottom": 662,
+          "left": 336,
+          "right": 1008
+        },
+        "facts": {
+          "w": 672,
+          "h": 246,
+          "top": 138,
+          "bottom": 384,
+          "left": 336,
+          "right": 1008
+        },
+        "shell": {
+          "w": 672,
+          "h": 168,
+          "top": 494,
+          "bottom": 662,
+          "left": 336,
+          "right": 1008
+        },
+        "main": {
+          "w": 1216,
+          "h": 800,
+          "top": 0,
+          "bottom": 800,
+          "left": 64,
+          "right": 1280
+        },
+        "mainScroll": {
+          "scrollHeight": 800,
+          "clientHeight": 800,
+          "scrollable": false
+        },
+        "factsScroll": {
+          "scrollHeight": 246,
+          "clientHeight": 246
+        },
+        "rows": [
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 107,
+            "titleScrollW": 169,
+            "titleTruncated": true
+          },
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 95,
+            "titleScrollW": 95,
+            "titleTruncated": false
+          },
+          {
+            "w": 334,
+            "h": 38,
+            "titleClientW": 135,
+            "titleScrollW": 135,
+            "titleTruncated": false
+          }
+        ],
+        "rowsTruncated": 1,
+        "docScrollW": 1280,
+        "innerW": 1280,
+        "innerH": 800
+      },
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "wrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 672,
+          "clientWidth": 672,
+          "rect": {
+            "top": 430,
+            "bottom": 488,
+            "left": 336,
+            "right": 1008
+          },
+          "shellGap": 6
+        },
+        "rows": 2,
+        "chips": [
+          {
+            "label": "记一笔账单",
+            "template": "记一笔账单：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "记一笔账单：把这笔支出记下来",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 430,
+              "bottom": 458,
+              "left": 336,
+              "right": 520
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "明天提醒我",
+            "template": "明天提醒我：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "明天提醒我：给重要的事设个提醒",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 430,
+              "bottom": 458,
+              "left": 522,
+              "right": 718
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "新建日程",
+            "template": "新建日程：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建日程：明天下午 3 点开会",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 430,
+              "bottom": 458,
+              "left": 720,
+              "right": 894
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "整理成笔记",
+            "template": "整理成笔记：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "整理成笔记：把这段想法整理成笔记",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 460,
+              "bottom": 488,
+              "left": 336,
+              "right": 544
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          }
+        ]
+      }
+    },
+    "desktop-1280-dark-todo": {
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 1152,
+          "clientWidth": 1152,
+          "rect": {
+            "top": 637,
+            "bottom": 665,
+            "left": 96,
+            "right": 1248
+          },
+          "shellGap": 6
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "新建待办",
+            "template": "新建待办：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建待办：整理本周要完成的事项",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 637,
+              "bottom": 665,
+              "left": 96,
+              "right": 292
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "加子任务",
+            "template": "加子任务：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "加子任务：把这件事拆成更小的步骤",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 637,
+              "bottom": 665,
+              "left": 294,
+              "right": 502
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          },
+          {
+            "label": "改截止日",
+            "template": "改到明天",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "改截止日：把这批待办改到明天",
+            "dot": null,
+            "height": 28,
+            "rect": {
+              "top": 637,
+              "bottom": 665,
+              "left": 504,
+              "right": 688
+            },
+            "beforeInset": "auto",
+            "beforeHeight": "auto"
+          }
+        ]
+      }
+    },
+    "mobile-390-light-home": {
+      "home": {
+        "digestState": "facts",
+        "digest": {
+          "w": 358,
+          "h": 639,
+          "top": 77,
+          "bottom": 716,
+          "left": 16,
+          "right": 374
+        },
+        "facts": {
+          "w": 358,
+          "h": 386,
+          "top": 77,
+          "bottom": 463,
+          "left": 16,
+          "right": 374
+        },
+        "shell": {
+          "w": 358,
+          "h": 168,
+          "top": 548,
+          "bottom": 716,
+          "left": 16,
+          "right": 374
+        },
+        "main": {
+          "w": 390,
+          "h": 793,
+          "top": 0,
+          "bottom": 793,
+          "left": 0,
+          "right": 390
+        },
+        "mainScroll": {
+          "scrollHeight": 793,
+          "clientHeight": 793,
+          "scrollable": false
+        },
+        "factsScroll": {
+          "scrollHeight": 386,
+          "clientHeight": 386
+        },
+        "rows": [
+          {
+            "w": 358,
+            "h": 58,
+            "titleClientW": 131,
+            "titleScrollW": 169,
+            "titleTruncated": true
+          },
+          {
+            "w": 358,
+            "h": 58,
+            "titleClientW": 119,
+            "titleScrollW": 119,
+            "titleTruncated": false
+          },
+          {
+            "w": 358,
+            "h": 58,
+            "titleClientW": 159,
+            "titleScrollW": 159,
+            "titleTruncated": false
+          }
+        ],
+        "rowsTruncated": 1,
+        "docScrollW": 390,
+        "innerW": 390,
+        "innerH": 844
+      },
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 780,
+          "clientWidth": 358,
+          "rect": {
+            "top": 503,
+            "bottom": 547,
+            "left": 16,
+            "right": 374
+          },
+          "shellGap": 1
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "记一笔账单",
+            "template": "记一笔账单：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "记一笔账单：把这笔支出记下来",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 509,
+              "bottom": 541,
+              "left": 16,
+              "right": 200
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "明天提醒我",
+            "template": "明天提醒我：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "明天提醒我：给重要的事设个提醒",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 509,
+              "bottom": 541,
+              "left": 206,
+              "right": 402
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "新建日程",
+            "template": "新建日程：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建日程：明天下午 3 点开会",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 509,
+              "bottom": 541,
+              "left": 408,
+              "right": 582
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "整理成笔记",
+            "template": "整理成笔记：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "整理成笔记：把这段想法整理成笔记",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 509,
+              "bottom": 541,
+              "left": 588,
+              "right": 796
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          }
+        ]
+      }
+    },
+    "mobile-390-light-todo": {
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 600,
+          "clientWidth": 358,
+          "rect": {
+            "top": 624,
+            "bottom": 668,
+            "left": 16,
+            "right": 374
+          },
+          "shellGap": 1
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "新建待办",
+            "template": "新建待办：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建待办：整理本周要完成的事项",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 630,
+              "bottom": 662,
+              "left": 16,
+              "right": 212
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "加子任务",
+            "template": "加子任务：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "加子任务：把这件事拆成更小的步骤",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 630,
+              "bottom": 662,
+              "left": 218,
+              "right": 426
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "改截止日",
+            "template": "改到明天",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "改截止日：把这批待办改到明天",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 630,
+              "bottom": 662,
+              "left": 432,
+              "right": 616
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          }
+        ]
+      }
+    },
+    "mobile-390-dark-home": {
+      "home": {
+        "digestState": "facts",
+        "digest": {
+          "w": 358,
+          "h": 639,
+          "top": 77,
+          "bottom": 716,
+          "left": 16,
+          "right": 374
+        },
+        "facts": {
+          "w": 358,
+          "h": 386,
+          "top": 77,
+          "bottom": 463,
+          "left": 16,
+          "right": 374
+        },
+        "shell": {
+          "w": 358,
+          "h": 168,
+          "top": 548,
+          "bottom": 716,
+          "left": 16,
+          "right": 374
+        },
+        "main": {
+          "w": 390,
+          "h": 793,
+          "top": 0,
+          "bottom": 793,
+          "left": 0,
+          "right": 390
+        },
+        "mainScroll": {
+          "scrollHeight": 793,
+          "clientHeight": 793,
+          "scrollable": false
+        },
+        "factsScroll": {
+          "scrollHeight": 386,
+          "clientHeight": 386
+        },
+        "rows": [
+          {
+            "w": 358,
+            "h": 58,
+            "titleClientW": 131,
+            "titleScrollW": 169,
+            "titleTruncated": true
+          },
+          {
+            "w": 358,
+            "h": 58,
+            "titleClientW": 119,
+            "titleScrollW": 119,
+            "titleTruncated": false
+          },
+          {
+            "w": 358,
+            "h": 58,
+            "titleClientW": 159,
+            "titleScrollW": 159,
+            "titleTruncated": false
+          }
+        ],
+        "rowsTruncated": 1,
+        "docScrollW": 390,
+        "innerW": 390,
+        "innerH": 844
+      },
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 780,
+          "clientWidth": 358,
+          "rect": {
+            "top": 503,
+            "bottom": 547,
+            "left": 16,
+            "right": 374
+          },
+          "shellGap": 1
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "记一笔账单",
+            "template": "记一笔账单：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "记一笔账单：把这笔支出记下来",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 509,
+              "bottom": 541,
+              "left": 16,
+              "right": 200
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "明天提醒我",
+            "template": "明天提醒我：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "明天提醒我：给重要的事设个提醒",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 509,
+              "bottom": 541,
+              "left": 206,
+              "right": 402
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "新建日程",
+            "template": "新建日程：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建日程：明天下午 3 点开会",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 509,
+              "bottom": 541,
+              "left": 408,
+              "right": 582
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "整理成笔记",
+            "template": "整理成笔记：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "整理成笔记：把这段想法整理成笔记",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 509,
+              "bottom": 541,
+              "left": 588,
+              "right": 796
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          }
+        ]
+      }
+    },
+    "mobile-390-dark-todo": {
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 600,
+          "clientWidth": 358,
+          "rect": {
+            "top": 624,
+            "bottom": 668,
+            "left": 16,
+            "right": 374
+          },
+          "shellGap": 1
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "新建待办",
+            "template": "新建待办：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建待办：整理本周要完成的事项",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 630,
+              "bottom": 662,
+              "left": 16,
+              "right": 212
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "加子任务",
+            "template": "加子任务：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "加子任务：把这件事拆成更小的步骤",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 630,
+              "bottom": 662,
+              "left": 218,
+              "right": 426
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "改截止日",
+            "template": "改到明天",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "改截止日：把这批待办改到明天",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 630,
+              "bottom": 662,
+              "left": 432,
+              "right": 616
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          }
+        ]
+      }
+    },
+    "mobile-375-light-home": {
+      "home": {
+        "digestState": "facts",
+        "digest": {
+          "w": 343,
+          "h": 639,
+          "top": 61,
+          "bottom": 700,
+          "left": 16,
+          "right": 359
+        },
+        "facts": {
+          "w": 343,
+          "h": 386,
+          "top": 61,
+          "bottom": 447,
+          "left": 16,
+          "right": 359
+        },
+        "shell": {
+          "w": 343,
+          "h": 168,
+          "top": 532,
+          "bottom": 700,
+          "left": 16,
+          "right": 359
+        },
+        "main": {
+          "w": 375,
+          "h": 761,
+          "top": 0,
+          "bottom": 761,
+          "left": 0,
+          "right": 375
+        },
+        "mainScroll": {
+          "scrollHeight": 761,
+          "clientHeight": 761,
+          "scrollable": false
+        },
+        "factsScroll": {
+          "scrollHeight": 386,
+          "clientHeight": 386
+        },
+        "rows": [
+          {
+            "w": 343,
+            "h": 58,
+            "titleClientW": 116,
+            "titleScrollW": 169,
+            "titleTruncated": true
+          },
+          {
+            "w": 343,
+            "h": 58,
+            "titleClientW": 104,
+            "titleScrollW": 104,
+            "titleTruncated": false
+          },
+          {
+            "w": 343,
+            "h": 58,
+            "titleClientW": 144,
+            "titleScrollW": 144,
+            "titleTruncated": false
+          }
+        ],
+        "rowsTruncated": 1,
+        "docScrollW": 375,
+        "innerW": 375,
+        "innerH": 812
+      },
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 780,
+          "clientWidth": 343,
+          "rect": {
+            "top": 487,
+            "bottom": 531,
+            "left": 16,
+            "right": 359
+          },
+          "shellGap": 1
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "记一笔账单",
+            "template": "记一笔账单：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "记一笔账单：把这笔支出记下来",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 493,
+              "bottom": 525,
+              "left": 16,
+              "right": 200
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "明天提醒我",
+            "template": "明天提醒我：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "明天提醒我：给重要的事设个提醒",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 493,
+              "bottom": 525,
+              "left": 206,
+              "right": 402
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "新建日程",
+            "template": "新建日程：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建日程：明天下午 3 点开会",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 493,
+              "bottom": 525,
+              "left": 408,
+              "right": 582
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "整理成笔记",
+            "template": "整理成笔记：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "整理成笔记：把这段想法整理成笔记",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 493,
+              "bottom": 525,
+              "left": 588,
+              "right": 796
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          }
+        ]
+      }
+    },
+    "mobile-375-light-todo": {
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 600,
+          "clientWidth": 343,
+          "rect": {
+            "top": 592,
+            "bottom": 636,
+            "left": 16,
+            "right": 359
+          },
+          "shellGap": 1
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "新建待办",
+            "template": "新建待办：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建待办：整理本周要完成的事项",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 598,
+              "bottom": 630,
+              "left": 16,
+              "right": 212
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "加子任务",
+            "template": "加子任务：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "加子任务：把这件事拆成更小的步骤",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 598,
+              "bottom": 630,
+              "left": 218,
+              "right": 426
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "改截止日",
+            "template": "改到明天",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(110, 110, 115)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(110, 110, 115)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "改截止日：把这批待办改到明天",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 598,
+              "bottom": 630,
+              "left": 432,
+              "right": 616
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          }
+        ]
+      }
+    },
+    "mobile-375-dark-home": {
+      "home": {
+        "digestState": "facts",
+        "digest": {
+          "w": 343,
+          "h": 639,
+          "top": 61,
+          "bottom": 700,
+          "left": 16,
+          "right": 359
+        },
+        "facts": {
+          "w": 343,
+          "h": 386,
+          "top": 61,
+          "bottom": 447,
+          "left": 16,
+          "right": 359
+        },
+        "shell": {
+          "w": 343,
+          "h": 168,
+          "top": 532,
+          "bottom": 700,
+          "left": 16,
+          "right": 359
+        },
+        "main": {
+          "w": 375,
+          "h": 761,
+          "top": 0,
+          "bottom": 761,
+          "left": 0,
+          "right": 375
+        },
+        "mainScroll": {
+          "scrollHeight": 761,
+          "clientHeight": 761,
+          "scrollable": false
+        },
+        "factsScroll": {
+          "scrollHeight": 386,
+          "clientHeight": 386
+        },
+        "rows": [
+          {
+            "w": 343,
+            "h": 58,
+            "titleClientW": 116,
+            "titleScrollW": 169,
+            "titleTruncated": true
+          },
+          {
+            "w": 343,
+            "h": 58,
+            "titleClientW": 104,
+            "titleScrollW": 104,
+            "titleTruncated": false
+          },
+          {
+            "w": 343,
+            "h": 58,
+            "titleClientW": 144,
+            "titleScrollW": 144,
+            "titleTruncated": false
+          }
+        ],
+        "rowsTruncated": 1,
+        "docScrollW": 375,
+        "innerW": 375,
+        "innerH": 812
+      },
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 780,
+          "clientWidth": 343,
+          "rect": {
+            "top": 487,
+            "bottom": 531,
+            "left": 16,
+            "right": 359
+          },
+          "shellGap": 1
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "记一笔账单",
+            "template": "记一笔账单：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "记一笔账单：把这笔支出记下来",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 493,
+              "bottom": 525,
+              "left": 16,
+              "right": 200
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "明天提醒我",
+            "template": "明天提醒我：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "明天提醒我：给重要的事设个提醒",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 493,
+              "bottom": 525,
+              "left": 206,
+              "right": 402
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "新建日程",
+            "template": "新建日程：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建日程：明天下午 3 点开会",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 493,
+              "bottom": 525,
+              "left": 408,
+              "right": 582
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "整理成笔记",
+            "template": "整理成笔记：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "整理成笔记：把这段想法整理成笔记",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 493,
+              "bottom": 525,
+              "left": 588,
+              "right": 796
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          }
+        ]
+      }
+    },
+    "mobile-375-dark-todo": {
+      "suggestions": {
+        "found": true,
+        "ariaLabel": "快捷指令推荐",
+        "role": "group",
+        "box": {
+          "borderTopWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "flexWrap": "nowrap",
+          "scrollbarWidth": "none",
+          "scrollWidth": 600,
+          "clientWidth": 343,
+          "rect": {
+            "top": 592,
+            "bottom": 636,
+            "left": 16,
+            "right": 359
+          },
+          "shellGap": 1
+        },
+        "rows": 1,
+        "chips": [
+          {
+            "label": "新建待办",
+            "template": "新建待办：",
+            "primary": "true",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "新建待办：整理本周要完成的事项",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 598,
+              "bottom": 630,
+              "left": 16,
+              "right": 212
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "加子任务",
+            "template": "加子任务：",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "加子任务：把这件事拆成更小的步骤",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 598,
+              "bottom": 630,
+              "left": 218,
+              "right": 426
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          },
+          {
+            "label": "改截止日",
+            "template": "改到明天",
+            "primary": "false",
+            "icon": null,
+            "borderWidth": "0px",
+            "borderColor": "rgb(161, 161, 166)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "8px",
+            "boxShadow": "none",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "isPrimaryStyle": false,
+            "headColor": "rgb(161, 161, 166)",
+            "tailColor": null,
+            "headFontSize": "12px",
+            "headFontWeight": "400",
+            "tailFontSize": null,
+            "tailFontWeight": null,
+            "textContent": "改截止日：把这批待办改到明天",
+            "dot": null,
+            "height": 32,
+            "rect": {
+              "top": 598,
+              "bottom": 630,
+              "left": 432,
+              "right": 616
+            },
+            "beforeInset": "-6px 0px",
+            "beforeHeight": "44px"
+          }
+        ]
+      }
+    },
+    "desktop-1440-light-hover": {
+      "before": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "border": "rgb(161, 161, 166)"
+      },
+      "hover": {
+        "bg": "oklab(0.293899 0.00101122 -0.00343381 / 0.7)",
+        "border": "rgb(229, 229, 234)"
+      }
+    },
+    "desktop-1440-dark-hover": {
+      "before": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "border": "rgb(161, 161, 166)"
+      },
+      "hover": {
+        "bg": "oklab(0.293899 0.00101122 -0.00343381 / 0.7)",
+        "border": "rgb(229, 229, 234)"
+      }
+    }
+  },
+  "screenshots": [
+    "docs/design/ui-r12-shots/before-desktop-1440-light-home.png",
+    "docs/design/ui-r12-shots/before-desktop-1440-light-todo.png",
+    "docs/design/ui-r12-shots/before-desktop-1440-dark-home.png",
+    "docs/design/ui-r12-shots/before-desktop-1440-dark-todo.png",
+    "docs/design/ui-r12-shots/before-desktop-1280-light-home.png",
+    "docs/design/ui-r12-shots/before-desktop-1280-light-todo.png",
+    "docs/design/ui-r12-shots/before-desktop-1280-dark-home.png",
+    "docs/design/ui-r12-shots/before-desktop-1280-dark-todo.png",
+    "docs/design/ui-r12-shots/before-mobile-390-light-home.png",
+    "docs/design/ui-r12-shots/before-mobile-390-light-todo.png",
+    "docs/design/ui-r12-shots/before-mobile-390-dark-home.png",
+    "docs/design/ui-r12-shots/before-mobile-390-dark-todo.png",
+    "docs/design/ui-r12-shots/before-mobile-375-light-home.png",
+    "docs/design/ui-r12-shots/before-mobile-375-light-todo.png",
+    "docs/design/ui-r12-shots/before-mobile-375-dark-home.png",
+    "docs/design/ui-r12-shots/before-mobile-375-dark-todo.png"
+  ]
+}

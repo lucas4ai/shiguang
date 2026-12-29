@@ -50,7 +50,7 @@ export function tagChipClass(tag: string): string {
 - 视口外壳 `h-screen overflow-hidden`；滚动列每段 flex 子项都带 `min-h-0`。
 - 关键信息区（页头 / 返回栏 / 标题栏 / 操作栏）固定；`ObjectWorkspace` 详情页返回栏 + 标题固定，只有正文/字段区滚动。
 - 底部 composer 永远是 flex 列 `shrink-0` 成员：不用 `sticky`、不用 `pb-28` 补白。
-- 首页 `capture` 一页不滚动，空态垂直居中、有事实从顶部排布，水平 `max-w-2xl`。
+- 首页 `capture` 一页不滚动，空态垂直居中、有事实从顶部排布，水平 `max-w-4xl`（R12 从 672px 放宽到 896px，用宽度换高度；推荐单行、双列网格标题不截断）。
 - `objects` / `search` / `history` / `settings` 为 `main` 级整页滚动（仅 `search` 保留 search 作用域 composer）。
 
 ## 6. 反模式

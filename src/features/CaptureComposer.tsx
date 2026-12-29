@@ -58,6 +58,8 @@ import {
 } from '../utils/dropFormats';
 import {
   applyComposerSuggestion,
+  splitSuggestionSentence,
+  suggestionAccentClass,
   type ComposerSuggestion,
 } from '../utils/composerSuggestions';
 
@@ -947,18 +949,21 @@ export function CaptureComposer({
     <div
       className="sg-composer-stack flex flex-col"
     >
-      {/* 快捷推荐：紧贴输入框上沿、在输入框外部上方；无外框/无卡片底，小字弱化不抢焦点。 */}
+      {/* 快捷推荐（R12）：紧贴输入框上沿、在输入框外部上方；容器仍无外框/无卡片底。
+          每个 chip = 发丝线小胶囊 + 对象语义小圆点 + 双色调 12px 文案（同字号同字重，
+          靠色彩与结构做层级），hover/focus 才出现轻填充与描边加深，不抢输入框焦点。 */}
       {suggestions && suggestions.length > 0 && (
         <div
           data-composer-suggestions="true"
           role="group"
           aria-label="快捷指令推荐"
-          className={`sg-composer-suggestions mb-1.5 flex flex-nowrap items-center gap-0.5 overflow-x-auto overflow-y-hidden no-scrollbar ${
+          className={`sg-composer-suggestions mb-1.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden no-scrollbar ${
             isBottom ? 'sm:flex-nowrap sm:overflow-x-auto sm:overflow-y-hidden' : 'sm:flex-wrap sm:overflow-visible'
           }`}
         >
           {suggestions.map((item, idx) => {
             const primary = idx === 0;
+            const { head, tail } = splitSuggestionSentence(item.sentence);
             return (
               <button
                 key={`${item.label}-${item.template}`}
@@ -966,6 +971,7 @@ export function CaptureComposer({
                 data-suggestion={item.label}
                 data-suggestion-template={item.template}
                 data-suggestion-primary={primary ? 'true' : 'false'}
+                data-suggestion-icon={item.icon}
                 disabled={submitting || recording || transcribing}
                 title={`填入：${item.template}`}
                 onMouseDown={(e) => {
@@ -973,9 +979,17 @@ export function CaptureComposer({
                   e.preventDefault();
                 }}
                 onClick={() => applySuggestion(item.template)}
-                className="inline-flex min-h-7 shrink-0 items-center rounded-md px-2 py-1 text-left text-meta font-normal leading-4 text-ink-muted transition-colors hover:bg-surface-muted/70 hover:text-ink-secondary focus-visible:bg-surface-muted/70 focus-visible:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-transparent px-2.5 py-1 text-left text-meta font-normal leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink-secondary focus-visible:border-line-strong focus-visible:bg-surface focus-visible:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <span className="max-w-[260px] truncate">{item.sentence}</span>
+                <span
+                  aria-hidden="true"
+                  data-suggestion-dot
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full bg-current ${suggestionAccentClass(item.icon)}`}
+                />
+                <span className="max-w-[260px] truncate">
+                  <span className="text-ink-secondary">{head}</span>
+                  {tail && <span className="text-ink-muted">{tail}</span>}
+                </span>
               </button>
             );
           })}

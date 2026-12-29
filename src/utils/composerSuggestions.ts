@@ -293,6 +293,51 @@ export function getComposerSuggestions(
 }
 
 /**
+ * R12：推荐项左侧语义圆点的对象色（与 GlobalCalendarView
+ * `SPEC_CALENDAR_VISUAL[*].accent` 同一色板 / 明暗成对）。
+ *
+ * 只靠颜色做「对象语义」提示：低饱和、尺寸小（6px 圆点），不添加任何
+ * 底色块；没有专属对象语义的动作（check/convert/restore/archive…）回落
+ * 弱化墨色，保持整排推荐不抢输入框焦点。
+ */
+const SUGGESTION_ICON_ACCENT: Record<ComposerSuggestionIcon, string> = {
+  todo: 'text-emerald-600 dark:text-emerald-400',
+  bill: 'text-rose-600 dark:text-rose-400',
+  event: 'text-accent',
+  reminder: 'text-accent',
+  contact: 'text-teal-600 dark:text-teal-400',
+  note: 'text-violet-600 dark:text-violet-400',
+  task: 'text-cyan-600 dark:text-cyan-400',
+  idea: 'text-amber-600 dark:text-amber-400',
+  clip: 'text-orange-600 dark:text-orange-400',
+  media: 'text-pink-600 dark:text-pink-400',
+  subtask: 'text-ink-muted',
+  deadline: 'text-ink-muted',
+  check: 'text-ink-muted',
+  convert: 'text-ink-muted',
+  restore: 'text-ink-muted',
+  archive: 'text-ink-muted',
+};
+
+/** 推荐项语义色 class（供圆点 `bg-current` 使用）。 */
+export function suggestionAccentClass(icon: ComposerSuggestionIcon): string {
+  return SUGGESTION_ICON_ACCENT[icon] ?? 'text-ink-muted';
+}
+
+/**
+ * R12：把推荐句按全角冒号拆成「指令标签：」+「说明」两段做双色调层级
+ * （同 12px / 400，仅靠 `text-ink-secondary` / `text-ink-muted` 区分）。
+ * `head + tail` 与原文逐字符相等，保证按钮 `textContent` 不变。
+ */
+export function splitSuggestionSentence(sentence: string): { head: string; tail: string } {
+  const idx = sentence.indexOf('：');
+  if (idx < 0) return { head: sentence, tail: '' };
+  const head = sentence.slice(0, idx + 1);
+  const tail = sentence.slice(idx + 1);
+  return tail ? { head, tail } : { head: sentence, tail: '' };
+}
+
+/**
  * Inserts a suggestion template into the current composer text (never submits).
  * Chooses the caret position: templates ending with「：」/「:」leave the caret
  * right after the colon (= end of text here); otherwise the caret lands at the end.

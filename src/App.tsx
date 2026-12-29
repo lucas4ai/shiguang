@@ -5687,7 +5687,7 @@ export default function App() {
             }`}
           >
             {loading ? (
-              <div className="w-full max-w-2xl space-y-4">
+              <div className="w-full max-w-4xl space-y-4">
                 <div className="h-36 rounded-lg border border-line bg-surface animate-pulse" />
               </div>
             ) : view === 'capture' ? (

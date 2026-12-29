@@ -142,3 +142,13 @@ composer 上方的快捷推荐（suggestion chips）按「参考主流 AI 对话
 - chip 文案用既有最小档 **`text-meta leading-4`（12/16）** + **`font-normal`（400）** + 弱化色 **`text-ink-muted`**（暗色 `#a1a1a6` / 亮色 `#6e6e73`，两档均 ≥ AA）；首项（`data-suggestion-primary="true"` 仅作测试钩子保留）不再做主按钮式高亮，也不再渲染彩色描边 icon 盒。
 - 位置 / aria / 测试钩子 / 点击只填模板不提交不变；移动端仍沿用 R9 紧凑档（视觉 32px + `::before` 44px 热区，字色与字号解耦）。
 - 回归：`src/utils/uiR10ComposerSuggestions.test.ts` 锁定去框、`text-meta` / `font-normal` / `text-ink-muted`、测试钩子与 R9 热区不变量；`src/utils/typography.test.ts` 继续断言六档 type scale 与自托管 Inter。
+
+## 9. R12 首页去拥挤 + 快捷推荐轻量升级（2026-12-29）
+
+首页（`capture`）内容列 + composer 从 `max-w-2xl`（672px）放宽到 `max-w-4xl`（896px）；快捷推荐在 R10「去框」基础上做轻量设计升级。**仍未新增任何字号 / 字重 / 字体**：
+
+- 推荐区容器继续保持**无 border / 无 bg / 无 rounded**（外层卡片块不回来）；chip 变为「发丝线小胶囊」：1px `border-line` hairline + 既有档位 `rounded-lg`（12px），常驻 `bg-transparent`，hover / focus-visible 才出现 `bg-surface` 轻填充与 `border-line-strong` 描边加深（`transition-colors`，无位移/缩放动画）。
+- 文案仍是 **`text-meta leading-4`（12/16）+ `font-normal`（400）**，层级改由色彩承担：`splitSuggestionSentence` 按全角冒号拆成 `head`（指令标签，`text-ink-secondary`）+ `tail`（说明，`text-ink-muted`）两段同档文字，`head + tail` 与原句逐字符相等（按钮 `textContent` 不变）。
+- chip 左侧 6px 语义小圆点（`rounded-full bg-current` + `suggestionAccentClass(icon)`，与 `GlobalCalendarView` 的 `SPEC_CALENDAR_VISUAL[*].accent` 同一对象色板）；没有专属对象语义的动作回落 `text-ink-muted`。首项仍不做主按钮式高亮（`data-suggestion-primary` 仅作钩子）。
+- 移动端继续沿用 R9 紧凑档：视觉 32px；因 chip 带 1px 边框（border-box 下 padding-box 高 30px），`::before` 外扩改 7px、容器 padding/margin 同步 ±7px，实测热区仍为 44px。
+- 回归：`src/utils/uiR10ComposerSuggestions.test.ts`（R12 修订：容器去框 + chip 发丝线/圆点/双色调/无位移/钩子）+ `src/utils/uiR12HomeBreathing.test.ts`（首页列宽 `max-w-4xl`、布局铁律、对象色同源、文案拆分不变式）；`src/utils/typography.test.ts` 继续断言六档 type scale 与自托管 Inter。
