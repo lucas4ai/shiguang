@@ -36,3 +36,16 @@
 | `idea-graph-light-status.png` | 浅色 · 按状态着色（火花/孵化中/可立项） |
 | `idea-graph-dark-status.png` | 深色 · 按状态着色 |
 | `idea-graph-light-hover.png` | 浅色 · 悬停高亮相邻 + 摘要卡片 |
+| `idea-graph-production.png` | **线上生产环境**（`https://shiguang.liferecords.top` 灵感页 · 图谱视图，真实数据 1 节点 0 边） |
+
+## 4. 部署与线上复核
+
+- 提交 `0087243` 推送 `origin/main` → CI `check`（1m7s）与 `deploy-image`（3m1s）均成功。
+- VPS（115.159.34.20）以 `0087243` 源码 tar 构建镜像 `shiguang:r11-0087243`，
+  `./deploy-vps.sh --image shiguang:r11-0087243 --tag latest --env-file /opt/shiguang/.env` 部署成功
+  （日志 `/opt/shiguang/deploy-r11.log`，回滚基线镜像 `shiguang:r10-d2401a6`）。
+- 线上复核：`curl -sI https://shiguang.liferecords.top/` → HTTP 200 + `Alt-Svc: clear`；
+  `/api/repo/health` → 200（derived_consistent=true）；线上 bundle `assets/index-CsauoZJn.js`
+  含 `data-idea-graph-view`；生产浏览器打开「灵感」页，ViewSwitcher 左侧出现
+  `表格 / 看板 / 图谱` 三档，切到「图谱」真实渲染 1 节点 0 边（生产数据仅 1 条灵感，
+  未造测试数据），截图见上表；0 应用控制台错误。
