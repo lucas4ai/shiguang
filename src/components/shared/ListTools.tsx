@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { CONTROL_TOKENS, OBJECT_SPACING } from '../../design/designTokens';
+import { Popover } from './Popover';
 
 export interface ListToolsProps {
   /** 页内搜索控件（默认折叠，展开后可用）。 */
@@ -22,30 +23,15 @@ export interface ListToolsProps {
  */
 export function ListTools({ search, sort, extra, activeCount = 0, name }: ListToolsProps) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
 
   if (!search && !sort && !extra) return null;
 
   return (
-    <div ref={rootRef} className="relative shrink-0" data-list-tools={name ?? ''}>
+    <div className="relative shrink-0" data-list-tools={name ?? ''}>
       <button
+        ref={triggerRef}
         type="button"
         aria-label="筛选与排序"
         title="筛选与排序"
@@ -64,18 +50,25 @@ export function ListTools({ search, sort, extra, activeCount = 0, name }: ListTo
           </span>
         )}
       </button>
-      <div
+      {/* R10：筛选/排序面板 portal 到 body（main overflow-hidden 不再裁剪），保持挂载以保留搜索输入态。 */}
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={triggerRef}
         id={panelId}
         role="dialog"
-        aria-label="筛选与排序"
-        data-list-tools-panel={name ?? ''}
-        hidden={!open}
-        className={`absolute right-0 top-full z-40 mt-1.5 flex w-[min(18rem,calc(100vw-2rem))] flex-col ${OBJECT_SPACING.popoverGap} ${CONTROL_TOKENS.popover}`}
+        ariaLabel="筛选与排序"
+        align="end"
+        side="bottom"
+        offset={6}
+        keepMounted
+        dataAttributes={{ 'data-list-tools-panel': name ?? '' }}
+        className={`flex w-[min(18rem,calc(100vw-2rem))] flex-col ${OBJECT_SPACING.popoverGap} ${CONTROL_TOKENS.popover}`}
       >
         {search}
         {sort}
         {extra}
-      </div>
+      </Popover>
     </div>
   );
 }

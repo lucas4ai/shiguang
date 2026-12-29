@@ -49,6 +49,7 @@ import { DocPreviewModal } from '../components/shared/DocPreviewModal';
 import { formatBytes } from '../utils/format';
 import { formatMention } from '@shiguang/core';
 import { ObjectMentionPopover, type MentionCandidate } from '../components/shared/ObjectMentionPopover';
+import { Popover } from '../components/shared/Popover';
 import {
   removeMentionSegment,
   splitMentionSegments,
@@ -390,7 +391,7 @@ export function CaptureComposer({
   const [liveTranscript, setLiveTranscript] = useState('');
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
-  const addMenuRef = useRef<HTMLDivElement>(null);
+  const addMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const [cameraModal, setCameraModal] = useState<{ open: boolean; mode: 'photo' | 'video' }>({
     open: false,
     mode: 'photo',
@@ -980,23 +981,6 @@ export function CaptureComposer({
           ? 44
           : 20;
 
-  // 手机「+」附件菜单：点外部 / Esc 关闭（不抢 textarea 焦点）。
-  useEffect(() => {
-    if (!addMenuOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!addMenuRef.current?.contains(event.target as Node)) setAddMenuOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAddMenuOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [addMenuOpen]);
-
   return (
     <div
       className="sg-composer-stack flex flex-col"
@@ -1085,6 +1069,7 @@ export function CaptureComposer({
           activeIndex={mentionIndex}
           onPick={insertMention}
           hintId={mentionHintId}
+          anchorRef={shellRef}
         />
       )}
       <div
@@ -1495,7 +1480,7 @@ export function CaptureComposer({
               <div className="flex items-center shrink-0">{scopeControl}</div>
             )}
             {/* 手机端：拍摄 / 音频 / 文件收进一个 44×44「+」菜单，工具栏保持单行不挤压输入框。 */}
-            <div ref={addMenuRef} className="relative shrink-0 md:hidden">
+            <div className="relative shrink-0 md:hidden">
               {recording && recordMode === 'attach' ? (
                 <button
                   type="button"
@@ -1510,6 +1495,7 @@ export function CaptureComposer({
               ) : (
                 <>
                   <button
+                    ref={addMenuTriggerRef}
                     type="button"
                     data-mobile-add
                     aria-label="添加附件"
@@ -1523,14 +1509,20 @@ export function CaptureComposer({
                   >
                     <Plus className="h-5 w-5" aria-hidden="true" />
                   </button>
-                  {addMenuOpen && (
-                    <div
-                      id={addMenuId}
-                      data-mobile-add-menu
-                      role="menu"
-                      aria-label="添加附件"
-                      className="absolute bottom-full left-0 z-50 mb-2 w-44 rounded-lg border border-line bg-surface p-1"
-                    >
+                  {/* R10：portal + fixed 定位（手机 composer 工具条 overflow-x-auto 不再裁剪菜单）。 */}
+                  <Popover
+                    open={addMenuOpen}
+                    onClose={() => setAddMenuOpen(false)}
+                    anchorRef={addMenuTriggerRef}
+                    id={addMenuId}
+                    role="menu"
+                    ariaLabel="添加附件"
+                    dataAttributes={{ 'data-mobile-add-menu': '' }}
+                    align="start"
+                    side="top"
+                    offset={8}
+                    className="w-44 sg-popover p-1"
+                  >
                       <button
                         type="button"
                         role="menuitem"
@@ -1572,8 +1564,7 @@ export function CaptureComposer({
                         <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>文件</span>
                       </button>
-                    </div>
-                  )}
+                  </Popover>
                 </>
               )}
             </div>

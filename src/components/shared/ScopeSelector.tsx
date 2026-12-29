@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Layers } from 'lucide-react';
 import { getSpecLabel } from '../../utils/format';
 import { DESIGN_TYPE_SCALE, BORDER } from '../../design/designTokens';
 import { getScopeSpecUrns } from './scopeActions';
+import { Popover } from './Popover';
 
 export interface ScopeSelectorProps {
   /** Selected spec URNs; empty array means 全部 (all object types). */
@@ -23,24 +24,8 @@ export function ScopeSelector({
   className = '',
 }: ScopeSelectorProps) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
 
   const scopeSpecUrns = getScopeSpecUrns();
   const isAll = value.length === 0;
@@ -58,8 +43,9 @@ export function ScopeSelector({
   };
 
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
+    <div className={`relative ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         aria-label={`输入范围：${isAll ? '全部对象' : value.map(getSpecLabel).join('、')}`}
@@ -81,13 +67,19 @@ export function ScopeSelector({
         />
       </button>
 
-      {open && (
-        <div
-          id={panelId}
-          role="dialog"
-          aria-label="选择输入作用的对象范围"
-          className="sg-dropdown-enter absolute left-0 bottom-full mb-2 z-40 w-52 rounded-lg border border-line bg-surface p-2"
-        >
+      {/* R10：portal + fixed 定位（底部 composer 弹层不再被滚动容器裁剪，视口不足自动翻转）。 */}
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={triggerRef}
+        id={panelId}
+        role="dialog"
+        ariaLabel="选择输入作用的对象范围"
+        align="start"
+        side="top"
+        offset={8}
+        className="sg-dropdown-enter w-52 sg-popover p-2"
+      >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b border-line">
             <span className="text-meta font-medium text-ink-muted">输入范围（可多选）</span>
             <button
@@ -126,11 +118,10 @@ export function ScopeSelector({
               );
             })}
           </div>
-          <p className="px-2 pt-1.5 text-meta leading-4 text-ink-muted">
-            不选即代表全部对象；输入将针对所选范围处理。
-          </p>
-        </div>
-      )}
+        <p className="px-2 pt-1.5 text-meta leading-4 text-ink-muted">
+          不选即代表全部对象；输入将针对所选范围处理。
+        </p>
+      </Popover>
     </div>
   );
 }

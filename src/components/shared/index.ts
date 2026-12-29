@@ -24,3 +24,5 @@ export * from './ObjectPageShell';
 export * from './FilterSelect';
 export * from './ObjectCheckbox';
 export * from './useObjectFilters';
+export * from './Popover';
+export * from './popoverPosition';

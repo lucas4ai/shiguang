@@ -1,7 +1,8 @@
-import { useId } from 'react';
+import React, { useId } from 'react';
 import { Bookmark, CheckSquare, Cpu, FileText, Image as ImageIcon, Layers, Sparkles } from 'lucide-react';
 import { SPEC_URNS } from '@shiguang/core';
 import { getSpecLabel } from '../../utils/format';
+import { Popover } from './Popover';
 
 export interface MentionCandidate {
   object_id: string;
@@ -27,15 +28,22 @@ interface ObjectMentionPopoverProps {
   onPick: (obj: MentionCandidate) => void;
   /** 键盘提示行的 id：composer 的 textarea 用它 `aria-describedby` 关联（P2-7 ⑨）。 */
   hintId?: string;
+  /** 锚点：composer 输入壳（弹层宽度跟随、贴在壳上方）。 */
+  anchorRef: React.RefObject<HTMLElement | null>;
 }
 
-/** `@` object reference picker (A.1); fuzzy title filter + recent-first sort. */
+/**
+ * `@` 对象引用选择器（A.1）：fuzzy title filter + recent-first sort。
+ * R10：弹层 portal 到 body + fixed 定位（宽度跟随 composer 壳，上方空间不足自动下翻），
+ * 焦点始终留在 textarea（不抢输入），点击选项时 `onMouseDown preventDefault` 保焦点。
+ */
 export function ObjectMentionPopover({
   query,
   candidates,
   activeIndex,
   onPick,
   hintId,
+  anchorRef,
 }: ObjectMentionPopoverProps) {
   const generatedHintId = useId();
   const resolvedHintId = hintId ?? generatedHintId;
@@ -45,14 +53,23 @@ export function ObjectMentionPopover({
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
     .slice(0, 6);
 
-  if (filtered.length === 0) return null;
   return (
-    <div
+    <Popover
+      open={filtered.length > 0}
+      anchorRef={anchorRef}
       role="listbox"
-      aria-label="引用对象"
-      aria-describedby={resolvedHintId}
+      ariaLabel="引用对象"
+      ariaDescribedBy={resolvedHintId}
+      align="start"
+      side="top"
+      offset={8}
+      matchWidth
+      maxHeight={288}
+      autoFocus="none"
+      closeOnOutsidePointer={false}
+      closeOnEscape={false}
+      className="sg-overlay-scroll sg-popover p-1.5"
       onMouseDown={(e) => e.preventDefault()}
-      className="sg-overlay-scroll absolute bottom-full left-0 right-0 z-50 mb-2 rounded-lg border border-line bg-surface p-1.5 max-h-72 overflow-y-auto"
     >
       <p id={resolvedHintId} className="px-2 py-1 text-meta text-ink-muted">
         引用对象 · ↑↓ 选择 · Enter 插入 · Esc 关闭
@@ -76,6 +93,6 @@ export function ObjectMentionPopover({
           </button>
         );
       })}
-    </div>
+    </Popover>
   );
 }

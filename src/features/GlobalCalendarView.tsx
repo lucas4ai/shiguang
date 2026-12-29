@@ -35,6 +35,7 @@ import {
 import { Calendar, type CalendarCursor, type CalendarSource } from '../components/calendar/Calendar';
 import { WeekGrid } from '../components/calendar/WeekGrid';
 import { EmptyState, StatusCell } from '../components/shared';
+import { Popover } from '../components/shared/Popover';
 import { CONTROL_TOKENS } from '../design/designTokens';
 import { dayKeyOf } from '../features/todo/todoDates';
 import {
@@ -292,6 +293,137 @@ export function buildLegendRanges(
   });
 }
 
+/** 图例单个对象：icon 触发 + hover/focus/click 打开条目面板（R10 改为 portal 弹层，不再被滚动容器裁剪）。 */
+function CalendarLegendItem({
+  specUrn,
+  entries,
+  rangeLabel,
+  open,
+  onOpenChange,
+  onNavigate,
+}: {
+  specUrn: string;
+  entries: ReadonlyArray<LegendEntry>;
+  rangeLabel: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onNavigate: (obj: ShiguangObject) => void;
+}) {
+  const visual = specCalendarVisual(specUrn);
+  const Icon = visual.icon;
+  const specLabel = getSpecLabel(specUrn);
+  const panelId = `calendar-legend-panel-${specUrn.replace(/[^a-z0-9]+/gi, '-')}`;
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  return (
+    <span
+      role="listitem"
+      className="relative"
+      onMouseEnter={() => onOpenChange(true)}
+      onMouseLeave={() => onOpenChange(false)}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`${specLabel}：${rangeLabel}内 ${entries.length} 条，查看列表`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onFocus={() => onOpenChange(true)}
+        onClick={() => onOpenChange(!open)}
+        onBlur={(e) => {
+          const next = e.relatedTarget as Node | null;
+          if (!next) return;
+          if (e.currentTarget.parentElement?.contains(next)) return;
+          if (panelRef.current?.contains(next)) return;
+          onOpenChange(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            onOpenChange(false);
+            return;
+          }
+          if (e.key === 'Tab' && !e.shiftKey && open) {
+            const first = panelRef.current?.querySelector<HTMLElement>('button');
+            if (first) {
+              e.preventDefault();
+              first.focus({ preventScroll: true });
+            }
+          }
+        }}
+        className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+          open ? 'bg-surface-muted' : 'hover:bg-surface-muted/70'
+        }`}
+      >
+        <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
+      </button>
+      {/* R10：portal + fixed 定位（日历页 main 级滚动也不会裁剪图例面板）。 */}
+      <Popover
+        open={open}
+        onClose={() => onOpenChange(false)}
+        anchorRef={buttonRef}
+        panelRef={panelRef}
+        id={panelId}
+        role="dialog"
+        ariaLabel={`${specLabel} ${rangeLabel}条目`}
+        dataAttributes={{ 'data-calendar-legend': 'hover' }}
+        align="start"
+        side="bottom"
+        offset={4}
+        maxHeight={320}
+        autoFocus="none"
+        className={`block w-64 max-w-[min(18rem,calc(100vw-2rem))] ${CONTROL_TOKENS.popover} p-2`}
+      >
+        <span
+          className="block"
+          onBlur={(e) => {
+            const next = e.relatedTarget as Node | null;
+            if (!next) return;
+            if (panelRef.current?.contains(next)) return;
+            if (buttonRef.current?.parentElement?.contains(next)) return;
+            onOpenChange(false);
+          }}
+        >
+          <span className="flex items-center gap-1.5 px-1 pb-1 text-meta leading-4 font-medium text-ink">
+            <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
+            <span>{specLabel}</span>
+            <span className="ml-auto tabular-nums text-ink-muted">
+              {rangeLabel}内 {entries.length} 条
+            </span>
+          </span>
+          {entries.length === 0 ? (
+            <span className="block px-1 py-1.5 text-meta leading-4 text-ink-muted">
+              {rangeLabel}内没有{specLabel}条目
+            </span>
+          ) : (
+            <span className="block max-h-64 overflow-y-auto">
+              {entries.map((entry) => (
+                <button
+                  key={entry.key}
+                  type="button"
+                  data-calendar-legend-entry={entry.objectId}
+                  onClick={() => {
+                    onOpenChange(false);
+                    onNavigate(entry.obj);
+                  }}
+                  className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-meta leading-4 text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  <span className="min-w-0 truncate" title={entry.title}>
+                    {entry.title}
+                  </span>
+                  <span className="shrink-0 text-meta tabular-nums text-ink-muted">
+                    {entry.timeText || entry.label}
+                  </span>
+                </button>
+              ))}
+            </span>
+          )}
+        </span>
+      </Popover>
+    </span>
+  );
+}
+
 /** 图例：每个对象只显示一个专属 icon；hover/focus 展示当前月/周范围内的条目数与可点击标题列表。 */
 function CalendarLegend({
   ranges,
@@ -303,108 +435,28 @@ function CalendarLegend({
   onNavigate: (obj: ShiguangObject) => void;
 }) {
   const [openSpec, setOpenSpec] = useState<string | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const bySpec = new Map(ranges.map((r) => [r.specUrn, r.entries]));
-
-  useEffect(() => {
-    if (openSpec === null) return;
-    const onDown = (e: PointerEvent) => {
-      const target = e.target as Element | null;
-      if (target && target.closest('[data-calendar-legend="hover"]')) return;
-      setOpenSpec(null);
-    };
-    document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
-  }, [openSpec]);
 
   return (
     <div
-      ref={rootRef}
       data-calendar-legend
       role="list"
       aria-label="对象图例"
       className="relative flex flex-wrap items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-meta leading-4 text-ink-secondary"
     >
       <span className="sr-only">图例</span>
-      {ranges.map(({ specUrn, entries }) => {
-        const visual = specCalendarVisual(specUrn);
-        const Icon = visual.icon;
-        const specLabel = getSpecLabel(specUrn);
-        const open = openSpec === specUrn;
-        const panelId = `calendar-legend-panel-${specUrn.replace(/[^a-z0-9]+/gi, '-')}`;
-        return (
-          <span
-            key={specUrn}
-            role="listitem"
-            className="relative"
-            onMouseEnter={() => setOpenSpec(specUrn)}
-            onMouseLeave={() => setOpenSpec((cur) => (cur === specUrn ? null : cur))}
-          >
-            <button
-              type="button"
-              aria-label={`${specLabel}：${rangeLabel}内 ${entries.length} 条，查看列表`}
-              aria-haspopup="dialog"
-              aria-expanded={open}
-              aria-controls={panelId}
-              onFocus={() => setOpenSpec(specUrn)}
-              onClick={() => setOpenSpec((cur) => (cur === specUrn ? null : specUrn))}
-              onBlur={(e) => {
-                const next = e.relatedTarget as Node | null;
-                if (next && e.currentTarget.parentElement?.contains(next)) return;
-                setOpenSpec((cur) => (cur === specUrn ? null : cur));
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setOpenSpec(null);
-              }}
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                open ? 'bg-surface-muted' : 'hover:bg-surface-muted/70'
-              }`}
-            >
-              <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
-            </button>
-            <span
-              id={panelId}
-              role="dialog"
-              aria-label={`${specLabel} ${rangeLabel}条目`}
-              hidden={!open}
-              data-calendar-legend="hover"
-              className={`absolute left-0 top-full z-50 mt-1 block w-64 max-w-[min(18rem,calc(100vw-2rem))] ${CONTROL_TOKENS.popover} p-2`}
-            >
-              <span className="flex items-center gap-1.5 px-1 pb-1 text-meta leading-4 font-medium text-ink">
-                <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
-                <span>{specLabel}</span>
-                <span className="ml-auto tabular-nums text-ink-muted">
-                  {rangeLabel}内 {entries.length} 条
-                </span>
-              </span>
-              {entries.length === 0 ? (
-                <span className="block px-1 py-1.5 text-meta leading-4 text-ink-muted">
-                  {rangeLabel}内没有{specLabel}条目
-                </span>
-              ) : (
-                <span className="block max-h-64 overflow-y-auto">
-                  {(bySpec.get(specUrn) ?? []).map((entry) => (
-                    <button
-                      key={entry.key}
-                      type="button"
-                      data-calendar-legend-entry={entry.objectId}
-                      onClick={() => onNavigate(entry.obj)}
-                      className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-meta leading-4 text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-                    >
-                      <span className="min-w-0 truncate" title={entry.title}>
-                        {entry.title}
-                      </span>
-                      <span className="shrink-0 text-meta tabular-nums text-ink-muted">
-                        {entry.timeText || entry.label}
-                      </span>
-                    </button>
-                  ))}
-                </span>
-              )}
-            </span>
-          </span>
-        );
-      })}
+      {ranges.map(({ specUrn, entries }) => (
+        <CalendarLegendItem
+          key={specUrn}
+          specUrn={specUrn}
+          entries={entries}
+          rangeLabel={rangeLabel}
+          open={openSpec === specUrn}
+          onOpenChange={(next) =>
+            setOpenSpec((cur) => (next ? specUrn : cur === specUrn ? null : cur))
+          }
+          onNavigate={onNavigate}
+        />
+      ))}
     </div>
   );
 }

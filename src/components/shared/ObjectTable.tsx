@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Columns3, RotateCcw } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { STATUS_SEMANTICS, resolveStatus } from '../../design/statusSemantics';
@@ -10,6 +10,7 @@ import {
   CONTROL_TOKENS,
 } from '../../design/designTokens';
 import { ObjectCheckbox } from './ObjectCheckbox';
+import { Popover } from './Popover';
 
 /**
  * 光格系彩色 chip（对象 UI 反馈 R6/R7/R10）：不同字段类型各有自己的视觉语言，
@@ -257,23 +258,8 @@ function ColumnConfigButton<T extends ShiguangObject>({
   onPrefsChange: (next: ColumnPrefs) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   const ordered = prefs.order
     .map((k) => columns.find((c) => columnKey(c) === k))
@@ -305,11 +291,13 @@ function ColumnConfigButton<T extends ShiguangObject>({
   };
 
   return (
-    <div ref={rootRef} className="relative shrink-0" data-table-column-config>
+    <div className="relative shrink-0" data-table-column-config>
       <button
+        ref={triggerRef}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
         aria-label="配置表格字段"
         title="配置表格字段"
         onClick={() => setOpen((v) => !v)}
@@ -318,13 +306,21 @@ function ColumnConfigButton<T extends ShiguangObject>({
         <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
         <span>字段</span>
       </button>
-      <div
+      {/* R10：弹层 portal 到 body + fixed 定位，不再被表格容器 overflow-hidden 裁剪。 */}
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={triggerRef}
+        id={panelId}
         role="dialog"
-        aria-label="配置表格字段"
-        hidden={!open}
-        className={`absolute right-0 top-full z-50 mt-1 w-56 ${CONTROL_TOKENS.popover} p-1`}
+        ariaLabel="配置表格字段"
+        align="end"
+        side="bottom"
+        offset={4}
+        maxHeight={320}
+        className="w-56 sg-popover p-1"
       >
-        <div className="max-h-64 overflow-y-auto">
+        <div className="min-h-0">
           {ordered.map((col) => {
             const key = columnKey(col);
             const visible = !prefs.hidden.includes(key);
@@ -381,7 +377,7 @@ function ColumnConfigButton<T extends ShiguangObject>({
             恢复默认
           </button>
         </div>
-      </div>
+      </Popover>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { CONTROL_TOKENS } from '../../design/designTokens';
+import { Popover } from './Popover';
 
 export interface FilterSelectOption {
   value: string;
@@ -21,9 +22,13 @@ export interface FilterSelectProps {
 }
 
 /**
- * 统一筛选/排序下拉（R5）：不再使用浏览器原生 select（各平台弹层风格不一致），
+ * 统一筛选/排序下拉（R5 / R10）：不再使用浏览器原生 select（各平台弹层风格不一致），
  * 触发按钮与视图切换 / 新建按钮共用 CONTROL_TOKENS（h-11 sm:h-7 / text-meta /
- * rounded-md / border-line），下拉 popover 统一内边距、行高、hover 与选中态。
+ * rounded-md / border-line）。
+ *
+ * R10：下拉 listbox 改为 portal 到 body + fixed 定位（`Popover`），宽度跟随触发按钮、
+ * 贴视口底部自动上翻、内容超高内部滚动；不再被对象页 main / 筛选面板的 overflow 裁剪。
+ * 键盘：打开后焦点落在选中项，↑↓ / Home / End 移动，Enter 选中，Esc/Tab 关闭并归还焦点。
  */
 export function FilterSelect({
   label,
@@ -35,29 +40,63 @@ export function FilterSelect({
   className = '',
 }: FilterSelectProps) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const activeLabel = options.find((option) => option.value === value)?.label ?? value;
 
+  // 打开后焦点落在当前选中项（没有则首项），并滚进可视区；Esc 关闭时 Popover 归还焦点到触发按钮。
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
+    const panel = panelRef.current;
+    if (!panel) return;
+    const selected = panel.querySelector<HTMLButtonElement>(
+      '[role="option"][aria-selected="true"]:not([disabled])'
+    );
+    const first = panel.querySelector<HTMLButtonElement>('[role="option"]:not([disabled])');
+    const target = selected ?? first;
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'nearest' });
+    }
   }, [open]);
+
+  const onPanelKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    if (event.key === 'Tab') {
+      // 弹层挂在 body 末尾：Tab 不再把焦点丢到文档末尾，先关弹层并归还触发按钮。
+      event.preventDefault();
+      setOpen(false);
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      setOpen(false);
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const items = Array.from(
+      panel.querySelectorAll<HTMLButtonElement>('[role="option"]:not([disabled])')
+    );
+    if (items.length === 0) return;
+    event.preventDefault();
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    let next = current;
+    if (event.key === 'ArrowDown') next = current < 0 ? 0 : (current + 1) % items.length;
+    else if (event.key === 'ArrowUp')
+      next = current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = items.length - 1;
+    const target = items[next];
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'nearest' });
+    }
+  };
 
   return (
     <div
-      ref={rootRef}
       data-filter-select={name ?? ''}
       className={`flex min-w-0 w-full items-center gap-2 ${className}`.trim()}
     >
@@ -66,6 +105,7 @@ export function FilterSelect({
       )}
       <div className="relative min-w-0 flex-1">
         <button
+          ref={triggerRef}
           type="button"
           aria-label={ariaLabel}
           aria-haspopup="listbox"
@@ -90,12 +130,22 @@ export function FilterSelect({
             aria-hidden="true"
           />
         </button>
-        <div
+        <Popover
+          open={open}
+          onClose={() => setOpen(false)}
+          anchorRef={triggerRef}
+          panelRef={panelRef}
           id={menuId}
           role="listbox"
-          aria-label={ariaLabel}
-          hidden={!open}
-          className={`absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto ${CONTROL_TOKENS.popover} p-1`}
+          ariaLabel={ariaLabel}
+          align="start"
+          side="bottom"
+          offset={4}
+          matchWidth
+          maxHeight={240}
+          autoFocus="none"
+          className="sg-popover p-1"
+          onKeyDown={onPanelKeyDown}
         >
           {options.map((option) => {
             const selected = option.value === value;
@@ -121,7 +171,7 @@ export function FilterSelect({
               </button>
             );
           })}
-        </div>
+        </Popover>
       </div>
     </div>
   );

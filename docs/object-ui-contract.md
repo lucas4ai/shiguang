@@ -179,6 +179,7 @@ export interface ScopeComposerExtras {
    - KeepAlivePane 统一 `flex flex-col`（`.sg-view-pane:not([hidden])`）且 `flex-1 min-h-0`，内部内容才能被限制在一屏内。
    - 已删除的遗留规则：`.sg-main-grid`（旧 `min-height: calc(100vh - 56px)` 网格）与 `--sg-composer-space`（旧 sticky 补白），不要再加回来。
    - `ScopeComposer` 的 type/object variant 不自带 `sticky` / `fixed`；`search` variant 例外（`fixed bottom-3`，因为检索页是 `main` 级滚动）。
+   - **浮层（popover）铁律（R10，owner 第八轮反馈）**：所有弹出层（表头列配置、筛选/排序面板、作用域选择、`@` 引用、日历图例、移动端菜单等）必须走共享 `Popover`（portal 到 `document.body` + `position: fixed`，位置由 `computePopoverPosition` 计算：视口钳制 / 贴底自动上翻 / 空间不足限高内部滚动 / 滚动与 resize 跟随）。**禁止**在 `overflow-hidden` 容器（如 `ObjectTable` 圆角表格）或滚动数据区里用 `absolute top-full` / `bottom-full` 把弹层贴在父容器上（数据 0/1 行时容器很矮，弹层会被裁掉）。圆角裁剪只裁表格本体，不裁弹层。
 5. **移动端（< 1024px）**：抽屉导航 `fixed inset-0 z-50`；页面内不出现横向溢出，composer 不被键盘或底部安全区遮挡（`flex-col` 下自然堆叠即可）。键盘态按 ADR-020：app shell `height: 100dvh` 不重排，`padding-bottom: var(--keyboard-inset, 0px)` 220ms 过渡，聚焦 reveal 只滚焦点所在内容滚动容器（不碰 window / 不 translate / 不 `scrollTo`）；chips 不再因键盘隐藏。
 
 - **处理中反馈**：提交后输入框/附件按钮禁用，提交按钮切换为 `Loader2` 旋转态，表单带 `aria-busy` 与 `aria-live` 状态。
@@ -402,6 +403,7 @@ const unregister = registerScopeActionHandler(
 - `ObjectTable`：统一表格（首列主字段左对齐、行 hover、可展开行 `isExpanded/renderExpanded`、手机卡片降级由调用方提供）。
 - `DetailScaffold` + `DETAIL_LAYOUT` token：返回栏/标题/操作条固定，内容区唯一滚动；字段型详情与长文共用 `max-w-[900px]`，长文正文列 `max-w-[72ch]` 居中且内部左对齐（`ObjectWorkspace` 笔记、`IdeaDetailView` 对齐；`TaskDetailView` 不再自写 900px）。
 - `UnderlineTabBar` / `ListTools` / `CountLine` / `EmptyState` / `StatusCell` / `TagChips` / `PriorityCell`：所有对象页共用页内筛选、搜索排序、计数、空态与字段视觉。
+- `Popover` + `popoverPosition`（`src/components/shared/Popover.tsx` / `popoverPosition.ts`，R10）：**全站唯一弹层基座** —— portal 到 body + fixed 定位、视口边界翻转/钳制、滚动/resize/内容尺寸变化跟随、Esc/点外关闭（嵌套弹层只关最上层、点内层不关外层）、焦点进入/归还。`ObjectTable` 列配置、`ListTools`、`FilterSelect`/`SortSelect`、`ScopeSelector`、`ScopeTargetSelector`、`ObjectMentionPopover`、`CaptureComposer` 移动端附件菜单、`GlobalCalendarView` 图例面板全部复用；新增弹层必须复用，不得自写 `absolute` 定位。
 
 ### 10.3 字体违规清单 → 清零
 

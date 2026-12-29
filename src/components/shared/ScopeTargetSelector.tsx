@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Crosshair, Layers } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { getObjectTitle, getSpecLabel } from '../../utils/format';
 import { DESIGN_TYPE_SCALE, BORDER } from '../../design/designTokens';
 import { getScopeSpecUrns, type ScopeComposerScope } from './scopeActions';
+import { Popover } from './Popover';
 
 export interface ScopeTargetSelectorProps {
   /** 页面默认作用域（type / object）：不操作时的默认值。 */
@@ -45,24 +46,8 @@ export function ScopeTargetSelector({
   className = '',
 }: ScopeTargetSelectorProps) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
 
   const specUrns = getScopeSpecUrns();
   const baseSpecUrn = baseScope.specUrn ?? '';
@@ -129,8 +114,9 @@ export function ScopeTargetSelector({
     }`;
 
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
+    <div className={`relative ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         aria-label={`输入目标：${label}（点击可切换）`}
@@ -159,14 +145,20 @@ export function ScopeTargetSelector({
         />
       </button>
 
-      {open && (
-        <div
-          id={panelId}
-          role="dialog"
-          aria-label="切换输入目标"
-          data-scope-target-panel="true"
-          className="sg-dropdown-enter absolute left-0 bottom-full mb-2 z-40 w-64 rounded-lg border border-line bg-surface p-2"
-        >
+      {/* R10：portal + fixed 定位（底部 composer 弹层不再被滚动容器裁剪，视口不足自动翻转）。 */}
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={triggerRef}
+        id={panelId}
+        role="dialog"
+        ariaLabel="切换输入目标"
+        dataAttributes={{ 'data-scope-target-panel': 'true' }}
+        align="start"
+        side="top"
+        offset={8}
+        className="sg-dropdown-enter w-64 sg-popover p-2"
+      >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b border-line">
             <span className="text-meta font-medium text-ink-muted">
               输入目标（默认当前{baseIsObject ? '对象' : '类型'}，可切换）
@@ -275,11 +267,10 @@ export function ScopeTargetSelector({
             </section>
           </div>
 
-          <p className="px-2 pt-1.5 text-meta leading-4 text-ink-muted">
-            默认不切换时只操作当前{baseIsObject ? '对象' : '类型'}；切换后本次输入按所选目标处理。
-          </p>
-        </div>
-      )}
+        <p className="px-2 pt-1.5 text-meta leading-4 text-ink-muted">
+          默认不切换时只操作当前{baseIsObject ? '对象' : '类型'}；切换后本次输入按所选目标处理。
+        </p>
+      </Popover>
     </div>
   );
 }

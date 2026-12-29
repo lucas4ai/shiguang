@@ -1,0 +1,1571 @@
+{
+  "base": "http://127.0.0.1:3110",
+  "started_at": "2026-12-29T01:51:24.365Z",
+  "checks": [
+    {
+      "name": "A: 任务页只有 1 行数据",
+      "ok": true,
+      "detail": {
+        "rows": 1,
+        "table": {
+          "x": 96,
+          "y": 105,
+          "width": 1312,
+          "height": 71,
+          "top": 105,
+          "right": 1408,
+          "bottom": 176,
+          "left": 96
+        },
+        "count": "共 1 条"
+      }
+    },
+    {
+      "name": "A 任务 1 行列配置：弹层已挂载",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "A 任务 1 行列配置：portal 到 body",
+      "ok": true,
+      "detail": {
+        "parent": "BODY"
+      }
+    },
+    {
+      "name": "A 任务 1 行列配置：position: fixed",
+      "ok": true,
+      "detail": {
+        "position": "fixed"
+      }
+    },
+    {
+      "name": "A 任务 1 行列配置：不在表格容器内（不被 overflow-hidden 裁剪）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "A 任务 1 行列配置：完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 142,
+          "left": 1175,
+          "right": 1399,
+          "bottom": 313,
+          "width": 224,
+          "height": 171
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "name": "A 任务 1 行列配置：四角+中心命中自身（未被遮挡/裁切）",
+      "ok": true,
+      "detail": {
+        "hits": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "A 任务 1 行列配置：子项未被面板裁切",
+      "ok": true,
+      "detail": {
+        "clipped": []
+      }
+    },
+    {
+      "name": "A 任务 1 行列配置：方向 = bottom",
+      "ok": true,
+      "detail": {
+        "side": "bottom"
+      }
+    },
+    {
+      "name": "A 任务 1 行列配置：内容超出表格底部仍完整可见",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 142,
+          "left": 1175,
+          "right": 1399,
+          "bottom": 313,
+          "width": 224,
+          "height": 171
+        },
+        "table": {
+          "top": 105,
+          "bottom": 176,
+          "left": 96,
+          "right": 1408,
+          "width": 1312,
+          "height": 71
+        }
+      }
+    },
+    {
+      "name": "A：表格高度在弹层打开后不变（布局不被改变）",
+      "ok": true,
+      "detail": {
+        "before": {
+          "x": 96,
+          "y": 105,
+          "width": 1312,
+          "height": 71,
+          "top": 105,
+          "right": 1408,
+          "bottom": 176,
+          "left": 96
+        },
+        "after": {
+          "top": 105,
+          "bottom": 176,
+          "left": 96,
+          "right": 1408,
+          "width": 1312,
+          "height": 71
+        }
+      }
+    },
+    {
+      "name": "A：点选列配置勾选框生效且弹层保持打开",
+      "ok": true,
+      "detail": {
+        "toggleRes": {
+          "before": 5
+        },
+        "afterToggle": {
+          "cols": 6,
+          "panelOpen": true,
+          "inViewport": true
+        }
+      }
+    },
+    {
+      "name": "A：Esc 关闭列配置并归还焦点到「配置表格字段」按钮",
+      "ok": true,
+      "detail": {
+        "panelGone": true,
+        "activeLabel": "配置表格字段"
+      }
+    },
+    {
+      "name": "A：点外部关闭列配置",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "B：已切回浅色主题",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "C：空间不足时自动向上翻转（side=top）",
+      "ok": true,
+      "detail": {
+        "side": "top",
+        "rect": {
+          "top": 8,
+          "left": 1175,
+          "right": 1399,
+          "bottom": 106,
+          "width": 224,
+          "height": 98
+        }
+      }
+    },
+    {
+      "name": "C：翻转后仍完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 8,
+          "left": 1175,
+          "right": 1399,
+          "bottom": 106,
+          "width": 224,
+          "height": 98
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 240
+        }
+      }
+    },
+    {
+      "name": "C：内容超高时面板内部滚动（overflow-y auto）",
+      "ok": true,
+      "detail": {
+        "overflowY": "auto",
+        "maxHeight": "98px"
+      }
+    },
+    {
+      "name": "C：面板 maxHeight 受可用空间约束",
+      "ok": true,
+      "detail": {
+        "maxHeight": "98px",
+        "vh": 240
+      }
+    },
+    {
+      "name": "C：视口恢复后弹层回到锚点下方且仍完整可见",
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "rect": {
+          "top": 142,
+          "left": 1175,
+          "right": 1399,
+          "bottom": 313,
+          "width": 224,
+          "height": 171
+        }
+      }
+    },
+    {
+      "name": "D：任务页多行数据已就绪（≥20 行）",
+      "ok": true,
+      "detail": {
+        "rows": 21
+      }
+    },
+    {
+      "name": "D 任务多行列配置：弹层已挂载",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "D 任务多行列配置：portal 到 body",
+      "ok": true,
+      "detail": {
+        "parent": "BODY"
+      }
+    },
+    {
+      "name": "D 任务多行列配置：position: fixed",
+      "ok": true,
+      "detail": {
+        "position": "fixed"
+      }
+    },
+    {
+      "name": "D 任务多行列配置：不在表格容器内（不被 overflow-hidden 裁剪）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "D 任务多行列配置：完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 142,
+          "left": 1175,
+          "right": 1399,
+          "bottom": 313,
+          "width": 224,
+          "height": 171
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "name": "D 任务多行列配置：四角+中心命中自身（未被遮挡/裁切）",
+      "ok": true,
+      "detail": {
+        "hits": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "D 任务多行列配置：子项未被面板裁切",
+      "ok": true,
+      "detail": {
+        "clipped": []
+      }
+    },
+    {
+      "name": "D：内层滚动 36px 后弹层跟随锚点（间距不变）",
+      "ok": true,
+      "detail": {
+        "triggerTop": 74,
+        "triggerBottom": 102,
+        "panelTop": 106,
+        "panelVisibility": "visible",
+        "panelInViewport": true
+      }
+    },
+    {
+      "name": "D：锚点滚出视口后弹层隐藏（不贴在视口边缘）",
+      "ok": true,
+      "detail": {
+        "triggerTop": -107,
+        "triggerBottom": -79,
+        "panelTop": 8,
+        "panelVisibility": "hidden",
+        "panelInViewport": true
+      }
+    },
+    {
+      "name": "D：滚回后弹层恢复可见",
+      "ok": true,
+      "detail": {
+        "triggerTop": 110,
+        "triggerBottom": 138,
+        "panelTop": 142,
+        "panelVisibility": "visible",
+        "panelInViewport": true
+      }
+    },
+    {
+      "name": "E：联系人页初始 1 行",
+      "ok": true,
+      "detail": {
+        "table": true,
+        "rows": 1
+      }
+    },
+    {
+      "name": "E：0 行表格不塌陷且有占位行（py-6 空态行）",
+      "ok": true,
+      "detail": {
+        "rows": 1,
+        "tbodyText": "没有匹配的联系人",
+        "height": 99,
+        "count": "共 21 条"
+      }
+    },
+    {
+      "name": "E 联系人 0 行列配置：弹层已挂载",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "E 联系人 0 行列配置：portal 到 body",
+      "ok": true,
+      "detail": {
+        "parent": "BODY"
+      }
+    },
+    {
+      "name": "E 联系人 0 行列配置：position: fixed",
+      "ok": true,
+      "detail": {
+        "position": "fixed"
+      }
+    },
+    {
+      "name": "E 联系人 0 行列配置：不在表格容器内（不被 overflow-hidden 裁剪）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "E 联系人 0 行列配置：完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 142,
+          "left": 1175,
+          "right": 1399,
+          "bottom": 353,
+          "width": 224,
+          "height": 211
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "name": "E 联系人 0 行列配置：四角+中心命中自身（未被遮挡/裁切）",
+      "ok": true,
+      "detail": {
+        "hits": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "E 联系人 0 行列配置：子项未被面板裁切",
+      "ok": true,
+      "detail": {
+        "clipped": []
+      }
+    },
+    {
+      "name": "E 联系人 0 行列配置：内容超出表格底部仍完整可见",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 142,
+          "left": 1175,
+          "right": 1399,
+          "bottom": 353,
+          "width": 224,
+          "height": 211
+        },
+        "table": {
+          "top": 105,
+          "bottom": 204,
+          "left": 96,
+          "right": 1408,
+          "width": 1312,
+          "height": 99
+        }
+      }
+    },
+    {
+      "name": "F 筛选面板：弹层已挂载",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "F 筛选面板：portal 到 body",
+      "ok": true,
+      "detail": {
+        "parent": "BODY"
+      }
+    },
+    {
+      "name": "F 筛选面板：position: fixed",
+      "ok": true,
+      "detail": {
+        "position": "fixed"
+      }
+    },
+    {
+      "name": "F 筛选面板：不在表格容器内（不被 overflow-hidden 裁剪）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "F 筛选面板：完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 88,
+          "left": 1022,
+          "right": 1310,
+          "bottom": 282,
+          "width": 288,
+          "height": 194
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "name": "F 筛选面板：四角+中心命中自身（未被遮挡/裁切）",
+      "ok": true,
+      "detail": {
+        "hits": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "F 筛选面板：子项未被面板裁切",
+      "ok": true,
+      "detail": {
+        "clipped": []
+      }
+    },
+    {
+      "name": "F 筛选面板：方向 = bottom",
+      "ok": true,
+      "detail": {
+        "side": "bottom"
+      }
+    },
+    {
+      "name": "F 嵌套排序下拉：弹层已挂载",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "F 嵌套排序下拉：portal 到 body",
+      "ok": true,
+      "detail": {
+        "parent": "BODY"
+      }
+    },
+    {
+      "name": "F 嵌套排序下拉：position: fixed",
+      "ok": true,
+      "detail": {
+        "position": "fixed"
+      }
+    },
+    {
+      "name": "F 嵌套排序下拉：不在表格容器内（不被 overflow-hidden 裁剪）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "F 嵌套排序下拉：完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 169,
+          "left": 1079,
+          "right": 1301,
+          "bottom": 275,
+          "width": 222,
+          "height": 106
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "name": "F 嵌套排序下拉：四角+中心命中自身（未被遮挡/裁切）",
+      "ok": true,
+      "detail": {
+        "hits": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "F 嵌套排序下拉：子项未被面板裁切",
+      "ok": true,
+      "detail": {
+        "clipped": []
+      }
+    },
+    {
+      "name": "F 嵌套排序下拉：方向 = bottom",
+      "ok": true,
+      "detail": {
+        "side": "bottom"
+      }
+    },
+    {
+      "name": "F：嵌套下拉宽度跟随触发按钮",
+      "ok": true,
+      "detail": {
+        "parentId": "_r_2_",
+        "toolsPanelId": "_r_2_",
+        "widthMatchesTrigger": true,
+        "focusRole": "option",
+        "options": 3
+      }
+    },
+    {
+      "name": "F：嵌套下拉记录父弹层 id（点内层不关外层）",
+      "ok": true,
+      "detail": {
+        "parentId": "_r_2_",
+        "toolsPanelId": "_r_2_",
+        "widthMatchesTrigger": true,
+        "focusRole": "option",
+        "options": 3
+      }
+    },
+    {
+      "name": "F：打开后焦点落在选中项",
+      "ok": true,
+      "detail": {
+        "parentId": "_r_2_",
+        "toolsPanelId": "_r_2_",
+        "widthMatchesTrigger": true,
+        "focusRole": "option",
+        "options": 3
+      }
+    },
+    {
+      "name": "F：Esc 只关最上层下拉（外层筛选面板保持打开）",
+      "ok": true,
+      "detail": {
+        "listboxOpen": false,
+        "toolsOpen": true,
+        "focusLabel": "任务排序方式"
+      }
+    },
+    {
+      "name": "F：下拉关闭后焦点归还排序按钮",
+      "ok": true,
+      "detail": {
+        "listboxOpen": false,
+        "toolsOpen": true,
+        "focusLabel": "任务排序方式"
+      }
+    },
+    {
+      "name": "F：选择筛选项后外层筛选面板保持打开且仍在视口内",
+      "ok": true,
+      "detail": {
+        "picked": "排队中",
+        "afterPick": {
+          "listboxOpen": false,
+          "toolsOpen": true,
+          "panelInViewport": true,
+          "count": "共 4 / 21 条",
+          "focusLabel": "按状态筛选"
+        }
+      }
+    },
+    {
+      "name": "F：筛选真实生效（计数出现 shown / total）",
+      "ok": true,
+      "detail": {
+        "picked": "排队中",
+        "count": "共 4 / 21 条"
+      }
+    },
+    {
+      "name": "F：Esc 关闭筛选面板并归还焦点到筛选按钮",
+      "ok": true,
+      "detail": {
+        "toolsOpen": false,
+        "focusLabel": "筛选与排序"
+      }
+    },
+    {
+      "name": "G 作用域弹层：弹层已挂载",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "G 作用域弹层：portal 到 body",
+      "ok": true,
+      "detail": {
+        "parent": "BODY"
+      }
+    },
+    {
+      "name": "G 作用域弹层：position: fixed",
+      "ok": true,
+      "detail": {
+        "position": "fixed"
+      }
+    },
+    {
+      "name": "G 作用域弹层：不在表格容器内（不被 overflow-hidden 裁剪）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "G 作用域弹层：完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 263.5,
+          "left": 431,
+          "right": 639,
+          "bottom": 618.5,
+          "width": 208,
+          "height": 355
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "name": "G 作用域弹层：四角+中心命中自身（未被遮挡/裁切）",
+      "ok": true,
+      "detail": {
+        "hits": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "G 作用域弹层：子项未被面板裁切",
+      "ok": true,
+      "detail": {
+        "clipped": []
+      }
+    },
+    {
+      "name": "G 作用域弹层：方向 = top",
+      "ok": true,
+      "detail": {
+        "side": "top"
+      }
+    },
+    {
+      "name": "G：Esc 关闭作用域弹层并归还焦点",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "G @ 引用列表：弹层已挂载",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "G @ 引用列表：portal 到 body",
+      "ok": true,
+      "detail": {
+        "parent": "BODY"
+      }
+    },
+    {
+      "name": "G @ 引用列表：position: fixed",
+      "ok": true,
+      "detail": {
+        "position": "fixed"
+      }
+    },
+    {
+      "name": "G @ 引用列表：不在表格容器内（不被 overflow-hidden 裁剪）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "G @ 引用列表：完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 289.5,
+          "left": 416,
+          "right": 1088,
+          "bottom": 495.5,
+          "width": 672,
+          "height": 206
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "name": "G @ 引用列表：四角+中心命中自身（未被遮挡/裁切）",
+      "ok": true,
+      "detail": {
+        "hits": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "G @ 引用列表：子项未被面板裁切",
+      "ok": true,
+      "detail": {
+        "clipped": []
+      }
+    },
+    {
+      "name": "G @ 引用列表：方向 = top",
+      "ok": true,
+      "detail": {
+        "side": "top"
+      }
+    },
+    {
+      "name": "G：@ 引用列表打开时焦点仍在 textarea",
+      "ok": true,
+      "detail": {
+        "focus": "TEXTAREA"
+      }
+    },
+    {
+      "name": "G：Esc 关闭 @ 引用列表（textarea 保留焦点）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "H：日历图例已渲染",
+      "ok": true,
+      "detail": {
+        "x": 263,
+        "y": 91,
+        "label": "日程：2026年12月内 0 条，查看列表"
+      }
+    },
+    {
+      "name": "H 日历图例面板：弹层已挂载",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "H 日历图例面板：portal 到 body",
+      "ok": true,
+      "detail": {
+        "parent": "BODY"
+      }
+    },
+    {
+      "name": "H 日历图例面板：position: fixed",
+      "ok": true,
+      "detail": {
+        "position": "fixed"
+      }
+    },
+    {
+      "name": "H 日历图例面板：不在表格容器内（不被 overflow-hidden 裁剪）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "H 日历图例面板：完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 109,
+          "left": 249,
+          "right": 505,
+          "bottom": 175,
+          "width": 256,
+          "height": 66
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "name": "H 日历图例面板：四角+中心命中自身（未被遮挡/裁切）",
+      "ok": true,
+      "detail": {
+        "hits": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "H 日历图例面板：子项未被面板裁切",
+      "ok": true,
+      "detail": {
+        "clipped": []
+      }
+    },
+    {
+      "name": "H 日历图例面板：方向 = bottom",
+      "ok": true,
+      "detail": {
+        "side": "bottom"
+      }
+    },
+    {
+      "name": "H：鼠标从图例 icon 移入面板仍保持打开",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "H：鼠标移出后关闭",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "I 移动端筛选面板：弹层已挂载",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "I 移动端筛选面板：portal 到 body",
+      "ok": true,
+      "detail": {
+        "parent": "BODY"
+      }
+    },
+    {
+      "name": "I 移动端筛选面板：position: fixed",
+      "ok": true,
+      "detail": {
+        "position": "fixed"
+      }
+    },
+    {
+      "name": "I 移动端筛选面板：不在表格容器内（不被 overflow-hidden 裁剪）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "I 移动端筛选面板：完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 92,
+          "left": 36,
+          "right": 324,
+          "bottom": 362,
+          "width": 288,
+          "height": 270
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        }
+      }
+    },
+    {
+      "name": "I 移动端筛选面板：四角+中心命中自身（未被遮挡/裁切）",
+      "ok": true,
+      "detail": {
+        "hits": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "I 移动端筛选面板：子项未被面板裁切",
+      "ok": true,
+      "detail": {
+        "clipped": []
+      }
+    },
+    {
+      "name": "I 移动端筛选面板：方向 = bottom",
+      "ok": true,
+      "detail": {
+        "side": "bottom"
+      }
+    },
+    {
+      "name": "I：移动端「+」附件按钮存在",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "I 移动端「+」菜单：弹层已挂载",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "I 移动端「+」菜单：portal 到 body",
+      "ok": true,
+      "detail": {
+        "parent": "BODY"
+      }
+    },
+    {
+      "name": "I 移动端「+」菜单：position: fixed",
+      "ok": true,
+      "detail": {
+        "position": "fixed"
+      }
+    },
+    {
+      "name": "I 移动端「+」菜单：不在表格容器内（不被 overflow-hidden 裁剪）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "I 移动端「+」菜单：完整落在视口内",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "top": 396,
+          "left": 95,
+          "right": 271,
+          "bottom": 538,
+          "width": 176,
+          "height": 142
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        }
+      }
+    },
+    {
+      "name": "I 移动端「+」菜单：四角+中心命中自身（未被遮挡/裁切）",
+      "ok": true,
+      "detail": {
+        "hits": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "I 移动端「+」菜单：子项未被面板裁切",
+      "ok": true,
+      "detail": {
+        "clipped": []
+      }
+    },
+    {
+      "name": "I 移动端「+」菜单：方向 = top",
+      "ok": true,
+      "detail": {
+        "side": "top"
+      }
+    },
+    {
+      "name": "I：菜单 3 项完整落在面板内未被裁剪",
+      "ok": true,
+      "detail": {
+        "count": 3,
+        "allInside": true
+      }
+    },
+    {
+      "name": "I：Esc 关闭移动端「+」菜单",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "J：全程 0 页面错误 / 0 非 HMR console error",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "panels": {
+    "task1Row": {
+      "found": true,
+      "rect": {
+        "top": 142,
+        "left": 1175,
+        "right": 1399,
+        "bottom": 313,
+        "width": 224,
+        "height": 171
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "visible",
+      "maxHeight": "320px",
+      "side": "bottom",
+      "insideTable": false,
+      "tableRect": {
+        "top": 105,
+        "bottom": 176,
+        "left": 96,
+        "right": 1408,
+        "width": 1312,
+        "height": 71
+      },
+      "extendsBelowTable": true,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [],
+      "contentScrollable": false,
+      "activeElementIsTrigger": "配置表格字段"
+    },
+    "flip": {
+      "found": true,
+      "rect": {
+        "top": 8,
+        "left": 1175,
+        "right": 1399,
+        "bottom": 106,
+        "width": 224,
+        "height": 98
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 240
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "auto",
+      "maxHeight": "98px",
+      "side": "top",
+      "insideTable": false,
+      "tableRect": {
+        "top": 105,
+        "bottom": 176,
+        "left": 96,
+        "right": 1408,
+        "width": 1312,
+        "height": 71
+      },
+      "extendsBelowTable": false,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [
+        "显示日志列",
+        "上移日志",
+        "下移日志",
+        "显示更新时间列",
+        "上移更新时间",
+        "下移更新时间",
+        "恢复默认"
+      ],
+      "contentScrollable": true,
+      "activeElementIsTrigger": "配置表格字段"
+    },
+    "taskManyRows": {
+      "found": true,
+      "rect": {
+        "top": 142,
+        "left": 1175,
+        "right": 1399,
+        "bottom": 313,
+        "width": 224,
+        "height": 171
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "visible",
+      "maxHeight": "320px",
+      "side": "bottom",
+      "insideTable": false,
+      "tableRect": {
+        "top": 105,
+        "bottom": 930,
+        "left": 96,
+        "right": 1408,
+        "width": 1312,
+        "height": 825
+      },
+      "extendsBelowTable": false,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [],
+      "contentScrollable": false,
+      "activeElementIsTrigger": "配置表格字段"
+    },
+    "scrollFollow": {
+      "before": {
+        "triggerTop": 110,
+        "triggerBottom": 138,
+        "panelTop": 142,
+        "panelVisibility": "visible",
+        "panelInViewport": true
+      },
+      "mid": {
+        "triggerTop": 74,
+        "triggerBottom": 102,
+        "panelTop": 106,
+        "panelVisibility": "visible",
+        "panelInViewport": true
+      },
+      "far": {
+        "triggerTop": -107,
+        "triggerBottom": -79,
+        "panelTop": 8,
+        "panelVisibility": "hidden",
+        "panelInViewport": true
+      },
+      "back": {
+        "triggerTop": 110,
+        "triggerBottom": 138,
+        "panelTop": 142,
+        "panelVisibility": "visible",
+        "panelInViewport": true
+      }
+    },
+    "zeroRowTable": {
+      "rows": 1,
+      "tbodyText": "没有匹配的联系人",
+      "height": 99,
+      "count": "共 21 条"
+    },
+    "contact0Row": {
+      "found": true,
+      "rect": {
+        "top": 142,
+        "left": 1175,
+        "right": 1399,
+        "bottom": 353,
+        "width": 224,
+        "height": 211
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "visible",
+      "maxHeight": "320px",
+      "side": "bottom",
+      "insideTable": false,
+      "tableRect": {
+        "top": 105,
+        "bottom": 204,
+        "left": 96,
+        "right": 1408,
+        "width": 1312,
+        "height": 99
+      },
+      "extendsBelowTable": true,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [],
+      "contentScrollable": false,
+      "activeElementIsTrigger": "配置表格字段"
+    },
+    "listTools": {
+      "found": true,
+      "rect": {
+        "top": 88,
+        "left": 1022,
+        "right": 1310,
+        "bottom": 282,
+        "width": 288,
+        "height": 194
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "visible",
+      "maxHeight": "804px",
+      "side": "bottom",
+      "insideTable": false,
+      "tableRect": {
+        "top": 105,
+        "bottom": 930,
+        "left": 96,
+        "right": 1408,
+        "width": 1312,
+        "height": 825
+      },
+      "extendsBelowTable": false,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [],
+      "contentScrollable": false,
+      "activeElementIsTrigger": "筛选与排序"
+    },
+    "sortListbox": {
+      "found": true,
+      "rect": {
+        "top": 169,
+        "left": 1079,
+        "right": 1301,
+        "bottom": 275,
+        "width": 222,
+        "height": 106
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "visible",
+      "maxHeight": "240px",
+      "side": "bottom",
+      "insideTable": false,
+      "tableRect": {
+        "top": 105,
+        "bottom": 930,
+        "left": 96,
+        "right": 1408,
+        "width": 1312,
+        "height": 825
+      },
+      "extendsBelowTable": false,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [],
+      "contentScrollable": false,
+      "activeElementIsTrigger": "BUTTON"
+    },
+    "scope": {
+      "found": true,
+      "rect": {
+        "top": 263.5,
+        "left": 431,
+        "right": 639,
+        "bottom": 618.5,
+        "width": 208,
+        "height": 355
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "visible",
+      "maxHeight": "610.5px",
+      "side": "top",
+      "insideTable": false,
+      "tableRect": null,
+      "extendsBelowTable": false,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [],
+      "contentScrollable": false,
+      "activeElementIsTrigger": "选择输入作用的对象范围"
+    },
+    "mention": {
+      "found": true,
+      "rect": {
+        "top": 289.5,
+        "left": 416,
+        "right": 1088,
+        "bottom": 495.5,
+        "width": 672,
+        "height": 206
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "visible",
+      "maxHeight": "288px",
+      "side": "top",
+      "insideTable": false,
+      "tableRect": null,
+      "extendsBelowTable": false,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [],
+      "contentScrollable": false,
+      "activeElementIsTrigger": "TEXTAREA"
+    },
+    "legend": {
+      "found": true,
+      "rect": {
+        "top": 109,
+        "left": 249,
+        "right": 505,
+        "bottom": 175,
+        "width": 256,
+        "height": 66
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "visible",
+      "maxHeight": "320px",
+      "side": "bottom",
+      "insideTable": false,
+      "tableRect": null,
+      "extendsBelowTable": false,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [],
+      "contentScrollable": false,
+      "activeElementIsTrigger": "BODY"
+    },
+    "mobileTools": {
+      "found": true,
+      "rect": {
+        "top": 92,
+        "left": 36,
+        "right": 324,
+        "bottom": 362,
+        "width": 288,
+        "height": 270
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "visible",
+      "maxHeight": "744px",
+      "side": "bottom",
+      "insideTable": false,
+      "tableRect": null,
+      "extendsBelowTable": false,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [],
+      "contentScrollable": false,
+      "activeElementIsTrigger": "筛选与排序"
+    },
+    "mobileAdd": {
+      "found": true,
+      "rect": {
+        "top": 396,
+        "left": 95,
+        "right": 271,
+        "bottom": 538,
+        "width": 176,
+        "height": 142
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "inViewport": true,
+      "parentTag": "BODY",
+      "portalToBody": true,
+      "position": "fixed",
+      "visibility": "visible",
+      "overflowY": "visible",
+      "maxHeight": "530px",
+      "side": "top",
+      "insideTable": false,
+      "tableRect": null,
+      "extendsBelowTable": false,
+      "hitTestOk": true,
+      "hitTests": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "clippedChildren": [],
+      "contentScrollable": false,
+      "activeElementIsTrigger": "添加附件"
+    }
+  },
+  "screenshots": [
+    "docs/design/ui-r9-shots/task-column-config-1row-light.png",
+    "docs/design/ui-r9-shots/task-column-config-1row-dark.png",
+    "docs/design/ui-r9-shots/task-column-config-flip-light.png",
+    "docs/design/ui-r9-shots/task-column-config-many-light.png",
+    "docs/design/ui-r9-shots/contact-column-config-0row-light.png",
+    "docs/design/ui-r9-shots/task-filter-nested-light.png",
+    "docs/design/ui-r9-shots/calendar-legend-panel-light.png",
+    "docs/design/ui-r9-shots/mobile-390-composer-add-menu-light.png"
+  ],
+  "page_errors": [],
+  "failed": 0,
+  "passed": 115,
+  "finished_at": "2026-12-29T01:51:59.896Z"
+}
