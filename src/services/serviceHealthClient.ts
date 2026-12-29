@@ -34,6 +34,9 @@ export interface ExternalServiceResult {
   key_source: 'none' | 'server_env' | 'gemini_env' | 'loopback';
   probe: string;
   command?: string;
+  /** Semantic embedding role: active primary / query-time fallback. */
+  semantic_role?: 'active' | 'fallback';
+  min_similarity?: number;
   result: {
     status: ExternalServiceStatus;
     latency_ms: number | null;
@@ -45,11 +48,21 @@ export interface ExternalServiceResult {
   };
 }
 
+export interface ExternalServicesSemanticSummary {
+  choice: 'auto' | 'local' | 'siliconflow';
+  configured_choice: 'auto' | 'local' | 'siliconflow';
+  provider: { id: string; label: string; model: string; min_similarity: number } | null;
+  fallback: { id: string; label: string; model: string; min_similarity: number } | null;
+  chain: Array<{ id: string; label: string; model: string; min_similarity: number }>;
+}
+
 export interface ExternalServicesHealth {
   checked_at: string;
   duration_ms: number;
   timeout_ms: number;
   cached: boolean;
+  /** Which semantic embedding provider is active + the degradation chain. */
+  semantic?: ExternalServicesSemanticSummary;
   services: ExternalServiceResult[];
 }
 
@@ -140,6 +153,7 @@ export async function fetchServiceHealth(
     duration_ms: data.duration_ms ?? 0,
     timeout_ms: data.timeout_ms ?? 5000,
     cached: data.cached === true,
+    ...(data.semantic ? { semantic: data.semantic } : {}),
     services: data.services as ExternalServiceResult[],
   };
 }

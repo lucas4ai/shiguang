@@ -48,6 +48,16 @@ test('fetchServiceHealth builds refresh/only query params and normalises the pay
       duration_ms: 42,
       timeout_ms: 5000,
       cached: false,
+      semantic: {
+        choice: 'auto',
+        configured_choice: 'auto',
+        provider: { id: 'local', label: 'WeMM', model: 'wemm-embedding-omni-0.9b', min_similarity: 0.5 },
+        fallback: { id: 'siliconflow', label: 'SF', model: 'BAAI/bge-m3', min_similarity: 0.45 },
+        chain: [
+          { id: 'local', label: 'WeMM', model: 'wemm-embedding-omni-0.9b', min_similarity: 0.5 },
+          { id: 'siliconflow', label: 'SF', model: 'BAAI/bge-m3', min_similarity: 0.45 },
+        ],
+      },
       services: [row('siliconflow_ocr', 'ok')],
     });
   }) as typeof fetch;
@@ -56,6 +66,8 @@ test('fetchServiceHealth builds refresh/only query params and normalises the pay
   assert.equal(seen[0], '/api/ai/services/health?refresh=1&only=siliconflow_ocr');
   assert.equal(res.services[0]!.result.status, 'ok');
   assert.equal(res.timeout_ms, 5000);
+  assert.equal(res.semantic?.provider?.id, 'local');
+  assert.equal(res.semantic?.fallback?.id, 'siliconflow');
 
   await fetchServiceHealth({ fetchImpl });
   assert.equal(seen[1], '/api/ai/services/health');

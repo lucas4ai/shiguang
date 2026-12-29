@@ -18,7 +18,14 @@
  * page loads do not hammer external APIs; `refresh=1` forces a re-probe.
  */
 import fs from 'node:fs';
-import { readAIEngineConfig, isOpenAICompatibleConfigured, type AIEngineConfig } from './config';
+import {
+  readAIEngineConfig,
+  isOpenAICompatibleConfigured,
+  type AIEngineConfig,
+  type SemanticEmbeddingProviderChoice,
+  type SemanticEmbeddingProviderId,
+} from './config';
+import { resolveSemanticProviders } from './embedding-providers';
 import { isAllowedProxyUrl, isLocalEndpoint, normalizeBaseUrl, truncate } from './net';
 
 export type ExternalServiceKind =
@@ -60,6 +67,10 @@ export interface ExternalServiceDescriptor {
   candidate_index?: number;
   /** Local tool command string (kind: 'local'). */
   command?: string;
+  /** Semantic search embedding role for this provider (if it is one). */
+  semantic_role?: 'active' | 'fallback';
+  /** Calibrated cosine floor (semantic embedding providers only). */
+  min_similarity?: number;
 }
 
 export type ExternalServiceStatus = 'ok' | 'error' | 'unconfigured' | 'skipped';
@@ -84,6 +95,14 @@ export interface ExternalServicesHealth {
   duration_ms: number;
   timeout_ms: number;
   cached: boolean;
+  /** Which semantic embedding provider is active + the degradation chain. */
+  semantic: {
+    choice: SemanticEmbeddingProviderChoice;
+    configured_choice: SemanticEmbeddingProviderChoice;
+    provider: { id: SemanticEmbeddingProviderId; label: string; model: string; min_similarity: number } | null;
+    fallback: { id: SemanticEmbeddingProviderId; label: string; model: string; min_similarity: number } | null;
+    chain: Array<{ id: SemanticEmbeddingProviderId; label: string; model: string; min_similarity: number }>;
+  };
   services: ExternalServiceResult[];
 }
 
@@ -112,11 +131,18 @@ function envValue(name: string): string {
 
 /** Enumerates every external dependency from the live config. No secrets leak. */
 export function describeExternalServices(
-  config: AIEngineConfig = readAIEngineConfig()
+  config: AIEngineConfig = readAIEngineConfig(),
+  options: { semanticChoice?: SemanticEmbeddingProviderChoice | null } = {}
 ): ExternalServiceDescriptor[] {
   const list: ExternalServiceDescriptor[] = [];
   const sfKey = config.ocr.api_key;
   const googleKey = config.chat.gemini.api_key;
+  const resolvedSemantic = resolveSemanticProviders(config.semantic, options.semanticChoice);
+  const semanticRoleFor = (id: SemanticEmbeddingProviderId): 'active' | 'fallback' | undefined => {
+    if (resolvedSemantic.primary?.id === id) return 'active';
+    if (resolvedSemantic.fallback?.id === id) return 'fallback';
+    return undefined;
+  };
 
   // 1) SiliconFlow OCR (requirement 7)
   list.push({
@@ -135,19 +161,22 @@ export function describeExternalServices(
   });
 
   // 2) SiliconFlow semantic embedding (requirement 8) — shares the key above
+  const sfSemantic = config.semantic.siliconflow;
   list.push({
     id: 'siliconflow_embedding',
     name: 'SiliconFlow 语义向量',
-    purpose: '混合检索向量索引（bge-m3）',
+    purpose: '语义检索向量候选（bge-m3）',
     kind: 'embedding',
-    base_url: config.semantic.base_url,
-    model: config.semantic.model,
-    configured: config.semantic.enabled,
-    has_key: Boolean(sfKey),
-    key_masked: maskSecret(sfKey),
-    key_source: keySourceFor(Boolean(sfKey), config.semantic.base_url),
+    base_url: sfSemantic.base_url,
+    model: sfSemantic.model,
+    configured: sfSemantic.configured,
+    has_key: Boolean(sfSemantic.api_key),
+    key_masked: maskSecret(sfSemantic.api_key),
+    key_source: keySourceFor(Boolean(sfSemantic.api_key), sfSemantic.base_url),
     probe: 'models',
     secret_ref: 'siliconflow',
+    ...(semanticRoleFor('siliconflow') ? { semantic_role: semanticRoleFor('siliconflow') } : {}),
+    min_similarity: sfSemantic.min_similarity,
   });
 
   // 3) Chat default engine (AI_CHAT_*)
@@ -225,11 +254,12 @@ export function describeExternalServices(
     });
   }
 
-  // 7) Generic embedding engine (AI_EMBEDDING_*, used by /api/ai/embed)
+  // 7) Local existing embedding engine (AI_EMBEDDING_*) — also the preferred
+  //    semantic search embedding provider when configured.
   list.push({
     id: 'embedding_default',
-    name: 'Embedding 引擎（通用）',
-    purpose: '向量接口 /api/ai/embed（WeMM 默认）',
+    name: 'Embedding 引擎（本地 AI_EMBEDDING_*）',
+    purpose: '语义检索向量首选 / 向量接口 /api/ai/embed（WeMM）',
     kind: 'embedding',
     base_url: config.embedding.openai.base_url,
     model: config.embedding.openai.model,
@@ -243,6 +273,8 @@ export function describeExternalServices(
     key_source: keySourceFor(Boolean(config.embedding.openai.api_key), config.embedding.openai.base_url),
     probe: 'models',
     secret_ref: 'embedding',
+    ...(semanticRoleFor('local') ? { semantic_role: semanticRoleFor('local') } : {}),
+    min_similarity: config.semantic.local.min_similarity,
   });
 
   if (googleKey || config.embedding.provider === 'google') {
@@ -658,8 +690,11 @@ interface CacheEntry {
 
 let cache: CacheEntry | null = null;
 
-function fingerprintOf(config: AIEngineConfig): string {
-  const descriptors = describeExternalServices(config);
+function fingerprintOf(
+  config: AIEngineConfig,
+  semanticChoice?: SemanticEmbeddingProviderChoice | null
+): string {
+  const descriptors = describeExternalServices(config, { semanticChoice });
   return JSON.stringify(
     descriptors.map((d) => [
       d.id,
@@ -669,6 +704,7 @@ function fingerprintOf(config: AIEngineConfig): string {
       d.has_key,
       maskSecret(secretFor(d, config)),
       d.command ?? '',
+      d.semantic_role ?? '',
     ])
   );
 }
@@ -682,6 +718,8 @@ export interface HealthCheckOptions {
   timeoutMs?: number;
   /** Clock override (tests). */
   now?: number;
+  /** Runtime semantic provider override from repo meta (settings switch). */
+  semanticChoice?: SemanticEmbeddingProviderChoice | null;
 }
 
 /**
@@ -695,7 +733,7 @@ export async function runExternalServicesHealth(
   const timeoutMs =
     options.timeoutMs && options.timeoutMs > 0 ? options.timeoutMs : SERVICE_PROBE_TIMEOUT_MS;
   const now = options.now ?? Date.now();
-  const fingerprint = fingerprintOf(config);
+  const fingerprint = fingerprintOf(config, options.semanticChoice ?? null);
 
   if (
     !options.only &&
@@ -707,7 +745,35 @@ export async function runExternalServicesHealth(
     return { ...cache.payload, cached: true };
   }
 
-  const all = describeExternalServices(config);
+  const resolvedSemantic = resolveSemanticProviders(config.semantic, options.semanticChoice);
+  const semanticSummary: ExternalServicesHealth['semantic'] = {
+    choice: resolvedSemantic.choice,
+    configured_choice: resolvedSemantic.configured_choice,
+    provider: resolvedSemantic.primary
+      ? {
+          id: resolvedSemantic.primary.id,
+          label: resolvedSemantic.primary.label,
+          model: resolvedSemantic.primary.model,
+          min_similarity: resolvedSemantic.primary.min_similarity,
+        }
+      : null,
+    fallback: resolvedSemantic.fallback
+      ? {
+          id: resolvedSemantic.fallback.id,
+          label: resolvedSemantic.fallback.label,
+          model: resolvedSemantic.fallback.model,
+          min_similarity: resolvedSemantic.fallback.min_similarity,
+        }
+      : null,
+    chain: resolvedSemantic.chain.map((p) => ({
+      id: p.id,
+      label: p.label,
+      model: p.model,
+      min_similarity: p.min_similarity,
+    })),
+  };
+
+  const all = describeExternalServices(config, { semanticChoice: options.semanticChoice ?? null });
   const selected = options.only ? all.filter((d) => d.id === options.only) : all;
   if (options.only && selected.length === 0) {
     return {
@@ -715,6 +781,7 @@ export async function runExternalServicesHealth(
       duration_ms: 0,
       timeout_ms: timeoutMs,
       cached: false,
+      semantic: semanticSummary,
       services: [],
     };
   }
@@ -739,6 +806,7 @@ export async function runExternalServicesHealth(
     duration_ms: Date.now() - started,
     timeout_ms: timeoutMs,
     cached: false,
+    semantic: semanticSummary,
     services,
   };
 

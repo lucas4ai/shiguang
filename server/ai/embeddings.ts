@@ -1,14 +1,18 @@
 /**
- * SiliconFlow embedding client for semantic (hybrid) search (requirement 8).
+ * OpenAI-compatible embedding client shared by both semantic search providers
+ * (requirement 8 follow-up):
+ * - `local` — the deployment's existing `AI_EMBEDDING_*` service (WeMM), and
+ * - `siliconflow` — SiliconFlow `BAAI/bge-m3`.
  *
- * OpenAI-compatible `POST {base_url}/embeddings` with `{ model, input: string[] }`
- * and `Authorization: Bearer <SILICONFLOW_API_KEY>`. Verified live against
- * `BAAI/bge-m3` on 2026-12-29 (1024-dim vectors, ~0.2s per small batch).
+ * Wire format: `POST {base_url}/embeddings` with `{ model, input: string[] }`
+ * (+ optional dimension field) and `Authorization: Bearer <key>`. Verified live
+ * against both endpoints on 2026-12-29 (both 1024-dim).
  *
- * Never throws: callers get `{ ok: true, vectors }` or a typed failure with an
- * actionable hint, so semantic recall can degrade to lexical without crashing.
+ * Never throws: callers get `{ ok: true, vectors, provider, model, dimension }`
+ * or a typed failure with an actionable hint, so semantic recall can degrade to
+ * the next provider / lexical search without crashing.
  */
-import type { SemanticSearchConfig } from './config';
+import type { SemanticProviderConfig } from './config';
 import { truncate } from './net';
 
 export type EmbeddingFailureReason =
@@ -23,6 +27,8 @@ export type EmbeddingFailureReason =
 export interface EmbeddingSuccess {
   ok: true;
   vectors: number[][];
+  /** Provider id that produced the vectors (`local` | `siliconflow`). */
+  provider: string;
   model: string;
   dimension: number;
   latency_ms: number;
@@ -52,16 +58,22 @@ function chunk<T>(items: T[], size: number): T[][] {
   return batches;
 }
 
-export async function embedWithSemanticEngine(
-  config: SemanticSearchConfig,
+function credentialHint(config: SemanticProviderConfig): string {
+  return config.id === 'local'
+    ? '核对服务端 AI_EMBEDDING_BASE_URL / AI_EMBEDDING_API_KEY / AI_EMBEDDING_MODEL（本地既有 embedding 服务）。'
+    : '核对服务端 SILICONFLOW_API_KEY / SILICONFLOW_EMBEDDING_MODEL（默认 BAAI/bge-m3）。';
+}
+
+export async function embedWithProviderConfig(
+  config: SemanticProviderConfig,
   texts: string[],
   options: { timeoutMs?: number } = {}
 ): Promise<EmbeddingOutcome> {
-  if (!config.enabled || !config.base_url || !config.model) {
+  if (!config.configured || !config.base_url || !config.model) {
     return failure(
       'not_configured',
-      '语义向量引擎尚未配置：需要服务端设置 SILICONFLOW_API_KEY。',
-      '在服务端本地环境文件（.env）填写 SILICONFLOW_API_KEY 后重启服务。'
+      `语义向量引擎「${config.label}」尚未配置。`,
+      credentialHint(config)
     );
   }
   const inputs = texts.map((text) => (text ?? '').trim()).filter(Boolean);
@@ -76,14 +88,16 @@ export async function embedWithSemanticEngine(
 
   for (const batch of chunk(inputs, config.batch_size)) {
     const body: Record<string, unknown> = { model: config.model, input: batch };
-    if (config.dimension > 0) body.dimensions = config.dimension;
+    if (config.dimension > 0 && config.dimension_param !== 'off') {
+      body[config.dimension_param] = config.dimension;
+    }
 
     let upstream: Response;
     try {
       upstream = await fetch(`${config.base_url}/embeddings`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${config.api_key}`,
+          ...(config.api_key ? { Authorization: `Bearer ${config.api_key}` } : {}),
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(body),
@@ -97,13 +111,13 @@ export async function embedWithSemanticEngine(
       return timedOut
         ? failure(
             'upstream_timeout',
-            `向量服务超时（${timeoutMs}ms）。`,
-            '稍后重试；语义召回本次自动退回关键词检索。'
+            `向量服务「${config.label}」超时（${timeoutMs}ms）。`,
+            '稍后重试；语义召回本次自动退回下一个 provider / 关键词检索。'
           )
         : failure(
             'network_error',
-            `无法连接向量服务：${truncate(raw, 200)}`,
-            '检查服务器到 api.siliconflow.cn 的网络后重试。'
+            `无法连接向量服务「${config.label}」：${truncate(raw, 200)}`,
+            '检查服务器到该端点的网络 / 隧道状态后重试。'
           );
     }
 
@@ -111,30 +125,26 @@ export async function embedWithSemanticEngine(
       const rawBody = await upstream.text().catch(() => '');
       const snippet = truncate(rawBody, 320);
       if (upstream.status === 401 || upstream.status === 403) {
-        return failure(
-          'auth_failed',
-          '向量服务密钥无效或无权限。',
-          '核对服务端 SILICONFLOW_API_KEY 后重启服务。'
-        );
+        return failure('auth_failed', `向量服务「${config.label}」密钥无效或无权限。`, credentialHint(config));
       }
       if (upstream.status === 429) {
         return failure(
           'quota_exceeded',
-          '向量服务限流或额度不足。',
-          '稍后重试；或在 SiliconFlow 控制台检查额度。'
+          `向量服务「${config.label}」限流或额度不足。`,
+          '稍后重试；或检查该服务的额度 / 免费配额。'
         );
       }
       if (/model.*(not\s*found|not\s*exist|invalid|unavailable)|model_not_found/i.test(rawBody)) {
         return failure(
           'model_unavailable',
           `向量模型不可用：${snippet || config.model}`,
-          '核对 SILICONFLOW_EMBEDDING_MODEL（默认 BAAI/bge-m3）是否在 SiliconFlow 模型列表中。'
+          credentialHint(config)
         );
       }
       return failure(
         'upstream_error',
-        `向量服务返回 HTTP ${upstream.status}${snippet ? `：${snippet}` : ''}`,
-        '稍后重试；本次语义召回已自动退回关键词检索。'
+        `向量服务「${config.label}」返回 HTTP ${upstream.status}${snippet ? `：${snippet}` : ''}`,
+        '稍后重试；本次语义召回已自动退回下一个 provider / 关键词检索。'
       );
     }
 
@@ -156,7 +166,9 @@ export async function embedWithSemanticEngine(
         return failure(
           'upstream_error',
           `向量维度不符：期望 ${config.dimension}，实际 ${row.embedding.length}。`,
-          '修正 AI_SEMANTIC_DIMENSION（bge-m3 为 1024）或设为 0 自动接受。'
+          config.id === 'local'
+            ? '修正 AI_EMBEDDING_DIMENSION（WeMM 为 1024）或设为 0 自动接受。'
+            : '修正 AI_SEMANTIC_DIMENSION（bge-m3 为 1024）或设为 0 自动接受。'
         );
       }
       vectors.push(row.embedding);
@@ -166,6 +178,7 @@ export async function embedWithSemanticEngine(
   return {
     ok: true,
     vectors,
+    provider: config.id,
     model,
     dimension: vectors[0]?.length ?? 0,
     latency_ms: Date.now() - started,

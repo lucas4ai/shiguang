@@ -165,3 +165,59 @@
 
 - `BAAI/bge-m3`：`POST https://api.siliconflow.cn/v1/embeddings` `{ model, input: string[] }` → 200，1024 维，两段中文 ~0.23s。
 - 真实混合检索：`server.ts` 数据目录注入三条中文笔记后自动回填向量（3/3），查询「出差报销怎么处理」命中语义相关文档并标 `match_source`/`semantic_similarity`；停止上游（改错 key）时返回 `degraded: true` + 关键词结果。
+
+## 7. 语义检索 provider 可切换（2026-12-29 追补，owner 反馈）
+
+### 7.1 结论
+
+Owner 要求「检索不要绑定 bge-m3，要能直接用已有的 embedding 服务（`AI_EMBEDDING_*`，WeMM / 微信侧）」。
+已把语义索引的向量化层抽成 **EmbeddingProvider 适配层**（`server/ai/embedding-providers.ts`）：
+
+| provider | 适配器 | 配置来源 | 默认模型 | 维度 |
+| --- | --- | --- | --- | --- |
+| `local` | `embedWithProviderConfig`（OpenAI 兼容 `/embeddings`） | 复用既有 `AI_EMBEDDING_BASE_URL / API_KEY / MODEL / DIMENSION / DIMENSION_PARAM / TIMEOUT_MS` | `wemm-embedding-omni-0.9b` | 1024 |
+| `siliconflow` | 同上 | `SILICONFLOW_BASE_URL` + `SILICONFLOW_API_KEY` + `SILICONFLOW_EMBEDDING_MODEL` | `BAAI/bge-m3` | 1024 |
+
+- 选择项 `AI_SEMANTIC_EMBEDDING_PROVIDER=auto|local|siliconflow`（默认 `auto`）。
+  `auto` = **已配置的 local 优先，未配置再退 SiliconFlow**；`local` / `siliconflow` 把指定方放第一位。
+  设置页可运行时切换（`POST /api/ai/semantic/provider`，写入 repo meta `semantic_provider_v1`，优先于 env）。
+- **降级链**：主 provider 失败（或该向量空间还没有向量）→ 另一个已配置 provider → 关键词
+  （全部失败时 `degraded: true` + `semantic.status: "unavailable"`；`fallback_used: true` 标明用了回退空间）。
+  索引侧（flush）同样按链顺序尝试：主 provider 不可用时该批文档写入回退空间，查询时回退 provider 可用。
+- **维度通用 + 空间隔离**：`ObjectEmbedding` 增 `provider` 元数据（已有 `model` / `dimension` / `content_hash`）。
+  存储/余弦完全按实际向量长度通用处理；查询向量只与该 provider + model + 同维度的行排序，
+  **不同 provider/model 的向量绝不混用比较**（`rowMatchesProvider`）。
+- **切换即失效并重建**：provider/model 变更（env 改动或 UI 切换）后，旧空间的行不再匹配主空间
+  → `syncProviderChoice` / `backfill(false)` 自动把全部对象排队重嵌入（`content_hash` 不变也重嵌入，
+  因为空间变了）；也可手动 `POST /api/ai/semantic/reindex`。`content_hash` 只在同一空间内用于跳过未变文档。
+- **健康检查纳入生效 provider**：`GET /api/ai/services/health` 增 `semantic { choice, provider, fallback, chain }`，
+  逐项 `semantic_role: "active" | "fallback"` + `min_similarity`；`embedding_default`（本地 `AI_EMBEDDING_*`）
+  与 `siliconflow_embedding` 都走 `GET {base}/models` 探测（模型名比对），`local` 端点不可达时给出
+  「隧道 / 本机服务」提示。
+
+### 7.2 阈值按各自分布校准（2026-12-29 实测，本地既有 `AI_EMBEDDING_*` + SiliconFlow bge-m3）
+
+语料：6 条中文笔记（差旅报销 / 周末徒步 / 季度复盘 / 咖啡消费 / 租房合同 / 周会纪要），
+8 条查询（7 条有预期目标 + 1 条无关「今天天气怎么样」），`buildEmbeddingText` 同一文本，纯 cosine：
+
+| 指标 | local · WeMM `wemm-embedding-omni-0.9b` (1024d) | siliconflow · `BAAI/bge-m3` (1024d) |
+| --- | --- | --- |
+| 相关命中分数（min–max） | 0.423 – 0.673 | 0.479 – 0.734 |
+| 噪声分数（max / p90） | 0.545 / 0.470 | 0.527 / 0.456 |
+| Top-1 命中（7 条有目标查询） | 6/7（「工作总结怎么写」把报销置顶 0.454 > 目标 0.423） | 7/7 |
+| 无关查询（今天天气怎么样）最高分 | 0.545（徒步笔记） | 0.527（徒步笔记） |
+| 校准阈值 `*_MIN_SIMILARITY` | **0.50**（保留 6/7 相关命中；噪声 0.545 仍会透出 1 条） | **0.45**（保留 7/7 相关命中；噪声 p90 0.456 之上只透出极少数） |
+
+- 结论：WeMM 分数分布更「压缩」（噪声地板更高、相关上限更低），**不能与 bge-m3 共用一套阈值**；
+  故默认阈值按 provider 分开：`AI_SEMANTIC_LOCAL_MIN_SIMILARITY=0.50`、`AI_SEMANTIC_SILICONFLOW_MIN_SIMILARITY=0.45`
+  （`AI_SEMANTIC_MIN_SIMILARITY` 仍可作全局覆盖）。两者均为 1024 维但不可互比（不同向量空间）。
+- 效果对比：bge-m3 中文召回更稳（7/7 且相关分更高）；WeMM 可用且本地链路更快（实测 331ms vs 231ms 单批），
+  适合作为 `auto` 首选，bge-m3 作为回退。
+- 既有 `AI_EMBEDDING_*` 实测可用性：`GET {base}/models` 200（`wemm-embedding-omni-0.9b`），
+  `POST {base}/embeddings` `{ model, input: string[], dimension: 1024 }` 200 / 1024 维 / ~330ms。
+
+### 7.3 测试与实现位置
+
+- `server/ai/embedding-providers.ts`（provider 抽象 / 链解析 / `rowMatchesProvider`）、`server/ai/embeddings.ts`（通用 `/embeddings` 客户端）、`server/ai/config.ts`（`SemanticProviderConfig` × 2 + `provider` 选择 + 各自阈值）、`server/ai/semantic-index.ts`（空间隔离 / 切换失效 / 链式降级 / meta override）、`server/ai/services.ts`（生效 provider + role + `semantic` 摘要）、`server/ai/app.ts`（`POST /api/ai/semantic/provider` + health 读取 override）。
+- 客户端：`src/services/hybridSearch.ts`（status 扩展 + `setSemanticProvider`）、`src/features/settings/SemanticIndexPanel.tsx`（生效 provider / 模型 / 维度 / 阈值 / 覆盖率 / 降级链 + provider 选择与「应用并重建」提示）、`src/features/settings/ExternalServicesPanel.tsx`（语义生效 provider 行 + 行内 role/阈值）。
+- 测试：`server/ai/semantic-search.test.ts`（siliconflow / auto-local 2 维 vs 3 维通用存储、切换 provider 失效重建、跨空间不混用、local→siliconflow→keyword 降级链、disabled/empty_index）、`server/ai/services.test.ts`（枚举 + semantic_role + override 使缓存失效）、`src/services/hybridSearch.test.ts`、`src/services/serviceHealthClient.test.ts`。

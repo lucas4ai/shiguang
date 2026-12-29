@@ -104,6 +104,13 @@ const ENV_KEYS = [
   'GEMINI_API_KEY',
   'AI_GEMINI_API_KEY',
   'GOOGLE_API_KEY',
+  'AI_SEMANTIC_EMBEDDING_PROVIDER',
+  'AI_SEMANTIC_MIN_SIMILARITY',
+  'AI_SEMANTIC_LOCAL_MIN_SIMILARITY',
+  'AI_SEMANTIC_SILICONFLOW_MIN_SIMILARITY',
+  'AI_SEMANTIC_TIMEOUT_MS',
+  'AI_SEMANTIC_TOP_K',
+  'AI_SEMANTIC_DIMENSION',
   'SHIGUANG_BLOB_STORE',
   'SHIGUANG_S3_ENDPOINT',
   'SHIGUANG_S3_BUCKET',
@@ -203,6 +210,13 @@ test('describeExternalServices enumerates every configured dependency and never 
     const semantic = descriptors.find((d) => d.id === 'siliconflow_embedding')!;
     assert.equal(semantic.model, 'BAAI/bge-m3');
     assert.equal(semantic.key_masked, 'pk-••••9876');
+    // default provider auto → local AI_EMBEDDING_* (configured: localhost:7860) is
+    // active, SiliconFlow is the query-time fallback.
+    assert.equal(semantic.semantic_role, 'fallback');
+    assert.equal(semantic.min_similarity, 0.45);
+    const localEmbedding = descriptors.find((d) => d.id === 'embedding_default')!;
+    assert.equal(localEmbedding.semantic_role, 'active');
+    assert.equal(localEmbedding.min_similarity, 0.5);
 
     const s3 = descriptors.find((d) => d.id === 'blob_s3')!;
     assert.equal(s3.configured, true);
@@ -220,6 +234,11 @@ test('describeExternalServices enumerates every configured dependency and never 
     assert.ok(bareIds.includes('siliconflow_embedding'));
     assert.equal(bare.find((d) => d.id === 'siliconflow_ocr')!.configured, false);
     assert.equal(bare.find((d) => d.id === 'siliconflow_ocr')!.key_masked, '');
+    // Bare env: only the default loopback local embedding survives → active;
+    // SiliconFlow is unconfigured so it is not part of the chain.
+    assert.equal(bare.find((d) => d.id === 'embedding_default')!.semantic_role, 'active');
+    assert.equal(bare.find((d) => d.id === 'siliconflow_embedding')!.semantic_role, undefined);
+    assert.equal(bare.find((d) => d.id === 'siliconflow_embedding')!.configured, false);
   } finally {
     restoreEnv(snapshot);
   }
@@ -274,6 +293,50 @@ test('health check probes each service against a models list and reports latency
       assert.equal(serialized.includes('sk-test-chat-key-8765'), false);
       assert.equal(byId.get('siliconflow_ocr')!.key_masked, 'pk-••••4321');
       assert.ok(vendor.hits >= 5);
+
+      // Health output declares the active semantic provider + degradation chain.
+      assert.equal(health.semantic.choice, 'auto');
+      assert.equal(health.semantic.provider?.id, 'local');
+      assert.equal(health.semantic.provider?.model, 'wemm-test');
+      assert.equal(health.semantic.provider?.min_similarity, 0.5);
+      assert.equal(health.semantic.fallback?.id, 'siliconflow');
+      assert.equal(health.semantic.fallback?.min_similarity, 0.45);
+      assert.deepEqual(health.semantic.chain.map((p) => p.id), ['local', 'siliconflow']);
+      assert.equal(byId.get('embedding_default')!.semantic_role, 'active');
+      assert.equal(byId.get('siliconflow_embedding')!.semantic_role, 'fallback');
+    }
+  );
+});
+
+test('health check honours a runtime semantic provider override and invalidates its cache', async () => {
+  await withFakeVendorEnv(
+    ['PaddlePaddle/PaddleOCR-VL-1.5', 'BAAI/bge-m3', 'glm-test', 'wemm-test', 'asr-test'],
+    async (vendor) => {
+      const first = await runExternalServicesHealth({ refresh: true, timeoutMs: 2000 });
+      assert.equal(first.semantic.provider?.id, 'local');
+      const hitsAfterFirst = vendor.hits;
+
+      // Cached without override → still the env default chain.
+      const cached = await runExternalServicesHealth({ timeoutMs: 2000 });
+      assert.equal(cached.cached, true);
+      assert.equal(vendor.hits, hitsAfterFirst);
+
+      // Runtime override (repo meta from the settings switch) changes the active
+      // provider + row roles and forces a fresh probe.
+      const overridden = await runExternalServicesHealth({
+        refresh: false,
+        semanticChoice: 'siliconflow',
+        timeoutMs: 2000,
+      });
+      assert.equal(overridden.cached, false);
+      assert.equal(overridden.semantic.choice, 'siliconflow');
+      assert.equal(overridden.semantic.provider?.id, 'siliconflow');
+      assert.equal(overridden.semantic.fallback?.id, 'local');
+      assert.deepEqual(overridden.semantic.chain.map((p) => p.id), ['siliconflow', 'local']);
+      const byId = new Map(overridden.services.map((s) => [s.id, s]));
+      assert.equal(byId.get('siliconflow_embedding')!.semantic_role, 'active');
+      assert.equal(byId.get('embedding_default')!.semantic_role, 'fallback');
+      assert.ok(vendor.hits > hitsAfterFirst, 'override triggers a fresh probe');
     }
   );
 });

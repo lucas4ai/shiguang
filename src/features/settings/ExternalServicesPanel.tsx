@@ -53,11 +53,24 @@ function statusTone(row: ExternalServiceResult): string {
 }
 
 function configLabel(row: ExternalServiceResult): string {
-  if (!row.configured) return '未配置';
-  if (row.has_key && row.key_masked) return `已配置 · 密钥 ${row.key_masked}`;
-  if (row.key_source === 'loopback') return '已配置 · 本机免密钥';
-  if (row.kind === 'local') return '已配置';
-  return '已配置';
+  const base = (() => {
+    if (!row.configured) return '未配置';
+    if (row.has_key && row.key_masked) return `已配置 · 密钥 ${row.key_masked}`;
+    if (row.key_source === 'loopback') return '已配置 · 本机免密钥';
+    if (row.kind === 'local') return '已配置';
+    return '已配置';
+  })();
+  const role =
+    row.semantic_role === 'active'
+      ? ' · 语义检索生效中'
+      : row.semantic_role === 'fallback'
+        ? ' · 语义检索回退候选'
+        : '';
+  const threshold =
+    row.semantic_role && typeof row.min_similarity === 'number'
+      ? ` · 阈值 ${row.min_similarity.toFixed(2)}`
+      : '';
+  return `${base}${role}${threshold}`;
 }
 
 export function ExternalServicesPanel() {
@@ -146,6 +159,16 @@ export function ExternalServicesPanel() {
             从服务端配置自动枚举全部外部依赖，逐项发轻量请求（模型列表 / 可达性，单项 5s 超时）。
             密钥只显示掩码；检测结果缓存 10 分钟，刷新页面不会重复打外部 API。
           </p>
+          {health?.semantic && (
+            <p className="text-meta text-ink-muted leading-relaxed" data-services-semantic-active>
+              语义检索当前生效：
+              {health.semantic.provider
+                ? `${health.semantic.provider.label}（${health.semantic.provider.id} · ${health.semantic.provider.model}）`
+                : '未配置'}
+              {' · '}降级链{' '}
+              {[...health.semantic.chain.map((p) => `${p.id}`), '关键词'].join(' → ')}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-3">
           {health && (

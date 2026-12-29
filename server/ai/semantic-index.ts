@@ -1,22 +1,30 @@
 /**
- * Semantic (hybrid) search index + service (owner requirement 8).
+ * Semantic (hybrid) search index + service (owner requirement 8 + follow-up).
  *
- * Storage: reuses the existing `embeddings` collection of the server repo
- * (`SHIGUANG_DATA_DIR/embeddings.json`), i.e. one `ObjectEmbedding` row per
- * object with the content hash it was built from. No vector DB: brute-force
- * cosine in JS is single-digit milliseconds for a few thousand 1024-dim rows
- * (scale ceiling documented in docs/adr/003-retrieval.md §6).
+ * Provider-switchable embedding layer:
+ * - `local` — the existing `AI_EMBEDDING_*` service (WeMM, preferred when configured);
+ * - `siliconflow` — SiliconFlow `BAAI/bge-m3`.
+ * `AI_SEMANTIC_EMBEDDING_PROVIDER=auto|local|siliconflow` (or a runtime override
+ * stored in repo meta `semantic_provider_v1` from the settings UI) chooses the
+ * primary; the other configured provider stays as the query-time fallback, so
+ * the degradation chain is `local 失败 → siliconflow → 关键词`.
  *
- * Index lifecycle:
+ * Storage: the existing `embeddings` collection of the server repo
+ * (`SHIGUANG_DATA_DIR/embeddings.json`), one row per object carrying
+ * `provider` + `model` + `dimension` + `content_hash`. Vectors are NEVER
+ * compared across spaces: a query vector is only ranked against rows produced
+ * by the same provider + model (+ matching dimension). Switching provider or
+ * model invalidates stale rows automatically (they no longer match the primary
+ * space → re-queued and re-embedded; manual rebuild via the reindex endpoint).
+ *
+ * Lifecycle:
  * - incremental: `ServerRepository` notifies `notify()` after every search-doc
  *   write (create / edit) and removal (soft delete / purge / hard delete);
  * - backfill / rebuild: `backfill()` scans active objects and queues every
- *   missing or stale vector; runs at boot (`attachSemanticIndex`) and on the
- *   manual reindex endpoint;
- * - degradation: any embedding failure returns lexical results + a typed
- *   `semantic.status = 'unavailable'` reason so SearchView can show a hint;
- *   the failure is remembered with a cooldown so a dead endpoint is not
- *   hammered on every keystroke.
+ *   missing / stale vector; runs at boot and on provider change / manual reindex;
+ * - degradation: any embedding failure returns lexical results (or the next
+ *   provider's space if it has vectors) + `semantic.status = 'unavailable'`;
+ *   failures cool down 30s so a dead endpoint is not hammered per keystroke.
  */
 import crypto from 'crypto';
 import {
@@ -29,8 +37,21 @@ import {
   type SearchResult,
   type ShiguangObject,
 } from '../../packages/core/src/index';
-import { readAIEngineConfig, type SemanticSearchConfig } from './config';
-import { embedWithSemanticEngine } from './embeddings';
+import {
+  readAIEngineConfig,
+  type SemanticEmbeddingProviderChoice,
+  type SemanticEmbeddingProviderId,
+} from './config';
+import {
+  normalizeSemanticProviderChoice,
+  resolveSemanticProviders,
+  rowMatchesProvider,
+  type ResolvedSemanticProviders,
+  type SemanticEmbeddingProvider,
+} from './embedding-providers';
+
+/** Repo meta key holding the runtime provider choice from the settings UI. */
+export const SEMANTIC_PROVIDER_META_KEY = 'semantic_provider_v1';
 
 /** Minimal repository surface the semantic index needs (ServerRepository). */
 export interface SemanticRepo {
@@ -45,6 +66,8 @@ export interface SemanticRepo {
   getEmbedding(objectId: string): Promise<ObjectEmbedding | null>;
   putEmbedding(record: ObjectEmbedding): Promise<void>;
   deleteEmbedding(objectId: string): Promise<void>;
+  getMeta?<T>(key: string): Promise<T | null>;
+  setMeta?<T>(key: string, value: T): Promise<void>;
   setSearchDocListener?(
     listener: (event: { object_id: string; removed: boolean; reset?: boolean }) => void
   ): void;
@@ -54,8 +77,15 @@ export type SemanticStatusKind = 'ok' | 'skipped' | 'disabled' | 'unavailable' |
 
 export interface SemanticSearchMeta {
   status: SemanticStatusKind;
+  /** Provider that produced the query vector for this search. */
+  provider?: SemanticEmbeddingProviderId;
+  label?: string;
   model?: string;
-  /** Vectors scanned for this query. */
+  /** Cosine floor applied for that provider. */
+  min_similarity?: number;
+  /** True when the primary provider failed and a fallback space answered. */
+  fallback_used?: boolean;
+  /** Vectors scanned for this query (in the answering provider's space). */
   indexed?: number;
   /** Semantic hits that entered the fused ranking. */
   candidates?: number;
@@ -73,12 +103,34 @@ export interface HybridSearchResponse {
   semantic: SemanticSearchMeta;
 }
 
+export interface SemanticProviderStatus {
+  id: SemanticEmbeddingProviderId;
+  label: string;
+  model: string;
+  base_url: string;
+  dimension: number;
+  min_similarity: number;
+  configured: boolean;
+  /** Vectors currently indexed in this provider's space. */
+  indexed: number;
+}
+
 export interface SemanticIndexStatus {
   enabled: boolean;
+  /** Choice that currently drives ordering (meta override wins over env). */
+  choice: SemanticEmbeddingProviderChoice;
+  configured_choice: SemanticEmbeddingProviderChoice;
+  override: SemanticEmbeddingProviderChoice | null;
+  /** Active primary provider (null when none configured). */
+  provider: SemanticProviderStatus | null;
+  fallback: SemanticProviderStatus | null;
+  chain: SemanticProviderStatus[];
+  /** Flat primary fields kept for older consumers. */
   model: string;
   base_url: string;
   dimension: number;
   total_active: number;
+  /** Vectors indexed in the active primary provider's space. */
   indexed: number;
   pending: number;
   running: boolean;
@@ -106,6 +158,7 @@ export class SemanticSearchService {
   private lastError: string | null = null;
   private lastIndexedAt: string | null = null;
   private attached = false;
+  private lastSpaceKey: string | null = null;
   private readonly queryCache = new Map<string, number[]>();
 
   constructor(private readonly repo: SemanticRepo) {}
@@ -152,13 +205,46 @@ export class SemanticSearchService {
     this.timer.unref?.();
   }
 
+  private async readOverride(): Promise<SemanticEmbeddingProviderChoice | null> {
+    if (!this.repo.getMeta) return null;
+    try {
+      const raw = await this.repo.getMeta<string>(SEMANTIC_PROVIDER_META_KEY);
+      return normalizeSemanticProviderChoice(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  private async resolve(): Promise<ResolvedSemanticProviders> {
+    return resolveSemanticProviders(readAIEngineConfig().semantic, await this.readOverride());
+  }
+
   /**
-   * Scans active objects and queues every missing / stale embedding. Returns
-   * how many object ids were queued.
+   * Detects a provider/model switch (env change or UI override): drops cached
+   * query vectors and queues every stale row for re-embedding under the new
+   * primary space — old vectors are invalidated instead of being mixed.
+   */
+  private syncProviderChoice(resolved: ResolvedSemanticProviders): void {
+    const key = resolved.primary ? resolved.primary.space : 'none';
+    const changed = this.lastSpaceKey !== null && this.lastSpaceKey !== key;
+    this.lastSpaceKey = key;
+    if (!changed) return;
+    this.queryCache.clear();
+    this.cooldownUntil = 0;
+    this.lastError = null;
+    void this.backfill(false).catch(() => undefined);
+  }
+
+  /**
+   * Scans active objects and queues every missing / stale embedding (missing,
+   * different provider/model/dimension than the primary, or changed content).
+   * Returns how many object ids were queued.
    */
   async backfill(force: boolean): Promise<number> {
-    const config = readAIEngineConfig().semantic;
-    if (!config.enabled) return 0;
+    const resolved = await this.resolve();
+    if (!resolved.primary) return 0;
+    this.syncProviderChoice(resolved);
+    const primary = resolved.primary;
     const [objects, embeddings] = await Promise.all([
       this.repo.listObjects(),
       this.repo.listEmbeddings(),
@@ -177,15 +263,14 @@ export class SemanticSearchService {
       if (!vectorSearchAllowed(obj.privacy)) continue;
       const doc = await this.repo.getDoc(obj.object_id);
       if (!doc) continue;
-      const text = buildEmbeddingText(doc, config.max_chars);
+      const text = buildEmbeddingText(doc, readAIEngineConfig().semantic.max_chars);
       if (!text) continue;
       const stored = byId.get(obj.object_id);
       if (
         !force &&
         stored &&
-        stored.content_hash === sha256Hex(text) &&
-        stored.model === config.model &&
-        (config.dimension === 0 || stored.dimension === config.dimension)
+        rowMatchesProvider(stored, primary) &&
+        stored.content_hash === sha256Hex(text)
       ) {
         continue;
       }
@@ -199,13 +284,16 @@ export class SemanticSearchService {
   private async flush(): Promise<void> {
     if (this.running) return;
     const config = readAIEngineConfig().semantic;
-    if (!config.enabled) {
+    const resolved = await this.resolve();
+    if (!config.enabled || !resolved.primary) {
       this.pending.clear();
       this.pendingRemovals.clear();
       return;
     }
+    this.syncProviderChoice(resolved);
     if (Date.now() < this.cooldownUntil) return;
 
+    const primary = resolved.primary;
     this.running = true;
     try {
       // 1) Clean up vectors of removed / purged objects.
@@ -235,9 +323,8 @@ export class SemanticSearchService {
         const stored = await this.repo.getEmbedding(objectId);
         if (
           stored &&
-          stored.content_hash === hash &&
-          stored.model === config.model &&
-          (config.dimension === 0 || stored.dimension === config.dimension)
+          rowMatchesProvider(stored, primary) &&
+          stored.content_hash === hash
         ) {
           this.pending.delete(objectId);
           continue;
@@ -247,12 +334,21 @@ export class SemanticSearchService {
 
       if (need.length === 0) return;
 
-      const outcome = await embedWithSemanticEngine(
-        config,
-        need.map((item) => item.text || ' ')
-      );
-      if (!outcome.ok) {
-        this.lastError = outcome.message;
+      // 2) Embed with the chain in order (primary → fallback). Rows record the
+      //    provider/model that actually produced them, so query ranking only
+      //    ever compares vectors from the same space.
+      let used: { provider: SemanticEmbeddingProvider; vectors: number[][]; model: string } | null = null;
+      let lastFailure: { message: string } | null = null;
+      for (const provider of resolved.chain) {
+        const outcome = await provider.embed(need.map((item) => item.text || ' '));
+        if (outcome.ok) {
+          used = { provider, vectors: outcome.vectors, model: outcome.model };
+          break;
+        }
+        lastFailure = { message: outcome.message };
+      }
+      if (!used) {
+        this.lastError = lastFailure?.message ?? '语义向量服务不可用';
         this.cooldownUntil = Date.now() + FAILURE_COOLDOWN_MS;
         // Keep ids pending: the next notify / manual reindex retries them.
         return;
@@ -261,12 +357,13 @@ export class SemanticSearchService {
       const nowIso = new Date().toISOString();
       for (let i = 0; i < need.length; i += 1) {
         const item = need[i]!;
-        const vector = outcome.vectors[i];
+        const vector = used.vectors[i];
         if (!Array.isArray(vector) || vector.length === 0) continue;
         await this.repo.putEmbedding({
           object_id: item.object_id,
           vector,
-          model: outcome.model,
+          provider: used.provider.id,
+          model: used.model,
           dimension: vector.length,
           updated_at: nowIso,
           content_hash: item.hash,
@@ -284,45 +381,89 @@ export class SemanticSearchService {
     }
   }
 
-  /** Manually (re)builds the semantic index; returns how many docs were queued. */
+  /** Manually (re)builds the semantic index under the active provider. */
   async reindex(force = true): Promise<number> {
     this.cooldownUntil = 0;
+    this.queryCache.clear();
     return this.backfill(force);
+  }
+
+  /**
+   * Persists a runtime provider choice (`auto` | `local` | `siliconflow`) in
+   * repo meta and queues a rebuild of every stale vector. Returns queue count.
+   */
+  async setProviderChoice(raw: unknown): Promise<{ choice: SemanticEmbeddingProviderChoice; queued: number }> {
+    const choice = normalizeSemanticProviderChoice(raw);
+    if (!choice) {
+      throw new Error('provider 只能是 auto / local / siliconflow。');
+    }
+    if (!this.repo.setMeta) {
+      throw new Error('当前仓储不支持保存 provider 选择。');
+    }
+    await this.repo.setMeta(SEMANTIC_PROVIDER_META_KEY, choice);
+    this.lastSpaceKey = null;
+    this.cooldownUntil = 0;
+    this.lastError = null;
+    this.queryCache.clear();
+    const queued = await this.backfill(false);
+    return { choice, queued };
   }
 
   async status(): Promise<SemanticIndexStatus> {
     const config = readAIEngineConfig().semantic;
+    const resolved = await this.resolve();
+    this.syncProviderChoice(resolved);
     const [objects, embeddings] = await Promise.all([
       this.repo.listObjects(),
       this.repo.listEmbeddings(),
     ]);
-    const activeIds = new Set(
+    const eligibleIds = new Set(
       objects
         .filter((obj) => !obj.deleted_at && !obj.purged_at && vectorSearchAllowed(obj.privacy))
         .map((obj) => obj.object_id)
     );
-    const indexed = embeddings.filter(
-      (row) =>
-        activeIds.has(row.object_id) &&
-        row.model === config.model &&
-        (config.dimension === 0 || row.dimension === config.dimension)
-    ).length;
+    const allProviders = [resolved.primary, resolved.fallback].filter(
+      (p): p is SemanticEmbeddingProvider => Boolean(p)
+    );
+    // Also count spaces that exist in storage but are no longer in the chain
+    // (e.g. rows left over after a provider switch, before re-embedding finishes).
+    const extraIds = new Set<string>();
+    for (const row of embeddings) {
+      const known = allProviders.some((p) => rowMatchesProvider(row, p));
+      if (!known && row.provider) extraIds.add(`${row.provider}::${row.model}`);
+    }
+    const statusOf = (provider: SemanticEmbeddingProvider): SemanticProviderStatus => ({
+      id: provider.id,
+      label: provider.label,
+      model: provider.model,
+      base_url: provider.base_url,
+      dimension: provider.dimension,
+      min_similarity: provider.min_similarity,
+      configured: provider.configured,
+      indexed: embeddings.filter(
+        (row) => eligibleIds.has(row.object_id) && rowMatchesProvider(row, provider)
+      ).length,
+    });
+    const primaryStatus = resolved.primary ? statusOf(resolved.primary) : null;
+    const fallbackStatus = resolved.fallback ? statusOf(resolved.fallback) : null;
     return {
       enabled: config.enabled,
-      model: config.model,
-      base_url: config.base_url,
-      dimension: config.dimension,
-      total_active: activeIds.size,
-      indexed,
+      choice: resolved.choice,
+      configured_choice: resolved.configured_choice,
+      override: resolved.override,
+      provider: primaryStatus,
+      fallback: fallbackStatus,
+      chain: resolved.chain.map(statusOf),
+      model: primaryStatus?.model ?? '',
+      base_url: primaryStatus?.base_url ?? '',
+      dimension: primaryStatus?.dimension ?? 0,
+      total_active: eligibleIds.size,
+      indexed: primaryStatus?.indexed ?? 0,
       pending: this.pending.size + this.pendingRemovals.size,
       running: this.running,
       last_error: this.lastError,
       last_indexed_at: this.lastIndexedAt,
     };
-  }
-
-  private cacheKey(config: SemanticSearchConfig, term: string): string {
-    return `${config.model}::${term}`;
   }
 
   private rememberQuery(key: string, vector: number[]): void {
@@ -334,9 +475,13 @@ export class SemanticSearchService {
   }
 
   /**
-   * Hybrid search: lexical inverted-index recall + semantic vector recall,
-   * fused with RRF (k=60). Empty queries stay lexical (browse mode) and never
-   * call the embedding endpoint.
+   * Hybrid search: lexical inverted-index recall + semantic vector recall from
+   * the first provider in the chain whose space actually yields results,
+   * fused with RRF (k=60). Empty queries stay lexical (browse mode).
+   *
+   * Degradation chain: primary (local) fails or has no vectors → fallback
+   * (siliconflow) → keyword only (`degraded: true` when every provider errored,
+   * `empty_index` when services answered but nothing has been embedded yet).
    */
   async search(
     term: string,
@@ -354,97 +499,127 @@ export class SemanticSearchService {
         semantic: { status: 'skipped' },
       };
     }
-    if (!config.enabled) {
+    const resolved = await this.resolve();
+    if (resolved.chain.length === 0) {
       return {
         results: lexical,
         mode: 'lexical',
         degraded: false,
         semantic: {
           status: 'disabled',
-          model: config.model,
-          reason: '语义检索未配置（缺少 SILICONFLOW_API_KEY）',
+          model: config.siliconflow.model,
+          reason: '语义检索未配置（缺少 AI_EMBEDDING_* 与 SILICONFLOW_API_KEY）',
+        },
+      };
+    }
+    this.syncProviderChoice(resolved);
+
+    const started = Date.now();
+    let lastFailure: { message: string; hint: string } | null = null;
+    let embeddingsCache: ObjectEmbedding[] | null = null;
+    let anySpaceEmpty = false;
+
+    for (const provider of resolved.chain) {
+      const key = `${provider.space}::${trimmed}`;
+      let queryVector = this.queryCache.get(key);
+      if (!queryVector) {
+        const outcome = await provider.embed([trimmed]);
+        if (!outcome.ok) {
+          lastFailure = { message: outcome.message, hint: outcome.hint };
+          continue;
+        }
+        queryVector = outcome.vectors[0] ?? [];
+        if (queryVector.length > 0) this.rememberQuery(key, queryVector);
+      }
+      if (queryVector.length === 0) {
+        anySpaceEmpty = true;
+        continue;
+      }
+
+      if (!embeddingsCache) embeddingsCache = await this.repo.listEmbeddings();
+      const candidates = embeddingsCache
+        .filter((row) => rowMatchesProvider(row, provider, queryVector!.length))
+        .map((row) => ({ object_id: row.object_id, embedding: row.vector }));
+
+      if (candidates.length === 0) {
+        anySpaceEmpty = true;
+        continue;
+      }
+
+      const ranked = rankByCosineSimilarity(queryVector, candidates, {
+        minSimilarity: provider.min_similarity,
+        limit: config.top_k,
+      });
+
+      const semanticHits: SearchResult[] = [];
+      for (const hit of ranked) {
+        const doc = await this.repo.getDoc(hit.object_id);
+        if (!doc) continue;
+        const obj = await this.repo.getObject(hit.object_id);
+        if (!obj || obj.deleted_at || obj.purged_at || !vectorSearchAllowed(obj.privacy)) continue;
+        if (options?.specUrn && doc.spec_urn !== options.specUrn) continue;
+        semanticHits.push({
+          ...doc,
+          score: hit.similarity,
+          matched_fields: [],
+          semantic_similarity: hit.similarity,
+          match_source: 'semantic',
+        });
+      }
+
+      const results = rrfMerge(lexical, semanticHits, 60);
+      const fallbackUsed = resolved.primary ? provider.id !== resolved.primary.id : false;
+      return {
+        results,
+        mode: 'hybrid',
+        degraded: false,
+        semantic: {
+          status: 'ok',
+          provider: provider.id,
+          label: provider.label,
+          model: provider.model,
+          min_similarity: provider.min_similarity,
+          fallback_used: fallbackUsed,
+          indexed: candidates.length,
+          candidates: semanticHits.length,
+          latency_ms: Date.now() - started,
         },
       };
     }
 
-    // Query embedding (LRU cached: SearchView asks main + history in parallel).
-    const key = this.cacheKey(config, trimmed);
-    const started = Date.now();
-    let queryVector = this.queryCache.get(key);
-    if (!queryVector) {
-      const outcome = await embedWithSemanticEngine(config, [trimmed]);
-      if (!outcome.ok) {
-        this.cooldownUntil = Date.now() + FAILURE_COOLDOWN_MS;
-        this.lastError = outcome.message;
-        return {
-          results: lexical,
-          mode: 'lexical',
-          degraded: true,
-          semantic: {
-            status: 'unavailable',
-            model: config.model,
-            latency_ms: Date.now() - started,
-            reason: outcome.message,
-            hint: outcome.hint,
-          },
-        };
-      }
-      queryVector = outcome.vectors[0] ?? [];
-      if (queryVector.length > 0) this.rememberQuery(key, queryVector);
-    }
-
-    const embeddings = await this.repo.listEmbeddings();
-    const candidates = embeddings
-      .filter((row) => row.vector.length === queryVector!.length)
-      .map((row) => ({ object_id: row.object_id, embedding: row.vector }));
-
-    if (queryVector.length === 0 || candidates.length === 0) {
+    const primary = resolved.primary!;
+    if (lastFailure) {
+      this.cooldownUntil = Date.now() + FAILURE_COOLDOWN_MS;
+      this.lastError = lastFailure.message;
       return {
         results: lexical,
         mode: 'lexical',
-        degraded: false,
+        degraded: true,
         semantic: {
-          status: 'empty_index',
-          model: config.model,
-          indexed: candidates.length,
+          status: 'unavailable',
+          provider: primary.id,
+          label: primary.label,
+          model: primary.model,
           latency_ms: Date.now() - started,
-          reason: '语义索引尚未回填（后台构建中）',
+          reason: lastFailure.message,
+          hint: lastFailure.hint,
         },
       };
     }
-
-    const ranked = rankByCosineSimilarity(queryVector, candidates, {
-      minSimilarity: config.min_similarity,
-      limit: config.top_k,
-    });
-
-    const semanticHits: SearchResult[] = [];
-    for (const hit of ranked) {
-      const doc = await this.repo.getDoc(hit.object_id);
-      if (!doc) continue;
-      const obj = await this.repo.getObject(hit.object_id);
-      if (!obj || obj.deleted_at || obj.purged_at || !vectorSearchAllowed(obj.privacy)) continue;
-      if (options?.specUrn && doc.spec_urn !== options.specUrn) continue;
-      semanticHits.push({
-        ...doc,
-        score: hit.similarity,
-        matched_fields: [],
-        semantic_similarity: hit.similarity,
-        match_source: 'semantic',
-      });
-    }
-
-    const results = rrfMerge(lexical, semanticHits, 60);
     return {
-      results,
-      mode: 'hybrid',
+      results: lexical,
+      mode: 'lexical',
       degraded: false,
       semantic: {
-        status: 'ok',
-        model: config.model,
-        indexed: candidates.length,
-        candidates: semanticHits.length,
+        status: 'empty_index',
+        provider: primary.id,
+        label: primary.label,
+        model: primary.model,
+        indexed: 0,
         latency_ms: Date.now() - started,
+        reason: anySpaceEmpty
+          ? `语义索引尚未在「${primary.label}」空间回填（后台构建中）`
+          : '语义索引尚未回填（后台构建中）',
       },
     };
   }
