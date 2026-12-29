@@ -96,4 +96,15 @@
 
 ## 6. 部署与线上复核
 
-（部署完成后在提交记录 / 简报中补充：CI run、GHCR/ VPS build、`https://shiguang.liferecords.top` 200 与线上资源 hash。）
+- **CI**：push `origin/main` 后 GitHub Actions `CI`（run `52447500488`，commit `8db7827`）成功；
+  `deploy-image`（run `52447500484`）同步构建 GHCR 镜像。
+- **VPS 本地 build 兜底**（不卡 GHCR pull）：`git archive 8db7827` 打包 → scp 到 VPS `/opt/shiguang/src-r12-table.tar.gz`
+  → 解压 `/opt/shiguang/r12-table-src` → `docker build -t shiguang:r12-table-8db7827`（`/opt/shiguang/build-r12-table.log`，496MB）
+  → `./deploy-vps.sh --image shiguang:r12-table-8db7827 --tag latest --env-file /opt/shiguang/.env`（exit=0，
+  `/opt/shiguang/deploy-r12-table.log`，Caddy 备份 `Caddyfile.bak.20261229122156`）。
+- **线上复核（2026-12-29 12:22 CST）**：
+  - `curl -sI https://shiguang.liferecords.top/` → `HTTP/1.1 200 OK` + `Alt-Svc: clear`；
+  - `GET /api/repo/health` → `{"ok":true,...}` 200；
+  - 容器 `shiguang` 运行 `shiguang:r12-table-8db7827`（`Up … (healthy)`）；
+  - 线上入口资源 `assets/index-Dpl361p7.js` 中命中 `__select__` / `data-sort-button` / `data-column-resize` /
+    `shiguang_columns_` → 确认 R12 表格代码已在生产生效。
