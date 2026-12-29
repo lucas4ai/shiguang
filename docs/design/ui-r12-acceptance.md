@@ -113,4 +113,14 @@
 
 ## 5. 部署与线上复核
 
-（见文末补充提交）
+- 提交 `9d16ce1`（`fix(ui): R12 首页去拥挤（内容列/composer 放宽到 896px）+ 快捷推荐重设计`）已推送 `origin/main`。
+- VPS（`tenxuncloud`）以源码 tar 本地构建镜像 `shiguang:r12-9d16ce1`（`/opt/shiguang/build-r12.log`），
+  经 `scripts/deploy-vps.sh` 上线（`/opt/shiguang/deploy-r12.log` exit=0，Caddy 备份
+  `/etc/caddy/Caddyfile.bak.20261229113808`）；容器 `shiguang` 状态 `Up (healthy)`，运行镜像
+  `shiguang:r12-9d16ce1`。
+- 线上复核（2026-12-29）：`GET https://shiguang.liferecords.top/` → **200**；
+  `GET /api/repo/health` → **200** `{"ok":true,"backend":"json","collections":{"objects":46,"object_relations":56,...}}`
+  （演示数据 v2 基线保留，未触碰用户数据）。
+- 线上 bundle 生效校验：`assets/index-C8mfQAsB.js` 含 `data-suggestion-dot` / `data-suggestion-icon` /
+  `max-w-4xl`；`assets/index-wQxOx2Er.css` 含移动端热区补偿 `inset:-7px -1px` 与 `max-w-4xl`。
+- 容器日志 0 错误，首页 `/` 与静态资源均 200。
