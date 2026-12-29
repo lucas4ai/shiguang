@@ -451,3 +451,35 @@ test('D-1：转类型意图下服务端兑底丢弃 items、只保留规范句�
     null
   );
 });
+
+test('attachAttendeesToEventItems resolves event attendees with default 「我」 and ignores non-events', async () => {
+  const { attachAttendeesToEventItems } = await import('./triage');
+  const contacts = [
+    { object_id: 'obj_self_contact', title: '我', is_self: true },
+    { object_id: 'obj_zhangsan', title: '张三' },
+  ];
+  const items = [
+    {
+      spec_urn: 'urn:shiguang:object:event:1',
+      tags: [],
+      payload: { title: '开会', start_at: '2026-12-30T02:00:00+08:00' },
+    },
+    { spec_urn: 'urn:shiguang:object:todo:1', tags: [], payload: { title: '跟进' } },
+  ];
+  const out = attachAttendeesToEventItems(items, '和张三开会', contacts, null);
+  const event = out[0]!;
+  assert.ok(event.attendees);
+  assert.equal(event.attendees!.include_self, true);
+  assert.equal(event.attendees!.self_contact_id, 'obj_self_contact');
+  assert.deepEqual(
+    event.attendees!.resolved.map((r) => r.contact_id),
+    ['obj_zhangsan']
+  );
+  assert.ok(event.attendees!.actions.some((a) => a.type === 'join_resolved' && a.self === true));
+  // 非 event item 不挂 attendees。
+  assert.equal('attendees' in out[1]!, false);
+
+  // 无 event item 时原样返回（不产生额外计算副作用）。
+  const todosOnly = [items[1]!];
+  assert.deepEqual(attachAttendeesToEventItems(todosOnly, '和张三开会', contacts), todosOnly);
+});

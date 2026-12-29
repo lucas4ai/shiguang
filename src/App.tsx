@@ -5,6 +5,7 @@ import {
   answerTextOf,
   applySyncOp,
   buildCaptureUpdateOps,
+  buildDefaultSelfAttendeeRelation,
   buildIdempotencyKey,
   buildMergedIntoRelation,
   buildNoteEditPatch,
@@ -14,7 +15,10 @@ import {
   buildSoftDeleteOp,
   buildTodoStatusPatch,
   cropPayloadForWrite,
+  defaultSelfContactId,
   deriveContactReminderAt,
+  findSelfContact,
+  isSelfContactProtected,
   normalizeTodoStatus,
   getSpec,
   listSpecs,
@@ -147,6 +151,12 @@ import { installGlobalShortcuts } from './utils/globalShortcuts';
 import { aiTagsOfObject, buildTagSources, reconcileTagSources } from './utils/aiTags';
 import { inferTimeOfDayAnnotation } from './utils/timeOfDayAnnotation';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
+import {
+  attendeeContactIdsFromResolution,
+  buildAttendeeContactsPayload,
+  describeAttendeeFollowups,
+  type AttendeeResolution,
+} from './utils/attendeeResolution';
 import { getExtractedText } from './services/docParseClient';
 import { fetchVisionAvailable } from './services/aiClient';
 import { authFetch, isUnauthorizedError, onUnauthorized, setAuthToken } from './services/authToken';
@@ -1739,6 +1749,9 @@ export default function App() {
             ? `${raw.content_text ?? ''}\n\n${options.scopeHint}`
             : (raw.content_text ?? ''),
           modality: raw.modality,
+          // 日程参与者实体解析：live 联系人白名单 + 默认「我」（服务端 AI 模块消费）。
+          contacts: buildAttendeeContactsPayload(objects),
+          self_contact_id: defaultSelfContactId(objects),
           attachments: attachedBlobs.map((b) => {
             const extracted = getExtractedText(b.blob_id);
             return {
@@ -1784,6 +1797,8 @@ export default function App() {
             /** ADR-006 §2.1.1: update this existing candidate object. */
             object_id?: string;
             temp_id?: string;
+            /** 日程参与者 AI 解析结果（服务端 attendee-resolution）。 */
+            attendees?: AttendeeResolution;
           }>;
         };
 
@@ -2181,6 +2196,8 @@ export default function App() {
         let targetTouched = false;
 
         const createdEventIds: string[] = [];
+        /** 新建 event 的参与者解析结果（与 createdEventIds 同序）。 */
+        const createdEventAttendees: Array<{ eventId: string; attendees?: AttendeeResolution }> = [];
         for (const item of items) {
           // ADR-006 §2.1.1: items[].object_id = update this existing object.
           // The id must be in the candidate whitelist (candidates ∪ object-scope
@@ -2433,46 +2450,114 @@ export default function App() {
             timeOfDayAnnotation: timeAnnotationFor(newObj.payload),
           });
           createdIds.push(objectId);
-          if (item.spec_urn === SPEC_URNS.EVENT) createdEventIds.push(objectId);
+          if (item.spec_urn === SPEC_URNS.EVENT) {
+            createdEventIds.push(objectId);
+            createdEventAttendees.push({ eventId: objectId, attendees: item.attendees });
+          }
         }
 
-        // ADR-006 §6 P0: client-side attendee fallback — a newly created event
-        // links the contacts whose title appears in the raw text (unique match
-        // only, so two same-named contacts never get attached by guesswork).
+        // 日程参与者链接：优先消费服务端 AI 解析结果（唯一命中 + 默认「我」直接写
+        // attendee 关系；多候选/无命中绝不静默猜，转为待确认提示）。
+        // 服务端未返回解析（如 agent 路径）时回退旧的客户端唯一标题匹配，并补默认「我」。
         const attendeeNames: string[] = [];
+        const attendeeFollowups = new Set<string>();
         if (createdEventIds.length > 0) {
           try {
-            const liveContacts = (await repository.listObjects()).filter(
-              (o) => o.spec_urn === SPEC_URNS.CONTACT && !o.deleted_at && !o.purged_at
-            );
-            const matchedContacts = matchAttendeeContacts(
-              raw.content_text ?? '',
-              liveContacts
-            );
-            if (matchedContacts.length > 0) {
-              const now = new Date().toISOString();
-              await Promise.all(
-                createdEventIds.flatMap((eventId) =>
-                  matchedContacts.map((contact) =>
-                    repository.putRelation({
-                      src_id: eventId,
-                      dst_id: contact.object_id,
-                      kind: 'attendee',
-                      actor_kind: 'ai',
-                      created_at: now,
-                    })
-                  )
-                )
+            const now = new Date().toISOString();
+            const serverResolved = createdEventAttendees.some((entry) => Boolean(entry.attendees));
+            const relationsToWrite: Array<{
+              src_id: string;
+              dst_id: string;
+              kind: 'attendee';
+              actor_kind: 'ai';
+              created_at: string;
+            }> = [];
+            const titleById = new Map<string, string>();
+            for (const contact of objects) {
+              if (contact.spec_urn === SPEC_URNS.CONTACT) {
+                titleById.set(contact.object_id, getObjectTitle(contact));
+              }
+            }
+            if (serverResolved) {
+              for (const entry of createdEventAttendees) {
+                if (!entry.attendees) continue;
+                const ids = attendeeContactIdsFromResolution(
+                  entry.attendees,
+                  defaultSelfContactId(objects)
+                );
+                for (const contactId of ids) {
+                  relationsToWrite.push({
+                    src_id: entry.eventId,
+                    dst_id: contactId,
+                    kind: 'attendee',
+                    actor_kind: 'ai',
+                    created_at: now,
+                  });
+                  const name = titleById.get(contactId);
+                  if (name && !attendeeNames.includes(name)) attendeeNames.push(name);
+                }
+                for (const line of describeAttendeeFollowups(entry.attendees)) {
+                  attendeeFollowups.add(line);
+                }
+              }
+            } else {
+              const liveContacts = (await repository.listObjects()).filter(
+                (o) => o.spec_urn === SPEC_URNS.CONTACT && !o.deleted_at && !o.purged_at
+              );
+              const matchedContacts = matchAttendeeContacts(
+                raw.content_text ?? '',
+                liveContacts
               );
               for (const contact of matchedContacts) {
+                for (const eventId of createdEventIds) {
+                  relationsToWrite.push({
+                    src_id: eventId,
+                    dst_id: contact.object_id,
+                    kind: 'attendee',
+                    actor_kind: 'ai',
+                    created_at: now,
+                  });
+                }
                 const name = getObjectTitle(contact);
                 if (name && !attendeeNames.includes(name)) attendeeNames.push(name);
               }
+              // 默认「我」（可移除）：无服务端解析路径也默认带上自我联系人。
+              const selfId = defaultSelfContactId(objects);
+              const selfObj = findSelfContact(objects);
+              if (selfId) {
+                for (const eventId of createdEventIds) {
+                  if (
+                    !relationsToWrite.some(
+                      (rel) => rel.src_id === eventId && rel.dst_id === selfId
+                    )
+                  ) {
+                    relationsToWrite.push({
+                      src_id: eventId,
+                      dst_id: selfId,
+                      kind: 'attendee',
+                      actor_kind: 'ai',
+                      created_at: now,
+                    });
+                  }
+                }
+                const selfName = selfObj ? getObjectTitle(selfObj) : '我';
+                if (selfName && !attendeeNames.includes(selfName)) attendeeNames.push(selfName);
+              }
+            }
+            if (relationsToWrite.length > 0) {
+              await Promise.all(relationsToWrite.map((relation) => repository.putRelation(relation)));
+              setRelations(await repository.listRelations());
             }
           } catch {
             // The event itself is already written; attendee linking is best-effort.
             pushCorrection('attendee fallback failed: relations not written');
           }
+        }
+        if (attendeeFollowups.size > 0) {
+          const followupText = Array.from(attendeeFollowups).join('；');
+          pushCorrection(`参与者待确认：${followupText}`);
+          options?.debugRecorder?.noteStep(`参与者待确认：${followupText}`);
+          showNotice('info', `参与者待确认：${followupText}`);
         }
 
         // Pure Q&A / no-op on the default target keeps the original raw lineage
@@ -2702,7 +2787,7 @@ export default function App() {
         };
       }
     },
-    [aiSettings, nextClock, refreshState, syncSettings.device_id]
+    [aiSettings, nextClock, objects, refreshState, syncSettings.device_id]
   );
 
   const resolveRoutePrompt = async (targetId: string | null) => {
@@ -2864,6 +2949,14 @@ export default function App() {
     };
     if (undo) await recordUndoObjectBefore(repository, undo, objectId);
     await Promise.all([repository.putObject(newObj), repository.appendOp(op)]);
+    // 手动/确定性命令创建日程默认带上「我」（attendee 关系，可在参与者里移除）。
+    if (specUrn === SPEC_URNS.EVENT) {
+      const selfRel = buildDefaultSelfAttendeeRelation(objectId, objects, 'human', now);
+      if (selfRel) {
+        await repository.putRelation(selfRel);
+        setRelations(await repository.listRelations());
+      }
+    }
     await refreshObjectSlices(objectId, [op]);
     return newObj;
   };
@@ -4399,6 +4492,14 @@ export default function App() {
     };
     await repository.putObject(newObj);
     await repository.appendOp(op);
+    // 手动创建日程默认带上「我」（attendee 关系，可在参与者里移除）。
+    if (specUrn === SPEC_URNS.EVENT) {
+      const selfRel = buildDefaultSelfAttendeeRelation(objectId, objects, 'human', now);
+      if (selfRel) {
+        await repository.putRelation(selfRel);
+        setRelations(await repository.listRelations());
+      }
+    }
     await refreshObjectSlices(objectId, [op]);
     navigateView(resolveViewForSpec(specUrn));
     setSelectedObjectId(objectId);
@@ -4836,6 +4937,10 @@ export default function App() {
     undo?: UndoBatch | null
   ) => {
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    if (isSelfContactProtected(latest)) {
+      showNotice('info', '「我」是自我联系人，不能删除；可在联系人详情里编辑资料。');
+      return;
+    }
     if (undo) await recordUndoObjectBefore(repository, undo, latest.object_id);
     const hlc = nextClock();
     const now = new Date().toISOString();

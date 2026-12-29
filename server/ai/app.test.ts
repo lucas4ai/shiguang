@@ -175,3 +175,49 @@ test('cross-site Origin is rejected with 403 forbidden before any route runs', a
   const sameData = (await sameOrigin.json()) as ApiErrorBody;
   assert.equal(sameData.code, 'invalid_request');
 });
+
+test('POST /api/ai/attendees/resolve validates input and resolves attendees (deterministic fallback)', async () => {
+  const empty = await postJson('/api/ai/attendees/resolve', { text: '   ' });
+  assert.equal(empty.status, 400);
+  assert.equal((empty.data as ApiErrorBody).code, 'invalid_request');
+
+  const { status, data } = await postJson('/api/ai/attendees/resolve', {
+    text: '跟张三、赵六开会',
+    contacts: [
+      { object_id: 'obj_self_contact', title: '我', is_self: true },
+      { object_id: 'obj_zhangsan', title: '张三' },
+    ],
+    self_contact_id: 'obj_self_contact',
+    // 指向不可达的本机端口：LLM 抽取失败自动降级为确定性抽取（仍 200）。
+    settings: {
+      mode: 'custom_openai',
+      base_url: 'http://127.0.0.1:1/v1',
+      api_key: 'test-key',
+      model_name: 'unreachable-model',
+    },
+  });
+  assert.equal(status, 200);
+  const payload = data as {
+    resolution?: {
+      resolved?: Array<{ mention: string; contact_id: string }>;
+      unmatched?: Array<{ mention: string }>;
+      include_self?: boolean;
+      self_contact_id?: string | null;
+      actions?: Array<{ type: string; self?: boolean; contact_id?: string }>;
+    };
+    prompt_version?: string;
+  };
+  assert.ok(payload.resolution);
+  assert.equal(payload.prompt_version, 'attendee-v1');
+  assert.equal(payload.resolution!.include_self, true);
+  assert.equal(payload.resolution!.self_contact_id, 'obj_self_contact');
+  assert.deepEqual(
+    payload.resolution!.resolved!.map((r) => [r.mention, r.contact_id]),
+    [['张三', 'obj_zhangsan']]
+  );
+  assert.deepEqual(payload.resolution!.unmatched!.map((u) => u.mention), ['赵六']);
+  assert.ok(
+    payload.resolution!.actions!.some((a) => a.type === 'join_resolved' && a.self === true)
+  );
+  assert.ok(payload.resolution!.actions!.some((a) => a.type === 'create_contact_and_join'));
+});

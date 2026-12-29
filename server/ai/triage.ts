@@ -12,6 +12,12 @@ import { selectAITags } from '../../packages/core/src/ai-tagger';
 import type { AnswerPayload } from '../../packages/core/src/types';
 import { resolveChatProvider, resolveVisionProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
 import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
+import {
+  extractUserUtterance,
+  resolveAttendees,
+  type AttendeeContactCandidate,
+  type AttendeeResolution,
+} from './attendee-resolution';
 import type { ChatContentPart, ChatProvider, ChatProviderId } from './types';
 
 export interface TriageAttachmentInput {
@@ -84,6 +90,13 @@ export interface TriageRunInput {
   time_zone?: string;
   /** 用户已有标签（受控词表：AI 只允许从这些标签或基线词表里打标签）。 */
   known_tags?: string[];
+  /**
+   * 联系人候选（client 上报的 live 联系人白名单；服务端做日程参与者实体链接）。
+   * 已由端点入口 `sanitizeAttendeeContacts` 清洗。
+   */
+  contacts?: AttendeeContactCandidate[];
+  /** 联系库「我」不在 contacts 时的回退 id（默认参与者）。 */
+  self_contact_id?: string | null;
 }
 
 export interface TriageItem {
@@ -99,6 +112,11 @@ export interface TriageItem {
   /** Optional per-item temp name so later items can reference a new object. */
   temp_id?: string;
   confidence_note?: string;
+  /**
+   * 日程（event）参与者解析结果（AI 功能层实体链接）：唯一命中可直接写 attendee 关系，
+   * 多候选必须让用户选择，无命中提供一键「新建联系人并加入」，默认含「我」。
+   */
+  attendees?: AttendeeResolution;
 }
 
 export interface TriageRunResult {
@@ -660,7 +678,9 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
     cleanText,
     unreadable,
     visionInfo,
-    input.known_tags ?? []
+    input.known_tags ?? [],
+    input.contacts ?? [],
+    input.self_contact_id ?? null
   );
 }
 
@@ -704,6 +724,23 @@ export function applyConvertIntentGuard(
   return { items: [], ...(finalAnswer ? { answer: finalAnswer } : {}) };
 }
 
+/**
+ * 日程参与者实体解析挂载（纯函数）：只在存在 event item 时计算一次
+ * `resolveAttendees`，把结果挂到每个 event item 的 `attendees` 上。
+ * 用户原话 = 注入的【…】上下文块之前的部分；默认把「我」加进参与者。
+ */
+export function attachAttendeesToEventItems(
+  items: TriageItem[],
+  utterance: string,
+  contacts: readonly AttendeeContactCandidate[],
+  selfContactId: string | null = null
+): TriageItem[] {
+  const EVENT_URN = 'urn:shiguang:object:event:1';
+  if (!items.some((item) => item.spec_urn === EVENT_URN)) return items;
+  const resolution = resolveAttendees({ text: utterance, contacts, selfContactId });
+  return items.map((item) => (item.spec_urn === EVENT_URN ? { ...item, attendees: resolution } : item));
+}
+
 /** 结果形状清洗（与视觉通道解耦，降级重试也走同一条出口）。 */
 function finalizeTriage(
   result: {
@@ -720,7 +757,9 @@ function finalizeTriage(
   cleanText: string,
   unreadable: string[],
   vision?: TriageVisionInfo,
-  knownTags: readonly string[] = []
+  knownTags: readonly string[] = [],
+  contacts: readonly AttendeeContactCandidate[] = [],
+  selfContactId: string | null = null
 ): TriageRunResult {
   const parsed = extractJsonObject(result.text);
   const guard = applyConvertIntentGuard(
@@ -754,8 +793,15 @@ function finalizeTriage(
     cleanText,
     knownTags
   );
+  // 日程参与者实体解析（服务端 AI）：仅当本轮有 event item 时挂到每个 event item。
+  const itemsWithAttendees = attachAttendeesToEventItems(
+    items,
+    extractUserUtterance(cleanText),
+    contacts,
+    selfContactId
+  );
   // 只有图片、没有文本、模型又没给出 items/answer：给一条可读说明而不是报错。
-  const onlyImages = !cleanText && items.length === 0 && !answer;
+  const onlyImages = !cleanText && itemsWithAttendees.length === 0 && !answer;
   const fallbackAnswer: AnswerPayload | undefined = onlyImages
     ? {
         text:
@@ -770,7 +816,7 @@ function finalizeTriage(
     provider_label: result.provider_label || provider.label,
     model_name: result.model || provider.model,
     latency_ms: result.latency_ms,
-    items,
+    items: itemsWithAttendees,
     ...(finalAnswer ? { answer: finalAnswer } : {}),
     source,
     supports_vision: provider.supports_vision,
