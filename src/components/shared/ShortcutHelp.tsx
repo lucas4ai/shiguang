@@ -26,6 +26,7 @@ const GROUPS: readonly ShortcutGroup[] = [
     title: '全局',
     rows: [
       { keys: '⌘/Ctrl K', label: '全局查找：跳到检索页并聚焦输入框' },
+      { keys: '⌘/Ctrl N', label: '新建对象：打开新建弹窗（默认当前类型，光标在 AI 输入框）' },
       { keys: '⌘/Ctrl Z', label: '撤回最近一次处理（30 秒撤销窗口内）' },
       { keys: 'N', label: '新建：聚焦底部输入框（一句话即建）' },
       { keys: '?', label: '打开 / 关闭这张快捷键总表' },

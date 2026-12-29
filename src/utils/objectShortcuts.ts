@@ -62,6 +62,12 @@ export function isFindChord(event: ShortcutKeyEvent): boolean {
   return event.key.toLowerCase() === 'k';
 }
 
+/** ⌘/Ctrl+N 快速新建对象（不带 Alt/Shift；与浏览器新窗口冲突时由全局监听 preventDefault）。 */
+export function isNewChord(event: ShortcutKeyEvent): boolean {
+  if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return false;
+  return event.key.toLowerCase() === 'n';
+}
+
 /** ⌘/Ctrl+Z 撤回最近一次处理（不带 Alt/Shift）。 */
 export function isUndoChord(event: ShortcutKeyEvent): boolean {
   if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return false;

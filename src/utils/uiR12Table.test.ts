@@ -133,7 +133,7 @@ test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展
   assert.match(objectTable, /anchorRef=\{triggerRef\}/);
   assert.match(objectTable, /className="w-56 sg-popover p-1"/);
   assert.match(objectTable, /relative hidden min-w-0 overflow-hidden rounded-xl/);
-  assert.match(objectTable, /<div className="absolute right-2 top-1 z-10">/);
+  assert.match(objectTable, /<div className="absolute right-2 top-1 z-10 flex items-center gap-1">/);
   assert.match(objectTable, /colSpan=\{safeColumns\.length\}[\s\S]{0,120}px-3 py-6/, '空态占位保留');
   assert.ok(!/sg-todo-check/.test(objectTable));
   // 展开行 DOM 钩子 + 调用方 isExpanded 驱动

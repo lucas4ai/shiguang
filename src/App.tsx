@@ -1339,13 +1339,23 @@ export default function App() {
     onUndo: () => boolean;
     notify: (message: string) => void;
     onToggleHelp: () => void;
+    onNew: () => void;
   }>({
     onFind: () => {},
+    onNew: () => {},
     onUndo: () => false,
     notify: () => {},
     onToggleHelp: () => {},
   });
   globalShortcutCtxRef.current.onFind = () => navigateView('search');
+  // R13 ⌘/Ctrl+N：快速新建（当前所在对象类型作为默认标签页，弹窗内 AI 输入框自动聚焦）。
+  globalShortcutCtxRef.current.onNew = () => {
+    const currentSpec =
+      view !== 'objects' && view !== 'capture' && view !== 'search' && view !== 'calendar' && view !== 'history' && view !== 'settings' && view !== 'trash'
+        ? objectMenu.objectViewSpec[view as ObjectView]
+        : undefined;
+    setObjectForm(currentSpec ? { initialSpecUrn: currentSpec } : {});
+  };
   globalShortcutCtxRef.current.onUndo = () => {
     // 最近一条可撤销 toast = 最近一次处理（C5：窗口内才生效）。
     const toastId = toasts.length > 0 ? toasts[toasts.length - 1]!.id : null;
@@ -1362,6 +1372,7 @@ export default function App() {
     const controller = installGlobalShortcuts(() => ({
       isSearchView: () => viewRef.current === 'search',
       onFind: () => globalShortcutCtxRef.current.onFind(),
+      onNew: () => globalShortcutCtxRef.current.onNew?.(),
       onUndo: () => globalShortcutCtxRef.current.onUndo(),
       notify: (message) => globalShortcutCtxRef.current.notify(message),
       onToggleHelp: () => globalShortcutCtxRef.current.onToggleHelp(),
@@ -5418,7 +5429,7 @@ export default function App() {
     if (paneView === 'todo') {
       return (
         <div className="flex flex-col h-full min-h-0">
-          <div className="flex-1 min-h-0 overflow-y-auto pb-6 sm:pb-8">
+          <div className="flex-1 min-h-0 overflow-hidden">
             <TodoView
               objects={objects}
               blobsById={blobsById}
@@ -5468,7 +5479,7 @@ export default function App() {
                 })
               }
               aria-label="新建对象"
-              title="新建对象"
+              title="新建对象（⌘/Ctrl+N）"
               className="sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
@@ -5526,9 +5537,10 @@ export default function App() {
     const isCustomType = isCustomSpecUrn(typeSpec);
     return (
       <div className="flex flex-col h-full min-h-0">
-        {/* P2-1：内边距 div 不滚动，只有 DetailScaffold / 专属视图的内容区滚动。 */}
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6 sm:pb-8 sg-overlay-scroll">
-        <div className="h-full min-h-0 space-y-3 sm:space-y-5">
+        {/* P2-1 + R13：外层不滚动；列表页由 ObjectPageShell 固定页头/工具条、内容区独立滚动；
+            详情页由 DetailScaffold 固定返回栏/操作条、正文区独立滚动。 */}
+        <div className="min-h-0 flex-1 overflow-hidden overflow-x-hidden">
+        <div className="h-full min-h-0">
         {paneView === 'note' ? (
           <NotesView
             objects={typeObjects}

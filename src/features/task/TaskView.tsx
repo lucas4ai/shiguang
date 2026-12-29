@@ -420,7 +420,7 @@ export default function TaskView({
             type="button"
             onClick={() => onCreate()}
             aria-label="新建任务"
-            title="新建任务"
+            title="新建任务（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

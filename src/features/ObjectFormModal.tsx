@@ -185,6 +185,7 @@ export function ObjectFormModal({
                     void handleAI();
                   }
                 }}
+                autoFocus
                 placeholder={`用一句话描述，让 AI 直接创建${getSpecLabel(specUrn)}…`}
                 aria-label="AI 指令输入框"
                 data-object-form-ai-input

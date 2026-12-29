@@ -48,13 +48,13 @@ export function ObjectPageShell({
   return (
     <div
       data-object-page-shell
-      className={`mx-auto flex w-full max-w-[1440px] flex-col gap-2 sm:gap-3 ${className}`.trim()}
+      className={`mx-auto flex h-full min-h-0 w-full max-w-[1440px] flex-col gap-2 sm:gap-3 ${className}`.trim()}
     >
       <header
         data-page-header
         data-chrome
         aria-label={label}
-        className="flex min-w-0 items-center gap-2"
+        className="flex min-w-0 shrink-0 items-center gap-2"
       >
         {Icon && (
           <Icon
@@ -73,7 +73,7 @@ export function ObjectPageShell({
       </header>
       <div
         data-object-toolbar
-        className={`flex items-center justify-between border-b border-line pb-2 sm:pb-2.5 ${OBJECT_SPACING.headerGap}`}
+        className={`flex shrink-0 items-center justify-between border-b border-line pb-2 sm:pb-2.5 ${OBJECT_SPACING.headerGap}`}
       >
         <div className={`flex min-w-0 flex-1 items-center ${CONTROL_TOKENS.height}`}>
           {views ?? <span aria-hidden="true" className="block h-11 w-px sm:h-7" />}
@@ -84,7 +84,8 @@ export function ObjectPageShell({
         </div>
       </div>
       {activeFilters ? <div data-object-active-filters className="shrink-0">{activeFilters}</div> : null}
-      <div data-object-content className="min-w-0">
+      {/* R13 固定关键信息区：页头 / 工具条 / 筛选 chips 固定，只有内容区滚动。 */}
+      <div data-object-content className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-1">
         {children}
       </div>
     </div>

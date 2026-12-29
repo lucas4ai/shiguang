@@ -352,7 +352,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
             type="button"
             onClick={onCreate}
             aria-label="新建笔记"
-            title="新建笔记"
+            title="新建笔记（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

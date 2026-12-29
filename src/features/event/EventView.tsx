@@ -404,7 +404,7 @@ export default function EventView({
             type="button"
             onClick={onCreate}
             aria-label="新建日程"
-            title="新建日程"
+            title="新建日程（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

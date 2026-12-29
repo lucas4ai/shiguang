@@ -399,7 +399,7 @@ export default function MediaView({
           type="button"
           onClick={onCreate}
           aria-label="新建视觉"
-          title="新建视觉"
+          title="新建视觉（⌘/Ctrl+N）"
           className={DENSITY.button.primary}
         >
           <Plus className="w-4 h-4" aria-hidden="true" />

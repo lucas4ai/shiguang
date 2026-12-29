@@ -414,7 +414,7 @@ export default function ClipView({
             type="button"
             onClick={onCreate}
             aria-label="新建剪藏"
-            title="新建剪藏"
+            title="新建剪藏（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

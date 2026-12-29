@@ -489,7 +489,7 @@ export default function IdeaView({
             type="button"
             onClick={onCreate}
             aria-label="新建灵感"
-            title="新建灵感"
+            title="新建灵感（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
