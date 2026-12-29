@@ -630,7 +630,9 @@ export function ObjectWorkspace({
           >
             {label}
             {field.required && <span className="text-red-500">*</span>}
-            <span className="font-mono text-meta font-normal text-ink-muted">{field.key}</span>
+            <span className="sg-subtle font-mono font-normal" title={`内部字段：${field.key}`}>
+              {field.key}
+            </span>
             {locked && (
               <span
                 className="inline-flex items-center gap-0.5 text-meta font-normal text-accent"
@@ -1228,7 +1230,7 @@ export function ObjectWorkspace({
                           <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
                             <dt className="text-meta text-ink-muted">
                               {field.label}
-                              <span className="ml-1.5 font-mono text-meta">{field.key}</span>
+                              <span className="ml-1.5 sg-subtle font-mono">{field.key}</span>
                             </dt>
                             <dd className="min-w-0 break-words text-meta leading-relaxed text-ink-secondary">
                               {obj.field_locks[field.path]?.locked_by === 'human' ? (
@@ -1350,7 +1352,7 @@ export function ObjectWorkspace({
                     <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
                       <dt className="text-meta text-ink-muted">
                         {field.label}
-                        <span className="ml-1.5 font-mono text-meta">{field.key}</span>
+                        <span className="ml-1.5 sg-subtle font-mono">{field.key}</span>
                       </dt>
                       <dd className="min-w-0 text-meta leading-relaxed text-ink-secondary break-words">
                         {obj.field_locks[field.path]?.locked_by === 'human' ? (
