@@ -134,3 +134,11 @@ R9 按 Apple HIG Typography / Color 收敛字体与色彩，**未新增任何字
   - `--font-time: var(--font-sans)`、`.tabular-nums` 不改字体族、`.sg-calendar` 统一上下文均保持并通过 `src/utils/typography.test.ts`。
 - 语义色同步迁移到 Apple 中性层（亮 `#F2F2F7` canvas / `#FFFFFF` surface / `#1C1C1E` ink；暗 `#000000` / `#1C1C1E` / `#FFFFFF`），品牌强调色保留拾光金，全部正文色实测 WCAG AA ≥ 4.5:1（明细见 `src/index.css` 注释与 `docs/design/ui-r9-acceptance.md` §2）。
 - 新增回归：`src/utils/uiR9.test.ts` 断言 Apple 字体栈前缀、HIG token 与零闪烁约束。
+
+## 8. R10 输入框快捷推荐弱化（2026-12-29）
+
+composer 上方的快捷推荐（suggestion chips）按「参考主流 AI 对话、不抢输入框焦点」收敛，**未新增任何字号 / 字重 / 字体**：
+- 推荐区容器与每个推荐项**去掉描边、卡片底色与圆角卡片观感**（`[data-composer-suggestions]` 不再有 `border` / `bg-*` / `rounded-*`），仅在 hover / focus-visible 时出现轻微底色（`bg-surface-muted/70`）与字色加深（`text-ink-secondary`）。
+- chip 文案用既有最小档 **`text-meta leading-4`（12/16）** + **`font-normal`（400）** + 弱化色 **`text-ink-muted`**（暗色 `#a1a1a6` / 亮色 `#6e6e73`，两档均 ≥ AA）；首项（`data-suggestion-primary="true"` 仅作测试钩子保留）不再做主按钮式高亮，也不再渲染彩色描边 icon 盒。
+- 位置 / aria / 测试钩子 / 点击只填模板不提交不变；移动端仍沿用 R9 紧凑档（视觉 32px + `::before` 44px 热区，字色与字号解耦）。
+- 回归：`src/utils/uiR10ComposerSuggestions.test.ts` 锁定去框、`text-meta` / `font-normal` / `text-ink-muted`、测试钩子与 R9 热区不变量；`src/utils/typography.test.ts` 继续断言六档 type scale 与自托管 Inter。

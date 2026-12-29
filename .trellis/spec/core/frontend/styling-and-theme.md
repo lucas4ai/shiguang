@@ -51,3 +51,14 @@
 - ❌ 在 `docs/` 写会诱导 Tailwind 扫描的死类名（已在 `@source not` 规避，新文档同样避免）。
 - ❌ 硬编码颜色/圆角/间距魔法数字而不用 token（`designTokens.ts` 已导出 `RADIUS`、`OBJECT_SPACING`、`CONTROL_TOKENS`、`DESIGN_TYPE_SCALE`）。
 - ❌ 只做浅色截图就交付（深色回归必须覆盖）。
+
+## 7. 输入框上方快捷推荐（suggestion chips）样式约定（R10）
+
+`src/features/CaptureComposer.tsx` 的 `[data-composer-suggestions]` 是输入框上方的轻量推荐，视觉权重必须**低于**输入框本身（参考主流 AI 对话产品）：
+
+- 容器与 chip **禁止描边 / 卡片底色 / 圆角卡片观感**（不要 `border`、常驻 `bg-*`、`rounded-xl` 卡片块）；需要点击反馈只用 `hover:` / `focus-visible:` 的轻微底色 + 字色变化（`transition-colors`，不写 `transition: all` / 位移动画）。
+- 文字只用既有最小档 `text-meta leading-4`（12/16）+ `font-normal`（400）+ 弱化色 `text-ink-muted`；不要 `font-medium`/bold、不要主按钮式高亮，也不要彩色描边 icon 盒。
+- 保留 `sg-composer-suggestions` 类、`role="group"`、`aria-label="快捷指令推荐"` 与 `data-suggestion` / `data-suggestion-template` / `data-suggestion-primary` 测试钩子；`onMouseDown preventDefault` + 点击只填模板并聚焦，不自动提交。
+- 位置固定为 `.sg-composer-shell` 前一个兄弟（外部上方、`mb-1.5`、`full` 桌面可换行 / `bottom` 单行横向滚动并隐藏滚动条）。
+- 移动端继续沿用 R9 口径：视觉高度 32px + `::before` 上下外扩 6px 形成 44px 热区（`src/index.css` 末尾紧凑档），视觉小字与触控热区解耦，不要改回 36/44px 视觉块。
+- 回归锁定：`src/utils/uiR10ComposerSuggestions.test.ts`。

@@ -136,7 +136,7 @@ export interface ScopeComposerExtras {
 | 详情页 `object` | 与当前对象可执行的确定性命令对齐：bill 标记已付 / 改金额 / 到期提醒（已付时改为改金额 / 追加备注 / 取消订阅）；todo 标记完成 / 加子任务 / 追加备注（已完成时重新打开）；event 标记已完成·进行中·取消日程；contact 记生日 / 记电话；idea 推进成熟度 / 追加想法 / 孵化笔记；task 标记完成 / 追加日志 / 授权执行；clip 加摘录 / 标记已回看；note 追加备注 / 转成待办 / 转成灵感 |
 
 - 点击 chip **只把模板写入输入框并聚焦**（`applyComposerSuggestion`：空输入则替换，非空则空格追接；模板以「：」结尾时光标落在冒号后），**不自动提交**，用户可继续编辑再发送。
-- 样式克制（小圆角浅底、hover 高亮）：`full` 变体可换行，`bottom` 变体单行横向滚动（隐藏滚动条），不撑破 composer 高度；`search` 作用域不给推荐。
+- 样式克制（R10 去框弱化）：推荐区与 chip **无描边 / 无卡片底色 / 无圆角卡片**，仅 hover / focus-visible 时出现轻微底色与字色变化；文案用既有最小档 `text-meta`（12/16）+ `font-normal`（400）+ 弱化色 `text-ink-muted`，首项不做主按钮式高亮、不渲染彩色描边 icon 盒；`full` 变体桌面可换行、`bottom` 变体单行横向滚动（隐藏滚动条），不撑破 composer 高度；移动端保持 R9 的 32px 视觉 + `::before` 44px 热区；`search` 作用域不给推荐。
 - `data-composer-suggestions` / `data-suggestion`（chip 文案）/ `data-suggestion-template` 供单测与浏览器验证使用。
 
 ### 4.4 布局铁律（唯一权威）

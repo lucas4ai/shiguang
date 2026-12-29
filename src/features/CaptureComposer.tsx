@@ -14,20 +14,6 @@ import {
   Link2,
   Camera,
   Plus,
-  Archive,
-  Bell,
-  Bookmark,
-  CalendarDays,
-  Check,
-  CheckSquare,
-  Clock,
-  Cpu,
-  Lightbulb,
-  ListTodo,
-  RefreshCw,
-  RotateCcw,
-  Users,
-  Wallet,
 } from 'lucide-react';
 import type { BlobRecord, Modality } from '@shiguang/core';
 import { fileToBlobRecord, sha256Hex } from '../utils/crypto';
@@ -73,7 +59,6 @@ import {
 import {
   applyComposerSuggestion,
   type ComposerSuggestion,
-  type ComposerSuggestionIcon,
 } from '../utils/composerSuggestions';
 
 export interface CaptureSubmitPayload {
@@ -133,29 +118,6 @@ const IDLE_PROMPTS = [
   '拖入白板或截图，转成可检索的结构化记录…',
   '点麦克风说一段，自动转文字并整理成条目…',
 ];
-
-/** 推荐卡 icon ↔ 对象/动作色（与平台日历对象色同一语义）。 */
-const SUGGESTION_ICON_VISUAL: Record<
-  ComposerSuggestionIcon,
-  { icon: React.ComponentType<{ className?: string }>; tint: string }
-> = {
-  todo: { icon: CheckSquare, tint: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
-  note: { icon: FileText, tint: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300' },
-  media: { icon: ImageIcon, tint: 'border-pink-500/30 bg-pink-500/10 text-pink-700 dark:text-pink-300' },
-  idea: { icon: Lightbulb, tint: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300' },
-  task: { icon: Cpu, tint: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300' },
-  clip: { icon: Bookmark, tint: 'border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300' },
-  bill: { icon: Wallet, tint: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300' },
-  event: { icon: CalendarDays, tint: 'border-accent/30 bg-accent-soft text-accent' },
-  contact: { icon: Users, tint: 'border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300' },
-  reminder: { icon: Bell, tint: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300' },
-  deadline: { icon: Clock, tint: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300' },
-  subtask: { icon: ListTodo, tint: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
-  archive: { icon: Archive, tint: 'border-line-strong/60 bg-surface-muted text-ink-secondary' },
-  convert: { icon: RefreshCw, tint: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300' },
-  check: { icon: Check, tint: 'border-status-success/40 bg-status-success/10 text-status-success' },
-  restore: { icon: RotateCcw, tint: 'border-line-strong/60 bg-surface-muted text-ink-secondary' },
-};
 
 /** ADR-019：视觉未启用时的 tile 标记文案（与服务端 unreadable 文案同义）。 */
 export const IMAGE_UNREADABLE_LABEL = '图片不可读';
@@ -985,19 +947,17 @@ export function CaptureComposer({
     <div
       className="sg-composer-stack flex flex-col"
     >
-      {/* 快捷推荐 chips：紧贴输入框上沿、在输入框外部上方（不叠进输入框内部）。 */}
+      {/* 快捷推荐：紧贴输入框上沿、在输入框外部上方；无外框/无卡片底，小字弱化不抢焦点。 */}
       {suggestions && suggestions.length > 0 && (
         <div
           data-composer-suggestions="true"
           role="group"
           aria-label="快捷指令推荐"
-          className={`sg-composer-suggestions mb-1.5 flex flex-nowrap items-stretch gap-1.5 overflow-x-auto overflow-y-hidden rounded-xl border border-line/70 bg-surface-muted/35 px-1.5 py-1.5 no-scrollbar sm:px-2 ${
+          className={`sg-composer-suggestions mb-1.5 flex flex-nowrap items-center gap-0.5 overflow-x-auto overflow-y-hidden no-scrollbar ${
             isBottom ? 'sm:flex-nowrap sm:overflow-x-auto sm:overflow-y-hidden' : 'sm:flex-wrap sm:overflow-visible'
           }`}
         >
           {suggestions.map((item, idx) => {
-            const visual = SUGGESTION_ICON_VISUAL[item.icon];
-            const Icon = visual.icon;
             const primary = idx === 0;
             return (
               <button
@@ -1013,21 +973,9 @@ export function CaptureComposer({
                   e.preventDefault();
                 }}
                 onClick={() => applySuggestion(item.template)}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-all disabled:opacity-45 disabled:cursor-not-allowed ${
-                  primary
-                    ? 'border-accent/45 bg-accent-soft/70 text-ink hover:border-accent hover:bg-accent-soft'
-                    : 'border-line bg-surface text-ink-secondary hover:-translate-y-px hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
-                }`}
+                className="inline-flex min-h-7 shrink-0 items-center rounded-md px-2 py-1 text-left text-meta font-normal leading-4 text-ink-muted transition-colors hover:bg-surface-muted/70 hover:text-ink-secondary focus-visible:bg-surface-muted/70 focus-visible:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <span
-                  aria-hidden="true"
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${visual.tint}`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-                <span className="text-meta font-medium leading-4 sm:max-w-[260px] sm:whitespace-normal">
-                  {item.sentence}
-                </span>
+                <span className="max-w-[260px] truncate">{item.sentence}</span>
               </button>
             );
           })}

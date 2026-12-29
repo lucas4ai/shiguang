@@ -1,0 +1,2500 @@
+{
+  "base": "http://127.0.0.1:3112",
+  "phase": "after",
+  "started_at": "2026-12-29T02:49:25.079Z",
+  "checks": [
+    {
+      "name": "desktop-1440-light-home: 推荐区存在且 aria/role 完整",
+      "ok": true,
+      "detail": {
+        "ariaLabel": "快捷指令推荐",
+        "role": "group"
+      }
+    },
+    {
+      "name": "desktop-1440-light-home: 推荐区无外框/无卡片底/无圆角",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "wrap",
+        "overflowX": "visible",
+        "scrollbarWidth": "none",
+        "scrollWidth": 672,
+        "clientWidth": 672,
+        "rect": {
+          "top": 340,
+          "bottom": 398,
+          "left": 416,
+          "right": 1088
+        },
+        "shellGap": 6
+      }
+    },
+    {
+      "name": "desktop-1440-light-home: 推荐区紧贴输入框上沿且在其外部上方",
+      "ok": true,
+      "detail": {
+        "shellGap": 6
+      }
+    },
+    {
+      "name": "desktop-1440-light-home: 移动端单行不换行、隐藏滚动条",
+      "ok": true,
+      "detail": {
+        "flexWrap": "wrap",
+        "scrollbarWidth": "none",
+        "scrollWidth": 672,
+        "clientWidth": 672
+      }
+    },
+    {
+      "name": "desktop-1440-light-home: 无 chip 描边/卡片底",
+      "ok": true,
+      "detail": [
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        }
+      ]
+    },
+    {
+      "name": "desktop-1440-light-home: 最小档 12px + 常规字重",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "name": "desktop-1440-light-home: primary 与其他项无高亮差异",
+      "ok": true,
+      "detail": [
+        {
+          "primary": "true",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ]
+    },
+    {
+      "name": "desktop-1440-light-home: 字色为弱化 token",
+      "ok": true,
+      "detail": [
+        "rgb(110, 110, 115)",
+        "rgb(110, 110, 115)",
+        "rgb(110, 110, 115)",
+        "rgb(110, 110, 115)"
+      ]
+    },
+    {
+      "name": "desktop-1440-light-todo: bottom 变体推荐区无外框/卡片底",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 1312,
+        "clientWidth": 1312,
+        "rect": {
+          "top": 737,
+          "bottom": 765,
+          "left": 96,
+          "right": 1408
+        },
+        "shellGap": 6
+      }
+    },
+    {
+      "name": "desktop-1440-light-todo: bottom 变体单行横滚、无 chip 描边",
+      "ok": true,
+      "detail": {
+        "flexWrap": "nowrap",
+        "chips": 3
+      }
+    },
+    {
+      "name": "desktop-1440-light-todo: bottom 变体 12px/400 弱化色",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(110, 110, 115)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(110, 110, 115)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(110, 110, 115)"
+        }
+      ]
+    },
+    {
+      "name": "desktop-1440-dark-home: 推荐区存在且 aria/role 完整",
+      "ok": true,
+      "detail": {
+        "ariaLabel": "快捷指令推荐",
+        "role": "group"
+      }
+    },
+    {
+      "name": "desktop-1440-dark-home: 推荐区无外框/无卡片底/无圆角",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "wrap",
+        "overflowX": "visible",
+        "scrollbarWidth": "none",
+        "scrollWidth": 672,
+        "clientWidth": 672,
+        "rect": {
+          "top": 340,
+          "bottom": 398,
+          "left": 416,
+          "right": 1088
+        },
+        "shellGap": 6
+      }
+    },
+    {
+      "name": "desktop-1440-dark-home: 推荐区紧贴输入框上沿且在其外部上方",
+      "ok": true,
+      "detail": {
+        "shellGap": 6
+      }
+    },
+    {
+      "name": "desktop-1440-dark-home: 移动端单行不换行、隐藏滚动条",
+      "ok": true,
+      "detail": {
+        "flexWrap": "wrap",
+        "scrollbarWidth": "none",
+        "scrollWidth": 672,
+        "clientWidth": 672
+      }
+    },
+    {
+      "name": "desktop-1440-dark-home: 无 chip 描边/卡片底",
+      "ok": true,
+      "detail": [
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        }
+      ]
+    },
+    {
+      "name": "desktop-1440-dark-home: 最小档 12px + 常规字重",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "name": "desktop-1440-dark-home: primary 与其他项无高亮差异",
+      "ok": true,
+      "detail": [
+        {
+          "primary": "true",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ]
+    },
+    {
+      "name": "desktop-1440-dark-home: 字色为弱化 token",
+      "ok": true,
+      "detail": [
+        "rgb(161, 161, 166)",
+        "rgb(161, 161, 166)",
+        "rgb(161, 161, 166)",
+        "rgb(161, 161, 166)"
+      ]
+    },
+    {
+      "name": "desktop-1440-dark-todo: bottom 变体推荐区无外框/卡片底",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 1312,
+        "clientWidth": 1312,
+        "rect": {
+          "top": 737,
+          "bottom": 765,
+          "left": 96,
+          "right": 1408
+        },
+        "shellGap": 6
+      }
+    },
+    {
+      "name": "desktop-1440-dark-todo: bottom 变体单行横滚、无 chip 描边",
+      "ok": true,
+      "detail": {
+        "flexWrap": "nowrap",
+        "chips": 3
+      }
+    },
+    {
+      "name": "desktop-1440-dark-todo: bottom 变体 12px/400 弱化色",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(161, 161, 166)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(161, 161, 166)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(161, 161, 166)"
+        }
+      ]
+    },
+    {
+      "name": "mobile-390-light-home: 推荐区存在且 aria/role 完整",
+      "ok": true,
+      "detail": {
+        "ariaLabel": "快捷指令推荐",
+        "role": "group"
+      }
+    },
+    {
+      "name": "mobile-390-light-home: 推荐区无外框/无卡片底/无圆角",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 358,
+        "rect": {
+          "top": 293,
+          "bottom": 337,
+          "left": 16,
+          "right": 374
+        },
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-390-light-home: 推荐区紧贴输入框上沿且在其外部上方",
+      "ok": true,
+      "detail": {
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-390-light-home: 移动端单行不换行、隐藏滚动条",
+      "ok": true,
+      "detail": {
+        "flexWrap": "nowrap",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 358
+      }
+    },
+    {
+      "name": "mobile-390-light-home: 无 chip 描边/卡片底",
+      "ok": true,
+      "detail": [
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        }
+      ]
+    },
+    {
+      "name": "mobile-390-light-home: 最小档 12px + 常规字重",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "name": "mobile-390-light-home: primary 与其他项无高亮差异",
+      "ok": true,
+      "detail": [
+        {
+          "primary": "true",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ]
+    },
+    {
+      "name": "mobile-390-light-home: 字色为弱化 token",
+      "ok": true,
+      "detail": [
+        "rgb(110, 110, 115)",
+        "rgb(110, 110, 115)",
+        "rgb(110, 110, 115)",
+        "rgb(110, 110, 115)"
+      ]
+    },
+    {
+      "name": "mobile-390-light-home: R9 视觉 32px + ::before 44px 热区",
+      "ok": true,
+      "detail": [
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        }
+      ]
+    },
+    {
+      "name": "mobile-390-light-todo: bottom 变体推荐区无外框/卡片底",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 600,
+        "clientWidth": 358,
+        "rect": {
+          "top": 624,
+          "bottom": 668,
+          "left": 16,
+          "right": 374
+        },
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-390-light-todo: bottom 变体单行横滚、无 chip 描边",
+      "ok": true,
+      "detail": {
+        "flexWrap": "nowrap",
+        "chips": 3
+      }
+    },
+    {
+      "name": "mobile-390-light-todo: bottom 变体 12px/400 弱化色",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(110, 110, 115)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(110, 110, 115)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(110, 110, 115)"
+        }
+      ]
+    },
+    {
+      "name": "mobile-390-dark-home: 推荐区存在且 aria/role 完整",
+      "ok": true,
+      "detail": {
+        "ariaLabel": "快捷指令推荐",
+        "role": "group"
+      }
+    },
+    {
+      "name": "mobile-390-dark-home: 推荐区无外框/无卡片底/无圆角",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 358,
+        "rect": {
+          "top": 293,
+          "bottom": 337,
+          "left": 16,
+          "right": 374
+        },
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-390-dark-home: 推荐区紧贴输入框上沿且在其外部上方",
+      "ok": true,
+      "detail": {
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-390-dark-home: 移动端单行不换行、隐藏滚动条",
+      "ok": true,
+      "detail": {
+        "flexWrap": "nowrap",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 358
+      }
+    },
+    {
+      "name": "mobile-390-dark-home: 无 chip 描边/卡片底",
+      "ok": true,
+      "detail": [
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        }
+      ]
+    },
+    {
+      "name": "mobile-390-dark-home: 最小档 12px + 常规字重",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "name": "mobile-390-dark-home: primary 与其他项无高亮差异",
+      "ok": true,
+      "detail": [
+        {
+          "primary": "true",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ]
+    },
+    {
+      "name": "mobile-390-dark-home: 字色为弱化 token",
+      "ok": true,
+      "detail": [
+        "rgb(161, 161, 166)",
+        "rgb(161, 161, 166)",
+        "rgb(161, 161, 166)",
+        "rgb(161, 161, 166)"
+      ]
+    },
+    {
+      "name": "mobile-390-dark-home: R9 视觉 32px + ::before 44px 热区",
+      "ok": true,
+      "detail": [
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        }
+      ]
+    },
+    {
+      "name": "mobile-390-dark-todo: bottom 变体推荐区无外框/卡片底",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 600,
+        "clientWidth": 358,
+        "rect": {
+          "top": 624,
+          "bottom": 668,
+          "left": 16,
+          "right": 374
+        },
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-390-dark-todo: bottom 变体单行横滚、无 chip 描边",
+      "ok": true,
+      "detail": {
+        "flexWrap": "nowrap",
+        "chips": 3
+      }
+    },
+    {
+      "name": "mobile-390-dark-todo: bottom 变体 12px/400 弱化色",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(161, 161, 166)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(161, 161, 166)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(161, 161, 166)"
+        }
+      ]
+    },
+    {
+      "name": "mobile-375-light-home: 推荐区存在且 aria/role 完整",
+      "ok": true,
+      "detail": {
+        "ariaLabel": "快捷指令推荐",
+        "role": "group"
+      }
+    },
+    {
+      "name": "mobile-375-light-home: 推荐区无外框/无卡片底/无圆角",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 343,
+        "rect": {
+          "top": 277,
+          "bottom": 321,
+          "left": 16,
+          "right": 359
+        },
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-375-light-home: 推荐区紧贴输入框上沿且在其外部上方",
+      "ok": true,
+      "detail": {
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-375-light-home: 移动端单行不换行、隐藏滚动条",
+      "ok": true,
+      "detail": {
+        "flexWrap": "nowrap",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 343
+      }
+    },
+    {
+      "name": "mobile-375-light-home: 无 chip 描边/卡片底",
+      "ok": true,
+      "detail": [
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        }
+      ]
+    },
+    {
+      "name": "mobile-375-light-home: 最小档 12px + 常规字重",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "name": "mobile-375-light-home: primary 与其他项无高亮差异",
+      "ok": true,
+      "detail": [
+        {
+          "primary": "true",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(110, 110, 115)",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ]
+    },
+    {
+      "name": "mobile-375-light-home: 字色为弱化 token",
+      "ok": true,
+      "detail": [
+        "rgb(110, 110, 115)",
+        "rgb(110, 110, 115)",
+        "rgb(110, 110, 115)",
+        "rgb(110, 110, 115)"
+      ]
+    },
+    {
+      "name": "mobile-375-light-home: R9 视觉 32px + ::before 44px 热区",
+      "ok": true,
+      "detail": [
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        }
+      ]
+    },
+    {
+      "name": "mobile-375-light-todo: bottom 变体推荐区无外框/卡片底",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 600,
+        "clientWidth": 343,
+        "rect": {
+          "top": 592,
+          "bottom": 636,
+          "left": 16,
+          "right": 359
+        },
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-375-light-todo: bottom 变体单行横滚、无 chip 描边",
+      "ok": true,
+      "detail": {
+        "flexWrap": "nowrap",
+        "chips": 3
+      }
+    },
+    {
+      "name": "mobile-375-light-todo: bottom 变体 12px/400 弱化色",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(110, 110, 115)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(110, 110, 115)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(110, 110, 115)"
+        }
+      ]
+    },
+    {
+      "name": "mobile-375-dark-home: 推荐区存在且 aria/role 完整",
+      "ok": true,
+      "detail": {
+        "ariaLabel": "快捷指令推荐",
+        "role": "group"
+      }
+    },
+    {
+      "name": "mobile-375-dark-home: 推荐区无外框/无卡片底/无圆角",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 343,
+        "rect": {
+          "top": 277,
+          "bottom": 321,
+          "left": 16,
+          "right": 359
+        },
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-375-dark-home: 推荐区紧贴输入框上沿且在其外部上方",
+      "ok": true,
+      "detail": {
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-375-dark-home: 移动端单行不换行、隐藏滚动条",
+      "ok": true,
+      "detail": {
+        "flexWrap": "nowrap",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 343
+      }
+    },
+    {
+      "name": "mobile-375-dark-home: 无 chip 描边/卡片底",
+      "ok": true,
+      "detail": [
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        },
+        {
+          "border": "0px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none"
+        }
+      ]
+    },
+    {
+      "name": "mobile-375-dark-home: 最小档 12px + 常规字重",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        },
+        {
+          "font": "12px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "name": "mobile-375-dark-home: primary 与其他项无高亮差异",
+      "ok": true,
+      "detail": [
+        {
+          "primary": "true",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "primary": "false",
+          "color": "rgb(161, 161, 166)",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ]
+    },
+    {
+      "name": "mobile-375-dark-home: 字色为弱化 token",
+      "ok": true,
+      "detail": [
+        "rgb(161, 161, 166)",
+        "rgb(161, 161, 166)",
+        "rgb(161, 161, 166)",
+        "rgb(161, 161, 166)"
+      ]
+    },
+    {
+      "name": "mobile-375-dark-home: R9 视觉 32px + ::before 44px 热区",
+      "ok": true,
+      "detail": [
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        },
+        {
+          "height": 32,
+          "beforeInset": "-6px 0px"
+        }
+      ]
+    },
+    {
+      "name": "mobile-375-dark-todo: bottom 变体推荐区无外框/卡片底",
+      "ok": true,
+      "detail": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 600,
+        "clientWidth": 343,
+        "rect": {
+          "top": 592,
+          "bottom": 636,
+          "left": 16,
+          "right": 359
+        },
+        "shellGap": 1
+      }
+    },
+    {
+      "name": "mobile-375-dark-todo: bottom 变体单行横滚、无 chip 描边",
+      "ok": true,
+      "detail": {
+        "flexWrap": "nowrap",
+        "chips": 3
+      }
+    },
+    {
+      "name": "mobile-375-dark-todo: bottom 变体 12px/400 弱化色",
+      "ok": true,
+      "detail": [
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(161, 161, 166)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(161, 161, 166)"
+        },
+        {
+          "font": "12px",
+          "weight": "400",
+          "color": "rgb(161, 161, 166)"
+        }
+      ]
+    },
+    {
+      "name": "desktop-1440-light: click 填入模板并聚焦且未提交",
+      "ok": true,
+      "detail": {
+        "expected": "新建待办：",
+        "before": {
+          "count": 2,
+          "text": ""
+        },
+        "after": {
+          "count": 2,
+          "text": "新建待办：",
+          "focused": true
+        }
+      }
+    },
+    {
+      "name": "mobile-390-light: click 填入模板并聚焦且未提交",
+      "ok": true,
+      "detail": {
+        "expected": "新建待办：",
+        "before": {
+          "count": 2,
+          "text": ""
+        },
+        "after": {
+          "count": 2,
+          "text": "新建待办：",
+          "focused": true
+        }
+      }
+    },
+    {
+      "name": "全程 0 页面错误 / console error",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "metrics": {
+    "desktop-1440-light-home": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "wrap",
+        "overflowX": "visible",
+        "scrollbarWidth": "none",
+        "scrollWidth": 672,
+        "clientWidth": 672,
+        "rect": {
+          "top": 340,
+          "bottom": 398,
+          "left": 416,
+          "right": 1088
+        },
+        "shellGap": 6
+      },
+      "chips": [
+        {
+          "label": "记一笔账单",
+          "template": "记一笔账单：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 28,
+          "rect": {
+            "top": 340,
+            "bottom": 368,
+            "left": 416,
+            "right": 600
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        },
+        {
+          "label": "明天提醒我",
+          "template": "明天提醒我：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 28,
+          "rect": {
+            "top": 340,
+            "bottom": 368,
+            "left": 602,
+            "right": 798
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        },
+        {
+          "label": "新建日程",
+          "template": "新建日程：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 28,
+          "rect": {
+            "top": 340,
+            "bottom": 368,
+            "left": 800,
+            "right": 974
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        },
+        {
+          "label": "整理成笔记",
+          "template": "整理成笔记：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 28,
+          "rect": {
+            "top": 370,
+            "bottom": 398,
+            "left": 416,
+            "right": 624
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "desktop-1440-light-todo": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 1312,
+        "clientWidth": 1312,
+        "rect": {
+          "top": 737,
+          "bottom": 765,
+          "left": 96,
+          "right": 1408
+        },
+        "shellGap": 6
+      },
+      "chips": [
+        {
+          "label": "新建待办",
+          "template": "新建待办：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 28,
+          "rect": {
+            "top": 737,
+            "bottom": 765,
+            "left": 96,
+            "right": 292
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        },
+        {
+          "label": "加子任务",
+          "template": "加子任务：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 28,
+          "rect": {
+            "top": 737,
+            "bottom": 765,
+            "left": 294,
+            "right": 502
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        },
+        {
+          "label": "改截止日",
+          "template": "改到明天",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 28,
+          "rect": {
+            "top": 737,
+            "bottom": 765,
+            "left": 504,
+            "right": 688
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "desktop-1440-dark-home": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "wrap",
+        "overflowX": "visible",
+        "scrollbarWidth": "none",
+        "scrollWidth": 672,
+        "clientWidth": 672,
+        "rect": {
+          "top": 340,
+          "bottom": 398,
+          "left": 416,
+          "right": 1088
+        },
+        "shellGap": 6
+      },
+      "chips": [
+        {
+          "label": "记一笔账单",
+          "template": "记一笔账单：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 28,
+          "rect": {
+            "top": 340,
+            "bottom": 368,
+            "left": 416,
+            "right": 600
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        },
+        {
+          "label": "明天提醒我",
+          "template": "明天提醒我：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 28,
+          "rect": {
+            "top": 340,
+            "bottom": 368,
+            "left": 602,
+            "right": 798
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        },
+        {
+          "label": "新建日程",
+          "template": "新建日程：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 28,
+          "rect": {
+            "top": 340,
+            "bottom": 368,
+            "left": 800,
+            "right": 974
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        },
+        {
+          "label": "整理成笔记",
+          "template": "整理成笔记：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 28,
+          "rect": {
+            "top": 370,
+            "bottom": 398,
+            "left": 416,
+            "right": 624
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "desktop-1440-dark-todo": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 1312,
+        "clientWidth": 1312,
+        "rect": {
+          "top": 737,
+          "bottom": 765,
+          "left": 96,
+          "right": 1408
+        },
+        "shellGap": 6
+      },
+      "chips": [
+        {
+          "label": "新建待办",
+          "template": "新建待办：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 28,
+          "rect": {
+            "top": 737,
+            "bottom": 765,
+            "left": 96,
+            "right": 292
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        },
+        {
+          "label": "加子任务",
+          "template": "加子任务：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 28,
+          "rect": {
+            "top": 737,
+            "bottom": 765,
+            "left": 294,
+            "right": 502
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        },
+        {
+          "label": "改截止日",
+          "template": "改到明天",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 28,
+          "rect": {
+            "top": 737,
+            "bottom": 765,
+            "left": 504,
+            "right": 688
+          },
+          "beforeInset": "auto",
+          "beforeHeight": "auto"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "mobile-390-light-home": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 358,
+        "rect": {
+          "top": 293,
+          "bottom": 337,
+          "left": 16,
+          "right": 374
+        },
+        "shellGap": 1
+      },
+      "chips": [
+        {
+          "label": "记一笔账单",
+          "template": "记一笔账单：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 299,
+            "bottom": 331,
+            "left": 16,
+            "right": 200
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "明天提醒我",
+          "template": "明天提醒我：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 299,
+            "bottom": 331,
+            "left": 206,
+            "right": 402
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "新建日程",
+          "template": "新建日程：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 299,
+            "bottom": 331,
+            "left": 408,
+            "right": 582
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "整理成笔记",
+          "template": "整理成笔记：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 299,
+            "bottom": 331,
+            "left": 588,
+            "right": 796
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "mobile-390-light-todo": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 600,
+        "clientWidth": 358,
+        "rect": {
+          "top": 624,
+          "bottom": 668,
+          "left": 16,
+          "right": 374
+        },
+        "shellGap": 1
+      },
+      "chips": [
+        {
+          "label": "新建待办",
+          "template": "新建待办：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 630,
+            "bottom": 662,
+            "left": 16,
+            "right": 212
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "加子任务",
+          "template": "加子任务：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 630,
+            "bottom": 662,
+            "left": 218,
+            "right": 426
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "改截止日",
+          "template": "改到明天",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 630,
+            "bottom": 662,
+            "left": 432,
+            "right": 616
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "mobile-390-dark-home": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 358,
+        "rect": {
+          "top": 293,
+          "bottom": 337,
+          "left": 16,
+          "right": 374
+        },
+        "shellGap": 1
+      },
+      "chips": [
+        {
+          "label": "记一笔账单",
+          "template": "记一笔账单：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 299,
+            "bottom": 331,
+            "left": 16,
+            "right": 200
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "明天提醒我",
+          "template": "明天提醒我：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 299,
+            "bottom": 331,
+            "left": 206,
+            "right": 402
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "新建日程",
+          "template": "新建日程：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 299,
+            "bottom": 331,
+            "left": 408,
+            "right": 582
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "整理成笔记",
+          "template": "整理成笔记：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 299,
+            "bottom": 331,
+            "left": 588,
+            "right": 796
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "mobile-390-dark-todo": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 600,
+        "clientWidth": 358,
+        "rect": {
+          "top": 624,
+          "bottom": 668,
+          "left": 16,
+          "right": 374
+        },
+        "shellGap": 1
+      },
+      "chips": [
+        {
+          "label": "新建待办",
+          "template": "新建待办：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 630,
+            "bottom": 662,
+            "left": 16,
+            "right": 212
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "加子任务",
+          "template": "加子任务：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 630,
+            "bottom": 662,
+            "left": 218,
+            "right": 426
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "改截止日",
+          "template": "改到明天",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 630,
+            "bottom": 662,
+            "left": 432,
+            "right": 616
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "mobile-375-light-home": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 343,
+        "rect": {
+          "top": 277,
+          "bottom": 321,
+          "left": 16,
+          "right": 359
+        },
+        "shellGap": 1
+      },
+      "chips": [
+        {
+          "label": "记一笔账单",
+          "template": "记一笔账单：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 283,
+            "bottom": 315,
+            "left": 16,
+            "right": 200
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "明天提醒我",
+          "template": "明天提醒我：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 283,
+            "bottom": 315,
+            "left": 206,
+            "right": 402
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "新建日程",
+          "template": "新建日程：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 283,
+            "bottom": 315,
+            "left": 408,
+            "right": 582
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "整理成笔记",
+          "template": "整理成笔记：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 283,
+            "bottom": 315,
+            "left": 588,
+            "right": 796
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "mobile-375-light-todo": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 600,
+        "clientWidth": 343,
+        "rect": {
+          "top": 592,
+          "bottom": 636,
+          "left": 16,
+          "right": 359
+        },
+        "shellGap": 1
+      },
+      "chips": [
+        {
+          "label": "新建待办",
+          "template": "新建待办：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 598,
+            "bottom": 630,
+            "left": 16,
+            "right": 212
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "加子任务",
+          "template": "加子任务：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 598,
+            "bottom": 630,
+            "left": 218,
+            "right": 426
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "改截止日",
+          "template": "改到明天",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(110, 110, 115)",
+          "height": 32,
+          "rect": {
+            "top": 598,
+            "bottom": 630,
+            "left": 432,
+            "right": 616
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "mobile-375-dark-home": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 780,
+        "clientWidth": 343,
+        "rect": {
+          "top": 277,
+          "bottom": 321,
+          "left": 16,
+          "right": 359
+        },
+        "shellGap": 1
+      },
+      "chips": [
+        {
+          "label": "记一笔账单",
+          "template": "记一笔账单：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 283,
+            "bottom": 315,
+            "left": 16,
+            "right": 200
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "明天提醒我",
+          "template": "明天提醒我：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 283,
+            "bottom": 315,
+            "left": 206,
+            "right": 402
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "新建日程",
+          "template": "新建日程：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 283,
+            "bottom": 315,
+            "left": 408,
+            "right": 582
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "整理成笔记",
+          "template": "整理成笔记：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 283,
+            "bottom": 315,
+            "left": 588,
+            "right": 796
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        }
+      ],
+      "textareaValue": ""
+    },
+    "mobile-375-dark-todo": {
+      "found": true,
+      "ariaLabel": "快捷指令推荐",
+      "role": "group",
+      "box": {
+        "borderTopWidth": "0px",
+        "borderBottomWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "flexWrap": "nowrap",
+        "overflowX": "auto",
+        "scrollbarWidth": "none",
+        "scrollWidth": 600,
+        "clientWidth": 343,
+        "rect": {
+          "top": 592,
+          "bottom": 636,
+          "left": 16,
+          "right": 359
+        },
+        "shellGap": 1
+      },
+      "chips": [
+        {
+          "label": "新建待办",
+          "template": "新建待办：",
+          "primary": "true",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 598,
+            "bottom": 630,
+            "left": 16,
+            "right": 212
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "加子任务",
+          "template": "加子任务：",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 598,
+            "bottom": 630,
+            "left": 218,
+            "right": 426
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        },
+        {
+          "label": "改截止日",
+          "template": "改到明天",
+          "primary": "false",
+          "borderWidth": "0px",
+          "borderBottomWidth": "0px",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "8px",
+          "boxShadow": "none",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(161, 161, 166)",
+          "height": 32,
+          "rect": {
+            "top": 598,
+            "bottom": 630,
+            "left": 432,
+            "right": 616
+          },
+          "beforeInset": "-6px 0px",
+          "beforeHeight": "44px"
+        }
+      ],
+      "textareaValue": ""
+    }
+  },
+  "screenshots": [
+    "docs/design/ui-r10-shots/after-desktop-1440-light-home.png",
+    "docs/design/ui-r10-shots/after-desktop-1440-light-todo.png",
+    "docs/design/ui-r10-shots/after-desktop-1440-dark-home.png",
+    "docs/design/ui-r10-shots/after-desktop-1440-dark-todo.png",
+    "docs/design/ui-r10-shots/after-mobile-390-light-home.png",
+    "docs/design/ui-r10-shots/after-mobile-390-light-todo.png",
+    "docs/design/ui-r10-shots/after-mobile-390-dark-home.png",
+    "docs/design/ui-r10-shots/after-mobile-390-dark-todo.png",
+    "docs/design/ui-r10-shots/after-mobile-375-light-home.png",
+    "docs/design/ui-r10-shots/after-mobile-375-light-todo.png",
+    "docs/design/ui-r10-shots/after-mobile-375-dark-home.png",
+    "docs/design/ui-r10-shots/after-mobile-375-dark-todo.png"
+  ]
+}
