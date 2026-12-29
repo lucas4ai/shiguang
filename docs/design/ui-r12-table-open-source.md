@@ -40,7 +40,7 @@
 
 ## 4. 单测与构建
 
-- `pnpm check` 全绿：`tsc --noEmit` 0 error；**1158 tests / 1142 pass / 0 fail / 16 skipped**；`vite build` + `esbuild server.js` 成功。
+- `pnpm check` 全绿：`tsc --noEmit` 0 error；**1164 tests / 1148 pass / 0 fail / 16 skipped**（rebase 合入首页 R12 后）；`vite build` + `esbuild server.js` 成功。
 - 新增/扩展测试：
   - `src/components/shared/ObjectTable.test.ts`：既有 6 项（主列排序、legacy 顺序归一化、moveColumn 边界、checkbox 复用）+
     新增 8 项 R12 纯函数（默认/归一化列宽恒和、隐藏列宽度保留、窄表缩放、`widths` 读写与旧数据兼容、
