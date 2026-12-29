@@ -37,7 +37,7 @@
 | `idea-graph-dark-status.png` | 深色 · 按状态着色 |
 | `idea-graph-light-hover.png` | 浅色 · 悬停高亮相邻 + 摘要卡片 |
 | `idea-graph-production.png` | **线上生产环境**（`https://shiguang.liferecords.top` 灵感页 · 图谱视图，真实数据 1 节点 0 边） |
-| `idea-graph-cases.png` | **线上生产环境 · 补示例数据后**（9 条灵感 8 条关联，默认折叠归档显示 8 节点 7 边 3 主题簇） |
+| `idea-graph-cases.png` | **线上生产环境 · 补示例数据后**（9 条灵感 8 条关联，展开归档：9 节点 8 边 4 主题簇，含 owner 原有 1 条孤立节点） |
 
 ## 4. 部署与线上复核
 
@@ -108,6 +108,11 @@ SHIGUANG_AUTH_TOKEN=... npx tsx scripts/seed-idea-graph.ts \
   derived_consistent=true；owner 原有 18 条对象未改动。
 - 本地备份：`~/.shiguang/backups/data-before-idea-cases-20261229105532.tar.gz`。
   Seed 后：live objects `31 → 39`（+8）、relations `35 → 43`（+8）、ideas `2 → 10`。
-- 线上灵感页「图谱」视图实机确认：`8 节点 · 7 边 · 3 主题簇`（默认为折叠归档；
-  展开归档后 9 节点 8 边），多色节点 + 连线 + 悬停/点击正常，截图
+- 线上灵感页「图谱」视图实机确认：默认折叠归档 `8 节点 · 7 边 · 3 主题簇`；
+  点「展开归档（1）」后 `9 节点 · 8 边 · 4 主题簇`（归档节点灰色、`merged_into` 箭头
+  指向「灵感知识图谱视图」），owner 原有灵感（蓝色）仍作为未关联节点保留；截图
   `docs/design/ui-r11-shots/idea-graph-cases.png`。
+- 同步部署：以 rebase 后提交 `d2ec090` 源码 tar 构建镜像 `shiguang:r11b-d2ec090` 并
+  `deploy-vps.sh --image shiguang:r11b-d2ec090 --tag latest --env-file /opt/shiguang/.env` 上线
+  （日志 `/opt/shiguang/deploy-r11b.log`，回滚基线 `shiguang:r11-0087243`），重启后数据仍为
+  26 objects / 23 relations，线上控制台 0 错误。
