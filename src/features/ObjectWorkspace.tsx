@@ -25,6 +25,8 @@ import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
 import { DetailScaffold } from '../components/shared/DetailScaffold';
 import { TagChip, TagList } from '../components/shared/Tag';
 import { aiTagsOfObject } from '../utils/aiTags';
+import { useObjectFieldConfig } from '../design/fieldConfig';
+import { isFieldDetailVisible } from '../utils/objectFieldConfig';
 import { SchemaFieldEditor } from '../components/SchemaFieldEditor';
 import { NoteBodyPanel, type NoteBodyMode } from '../features/NoteBodyPanel';
 import { EventAttendeeSection } from './event/EventAttendeeSection';
@@ -314,7 +316,22 @@ export function ObjectWorkspace({
   onSetEventAttendees,
   onOpenObjectById,
 }: ObjectWorkspaceProps) {
-  const model = useMemo(() => buildSchemaFormModel(obj.spec_urn), [obj.spec_urn]);
+  const { config: fieldConfig } = useObjectFieldConfig(obj.spec_urn);
+  // R13 数据级字段配置：显示名 / 必填 / 详情展示以对象类型配置为准。
+  const model = useMemo(() => {
+    const base = buildSchemaFormModel(obj.spec_urn);
+    if (base.fields.length === 0) return base;
+    const fields = base.fields.map((field) => {
+      const item = fieldConfig[field.key];
+      if (!item) return field;
+      return {
+        ...field,
+        label: item.label || field.label,
+        required: field.key === 'title' ? field.required : item.required === true,
+      };
+    });
+    return { ...base, fields };
+  }, [obj.spec_urn, fieldConfig]);
   const editableKeys = useMemo(() => {
     const configured = EDITABLE_KEYS[obj.spec_urn];
     if (configured) return new Set(configured);
@@ -327,9 +344,12 @@ export function ObjectWorkspace({
   const contentFields = useMemo(() => {
     const heroKeys = HERO_KEYS[obj.spec_urn] ?? [];
     return model.fields.filter(
-      (field) => field.key !== 'title' && !heroKeys.includes(field.key)
+      (field) =>
+        field.key !== 'title' &&
+        !heroKeys.includes(field.key) &&
+        isFieldDetailVisible(fieldConfig, field.key)
     );
-  }, [model.fields, obj.spec_urn]);
+  }, [model.fields, obj.spec_urn, fieldConfig]);
   const editableFields = useMemo(
     () => contentFields.filter((field) => editableKeys.has(field.key)),
     [contentFields, editableKeys]

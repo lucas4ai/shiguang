@@ -10,6 +10,14 @@ export interface SchemaPayloadFormProps {
   obj?: ShiguangObject;
   focusKey?: string;
   visibleFieldKeys?: string[];
+  /** R13 字段配置：显示名覆盖（数据级字段配置的 label）。 */
+  fieldLabels?: Record<string, string>;
+  /** R13 字段配置：必填覆盖（数据级字段配置的 required）。 */
+  fieldRequired?: Record<string, boolean>;
+  /** R13 字段配置：按此顺序渲染（缺省用 schema 顺序）。 */
+  fieldOrder?: readonly string[];
+  /** 隐藏字段内部 key（只显示中文显示名，内部 key 悬浮可见）。 */
+  hideFieldKeys?: boolean;
   onFieldChange: (field: SchemaField, value: unknown) => void;
   onToggleLock?: (fieldPath: string) => void;
 }
@@ -24,18 +32,35 @@ export function SchemaPayloadForm({
   obj,
   focusKey,
   visibleFieldKeys,
+  fieldLabels,
+  fieldRequired,
+  fieldOrder,
+  hideFieldKeys = false,
   onFieldChange,
   onToggleLock,
 }: SchemaPayloadFormProps) {
   const model = useMemo(() => buildSchemaFormModel(specUrn), [specUrn]);
   const [drafts, setDrafts] = useState<Record<string, unknown>>(() => ({ ...payload }));
-  const visibleFields = useMemo(
-    () =>
-      visibleFieldKeys
-        ? model.fields.filter((field) => visibleFieldKeys.includes(field.key))
-        : model.fields,
-    [model.fields, visibleFieldKeys]
-  );
+  const visibleFields = useMemo(() => {
+    let fields = model.fields.map((field) => ({
+      ...field,
+      label: fieldLabels?.[field.key]?.trim() || field.label,
+      required:
+        fieldRequired && typeof fieldRequired[field.key] === 'boolean'
+          ? fieldRequired[field.key]!
+          : field.required,
+    }));
+    if (visibleFieldKeys) fields = fields.filter((field) => visibleFieldKeys.includes(field.key));
+    if (fieldOrder && fieldOrder.length > 0) {
+      const rank = new Map(fieldOrder.map((key, idx) => [key, idx] as const));
+      fields = [...fields].sort(
+        (a, b) =>
+          (rank.get(a.key) ?? Number.MAX_SAFE_INTEGER) -
+          (rank.get(b.key) ?? Number.MAX_SAFE_INTEGER)
+      );
+    }
+    return fields;
+  }, [model.fields, visibleFieldKeys, fieldLabels, fieldRequired, fieldOrder]);
 
   useEffect(() => {
     setDrafts({ ...payload });
@@ -74,9 +99,11 @@ export function SchemaPayloadForm({
               >
                 {field.label}
                 {field.required && <span className="ml-1 text-red-500">*</span>}
-                <span className="ml-1.5 font-mono text-meta font-normal text-ink-muted">
-                  {field.key}
-                </span>
+                {!hideFieldKeys && (
+                  <span className="ml-1.5 font-mono text-meta font-normal text-ink-muted">
+                    {field.key}
+                  </span>
+                )}
               </label>
               <div className="flex items-center gap-2 text-meta text-ink-muted tabular-nums">
                 {hint && (

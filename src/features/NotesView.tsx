@@ -117,6 +117,8 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
       label: '标签',
       options: facets.tags.map((t) => ({ value: t.value, label: `${t.value} (${t.count})` })),
     },
+    { key: 'updated_at', label: '更新时间', options: [] },
+    { key: 'title', label: '标题', options: [], type: 'text' },
   ]);
 
   const notes = useMemo(() => {
@@ -303,6 +305,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={FileText}
       label="笔记"
       count={objectCountText(notes.length, noteObjects.length)}
@@ -395,6 +398,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
             </div>
           )}
           <ObjectTable
+        specUrn={SPEC_URNS.NOTE}
             name="note"
             columns={noteColumns}
             rows={notes}

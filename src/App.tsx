@@ -197,6 +197,16 @@ import './features/contact/scopeHandler';
 import './features/note/scopeHandler';
 import { ObjectFormModal } from './features/ObjectFormModal';
 import { ObjectWorkspace } from './features/ObjectWorkspace';
+import { FieldConfigProvider } from './design/fieldConfig';
+import {
+  OBJECT_FIELD_CONFIG_META_KEY,
+  loadCachedFieldConfigs,
+  normalizeFieldConfigMap,
+  saveCachedFieldConfigs,
+  withSpecFieldConfig,
+  type ObjectFieldConfig,
+  type ObjectFieldConfigMap,
+} from './utils/objectFieldConfig';
 import { semanticRetriever } from './services/semanticRetriever';
 import { SearchView } from './features/SearchView';
 import { HistoryView } from './features/HistoryView';
@@ -473,6 +483,10 @@ export default function App() {
   );
   /** P1-10：`?` 只读快捷键总表（ShortcutHelp）开合状态。 */
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
+  // R13 数据级字段配置（对象类型一份，所有视图共用；服务端 meta 权威 + localStorage 镜像）。
+  const [fieldConfigMap, setFieldConfigMap] = useState<ObjectFieldConfigMap>(() =>
+    normalizeFieldConfigMap(loadCachedFieldConfigs())
+  );
   const navItemsBase = useMemo<Array<SidebarNavItem<NavView>>>(() => {
     // 二级菜单（ADR-005 定稿 §5 修订）：具体对象类型收进「对象」父项的 children，
     // 新建自定义对象的入口在设置页（CustomObjectPanel），侧边栏无命令项。
@@ -955,6 +969,7 @@ export default function App() {
         savedSweepEnabled,
         savedSweepLastAt,
         savedSweepSummary,
+        savedFieldConfigs,
       ] = await Promise.all([
         repository.getMeta<AISettings>('ai_settings'),
         repository.getMeta<SyncSettings>('sync_settings'),
@@ -965,6 +980,7 @@ export default function App() {
         repository.getMeta<boolean>(DAILY_SWEEP_ENABLED_KEY).catch(() => null),
         repository.getMeta<string>(DAILY_SWEEP_LAST_AT_KEY).catch(() => null),
         repository.getMeta<DailySweepSummary>(DAILY_SWEEP_LAST_SUMMARY_KEY).catch(() => null),
+        repository.getMeta<unknown>(OBJECT_FIELD_CONFIG_META_KEY).catch(() => null),
       ]);
       if (!active) return;
       if (savedAI) setAiSettings(mergeAISettings(savedAI));
@@ -989,6 +1005,11 @@ export default function App() {
         await repository.setMeta(DAILY_SWEEP_ENABLED_KEY, sweepEnabled).catch(() => undefined);
       }
       if (savedSweepSummary) setDailySweepSummary(savedSweepSummary);
+      if (savedFieldConfigs) {
+        const normalized = normalizeFieldConfigMap(savedFieldConfigs);
+        setFieldConfigMap(normalized);
+        saveCachedFieldConfigs(normalized);
+      }
       dailySweepLastAtRef.current = savedSweepLastAt;
       if (savedSync) {
         setSyncSettings(savedSync);
@@ -4292,6 +4313,18 @@ export default function App() {
   );
 
 
+  const handleUpdateFieldConfig = useCallback(
+    (specUrn: string, next: ObjectFieldConfig | null) => {
+      setFieldConfigMap((prev) => {
+        const updated = withSpecFieldConfig(prev, specUrn, next);
+        saveCachedFieldConfigs(updated);
+        void repository.setMeta(OBJECT_FIELD_CONFIG_META_KEY, updated).catch(() => undefined);
+        return updated;
+      });
+    },
+    []
+  );
+
   const handleConfirmAITags = async (obj: ShiguangObject) => {
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
     const tags = latest.tags ?? [];
@@ -5672,6 +5705,7 @@ export default function App() {
   }
 
   return (
+    <FieldConfigProvider value={{ map: fieldConfigMap, updateConfig: handleUpdateFieldConfig }}>
     <div className="sg-app-shell bg-canvas text-ink flex overflow-hidden">
       {/* Progressive Responsive Left Sidebar (Desktop Expanded -> Tablet Icon Rail -> Mobile Drawer) */}
       <ProgressiveSidebar
@@ -6006,6 +6040,9 @@ export default function App() {
           initialPayload={objectForm.initialPayload}
           onClose={() => setObjectForm(null)}
           onCreate={handleCreateObject}
+          onAICommand={async (text, specUrn) => {
+            await handleScopeSubmit(text, { kind: 'type', specUrn }, {});
+          }}
         />
       )}
 
@@ -6044,5 +6081,6 @@ export default function App() {
         onSaveFeedback={handleToastSaveFeedback}
       />
     </div>
+    </FieldConfigProvider>
   );
 }

@@ -108,6 +108,8 @@ export default function ClipView({
   const filter = useObjectFilters(SPEC_URNS.CLIP, [
     { key: 'review', label: '回看', options: CLIP_REVIEW_FILTERS.map((f) => ({ value: f.id, label: f.label })) },
     { key: 'tags', label: '标签', options: Array.from(new Set(clips.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+    { key: 'captured_at', label: '收藏时间', options: [] },
+    { key: 'title', label: '标题', options: [], type: 'text' },
   ]);
   const reviewFilter = (filter.values.review ?? 'all') as ClipReviewFilter;
 
@@ -121,7 +123,9 @@ export default function ClipView({
                 ? typeof o.payload?.reviewed_at === 'string' && o.payload.reviewed_at
                   ? 'reviewed'
                   : 'unreviewed'
-                : (o.tags ?? []).join(',')
+                : key === 'tags'
+                  ? (o.tags ?? []).join(',')
+                  : String(o.payload?.[key] ?? '')
             )
           ),
           sortBy
@@ -295,6 +299,7 @@ export default function ClipView({
     <>
       {mobileClipCards}
       <ObjectTable
+        specUrn={SPEC_URNS.CLIP}
         name="clip"
         columns={clipColumns}
         rows={filtered}
@@ -362,6 +367,7 @@ export default function ClipView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={Bookmark}
       label="剪藏"
       count={objectCountText(filtered.length, clips.length)}

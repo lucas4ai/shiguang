@@ -150,6 +150,8 @@ export default function GenericObjectView({
       label: '标签',
       options: Array.from(new Set(list.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })),
     },
+    { key: 'created_at', label: '创建时间', options: [] },
+    { key: 'title', label: '标题', options: [], type: 'text' },
   ]);
   const facetedList = useMemo(
     () =>
@@ -200,6 +202,7 @@ export default function GenericObjectView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={Boxes}
       label={title}
       count={objectCountText(facetedList.length, list.length)}
@@ -330,6 +333,7 @@ export default function GenericObjectView({
             ))}
           </div>
           <ObjectTable
+        specUrn={specUrn}
             name="custom"
             columns={customColumns}
             rows={facetedList}

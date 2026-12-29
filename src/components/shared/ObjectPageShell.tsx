@@ -20,6 +20,8 @@ export interface ObjectPageShellProps {
   tools?: React.ReactNode;
   /** 第二行右侧末：新建对象主按钮（固定位置，所有页面一致）。 */
   create?: React.ReactNode;
+  /** R13：已生效筛选 chips（固定区，位于工具条下方、内容区上方）。 */
+  activeFilters?: React.ReactNode;
   /** 工具条下直接是内容区（表格 / 看板 / 卡片 / 网格），无对象名/说明行。 */
   children: React.ReactNode;
   className?: string;
@@ -39,6 +41,7 @@ export function ObjectPageShell({
   views,
   tools,
   create,
+  activeFilters,
   children,
   className = '',
 }: ObjectPageShellProps) {
@@ -80,6 +83,7 @@ export function ObjectPageShell({
           {create}
         </div>
       </div>
+      {activeFilters ? <div data-object-active-filters className="shrink-0">{activeFilters}</div> : null}
       <div data-object-content className="min-w-0">
         {children}
       </div>

@@ -272,6 +272,8 @@ export function TodoView({
       { value: 'low', label: '低' },
     ] },
     { key: 'tags', label: '标签', options: Array.from(new Set(todos.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+    { key: 'due_at', label: '截止时间', options: [] },
+    { key: 'title', label: '标题', options: [], type: 'text' },
   ]);
   const statusFilter = (filter.values.status ?? 'all') as TodoStatusFilter;
 
@@ -287,7 +289,10 @@ export function TodoView({
               }
               return status;
             }
-            return key === 'priority' ? todoPriorityOf(o) : (o.tags ?? []).join(',');
+            if (key === 'priority') return todoPriorityOf(o);
+            if (key === 'tags') return (o.tags ?? []).join(',');
+            const value = o.payload?.[key];
+            return typeof value === 'string' ? value : value == null ? '' : String(value);
           })
         ),
         sortBy
@@ -475,6 +480,7 @@ export function TodoView({
                 bodyClassName="pb-1"
               >
                 <ObjectTable
+        specUrn={SPEC_URNS.TODO}
                   name={`todo-${group.key}`}
                   configStorageKey="shiguang_columns_todo"
                   configurable={group.key === firstGroupKey}
@@ -496,6 +502,7 @@ export function TodoView({
       <div key={transitionKey} className="space-y-2">
         {mobileTodoCards}
         <ObjectTable
+        specUrn={SPEC_URNS.TODO}
           name="todo-filtered"
           configStorageKey="shiguang_columns_todo"
           columns={todoColumns}
@@ -570,6 +577,7 @@ export function TodoView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={CheckSquare}
       label="待办"
       count={objectCountText(searched.length, counts.all)}

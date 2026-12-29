@@ -54,11 +54,19 @@ export const DEFAULT_PRIMARY_WIDTH = 30;
 
 export type SortDirection = 'asc' | 'desc' | false;
 
+/** 单级排序规则（TanStack SortingState 形状；数组顺序即排序优先级 1、2、3…）。 */
+export interface SortRule {
+  id: string;
+  desc: boolean;
+}
+
 export interface ColumnPrefs {
   order: string[];
   hidden: string[];
   /** 可选：用户调整后的列宽（百分比），缺省 = 默认宽度；旧数据无该字段完全兼容。 */
   widths?: Record<string, number>;
+  /** 可选：多级排序（第一项为主排序）；旧数据无该字段完全兼容。 */
+  sorting?: SortRule[];
 }
 
 export function columnKey<T extends ShiguangObject>(col: ObjectTableColumn<T>): string {
@@ -78,6 +86,80 @@ export function normalizeColumnOrder<T extends ShiguangObject>(
   if (!primary) return [...order];
   const primaryKey = columnKey(primary);
   return [primaryKey, ...order.filter((key) => key !== primaryKey)];
+}
+
+/** 把列拖到目标列的前 / 后（主列恒首位，不可移动主列）。 */
+export function moveColumnTo<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  order: ReadonlyArray<string>,
+  key: string,
+  targetKey: string,
+  side: 'before' | 'after' = 'before'
+): string[] | null {
+  if (key === targetKey) return null;
+  const col = columns.find((c) => columnKey(c) === key);
+  if (!col || isPrimary(col)) return null;
+  const normalized = normalizeColumnOrder(columns, order);
+  const from = normalized.indexOf(key);
+  if (from < 0) return null;
+  const next = [...normalized];
+  next.splice(from, 1);
+  const targetIdx = next.indexOf(targetKey);
+  if (targetIdx < 0) return null;
+  const insertAt = side === 'after' ? targetIdx + 1 : targetIdx;
+  const minIndex = columns.some(isPrimary) ? 1 : 0;
+  if (insertAt < minIndex) return null;
+  next.splice(insertAt, 0, key);
+  return next;
+}
+
+/** 表头多级排序：普通点击 = 单选循环（asc → desc → 清除）；Shift 点击 = 追加/更新次级排序。 */
+export function nextMultiSort(
+  prev: ReadonlyArray<SortRule>,
+  columnId: string,
+  additive = false
+): SortRule[] {
+  const index = prev.findIndex((rule) => rule.id === columnId);
+  if (!additive) {
+    if (index === 0) {
+      const current = prev[0]!;
+      if (!current.desc) return [{ id: columnId, desc: true }];
+      return [];
+    }
+    return [{ id: columnId, desc: false }];
+  }
+  if (index >= 0) {
+    const current = prev[index]!;
+    if (!current.desc) {
+      const next = [...prev];
+      next[index] = { id: columnId, desc: true };
+      return next;
+    }
+    return prev.filter((rule) => rule.id !== columnId);
+  }
+  return [...prev, { id: columnId, desc: false }];
+}
+
+/** 清理排序规则：只保留仍存在且可排序的列，去重（保留首次出现顺序）。 */
+export function normalizeSortRules<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  rules: unknown
+): SortRule[] {
+  if (!Array.isArray(rules)) return [];
+  const sortable = new Map(
+    columns.filter(isColumnSortable).map((col) => [columnKey(col), col] as const)
+  );
+  const seen = new Set<string>();
+  const out: SortRule[] = [];
+  for (const entry of rules) {
+    if (!entry || typeof entry !== 'object') continue;
+    const record = entry as Record<string, unknown>;
+    const id = typeof record.id === 'string' ? record.id : '';
+    if (!id || seen.has(id) || !sortable.has(id)) continue;
+    seen.add(id);
+    out.push({ id, desc: record.desc === true });
+  }
+  return out;
 }
 
 export function moveColumn<T extends ShiguangObject>(
@@ -148,8 +230,12 @@ export function loadColumnPrefs<T extends ShiguangObject>(
           .filter((k) => !isPrimary(columns.find((c) => columnKey(c) === k)!))
       : fallback.hidden;
     const widths = parseStoredWidths(parsed.widths, keys);
+    const sorting = normalizeSortRules(columns, parsed.sorting);
     const mergedHidden = Array.from(new Set([...providerDefaultHidden, ...hidden]));
-    return widths ? { order, hidden: mergedHidden, widths } : { order, hidden: mergedHidden };
+    const base: ColumnPrefs = { order, hidden: mergedHidden };
+    if (widths) base.widths = widths;
+    if (sorting.length > 0) base.sorting = sorting;
+    return base;
   } catch {
     return fallback;
   }

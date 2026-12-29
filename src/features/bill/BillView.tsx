@@ -104,6 +104,8 @@ export default function BillView({
     ] },
     { key: 'category', label: '分类', options: Array.from(new Set(bills.map((b) => String(b.payload?.category ?? '')).filter(Boolean))).map((v) => ({ value: v, label: v })) },
     { key: 'tags', label: '标签', options: Array.from(new Set(bills.flatMap((b) => b.tags ?? []))).map((v) => ({ value: v, label: v })) },
+    { key: 'due_at', label: '到期日', options: [] },
+    { key: 'title', label: '标题', options: [], type: 'text' },
   ]);
 
   const visibleBills = useMemo(
@@ -352,6 +354,7 @@ export default function BillView({
           })}
         </div>
         <ObjectTable
+        specUrn={SPEC_URNS.BILL}
           name="bill"
           columns={billColumns}
           rows={visibleBills}
@@ -434,6 +437,7 @@ export default function BillView({
   };
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={Wallet}
       label="账单"
       count={objectCountText(visibleBills.length, bills.length)}

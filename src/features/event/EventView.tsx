@@ -193,6 +193,7 @@ function EventList({
         })}
       </div>
       <ObjectTable
+        specUrn={SPEC_URNS.EVENT}
         name="event"
         configStorageKey="shiguang_columns_event"
         configurable={configurable}
@@ -233,6 +234,8 @@ export default function EventView({
       { value: 'cancelled', label: '已取消' },
     ] },
     { key: 'tags', label: '标签', options: Array.from(new Set(allEvents.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+    { key: 'start_at', label: '开始时间', options: [] },
+    { key: 'title', label: '标题', options: [], type: 'text' },
   ]);
 
   const { viewId, setViewId, animationKey } = useObjectView<EventViewMode>(SPEC_URNS.EVENT, EVENT_VIEWS);
@@ -354,6 +357,7 @@ export default function EventView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={CalendarDays}
       label="日程"
       count={objectCountText(events.length, allEvents.length)}

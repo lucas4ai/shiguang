@@ -153,6 +153,8 @@ export default function TaskView({
     { key: 'state', label: '状态', options: TASK_STATE_FILTERS.map((f) => ({ value: f.id, label: f.label })) },
     { key: 'permission', label: '权限', options: TASK_PERMISSION_FILTERS.map((f) => ({ value: f.id, label: f.label })) },
     { key: 'tags', label: '标签', options: Array.from(new Set(tasks.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+    { key: 'created_at', label: '创建时间', options: [] },
+    { key: 'title', label: '标题', options: [], type: 'text' },
   ]);
   const stateFilter = (filter.values.state ?? 'all') as TaskStateFilter;
   const permissionFilter = (filter.values.permission ?? 'all') as TaskPermissionFilter;
@@ -164,7 +166,9 @@ export default function TaskView({
       filter.matches(obj, (o, key) => {
         if (key === 'state') return taskStateOfObject(o);
         if (key === 'permission') return taskPermissionScopeOf(o) ?? '';
-        return (o.tags ?? []).join(',');
+        if (key === 'tags') return (o.tags ?? []).join(',');
+        const value = o.payload?.[key];
+        return typeof value === 'string' ? value : value == null ? '' : String(value);
       })
     );
     // 页内搜索（P2-3）：标题 / 权限 / 产物名 / 日志行。
@@ -345,6 +349,7 @@ export default function TaskView({
           })}
         </div>
         <ObjectTable
+        specUrn={SPEC_URNS.TASK}
           name="task"
           columns={taskColumns}
           rows={filtered}
@@ -374,6 +379,7 @@ export default function TaskView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={Cpu}
       label="任务"
       count={objectCountText(filtered.length, tasks.length)}

@@ -150,11 +150,17 @@ export default function IdeaView({
   const filter = useObjectFilters(SPEC_URNS.IDEA, [
     { key: 'status', label: '成熟度', options: FILTERS.filter((f) => f.id !== 'all').map((f) => ({ value: f.id, label: f.label })) },
     { key: 'tags', label: '标签', options: Array.from(new Set(ideas.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+    { key: 'created_at', label: '创建时间', options: [] },
+    { key: 'title', label: '标题', options: [], type: 'text' },
   ]);
 
   const filtered = useMemo(() => {
     const list = ideas.filter((obj) => filter.matches(obj, (o, key) =>
-      key === 'status' ? normalizeIdeaMaturity(o.payload.status) : (o.tags ?? []).join(',')
+      key === 'status'
+        ? normalizeIdeaMaturity(o.payload.status)
+        : key === 'tags'
+          ? (o.tags ?? []).join(',')
+          : String(o.payload?.[key] ?? '')
     ));
     // 页内搜索（P2-3）：标题 / 正文 / 触发场景 / 标签。
     return filterByQuery(sortIdeasForFlow(list, sort), searchQuery, (obj) =>
@@ -351,6 +357,7 @@ export default function IdeaView({
       <>
         {mobileCards}
         <ObjectTable
+        specUrn={SPEC_URNS.IDEA}
           name="idea"
           columns={ideaColumns}
           rows={filtered}
@@ -443,6 +450,7 @@ export default function IdeaView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={Lightbulb}
       label="灵感"
       count={objectCountText(filtered.length, ideas.length)}

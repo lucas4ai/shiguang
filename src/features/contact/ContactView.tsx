@@ -302,6 +302,8 @@ export default function ContactView({
       { value: 'archived', label: '已归档' },
     ] },
     { key: 'tags', label: '标签', options: Array.from(new Set(allContacts.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
+    { key: 'birthday', label: '生日', options: [] },
+    { key: 'title', label: '姓名', options: [], type: 'text' },
   ]);
 
   const contacts = useMemo(
@@ -390,6 +392,7 @@ export default function ContactView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={Users}
       label="联系人"
       count={objectCountText(contacts.length, allContacts.length)}
@@ -519,6 +522,7 @@ export default function ContactView({
                   )}
                 </div>
                 <ObjectTable
+        specUrn={SPEC_URNS.CONTACT}
                   name="contact"
                   columns={contactColumns}
                   rows={contacts}

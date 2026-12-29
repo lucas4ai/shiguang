@@ -131,6 +131,17 @@ export default function MediaView({
       })),
     },
     {
+      key: 'created_at',
+      label: '创建时间',
+      options: [],
+    },
+    {
+      key: 'title',
+      label: '标题',
+      options: [],
+      type: 'text',
+    },
+    {
       key: 'reviewed',
       label: '回看',
       options: [
@@ -154,7 +165,8 @@ export default function MediaView({
                   ? 'reviewed'
                   : 'unreviewed';
               }
-              return '';
+              if (key === 'tags') return (o.tags ?? []).join(',');
+              return String(o.payload?.[key] ?? '');
             })
           ),
           sortBy
@@ -303,6 +315,7 @@ export default function MediaView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={ImageIcon}
       label="视觉"
       count={objectCountText(filtered.length, mediaList.length)}
