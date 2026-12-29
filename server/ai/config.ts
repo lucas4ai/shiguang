@@ -109,27 +109,47 @@ export interface OcrEngineConfig {
 }
 
 /**
- * Semantic (hybrid) search embedding engine (owner requirement 8): SiliconFlow
- * `BAAI/bge-m3` via the OpenAI-compatible `/embeddings` endpoint, sharing
- * `SILICONFLOW_API_KEY` with OCR. Chosen for Chinese support + 1024-dim vectors
- * + free/low-cost quota; see docs/adr/003-retrieval.md §6.
+ * Semantic (hybrid) search embedding engines (owner requirements 8 + follow-up):
+ * the provider is switchable between the existing local `AI_EMBEDDING_*`
+ * service (WeMM, preferred when configured) and SiliconFlow `BAAI/bge-m3`.
+ * `AI_SEMANTIC_EMBEDDING_PROVIDER=auto|local|siliconflow` selects the primary;
+ * the other configured provider stays as the query-time fallback
+ * (local 失败 → siliconflow → 关键词).
  */
-export interface SemanticSearchConfig {
+export type SemanticEmbeddingProviderId = 'local' | 'siliconflow';
+export type SemanticEmbeddingProviderChoice = 'auto' | SemanticEmbeddingProviderId;
+
+export interface SemanticProviderConfig {
+  id: SemanticEmbeddingProviderId;
+  label: string;
   base_url: string;
   api_key: string;
   model: string;
-  label: string;
   /** Expected vector dimension; 0 = accept whatever the endpoint returns. */
   dimension: number;
+  /** Dimension field name accepted by the endpoint (`dimension` / `dimensions` / off). */
+  dimension_param: 'dimension' | 'dimensions' | 'off';
   timeout_ms: number;
+  /** Documents per embedding request while backfilling. */
+  batch_size: number;
+  /**
+   * Cosine floor calibrated for THIS model's score distribution (the two models
+   * have different noise floors — see docs/adr/003-retrieval.md §6.6).
+   */
+  min_similarity: number;
+  configured: boolean;
+}
+
+export interface SemanticSearchConfig {
+  /** Configured choice (`AI_SEMANTIC_EMBEDDING_PROVIDER`, default `auto`). */
+  provider: SemanticEmbeddingProviderChoice;
   /** Vector recall top-K fused with the lexical channel via RRF. */
   top_k: number;
-  /** Cosine floor for a semantic hit to enter the fused ranking. */
-  min_similarity: number;
   /** Per-document embedding text cap (see `buildEmbeddingText`). */
   max_chars: number;
-  /** Backfill batch size per embedding request. */
-  batch_size: number;
+  local: SemanticProviderConfig;
+  siliconflow: SemanticProviderConfig;
+  /** True when at least one provider is configured. */
   enabled: boolean;
 }
 
@@ -188,7 +208,10 @@ const DEFAULTS = {
   semantic_embedding_label: 'SiliconFlow · BAAI/bge-m3',
   semantic_timeout_ms: 15_000,
   semantic_top_k: 30,
-  semantic_min_similarity: 0.45,
+  // Calibrated on real Chinese queries (docs/adr/003-retrieval.md §6.6):
+  // bge-m3 noise floor is lower (~0.45 p90) than WeMM's (~0.47 p90, 0.545 max).
+  semantic_siliconflow_min_similarity: 0.45,
+  semantic_local_min_similarity: 0.5,
   semantic_max_chars: 1200,
   semantic_batch_size: 16,
 } as const;
@@ -250,6 +273,13 @@ function chatLabelFromEnv(): string {
   } catch {
     return model;
   }
+}
+
+function normalizeSemanticProviderChoice(raw: string): SemanticEmbeddingProviderChoice {
+  const value = raw.toLowerCase().replace(/[-_\s]/g, '');
+  if (value === 'local' || value === 'existing' || value === 'wemm' || value === 'ai_embedding') return 'local';
+  if (value === 'siliconflow' || value === 'bge' || value === 'bgem3') return 'siliconflow';
+  return 'auto';
 }
 
 function readVisionApiStyle(raw: string): VisionApiStyle {
@@ -433,6 +463,79 @@ export function readAIEngineConfig(): AIEngineConfig {
       (visionApiKey || isLocalEndpoint(visionBaseUrl))
   );
 
+  const embeddingOpenai: OpenAICompatibleEmbeddingConfig = {
+    base_url: normalizeBaseUrl(envStr('AI_EMBEDDING_BASE_URL') || DEFAULTS.embedding_base_url),
+    api_key: envStr('AI_EMBEDDING_API_KEY') || envStr('BYO_EMBEDDING_API_KEY'),
+    model: envStr('AI_EMBEDDING_MODEL') || DEFAULTS.embedding_model,
+    label: envStr('AI_EMBEDDING_LABEL') || 'WeMM Embedding Omni',
+    dimension: envNum('AI_EMBEDDING_DIMENSION', DEFAULTS.embedding_dimension),
+    dimension_param: readDimensionParam(envStr('AI_EMBEDDING_DIMENSION_PARAM')),
+    timeout_ms: envNum('AI_EMBEDDING_TIMEOUT_MS', DEFAULTS.embedding_timeout_ms),
+  };
+
+  // Semantic search provider chain (owner follow-up): existing local
+  // AI_EMBEDDING_* (WeMM) is preferred when configured; SiliconFlow bge-m3 is
+  // the secondary. Per-provider thresholds are calibrated separately
+  // (`AI_SEMANTIC_MIN_SIMILARITY` overrides both when set).
+  const legacyThreshold = envStr('AI_SEMANTIC_MIN_SIMILARITY')
+    ? envFloat('AI_SEMANTIC_MIN_SIMILARITY', 0)
+    : null;
+  const semanticBatchSize = Math.max(1, Math.floor(envNum('AI_SEMANTIC_BATCH_SIZE', DEFAULTS.semantic_batch_size)));
+  const semanticTimeout = envNum('AI_SEMANTIC_TIMEOUT_MS', DEFAULTS.semantic_timeout_ms);
+  const localConfigured = Boolean(
+    embeddingOpenai.base_url &&
+      embeddingOpenai.model &&
+      isAllowedProxyUrl(embeddingOpenai.base_url) &&
+      (embeddingOpenai.api_key || isLocalEndpoint(embeddingOpenai.base_url))
+  );
+  const sfSemanticBaseUrl = normalizeBaseUrl(
+    envStr('SILICONFLOW_BASE_URL') || DEFAULTS.siliconflow_base_url
+  );
+  const sfSemanticKey = envStr('SILICONFLOW_API_KEY');
+  const sfSemanticModel = envStr('SILICONFLOW_EMBEDDING_MODEL') || DEFAULTS.semantic_embedding_model;
+  const sfSemanticConfigured = Boolean(
+    sfSemanticBaseUrl &&
+      sfSemanticModel &&
+      isAllowedProxyUrl(sfSemanticBaseUrl) &&
+      (sfSemanticKey || isLocalEndpoint(sfSemanticBaseUrl))
+  );
+  const semantic: SemanticSearchConfig = {
+    provider: normalizeSemanticProviderChoice(envStr('AI_SEMANTIC_EMBEDDING_PROVIDER')),
+    top_k: Math.max(1, Math.floor(envNum('AI_SEMANTIC_TOP_K', DEFAULTS.semantic_top_k))),
+    max_chars: Math.max(64, Math.floor(envFloat('AI_SEMANTIC_MAX_CHARS', DEFAULTS.semantic_max_chars))),
+    local: {
+      id: 'local',
+      label: `${embeddingOpenai.label}（既有 AI_EMBEDDING_*）`,
+      base_url: embeddingOpenai.base_url,
+      api_key: embeddingOpenai.api_key,
+      model: embeddingOpenai.model,
+      dimension: embeddingOpenai.dimension,
+      dimension_param: embeddingOpenai.dimension_param,
+      timeout_ms: semanticTimeout,
+      batch_size: semanticBatchSize,
+      min_similarity:
+        legacyThreshold ??
+        envFloat('AI_SEMANTIC_LOCAL_MIN_SIMILARITY', DEFAULTS.semantic_local_min_similarity),
+      configured: localConfigured,
+    },
+    siliconflow: {
+      id: 'siliconflow',
+      label: envStr('SILICONFLOW_EMBEDDING_LABEL') || DEFAULTS.semantic_embedding_label,
+      base_url: sfSemanticBaseUrl,
+      api_key: sfSemanticKey,
+      model: sfSemanticModel,
+      dimension: Math.max(0, Math.floor(envFloat('AI_SEMANTIC_DIMENSION', 0))),
+      dimension_param: 'off',
+      timeout_ms: semanticTimeout,
+      batch_size: semanticBatchSize,
+      min_similarity:
+        legacyThreshold ??
+        envFloat('AI_SEMANTIC_SILICONFLOW_MIN_SIMILARITY', DEFAULTS.semantic_siliconflow_min_similarity),
+      configured: sfSemanticConfigured,
+    },
+    enabled: localConfigured || sfSemanticConfigured,
+  };
+
   return {
     chat: {
       provider: explicitChatProvider
@@ -476,15 +579,7 @@ export function readAIEngineConfig(): AIEngineConfig {
       provider: explicitEmbeddingProvider
         ? normalizeEmbeddingProvider(explicitEmbeddingProvider)
         : embeddingProviderFallback,
-      openai: {
-        base_url: normalizeBaseUrl(envStr('AI_EMBEDDING_BASE_URL') || DEFAULTS.embedding_base_url),
-        api_key: envStr('AI_EMBEDDING_API_KEY') || envStr('BYO_EMBEDDING_API_KEY'),
-        model: envStr('AI_EMBEDDING_MODEL') || DEFAULTS.embedding_model,
-        label: envStr('AI_EMBEDDING_LABEL') || 'WeMM Embedding Omni',
-        dimension: envNum('AI_EMBEDDING_DIMENSION', DEFAULTS.embedding_dimension),
-        dimension_param: readDimensionParam(envStr('AI_EMBEDDING_DIMENSION_PARAM')),
-        timeout_ms: envNum('AI_EMBEDDING_TIMEOUT_MS', DEFAULTS.embedding_timeout_ms),
-      },
+      openai: embeddingOpenai,
       google: {
         api_key:
           envStr('AI_GEMINI_API_KEY') || envStr('GOOGLE_API_KEY') || envStr('GEMINI_API_KEY'),
@@ -524,28 +619,7 @@ export function readAIEngineConfig(): AIEngineConfig {
         ),
       };
     })(),
-    semantic: (() => {
-      const baseUrl = normalizeBaseUrl(
-        envStr('SILICONFLOW_BASE_URL') || DEFAULTS.siliconflow_base_url
-      );
-      const apiKey = envStr('SILICONFLOW_API_KEY');
-      const model = envStr('SILICONFLOW_EMBEDDING_MODEL') || DEFAULTS.semantic_embedding_model;
-      return {
-        base_url: baseUrl,
-        api_key: apiKey,
-        model,
-        label: envStr('SILICONFLOW_EMBEDDING_LABEL') || DEFAULTS.semantic_embedding_label,
-        dimension: Math.max(0, Math.floor(envFloat('AI_SEMANTIC_DIMENSION', 0))),
-        timeout_ms: envNum('AI_SEMANTIC_TIMEOUT_MS', DEFAULTS.semantic_timeout_ms),
-        top_k: Math.max(1, Math.floor(envNum('AI_SEMANTIC_TOP_K', DEFAULTS.semantic_top_k))),
-        min_similarity: envFloat('AI_SEMANTIC_MIN_SIMILARITY', DEFAULTS.semantic_min_similarity),
-        max_chars: Math.max(64, Math.floor(envFloat('AI_SEMANTIC_MAX_CHARS', DEFAULTS.semantic_max_chars))),
-        batch_size: Math.max(1, Math.floor(envNum('AI_SEMANTIC_BATCH_SIZE', DEFAULTS.semantic_batch_size))),
-        enabled: Boolean(
-          baseUrl && model && isAllowedProxyUrl(baseUrl) && (apiKey || isLocalEndpoint(baseUrl))
-        ),
-      };
-    })(),
+    semantic,
   };
 }
 

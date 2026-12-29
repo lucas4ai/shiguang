@@ -249,6 +249,12 @@ export interface ObjectEmbedding {
   dimension: number;
   updated_at: string;
   /**
+   * Provider that produced the vector (`local` = existing AI_EMBEDDING_* /
+   * `siliconflow` = bge-m3). Vectors with a different provider/model are never
+   * compared. Optional: legacy lazy-cache rows omit it.
+   */
+  provider?: string;
+  /**
    * SHA-256 of the embedding text the vector was built from (hybrid search
    * index). Lets the incremental indexer skip unchanged documents and detect
    * stale vectors after edits. Optional: legacy lazy-cache rows omit it.

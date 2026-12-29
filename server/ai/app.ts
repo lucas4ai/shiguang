@@ -12,7 +12,8 @@ import {
 import { isAllowedProxyUrl } from './net';
 import { runPreferenceDistill } from './preferences';
 import { decodeDataUrl, runOcrEngine, type OcrFailureReason } from './ocr';
-import { attachSemanticIndex } from './semantic-index';
+import { attachSemanticIndex, SEMANTIC_PROVIDER_META_KEY } from './semantic-index';
+import { normalizeSemanticProviderChoice } from './embedding-providers';
 import { runExternalServicesHealth } from './services';
 import { parseAudioMultipart } from './transcription/multipart';
 import { streamTranscribeViaOpenAICompatible } from './transcription/openai-compatible';
@@ -313,7 +314,19 @@ export function createApp(options: CreateAppOptions = {}): Express {
         typeof req.query.only === 'string' && req.query.only.trim()
           ? req.query.only.trim()
           : undefined;
-      const health = await runExternalServicesHealth({ refresh, only });
+      // 运行时 provider 切换（存在 repo meta）也会改变「当前生效 provider」列。
+      let semanticChoice = null;
+      const repoForMeta = repository;
+      if (repoForMeta?.getMeta) {
+        try {
+          semanticChoice = normalizeSemanticProviderChoice(
+            await repoForMeta.getMeta<string>(SEMANTIC_PROVIDER_META_KEY)
+          );
+        } catch {
+          semanticChoice = null;
+        }
+      }
+      const health = await runExternalServicesHealth({ refresh, only, semanticChoice });
       res.json(health);
     } catch (err) {
       logError(req, '/api/ai/services/health', err);
@@ -852,6 +865,29 @@ export function createApp(options: CreateAppOptions = {}): Express {
     } catch (err) {
       logError(req, '/api/ai/semantic/reindex', err);
       sendApiError(res, 500, '重建语义索引失败。', 'internal_error');
+    }
+  });
+
+  // 切换语义检索 embedding provider（auto / local / siliconflow）：写入 repo meta，
+  // 旧空间的向量自动失效并排队重嵌入（不同模型向量绝不混用比较）。
+  app.post('/api/ai/semantic/provider', async (req: Request, res: Response) => {
+    try {
+      const raw = ((req.body ?? {}) as Record<string, unknown>).provider;
+      const choice = normalizeSemanticProviderChoice(raw);
+      if (!choice) {
+        sendApiError(res, 400, 'provider 只能是 auto / local / siliconflow。', 'invalid_request');
+        return;
+      }
+      const result = await semantic().setProviderChoice(choice);
+      res.json({ ok: true, ...result, status: await semantic().status() });
+    } catch (err) {
+      logError(req, '/api/ai/semantic/provider', err);
+      sendApiError(
+        res,
+        500,
+        `切换语义 provider 失败：${err instanceof Error ? err.message : '未知错误'}`,
+        'internal_error'
+      );
     }
   });
 
