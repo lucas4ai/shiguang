@@ -1098,7 +1098,7 @@ export function ObjectWorkspace({
             <header data-detail-note-header className="space-y-3 sm:space-y-4">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-ink-muted">
                 {noteCategory && (
-                  <span className="inline-flex items-center gap-1">
+                  <span className="hidden items-center gap-1 md:inline-flex">
                     <Folder className="w-3 h-3" />
                     {noteCategory}
                   </span>
@@ -1108,7 +1108,9 @@ export function ObjectWorkspace({
                   {noteStatusLabel}
                 </span>
                 <TagList tags={noteTags} aiTags={aiTagsOfObject(obj)} max={6} />
-                {noteAliases.length > 0 && <span>又名 {noteAliases.join(' / ')}</span>}
+                {noteAliases.length > 0 && (
+                  <span className="hidden md:inline">又名 {noteAliases.join(' / ')}</span>
+                )}
               </div>
 
               {titleField ? (
@@ -1150,9 +1152,9 @@ export function ObjectWorkspace({
                   {noteWords} 字 · 约 {noteMinutes} 分钟
                 </span>
                 <span>更新于 {formatFullTime(obj.updated_at)}</span>
-                <span>创建于 {formatFullTime(obj.created_at)}</span>
-                {noteReviewedAt && <span>回看于 {formatFullTime(noteReviewedAt)}</span>}
-                {noteLastEditedAt && <span>最近编辑 {formatFullTime(noteLastEditedAt)}</span>}
+                <span className="hidden md:inline">创建于 {formatFullTime(obj.created_at)}</span>
+                {noteReviewedAt && <span className="hidden md:inline">回看于 {formatFullTime(noteReviewedAt)}</span>}
+                {noteLastEditedAt && <span className="hidden md:inline">最近编辑 {formatFullTime(noteLastEditedAt)}</span>}
               </div>
             </header>
 

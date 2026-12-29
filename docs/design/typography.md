@@ -237,3 +237,28 @@ composer 上方的快捷推荐（suggestion chips）按「参考主流 AI 对话
 | 元数据档案抽屉（`ObjectMetaPanel` / `NotePropertiesEditor`） | 全面板 `text-meta` 12/16；`object_id` / 路径 / lock HLC / JSON / 原始 run 走 `font-mono`；数值 / 时间 `tabular-nums` | 与对象 id / 路径 / JSON 的 mono 规则一致，不改字体族 |
 
 回归：`src/utils/typography.test.ts` 追加 3 条（输入框 / 内容 / 历史 / 设置 / 元数据 零裸字号、Markdown 源码编辑 reading 档、新建对象弹窗输入框同档）。
+
+
+## R14 移动端 iOS 字号收口（2026-12-29）
+
+> 只在 `<768px` 断点覆盖语义字号 token（`src/index.css` 末尾 R14 区段），**桌面端（≥768）全部原值不变**，
+> 因此本表 R13 的桌面阶梯仍是权威。手机端字号 / 行高按 Apple HIG 惯用值收口：
+
+| Token | 桌面 | 手机（<768px） | HIG 语义 |
+| --- | --- | --- | --- |
+| `--text-meta` | 12/16 | **13/18** | Footnote（辅助信息、时间戳、表头） |
+| `--text-body` | 13/20 | **15/22** | Subhead（列表正文） |
+| `--text-title` | 15/22 | **17/24** | Headline（行标题） |
+| `--text-strong` | 16/24 | **17/24** | Body（输入框 / 强调正文） |
+| `--text-reading` | 16/28 | **17/29** | 长文阅读正文 |
+| `--text-section` | 17/24 | **20/26** | Title 3 |
+| `--text-display` | 22/30 | **28/34** | Title 1 |
+| `--text-hero` | 28/36 | **34/40** | Large Title（`.sg-large-title`） |
+
+- `--sg-text-*` / `--sg-leading-*` 同源同步覆盖，`.sg-meta` / `.sg-body` / `.sg-reading` 等工具类随 token 生效。
+- **输入控件 ≥17px**：手机断点下 `input / textarea / select` 统一 17px（防 iOS Safari 聚焦自动放大）；
+  `CaptureComposer` textarea 与 `@` 引用镜像层共用 `text-strong`（17px），仍逐像素同档（§4.5 度量铁律）。
+- Tab Bar 标签固定 11/13（CSS 钩子 `[data-mobile-tabbar] button > span:last-child`）。
+- 数字（日期 / 金额 / 计数 / 日历）继续 `.tabular-nums`；字体栈与 R9 Apple 系统字体优先不变，未新增字体文件或依赖。
+- 回归：`src/utils/uiMobile.test.ts` 锁定手机断点 token 覆盖、17px 输入规则、`.sg-large-title` / `.sg-mobile-sheet` / iOS 开关样式；
+  `typography.test.ts` 继续断言桌面 @theme 原值（12 / 13 / 15 / 22 / 28）。

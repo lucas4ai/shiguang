@@ -249,6 +249,13 @@ export function HomeDigestPanel({
         hasFacts ? 'justify-start' : 'justify-center'
       }`}
     >
+      {/* R14 移动端 iOS Large Title（桌面无页面标题，保持 R3「双对象名消除」）。 */}
+      <h1
+        data-mobile-page-title
+        className="sg-large-title shrink-0 pb-2 pt-0.5 md:hidden"
+      >
+        记录
+      </h1>
       {hasFacts && (
         <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-3 pb-4">
           {todayRows.length > 0 && (

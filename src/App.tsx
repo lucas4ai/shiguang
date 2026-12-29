@@ -5749,7 +5749,8 @@ export default function App() {
           <div className="flex flex-wrap items-center justify-between gap-2 sm:items-end sm:gap-3">
             {/* R7：对象名归侧边栏，页面内只留一行图标 + 计数（统一 objectCountText）。 */}
             <header data-page-header data-chrome aria-label="全部对象" className="flex min-w-0 flex-1 items-center gap-2">
-              <Layers className="h-[18px] w-[18px] text-accent shrink-0" aria-hidden="true" />
+              <Layers className="h-[18px] w-[18px] text-accent shrink-0 max-md:hidden" aria-hidden="true" />
+              <h1 data-mobile-page-title className="sg-large-title truncate md:hidden">全部对象</h1>
               <span data-page-count className="text-meta leading-4 tabular-nums text-ink-muted whitespace-nowrap">
                 {filteredObjects.length === objects.length
                   ? `共 ${objects.length} 条`

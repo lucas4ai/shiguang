@@ -402,6 +402,7 @@ export default function TaskView({
             />
           }
           activeCount={filter.activeCount}
+            onReset={filter.clearFilters}
           extra={filter.filterNodes}
         />
         </>

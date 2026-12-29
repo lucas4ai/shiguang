@@ -50,6 +50,24 @@ export function ObjectPageShell({
       data-object-page-shell
       className={`mx-auto flex h-full min-h-0 w-full max-w-[1440px] flex-col gap-2 sm:gap-3 ${className}`.trim()}
     >
+      {/* R14 移动端 iOS Large Title：对象名在手机上是唯一页面标题来源（桌面对象名归侧栏，不渲染）。 */}
+      <div
+        data-mobile-page-title
+        className="flex shrink-0 items-center justify-between gap-2 pt-0.5 md:hidden"
+      >
+        <h1 className="sg-large-title flex min-w-0 items-center gap-2">
+          {Icon && <Icon className="h-7 w-7 shrink-0 text-accent" aria-hidden="true" />}
+          <span className="truncate">{label ?? ''}</span>
+        </h1>
+        {count !== undefined && count !== null && (
+          <span
+            data-mobile-page-count
+            className="shrink-0 text-meta leading-5 tabular-nums text-ink-muted"
+          >
+            {count}
+          </span>
+        )}
+      </div>
       <div
         data-object-toolbar
         data-chrome

@@ -13,9 +13,13 @@ import {
   Layers,
   Users,
   Wallet,
+  SlidersHorizontal,
+  Check,
+  ChevronRight,
 } from 'lucide-react';
 import { SPEC_URNS, getSearchFieldLabel, isSelfContact, type BlobRecord, type ObjectRelation, type SearchDoc, type SearchResult, type SemanticRetriever, type ShiguangObject } from '@shiguang/core';
 import { ContactAvatar } from '../components/shared/ContactAvatar';
+import { MobileSheet } from '../components/shared/MobileSheet';
 import { splitHighlightSegments } from '../utils/searchHighlight';
 import { SEARCH_DEBOUNCE_MS, createLatestOnly, debounce } from '../utils/searchQuery';
 import { loadSearchHistory } from '../utils/searchHistory';
@@ -208,6 +212,7 @@ export function SearchView({
   const [specFilter, setSpecFilter] = useState<string>('all');
   const [includeHistory, setIncludeHistory] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   /** 服务端混合（关键词 + 语义）检索元信息：用于显示降级 / 混合提示。 */
   const [hybridInfo, setHybridInfo] = useState<{
     degraded: boolean;
@@ -407,7 +412,10 @@ export function SearchView({
          标题 / 输入框 / 类型筛选条永远同址渲染（不再随 hasQuery 挂载卸载），
          空态与结果态仅在输入框下方切换内容区，且共用同一宽度容器，消除视觉跳动。 */}
       <section className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
-        <h1 className="font-display text-center text-display font-semibold tracking-tight text-ink">
+        <h1
+          data-mobile-page-title
+          className="sg-large-title font-display text-display font-semibold tracking-tight text-ink md:text-center"
+        >
           检索全部拾光
         </h1>
 
@@ -480,13 +488,33 @@ export function SearchView({
           )}
         </div>
 
-        {/* Apple HIG Scope bar：默认全部（宽范围），可横向滚动细分类型。
-           常驻展示（空态用于筛选推荐内容，结果态显示各类型命中数）。 */}
+        {/* Apple HIG Scope bar（桌面）：默认全部（宽范围），可横向滚动细分类型。
+           常驻展示（空态用于筛选推荐内容，结果态显示各类型命中数）。
+           手机（<md）：类型筛选收进底部 Sheet，默认只留一个筛选按钮，减少首屏控件。 */}
         <div className="flex flex-col items-center gap-2.5 pt-0.5">
+          <button
+            type="button"
+            data-search-filter-trigger
+            onClick={() => setFilterSheetOpen(true)}
+            className="inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 text-title font-medium text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 md:hidden"
+          >
+            <span className="inline-flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+              {specFilter === 'all'
+                ? '全部类型'
+                : FILTER_TABS.find((t) => t.id === specFilter)?.label ?? '全部类型'}
+              {hasQuery && specFilter !== 'all' && (
+                <span className="text-meta tabular-nums text-ink-muted">
+                  {tabCounts[specFilter] ?? 0}
+                </span>
+              )}
+            </span>
+            <span className="text-meta text-accent">筛选</span>
+          </button>
           <div
             role="tablist"
             aria-label="按类型筛选"
-            className="sg-h-scroll flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-surface-muted/80 p-0.5 no-scrollbar"
+            className="sg-h-scroll hidden max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-surface-muted/80 p-0.5 no-scrollbar md:flex"
           >
             {FILTER_TABS.map((tab, index) => {
               const active = specFilter === tab.id;
@@ -609,58 +637,64 @@ export function SearchView({
                     key={doc.object_id}
                     type="button"
                     onClick={() => obj && onSelectObject(obj)}
-                    className="group rounded-lg border border-line bg-surface p-3 sm:p-4 text-left hover:border-accent/45 transition-colors flex flex-col justify-between gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                    className="group flex w-full items-start gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:flex-col md:items-stretch md:justify-between md:gap-2.5 md:p-4"
                   >
-                    <div className="space-y-2.5 min-w-0">
-                      {hasImage && firstThumb?.data_url ? (
-                        <img
-                          src={firstThumb.data_url}
-                          alt={doc.title}
-                          width={640}
-                          height={112}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="h-28 w-full rounded-lg object-cover border border-line bg-surface-muted"
-                        />
-                      ) : (
-                        <div className="flex items-center justify-between gap-2">
-                          {isContact ? (
-                            <ContactAvatar
-                              name={doc.title}
-                              blob={contactAvatarBlob(obj, blobsById)}
-                              size="md"
-                              isSelf={isSelfContact(obj)}
-                            />
-                          ) : (
-                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent shrink-0">
-                              <SpecIcon className="w-4 h-4" aria-hidden="true" />
-                            </span>
-                          )}
-                          <span className="text-meta text-ink-muted tabular-nums whitespace-nowrap">
-                            {formatShortTime(doc.updated_at)}
+                    {hasImage && firstThumb?.data_url ? (
+                      <img
+                        src={firstThumb.data_url}
+                        alt={doc.title}
+                        width={640}
+                        height={112}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="hidden h-28 w-full rounded-lg border border-line bg-surface-muted object-cover md:block"
+                      />
+                    ) : null}
+                    <div className="min-w-0 flex-1 space-y-1 md:space-y-2.5">
+                      <div
+                        className={`flex items-center justify-between gap-2 ${
+                          hasImage && firstThumb?.data_url ? 'md:hidden' : ''
+                        }`}
+                      >
+                        {isContact ? (
+                          <ContactAvatar
+                            name={doc.title}
+                            blob={contactAvatarBlob(obj, blobsById)}
+                            size="md"
+                            isSelf={isSelfContact(obj)}
+                          />
+                        ) : (
+                          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent md:h-8 md:w-8">
+                            <SpecIcon className="h-4 w-4" aria-hidden="true" />
                           </span>
-                        </div>
-                      )}
+                        )}
+                        <span className="text-meta leading-5 text-ink-muted tabular-nums whitespace-nowrap">
+                          <span className="md:hidden">
+                            {getSpecLabel(doc.spec_urn)} · {formatShortTime(doc.updated_at)}
+                          </span>
+                          <span className="hidden md:inline">{formatShortTime(doc.updated_at)}</span>
+                        </span>
+                      </div>
 
-                      <div className="space-y-1 min-w-0">
-                        <h3 className="text-title font-semibold text-ink group-hover:text-accent transition-colors line-clamp-1">
+                      <div className="min-w-0 space-y-1">
+                        <h3 className="text-title font-semibold leading-6 text-ink transition-colors group-hover:text-accent line-clamp-1">
                           {doc.title}
                         </h3>
                         {doc.body && (
-                          <p className="text-meta text-ink-secondary line-clamp-2 leading-relaxed">
+                          <p className="text-meta leading-5 text-ink-secondary line-clamp-1 md:line-clamp-2">
                             {doc.body.replace(/^[#>*`\-\s]+/gm, ' ').replace(/\s+/g, ' ').trim()}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-meta text-ink-muted tabular-nums pt-1 border-t border-line/60">
-                      <span className="font-medium text-ink-secondary truncate">
+                    <div className="hidden items-center justify-between gap-2 border-t border-line/60 pt-1 text-meta leading-5 text-ink-muted tabular-nums md:flex">
+                      <span className="truncate font-medium text-ink-secondary">
                         {getSpecLabel(doc.spec_urn)}
                         {doc.tags[0] ? ` · ${doc.tags[0]}` : ''}
                       </span>
-                      {hasImage && (
+                      {hasImage && firstThumb?.data_url && (
                         <span className="shrink-0 whitespace-nowrap">
                           {formatShortTime(doc.updated_at)}
                         </span>
@@ -820,16 +854,18 @@ export function SearchView({
                         <span className="font-medium text-ink-secondary">
                           {getSpecLabel(doc.spec_urn)}
                         </span>
-                        {facetLabels.map((label, i) => (
-                          <React.Fragment key={`${label}-${i}`}>
-                            <span aria-hidden="true">·</span>
-                            <span>{label}</span>
-                          </React.Fragment>
-                        ))}
-                        <span aria-hidden="true">·</span>
+                        <span className="hidden md:contents">
+                          {facetLabels.map((label, i) => (
+                            <React.Fragment key={`${label}-${i}`}>
+                              <span aria-hidden="true">·</span>
+                              <span>{label}</span>
+                            </React.Fragment>
+                          ))}
+                          <span aria-hidden="true">·</span>
+                        </span>
                         <span>{formatShortTime(doc.updated_at)}</span>
                         {doc.matched_fields?.length > 0 && (
-                          <span className="ml-1 inline-flex items-center gap-1 text-meta text-accent">
+                          <span className="ml-1 hidden items-center gap-1 text-meta text-accent md:inline-flex">
                             命中：
                             {doc.matched_fields
                               .slice(0, 3)
@@ -839,7 +875,7 @@ export function SearchView({
                           </span>
                         )}
                         {(doc.match_source === 'semantic' || doc.match_source === 'hybrid') && (
-                          <span className="ml-1 inline-flex items-center gap-1 text-meta text-accent">
+                          <span className="ml-1 hidden items-center gap-1 text-meta text-accent md:inline-flex">
                             语义
                             {typeof doc.semantic_similarity === 'number'
                               ? ` ${doc.semantic_similarity.toFixed(2)}`
@@ -853,7 +889,7 @@ export function SearchView({
                       </h3>
 
                       {doc.body && (
-                        <p className="text-body text-ink-secondary line-clamp-2 leading-relaxed">
+                        <p className="text-body text-ink-secondary line-clamp-1 leading-relaxed md:line-clamp-2">
                           <HighlightText text={doc.body.replace(/\s+/g, ' ')} query={query} />
                         </p>
                       )}
@@ -872,13 +908,13 @@ export function SearchView({
                         )}
 
                       {doc.tags.length > 0 && (
-                        <p className="text-meta text-ink-muted pt-0.5">
+                        <p className="hidden pt-0.5 text-meta text-ink-muted md:block">
                           <HighlightText text={doc.tags.join(' · ')} query={query} />
                         </p>
                       )}
 
                       {(outgoingRefs.length > 0 || incomingRefs.length > 0) && (
-                        <p className="text-meta text-ink-muted pt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                        <p className="hidden flex-wrap items-center gap-x-3 gap-y-0.5 pt-0.5 text-meta text-ink-muted md:flex">
                           {outgoingRefs.length > 0 && (
                             <span>
                               引用了：
@@ -930,7 +966,7 @@ export function SearchView({
                     </div>
 
                     {doc.media_refs?.length > 0 && (
-                      <div className="shrink-0 pt-0.5">
+                      <div className="hidden shrink-0 pt-0.5 md:block">
                         {firstThumb?.data_url && firstThumb.mime_type.startsWith('image/') ? (
                           <img
                             src={firstThumb.data_url}
@@ -956,9 +992,10 @@ export function SearchView({
                       data-search-result-open={doc.object_id}
                       aria-label={`打开对象 ${doc.title}`}
                       onClick={() => obj && onSelectObject(obj)}
-                      className="shrink-0 self-center rounded-md px-2.5 py-1.5 text-meta font-medium text-accent border border-line hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 transition-colors"
+                      className="inline-flex shrink-0 items-center justify-center self-center rounded-md border border-line p-2 text-meta font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:px-2.5 md:py-1.5"
                     >
-                      打开
+                      <span className="hidden md:inline">打开</span>
+                      <ChevronRight className="h-4 w-4 md:hidden" aria-hidden="true" />
                     </button>
                   </div>
                 );
@@ -978,6 +1015,59 @@ export function SearchView({
           )}
         </section>
       )}
+      <MobileSheet
+        open={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        title="按类型筛选"
+        ariaLabel="按类型筛选"
+        dataAttributes={{ 'data-search-filter-sheet': '' }}
+        footer={
+          <>
+            <button
+              type="button"
+              data-search-filter-reset
+              onClick={() => setSpecFilter('all')}
+              className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+            >
+              重置
+            </button>
+            <button
+              type="button"
+              data-search-filter-apply
+              onClick={() => setFilterSheetOpen(false)}
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
+            >
+              应用
+            </button>
+          </>
+        }
+      >
+        <div className="divide-y divide-line" role="radiogroup" aria-label="按类型筛选">
+          {FILTER_TABS.map((tab) => {
+            const active = specFilter === tab.id;
+            const count = tabCounts[tab.id] ?? 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                data-search-filter-option={tab.id}
+                onClick={() => setSpecFilter(tab.id)}
+                className="flex min-h-12 w-full items-center justify-between gap-3 px-1 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              >
+                <span className={`text-title leading-6 ${active ? 'font-semibold text-accent' : 'text-ink'}`}>
+                  {tab.label}
+                </span>
+                <span className="flex items-center gap-2 text-meta tabular-nums text-ink-muted">
+                  {hasQuery ? count : null}
+                  {active && <Check className="h-4 w-4 text-accent" aria-hidden="true" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </MobileSheet>
     </div>
   );
 }

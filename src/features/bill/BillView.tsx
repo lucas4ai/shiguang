@@ -464,6 +464,7 @@ export default function BillView({
             />
           }
           activeCount={filter.activeCount}
+            onReset={filter.clearFilters}
           extra={filter.filterNodes}
         />
         </>

@@ -29,7 +29,7 @@ import {
 } from '../../components/shared';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
-import { DATA_BOARD, DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DATA_BOARD, DENSITY, MOTION, useMobileViewport, useObjectView, type ObjectViewOption } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
 import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
 import { formatShortTime } from '../../utils/format';
@@ -139,6 +139,7 @@ export default function IdeaView({
   const [sort, setSort] = useState<SortKey>(readSort);
   const [searchQuery, setSearchQuery] = useState('');
   const { viewId, setViewId, animationKey } = useObjectView<IdeaViewMode>(SPEC_URNS.IDEA, IDEA_VIEWS);
+  const isMobileViewport = useMobileViewport();
 
   // 灵感专属命令处理（type: 新建灵感/推进；object: 推进成熟度/追加）。
   useEffect(() => registerIdeaScopeHandlers(), []);
@@ -277,6 +278,46 @@ export default function IdeaView({
     />
   );
 
+  /** 手机端精简列表（表格 / 图谱视图在 <md 共用）。 */
+  const renderMobileIdeaCards = () => (
+    <div
+      className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:hidden"
+      data-idea-table-cards
+    >
+      {filtered.map((obj) => {
+        const content = typeof obj.payload?.content === 'string' ? obj.payload.content.trim() : '';
+        return (
+          <button
+            key={obj.object_id}
+            type="button"
+            data-object-row={obj.object_id}
+            onClick={() => onSelect(obj)}
+            className="flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors active:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate text-title font-medium text-ink">
+                  {ideaDisplayTitle(obj)}
+                </span>
+                <span className="shrink-0 text-meta tabular-nums text-ink-muted">
+                  {formatShortTime(obj.updated_at)}
+                </span>
+              </span>
+              <span className="mt-0.5 flex items-center gap-2">
+                <StatusCell specUrn={SPEC_URNS.IDEA} status={normalizeIdeaMaturity(obj.payload.status)} />
+                {content && (
+                  <span className="min-w-0 flex-1 truncate text-meta text-ink-secondary">
+                    {content.slice(0, 60)}
+                  </span>
+                )}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const renderList = () => {
     if (filtered.length === 0) {
       return filter.activeCount === 0 ? (
@@ -316,43 +357,8 @@ export default function IdeaView({
       );
     }
 
-    /** 手机端紧凑卡片降级（<md，表格骨架自身不渲染）。 */
-    const mobileCards = (
-      <div className="space-y-2 md:hidden" data-idea-table-cards>
-        {filtered.map((obj) => {
-          const content = typeof obj.payload?.content === 'string' ? obj.payload.content.trim() : '';
-          const ctx = typeof obj.payload?.trigger_context === 'string' ? obj.payload.trigger_context.trim() : '';
-          return (
-            <button
-              key={obj.object_id}
-              type="button"
-              data-object-row={obj.object_id}
-              onClick={() => onSelect(obj)}
-              className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
-            >
-              <span className="flex items-center gap-2">
-                <StatusCell specUrn={SPEC_URNS.IDEA} status={normalizeIdeaMaturity(obj.payload.status)} />
-                <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
-                  {ideaDisplayTitle(obj)}
-                </span>
-                <span className="shrink-0 text-meta tabular-nums text-ink-muted">
-                  {formatShortTime(obj.updated_at)}
-                </span>
-              </span>
-              {content && (
-                <span className="mt-1 block truncate text-meta text-ink-secondary">{content.slice(0, 80)}</span>
-              )}
-              {(ctx || obj.tags.length > 0) && (
-                <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  {ctx && <CategoryChip>{ctx}</CategoryChip>}
-                  <TagChips tags={obj.tags ?? []} max={3} />
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    );
+    /** 手机端精简行（<md，HIG 信息克制）：标题 + 正文一行 + 成熟度 + 时间；触发场景 / 标签收进详情。 */
+    const mobileCards = renderMobileIdeaCards();
 
     return (
       <>
@@ -481,6 +487,7 @@ export default function IdeaView({
           }
           sort={sortControl}
           activeCount={filter.activeCount}
+            onReset={filter.clearFilters}
           extra={filter.filterNodes}
         />
         </>
@@ -506,7 +513,22 @@ export default function IdeaView({
         className={`min-w-0 ${MOTION.viewEnterClass}`}
       >
         {viewId === 'graph' ? (
-          renderGraph()
+          isMobileViewport ? (
+            <div className="space-y-2" data-idea-graph-mobile-fallback>
+              <p className="px-1 text-meta text-ink-muted">移动端以列表呈现灵感图谱（完整关系图请在桌面查看）。</p>
+              {filtered.length === 0 ? (
+                <EmptyState
+                  icon={Lightbulb}
+                  title="还没有灵感"
+                  description="随手记下一个念头，慢慢孵化。"
+                />
+              ) : (
+                renderMobileIdeaCards()
+              )}
+            </div>
+          ) : (
+            renderGraph()
+          )
         ) : filtered.length === 0 || viewId === 'table' ? (
           renderList()
         ) : (
