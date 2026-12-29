@@ -274,6 +274,9 @@ test('relations, blobs, ops, snapshots, logs, specs, embeddings over HTTP', asyn
   });
   assert.deepEqual((await repo.getEmbedding('obj_e'))?.vector, [0.5, 0.25]);
   assert.equal((await repo.listEmbeddings()).length, 1);
+  await repo.deleteEmbedding('obj_e');
+  assert.equal(await repo.getEmbedding('obj_e'), null);
+  assert.deepEqual(await repo.listEmbeddings(), []);
 });
 
 test('exportBundle / importBundle over HTTP; rejected bundle leaves the dataset untouched', async () => {

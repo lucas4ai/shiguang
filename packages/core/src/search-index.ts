@@ -230,6 +230,10 @@ export function applyPhraseBonus(
 export interface SearchResultMeta {
   score: number;
   matched_fields: SearchIndexField[];
+  /** Hybrid recall: cosine similarity of the semantic hit (0–1). */
+  semantic_similarity?: number;
+  /** Hybrid recall: which channel(s) surfaced this hit (rrfMerge sets it). */
+  match_source?: 'lexical' | 'semantic' | 'hybrid';
 }
 
 /** Query result: the stored SearchDoc plus lexical scoring metadata. */

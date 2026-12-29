@@ -125,3 +125,43 @@
 目标 1000 对象 p95 < 100ms（最差 0.68ms ✅），5000 对象 p95 < 300ms（最差 2.83ms ✅）；索引构建 26ms @1000（70649 postings）/ 97ms @5000（352922 postings）。
 
 - **浏览器实测**（`http://localhost:3001`）：v1→v2→v3 升级 + 自愈正常；SearchView 的 bigram、整词短语、多词 AND、命中字段徽标、清空恢复均正确；设置页语义开关默认关闭且 p95 实时显示；对象详情页 ScopeComposer 本地「追加备注」走切片刷新成功；附件选择器与发送链路正常（原始输入+附件落库，AI 上游不可用按统一错误契约提示）。
+
+## 6. 语义（混合）检索落地（2026-12-29，owner 需求 8）
+
+### 6.1 现状核查结论（改动前）
+
+- **检索此前是纯词法**：`ServerRepository.query()` / `IndexedDBRepository.query()` 只走 CJK bigram 倒排 `inverted_index`（AND 交集 + 字段权重 + 整词短语加分），代码见 `packages/core/src/search-index.ts:queryInvertedIndex`、`server/repo/engine.ts:query`。
+- **语义通道此前只预留未接线**：`SemanticRetriever` / `ApiSemanticRetriever`（`src/services/semanticRetriever.ts`）只在设置页打开「语义召回（实验）」后才在浏览器端懒建向量（候选上限 `SEMANTIC_CANDIDATE_CAP=120`，写入 IndexedDB / 服务端 `embeddings` 集合，默认关闭）；没有索引增量维护、没有启动回填、没有降级提示；embedding 端点是本地 WeMM（`AI_EMBEDDING_*`，`localhost:7860`），不是 SiliconFlow。
+
+### 6.2 选型与理由
+
+| 决策 | 选择 | 理由 |
+| --- | --- | --- |
+| 语义路径 | **服务端混合检索**：`POST /api/ai/search` = 关键词倒排召回 + 向量召回，`rrfMerge(k=60)` 融合 | 服务端独占 key 与数据目录，所有端共享同一索引；浏览器语义路径保留给 IndexedDB 逃生阀 |
+| Embedding 模型 | SiliconFlow `BAAI/bge-m3`（OpenAI 兼容 `/embeddings`，1024 维） | 中文/英文/长文本均衡，SiliconFlow 免费/低价额度内即可用，与 OCR 共用 `SILICONFLOW_API_KEY`（实测可用，见 §6.5） |
+| 文档嵌入文本 | `buildEmbeddingText(doc)` = 标题 + 摘要 + 标签 + 正文，截断 1200 字符（`EMBEDDING_TEXT_MAX_CHARS`） | 覆盖 owner 要求的四类字段；截断防止长笔记打爆上游输入 |
+| 向量存储 | **复用现有 `embeddings` 集合**（`SHIGUANG_DATA_DIR/embeddings.json`，一行 `ObjectEmbedding` + `content_hash`）；查询时内存暴力 cosine | 零新依赖/零新存储引擎；bge-m3 1024 维、5k 对象 ≈ 5M 次乘加（毫秒级），JSON 存储 ≈ 60MB，规模上限估在 ~1 万对象内；超过后应换 sqlite-vec / pgvector（接口不变：`listEmbeddings` + 内存排序） |
+| 增量维护 | `ServerRepository` 文档写入/删除钩子 `setSearchDocListener` → `SemanticSearchService.notify`；flush 队列对比 `content_hash` 只重算变化文档 | 新建/修改自动重嵌入，软删/彻底抹除清理向量；未变化文档完全跳过（单测断言上游请求数不增） |
+| 回填 / 重建 | `attachSemanticIndex(repo)` 启动后台扫描（`server.ts` 显式调用）；`POST /api/ai/semantic/reindex` 手动全量 | 老数据升级后自动补齐向量；`/search-docs/rebuild` 触发 `reset` 事件重扫 |
+| 隐私闸 | 仅 `vectorSearchAllowed(obj.privacy)`（`allow_vector && !local_only`）的对象入库与召回 | 与 ADR-003 §3.6 一致；`local_only` 对象永不流出 |
+| 降级 | 向量服务任一失败（401/429/模型/超时/网络）→ HTTP 200 + `mode: "lexical"`, `degraded: true`, `semantic.status: "unavailable"` + `reason`/`hint`，30s 冷却 | 检索永不因向量服务挂掉而失败；检索页显示「语义召回暂不可用…已自动退回关键词检索」 |
+| 无 key / 空索引 | `semantic.status: "disabled"` / `"empty_index"`（`degraded: false`） | 与「服务故障」区分，避免误报 |
+
+### 6.3 契约与实现位置
+
+- `packages/core/src/semantic-retriever.ts`：`buildEmbeddingText`、`rankByCosineSimilarity({ minSimilarity, limit })`、`rrfMerge` 保留 `match_source`（`lexical`/`semantic`/`hybrid`）与 `semantic_similarity`；`search-index.ts:SearchResultMeta` 增加两个可选字段；`types.ts:ObjectEmbedding.content_hash?`。
+- `server/ai/config.ts`：`SemanticSearchConfig`（`SILICONFLOW_EMBEDDING_MODEL` / `AI_SEMANTIC_*`，见 `.env.example`）。
+- `server/ai/embeddings.ts`：SiliconFlow `/embeddings` 客户端（批 ≤ `AI_SEMANTIC_BATCH_SIZE`，类型化失败 + 可操作 hint）。
+- `server/ai/semantic-index.ts`：`SemanticSearchService`（增量队列 / 回填 / 状态 / 混合检索）与 `attachSemanticIndex`。
+- `server/ai/app.ts`：`POST /api/ai/search`、`GET /api/ai/semantic/status`、`POST /api/ai/semantic/reindex`（不在 AI 限流集合内，检索输入即查）。
+- `server/repo/engine.ts`：`setSearchDocListener` 钩子 + `deleteEmbedding`；`server/repo/routes.ts`：`DELETE /api/repo/embeddings/:object_id`；三处仓储实现同步（IndexedDB / Http / Server）。
+- `src/services/hybridSearch.ts` → `src/features/SearchView.tsx`（服务端混合为默认路径，失败/非 HTTP 仓储自动回退 `repository.query`；显示降级与「关键词 + 语义混合检索」提示、语义命中徽标）；`src/features/settings/SemanticIndexPanel.tsx`（覆盖率 / 重建按钮）。
+
+### 6.4 测试
+
+`server/ai/semantic-search.test.ts`（本地假 `/embeddings` 上游，真实 HTTP 协议 + 故障注入）：增量新建/修改/软删、`local_only` 不入库、双通道 RRF、纯语义召回、内容哈希去重、401/500 降级、无 key / 空索引状态、空查询不调上游、状态与手动重建端点。`packages/core/src/semantic-retriever.test.ts`、`src/services/hybridSearch.test.ts`、`http-repo.test.ts` / `indexeddb-repo.test.ts`（`deleteEmbedding` 对齐）。
+
+### 6.5 真实端点验证（2026-12-29）
+
+- `BAAI/bge-m3`：`POST https://api.siliconflow.cn/v1/embeddings` `{ model, input: string[] }` → 200，1024 维，两段中文 ~0.23s。
+- 真实混合检索：`server.ts` 数据目录注入三条中文笔记后自动回填向量（3/3），查询「出差报销怎么处理」命中语义相关文档并标 `match_source`/`semantic_similarity`；停止上游（改错 key）时返回 `degraded: true` + 关键词结果。

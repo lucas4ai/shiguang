@@ -493,6 +493,9 @@ test('embeddings store: lazy vector cache CRUD', async () => {
   });
   assert.deepEqual((await repo.getEmbedding('obj_e'))?.vector, [0.1, 0.2]);
   assert.equal((await repo.listEmbeddings()).length, 1);
+  await repo.deleteEmbedding('obj_e');
+  assert.equal(await repo.getEmbedding('obj_e'), null);
+  assert.equal((await repo.listEmbeddings()).length, 0);
 });
 
 test('local dev data migration: legacy payload fields are normalized and written back once', async () => {

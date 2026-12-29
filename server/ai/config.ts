@@ -108,6 +108,31 @@ export interface OcrEngineConfig {
   enabled: boolean;
 }
 
+/**
+ * Semantic (hybrid) search embedding engine (owner requirement 8): SiliconFlow
+ * `BAAI/bge-m3` via the OpenAI-compatible `/embeddings` endpoint, sharing
+ * `SILICONFLOW_API_KEY` with OCR. Chosen for Chinese support + 1024-dim vectors
+ * + free/low-cost quota; see docs/adr/003-retrieval.md §6.
+ */
+export interface SemanticSearchConfig {
+  base_url: string;
+  api_key: string;
+  model: string;
+  label: string;
+  /** Expected vector dimension; 0 = accept whatever the endpoint returns. */
+  dimension: number;
+  timeout_ms: number;
+  /** Vector recall top-K fused with the lexical channel via RRF. */
+  top_k: number;
+  /** Cosine floor for a semantic hit to enter the fused ranking. */
+  min_similarity: number;
+  /** Per-document embedding text cap (see `buildEmbeddingText`). */
+  max_chars: number;
+  /** Backfill batch size per embedding request. */
+  batch_size: number;
+  enabled: boolean;
+}
+
 export interface ChatEngineConfig {
   provider: ChatProviderId;
   openai: OpenAICompatibleChatConfig;
@@ -134,6 +159,7 @@ export interface AIEngineConfig {
   embedding: EmbeddingEngineConfig;
   transcription: OpenAICompatibleTranscriptionConfig;
   ocr: OcrEngineConfig;
+  semantic: SemanticSearchConfig;
 }
 
 const DEFAULTS = {
@@ -158,6 +184,13 @@ const DEFAULTS = {
   ocr_max_chars: 100_000,
   // PaddleOCR-VL cold start can take ~30s on SiliconFlow; 90s leaves headroom.
   ocr_timeout_ms: 90_000,
+  semantic_embedding_model: 'BAAI/bge-m3',
+  semantic_embedding_label: 'SiliconFlow · BAAI/bge-m3',
+  semantic_timeout_ms: 15_000,
+  semantic_top_k: 30,
+  semantic_min_similarity: 0.45,
+  semantic_max_chars: 1200,
+  semantic_batch_size: 16,
 } as const;
 
 function envStr(key: string): string {
@@ -185,6 +218,13 @@ function envBool(key: string, fallback: boolean): boolean {
   const raw = envStr(key).toLowerCase();
   if (!raw) return fallback;
   return raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on';
+}
+
+function envFloat(key: string, fallback: number): number {
+  const raw = envStr(key);
+  if (!raw) return fallback;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
 function normalizeChatProvider(raw: string): ChatProviderId {
@@ -479,6 +519,28 @@ export function readAIEngineConfig(): AIEngineConfig {
         max_bytes: envNum('SILICONFLOW_OCR_MAX_BYTES', DEFAULTS.ocr_max_bytes),
         max_chars: envNum('SILICONFLOW_OCR_MAX_CHARS', DEFAULTS.ocr_max_chars),
         timeout_ms: envNum('SILICONFLOW_OCR_TIMEOUT_MS', DEFAULTS.ocr_timeout_ms),
+        enabled: Boolean(
+          baseUrl && model && isAllowedProxyUrl(baseUrl) && (apiKey || isLocalEndpoint(baseUrl))
+        ),
+      };
+    })(),
+    semantic: (() => {
+      const baseUrl = normalizeBaseUrl(
+        envStr('SILICONFLOW_BASE_URL') || DEFAULTS.siliconflow_base_url
+      );
+      const apiKey = envStr('SILICONFLOW_API_KEY');
+      const model = envStr('SILICONFLOW_EMBEDDING_MODEL') || DEFAULTS.semantic_embedding_model;
+      return {
+        base_url: baseUrl,
+        api_key: apiKey,
+        model,
+        label: envStr('SILICONFLOW_EMBEDDING_LABEL') || DEFAULTS.semantic_embedding_label,
+        dimension: Math.max(0, Math.floor(envFloat('AI_SEMANTIC_DIMENSION', 0))),
+        timeout_ms: envNum('AI_SEMANTIC_TIMEOUT_MS', DEFAULTS.semantic_timeout_ms),
+        top_k: Math.max(1, Math.floor(envNum('AI_SEMANTIC_TOP_K', DEFAULTS.semantic_top_k))),
+        min_similarity: envFloat('AI_SEMANTIC_MIN_SIMILARITY', DEFAULTS.semantic_min_similarity),
+        max_chars: Math.max(64, Math.floor(envFloat('AI_SEMANTIC_MAX_CHARS', DEFAULTS.semantic_max_chars))),
+        batch_size: Math.max(1, Math.floor(envNum('AI_SEMANTIC_BATCH_SIZE', DEFAULTS.semantic_batch_size))),
         enabled: Boolean(
           baseUrl && model && isAllowedProxyUrl(baseUrl) && (apiKey || isLocalEndpoint(baseUrl))
         ),

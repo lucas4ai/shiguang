@@ -20,6 +20,11 @@ import { splitHighlightSegments } from '../utils/searchHighlight';
 import { SEARCH_DEBOUNCE_MS, createLatestOnly, debounce } from '../utils/searchQuery';
 import { loadSearchHistory } from '../utils/searchHistory';
 import { SEMANTIC_CANDIDATE_CAP, fuseSearchResults, semanticRecall } from '../utils/semanticRecall';
+import {
+  searchHybrid,
+  serverHybridSearchAvailable,
+  type SemanticSearchMeta,
+} from '../services/hybridSearch';
 import { extractSuggestedQueries, pickRecommendedDocs } from '../utils/searchRecommend';
 import { getRovingTabIndex, rovingTabIndex } from '../utils/rovingTabs';
 import {
@@ -193,6 +198,11 @@ export function SearchView({
   const [specFilter, setSpecFilter] = useState<string>('all');
   const [includeHistory, setIncludeHistory] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
+  /** 服务端混合（关键词 + 语义）检索元信息：用于显示降级 / 混合提示。 */
+  const [hybridInfo, setHybridInfo] = useState<{
+    degraded: boolean;
+    semantic: SemanticSearchMeta;
+  } | null>(null);
   const [rebuilding, setRebuilding] = useState(false);
   const [rebuildNote, setRebuildNote] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -236,47 +246,75 @@ export function SearchView({
       setResults([]);
       setHistoryOnlyCount(0);
       setQueryError(null);
+      setHybridInfo(null);
       return;
     }
     setQueryError(null);
+    const useServerHybrid = serverHybridSearchAvailable();
     const semanticEnabled = semantic?.enabled ?? false;
     const retriever = semantic?.retriever;
     const docs = searchDocsRef.current;
     const docsById = new Map(docs.map((doc) => [doc.object_id, doc]));
     const candidateIds = docs.slice(0, SEMANTIC_CANDIDATE_CAP).map((doc) => doc.object_id);
 
+    /** 词法路径：本地仓储查询 + 可选的浏览器端语义召回（IndexedDB 逃生阀）。 */
+    const lexicalPath = async (): Promise<{ main: SearchResult[]; withHistory: SearchResult[] | null }> => {
+      const [main, withHistory] = await Promise.all([
+        onQuery(trimmed, { includeHistory }),
+        includeHistory
+          ? Promise.resolve<SearchResult[] | null>(null)
+          : onQuery(trimmed, { includeHistory: true }),
+      ]);
+      if (semanticEnabled && retriever) {
+        try {
+          const semanticHits = await semanticRecall(trimmed, candidateIds, docsById, retriever);
+          return { main: fuseSearchResults(main, semanticHits, true), withHistory };
+        } catch {
+          // semantic failures are silent; lexical results stay intact
+          return { main, withHistory };
+        }
+      }
+      return { main, withHistory };
+    };
+
     (async () => {
       try {
         const payload = await runQuery(async () => {
           const t0 = performance.now();
-          const [main, withHistory] = await Promise.all([
-            onQuery(trimmed, { includeHistory }),
-            includeHistory
-              ? Promise.resolve<SearchResult[] | null>(null)
-              : onQuery(trimmed, { includeHistory: true }),
-          ]);
-          onQueryMeasured?.(performance.now() - t0);
-          if (semanticEnabled && retriever) {
+          if (useServerHybrid) {
             try {
-              const semanticHits = await semanticRecall(trimmed, candidateIds, docsById, retriever);
-              return { main: fuseSearchResults(main, semanticHits, true), withHistory };
+              const [mainRes, historyRes] = await Promise.all([
+                searchHybrid(trimmed, { includeHistory }),
+                includeHistory
+                  ? Promise.resolve(null)
+                  : searchHybrid(trimmed, { includeHistory: true }),
+              ]);
+              onQueryMeasured?.(performance.now() - t0);
+              return {
+                main: mainRes.results,
+                withHistory: historyRes ? historyRes.results : null,
+                info: { degraded: mainRes.degraded, semantic: mainRes.semantic },
+              };
             } catch {
-              // semantic failures are silent; lexical results stay intact
-              return { main, withHistory };
+              // 服务端混合检索不可用（网络 / 未启动）→ 静默退回词法查询
             }
           }
-          return { main, withHistory };
+          const legacy = await lexicalPath();
+          onQueryMeasured?.(performance.now() - t0);
+          return { ...legacy, info: null };
         });
         if (!payload) return; // stale — a newer query superseded this one
         setResults(payload.main);
         setHistoryOnlyCount(
           payload.withHistory ? Math.max(0, payload.withHistory.length - payload.main.length) : 0
         );
+        setHybridInfo(payload.info);
         setQueryError(null);
       } catch (err) {
         // 失败不静默（P0-11）：清空结果但保留「搜索失败」状态与重试入口。
         setResults([]);
         setHistoryOnlyCount(0);
+        setHybridInfo(null);
         setQueryError(err instanceof Error ? err.message : '搜索服务暂时不可用。');
       }
     })();
@@ -654,6 +692,21 @@ export function SearchView({
             </p>
           )}
 
+          {/* 混合检索（需求 8）：语义可用时低调标注；向量服务不可用时明确提示已降级。 */}
+          {hybridInfo && hybridInfo.degraded && (
+            <p className="text-meta text-ink-muted" role="status" data-search-semantic-degraded>
+              语义召回暂不可用（{hybridInfo.semantic.reason || '向量服务不可达'}），已自动退回关键词检索。
+            </p>
+          )}
+          {hybridInfo && !hybridInfo.degraded && hybridInfo.semantic.status === 'ok' && (
+            <p className="text-meta text-ink-muted" data-search-hybrid-mode>
+              关键词 + 语义混合检索
+              {typeof hybridInfo.semantic.candidates === 'number'
+                ? ` · 语义命中 ${hybridInfo.semantic.candidates} 条`
+                : ''}
+            </p>
+          )}
+
           {queryError ? (
             /* 失败与空结果分离（P0-11）：断网时明确说「搜索失败」并给重试，而不是「未找到」。 */
             <div
@@ -753,6 +806,14 @@ export function SearchView({
                               .map((field) => getSearchFieldLabel(field))
                               .join(' / ')}
                             {doc.matched_fields.length > 3 ? ' …' : ''}
+                          </span>
+                        )}
+                        {(doc.match_source === 'semantic' || doc.match_source === 'hybrid') && (
+                          <span className="ml-1 inline-flex items-center gap-1 text-meta text-accent">
+                            语义
+                            {typeof doc.semantic_similarity === 'number'
+                              ? ` ${doc.semantic_similarity.toFixed(2)}`
+                              : ''}
                           </span>
                         )}
                       </div>

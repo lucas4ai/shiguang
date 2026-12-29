@@ -12,6 +12,7 @@ import {
 import { isAllowedProxyUrl } from './net';
 import { runPreferenceDistill } from './preferences';
 import { decodeDataUrl, runOcrEngine, type OcrFailureReason } from './ocr';
+import { attachSemanticIndex } from './semantic-index';
 import { parseAudioMultipart } from './transcription/multipart';
 import { streamTranscribeViaOpenAICompatible } from './transcription/openai-compatible';
 import { AIProviderError } from './types';
@@ -785,6 +786,57 @@ export function createApp(options: CreateAppOptions = {}): Express {
     }
     return repository;
   };
+
+  // 语义（混合）检索（需求 8）：首次请求时附着索引监听并启动回填（只在
+  // 这里 / server.ts 显式附着，普通仓储测试永远不会联网）。
+  const semantic = () => attachSemanticIndex(getRepository());
+
+  app.post('/api/ai/search', async (req: Request, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const term = typeof body.term === 'string' ? body.term : '';
+      if (typeof body.term !== 'string') {
+        sendApiError(res, 400, '请提供检索词 term（字符串）。', 'invalid_request');
+        return;
+      }
+      const response = await semantic().search(term, {
+        ...(body.include_history === true ? { includeHistory: true } : {}),
+        ...(typeof body.spec_urn === 'string' && body.spec_urn.trim()
+          ? { specUrn: body.spec_urn.trim() }
+          : {}),
+      });
+      res.json(response);
+    } catch (err) {
+      logError(req, '/api/ai/search', err);
+      sendApiError(
+        res,
+        500,
+        `混合检索失败：${err instanceof Error ? err.message : '未知错误'}`,
+        'internal_error'
+      );
+    }
+  });
+
+  app.get('/api/ai/semantic/status', async (req: Request, res: Response) => {
+    try {
+      res.json(await semantic().status());
+    } catch (err) {
+      logError(req, '/api/ai/semantic/status', err);
+      sendApiError(res, 500, '读取语义索引状态失败。', 'internal_error');
+    }
+  });
+
+  app.post('/api/ai/semantic/reindex', async (req: Request, res: Response) => {
+    try {
+      const force = (req.body ?? {}).force !== false;
+      const queued = await semantic().reindex(force);
+      res.json({ ok: true, queued, force, status: await semantic().status() });
+    } catch (err) {
+      logError(req, '/api/ai/semantic/reindex', err);
+      sendApiError(res, 500, '重建语义索引失败。', 'internal_error');
+    }
+  });
+
   app.use('/api/repo', createRepoRouter({ getRepository }));
 
   // 剪藏服务端抓取（ADR-010）：POST /api/clip/capture。与 /api/repo 共享

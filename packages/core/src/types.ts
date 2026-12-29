@@ -248,6 +248,12 @@ export interface ObjectEmbedding {
   model: string;
   dimension: number;
   updated_at: string;
+  /**
+   * SHA-256 of the embedding text the vector was built from (hybrid search
+   * index). Lets the incremental indexer skip unchanged documents and detect
+   * stale vectors after edits. Optional: legacy lazy-cache rows omit it.
+   */
+  content_hash?: string;
 }
 
 /** Authoritative activity record (B.2); timeline only, never indexed. */

@@ -1,4 +1,4 @@
-import type { PrivacyPolicy } from './types';
+import type { PrivacyPolicy, SearchDoc } from './types';
 import type { SearchResult } from './search-index';
 
 /**
@@ -40,6 +40,30 @@ export interface SemanticRetriever {
 }
 
 /**
+ * Document text used for semantic embeddings (owner requirement 8):
+ * 标题 + 摘要 + 标签 + 正文 of the projected SearchDoc, capped so one long note
+ * never blows the embedding endpoint's input limit. Pure so the server indexer
+ * and tests share one definition.
+ */
+export const EMBEDDING_TEXT_MAX_CHARS = 1200;
+
+export function buildEmbeddingText(
+  doc: Pick<SearchDoc, 'title' | 'body' | 'tags' | 'facets'> & { fields?: SearchDoc['fields'] },
+  maxChars = EMBEDDING_TEXT_MAX_CHARS
+): string {
+  const summary = doc.fields?.summary ?? doc.facets?.summary ?? '';
+  const tags = (doc.tags ?? []).join(' ');
+  const parts: string[] = [];
+  if (doc.title?.trim()) parts.push(`标题：${doc.title.trim()}`);
+  if (summary?.trim()) parts.push(`摘要：${summary.trim()}`);
+  if (tags.trim()) parts.push(`标签：${tags.trim()}`);
+  if (doc.body?.trim()) parts.push(`正文：${doc.body.trim()}`);
+  const text = parts.join('\n').trim();
+  if (text.length <= maxChars) return text;
+  return text.slice(0, maxChars);
+}
+
+/**
  * Cosine similarity in [-1, 1]; 0 for empty, mismatched or zero vectors.
  * Pure helper so implementations (and tests) share one definition.
  */
@@ -68,20 +92,37 @@ export interface CosineCandidate {
  * embedding, similarity desc, ties by original order. Candidates without an
  * embedding are dropped.
  */
+export interface RankOptions {
+  /** Drop hits with similarity below this threshold (hybrid recall gate). */
+  minSimilarity?: number;
+  /** Keep at most `limit` hits after sorting (vector recall top-K). */
+  limit?: number;
+}
+
+/**
+ * Pure reference ranking used by `SemanticRetriever.rankByCosine`
+ * implementations: cosine similarity against each candidate that carries an
+ * embedding, similarity desc, ties by original order. Candidates without an
+ * embedding are dropped. Optional `minSimilarity` / `limit` gate the recall.
+ */
 export function rankByCosineSimilarity(
   embedding: number[],
-  candidates: CosineCandidate[]
+  candidates: CosineCandidate[],
+  options?: RankOptions
 ): Array<{ object_id: string; similarity: number }> {
   if (embedding.length === 0) return [];
+  const minSimilarity = options?.minSimilarity ?? 0;
   const ranked: Array<{ object_id: string; similarity: number }> = [];
   for (const candidate of candidates) {
     const vector = candidate.embedding;
     if (!vector || vector.length === 0) continue;
     const similarity = cosineSimilarity(embedding, vector);
-    if (similarity <= 0) continue;
+    if (similarity <= 0 || similarity < minSimilarity) continue;
     ranked.push({ object_id: candidate.object_id, similarity });
   }
-  return ranked.sort((a, b) => b.similarity - a.similarity);
+  ranked.sort((a, b) => b.similarity - a.similarity);
+  const limit = options?.limit && options.limit > 0 ? options.limit : ranked.length;
+  return ranked.slice(0, limit);
 }
 
 /**
@@ -106,8 +147,21 @@ export function rrfMerge(
   k = 60
 ): SearchResult[] {
   const byId = new Map<string, SearchResult>();
-  for (const hit of semantic) byId.set(hit.object_id, hit);
-  for (const hit of lexical) byId.set(hit.object_id, hit);
+  const sources = new Map<string, { lexical: boolean; semantic: boolean }>();
+  const mark = (id: string, source: 'lexical' | 'semantic') => {
+    const entry = sources.get(id) ?? { lexical: false, semantic: false };
+    entry[source] = true;
+    sources.set(id, entry);
+    return entry;
+  };
+  for (const hit of semantic) {
+    mark(hit.object_id, 'semantic');
+    byId.set(hit.object_id, hit);
+  }
+  for (const hit of lexical) {
+    mark(hit.object_id, 'lexical');
+    byId.set(hit.object_id, hit);
+  }
 
   const rrf = new Map<string, number>();
   lexical.forEach((hit, index) => {
@@ -118,6 +172,21 @@ export function rrfMerge(
   });
 
   return Array.from(byId.values())
-    .map((hit) => ({ ...hit, score: rrf.get(hit.object_id) ?? 0 }))
+    .map((hit) => {
+      const source = sources.get(hit.object_id);
+      const semanticHit = semantic.find((s) => s.object_id === hit.object_id);
+      const match_source = source?.lexical && source?.semantic
+        ? 'hybrid'
+        : source?.semantic
+          ? 'semantic'
+          : 'lexical';
+      const similarity = semanticHit?.semantic_similarity ?? semanticHit?.score;
+      return {
+        ...hit,
+        score: rrf.get(hit.object_id) ?? 0,
+        match_source,
+        ...(source?.semantic && typeof similarity === 'number' ? { semantic_similarity: similarity } : {}),
+      } as SearchResult;
+    })
     .sort((a, b) => b.score - a.score || (b.updated_at ?? '').localeCompare(a.updated_at ?? ''));
 }

@@ -1049,6 +1049,14 @@ export function createRepoRouter(deps: RepoRouterDeps): Router {
     })
   );
 
+  router.delete(
+    '/embeddings/:object_id',
+    wrap(async (req, res) => {
+      await repo().deleteEmbedding(String(req.params.object_id));
+      ok(res);
+    })
+  );
+
   // ---- search index ----
 
   router.get(

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { createApp } from './server/ai/app';
 import { checkStartupAuth, resolveAuthConfig } from './server/ai/auth';
 import { ServerRepository, createStoreBlobRecordPort } from './server/repo/engine';
+import { attachSemanticIndex } from './server/ai/semantic-index';
 import { PersistentStore, resolveDataDir } from './server/repo/store';
 import { createBlobStoreFromEnv } from './packages/core/src/index';
 
@@ -51,6 +52,8 @@ const blobStore = createBlobStoreFromEnv(process.env, {
   local_records: createStoreBlobRecordPort(store),
 });
 const repository = new ServerRepository(store, { blobStore, deferStartupCheck: true });
+// 语义（混合）检索索引：启动时后台回填/补齐向量（仅在配置了 SILICONFLOW_API_KEY 时联网）。
+attachSemanticIndex(repository);
 const app = createApp({ repository });
 
 async function shutdown(reason: string): Promise<void> {
