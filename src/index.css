@@ -145,13 +145,15 @@
   --sg-text-hero: 24px;
   --sg-leading-hero: 32px;
 
+  /* R17-C 统一间距尺度（唯一来源，4/6/8/12/16/24；PC 与手机共用，手机在断点内降一档）。 */
   --sg-space-1: 4px;
+  --sg-space-1-5: 6px;
   --sg-space-2: 8px;
   --sg-space-3: 12px;
   --sg-space-4: 16px;
-  --sg-space-5: 20px;
+  --sg-space-5: 24px;
   --sg-space-6: 24px;
-  --sg-space-8: 32px;
+  --sg-space-8: 24px;
 
   --sg-ink-subtle: color-mix(in srgb, var(--sg-ink-muted) 78%, var(--sg-canvas));
   --sg-radius-control: 8px;
@@ -161,6 +163,67 @@
   /* 阅读区块行宽上限（长文正文 72ch）+ 段落节奏。 */
   --sg-reading-width: 72ch;
   --sg-reading-paragraph-gap: 0.9em;
+
+  /* ── R17-C 全站统一尺寸规范（PC 基准；移动端 <768px 在断点内整体降一档）──────
+     字号 / 行高：见上方 --sg-text-* / --sg-leading-*（另有 10/14 极小号 --sg-text-2xs）。
+     字重：400 / 500 / 600 / 700。
+     间距：4 / 6 / 8 / 12 / 16 / 24（--sg-space-*）。
+     圆角：控件 8 / 卡片 12 / 弹层 14 / 尾胶囊 999（--sg-radius-*）。
+     控件高度：常规 32 / 紧凑 28 / 触控最小 40；图标：12 / 14 / 16 / 20；
+     卡片内边距 12；区块间距 12；列表行高 44。 */
+  --sg-text-2xs: 10px;
+  --sg-leading-2xs: 14px;
+  --sg-weight-regular: 400;
+  --sg-weight-medium: 500;
+  --sg-weight-semibold: 600;
+  --sg-weight-bold: 700;
+  --sg-control-h: 32px;
+  --sg-control-h-sm: 28px;
+  --sg-touch-min: 40px;
+  --sg-icon-xs: 12px;
+  --sg-icon-sm: 14px;
+  --sg-icon-md: 16px;
+  --sg-icon-lg: 20px;
+  --sg-card-pad: 12px;
+  --sg-section-gap: 12px;
+  --sg-list-row-h: 44px;
+}
+
+/* R17-C 语义工具类（组件优先复用；桌面与手机共用 token，移动端只覆盖 token 值）。 */
+.sg-card-pad {
+  padding: var(--sg-card-pad);
+}
+.sg-section-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sg-section-gap);
+}
+.sg-section-gap {
+  gap: var(--sg-section-gap);
+}
+.sg-text-2xs {
+  font-size: var(--sg-text-2xs);
+  line-height: var(--sg-leading-2xs);
+}
+.sg-icon-xs {
+  width: var(--sg-icon-xs);
+  height: var(--sg-icon-xs);
+}
+.sg-icon-sm {
+  width: var(--sg-icon-sm);
+  height: var(--sg-icon-sm);
+}
+.sg-icon-md {
+  width: var(--sg-icon-md);
+  height: var(--sg-icon-md);
+}
+.sg-icon-lg {
+  width: var(--sg-icon-lg);
+  height: var(--sg-icon-lg);
+}
+.sg-touch-min {
+  min-height: var(--sg-touch-min);
+  min-width: var(--sg-touch-min);
 }
 
 .dark {
@@ -537,10 +600,6 @@
   [role='dialog'] a[href],
   [data-toast] button {
     min-height: 40px;
-  }
-
-  [data-mobile-tabbar] button {
-    min-height: 44px;
   }
 
   main [role='tablist'] button,
@@ -1903,13 +1962,6 @@
     min-width: 40px;
     min-height: 40px;
   }
-  .sg-composer-shell .sg-reveal-toolbar .sg-composer-icon-btn[aria-label='发送'],
-  .sg-composer-shell .sg-reveal-toolbar .sg-composer-icon-btn[aria-label='正在保存'] {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-  }
   .sg-composer-shell[data-variant='bottom'] .sg-composer-textarea {
     min-height: 2rem;
   }
@@ -2053,12 +2105,6 @@
   .min-h-14 {
     min-height: 3rem;
   }
-  /* 关键主操作仍 ≥44：Sheet「应用」键 / 弹窗提交键（放在通用 40 兜底之后覆盖）。 */
-  [role='dialog'] button[data-list-tools-apply],
-  [role='dialog'] button[data-search-filter-apply],
-  [role='dialog'] button[type='submit'] {
-    min-height: 44px;
-  }
   /* 桌面端隐藏的 Long/标题等不受影响：md:hidden 已由 Tailwind 断点处理。 */
 }
 
@@ -2071,11 +2117,11 @@
   z-index: 70;
   display: flex;
   flex-direction: column;
-  max-height: 82dvh;
+  max-height: 78dvh;
   background: var(--sg-surface);
-  border-radius: 16px 16px 0 0;
+  border-radius: 14px 14px 0 0;
   box-shadow: var(--sg-shadow-sheet);
-  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
   animation: sg-sheet-rise 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -2097,11 +2143,11 @@
 }
 
 .sg-mobile-sheet__handle {
-  width: 32px;
-  height: 4px;
+  width: 28px;
+  height: 3px;
   border-radius: 999px;
   background: var(--sg-line-strong);
-  margin: 6px auto 2px;
+  margin: 5px auto 2px;
   flex: none;
 }
 
@@ -2124,7 +2170,7 @@
   [data-settings-root] section[data-settings-group] > section,
   [data-settings-root] section[data-settings-group] > details > div > section {
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: var(--sg-card-pad);
   }
   /* 长说明在手机上收成 2 行（点开桌面可读全文）。 */
   [data-settings-root] p.text-meta.leading-relaxed {
@@ -2160,8 +2206,8 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    gap: 12px;
-    min-height: 40px;
+    gap: 10px;
+    min-height: 36px;
   }
   /* 设置卡片内的操作按钮：iOS 圆角（紧凑档 8px）。 */
   [data-settings-root] section[data-settings-group] button {
@@ -2385,4 +2431,289 @@ html.sg-motion-off .sg-row-collapse {
 }
 html.sg-motion-off .sg-celebration-layer {
   display: none;
+}
+
+
+/* ════════════════════════════════════════════════════════════════════════
+   R16 移动端原生小屏尺寸再收一轮（Owner 2026-12-29 二次反馈）
+   - 对象类型页移除页内对象名标题（改由底部「对象」Tab 显示当前对象名并高亮）；
+   - 视图切换器紧凑 iOS 分段（轨道 36 / 段高 32 / 热区 40）；
+   - 工具按钮视觉 36 + 热区 40；标签 chip / 卡片 / 列表行 / 日历格 / Sheet 头部底部再收；
+   - Composer 更矮更贴底（16px 输入、圆角 12、底部 6px 间隙）；
+   - 关键可点目标统一 ≥40px（视觉 32–36 的控件用透明伪元素扩到 40 热区）。
+   ════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  /* ── R17-C 统一尺寸 token：移动端在 PC 基准上整体降一档 ── */
+  :root {
+    --sg-control-h: 36px;
+    --sg-control-h-sm: 32px;
+    --sg-touch-min: 40px;
+    --sg-icon-xs: 12px;
+    --sg-icon-sm: 12px;
+    --sg-icon-md: 14px;
+    --sg-icon-lg: 18px;
+    --sg-card-pad: 10px;
+    --sg-section-gap: 8px;
+    --sg-list-row-h: 44px;
+  }
+
+  /* ── 底部 Tab Bar：40px 高（4 等分），当前对象名由组件写入「对象」位置 ── */
+  [data-mobile-tabbar] button {
+    min-height: 40px;
+  }
+  .sg-tab-icon {
+    width: var(--sg-icon-lg);
+    height: var(--sg-icon-lg);
+  }
+
+  /* ── Composer 贴近底部：Tab Bar 40+1px，间隙 6px ── */
+  .sg-toast-host {
+    bottom: calc(2.625rem + env(safe-area-inset-bottom, 0px) + 0.375rem + var(--keyboard-inset, 0px));
+  }
+  .sg-fixed-bottom {
+    bottom: calc(2.625rem + env(safe-area-inset-bottom, 0px) + 0.25rem + var(--keyboard-inset, 0px));
+  }
+  .sg-route-prompt {
+    bottom: calc(2.625rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
+  }
+  .sg-safe-bottom {
+    padding-bottom: 0.25rem;
+  }
+  [data-home-digest] > .shrink-0 {
+    padding-bottom: 0.25rem;
+  }
+
+  /* ── 紧凑 iOS 分段控件：轨道 36 / 段高 32 / 热区 40 ── */
+  .sg-segment {
+    padding: 2px;
+    border-radius: 9px;
+    gap: 1px;
+  }
+  .sg-segment .sg-segment__item {
+    position: relative;
+    height: 32px;
+    min-height: 32px;
+    min-width: 40px;
+    padding: 0 8px;
+    gap: 3px;
+    border-radius: 7px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .sg-segment .sg-segment__item svg {
+    width: 12px;
+    height: 12px;
+  }
+  .sg-segment .sg-segment__item::after {
+    content: '';
+    position: absolute;
+    inset: -4px -1px;
+  }
+
+  /* ── 对象页工具栏：去掉标题后首行即紧凑工具条（36 视觉 + 40 热区） ── */
+  [data-object-toolbar] {
+    padding-bottom: 0.375rem;
+  }
+  [data-object-toolbar] .h-11:not(.sg-segment__item) {
+    height: 36px;
+  }
+  [data-object-toolbar] button:not([role='tab']),
+  [data-detail-actions] button,
+  [data-list-tools] > button,
+  [data-search-filter-trigger],
+  [data-mobile-objects-overview] header button,
+  [data-detail-scaffold-header] > button:first-child {
+    position: relative;
+    height: 36px;
+    min-height: 36px;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-radius: 8px;
+  }
+  [data-object-toolbar] button:not([role='tab'])::after,
+  [data-detail-actions] button::after,
+  [data-list-tools] > button::after,
+  [data-search-filter-trigger]::after,
+  [data-mobile-objects-overview] header button::after,
+  [data-detail-scaffold-header] > button:first-child::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+  }
+  [data-object-toolbar] .sg-page-cta {
+    width: 36px;
+    min-width: 36px;
+  }
+  [data-object-toolbar] button:not([role='tab']) svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ── 筛选 chip（已生效条件）与标签 chip 收紧 ── */
+  [data-filter-chips] {
+    gap: 4px;
+  }
+  [data-filter-chip] {
+    padding: 0 6px;
+  }
+  [data-filter-chip] button[aria-label] {
+    min-width: 20px;
+    min-height: 20px;
+  }
+  .sg-tag {
+    line-height: 1rem;
+    padding: 0 0.35rem;
+    gap: 0.2rem;
+  }
+
+  /* ── 对象列表卡片：上下内边距 6→4 ── */
+  [data-bill-table-cards] > button,
+  [data-event-table-cards] > button,
+  [data-task-table-cards] > button,
+  [data-clip-table-cards] > button,
+  [data-contact-table-cards] > button,
+  [data-custom-table-cards] > button {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  /* ── Composer：更矮、更小圆角、发送/语音 36 视觉 + 40 热区 ── */
+  .sg-composer-shell {
+    border-radius: 12px;
+  }
+  .sg-composer-shell .sg-composer-textarea {
+    display: block;
+  }
+  .sg-composer-shell[data-variant='full'] .sg-composer-textarea {
+    height: 2.5rem;
+    min-height: 2.5rem;
+  }
+  .sg-composer-shell[data-variant='bottom'] .sg-composer-textarea {
+    min-height: 1.75rem;
+  }
+  .sg-composer-shell[data-variant='bottom'] .sg-composer-card {
+    min-height: 64px;
+  }
+  .sg-composer-shell .sg-reveal-toolbar {
+    padding-left: 0.375rem;
+    padding-right: 0.375rem;
+    padding-bottom: 0.125rem;
+  }
+  .sg-composer-shell .sg-reveal-toolbar button:not([role='menuitem']) {
+    min-height: 34px;
+    min-width: 34px;
+  }
+  .sg-composer-shell .sg-reveal-toolbar .sg-composer-icon-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 9px;
+  }
+  .sg-composer-shell .sg-reveal-toolbar .sg-composer-icon-btn::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+  }
+  .sg-composer-shell .sg-reveal-toolbar .sg-composer-icon-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ── 详情页返回栏 / 滚动区再收紧 ── */
+  [data-detail-scaffold-header] {
+    padding-bottom: 0.375rem;
+  }
+  [data-detail-scroll] {
+    padding-top: 0.375rem;
+  }
+
+  /* ── 设置页：分组标题 / 卡片再收紧 ── */
+  [data-settings-root] section[data-settings-group] > div:has(> h3) {
+    padding-bottom: 0;
+  }
+  [data-settings-root] section[data-settings-group] button {
+    min-height: 36px;
+  }
+}
+
+
+/* ════════════════════════════════════════════════════════════════════════
+   R17-B 键盘弹出 / 输入聚焦（<768px，对齐 Orca 手机端）
+   - `html[data-keyboard-open='true']` 由 useMobileKeyboard 维护（visualViewport 键盘高度
+     或可输入焦点聚焦）；桌面（≥768）永不设置，不受影响；
+   - 隐藏底部 Tab Bar / 推荐 chips / 首页上方卡片与标题，只保留 composer + 极简上下文；
+   - app shell 的 padding-bottom = --keyboard-inset（100dvh 固定不重排），composer 作为
+     主列最后成员紧贴键盘上沿；search 的 fixed composer 同步改为 bottom = 键盘高度；
+   - 滚动容器不跳：shell 过渡关闭，滚动位置由既有 reveal 只在必要时最小补正。
+   ════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  html[data-keyboard-open='true'] [data-mobile-tabbar],
+  html[data-keyboard-open='true'] [data-completion-bar] {
+    display: none !important;
+  }
+  html[data-keyboard-open='true'] .sg-composer-suggestions,
+  html[data-keyboard-open='true'] [data-home-digest-facts] > section:not([data-home-digest-ask]),
+  html[data-keyboard-open='true'] [data-home-digest-facts] > [data-home-digest-ask],
+  html[data-keyboard-open='true'] [data-mobile-page-title] {
+    display: none !important;
+  }
+  html[data-keyboard-open='true'] .sg-app-shell {
+    transition: none;
+  }
+  /* 首页（一页不滚动 / justify-center）：键盘态把 composer 压到底部贴键盘上沿。 */
+  html[data-keyboard-open='true'] main:has([data-home-digest]) {
+    justify-content: flex-end;
+  }
+  html[data-keyboard-open='true'] [data-home-digest] {
+    justify-content: flex-end !important;
+  }
+  html[data-keyboard-open='true'] [data-home-digest] > .shrink-0 {
+    padding-bottom: 0;
+  }
+  html[data-keyboard-open='true'] [data-result-dock] {
+    display: none !important;
+  }
+  html[data-keyboard-open='true'] .sg-safe-bottom {
+    padding-bottom: 0;
+  }
+  html[data-keyboard-open='true'] .sg-fixed-bottom {
+    bottom: calc(var(--keyboard-inset, 0px) + 0px);
+  }
+  html[data-keyboard-open='true'] .sg-toast-host {
+    bottom: calc(var(--keyboard-inset, 0px) + 0.375rem);
+  }
+  html[data-keyboard-open='true'] .sg-route-prompt {
+    bottom: var(--keyboard-inset, 0px);
+  }
+  html[data-keyboard-open='true'] .sg-composer-shell {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
+
+/* R17-A 结果条精简：行内小图标操作视觉 32 + 热区 40（结果条桌面/手机共用）。 */
+[data-toast] .sg-toast-icon-btn {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+}
+[data-toast] .sg-toast-icon-btn::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+
+
+/* R17-A 结果条：手机端摘要 13px（正文 14 收一档，保证「已建待办：标题 · 时间」一行可读）。 */
+@media (max-width: 767px) {
+  .sg-toast-summary {
+    font-size: 12px;
+    line-height: 16px;
+  }
 }

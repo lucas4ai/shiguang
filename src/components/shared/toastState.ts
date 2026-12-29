@@ -155,3 +155,62 @@ export function removeToastLine<T extends ToastLine>(
   if (index < 0 || index >= lines.length) return [...lines];
   return lines.filter((_, i) => i !== index);
 }
+
+
+/**
+ * R17（Owner 2026-12-29 追加 A）：AI 结果条默认一行摘要。
+ * - 单对象：`已建待办：论文查重 · 截止 12-30 23:59`（行内「标题（摘要）」的括号改「 · 」）；
+ * - 多对象：`新增 2 · 更新 1：待办「论文查重」、账单「OpenAI」 等 3 项`（取前两条标题）；
+ * - 纯文本：去掉「已完成 AI 处理：」/「（原件已保存…）」套话，句号收成「 · 」，超长截断（详情展开看全文）。
+ */
+export function compactToastLineText(line: Pick<ToastLine, 'text'>): string {
+  return line.text
+    .replace(/（([^（）]*)）\s*$/u, (_m, inner: string) => ` · ${inner}`)
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const TOAST_ACTION_VERB: Record<ToastLineAction, string> = {
+  created: '已建',
+  updated: '已更新',
+  deleted: '已删',
+  reminded: '提醒',
+};
+
+export function buildToastSummary(toast: {
+  text: string;
+  lines?: readonly ToastLine[];
+}): string {
+  const lines = toast.lines ?? [];
+  if (lines.length === 1) {
+    const line = lines[0]!;
+    return `${TOAST_ACTION_VERB[line.action]}${line.specLabel}：${compactToastLineText(line)}`;
+  }
+  if (lines.length > 1) {
+    const count = (action: ToastLineAction) => lines.filter((l) => l.action === action).length;
+    const parts = [
+      count('created') > 0 ? `新增 ${count('created')}` : '',
+      count('updated') > 0 ? `更新 ${count('updated')}` : '',
+      count('deleted') > 0 ? `删除 ${count('deleted')}` : '',
+      count('reminded') > 0 ? `提醒 ${count('reminded')}` : '',
+    ].filter(Boolean);
+    const head = lines
+      .slice(0, 2)
+      .map((line) => {
+        const title = line.text.split(/[（(]/)[0]!.trim() || line.specLabel;
+        return `${line.specLabel}「${title}」`;
+      })
+      .join('、');
+    const suffix = lines.length > 2 ? ` 等 ${lines.length} 项` : '';
+    return `${parts.join(' · ') || '已处理'}：${head}${suffix}`;
+  }
+  const cleaned = toast.text
+    .replace(/^已完成 AI 处理：/u, '')
+    .replace(/[（(]原件已保存[^）)]*[）)]/gu, '')
+    .replace(/[。\n]+/gu, ' · ')
+    .replace(/ ·\s*$/u, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const base = cleaned || toast.text.trim();
+  return base.length > 64 ? `${base.slice(0, 63)}…` : base;
+}

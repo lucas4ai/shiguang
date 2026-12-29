@@ -470,7 +470,7 @@ function SortIndicator({
           <ArrowDown className="h-3 w-3" aria-hidden="true" />
         )}
         {priority !== undefined && (
-          <span className="sg-num text-[10px] leading-none font-semibold" aria-hidden="true">
+          <span className="sg-num sg-text-2xs leading-none font-semibold" aria-hidden="true">
             {priority}
           </span>
         )}

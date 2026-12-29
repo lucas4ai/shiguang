@@ -926,7 +926,7 @@ export default function GlobalCalendarView({
       renderDot: (obj) => {
         const entry = model.entryOf(obj);
         const visual = specCalendarVisual(entry.obj.spec_urn);
-        return <span className={`h-1 w-1 rounded-full bg-current ${visual.accent}`} />;
+        return <span className={`h-[3px] w-[3px] rounded-full bg-current ${visual.accent}`} />;
       },
       renderChip: (obj) => {
         const entry = model.entryOf(obj);
@@ -1055,7 +1055,7 @@ export default function GlobalCalendarView({
   );
 
   return (
-    <div className="space-y-2 sm:space-y-3 sg-calendar" data-global-calendar>
+    <div className="space-y-1.5 sm:space-y-3 sg-calendar" data-global-calendar>
       <h1 data-mobile-page-title className="sg-large-title md:hidden">日历</h1>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div

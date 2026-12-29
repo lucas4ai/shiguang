@@ -105,7 +105,7 @@ test('检索页：整页滚动 + fixed composer 时结果列表底部留白，�
   const search = read('src/features/SearchView.tsx');
   assert.match(
     search,
-    /space-y-2 pb-44 sm:space-y-3 md:pb-32/,
+    /space-y-1.5 pb-40 sm:space-y-3 md:pb-32/,
     'SearchView 根容器留出 composer 高度（fixed bottom-3 ≈ 94px + 间隙）'
   );
   const composer = read('src/components/shared/ScopeComposer.tsx');

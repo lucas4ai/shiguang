@@ -17,7 +17,7 @@ export function FeedbackPanel({ prefs, onToggleMotion, onToggleSound }: Feedback
   return (
     <section
       data-feedback-panel
-      className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-3"
+      className="rounded-lg border border-line bg-surface sg-card-pad space-y-3"
     >
       <div className="space-y-0.5">
         <h3 className="text-title font-semibold text-ink">动效与庆祝</h3>

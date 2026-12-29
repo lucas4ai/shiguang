@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import type { ComponentType } from 'react';
 import { CONTROL_TOKENS, OBJECT_SPACING } from '../../design/designTokens';
 
@@ -45,46 +45,16 @@ export function ObjectPageShell({
   children,
   className = '',
 }: ObjectPageShellProps) {
-  // R15：手机端大字标题随内容滚动收成紧凑标题（iOS Large Title 行为；标题仍在固定区不滚走）。
-  const [titleCollapsed, setTitleCollapsed] = useState(false);
   return (
     <div
       data-object-page-shell
-      className={`mx-auto flex h-full min-h-0 w-full max-w-[1440px] flex-col gap-2 sm:gap-3 ${className}`.trim()}
+      className={`mx-auto flex h-full min-h-0 w-full max-w-[1440px] flex-col sg-section-gap ${className}`.trim()}
     >
-      {/* R14 移动端 iOS Large Title：对象名在手机上是唯一页面标题来源（桌面对象名归侧栏，不渲染）。 */}
-      <div
-        data-mobile-page-title
-        data-title-collapsed={titleCollapsed ? 'true' : 'false'}
-        className="flex shrink-0 items-center justify-between gap-2 md:hidden"
-      >
-        <h1
-          className={`sg-large-title flex min-w-0 items-center gap-2 ${
-            titleCollapsed ? 'sg-large-title--compact' : ''
-          }`}
-        >
-          {Icon && (
-            <Icon
-              className={`shrink-0 text-accent ${titleCollapsed ? 'h-4 w-4' : 'h-5 w-5'}`}
-              aria-hidden="true"
-            />
-          )}
-          <span className="truncate">{label ?? ''}</span>
-        </h1>
-        {count !== undefined && count !== null && (
-          <span
-            data-mobile-page-count
-            className="shrink-0 text-meta leading-5 tabular-nums text-ink-muted"
-          >
-            {count}
-          </span>
-        )}
-      </div>
       <div
         data-object-toolbar
         data-chrome
         aria-label={label}
-        className={`flex shrink-0 items-center justify-between gap-2 border-b border-line pb-2 sm:pb-2.5 ${OBJECT_SPACING.headerGap}`}
+        className={`flex shrink-0 items-center justify-between gap-2 border-b border-line pb-1.5 sm:pb-2.5 ${OBJECT_SPACING.headerGap}`}
       >
         <div className={`flex min-w-0 flex-1 items-center ${CONTROL_TOKENS.height}`}>
           {views ?? <span aria-hidden="true" className="block h-11 w-px sm:h-7" />}
@@ -107,14 +77,7 @@ export function ObjectPageShell({
       </div>
       {activeFilters ? <div data-object-active-filters className="shrink-0">{activeFilters}</div> : null}
       {/* R13 固定关键信息区：工具条 / 筛选 chips 固定，只有内容区滚动。 */}
-      <div
-        data-object-content
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-1"
-        onScroll={(event) => {
-          const next = event.currentTarget.scrollTop > 8;
-          if (next !== titleCollapsed) setTitleCollapsed(next);
-        }}
-      >
+      <div data-object-content className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-1">
         {children}
       </div>
     </div>
