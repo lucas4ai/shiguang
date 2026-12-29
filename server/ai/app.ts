@@ -436,6 +436,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
         settings = {},
         tz_offset_minutes,
         time_zone,
+        known_tags,
       } = req.body ?? {};
 
       const cleanText = typeof text === 'string' ? text.trim() : '';
@@ -459,6 +460,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
         // relative-time math anchored on the user's wall clock, not server UTC.
         ...(typeof tz_offset_minutes === 'number' ? { tz_offset_minutes } : {}),
         ...(typeof time_zone === 'string' ? { time_zone } : {}),
+        ...(Array.isArray(known_tags)
+          ? { known_tags: known_tags.filter((t: unknown): t is string => typeof t === 'string') }
+          : {}),
       });
 
       res.json({

@@ -23,6 +23,8 @@ import {
 } from '@shiguang/core';
 import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
 import { DetailScaffold } from '../components/shared/DetailScaffold';
+import { TagChip, TagList } from '../components/shared/Tag';
+import { aiTagsOfObject } from '../utils/aiTags';
 import { SchemaFieldEditor } from '../components/SchemaFieldEditor';
 import { NoteBodyPanel, type NoteBodyMode } from '../features/NoteBodyPanel';
 import { EventAttendeeSection } from './event/EventAttendeeSection';
@@ -40,6 +42,8 @@ export interface ObjectWorkspaceProps {
   onSetTodoStatus?: (obj: ShiguangObject, next: TodoStatus) => void | Promise<void>;
   onSaveField: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
   onSaveTags: (obj: ShiguangObject, tags: string[]) => Promise<void>;
+  /** 一键确认 AI 打的标签（转为用户已确认标签）。 */
+  onConfirmAITags?: (obj: ShiguangObject) => void | Promise<void>;
   onPromoteIdeaToNote: (obj: ShiguangObject) => Promise<void>;
   onApproveTask: (obj: ShiguangObject) => Promise<void>;
   onCancelTask?: (obj: ShiguangObject) => Promise<void>;
@@ -222,10 +226,15 @@ function MediaPreview({
 
 function TagEditor({
   tags,
+  aiTags = [],
   onCommit,
+  onConfirmAI,
 }: {
   tags: string[];
+  /** AI 打的标签：虚线描边 + AI 小标识，悬浮说明来源。 */
+  aiTags?: string[];
   onCommit: (next: string[]) => void;
+  onConfirmAI?: () => void;
 }) {
   const [draft, setDraft] = useState('');
 
@@ -243,20 +252,12 @@ function TagEditor({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {tags.map((tag) => (
-        <span
+        <TagChip
           key={tag}
-          className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2 py-0.5 text-meta text-ink-secondary"
-        >
-          {tag}
-          <button
-            type="button"
-            aria-label={`移除标签 ${tag}`}
-            onClick={() => onCommit(tags.filter((t) => t !== tag))}
-            className="text-ink-muted hover:text-red-600 transition-colors"
-          >
-            <X className="w-2.5 h-2.5" />
-          </button>
-        </span>
+          tag={tag}
+          tone={aiTags.includes(tag) ? 'ai' : 'user'}
+          onRemove={() => onCommit(tags.filter((t) => t !== tag))}
+        />
       ))}
       <input
         value={draft}
@@ -272,6 +273,16 @@ function TagEditor({
         aria-label="添加标签"
         className="w-20 rounded-full border border-dashed border-line-strong bg-transparent px-2 py-0.5 text-meta text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
       />
+      {aiTags.length > 0 && onConfirmAI && (
+        <button
+          type="button"
+          onClick={onConfirmAI}
+          title="把 AI 打的标签确认为自己的标签（改为实线普通标签）"
+          className="rounded-full border border-line px-2 py-0.5 text-meta leading-4 font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+        >
+          确认 AI 标签
+        </button>
+      )}
     </div>
   );
 }
@@ -285,6 +296,7 @@ export function ObjectWorkspace({
   onSetTodoStatus,
   onSaveField,
   onSaveTags,
+  onConfirmAITags,
   onPromoteIdeaToNote,
   onApproveTask,
   onCancelTask,
@@ -1003,9 +1015,7 @@ export function ObjectWorkspace({
                   {notePinned && <Pin className="w-3 h-3 text-accent" aria-label="已置顶" />}
                   {noteStatusLabel}
                 </span>
-                {noteTags.map((tag) => (
-                  <span key={tag}>#{tag}</span>
-                ))}
+                <TagList tags={noteTags} aiTags={aiTagsOfObject(obj)} max={6} />
                 {noteAliases.length > 0 && <span>又名 {noteAliases.join(' / ')}</span>}
               </div>
 
@@ -1186,7 +1196,12 @@ export function ObjectWorkspace({
                 </h1>
               )}
 
-              <TagEditor tags={obj.tags ?? []} onCommit={handleTags} />
+              <TagEditor
+                tags={obj.tags ?? []}
+                aiTags={aiTagsOfObject(obj)}
+                onCommit={handleTags}
+                onConfirmAI={onConfirmAITags ? () => void onConfirmAITags(obj) : undefined}
+              />
               {tagsBusy && <p className="text-meta text-ink-muted">标签同步中…</p>}
             </div>
 

@@ -28,6 +28,7 @@ import {
   SectionGroup,
   StatusCell,
   TagChips,
+  TagList,
   ViewSwitcher,
   type BoardColumn,
   type ObjectTableColumn,
@@ -320,7 +321,7 @@ export default function EventView({
           const summary = attendeeSummaries.get(obj.object_id);
           const location = typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
           const title = String(obj.payload?.title ?? '未命名日程');
-          const tags = (obj.tags ?? []).slice(0, 2);
+          const tags = obj.tags ?? [];
           return (
             <>
               <div className="flex items-center justify-between gap-2">
@@ -340,11 +341,7 @@ export default function EventView({
                       {summary.label}
                     </span>
                   )}
-                  {tags.map((tag) => (
-                    <span key={tag} className="min-w-0 truncate" title={`#${tag}`}>
-                      #{tag}
-                    </span>
-                  ))}
+                  {tags.length > 0 && <TagList tags={obj.tags ?? []} max={2} />}
                 </BoardCardMeta>
               )}
             </>

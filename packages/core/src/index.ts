@@ -1,5 +1,6 @@
 export * from './types';
 export * from './ai-settings';
+export * from './ai-tagger';
 export * from './answer-citations';
 export * from './hlc';
 export * from './spec-registry';

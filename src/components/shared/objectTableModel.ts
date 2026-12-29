@@ -125,7 +125,8 @@ export function orderObjectTableColumns<T extends ShiguangObject>(
 /** 从 localStorage 读取列偏好（兼容只有 `{order, hidden}` 的旧数据）。 */
 export function loadColumnPrefs<T extends ShiguangObject>(
   storageKey: string,
-  columns: ReadonlyArray<ObjectTableColumn<T>>
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  providerDefaultHidden: ReadonlyArray<string> = []
 ): ColumnPrefs {
   const keys = columns.map(columnKey);
   const fallback = defaultPrefs(columns);
@@ -147,7 +148,8 @@ export function loadColumnPrefs<T extends ShiguangObject>(
           .filter((k) => !isPrimary(columns.find((c) => columnKey(c) === k)!))
       : fallback.hidden;
     const widths = parseStoredWidths(parsed.widths, keys);
-    return widths ? { order, hidden, widths } : { order, hidden };
+    const mergedHidden = Array.from(new Set([...providerDefaultHidden, ...hidden]));
+    return widths ? { order, hidden: mergedHidden, widths } : { order, hidden: mergedHidden };
   } catch {
     return fallback;
   }

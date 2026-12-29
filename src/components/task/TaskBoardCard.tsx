@@ -9,6 +9,7 @@ import {
   type TaskState,
 } from '@shiguang/core';
 import { BoardCardMeta, BoardCardTitle } from '../shared/Board';
+import { TagList } from '../shared/Tag';
 import { Button } from '../ui/Button';
 import { formatShortTime, getObjectTitle } from '../../utils/format';
 
@@ -76,11 +77,7 @@ export function TaskBoardCard({ obj, onSetState }: TaskBoardCardProps) {
           <ScrollText className="h-3 w-3" aria-hidden="true" />
           {logs.length}
         </span>
-        {(obj.tags ?? []).slice(0, 2).map((tag) => (
-          <span key={tag} className="min-w-0 truncate" title={`#${tag}`}>
-            #{tag}
-          </span>
-        ))}
+        {(obj.tags ?? []).length > 0 && <TagList tags={obj.tags ?? []} max={2} />}
       </BoardCardMeta>
 
       {onSetState && actions.length > 0 && (

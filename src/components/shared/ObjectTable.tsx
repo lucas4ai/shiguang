@@ -24,6 +24,7 @@ import {
 } from '../../design/designTokens';
 import { ObjectCheckbox } from './ObjectCheckbox';
 import { Popover } from './Popover';
+import { TagList, tagHue } from './Tag';
 import {
   COLUMN_CONFIG_PREFIX,
   SELECT_COLUMN_ID,
@@ -60,69 +61,25 @@ import {
  */
 
 /** 6 个 tag 色相（浅色 soft 底 + 深色自动变体的 Tailwind 任意值类）。 */
-const TAG_CHIP_PALETTE = [
-  'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25',
-  'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
-  'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25',
-  'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25',
-  'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25',
-  'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/25',
-] as const;
-
-/** 稳定字符串散列（FNV-1a），同一个 tag 永远落同一个色相。 */
-function tagHash(text: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-}
-
 export function tagChipClass(tag: string): string {
-  return TAG_CHIP_PALETTE[tagHash(tag) % TAG_CHIP_PALETTE.length];
+  void tagHue(tag);
+  return 'sg-tag';
 }
 
-/** 表格内 tag chip：`#tag` 彩色胶囊（语义与 TagRow 一致，色彩区分不同标签）。 */
+/** 表格内 tag chip（R13）：统一走 TagList（稳定取色 + 收敛 + AI 标识），文本语义 `# tag`。 */
 export function TagChips({
   tags,
+  aiTags,
   max = 3,
   ariaLabel = '标签',
 }: {
   tags: readonly string[];
+  aiTags?: readonly string[];
   max?: number;
   ariaLabel?: string;
 }) {
-  if (tags.length === 0) return <span className="text-ink-muted/50">—</span>;
-  const visible = tags.slice(0, max);
-  const overflow = tags.slice(max);
-  return (
-    <span
-      className={`inline-flex min-w-0 max-w-full items-center overflow-hidden ${OBJECT_SPACING.chipGap}`}
-      role="list"
-      aria-label={ariaLabel}
-    >
-      {visible.map((tag) => (
-        <span
-          key={tag}
-          role="listitem"
-          title={`#${tag}`}
-          className={`inline-flex max-w-[120px] shrink-0 items-center rounded-full border px-1.5 py-px text-meta leading-4 whitespace-nowrap ${tagChipClass(tag)}`}
-        >
-          <span className="truncate"># {tag}</span>
-        </span>
-      ))}
-      {overflow.length > 0 && (
-        <span
-          role="listitem"
-          className="text-meta tabular-nums text-ink-muted"
-          title={overflow.map((t) => `#${t}`).join('、')}
-        >
-          +{overflow.length}
-        </span>
-      )}
-    </span>
-  );
+  if (tags.length === 0) return <span className="text-ink-muted/60">—</span>;
+  return <TagList tags={tags} aiTags={aiTags} max={max} ariaLabel={ariaLabel} />;
 }
 
 /** 分类 / 周期 / 位置等"归属性"字段：soft 底徽章（无色相语义 → 中性蓝灰）。 */
@@ -232,10 +189,16 @@ function ColumnConfigButton<T extends ShiguangObject>({
   columns,
   prefs,
   onPrefsChange,
+  defaultHidden = [],
+  label = '字段',
+  fieldMode = false,
 }: {
   columns: ReadonlyArray<ObjectTableColumn<T>>;
   prefs: ColumnPrefs;
   onPrefsChange: (next: ColumnPrefs) => void;
+  defaultHidden?: ReadonlyArray<string>;
+  label?: string;
+  fieldMode?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -268,13 +231,13 @@ function ColumnConfigButton<T extends ShiguangObject>({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label="配置表格字段"
-        title="配置表格字段"
+        aria-label={fieldMode ? '配置对象字段' : '配置表格字段'}
+        title={fieldMode ? '配置对象字段（所有视图共用）' : '配置表格字段'}
         onClick={() => setOpen((v) => !v)}
         className={`${CONTROL_TOKENS.trigger} ${open ? 'border-accent/60 bg-accent-soft text-accent' : ''}`}
       >
         <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>字段</span>
+        <span>{label}</span>
       </button>
       {/* R10：弹层 portal 到 body + fixed 定位，不再被表格容器 overflow-hidden 裁剪。 */}
       <Popover
@@ -293,7 +256,7 @@ function ColumnConfigButton<T extends ShiguangObject>({
         <div className="min-h-0">
           {ordered.map((col) => {
             const key = columnKey(col);
-            const visible = !prefs.hidden.includes(key);
+              const visible = !prefs.hidden.includes(key) && !defaultHidden.includes(key);
             const locked = isPrimary(col);
             const canMoveUp = !locked && moveColumn(columns, prefs.order, key, -1) !== null;
             const canMoveDown = !locked && moveColumn(columns, prefs.order, key, 1) !== null;
@@ -305,7 +268,7 @@ function ColumnConfigButton<T extends ShiguangObject>({
                 <ObjectCheckbox
                   checked={visible}
                   disabled={locked}
-                  ariaLabel={`显示${col.label}列`}
+                  ariaLabel={`显示${col.label}${fieldMode ? '字段' : '列'}`}
                   onChange={() => toggle(key)}
                 />
                 <span

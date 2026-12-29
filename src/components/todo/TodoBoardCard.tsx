@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Ban, Check, ChevronRight, Clock, Flag, Play, RotateCcw } from 'lucide-react';
 import { normalizeTodoStatus, type ShiguangObject, type TodoStatus } from '@shiguang/core';
 import { BoardCardMeta, BoardCardTitle } from '../shared/Board';
+import { TagList } from '../shared/Tag';
 import { ObjectCheckbox } from '../shared/ObjectCheckbox';
 import { Button } from '../ui/Button';
 import { Progress } from '../ui/Progress';
@@ -66,8 +67,7 @@ export function TodoBoardCard({
   const nested = readNestedSubtasks(obj.payload?.subtasks);
   const { done: doneCount, total: subtaskTotal } = countNestedSubtasks(nested);
   const progress = subtaskTotal ? Math.round((doneCount / subtaskTotal) * 100) : 0;
-  const tags = (obj.tags ?? []).slice(0, 2);
-  const extraTags = Math.max((obj.tags ?? []).length - tags.length, 0);
+  const tags = obj.tags ?? [];
 
   const quickActions: QuickAction[] = [];
   if (status === 'open') quickActions.push({ label: '开始', next: 'in_progress', icon: Play });
@@ -148,16 +148,7 @@ export function TodoBoardCard({
               <Progress value={progress} label="子任务完成进度" sizeClass="h-1 w-8" />
             </button>
           )}
-          {tags.map((tag) => (
-            <span key={tag} className="min-w-0 truncate text-ink-muted" title={`#${tag}`}>
-              #{tag}
-            </span>
-          ))}
-          {extraTags > 0 && (
-            <span className="shrink-0 tabular-nums" title={(obj.tags ?? []).slice(2).join('、')}>
-              +{extraTags}
-            </span>
-          )}
+          {tags.length > 0 && <TagList tags={tags} max={2} />}
         </BoardCardMeta>
       )}
 

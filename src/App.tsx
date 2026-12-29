@@ -144,6 +144,7 @@ import {
   type UndoBatch,
 } from './utils/undoBatch';
 import { installGlobalShortcuts } from './utils/globalShortcuts';
+import { aiTagsOfObject, buildTagSources, reconcileTagSources } from './utils/aiTags';
 import { inferTimeOfDayAnnotation } from './utils/timeOfDayAnnotation';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
 import { getExtractedText } from './services/docParseClient';
@@ -1633,6 +1634,12 @@ export default function App() {
     });
   }, [navItemsBase, objectMenu, objects.length, specCounts, todoActiveCount]);
 
+  // R13 标签严格化：把用户已有标签作为受控词表随分流请求发给服务端。
+  const knownTagsRef = useRef<string[]>([]);
+  knownTagsRef.current = Array.from(
+    new Set(objects.flatMap((obj) => obj.tags ?? []).filter((tag) => typeof tag === 'string' && tag.trim()))
+  ).slice(0, 80);
+
   const runAITriageForRaw = useCallback(
     async (
       raw: RawEntry,
@@ -1716,6 +1723,7 @@ export default function App() {
             typeof Intl !== 'undefined'
               ? Intl.DateTimeFormat().resolvedOptions().timeZone
               : undefined,
+          known_tags: knownTagsRef.current,
         };
         // AI 调试日志（ADR-008）：只记路径与体量，不重复存大段上下文。
         options?.debugRecorder?.noteRequest('/api/ai/triage', requestBody, requestStartedMs);
@@ -2326,12 +2334,17 @@ export default function App() {
           const hlc = nextClock();
           const now = new Date().toISOString();
           const objectId = randomId('obj');
+          const aiCreatedTags = Array.isArray(item.tags) ? item.tags : [];
           const newObj: ShiguangObject = {
             object_id: objectId,
             spec_urn: item.spec_urn,
             schema_version: getSpec(item.spec_urn)?.schema_version ?? '1.0.0',
             raw_entry_ids: [raw.raw_id],
-            tags: Array.isArray(item.tags) ? item.tags : [],
+            tags: aiCreatedTags,
+            // R13：AI 打的标签记来源为 'ai'（前端用虚线 + AI 标识区分，可一键移除）。
+            ...(aiCreatedTags.length > 0
+              ? { tag_sources: buildTagSources(aiCreatedTags, aiCreatedTags) }
+              : {}),
             privacy: { local_only: localOnly, allow_vector: !localOnly },
             // 新建对象：补齐内置 spec 缺失的可选字段（显式 null / [] / 默认值）。
             payload:
@@ -4279,8 +4292,23 @@ export default function App() {
   );
 
 
+  const handleConfirmAITags = async (obj: ShiguangObject) => {
+    const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    const tags = latest.tags ?? [];
+    if (tags.length === 0) return;
+    const confirmed: Record<string, 'ai' | 'user'> = {};
+    for (const tag of tags) confirmed[tag] = 'user';
+    await applyHumanFieldPatch(latest, 'tag_sources', confirmed);
+    showNotice('info', `已确认 ${tags.length} 个 AI 标签为你的标签。`);
+  };
+
   const handleSaveTags = async (obj: ShiguangObject, tags: string[]) => {
+    const prevSources = obj.tag_sources;
+    const prevAi = aiTagsOfObject(obj);
     await applyHumanFieldPatch(obj, 'tags', tags);
+    // R13：用户增删标签后同步 tag_sources（新加/确认的标签记为 user，保留仍存在的 AI 来源）。
+    const nextSources = reconcileTagSources(tags, prevSources, prevAi);
+    await applyHumanFieldPatch(obj, 'tag_sources', nextSources);
   };
 
   const handleCreateObject = async (
@@ -5317,6 +5345,7 @@ export default function App() {
             onCloseToc={() => setTocOpen(false)}
             onSaveField={applyHumanFieldPatch}
             onSaveTags={handleSaveTags}
+            onConfirmAITags={handleConfirmAITags}
             onPromoteIdeaToNote={handlePromoteIdeaToNote}
             onApproveTask={handleApproveTask}
             onCancelTask={handleCancelTask}

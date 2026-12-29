@@ -11,7 +11,7 @@ import {
   RotateCcw,
   Sparkles,
   TrendingUp,
-  X,
+ 
 } from 'lucide-react';
 import {
   IDEA_MATURITY_LABELS,
@@ -21,7 +21,7 @@ import {
   type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
-import { MetaChip, StatusBadge } from '../shared';
+import { MetaChip, StatusBadge, TagList } from '../shared';
 import { DetailScaffold } from '../shared/DetailScaffold';
 import { formatFullTime, getSpecLabel, getObjectTitle } from '../../utils/format';
 import { ideaMaturityTone } from './ideaMaturity';
@@ -99,21 +99,11 @@ function IdeaTagEditor({
 
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-meta leading-4 text-ink-muted">
-      {tags.map((tag) => (
-        <span key={tag} className="inline-flex items-center gap-0.5 whitespace-nowrap text-ink-secondary">
-          #{tag}
-          {!readOnly && (
-            <button
-              type="button"
-              aria-label={`移除标签 ${tag}`}
-              onClick={() => onCommit(tags.filter((t) => t !== tag))}
-              className="rounded p-0.5 text-ink-muted transition-colors hover:text-red-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
-            >
-              <X className="w-2.5 h-2.5" aria-hidden="true" />
-            </button>
-          )}
-        </span>
-      ))}
+      <TagList
+        tags={tags}
+        max={12}
+        onRemove={readOnly ? undefined : (tag) => onCommit(tags.filter((t) => t !== tag))}
+      />
       {!readOnly && (
         <input
           value={draft}

@@ -8,6 +8,7 @@ import {
   parseConvertIntent,
 } from '../../packages/core/src/object-lifecycle';
 import { sanitizeAnswer } from '../../packages/core/src/answer-citations';
+import { selectAITags } from '../../packages/core/src/ai-tagger';
 import type { AnswerPayload } from '../../packages/core/src/types';
 import { resolveChatProvider, resolveVisionProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
 import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
@@ -81,6 +82,8 @@ export interface TriageRunInput {
   tz_offset_minutes?: number;
   /** Client IANA timezone name (e.g. "Asia/Shanghai"). */
   time_zone?: string;
+  /** 用户已有标签（受控词表：AI 只允许从这些标签或基线词表里打标签）。 */
+  known_tags?: string[];
 }
 
 export interface TriageItem {
@@ -444,7 +447,8 @@ export function sanitizeItems(
   nowLocalIso: string,
   offsetSuffix: string,
   partialTodo = false,
-  rawText = ''
+  rawText = '',
+  knownTags: readonly string[] = []
 ): TriageItem[] {
   if (!Array.isArray(raw)) return [];
   const tzOffsetMinutes = offsetMinutesFromSuffix(offsetSuffix);
@@ -460,9 +464,8 @@ export function sanitizeItems(
       record.payload && typeof record.payload === 'object' && !Array.isArray(record.payload)
         ? (record.payload as Record<string, unknown>)
         : {};
-    const tags = Array.isArray(record.tags)
-      ? record.tags.filter((tag): tag is string => typeof tag === 'string').slice(0, 12)
-      : [];
+    // R13 标签严格化：宁缺毋滥（受控词表 + 置信度阈值 + 上限 + 近义去重）。
+    const tags = selectAITags(record.tags, { knownTags }).tags;
     const note = typeof record.confidence_note === 'string' ? record.confidence_note.trim() : '';
     const objectId = sanitizeRefField(record.object_id);
     const tempId = sanitizeRefField(record.temp_id);
@@ -584,6 +587,12 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
         `无法读取的附件：${unreadable.join('、')}（不要杜撰其中内容；如需回答请说明「图片不可读」）。`
       );
     }
+    const knownTags = (input.known_tags ?? []).filter((t) => typeof t === 'string' && t.trim()).slice(0, 80);
+    lines.push(
+      knownTags.length > 0
+        ? `【已有标签】${knownTags.join('、')}。打标签时优先复用这些已有标签。`
+        : '【已有标签】（暂无，请只从基础主题词里选标签）'
+    );
     lines.push(
       `请依据上述当前时间，直接使用当前时区偏移 ${offsetSuffix} 输出 ISO 8601（例如今天 20:00 写作 T20:00:00${offsetSuffix}，不要换算到其他时区），主动填好标题、started_at、due_at、reminder_at、status 与 priority。`
     );
@@ -642,7 +651,17 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
     result = await complete(provider, [buildPrompt(0)]);
   }
 
-  return finalizeTriage(result, used, source, nowLocalIso, offsetSuffix, cleanText, unreadable, visionInfo);
+  return finalizeTriage(
+    result,
+    used,
+    source,
+    nowLocalIso,
+    offsetSuffix,
+    cleanText,
+    unreadable,
+    visionInfo,
+    input.known_tags ?? []
+  );
 }
 
 /**
@@ -700,13 +719,14 @@ function finalizeTriage(
   offsetSuffix: string,
   cleanText: string,
   unreadable: string[],
-  vision?: TriageVisionInfo
+  vision?: TriageVisionInfo,
+  knownTags: readonly string[] = []
 ): TriageRunResult {
   const parsed = extractJsonObject(result.text);
   const guard = applyConvertIntentGuard(
     parsed,
     (raw) => parseTriageAnswer(raw),
-    (raw) => sanitizeItems(raw, nowLocalIso, offsetSuffix, false, cleanText),
+    (raw) => sanitizeItems(raw, nowLocalIso, offsetSuffix, false, cleanText, knownTags),
     cleanText
   );
   if (guard) {
@@ -731,7 +751,8 @@ function finalizeTriage(
     // Object-scope input carries the 【当前对象完整信息】 block → todo items are
     // partial updates; skip default injection so they cannot reopen/downgrade.
     cleanText.includes('【当前对象完整信息】'),
-    cleanText
+    cleanText,
+    knownTags
   );
   // 只有图片、没有文本、模型又没给出 items/answer：给一条可读说明而不是报错。
   const onlyImages = !cleanText && items.length === 0 && !answer;

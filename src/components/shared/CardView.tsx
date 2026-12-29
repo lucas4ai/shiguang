@@ -1,5 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { DATA_CARD, DATA_CARD_GRID } from '../../design/dataView';
+import { TagList } from './Tag';
 
 /**
  * 共享卡片网格视图（CardView）—— 全站「卡片视图」唯一实现。
@@ -168,16 +169,7 @@ function GenericCardBody<T>({
       )}
       {tags.length > 0 && (
         <div className="mt-auto flex min-w-0 items-center gap-1.5 overflow-hidden pt-1">
-          {tags.slice(0, 3).map((tag) => (
-            <span key={tag} className="min-w-0 truncate text-meta leading-4 text-ink-muted" title={`#${tag}`}>
-              #{tag}
-            </span>
-          ))}
-          {tags.length > 3 && (
-            <span className="shrink-0 text-meta leading-4 tabular-nums text-ink-muted">
-              +{tags.length - 3}
-            </span>
-          )}
+          <TagList tags={tags} max={3} />
         </div>
       )}
     </>

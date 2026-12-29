@@ -75,6 +75,8 @@ export interface ShiguangObject<TPayload extends Record<string, unknown> = Recor
   schema_version: string;
   raw_entry_ids: string[];
   tags: string[];
+  /** 标签来源（'ai' = AI 打的，'user' = 用户手动/已确认）；缺省视为 user。 */
+  tag_sources?: Record<string, 'ai' | 'user'>;
   privacy: PrivacyPolicy;
   payload: TPayload;
   field_locks: Record<string, FieldLock>;

@@ -1,5 +1,6 @@
 import { type ComponentType, type ReactNode } from 'react';
 import { DESIGN_TYPE_SCALE, BORDER, RADIUS } from '../../design/designTokens';
+import { TagChip, TagList } from './Tag';
 
 export interface MetaChipProps {
   icon?: ComponentType<{ className?: string }>;
@@ -60,19 +61,24 @@ export function MetaChip({
 
 export interface TagRowProps {
   tags: string[];
+  /** AI 打的标签（虚线 + AI 标记），与人工标签区分。 */
+  aiTags?: string[];
   /** Max visible tags before collapsing into `+N`. */
   max?: number;
   onSelect?: (tag: string) => void;
+  onRemove?: (tag: string) => void;
   ariaLabel?: string;
   emptyText?: string;
   className?: string;
 }
 
-/** Restrained inline `#tag` row; no colored capsule stacking. */
+/** 标签行（R13）：统一 TagChip 胶囊（稳定取色 + AI 标识 + 溢出收敛）。 */
 export function TagRow({
   tags,
+  aiTags,
   max = 6,
   onSelect,
+  onRemove,
   ariaLabel = '标签',
   emptyText,
   className = '',
@@ -82,35 +88,28 @@ export function TagRow({
       <span className={`${DESIGN_TYPE_SCALE.meta} text-ink-muted ${className}`}>{emptyText}</span>
     ) : null;
   }
+  const aiSet = new Set(aiTags ?? []);
   const visible = tags.slice(0, max);
   const overflow = tags.slice(max);
   return (
     <span
-      className={`inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 ${DESIGN_TYPE_SCALE.chip} text-ink-muted ${className}`}
+      className={`inline-flex flex-wrap items-center gap-1 ${className}`.trim()}
       role="list"
       aria-label={ariaLabel}
     >
-      {visible.map((tag) =>
-        onSelect ? (
-          <button
-            key={tag}
-            type="button"
-            role="listitem"
-            onClick={() => onSelect(tag)}
-            className="whitespace-nowrap text-ink-secondary hover:text-accent transition-colors focus-visible:outline-none focus-visible:underline"
-          >
-            #{tag}
-          </button>
-        ) : (
-          <span key={tag} role="listitem" className="whitespace-nowrap text-ink-secondary">
-            #{tag}
-          </span>
-        )
-      )}
+      {visible.map((tag) => (
+        <TagChip
+          key={tag}
+          tag={tag}
+          tone={aiSet.has(tag) ? 'ai' : 'user'}
+          onSelect={onSelect ? () => onSelect(tag) : undefined}
+          onRemove={onRemove ? () => onRemove(tag) : undefined}
+        />
+      ))}
       {overflow.length > 0 && (
         <span
           role="listitem"
-          className="whitespace-nowrap text-ink-muted tabular-nums"
+          className="whitespace-nowrap text-meta leading-4 text-ink-muted tabular-nums"
           title={overflow.map((t) => `#${t}`).join('、')}
         >
           +{overflow.length}
@@ -119,3 +118,6 @@ export function TagRow({
     </span>
   );
 }
+
+/** @deprecated 使用 TagList；保留导出以兼容旧引用。 */
+void TagList;

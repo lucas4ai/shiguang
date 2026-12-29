@@ -27,6 +27,7 @@ import {
   objectCountText,
   StatusCell,
   TagChips,
+  TagList,
   ViewSwitcher,
   type BoardColumn,
   type ObjectTableColumn,
@@ -422,16 +423,7 @@ export default function BillView({
                     {due.text}
                   </span>
                 )}
-                {(obj.tags ?? []).slice(0, 2).map((tag) => (
-                  <span key={tag} className="min-w-0 truncate" title={`#${tag}`}>
-                    #{tag}
-                  </span>
-                ))}
-                {Math.max((obj.tags ?? []).length - 2, 0) > 0 && (
-                  <span className="shrink-0 tabular-nums" title={(obj.tags ?? []).slice(2).join('、')}>
-                    +{(obj.tags ?? []).length - 2}
-                  </span>
-                )}
+                {(obj.tags ?? []).length > 0 && <TagList tags={obj.tags ?? []} max={2} />}
               </BoardCardMeta>
             </>
           );
