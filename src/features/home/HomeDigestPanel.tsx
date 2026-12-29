@@ -24,7 +24,6 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BellRing, Check, Eye, Wallet } from 'lucide-react';
 import {
-  SPEC_URNS,
   computeTodayTodoProgress,
   type ActivityLog,
   type DueReminder,
@@ -32,33 +31,19 @@ import {
 } from '@shiguang/core';
 import { repository } from '../../adapters/repository';
 import { loadDueReminders } from '../../utils/dueReminders';
-import { formatShortTime, getSpecLabel, getObjectTitle } from '../../utils/format';
-import { todoGroupOf } from '../todo/todoUtils';
-import { billStatusOf, formatBillDueMeta, formatMoney, billAmountOf, billCurrencyOf } from '../bill/billUtils';
 import type { DailySweepSummary } from '../../utils/dailySweep';
+import {
+  buildHomeDigestRecentLines,
+  buildHomeDigestRows,
+  type HomeDigestRow,
+} from './homeDigestRows';
 
-export interface HomeDigestRow {
-  /** 稳定 key（去重 / 测试锚点）。 */
-  key: string;
-  specLabel: string;
-  /** 行主标题（对象标题）。 */
-  title: string;
-  /** 时间或相对状态（今天 18:00 / 已逾期 1 天 / 今天扣款）。 */
-  timeText: string;
-  objectId: string;
-  specUrn: string;
-  /** 主动作：完成（todo）/ 标记已付（bill）/ 查看（其余）。 */
-  action: 'complete' | 'pay' | 'view';
-  /** 逾期 / 到期事实行用警示色（不新增语义色）。 */
-  urgent?: boolean;
-}
-
-export interface HomeDigestRecentLine {
-  key: string;
-  text: string;
-  /** 可选跳转对象（最近一条系统日志关联的对象）。 */
-  objectId?: string;
-}
+export {
+  buildHomeDigestRecentLines,
+  buildHomeDigestRows,
+  type HomeDigestRecentLine,
+  type HomeDigestRow,
+} from './homeDigestRows';
 
 export interface HomeDigestPanelProps {
   objects: ShiguangObject[];
@@ -71,130 +56,6 @@ export interface HomeDigestPanelProps {
   onPayBill: (obj: ShiguangObject) => void | Promise<void>;
   /** 首页输入列（回答卡 + ScopeComposer），渲染为列的最后成员。 */
   children: ReactNode;
-}
-
-const MAX_TODAY_ROWS = 3;
-const MAX_RECENT_LINES = 2;
-
-/** 「今天要处理的」≤3 行：到点提醒优先，逾期/今日待办与 7 天内账单补足。 */
-export function buildHomeDigestRows(
-  reminders: readonly DueReminder[],
-  objects: readonly ShiguangObject[],
-  now: Date = new Date()
-): HomeDigestRow[] {
-  const rows: HomeDigestRow[] = [];
-  const seenIds = new Set<string>();
-
-  // ①a 到点提醒（reminder_at 24h 窗口内 + 账单今日 due_at），只读不 ack。
-  for (const reminder of reminders) {
-    if (rows.length >= MAX_TODAY_ROWS) break;
-    if (!reminder.object_id || seenIds.has(reminder.object_id)) continue;
-    seenIds.add(reminder.object_id);
-    rows.push({
-      key: `reminder:${reminder.object_id}:${reminder.reminder_at}`,
-      specLabel: getSpecLabel(reminder.spec_urn),
-      title: reminder.title,
-      timeText:
-        reminder.kind === 'due_at'
-          ? '今天扣款'
-          : formatShortTime(reminder.reminder_at),
-      objectId: reminder.object_id,
-      specUrn: reminder.spec_urn,
-      action: rowActionForSpec(reminder.spec_urn),
-      urgent: true,
-    });
-  }
-
-  // ①b 逾期 / 今日待办补足（排除已出现在提醒里的对象）。
-  for (const obj of objects) {
-    if (rows.length >= MAX_TODAY_ROWS) break;
-    if (obj.spec_urn !== SPEC_URNS.TODO || obj.deleted_at || obj.purged_at) continue;
-    const group = todoGroupOf(obj, now);
-    if (group !== 'overdue' && group !== 'today') continue;
-    if (seenIds.has(obj.object_id)) continue;
-    seenIds.add(obj.object_id);
-    const dueRaw = typeof obj.payload.due_at === 'string' ? obj.payload.due_at : '';
-    rows.push({
-      key: `todo:${obj.object_id}`,
-      specLabel: getSpecLabel(obj.spec_urn),
-      title: getObjectTitle(obj),
-      timeText: group === 'overdue' ? dueTimeText(dueRaw, '已逾期') : dueTimeText(dueRaw, '今天'),
-      objectId: obj.object_id,
-      specUrn: obj.spec_urn,
-      action: 'complete',
-      urgent: group === 'overdue',
-    });
-  }
-
-  // ①c 7 天内到期的未付账单补足。
-  for (const obj of objects) {
-    if (rows.length >= MAX_TODAY_ROWS) break;
-    if (obj.spec_urn !== SPEC_URNS.BILL || obj.deleted_at || obj.purged_at) continue;
-    if (seenIds.has(obj.object_id)) continue;
-    const status = billStatusOf(obj, now);
-    if (status === 'paid' || status === 'cancelled') continue;
-    const dueRaw = typeof obj.payload.due_at === 'string' ? obj.payload.due_at : '';
-    const meta = dueRaw ? formatBillDueMeta(dueRaw, now) : null;
-    if (!meta || meta.dayDiff > 7) continue;
-    seenIds.add(obj.object_id);
-    const amount = formatMoney(billAmountOf(obj), billCurrencyOf(obj));
-    rows.push({
-      key: `bill:${obj.object_id}`,
-      specLabel: getSpecLabel(obj.spec_urn),
-      title: `${getObjectTitle(obj)} · ${amount}`,
-      timeText: meta.text,
-      objectId: obj.object_id,
-      specUrn: obj.spec_urn,
-      action: 'pay',
-      urgent: meta.overdue,
-    });
-  }
-  return rows;
-}
-
-function rowActionForSpec(specUrn: string): HomeDigestRow['action'] {
-  if (specUrn === SPEC_URNS.TODO) return 'complete';
-  if (specUrn === SPEC_URNS.BILL) return 'pay';
-  return 'view';
-}
-
-/** Date-only `YYYY-MM-DD`（todo due_at）→ 相对文案；解析失败回退原值截断。 */
-function dueTimeText(dueRaw: string, prefix: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dueRaw.trim());
-  if (!m) return dueRaw ? `${prefix}` : prefix;
-  return `${prefix}（${m[2]}-${m[3]}）`;
-}
-
-/** 「刚刚替你处理好的」1–2 行：结算摘要 + 最近的系统日志（去重、按时间倒序）。 */
-export function buildHomeDigestRecentLines(
-  summary: DailySweepSummary | null,
-  activityLogs: readonly ActivityLog[]
-): HomeDigestRecentLine[] {
-  const lines: HomeDigestRecentLine[] = [];
-  const seenTexts = new Set<string>();
-  const pushLine = (key: string, text: string, objectId?: string) => {
-    const clean = text.replace(/\s+/g, ' ').trim();
-    if (!clean || seenTexts.has(clean) || lines.length >= MAX_RECENT_LINES) return;
-    seenTexts.add(clean);
-    lines.push({ key, text: clean, ...(objectId ? { objectId } : {}) });
-  };
-
-  // ②a 每日结算：只有真正推进过状态（或产生了提醒类事实）才展示——
-  // 「没有需要推进的时间状态」不是「替你处理好的」，不占位。
-  const sweepHasFacts = Boolean(summary && (summary.patchCount > 0 || summary.notices.length > 0));
-  if (sweepHasFacts && summary) {
-    pushLine(`sweep:${summary.at}`, summary.text);
-  }
-
-  // ②b 最近的系统 ActivityLog（结算 / 到点提醒），按时间倒序补足剩余行。
-  const systemLogs = activityLogs
-    .filter((log) => log.kind === 'system' && (log.scope === 'daily_sweep' || log.scope === 'due_reminder'))
-    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  for (const log of systemLogs) {
-    if (lines.length >= MAX_RECENT_LINES) break;
-    pushLine(`log:${log.log_id}`, log.text, log.object_ids?.[0]);
-  }
-  return lines;
 }
 
 export function HomeDigestPanel({

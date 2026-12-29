@@ -12,7 +12,7 @@ import {
 
 export type TodoStatusFilter = 'all' | 'active' | 'in_progress' | 'done' | 'cancelled';
 export type TodoSortKey = 'priority' | 'due' | 'updated';
-export type TodoGroupKey = 'overdue' | 'today' | 'tomorrow' | 'future' | 'none' | 'done';
+export type TodoGroupKey = 'overdue' | 'today' | 'tomorrow' | 'future' | 'none' | 'done' | 'cancelled';
 
 export const PRIORITY_WEIGHT: Record<string, number> = {
   urgent: 0,
@@ -42,12 +42,26 @@ export const GROUP_ORDER: Array<{ key: TodoGroupKey; label: string }> = [
   { key: 'future', label: '未来' },
   { key: 'none', label: '无日期' },
   { key: 'done', label: '已完成' },
+  { key: 'cancelled', label: '已取消' },
 ];
 
 const DAY_MS = 24 * 3600 * 1000;
 
 export function todoStatusOf(obj: ShiguangObject): TodoStatus {
   return normalizeTodoStatus(obj.payload.status);
+}
+
+/**
+ * 待办终态（已完成 / 已取消 / 已归档）：终态只允许「重新打开」，不再提示「完成」。
+ * 取消是独立于完成的终态——取消的待办不应出现在任何「待完成 / 点完成」提示中。
+ */
+export function isTodoClosed(status: TodoStatus | string | null | undefined): boolean {
+  return status === 'done' || status === 'cancelled' || status === 'archived';
+}
+
+/** 勾选框语义：终态（完成 / 取消）→ 重新打开（open）；其余 → 完成（done）。 */
+export function nextTodoStatusFromCheckbox(status: TodoStatus | string | null | undefined): TodoStatus {
+  return isTodoClosed(status) ? 'open' : 'done';
 }
 
 export function todoPriorityOf(obj: ShiguangObject): string {
@@ -180,6 +194,8 @@ export function subtaskSummaryOf(obj: ShiguangObject): { done: number; total: nu
 export function todoGroupOf(obj: ShiguangObject, now: Date): TodoGroupKey {
   const status = todoStatusOf(obj);
   if (status === 'done') return 'done';
+  // 取消是独立终态：不进「已逾期 / 今天」等活跃分组，避免被当成待完成。
+  if (status === 'cancelled') return 'cancelled';
   const dueRaw = obj.payload.due_at;
   if (typeof dueRaw !== 'string' || !dueRaw) return 'none';
   const due = new Date(dueRaw).getTime();

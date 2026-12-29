@@ -44,7 +44,7 @@ import {
 import { TYPE_SCALE } from '../utils/typography';
 import { countNoteWords, estimateReadingMinutes, stripMarkdown } from '../utils/markdown';
 import { safeExternalUrl } from '../features/clip/clipUtils';
-import { countNestedSubtasks, readNestedSubtasks } from '../features/todo/todoUtils';
+import { countNestedSubtasks, isTodoClosed, nextTodoStatusFromCheckbox, readNestedSubtasks } from '../features/todo/todoUtils';
 import { SubtaskList } from './todo/SubtaskList';
 import { ObjectCheckbox } from './shared/ObjectCheckbox';
 
@@ -171,7 +171,7 @@ function TodoCard({
   const status = normalizeTodoStatus(p.status);
   const isDone = status === 'done';
   const isCancelled = status === 'cancelled';
-  const isClosed = isDone || isCancelled;
+  const isClosed = isTodoClosed(status);
   const subtasks = readNestedSubtasks(p.subtasks);
   const { done: doneCount, total: subtaskTotal } = countNestedSubtasks(subtasks);
   const progress = subtaskTotal ? Math.round((doneCount / subtaskTotal) * 100) : 0;
@@ -206,7 +206,7 @@ function TodoCard({
   }> = [];
   if (status === 'open') quickActions.push({ label: '开始', next: 'in_progress', icon: Play });
   if (status === 'in_progress') quickActions.push({ label: '完成', next: 'done', icon: Check });
-  if (status === 'done' || status === 'cancelled') {
+  if (isClosed) {
     quickActions.push({ label: '重新打开', next: 'open', icon: RotateCcw });
   }
   if (status !== 'cancelled') quickActions.push({ label: '取消', next: 'cancelled', icon: Ban });
@@ -245,7 +245,7 @@ function TodoCard({
               ? `重新打开待办「${getObjectTitle(obj)}」`
               : `完成待办「${getObjectTitle(obj)}」`
           }
-          onChange={() => onSetTodoStatus(obj, isClosed ? 'open' : 'done')}
+          onChange={() => onSetTodoStatus(obj, nextTodoStatusFromCheckbox(status))}
           className={`relative mt-0.5 ${isCancelled ? 'opacity-60' : ''}`}
         />
 

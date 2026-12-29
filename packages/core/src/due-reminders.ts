@@ -55,6 +55,7 @@ export const DUE_REMINDER_LOG_SCOPE = 'due_reminder';
 export const TERMINAL_REMINDER_STATUSES: readonly string[] = [
   'done',
   'completed',
+  'failed',
   'cancelled',
   'paid',
   'archived',
@@ -161,8 +162,8 @@ function minutesLateFrom(atMs: number, nowMs: number): number {
  * | bill `due_at` | date-only, no `reminder_at`, **today's** local date, `now >= today 09:00`, not already in `seen` |
  *
  * Objects are skipped when `deleted_at` / `purged_at` is set, or when their
- * `payload.status` is terminal (`done` / `completed` / `cancelled` / `paid` /
- * `archived`) — an unpaid bill (`status` absent or `unpaid`) still rings.
+ * `payload.status` is terminal (`done` / `completed` / `failed` / `cancelled` /
+ * `paid` / `archived`) — an unpaid bill (`status` absent or `unpaid`) still rings.
  */
 export function collectDueReminders(input: CollectDueRemindersInput): DueReminder[] {
   const nowMs = input.now instanceof Date ? input.now.getTime() : Number.NaN;

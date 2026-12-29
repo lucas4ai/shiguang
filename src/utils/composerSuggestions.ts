@@ -184,7 +184,8 @@ function objectSuggestions(
   const status = typeof target?.payload?.status === 'string' ? target.payload.status : '';
   switch (urn) {
     case SPEC_URNS.BILL: {
-      if (status === 'paid') {
+      // 已付 / 已取消都是终态：不再提示「标记已付」。
+      if (status === 'paid' || status === 'cancelled') {
         return [
           { label: '改金额', template: '改金额为' },
           { label: '追加备注', template: '追加备注：' },
@@ -224,6 +225,13 @@ function objectSuggestions(
         { label: '孵化笔记', template: '孵化为笔记' },
       ];
     case SPEC_URNS.TASK:
+      // 已完成 / 失败 / 已取消（用户取消写 failed）都不再提示「标记完成」。
+      if (status === 'completed' || status === 'failed' || status === 'cancelled' || status === 'done') {
+        return [
+          { label: '追加日志', template: '追加日志：' },
+          { label: '追加说明', template: '追加执行说明：' },
+        ];
+      }
       return [
         { label: '标记完成', template: '标记完成' },
         { label: '追加日志', template: '追加日志：' },
@@ -241,7 +249,8 @@ function objectSuggestions(
         { label: '标记已回看', template: '标记已回看' },
       ];
     case SPEC_URNS.EVENT: {
-      if (status === 'done') {
+      // 已完成 / 已取消都是终态：不再提示「标记已完成」。
+      if (status === 'done' || status === 'cancelled') {
         return [
           { label: '标记进行中', template: '标记为进行中' },
           { label: '恢复已安排', template: '标记为已安排' },

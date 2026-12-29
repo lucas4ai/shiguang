@@ -47,7 +47,9 @@ import './todo/scopeHandler';
 import {
   BOARD_COLUMNS,
   buildTodoGroups,
+  isTodoClosed,
   matchesTodoFilter,
+  nextTodoStatusFromCheckbox,
   PRIORITY_LABELS_LOCAL,
   sortTodos,
   subtaskSummaryOf,
@@ -56,7 +58,7 @@ import {
   type TodoSortKey,
   type TodoStatusFilter,
 } from './todo/todoUtils';
-import { formatDueMeta } from '../utils/format';
+import { formatDueMeta, formatShortTime } from '../utils/format';
 import { motionEffectsEnabled } from '../utils/completionFeedback';
 import { useObjectFieldConfig } from '../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../utils/objectFilterFields';
@@ -95,7 +97,7 @@ function buildTodoColumns(
       render: (obj) => {
         const status = todoStatusOf(obj);
         const title = String(obj.payload?.title ?? '未命名待办');
-        const closed = status === 'done' || status === 'cancelled';
+        const closed = isTodoClosed(status);
         const nested = subtasksOfObject(obj);
         const hasSubtasks = nested.length > 0;
         const isExpanded = opts.expanded.has(obj.object_id);
@@ -152,14 +154,22 @@ function buildTodoColumns(
         const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
         if (!dueRaw) return <span className="text-ink-muted/50">—</span>;
         const meta = formatDueMeta(dueRaw, now);
-        const overdue = Boolean(meta?.overdue) && !['done', 'cancelled'].includes(todoStatusOf(obj));
+        const closed = isTodoClosed(todoStatusOf(obj));
+        const overdue = Boolean(meta?.overdue) && !closed;
+        // 终态（完成 / 取消）不再显示「已逾期 N 天」这类催促，只留绝对时间。
         return (
           <span
             className={`whitespace-nowrap tabular-nums text-meta ${
-              overdue ? 'font-medium text-status-danger' : meta?.soon ? 'font-medium text-accent' : 'text-ink-muted'
+              closed
+                ? 'text-ink-muted/65'
+                : overdue
+                  ? 'font-medium text-status-danger'
+                  : meta?.soon
+                    ? 'font-medium text-accent'
+                    : 'text-ink-muted'
             }`}
           >
-            {meta?.text ?? dueRaw}
+            {closed ? formatShortTime(dueRaw) : meta?.text ?? dueRaw}
           </span>
         );
       },
@@ -386,7 +396,7 @@ export function TodoView({
   const renderMobileTodoRow = (obj: ShiguangObject) => {
     const status = todoStatusOf(obj);
     const title = String(obj.payload?.title ?? '未命名待办');
-    const closed = status === 'done' || status === 'cancelled';
+    const closed = isTodoClosed(status);
     const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
     const dueMeta = dueRaw ? formatDueMeta(dueRaw) : null;
     const overdue = Boolean(dueMeta?.overdue) && !closed;
@@ -418,7 +428,7 @@ export function TodoView({
           <ObjectCheckbox
             checked={status === 'done'}
             ariaLabel={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
-            onChange={() => requestStatusChange(obj, status === 'done' ? 'open' : 'done')}
+            onChange={() => requestStatusChange(obj, nextTodoStatusFromCheckbox(status))}
             className={status === 'cancelled' ? 'opacity-60' : ''}
           />
           <button
@@ -452,7 +462,7 @@ export function TodoView({
                 overdue ? 'font-medium text-status-danger' : 'text-ink-muted'
               }`}
             >
-              {dueMeta.text}
+              {closed ? formatShortTime(dueRaw) : dueMeta.text}
             </span>
           )}
         </div>
@@ -510,7 +520,7 @@ export function TodoView({
     // 对象 UI 反馈 R4：列表一律表格化（状态/优先级/标题/截止/子任务/标签多列），
     // 时间分组折叠为表格上方的安静分组条（可收起），不再用卡片行。
     const todoColumns = buildTodoColumns(
-      (obj) => requestStatusChange(obj, todoStatusOf(obj) === 'done' ? 'open' : 'done'),
+      (obj) => requestStatusChange(obj, nextTodoStatusFromCheckbox(todoStatusOf(obj))),
       new Date(),
       {
         expanded: expandedSubtasks,
