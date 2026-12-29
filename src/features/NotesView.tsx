@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FileText, LayoutGrid, Pin, Plus, Table2 } from 'lucide-react';
 import { SPEC_URNS, type BlobRecord, type ShiguangObject } from '@shiguang/core';
-import { formatShortTime, getObjectTitle, NOTE_STATUS_LABELS } from '../utils/format';
+import { formatShortTime, getObjectTitle } from '../utils/format';
 import { EmptyState } from '../components/shared/EmptyState';
 import { ListTools } from '../components/shared/ListTools';
 import { ViewSwitcher } from '../components/shared/ViewSwitcher';
@@ -12,7 +12,6 @@ import { CardView, CategoryChip, ObjectPageShell, objectCountText, ObjectTable, 
 import { DENSITY, OBJECT_SPACING, useObjectView, type ObjectViewOption } from '../design';
 import {
   NOTE_SORT_OPTIONS,
-  collectNoteFacets,
   filterAndSortNotes,
   getNoteMeta,
   loadNoteSort,
@@ -21,6 +20,8 @@ import {
   type NoteMeta,
   type NoteViewMode,
 } from '../utils/noteViews';
+import { useObjectFieldConfig } from '../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../utils/objectFilterFields';
 
 export interface NotesViewProps {
   objects: ShiguangObject[];
@@ -96,34 +97,16 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.NOTE),
     [objects]
   );
-  const facets = useMemo(() => collectNoteFacets(noteObjects), [noteObjects]);
-
-  const filter = useObjectFilters(SPEC_URNS.NOTE, [
-    {
-      key: 'status',
-      label: '状态',
-      options: facets.statuses.map((s) => ({
-        value: s.value,
-        label: `${NOTE_STATUS_LABELS[s.value] ?? s.value} (${s.count})`,
-      })),
-    },
-    {
-      key: 'category',
-      label: '分类',
-      options: facets.categories.map((c) => ({ value: c.value, label: `${c.value} (${c.count})` })),
-    },
-    {
-      key: 'tags',
-      label: '标签',
-      options: facets.tags.map((t) => ({ value: t.value, label: `${t.value} (${t.count})` })),
-    },
-    { key: 'updated_at', label: '更新时间', options: [] },
-    { key: 'title', label: '标题', options: [], type: 'text' },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.NOTE);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.NOTE, filterFieldConfig, noteObjects),
+    [filterFieldConfig, noteObjects]
+  );
+  const filter = useObjectFilters(SPEC_URNS.NOTE, filterFields);
 
   const notes = useMemo(() => {
     const filtered = filterAndSortNotes(noteObjects, { sort, category: 'all', tag: 'all' }).filter((obj) =>
-      filter.matches(obj)
+      filter.matches(obj, (o, key) => objectFilterValue(SPEC_URNS.NOTE, o, key))
     );
     return filterByQuery(filtered, searchQuery, (obj) => {
       const meta = getNoteMeta(obj);

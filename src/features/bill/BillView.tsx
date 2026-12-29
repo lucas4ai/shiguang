@@ -47,6 +47,8 @@ import { computeBillStats, formatMoneyByCurrency } from './billStats';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 type BillViewMode = 'table' | 'board';
 
@@ -95,30 +97,18 @@ export default function BillView({
   );
 
   /** 页内搜索（P2-3）：名称 / 分类 / 账户 / 计费周期 / 标签。 */
-  const filter = useObjectFilters(SPEC_URNS.BILL, [
-    { key: 'status', label: '状态', options: [
-      { value: 'unpaid', label: '未付' },
-      { value: 'paid', label: '已付' },
-      { value: 'overdue', label: '已逾期' },
-      { value: 'cancelled', label: '已取消' },
-    ] },
-    { key: 'category', label: '分类', options: Array.from(new Set(bills.map((b) => String(b.payload?.category ?? '')).filter(Boolean))).map((v) => ({ value: v, label: v })) },
-    { key: 'tags', label: '标签', options: Array.from(new Set(bills.flatMap((b) => b.tags ?? []))).map((v) => ({ value: v, label: v })) },
-    { key: 'due_at', label: '到期日', options: [] },
-    { key: 'title', label: '标题', options: [], type: 'text' },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.BILL);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.BILL, filterFieldConfig, bills),
+    [filterFieldConfig, bills]
+  );
+  const filter = useObjectFilters(SPEC_URNS.BILL, filterFields);
 
   const visibleBills = useMemo(
     () =>
       filterByQuery(
         bills.filter((obj) =>
-          filter.matches(obj, (b, key) =>
-            key === 'status'
-              ? billStatusOf(b)
-              : key === 'tags'
-                ? (b.tags ?? []).join(',')
-                : String(b.payload?.[key] ?? '')
-          )
+          filter.matches(obj, (b, key) => objectFilterValue(SPEC_URNS.BILL, b, key))
         ),
         searchQuery,
         (obj) =>

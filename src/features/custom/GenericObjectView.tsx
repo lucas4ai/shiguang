@@ -19,6 +19,8 @@ import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, type SortOption } from '../../components/shared/SortSelect';
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { buildSchemaFormModel, type SchemaField } from '../../utils/schemaForm';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 type GenericViewMode = 'table' | 'card';
 
@@ -130,35 +132,16 @@ export default function GenericObjectView({
     [sortedList, searchQuery, fields]
   );
 
-  // P2-5：按配方字段自动生成筛选 facets —— enum 字段一组下拉（最多 2 组）。
-  const enumFacets = useMemo(
-    () =>
-      fields
-        .filter((field) => field.enumOptions && field.enumOptions.length > 0)
-        .slice(0, 2)
-        .map((field) => ({
-          key: field.key,
-          label: field.label,
-          options: (field.enumOptions ?? []).map((opt) => ({ value: opt.value, label: opt.label })),
-        })),
-    [fields]
+  const { config: filterFieldConfig } = useObjectFieldConfig(specUrn);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(specUrn, filterFieldConfig, list),
+    [filterFieldConfig, list]
   );
-  const filter = useObjectFilters(specUrn, [
-    ...enumFacets,
-    {
-      key: 'tags',
-      label: '标签',
-      options: Array.from(new Set(list.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })),
-    },
-    { key: 'created_at', label: '创建时间', options: [] },
-    { key: 'title', label: '标题', options: [], type: 'text' },
-  ]);
+  const filter = useObjectFilters(specUrn, filterFields);
   const facetedList = useMemo(
     () =>
       visible.filter((obj) =>
-        filter.matches(obj, (o, key) =>
-          key === 'tags' ? (o.tags ?? []).join(',') : String(o.payload?.[key] ?? '')
-        )
+        filter.matches(obj, (o, key) => objectFilterValue(specUrn, o, key))
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [visible, filter.matches]

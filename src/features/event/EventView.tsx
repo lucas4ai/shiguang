@@ -48,6 +48,8 @@ import {
   summarizeEventAttendees,
   type EventAttendeeSummary,
 } from './eventUtils';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 type EventBucketKey = 'today' | 'upcoming' | 'past';
 type EventViewMode = 'table' | 'board';
@@ -227,21 +229,23 @@ export default function EventView({
   );
 
   /** 页内搜索（P2-3）：标题 / 地点 / 备注 / 标签。 */
-  const filter = useObjectFilters(SPEC_URNS.EVENT, [
-    { key: 'status', label: '状态', options: [
-      { value: 'scheduled', label: '待进行' },
-      { value: 'done', label: '已完成' },
-      { value: 'cancelled', label: '已取消' },
-    ] },
-    { key: 'tags', label: '标签', options: Array.from(new Set(allEvents.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
-    { key: 'start_at', label: '开始时间', options: [] },
-    { key: 'title', label: '标题', options: [], type: 'text' },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.EVENT);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.EVENT, filterFieldConfig, allEvents),
+    [filterFieldConfig, allEvents]
+  );
+  const filter = useObjectFilters(SPEC_URNS.EVENT, filterFields);
 
   const { viewId, setViewId, animationKey } = useObjectView<EventViewMode>(SPEC_URNS.EVENT, EVENT_VIEWS);
   const events = useMemo(
     () =>
-      filterByQuery(sortEventsBy(allEvents.filter((obj) => filter.matches(obj)), sortBy), searchQuery, (obj) =>
+      filterByQuery(
+        sortEventsBy(
+          allEvents.filter((obj) => filter.matches(obj, (o, key) => objectFilterValue(SPEC_URNS.EVENT, o, key))),
+          sortBy
+        ),
+        searchQuery,
+        (obj) =>
         [
           String(obj.payload?.title ?? ''),
           String(obj.payload?.location ?? ''),

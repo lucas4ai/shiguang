@@ -57,6 +57,8 @@ import {
   type TodoStatusFilter,
 } from './todo/todoUtils';
 import { formatDueMeta } from '../utils/format';
+import { useObjectFieldConfig } from '../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../utils/objectFilterFields';
 
 type TodoViewMode = 'list' | 'board';
 
@@ -258,23 +260,12 @@ export function TodoView({
     return base;
   }, [todos]);
 
-  const filter = useObjectFilters(SPEC_URNS.TODO, [
-    { key: 'status', label: '状态', options: [
-      { value: 'active', label: '未完成' },
-      { value: 'in_progress', label: '进行中' },
-      { value: 'done', label: '已完成' },
-      { value: 'cancelled', label: '已取消' },
-    ] },
-    { key: 'priority', label: '优先级', options: [
-      { value: 'urgent', label: '紧急' },
-      { value: 'high', label: '高' },
-      { value: 'normal', label: '常规' },
-      { value: 'low', label: '低' },
-    ] },
-    { key: 'tags', label: '标签', options: Array.from(new Set(todos.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
-    { key: 'due_at', label: '截止时间', options: [] },
-    { key: 'title', label: '标题', options: [], type: 'text' },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.TODO);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.TODO, filterFieldConfig, todos),
+    [filterFieldConfig, todos]
+  );
+  const filter = useObjectFilters(SPEC_URNS.TODO, filterFields);
   const statusFilter = (filter.values.status ?? 'all') as TodoStatusFilter;
 
   const filtered = useMemo(
@@ -290,9 +281,7 @@ export function TodoView({
               return status;
             }
             if (key === 'priority') return todoPriorityOf(o);
-            if (key === 'tags') return (o.tags ?? []).join(',');
-            const value = o.payload?.[key];
-            return typeof value === 'string' ? value : value == null ? '' : String(value);
+            return objectFilterValue(SPEC_URNS.TODO, o, key);
           })
         ),
         sortBy

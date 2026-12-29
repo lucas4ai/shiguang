@@ -45,6 +45,8 @@ import {
 } from '../../components/shared';
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { TYPE_SCALE } from '../../utils/typography';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 export type ContactSortKey = 'updated_desc' | 'title_asc' | 'category_asc';
 
@@ -328,20 +330,22 @@ export default function ContactView({
   );
 
   /** 页内搜索（P2-3）：姓名 / 组织 / 电话 / 分类 / 标签。 */
-  const filter = useObjectFilters(SPEC_URNS.CONTACT, [
-    { key: 'category', label: '分类', options: Array.from(new Set(allContacts.map((o) => textOf(o, 'category')).filter(Boolean))).map((v) => ({ value: v, label: v })) },
-    { key: 'status', label: '状态', options: [
-      { value: 'active', label: '活跃' },
-      { value: 'archived', label: '已归档' },
-    ] },
-    { key: 'tags', label: '标签', options: Array.from(new Set(allContacts.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
-    { key: 'birthday', label: '生日', options: [] },
-    { key: 'title', label: '姓名', options: [], type: 'text' },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.CONTACT);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.CONTACT, filterFieldConfig, allContacts),
+    [filterFieldConfig, allContacts]
+  );
+  const filter = useObjectFilters(SPEC_URNS.CONTACT, filterFields);
 
   const contacts = useMemo(
     () =>
-      filterByQuery(sortContactsBy(allContacts.filter((obj) => filter.matches(obj)), sortBy), searchQuery, (obj) =>
+      filterByQuery(
+        sortContactsBy(
+          allContacts.filter((obj) => filter.matches(obj, (o, key) => objectFilterValue(SPEC_URNS.CONTACT, o, key))),
+          sortBy
+        ),
+        searchQuery,
+        (obj) =>
         [
           contactTitle(obj),
           textOf(obj, 'organization'),

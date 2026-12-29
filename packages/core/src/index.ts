@@ -33,3 +33,4 @@ export * from './agent-tools';
 export * from './blob-store';
 export * from './fetch-gate';
 export * from './preference-learning';
+export * from './expiry-policy';

@@ -43,11 +43,9 @@ import {
 } from '../../design';
 import './scopeHandler';
 import {
-  MEDIA_KIND_FILTERS,
   MEDIA_TIMELINE_GRANULARITIES,
   groupMediaByGranularity,
   groupMediaByMonth,
-  mediaKindOf,
   mediaCountByKind,
   readMediaTimelineGranularity,
   saveMediaTimelineGranularity,
@@ -57,6 +55,8 @@ import {
   type MediaKindFilter,
   type MediaTimelineGranularity,
 } from './mediaUtils';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 type MediaViewMode = 'grid' | 'timeline';
 
@@ -112,7 +112,7 @@ export default function MediaView({
     [objects]
   );
 
-  const counts = useMemo(() => mediaCountByKind(mediaList), [mediaList]);
+  void mediaCountByKind;
   const unreviewedCount = useMemo(
     () =>
       mediaList.filter(
@@ -121,35 +121,12 @@ export default function MediaView({
     [mediaList]
   );
 
-  const filter = useObjectFilters(SPEC_URNS.MEDIA, [
-    {
-      key: 'kind',
-      label: '类型',
-      options: MEDIA_KIND_FILTERS.filter((f) => f.id !== 'all').map((f) => ({
-        value: f.id,
-        label: `${f.label} (${counts[f.id] ?? 0})`,
-      })),
-    },
-    {
-      key: 'created_at',
-      label: '创建时间',
-      options: [],
-    },
-    {
-      key: 'title',
-      label: '标题',
-      options: [],
-      type: 'text',
-    },
-    {
-      key: 'reviewed',
-      label: '回看',
-      options: [
-        { value: 'unreviewed', label: `未回看 (${unreviewedCount})` },
-        { value: 'reviewed', label: `已回看 (${mediaList.length - unreviewedCount})` },
-      ],
-    },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.MEDIA);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.MEDIA, filterFieldConfig, mediaList),
+    [filterFieldConfig, mediaList]
+  );
+  const filter = useObjectFilters(SPEC_URNS.MEDIA, filterFields);
   const kindFilter = (filter.values.kind ?? 'all') as MediaKindFilter;
 
   /** 页内搜索（P2-3）：命中标题 / 文件名 / OCR / caption（不碰全局检索）。 */
@@ -158,16 +135,7 @@ export default function MediaView({
       filterByQuery(
         sortMediaBy(
           mediaList.filter((obj) =>
-            filter.matches(obj, (o, key) => {
-              if (key === 'kind') return mediaKindOf(o);
-              if (key === 'reviewed') {
-                return typeof o.payload?.reviewed_at === 'string' && o.payload.reviewed_at
-                  ? 'reviewed'
-                  : 'unreviewed';
-              }
-              if (key === 'tags') return (o.tags ?? []).join(',');
-              return String(o.payload?.[key] ?? '');
-            })
+            filter.matches(obj, (o, key) => objectFilterValue(SPEC_URNS.MEDIA, o, key))
           ),
           sortBy
         ),

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Boxes, CalendarDays, CheckSquare, Cpu, FileText, History, Image as ImageIcon, Layers, Loader2, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, Wallet, X } from 'lucide-react';
+import { Bookmark, Boxes, CalendarDays, CheckSquare, Cpu, FileText, History, Image as ImageIcon, Inbox, Layers, Loader2, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, Wallet, X } from 'lucide-react';
 import {
   SPEC_URNS,
   answerTextOf,
@@ -207,6 +207,21 @@ import './features/contact/scopeHandler';
 import './features/note/scopeHandler';
 import { ObjectFormModal } from './features/ObjectFormModal';
 import { ObjectWorkspace } from './features/ObjectWorkspace';
+import { PendingReviewView } from './features/PendingReviewView';
+import {
+  decidePendingReview,
+  listPendingReviews,
+  loadExpiryConfig,
+  loadExpiryUndoLedger,
+  runExpiryPolicy,
+  saveExpiryConfig,
+  shouldRunExpiryPolicy,
+  undoExpiryEntry,
+  EXPIRY_LAST_RUN_KEY,
+  type ExpiryUndoEntry,
+  type PendingDecision,
+  type PendingReviewEntry,
+} from './utils/expiryPolicy';
 import { FieldConfigProvider } from './design/fieldConfig';
 import {
   OBJECT_FIELD_CONFIG_META_KEY,
@@ -297,6 +312,8 @@ type NavView =
   | 'objects'
   /** 全 app 日历（对象 UI 反馈 R5）：整合全部对象的 app 级视图。 */
   | 'calendar'
+  /** R13 待确认队列（过期信息统一收件箱）。 */
+  | 'pending'
   | 'search'
   | 'history'
   /** 回收站（P2-9）：侧栏「工具」分组下的独立页面，30 天内可恢复。 */
@@ -304,7 +321,7 @@ type NavView =
   | 'settings'
   | `custom:${string}`;
 
-type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'trash' | 'settings' | 'calendar'>;
+type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'trash' | 'settings' | 'calendar' | 'pending'>;
 
 /** 侧边栏图标按 id 映射（一级项与二级对象类型共用一张表）。 */
 const NAV_ICON_BY_ID: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -313,6 +330,7 @@ const NAV_ICON_BY_ID: Record<string, React.ComponentType<{ className?: string }>
   calendar: CalendarDays,
   search: Search,
   history: History,
+  pending: Inbox,
   trash: Trash2,
   settings: Settings,
   todo: CheckSquare,
@@ -493,6 +511,12 @@ export default function App() {
   );
   /** P1-10：`?` 只读快捷键总表（ShortcutHelp）开合状态。 */
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
+  // R13 过期信息收敛：待确认队列 + 撤销台账 + 默认策略（ask / auto / off）。
+  const [pendingReviews, setPendingReviews] = useState<PendingReviewEntry[]>([]);
+  const [expiryUndoEntries, setExpiryUndoEntries] = useState<ExpiryUndoEntry[]>([]);
+  const [expiryBusy, setExpiryBusy] = useState(false);
+  const [expiryMode, setExpiryMode] = useState<'ask' | 'auto' | 'off'>('ask');
+  const expiryBootRef = useRef(false);
   // R13 数据级字段配置（对象类型一份，所有视图共用；服务端 meta 权威 + localStorage 镜像）。
   const [fieldConfigMap, setFieldConfigMap] = useState<ObjectFieldConfigMap>(() =>
     normalizeFieldConfigMap(loadCachedFieldConfigs())
@@ -4417,6 +4441,146 @@ export default function App() {
   );
 
 
+  /* ── R13 过期信息收敛（需求 1）：惰性计算 + 手动入口 ─────────────────── */
+  const refreshPendingExpiry = useCallback(async () => {
+    const [reviews, ledger] = await Promise.all([
+      listPendingReviews(repository).catch(() => []),
+      loadExpiryUndoLedger(repository).catch(() => ({ entries: [] })),
+    ]);
+    setPendingReviews(reviews);
+    setExpiryUndoEntries(ledger.entries ?? []);
+  }, [repository]);
+
+  const handleRunExpiryScan = useCallback(
+    async (opts?: { dryRun?: boolean; trigger?: 'scheduled' | 'manual' }) => {
+      setExpiryBusy(true);
+      try {
+        const outcome = await runExpiryPolicy({
+          repository,
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+          trigger: opts?.trigger ?? 'manual',
+          ...(opts?.dryRun ? { dryRun: true } : {}),
+        });
+        await refreshState();
+        await refreshPendingExpiry();
+        if (!opts?.dryRun) {
+          if (outcome.landed > 0) {
+            showNotice('info', `过期收敛：已自动处理 ${outcome.landed} 条（可在「待确认」撤销）。`);
+          } else if (outcome.asks.length > 0) {
+            showNotice('info', `过期收敛：${outcome.asks.length} 条等待你在「待确认」里看一下。`);
+          }
+        }
+      } catch (err) {
+        showNotice('error', `过期扫描失败：${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        setExpiryBusy(false);
+      }
+    },
+    [repository, refreshPendingExpiry, refreshState, showNotice, syncSettings.device_id, nextClock]
+  );
+
+  const handleExpiryDecide = useCallback(
+    async (entry: PendingReviewEntry, decision: PendingDecision) => {
+      setExpiryBusy(true);
+      try {
+        await decidePendingReview({
+          repository,
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+          object: entry.object,
+          rule: entry.rule,
+          decision,
+        });
+        await refreshState();
+        await refreshPendingExpiry();
+      } catch (err) {
+        showNotice('error', `处理失败：${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        setExpiryBusy(false);
+      }
+    },
+    [repository, refreshPendingExpiry, refreshState, showNotice, syncSettings.device_id, nextClock]
+  );
+
+  const handleExpiryApplyAllDefault = useCallback(async () => {
+    if (pendingReviews.length === 0) return;
+    setExpiryBusy(true);
+    try {
+      for (const entry of pendingReviews) {
+        await decidePendingReview({
+          repository,
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+          object: entry.object,
+          rule: entry.rule,
+          decision: 'apply_default',
+        });
+      }
+      await refreshState();
+      await refreshPendingExpiry();
+      showNotice('info', `已按默认动作处理 ${pendingReviews.length} 条过期项。`);
+    } catch (err) {
+      showNotice('error', `批量处理失败：${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setExpiryBusy(false);
+    }
+  }, [pendingReviews, repository, refreshPendingExpiry, refreshState, showNotice, syncSettings.device_id, nextClock]);
+
+  const handleExpiryUndo = useCallback(
+    async (entryId: string) => {
+      setExpiryBusy(true);
+      try {
+        const ok = await undoExpiryEntry(repository, {
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+          entryId,
+        });
+        await refreshState();
+        await refreshPendingExpiry();
+        showNotice(ok ? 'info' : 'error', ok ? '已撤销这条自动处理。' : '无法撤销（对象已被改动或已删除）。');
+      } catch (err) {
+        showNotice('error', `撤销失败：${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        setExpiryBusy(false);
+      }
+    },
+    [repository, refreshPendingExpiry, refreshState, showNotice, syncSettings.device_id, nextClock]
+  );
+
+  const handleExpiryModeChange = useCallback(
+    async (mode: 'ask' | 'auto' | 'off') => {
+      setExpiryMode(mode);
+      await saveExpiryConfig(repository, { mode }).catch(() => undefined);
+      if (mode !== 'off') void handleRunExpiryScan({ trigger: 'manual' });
+    },
+    [repository, handleRunExpiryScan]
+  );
+
+  /**
+   * R13 过期策略启动触发：数据加载后读配置，距上次 ≥ 20h 跑一轮惰性扫描；
+   * 同时刷新待确认队列与撤销台账。无后台常驻定时器（与 ADR-012 同姿态）。
+   */
+  useEffect(() => {
+    if (loading || expiryBootRef.current) return;
+    expiryBootRef.current = true;
+    void (async () => {
+      try {
+        const config = await loadExpiryConfig(repository);
+        setExpiryMode(config.mode);
+        const lastRunAt = await repository.getMeta<string>(EXPIRY_LAST_RUN_KEY).catch(() => null);
+        if (config.enabled && config.mode !== 'off' && shouldRunExpiryPolicy(lastRunAt, new Date())) {
+          await handleRunExpiryScan({ trigger: 'scheduled' });
+        } else {
+          await refreshPendingExpiry();
+        }
+      } catch {
+        await refreshPendingExpiry();
+      }
+    })();
+  }, [loading, repository, handleRunExpiryScan, refreshPendingExpiry]);
+
+
   /** R13：上传小附件（联系人头像）→ 落 blob 库并返回 blob_id。 */
   const handleUploadBlob = useCallback(async (file: File): Promise<string | null> => {
     const { fileToBlobRecord } = await import('./utils/crypto');
@@ -5987,6 +6151,25 @@ export default function App() {
                       submitting={submitting}
                       onSubmit={handleScopeSubmit}
                     />
+                    </div>
+                  </KeepAlivePane>
+                )}
+
+                {visitedViews.includes('pending') && (
+                  <KeepAlivePane active={view === 'pending'} className="w-full min-w-0">
+                    <div className="w-full min-w-0 max-w-4xl mx-auto">
+                      <PendingReviewView
+                        entries={pendingReviews}
+                        undoEntries={expiryUndoEntries}
+                        busy={expiryBusy}
+                        mode={expiryMode}
+                        onModeChange={(mode) => void handleExpiryModeChange(mode)}
+                        onDecide={(entry, decision) => void handleExpiryDecide(entry, decision)}
+                        onApplyAllDefault={() => void handleExpiryApplyAllDefault()}
+                        onUndoEntry={(entryId) => void handleExpiryUndo(entryId)}
+                        onScanNow={() => void handleRunExpiryScan({ trigger: 'manual' })}
+                        onOpenObject={(obj) => openObjectById(obj.object_id)}
+                      />
                     </div>
                   </KeepAlivePane>
                 )}
