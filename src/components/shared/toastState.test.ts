@@ -8,6 +8,12 @@ import {
   removeToast,
   removeToastLine,
   sliceToastLines,
+  startToastDeadline,
+  pauseToastDeadline,
+  resumeToastDeadline,
+  toastRemainingMs,
+  isToastExpired,
+  type ToastDeadlineFields,
   type ToastIdentity,
   type ToastLine,
 } from './toastState';
@@ -157,4 +163,36 @@ test('appendToastWithPin returns everything when all toasts are pinned', () => {
   const { list, dropped } = appendToastWithPin<P>(items, incoming, (t) => t.pinned, 2);
   assert.deepEqual(dropped, []);
   assert.deepEqual(list.map((t) => t.id), ['p1', 'p2', 'p3']);
+});
+
+test('toast deadline: 30s window survives page switch (absolute deadline, not render reset)', () => {
+  const started = startToastDeadline(30_000, 1_000);
+  const toast: ToastDeadlineFields = { durationMs: 30_000, ...started };
+  assert.equal(toast.expiresAt, 31_000);
+  // 切页（卡片卸载）10s 后：剩余仍是 20s，不是重置回 30s。
+  assert.equal(toastRemainingMs(toast, 11_000), 20_000);
+  assert.equal(isToastExpired(toast, 30_999), false);
+  assert.equal(isToastExpired(toast, 31_000), true);
+});
+
+test('toast deadline: pause freezes remaining, resume re-anchors absolute deadline', () => {
+  const toast: ToastDeadlineFields = { durationMs: 30_000, ...startToastDeadline(30_000, 0) };
+  const paused = { ...toast, ...pauseToastDeadline(toast, 10_000) };
+  assert.equal(paused.expiresAt, undefined);
+  assert.equal(paused.pausedMs, 20_000);
+  // 暂停期间不 pointer 过期；剩余时间冻结。
+  assert.equal(isToastExpired(paused, 999_999), false);
+  assert.equal(toastRemainingMs(paused, 500_000), 20_000);
+
+  const resumed = { ...paused, ...resumeToastDeadline(paused, 50_000) };
+  assert.equal(resumed.pausedMs, undefined);
+  assert.equal(resumed.expiresAt, 70_000);
+  assert.equal(toastRemainingMs(resumed, 60_000), 10_000);
+  assert.equal(isToastExpired(resumed, 70_000), true);
+
+  // 无截止时间的 toast：paused/resume 都是空操作。
+  const plain: ToastDeadlineFields = { durationMs: 0 };
+  assert.equal(startToastDeadline(0, 100).expiresAt, undefined);
+  assert.deepEqual(pauseToastDeadline(plain, 100), {});
+  assert.equal(isToastExpired(plain, 999_999), false);
 });

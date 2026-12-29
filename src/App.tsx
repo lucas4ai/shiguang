@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Bookmark, Boxes, CalendarDays, CheckSquare, ChevronRight, Cpu, FileText, History, Image as ImageIcon, Inbox, Keyboard, Layers, Loader2, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, Wallet, X } from 'lucide-react';
 import {
   SPEC_URNS,
@@ -109,6 +109,18 @@ import { MobileTabBar } from './components/MobileTabBar';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
 import { HomeDigestPanel } from './features/home/HomeDigestPanel';
+import {
+  ingestStore,
+  isActiveIngestStage,
+  makeIngestPreview,
+} from './features/ingest/ingestStore';
+import { IngestStatusBar } from './features/ingest/IngestStatusBar';
+import {
+  isToastExpired,
+  pauseToastDeadline,
+  resumeToastDeadline,
+  startToastDeadline,
+} from './components/shared/toastState';
 import { useMobileKeyboard } from './utils/mobileKeyboard';
 import {
   ScopeComposer,
@@ -589,7 +601,25 @@ export default function App() {
     }));
   }, [objectMenu]);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  /**
+   * 应用级「整理中」任务（模块级 `ingestStore`，跨页面 / 卸载存活，见
+   * `features/ingest/ingestStore.ts`）。旧的单一 `submitting` 布尔值改为
+   * 由活动任务派生：可并发多条，逐条列出阶段。
+   */
+  const ingestSnapshot = useSyncExternalStore(
+    ingestStore.subscribe,
+    ingestStore.getSnapshot,
+    ingestStore.getSnapshot
+  );
+  const ingestTasks = ingestSnapshot.tasks;
+  const submitting = ingestTasks.some((task) => isActiveIngestStage(task.stage));
+  /** 重试所需的原始提交参数（仅内存；刷新后走 rawId 重解析路径）。 */
+  const ingestRetryPayloadRef = useRef<
+    Map<string, { text: string; scope: ScopeComposerScope; extras: ScopeComposerExtras }>
+  >(new Map());
+  /** 「拒绝」发生在非记录页（composer 未挂载）时暂存草稿，回到记录页再回填。 */
+  const pendingDraftRef = useRef<{ text: string; blobs: BlobRecord[] } | null>(null);
+  const [pendingDraftTick, setPendingDraftTick] = useState(0);
   /** Bottom-right toast stack (replaces the old top notice banner). */
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   /** P1-3：pushToast 需要在一次更新里读到最新列表（pinned 判定），镜像 ref。 */
@@ -751,6 +781,8 @@ export default function App() {
     (toast: Omit<ToastItem, 'id'> & { id?: string }) => {
       const item: ToastItem = {
         ...toast,
+        // 绝对过期截止时间（跨页面卸载仍按真实剩余时间过期）。
+        ...startToastDeadline(toast.durationMs, Date.now()),
         id: toast.id ?? randomId('toast'),
       };
       // P1-3 ①：撤销窗口内的批次（pushToast 前已 set 进 undoBatchesRef）
@@ -790,6 +822,28 @@ export default function App() {
   const handleToastDismiss = useCallback((id: string) => {
     setToasts((prev) => removeToast(prev, id));
     toastDebugRef.current.delete(id);
+  }, []);
+
+  /** 倒计时暂停（悬浮 / 聚焦 / 反馈面板）：把绝对截止时间折成剩余毫秒。 */
+  const handleToastPause = useCallback((id: string) => {
+    setToasts((prev) =>
+      prev.map((toast) => {
+        if (toast.id !== id) return toast;
+        const patch = pauseToastDeadline(toast, Date.now());
+        return Object.keys(patch).length === 0 ? toast : { ...toast, ...patch };
+      })
+    );
+  }, []);
+
+  /** 倒计时恢复：从冻结的剩余毫秒重新起算绝对截止时间。 */
+  const handleToastResume = useCallback((id: string) => {
+    setToasts((prev) =>
+      prev.map((toast) => {
+        if (toast.id !== id) return toast;
+        const patch = resumeToastDeadline(toast, Date.now());
+        return Object.keys(patch).length === 0 ? toast : { ...toast, ...patch };
+      })
+    );
   }, []);
 
   /* ---------------------------------------------------------------------- *
@@ -922,6 +976,25 @@ export default function App() {
       if (!live.has(id)) undoBatchesRef.current.delete(id);
     }
   }, [toasts]);
+
+  /**
+   * 结果条 30s 撤销窗口的 App 级过期（切页 / 卡片卸载期间仍生效）：
+   * 扫 toast 数据上的绝对截止时间 `expiresAt`，到点移除（30s 语义不再因
+   * 切回首页而重置）。暂停中的 toast 没有 `expiresAt`，不在这里过期。
+   */
+  const hasToastDeadlines = toasts.some((toast) => typeof toast.expiresAt === 'number');
+  useEffect(() => {
+    if (!hasToastDeadlines) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const expired = toastsRef.current.filter((toast) => isToastExpired(toast, now));
+      if (expired.length === 0) return;
+      const ids = new Set(expired.map((toast) => toast.id));
+      setToasts((prev) => prev.filter((toast) => !ids.has(toast.id)));
+      for (const id of ids) toastDebugRef.current.delete(id);
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [hasToastDeadlines]);
 
   const refreshState = useCallback(async () => {
     const [o, allObjects, b, r, pr, rel, ops, snaps, docs, logs] = await Promise.all([
@@ -1097,6 +1170,18 @@ export default function App() {
         await repository.setMeta('sync_settings', DEFAULT_SYNC_SETTINGS);
       }
       await refreshState();
+      // 整理状态恢复（跨刷新 / 服务端残留 run）：localStorage 镜像把未完成任务
+      // 转成「已中断 · 可重试」，再把服务端未完成的 processing_runs 收敛进 store。
+      ingestStore.hydrate();
+      try {
+        const [bootRaws, bootRuns] = await Promise.all([
+          repository.listRawEntries(),
+          repository.listProcessingRuns(),
+        ]);
+        ingestStore.reconcileServerRuns({ rawEntries: bootRaws, processingRuns: bootRuns });
+      } catch {
+        // 恢复失败不阻断启动（localStorage 已有占位）。
+      }
       if (active) setLoading(false);
       // 交给下方启动自动结算的 effect（handler 声明在它之后，不在这里直跑）。
       if (active) setDailySweepBootReady(true);
@@ -1300,26 +1385,39 @@ export default function App() {
       // already-expired composer ref so it cannot hijack a later composer.
       const restoreHandle = draftHandleRef.current;
       draftHandleRef.current = null;
+      /**
+       * 切页后拒绝：记录页 composer 未挂载（handle 为空）→ 暂存草稿，
+       * 回到记录页时由下方 effect 回填，输入不丢。
+       */
+      const restoreDraft = (stillMounted: boolean) => {
+        if (restoreHandle) {
+          restoreHandle.restoreDraft(batch.text, batch.blobs);
+        } else if (!stillMounted) {
+          pendingDraftRef.current = { text: batch.text, blobs: batch.blobs };
+          setPendingDraftTick((t) => t + 1);
+        }
+      };
       try {
         const result = await rollbackUndoBatch(repository, batch, {
           deviceId: syncSettings.device_id,
           nextHlc: nextClock,
         });
         await refreshState();
-        restoreHandle?.restoreDraft(batch.text, batch.blobs);
+        restoreDraft(Boolean(restoreHandle));
         const conflictCount = result.skippedIds.length;
+        const restoreText = restoreHandle ? '并恢复输入' : '（回到「记录」时恢复输入）';
         pushToast({
           kind: conflictCount > 0 ? 'error' : 'info',
           text:
             conflictCount > 0
               ? `已恢复输入，但 ${conflictCount} 个对象已被后续修改，未回滚。`
               : result.deletedIds.length > 0
-                ? '已拒绝本次处理：已删除新建对象并恢复输入。'
-                : '已拒绝本次处理：已恢复修改前的字段与输入。',
+                ? `已拒绝本次处理：已删除新建对象${restoreText}。`
+                : `已拒绝本次处理：已恢复修改前的字段${restoreText}。`,
           durationMs: conflictCount > 0 ? 6000 : 4000,
         });
       } catch (err) {
-        restoreHandle?.restoreDraft(batch.text, batch.blobs);
+        restoreDraft(Boolean(restoreHandle));
         pushToast({
           kind: 'error',
           text: `拒绝失败：${err instanceof Error ? err.message : String(err)}（输入已恢复）`,
@@ -1329,6 +1427,16 @@ export default function App() {
     },
     [nextClock, persistDebugFeedback, pushToast, refreshState, syncSettings.device_id]
   );
+
+  /** 切页期间拒绝的结果：回到记录页（composer 已挂载并注册 handle）后回填草稿。 */
+  useEffect(() => {
+    if (view !== 'capture' || loading || !pendingDraftRef.current) return;
+    const handle = draftHandleRef.current;
+    if (!handle) return;
+    const pending = pendingDraftRef.current;
+    pendingDraftRef.current = null;
+    handle.restoreDraft(pending.text, pending.blobs);
+  }, [view, loading, pendingDraftTick]);
 
   /**
    * 每日结算（ADR-012）：把与时间有关的状态一天推进一次。
@@ -1783,6 +1891,8 @@ export default function App() {
         answerScope?: AnswerCardScope;
         /** 回答卡头标题（作用于描述，例如「首页」/「待办」）。 */
         answerScopeTitle?: string;
+        /** 本次 triage 的 processing_runs.run_id 回调（App 整理中状态跟踪）。 */
+        onRunId?: (runId: string) => void;
       }
     ): Promise<TriageRunOutcome> => {
       const modelTag =
@@ -1809,6 +1919,7 @@ export default function App() {
         created_at: startTime,
       };
       await repository.putProcessingRun(pendingRun);
+      options?.onRunId?.(runId);
       let affectedIds: string[] = [];
 
       try {
@@ -3050,7 +3161,9 @@ export default function App() {
     },
     undoBatch: UndoBatch,
     /** AI 调试日志记录器（ADR-008）：回退为单轮 triage 时由调用方继续写。 */
-    debugRecorder?: DebugLogRecorder
+    debugRecorder?: DebugLogRecorder,
+    /** agent 计划真正的 processing_runs.run_id 回调（无计划回退 triage 时不触发）。 */
+    onRunId?: (runId: string) => void
   ): Promise<{ outcome: TriageRunOutcome } | null> => {
     type AgentPlanJson = {
       steps?: unknown;
@@ -3135,6 +3248,7 @@ export default function App() {
     };
     undoBatch.runIds.push(runId);
     await repository.putProcessingRun(pendingRun);
+    onRunId?.(runId);
 
     if (steps.length === 0) {
       const resolvedAnswer = resolveClientAnswer(
@@ -3810,13 +3924,25 @@ export default function App() {
     };
   };
 
-  /** Unified handler for the bottom ScopeComposer on home, type and object pages. */
-  const handleScopeSubmit = async (
+  /**
+   * 真正的提交执行体（写入 + 确定性命令 + AI 整理 + 结果条）。
+   * 由下方 `handleScopeSubmit` 入队后以 fire-and-forget 方式启动，不绑定
+   * 发起它的 composer 生命周期（切页 / capture 卸载不中断），进度写回应用级
+   * `ingestStore` 供指示条与刷新恢复使用。
+   */
+  const executeScopeSubmit = async (
+    taskId: string,
     text: string,
     scope: ScopeComposerScope,
     extras: ScopeComposerExtras = {}
   ) => {
-    setSubmitting(true);
+    const markDone = () => {
+      ingestRetryPayloadRef.current.delete(taskId);
+      ingestStore.complete(taskId);
+    };
+    const markFailed = (message: string) => {
+      ingestStore.fail(taskId, message);
+    };
     // 新的作用域输入开始时先收起上一次的 AI 回答卡，避免跨对象串台。
     setScopeAnswer(null);
     // Undo batch: every write of this submission records its BEFORE snapshot
@@ -3952,7 +4078,10 @@ export default function App() {
       // Search scope: 检索意图优先，无命中时 AI 兜底建对象；检索动作权威留痕。
       if (scope.kind === 'search') {
         const clean = text.trim();
-        if (!clean) return;
+        if (!clean) {
+          ingestStore.dismiss(taskId);
+          return;
+        }
         const hits = await handleSearchQuery(clean);
         await repository.putActivityLog({
           log_id: randomId('log'),
@@ -3969,6 +4098,7 @@ export default function App() {
           setSearchQuery(clean);
           recordSearchTerm(clean);
           showNotice('info', `检索到 ${hits.length} 条匹配「${clean}」的内容。`);
+          markDone();
           return;
         }
         // No lexical hit: clear both inputs and let AI triage create from this intent.
@@ -3995,6 +4125,7 @@ export default function App() {
         } else {
           await flushDebugLog();
         }
+        markDone();
         return;
       }
 
@@ -4039,6 +4170,7 @@ export default function App() {
               : `「${getObjectTitle(target)}」无字段变更。`,
             target.object_id
           );
+          markDone();
           return;
         }
       }
@@ -4058,6 +4190,10 @@ export default function App() {
       };
       await repository.putRawEntry(raw);
       undoBatch.rawIds.push(raw.raw_id);
+      ingestStore.update(taskId, {
+        rawId: raw.raw_id,
+        stage: extras.runTriage === false ? 'saving' : 'triage',
+      });
 
       if (extras.runTriage === false) {
         // 仅写入了一个 raw：只刷新 rawEntries 切片，不动其它八个切片。
@@ -4066,6 +4202,7 @@ export default function App() {
         debugRecorder.noteStep('仅保存原件（未调用 AI）');
         await flushDebugLog();
         showNotice('info', '已保存原件。');
+        markDone();
         return;
       }
 
@@ -4141,7 +4278,8 @@ export default function App() {
               })),
             },
             undoBatch,
-            debugRecorder
+            debugRecorder,
+            (runId) => ingestStore.update(taskId, { runId })
           );
           // agent 没跑起来（端点不可用 / 空计划）→ 回退单轮 triage，日志模式改回来。
           if (agentResult) outcome = agentResult.outcome;
@@ -4161,6 +4299,7 @@ export default function App() {
             scope.kind === 'search' ? '没有找到已有内容，已为你创建：' : undefined,
           undoBatch,
           debugRecorder,
+          onRunId: (runId) => ingestStore.update(taskId, { runId }),
           // P0-2 ①：home / type / search 也渲染同一张回答卡（object 由 targetObjectId 分支处理）。
           ...(scope.kind === 'object'
             ? {}
@@ -4198,6 +4337,11 @@ export default function App() {
         outcome.affectedIds[0] ?? null,
         outcome.lines
       );
+      if (outcome.kind === 'error') {
+        markFailed(outcome.message);
+      } else {
+        markDone();
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : '作用域输入处理失败，请稍后重试。';
       debugRecorder.noteError(err);
@@ -4207,9 +4351,33 @@ export default function App() {
         await flushDebugLog();
         showNotice('error', message);
       }
-    } finally {
-      setSubmitting(false);
+      markFailed(message);
     }
+  };
+
+  /**
+   * Unified handler for the bottom ScopeComposer on home, type and object pages.
+   *
+   * 只负责入队（应用级 ingestStore）并立即返回：输入框立刻清空，允许连续提交
+   * 多条并发任务；真正的写入 + AI 整理在 `executeScopeSubmit` 里推进，
+   * 不绑定发起它的 composer 生命周期（切页 / capture 卸载不中断）。
+   */
+  const handleScopeSubmit = async (
+    text: string,
+    scope: ScopeComposerScope,
+    extras: ScopeComposerExtras = {}
+  ) => {
+    const task = ingestStore.start({
+      preview: makeIngestPreview(text, extras.modality ?? 'text'),
+      modality: extras.modality ?? 'text',
+      scopeKind: scope.kind,
+    });
+    ingestRetryPayloadRef.current.set(task.id, { text, scope, extras });
+    if (ingestRetryPayloadRef.current.size > 40) {
+      const oldest = ingestRetryPayloadRef.current.keys().next().value;
+      if (oldest) ingestRetryPayloadRef.current.delete(oldest);
+    }
+    void executeScopeSubmit(task.id, text, scope, extras);
   };
 
   /* ---------------------------------------------------------------------- *
@@ -5240,7 +5408,7 @@ export default function App() {
     await refreshObjectSlices(updated.object_id);
   };
 
-  const handleReparseRaw = async (raw: RawEntry) => {
+  const handleReparseRaw = async (raw: RawEntry, hooks?: { taskId?: string }) => {
     setReparseBusyId(raw.raw_id);
     // ADR-014：偏好块只注入每轮上下文（重解析同样算一轮），并记录实际注入的 id。
     const preferenceContext = buildPreferenceContext(assistantPreferences);
@@ -5259,6 +5427,12 @@ export default function App() {
       const outcome = await runAITriageForRaw(raw, attached, false, {
         scopeHint: preferenceContext.block,
         debugRecorder,
+        ...(hooks?.taskId
+          ? {
+              onRunId: (runId: string) =>
+                ingestStore.update(hooks.taskId!, { runId, rawId: raw.raw_id, stage: 'triage' }),
+            }
+          : {}),
       });
       let debugLogId: string | undefined;
       try {
@@ -5278,9 +5452,55 @@ export default function App() {
         ...(outcome.affectedIds[0] ? { objectId: outcome.affectedIds[0] } : {}),
         ...(debugLogId ? { debugLogId } : {}),
       });
+      if (hooks?.taskId) {
+        if (outcome.kind === 'error') {
+          ingestStore.fail(hooks.taskId, outcome.message, { retryable: true });
+        } else {
+          ingestRetryPayloadRef.current.delete(hooks.taskId);
+          ingestStore.complete(hooks.taskId);
+        }
+      }
+    } catch (err) {
+      if (hooks?.taskId) {
+        ingestStore.fail(hooks.taskId, err instanceof Error ? err.message : '重试失败', {
+          retryable: true,
+        });
+      }
+      throw err;
     } finally {
       setReparseBusyId(null);
     }
+  };
+
+  /**
+   * 整理失败 / 刷新中断后的重试入口（指示条里的「重试」）：
+   * - 有原件（rawId）→ 走既有 `handleReparseRaw` 重新整理同一原件；
+   * - 无原件（连保存原件都没完成）→ 用内存里保留的原始提交参数重新入队。
+   */
+  const handleIngestRetry = async (taskId: string) => {
+    const task = ingestStore.getSnapshot().tasks.find((entry) => entry.id === taskId);
+    if (!task || isActiveIngestStage(task.stage)) return;
+    const raw = task.rawId
+      ? rawEntries.find((entry) => entry.raw_id === task.rawId)
+      : undefined;
+    if (raw) {
+      ingestStore.restart(taskId);
+      try {
+        await handleReparseRaw(raw, { taskId });
+      } catch {
+        // 错误已写入 store + toast（handleReparseRaw 内部处理）。
+      }
+      return;
+    }
+    const payload = ingestRetryPayloadRef.current.get(taskId);
+    if (payload) {
+      ingestStore.dismiss(taskId);
+      await handleScopeSubmit(payload.text, payload.scope, payload.extras);
+      return;
+    }
+    ingestStore.fail(taskId, '找不到可重试的原件或原始输入，请重新提交。', {
+      retryable: false,
+    });
   };
 
   // Re-run the latest assistant prompt on the object's first raw entry.
@@ -6351,6 +6571,15 @@ export default function App() {
                 onCompleteTodo={handleDigestCompleteTodo}
                 onPayBill={handleDigestPayBill}
               >
+                {/* 「正在整理 N 条…」常驻指示（应用级 ingestStore：跨页 / 刷新可恢复）。 */}
+                <IngestStatusBar
+                  tasks={ingestTasks}
+                  onRetry={(taskId) => void handleIngestRetry(taskId)}
+                  onDismiss={(taskId) => {
+                    ingestRetryPayloadRef.current.delete(taskId);
+                    ingestStore.dismiss(taskId);
+                  }}
+                />
                 {renderScopeAnswerCard('home')}
                 {/* P1-3：撤销窗口内的批次内嵌结果条 + 「今日推进」安心条。 */}
                 {view === 'capture' && (
@@ -6365,6 +6594,8 @@ export default function App() {
                       onViewObject={handleToastViewObject}
                       onReject={(toastId) => void handleRejectToast(toastId)}
                       onSaveFeedback={handleToastSaveFeedback}
+                      onPause={handleToastPause}
+                      onResume={handleToastResume}
                     />
                   </div>
                 )}
@@ -6684,12 +6915,18 @@ export default function App() {
         }
       />
       <ToastHost
-        toasts={toasts.filter((toast) => !dockToastIds.has(toast.id))}
+        // 结果条只在记录页内嵌渲染；切到其它页时由右下角浮层承接（同一份
+        // toast / 同一个 30s 截止时间），不再因切页而把结果条藏掉。
+        toasts={toasts.filter(
+          (toast) => !(view === 'capture' && dockToastIds.has(toast.id))
+        )}
         onExpire={handleToastExpire}
         onDismiss={handleToastDismiss}
         onViewObject={handleToastViewObject}
         onReject={(toastId) => void handleRejectToast(toastId)}
         onSaveFeedback={handleToastSaveFeedback}
+        onPause={handleToastPause}
+        onResume={handleToastResume}
       />
     </div>
     </FieldConfigProvider>

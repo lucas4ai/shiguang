@@ -38,6 +38,9 @@ export interface ResultDockProps {
     logId: string,
     patch: { verdict?: DebugLogVerdict; note?: string }
   ) => void | Promise<void>;
+  /** 倒计时暂停 / 恢复（与 ToastHost 共用 App 的同一份截止时间状态）。 */
+  onPause?: (id: string) => void;
+  onResume?: (id: string) => void;
 }
 
 /** 「今日推进」一行的三条事实（提醒 / 结算合并，只读）。 */
@@ -79,6 +82,8 @@ export function ResultDock({
   onViewObject,
   onReject,
   onSaveFeedback,
+  onPause,
+  onResume,
 }: ResultDockProps) {
   const docked = toasts.filter((toast) => pinnedIds.has(toast.id));
   const advanceFacts = buildResultDockAdvanceFacts(dailySweepSummary, activityLogs);
@@ -114,6 +119,8 @@ export function ResultDock({
             onViewObject={onViewObject}
             onReject={onReject}
             onSaveFeedback={onSaveFeedback}
+            onPause={onPause}
+            onResume={onResume}
           />
           <p className="mt-0.5 px-1 text-meta text-ink-muted">
             {`结果条内 ${totalSeconds}s 内可整批拒绝`}

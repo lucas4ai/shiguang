@@ -788,8 +788,9 @@ export function CaptureComposer({
     }
   };
 
+  // 多条并发（整理中状态跨页）：提交不再被上一个任务阻塞 —— 入队后输入即时
+  // 清空，允许连续提交；`submitting` 仅用于状态提示（指示条在输入区上方）。
   const canSubmit =
-    !submitting &&
     !recording &&
     !transcribing &&
     !attachmentBusy &&
@@ -972,7 +973,7 @@ export function CaptureComposer({
                 data-suggestion-template={item.template}
                 data-suggestion-primary={primary ? 'true' : 'false'}
                 data-suggestion-icon={item.icon}
-                disabled={submitting || recording || transcribing}
+                disabled={recording || transcribing}
                 title={`填入：${item.template}`}
                 onMouseDown={(e) => {
                   // 不让按钮抢走 textarea 的焦点 / 选区
@@ -1613,7 +1614,7 @@ export function CaptureComposer({
             ) : (
               <button
                 type="button"
-                disabled={submitting || recording || transcribing}
+                disabled={recording || transcribing}
                 onClick={() => void startRecording('transcribe')}
                 aria-label={transcribing ? '正在转文字' : '语音转文字'}
                 title={transcribing ? '正在转文字…' : '语音转文字'}
@@ -1631,11 +1632,11 @@ export function CaptureComposer({
               type="button"
               disabled={!canSubmit}
               onClick={() => void handleSubmit()}
-              aria-label={submitting ? '正在保存' : '发送'}
+              aria-label={canSubmit ? '发送' : submitting ? '正在整理' : '发送'}
               aria-busy={submitting}
               className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
             >
-              {submitting ? (
+              {submitting && !canSubmit ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
               ) : (
                 <ArrowUp className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />

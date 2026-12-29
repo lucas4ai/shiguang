@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, Eye, Info, MessageSquarePlus, X } from 'lucide-react';
 import { DebugFeedbackPanel } from './DebugFeedbackPanel';
-import { groupToastLines, type ToastLine } from './toastState';
+import {
+  groupToastLines,
+  isToastExpired,
+  toastRemainingMs,
+  type ToastLine,
+} from './toastState';
 import type { AiDebugLogFeedback, DebugLogVerdict } from '@shiguang/core';
 
 export type ToastKind = 'info' | 'error';
@@ -12,6 +17,13 @@ export interface ToastItem {
   text: string;
   /** Auto-dismiss after this many ms (30s for undoable AI results). */
   durationMs: number;
+  /**
+   * 绝对过期时间（epoch ms）—— 存在 toast 数据上，不随卡片卸载丢失；
+   * 由 App 级定时器统一判定过期（`toastState.isToastExpired`）。
+   */
+  expiresAt?: number;
+  /** 暂停（悬浮 / 聚焦 / 反馈面板打开）时冻结的剩余毫秒。 */
+  pausedMs?: number;
   /** When set, shows a「查看对象」action (user-initiated navigation only). */
   objectId?: string;
   /**
@@ -43,6 +55,10 @@ export interface ToastHostProps {
     logId: string,
     patch: { verdict?: DebugLogVerdict; note?: string }
   ) => void | Promise<void>;
+  /** 悬浮 / 聚焦暂停倒计时（App 把截止时间折成剩余毫秒）。 */
+  onPause?: (id: string) => void;
+  /** 离开 / 失焦恢复倒计时。 */
+  onResume?: (id: string) => void;
 }
 
 interface ToastCardProps {
@@ -54,6 +70,8 @@ interface ToastCardProps {
   onViewObject: (toastId: string, objectId: string, lineIndex?: number) => void;
   onReject: (toastId: string) => void;
   onSaveFeedback?: ToastHostProps['onSaveFeedback'];
+  onPause?: (id: string) => void;
+  onResume?: (id: string) => void;
 }
 
 /**
@@ -68,43 +86,50 @@ export function ToastCard({
   onViewObject,
   onReject,
   onSaveFeedback,
+  onPause,
+  onResume,
 }: ToastCardProps) {
-  const duration = Math.max(0, toast.durationMs);
-  const [remaining, setRemaining] = useState(duration);
   const [paused, setPaused] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const remainingRef = useRef(duration);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   // 反馈面板打开时不倒计时（用户正在写问题说明，不能被自动关闭吃掉）。
   useEffect(() => {
     if (feedbackOpen) setPaused(true);
   }, [feedbackOpen]);
 
-  // Reset countdown when this card is reused for a different toast payload.
+  // 暂停 / 恢复写回 toast 数据（绝对截止时间 ⇄ 冻结剩余毫秒），切页后仍连续。
   useEffect(() => {
-    remainingRef.current = duration;
-    setRemaining(duration);
-  }, [toast.id, duration]);
+    if (paused) onPause?.(toast.id);
+    else onResume?.(toast.id);
+    // 只在暂停态变化 / 换卡时触发；回调来自 App（稳定 useCallback）。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, toast.id]);
 
-  // Countdown + auto-dismiss. Pauses while hovered/focused so an undo action
-  // is never lost to a hover near the 30s deadline.
+  // 秒级刷新剩余时间（P0-11：150ms 会让整卡每秒重渲染 6~7 次）。
+  // 过期判定：App 级定时器负责卸载期间；卡片挂载时这里也能立即过期。
   useEffect(() => {
     if (paused) return;
-    const startRemaining = remainingRef.current;
-    if (startRemaining <= 0) return;
     const started = Date.now();
+    setNowMs(started);
+    if (isToastExpired(toast, started)) {
+      onExpire(toast.id);
+      return;
+    }
     const timer = window.setInterval(() => {
-      const next = Math.max(0, startRemaining - (Date.now() - started));
-      remainingRef.current = next;
-      setRemaining(next);
-      if (next <= 0) {
+      const now = Date.now();
+      setNowMs(now);
+      if (isToastExpired(toast, now)) {
         window.clearInterval(timer);
         onExpire(toast.id);
       }
-      // 倒计时只需秒级刷新（P0-11）：150ms 会让整卡每秒重渲染 6~7 次。
-    }, 1000);
+    }, 500);
     return () => window.clearInterval(timer);
-  }, [paused, toast.id, duration, onExpire]);
+    // expiresAt / pausedMs 变化时重建定时器（暂停恢复后截止时间不同）。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, toast.id, toast.expiresAt, toast.pausedMs, onExpire]);
+
+  const remaining = toastRemainingMs(toast, nowMs);
 
   const isError = toast.kind === 'error';
   const hasLines = Boolean(toast.lines && toast.lines.length > 0);
@@ -335,6 +360,8 @@ export function ToastHost({
   onViewObject,
   onReject,
   onSaveFeedback,
+  onPause,
+  onResume,
 }: ToastHostProps) {
   if (toasts.length === 0) return null;
   return (
@@ -353,6 +380,8 @@ export function ToastHost({
           onViewObject={onViewObject}
           onReject={onReject}
           onSaveFeedback={onSaveFeedback}
+          onPause={onPause}
+          onResume={onResume}
         />
       ))}
     </div>

@@ -155,3 +155,62 @@ export function removeToastLine<T extends ToastLine>(
   if (index < 0 || index >= lines.length) return [...lines];
   return lines.filter((_, i) => i !== index);
 }
+
+/* -------------------------------------------------------------------------- *
+ * Toast 倒计时截止时间（跨页面卸载 / 后台仍有效）
+ *
+ * 旧实现：剩余时间只存在 ToastCard 组件 state 里，卡片卸载（切页导致
+ * ResultDock 卸载 / 浮层重建）就回落重置，30s 撤销窗口变成「切回来再给
+ * 30s」；不在任何页面也不会有 timeout 触发过期。
+ * 现在：截止时间落在 toast 数据本身（`expiresAt` 绝对时间），暂停时冻结成
+ * `pausedMs`，由 App 级定时器统一判定过期 —— 无论卡片是否挂载。
+ * -------------------------------------------------------------------------- */
+
+export interface ToastDeadlineFields {
+  durationMs: number;
+  /** 绝对过期时间（epoch ms）；暂停中为 undefined。 */
+  expiresAt?: number;
+  /** 暂停时冻结的剩余毫秒；运行中为 undefined。 */
+  pausedMs?: number;
+}
+
+/** 新建 toast 的初始截止时间（durationMs<=0 表示不自动消失）。 */
+export function startToastDeadline(
+  durationMs: number,
+  now: number
+): Pick<ToastDeadlineFields, 'expiresAt' | 'pausedMs'> {
+  if (!(durationMs > 0)) return {};
+  return { expiresAt: now + durationMs, pausedMs: undefined };
+}
+
+/** 悬浮 / 聚焦 / 反馈面板打开时暂停：把绝对截止时间折成剩余毫秒。 */
+export function pauseToastDeadline(
+  toast: ToastDeadlineFields,
+  now: number
+): Pick<ToastDeadlineFields, 'expiresAt' | 'pausedMs'> {
+  if (typeof toast.expiresAt !== 'number') return {};
+  return { expiresAt: undefined, pausedMs: Math.max(0, toast.expiresAt - now) };
+}
+
+/** 恢复：从冻结的剩余毫秒重新起算绝对截止时间。 */
+export function resumeToastDeadline(
+  toast: ToastDeadlineFields,
+  now: number
+): Pick<ToastDeadlineFields, 'expiresAt' | 'pausedMs'> {
+  if (typeof toast.pausedMs !== 'number') return {};
+  return { expiresAt: now + toast.pausedMs, pausedMs: undefined };
+}
+
+/** 剩余毫秒（不含 paused 状态时按绝对截止时间计算）。 */
+export function toastRemainingMs(toast: ToastDeadlineFields, now: number): number {
+  if (typeof toast.pausedMs === 'number') return Math.max(0, toast.pausedMs);
+  if (typeof toast.expiresAt === 'number') return Math.max(0, toast.expiresAt - now);
+  return Math.max(0, toast.durationMs);
+}
+
+/** 是否已过期（暂停中的 toast 永不过期；无截止时间的也不自动过期）。 */
+export function isToastExpired(toast: ToastDeadlineFields, now: number): boolean {
+  if (typeof toast.pausedMs === 'number') return false;
+  if (typeof toast.expiresAt !== 'number') return false;
+  return toast.expiresAt <= now;
+}
