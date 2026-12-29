@@ -36,6 +36,7 @@ function harness(options: HarnessOptions = {}) {
     },
     notify: (message: string) => calls.push(`notify:${message}`),
     onToggleHelp: () => calls.push('help'),
+    onNew: () => calls.push('new'),
   };
   const jsdomShim = {
     querySelectorAll: (): Element[] => [],
@@ -124,8 +125,7 @@ test('plain letters route to N/T/V semantics and are blocked in inputs / composi
     h.press({ key: 'n', isComposing: true });
     h.press({ key: 'n', keyCode: 229 });
     assert.deepEqual(h.calls, []);
-    // 带修饰键的字母不是快捷键（浏览器默认行为保留）。
-    h.press({ key: 'n', metaKey: true });
+    // 带修饰键的字母不是快捷键（浏览器默认行为保留；⌘/Ctrl+N 由独立用例覆盖）。
     h.press({ key: 'n', shiftKey: true });
     h.press({ key: 'v', altKey: true });
     assert.deepEqual(h.calls, []);
@@ -183,4 +183,23 @@ test('open dialog suspends every shortcut', () => {
 test('cycle helper keeps matching objectShortcuts contract', () => {
   assert.equal(pickNextCycleIndex(0, 2), 1);
   assert.equal(pickNextCycleIndex(1, 2), 0);
+});
+
+test('⌘/Ctrl+N triggers quick-create (works in inputs, blocked during composition)', () => {
+  const h = harness();
+  try {
+    h.press({ key: 'n', metaKey: true });
+    assert.deepEqual(h.calls, ['new']);
+    h.calls.length = 0;
+    h.press({ key: 'N', ctrlKey: true });
+    assert.deepEqual(h.calls, ['new']);
+    h.calls.length = 0;
+    h.press({ key: 'n', ctrlKey: true, isComposing: true });
+    assert.deepEqual(h.calls, []);
+    h.calls.length = 0;
+    h.press({ key: 'n', ctrlKey: true, shiftKey: true });
+    assert.deepEqual(h.calls, []);
+  } finally {
+    h.cleanup();
+  }
 });

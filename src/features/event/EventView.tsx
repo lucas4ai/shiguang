@@ -28,6 +28,7 @@ import {
   SectionGroup,
   StatusCell,
   TagChips,
+  TagList,
   ViewSwitcher,
   type BoardColumn,
   type ObjectTableColumn,
@@ -47,6 +48,8 @@ import {
   summarizeEventAttendees,
   type EventAttendeeSummary,
 } from './eventUtils';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 type EventBucketKey = 'today' | 'upcoming' | 'past';
 type EventViewMode = 'table' | 'board';
@@ -192,6 +195,7 @@ function EventList({
         })}
       </div>
       <ObjectTable
+        specUrn={SPEC_URNS.EVENT}
         name="event"
         configStorageKey="shiguang_columns_event"
         configurable={configurable}
@@ -225,19 +229,23 @@ export default function EventView({
   );
 
   /** 页内搜索（P2-3）：标题 / 地点 / 备注 / 标签。 */
-  const filter = useObjectFilters(SPEC_URNS.EVENT, [
-    { key: 'status', label: '状态', options: [
-      { value: 'scheduled', label: '待进行' },
-      { value: 'done', label: '已完成' },
-      { value: 'cancelled', label: '已取消' },
-    ] },
-    { key: 'tags', label: '标签', options: Array.from(new Set(allEvents.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.EVENT);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.EVENT, filterFieldConfig, allEvents),
+    [filterFieldConfig, allEvents]
+  );
+  const filter = useObjectFilters(SPEC_URNS.EVENT, filterFields);
 
   const { viewId, setViewId, animationKey } = useObjectView<EventViewMode>(SPEC_URNS.EVENT, EVENT_VIEWS);
   const events = useMemo(
     () =>
-      filterByQuery(sortEventsBy(allEvents.filter((obj) => filter.matches(obj)), sortBy), searchQuery, (obj) =>
+      filterByQuery(
+        sortEventsBy(
+          allEvents.filter((obj) => filter.matches(obj, (o, key) => objectFilterValue(SPEC_URNS.EVENT, o, key))),
+          sortBy
+        ),
+        searchQuery,
+        (obj) =>
         [
           String(obj.payload?.title ?? ''),
           String(obj.payload?.location ?? ''),
@@ -320,7 +328,7 @@ export default function EventView({
           const summary = attendeeSummaries.get(obj.object_id);
           const location = typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
           const title = String(obj.payload?.title ?? '未命名日程');
-          const tags = (obj.tags ?? []).slice(0, 2);
+          const tags = obj.tags ?? [];
           return (
             <>
               <div className="flex items-center justify-between gap-2">
@@ -340,11 +348,7 @@ export default function EventView({
                       {summary.label}
                     </span>
                   )}
-                  {tags.map((tag) => (
-                    <span key={tag} className="min-w-0 truncate" title={`#${tag}`}>
-                      #{tag}
-                    </span>
-                  ))}
+                  {tags.length > 0 && <TagList tags={obj.tags ?? []} max={2} />}
                 </BoardCardMeta>
               )}
             </>
@@ -357,6 +361,7 @@ export default function EventView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={CalendarDays}
       label="日程"
       count={objectCountText(events.length, allEvents.length)}
@@ -403,7 +408,7 @@ export default function EventView({
             type="button"
             onClick={onCreate}
             aria-label="新建日程"
-            title="新建日程"
+            title="新建日程（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

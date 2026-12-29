@@ -58,13 +58,14 @@ test('buildSidebarNavSkeleton nests object types under the 对象 parent (no top
   // 一级：记录 → 日历（对象 UI 反馈 R5：全 app 日历）→ 对象（带 children）→ 工具区。
   assert.deepEqual(
     skeleton.map((item) => item.id),
-    ['capture', 'calendar', 'objects', 'search', 'history', 'trash', 'settings']
+    ['capture', 'calendar', 'pending', 'objects', 'search', 'history', 'trash', 'settings']
   );
   assert.equal(skeleton[0].label, '记录');
   assert.equal(skeleton[1].label, '日历');
-  assert.equal(skeleton[2].label, '对象');
-  assert.equal(skeleton[2].section, undefined);
-  assert.equal(skeleton[3].section, '工具');
+  assert.equal(skeleton[2].label, '待确认');
+  assert.equal(skeleton[3].label, '对象');
+  assert.equal(skeleton[3].section, undefined);
+  assert.equal(skeleton[4].section, '工具');
   // 具体对象类型不再平铺为一级项，也不再有「+ 新建对象」命令项。
   for (const legacyId of ['todo', 'note', 'bill', 'custom-create']) {
     assert.equal(
@@ -75,7 +76,7 @@ test('buildSidebarNavSkeleton nests object types under the 对象 parent (no top
   }
 
   // 二级：9 内置 + 自定义，顺序与 deriveObjectMenu 一致。
-  const children = skeleton[2].children ?? [];
+  const children = skeleton[3].children ?? [];
   assert.equal(children.length, 10);
   assert.deepEqual(
     children.map((child) => child.id),

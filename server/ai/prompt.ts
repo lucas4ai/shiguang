@@ -24,6 +24,7 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    - items[] 可选 object_id：**仅当**请求文本里出现【候选对象】块、且块中确有该 id（逐字照抄方括号里的 object_id）时才能填写，表示「更新这条已有对象」——此时 payload 只放要修改/追加的字段，不要新建同名对象；块里没有该 id 时必须省略 object_id，按新建处理。**禁止编造 object_id**。
    - 【候选对象】块读法：每行形如 - [object_id] 类型：标题 ｜ 关键字段摘要，方括号内即真实 object_id（可逐字照抄作为 items[].object_id），后面依次是对象类型、标题与少量关键字段；块里没有出现的对象一律当作不存在，需要引用时宁可省略也不要瞎编。
    - 可选 temp_id（短标识，≤64 字）：仅当需要在同一轮内被其它 item 引用时才给。
+   - 标签标签页规范（宁缺毋滥）：tags 最多 3 个，每项输出 {"tag":"...","confidence":0.0-1.0}。只允许复用请求里【已有标签】列出的标签，或基础主题词（工作/学习/生活/健康/财务/会议/日程/提醒/阅读/写作/灵感/项目/任务/笔记/剪藏/技术/设计/家庭/朋友/旅行/美食/购物/账单/订阅/运动/生日 等）。禁止凭空造新词，禁止同一对象并存近义标签（如 待办/待处理、账单/费用）；没把握就少打或不打（空数组）。
 9. 创建新对象（含跨类型转置产生的新对象）时，必须按目标 spec 的 schema 全字段输出 payload，严禁只填“关键信息”就省略其余字段：
    - 覆盖目标 spec 的 payload_schema.properties **全部字段**（下方「允许的 spec_urn」清单为速查，未列全时以 schema 全字段为准）。
    - required 字段：必须给出非空合理值——能推断就推断，不能推断就用用户原话提炼，绝不省略、绝不留空串。
@@ -178,8 +179,16 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
               'Optional. Set ONLY to update an existing object: the exact object_id copied verbatim from a 【候选对象】 line. Omit for new objects; never invent an id.',
           },
           tags: {
+            description: '最多 3 个标签；只从请求注入的【已有标签】或基础主题词（工作/学习/生活/会议/账单/笔记/剪藏/灵感/健康/财务等）里选，并给出 0-1 置信度；宁缺毋滥，没把握就少给或给空数组；同一对象不要出现近义重复标签（如 待办/待处理）。',
             type: 'array',
-            items: { type: 'string' },
+            items: {
+              type: 'object',
+              properties: {
+                tag: { type: 'string' },
+                confidence: { type: 'number' },
+              },
+              required: ['tag', 'confidence'],
+            },
           },
           payload: {
             type: 'object',

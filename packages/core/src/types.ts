@@ -75,6 +75,8 @@ export interface ShiguangObject<TPayload extends Record<string, unknown> = Recor
   schema_version: string;
   raw_entry_ids: string[];
   tags: string[];
+  /** 标签来源（'ai' = AI 打的，'user' = 用户手动/已确认）；缺省视为 user。 */
+  tag_sources?: Record<string, 'ai' | 'user'>;
   privacy: PrivacyPolicy;
   payload: TPayload;
   field_locks: Record<string, FieldLock>;
@@ -609,6 +611,10 @@ export interface Anniversary {
 /** Typed helper for the contact v1 payload (联系人). */
 export interface ContactPayload extends Record<string, unknown> {
   title: string;
+  /** 「我」本人标记：全局唯一、不可删除（见 self-contact.ts）。 */
+  is_self?: boolean;
+  /** 昵称 / 别名 / 常用称呼（AI 实体链接与检索用）。 */
+  nicknames?: string[];
   summary?: string;
   content?: string;
   status?: ContactStatus;

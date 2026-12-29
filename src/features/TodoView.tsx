@@ -57,6 +57,8 @@ import {
   type TodoStatusFilter,
 } from './todo/todoUtils';
 import { formatDueMeta } from '../utils/format';
+import { useObjectFieldConfig } from '../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../utils/objectFilterFields';
 
 type TodoViewMode = 'list' | 'board';
 
@@ -258,21 +260,12 @@ export function TodoView({
     return base;
   }, [todos]);
 
-  const filter = useObjectFilters(SPEC_URNS.TODO, [
-    { key: 'status', label: '状态', options: [
-      { value: 'active', label: '未完成' },
-      { value: 'in_progress', label: '进行中' },
-      { value: 'done', label: '已完成' },
-      { value: 'cancelled', label: '已取消' },
-    ] },
-    { key: 'priority', label: '优先级', options: [
-      { value: 'urgent', label: '紧急' },
-      { value: 'high', label: '高' },
-      { value: 'normal', label: '常规' },
-      { value: 'low', label: '低' },
-    ] },
-    { key: 'tags', label: '标签', options: Array.from(new Set(todos.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.TODO);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.TODO, filterFieldConfig, todos),
+    [filterFieldConfig, todos]
+  );
+  const filter = useObjectFilters(SPEC_URNS.TODO, filterFields);
   const statusFilter = (filter.values.status ?? 'all') as TodoStatusFilter;
 
   const filtered = useMemo(
@@ -287,7 +280,8 @@ export function TodoView({
               }
               return status;
             }
-            return key === 'priority' ? todoPriorityOf(o) : (o.tags ?? []).join(',');
+            if (key === 'priority') return todoPriorityOf(o);
+            return objectFilterValue(SPEC_URNS.TODO, o, key);
           })
         ),
         sortBy
@@ -475,6 +469,7 @@ export function TodoView({
                 bodyClassName="pb-1"
               >
                 <ObjectTable
+        specUrn={SPEC_URNS.TODO}
                   name={`todo-${group.key}`}
                   configStorageKey="shiguang_columns_todo"
                   configurable={group.key === firstGroupKey}
@@ -496,6 +491,7 @@ export function TodoView({
       <div key={transitionKey} className="space-y-2">
         {mobileTodoCards}
         <ObjectTable
+        specUrn={SPEC_URNS.TODO}
           name="todo-filtered"
           configStorageKey="shiguang_columns_todo"
           columns={todoColumns}
@@ -570,6 +566,7 @@ export function TodoView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={CheckSquare}
       label="待办"
       count={objectCountText(searched.length, counts.all)}
@@ -605,7 +602,7 @@ export function TodoView({
           type="button"
           onClick={onCreate}
           aria-label="新建待办"
-          title="新建待办"
+          title="新建待办（⌘/Ctrl+N）"
           className={DENSITY.button.primary}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />

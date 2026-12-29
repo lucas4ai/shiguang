@@ -1,5 +1,6 @@
 export * from './types';
 export * from './ai-settings';
+export * from './ai-tagger';
 export * from './answer-citations';
 export * from './hlc';
 export * from './spec-registry';
@@ -27,7 +28,9 @@ export * from './contact-reminder';
 export * from './daily-sweep';
 export * from './due-reminders';
 export * from './attendee-relations';
+export * from './self-contact';
 export * from './agent-tools';
 export * from './blob-store';
 export * from './fetch-gate';
 export * from './preference-learning';
+export * from './expiry-policy';

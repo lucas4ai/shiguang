@@ -1,11 +1,19 @@
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
-import { runAITriage, sanitizeTriageAttachments } from './triage';import { AGENT_MAX_ROUNDS } from '../../packages/core/src/agent-tools';
+import { runAITriage, sanitizeTriageAttachments } from './triage';
+import {
+  ATTENDEE_RESOLUTION_CONFIG,
+  resolveAttendeesWithLLM,
+  sanitizeAttendeeContacts,
+  type AttendeeLLMInvoke,
+} from './attendee-resolution';
+import { AGENT_MAX_ROUNDS } from '../../packages/core/src/agent-tools';
 import { runAIAgent } from './agent';
 import { readAIEngineConfig } from './config';
 import {
   describeAIEngines,
+  resolveChatProvider,
   resolveEmbeddingProvider,
   resolveTranscriptionProvider,
 } from './registry';
@@ -436,10 +444,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
         settings = {},
         tz_offset_minutes,
         time_zone,
+        known_tags,
+        contacts = [],
+        self_contact_id,
       } = req.body ?? {};
 
       const cleanText = typeof text === 'string' ? text.trim() : '';
       const safeAttachments = sanitizeTriageAttachments(attachments);
+      const safeContacts = sanitizeAttendeeContacts(contacts);
       if (!cleanText && safeAttachments.length === 0) {
         sendApiError(res, 400, '输入内容与附件不能同时为空。', 'invalid_request');
         return;
@@ -459,6 +471,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
         // relative-time math anchored on the user's wall clock, not server UTC.
         ...(typeof tz_offset_minutes === 'number' ? { tz_offset_minutes } : {}),
         ...(typeof time_zone === 'string' ? { time_zone } : {}),
+        ...(Array.isArray(known_tags)
+          ? { known_tags: known_tags.filter((t: unknown): t is string => typeof t === 'string') }
+          : {}),
+        contacts: safeContacts,
+        self_contact_id:
+          typeof self_contact_id === 'string' && self_contact_id.trim()
+            ? self_contact_id.trim().slice(0, 64)
+            : null,
       });
 
       res.json({
@@ -477,6 +497,66 @@ export function createApp(options: CreateAppOptions = {}): Express {
     } catch (err) {
       logError(req, '/api/ai/triage', err);
       sendAIError(res, err, 'AI 分流失败');
+    }
+  });
+
+  /**
+   * 日程参与者实体解析（独立端点；AI 功能层）。
+   * 请求：{ text, contacts, settings?, include_self?, self_contact_id? }
+   * 响应：{ resolution, prompt_version, source }；LLM 抽取失败自动降级为确定性抽取（仍 200）。
+   */
+  app.post('/api/ai/attendees/resolve', async (req: Request, res: Response) => {
+    try {
+      const {
+        text = '',
+        contacts = [],
+        settings = {},
+        include_self,
+        self_contact_id,
+      } = req.body ?? {};
+      const cleanText = typeof text === 'string' ? text.trim() : '';
+      if (!cleanText) {
+        sendApiError(res, 400, '输入内容不能为空。', 'invalid_request');
+        return;
+      }
+      const safeContacts = sanitizeAttendeeContacts(contacts);
+      let invoke: AttendeeLLMInvoke | null = null;
+      let source = 'deterministic';
+      try {
+        const resolved = resolveChatProvider(settings);
+        source = resolved.source;
+        const provider = resolved.provider;
+        invoke = async (prompt, systemInstruction) => {
+          const result = await provider.complete({
+            messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }],
+            system_instruction: systemInstruction,
+            response_format: 'json_object',
+            temperature: 0,
+          });
+          return result.text;
+        };
+      } catch {
+        // 无可用引擎 / 配置无效：降级为确定性抽取，不报错。
+        invoke = null;
+      }
+      const resolution = await resolveAttendeesWithLLM({
+        text: cleanText,
+        contacts: safeContacts,
+        invoke,
+        ...(typeof include_self === 'boolean' ? { includeSelf: include_self } : {}),
+        selfContactId:
+          typeof self_contact_id === 'string' && self_contact_id.trim()
+            ? self_contact_id.trim().slice(0, 64)
+            : null,
+      });
+      res.json({
+        resolution,
+        prompt_version: ATTENDEE_RESOLUTION_CONFIG.prompt_version,
+        source,
+      });
+    } catch (err) {
+      logError(req, '/api/ai/attendees/resolve', err);
+      sendAIError(res, err, '参与者解析失败');
     }
   });
 

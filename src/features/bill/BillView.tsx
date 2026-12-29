@@ -27,6 +27,7 @@ import {
   objectCountText,
   StatusCell,
   TagChips,
+  TagList,
   ViewSwitcher,
   type BoardColumn,
   type ObjectTableColumn,
@@ -46,6 +47,8 @@ import { computeBillStats, formatMoneyByCurrency } from './billStats';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 type BillViewMode = 'table' | 'board';
 
@@ -94,28 +97,18 @@ export default function BillView({
   );
 
   /** 页内搜索（P2-3）：名称 / 分类 / 账户 / 计费周期 / 标签。 */
-  const filter = useObjectFilters(SPEC_URNS.BILL, [
-    { key: 'status', label: '状态', options: [
-      { value: 'unpaid', label: '未付' },
-      { value: 'paid', label: '已付' },
-      { value: 'overdue', label: '已逾期' },
-      { value: 'cancelled', label: '已取消' },
-    ] },
-    { key: 'category', label: '分类', options: Array.from(new Set(bills.map((b) => String(b.payload?.category ?? '')).filter(Boolean))).map((v) => ({ value: v, label: v })) },
-    { key: 'tags', label: '标签', options: Array.from(new Set(bills.flatMap((b) => b.tags ?? []))).map((v) => ({ value: v, label: v })) },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.BILL);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.BILL, filterFieldConfig, bills),
+    [filterFieldConfig, bills]
+  );
+  const filter = useObjectFilters(SPEC_URNS.BILL, filterFields);
 
   const visibleBills = useMemo(
     () =>
       filterByQuery(
         bills.filter((obj) =>
-          filter.matches(obj, (b, key) =>
-            key === 'status'
-              ? billStatusOf(b)
-              : key === 'tags'
-                ? (b.tags ?? []).join(',')
-                : String(b.payload?.[key] ?? '')
-          )
+          filter.matches(obj, (b, key) => objectFilterValue(SPEC_URNS.BILL, b, key))
         ),
         searchQuery,
         (obj) =>
@@ -351,6 +344,7 @@ export default function BillView({
           })}
         </div>
         <ObjectTable
+        specUrn={SPEC_URNS.BILL}
           name="bill"
           columns={billColumns}
           rows={visibleBills}
@@ -422,16 +416,7 @@ export default function BillView({
                     {due.text}
                   </span>
                 )}
-                {(obj.tags ?? []).slice(0, 2).map((tag) => (
-                  <span key={tag} className="min-w-0 truncate" title={`#${tag}`}>
-                    #{tag}
-                  </span>
-                ))}
-                {Math.max((obj.tags ?? []).length - 2, 0) > 0 && (
-                  <span className="shrink-0 tabular-nums" title={(obj.tags ?? []).slice(2).join('、')}>
-                    +{(obj.tags ?? []).length - 2}
-                  </span>
-                )}
+                {(obj.tags ?? []).length > 0 && <TagList tags={obj.tags ?? []} max={2} />}
               </BoardCardMeta>
             </>
           );
@@ -442,6 +427,7 @@ export default function BillView({
   };
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={Wallet}
       label="账单"
       count={objectCountText(visibleBills.length, bills.length)}
@@ -488,7 +474,7 @@ export default function BillView({
             type="button"
             onClick={onCreate}
             aria-label="新建账单"
-            title="新建账单"
+            title="新建账单（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

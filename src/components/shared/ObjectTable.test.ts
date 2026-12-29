@@ -10,7 +10,10 @@ import {
   isColumnSortable,
   loadColumnPrefs,
   moveColumn,
+  moveColumnTo,
+  nextMultiSort,
   nextSortDirection,
+  normalizeSortRules,
   normalizeColumnOrder,
   normalizeColumnWidths,
   orderObjectTableColumns,
@@ -351,4 +354,71 @@ test('R12 pruneRowSelection / selectedRowsFrom', () => {
   );
   const stable = pruneRowSelection({ a: true }, ['a', 'b']);
   assert.deepEqual(stable, { a: true });
+});
+
+test('R13 moveColumnTo: drag column before/after target, primary stays first', () => {
+  const order = normalizeColumnOrder(taskColumns, taskColumns.map((c) => c.key ?? c.label));
+  const moved = moveColumnTo(taskColumns, order, 'logs', 'status', 'before');
+  assert.deepEqual(moved, ['title', 'logs', 'status', 'permission', 'artifacts', 'updated']);
+  const after = moveColumnTo(taskColumns, order, 'logs', 'artifacts', 'after');
+  assert.deepEqual(after, ['title', 'status', 'permission', 'artifacts', 'logs', 'updated']);
+  // 主列不可拖动，拖到主列前无效
+  assert.equal(moveColumnTo(taskColumns, order, 'title', 'status', 'before'), null);
+  assert.equal(moveColumnTo(taskColumns, order, 'status', 'status', 'before'), null);
+  assert.equal(moveColumnTo(taskColumns, order, 'status', 'title', 'before'), null);
+});
+
+test('R13 nextMultiSort: click single-cycle, shift-click adds/toggles secondary sorting', () => {
+  let rules = nextMultiSort([], 'updated');
+  assert.deepEqual(rules, [{ id: 'updated', desc: false }]);
+  rules = nextMultiSort(rules, 'updated');
+  assert.deepEqual(rules, [{ id: 'updated', desc: true }]);
+  rules = nextMultiSort(rules, 'updated');
+  assert.deepEqual(rules, []);
+  // 多级：主排序 + 次级排序
+  let multi = nextMultiSort([{ id: 'status', desc: false }], 'updated', true);
+  assert.deepEqual(multi, [{ id: 'status', desc: false }, { id: 'updated', desc: false }]);
+  multi = nextMultiSort(multi, 'updated', true);
+  assert.deepEqual(multi, [{ id: 'status', desc: false }, { id: 'updated', desc: true }]);
+  multi = nextMultiSort(multi, 'updated', true);
+  assert.deepEqual(multi, [{ id: 'status', desc: false }]);
+  // 非追加点击会替换成单选
+  assert.deepEqual(nextMultiSort(multi, 'logs'), [{ id: 'logs', desc: false }]);
+});
+
+test('R13 normalizeSortRules drops unknown/unsortable/duplicate rules', () => {
+  const cols: ObjectTableColumn[] = [
+    { key: 'title', label: '标题', render: () => null, cellTitle: () => 'x' },
+    { key: 'created', label: '创建时间', render: () => null },
+  ];
+  const rules = normalizeSortRules(cols, [
+    { id: 'title', desc: true },
+    { id: 'title', desc: false },
+    { id: 'created', desc: false },
+    { id: 'ghost', desc: false },
+    'bad',
+  ]);
+  assert.deepEqual(rules, [{ id: 'title', desc: true }]);
+});
+
+test('R13 loadColumnPrefs reads persisted multi-sort', () => {
+  const stored = JSON.stringify({
+    order: ['title', 'status', 'permission', 'artifacts', 'logs', 'updated'],
+    hidden: [],
+    sorting: [{ id: 'status', desc: true }, { id: 'updated', desc: false }],
+  });
+  const original = globalThis.window;
+  (globalThis as unknown as { window: unknown }).window = {
+    localStorage: { getItem: () => stored },
+  };
+  try {
+    const sortableCols: ObjectTableColumn[] = taskColumns.map((col) => ({
+      ...col,
+      cellTitle: () => col.label,
+    }));
+    const prefs = loadColumnPrefs('k', sortableCols);
+    assert.deepEqual(prefs.sorting, [{ id: 'status', desc: true }, { id: 'updated', desc: false }]);
+  } finally {
+    (globalThis as unknown as { window: unknown }).window = original;
+  }
 });

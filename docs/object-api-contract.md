@@ -49,7 +49,7 @@
 | 剪藏 clip | `urn:shiguang:object:clip:1` | 1.2.0 | `title`,`source_url` | `content`(离线快照) | —（`progress` 进度） | ❌ 无字段 | — | `reviewed_at` | ✅ `src/features/clip/scopeHandler.ts` |
 | 账单 bill | `urn:shiguang:object:bill:1` | 1.1.0 | `title`,`amount` | `notes` | `status`(unpaid/paid/cancelled) | `reminder_at`（+`due_at`） | — | — | ✅ `src/features/bill/scopeHandler.ts` |
 | 日程 event | `urn:shiguang:object:event:1` | 1.0.0 | `title`,`start_at` | `content` | `status`(scheduled/in_progress/done/cancelled) | `reminder_at`（+`start_at`） | — | `reviewed_at` | ✅ `src/features/event/scopeHandler.ts`（object 作用域） |
-| 联系人 contact | `urn:shiguang:object:contact:1` | 1.0.0 | `title` | `content` | `status`(active/archived) | `reminder_at`（生日派生） | — | — | ✅ `src/features/contact/scopeHandler.ts`（object 作用域） |
+| 联系人 contact | `urn:shiguang:object:contact:1` | 1.1.0 | `title` | `content` | `status`(active/archived) | `reminder_at`（生日派生） | — | — | ✅ `src/features/contact/scopeHandler.ts`（object 作用域） |
 | 自定义 custom | `urn:shiguang:object:custom:<slug>:1` | 1.0.0（生成） | `title` | 用户自定义字段 | 若用户定义了枚举状态字段 | 无内置字段 | — | — | ❌ 无专属处理器（走通用兜底） |
 
 **信封层**（所有类型共有，`additionalProperties: true`）：`object_id` / `spec_urn` / `schema_version` /
@@ -403,7 +403,7 @@
 - **已知缺口**：无 type 作用域确定性命令（列表页新建/改期只能走 AI triage 或表单）；`recurrence` 无展开器；
   `all_day` 无独立命令；`reschedule` 为声明性 action（无 scope 命令）。
 
-### 4.9 联系人 contact（v1.0.0）
+### 4.9 联系人 contact（v1.1.0）
 
 - **契约**：`urn:shiguang:object:contact:1`；必填 `title`（姓名/称呼）。字段：`summary`、`content`(crdt)、
   `status`(active/archived，默认 active)、`category`（关系分类）、`phone`、`email`、`organization`、`location`、

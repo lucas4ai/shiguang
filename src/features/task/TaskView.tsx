@@ -31,15 +31,14 @@ import { isPlainLetterKey, shouldBlockShortcut } from '../../utils/objectShortcu
 // registration survives list-view unmount when ObjectWorkspace owns the detail).
 import './scopeHandler';
 import {
-  TASK_PERMISSION_FILTERS,
-  TASK_STATE_FILTERS,
   isTaskObject,
-  taskStateOfObject,
   sortTasks,
   type TaskPermissionFilter,
   type TaskSortKey,
   type TaskStateFilter,
 } from './taskUtils';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 type TaskViewId = 'list' | 'board';
 
@@ -149,11 +148,12 @@ export default function TaskView({
 
   const tasks = useMemo(() => objects.filter(isTaskObject), [objects]);
 
-  const filter = useObjectFilters(SPEC_URNS.TASK, [
-    { key: 'state', label: '状态', options: TASK_STATE_FILTERS.map((f) => ({ value: f.id, label: f.label })) },
-    { key: 'permission', label: '权限', options: TASK_PERMISSION_FILTERS.map((f) => ({ value: f.id, label: f.label })) },
-    { key: 'tags', label: '标签', options: Array.from(new Set(tasks.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.TASK);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.TASK, filterFieldConfig, tasks),
+    [filterFieldConfig, tasks]
+  );
+  const filter = useObjectFilters(SPEC_URNS.TASK, filterFields);
   const stateFilter = (filter.values.state ?? 'all') as TaskStateFilter;
   const permissionFilter = (filter.values.permission ?? 'all') as TaskPermissionFilter;
   const setStateFilter = (v: string) => filter.setFilter('state', v);
@@ -161,11 +161,7 @@ export default function TaskView({
 
   const filtered = useMemo(() => {
     const list = tasks.filter((obj) =>
-      filter.matches(obj, (o, key) => {
-        if (key === 'state') return taskStateOfObject(o);
-        if (key === 'permission') return taskPermissionScopeOf(o) ?? '';
-        return (o.tags ?? []).join(',');
-      })
+      filter.matches(obj, (o, key) => objectFilterValue(SPEC_URNS.TASK, o, key))
     );
     // 页内搜索（P2-3）：标题 / 权限 / 产物名 / 日志行。
     const base = list.filter((obj) =>
@@ -345,6 +341,7 @@ export default function TaskView({
           })}
         </div>
         <ObjectTable
+        specUrn={SPEC_URNS.TASK}
           name="task"
           columns={taskColumns}
           rows={filtered}
@@ -374,6 +371,7 @@ export default function TaskView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={Cpu}
       label="任务"
       count={objectCountText(filtered.length, tasks.length)}
@@ -414,7 +412,7 @@ export default function TaskView({
             type="button"
             onClick={() => onCreate()}
             aria-label="新建任务"
-            title="新建任务"
+            title="新建任务（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

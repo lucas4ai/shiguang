@@ -41,6 +41,8 @@ import { ideaDisplayTitle } from '../../components/idea/ideaMaturity';
 const IdeaGraphView = lazy(() =>
   import('./graph/IdeaGraphView').then((module) => ({ default: module.IdeaGraphView }))
 );
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 type MaturityFilter = 'all' | IdeaMaturity;
 type SortKey = 'updated' | 'created';
@@ -147,15 +149,17 @@ export default function IdeaView({
     [objects]
   );
 
-  const filter = useObjectFilters(SPEC_URNS.IDEA, [
-    { key: 'status', label: '成熟度', options: FILTERS.filter((f) => f.id !== 'all').map((f) => ({ value: f.id, label: f.label })) },
-    { key: 'tags', label: '标签', options: Array.from(new Set(ideas.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.IDEA);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.IDEA, filterFieldConfig, ideas),
+    [filterFieldConfig, ideas]
+  );
+  const filter = useObjectFilters(SPEC_URNS.IDEA, filterFields);
 
   const filtered = useMemo(() => {
-    const list = ideas.filter((obj) => filter.matches(obj, (o, key) =>
-      key === 'status' ? normalizeIdeaMaturity(o.payload.status) : (o.tags ?? []).join(',')
-    ));
+    const list = ideas.filter((obj) =>
+      filter.matches(obj, (o, key) => objectFilterValue(SPEC_URNS.IDEA, o, key))
+    );
     // 页内搜索（P2-3）：标题 / 正文 / 触发场景 / 标签。
     return filterByQuery(sortIdeasForFlow(list, sort), searchQuery, (obj) =>
       [
@@ -351,6 +355,7 @@ export default function IdeaView({
       <>
         {mobileCards}
         <ObjectTable
+        specUrn={SPEC_URNS.IDEA}
           name="idea"
           columns={ideaColumns}
           rows={filtered}
@@ -443,6 +448,7 @@ export default function IdeaView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={Lightbulb}
       label="灵感"
       count={objectCountText(filtered.length, ideas.length)}
@@ -481,7 +487,7 @@ export default function IdeaView({
             type="button"
             onClick={onCreate}
             aria-label="新建灵感"
-            title="新建灵感"
+            title="新建灵感（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

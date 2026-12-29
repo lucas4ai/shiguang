@@ -24,9 +24,9 @@
 | clip | 1.2.0 | `title`, `source_url` | 8 | 8/8 ✓ | title + 3 body + 1 facet | 2 / 2 |
 | **bill** | 1.1.0 | `title`, `amount` | 11 | 11/11 ✓ | title + 1 body + 6 facet | 2 / 0 |
 | **event** | 1.0.0 | `title`, `start_at` | 14 | 14/14 ✓ | title + 4 body + 4 facet + media_refs | 2 / 0 |
-| **contact** | 1.0.0 | `title` | 14 | 14/14 ✓ | title + 9 body + 4 facet + media_refs | 1 / 0 |
+| **contact** | 1.1.0 | `title` | 16 | 16/16 ✓ | title + 10 body + 4 facet + media_refs | 1 / 0 |
 
-**机械检查结果**：104 个 payload 字段，merge_rules 覆盖 104/104，0 漏项；九个对象 `title` 统一、`search_index.title_field` 全部为 `title`；主内容统一 `content`（note/idea/task/clip/event/contact，crdt）、状态统一 `status`（todo/note/idea/task/bill/event/contact）；`additionalProperties: true` 全部保留；未知 spec 只读降级（`validateObjectPayload` 返回 `unknownSpec: true`）。`events` 为可选声明（未被消费的声明按 ADR-005 定稿 §5 砍除，bill/event/contact 无 events）。
+**机械检查结果**：106 个 payload 字段，merge_rules 覆盖 106/106，0 漏项；九个对象 `title` 统一、`search_index.title_field` 全部为 `title`；主内容统一 `content`（note/idea/task/clip/event/contact，crdt）、状态统一 `status`（todo/note/idea/task/bill/event/contact）；`additionalProperties: true` 全部保留；未知 spec 只读降级（`validateObjectPayload` 返回 `unknownSpec: true`）。`events` 为可选声明（未被消费的声明按 ADR-005 定稿 §5 砍除，bill/event/contact 无 events）。
 
 ### 统一字段映射（破坏性重构，不保留旧字段）
 
@@ -147,7 +147,7 @@
 | key_points / media_refs | array | append | 要点 / 议程、附件引用 |
 | 参与人 | relations store | append | `attendee` 关系指向 contact（不写 payload）；`RelationKind` 已增 `attendee`；统一约定 `src_id` = event、`dst_id` = contact、`kind` = `'attendee'`；UI 增删走 `putRelation` / `deleteRelation`（验证见 ADR-005 §7.7） |
 
-### contact v1.0.0（联系人，第 9 个内置对象，已注册接线）
+### contact v1.1.0（联系人，第 9 个内置对象，已注册接线）
 | 字段 | 类型 | 合并 | 说明 |
 |---|---|---|---|
 | title | string | lww | 必填（姓名 / 称呼） |
@@ -157,6 +157,8 @@
 | birthday | string\|null, format date | lww | 无时区 `YYYY-MM-DD`，每年按 MM-DD 重复 |
 | anniversaries | array\<{label,date(date)}\> | **lww** | 纪念日列表，整组替换 |
 | reminder_at | string\|null (ISO 8601 带时区) | lww | 由 `deriveContactReminderAt` 派生（下一个未来 MM-DD 当地 09:00；平年 02-29 按 02-28） |
+| is_self | boolean | lww | 「我」本人标识：全局唯一、不可删除（`packages/core/src/self-contact.ts`） |
+| nicknames | array\<string\> | append | 昵称 / 别名 / 常用称呼（AI 参与者实体链接 + 检索命中） |
 | media_refs / key_points | array | append | 头像/名片附件、沟通要点 |
 
 ## 3. 一致性核对（跨对象）

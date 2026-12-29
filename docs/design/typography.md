@@ -177,3 +177,44 @@ composer 上方的快捷推荐（suggestion chips）按「参考主流 AI 对话
 - chip 左侧 6px 语义小圆点（`rounded-full bg-current` + `suggestionAccentClass(icon)`，与 `GlobalCalendarView` 的 `SPEC_CALENDAR_VISUAL[*].accent` 同一对象色板）；没有专属对象语义的动作回落 `text-ink-muted`。首项仍不做主按钮式高亮（`data-suggestion-primary` 仅作钩子）。
 - 移动端继续沿用 R9 紧凑档：视觉 32px；因 chip 带 1px 边框（border-box 下 padding-box 高 30px），`::before` 外扩改 7px、容器 padding/margin 同步 ±7px，实测热区仍为 44px。
 - 回归：`src/utils/uiR10ComposerSuggestions.test.ts`（R12 修订：容器去框 + chip 发丝线/圆点/双色调/无位移/钩子）+ `src/utils/uiR12HomeBreathing.test.ts`（首页列宽 `max-w-4xl`、布局铁律、对象色同源、文案拆分不变式）；`src/utils/typography.test.ts` 继续断言六档 type scale 与自托管 Inter。
+
+
+## R13 全局排版 / 间距 token 定稿（2026-12-29）
+
+> 单一来源：`src/index.css` `:root` 的 `--sg-text-*` / `--sg-leading-*` / `--sg-space-*` / `--sg-ink-*` /
+> `--sg-radius-*` / `--sg-reading-*`，以及基础层工具类 `.sg-meta` / `.sg-subtle` / `.sg-body` /
+> `.sg-reading` / `.sg-num` / `.sg-tag` / `.sg-kbd` / `.sg-field-label`。
+> `src/design/designTokens.ts`（`DESIGN_TYPE_SCALE` / `OBJECT_SPACING` / `CONTROL_TOKENS` / `DENSITY`）保持兼容，
+> 新代码优先引用上述 CSS 变量或工具类，禁止再硬编码零散字号/间距。
+
+### 字号阶梯（value / line-height）
+
+| Token | 值 | 用途 |
+| --- | --- | --- |
+| `--sg-text-meta` / `--sg-leading-meta` | 12px / 16px | 元信息、表头、标签 chip、时间戳、辅助说明（`sg-meta`：12/16 + ink-muted + tabular-nums） |
+| `--sg-text-body` / `--sg-leading-body` | 13px / 20px | 密度型正文：表格单元格、列表摘要、字段值 |
+| `--sg-text-ui` / `--sg-leading-ui` | 14px / 22px | 表单标签、工具条按钮、次级标题 |
+| `--sg-text-title` / `--sg-leading-title` | 15px / 22px | 行标题、卡片标题、区块标题 |
+| `--sg-text-strong` / `--sg-leading-strong` | 16px / 24px | 强调正文、小节正文 |
+| `--sg-text-reading` / `--sg-leading-reading` | 16px / 28px | 长文阅读正文（`.sg-reading` 限宽 72ch，段间距 0.9em） |
+| `--sg-text-section` / `--sg-leading-section` | 17px / 24px | 小节标题、弹窗标题 |
+| `--sg-text-display` / `--sg-leading-display` | 20px / 30px | 页面 / 详情标题 |
+| `--sg-text-hero` / `--sg-leading-hero` | 24px / 32px | 品牌 / 头像大字（`ContactAvatar xl`） |
+
+### 弱化文字四级（WCAG AA 已校验，见本文件 R9 色值表）
+
+`ink`（主标题 / 正文强调）→ `ink-secondary`（正文）→ `ink-muted`（元信息，`sg-meta`）→
+`ink-subtle`（ID / URN / 协议 key / 来源域名，`sg-subtle`；`color-mix(ink-muted 78%, canvas)`）。
+所有日期 / 金额 / 计数 / 统计一律 `.sg-num` 或 `tabular-nums`（不改字体家族）。
+
+### 间距 / 圆角 / 阅读
+
+- 间距尺度：`--sg-space-1..8` = 4 / 8 / 12 / 16 / 20 / 24 / 32 px（4px 基准）；
+- 圆角：`--sg-radius-control` 8 / `--sg-radius-card` 12 / `--sg-radius-popover` 14 / `--sg-radius-pill` 999；
+- 阅读区块：`--sg-reading-width: 72ch`、`--sg-reading-paragraph-gap: 0.9em`（`.sg-reading` 内 `p + p` 生效）。
+
+### R13 标签组件（`src/components/shared/Tag.tsx`）
+
+- `TagChip` / `TagList` / `SuggestedTagList`：12px 胶囊 + 淡色底 + 边框，`--sg-tag-h` 按标签名 FNV 稳定散列取色，
+  同一标签全站同色；超出 `max` 折叠 `+N`（tooltip 列全部）；AI 标签虚线描边 + `AI` 小标识（`tone="ai"`），
+  建议态（`tone="suggested"`）带一键采纳 / 忽略按钮；工作台可「确认 AI 标签」转为普通标签。

@@ -19,6 +19,8 @@ export * from './ResultDock';
 export * from './DebugFeedbackPanel';
 export * from './ShortcutHelp';
 export * from './ContactListRow';
+export * from './ContactAvatar';
+export * from './Tag';
 export * from './ObjectTable';
 export * from './ObjectPageShell';
 export * from './FilterSelect';

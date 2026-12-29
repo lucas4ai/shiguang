@@ -210,21 +210,25 @@ export function Calendar({
       </div>
       {source.renderHeader?.(cursor)}
 
-      {/* Weekday header (Monday-first, shared with buildMonthGrid) */}
+      {/* Weekday header (Monday-first, shared with buildMonthGrid)：
+          星期表头与单元格日期数字同一水平中心（均居中），网格对齐稳定不漂移。 */}
       <div
         role="row"
         className="grid grid-cols-7 gap-1 border-b border-line pb-1.5 text-center"
         aria-label="星期"
       >
         {WEEKDAY_LABELS.map((label) => (
-          <span key={label} className="text-meta leading-4 font-medium tabular-nums text-ink-muted">
+          <span
+            key={label}
+            className="inline-flex h-6 items-center justify-center text-meta leading-4 font-medium tabular-nums text-ink-muted"
+          >
             {label}
           </span>
         ))}
       </div>
 
-      {/* Month grid */}
-      <div role="grid" aria-label={ariaLabel} className="grid grid-cols-7 gap-1">
+      {/* Month grid：等行高（auto-rows-fr），每天一格；日期数字居中与星期表头对齐。 */}
+      <div role="grid" aria-label={ariaLabel} className="grid auto-rows-fr grid-cols-7 gap-1">
         {cells.map((cell) => {
           const key = dayKeyOf(cell);
           const inMonth = cell.getMonth() === cursor.month;
@@ -248,22 +252,28 @@ export function Calendar({
                     : 'border-transparent hover:border-line hover:bg-surface-muted/50'
               } ${inMonth ? '' : 'opacity-45'}`}
             >
-              <div className="flex items-center justify-between">
+              <div className="relative flex h-6 items-center justify-center">
                 <button
                   type="button"
                   onClick={() => setSelectedKey(isSelected ? null : key)}
                   aria-pressed={isSelected}
                   aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
+                  data-calendar-date={key}
+                  data-calendar-today={isToday ? 'true' : undefined}
                   className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-meta leading-4 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                     isToday
-                      ? 'bg-accent text-white dark:text-slate-950'
-                      : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                      ? 'bg-accent font-semibold text-white dark:text-slate-950'
+                      : isSelected
+                        ? 'bg-accent-soft text-accent'
+                        : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                   }`}
                 >
                   {cell.getDate()}
                 </button>
                 {source.renderCellMarks && (
-                  <div className="flex items-center gap-1">{source.renderCellMarks(key, cell)}</div>
+                  <div className="absolute right-0.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                    {source.renderCellMarks(key, cell)}
+                  </div>
                 )}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -71,6 +71,7 @@ function enumLabelsFor(specUrn: string, key: string): Record<string, string> | u
 
 const FIELD_LABELS: Record<string, string> = {
   title: '标题',
+  avatar_ref: '头像',
   status: '状态',
   priority: '优先级',
   due_at: '截止时间',
@@ -153,6 +154,14 @@ const FIELD_LABEL_OVERRIDES: Record<string, Record<string, string>> = {
     anniversaries: '纪念日（JSON 数组）',
   },
 };
+
+/** 公开的字段中文标签解析（默认值来自 magic label 表；自定义字段配置以此为基础改名）。 */
+export function fieldLabelFor(specUrn: string, key: string): string {
+  if (key === 'title') return '标题';
+  const prop = getSpec(specUrn)?.payload_schema.properties?.[key] as Record<string, unknown> | undefined;
+  if (prop && typeof prop.title === 'string' && prop.title.trim()) return prop.title.trim();
+  return FIELD_LABEL_OVERRIDES[specUrn]?.[key] ?? FIELD_LABELS[key] ?? key;
+}
 
 export const CUSTOM_FIELD_LABELS: Record<string, string> = {
   text: '文本',

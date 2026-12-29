@@ -8,29 +8,31 @@ export function objectCountText(shown: number, total: number): string {
 }
 
 export interface ObjectPageShellProps {
-  /** 对象专属 icon（与侧边栏同一映射），只在顶部一行与计数并排出现。 */
+  /** 对象专属 icon（与侧边栏同一映射），与计数一起以次要层级并入工具条同一行。 */
   icon?: ComponentType<{ className?: string }>;
   /** 读屏用页面名；页面内不渲染对象名（对象名归左侧导航栏）。 */
   label?: string;
-  /** 统一计数（objectCountText），顶部一行与 icon 并排。 */
+  /** 统一计数（objectCountText），与工具条同行右侧次要层级展示。 */
   count?: React.ReactNode;
-  /** 第二行左侧：ViewSwitcher（单视图留等高占位，保证像素级对齐）。 */
+  /** 左侧：ViewSwitcher（单视图留等高占位，保证像素级对齐）。 */
   views?: React.ReactNode;
-  /** 第二行右侧：ListTools（搜索 / 排序 / 真实字段筛选）。 */
+  /** 右侧：ListTools（搜索 / 排序 / 真实字段筛选）。 */
   tools?: React.ReactNode;
-  /** 第二行右侧末：新建对象主按钮（固定位置，所有页面一致）。 */
+  /** 右侧末：新建对象主按钮（固定位置，所有页面一致）。 */
   create?: React.ReactNode;
+  /** R13：已生效筛选 chips（固定区，位于工具条下方、内容区上方）。 */
+  activeFilters?: React.ReactNode;
   /** 工具条下直接是内容区（表格 / 看板 / 卡片 / 网格），无对象名/说明行。 */
   children: React.ReactNode;
   className?: string;
 }
 
 /**
- * 对象页统一骨架（R6 + R7 硬约束）：
- * - Row1：对象专属 icon + 计数（页面内不出现对象名 / 说明文案，说明归侧边栏）；
- * - Row2：左侧视图切换、右侧筛选/排序/搜索 + 新建对象（同一行、同高同风格）；
- * - Row3：内容区直接接上；单视图左侧留等高占位，不跳动。
- * 所有对象页共用同一骨架，同视口下 toolbar/content 的 x/y 坐标完全一致。
+ * 对象页统一骨架（R6 + R7 + R13）：
+ * - 第一行（唯一工具条行）：左侧视图切换；右侧依次为图标+计数（次要层级）、
+ *   筛选/排序/搜索工具、新建对象（同一行、同高同风格）。不再单独占一行放统计信息；
+ * - 已生效筛选 chips 紧随工具条下方（固定区）；
+ * - 内容区 min-h-0 flex-1 独立滚动（页头/工具条/chips 固定不动）。
  */
 export function ObjectPageShell({
   icon: Icon,
@@ -39,48 +41,43 @@ export function ObjectPageShell({
   views,
   tools,
   create,
+  activeFilters,
   children,
   className = '',
 }: ObjectPageShellProps) {
   return (
     <div
       data-object-page-shell
-      className={`mx-auto flex w-full max-w-[1440px] flex-col gap-2 sm:gap-3 ${className}`.trim()}
+      className={`mx-auto flex h-full min-h-0 w-full max-w-[1440px] flex-col gap-2 sm:gap-3 ${className}`.trim()}
     >
-      <header
-        data-page-header
-        data-chrome
-        aria-label={label}
-        className="flex min-w-0 items-center gap-2"
-      >
-        {Icon && (
-          <Icon
-            className="h-[18px] w-[18px] text-accent shrink-0"
-            aria-hidden="true"
-          />
-        )}
-        {count !== undefined && count !== null && (
-          <span
-            data-page-count
-            className="text-meta leading-4 tabular-nums text-ink-muted whitespace-nowrap"
-          >
-            {count}
-          </span>
-        )}
-      </header>
       <div
         data-object-toolbar
-        className={`flex items-center justify-between border-b border-line pb-2 sm:pb-2.5 ${OBJECT_SPACING.headerGap}`}
+        data-chrome
+        aria-label={label}
+        className={`flex shrink-0 items-center justify-between gap-2 border-b border-line pb-2 sm:pb-2.5 ${OBJECT_SPACING.headerGap}`}
       >
         <div className={`flex min-w-0 flex-1 items-center ${CONTROL_TOKENS.height}`}>
           {views ?? <span aria-hidden="true" className="block h-11 w-px sm:h-7" />}
         </div>
         <div className={`flex shrink-0 items-center ${OBJECT_SPACING.actionGap}`}>
+          {(Icon || (count !== undefined && count !== null)) && (
+            <span
+              data-page-header
+              data-page-count
+              title={label}
+              className="hidden items-center gap-1 whitespace-nowrap text-meta leading-4 tabular-nums text-ink-muted sm:inline-flex"
+            >
+              {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-ink-muted/80" aria-hidden="true" />}
+              {count !== undefined && count !== null ? count : null}
+            </span>
+          )}
           {tools}
           {create}
         </div>
       </div>
-      <div data-object-content className="min-w-0">
+      {activeFilters ? <div data-object-active-filters className="shrink-0">{activeFilters}</div> : null}
+      {/* R13 固定关键信息区：工具条 / 筛选 chips 固定，只有内容区滚动。 */}
+      <div data-object-content className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-1">
         {children}
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, GripVertical, RotateCcw, X } from 'lucide-react';
 import {
   flexRender,
   getCoreRowModel,
@@ -24,6 +24,10 @@ import {
 } from '../../design/designTokens';
 import { ObjectCheckbox } from './ObjectCheckbox';
 import { Popover } from './Popover';
+import { TagList, tagHue } from './Tag';
+import { FieldConfigDialog } from './FieldConfigDialog';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { applyFieldConfigToColumns } from '../../utils/objectFieldConfig';
 import {
   COLUMN_CONFIG_PREFIX,
   SELECT_COLUMN_ID,
@@ -36,8 +40,10 @@ import {
   isPrimary,
   loadColumnPrefs,
   moveColumn,
-  nextSortDirection,
+  moveColumnTo,
+  nextMultiSort,
   normalizeColumnOrder,
+  normalizeSortRules,
   normalizeColumnWidths,
   orderObjectTableColumns,
   pruneRowSelection,
@@ -60,69 +66,25 @@ import {
  */
 
 /** 6 个 tag 色相（浅色 soft 底 + 深色自动变体的 Tailwind 任意值类）。 */
-const TAG_CHIP_PALETTE = [
-  'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25',
-  'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
-  'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25',
-  'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25',
-  'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25',
-  'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/25',
-] as const;
-
-/** 稳定字符串散列（FNV-1a），同一个 tag 永远落同一个色相。 */
-function tagHash(text: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-}
-
 export function tagChipClass(tag: string): string {
-  return TAG_CHIP_PALETTE[tagHash(tag) % TAG_CHIP_PALETTE.length];
+  void tagHue(tag);
+  return 'sg-tag';
 }
 
-/** 表格内 tag chip：`#tag` 彩色胶囊（语义与 TagRow 一致，色彩区分不同标签）。 */
+/** 表格内 tag chip（R13）：统一走 TagList（稳定取色 + 收敛 + AI 标识），文本语义 `# tag`。 */
 export function TagChips({
   tags,
+  aiTags,
   max = 3,
   ariaLabel = '标签',
 }: {
   tags: readonly string[];
+  aiTags?: readonly string[];
   max?: number;
   ariaLabel?: string;
 }) {
-  if (tags.length === 0) return <span className="text-ink-muted/50">—</span>;
-  const visible = tags.slice(0, max);
-  const overflow = tags.slice(max);
-  return (
-    <span
-      className={`inline-flex min-w-0 max-w-full items-center overflow-hidden ${OBJECT_SPACING.chipGap}`}
-      role="list"
-      aria-label={ariaLabel}
-    >
-      {visible.map((tag) => (
-        <span
-          key={tag}
-          role="listitem"
-          title={`#${tag}`}
-          className={`inline-flex max-w-[120px] shrink-0 items-center rounded-full border px-1.5 py-px text-meta leading-4 whitespace-nowrap ${tagChipClass(tag)}`}
-        >
-          <span className="truncate"># {tag}</span>
-        </span>
-      ))}
-      {overflow.length > 0 && (
-        <span
-          role="listitem"
-          className="text-meta tabular-nums text-ink-muted"
-          title={overflow.map((t) => `#${t}`).join('、')}
-        >
-          +{overflow.length}
-        </span>
-      )}
-    </span>
-  );
+  if (tags.length === 0) return <span className="text-ink-muted/60">—</span>;
+  return <TagList tags={tags} aiTags={aiTags} max={max} ariaLabel={ariaLabel} />;
 }
 
 /** 分类 / 周期 / 位置等"归属性"字段：soft 底徽章（无色相语义 → 中性蓝灰）。 */
@@ -206,6 +168,8 @@ export interface ObjectTableProps<T extends ShiguangObject = ShiguangObject> {
   selectionResetKey?: string | number;
   /** R12 列宽拖拽/键盘调整开关（默认 true；需 configurable 且 ≥2 个可见数据列）。 */
   resizable?: boolean;
+  /** R13 对象类型 spec：提供后表格读取对象类型级字段配置（显示名/可见性/字段配置入口）。 */
+  specUrn?: string;
 }
 
 export * from './objectTableModel';
@@ -232,10 +196,19 @@ function ColumnConfigButton<T extends ShiguangObject>({
   columns,
   prefs,
   onPrefsChange,
+  defaultHidden = [],
+  label = '字段',
+  fieldMode = false,
+  onOpenFieldConfig,
 }: {
   columns: ReadonlyArray<ObjectTableColumn<T>>;
   prefs: ColumnPrefs;
   onPrefsChange: (next: ColumnPrefs) => void;
+  defaultHidden?: ReadonlyArray<string>;
+  label?: string;
+  fieldMode?: boolean;
+  /** R13：打开对象类型级字段配置（数据级：显示名 / 可见性 / 必填 / 详情展示）。 */
+  onOpenFieldConfig?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -268,13 +241,13 @@ function ColumnConfigButton<T extends ShiguangObject>({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label="配置表格字段"
-        title="配置表格字段"
+        aria-label={fieldMode ? '配置对象字段' : '配置表格字段'}
+        title={fieldMode ? '配置对象字段（所有视图共用）' : '配置表格字段'}
         onClick={() => setOpen((v) => !v)}
         className={`${CONTROL_TOKENS.trigger} ${open ? 'border-accent/60 bg-accent-soft text-accent' : ''}`}
       >
         <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>字段</span>
+        <span>{label}</span>
       </button>
       {/* R10：弹层 portal 到 body + fixed 定位，不再被表格容器 overflow-hidden 裁剪。 */}
       <Popover
@@ -293,7 +266,7 @@ function ColumnConfigButton<T extends ShiguangObject>({
         <div className="min-h-0">
           {ordered.map((col) => {
             const key = columnKey(col);
-            const visible = !prefs.hidden.includes(key);
+              const visible = !prefs.hidden.includes(key) && !defaultHidden.includes(key);
             const locked = isPrimary(col);
             const canMoveUp = !locked && moveColumn(columns, prefs.order, key, -1) !== null;
             const canMoveDown = !locked && moveColumn(columns, prefs.order, key, 1) !== null;
@@ -305,7 +278,7 @@ function ColumnConfigButton<T extends ShiguangObject>({
                 <ObjectCheckbox
                   checked={visible}
                   disabled={locked}
-                  ariaLabel={`显示${col.label}列`}
+                  ariaLabel={`显示${col.label}${fieldMode ? '字段' : '列'}`}
                   onChange={() => toggle(key)}
                 />
                 <span
@@ -339,7 +312,21 @@ function ColumnConfigButton<T extends ShiguangObject>({
             );
           })}
         </div>
-        <div className="mt-1 border-t border-line pt-1">
+        <div className="mt-1 space-y-0.5 border-t border-line pt-1">
+          {onOpenFieldConfig && (
+            <button
+              type="button"
+              data-open-field-config
+              onClick={() => {
+                setOpen(false);
+                onOpenFieldConfig();
+              }}
+              className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-meta text-ink-secondary hover:bg-surface-muted"
+            >
+              <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+              编辑对象字段配置…
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onPrefsChange(defaultPrefs(columns))}
@@ -461,13 +448,29 @@ const MemoObjectTableRow = React.memo(
   ) => boolean
 ) as typeof ObjectTableRowView;
 
-/** 排序指示 icon（未排序弱化为 ChevronsUpDown）。 */
-function SortIndicator({ direction }: { direction: false | 'asc' | 'desc' }) {
-  if (direction === 'asc') {
-    return <ArrowUp className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />;
-  }
-  if (direction === 'desc') {
-    return <ArrowDown className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />;
+/** 排序指示 icon（未排序弱化为 ChevronsUpDown）；多级排序时带优先级序号。 */
+function SortIndicator({
+  direction,
+  priority,
+}: {
+  direction: false | 'asc' | 'desc';
+  priority?: number;
+}) {
+  if (direction === 'asc' || direction === 'desc') {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-0.5 text-accent">
+        {direction === 'asc' ? (
+          <ArrowUp className="h-3 w-3" aria-hidden="true" />
+        ) : (
+          <ArrowDown className="h-3 w-3" aria-hidden="true" />
+        )}
+        {priority !== undefined && (
+          <span className="sg-num text-[10px] leading-none font-semibold" aria-hidden="true">
+            {priority}
+          </span>
+        )}
+      </span>
+    );
   }
   return <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-45" aria-hidden="true" />;
 }
@@ -482,7 +485,7 @@ function SortIndicator({ direction }: { direction: false | 'asc' | 'desc' }) {
  * - 手机（<md）：表格隐藏，由调用方渲染卡片降级。
  */
 export function ObjectTable<T extends ShiguangObject>({
-  columns,
+  columns: columnsProp,
   rows,
   rowKey,
   onRowOpen,
@@ -496,11 +499,29 @@ export function ObjectTable<T extends ShiguangObject>({
   onSelectionChange,
   selectionResetKey,
   resizable = true,
+  specUrn,
 }: ObjectTableProps<T>) {
   const storageKey = configStorageKey ?? `${COLUMN_CONFIG_PREFIX}${name}`;
+  // R13 数据级字段配置：显示名 / 可见性以对象类型配置为准（表格偏好只管顺序与列宽）。
+  const { config: fieldConfig, update: updateFieldConfig } = useObjectFieldConfig(specUrn);
+  const [fieldConfigOpen, setFieldConfigOpen] = useState(false);
+  const resolved = useMemo(
+    () => applyFieldConfigToColumns(fieldConfig, columnsProp),
+    [fieldConfig, columnsProp]
+  );
+  const columns = resolved.columns;
+  const providerHidden = resolved.forcedHidden;
+  const providerHiddenSig = providerHidden.join('|');
   const columnsSig = columns.map(columnKey).join('|');
-  const [prefs, setPrefs] = useState<ColumnPrefs>(() => loadColumnPrefs(storageKey, columns));
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const columnsRef = useRef(columns);
+  columnsRef.current = columns;
+  const [prefs, setPrefs] = useState<ColumnPrefs>(() =>
+    loadColumnPrefs(storageKey, columns, providerHidden)
+  );
+  const [sorting, setSorting] = useState<SortingState>(() => prefs.sorting ?? []);
+  // 列拖拽状态（HTML5 drag）：拖动中的列 key + 当前落点（目标列 + 插入侧）。
+  const [dragColumn, setDragColumn] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ key: string; side: 'before' | 'after' } | null>(null);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const wrapperRef = useRef<HTMLDivElement>(null);
   const rowKeyRef = useRef(rowKey);
@@ -517,15 +538,28 @@ export function ObjectTable<T extends ShiguangObject>({
   } | null>(null);
 
   useEffect(() => {
-    setPrefs(loadColumnPrefs(storageKey, columns));
+    const loaded = loadColumnPrefs(storageKey, columnsRef.current, providerHidden);
+    setPrefs(loaded);
+    setSorting(loaded.sorting ?? []);
     // columnsSig tracks column key/order changes; avoids identity-only reruns.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storageKey, columnsSig]);
+  }, [storageKey, columnsSig, providerHiddenSig]);
 
   const updatePrefs = (next: ColumnPrefs) => {
     setPrefs(next);
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(storageKey, JSON.stringify(next));
+    }
+  };
+
+  const persistSorting = (next: SortingState) => {
+    const clean = normalizeSortRules(columns, next);
+    setSorting(clean);
+    if (clean.length === 0) {
+      const { sorting: _drop, ...rest } = prefs;
+      updatePrefs(rest);
+    } else {
+      updatePrefs({ ...prefs, sorting: clean });
     }
   };
 
@@ -577,12 +611,15 @@ export function ObjectTable<T extends ShiguangObject>({
         cell: (ctx) => {
           const obj = ctx.row.original;
           const title = col.cellTitle?.(obj);
+          const content = col.render(obj);
+          const empty =
+            content === null || content === undefined || content === '' || content === false;
           return (
             <div
               className={`min-w-0 ${col.align === 'right' ? '' : 'truncate'}`}
               title={title}
             >
-              {col.render(obj)}
+              {empty ? <span className="text-ink-muted/50">—</span> : content}
             </div>
           );
         },
@@ -637,11 +674,15 @@ export function ObjectTable<T extends ShiguangObject>({
       rowSelection,
       expanded: expandedState,
     },
-    onSortingChange: setSorting,
+    onSortingChange: (updater) => {
+      const next = typeof updater === 'function' ? updater(sorting) : updater;
+      persistSorting(next);
+    },
     onRowSelectionChange: handleRowSelectionChange,
     enableRowSelection: selectable,
     enableSubRowSelection: false,
-    enableMultiSort: false,
+    enableMultiSort: true,
+    isMultiSortEvent: (e) => Boolean((e as React.MouseEvent | undefined)?.shiftKey),
     enableSortingRemoval: true,
     sortDescFirst: false,
     autoResetAll: false,
@@ -690,13 +731,17 @@ export function ObjectTable<T extends ShiguangObject>({
   const allSelected = selectable && table.getIsAllRowsSelected();
   const someSelected = selectable && table.getIsSomeRowsSelected();
 
-  const handleSort = (columnId: string) => {
-    setSorting((prev) => {
-      const current = prev.find((entry) => entry.id === columnId);
-      const direction = nextSortDirection(current ? (current.desc ? 'desc' : 'asc') : false);
-      if (direction === false) return [];
-      return [{ id: columnId, desc: direction === 'desc' }];
-    });
+  const handleSort = (columnId: string, additive = false) => {
+    persistSorting(nextMultiSort(sorting, columnId, additive));
+  };
+
+  const handleColumnDrop = (targetKey: string, side: 'before' | 'after') => {
+    if (!dragColumn) return;
+    const order = moveColumnTo(columns, prefs.order, dragColumn, targetKey, side);
+    setDragColumn(null);
+    setDropTarget(null);
+    if (!order) return;
+    updatePrefs({ ...prefs, order });
   };
 
   const applyResize = (key: string, base: Record<string, number>, deltaPercent: number) => {
@@ -763,13 +808,35 @@ export function ObjectTable<T extends ShiguangObject>({
       data-object-table={name}
       data-table-selectable={selectable ? 'true' : undefined}
     >
-      {configurable && (
-        <div className="absolute right-2 top-1 z-10">
-          <ColumnConfigButton
-            columns={columns}
-            prefs={prefs}
-            onPrefsChange={updatePrefs}
-          />
+      {(configurable || sorting.length > 0) && (
+        <div className="absolute right-2 top-1 z-10 flex items-center gap-1">
+          {sorting.length > 0 && (
+            <button
+              type="button"
+              onClick={() => persistSorting([])}
+              data-clear-sorting
+              title={`当前排序：${sorting
+                .map((rule, idx) => `${idx + 1}. ${columns.find((c) => columnKey(c) === rule.id)?.label ?? rule.id} ${rule.desc ? '降序' : '升序'}`)
+                .join('；')}（点击清除排序）`}
+              aria-label="清除排序"
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-accent/50 bg-accent-soft px-2 text-meta leading-4 font-medium text-accent transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 max-md:h-11"
+            >
+              <span className="sg-num">{sorting.length > 1 ? `排序 ${sorting.length}` : '已排序'}</span>
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+          {configurable && (
+            <ColumnConfigButton
+              columns={columns}
+              prefs={prefs}
+              onPrefsChange={updatePrefs}
+              defaultHidden={providerHidden}
+              fieldMode={Boolean(specUrn)}
+              onOpenFieldConfig={
+                specUrn && updateFieldConfig ? () => setFieldConfigOpen(true) : undefined
+              }
+            />
+          )}
         </div>
       )}
       <div ref={wrapperRef} className="min-w-0 overflow-hidden">
@@ -787,8 +854,6 @@ export function ObjectTable<T extends ShiguangObject>({
                 {headerGroup.headers.map((header) => {
                   const column = header.column;
                   const meta = column.columnDef.meta as ObjectTableMeta<T> | undefined;
-                  const columnIndex = safeColumns.findIndex((c) => c.id === column.id);
-                  const isLast = columnIndex === safeColumns.length - 1;
                   if (meta?.kind === 'select') {
                     return (
                       <th
@@ -827,28 +892,98 @@ export function ObjectTable<T extends ShiguangObject>({
                       scope="col"
                       title={col.ariaLabel ?? col.label}
                       aria-sort={ariaSort}
-                      className={`relative whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted ${
+                      onDragOver={(e) => {
+                        if (!dragColumn || dragColumn === column.id) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const side = e.clientX < rect.left + rect.width / 2 ? 'before' : 'after';
+                        setDropTarget((prev) =>
+                          prev && prev.key === column.id && prev.side === side
+                            ? prev
+                            : { key: column.id, side }
+                        );
+                      }}
+                      onDragLeave={() => {
+                        setDropTarget((prev) => (prev && prev.key === column.id ? null : prev));
+                      }}
+                      onDrop={(e) => {
+                        if (!dragColumn) return;
+                        e.preventDefault();
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const side = e.clientX < rect.left + rect.width / 2 ? 'before' : 'after';
+                        handleColumnDrop(column.id, side);
+                      }}
+                      data-sortable-column={column.id}
+                      className={`group relative whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted ${
                         col.align === 'right' ? 'text-right' : ''
                       } ${
-                        configurable && isLast ? 'pr-[4.75rem]' : ''
-                      }`}
+                        configurable || sorting.length > 0 ? 'pr-[4.75rem]' : ''
+                      } ${
+                        dropTarget?.key === column.id
+                          ? dropTarget.side === 'before'
+                            ? 'border-l-2 border-l-accent'
+                            : 'border-r-2 border-r-accent'
+                          : ''
+                      } ${dragColumn === column.id ? 'opacity-50' : ''}`}
                     >
-                      {sortable ? (
-                        <button
-                          type="button"
-                          onClick={() => handleSort(column.id)}
-                          aria-label={`按${col.label}排序`}
-                          data-sort-button={column.id}
-                          className={`inline-flex max-w-full items-center gap-1 rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
-                            col.align === 'right' ? 'flex-row-reverse' : ''
-                          } ${sortedDirection ? 'text-ink' : ''}`}
-                        >
-                          <span className="truncate">{col.label}</span>
-                          <SortIndicator direction={sortedDirection} />
-                        </button>
-                      ) : (
-                        col.label
+                      {dragColumn && dragColumn !== column.id && dropTarget?.key === column.id && (
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-y-1 w-0.5 rounded-full bg-accent ${
+                            dropTarget.side === 'before' ? '-left-px' : '-right-px'
+                          }`}
+                        />
                       )}
+                      <span className="inline-flex max-w-full items-center gap-0.5">
+                        {configurable && !isPrimary(col) && (
+                          <span
+                            role="button"
+                            tabIndex={-1}
+                            draggable
+                            aria-label={`拖动${col.label}列调整顺序`}
+                            title="拖动调整列顺序（也可在「字段」面板中上下移动）"
+                            data-column-drag-handle={column.id}
+                            onDragStart={(e) => {
+                              e.stopPropagation();
+                              setDragColumn(column.id);
+                              e.dataTransfer.effectAllowed = 'move';
+                              e.dataTransfer.setData('text/plain', column.id);
+                            }}
+                            onDragEnd={() => {
+                              setDragColumn(null);
+                              setDropTarget(null);
+                            }}
+                            className="-ml-1 inline-flex h-5 w-4 shrink-0 cursor-grab items-center justify-center rounded text-ink-muted opacity-0 transition-opacity hover:bg-surface-muted hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 active:cursor-grabbing"
+                          >
+                            <GripVertical className="h-3 w-3" aria-hidden="true" />
+                          </span>
+                        )}
+                        {sortable ? (
+                          <button
+                            type="button"
+                            onClick={(e) => handleSort(column.id, e.shiftKey)}
+                            aria-label={`按${col.label}排序${sorting.length > 0 ? '（Shift 点击追加为次级排序）' : '（Shift 点击追加次级排序）'}`}
+                            aria-keyshortcuts="Shift"
+                            data-sort-button={column.id}
+                            className={`inline-flex max-w-full items-center gap-1 rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                              col.align === 'right' ? 'flex-row-reverse' : ''
+                            } ${sortedDirection ? 'text-ink' : ''}`}
+                          >
+                            <span className="truncate">{col.label}</span>
+                            <SortIndicator
+                              direction={sortedDirection}
+                              priority={
+                                sorting.length > 1
+                                  ? sorting.findIndex((rule) => rule.id === column.id) + 1
+                                  : undefined
+                              }
+                            />
+                          </button>
+                        ) : (
+                          col.label
+                        )}
+                      </span>
                       {canResize && (
                         <span
                           role="separator"
@@ -899,6 +1034,15 @@ export function ObjectTable<T extends ShiguangObject>({
           </tbody>
         </table>
       </div>
+      {fieldConfigOpen && specUrn && updateFieldConfig && (
+        <FieldConfigDialog
+          open={fieldConfigOpen}
+          onClose={() => setFieldConfigOpen(false)}
+          specUrn={specUrn}
+          config={fieldConfig}
+          onChange={(next) => updateFieldConfig(next)}
+        />
+      )}
     </div>
   );
 }

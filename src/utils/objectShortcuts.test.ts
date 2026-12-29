@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { isNewChord,
   isCompositionKeyEvent,
   isFindChord,
   isHelpKey,
@@ -63,7 +63,14 @@ test('chord predicates: ⌘/Ctrl accepted, ⌥/Shift rejected', () => {
   assert.equal(isUndoChord(keyEvent({ key: 'z', shiftKey: true })), false);
 });
 
-test('help key: ? without ⌘/Ctrl/Alt', () => {
+test('new chord: ⌘/Ctrl+N only without Alt/Shift', () => {
+  assert.equal(isNewChord({ key: 'n', metaKey: true, ctrlKey: false, altKey: false, shiftKey: false }), true);
+  assert.equal(isNewChord({ key: 'N', metaKey: false, ctrlKey: true, altKey: false, shiftKey: false }), true);
+  assert.equal(isNewChord({ key: 'n', metaKey: false, ctrlKey: false, altKey: false, shiftKey: false }), false);
+  assert.equal(isNewChord({ key: 'n', metaKey: true, ctrlKey: false, altKey: false, shiftKey: true }), false);
+});
+
+test('help key: ? without Ctrl/Alt', () => {
   assert.equal(isHelpKey(keyEvent({ key: '?' })), true);
   assert.equal(isHelpKey(keyEvent({ key: '?', ctrlKey: true })), false);
   assert.equal(isHelpKey(keyEvent({ key: '/' })), false);

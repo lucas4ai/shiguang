@@ -87,7 +87,7 @@ test('R10: 同类浮层一次查干净 — 表头/筛选/排序/作用域/@引�
 
 test('R10: 表格容器只裁表格本体（popover 不再改变布局 / 不再撑开或裁切）', () => {
   // 触发器仍固定在表头右上角（仅按钮本身定位，弹层已 portal）。
-  assert.match(objectTable, /<div className="absolute right-2 top-1 z-10">/);
+  assert.match(objectTable, /<div className="absolute right-2 top-1 z-10 flex items-center gap-1">/);
   // 弹层不使用 hidden 常驻在表格容器里（keepMounted 仅 ListTools 保留输入态）。
   assert.ok(!/hidden=\{!open\}\s*\n\s*className=\{`absolute/.test(objectTable));
 });

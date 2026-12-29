@@ -19,6 +19,7 @@ import {
   isEditableTarget,
   isFindChord,
   isHelpKey,
+  isNewChord,
   isPlainLetterKey,
   isUndoChord,
   clickVisibleTodayButton,
@@ -31,6 +32,8 @@ import {
 export interface GlobalShortcutCallbacks {
   /** ⌘/Ctrl+K：跳转检索页（App 里 `navigateView('search')`）。 */
   onFind?: () => void;
+  /** ⌘/Ctrl+N：打开新建对象弹窗（默认当前对象类型，光标进输入框）。 */
+  onNew?: () => void;
   /** ⌘/Ctrl+Z：撤回最近 UndoBatch（App 里复用「拒绝」链路）；返回是否真的撤了。 */
   onUndo?: () => boolean | Promise<boolean>;
   /** 轻提示（窗口外 / 撤回失败等），走既有 toast 通道。 */
@@ -46,6 +49,7 @@ interface ShortcutContext {
   /** 当前是否在检索页（⌘K 已聚焦输入框时不再重复跳页）。 */
   isSearchView: () => boolean;
   onFind?: () => void;
+  onNew?: () => void;
   onUndo?: UndoExecutor;
   notify?: (message: string) => void;
   onToggleHelp?: () => void;
@@ -79,6 +83,14 @@ export function createGlobalShortcutHandler(
       if (!context.isSearchView()) context.onFind?.();
       // 已在检索页时也聚焦一次（可能焦点已移走），失败不提示。
       focusUnifiedSearchInput();
+      return;
+    }
+
+    if (isNewChord(event)) {
+      // ⌘/Ctrl+N 在输入框里也生效（随时快速新建），但 IME 合成期屏蔽。
+      if (isCompositionKeyEvent(event)) return;
+      event.preventDefault();
+      context.onNew?.();
       return;
     }
 

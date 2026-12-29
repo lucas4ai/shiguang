@@ -5,7 +5,7 @@ import {
   type IdeaMaturity,
   type ShiguangObject,
 } from '@shiguang/core';
-import { StatusBadge } from '../shared';
+import { StatusBadge, TagList } from '../shared';
 import { BoardCardMeta, BoardCardTitle } from '../shared/Board';
 import { Button } from '../ui/Button';
 import { formatShortTime } from '../../utils/format';
@@ -30,8 +30,7 @@ export function IdeaBoardCard({ obj, onAdvance, onPin, onArchive, onRestore }: I
   const trigger =
     typeof obj.payload.trigger_context === 'string' ? obj.payload.trigger_context.trim() : '';
   const nextMaturity = advanceIdeaMaturity(status);
-  const tags = (obj.tags ?? []).slice(0, 2);
-  const extraTags = Math.max((obj.tags ?? []).length - tags.length, 0);
+  const tags = obj.tags ?? [];
   const showArchive = Boolean(onArchive && status !== 'archived');
   const showRestore = Boolean(onRestore && status === 'archived');
   const showAdvance = Boolean(onAdvance && nextMaturity);
@@ -64,16 +63,7 @@ export function IdeaBoardCard({ obj, onAdvance, onPin, onArchive, onRestore }: I
               {trigger}
             </span>
           )}
-          {tags.map((tag) => (
-            <span key={tag} className="min-w-0 shrink-0 truncate" title={`#${tag}`}>
-              #{tag}
-            </span>
-          ))}
-          {extraTags > 0 && (
-            <span className="shrink-0 tabular-nums" title={(obj.tags ?? []).slice(2).join('、')}>
-              +{extraTags}
-            </span>
-          )}
+          {tags.length > 0 && <TagList tags={tags} max={2} />}
         </BoardCardMeta>
       )}
 

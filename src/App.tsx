@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Boxes, CalendarDays, CheckSquare, Cpu, FileText, History, Image as ImageIcon, Layers, Loader2, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, Wallet, X } from 'lucide-react';
+import { Bookmark, Boxes, CalendarDays, CheckSquare, Cpu, FileText, History, Image as ImageIcon, Inbox, Layers, Loader2, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, Wallet, X } from 'lucide-react';
 import {
   SPEC_URNS,
   answerTextOf,
   applySyncOp,
   buildCaptureUpdateOps,
+  buildDefaultSelfAttendeeRelation,
   buildIdempotencyKey,
   buildMergedIntoRelation,
   buildNoteEditPatch,
@@ -14,7 +15,10 @@ import {
   buildSoftDeleteOp,
   buildTodoStatusPatch,
   cropPayloadForWrite,
+  defaultSelfContactId,
   deriveContactReminderAt,
+  findSelfContact,
+  isSelfContactProtected,
   normalizeTodoStatus,
   getSpec,
   listSpecs,
@@ -144,8 +148,15 @@ import {
   type UndoBatch,
 } from './utils/undoBatch';
 import { installGlobalShortcuts } from './utils/globalShortcuts';
+import { aiTagsOfObject, buildTagSources, reconcileTagSources } from './utils/aiTags';
 import { inferTimeOfDayAnnotation } from './utils/timeOfDayAnnotation';
 import { buildCandidateBlock, matchAttendeeContacts } from './utils/candidateObjects';
+import {
+  attendeeContactIdsFromResolution,
+  buildAttendeeContactsPayload,
+  describeAttendeeFollowups,
+  type AttendeeResolution,
+} from './utils/attendeeResolution';
 import { getExtractedText } from './services/docParseClient';
 import { fetchVisionAvailable } from './services/aiClient';
 import { authFetch, isUnauthorizedError, onUnauthorized, setAuthToken } from './services/authToken';
@@ -196,6 +207,31 @@ import './features/contact/scopeHandler';
 import './features/note/scopeHandler';
 import { ObjectFormModal } from './features/ObjectFormModal';
 import { ObjectWorkspace } from './features/ObjectWorkspace';
+import { PendingReviewView } from './features/PendingReviewView';
+import {
+  decidePendingReview,
+  listPendingReviews,
+  loadExpiryConfig,
+  loadExpiryUndoLedger,
+  runExpiryPolicy,
+  saveExpiryConfig,
+  shouldRunExpiryPolicy,
+  undoExpiryEntry,
+  EXPIRY_LAST_RUN_KEY,
+  type ExpiryUndoEntry,
+  type PendingDecision,
+  type PendingReviewEntry,
+} from './utils/expiryPolicy';
+import { FieldConfigProvider } from './design/fieldConfig';
+import {
+  OBJECT_FIELD_CONFIG_META_KEY,
+  loadCachedFieldConfigs,
+  normalizeFieldConfigMap,
+  saveCachedFieldConfigs,
+  withSpecFieldConfig,
+  type ObjectFieldConfig,
+  type ObjectFieldConfigMap,
+} from './utils/objectFieldConfig';
 import { semanticRetriever } from './services/semanticRetriever';
 import { SearchView } from './features/SearchView';
 import { HistoryView } from './features/HistoryView';
@@ -276,6 +312,8 @@ type NavView =
   | 'objects'
   /** 全 app 日历（对象 UI 反馈 R5）：整合全部对象的 app 级视图。 */
   | 'calendar'
+  /** R13 待确认队列（过期信息统一收件箱）。 */
+  | 'pending'
   | 'search'
   | 'history'
   /** 回收站（P2-9）：侧栏「工具」分组下的独立页面，30 天内可恢复。 */
@@ -283,7 +321,7 @@ type NavView =
   | 'settings'
   | `custom:${string}`;
 
-type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'trash' | 'settings' | 'calendar'>;
+type ObjectView = Exclude<NavView, 'capture' | 'search' | 'history' | 'trash' | 'settings' | 'calendar' | 'pending'>;
 
 /** 侧边栏图标按 id 映射（一级项与二级对象类型共用一张表）。 */
 const NAV_ICON_BY_ID: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -292,6 +330,7 @@ const NAV_ICON_BY_ID: Record<string, React.ComponentType<{ className?: string }>
   calendar: CalendarDays,
   search: Search,
   history: History,
+  pending: Inbox,
   trash: Trash2,
   settings: Settings,
   todo: CheckSquare,
@@ -472,6 +511,16 @@ export default function App() {
   );
   /** P1-10：`?` 只读快捷键总表（ShortcutHelp）开合状态。 */
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
+  // R13 过期信息收敛：待确认队列 + 撤销台账 + 默认策略（ask / auto / off）。
+  const [pendingReviews, setPendingReviews] = useState<PendingReviewEntry[]>([]);
+  const [expiryUndoEntries, setExpiryUndoEntries] = useState<ExpiryUndoEntry[]>([]);
+  const [expiryBusy, setExpiryBusy] = useState(false);
+  const [expiryMode, setExpiryMode] = useState<'ask' | 'auto' | 'off'>('ask');
+  const expiryBootRef = useRef(false);
+  // R13 数据级字段配置（对象类型一份，所有视图共用；服务端 meta 权威 + localStorage 镜像）。
+  const [fieldConfigMap, setFieldConfigMap] = useState<ObjectFieldConfigMap>(() =>
+    normalizeFieldConfigMap(loadCachedFieldConfigs())
+  );
   const navItemsBase = useMemo<Array<SidebarNavItem<NavView>>>(() => {
     // 二级菜单（ADR-005 定稿 §5 修订）：具体对象类型收进「对象」父项的 children，
     // 新建自定义对象的入口在设置页（CustomObjectPanel），侧边栏无命令项。
@@ -954,6 +1003,7 @@ export default function App() {
         savedSweepEnabled,
         savedSweepLastAt,
         savedSweepSummary,
+        savedFieldConfigs,
       ] = await Promise.all([
         repository.getMeta<AISettings>('ai_settings'),
         repository.getMeta<SyncSettings>('sync_settings'),
@@ -964,6 +1014,7 @@ export default function App() {
         repository.getMeta<boolean>(DAILY_SWEEP_ENABLED_KEY).catch(() => null),
         repository.getMeta<string>(DAILY_SWEEP_LAST_AT_KEY).catch(() => null),
         repository.getMeta<DailySweepSummary>(DAILY_SWEEP_LAST_SUMMARY_KEY).catch(() => null),
+        repository.getMeta<unknown>(OBJECT_FIELD_CONFIG_META_KEY).catch(() => null),
       ]);
       if (!active) return;
       if (savedAI) setAiSettings(mergeAISettings(savedAI));
@@ -988,6 +1039,11 @@ export default function App() {
         await repository.setMeta(DAILY_SWEEP_ENABLED_KEY, sweepEnabled).catch(() => undefined);
       }
       if (savedSweepSummary) setDailySweepSummary(savedSweepSummary);
+      if (savedFieldConfigs) {
+        const normalized = normalizeFieldConfigMap(savedFieldConfigs);
+        setFieldConfigMap(normalized);
+        saveCachedFieldConfigs(normalized);
+      }
       dailySweepLastAtRef.current = savedSweepLastAt;
       if (savedSync) {
         setSyncSettings(savedSync);
@@ -1317,13 +1373,23 @@ export default function App() {
     onUndo: () => boolean;
     notify: (message: string) => void;
     onToggleHelp: () => void;
+    onNew: () => void;
   }>({
     onFind: () => {},
+    onNew: () => {},
     onUndo: () => false,
     notify: () => {},
     onToggleHelp: () => {},
   });
   globalShortcutCtxRef.current.onFind = () => navigateView('search');
+  // R13 ⌘/Ctrl+N：快速新建（当前所在对象类型作为默认标签页，弹窗内 AI 输入框自动聚焦）。
+  globalShortcutCtxRef.current.onNew = () => {
+    const currentSpec =
+      view !== 'objects' && view !== 'capture' && view !== 'search' && view !== 'calendar' && view !== 'history' && view !== 'settings' && view !== 'trash'
+        ? objectMenu.objectViewSpec[view as ObjectView]
+        : undefined;
+    setObjectForm(currentSpec ? { initialSpecUrn: currentSpec } : {});
+  };
   globalShortcutCtxRef.current.onUndo = () => {
     // 最近一条可撤销 toast = 最近一次处理（C5：窗口内才生效）。
     const toastId = toasts.length > 0 ? toasts[toasts.length - 1]!.id : null;
@@ -1340,6 +1406,7 @@ export default function App() {
     const controller = installGlobalShortcuts(() => ({
       isSearchView: () => viewRef.current === 'search',
       onFind: () => globalShortcutCtxRef.current.onFind(),
+      onNew: () => globalShortcutCtxRef.current.onNew?.(),
       onUndo: () => globalShortcutCtxRef.current.onUndo(),
       notify: (message) => globalShortcutCtxRef.current.notify(message),
       onToggleHelp: () => globalShortcutCtxRef.current.onToggleHelp(),
@@ -1633,6 +1700,12 @@ export default function App() {
     });
   }, [navItemsBase, objectMenu, objects.length, specCounts, todoActiveCount]);
 
+  // R13 标签严格化：把用户已有标签作为受控词表随分流请求发给服务端。
+  const knownTagsRef = useRef<string[]>([]);
+  knownTagsRef.current = Array.from(
+    new Set(objects.flatMap((obj) => obj.tags ?? []).filter((tag) => typeof tag === 'string' && tag.trim()))
+  ).slice(0, 80);
+
   const runAITriageForRaw = useCallback(
     async (
       raw: RawEntry,
@@ -1700,6 +1773,9 @@ export default function App() {
             ? `${raw.content_text ?? ''}\n\n${options.scopeHint}`
             : (raw.content_text ?? ''),
           modality: raw.modality,
+          // 日程参与者实体解析：live 联系人白名单 + 默认「我」（服务端 AI 模块消费）。
+          contacts: buildAttendeeContactsPayload(objects),
+          self_contact_id: defaultSelfContactId(objects),
           attachments: attachedBlobs.map((b) => {
             const extracted = getExtractedText(b.blob_id);
             return {
@@ -1716,6 +1792,7 @@ export default function App() {
             typeof Intl !== 'undefined'
               ? Intl.DateTimeFormat().resolvedOptions().timeZone
               : undefined,
+          known_tags: knownTagsRef.current,
         };
         // AI 调试日志（ADR-008）：只记路径与体量，不重复存大段上下文。
         options?.debugRecorder?.noteRequest('/api/ai/triage', requestBody, requestStartedMs);
@@ -1744,6 +1821,8 @@ export default function App() {
             /** ADR-006 §2.1.1: update this existing candidate object. */
             object_id?: string;
             temp_id?: string;
+            /** 日程参与者 AI 解析结果（服务端 attendee-resolution）。 */
+            attendees?: AttendeeResolution;
           }>;
         };
 
@@ -2141,6 +2220,8 @@ export default function App() {
         let targetTouched = false;
 
         const createdEventIds: string[] = [];
+        /** 新建 event 的参与者解析结果（与 createdEventIds 同序）。 */
+        const createdEventAttendees: Array<{ eventId: string; attendees?: AttendeeResolution }> = [];
         for (const item of items) {
           // ADR-006 §2.1.1: items[].object_id = update this existing object.
           // The id must be in the candidate whitelist (candidates ∪ object-scope
@@ -2326,12 +2407,17 @@ export default function App() {
           const hlc = nextClock();
           const now = new Date().toISOString();
           const objectId = randomId('obj');
+          const aiCreatedTags = Array.isArray(item.tags) ? item.tags : [];
           const newObj: ShiguangObject = {
             object_id: objectId,
             spec_urn: item.spec_urn,
             schema_version: getSpec(item.spec_urn)?.schema_version ?? '1.0.0',
             raw_entry_ids: [raw.raw_id],
-            tags: Array.isArray(item.tags) ? item.tags : [],
+            tags: aiCreatedTags,
+            // R13：AI 打的标签记来源为 'ai'（前端用虚线 + AI 标识区分，可一键移除）。
+            ...(aiCreatedTags.length > 0
+              ? { tag_sources: buildTagSources(aiCreatedTags, aiCreatedTags) }
+              : {}),
             privacy: { local_only: localOnly, allow_vector: !localOnly },
             // 新建对象：补齐内置 spec 缺失的可选字段（显式 null / [] / 默认值）。
             payload:
@@ -2388,46 +2474,114 @@ export default function App() {
             timeOfDayAnnotation: timeAnnotationFor(newObj.payload),
           });
           createdIds.push(objectId);
-          if (item.spec_urn === SPEC_URNS.EVENT) createdEventIds.push(objectId);
+          if (item.spec_urn === SPEC_URNS.EVENT) {
+            createdEventIds.push(objectId);
+            createdEventAttendees.push({ eventId: objectId, attendees: item.attendees });
+          }
         }
 
-        // ADR-006 §6 P0: client-side attendee fallback — a newly created event
-        // links the contacts whose title appears in the raw text (unique match
-        // only, so two same-named contacts never get attached by guesswork).
+        // 日程参与者链接：优先消费服务端 AI 解析结果（唯一命中 + 默认「我」直接写
+        // attendee 关系；多候选/无命中绝不静默猜，转为待确认提示）。
+        // 服务端未返回解析（如 agent 路径）时回退旧的客户端唯一标题匹配，并补默认「我」。
         const attendeeNames: string[] = [];
+        const attendeeFollowups = new Set<string>();
         if (createdEventIds.length > 0) {
           try {
-            const liveContacts = (await repository.listObjects()).filter(
-              (o) => o.spec_urn === SPEC_URNS.CONTACT && !o.deleted_at && !o.purged_at
-            );
-            const matchedContacts = matchAttendeeContacts(
-              raw.content_text ?? '',
-              liveContacts
-            );
-            if (matchedContacts.length > 0) {
-              const now = new Date().toISOString();
-              await Promise.all(
-                createdEventIds.flatMap((eventId) =>
-                  matchedContacts.map((contact) =>
-                    repository.putRelation({
-                      src_id: eventId,
-                      dst_id: contact.object_id,
-                      kind: 'attendee',
-                      actor_kind: 'ai',
-                      created_at: now,
-                    })
-                  )
-                )
+            const now = new Date().toISOString();
+            const serverResolved = createdEventAttendees.some((entry) => Boolean(entry.attendees));
+            const relationsToWrite: Array<{
+              src_id: string;
+              dst_id: string;
+              kind: 'attendee';
+              actor_kind: 'ai';
+              created_at: string;
+            }> = [];
+            const titleById = new Map<string, string>();
+            for (const contact of objects) {
+              if (contact.spec_urn === SPEC_URNS.CONTACT) {
+                titleById.set(contact.object_id, getObjectTitle(contact));
+              }
+            }
+            if (serverResolved) {
+              for (const entry of createdEventAttendees) {
+                if (!entry.attendees) continue;
+                const ids = attendeeContactIdsFromResolution(
+                  entry.attendees,
+                  defaultSelfContactId(objects)
+                );
+                for (const contactId of ids) {
+                  relationsToWrite.push({
+                    src_id: entry.eventId,
+                    dst_id: contactId,
+                    kind: 'attendee',
+                    actor_kind: 'ai',
+                    created_at: now,
+                  });
+                  const name = titleById.get(contactId);
+                  if (name && !attendeeNames.includes(name)) attendeeNames.push(name);
+                }
+                for (const line of describeAttendeeFollowups(entry.attendees)) {
+                  attendeeFollowups.add(line);
+                }
+              }
+            } else {
+              const liveContacts = (await repository.listObjects()).filter(
+                (o) => o.spec_urn === SPEC_URNS.CONTACT && !o.deleted_at && !o.purged_at
+              );
+              const matchedContacts = matchAttendeeContacts(
+                raw.content_text ?? '',
+                liveContacts
               );
               for (const contact of matchedContacts) {
+                for (const eventId of createdEventIds) {
+                  relationsToWrite.push({
+                    src_id: eventId,
+                    dst_id: contact.object_id,
+                    kind: 'attendee',
+                    actor_kind: 'ai',
+                    created_at: now,
+                  });
+                }
                 const name = getObjectTitle(contact);
                 if (name && !attendeeNames.includes(name)) attendeeNames.push(name);
               }
+              // 默认「我」（可移除）：无服务端解析路径也默认带上自我联系人。
+              const selfId = defaultSelfContactId(objects);
+              const selfObj = findSelfContact(objects);
+              if (selfId) {
+                for (const eventId of createdEventIds) {
+                  if (
+                    !relationsToWrite.some(
+                      (rel) => rel.src_id === eventId && rel.dst_id === selfId
+                    )
+                  ) {
+                    relationsToWrite.push({
+                      src_id: eventId,
+                      dst_id: selfId,
+                      kind: 'attendee',
+                      actor_kind: 'ai',
+                      created_at: now,
+                    });
+                  }
+                }
+                const selfName = selfObj ? getObjectTitle(selfObj) : '我';
+                if (selfName && !attendeeNames.includes(selfName)) attendeeNames.push(selfName);
+              }
+            }
+            if (relationsToWrite.length > 0) {
+              await Promise.all(relationsToWrite.map((relation) => repository.putRelation(relation)));
+              setRelations(await repository.listRelations());
             }
           } catch {
             // The event itself is already written; attendee linking is best-effort.
             pushCorrection('attendee fallback failed: relations not written');
           }
+        }
+        if (attendeeFollowups.size > 0) {
+          const followupText = Array.from(attendeeFollowups).join('；');
+          pushCorrection(`参与者待确认：${followupText}`);
+          options?.debugRecorder?.noteStep(`参与者待确认：${followupText}`);
+          showNotice('info', `参与者待确认：${followupText}`);
         }
 
         // Pure Q&A / no-op on the default target keeps the original raw lineage
@@ -2657,7 +2811,7 @@ export default function App() {
         };
       }
     },
-    [aiSettings, nextClock, refreshState, syncSettings.device_id]
+    [aiSettings, nextClock, objects, refreshState, syncSettings.device_id]
   );
 
   const resolveRoutePrompt = async (targetId: string | null) => {
@@ -2819,6 +2973,14 @@ export default function App() {
     };
     if (undo) await recordUndoObjectBefore(repository, undo, objectId);
     await Promise.all([repository.putObject(newObj), repository.appendOp(op)]);
+    // 手动/确定性命令创建日程默认带上「我」（attendee 关系，可在参与者里移除）。
+    if (specUrn === SPEC_URNS.EVENT) {
+      const selfRel = buildDefaultSelfAttendeeRelation(objectId, objects, 'human', now);
+      if (selfRel) {
+        await repository.putRelation(selfRel);
+        setRelations(await repository.listRelations());
+      }
+    }
     await refreshObjectSlices(objectId, [op]);
     return newObj;
   };
@@ -4279,8 +4441,193 @@ export default function App() {
   );
 
 
+  /* ── R13 过期信息收敛（需求 1）：惰性计算 + 手动入口 ─────────────────── */
+  const refreshPendingExpiry = useCallback(async () => {
+    const [reviews, ledger] = await Promise.all([
+      listPendingReviews(repository).catch(() => []),
+      loadExpiryUndoLedger(repository).catch(() => ({ entries: [] })),
+    ]);
+    setPendingReviews(reviews);
+    setExpiryUndoEntries(ledger.entries ?? []);
+  }, [repository]);
+
+  const handleRunExpiryScan = useCallback(
+    async (opts?: { dryRun?: boolean; trigger?: 'scheduled' | 'manual' }) => {
+      setExpiryBusy(true);
+      try {
+        const outcome = await runExpiryPolicy({
+          repository,
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+          trigger: opts?.trigger ?? 'manual',
+          ...(opts?.dryRun ? { dryRun: true } : {}),
+        });
+        await refreshState();
+        await refreshPendingExpiry();
+        if (!opts?.dryRun) {
+          if (outcome.landed > 0) {
+            showNotice('info', `过期收敛：已自动处理 ${outcome.landed} 条（可在「待确认」撤销）。`);
+          } else if (outcome.asks.length > 0) {
+            showNotice('info', `过期收敛：${outcome.asks.length} 条等待你在「待确认」里看一下。`);
+          }
+        }
+      } catch (err) {
+        showNotice('error', `过期扫描失败：${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        setExpiryBusy(false);
+      }
+    },
+    [repository, refreshPendingExpiry, refreshState, showNotice, syncSettings.device_id, nextClock]
+  );
+
+  const handleExpiryDecide = useCallback(
+    async (entry: PendingReviewEntry, decision: PendingDecision) => {
+      setExpiryBusy(true);
+      try {
+        await decidePendingReview({
+          repository,
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+          object: entry.object,
+          rule: entry.rule,
+          decision,
+        });
+        await refreshState();
+        await refreshPendingExpiry();
+      } catch (err) {
+        showNotice('error', `处理失败：${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        setExpiryBusy(false);
+      }
+    },
+    [repository, refreshPendingExpiry, refreshState, showNotice, syncSettings.device_id, nextClock]
+  );
+
+  const handleExpiryApplyAllDefault = useCallback(async () => {
+    if (pendingReviews.length === 0) return;
+    setExpiryBusy(true);
+    try {
+      for (const entry of pendingReviews) {
+        await decidePendingReview({
+          repository,
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+          object: entry.object,
+          rule: entry.rule,
+          decision: 'apply_default',
+        });
+      }
+      await refreshState();
+      await refreshPendingExpiry();
+      showNotice('info', `已按默认动作处理 ${pendingReviews.length} 条过期项。`);
+    } catch (err) {
+      showNotice('error', `批量处理失败：${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setExpiryBusy(false);
+    }
+  }, [pendingReviews, repository, refreshPendingExpiry, refreshState, showNotice, syncSettings.device_id, nextClock]);
+
+  const handleExpiryUndo = useCallback(
+    async (entryId: string) => {
+      setExpiryBusy(true);
+      try {
+        const ok = await undoExpiryEntry(repository, {
+          deviceId: syncSettings.device_id,
+          nextHlc: nextClock,
+          entryId,
+        });
+        await refreshState();
+        await refreshPendingExpiry();
+        showNotice(ok ? 'info' : 'error', ok ? '已撤销这条自动处理。' : '无法撤销（对象已被改动或已删除）。');
+      } catch (err) {
+        showNotice('error', `撤销失败：${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        setExpiryBusy(false);
+      }
+    },
+    [repository, refreshPendingExpiry, refreshState, showNotice, syncSettings.device_id, nextClock]
+  );
+
+  const handleExpiryModeChange = useCallback(
+    async (mode: 'ask' | 'auto' | 'off') => {
+      setExpiryMode(mode);
+      await saveExpiryConfig(repository, { mode }).catch(() => undefined);
+      if (mode !== 'off') void handleRunExpiryScan({ trigger: 'manual' });
+    },
+    [repository, handleRunExpiryScan]
+  );
+
+  /**
+   * R13 过期策略启动触发：数据加载后读配置，距上次 ≥ 20h 跑一轮惰性扫描；
+   * 同时刷新待确认队列与撤销台账。无后台常驻定时器（与 ADR-012 同姿态）。
+   */
+  useEffect(() => {
+    if (loading || expiryBootRef.current) return;
+    expiryBootRef.current = true;
+    void (async () => {
+      try {
+        const config = await loadExpiryConfig(repository);
+        setExpiryMode(config.mode);
+        const lastRunAt = await repository.getMeta<string>(EXPIRY_LAST_RUN_KEY).catch(() => null);
+        if (config.enabled && config.mode !== 'off' && shouldRunExpiryPolicy(lastRunAt, new Date())) {
+          await handleRunExpiryScan({ trigger: 'scheduled' });
+        } else {
+          await refreshPendingExpiry();
+        }
+      } catch {
+        await refreshPendingExpiry();
+      }
+    })();
+  }, [loading, repository, handleRunExpiryScan, refreshPendingExpiry]);
+
+
+  /** R13：上传小附件（联系人头像）→ 落 blob 库并返回 blob_id。 */
+  const handleUploadBlob = useCallback(async (file: File): Promise<string | null> => {
+    const { fileToBlobRecord } = await import('./utils/crypto');
+    const record = await fileToBlobRecord(file);
+    const blob: BlobRecord = {
+      blob_id: record.blob_id,
+      mime_type: record.mime_type,
+      size_bytes: record.size_bytes,
+      filename: record.filename,
+      ...(record.data_url ? { data_url: record.data_url } : {}),
+      local_state: 'present',
+      created_at: record.created_at,
+    };
+    await repository.putBlob(blob);
+    await refreshState();
+    return blob.blob_id;
+  }, [refreshState]);
+
+  const handleUpdateFieldConfig = useCallback(
+    (specUrn: string, next: ObjectFieldConfig | null) => {
+      setFieldConfigMap((prev) => {
+        const updated = withSpecFieldConfig(prev, specUrn, next);
+        saveCachedFieldConfigs(updated);
+        void repository.setMeta(OBJECT_FIELD_CONFIG_META_KEY, updated).catch(() => undefined);
+        return updated;
+      });
+    },
+    []
+  );
+
+  const handleConfirmAITags = async (obj: ShiguangObject) => {
+    const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    const tags = latest.tags ?? [];
+    if (tags.length === 0) return;
+    const confirmed: Record<string, 'ai' | 'user'> = {};
+    for (const tag of tags) confirmed[tag] = 'user';
+    await applyHumanFieldPatch(latest, 'tag_sources', confirmed);
+    showNotice('info', `已确认 ${tags.length} 个 AI 标签为你的标签。`);
+  };
+
   const handleSaveTags = async (obj: ShiguangObject, tags: string[]) => {
+    const prevSources = obj.tag_sources;
+    const prevAi = aiTagsOfObject(obj);
     await applyHumanFieldPatch(obj, 'tags', tags);
+    // R13：用户增删标签后同步 tag_sources（新加/确认的标签记为 user，保留仍存在的 AI 来源）。
+    const nextSources = reconcileTagSources(tags, prevSources, prevAi);
+    await applyHumanFieldPatch(obj, 'tag_sources', nextSources);
   };
 
   const handleCreateObject = async (
@@ -4327,6 +4674,14 @@ export default function App() {
     };
     await repository.putObject(newObj);
     await repository.appendOp(op);
+    // 手动创建日程默认带上「我」（attendee 关系，可在参与者里移除）。
+    if (specUrn === SPEC_URNS.EVENT) {
+      const selfRel = buildDefaultSelfAttendeeRelation(objectId, objects, 'human', now);
+      if (selfRel) {
+        await repository.putRelation(selfRel);
+        setRelations(await repository.listRelations());
+      }
+    }
     await refreshObjectSlices(objectId, [op]);
     navigateView(resolveViewForSpec(specUrn));
     setSelectedObjectId(objectId);
@@ -4764,6 +5119,10 @@ export default function App() {
     undo?: UndoBatch | null
   ) => {
     const latest = (await repository.getObject(obj.object_id)) ?? obj;
+    if (isSelfContactProtected(latest)) {
+      showNotice('info', '「我」是自我联系人，不能删除；可在联系人详情里编辑资料。');
+      return;
+    }
     if (undo) await recordUndoObjectBefore(repository, undo, latest.object_id);
     const hlc = nextClock();
     const now = new Date().toISOString();
@@ -5317,6 +5676,8 @@ export default function App() {
             onCloseToc={() => setTocOpen(false)}
             onSaveField={applyHumanFieldPatch}
             onSaveTags={handleSaveTags}
+            onConfirmAITags={handleConfirmAITags}
+            onUploadBlob={handleUploadBlob}
             onPromoteIdeaToNote={handlePromoteIdeaToNote}
             onApproveTask={handleApproveTask}
             onCancelTask={handleCancelTask}
@@ -5356,7 +5717,7 @@ export default function App() {
     if (paneView === 'todo') {
       return (
         <div className="flex flex-col h-full min-h-0">
-          <div className="flex-1 min-h-0 overflow-y-auto pb-6 sm:pb-8">
+          <div className="flex-1 min-h-0 overflow-hidden">
             <TodoView
               objects={objects}
               blobsById={blobsById}
@@ -5406,7 +5767,7 @@ export default function App() {
                 })
               }
               aria-label="新建对象"
-              title="新建对象"
+              title="新建对象（⌘/Ctrl+N）"
               className="sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
@@ -5464,9 +5825,10 @@ export default function App() {
     const isCustomType = isCustomSpecUrn(typeSpec);
     return (
       <div className="flex flex-col h-full min-h-0">
-        {/* P2-1：内边距 div 不滚动，只有 DetailScaffold / 专属视图的内容区滚动。 */}
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6 sm:pb-8 sg-overlay-scroll">
-        <div className="h-full min-h-0 space-y-3 sm:space-y-5">
+        {/* P2-1 + R13：外层不滚动；列表页由 ObjectPageShell 固定页头/工具条、内容区独立滚动；
+            详情页由 DetailScaffold 固定返回栏/操作条、正文区独立滚动。 */}
+        <div className="min-h-0 flex-1 overflow-hidden overflow-x-hidden">
+        <div className="h-full min-h-0">
         {paneView === 'note' ? (
           <NotesView
             objects={typeObjects}
@@ -5583,6 +5945,7 @@ export default function App() {
         ) : paneView === 'contact' ? (
           <ContactView
             objects={typeObjects}
+            blobsById={blobsById}
             onSelect={(o) => openObjectById(o.object_id)}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
             onGoCapture={() => navigateView('capture')}
@@ -5643,6 +6006,7 @@ export default function App() {
   }
 
   return (
+    <FieldConfigProvider value={{ map: fieldConfigMap, updateConfig: handleUpdateFieldConfig }}>
     <div className="sg-app-shell bg-canvas text-ink flex overflow-hidden">
       {/* Progressive Responsive Left Sidebar (Desktop Expanded -> Tablet Icon Rail -> Mobile Drawer) */}
       <ProgressiveSidebar
@@ -5787,6 +6151,25 @@ export default function App() {
                       submitting={submitting}
                       onSubmit={handleScopeSubmit}
                     />
+                    </div>
+                  </KeepAlivePane>
+                )}
+
+                {visitedViews.includes('pending') && (
+                  <KeepAlivePane active={view === 'pending'} className="w-full min-w-0">
+                    <div className="w-full min-w-0 max-w-4xl mx-auto">
+                      <PendingReviewView
+                        entries={pendingReviews}
+                        undoEntries={expiryUndoEntries}
+                        busy={expiryBusy}
+                        mode={expiryMode}
+                        onModeChange={(mode) => void handleExpiryModeChange(mode)}
+                        onDecide={(entry, decision) => void handleExpiryDecide(entry, decision)}
+                        onApplyAllDefault={() => void handleExpiryApplyAllDefault()}
+                        onUndoEntry={(entryId) => void handleExpiryUndo(entryId)}
+                        onScanNow={() => void handleRunExpiryScan({ trigger: 'manual' })}
+                        onOpenObject={(obj) => openObjectById(obj.object_id)}
+                      />
                     </div>
                   </KeepAlivePane>
                 )}
@@ -5977,6 +6360,9 @@ export default function App() {
           initialPayload={objectForm.initialPayload}
           onClose={() => setObjectForm(null)}
           onCreate={handleCreateObject}
+          onAICommand={async (text, specUrn) => {
+            await handleScopeSubmit(text, { kind: 'type', specUrn }, {});
+          }}
         />
       )}
 
@@ -6015,5 +6401,6 @@ export default function App() {
         onSaveFeedback={handleToastSaveFeedback}
       />
     </div>
+    </FieldConfigProvider>
   );
 }

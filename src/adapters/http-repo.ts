@@ -1,6 +1,9 @@
 import {
   SPEC_URNS,
   compareHLC,
+  planSelfContactSeed,
+  sanitizeSelfContactFlag,
+  SELF_CONTACT_SEEDED_META_KEY,
   parseBlobDataUrl,
   tickHLC,
   type ActivityLog,
@@ -537,6 +540,12 @@ export class HttpRepository implements ShiguangRepository {
   }
 
   async putObject(obj: ShiguangObject, options?: PutObjectOptions): Promise<void> {
+    if (obj && obj.spec_urn === SPEC_URNS.CONTACT && obj.payload?.is_self === true) {
+      // 全局唯一兜底：另一条联系人声称 is_self 时降级为 false（保留既有「我」）。
+      const all = await this.listObjects({ includeDeleted: true });
+      const sanitized = sanitizeSelfContactFlag(obj.payload, obj.object_id, all);
+      if (sanitized !== obj.payload) obj = { ...obj, payload: sanitized };
+    }
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
       throw new Error('HTTP 仓储请求失败：POST /objects → 400 对象必须是 JSON 对象。');
     }
@@ -943,6 +952,7 @@ export class HttpRepository implements ShiguangRepository {
       { op: 'setMeta', args: { key: 'seeded_v1', value: true } },
       { op: 'setMeta', args: { key: 'seeded_notes_v2', value: true } },
     ]);
+    await this.ensureSelfContact();
   }
 
   // ---- boot: seeding + one-shot IndexedDB migration ----
@@ -955,6 +965,20 @@ export class HttpRepository implements ShiguangRepository {
    * 3. server empty + nothing local → seed the demo dataset;
    * 4. server non-empty but unseeded (e.g. imported manually) → just mark seeded.
    */
+  /**
+   * 自我联系人（「我」）幂等种子：没有 live 的 is_self 联系人时补建一条并记 meta。
+   * 先于 seeded_v1 判断执行，升级后的既有数据集也能自动补上「我」。
+   */
+  private async ensureSelfContact(): Promise<void> {
+    if (await this.getMeta<boolean>(SELF_CONTACT_SEEDED_META_KEY)) return;
+    const objects = await this.listObjects({ includeDeleted: true });
+    const plan = planSelfContactSeed({ objects, deviceId: 'http-repo' });
+    if (plan.object) {
+      await this.putObject(plan.object);
+    }
+    await this.setMeta(SELF_CONTACT_SEEDED_META_KEY, true);
+  }
+
   async ensureSeeded(): Promise<void> {
     const seeded = await this.getMeta<boolean>('seeded_v1');
     if (seeded) {
@@ -980,6 +1004,7 @@ export class HttpRepository implements ShiguangRepository {
           await this.setMeta('seeded_notes_v2', true);
         }
       }
+      await this.ensureSelfContact();
       return;
     }
 
@@ -1001,9 +1026,11 @@ export class HttpRepository implements ShiguangRepository {
       } else {
         await this.runBatchChecked(tailOps);
       }
+      await this.ensureSelfContact();
       return;
     }
     await this.runBatchChecked(tailOps);
+    await this.ensureSelfContact();
   }
 
   private async runBatchChecked(ops: RepoBatchOp[]): Promise<void> {

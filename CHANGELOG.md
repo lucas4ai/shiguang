@@ -2,6 +2,14 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — AI 功能层：自我联系人（「我」）+ 日程参与者 AI 解析 + 过期信息策略设计（2026-12-29）
+
+### Added
+
+- **自我联系人（「我」）**：contact v1.1.0 新增 `is_self`（lww，全局唯一）与 `nicknames`（append，昵称/别名）；`packages/core/src/self-contact.ts` 提供 `planSelfContactSeed` / `findSelfContact` / `isSelfContactProtected` / `sanitizeSelfContactFlag` / 默认参与者助手。IndexedDB / HTTP 仓储 `ensureSeeded` 对既有数据集幂等补建一条固定 `obj_self_contact`（显示名「我」，资料留空可后补），写路径兜底单例，删除路径拒绝（`App.softDeleteObject` + `objectCommands`）。
+- **日程参与者 AI 实体解析**：`server/ai/attendee-resolution.ts`（与 triage 同层）——中文模式 + 可注入 LLM 抽取，精确 → 昵称 → 同音 → 包含 → 模糊链接；阈值 / 同音字组 / 触发词 / 提示词集中在 `ATTENDEE_RESOLUTION_CONFIG`；唯一命中直接写 attendee 关系，多候选 `ambiguous` 交用户选择（不静默猜），无命中 `unmatched` 给一键「新建联系人并加入」载荷，默认加入「我」。`POST /api/ai/triage` 新增可选 `contacts` / `self_contact_id` 并在 event item 上返回 `attendees`；新增 `POST /api/ai/attendees/resolve` 独立端点。手动创建日程（`handleCreateObject` / `createScopedObject`）默认写入「我」参与者关系（可移除）。
+- **过期信息策略设计**：`docs/design/expired-info-policy.md`（生命周期状态机、配置化规则表 schema、AI 建议时机与频率上限、用户偏好、撤销台账、边界情况、5 个 owner 决策点；机制实现归 worker A）。
+
 ## [Unreleased] — 对象 UI 整体整改（owner 第二轮界面反馈 R1–R10，2026-12-28）
 
 ### Changed

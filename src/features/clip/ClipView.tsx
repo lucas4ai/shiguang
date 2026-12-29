@@ -40,7 +40,6 @@ import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import './scopeHandler';
 import {
-  CLIP_REVIEW_FILTERS,
   buildClipsMarkdownArchive,
   clipCapturedAtOf,
   clipContentOf,
@@ -54,6 +53,8 @@ import {
   type ClipReviewFilter,
 } from './clipUtils';
 import { triggerFileDownload, formatShortTime } from '../../utils/format';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 
 type ClipViewMode = 'table' | 'card';
@@ -105,10 +106,12 @@ export default function ClipView({
 
   const clips = useMemo(() => objects.filter(isClipObject), [objects]);
 
-  const filter = useObjectFilters(SPEC_URNS.CLIP, [
-    { key: 'review', label: '回看', options: CLIP_REVIEW_FILTERS.map((f) => ({ value: f.id, label: f.label })) },
-    { key: 'tags', label: '标签', options: Array.from(new Set(clips.flatMap((o) => o.tags ?? []))).map((v) => ({ value: v, label: v })) },
-  ]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.CLIP);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.CLIP, filterFieldConfig, clips),
+    [filterFieldConfig, clips]
+  );
+  const filter = useObjectFilters(SPEC_URNS.CLIP, filterFields);
   const reviewFilter = (filter.values.review ?? 'all') as ClipReviewFilter;
 
   const filtered = useMemo(
@@ -116,13 +119,7 @@ export default function ClipView({
       filterByQuery(
         sortClipsBy(
           clips.filter((obj) =>
-            filter.matches(obj, (o, key) =>
-              key === 'review'
-                ? typeof o.payload?.reviewed_at === 'string' && o.payload.reviewed_at
-                  ? 'reviewed'
-                  : 'unreviewed'
-                : (o.tags ?? []).join(',')
-            )
+            filter.matches(obj, (o, key) => objectFilterValue(SPEC_URNS.CLIP, o, key))
           ),
           sortBy
         ),
@@ -295,6 +292,7 @@ export default function ClipView({
     <>
       {mobileClipCards}
       <ObjectTable
+        specUrn={SPEC_URNS.CLIP}
         name="clip"
         columns={clipColumns}
         rows={filtered}
@@ -362,6 +360,7 @@ export default function ClipView({
 
   return (
     <ObjectPageShell
+      activeFilters={filter.filterChips}
       icon={Bookmark}
       label="剪藏"
       count={objectCountText(filtered.length, clips.length)}
@@ -408,7 +407,7 @@ export default function ClipView({
             type="button"
             onClick={onCreate}
             aria-label="新建剪藏"
-            title="新建剪藏"
+            title="新建剪藏（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

@@ -121,6 +121,46 @@
   --sg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
   --sg-shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
   --sg-shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.14);
+
+  /* ── R13 全局排版 / 间距 / 文字层级 token（全站唯一来源）─────────────────
+     字号阶梯（px/行高）：12/16 · 13/20 · 14/22 · 15/22 · 16/24 · 16/28 · 20/30 · 24/32。
+     弱化文字三级：ink（主）> ink-secondary（次）> ink-muted（元信息）> ink-subtle（ID/时间戳/来源）。
+     间距尺度（4px 基准）：4 / 8 / 12 / 16 / 20 / 24 / 32。 */
+  --sg-text-meta: 12px;
+  --sg-leading-meta: 16px;
+  --sg-text-body: 13px;
+  --sg-leading-body: 20px;
+  --sg-text-ui: 14px;
+  --sg-leading-ui: 22px;
+  --sg-text-title: 15px;
+  --sg-leading-title: 22px;
+  --sg-text-strong: 16px;
+  --sg-leading-strong: 24px;
+  --sg-text-reading: 16px;
+  --sg-leading-reading: 28px;
+  --sg-text-section: 17px;
+  --sg-leading-section: 24px;
+  --sg-text-display: 20px;
+  --sg-leading-display: 30px;
+  --sg-text-hero: 24px;
+  --sg-leading-hero: 32px;
+
+  --sg-space-1: 4px;
+  --sg-space-2: 8px;
+  --sg-space-3: 12px;
+  --sg-space-4: 16px;
+  --sg-space-5: 20px;
+  --sg-space-6: 24px;
+  --sg-space-8: 32px;
+
+  --sg-ink-subtle: color-mix(in srgb, var(--sg-ink-muted) 78%, var(--sg-canvas));
+  --sg-radius-control: 8px;
+  --sg-radius-card: 12px;
+  --sg-radius-popover: 14px;
+  --sg-radius-pill: 999px;
+  /* 阅读区块行宽上限（长文正文 72ch）+ 段落节奏。 */
+  --sg-reading-width: 72ch;
+  --sg-reading-paragraph-gap: 0.9em;
 }
 
 .dark {
@@ -146,6 +186,7 @@
   --sg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32);
   --sg-shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.62), 0 1px 3px rgba(0, 0, 0, 0.45);
   --sg-shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.6);
+  --sg-ink-subtle: color-mix(in srgb, var(--sg-ink-muted) 82%, var(--sg-canvas));
 }
 
 @layer base {
@@ -246,6 +287,111 @@
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     font-feature-settings: normal;
+  }
+
+  /* ── R13 排版基础工具类（全站引用；禁止各处再硬编码零散字号/行高）──────── */
+  /* 非展示性字段信息（meta / ID / 时间戳 / 来源 / 辅助说明）：统一降级到 12/16 次级色。 */
+  .sg-meta {
+    font-size: var(--sg-text-meta);
+    line-height: var(--sg-leading-meta);
+    color: var(--sg-ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  /* 更弱一级：ID / URN / 协议 key / 来源域名等不抢注意力的标识。 */
+  .sg-subtle {
+    font-size: var(--sg-text-meta);
+    line-height: var(--sg-leading-meta);
+    color: var(--sg-ink-subtle);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .sg-body {
+    font-size: var(--sg-text-body);
+    line-height: var(--sg-leading-body);
+    color: var(--sg-ink-secondary);
+  }
+  .sg-reading {
+    font-size: var(--sg-text-reading);
+    line-height: var(--sg-leading-reading);
+    color: var(--sg-ink-secondary);
+    max-width: var(--sg-reading-width);
+  }
+  .sg-reading p + p {
+    margin-top: var(--sg-reading-paragraph-gap);
+  }
+  /* 等宽数字：日期 / 金额 / 计数统一对齐，不改字体家族。 */
+  .sg-num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+  /* 统一键位帽（快捷键提示）。 */
+  .sg-kbd {
+    display: inline-flex;
+    align-items: center;
+    min-width: 1.25rem;
+    justify-content: center;
+    padding: 0 0.3rem;
+    border-radius: 4px;
+    border: 1px solid var(--sg-line);
+    background: color-mix(in srgb, var(--sg-surface-muted) 70%, var(--sg-surface));
+    color: var(--sg-ink-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  /* 标签胶囊（完整视觉组件：稳定取色 + 淡底 + 边框 + AI 标识）。
+     `--sg-tag-h` 由 JS 按标签名稳定散列写入，同一标签全站同色。 */
+  .sg-tag {
+    --sg-tag-h: 220;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    border: 1px solid hsl(var(--sg-tag-h) 55% 45% / 0.28);
+    background: hsl(var(--sg-tag-h) 60% 50% / 0.1);
+    color: hsl(var(--sg-tag-h) 55% 30%);
+    font-size: var(--sg-text-meta);
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+  .dark .sg-tag {
+    border-color: hsl(var(--sg-tag-h) 60% 65% / 0.34);
+    background: hsl(var(--sg-tag-h) 60% 60% / 0.16);
+    color: hsl(var(--sg-tag-h) 70% 78%);
+  }
+  .sg-tag--ai {
+    border-style: dashed;
+  }
+  .sg-tag__mark {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    line-height: 1;
+    opacity: 0.72;
+  }
+  .sg-tag__remove,
+  .sg-tag__action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 0 0.1rem;
+    color: currentColor;
+    opacity: 0.65;
+  }
+  .sg-tag__remove:hover,
+  .sg-tag__action:hover {
+    opacity: 1;
+  }
+  /* 表单标签与输入间距 / 列表行节奏统一。 */
+  .sg-field-label {
+    font-size: var(--sg-text-meta);
+    line-height: var(--sg-leading-meta);
+    font-weight: 500;
+    color: var(--sg-ink-secondary);
   }
 }
 
