@@ -86,14 +86,14 @@ export function DetailScaffold({
           操作条单行横向滚动（不挤成两三行把内容区顶掉）。 */}
       <div
         data-detail-scaffold-header
-        className="flex shrink-0 items-center justify-between gap-2 border-b border-line pb-2 sm:gap-3 sm:pb-2.5 max-md:flex-nowrap"
+        className="flex shrink-0 items-center justify-between gap-2 border-b border-line pb-1.5 sm:gap-3 sm:pb-2.5 max-md:flex-nowrap"
       >
         <button
           type="button"
           onClick={handleBack}
           title={`${backLabel}（Esc）`}
           aria-keyshortcuts="Escape"
-          className="-ml-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-meta font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:min-h-0"
+          className="-ml-2 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-meta font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:min-h-0"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           {backLabel}
@@ -110,7 +110,7 @@ export function DetailScaffold({
 
       {/* 唯一滚动容器。 */}
       {/* 唯一滚动容器。笔记详情返回栏间距收紧（对象 UI 反馈 R6）。 */}
-      <div data-detail-scroll className="min-h-0 flex-1 overflow-y-auto py-3 max-md:pb-6 max-md:pt-2">
+      <div data-detail-scroll className="min-h-0 flex-1 overflow-y-auto py-2.5 max-md:pb-5 max-md:pt-1.5">
         <div
           className={
             fullWidth

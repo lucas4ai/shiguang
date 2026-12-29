@@ -926,7 +926,7 @@ export default function GlobalCalendarView({
       renderDot: (obj) => {
         const entry = model.entryOf(obj);
         const visual = specCalendarVisual(entry.obj.spec_urn);
-        return <span className={`h-1.5 w-1.5 rounded-full bg-current ${visual.accent}`} />;
+        return <span className={`h-1 w-1 rounded-full bg-current ${visual.accent}`} />;
       },
       renderChip: (obj) => {
         const entry = model.entryOf(obj);

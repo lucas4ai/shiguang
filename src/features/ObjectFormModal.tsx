@@ -128,12 +128,12 @@ export function ObjectFormModal({
         role="dialog"
         aria-modal="true"
         aria-label="新建对象"
-        className="relative z-10 flex h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[20px] border-0 border-line bg-surface shadow-[var(--sg-shadow-sheet)] sm:h-[min(90vh,860px)] sm:rounded-xl sm:border"
+        className="relative z-10 flex h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border-0 border-line bg-surface shadow-[var(--sg-shadow-sheet)] sm:h-[min(90vh,860px)] sm:rounded-xl sm:border"
       >
         {/* 手机：iOS 底部 sheet 拖拽指示条。 */}
         <div className="sg-mobile-sheet__handle shrink-0 sm:hidden" aria-hidden="true" />
         {/* 固定头部：标题 + 对象类型胶囊标签页（不出现内部 URN） */}
-        <div className="shrink-0 border-b border-line px-4 pt-2 pb-3 sm:px-5 sm:pt-4">
+        <div className="shrink-0 border-b border-line px-3 pt-1.5 pb-2 sm:px-5 sm:pt-4 sm:pb-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-section font-semibold text-ink">新建对象</h2>
             <button
@@ -159,7 +159,7 @@ export function ObjectFormModal({
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleSpecChange(spec.spec_urn)}
-                  className={`shrink-0 rounded-full border px-3 py-1 text-meta leading-5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 md:shrink ${
+                  className={`shrink-0 rounded-full border px-2.5 py-1 text-meta leading-5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 md:shrink ${
                     active
                       ? 'border-accent bg-accent text-white dark:text-slate-950'
                       : 'border-line bg-surface text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink'
@@ -174,7 +174,7 @@ export function ObjectFormModal({
 
         {/* 固定 AI 指令输入框：新建态同样可用（回车或按钮提交，交互与底部 composer 一致） */}
         {onAICommand && (
-          <div className="shrink-0 border-b border-line bg-surface-muted/30 px-4 py-2.5 sm:px-5">
+          <div className="shrink-0 border-b border-line bg-surface-muted/30 px-3 py-2 sm:px-5 sm:py-2.5">
             <div className="flex items-center gap-2">
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               <input
@@ -205,7 +205,7 @@ export function ObjectFormModal({
           </div>
         )}
 
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3 sm:space-y-5 sm:px-5 sm:py-4">
           <div className="space-y-1">
             <label htmlFor="object-tags-input" className="sg-field-label">
               标签（逗号分隔）
@@ -266,8 +266,8 @@ export function ObjectFormModal({
         </div>
 
         <div
-          className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-5"
-          style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))' }}
+          className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-3 py-2 sm:gap-3 sm:px-5 sm:py-3"
+          style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom, 0px))' }}
         >
           <div className="min-w-0 truncate text-meta text-red-600 dark:text-red-400">{error}</div>
           <div className="flex shrink-0 items-center gap-2">

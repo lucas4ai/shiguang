@@ -252,12 +252,12 @@ export function HomeDigestPanel({
       {/* R14 移动端 iOS Large Title（桌面无页面标题，保持 R3「双对象名消除」）。 */}
       <h1
         data-mobile-page-title
-        className="sg-large-title shrink-0 pb-2 pt-0.5 md:hidden"
+        className="sg-large-title shrink-0 pb-1.5 md:hidden"
       >
         记录
       </h1>
       {hasFacts && (
-        <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-3 pb-4">
+        <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-2.5 pb-3">
           {todayRows.length > 0 && (
             <section aria-labelledby="home-digest-today-title" data-home-digest-today>
               <h2
@@ -273,7 +273,7 @@ export function HomeDigestPanel({
                   <li
                     key={row.key}
                     data-home-digest-row={row.objectId}
-                    className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5"
+                    className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1"
                   >
                     <button
                       type="button"
@@ -305,7 +305,7 @@ export function HomeDigestPanel({
                       type="button"
                       data-home-digest-action={row.action}
                       onClick={() => runAction(row)}
-                      className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-0.5 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-colors"
+                      className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-0.5 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-colors"
                     >
                       {row.action === 'complete' && <Check className="h-3 w-3" aria-hidden="true" />}
                       {row.action === 'pay' && <Wallet className="h-3 w-3" aria-hidden="true" />}
