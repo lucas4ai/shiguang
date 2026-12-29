@@ -187,7 +187,7 @@ export interface ObjectTableProps<T extends ShiguangObject = ShiguangObject> {
 const PRIMARY_COLUMN_LABELS = new Set(['标题', '名称', '姓名']);
 const COLUMN_CONFIG_PREFIX = 'shiguang_columns_';
 
-interface ColumnPrefs {
+export interface ColumnPrefs {
   order: string[];
   hidden: string[];
 }
@@ -200,11 +200,42 @@ function isPrimary<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean
   return col.primary === true || PRIMARY_COLUMN_LABELS.has(col.label);
 }
 
-function defaultPrefs<T extends ShiguangObject>(
+export function normalizeColumnOrder<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  order: ReadonlyArray<string>
+): string[] {
+  const primary = columns.find(isPrimary);
+  if (!primary) return [...order];
+  const primaryKey = columnKey(primary);
+  return [primaryKey, ...order.filter((key) => key !== primaryKey)];
+}
+
+export function moveColumn<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  order: ReadonlyArray<string>,
+  key: string,
+  delta: -1 | 1
+): string[] | null {
+  const normalized = normalizeColumnOrder(columns, order);
+  const col = columns.find((c) => columnKey(c) === key);
+  if (!col || isPrimary(col)) return null;
+  const idx = normalized.indexOf(key);
+  if (idx < 0) return null;
+  const minIndex = columns.some(isPrimary) ? 1 : 0;
+  const target = idx + delta;
+  if (target < minIndex || target >= normalized.length) return null;
+  const next = [...normalized];
+  const [item] = next.splice(idx, 1);
+  if (item === undefined) return null;
+  next.splice(target, 0, item);
+  return next;
+}
+
+export function defaultPrefs<T extends ShiguangObject>(
   columns: ReadonlyArray<ObjectTableColumn<T>>
 ): ColumnPrefs {
   return {
-    order: columns.map(columnKey),
+    order: normalizeColumnOrder(columns, columns.map(columnKey)),
     hidden: columns.filter((c) => c.secondary && !isPrimary(c)).map(columnKey),
   };
 }
@@ -221,7 +252,7 @@ export function orderObjectTableColumns<T extends ShiguangObject>(
   return next;
 }
 
-function loadColumnPrefs<T extends ShiguangObject>(
+export function loadColumnPrefs<T extends ShiguangObject>(
   storageKey: string,
   columns: ReadonlyArray<ObjectTableColumn<T>>
 ): ColumnPrefs {
@@ -235,7 +266,10 @@ function loadColumnPrefs<T extends ShiguangObject>(
     const storedOrder = Array.isArray(parsed.order)
       ? parsed.order.filter((k): k is string => typeof k === 'string' && keys.includes(k))
       : [];
-    const order = [...storedOrder, ...keys.filter((k) => !storedOrder.includes(k))];
+    const order = normalizeColumnOrder(columns, [
+      ...storedOrder,
+      ...keys.filter((k) => !storedOrder.includes(k)),
+    ]);
     const hidden = Array.isArray(parsed.hidden)
       ? parsed.hidden
           .filter((k): k is string => typeof k === 'string' && keys.includes(k))
@@ -261,7 +295,7 @@ function ColumnConfigButton<T extends ShiguangObject>({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
-  const ordered = prefs.order
+  const ordered = normalizeColumnOrder(columns, prefs.order)
     .map((k) => columns.find((c) => columnKey(c) === k))
     .filter((c): c is ObjectTableColumn<T> => Boolean(c));
 
@@ -275,18 +309,8 @@ function ColumnConfigButton<T extends ShiguangObject>({
   };
 
   const move = (key: string, delta: -1 | 1) => {
-    const col = columns.find((c) => columnKey(c) === key);
-    if (!col || isPrimary(col)) return;
-    const idx = prefs.order.indexOf(key);
-    const primaryKey = columns.find(isPrimary) ? columnKey(columns.find(isPrimary)!) : null;
-    const minIndex = primaryKey ? 1 : 0;
-    const target = idx + delta;
-    if (idx < 0 || target < minIndex || target >= prefs.order.length) return;
-    // Never move another column before the primary column.
-    if (primaryKey && prefs.order[target] === primaryKey) return;
-    const order = [...prefs.order];
-    const [item] = order.splice(idx, 1);
-    order.splice(target, 0, item);
+    const order = moveColumn(columns, prefs.order, key, delta);
+    if (!order) return;
     onPrefsChange({ ...prefs, order });
   };
 
@@ -325,6 +349,8 @@ function ColumnConfigButton<T extends ShiguangObject>({
             const key = columnKey(col);
             const visible = !prefs.hidden.includes(key);
             const locked = isPrimary(col);
+            const canMoveUp = !locked && moveColumn(columns, prefs.order, key, -1) !== null;
+            const canMoveDown = !locked && moveColumn(columns, prefs.order, key, 1) !== null;
             return (
               <div
                 key={key}
@@ -347,7 +373,7 @@ function ColumnConfigButton<T extends ShiguangObject>({
                   type="button"
                   aria-label={`上移${col.label}`}
                   title="上移"
-                  disabled={locked}
+                  disabled={!canMoveUp}
                   onClick={() => move(key, -1)}
                   className="rounded p-0.5 text-ink-muted hover:text-ink disabled:opacity-30"
                 >
@@ -357,7 +383,7 @@ function ColumnConfigButton<T extends ShiguangObject>({
                   type="button"
                   aria-label={`下移${col.label}`}
                   title="下移"
-                  disabled={locked}
+                  disabled={!canMoveDown}
                   onClick={() => move(key, 1)}
                   className="rounded p-0.5 text-ink-muted hover:text-ink disabled:opacity-30"
                 >
