@@ -194,7 +194,7 @@ export function IdeaGraphView({
 
       <div
         ref={shellRef}
-        className="relative h-[min(60vh,560px)] min-h-[320px] min-w-0 overflow-hidden rounded-md border border-line bg-canvas"
+        className="relative h-[min(64vh,620px)] min-h-[340px] min-w-0 overflow-hidden rounded-md border border-line bg-canvas"
       >
         {graph.nodes.length > 0 ? (
           <IdeaGraphCanvas

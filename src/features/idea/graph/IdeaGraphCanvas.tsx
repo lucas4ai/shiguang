@@ -12,7 +12,8 @@ const EDGE_COLOR: Record<string, string> = {
   related_to: 'var(--sg-ink-muted)',
 };
 
-const PADDING = 28;
+const PAD_X = 92;
+const PAD_Y = 42;
 
 interface Point {
   x: number;
@@ -48,20 +49,33 @@ function simulateLayout(
   height: number,
   dragged: Readonly<Record<string, Point>>
 ): Record<string, Point> {
-  const count = Math.max(graph.nodes.length, 1);
-  const nodes: CanvasNode[] = graph.nodes.map((node, index) => {
-    const angle = (index / count) * Math.PI * 2;
-    const ring = Math.min(width, height) * 0.32 + (index % 3) * 8;
+  // 按主题簇分扇区布置初始位置：同簇从相邻角度出发，力导向后自然形成
+  // 围绕中心的聚类环，跨簇桥接边横穿环心，避免所有节点挤在同一圈互相压字。
+  const clusterOf = new Map<string, number>();
+  graph.clusters.forEach((cluster, clusterIndex) => {
+    for (const id of cluster.nodeIds) if (!clusterOf.has(id)) clusterOf.set(id, clusterIndex);
+  });
+  const clusterCount = Math.max(graph.clusters.length, 1);
+  const clusterSeen = new Map<number, number>();
+  const nodes: CanvasNode[] = graph.nodes.map((node) => {
     const fixed = dragged[node.id];
-    return fixed
-      ? { id: node.id, x: fixed.x, y: fixed.y, vx: 0, vy: 0, fixed: true }
-      : {
-          id: node.id,
-          x: width / 2 + Math.cos(angle) * ring,
-          y: height / 2 + Math.sin(angle) * ring,
-          vx: 0,
-          vy: 0,
-        };
+    if (fixed) return { id: node.id, x: fixed.x, y: fixed.y, vx: 0, vy: 0, fixed: true };
+    const clusterIndex = clusterOf.get(node.id) ?? 0;
+    const memberIndex = clusterSeen.get(clusterIndex) ?? 0;
+    clusterSeen.set(clusterIndex, memberIndex + 1);
+    const memberCount = Math.max(graph.clusters[clusterIndex]?.nodeIds.length ?? 1, 1);
+    const sector = ((clusterIndex + 0.15) / clusterCount) * Math.PI * 2;
+    const spread = (Math.PI * 2) / clusterCount;
+    const angle = sector + ((memberIndex + 0.5) / memberCount) * spread * 0.72;
+    const ring =
+      Math.min(width - PAD_X * 2, height - PAD_Y * 2) * 0.3 + (memberIndex % 3) * 12;
+    return {
+      id: node.id,
+      x: width / 2 + Math.cos(angle) * ring,
+      y: height / 2 + Math.sin(angle) * ring,
+      vx: 0,
+      vy: 0,
+    };
   });
   const idMap = new Map(nodes.map((node) => [node.id, node]));
   const clusters = graph.clusters
@@ -85,7 +99,7 @@ function simulateLayout(
           distSq = 1;
         }
         const dist = Math.sqrt(distSq);
-        const force = 6000 / distSq;
+        const force = 2800 / distSq;
         a.vx += (dx / dist) * force;
         a.vy += (dy / dist) * force;
         b.vx -= (dx / dist) * force;
@@ -100,7 +114,7 @@ function simulateLayout(
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const dist = Math.max(Math.sqrt(dx * dx + dy * dy), 1);
-      const force = (dist - 150) * 0.004;
+      const force = (dist - 120) * 0.008;
       a.vx += (dx / dist) * force;
       a.vy += (dy / dist) * force;
       b.vx -= (dx / dist) * force;
@@ -118,8 +132,8 @@ function simulateLayout(
       cx /= members.length;
       cy /= members.length;
       for (const member of members) {
-        member.vx += (cx - member.x) * 0.0012;
-        member.vy += (cy - member.y) * 0.0012;
+        member.vx += (cx - member.x) * 0.002;
+        member.vy += (cy - member.y) * 0.002;
       }
     }
 
@@ -134,13 +148,20 @@ function simulateLayout(
         node.vy = 0;
         continue;
       }
-      node.vx += (width / 2 - node.x) * 0.0006;
-      node.vy += (height / 2 - node.y) * 0.0006;
-      node.x = clamp(node.x + clamp(node.vx, -8, 8), PADDING, width - PADDING);
-      node.y = clamp(node.y + clamp(node.vy, -8, 8), PADDING, height - PADDING);
+      node.vx += (width / 2 - node.x) * 0.002;
+      node.vy += (height / 2 - node.y) * 0.002;
+      node.x = clamp(node.x + clamp(node.vx, -8, 8), PAD_X, width - PAD_X);
+      node.y = clamp(node.y + clamp(node.vy, -8, 8), PAD_Y, height - PAD_Y);
       node.vx *= 0.82;
       node.vy *= 0.82;
     }
+  }
+
+  // 宽屏画布上做水平缓拉伸：簇间距更松、标签更少重叠；拖拽锚点保持原位。
+  const stretchX = width > height ? 1.3 : 1;
+  for (const node of nodes) {
+    if (node.fixed) continue;
+    node.x = clamp(width / 2 + (node.x - width / 2) * stretchX, PAD_X, width - PAD_X);
   }
 
   return Object.fromEntries(nodes.map((node) => [node.id, { x: node.x, y: node.y }]));
@@ -218,8 +239,8 @@ export function IdeaGraphCanvas({
     const drag = dragRef.current;
     if (!drag) return;
     const point = svgPoint(event);
-    const x = clamp(point.x - drag.offsetX, PADDING, width - PADDING);
-    const y = clamp(point.y - drag.offsetY, PADDING, height - PADDING);
+    const x = clamp(point.x - drag.offsetX, PAD_X, width - PAD_X);
+    const y = clamp(point.y - drag.offsetY, PAD_Y, height - PAD_Y);
     const previous = dragged[drag.nodeId];
     if (!previous || Math.abs(previous.x - x) > 0.5 || Math.abs(previous.y - y) > 0.5) {
       drag.moved = true;
