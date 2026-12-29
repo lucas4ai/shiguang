@@ -1,0 +1,7 @@
+{"file": ".trellis/spec/core/frontend/index.md", "reason": "frontend pre-development checklist and quality gate"}
+{"file": ".trellis/spec/core/frontend/component-guidelines.md", "reason": "ObjectTable shared component contract, a11y and layout rules"}
+{"file": ".trellis/spec/core/frontend/state-management.md", "reason": "localStorage persistence keys (shiguang_columns_*)"}
+{"file": ".trellis/spec/core/frontend/styling-and-theme.md", "reason": "type scale, color tokens, dark mode, reduced motion"}
+{"file": "docs/object-ui-contract.md", "reason": "layout invariant 4.4, popover portal rule R10, table contract"}
+{"file": "docs/design/ui-r8-acceptance.md", "reason": "ObjectTable R7/R8 acceptance baseline"}
+{"file": "docs/design/ui-r9-acceptance.md", "reason": "R9 HIG invariants (reduced motion, focus, touch target)"}

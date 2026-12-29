@@ -162,3 +162,48 @@ composer 上方快捷推荐去掉外框/卡片底/彩色 icon 盒，文案收敛
 ### Next Steps
 
 - 无；CI 与 deploy-image 对 b327f74 运行中，若需回滚用镜像 shiguang:r12-9d16ce1
+
+
+## Session 5: ObjectTable 接入开源 TanStack Table v8（R12）
+<!-- trellis-session: v=2 fp=00299d58ed068071 -->
+
+**Date**: 2026-12-29
+**Task**: ObjectTable 接入开源 TanStack Table v8（R12）
+**Package**: core
+**Branch**: `lucas4ai/objecttable-open-source`
+
+### Summary
+
+用开源 TanStack Table v8 重构共享 ObjectTable：表头三态排序、列宽拖拽/键盘可调（百分比恒和 100 不横滚）、opt-in 行选择（全选/半选/单行，NotesView 接入）、行展开迁移到 expanded 行模型；列配置 localStorage 键兼容 {order,hidden}+可选 widths；真实浏览器 64/64 断言与 512 行改前/改后性能数据；ADR-022 记录唯一表格依赖例外。
+
+### Main Changes
+
+- 新增唯一表格依赖 @tanstack/react-table@8.21.3（exact/MIT/headless，ADR-022）
+- ObjectTable 由 useReactTable 驱动（core/sorted/expanded/flexRender/受控列与行状态），纯函数抽到 objectTableModel.ts 并重新导出
+- 表头三态排序 + aria-sort/指示 icon；列宽 separator 手柄拖拽 + 键盘 ←/→；行选择 opt-in + ObjectCheckbox indeterminate；NotesView 选择条
+- 新增 ObjectTable.test.ts +8 纯函数测试与 uiR12Table.test.ts 7 项源级回归；AGENTS/spec/object-ui-contract 记录依赖例外
+- docs/design/ui-r12-table-open-source.md + ui-r12-table-shots/（63 张改前改后截图）+ verify-object-table.mjs 浏览器回归脚本
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `aa7d038` | feat(table): ObjectTable 接入开源 TanStack Table v8（排序/列宽/选择/展开） |
+| `f427baa` | docs(r12): ObjectTable TanStack 验收记录 + ADR-022 + 浏览器验证与依赖例外 |
+| `21485b9` | test(r12): NotesView selectable 源断言兼容 CRLF 行尾 |
+| `fd823c3` | docs(r12): 补 rebase 后全量单测数（1164/1148） |
+
+### Testing
+
+- [OK] [OK] pnpm check 全绿（tsc 0 error；1164 tests / 1148 pass / 0 fail / 16 skipped；vite build + esbuild server.js）
+- [OK] [OK] 真实浏览器 puppeteer 生产构建 QA :3115 改后 64/64 断言通过、改前基线 41/41；0 console error；无横向溢出
+- [OK] [OK] 512 行性能：工具栏排序改前 542/550ms vs 改后 536/483ms；表头排序 359/470ms；JS 自身 ≈30ms（其余浏览器布局重绘）
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- CI / deploy-image 绿后复核 https://shiguang.liferecords.top 200 与线上新资源生效；GHCR 慢时 VPS 本地 build 兜底
+- 若未来 1000+ 行需要虚拟化，另立任务并更新依赖例外（保留 data-object-row 语义）

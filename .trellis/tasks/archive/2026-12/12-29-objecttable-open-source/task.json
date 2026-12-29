@@ -1,0 +1,33 @@
+{
+  "id": "objecttable-open-source",
+  "name": "objecttable-open-source",
+  "title": "ObjectTable 开源表格组件优化（TanStack Table）",
+  "description": "Owner 2026-12-29：用开源表格组件优化共享 ObjectTable（排序/字段筛选/列配置/行选择/展开/列宽/性能），例外允许引入一个表格库，保持既有不变量与测试全绿。",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": "core",
+  "priority": "P2",
+  "creator": "lucas",
+  "assignee": "lucas",
+  "createdAt": "2026-12-29",
+  "completedAt": "2026-12-29",
+  "branch": "lucas4ai/objecttable-open-source",
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "fd823c3",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [
+    "src/components/shared/ObjectTable.tsx",
+    "src/components/shared/objectTableModel.ts",
+    "src/components/shared/ObjectCheckbox.tsx",
+    "src/features/NotesView.tsx",
+    "docs/adr/022-object-table-tanstack.md",
+    "docs/design/ui-r12-table-open-source.md"
+  ],
+  "notes": "",
+  "meta": {}
+}
