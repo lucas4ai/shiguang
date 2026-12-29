@@ -13,6 +13,14 @@
         "type": "string",
         "description": "姓名 / 称呼"
       },
+      "avatar_ref": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "blob_ref",
+        "description": "联系人头像附件（blob_id）；未设置时自动用姓名首字生成文字头像"
+      },
       "is_self": {
         "type": "boolean",
         "default": false,
@@ -172,6 +180,7 @@
     "anniversaries": "lww",
     "reminder_at": "lww",
     "media_refs": "append",
-    "key_points": "append"
+    "key_points": "append",
+    "avatar_ref": "lww"
   }
 }

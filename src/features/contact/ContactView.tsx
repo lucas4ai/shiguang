@@ -13,12 +13,13 @@ import {
   Plus,
   Rows3,
   Table2,
-  User,
   Users,
 } from 'lucide-react';
 import {
   SPEC_URNS,
+  isSelfContact,
   listUpcomingContactCelebrations,
+  type BlobRecord,
   type ContactCelebration,
   type ShiguangObject,
 } from '@shiguang/core';
@@ -39,6 +40,7 @@ import {
   StatusBadge,
   TagRow,
   ViewSwitcher,
+  ContactAvatar,
   type ObjectTableColumn,
 } from '../../components/shared';
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
@@ -57,7 +59,10 @@ void Rows3;
 
 /** Sorts contacts by the chosen key. */
 export function sortContactsBy(contacts: readonly ShiguangObject[], sortBy: ContactSortKey): ShiguangObject[] {
-  const base = [...contacts];
+  // 「我」永远是第一位（自我联系人置顶）。
+  const base = [...contacts].sort(
+    (a, b) => Number(isSelfContact(b)) - Number(isSelfContact(a))
+  );
   if (sortBy === 'title_asc') {
     return base.sort((a, b) => contactTitle(a).localeCompare(contactTitle(b), 'zh-CN'));
   }
@@ -83,6 +88,8 @@ import './scopeHandler';
 
 export interface ContactViewProps {
   objects: ShiguangObject[];
+  /** 头像 blob 查询表（payload.avatar_ref）；缺省退回文字头像。 */
+  blobsById?: Record<string, BlobRecord>;
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
   onGoCapture?: () => void;
@@ -105,9 +112,11 @@ function textOf(obj: ShiguangObject, key: string): string {
 export function ContactCardBody({
   obj,
   nextCelebration,
+  blob,
 }: {
   obj: ShiguangObject;
   nextCelebration: ContactCelebration | null;
+  blob?: BlobRecord | null;
 }) {
   const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'active';
   const category = textOf(obj, 'category');
@@ -121,12 +130,15 @@ export function ContactCardBody({
     <div className={`flex h-full min-w-0 flex-col gap-2 ${archived ? 'opacity-75' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-secondary">
-            <User className="h-4 w-4" aria-hidden="true" />
-          </span>
+          <ContactAvatar name={contactTitle(obj)} blob={blob} size="md" isSelf={isSelfContact(obj)} />
           <span className="min-w-0">
-            <span className={`block truncate ${TYPE_SCALE.cardTitle} text-ink`}>
-              {contactTitle(obj)}
+            <span className={`flex items-center gap-1.5 ${TYPE_SCALE.cardTitle} text-ink`}>
+              <span className="truncate">{contactTitle(obj)}</span>
+              {isSelfContact(obj) && (
+                <span className="shrink-0 rounded-full bg-accent px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+                  我
+                </span>
+              )}
             </span>
             {(category || organization) && (
               <span className="block truncate text-meta text-ink-muted">
@@ -176,7 +188,8 @@ export function ContactCardBody({
  */
 function buildContactColumns(
   onSelect: (obj: ShiguangObject) => void,
-  nextByObject: Map<string, ContactCelebration>
+  nextByObject: Map<string, ContactCelebration>,
+  blobsById?: Record<string, BlobRecord>
 ): ReadonlyArray<ObjectTableColumn> {
   void onSelect;
   return [
@@ -186,7 +199,18 @@ function buildContactColumns(
       cellTitle: (obj) => contactTitle(obj),
       render: (obj) => (
         <span className="flex min-w-0 items-center gap-1.5">
+          <ContactAvatar
+            name={contactTitle(obj)}
+            blob={avatarBlobOf(obj, blobsById)}
+            size="xs"
+            isSelf={isSelfContact(obj)}
+          />
           <span className="min-w-0 truncate font-medium text-ink">{contactTitle(obj)}</span>
+          {isSelfContact(obj) && (
+            <span className="shrink-0 rounded-full bg-accent px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+              我
+            </span>
+          )}
           {obj.payload?.status === 'archived' && (
             <StatusCell specUrn={SPEC_URNS.CONTACT} status="archived" />
           )}
@@ -275,8 +299,17 @@ function buildContactColumns(
   ];
 }
 
+function avatarBlobOf(
+  obj: ShiguangObject,
+  blobsById?: Record<string, BlobRecord>
+): BlobRecord | null {
+  const ref = typeof obj.payload?.avatar_ref === 'string' ? obj.payload.avatar_ref : '';
+  return ref ? blobsById?.[ref] ?? null : null;
+}
+
 export default function ContactView({
   objects,
+  blobsById,
   onSelect,
   onCreate,
   onGoCapture,
@@ -348,8 +381,8 @@ export default function ContactView({
   }, [contacts]);
 
   const contactColumns = useMemo(
-    () => buildContactColumns(onSelect, nextByObject),
-    [onSelect, nextByObject]
+    () => buildContactColumns(onSelect, nextByObject, blobsById),
+    [onSelect, nextByObject, blobsById]
   );
 
   const renderBanner = () => {
@@ -384,7 +417,11 @@ export default function ContactView({
       getLabel={(obj) => `打开联系人「${contactTitle(obj)}」`}
       onOpen={onSelect}
       renderCard={(obj) => (
-        <ContactCardBody obj={obj} nextCelebration={nextByObject.get(obj.object_id) ?? null} />
+        <ContactCardBody
+          obj={obj}
+          nextCelebration={nextByObject.get(obj.object_id) ?? null}
+          blob={avatarBlobOf(obj, blobsById)}
+        />
       )}
       dataAttributes={{ 'data-contact-card-grid': '' }}
     />
@@ -497,9 +534,20 @@ export default function ContactView({
                         className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
                       >
                         <span className="flex items-center gap-2">
+                          <ContactAvatar
+                            name={contactTitle(obj)}
+                            blob={avatarBlobOf(obj, blobsById)}
+                            size="sm"
+                            isSelf={isSelfContact(obj)}
+                          />
                           <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
                             {contactTitle(obj)}
                           </span>
+                          {isSelfContact(obj) && (
+                            <span className="shrink-0 rounded-full bg-accent px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+                              我
+                            </span>
+                          )}
                           {next && (
                             <span className="inline-flex shrink-0 items-center gap-1 text-meta tabular-nums text-accent">
                               <Cake className="h-3 w-3" aria-hidden="true" />

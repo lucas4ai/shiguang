@@ -4417,6 +4417,24 @@ export default function App() {
   );
 
 
+  /** R13：上传小附件（联系人头像）→ 落 blob 库并返回 blob_id。 */
+  const handleUploadBlob = useCallback(async (file: File): Promise<string | null> => {
+    const { fileToBlobRecord } = await import('./utils/crypto');
+    const record = await fileToBlobRecord(file);
+    const blob: BlobRecord = {
+      blob_id: record.blob_id,
+      mime_type: record.mime_type,
+      size_bytes: record.size_bytes,
+      filename: record.filename,
+      ...(record.data_url ? { data_url: record.data_url } : {}),
+      local_state: 'present',
+      created_at: record.created_at,
+    };
+    await repository.putBlob(blob);
+    await refreshState();
+    return blob.blob_id;
+  }, [refreshState]);
+
   const handleUpdateFieldConfig = useCallback(
     (specUrn: string, next: ObjectFieldConfig | null) => {
       setFieldConfigMap((prev) => {
@@ -5495,6 +5513,7 @@ export default function App() {
             onSaveField={applyHumanFieldPatch}
             onSaveTags={handleSaveTags}
             onConfirmAITags={handleConfirmAITags}
+            onUploadBlob={handleUploadBlob}
             onPromoteIdeaToNote={handlePromoteIdeaToNote}
             onApproveTask={handleApproveTask}
             onCancelTask={handleCancelTask}
@@ -5762,6 +5781,7 @@ export default function App() {
         ) : paneView === 'contact' ? (
           <ContactView
             objects={typeObjects}
+            blobsById={blobsById}
             onSelect={(o) => openObjectById(o.object_id)}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
             onGoCapture={() => navigateView('capture')}

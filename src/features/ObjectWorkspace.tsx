@@ -24,6 +24,7 @@ import {
 import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
 import { DetailScaffold } from '../components/shared/DetailScaffold';
 import { TagChip, TagList } from '../components/shared/Tag';
+import { ContactAvatar } from '../components/shared/ContactAvatar';
 import { aiTagsOfObject } from '../utils/aiTags';
 import { useObjectFieldConfig } from '../design/fieldConfig';
 import { isFieldDetailVisible } from '../utils/objectFieldConfig';
@@ -46,6 +47,8 @@ export interface ObjectWorkspaceProps {
   onSaveTags: (obj: ShiguangObject, tags: string[]) => Promise<void>;
   /** 一键确认 AI 打的标签（转为用户已确认标签）。 */
   onConfirmAITags?: (obj: ShiguangObject) => void | Promise<void>;
+  /** 上传附件（头像等）→ 返回 blob_id；缺省时联系人头像只读。 */
+  onUploadBlob?: (file: File) => Promise<string | null>;
   onPromoteIdeaToNote: (obj: ShiguangObject) => Promise<void>;
   onApproveTask: (obj: ShiguangObject) => Promise<void>;
   onCancelTask?: (obj: ShiguangObject) => Promise<void>;
@@ -289,6 +292,72 @@ function TagEditor({
   );
 }
 
+function ContactAvatarEditor({
+  obj,
+  blobsById,
+  onUploadBlob,
+  onSaveRef,
+}: {
+  obj: ShiguangObject;
+  blobsById: Record<string, BlobRecord>;
+  onUploadBlob?: (file: File) => Promise<string | null>;
+  onSaveRef: (blobId: string | null) => void | Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const avatarRef = typeof obj.payload?.avatar_ref === 'string' ? obj.payload.avatar_ref : '';
+  const name = getObjectTitle(obj);
+  const blob = avatarRef ? blobsById[avatarRef] ?? null : null;
+  return (
+    <div className="flex items-center gap-3" data-contact-avatar-editor>
+      <ContactAvatar name={name} blob={blob} size="lg" />
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          {onUploadBlob && (
+            <label className="inline-flex cursor-pointer items-center rounded-md border border-line px-2 py-1 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent">
+              {busy ? '上传中…' : blob ? '更换头像' : '上传头像'}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                aria-label="上传联系人头像"
+                disabled={busy}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    const blobId = await onUploadBlob(file);
+                    if (blobId) await onSaveRef(blobId);
+                    else setError('上传失败');
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : '上传失败');
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              />
+            </label>
+          )}
+          {blob && (
+            <button
+              type="button"
+              onClick={() => void onSaveRef(null)}
+              className="rounded-md px-2 py-1 text-meta leading-4 text-ink-muted transition-colors hover:text-status-danger"
+            >
+              移除头像
+            </button>
+          )}
+        </div>
+        <span className="sg-subtle">未上传时按姓名首字生成文字头像</span>
+        {error && <span className="text-meta text-red-600 dark:text-red-400">{error}</span>}
+      </div>
+    </div>
+  );
+}
+
 export function ObjectWorkspace({
   obj,
   blobsById,
@@ -299,6 +368,7 @@ export function ObjectWorkspace({
   onSaveField,
   onSaveTags,
   onConfirmAITags,
+  onUploadBlob,
   onPromoteIdeaToNote,
   onApproveTask,
   onCancelTask,
@@ -1223,6 +1293,14 @@ export function ObjectWorkspace({
                 onConfirmAI={onConfirmAITags ? () => void onConfirmAITags(obj) : undefined}
               />
               {tagsBusy && <p className="text-meta text-ink-muted">标签同步中…</p>}
+              {obj.spec_urn === SPEC_URNS.CONTACT && (
+                <ContactAvatarEditor
+                  obj={obj}
+                  blobsById={blobsById}
+                  onUploadBlob={onUploadBlob}
+                  onSaveRef={(blobId) => onSaveField(obj, 'payload.avatar_ref', blobId)}
+                />
+              )}
             </div>
 
             {!model.spec && (
@@ -1243,6 +1321,7 @@ export function ObjectWorkspace({
                 eventId={obj.object_id}
                 relations={relations ?? []}
                 contacts={contacts ?? []}
+                blobsById={blobsById}
                 onSetAttendees={onSetEventAttendees}
                 onOpenObjectById={onOpenObjectById}
               />

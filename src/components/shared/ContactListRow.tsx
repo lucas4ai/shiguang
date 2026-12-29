@@ -1,12 +1,16 @@
 import { Cake, Phone } from 'lucide-react';
-import type { ShiguangObject } from '@shiguang/core';
+import type { BlobRecord, ShiguangObject } from '@shiguang/core';
+import { isSelfContact } from '@shiguang/core';
 import { StatusBadge } from '../shared';
+import { ContactAvatar } from './ContactAvatar';
 import { TYPE_SCALE } from '../../utils/typography';
 
 export interface ContactListRowProps {
   obj: ShiguangObject;
   /** 下一次生日 / 纪念日（无则省略列）。 */
   nextCelebration: { label: string; date: string; daysUntil: number } | null;
+  /** 头像 blob（payload.avatar_ref 指向）；缺省走文字头像。 */
+  blob?: BlobRecord | null;
   onSelect: (obj: ShiguangObject) => void;
 }
 
@@ -20,13 +24,14 @@ function textOf(obj: ShiguangObject, key: string): string {
  * 姓名 / 电话 / 组织 / 生日四列关键信息，放不下截断（两行封顶：次要信息
  * 走 title tooltip）。对齐 object-view-matrix S5 内容区骨架。
  */
-export function ContactListRow({ obj, nextCelebration, onSelect }: ContactListRowProps) {
+export function ContactListRow({ obj, nextCelebration, blob, onSelect }: ContactListRowProps) {
   const title = textOf(obj, 'title') || '未命名联系人';
   const phone = textOf(obj, 'phone');
   const organization = textOf(obj, 'organization');
   const category = textOf(obj, 'category');
   const birthday = textOf(obj, 'birthday');
   const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'active';
+  const self = isSelfContact(obj);
 
   const celebrationText = nextCelebration
     ? nextCelebration.daysUntil === 0
@@ -52,7 +57,13 @@ export function ContactListRow({ obj, nextCelebration, onSelect }: ContactListRo
     >
       {/* 姓名（+分类次要信息折叠进 tooltip） */}
       <span className="flex min-w-0 items-center gap-2 max-md:col-start-1 max-md:row-start-1">
+        <ContactAvatar name={title} blob={blob} size="sm" isSelf={self} />
         <span className={`truncate ${TYPE_SCALE.cardTitle} text-ink`}>{title}</span>
+        {self && (
+          <span className="shrink-0 rounded-full bg-accent px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+            我
+          </span>
+        )}
         {status === 'archived' && <StatusBadge specUrn={obj.spec_urn} status={status} />}
       </span>
       {/* 电话 */}

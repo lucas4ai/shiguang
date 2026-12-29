@@ -71,6 +71,7 @@ function enumLabelsFor(specUrn: string, key: string): Record<string, string> | u
 
 const FIELD_LABELS: Record<string, string> = {
   title: '标题',
+  avatar_ref: '头像',
   status: '状态',
   priority: '优先级',
   due_at: '截止时间',

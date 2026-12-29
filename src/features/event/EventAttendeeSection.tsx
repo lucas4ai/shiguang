@@ -7,10 +7,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Search, UserPlus, Users, X } from 'lucide-react';
 import {
   SPEC_URNS,
+  isSelfContact,
   listEventAttendeeIds,
+  type BlobRecord,
   type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
+import { ContactAvatar } from '../../components/shared/ContactAvatar';
 import { contactDisplayName } from './eventUtils';
 
 export interface EventAttendeeSectionProps {
@@ -18,6 +21,8 @@ export interface EventAttendeeSectionProps {
   relations: readonly ObjectRelation[];
   /** All available contact objects (non-deleted are pickable). */
   contacts: readonly ShiguangObject[];
+  /** 头像 blob 查询表（payload.avatar_ref）。 */
+  blobsById?: Record<string, BlobRecord>;
   /** Replace the event's attendee set; App/writer plans add/remove relations. */
   onSetAttendees?: (eventId: string, contactIds: string[]) => void | Promise<void>;
   onOpenObjectById?: (objectId: string) => void;
@@ -42,6 +47,7 @@ export function EventAttendeeSection({
   eventId,
   relations,
   contacts,
+  blobsById,
   onSetAttendees,
   onOpenObjectById,
 }: EventAttendeeSectionProps) {
@@ -71,11 +77,13 @@ export function EventAttendeeSection({
     () =>
       contacts
         .filter((contact) => contact.spec_urn === SPEC_URNS.CONTACT && !contact.deleted_at)
-        .sort((a, b) =>
-          contactDisplayName(a, a.object_id).localeCompare(
-            contactDisplayName(b, b.object_id),
-            'zh-CN'
-          )
+        .sort(
+          (a, b) =>
+            Number(isSelfContact(b)) - Number(isSelfContact(a)) ||
+            contactDisplayName(a, a.object_id).localeCompare(
+              contactDisplayName(b, b.object_id),
+              'zh-CN'
+            )
         ),
     [contacts]
   );
@@ -171,11 +179,25 @@ export function EventAttendeeSection({
         <div className="flex flex-wrap gap-1.5">
           {selectedContacts.map((contact) => {
             const name = contactDisplayName(contact, contact.object_id);
+            const self = isSelfContact(contact);
+            const avatarRef = typeof contact.payload?.avatar_ref === 'string' ? contact.payload.avatar_ref : '';
             return (
               <span
                 key={contact.object_id}
-                className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2.5 py-1 text-meta text-ink-secondary"
+                data-attendee-chip={contact.object_id}
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted py-0.5 pl-0.5 pr-2 text-meta text-ink-secondary"
               >
+                <ContactAvatar
+                  name={name}
+                  blob={avatarRef ? blobsById?.[avatarRef] ?? null : null}
+                  size="xs"
+                  isSelf={self}
+                />
+                {self && (
+                  <span className="rounded-full bg-accent px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+                    我
+                  </span>
+                )}
                 {onOpenObjectById ? (
                   <button
                     type="button"
@@ -250,8 +272,25 @@ export function EventAttendeeSection({
                         }
                         className="h-3.5 w-3.5 shrink-0 accent-[var(--sg-accent)]"
                       />
+                      <ContactAvatar
+                        name={name}
+                        blob={
+                          typeof contact.payload?.avatar_ref === 'string'
+                            ? blobsById?.[contact.payload.avatar_ref] ?? null
+                            : null
+                        }
+                        size="sm"
+                        isSelf={isSelfContact(contact)}
+                      />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{name}</span>
+                        <span className="flex items-center gap-1.5 font-medium">
+                          <span className="truncate">{name}</span>
+                          {isSelfContact(contact) && (
+                            <span className="shrink-0 rounded-full bg-accent px-1.5 py-px text-meta leading-4 text-white dark:text-slate-950">
+                              我
+                            </span>
+                          )}
+                        </span>
                         {meta && (
                           <span className="block truncate text-meta text-ink-muted">
                             {meta}
