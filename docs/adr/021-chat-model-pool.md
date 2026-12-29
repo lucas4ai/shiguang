@@ -66,3 +66,17 @@ ModelScope 这三个候选均为文本模型，显式候选默认 `supports_visi
 - 纯逻辑单测：`server/ai/chatPool.test.ts`（配置解析、轮询顺序、429 冷却与恢复、400 不冷却、全冷却兜底、全失败聚合与脱敏、注册表兼容性与无密钥泄漏）。
 - 端到端：`pnpm check` 全绿；线上实测 `/api/ai/triage` 或等价文本调用日志可观察候选切换与旧智谱模型兜底。
 - **回滚**：删除 VPS `/opt/shiguang/.env` 中的 `AI_CHAT_CANDIDATES`（或置空）并重启容器即回到原单引擎；容器镜像回滚用 `/opt/shiguang/.prev-image` 记录的上一版镜像重跑 `scripts/deploy-vps.sh --image <旧镜像>`。
+
+## 6. 线上实机记录（2026-12-29）
+
+- 部署提交 `81647f3`（含候选池 + `--env-file` 引号兼容修复）；CI 与 deploy-image 均 success；VPS 镜像 `shiguang:ai-pool-81647f3` 部署成功，回滚基线 `shiguang:ai-pool-68c0220`（再前为 `shiguang:r11-0087243`）。
+- VPS `/opt/shiguang/.env` 配置（备份 `/opt/shiguang/.env.bak.20261229-pool`）：
+  - `AI_CHAT_CANDIDATES`：ModelScope 3 个 `:auto` 模型（DS-1214 / DS-1017 / GLM-5.3-Flash）+ owner 提供的 ModelScope Token（仅落 VPS `.env`，不进 git、不出现在响应与日志）；
+  - `AI_CHAT_COOLDOWN_MS=60000`、`AI_CHAT_TIMEOUT_MS=45000`；
+  - 保留原线上 `AI_CHAT_BASE_URL=https://open.bigmodel.cn/api/coding/paas/v4` + `AI_CHAT_API_KEY` + `AI_CHAT_MODEL=glm-4.5`（自动追加为第 4 候选）与 `AI_VISION_*`（`glm-4.5v` / `responses`）。
+- `GET /api/ai/providers` 实测：`chat.pool` 完整列出 3 个候选（`configured=true`、`supports_vision=false`、`key_source=server_env`），`chat.candidate_cooldown_ms=60000`，`vision.enabled=true`（`glm-4.5v`）；响应无密钥泄漏。
+- 真实 `/api/ai/triage` 两次调用验证轮询与失败切换：
+  1. 第一次：`#1 ModelScope DS-1214` 429（Throttling.ServiceOverloaded）→ 自动冷却并切到 `#2 ModelScope DS-1017` 成功（2358ms），响应 `provider="ModelScope DS-1017"`、`model_name="deepseek-ai/DeepSeek-V4.1-Flash-1017:auto"`；
+  2. 第二次：轮转到 `#3 ModelScope GLM-5.3` 成功（14610ms），产出结构化 `event` 条目，响应 `provider="ModelScope GLM-5.3"`、`model_name="ZhipuAI/GLM-5.3-Flash:auto"`。
+- 旧智谱 `glm-4.5` 直连测试当前返回配额 429（`code=1310`，限额 2027-01-01 重置），属上游配额状态而非兼容问题；其候选兜底配置由 `chatPool.test.ts` 的 `resolveChatProvider` 用例与 `/api/ai/providers` 描述符锁定，配额恢复后自动作为第 4 候选生效。
+- 回滚：删除 `/opt/shiguang/.env` 的 `AI_CHAT_CANDIDATES` 并重启容器即回到原单引擎；或 `scripts/deploy-vps.sh --image shiguang:r11-0087243 --env-file /opt/shiguang/.env` 回滚整版。

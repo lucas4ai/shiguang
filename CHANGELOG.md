@@ -18,6 +18,12 @@
 - **R8 定位分析**：任务 / 待办 / 事件三对象字段 / 视图 / 语义对照与收敛建议见 `docs/design/task-todo-event-positioning.md`（只出方案，schema 未动）。
 - 新增 UI 自查截图 `docs/design/ui-r1-shots/`（首页 / 待办列表+看板 / 全 app 日历 / 联系人表格 / 灵感表格 / 剪藏表格+详情 / 笔记详情 / 账单表格 / 深色看板）。
 
+## [Unreleased] — 多模型聊天候选池（ADR-021，2026-12-29）
+
+### Added
+
+- **聊天多模型轮询**：`AI_CHAT_CANDIDATES`（分号分隔 `base_url|model|api_key[|label]` 或 JSON 数组）与 `AI_CHAT_MODELS`（共享 base/key）驱动服务端候选池；按序轮转、429/5xx/超时/鉴权失败自动切换并冷却（默认 60s，恢复后重新参与），全失败聚合各候选原因（脱敏）。原有 `AI_CHAT_*` / Gemini 自动作为兜底候选，未配置候选时旧链路零变化。图片继续走 `AI_VISION_*`（ADR-019 不变）；纯逻辑与单测见 `server/ai/chatPool.ts` / `server/ai/chatPool.test.ts`。
+
 ## [Unreleased] — Blob 二进制存储分层（ADR-017，2026-12-25）
 
 ### Added
