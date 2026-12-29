@@ -3916,10 +3916,15 @@ export default function App() {
       createObject: (specUrn, payload, tags, rawEntryIds) =>
         createScopedObject(specUrn, payload, tags, rawEntryIds, undo),
       triage: async (hintText) => {
-        const resp = await authFetch('/api/ai/triage', {
+        // R18：作用域命令 / 追问链路同样走网络韧性层（超时 + 重试 + 离线快速失败）。
+        const resp = await resilientFetch('/api/ai/triage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: hintText, modality: 'text', settings: aiSettings }),
+        }, {
+          timeoutMs: TRIAGE_REQUEST_TIMEOUT_MS,
+          retries: 1,
+          retryDelayMs: 800,
         });
         const data = (await resp.json()) as {
           error?: string;

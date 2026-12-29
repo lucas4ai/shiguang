@@ -98,10 +98,10 @@ export function FilterSelect({
   return (
     <div
       data-filter-select={name ?? ''}
-      className={`flex min-w-0 w-full items-center gap-2 ${className}`.trim()}
+      className={`flex min-w-0 w-full items-center gap-1.5 ${className}`.trim()}
     >
       {label && (
-        <span className="w-10 shrink-0 text-meta leading-4 text-ink-muted">{label}</span>
+        <span className="w-8 shrink-0 text-meta leading-4 text-ink-muted">{label}</span>
       )}
       <div className="relative min-w-0 flex-1">
         <button
@@ -120,13 +120,13 @@ export function FilterSelect({
               }
             }
           }}
-          className={`${CONTROL_TOKENS.trigger} w-full justify-between px-2.5 font-normal ${
+          className={`${CONTROL_TOKENS.trigger} w-full justify-between px-2 font-normal ${
             open ? 'border-accent/60 bg-accent-soft text-ink' : ''
           }`}
         >
           <span className="min-w-0 truncate">{activeLabel}</span>
           <ChevronDown
-            className={`h-3.5 w-3.5 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
+            className={`h-3 w-3 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
             aria-hidden="true"
           />
         </button>
@@ -167,7 +167,7 @@ export function FilterSelect({
                 } disabled:cursor-not-allowed disabled:opacity-40`}
               >
                 <span className="min-w-0 truncate">{option.label}</span>
-                {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                {selected && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
               </button>
             );
           })}

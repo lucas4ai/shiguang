@@ -128,12 +128,13 @@ test('R12: 行选择 opt-in（全选 / 半选 / 单行）复用 ObjectCheckbox�
 });
 
 test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展开行、列配置持久化）', () => {
-  // R10 弹层基座字面量保持不变
-  assert.match(objectTable, /<Popover[\s\S]*?ariaLabel="配置表格字段"/);
-  assert.match(objectTable, /anchorRef=\{triggerRef\}/);
-  assert.match(objectTable, /className="w-56 sg-popover p-1"/);
+  // R18：列配置/排序改为右侧折叠侧栏（流内占宽，收起态入口在表格右侧边缘）
+  assert.match(objectTable, /data-table-side-panel/);
+  assert.match(objectTable, /data-table-side-toggle/);
+  assert.match(objectTable, /data-table-side-collapse/);
+  assert.match(objectTable, /data-clear-sorting/);
+  assert.ok(!/absolute right-2 top-1 z-10/.test(objectTable), '旧绝对定位控件已移除');
   assert.match(objectTable, /relative hidden min-w-0 overflow-hidden rounded-xl/);
-  assert.match(objectTable, /<div className="absolute right-2 top-1 z-10 flex items-center gap-1">/);
   assert.match(objectTable, /colSpan=\{safeColumns\.length\}[\s\S]{0,120}px-3 py-6/, '空态占位保留');
   assert.ok(!/sg-todo-check/.test(objectTable));
   // 展开行 DOM 钩子 + 调用方 isExpanded 驱动

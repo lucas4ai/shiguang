@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import type { ProcessingRun, RawEntry } from '@shiguang/core';
 import {
   INGEST_STORAGE_KEY,
+  MAX_INGEST_HISTORY,
   MAX_INGEST_PREVIEW_CHARS,
   createIngestStore,
+  describeIngestHistoryTiming,
   describeIngestSummary,
+  describeIngestTaskTiming,
+  formatIngestDuration,
   isActiveIngestStage,
   makeIngestPreview,
   type IngestStorage,
@@ -319,4 +323,127 @@ test('describeIngestSummary covers active / problem / mixed / empty states', () 
     text: '正在整理 1 条…另有 2 条未完成',
     tone: 'active',
   });
+});
+
+test('R18: 每条任务记录 queued_at / started_at / finished_at / duration_ms + 失败原因，并写入最近整理历史', () => {
+  let clock = 1_000;
+  const storage = makeStorage();
+  const store = createIngestStore({ storage, now: () => clock });
+
+  const ok = store.start({ text: '完成一条待办' });
+  assert.equal(ok.queuedAt, 1_000);
+  assert.equal(ok.startedAt, null);
+  assert.equal(ok.finishedAt, null);
+  assert.equal(ok.durationMs, null);
+
+  clock = 1_500;
+  store.begin(ok.id);
+  assert.equal(store.getSnapshot().tasks[0].startedAt, 1_500);
+  // 进行中：从 started_at 计时「已用 3.0s」。
+  assert.equal(
+    describeIngestTaskTiming(store.getSnapshot().tasks[0], 4_500),
+    '已用 3.0s'
+  );
+
+  clock = 13_900;
+  store.complete(ok.id);
+  assert.equal(store.getSnapshot().tasks.length, 0);
+  const doneHistory = store.getSnapshot().history[0];
+  assert.equal(doneHistory.status, 'done');
+  assert.equal(doneHistory.queuedAt, 1_000);
+  assert.equal(doneHistory.startedAt, 1_500);
+  assert.equal(doneHistory.finishedAt, 13_900);
+  assert.equal(doneHistory.durationMs, 12_400);
+  assert.equal(describeIngestHistoryTiming(doneHistory), '整理耗时 12.4s');
+
+  const bad = store.start({ text: '失败一条' });
+  clock += 500;
+  store.begin(bad.id);
+  clock += 8_100;
+  store.fail(bad.id, '网络不稳定，已保留原件可重试', { retryable: true });
+  const failedTask = store.getSnapshot().tasks.find((t) => t.id === bad.id)!;
+  assert.equal(failedTask.stage, 'error');
+  assert.equal(failedTask.failureReason, '网络不稳定，已保留原件可重试');
+  assert.equal(failedTask.finishedAt, clock);
+  assert.equal(failedTask.durationMs, 8_100);
+  assert.equal(describeIngestTaskTiming(failedTask), '失败 8.1s');
+  const failHistory = store.getSnapshot().history.find((h) => h.taskId === bad.id)!;
+  assert.equal(failHistory.status, 'error');
+  assert.equal(failHistory.error, '网络不稳定，已保留原件可重试');
+  assert.equal(describeIngestHistoryTiming(failHistory), '失败 8.1s');
+
+  // 重试：回到 triage，重置 started_at / finished_at / duration_ms，attempts +1。
+  clock += 1;
+  store.restart(bad.id);
+  const retried = store.getSnapshot().tasks.find((t) => t.id === bad.id)!;
+  assert.equal(retried.stage, 'triage');
+  assert.equal(retried.error, null);
+  assert.equal(retried.failureReason, null);
+  assert.equal(retried.startedAt, clock);
+  assert.equal(retried.durationMs, null);
+  assert.equal(retried.attempts, 1);
+});
+
+test('R18: 最近整理历史（含失败耗时）持久化到 localStorage 最近 20 条，刷新后可恢复', () => {
+  let clock = 1_000;
+  const storage = makeStorage();
+  const store = createIngestStore({ storage, now: () => clock });
+  for (let i = 0; i < 25; i += 1) {
+    const task = store.start({ text: `任务 ${i}` });
+    store.begin(task.id);
+    clock += 1_000 + i;
+    if (i % 5 === 0) store.fail(task.id, `失败 ${i}`, { retryable: true });
+    else store.complete(task.id);
+  }
+  const snapshot = store.getSnapshot();
+  assert.equal(snapshot.history.length, MAX_INGEST_HISTORY);
+  assert.equal(snapshot.history[snapshot.history.length - 1].preview.includes('24'), true);
+
+  const persisted = JSON.parse(storage.data[INGEST_STORAGE_KEY]);
+  assert.equal(persisted.version, 2);
+  assert.equal(persisted.history.length, MAX_INGEST_HISTORY);
+  assert.ok(persisted.history.every((h: { durationMs: number }) => h.durationMs > 0));
+  assert.ok(persisted.history.some((h: { status: string }) => h.status === 'error'));
+
+  // 刷新（新 store 从 localStorage hydrate）：历史恢复且继续保留失败条目与耗时。
+  const reloaded = createIngestStore({ storage, now: () => clock });
+  reloaded.hydrate();
+  const restored = reloaded.getSnapshot().history;
+  assert.equal(restored.length, MAX_INGEST_HISTORY);
+  // 最后 20 条（i=5..24）里落败的任务：i=5/10/15/20 共 4 条。
+  assert.equal(restored.filter((h) => h.status === 'error').length, 4);
+  assert.equal(restored[0].durationMs, 1_005);
+});
+
+test('R18: formatIngestDuration / describeIngestTaskTiming 文案边界', () => {
+  assert.equal(formatIngestDuration(null), '—');
+  assert.equal(formatIngestDuration(undefined), '—');
+  assert.equal(formatIngestDuration(0), '0.0s');
+  assert.equal(formatIngestDuration(12_400), '12.4s');
+  assert.equal(formatIngestDuration(65_000), '1m 05s');
+  assert.equal(
+    describeIngestTaskTiming({ stage: 'error', durationMs: 8_100, startedAt: 0, queuedAt: 0 }),
+    '失败 8.1s'
+  );
+  assert.equal(
+    describeIngestTaskTiming({ stage: 'interrupted', durationMs: 4_200, startedAt: 0, queuedAt: 0 }),
+    '中断 4.2s'
+  );
+  // 旧任务 / 刷新中断任务无耗时记录时不再重复状态词（阶段标签已展示）
+  assert.equal(
+    describeIngestTaskTiming({ stage: 'interrupted', durationMs: null, startedAt: null, queuedAt: 1 }),
+    ''
+  );
+  assert.equal(
+    describeIngestTaskTiming({ stage: 'error', durationMs: null, startedAt: null, queuedAt: 1 }),
+    ''
+  );
+  assert.equal(
+    describeIngestTaskTiming({ stage: 'triage', durationMs: null, startedAt: 1_000, queuedAt: 500 }, 4_000),
+    '已用 3.0s'
+  );
+  assert.equal(
+    describeIngestTaskTiming({ stage: 'triage', durationMs: null, startedAt: null, queuedAt: 1_000 }, 4_000),
+    '已用 3.0s'
+  );
 });

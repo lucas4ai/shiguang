@@ -144,11 +144,16 @@ test('resilientFetch does not retry external abort', async () => {
   const controller = new AbortController();
   const fetchImpl = ((_input: unknown, init?: RequestInit) => {
     calls += 1;
-    controller.abort();
     return new Promise<Response>((_resolve, reject) => {
+      if (init?.signal?.aborted) {
+        reject(new DOMException('Aborted', 'AbortError'));
+        return;
+      }
       init?.signal?.addEventListener('abort', () =>
         reject(new DOMException('Aborted', 'AbortError'))
       );
+      // 外部 signal 在请求进行中取消（网络切换 / 页面卸载）。
+      setTimeout(() => controller.abort(), 0);
     });
   }) as unknown as typeof fetch;
   await assert.rejects(

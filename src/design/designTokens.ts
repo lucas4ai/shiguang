@@ -61,12 +61,14 @@ export const SPACING_SCALE = {
 export const OBJECT_SPACING = {
   /** 顶栏与内容、内容区块之间：8 / 12px（token --sg-section-gap）。 */
   sectionGap: 'sg-section-stack',
+  /** R18 紧凑工具条/筛选条间距：4 / 6px（对齐 --sg-space-1 / --sg-space-1-5）。 */
+  compactGap: 'gap-1 sm:gap-1.5',
   /** 页面容器左右/上下留白（App 对象窗外壳 + ObjectPageShell 约定；PC 收紧 24→16）。 */
   pagePaddingX: 'px-4 sm:px-6 lg:px-8',
   pagePaddingY: 'py-3 sm:py-4',
-  /** 页头两端与 actions 内部间距：6 / 8px。 */
-  headerGap: 'gap-1.5 sm:gap-2',
-  actionGap: 'gap-1.5 sm:gap-2',
+  /** 页头两端与 actions 内部间距：4 / 6px（R18 再紧凑一档，对齐统一间距 token）。 */
+  headerGap: 'gap-1 sm:gap-1.5',
+  actionGap: 'gap-1 sm:gap-1.5',
   /** 工具条/页签条内部 gap：2 / 4px。 */
   toolbarItemGap: 'gap-0.5',
   /** 行内 chip / 图标文字间距：4px。 */
@@ -75,13 +77,13 @@ export const OBJECT_SPACING = {
   cardGridGap: 'gap-2 sm:gap-3',
   /** 卡片内边距：--sg-card-pad（PC 12px / 手机 10px）。 */
   cardPadding: 'sg-card-pad',
-  /** 弹层（ListTools / FilterSelect popover）：8px padding / 8px gap。 */
-  popoverPadding: 'p-2',
-  popoverGap: 'gap-2',
+  /** 弹层 / 右侧折叠面板（ListTools / FilterSelect）：6px padding / 6px gap。 */
+  popoverPadding: 'p-1.5',
+  popoverGap: 'gap-1.5',
   /** 表格单元格：水平 8 / 12px，垂直 6px（PC 同步收紧）。 */
   tableCellX: 'px-2 sm:px-3',
   tableCellY: 'py-1.5',
-  tableHeadY: 'py-1.5',
+  tableHeadY: 'py-1',
   tableRadius: 'rounded-lg',
 } as const;
 
@@ -95,17 +97,17 @@ export const CONTROL_TOKENS = {
   text: 'text-meta leading-4',
   radius: 'rounded-md',
   border: 'border border-line',
-  paddingX: 'px-2.5',
-  gap: 'gap-1.5 sm:gap-2',
-  iconGap: 'gap-1.5',
+  paddingX: 'px-2',
+  gap: 'gap-1 sm:gap-1.5',
+  iconGap: 'gap-1',
   trigger:
-    'inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta font-medium leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 sm:gap-1.5 rounded-md border border-line bg-surface px-2 text-meta font-medium leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40',
   field:
-    'h-11 sm:h-7 w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-meta leading-4 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50',
+    'h-11 sm:h-7 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50',
   popover:
-    'sg-popover p-2',
+    'sg-popover p-1.5',
   option:
-    'flex h-11 sm:h-8 w-full items-center justify-between gap-2 rounded-md px-2.5 text-left text-meta leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+    'flex h-11 sm:h-7 w-full items-center justify-between gap-1.5 rounded-md px-2 text-left text-meta leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
 } as const;
 
 /**

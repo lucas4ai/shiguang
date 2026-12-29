@@ -567,8 +567,8 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
   /** 弹层里的条件构建器（ListTools 的 `extra`）。 */
   const filterNodes: ReactNode = useMemo(
     () => (
-      <div className="space-y-2" data-filter-builder>
-        <div className="flex items-center justify-between gap-2">
+      <div className="space-y-1.5" data-filter-builder>
+        <div className="flex items-center justify-between gap-1.5">
           <span className="sg-field-label">筛选条件</span>
           <div
             className="inline-flex overflow-hidden rounded-md border border-line"
@@ -582,7 +582,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
                 onClick={() => setCombinator(mode)}
                 aria-pressed={state.combinator === mode}
                 title={mode === 'and' ? '全部条件同时满足（AND）' : '任一条件满足即可（OR）'}
-                className={`px-2 py-0.5 text-meta leading-4 transition-colors ${
+                className={`px-1.5 py-1 text-meta leading-4 transition-colors ${
                   state.combinator === mode
                     ? 'bg-accent text-white dark:text-slate-950'
                     : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -606,7 +606,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
             <div
               key={cond.id}
               data-filter-condition={cond.id}
-              className="flex flex-col gap-1 rounded-md border border-line/70 bg-surface p-1.5"
+              className="flex flex-col gap-1 rounded-md border border-line/70 bg-surface p-1"
             >
               <div className="flex items-center gap-1">
                 <select
@@ -654,12 +654,12 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
           );
         })}
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-1.5">
           <button
             type="button"
             onClick={() => addCondition()}
             data-filter-add-condition
-            className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-2 py-1 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
           >
             <Plus className="h-3 w-3" aria-hidden="true" />
             添加条件
@@ -686,13 +686,13 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
     if (activeConditions.length === 0) return null;
     return (
       <div
-        className="flex flex-wrap items-center gap-1.5"
+        className="flex flex-wrap items-center gap-1"
         data-filter-chips
         role="region"
         aria-label="已生效筛选"
       >
         {activeConditions.length > 1 && (
-          <span className="sg-meta rounded-full border border-line bg-surface-muted/70 px-2 py-0.5">
+          <span className="sg-meta rounded-full border border-line bg-surface-muted/70 px-1.5 py-0.5">
             {state.combinator === 'or' ? '任一满足' : '全部满足'}
           </span>
         )}
@@ -700,7 +700,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
           <span
             key={cond.id}
             data-filter-chip={cond.field}
-            className="inline-flex max-w-full items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-meta leading-4 font-medium text-accent"
+            className="inline-flex max-w-full items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-meta leading-4 font-medium text-accent"
           >
             <span className="truncate">{describeCondition(cond, fields)}</span>
             <button

@@ -304,3 +304,100 @@
 5. **快捷推荐 chips**：仍视觉 32 + 44 热区（未再缩）；如需更紧凑可降至 28/40。
 6. **设置深层面面文案**：AI 调试日志 / 偏好 / 语义召回等长说明仍为 2 行 clamp，交互结构未变。
 7. **首页留白**：首页 `main` 维持居中（空态/事实列居中）；键盘打开时改用 bottom 对齐，已符合 Orca 行为。
+
+---
+
+# R18 追加验收（接手续做：整理耗时 / Load failed 韧性 / 右侧折叠面板 / 紧凑组件）
+
+> 基线：`main = 74f76d4`（含 r19/r20/r21 修复）已 merge 进分支 `lucas4ai/shiguang-mobile`，冲突保留双方功能。
+> 验收环境：独立 `tsx server.ts`（端口 3230，数据为 `~/.shiguang/data` 一次性副本）；`orca browser` 设备模拟
+> 390×844 / 360×800（mobile）与 1440×900（桌面）。
+> 截图目录：`docs/design/ui-mobile-shots-ingest/`：
+> - 改动前：`before-home.png`、`before-home-expanded.png`
+> - 改动后：`after-390-home.png` / `after-390-home-expanded.png` / `after-390-home-keyboard.png`、
+>   `after-360-home.png` / `after-360-home-expanded.png` / `after-360-home-keyboard.png`、
+>   `after-390-todo.png` / `after-390-todo-filter-sheet.png`、
+>   `after-desktop-todo-rail-collapsed.png` / `after-desktop-todo-rail-open.png` / `after-desktop-todo-filter-drawer.png`
+> `pnpm check` 全绿（**1395 tests / 1376 pass / 19 skipped / 0 fail**）。
+
+## R18-1. 手机端遮挡 / 组件过大（首页待办 + 整理面板）
+
+| 项 | 改动前 | **R18** | 实测（390×844 / 360×800） |
+| --- | --- | --- | --- |
+| 首页待办行完成动作 | 行尾 `完成` 大文字按钮（min-h-7 + 图标 + 文字），吃掉标题宽度 | 行首紧凑**圆形勾选**：22 视觉 + 透明热区 40（`::after inset:-9px`）；`标记已付`/`查看` 也收为行尾 28 视觉小图标（热区 40） | 行高 44（`min-h-11`）、勾选 22、3 条待办标题完整不截断；`data-home-digest-action="complete"` 保留 |
+| 整理指示条（折叠态） | 描边 + `明细` 文字按钮（约 44 高） | 单行：图标 + 摘要 + 右侧小图标展开（36 视觉 + 40 热区），实测高 38 | 390/360 均单行；无横向溢出（`scrollWidth === innerWidth`） |
+| 整理面板（展开态） | 每条多行堆叠（预览 + 阶段 + 整段错误 + 大按钮重试/忽略），20 条把首页整屏顶掉（before 截图） | 每条紧凑单行：摘要（截断）· 阶段 · 耗时 + 行内小图标重试/忽略；错误原因弱化为次要小字（默认单行截断，超 24 字可点「详情」展开/收起） | 390：面板 `max-h: min(34dvh,300px)` → 高 287、内容 scrollH 1578 / clientH 286 内部滚动；指示条底 580 < composer 顶 667；事实区为独立滚动盒（底 222 = 指示条顶 222，互不遮挡） |
+| 面板条目密度 | 20 条 × ~3 行 | 单行 28 最小高 + 错误弱化行（展开详情时才变 86 高）；`sg-ingest-btn` 28 视觉 + 热区 40 | 360 展开面板高 272、composer 底 755 ≤ 800，页面无横向溢出 |
+| 面板自身 / 列表行 | `px-2.5 py-1.5` / `space-y-1` | `px-2 py-1` / `mb-1.5` / `space-y-0.5` / 行 `px-1 py-1` | 与 R17 紧凑 chrome 对齐 |
+| 键盘态 | 指示条仍显示，挤占 composer 上方空间 | `<768px` 且 `html[data-keyboard-open='true']` 时 `[data-ingest-indicator]` 隐藏 | 390/360 键盘模拟：TabBar `none`、指示条 `none`、composer 底边 544 / 500 == 键盘上沿；`scrollY = 0` |
+
+## R18-2. 整理耗时记录（每条任务 + 最近 20 条持久化）
+
+- `IngestTask` 新增：`queuedAt`（入队 = `created_at`）、`startedAt`（`begin()` 执行体真正开始时写入）、
+  `finishedAt`、`durationMs`、`failureReason`、`attempts`（`restart` +1）；
+  同时 `ProcessingRun`（core types）新增 `started_at` / `duration_ms`，`App.tsx` 在 pending / done / failed 三种 run 上写入。
+- 文案纯函数：`formatIngestDuration`（`12.4s` / `1m 05s` / `—`）、
+  `describeIngestTaskTiming`（进行中 `已用 3.0s` / 失败 `失败 8.1s` / 中断 `中断 4.2s` / 成功 `整理耗时 12.4s`；旧任务无耗时记录时不重复状态词）、
+  `describeIngestHistoryTiming`（`整理耗时 12.4s` / `失败 8.1s`）。
+- 历史记录 `IngestHistoryEntry`（成功 + 失败均记：preview / scopeKind / status / queuedAt / startedAt / finishedAt /
+  durationMs / error）持久化到 localStorage 同一 key（`shiguang_ingest_tasks_v1`，**version: 2** + `tasks` + `history`），
+  上限 `MAX_INGEST_HISTORY = 20`；兼容旧版纯数组 / 无 history 数据；刷新 hydrate 后恢复。
+- 面板展开态底部「最近整理 N」逐条显示 `preview · 完成/失败 · 整理耗时 12.4s / 失败 8.1s`（`data-ingest-history` /
+  `data-ingest-history-timing`）。
+
+## R18-3. Load failed 排查修复（移动网络韧性）
+
+- 新增 `src/services/resilientFetch.ts`（+ 8 条单测）：
+  - 超时：`AbortController` 单次尝试 40s（`TRIAGE_REQUEST_TIMEOUT_MS`），超时归一化为 `RequestTimeoutError`；
+  - 重试：网络类失败（浏览器 `TypeError: Load failed` / `Failed to fetch` / offline / timeout）与网关 502/503/504
+    最多 1 次 800ms 退避重试；外部 signal 取消不重试；`onRetry` 回调写调试日志（`整理请求重试 #N：…`）；
+  - 网络切换：发起前 `navigator.onLine === false` 直接抛 `NetworkUnavailableError`（不空等 40s 超时）；
+  - 可读错误 `describeRequestFailure`：`Load failed`/`Failed to fetch` → 「网络不稳定，已保留原件可重试」；
+    离线 → 「当前无网络，已保留原件可重试」；超时 → 「网络超时，已保留原件可重试」；
+    5xx → 「服务暂时不可用（HTTP 503），已保留原件可重试」；业务错误原样返回。
+- 接线：`App.tsx` 两处 `/api/ai/triage`（`runAITriageForRaw` 主链路 + `buildScopeContext.triage` 作用域命令/追问链路）
+  全部改走 `resilientFetch`（40s / retries=1 / 800ms）；失败时原件（`raw_id`）已在请求前落库，
+  `ingestStore` 挂 `rawId` 可重试、不丢数据；失败 catch 也统一走 `describeRequestFailure`。
+- 失败 run 记录 `started_at` / `finished_at` / `duration_ms` 与可读 `error_message`，可在历史 / 调试日志排查。
+
+## R18-4. 待办表格右侧折叠（列配置 / 排序）+ 筛选右侧抽屉 + 紧凑控件
+
+- **`ObjectTable` 右侧折叠侧栏（`TableSidePanel`）**：
+  - 收起态入口 = 表格右缘窄竖条（`w-7` / 28px，`data-table-side-toggle`，`PanelRightOpen` 图标 + 竖排「表格设置」+ 有排序/隐藏列时显示小圆点）；
+  - 展开态 = 表格同一 flex 行右侧侧栏（`w-52`，`data-table-side-panel` / `data-side-open="true"`），表格自动让宽（实测 1440 下侧栏 209px、表格 1101px、重叠 0，不遮表体）；
+  - 内容：**排序**（当前规则 + 清除排序 `data-clear-sorting`）/ **列**（勾选显隐、上移/下移、编辑对象字段配置、恢复默认 `data-table-columns-reset`）；
+    保留 `data-table-column-config` 锚点；移除旧表头右上角 absolute 控件与列配置 popover（不再依赖表格 `overflow-hidden` 裁剪边界）。
+  - 不改表格数据逻辑（TanStack 列状态 / 排序 / 持久化键 `shiguang_columns_*` 不变）。
+- **`ListTools` 桌面端筛选 = 右侧抽屉**：`Popover` 新增 `dock="right"` / `dockWidth`（fixed 贴视口右侧全高、内部滚动、保留 portal + Esc/点外关闭 + keepMounted 搜索输入态）；
+  实测 1440×900：`data-docked=right`、top 0 / right 1440 / width 304 / height 900、含「收起筛选与排序」按钮（`data-list-tools-collapse`）；
+  收起态入口仍是工具条右侧的「筛选」按钮；移动端仍为底部 Sheet（紧凑尺寸不变）。
+- **紧凑控件（PC 与手机共用统一尺寸 token）**：
+  - `CONTROL_TOKENS.trigger`：桌面仍 `h-7`(28) 对齐 `--sg-control-h-sm`，内边距 `px-2.5 → px-2`、gap `6/8 → 4/6`；
+  - `CONTROL_TOKENS.field` `px-2.5 → px-2`；`option` 行高 `sm:h-8 → sm:h-7`、`px-2.5 → px-2`、gap 6；`popover` `p-2 → p-1.5`；
+  - `OBJECT_SPACING`：`headerGap/actionGap → gap-1 sm:gap-1.5`（新增 `compactGap`）、`popoverPadding → p-1.5`、`popoverGap → gap-1.5`、`tableHeadY → py-1`；
+  - `ObjectPageShell` 工具条 `pb-1.5 sm:pb-2.5 → pb-1 sm:pb-1.5`；筛选条件卡 `p-1.5 → p-1`、添加条件按钮 `px-1.5 py-0.5`；
+  - 已生效筛选 chips：`gap-1.5 → gap-1`、chip `px-2 → px-1.5`；`FilterSelect` 标签 `w-10 → w-8`、chevron `14 → 12`；
+  - `src/index.css` R18 区段用 `--sg-space-1 / 1-5 / 2` 写工具条 / chips / 抽屉的桌面紧凑规则，与手机断点已有 4/6px 收紧一致；
+  - 新增 `.sg-dock-right`（右侧滑入 + 减少动效尊重）、`.sg-side-collapse`（24 视觉 + 40 热区）、`.sg-mini-btn`（20 列重排键）、`.sg-table-rail-label`（竖排）。
+
+## R18-5. 自动化回归
+
+- `src/utils/uiR18.test.ts`（5 条）：首页完成小按钮 + CSS 热区；整理面板紧凑单行 / 错误折叠 / 限高滚动 / 历史耗时 / 键盘隐藏；
+  耗时字段 + v2 持久化 + 历史上限；resilientFetch 接线与可读错误；ObjectTable 右侧折叠面板 + ListTools 右侧抽屉 + 紧凑 token。
+- `src/services/resilientFetch.test.ts`（8 条）：Load failed / 离线 / 超时 / 503 重试 / 外部 abort 不重试。
+- `src/features/ingest/ingestStore.test.ts`：追加 3 条（耗时字段 + 历史 + 文案边界）。
+- 更新锁定断言：`uiR10.test.ts` / `uiR12Table.test.ts`（列配置由 popover 改为右侧折叠侧栏，仍禁 absolute 浮层）、
+  `uiMobile.test.ts`（工具条 `pb-1 sm:pb-1.5`）。
+- `pnpm check`：`tsc --noEmit` + **1395 tests（1376 pass / 19 skipped / 0 fail）** + `vite build` 全绿。
+
+## R18-6. 遗留项
+
+1. **旧任务耗时缺失**：R18 之前已存在的「未完成整理」条目（含刷新中断）没有 `durationMs`，面板只显示阶段标签（不显示耗时）；
+   新提交 / 重试后的任务会记录完整 `queued/started/finished/duration_ms`。
+2. **真机键盘**：键盘态截图仍为设备模拟（focus + `--keyboard-inset:300px`），实体 iPhone Safari 的 `visualViewport` /
+   安全区行为仍需 Owner 真机复核（同 R17 遗留）。
+3. **右侧折叠面板范围**：`ObjectTable` 在 `<md` 隐藏（手机走卡片列表），右侧折叠侧栏为桌面端能力；手机端筛选仍为底部 Sheet，
+   工具条 / 筛选条 / chips 紧凑尺寸 PC 与手机共用同一套 token。待办分组视图仅在首组表格显示列配置入口（沿用
+   `configurable={group.key === firstGroupKey}` 单入口设计），如需每组都有侧栏可再开。
+4. **右侧抽屉遮挡**：筛选右侧抽屉为 overlay（fixed right 304px 全高），展开时覆盖表格右缘，关闭（Esc / 点外 / 收起按钮）即恢复；
+   列配置 / 排序侧栏是流内占宽不遮挡。若 Owner 希望筛选也改为推挤布局，需要调整对象页骨架列结构。

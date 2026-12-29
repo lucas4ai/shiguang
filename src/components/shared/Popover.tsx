@@ -111,6 +111,13 @@ export interface PopoverProps {
   closeOnEscape?: boolean;
   /** 打开后的焦点落点：panel（容器）/ first（首个可聚焦控件）/ none；默认 panel。 */
   autoFocus?: 'none' | 'panel' | 'first';
+  /**
+   * R18 右侧折叠侧栏：`dock="right"` 时弹层贴视口右侧全高展开（固定宽度、内部滚动），
+   * 不再依赖锚点定位（锚点仅作为收起态入口与隐藏检测）。
+   */
+  dock?: 'right';
+  /** dock 模式宽度（px，默认 320）。 */
+  dockWidth?: number;
   /** 弹层节点 className（去掉原来的 absolute/top/z 定位类）。 */
   className?: string;
   style?: React.CSSProperties;
@@ -140,6 +147,8 @@ export function Popover({
   matchWidth = false,
   minWidth,
   maxHeight,
+  dock,
+  dockWidth = 320,
   keepMounted = false,
   closeOnOutsidePointer = true,
   closeOnEscape = true,
@@ -168,15 +177,17 @@ export function Popover({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
+  const docked = dock === 'right';
   const reposition = useCallback(() => {
     const anchorEl = anchorRef.current;
-    const panelEl = panelRef.current;
-    if (!panelEl) return;
     if (!anchorEl || anchorEl.getClientRects().length === 0) {
       // 锚点被隐藏/卸载（KeepAlivePane 切走、断点隐藏表格等）：关闭而不是让弹层悬浮在其他视图上。
       onCloseRef.current?.();
       return;
     }
+    if (docked) return;
+    const panelEl = panelRef.current;
+    if (!panelEl) return;
     const rect = anchorEl.getBoundingClientRect();
     const viewport = {
       width: document.documentElement.clientWidth || window.innerWidth,
@@ -231,6 +242,7 @@ export function Popover({
     matchWidth,
     minWidth,
     maxHeight,
+    docked,
   ]);
 
   // 打开时：注册面板（嵌套判定 / Esc 栈）+ 同帧定位 + 初始焦点。
@@ -339,19 +351,34 @@ export function Popover({
 
   const depth = parent ? parent.depth + 1 : 0;
   const contextValue: PopoverContextValue = { id: layerId, depth };
-  const panelStyle: React.CSSProperties = {
-    position: 'fixed',
-    top: position?.top ?? 0,
-    left: position?.left ?? 0,
-    zIndex: 55 + depth * 5,
-    // 首次打开时 position 尚未算出（同帧 layout effect 写入），此时保持 visible
-    // 才能把焦点落到面板上（visibility:hidden 的元素不可聚焦）；offscreen 才隐藏。
-    visibility: position?.offscreen ? 'hidden' : 'visible',
-    ...(position?.width !== undefined ? { width: position.width } : null),
-    ...(position ? { maxHeight: position.maxHeight } : null),
-    ...(position?.constrained ? { overflowY: 'auto' as const } : null),
-    ...style,
-  };
+  const panelStyle: React.CSSProperties = docked
+    ? {
+        position: 'fixed',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 'auto',
+        width: dockWidth,
+        maxWidth: 'calc(100vw - 2rem)',
+        maxHeight: 'none',
+        overflowY: 'auto',
+        zIndex: 55 + depth * 5,
+        visibility: 'visible',
+        ...style,
+      }
+    : {
+        position: 'fixed',
+        top: position?.top ?? 0,
+        left: position?.left ?? 0,
+        zIndex: 55 + depth * 5,
+        // 首次打开时 position 尚未算出（同帧 layout effect 写入），此时保持 visible
+        // 才能把焦点落到面板上（visibility:hidden 的元素不可聚焦）；offscreen 才隐藏。
+        visibility: position?.offscreen ? 'hidden' : 'visible',
+        ...(position?.width !== undefined ? { width: position.width } : null),
+        ...(position ? { maxHeight: position.maxHeight } : null),
+        ...(position?.constrained ? { overflowY: 'auto' as const } : null),
+        ...style,
+      };
 
   const panel = (
     <div
@@ -364,9 +391,10 @@ export function Popover({
       tabIndex={-1}
       data-sg-popover={layerId}
       data-sg-popover-parent={parent?.id}
-      data-popover-side={position?.side}
+      data-popover-side={docked ? 'right' : position?.side}
       data-popover-align={align}
-      className={`outline-none ${className}`.trim()}
+      data-docked={docked ? 'right' : undefined}
+      className={`${docked ? 'sg-dock-right ' : ''}outline-none ${className}`.trim()}
       style={panelStyle}
       onKeyDown={onKeyDown}
       onMouseDown={onMouseDown}

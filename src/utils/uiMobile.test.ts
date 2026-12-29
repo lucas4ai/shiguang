@@ -122,7 +122,7 @@ test('R16: 对象类型页不再渲染页内对象名标题（只有紧凑固定
   assert.ok(!shell.includes('titleCollapsed'), 'ObjectPageShell 不再有标题收起逻辑');
   assert.match(shell, /data-object-toolbar/);
   assert.match(shell, /sg-section-gap/);
-  assert.match(shell, /pb-1\.5 sm:pb-2\.5/);
+  assert.match(shell, /pb-1 sm:pb-1\.5/);
   // 非对象类型页（首页 / 设置 / 日历 / 检索 / 对象总览）保留 Large Title
   assert.match(home, /data-mobile-page-title/);
   assert.match(home, /sg-large-title/);

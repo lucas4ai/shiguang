@@ -54,7 +54,7 @@ export function ObjectPageShell({
         data-object-toolbar
         data-chrome
         aria-label={label}
-        className={`flex shrink-0 items-center justify-between gap-2 border-b border-line pb-1.5 sm:pb-2.5 ${OBJECT_SPACING.headerGap}`}
+        className={`flex shrink-0 items-center justify-between border-b border-line pb-1 sm:pb-1.5 ${OBJECT_SPACING.headerGap}`}
       >
         <div className={`flex min-w-0 flex-1 items-center ${CONTROL_TOKENS.height}`}>
           {views ?? <span aria-hidden="true" className="block h-11 w-px sm:h-7" />}

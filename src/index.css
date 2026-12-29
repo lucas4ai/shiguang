@@ -2766,3 +2766,88 @@ button.sg-home-row-action {
     display: none !important;
   }
 }
+
+/* R18 右侧折叠面板（表格设置 / 筛选与排序）：从右侧滑入、贴右全高。 */
+.sg-dock-right {
+  background: var(--sg-surface);
+  box-shadow: var(--sg-shadow-popover);
+  animation: sg-dock-right-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes sg-dock-right-in {
+  from {
+    transform: translateX(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-dock-right {
+    animation: none;
+  }
+}
+html.sg-motion-off .sg-dock-right {
+  animation: none;
+}
+
+/* 侧栏收起按钮：24 视觉 + 透明热区 40。 */
+button.sg-side-collapse {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+}
+button.sg-side-collapse::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+/* 列重排上下移小按钮：20 视觉（桌面指针密度，紧凑列配置行）。 */
+button.sg-mini-btn {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+}
+
+/* 表格右侧收起态竖条标签（writing-mode 竖排）。 */
+.sg-table-rail-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  letter-spacing: 0.12em;
+}
+
+/* R18 表格工具条 / 筛选条 / 列配置控件紧凑：与统一尺寸 token（4/6/8px）对齐，PC 同步。 */
+@media (min-width: 768px) {
+  [data-object-toolbar] {
+    gap: var(--sg-space-1-5);
+  }
+  [data-object-toolbar] button:not([role='tab']),
+  [data-list-tools] > button,
+  [data-table-side-panel]
+    button:not(.sg-mini-btn):not(.sg-side-collapse):not([data-table-side-toggle]) {
+    padding-left: var(--sg-space-1-5);
+    padding-right: var(--sg-space-1-5);
+  }
+  [data-list-tools-drawer-body] {
+    padding: var(--sg-space-1-5);
+  }
+  [data-filter-chips] {
+    gap: var(--sg-space-1);
+  }
+  [data-filter-chip] {
+    padding: 2px var(--sg-space-1-5);
+  }
+  [data-filter-builder] {
+    gap: var(--sg-space-1-5);
+  }
+  [data-table-side-panel] [data-table-side-body] > div:last-child {
+    gap: var(--sg-space-1-5);
+  }
+}

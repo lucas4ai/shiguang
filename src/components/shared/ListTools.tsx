@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { PanelRightClose, SlidersHorizontal } from 'lucide-react';
 import { CONTROL_TOKENS, OBJECT_SPACING } from '../../design/designTokens';
 import { useMobileViewport } from '../../design/useMobileViewport';
 import { Popover } from './Popover';
@@ -96,7 +96,8 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
           <div className={`flex flex-col pb-1 ${OBJECT_SPACING.popoverGap}`}>{panelBody}</div>
         </MobileSheet>
       ) : null}
-      {/* R10：筛选/排序面板 portal 到 body（main overflow-hidden 不再裁剪），保持挂载以保留搜索输入态。 */}
+      {/* R18：桌面端筛选/排序靠右侧展开与收起（右侧折叠侧栏，入口在工具条右侧）。
+          R10：仍 portal 到 body（fixed 定位，不被 main overflow-hidden 裁剪），保持挂载保留搜索输入态。 */}
       {!isMobile && (
         <Popover
           open={open}
@@ -105,14 +106,31 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
           id={panelId}
           role="dialog"
           ariaLabel="筛选与排序"
-          align="end"
-          side="bottom"
-          offset={6}
+          dock="right"
+          dockWidth={304}
           keepMounted
-          dataAttributes={{ 'data-list-tools-panel': name ?? '' }}
-          className={`flex w-[min(18rem,calc(100vw-2rem))] flex-col ${OBJECT_SPACING.popoverGap} ${CONTROL_TOKENS.popover}`}
+          dataAttributes={{ 'data-list-tools-panel': name ?? '', 'data-list-tools-drawer': '' }}
+          className="sg-dock-right flex w-[304px] flex-col border-l border-line"
         >
-          {panelBody}
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-2.5 py-1.5">
+            <span className="text-meta leading-4 font-semibold text-ink">筛选与排序</span>
+            <button
+              type="button"
+              data-list-tools-collapse
+              aria-label="收起筛选与排序"
+              title="收起"
+              onClick={() => setOpen(false)}
+              className="sg-side-collapse inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              <PanelRightClose className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <div
+            className={`min-h-0 flex-1 overflow-y-auto ${OBJECT_SPACING.popoverPadding}`}
+            data-list-tools-drawer-body
+          >
+            <div className={`flex flex-col ${OBJECT_SPACING.popoverGap}`}>{panelBody}</div>
+          </div>
         </Popover>
       )}
     </div>

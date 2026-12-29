@@ -137,9 +137,14 @@ export function describeIngestTaskTiming(
     const elapsed = Math.max(0, (now ?? Date.now()) - base);
     return `已用 ${formatIngestDuration(elapsed)}`;
   }
-  if (task.stage === 'error') return `失败 ${formatIngestDuration(task.durationMs)}`;
-  if (task.stage === 'interrupted') return `中断 ${formatIngestDuration(task.durationMs)}`;
-  return `整理耗时 ${formatIngestDuration(task.durationMs)}`;
+  // 旧任务 / 刷新中断的任务可能没有耗时记录：不重复显示状态词（阶段标签已展示）。
+  if (task.stage === 'error') {
+    return task.durationMs == null ? '' : `失败 ${formatIngestDuration(task.durationMs)}`;
+  }
+  if (task.stage === 'interrupted') {
+    return task.durationMs == null ? '' : `中断 ${formatIngestDuration(task.durationMs)}`;
+  }
+  return task.durationMs == null ? '' : `整理耗时 ${formatIngestDuration(task.durationMs)}`;
 }
 
 /** 历史记录行文案：`整理耗时 12.4s` / 失败 `失败 8.1s`。 */

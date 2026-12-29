@@ -1,0 +1,156 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { CONTROL_TOKENS, OBJECT_SPACING } from '../design/designTokens';
+
+/**
+ * R18 回归锁定（接手续做）：
+ * 1. 手机端遮挡 / 组件过大：首页待办完成改紧凑圆形勾选、整理面板紧凑单行列表 + 错误弱化折叠；
+ * 2. 整理耗时记录：每条任务 queued/started/finished/duration_ms + 失败原因；最近 20 条（含失败）持久化；
+ * 3. Load failed 韧性：resilientFetch（超时 / 重试 / 离线快速失败）+ 可读中文错误；
+ * 4. 待办表格右侧折叠面板（列配置 / 排序）+ 筛选右侧抽屉 + 工具条/筛选条/chips 紧凑 token；
+ * 5. 键盘态收起整理指示条。
+ */
+const root = process.cwd();
+const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+const css = read('src/index.css');
+const homeDigest = read('src/features/home/HomeDigestPanel.tsx');
+const ingestBar = read('src/features/ingest/IngestStatusBar.tsx');
+const ingestStore = read('src/features/ingest/ingestStore.ts');
+const app = read('src/App.tsx');
+const objectTable = read('src/components/shared/ObjectTable.tsx');
+const listTools = read('src/components/shared/ListTools.tsx');
+const popover = read('src/components/shared/Popover.tsx');
+const filters = read('src/components/shared/useObjectFilters.tsx');
+const tokens = read('src/design/designTokens.ts');
+
+test('R18-1: 首页待办行 — 完成改行首紧凑圆形勾选（22 视觉 + 40 热区），行尾动作收为小图标，标题不再被挤', () => {
+  assert.match(homeDigest, /data-home-digest-action="complete"/, '完成动作独立小按钮');
+  assert.match(homeDigest, /sg-home-check/, '完成按钮用紧凑圆形勾选样式');
+  assert.match(homeDigest, /className="sg-home-row-open flex min-h-10 min-w-0 flex-1/, '标题区 flex-1 铺开');
+  assert.match(homeDigest, /sg-home-row-action/, '账单标记已付 / 查看收为行尾小图标');
+  assert.match(homeDigest, /className="flex min-h-11 items-center gap-1\.5 rounded-lg border border-line bg-surface px-2 py-0"/, '行高 44 且竖向不再额外堆 padding');
+  // 不再出现大号文字按钮（完成 / 标记已付 / 查看）
+  assert.ok(!/\{row\.action === 'complete' \? '完成'/.test(homeDigest), '移除大文字按钮');
+  assert.ok(!/>\s*标记已付\s*</.test(homeDigest), '标记已付不再是文字按钮');
+  assert.ok(!/>\s*查看\s*</.test(homeDigest), '查看不再是文字按钮');
+  // CSS：22 视觉 + 透明热区 40（inset -9）；行尾图标 28 视觉 + 热区 40（inset -6）
+  assert.match(css, /button\.sg-home-check\s*\{[\s\S]*?width:\s*22px;[\s\S]*?height:\s*22px/);
+  assert.match(css, /\.sg-home-check::after\s*\{[\s\S]*?inset:\s*-9px/);
+  assert.match(css, /button\.sg-home-row-action\s*\{[\s\S]*?width:\s*28px;[\s\S]*?height:\s*28px/);
+  assert.match(css, /\.sg-home-row-action::after\s*\{[\s\S]*?inset:\s*-6px/);
+});
+
+test('R18-2: 整理面板 — 紧凑单行（摘要/状态/耗时/小图标操作）、错误弱化折叠、限高内部滚动、最近整理耗时', () => {
+  assert.match(ingestBar, /data-ingest-panel/);
+  assert.match(ingestBar, /max-h-\[min\(34dvh,300px\)\]/, '展开列表限高（不与首页滚动互遮挡）');
+  assert.match(ingestBar, /overflow-y-auto/, '限高区内部滚动');
+  assert.match(ingestBar, /data-ingest-preview/);
+  assert.match(ingestBar, /data-ingest-stage/);
+  assert.match(ingestBar, /data-ingest-timing/);
+  assert.match(ingestBar, /describeIngestTaskTiming\(task, now\)/, '逐条显示整理耗时 / 失败耗时');
+  assert.match(ingestBar, /data-ingest-error-toggle/, '长错误可展开详情');
+  assert.match(ingestBar, /errorExpanded \? 'break-words whitespace-pre-wrap' : 'truncate'/, '错误默认单行弱化截断');
+  assert.match(ingestBar, /data-ingest-history/, '最近整理记录区');
+  assert.match(ingestBar, /describeIngestHistoryTiming\(entry\)/);
+  assert.match(ingestBar, /sg-ingest-btn/, '重试 / 忽略为小图标按钮（28 视觉 + 40 热区）');
+  assert.match(ingestBar, /title="重试"/);
+  assert.match(ingestBar, /title="忽略"/);
+  assert.ok(!/>重试\s*</.test(ingestBar), '不再用「重试」文字大按钮');
+  assert.ok(!/>忽略\s*</.test(ingestBar), '不再用「忽略」文字按钮');
+  assert.match(css, /button\.sg-ingest-btn\s*\{[\s\S]*?width:\s*28px;[\s\S]*?height:\s*28px/);
+  assert.match(css, /\.sg-ingest-btn::after\s*\{[\s\S]*?inset:\s*-6px/);
+  // 键盘态：整理指示条一并收起，避免挡住 composer 上方空间
+  assert.match(css, /html\[data-keyboard-open='true'\] \[data-ingest-indicator\]\s*\{\s*display:\s*none !important/);
+});
+
+test('R18-3: 整理耗时记录 — queued/started/finished/duration_ms + 失败原因，最近 20 条（含失败）持久化', () => {
+  assert.match(ingestStore, /export const MAX_INGEST_HISTORY = 20/);
+  assert.match(ingestStore, /queuedAt: number;/);
+  assert.match(ingestStore, /startedAt: number \| null;/);
+  assert.match(ingestStore, /finishedAt: number \| null;/);
+  assert.match(ingestStore, /durationMs: number \| null;/);
+  assert.match(ingestStore, /failureReason: string \| null;/);
+  assert.match(ingestStore, /attempts: number;/);
+  assert.match(ingestStore, /begin\(id\): void|begin\(id\) \{/, '开始执行记录 started_at');
+  assert.match(ingestStore, /version: 2/, '持久化升级为 v2（含 history）');
+  assert.match(ingestStore, /history: keptHistory/);
+  assert.match(ingestStore, /recordHistory\(task, 'done'/, '成功写历史（含耗时）');
+  assert.match(ingestStore, /recordHistory\(failedTask, 'error'/, '失败写历史（含失败原因）');
+  assert.match(ingestStore, /export function formatIngestDuration/);
+  assert.match(ingestStore, /`整理耗时 \$\{formatIngestDuration\(task\.durationMs\)\}`/);
+  assert.match(ingestStore, /`失败 \$\{formatIngestDuration\(task\.durationMs\)\}`/);
+  assert.match(ingestStore, /`失败 \$\{formatIngestDuration\(entry\.durationMs\)\}`/);
+  // 旧 v1 数组 / 无 history 数据向后兼容
+  assert.match(ingestStore, /if \(Array\.isArray\(parsed\)\) return \{ tasks: parsed, history: \[\] \}/);
+  // App 传入 history，面板展示
+  assert.match(app, /const ingestHistory = ingestSnapshot\.history/);
+  assert.match(app, /history=\{ingestHistory\}/);
+});
+
+test('R18-4: Load failed 韧性 — 超时 / 重试 / 离线快速失败 + 可读中文错误，triage 请求全部走 resilience 层', () => {
+  const resilient = read('src/services/resilientFetch.ts');
+  assert.match(resilient, /TRIAGE_REQUEST_TIMEOUT_MS = 40_000/);
+  assert.match(resilient, /AbortController/);
+  assert.match(resilient, /isRetryableStatus/);
+  assert.match(resilient, /NetworkUnavailableError/);
+  assert.match(resilient, /Load failed\|failed to fetch/i);
+  assert.match(resilient, /网络不稳定，已保留原件可重试/);
+  assert.match(resilient, /当前无网络，已保留原件可重试/);
+  assert.match(resilient, /网络超时，已保留原件可重试/);
+  assert.match(resilient, /服务暂时不可用（HTTP/);
+  // App 的两处 /api/ai/triage 都走 resilientFetch（主链路 + 作用域命令/追问链路）
+  const triageCalls = app.match(/resilientFetch\('\/api\/ai\/triage'/g) ?? [];
+  assert.ok(triageCalls.length >= 2, `triage 请求均应走 resilientFetch（当前 ${triageCalls.length} 处）`);
+  assert.ok(!/authFetch\('\/api\/ai\/triage'/.test(app), '不再有裸 authFetch 调用 triage');
+  assert.match(app, /describeRequestFailure\(err\)/, '失败文案转为可读中文');
+  assert.match(app, /options\?\.debugRecorder\?\.noteStep\(`整理请求重试/);
+});
+
+test('R18-5: 待办表格右侧折叠面板 + 筛选右侧抽屉 + 工具条/筛选条/列配置控件紧凑 token', () => {
+  // 表格：右侧折叠侧栏（收起态入口在右缘，展开后流内占宽不遮表体）
+  assert.match(objectTable, /function TableSidePanel/);
+  assert.match(objectTable, /data-table-side-panel/);
+  assert.match(objectTable, /data-table-side-toggle/);
+  assert.match(objectTable, /data-table-side-collapse/);
+  assert.match(objectTable, /PanelRightOpen/);
+  assert.match(objectTable, /PanelRightClose/);
+  assert.match(objectTable, /data-table-side-section="sort"/);
+  assert.match(objectTable, /data-table-side-section="columns"/);
+  assert.match(objectTable, /data-table-column-config/, '保留旧测试锚点');
+  assert.match(objectTable, /<div className="flex min-w-0 items-stretch">/, '侧栏在表格同一 flex 行右侧');
+  // 侧栏在表格之后渲染（右侧）
+  const tableIdx = objectTable.indexOf('<table className="w-full table-fixed text-left">');
+  const sideIdx = objectTable.indexOf('<TableSidePanel');
+  assert.ok(tableIdx > 0 && sideIdx > tableIdx, '折叠面板位于表格右侧');
+  // 不再有绝对定位表头控件
+  assert.ok(!/absolute right-2 top-1 z-10/.test(objectTable));
+  // 筛选：桌面端 dock 到视口右侧，收起态入口在工具条右侧
+  assert.match(popover, /dock\?: 'right'/);
+  assert.match(popover, /dockWidth = 320/);
+  assert.match(popover, /right: 0,/);
+  assert.match(popover, /data-docked=\{docked \? 'right' : undefined\}/);
+  assert.match(listTools, /dock="right"/);
+  assert.match(listTools, /data-list-tools-drawer/);
+  assert.match(listTools, /data-list-tools-collapse/);
+  assert.match(listTools, /aria-label="收起筛选与排序"/);
+  assert.match(css, /\.sg-dock-right\s*\{/);
+  // 紧凑 token：工具条 / 筛选条 / 列配置控件（PC 与手机同一套 4/6/8px 间距 token）
+  assert.equal(OBJECT_SPACING.popoverPadding, 'p-1.5');
+  assert.equal(OBJECT_SPACING.popoverGap, 'gap-1.5');
+  assert.equal(OBJECT_SPACING.tableHeadY, 'py-1');
+  assert.equal(OBJECT_SPACING.headerGap, 'gap-1 sm:gap-1.5');
+  assert.match(CONTROL_TOKENS.trigger, /px-2 /);
+  assert.match(CONTROL_TOKENS.trigger, /gap-1 sm:gap-1\.5/);
+  assert.match(CONTROL_TOKENS.field, /px-2 /);
+  assert.match(CONTROL_TOKENS.option, /sm:h-7/);
+  assert.match(CONTROL_TOKENS.popover, /p-1\.5/);
+  assert.match(tokens, /compactGap: 'gap-1 sm:gap-1\.5'/);
+  assert.match(filters, /className="flex flex-wrap items-center gap-1"/);
+  assert.match(filters, /px-1\.5 py-0\.5 text-meta/, '筛选 chips 内边距收紧');
+  assert.match(css, /\[data-object-toolbar\]\s*\{\s*gap:\s*var\(--sg-space-1-5\)/);
+  assert.match(css, /\[data-filter-chips\]\s*\{\s*gap:\s*var\(--sg-space-1\)/);
+  assert.match(css, /\[data-filter-chip\]\s*\{\s*padding:\s*2px var\(--sg-space-1-5\)/);
+});

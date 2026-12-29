@@ -1,5 +1,14 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, GripVertical, RotateCcw, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronsUpDown,
+  Columns3,
+  GripVertical,
+  PanelRightClose,
+  PanelRightOpen,
+  RotateCcw,
+} from 'lucide-react';
 import {
   flexRender,
   getCoreRowModel,
@@ -20,10 +29,8 @@ import {
   DESIGN_TYPE_SCALE,
   RADIUS,
   OBJECT_SPACING,
-  CONTROL_TOKENS,
 } from '../../design/designTokens';
 import { ObjectCheckbox } from './ObjectCheckbox';
-import { Popover } from './Popover';
 import { TagList, tagHue } from './Tag';
 import { FieldConfigDialog } from './FieldConfigDialog';
 import { useObjectFieldConfig } from '../../design/fieldConfig';
@@ -193,27 +200,33 @@ function sameRowSelection(
   return aKeys.every((k) => b[k]);
 }
 
-/** Shared table column configuration popover (R7): checkboxes + reorder + reset. */
-function ColumnConfigButton<T extends ShiguangObject>({
+/**
+ * R18：表格右侧折叠面板（排序 + 列配置 + 字段配置入口）。
+ * - 收起态入口贴在表格右侧边缘（窄竖条 `data-table-side-toggle`）；
+ * - 展开后作为右侧侧栏在表格流内占宽（不遮表体、不写绝对定位浮层）；
+ * - 排序清除 / 列显隐与重排 / 恢复默认 / 字段配置入口集中在同一侧栏，紧凑行高对齐统一 token。
+ */
+function TableSidePanel<T extends ShiguangObject>({
   columns,
   prefs,
   onPrefsChange,
   defaultHidden = [],
-  label = '字段',
   fieldMode = false,
   onOpenFieldConfig,
+  sorting,
+  onClearSorting,
 }: {
   columns: ReadonlyArray<ObjectTableColumn<T>>;
   prefs: ColumnPrefs;
   onPrefsChange: (next: ColumnPrefs) => void;
   defaultHidden?: ReadonlyArray<string>;
-  label?: string;
   fieldMode?: boolean;
   /** R13：打开对象类型级字段配置（数据级：显示名 / 可见性 / 必填 / 详情展示）。 */
   onOpenFieldConfig?: () => void;
+  sorting: SortingState;
+  onClearSorting: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
   const ordered = normalizeColumnOrder(columns, prefs.order)
@@ -235,110 +248,188 @@ function ColumnConfigButton<T extends ShiguangObject>({
     onPrefsChange({ ...prefs, order });
   };
 
+  const hiddenCount = ordered.filter(
+    (col) =>
+      !isPrimary(col) &&
+      prefs.hidden.includes(columnKey(col)) &&
+      !defaultHidden.includes(columnKey(col))
+  ).length;
+  const sortedLabel = (id: string) => columns.find((c) => columnKey(c) === id)?.label ?? id;
+
   return (
-    <div className="relative shrink-0" data-table-column-config>
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        aria-label={fieldMode ? '配置对象字段' : '配置表格字段'}
-        title={fieldMode ? '配置对象字段（所有视图共用）' : '配置表格字段'}
-        onClick={() => setOpen((v) => !v)}
-        className={`${CONTROL_TOKENS.trigger} ${open ? 'border-accent/60 bg-accent-soft text-accent' : ''}`}
-      >
-        <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{label}</span>
-      </button>
-      {/* R10：弹层 portal 到 body + fixed 定位，不再被表格容器 overflow-hidden 裁剪。 */}
-      <Popover
-        open={open}
-        onClose={() => setOpen(false)}
-        anchorRef={triggerRef}
-        id={panelId}
-        role="dialog"
-        ariaLabel="配置表格字段"
-        align="end"
-        side="bottom"
-        offset={4}
-        maxHeight={320}
-        className="w-56 sg-popover p-1"
-      >
-        <div className="min-h-0">
-          {ordered.map((col) => {
-            const key = columnKey(col);
-              const visible = !prefs.hidden.includes(key) && !defaultHidden.includes(key);
-            const locked = isPrimary(col);
-            const canMoveUp = !locked && moveColumn(columns, prefs.order, key, -1) !== null;
-            const canMoveDown = !locked && moveColumn(columns, prefs.order, key, 1) !== null;
-            return (
-              <div
-                key={key}
-                className="flex items-center gap-1 rounded-md px-1 py-0.5 hover:bg-surface-muted/60"
-              >
-                <ObjectCheckbox
-                  checked={visible}
-                  disabled={locked}
-                  ariaLabel={`显示${col.label}${fieldMode ? '字段' : '列'}`}
-                  onChange={() => toggle(key)}
-                />
-                <span
-                  className={`min-w-0 flex-1 truncate text-meta leading-4 ${
-                    visible ? 'text-ink' : 'text-ink-muted'
-                  }`}
-                >
-                  {col.label}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`上移${col.label}`}
-                  title="上移"
-                  disabled={!canMoveUp}
-                  onClick={() => move(key, -1)}
-                  className="rounded p-0.5 text-ink-muted hover:text-ink disabled:opacity-30"
-                >
-                  <ArrowUp className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={`下移${col.label}`}
-                  title="下移"
-                  disabled={!canMoveDown}
-                  onClick={() => move(key, 1)}
-                  className="rounded p-0.5 text-ink-muted hover:text-ink disabled:opacity-30"
-                >
-                  <ArrowDown className="h-3 w-3" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-1 space-y-0.5 border-t border-line pt-1">
-          {onOpenFieldConfig && (
-            <button
-              type="button"
-              data-open-field-config
-              onClick={() => {
-                setOpen(false);
-                onOpenFieldConfig();
-              }}
-              className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-meta text-ink-secondary hover:bg-surface-muted"
-            >
-              <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
-              编辑对象字段配置…
-            </button>
+    <div
+      data-table-column-config
+      data-table-side-panel
+      data-side-open={open ? 'true' : 'false'}
+      className="flex shrink-0 items-stretch border-l border-line bg-surface"
+    >
+      {!open && (
+        <button
+          type="button"
+          data-table-side-toggle
+          aria-expanded={false}
+          aria-controls={panelId}
+          aria-label={fieldMode ? '展开表格设置（列配置 / 排序）' : '展开表格设置'}
+          title="表格设置（列配置 / 排序）"
+          onClick={() => setOpen(true)}
+          className="sg-table-rail relative flex w-7 shrink-0 flex-col items-center justify-center gap-1 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+        >
+          <PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="sg-table-rail-label text-meta leading-none font-medium">表格设置</span>
+          {(sorting.length > 0 || hiddenCount > 0) && (
+            <span
+              className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-accent"
+              aria-hidden="true"
+            />
           )}
+        </button>
+      )}
+      <aside
+        id={panelId}
+        hidden={!open}
+        className="flex w-52 min-w-0 flex-col"
+        data-table-side-body
+      >
+        <div className="flex shrink-0 items-center justify-between gap-1 border-b border-line px-2 py-1">
+          <span className="text-meta leading-4 font-semibold text-ink">表格设置</span>
           <button
             type="button"
-            onClick={() => onPrefsChange(defaultPrefs(columns))}
-            className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-meta text-ink-secondary hover:bg-surface-muted"
+            data-table-side-collapse
+            aria-expanded={true}
+            aria-controls={panelId}
+            aria-label="收起表格设置"
+            title="收起"
+            onClick={() => setOpen(false)}
+            className="sg-side-collapse inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            恢复默认
+            <PanelRightClose className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
-      </Popover>
+        <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-1">
+          {/* 排序：当前排序规则 + 清除入口 */}
+          <section data-table-side-section="sort" className="space-y-0.5">
+            <div className="flex items-center justify-between gap-1 px-1">
+              <span className="text-meta leading-4 font-semibold text-ink-muted">排序</span>
+              {sorting.length > 0 && (
+                <button
+                  type="button"
+                  onClick={onClearSorting}
+                  data-clear-sorting
+                  title={`当前排序：${sorting
+                    .map(
+                      (rule, idx) =>
+                        `${idx + 1}. ${sortedLabel(rule.id)} ${rule.desc ? '降序' : '升序'}`
+                    )
+                    .join('；')}（点击清除排序）`}
+                  aria-label="清除排序"
+                  className="rounded px-1 text-meta leading-4 font-medium text-accent transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  清除排序
+                </button>
+              )}
+            </div>
+            {sorting.length === 0 ? (
+              <p className="px-1 text-meta leading-4 text-ink-muted/80">
+                点击表头排序，Shift 可多级
+              </p>
+            ) : (
+              <ul className="space-y-0.5">
+                {sorting.map((rule, idx) => (
+                  <li
+                    key={rule.id}
+                    data-table-side-sort-row={rule.id}
+                    className="flex min-h-7 items-center gap-1 rounded-md px-1 text-meta leading-4 text-ink-secondary"
+                  >
+                    <span className="w-3 shrink-0 tabular-nums text-ink-muted">{idx + 1}</span>
+                    <span className="min-w-0 flex-1 truncate">{sortedLabel(rule.id)}</span>
+                    <span className="shrink-0 text-accent">{rule.desc ? '降序' : '升序'}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          {/* 列：显隐 / 顺序 / 恢复默认 / 字段配置 */}
+          <section
+            data-table-side-section="columns"
+            className="space-y-0.5 border-t border-line/70 pt-1"
+          >
+            <span className="block px-1 text-meta leading-4 font-semibold text-ink-muted">列</span>
+            {ordered.map((col) => {
+              const key = columnKey(col);
+              const visible = !prefs.hidden.includes(key) && !defaultHidden.includes(key);
+              const locked = isPrimary(col);
+              const canMoveUp = !locked && moveColumn(columns, prefs.order, key, -1) !== null;
+              const canMoveDown = !locked && moveColumn(columns, prefs.order, key, 1) !== null;
+              return (
+                <div
+                  key={key}
+                  data-table-side-column={key}
+                  className="flex min-h-7 items-center gap-1 rounded-md px-1 hover:bg-surface-muted/60"
+                >
+                  <ObjectCheckbox
+                    checked={visible}
+                    disabled={locked}
+                    ariaLabel={`显示${col.label}${fieldMode ? '字段' : '列'}`}
+                    onChange={() => toggle(key)}
+                  />
+                  <span
+                    className={`min-w-0 flex-1 truncate text-meta leading-4 ${
+                      visible ? 'text-ink' : 'text-ink-muted'
+                    }`}
+                  >
+                    {col.label}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`上移${col.label}`}
+                    title="上移"
+                    disabled={!canMoveUp}
+                    onClick={() => move(key, -1)}
+                    className="sg-mini-btn inline-flex shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:opacity-30"
+                  >
+                    <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`下移${col.label}`}
+                    title="下移"
+                    disabled={!canMoveDown}
+                    onClick={() => move(key, 1)}
+                    className="sg-mini-btn inline-flex shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:opacity-30"
+                  >
+                    <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
+            <div className="space-y-0.5 border-t border-line/70 pt-1">
+              {onOpenFieldConfig && (
+                <button
+                  type="button"
+                  data-open-field-config
+                  onClick={() => {
+                    setOpen(false);
+                    onOpenFieldConfig();
+                  }}
+                  className="flex min-h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-meta leading-4 text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
+                >
+                  <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+                  编辑对象字段配置…
+                </button>
+              )}
+              <button
+                type="button"
+                data-table-columns-reset
+                onClick={() => onPrefsChange(defaultPrefs(columns))}
+                className="flex min-h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-meta leading-4 text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                恢复默认
+              </button>
+            </div>
+          </section>
+        </div>
+      </aside>
     </div>
   );
 }
@@ -814,39 +905,9 @@ export function ObjectTable<T extends ShiguangObject>({
       data-object-table={name}
       data-table-selectable={selectable ? 'true' : undefined}
     >
-      {(configurable || sorting.length > 0) && (
-        <div className="absolute right-2 top-1 z-10 flex items-center gap-1">
-          {sorting.length > 0 && (
-            <button
-              type="button"
-              onClick={() => persistSorting([])}
-              data-clear-sorting
-              title={`当前排序：${sorting
-                .map((rule, idx) => `${idx + 1}. ${columns.find((c) => columnKey(c) === rule.id)?.label ?? rule.id} ${rule.desc ? '降序' : '升序'}`)
-                .join('；')}（点击清除排序）`}
-              aria-label="清除排序"
-              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-accent/50 bg-accent-soft px-2 text-meta leading-4 font-medium text-accent transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 max-md:h-11"
-            >
-              <span className="sg-num">{sorting.length > 1 ? `排序 ${sorting.length}` : '已排序'}</span>
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
-          )}
-          {configurable && (
-            <ColumnConfigButton
-              columns={columns}
-              prefs={prefs}
-              onPrefsChange={updatePrefs}
-              defaultHidden={providerHidden}
-              fieldMode={Boolean(specUrn)}
-              onOpenFieldConfig={
-                specUrn && updateFieldConfig ? () => setFieldConfigOpen(true) : undefined
-              }
-            />
-          )}
-        </div>
-      )}
-      <div ref={wrapperRef} className="min-w-0 overflow-hidden">
-        <table className="w-full table-fixed text-left">
+      <div className="flex min-w-0 items-stretch">
+        <div ref={wrapperRef} className="min-w-0 flex-1 overflow-hidden">
+          <table className="w-full table-fixed text-left">
           <colgroup>
             {safeColumns.map((column) => {
               const meta = column.columnDef.meta as ObjectTableMeta<T> | undefined;
@@ -923,8 +984,6 @@ export function ObjectTable<T extends ShiguangObject>({
                       data-sortable-column={column.id}
                       className={`group relative whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted ${
                         col.align === 'right' ? 'text-right' : ''
-                      } ${
-                        configurable || sorting.length > 0 ? 'pr-[4.75rem]' : ''
                       } ${
                         dropTarget?.key === column.id
                           ? dropTarget.side === 'before'
@@ -1039,7 +1098,22 @@ export function ObjectTable<T extends ShiguangObject>({
               ))
             )}
           </tbody>
-        </table>
+          </table>
+        </div>
+        {(configurable || sorting.length > 0) && (
+          <TableSidePanel
+            columns={columns}
+            prefs={prefs}
+            onPrefsChange={updatePrefs}
+            defaultHidden={providerHidden}
+            fieldMode={Boolean(specUrn)}
+            onOpenFieldConfig={
+              specUrn && updateFieldConfig ? () => setFieldConfigOpen(true) : undefined
+            }
+            sorting={sorting}
+            onClearSorting={() => persistSorting([])}
+          />
+        )}
       </div>
       {fieldConfigOpen && specUrn && updateFieldConfig && (
         <FieldConfigDialog
