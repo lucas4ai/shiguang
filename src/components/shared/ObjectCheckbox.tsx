@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 
 export interface ObjectCheckboxProps {
   checked: boolean;
@@ -6,6 +6,8 @@ export interface ObjectCheckboxProps {
   ariaLabel: string;
   className?: string;
   disabled?: boolean;
+  /** 半选态（R12 表格全选）：仅视觉/aria 变化，方框尺寸与热区不变。 */
+  indeterminate?: boolean;
 }
 
 /**
@@ -18,12 +20,14 @@ export function ObjectCheckbox({
   ariaLabel,
   className = '',
   disabled = false,
+  indeterminate = false,
 }: ObjectCheckboxProps) {
+  const mixed = indeterminate && !checked;
   return (
     <button
       type="button"
       role="checkbox"
-      aria-checked={checked}
+      aria-checked={mixed ? 'mixed' : checked}
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={(e) => {
@@ -35,12 +39,13 @@ export function ObjectCheckbox({
       <span
         aria-hidden="true"
         className={`inline-flex h-3 w-3 items-center justify-center rounded-[3px] border transition-colors ${
-          checked
+          checked || mixed
             ? 'border-accent bg-accent text-white dark:text-slate-950'
             : 'border-line-strong bg-surface hover:border-accent'
         }`}
       >
         {checked && <Check className="h-2 w-2 stroke-[3]" />}
+        {mixed && <Minus className="h-2 w-2 stroke-[3]" />}
       </span>
     </button>
   );

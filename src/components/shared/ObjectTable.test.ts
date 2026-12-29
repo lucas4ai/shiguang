@@ -1,11 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  SELECT_COLUMN_ID,
+  SELECT_COLUMN_WIDTH,
+  columnOrderWithSelection,
+  compareTableValues,
+  defaultColumnWidths,
   defaultPrefs,
+  isColumnSortable,
   loadColumnPrefs,
   moveColumn,
+  nextSortDirection,
   normalizeColumnOrder,
+  normalizeColumnWidths,
   orderObjectTableColumns,
+  pruneRowSelection,
+  resizeColumnWidths,
+  selectedRowsFrom,
+  tableSortValue,
+  visibilityFromPrefs,
   type ObjectTableColumn,
 } from './ObjectTable';
 
@@ -156,4 +169,186 @@ test('ObjectCheckbox is the single checkbox (no legacy sg-todo-check in table)',
   assert.ok(!todo.includes('sg-todo-check'));
   const sub = readFileSync(new URL('../todo/SubtaskList.tsx', import.meta.url), 'utf8');
   assert.ok(sub.includes('<ObjectCheckbox'));
+});
+
+const sumWidths = (widths: Record<string, number>, keys?: string[]) =>
+  (keys ?? Object.keys(widths)).reduce((acc, key) => acc + (widths[key] ?? 0), 0);
+
+test('R12 defaultColumnWidths: 可见列恒和 100、主列 30 / 其余均分、selectable 缩到 96.8', () => {
+  const widths = defaultColumnWidths(taskColumns, ['logs'], false);
+  assert.deepEqual(Object.keys(widths), ['title', 'status', 'permission', 'artifacts', 'updated']);
+  assert.equal(widths.title, 30);
+  assert.ok(Math.abs(sumWidths(widths) - 100) < 0.011);
+  for (const key of ['status', 'permission', 'artifacts', 'updated']) {
+    assert.ok(Math.abs((widths[key] ?? 0) - 17.5) < 0.02, `${key} ≈ 17.5%`);
+  }
+  const withSelect = defaultColumnWidths(taskColumns, ['logs'], true);
+  assert.ok(Math.abs(sumWidths(withSelect) - (100 - SELECT_COLUMN_WIDTH)) < 0.011);
+  assert.ok((withSelect.title ?? 0) < 30, '数据列等比缩小让位给选择列');
+});
+
+test('R12 normalizeColumnWidths: 补齐缺失、过滤非法、尊重最小宽度、隐藏列宽度保留', () => {
+  // 缺 widths → 默认
+  const defaults = normalizeColumnWidths(taskColumns, ['logs'], undefined, false);
+  assert.ok(Math.abs(sumWidths(defaults) - 100) < 0.011);
+  // 非法/过小值被钳制到最小宽度（数据列 8，主列 18）
+  const weird = normalizeColumnWidths(
+    taskColumns,
+    ['logs'],
+    { title: 1, status: 0.5, permission: 400, artifacts: -5, logs: 22 },
+    false
+  );
+  assert.ok((weird.title ?? 0) >= 18 - 0.011, '主列 ≥ 18%');
+  assert.ok((weird.status ?? 0) >= 8 - 0.011, '数据列 ≥ 8%');
+  assert.equal(weird.logs, 22, '隐藏列宽度原样保留');
+  assert.ok(Math.abs(sumWidths(weird, ['title', 'status', 'permission', 'artifacts', 'updated']) - 100) < 0.011);
+  // 窄表多列：最小宽度之和 > 100 时按比例缩放，仍恒和 100（不产生横滚）
+  const manyCols: ObjectTableColumn[] = Array.from({ length: 16 }, (_, i) => ({
+    key: `c${i}`,
+    label: i === 0 ? '标题' : `列${i}`,
+    render: () => null,
+  }));
+  const squeezed = normalizeColumnWidths(manyCols, [], undefined, false);
+  assert.ok(Object.values(squeezed).every((w) => w > 0));
+  assert.ok(Math.abs(sumWidths(squeezed) - 100) < 0.011);
+});
+
+test('R12 loadColumnPrefs 兼容旧 {order, hidden} 数据并读取可选 widths', () => {
+  const stored = new Map<string, string>([
+    [
+      'shiguang_columns_task',
+      JSON.stringify({ order: ['title', 'status'], hidden: [], widths: { title: 44, status: 56, ghost: 99 } }),
+    ],
+    ['shiguang_columns_legacy', JSON.stringify({ order: ['status', 'title'], hidden: [] })],
+  ]);
+  const g = globalThis as unknown as {
+    window?: { localStorage: { getItem: (key: string) => string | null } };
+  };
+  const previous = g.window;
+  g.window = { localStorage: { getItem: (key) => stored.get(key) ?? null } };
+  try {
+    const prefs = loadColumnPrefs('shiguang_columns_task', taskColumns);
+    assert.deepEqual(prefs.widths, { title: 44, status: 56 });
+    const legacy = loadColumnPrefs('shiguang_columns_legacy', taskColumns);
+    assert.equal(legacy.widths, undefined, '旧偏好没有 widths 字段');
+    assert.deepEqual(legacy.order.slice(0, 2), ['title', 'status']);
+  } finally {
+    if (previous === undefined) delete g.window;
+    else g.window = previous;
+  }
+});
+
+test('R12 resizeColumnWidths: 邻列转移、最小宽度保护、边界返回 null、恒和 total', () => {
+  const order = defaultPrefs(taskColumns).order;
+  void order;
+  const base = normalizeColumnWidths(taskColumns, ['logs'], undefined, false);
+  // 主列 +5% → 从右侧相邻列（status）扣除
+  const grown = resizeColumnWidths(taskColumns, ['logs'], base, false, 'title', 5);
+  assert.ok(grown);
+  assert.ok(Math.abs((grown!.title ?? 0) - ((base.title ?? 0) + 5)) < 0.011);
+  assert.ok((grown!.status ?? 0) < (base.status ?? 0));
+  assert.ok(Math.abs(sumWidths(grown!, ['title', 'status', 'permission', 'artifacts', 'updated']) - 100) < 0.011);
+  // 超大增量被邻列最小宽度钳制，仍恒和 100
+  const maxed = resizeColumnWidths(taskColumns, ['logs'], grown, false, 'title', 80);
+  assert.ok(maxed);
+  assert.ok((maxed!.status ?? 0) >= 8 - 0.011);
+  assert.ok(Math.abs(sumWidths(maxed!, ['title', 'status', 'permission', 'artifacts', 'updated']) - 100) < 0.011);
+  // 已在最小宽度继续缩小 → null
+  assert.equal(resizeColumnWidths(taskColumns, ['logs'], { ...base, status: 8 }, false, 'status', -10), null);
+  // 零增量 / 未知 key → null
+  assert.equal(resizeColumnWidths(taskColumns, ['logs'], base, false, 'title', 0), null);
+  assert.equal(resizeColumnWidths(taskColumns, ['logs'], base, false, 'ghost', 5), null);
+  // 只有一列可见数据列 → 无转移对象 → null
+  assert.equal(
+    resizeColumnWidths(taskColumns, ['status', 'permission', 'artifacts', 'logs', 'updated'], base, false, 'title', 3),
+    null
+  );
+  // selectable：数据列恒和 96.8
+  const selBase = normalizeColumnWidths(taskColumns, ['logs'], undefined, true);
+  const selResized = resizeColumnWidths(taskColumns, ['logs'], selBase, true, 'title', 4);
+  assert.ok(selResized);
+  assert.ok(
+    Math.abs(sumWidths(selResized!, ['title', 'status', 'permission', 'artifacts', 'updated']) - (100 - SELECT_COLUMN_WIDTH)) < 0.011
+  );
+});
+
+test('R12 nextSortDirection cycles asc → desc → none', () => {
+  assert.equal(nextSortDirection(false), 'asc');
+  assert.equal(nextSortDirection('asc'), 'desc');
+  assert.equal(nextSortDirection('desc'), false);
+});
+
+test('R12 tableSortValue / isColumnSortable / compareTableValues', () => {
+  const titleCol: ObjectTableColumn = {
+    key: 'title',
+    label: '标题',
+    render: () => null,
+    cellTitle: () => '标题',
+  };
+  assert.equal(isColumnSortable(titleCol), true, 'cellTitle 兜底可排序');
+  assert.equal(isColumnSortable({ label: '状态', render: () => null }), false, '无排序值列不可排序');
+
+  const explicit: ObjectTableColumn = {
+    key: 'amount',
+    label: '金额',
+    render: () => null,
+    sortValue: (obj) => (obj.payload?.amount as number | undefined) ?? null,
+  };
+  assert.equal(isColumnSortable(explicit), true);
+  assert.equal(
+    tableSortValue(explicit, { payload: { amount: 12.5 } } as never),
+    12.5
+  );
+  assert.equal(tableSortValue(explicit, { payload: {} } as never), undefined, '空值归一化为 undefined');
+  assert.equal(
+    tableSortValue({ key: 'note', label: '备注', render: () => null, sortValue: () => '   ' }, {} as never),
+    undefined,
+    '空白字符串视为空值'
+  );
+  assert.equal(
+    tableSortValue({ key: 'n', label: '数量', render: () => null, sortValue: () => Number.NaN }, {} as never),
+    undefined,
+    'NaN 视为空值'
+  );
+
+  assert.ok(compareTableValues(2, 10) < 0, '数字按数值而非字符串比较');
+  assert.ok(compareTableValues('北京', '上海') < 0, '中文按拼音序');
+  assert.ok(compareTableValues('item2', 'item10') < 0, '数字自然序');
+});
+
+test('R12 visibilityFromPrefs / columnOrderWithSelection', () => {
+  const visibility = visibilityFromPrefs(taskColumns, ['title', 'logs']);
+  assert.equal(visibility.title, true, '主列强制可见');
+  assert.equal(visibility.logs, false);
+  assert.equal(visibility.status, true);
+  const noPrimary: ObjectTableColumn[] = [
+    { key: 'a', label: 'A', render: () => null },
+    { key: 'b', label: 'B', render: () => null },
+  ];
+  const allHidden = visibilityFromPrefs(noPrimary, ['a', 'b']);
+  assert.equal(allHidden.a, true, '全隐藏兜底首列可见');
+  assert.equal(allHidden.b, false);
+
+  const prefs = defaultPrefs(taskColumns);
+  assert.deepEqual(columnOrderWithSelection(taskColumns, prefs.order, true).slice(0, 2), [
+    SELECT_COLUMN_ID,
+    'title',
+  ]);
+  assert.deepEqual(columnOrderWithSelection(taskColumns, prefs.order, false)[0], 'title');
+});
+
+test('R12 pruneRowSelection / selectedRowsFrom', () => {
+  const rows = [
+    { object_id: 'a' },
+    { object_id: 'b' },
+    { object_id: 'c' },
+  ];
+  const pruned = pruneRowSelection({ a: true, b: true, ghost: true, c: false }, ['a', 'c']);
+  assert.deepEqual(pruned, { a: true });
+  assert.deepEqual(
+    selectedRowsFrom(rows, { a: true, c: true }, (row) => row.object_id).map((r) => r.object_id),
+    ['a', 'c']
+  );
+  const stable = pruneRowSelection({ a: true }, ['a', 'b']);
+  assert.deepEqual(stable, { a: true });
 });

@@ -80,6 +80,13 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
   const [sort, setSort] = useState<NoteSortKey>(loadNoteSort);
   const { viewId, setViewId, animationKey } = useObjectView<NoteViewMode>(SPEC_URNS.NOTE, NOTE_VIEWS);
   const [searchQuery, setSearchQuery] = useState('');
+  // R12：笔记表格视图 opt-in 行选择（TanStack rowSelection），清除选择通过 epoch 信号重置。
+  const [selectedNotes, setSelectedNotes] = useState<readonly ShiguangObject[]>([]);
+  const [selectionEpoch, setSelectionEpoch] = useState(0);
+  useEffect(() => {
+    setSelectedNotes([]);
+    setSelectionEpoch((n) => n + 1);
+  }, [viewId]);
 
   useEffect(() => {
     saveNoteSort(sort);
@@ -381,12 +388,35 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
       ) : (
         <div key={animationKey} className="min-w-0 sg-object-view-enter">
           {mobileNoteCards}
+          {selectedNotes.length > 0 && (
+            <div
+              data-table-selection-bar
+              className="mb-2 hidden items-center justify-between gap-2 rounded-lg border border-line bg-surface-muted/40 px-3 py-1.5 text-meta leading-4 text-ink-secondary md:flex"
+            >
+              <span role="status" aria-live="polite" className="tabular-nums">
+                已选 {selectedNotes.length} 条笔记
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedNotes([]);
+                  setSelectionEpoch((n) => n + 1);
+                }}
+                className="rounded px-1.5 py-0.5 text-meta font-medium text-accent transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              >
+                清除选择
+              </button>
+            </div>
+          )}
           <ObjectTable
             name="note"
             columns={noteColumns}
             rows={notes}
             rowKey={(obj) => obj.object_id}
             onRowOpen={onSelect}
+            selectable
+            selectionResetKey={selectionEpoch}
+            onSelectionChange={setSelectedNotes}
           />
         </div>
       )}

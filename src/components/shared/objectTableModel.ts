@@ -1,0 +1,474 @@
+/**
+ * ObjectTable 纯函数模型（R12 / TanStack Table 接入）：
+ * 列配置（顺序 / 可见性 / 列宽百分比）、表头排序三态、行选择剪枝与取值比较。
+ *
+ * 这些函数不依赖 React 与 DOM（仅 `loadColumnPrefs` 在浏览器读取 localStorage），
+ * 便于 node:test 直接单测；`ObjectTable.tsx` 重新导出，保持既有 import 路径不变。
+ *
+ * 布局硬约束：所有可见列宽度是**百分比权重且归一化恒和 100**，配合 `table-fixed`
+ * 与 `<col style={{ width: `${n}%` }}>`，任何拖拽/恢复默认都不会产生横向滚动。
+ */
+import type { ReactNode } from 'react';
+import type { ShiguangObject } from '@shiguang/core';
+
+export interface ObjectTableColumn<T extends ShiguangObject = ShiguangObject> {
+  /** Stable field key (defaults to label); used by column configuration persistence. */
+  key?: string;
+  /** Column header text. */
+  label: string;
+  /** Secondary fields are hidden by default; users can enable them in 字段配置. */
+  secondary?: boolean;
+  /** Marks the primary column (标题/名称/姓名 detected automatically; custom tables can opt in). */
+  primary?: boolean;
+  /** Relative CSS width hint (e.g. '28%'); rest columns share remaining width evenly. */
+  width?: string;
+  /** Numeric columns align right with tabular-nums. */
+  align?: 'left' | 'right';
+  /** Cell renderer. */
+  render: (obj: T) => ReactNode;
+  /** Plain-text full value for hover tooltip (truncated cells show full text). */
+  cellTitle?: (obj: T) => string | undefined;
+  /**
+   * 表头排序值（R12）。缺省时回退到 `cellTitle`（9 类对象页主列都有，开箱即可按标题排序）；
+   * 两者都没有的列不可排序，保持纯表头。返回 `null/undefined/''` 视为空值（排序恒置末尾）。
+   */
+  sortValue?: (obj: T) => string | number | null | undefined;
+  /** 是否允许拖拽/键盘调整列宽；默认 true（至少 2 个可见数据列时生效）。 */
+  resizable?: boolean;
+  /** Export semantics (not rendered). */
+  ariaLabel?: string;
+}
+
+export const PRIMARY_COLUMN_LABELS = new Set(['标题', '名称', '姓名']);
+export const COLUMN_CONFIG_PREFIX = 'shiguang_columns_';
+/** 选择列（opt-in）在 TanStack 中的稳定列 id。 */
+export const SELECT_COLUMN_ID = '__select__';
+/** 选择列固定宽度（百分比，约 42px @1310px）。 */
+export const SELECT_COLUMN_WIDTH = 3.2;
+/** 数据列最小宽度（百分比）。 */
+export const MIN_DATA_COLUMN_WIDTH = 8;
+/** 主列最小宽度（百分比）。 */
+export const MIN_PRIMARY_COLUMN_WIDTH = 18;
+/** 主列默认宽度（百分比，与 R7/R8 的 30/70 比例一致）。 */
+export const DEFAULT_PRIMARY_WIDTH = 30;
+
+export type SortDirection = 'asc' | 'desc' | false;
+
+export interface ColumnPrefs {
+  order: string[];
+  hidden: string[];
+  /** 可选：用户调整后的列宽（百分比），缺省 = 默认宽度；旧数据无该字段完全兼容。 */
+  widths?: Record<string, number>;
+}
+
+export function columnKey<T extends ShiguangObject>(col: ObjectTableColumn<T>): string {
+  return col.key ?? col.label;
+}
+
+export function isPrimary<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
+  return col.primary === true || PRIMARY_COLUMN_LABELS.has(col.label);
+}
+
+/** 主列恒首位（旧偏好/外部传参归一化）。 */
+export function normalizeColumnOrder<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  order: ReadonlyArray<string>
+): string[] {
+  const primary = columns.find(isPrimary);
+  if (!primary) return [...order];
+  const primaryKey = columnKey(primary);
+  return [primaryKey, ...order.filter((key) => key !== primaryKey)];
+}
+
+export function moveColumn<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  order: ReadonlyArray<string>,
+  key: string,
+  delta: -1 | 1
+): string[] | null {
+  const normalized = normalizeColumnOrder(columns, order);
+  const col = columns.find((c) => columnKey(c) === key);
+  if (!col || isPrimary(col)) return null;
+  const idx = normalized.indexOf(key);
+  if (idx < 0) return null;
+  const minIndex = columns.some(isPrimary) ? 1 : 0;
+  const target = idx + delta;
+  if (target < minIndex || target >= normalized.length) return null;
+  const next = [...normalized];
+  const [item] = next.splice(idx, 1);
+  if (item === undefined) return null;
+  next.splice(target, 0, item);
+  return next;
+}
+
+export function defaultPrefs<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>
+): ColumnPrefs {
+  return {
+    order: normalizeColumnOrder(columns, columns.map(columnKey)),
+    hidden: columns.filter((c) => c.secondary && !isPrimary(c)).map(columnKey),
+  };
+}
+
+/** Primary field column (标题/名称/姓名) always first and left-aligned. */
+export function orderObjectTableColumns<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>
+): ReadonlyArray<ObjectTableColumn<T>> {
+  const idx = columns.findIndex(isPrimary);
+  if (idx <= 0) return columns;
+  const next = [...columns];
+  const [primary] = next.splice(idx, 1);
+  if (primary) next.unshift(primary);
+  return next;
+}
+
+/** 从 localStorage 读取列偏好（兼容只有 `{order, hidden}` 的旧数据）。 */
+export function loadColumnPrefs<T extends ShiguangObject>(
+  storageKey: string,
+  columns: ReadonlyArray<ObjectTableColumn<T>>
+): ColumnPrefs {
+  const keys = columns.map(columnKey);
+  const fallback = defaultPrefs(columns);
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<ColumnPrefs>;
+    const storedOrder = Array.isArray(parsed.order)
+      ? parsed.order.filter((k): k is string => typeof k === 'string' && keys.includes(k))
+      : [];
+    const order = normalizeColumnOrder(columns, [
+      ...storedOrder,
+      ...keys.filter((k) => !storedOrder.includes(k)),
+    ]);
+    const hidden = Array.isArray(parsed.hidden)
+      ? parsed.hidden
+          .filter((k): k is string => typeof k === 'string' && keys.includes(k))
+          .filter((k) => !isPrimary(columns.find((c) => columnKey(c) === k)!))
+      : fallback.hidden;
+    const widths = parseStoredWidths(parsed.widths, keys);
+    return widths ? { order, hidden, widths } : { order, hidden };
+  } catch {
+    return fallback;
+  }
+}
+
+function parseStoredWidths(
+  raw: unknown,
+  keys: ReadonlyArray<string>
+): Record<string, number> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, number> = {};
+  for (const key of keys) {
+    const value = (raw as Record<string, unknown>)[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      out[key] = value;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** 解析列定义里的 `width` 百分比提示（`'28%'`）；其它单位忽略。 */
+function parseWidthHint(width: string | undefined): number | null {
+  if (!width) return null;
+  const match = /^(\d+(?:\.\d+)?)%$/.exec(width.trim());
+  if (!match) return null;
+  const value = Number(match[1]);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** 可见数据列 key（主列归一化在前、过滤 hidden）。 */
+export function visibleDataColumnKeys<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  hidden: ReadonlyArray<string>
+): string[] {
+  return normalizeColumnOrder(columns, columns.map(columnKey)).filter(
+    (key) => !hidden.includes(key)
+  );
+}
+
+function minWidthFor<T extends ShiguangObject>(col: ObjectTableColumn<T>): number {
+  return isPrimary(col) ? MIN_PRIMARY_COLUMN_WIDTH : MIN_DATA_COLUMN_WIDTH;
+}
+
+/**
+ * 把一组数值按总和 `total` 归一化，并尊重每列最小宽度。
+ * 最小宽度之和超过 total 时按比例缩放最小值（极端窄屏兜底），保证**恒和 total**。
+ */
+function distributeToTotal(values: ReadonlyArray<number>, mins: ReadonlyArray<number>, total: number): number[] {
+  const n = values.length;
+  if (n === 0) return [];
+  const minSum = mins.reduce((a, b) => a + b, 0);
+  if (minSum >= total) {
+    return mins.map((m) => (minSum > 0 ? (m * total) / minSum : total / n));
+  }
+  let vals = values.map((v, i) => Math.max(mins[i] ?? 0, Number.isFinite(v) && v > 0 ? v : (mins[i] ?? 0)));
+  for (let iter = 0; iter < 6; iter += 1) {
+    const sum = vals.reduce((a, b) => a + b, 0);
+    if (Math.abs(sum - total) < 1e-9) break;
+    const flexHeadroom = vals.map((v, i) => Math.max(0, v - (mins[i] ?? 0)));
+    const flexSum = flexHeadroom.reduce((a, b) => a + b, 0);
+    if (sum > total) {
+      if (flexSum <= 0) break;
+      const excess = sum - total;
+      vals = vals.map((v, i) =>
+        flexHeadroom[i]! > 0 ? Math.max(mins[i] ?? 0, v - excess * (flexHeadroom[i]! / flexSum)) : v
+      );
+    } else {
+      const deficit = total - sum;
+      if (flexSum > 0) {
+        vals = vals.map((v, i) => (flexHeadroom[i]! > 0 ? v + deficit * (flexHeadroom[i]! / flexSum) : v));
+      } else {
+        vals = vals.map((v) => v + deficit * (v / sum));
+      }
+    }
+  }
+  return vals;
+}
+
+/** 四舍五入到 2 位并把舍入残差补到最大列，保证总和精确为 total。 */
+function roundWidths(values: ReadonlyArray<number>, total: number): number[] {
+  if (values.length === 0) return [];
+  const rounded = values.map((v) => Math.round(v * 100) / 100);
+  const sum = rounded.reduce((a, b) => a + b, 0);
+  const residual = Math.round((total - sum) * 100) / 100;
+  if (residual !== 0) {
+    let idx = 0;
+    for (let i = 1; i < rounded.length; i += 1) {
+      if (rounded[i]! > rounded[idx]!) idx = i;
+    }
+    rounded[idx] = Math.round((rounded[idx]! + residual) * 100) / 100;
+  }
+  return rounded;
+}
+
+/**
+ * 默认列宽（百分比）：主列 30%（或 `width` 提示），其余均分剩余（70%）；
+ * `selectable` 时选择列固定 3.2%，数据列等比缩放到 96.8%。恒和 100。
+ */
+export function defaultColumnWidths<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  hidden: ReadonlyArray<string>,
+  selectable: boolean
+): Record<string, number> {
+  const visibleKeys = visibleDataColumnKeys(columns, hidden);
+  const visibleCols = visibleKeys
+    .map((key) => columns.find((c) => columnKey(c) === key))
+    .filter((c): c is ObjectTableColumn<T> => Boolean(c));
+  const out: Record<string, number> = {};
+  if (visibleCols.length === 0) return out;
+  const dataTotal = selectable ? 100 - SELECT_COLUMN_WIDTH : 100;
+
+  // raw 空间：主列默认 30，其余占剩余；带 width 提示的列固定，其余列均分余量。
+  const raw = visibleCols.map((col) => {
+    const hint = parseWidthHint(col.width);
+    if (hint !== null) return hint;
+    if (isPrimary(col)) return DEFAULT_PRIMARY_WIDTH;
+    return null;
+  });
+  const fixedSum = raw.reduce<number>((acc, v) => acc + (v ?? 0), 0);
+  const flexibleCount = raw.filter((v) => v === null).length;
+  let weights: number[];
+  if (flexibleCount === 0) {
+    weights = raw.map((v) => v ?? DEFAULT_PRIMARY_WIDTH);
+  } else {
+    const remaining = Math.max(flexibleCount * MIN_DATA_COLUMN_WIDTH, 100 - fixedSum);
+    weights = raw.map((v) => (v === null ? remaining / flexibleCount : v));
+  }
+  const mins = visibleCols.map(minWidthFor);
+  const scaled = distributeToTotal(weights, mins, dataTotal);
+  const rounded = roundWidths(scaled, dataTotal);
+  visibleCols.forEach((col, i) => {
+    out[columnKey(col)] = rounded[i]!;
+  });
+  return out;
+}
+
+/**
+ * 归一化列宽：可见数据列恒和（selectable ? 96.8 : 100），每列 ≥ 最小宽度；
+ * 未在 `stored` 中的可见列使用默认宽度；隐藏列若有存储值原样保留（便于重新显示时恢复）。
+ */
+export function normalizeColumnWidths<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  hidden: ReadonlyArray<string>,
+  stored: Readonly<Record<string, number>> | undefined,
+  selectable: boolean
+): Record<string, number> {
+  const defaults = defaultColumnWidths(columns, hidden, selectable);
+  const visibleKeys = visibleDataColumnKeys(columns, hidden);
+  const out: Record<string, number> = {};
+  // 保留隐藏列的已存宽度（不参与求和归一化）。
+  if (stored) {
+    for (const col of columns) {
+      const key = columnKey(col);
+      const value = stored[key];
+      if (!visibleKeys.includes(key) && typeof value === 'number' && Number.isFinite(value) && value > 0) {
+        out[key] = value;
+      }
+    }
+  }
+  const visibleCols = visibleKeys
+    .map((key) => columns.find((c) => columnKey(c) === key))
+    .filter((c): c is ObjectTableColumn<T> => Boolean(c));
+  if (visibleCols.length === 0) return out;
+  const dataTotal = selectable ? 100 - SELECT_COLUMN_WIDTH : 100;
+  const values = visibleCols.map((col) => {
+    const key = columnKey(col);
+    const value = stored?.[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+    return defaults[key] ?? MIN_DATA_COLUMN_WIDTH;
+  });
+  const mins = visibleCols.map(minWidthFor);
+  const normalized = roundWidths(distributeToTotal(values, mins, dataTotal), dataTotal);
+  visibleCols.forEach((col, i) => {
+    out[columnKey(col)] = normalized[i]!;
+  });
+  return out;
+}
+
+/**
+ * 调整某列宽度（百分比增量，右为正），从相邻可见列转移空间；
+ * 触到最小宽度 / 无可转移空间时返回 null（调用方保持原状）。
+ * 返回值恒和 100（含选择列时为 96.8）。
+ */
+export function resizeColumnWidths<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  hidden: ReadonlyArray<string>,
+  stored: Readonly<Record<string, number>> | undefined,
+  selectable: boolean,
+  key: string,
+  deltaPercent: number
+): Record<string, number> | null {
+  if (!Number.isFinite(deltaPercent) || Math.abs(deltaPercent) < 0.001) return null;
+  const visibleKeys = visibleDataColumnKeys(columns, hidden);
+  const idx = visibleKeys.indexOf(key);
+  if (idx < 0) return null;
+  const col = columns.find((c) => columnKey(c) === key);
+  if (!col || col.resizable === false) return null;
+  // 至少两个可见数据列才有转移对象。
+  const donorKey = visibleKeys[idx + 1] ?? visibleKeys[idx - 1];
+  if (!donorKey) return null;
+  const donorCol = columns.find((c) => columnKey(c) === donorKey);
+  if (!donorCol) return null;
+  const widths = normalizeColumnWidths(columns, hidden, stored, selectable);
+  const current = widths[key] ?? minWidthFor(col);
+  const donor = widths[donorKey] ?? minWidthFor(donorCol);
+  if (deltaPercent > 0) {
+    const capacity = donor - minWidthFor(donorCol);
+    if (capacity <= 0.001) return null;
+    const amount = Math.min(deltaPercent, capacity);
+    if (amount <= 0.001) return null;
+    widths[key] = current + amount;
+    widths[donorKey] = donor - amount;
+  } else {
+    const capacity = current - minWidthFor(col);
+    if (capacity <= 0.001) return null;
+    const amount = Math.min(-deltaPercent, capacity);
+    if (amount <= 0.001) return null;
+    widths[key] = current - amount;
+    widths[donorKey] = donor + amount;
+  }
+  // 归一化兜底（保证四舍五入后仍恒和 dataTotal）。
+  const dataTotal = selectable ? 100 - SELECT_COLUMN_WIDTH : 100;
+  const visibleAll = visibleKeys
+    .map((k) => columns.find((c) => columnKey(c) === k))
+    .filter((c): c is ObjectTableColumn<T> => Boolean(c));
+  const packed = visibleAll.map((c) => widths[columnKey(c)] ?? minWidthFor(c));
+  const final = roundWidths(
+    distributeToTotal(packed, visibleAll.map(minWidthFor), dataTotal),
+    dataTotal
+  );
+  const out: Record<string, number> = { ...widths };
+  visibleAll.forEach((c, i) => {
+    out[columnKey(c)] = final[i]!;
+  });
+  return out;
+}
+
+/** 表头排序三态循环：未排序 → asc → desc → 未排序。 */
+export function nextSortDirection(current: SortDirection): SortDirection {
+  if (current === 'asc') return 'desc';
+  if (current === 'desc') return false;
+  return 'asc';
+}
+
+/** 列是否可排序（有显式 `sortValue` 或 `cellTitle` 兜底）。 */
+export function isColumnSortable<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
+  return typeof col.sortValue === 'function' || typeof col.cellTitle === 'function';
+}
+
+/** 排序取值：`sortValue` 优先，其次 `cellTitle`；空值归一化为 undefined（排序恒末位）。 */
+export function tableSortValue<T extends ShiguangObject>(
+  col: ObjectTableColumn<T>,
+  obj: T
+): string | number | undefined {
+  const raw = col.sortValue ? col.sortValue(obj) : col.cellTitle ? col.cellTitle(obj) : undefined;
+  if (raw === null || raw === undefined) return undefined;
+  if (typeof raw === 'number') return Number.isNaN(raw) ? undefined : raw;
+  const text = raw.trim();
+  return text.length > 0 ? text : undefined;
+}
+
+const zhCollator = new Intl.Collator('zh-Hans-CN', { numeric: true, sensitivity: 'base' });
+
+/** 中文拼音 + 数字自然序比较；数字按数值；空值恒排末尾（配合 `sortUndefined: 'last'`）。 */
+export function compareTableValues(a: unknown, b: unknown): number {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  if (typeof a === 'boolean' && typeof b === 'boolean') return Number(a) - Number(b);
+  return zhCollator.compare(String(a), String(b));
+}
+
+/** 由 hidden 列表派生 TanStack columnVisibility（主列与选择列强制可见；全隐藏兜底首列）。 */
+export function visibilityFromPrefs<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  hidden: ReadonlyArray<string>
+): Record<string, boolean> {
+  const visibility: Record<string, boolean> = {};
+  for (const col of columns) {
+    visibility[columnKey(col)] = isPrimary(col) ? true : !hidden.includes(columnKey(col));
+  }
+  const anyVisible = Object.values(visibility).some(Boolean);
+  if (!anyVisible && columns.length > 0) {
+    const first = columns[0];
+    if (first) visibility[columnKey(first)] = true;
+  }
+  return visibility;
+}
+
+/** TanStack columnOrder：[选择列?, ...归一化后的数据列顺序]（主列恒首位）。 */
+export function columnOrderWithSelection<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  order: ReadonlyArray<string>,
+  selectable: boolean
+): string[] {
+  const dataOrder = normalizeColumnOrder(columns, order);
+  return selectable ? [SELECT_COLUMN_ID, ...dataOrder] : dataOrder;
+}
+
+/** 行选择剪枝：只保留当前仍存在的 rowKey（行被筛选/删除后丢弃选择）。 */
+export function pruneRowSelection(
+  selection: Readonly<Record<string, boolean>>,
+  validIds: Iterable<string>
+): Record<string, boolean> {
+  const valid = new Set(validIds);
+  const next: Record<string, boolean> = {};
+  let changed = false;
+  for (const [key, value] of Object.entries(selection)) {
+    if (value && valid.has(key)) next[key] = true;
+    else changed = true;
+  }
+  return changed ? next : { ...selection };
+}
+
+/** 按当前 rows 顺序取出已选对象。 */
+export function selectedRowsFrom<T>(
+  rows: readonly T[],
+  selection: Readonly<Record<string, boolean>>,
+  rowKey: (row: T) => string
+): T[] {
+  const out: T[] = [];
+  for (const row of rows) {
+    if (selection[rowKey(row)]) out.push(row);
+  }
+  return out;
+}

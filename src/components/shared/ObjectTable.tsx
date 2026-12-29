@@ -1,5 +1,18 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Columns3, RotateCcw } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, RotateCcw } from 'lucide-react';
+import {
+  flexRender,
+  getCoreRowModel,
+  getExpandedRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type ExpandedState,
+  type OnChangeFn,
+  type Row,
+  type RowSelectionState,
+  type SortingState,
+} from '@tanstack/react-table';
 import type { ShiguangObject } from '@shiguang/core';
 import { STATUS_SEMANTICS, resolveStatus } from '../../design/statusSemantics';
 import {
@@ -11,6 +24,30 @@ import {
 } from '../../design/designTokens';
 import { ObjectCheckbox } from './ObjectCheckbox';
 import { Popover } from './Popover';
+import {
+  COLUMN_CONFIG_PREFIX,
+  SELECT_COLUMN_ID,
+  SELECT_COLUMN_WIDTH,
+  columnKey,
+  columnOrderWithSelection,
+  compareTableValues,
+  defaultPrefs,
+  isColumnSortable,
+  isPrimary,
+  loadColumnPrefs,
+  moveColumn,
+  nextSortDirection,
+  normalizeColumnOrder,
+  normalizeColumnWidths,
+  orderObjectTableColumns,
+  pruneRowSelection,
+  resizeColumnWidths,
+  selectedRowsFrom,
+  tableSortValue,
+  visibilityFromPrefs,
+  type ColumnPrefs,
+  type ObjectTableColumn,
+} from './objectTableModel';
 
 /**
  * 光格系彩色 chip（对象 UI 反馈 R6/R7/R10）：不同字段类型各有自己的视觉语言，
@@ -144,27 +181,6 @@ export function hasStatusSemantics(specUrn: string): boolean {
   return Boolean(STATUS_SEMANTICS[specUrn]);
 }
 
-export interface ObjectTableColumn<T extends ShiguangObject = ShiguangObject> {
-  /** Stable field key (defaults to label); used by column configuration persistence. */
-  key?: string;
-  /** Column header text. */
-  label: string;
-  /** Secondary fields are hidden by default; users can enable them in 字段配置. */
-  secondary?: boolean;
-  /** Marks the primary column (标题/名称/姓名 detected automatically; custom tables can opt in). */
-  primary?: boolean;
-  /** Relative CSS width hint (e.g. '28%'); rest columns share remaining width evenly. */
-  width?: string;
-  /** Numeric columns align right with tabular-nums. */
-  align?: 'left' | 'right';
-  /** Cell renderer. */
-  render: (obj: T) => React.ReactNode;
-  /** Plain-text full value for hover tooltip (truncated cells show full text). */
-  cellTitle?: (obj: T) => string | undefined;
-  /** Export semantics (not rendered). */
-  ariaLabel?: string;
-}
-
 export interface ObjectTableProps<T extends ShiguangObject = ShiguangObject> {
   columns: ReadonlyArray<ObjectTableColumn<T>>;
   rows: readonly T[];
@@ -182,103 +198,33 @@ export interface ObjectTableProps<T extends ShiguangObject = ShiguangObject> {
   configurable?: boolean;
   /** localStorage key; defaults to `shiguang_columns_<name>`. */
   configStorageKey?: string;
+  /** R12 opt-in 行选择：启用后列首出现选择列（全选 / 半选 / 逐行选择）。默认 false。 */
+  selectable?: boolean;
+  /** R12 行选择变化回调（按当前 rows 顺序返回已选对象）。 */
+  onSelectionChange?: (selected: T[]) => void;
+  /** R12 外部清空选择的信号：值变化即清空内部行选择（用于「清除选择」按钮）。 */
+  selectionResetKey?: string | number;
+  /** R12 列宽拖拽/键盘调整开关（默认 true；需 configurable 且 ≥2 个可见数据列）。 */
+  resizable?: boolean;
 }
 
-const PRIMARY_COLUMN_LABELS = new Set(['标题', '名称', '姓名']);
-const COLUMN_CONFIG_PREFIX = 'shiguang_columns_';
+export * from './objectTableModel';
 
-export interface ColumnPrefs {
-  order: string[];
-  hidden: string[];
+/** 列定义附带元信息：选择列（display column）或原数据列。 */
+interface ObjectTableMeta<T extends ShiguangObject> {
+  kind: 'select' | 'data';
+  col?: ObjectTableColumn<T>;
 }
 
-function columnKey<T extends ShiguangObject>(col: ObjectTableColumn<T>): string {
-  return col.key ?? col.label;
-}
-
-function isPrimary<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
-  return col.primary === true || PRIMARY_COLUMN_LABELS.has(col.label);
-}
-
-export function normalizeColumnOrder<T extends ShiguangObject>(
-  columns: ReadonlyArray<ObjectTableColumn<T>>,
-  order: ReadonlyArray<string>
-): string[] {
-  const primary = columns.find(isPrimary);
-  if (!primary) return [...order];
-  const primaryKey = columnKey(primary);
-  return [primaryKey, ...order.filter((key) => key !== primaryKey)];
-}
-
-export function moveColumn<T extends ShiguangObject>(
-  columns: ReadonlyArray<ObjectTableColumn<T>>,
-  order: ReadonlyArray<string>,
-  key: string,
-  delta: -1 | 1
-): string[] | null {
-  const normalized = normalizeColumnOrder(columns, order);
-  const col = columns.find((c) => columnKey(c) === key);
-  if (!col || isPrimary(col)) return null;
-  const idx = normalized.indexOf(key);
-  if (idx < 0) return null;
-  const minIndex = columns.some(isPrimary) ? 1 : 0;
-  const target = idx + delta;
-  if (target < minIndex || target >= normalized.length) return null;
-  const next = [...normalized];
-  const [item] = next.splice(idx, 1);
-  if (item === undefined) return null;
-  next.splice(target, 0, item);
-  return next;
-}
-
-export function defaultPrefs<T extends ShiguangObject>(
-  columns: ReadonlyArray<ObjectTableColumn<T>>
-): ColumnPrefs {
-  return {
-    order: normalizeColumnOrder(columns, columns.map(columnKey)),
-    hidden: columns.filter((c) => c.secondary && !isPrimary(c)).map(columnKey),
-  };
-}
-
-/** Primary field column (标题/名称/姓名) always first and left-aligned. */
-export function orderObjectTableColumns<T extends ShiguangObject>(
-  columns: ReadonlyArray<ObjectTableColumn<T>>
-): ReadonlyArray<ObjectTableColumn<T>> {
-  const idx = columns.findIndex(isPrimary);
-  if (idx <= 0) return columns;
-  const next = [...columns];
-  const [primary] = next.splice(idx, 1);
-  if (primary) next.unshift(primary);
-  return next;
-}
-
-export function loadColumnPrefs<T extends ShiguangObject>(
-  storageKey: string,
-  columns: ReadonlyArray<ObjectTableColumn<T>>
-): ColumnPrefs {
-  const keys = columns.map(columnKey);
-  const fallback = defaultPrefs(columns);
-  if (typeof window === 'undefined') return fallback;
-  try {
-    const raw = window.localStorage.getItem(storageKey);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<ColumnPrefs>;
-    const storedOrder = Array.isArray(parsed.order)
-      ? parsed.order.filter((k): k is string => typeof k === 'string' && keys.includes(k))
-      : [];
-    const order = normalizeColumnOrder(columns, [
-      ...storedOrder,
-      ...keys.filter((k) => !storedOrder.includes(k)),
-    ]);
-    const hidden = Array.isArray(parsed.hidden)
-      ? parsed.hidden
-          .filter((k): k is string => typeof k === 'string' && keys.includes(k))
-          .filter((k) => !isPrimary(columns.find((c) => columnKey(c) === k)!))
-      : fallback.hidden;
-    return { order, hidden };
-  } catch {
-    return fallback;
-  }
+/** 行选择 state 是否等价（避免剪枝后无意义重渲染）。 */
+function sameRowSelection(
+  a: Readonly<Record<string, boolean>>,
+  b: Readonly<Record<string, boolean>>
+): boolean {
+  const aKeys = Object.keys(a).filter((k) => a[k]);
+  const bKeys = Object.keys(b).filter((k) => b[k]);
+  if (aKeys.length !== bKeys.length) return false;
+  return aKeys.every((k) => b[k]);
 }
 
 /** Shared table column configuration popover (R7): checkboxes + reorder + reset. */
@@ -408,11 +354,131 @@ function ColumnConfigButton<T extends ShiguangObject>({
   );
 }
 
+/** 行视图 props（R12：memo 化单行，排序/切列时避免 500+ 行单元格整表重渲染）。 */
+interface ObjectTableRowViewProps<T extends ShiguangObject> {
+  row: Row<T>;
+  rowKeyValue: string;
+  columnsVersion: ReadonlyArray<ColumnDef<T, unknown>>;
+  visibleColumnIds: string;
+  selectable: boolean;
+  selected: boolean;
+  expanded: boolean;
+  onRowOpen: (obj: T) => void;
+  renderExpanded?: (obj: T) => React.ReactNode;
+}
+
+function ObjectTableRowView<T extends ShiguangObject>({
+  row,
+  rowKeyValue,
+  selectable,
+  selected,
+  expanded,
+  onRowOpen,
+  renderExpanded,
+}: ObjectTableRowViewProps<T>) {
+  const obj = row.original;
+  return (
+    <>
+      <tr
+        data-object-row={rowKeyValue}
+        data-selected={selected ? 'true' : undefined}
+        aria-selected={selectable ? selected : undefined}
+        tabIndex={0}
+        onClick={() => onRowOpen(obj)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget === e.target) {
+            onRowOpen(obj);
+          }
+        }}
+        className={`cursor-pointer align-middle transition-colors hover:bg-surface-muted/45 focus-visible:outline-none focus-visible:bg-surface-muted/45 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
+          selected ? 'bg-accent-soft/40' : ''
+        }`}
+      >
+        {row.getVisibleCells().map((cell) => {
+          const meta = cell.column.columnDef.meta as ObjectTableMeta<T> | undefined;
+          if (meta?.kind === 'select') {
+            return (
+              <td
+                key={cell.id}
+                className={`${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} align-middle`}
+              >
+                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+              </td>
+            );
+          }
+          const col = meta?.col;
+          if (!col) return null;
+          return (
+            <td
+              key={cell.id}
+              className={`max-w-0 overflow-hidden ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} text-left align-middle text-body leading-5 text-ink-secondary ${
+                col.align === 'right' ? 'text-right tabular-nums' : ''
+              }`}
+            >
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </td>
+          );
+        })}
+      </tr>
+      {expanded && renderExpanded && (
+        <tr data-subtask-expanded-row={rowKeyValue} className="bg-surface-muted/25">
+          <td
+            colSpan={row.getVisibleCells().length}
+            className="px-3 pb-2 pt-1"
+          >
+            {renderExpanded(obj)}
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+/** 行 memo 比较：只看影响行内容的量（列定义版本/可见列/选中/展开），忽略 row 对象身份变化。 */
+function areRowViewPropsEqual<T extends ShiguangObject>(
+  prev: ObjectTableRowViewProps<T>,
+  next: ObjectTableRowViewProps<T>
+): boolean {
+  return (
+    prev.row.id === next.row.id &&
+    prev.row.original === next.row.original &&
+    prev.rowKeyValue === next.rowKeyValue &&
+    prev.columnsVersion === next.columnsVersion &&
+    prev.visibleColumnIds === next.visibleColumnIds &&
+    prev.selectable === next.selectable &&
+    prev.selected === next.selected &&
+    prev.expanded === next.expanded &&
+    prev.onRowOpen === next.onRowOpen &&
+    prev.renderExpanded === next.renderExpanded
+  );
+}
+
+const MemoObjectTableRow = React.memo(
+  ObjectTableRowView as React.FunctionComponent<ObjectTableRowViewProps<ShiguangObject>>,
+  areRowViewPropsEqual as (
+    prev: ObjectTableRowViewProps<ShiguangObject>,
+    next: ObjectTableRowViewProps<ShiguangObject>
+  ) => boolean
+) as typeof ObjectTableRowView;
+
+/** 排序指示 icon（未排序弱化为 ChevronsUpDown）。 */
+function SortIndicator({ direction }: { direction: false | 'asc' | 'desc' }) {
+  if (direction === 'asc') {
+    return <ArrowUp className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />;
+  }
+  if (direction === 'desc') {
+    return <ArrowDown className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />;
+  }
+  return <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-45" aria-hidden="true" />;
+}
+
 /**
- * 全对象多列表格骨架（R4/R6/R7）：
- * - 桌面（≥md）：`table-fixed` + 百分比列宽 + 单元格 truncate，默认不出现横向滚动条；
- * - hover 单元格看全文（`cellTitle`）；次要列默认隐藏，可在字段配置里勾选显示；
- * - 字段配置 popover：勾选显示/隐藏、上下重排、恢复默认，按对象持久化 localStorage；
+ * 全对象多列表格骨架（R4/R6/R7/R12）：
+ * - R12：状态与行/列模型由 @tanstack/react-table v8（headless）驱动 —— 排序、列可见性/顺序/列宽、
+ *   行选择（opt-in）、行展开；视觉与 DOM 结构仍由本组件 + 光格 token 控制。
+ * - 桌面（≥md）：`table-fixed` + 百分比列宽（可见列恒和 100%，可拖拽/键盘调宽）+ 单元格 truncate，
+ *   任何状态都不出现横向滚动条；hover 单元格看全文（`cellTitle`）；
+ * - 次要列默认隐藏，可在字段配置里勾选显示 / 上下重排 / 恢复默认（同时重置列宽），按对象持久化 localStorage；
  * - 手机（<md）：表格隐藏，由调用方渲染卡片降级。
  */
 export function ObjectTable<T extends ShiguangObject>({
@@ -426,10 +492,29 @@ export function ObjectTable<T extends ShiguangObject>({
   renderExpanded,
   configurable = true,
   configStorageKey,
+  selectable = false,
+  onSelectionChange,
+  selectionResetKey,
+  resizable = true,
 }: ObjectTableProps<T>) {
   const storageKey = configStorageKey ?? `${COLUMN_CONFIG_PREFIX}${name}`;
   const columnsSig = columns.map(columnKey).join('|');
   const [prefs, setPrefs] = useState<ColumnPrefs>(() => loadColumnPrefs(storageKey, columns));
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const rowKeyRef = useRef(rowKey);
+  rowKeyRef.current = rowKey;
+  const onSelectionChangeRef = useRef(onSelectionChange);
+  onSelectionChangeRef.current = onSelectionChange;
+  const emittedSelectionRef = useRef('');
+  const resizeStateRef = useRef<{
+    key: string;
+    startX: number;
+    startWidths: Record<string, number>;
+    tableWidth: number;
+    pointerId: number;
+  } | null>(null);
 
   useEffect(() => {
     setPrefs(loadColumnPrefs(storageKey, columns));
@@ -444,25 +529,239 @@ export function ObjectTable<T extends ShiguangObject>({
     }
   };
 
-  const primary = orderObjectTableColumns(columns).find(isPrimary);
-  const orderedRest = prefs.order
-    .map((k) => columns.find((c) => columnKey(c) === k))
-    .filter((c): c is ObjectTableColumn<T> => Boolean(c) && !isPrimary(c!));
-  const visibleRest = orderedRest.filter((c) => !prefs.hidden.includes(columnKey(c)));
-  const activeColumns = [
-    ...(primary ? [primary] : []),
-    ...visibleRest,
-  ];
-  const safeColumns = activeColumns.length > 0 ? activeColumns : columns.slice(0, 1);
-  const primaryWidth =
-    safeColumns.length <= 1 ? '100%' : (safeColumns[0]?.width ?? '30%');
-  const restWidth =
-    safeColumns.length > 1 ? `${(70 / (safeColumns.length - 1)).toFixed(2)}%` : undefined;
+  const hiddenSig = prefs.hidden.join('|');
+  const widthSig = JSON.stringify(prefs.widths ?? null);
+  const orderSig = prefs.order.join('|');
+
+  // 归一化列宽（可见数据列恒和 100%，selectable 时为 96.8% + 选择列 3.2%）。
+  const normalizedWidths = useMemo(
+    () => normalizeColumnWidths(columns, prefs.hidden, prefs.widths, selectable),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [columns, hiddenSig, widthSig, selectable]
+  );
+
+  const columnVisibility = useMemo(
+    () => visibilityFromPrefs(columns, prefs.hidden),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [columns, hiddenSig]
+  );
+
+  const columnOrder = useMemo(
+    () => columnOrderWithSelection(columns, prefs.order, selectable),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [columns, orderSig, selectable]
+  );
+
+  const primaryCol = useMemo(() => orderObjectTableColumns(columns).find(isPrimary), [columns]);
+
+  const rowLabel = (obj: T): string => {
+    const title = primaryCol?.cellTitle?.(obj);
+    if (title) return title;
+    const value = primaryCol ? tableSortValue(primaryCol, obj) : undefined;
+    return value !== undefined ? String(value) : rowKeyRef.current(obj);
+  };
+
+  const dataColumnDefs = useMemo<ColumnDef<T, unknown>[]>(
+    () =>
+      columns.map((col) => ({
+        id: columnKey(col),
+        header: col.label,
+        accessorFn: (obj: T) => tableSortValue(col, obj),
+        enableSorting: isColumnSortable(col),
+        enableHiding: !isPrimary(col),
+        enableResizing: col.resizable !== false,
+        sortUndefined: 'last' as const,
+        sortingFn: (rowA, rowB, columnId) =>
+          compareTableValues(rowA.getValue(columnId), rowB.getValue(columnId)),
+        meta: { kind: 'data', col } satisfies ObjectTableMeta<T>,
+        cell: (ctx) => {
+          const obj = ctx.row.original;
+          const title = col.cellTitle?.(obj);
+          return (
+            <div
+              className={`min-w-0 ${col.align === 'right' ? '' : 'truncate'}`}
+              title={title}
+            >
+              {col.render(obj)}
+            </div>
+          );
+        },
+      })),
+    [columns]
+  );
+
+  const tableColumns = useMemo<ColumnDef<T, unknown>[]>(() => {
+    if (!selectable) return dataColumnDefs;
+    const selectColumn: ColumnDef<T, unknown> = {
+      id: SELECT_COLUMN_ID,
+      header: '',
+      enableSorting: false,
+      enableHiding: false,
+      enableResizing: false,
+      meta: { kind: 'select' } satisfies ObjectTableMeta<T>,
+      cell: ({ row }) => (
+        <ObjectCheckbox
+          checked={row.getIsSelected()}
+          onChange={(next) => row.toggleSelected(next)}
+          ariaLabel={`选择「${rowLabel(row.original)}」`}
+        />
+      ),
+    };
+    return [selectColumn, ...dataColumnDefs];
+    // rowLabel 读取 primaryCol / rowKeyRef，不单独列入依赖。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataColumnDefs, selectable, primaryCol]);
+
+  const expandedState = useMemo<ExpandedState>(() => {
+    const out: Record<string, boolean> = {};
+    if (!isExpanded) return out;
+    for (const obj of rows) {
+      if (isExpanded(obj)) out[rowKey(obj)] = true;
+    }
+    return out;
+  }, [rows, isExpanded, rowKey]);
+
+  const handleRowSelectionChange: OnChangeFn<RowSelectionState> = (updater) => {
+    setRowSelection((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+  };
+
+  const table = useReactTable<T>({
+    data: rows as T[],
+    columns: tableColumns,
+    getRowId: (row) => rowKeyRef.current(row),
+    state: {
+      sorting,
+      columnVisibility,
+      columnOrder,
+      columnSizing: normalizedWidths,
+      rowSelection,
+      expanded: expandedState,
+    },
+    onSortingChange: setSorting,
+    onRowSelectionChange: handleRowSelectionChange,
+    enableRowSelection: selectable,
+    enableSubRowSelection: false,
+    enableMultiSort: false,
+    enableSortingRemoval: true,
+    sortDescFirst: false,
+    autoResetAll: false,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getExpandedRowModel: getExpandedRowModel(),
+    getRowCanExpand: () => typeof renderExpanded === 'function',
+    // 列宽用「百分比权重」而非 px 默认值：关闭 TanStack 默认 minSize=20 的钳制。
+    defaultColumn: { minSize: 0.5, maxSize: 100, size: 100 },
+  });
+
+  // 外部清空选择（「清除选择」按钮）。
+  useEffect(() => {
+    setRowSelection({});
+    emittedSelectionRef.current = '';
+  }, [selectionResetKey]);
+
+  // 行被筛选/删除后剪掉失效的 rowKey 选择，避免幽灵选中。
+  useEffect(() => {
+    if (!selectable) return;
+    setRowSelection((prev) => {
+      const validIds = rows.map((obj) => rowKeyRef.current(obj));
+      const next = pruneRowSelection(prev, validIds);
+      return sameRowSelection(prev, next) ? prev : next;
+    });
+  }, [rows, selectable]);
+
+  // 选择变化回调（选择集合真正变化时才触发，避免渲染环）。
+  useEffect(() => {
+    if (!selectable) return;
+    const sig = Object.keys(rowSelection)
+      .filter((key) => rowSelection[key])
+      .sort()
+      .join('|');
+    if (sig === emittedSelectionRef.current) return;
+    emittedSelectionRef.current = sig;
+    onSelectionChangeRef.current?.(selectedRowsFrom(rows, rowSelection, rowKeyRef.current));
+  }, [rowSelection, rows, selectable]);
+
+  const safeColumns = table.getVisibleLeafColumns();
+  const visibleColumnIds = safeColumns.map((column) => column.id).join('|');
+  const dataVisibleCount = safeColumns.filter(
+    (column) => (column.columnDef.meta as ObjectTableMeta<T> | undefined)?.kind === 'data'
+  ).length;
+  const canResizeAny = resizable && configurable && dataVisibleCount > 1;
+  const allSelected = selectable && table.getIsAllRowsSelected();
+  const someSelected = selectable && table.getIsSomeRowsSelected();
+
+  const handleSort = (columnId: string) => {
+    setSorting((prev) => {
+      const current = prev.find((entry) => entry.id === columnId);
+      const direction = nextSortDirection(current ? (current.desc ? 'desc' : 'asc') : false);
+      if (direction === false) return [];
+      return [{ id: columnId, desc: direction === 'desc' }];
+    });
+  };
+
+  const applyResize = (key: string, base: Record<string, number>, deltaPercent: number) => {
+    const next = resizeColumnWidths(
+      columns,
+      prefs.hidden,
+      base,
+      selectable,
+      key,
+      deltaPercent
+    );
+    if (next) updatePrefs({ ...prefs, widths: next });
+  };
+
+  const onResizePointerDown = (e: React.PointerEvent<HTMLSpanElement>, key: string) => {
+    if (e.button !== 0) return;
+    const tableWidth = wrapperRef.current?.getBoundingClientRect().width ?? 0;
+    if (tableWidth <= 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* 某些环境不支持 pointer capture，退化为普通 pointermove */
+    }
+    resizeStateRef.current = {
+      key,
+      startX: e.clientX,
+      startWidths: normalizedWidths,
+      tableWidth,
+      pointerId: e.pointerId,
+    };
+  };
+
+  const onResizePointerMove = (e: React.PointerEvent<HTMLSpanElement>) => {
+    const drag = resizeStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const deltaPercent = ((e.clientX - drag.startX) / drag.tableWidth) * 100;
+    applyResize(drag.key, drag.startWidths, deltaPercent);
+  };
+
+  const onResizePointerEnd = (e: React.PointerEvent<HTMLSpanElement>) => {
+    const drag = resizeStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    resizeStateRef.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const onResizeKeyDown = (e: React.KeyboardEvent<HTMLSpanElement>, key: string) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const step = (e.shiftKey ? 4 : 1.5) * (e.key === 'ArrowRight' ? 1 : -1);
+    applyResize(key, normalizedWidths, step);
+  };
 
   return (
     <div
       className="relative hidden min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:block"
       data-object-table={name}
+      data-table-selectable={selectable ? 'true' : undefined}
     >
       {configurable && (
         <div className="absolute right-2 top-1 z-10">
@@ -473,33 +772,103 @@ export function ObjectTable<T extends ShiguangObject>({
           />
         </div>
       )}
-      <div className="min-w-0 overflow-hidden">
+      <div ref={wrapperRef} className="min-w-0 overflow-hidden">
         <table className="w-full table-fixed text-left">
           <colgroup>
-            {safeColumns.map((col, idx) => (
-              <col
-                key={columnKey(col)}
-                style={{ width: idx === 0 ? primaryWidth : (col.width ?? restWidth) }}
-              />
-            ))}
+            {safeColumns.map((column) => {
+              const meta = column.columnDef.meta as ObjectTableMeta<T> | undefined;
+              const width = meta?.kind === 'select' ? SELECT_COLUMN_WIDTH : column.getSize();
+              return <col key={column.id} style={{ width: `${width}%` }} />;
+            })}
           </colgroup>
           <thead>
-            <tr className="border-b border-line bg-surface-muted/50">
-              {safeColumns.map((col, idx) => (
-                <th
-                  key={columnKey(col)}
-                  scope="col"
-                  title={col.ariaLabel ?? col.label}
-                  className={`whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted ${
-                    col.align === 'right' ? 'text-right' : ''
-                  } ${
-                    configurable && idx === safeColumns.length - 1 ? 'pr-[4.75rem]' : ''
-                  }`}
-                >
-                  {col.label}
-                </th>
-              ))}
-            </tr>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id} className="border-b border-line bg-surface-muted/50">
+                {headerGroup.headers.map((header) => {
+                  const column = header.column;
+                  const meta = column.columnDef.meta as ObjectTableMeta<T> | undefined;
+                  const columnIndex = safeColumns.findIndex((c) => c.id === column.id);
+                  const isLast = columnIndex === safeColumns.length - 1;
+                  if (meta?.kind === 'select') {
+                    return (
+                      <th
+                        key={header.id}
+                        scope="col"
+                        title="选择"
+                        className={`whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left align-middle`}
+                      >
+                        <span className="inline-flex items-center">
+                          <ObjectCheckbox
+                            checked={allSelected}
+                            indeterminate={someSelected}
+                            ariaLabel={allSelected ? '取消全选当前表格行' : '全选当前表格行'}
+                            onChange={(next) => table.toggleAllRowsSelected(next)}
+                          />
+                        </span>
+                      </th>
+                    );
+                  }
+                  const col = meta?.col;
+                  if (!col) return null;
+                  const sortable = column.getCanSort();
+                  const sortedDirection = column.getIsSorted();
+                  const ariaSort = !sortable
+                    ? undefined
+                    : sortedDirection === 'asc'
+                      ? 'ascending'
+                      : sortedDirection === 'desc'
+                        ? 'descending'
+                        : 'none';
+                  const canResize =
+                    canResizeAny && column.getCanResize() && col.resizable !== false;
+                  return (
+                    <th
+                      key={header.id}
+                      scope="col"
+                      title={col.ariaLabel ?? col.label}
+                      aria-sort={ariaSort}
+                      className={`relative whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted ${
+                        col.align === 'right' ? 'text-right' : ''
+                      } ${
+                        configurable && isLast ? 'pr-[4.75rem]' : ''
+                      }`}
+                    >
+                      {sortable ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSort(column.id)}
+                          aria-label={`按${col.label}排序`}
+                          data-sort-button={column.id}
+                          className={`inline-flex max-w-full items-center gap-1 rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                            col.align === 'right' ? 'flex-row-reverse' : ''
+                          } ${sortedDirection ? 'text-ink' : ''}`}
+                        >
+                          <span className="truncate">{col.label}</span>
+                          <SortIndicator direction={sortedDirection} />
+                        </button>
+                      ) : (
+                        col.label
+                      )}
+                      {canResize && (
+                        <span
+                          role="separator"
+                          aria-orientation="vertical"
+                          aria-label={`调整${col.label}列宽`}
+                          tabIndex={0}
+                          data-column-resize={column.id}
+                          onPointerDown={(e) => onResizePointerDown(e, column.id)}
+                          onPointerMove={onResizePointerMove}
+                          onPointerUp={onResizePointerEnd}
+                          onPointerCancel={onResizePointerEnd}
+                          onKeyDown={(e) => onResizeKeyDown(e, column.id)}
+                          className="absolute bottom-1 right-0 top-1 w-1.5 cursor-col-resize touch-none rounded-full bg-transparent transition-colors hover:bg-accent/40 focus-visible:bg-accent/50 focus-visible:outline-none"
+                        />
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
           </thead>
           <tbody className="divide-y divide-line/70">
             {rows.length === 0 ? (
@@ -512,57 +881,20 @@ export function ObjectTable<T extends ShiguangObject>({
                 </td>
               </tr>
             ) : (
-              rows.map((obj) => {
-                const expanded =
-                  isExpanded?.(obj) === true && typeof renderExpanded === 'function';
-                return (
-                  <React.Fragment key={rowKey(obj)}>
-                    <tr
-                      data-object-row={rowKey(obj)}
-                      tabIndex={0}
-                      onClick={() => onRowOpen(obj)}
-                      onKeyDown={(e) => {
-                        if (
-                          e.key === 'Enter' &&
-                          !e.nativeEvent.isComposing &&
-                          e.currentTarget === e.target
-                        ) {
-                          onRowOpen(obj);
-                        }
-                      }}
-                      className="cursor-pointer align-middle transition-colors hover:bg-surface-muted/45 focus-visible:outline-none focus-visible:bg-surface-muted/45 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30"
-                    >
-                      {safeColumns.map((col) => {
-                        const title = col.cellTitle?.(obj);
-                        return (
-                          <td
-                            key={columnKey(col)}
-                            className={`max-w-0 overflow-hidden ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} text-left align-middle text-body leading-5 text-ink-secondary ${
-                              col.align === 'right' ? 'text-right tabular-nums' : ''
-                            }`}
-                          >
-                            <div
-                              className={`min-w-0 ${
-                                col.align === 'right' ? '' : 'truncate'
-                              }`}
-                              title={title}
-                            >
-                              {col.render(obj)}
-                            </div>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                    {expanded && (
-                      <tr data-subtask-expanded-row={rowKey(obj)} className="bg-surface-muted/25">
-                        <td colSpan={safeColumns.length} className="px-3 pb-2 pt-1">
-                          {renderExpanded(obj)}
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })
+              table.getRowModel().rows.map((row) => (
+                <MemoObjectTableRow
+                  key={row.id}
+                  row={row as Row<T>}
+                  rowKeyValue={rowKey(row.original)}
+                  columnsVersion={tableColumns}
+                  visibleColumnIds={visibleColumnIds}
+                  selectable={selectable}
+                  selected={selectable && row.getIsSelected()}
+                  expanded={row.getIsExpanded() && typeof renderExpanded === 'function'}
+                  onRowOpen={onRowOpen}
+                  renderExpanded={renderExpanded}
+                />
+              ))
             )}
           </tbody>
         </table>
