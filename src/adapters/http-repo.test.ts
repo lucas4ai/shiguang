@@ -309,11 +309,63 @@ test('ensureSeeded seeds the demo dataset on an empty server (and is idempotent)
   assert.ok(objects.some((o) => o.object_id === 'obj_note_01'));
   assert.equal(await repo.getMeta('seeded_v1'), true);
   assert.equal(await repo.getMeta('seeded_notes_v2'), true);
+  assert.equal(await repo.getMeta('self_contact_v1'), true);
+  // 自我联系人（「我」）随种子一并创建，全局唯一且 id 稳定。
+  const selfContacts = objects.filter(
+    (o) => o.spec_urn === SPEC_URNS.CONTACT && o.payload.is_self === true
+  );
+  assert.equal(selfContacts.length, 1);
+  assert.equal(selfContacts[0]!.object_id, 'obj_self_contact');
+  assert.equal(selfContacts[0]!.payload.title, '我');
   assert.equal((await repo.query('')).length, objects.length);
 
   const countAfterFirstBoot = objects.length;
   await repo.ensureSeeded();
   assert.equal((await repo.listObjects()).length, countAfterFirstBoot);
+});
+
+test('ensureSeeded backfills 「我」 into an existing dataset without a self contact', async () => {
+  installIndexedDBMock();
+  const harness = await startHarness();
+  const repo = harness.http;
+  // 模拟升级前的老数据集：已 seeded、无 is_self 联系人、无 self_contact_v1 meta。
+  await repo.putObject(makeObject({ object_id: 'obj_legacy_contact', spec_urn: SPEC_URNS.CONTACT, payload: { title: '张三' } }));
+  await repo.setMeta('seeded_v1', true);
+  await repo.setMeta('seeded_notes_v2', true);
+
+  await repo.ensureSeeded();
+  const objects = await repo.listObjects();
+  const selfContacts = objects.filter(
+    (o) => o.spec_urn === SPEC_URNS.CONTACT && o.payload.is_self === true
+  );
+  assert.equal(selfContacts.length, 1);
+  assert.equal(selfContacts[0]!.payload.title, '我');
+  assert.equal(await repo.getMeta('self_contact_v1'), true);
+
+  // 再跑一次不重复创建。
+  await repo.ensureSeeded();
+  assert.equal(
+    (await repo.listObjects()).filter((o) => o.payload.is_self === true).length,
+    1
+  );
+});
+
+test('putObject keeps a single self contact (a second is_self claim is demoted)', async () => {
+  installIndexedDBMock();
+  const repo = (await startHarness()).http;
+  await repo.ensureSeeded();
+  const self = (await repo.getObject('obj_self_contact'))!;
+  assert.equal(self.payload.is_self, true);
+
+  await repo.putObject(
+    makeObject({
+      object_id: 'obj_impostor',
+      spec_urn: SPEC_URNS.CONTACT,
+      payload: { title: '冒名者', is_self: true },
+    })
+  );
+  const impostor = await repo.getObject('obj_impostor');
+  assert.equal(impostor?.payload.is_self, false);
 });
 
 test('ensureSeeded uploads an existing IndexedDB dataset once and keeps the local copy', async () => {
@@ -332,8 +384,11 @@ test('ensureSeeded uploads an existing IndexedDB dataset once and keeps the loca
   await repo.ensureSeeded();
 
   const serverObjects = await repo.listObjects();
-  assert.deepEqual(serverObjects.map((o) => o.object_id), ['obj_local_only']);
-  assert.equal(serverObjects[0]!.payload.title, '本地 IndexedDB 笔记');
+  // 迁移后额外补一条「我」（自我联系人），用户数据本身原样保留。
+  assert.equal(serverObjects.some((o) => o.object_id === 'obj_self_contact'), true);
+  const migratedOnes = serverObjects.filter((o) => o.object_id !== 'obj_self_contact');
+  assert.deepEqual(migratedOnes.map((o) => o.object_id), ['obj_local_only']);
+  assert.equal(migratedOnes[0]!.payload.title, '本地 IndexedDB 笔记');
   assert.deepEqual(
     (await repo.query('migrated content')).map((r) => r.object_id),
     ['obj_local_only']
@@ -350,9 +405,12 @@ test('ensureSeeded uploads an existing IndexedDB dataset once and keeps the loca
   assert.equal((await local.listObjects()).length, 1);
   assert.equal((await new IndexedDBRepository().listObjects()).length, 1);
 
-  // second boot is idempotent: no duplicate import, no demo seed
+  // second boot is idempotent: no duplicate import, no demo seed, no second 「我」
   await repo.ensureSeeded();
-  assert.deepEqual((await repo.listObjects()).map((o) => o.object_id), ['obj_local_only']);
+  assert.deepEqual(
+    (await repo.listObjects()).map((o) => o.object_id).sort(),
+    ['obj_local_only', 'obj_self_contact']
+  );
 });
 
 test('resetAll wipes the server dataset and re-seeds the demo dataset', async () => {

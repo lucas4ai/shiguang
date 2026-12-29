@@ -145,6 +145,8 @@ export function applySpecCreationDefaults(
     }
     case SPEC_URNS.CONTACT: {
       fillDefault(next, 'status', 'active');
+      fillDefault(next, 'is_self', false);
+      assureArray(next, 'nicknames');
       assureText(next, 'summary');
       assureText(next, 'content');
       assureText(next, 'category');

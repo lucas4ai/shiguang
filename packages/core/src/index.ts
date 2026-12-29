@@ -28,6 +28,7 @@ export * from './contact-reminder';
 export * from './daily-sweep';
 export * from './due-reminders';
 export * from './attendee-relations';
+export * from './self-contact';
 export * from './agent-tools';
 export * from './blob-store';
 export * from './fetch-gate';

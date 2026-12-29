@@ -921,3 +921,31 @@ test('health() degrades to { ok: true } and rebuildDerivedState uses local objec
   const hits = await repo.query('正文内容');
   assert.ok(hits.some((r) => r.object_id === 'obj_escape'));
 });
+
+/* 自我联系人（「我」）：种子幂等 + 全局唯一（IndexedDB 逃生阀同语义）。 */
+test('ensureSeeded seeds one 「我」 contact and stays idempotent', async () => {
+  installIndexedDBMock();
+  const repo = new IndexedDBRepository();
+  await repo.ensureSeeded();
+
+  const objects = await repo.listObjects({ specUrn: SPEC_URNS.CONTACT });
+  const selfContacts = objects.filter((o) => o.payload.is_self === true);
+  assert.equal(selfContacts.length, 1);
+  assert.equal(selfContacts[0]!.object_id, 'obj_self_contact');
+  assert.equal(selfContacts[0]!.payload.title, '我');
+  assert.equal(await repo.getMeta('self_contact_v1'), true);
+
+  const before = (await repo.listObjects()).length;
+  await repo.ensureSeeded();
+  assert.equal((await repo.listObjects()).length, before);
+
+  // 第二个联系人自称 is_self 会被降级，不制造第二个「我」。
+  await repo.putObject(
+    makeObj({
+      object_id: 'obj_second_self',
+      spec_urn: SPEC_URNS.CONTACT,
+      payload: { title: '另一个我', is_self: true },
+    })
+  );
+  assert.equal((await repo.getObject('obj_second_self'))?.payload.is_self, false);
+});

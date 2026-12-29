@@ -10,7 +10,7 @@
  * (`mergeObjects` / `softDeleteObject` / `createObject`) implemented by
  * App.tsx, which stays the single writer.
  */
-import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
+import { SPEC_URNS, isSelfContactProtected, type ShiguangObject } from '@shiguang/core';
 import { formatLocalIsoString, getObjectTitle, getSpecLabel } from '../../utils/format';
 import {
   findObjectsByTitle,
@@ -455,12 +455,21 @@ export function planLifecycleCommand(
   }
 
   if (cmd.kind === 'delete') {
+    const selfProtectedMessage = '「我」是自我联系人，不能删除；可在联系人详情里编辑资料。';
     if (scopeKind === 'object' && current) {
       if (cmd.useCurrent || !cmd.title) {
+        if (isSelfContactProtected(current)) {
+          return { action: 'message', message: selfProtectedMessage };
+        }
         return { action: 'delete', source: current, message: '' };
       }
       const hits = findObjectsByTitle(pool, cmd.title);
-      if (hits.length === 1) return { action: 'delete', source: hits[0], message: '' };
+      if (hits.length === 1) {
+        if (isSelfContactProtected(hits[0])) {
+          return { action: 'message', message: selfProtectedMessage };
+        }
+        return { action: 'delete', source: hits[0], message: '' };
+      }
       if (hits.length === 0) {
         return {
           action: 'message',
@@ -491,7 +500,11 @@ export function planLifecycleCommand(
             .join('、')}），请说完整标题或到对应类型页操作。`,
         };
       }
-      return { action: 'delete', source: exact[0] ?? hits[0], message: '' };
+      const target = exact[0] ?? hits[0];
+      if (isSelfContactProtected(target)) {
+        return { action: 'message', message: selfProtectedMessage };
+      }
+      return { action: 'delete', source: target, message: '' };
     }
     return {
       action: 'message',

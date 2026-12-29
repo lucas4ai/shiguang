@@ -611,6 +611,10 @@ export interface Anniversary {
 /** Typed helper for the contact v1 payload (联系人). */
 export interface ContactPayload extends Record<string, unknown> {
   title: string;
+  /** 「我」本人标记：全局唯一、不可删除（见 self-contact.ts）。 */
+  is_self?: boolean;
+  /** 昵称 / 别名 / 常用称呼（AI 实体链接与检索用）。 */
+  nicknames?: string[];
   summary?: string;
   content?: string;
   status?: ContactStatus;

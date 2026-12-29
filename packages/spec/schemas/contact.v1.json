@@ -1,6 +1,6 @@
 {
   "spec_urn": "urn:shiguang:object:contact:1",
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "title": "联系人",
   "description": "联系人（人物 / 机构）档案：联系方式、关系分类、生日与纪念日。生日与纪念日作为联系人属性保存，每年按 MM-DD 重复，由应用内提醒计算派生 reminder_at 并提前 7 天进入待办横幅；不另建对象或待办。",
   "payload_schema": {
@@ -12,6 +12,18 @@
       "title": {
         "type": "string",
         "description": "姓名 / 称呼"
+      },
+      "is_self": {
+        "type": "boolean",
+        "default": false,
+        "description": "是否「我」本人（自我联系人）：全局唯一、不可删除，联系人选择器置顶并带「我」徽标，是日程/待办默认创建者与默认参与者的语义来源"
+      },
+      "nicknames": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "昵称 / 别名 / 常用称呼（append 合并去重；供 AI 参与者实体链接与检索命中）"
       },
       "summary": {
         "type": "string",
@@ -127,6 +139,7 @@
     "body_fields": [
       "content",
       "summary",
+      "nicknames",
       "key_points",
       "category",
       "organization",
@@ -145,6 +158,8 @@
   },
   "merge_rules": {
     "title": "lww",
+    "is_self": "lww",
+    "nicknames": "append",
     "summary": "lww",
     "content": "crdt",
     "status": "lww",

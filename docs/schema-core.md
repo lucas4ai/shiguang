@@ -168,8 +168,8 @@
 ### event v1.0.0（14 属性，已接线）
 `title`(必)、`content`（描述/议程，可选，crdt）、`status`(enum: scheduled/in_progress/done/cancelled，默认 scheduled)、`priority`(enum, 默认 normal)、`start_at`（必，ISO 8601 带时区）、`end_at`（string\|null，区间 `[start_at, end_at)`）、`all_day`（boolean，默认 false）、`location`、`reminder_at`、`recurrence`（复用 todo 重复规则语义）、`captured_at`、`reviewed_at`、`key_points`（append）、`media_refs`（append）。参与人走 `relations` store 的 `attendee` 关系，不在 payload 存 id 列表；统一约定 `src_id` = event `object_id`、`dst_id` = contact `object_id`、`kind` = `'attendee'`、`actor_kind` = `'human'`，删除用 `deleteRelation`，详见 ADR-005 §7.2 / §7.7。完整字段表与视图约定见 ADR-005 §7.2。
 
-### contact v1.0.0（14 属性，已接线）
-`title`(必，姓名/称呼)、`summary`、`content`（备注/简介，可选，crdt）、`status`(enum: active/archived，默认 active)、`category`（关系分类自由文本）、`phone`、`email`、`organization`、`location`、`birthday`（string\|null，`format: date`，`YYYY-MM-DD`）、`anniversaries`（array\<{label, date(date)}\>，lww）、`reminder_at`（生日/纪念日派生提醒，ISO 8601 带时区）、`media_refs`（append）、`key_points`（append）。生日/纪念日每年按 `MM-DD` 重复，由应用派生 `reminder_at`（下一个未来日期当地 09:00）并提前 7 天进入待办横幅，不另建对象或待办；详见 ADR-005 §7.3–7.4。
+### contact v1.1.0（16 属性，已接线）
+`title`(必，姓名/称呼)、`is_self`（boolean，默认 false；「我」本人标识：全局唯一、不可删除，联系人选择器置顶并带「我」徽标，默认创建者/默认参与者语义来源；lww）、`nicknames`（array\<string\>，append；昵称/别名，供 AI 参与者实体链接与检索命中）、`summary`、`content`（备注/简介，可选，crdt）、`status`(enum: active/archived，默认 active)、`category`（关系分类自由文本）、`phone`、`email`、`organization`、`location`、`birthday`（string\|null，`format: date`，`YYYY-MM-DD`）、`anniversaries`（array\<{label, date(date)}\>，lww）、`reminder_at`（生日/纪念日派生提醒，ISO 8601 带时区）、`media_refs`（append）、`key_points`（append）。生日/纪念日每年按 `MM-DD` 重复，由应用派生 `reminder_at`（下一个未来日期当地 09:00）并提前 7 天进入待办横幅，不另建对象或待办；详见 ADR-005 §7.3–7.4。
 
 ## 6. 保留为差异的字段（不强行统一）
 

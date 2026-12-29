@@ -319,3 +319,21 @@ test('non-lifecycle text falls through (handled:false) so AI can handle it', asy
   assert.equal((await run('下个月涨到 160 元了'))?.handled, false);
   assert.equal((await run('房租是多少钱'))?.handled, false);
 });
+
+test('self contact 「我」 cannot be deleted (refuses with explanatory message)', async () => {
+  const self = makeObj('obj_self_contact', SPEC_URNS.CONTACT, {
+    title: '我',
+    is_self: true,
+    status: 'active',
+  });
+  const { run, deletes } = makeCtx([self], {
+    kind: 'object',
+    specUrn: SPEC_URNS.CONTACT,
+    objectId: 'obj_self_contact',
+  }, self);
+  const result = await run('删除这条联系人');
+  assert.equal(result?.handled, true);
+  assert.match(result?.message ?? '', /自我联系人，不能删除/);
+  assert.equal(deletes.length, 0);
+  assert.equal(self.deleted_at, undefined);
+});
