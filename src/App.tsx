@@ -122,6 +122,7 @@ import {
   startToastDeadline,
 } from './components/shared/toastState';
 import { useMobileKeyboard } from './utils/mobileKeyboard';
+import { OBJECT_SPACING } from './design/designTokens';
 import {
   ScopeComposer,
   buildMergeTargetOps,
@@ -6151,13 +6152,13 @@ export default function App() {
     if (paneView === 'objects') {
       const objectTypeChildren = navItems.find((item) => item.id === 'objects')?.children ?? [];
       const mobileRowClass =
-        'flex min-h-11 w-full items-center gap-3 px-3 py-1.5 text-left text-title transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40';
+        'flex min-h-10 w-full items-center gap-3 px-3 py-1 text-left text-title transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40';
       return (
         <>
           {/* R15 移动端「对象」Tab：对象类型总览页（对象类型 + 待确认收件箱 + 历史 / 回收站 / 设置 / 快捷键）。
               桌面端仍为原对象浏览器（hidden md:block 保持原样）。 */}
-          <div data-mobile-objects-overview className="min-w-0 space-y-3 md:hidden">
-            <header className="flex items-center justify-between gap-2 pt-0.5">
+          <div data-mobile-objects-overview className="min-w-0 space-y-2 md:hidden">
+            <header className="flex items-center justify-between gap-2">
               <h1 data-mobile-page-title className="sg-large-title truncate">对象</h1>
               <button
                 type="button"
@@ -6170,7 +6171,7 @@ export default function App() {
             </header>
 
             <section aria-label="对象类型">
-              <h2 className="px-1 pb-1 text-meta leading-4 font-semibold text-ink-muted">对象类型</h2>
+              <h2 className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">对象类型</h2>
               <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
                 {objectTypeChildren.map((child) => {
                   const Icon = child.icon;
@@ -6197,7 +6198,7 @@ export default function App() {
             </section>
 
             <section aria-label="收件箱">
-              <h2 className="px-1 pb-1 text-meta leading-4 font-semibold text-ink-muted">收件箱</h2>
+              <h2 className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">收件箱</h2>
               <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
                 <button
                   type="button"
@@ -6218,7 +6219,7 @@ export default function App() {
             </section>
 
             <section aria-label="工具">
-              <h2 className="px-1 pb-1 text-meta leading-4 font-semibold text-ink-muted">工具</h2>
+              <h2 className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">工具</h2>
               <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
                 {[
                   { id: 'history', label: '历史', icon: History, count: undefined as number | undefined, onClick: () => navigateView('history') },
@@ -6548,7 +6549,7 @@ export default function App() {
             composer). */}
         <div className="flex-1 flex min-w-0 min-h-0">
           <main
-            className={`flex-1 min-w-0 w-full flex flex-col px-4 sm:px-6 lg:px-8 py-4 sm:py-6 ${
+            className={`flex-1 min-w-0 w-full flex flex-col ${OBJECT_SPACING.pagePaddingX} ${OBJECT_SPACING.pagePaddingY} max-md:pb-0 ${
               view === 'capture'
                 ? // D-6.3 移动端：≤sm 收紧内边距，三秒面板纵向堆叠（flex-col 已保证）
                   'items-center justify-center overflow-hidden'

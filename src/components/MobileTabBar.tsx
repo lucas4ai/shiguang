@@ -24,6 +24,10 @@ export function MobileTabBar<T extends string>({
   const entries = buildMobileTabEntries(items);
   const nestedUnderObjects =
     activeId !== 'capture' && activeId !== 'search' && activeId !== 'calendar';
+  // R16：进入某个对象类型页时，「对象」Tab 位置显示当前对象名（如「待办」）并保持高亮；
+  // 工具页（待确认 / 历史 / 回收站 / 设置）仍显示「对象」；回到对象总览恢复「对象」。
+  const objectsItem = items.find((item) => item.id === 'objects');
+  const activeObjectChild = objectsItem?.children?.find((child) => child.id === activeId);
 
   return (
     <nav
@@ -36,7 +40,9 @@ export function MobileTabBar<T extends string>({
       {entries.map((entry) => {
         const active =
           activeId === entry.id || (entry.id === 'objects' && nestedUnderObjects);
-        const Icon = entry.icon;
+        const showChild = entry.id === 'objects' && activeObjectChild && nestedUnderObjects;
+        const Icon = showChild ? activeObjectChild.icon : entry.icon;
+        const label = showChild ? activeObjectChild.label : entry.label;
         return (
           <button
             key={entry.id}
@@ -44,13 +50,14 @@ export function MobileTabBar<T extends string>({
             role="tab"
             aria-selected={active}
             data-mobile-tab={entry.id}
+            data-mobile-tab-label={label}
             onClick={() => onSelect(entry.id)}
-            className={`relative flex min-h-12 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
+            className={`relative flex min-h-10 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-0.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
               active ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
             }`}
           >
             <span className="relative">
-              <Icon className="h-5 w-5" aria-hidden="true" />
+              <Icon className="sg-tab-icon" aria-hidden="true" />
               {typeof entry.count === 'number' && entry.count > 0 && (
                 <span
                   className={`sg-tab-badge absolute -right-2 -top-1 min-w-[14px] rounded-full px-0.5 tabular-nums ${
@@ -61,7 +68,7 @@ export function MobileTabBar<T extends string>({
                 </span>
               )}
             </span>
-            <span className="max-w-full truncate leading-none">{entry.label}</span>
+            <span className="max-w-full truncate leading-none">{label}</span>
           </button>
         );
       })}

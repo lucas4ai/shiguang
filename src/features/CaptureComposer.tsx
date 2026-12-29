@@ -1095,7 +1095,7 @@ export function CaptureComposer({
           <div
             data-attachment-strip
             aria-busy={attachmentBusy}
-            className="flex flex-wrap gap-2.5 px-4 sm:px-5 pt-4"
+            className="flex flex-wrap gap-2 px-3 sm:px-5 pt-2 sm:pt-4"
           >
             {attachments.map((att) => {
               const kind = getAttachmentKind(att.mime_type);
@@ -1225,7 +1225,7 @@ export function CaptureComposer({
         {/* Minimal text input with calm crossfade idle prompt + real caret spotlight & keystroke ripple */}
         <div
           className={`sg-reveal-input relative overflow-hidden ${
-            isBottom ? 'px-3 sm:px-5 pt-1.5 pb-0.5 sm:pt-2 sm:pb-1' : 'px-5 sm:px-6 pt-5 pb-2.5'
+            isBottom ? 'px-2.5 sm:px-5 pt-0.5 pb-0 sm:pt-2 sm:pb-1' : 'px-3 sm:px-6 pt-2.5 sm:pt-5 pb-1 sm:pb-2.5'
           }`}
         >
           <label htmlFor={inputId} className="sr-only">
@@ -1416,12 +1416,12 @@ export function CaptureComposer({
           <MentionReferenceBar
             segments={mentionRefs}
             onRemove={removeMentionBlock}
-            className={`px-4 sm:px-5 pb-1 ${isBottom ? 'pt-0' : 'pt-0'}`}
+            className={`px-3 sm:px-5 pb-1 ${isBottom ? 'pt-0' : 'pt-0'}`}
           />
         )}
 
         {errorMsg && (
-          <p className="px-4 sm:px-5 pb-2 text-meta text-red-600 dark:text-red-400" role="alert">
+          <p className="px-3 sm:px-5 pb-1.5 text-meta text-red-600 dark:text-red-400" role="alert">
             {errorMsg}
           </p>
         )}

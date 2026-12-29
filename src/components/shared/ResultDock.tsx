@@ -15,7 +15,6 @@
  * 首页一屏不滚动，行数封顶（≤2 个批次 × 4 行 + 今日推进 1 行），超出部分
  * 由既有的「等 N 条」溢出标记表达。
  */
-import { UNDO_WINDOW_MS } from '../../utils/undoBatch';
 import { ToastCard, type ToastItem } from './Toast';
 import type { DailySweepSummary } from '../../utils/dailySweep';
 import type { ActivityLog } from '@shiguang/core';
@@ -88,17 +87,16 @@ export function ResultDock({
   const docked = toasts.filter((toast) => pinnedIds.has(toast.id));
   const advanceFacts = buildResultDockAdvanceFacts(dailySweepSummary, activityLogs);
   if (docked.length === 0 && !advanceFacts) return null;
-  const totalSeconds = Math.round(UNDO_WINDOW_MS / 1000);
 
   return (
-    <div data-result-dock className="shrink-0 space-y-2">
+    <div data-result-dock className="shrink-0 space-y-1.5">
       {/* P1-3 ③：今日推进安心条 —— 提醒/结算合并为一条只读事实（role=status，
           只播报一次）；撤销入口不在这里，归下方结果条批次行。 */}
       {advanceFacts && (
         <p
           role="status"
           data-result-dock-advance
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-body leading-5 text-ink-secondary"
+          className="truncate rounded-lg border border-line bg-surface px-2.5 py-1 text-meta leading-5 text-ink-secondary"
         >
           <span className="font-medium text-ink">今日推进：</span>
           {advanceFacts.sweepText || `${advanceFacts.reminderText}。`}
@@ -122,9 +120,6 @@ export function ResultDock({
             onPause={onPause}
             onResume={onResume}
           />
-          <p className="mt-0.5 px-1 text-meta text-ink-muted">
-            {`结果条内 ${totalSeconds}s 内可整批拒绝`}
-          </p>
         </div>
       ))}
     </div>

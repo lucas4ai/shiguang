@@ -132,7 +132,7 @@ export function ExternalServicesPanel() {
 
   if (!serverMode) {
     return (
-      <section className="rounded-lg border border-line bg-surface p-3 sm:p-4" data-external-services>
+      <section className="rounded-lg border border-line bg-surface sg-card-pad" data-external-services>
         <h3 className="flex items-center gap-1.5 text-title font-semibold text-ink">
           <Activity className="h-4 w-4 text-ink-muted" aria-hidden="true" />
           外部依赖检测
@@ -146,7 +146,7 @@ export function ExternalServicesPanel() {
 
   return (
     <section
-      className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-3"
+      className="rounded-lg border border-line bg-surface sg-card-pad space-y-3"
       data-external-services
     >
       <div className="flex flex-wrap items-start justify-between gap-3">

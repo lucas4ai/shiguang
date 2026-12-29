@@ -406,12 +406,12 @@ export function SearchView({
     /* 检索页是 main 级整页滚动 + search 作用域 composer fixed bottom-3：
        底部留出 composer 的高度（pb-32 = 128px），否则滑到底时最后一条结果会被
        输入的固定面板遮住。 */
-    <div className="mx-auto max-w-4xl space-y-2 pb-44 sm:space-y-3 md:pb-32">
+    <div className="mx-auto max-w-4xl space-y-1.5 pb-40 sm:space-y-3 md:pb-32">
       {/* Apple HIG Search fields：搜索作为独立标签页入口，字段置顶、默认宽范围、边输边搜。
          界面稳定锚点（owner 反馈：输入时页面不动，开始检索时检索框跳到最顶部）：
          标题 / 输入框 / 类型筛选条永远同址渲染（不再随 hasQuery 挂载卸载），
          空态与结果态仅在输入框下方切换内容区，且共用同一宽度容器，消除视觉跳动。 */}
-      <section className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
+      <section className="mx-auto max-w-2xl space-y-2 sm:space-y-4">
         <h1
           data-mobile-page-title
           className="sg-large-title font-display text-display font-semibold tracking-tight text-ink md:text-center"
@@ -622,7 +622,7 @@ export function SearchView({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3">
               {recommendedDocs.map((doc) => {
                 const obj = objectsById[doc.object_id];
                 const firstThumb = doc.media_refs?.[0] ? blobsById[doc.media_refs[0]] : undefined;
@@ -637,7 +637,7 @@ export function SearchView({
                     key={doc.object_id}
                     type="button"
                     onClick={() => obj && onSelectObject(obj)}
-                    className="group flex w-full items-start gap-2.5 rounded-xl border border-line bg-surface p-2.5 text-left transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:flex-col md:items-stretch md:justify-between md:gap-2.5 md:p-4"
+                    className="group flex w-full items-start gap-2 rounded-xl border border-line bg-surface p-2 text-left transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:flex-col md:items-stretch md:justify-between md:gap-2.5 md:p-4"
                   >
                     {hasImage && firstThumb?.data_url ? (
                       <img
@@ -836,7 +836,7 @@ export function SearchView({
                     role="group"
                     data-search-result={doc.object_id}
                     aria-label={`搜索结果：${doc.title}`}
-                    className="group -mx-3 flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 transition-colors hover:bg-surface sm:-mx-4 sm:px-4 sm:py-3"
+                    className="group -mx-3 flex w-full items-start gap-2 rounded-lg px-3 py-2 transition-colors hover:bg-surface sm:-mx-4 sm:px-4 sm:py-3"
                   >
                     {/* 联系人命中行与联系人列表/卡片同源：有头像渲染 blob，无上传走文字头像。 */}
                     {isContactHit && (
@@ -1054,7 +1054,7 @@ export function SearchView({
                 aria-checked={active}
                 data-search-filter-option={tab.id}
                 onClick={() => setSpecFilter(tab.id)}
-                className="flex min-h-11 w-full items-center justify-between gap-3 px-1 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="flex min-h-10 w-full items-center justify-between gap-3 px-1 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
               >
                 <span className={`text-title leading-6 ${active ? 'font-semibold text-accent' : 'text-ink'}`}>
                   {tab.label}

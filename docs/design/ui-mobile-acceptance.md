@@ -1,4 +1,4 @@
-# 拾光 · 移动端适配验收（Apple HIG · R14 首版 + R15 再收紧一档）
+# 拾光 · 移动端适配验收（Apple HIG · R14 首版 → R15 → R16/R17 小屏原生尺寸 + 统一尺寸规范）
 
 > 范围：`< 768px` 手机断点（主基准 iPhone 竖屏 **390×844**，兼顾 360×800 / 430×932）。
 > 基线：`main = 2b49768`（含 R1–R14）；本次 R15 = Owner 反馈「移动端组件整体还是偏大」→ 全站再收紧一档 +
@@ -10,6 +10,13 @@
 > **R15 前后对比截图目录**：`docs/design/ui-mobile-shots-compact/`
 > （`before-390-*.png` / `after-390-*.png` / `before-360-*.png` / `after-360-*.png`，共 42 张；
 > R14 首版验收截图保留在 `docs/design/ui-mobile-shots/`）。
+>
+> **R16/R17（最新）前后对比与桌面截图目录**：`docs/design/ui-mobile-shots-r16/` —— 58 张：
+> `before-390/360-*.png`（R15+bbeec2d 基线）与 `after-390/360-*.png`（R16+R17，11 页 + 键盘态），
+> `after-390-home-keyboard.png` / `after-390-todo-keyboard.png` / `after-360-*-keyboard.png`（键盘态模拟），
+> `after-390-result-card.png` / `after-390-result-card-expanded.png`（AI 结果卡片），
+> `after-390-filter-sheet.png` / `after-390-calendar-sheet.png`，
+> `desktop-1440-{home,search,calendar,settings,objects,result-error}.png`（桌面 1440×900 复核）。
 
 ## 1. 移动端导航方案（Owner 2026-12-29 定稿）
 
@@ -156,3 +163,144 @@
 7. **灵感图谱降级形态**：手机端仍降级为列表（不加载 Cytoscape）；如需「简化图谱」需另立任务。
 8. **首页空态居中 vs 收紧后留白**：首页 `main` 维持 `items-center justify-center`（契约：空态/事实列居中），
    内容收紧后上下留白变大；若希望首页标题更靠上可改 `justify-start`（涉及 §4.4 D1 措辞，需 Owner 确认）。
+
+
+---
+
+# R16/R17 追加验收（Owner 2026-12-29 二次/三次反馈）
+
+> 基线：`main = bbeec2d`（含 R15 + 完成反馈 r13，已 merge 进本分支）。
+> 验收环境：独立 `tsx server.ts`（端口 3230，数据目录 `~/.shiguang/data` 副本）；`orca browser` 设备模拟
+> 390×844 / 360×800（移动）与 1440×900（桌面）。`pnpm check` 全绿（1338 tests / 1319 pass / 0 fail / 19 skipped）。
+> **R16/R17 前后对比截图**：`docs/design/ui-mobile-shots-r16/`（58 张，见上）。
+
+## R16/R17-1. 尺寸变化（R15 → 当前）
+
+| 项 | R15 | **R16/R17** | 说明 |
+| --- | --- | --- | --- |
+| 对象类型页页内标题 | Large Title「待办」等（28/34，滚动收 20/26） | **移除** | 固定区首行直接是紧凑工具栏（36 视觉）；对象名改由底部「对象」Tab 位置显示（如「待办」）并保持高亮，回对象总览恢复「对象」 |
+| 底部 Tab Bar | 45px（按钮 44 + 图标 20 + 标签 10） | **41px**（按钮 40 + 图标 18 `--sg-icon-lg` + 标签 10） | 4 项等分；进入对象类型页时「对象」位置换成当前对象图标 + 名称；工具页仍显示「对象」 |
+| 视图切换器（分段控件） | 44→40 高、左对齐占整行高 | **轨道 36（2px padding + 段高 32）/ 段 min-width 40 / 图标 12 / 字号 12** | 热区用 `::after` 扩到 40（`inset:-4px -1px`）；`UnderlineTabBar` 统一加 `.sg-segment` / `.sg-segment__item`，桌面仍 28 高不变 |
+| 对象页工具栏按钮 / 新建 CTA / ListTools / 域筛选 trigger / 详情操作键 / 返回键 | 40 视觉 + 40 热区 | **36 视觉 + 40 热区**（`::after inset:-2px`） | 工具栏左侧占位 div 同步 36；工具栏 pb 6 |
+| 列表行 | 待办 48–53；笔记/灵感 52 | **待办 48–54（min-h-11 + py-1）；笔记/灵感 48（min-h-[48px] + py-1.5）** | 分组头 12/16 pb 2；分组间距 6 |
+| 标签 chip `.sg-tag` | 行高 20px | **行高 16px、padding 0 0.35rem、gap 0.2rem** | 12 号字保持不变 |
+| 筛选 chip（已生效条件） | gap 6、px 8 | **gap 4、padding 0 6px**；chip 内关闭按钮 20×20 | 收窄高度不增加额外行 |
+| 其他对象卡片（账单/日程/任务/剪藏/联系人/自定义） | py 6 | **py 4** | 卡片更薄 |
+| Composer（首页 full） | 圆角 16 / textarea 3rem / 卡片 84 | **圆角 12 / textarea 2.5rem / textarea display:block** | 首页输入框高度约 −14px |
+| Composer（类型/详情 bottom） | 圆角 14 / 卡片 76 / 输入区 py 4+2 | **圆角 12 / 卡片 64（实测 70）/ 输入区 pt 2 pb 0 / 工具栏 pb 2** | 输入 16px；发送/语音 44/40 → **34 视觉 + 40 热区（::after inset:-3px）**；工具条按钮 min 34 |
+| Composer 与 Tab Bar 间距 | 18px（main pb-3 12 + safe-bottom 6） | **4px**（App main `max-md:pb-0`、`.sg-safe-bottom` 4、home composer 4） | 更贴近底部；搜索 fixed composer `bottom = Tab 41 + 4px` |
+| 详情返回栏 / 滚动区 | 返回键 40 / 栏 pb 6 / 滚动 pt 6 pb 16 | **返回键 36 视觉 + 40 热区 / 栏 pb 4 / 滚动 pt 4 pb 16** | 正文起点更靠上 |
+| 日历 | 格 46 / 色点 4px / 表头 20 / 月份 nav p 4 | **格 44 / 色点 3px / 表头 16 / nav p 2 / 网格 gap 0 / root space-y 8** | 默认紧凑月历；`今天` 按钮 40 触摸 |
+| MobileSheet | 顶圆角 16 / 82dvh / 拖拽条 32×4 / 头部 px 12 py 0.5~1.5 / 底部 pt 8 | **顶圆角 14 / 78dvh / 拖拽条 28×3 / 头部 px 10 pb 4 / 内容 px 10 / 底部 pt 6** | 选项行 40 高；应用键 40（统一 ≥40） |
+| 新建对象弹窗 | 90dvh / 顶圆角 16 / 头部 px 12 pt 6 pb 8 / 内容 px 12 py 12 | **88dvh / 顶圆角 14 / 头部 px 10 pt 4 pb 6 / 内容 px 10 py 10** | 输入仍 16px 防缩放 |
+| 对象总览页行 | min-h 44 + py 6 ×14 行 | **min-h 40 + py 4**，分组间距 12→8、组标题 pb 2 | 一屏可容纳全部类型 + 收件箱 + 工具 |
+| 首页 / 四页 Large Title | 28/34（对象页可收 20） | 保留 28/34（首页/检索/日历/设置/对象总览）；对象页标题已移除 | 与固定区铁律一致 |
+| 设置页 | 卡片 p 12 / 分组间距 20 / 按钮 40 / 开关 44×26 | **卡片 `sg-card-pad`（PC 12 / 手机 10） / 分组栈 `--sg-section-gap`（PC 12 / 手机 8） / 卡片内按钮 36 视觉 + 40 热区 / 开关 44×26、开关行 36** | 深层面板功能不变 |
+| 结果条（ToastCard，桌面+手机共用） | 多行排版：headline + 分组 + 每行「查看/拒绝」+ 两个「拒绝」+「剩余 Ns 可拒绝」+ 结果条内 30s 长提示（约 200–400px） | **默认一行摘要 12/16 + 行内 3 个小图标（30 视觉 + 40 热区：查看/撤销/反馈）+ 2px 细进度条 + `29s` 小字；卡片约 80px（含进度）**；点开展开详情（139px）+ 一行脚注「30s 内可整批撤销，过期自动接受；原件已保存，可回溯。」；全卡仅 1 个撤销入口 | 见 R17-A；错误/普通通知同样单行摘要 + 展开；桌面宽 380、手机左右 4px 边距 |
+
+## R16/R17-2. 导航 / 对象名提示（Owner 反馈 2）
+
+- 对象类型页（待办/笔记/视觉/灵感/任务/剪藏/账单/日程/联系人/自定义）**不再渲染 `[data-mobile-page-title]` / Large Title**：
+  `ObjectPageShell` 移除移动端标题块与滚动收起逻辑，首行即固定工具栏（分段视图切换 + 筛选 + 新建）。
+- 底部 `MobileTabBar` 的「对象」位置：进入对象类型页（`activeId` 命中 `objects` 的 children）时显示该子项图标 + 名称
+  （如「待办」「笔记」），并保持 `aria-selected=true`；回到对象总览（`objects`）或工具页（待确认/历史/回收站/设置）显示「对象」。
+  实测：`data-mobile-tab-label` = `记录/检索/日历/待办`，`objects` tab `aria-selected=true`，`[data-object-page-shell] [data-mobile-page-title]` 数量 0。
+- 桌面端导航 / 对象浏览器不变（`data-desktop-objects-browser` 仍 `hidden md:block`；`MobileTabBar` 在桌面 `display:none`）。
+
+## R16/R17-3. 键盘弹出 / 输入聚焦（Owner 追加 B）
+
+- `useMobileKeyboard` 新增 `shouldKeyboardChromeCollapse({viewportWidth, editableFocused, keyboardInset})`：
+  仅手机（<768）在「可输入焦点聚焦」或 `--keyboard-inset > 0` 时给 `<html>` 写 `data-keyboard-open="true"`；桌面永不设置；
+  失焦 / 键盘收起即移除。键盘高度仍由 visualViewport 公式计算（`innerHeight − (vv.height + vv.offsetTop)`，iOS 减安全区）。
+- `html[data-keyboard-open='true']` 手机断点 CSS：
+  - 隐藏底部 Tab Bar（`display:none`）、完成反馈短条、composer 推荐 chips、首页事实卡片 / 「你随时能问」/ ResultDock / 页内 Large Title；
+  - 首页 `main:has([data-home-digest])` 与 `[data-home-digest]` 改为 `justify-content:flex-end`，composer 压到底部；
+  - app shell 过渡关闭（`transition:none`），`padding-bottom = --keyboard-inset`（100dvh 固定不重排、不 translate / 不 scrollTo）；
+    `.sg-safe-bottom` padding 0 → 所有类型/详情页 composer 作为主列最后成员**紧贴键盘上沿**；
+  - 搜索页 fixed composer：`.sg-fixed-bottom { bottom: var(--keyboard-inset) }`；composer 底部圆角 0。
+- 模拟验证（orca browser，无真实软键盘，用 focus 事件 + `--keyboard-inset:300px` 模拟；键盘上沿 = 844−300 = 544）：
+  - 首页聚焦：`data-keyboard-open=true`、Tab Bar `display:none`、suggestions/title/facts/ResultDock 隐藏、**composer 底边 544 == 键盘上沿 544**（gap 0）；
+  - 待办页聚焦：同上，Tab Bar 隐藏、列表区收缩、composer 底部贴 544；失焦后 Tab Bar 恢复 `flex`、composer 回到底部 4px 间隙、`data-keyboard-open` 移除；
+  - 全程 `window.scrollY = 0`、shell 高度 844 不变（无整页上推）；输入文字由 React 受控 state 持有，失焦/恢复不清空。
+- 截图：`after-390-home-keyboard.png`、`after-390-todo-keyboard.png`、`after-360-home-keyboard.png`、`after-360-todo-keyboard.png`。
+- 真机提醒：Chromium 设备模拟无法产生 iOS 原生键盘视口变化；visualViewport 高度计算由既有 `mobileKeyboard.test.ts` 与本次
+  `uiR17.test.ts`（纯函数）覆盖，真实键盘仍需 Owner 在 iPhone Safari 复核。
+
+## R16/R17-4. AI 处理结果卡片精简（Owner 追加 A）
+
+- 新增纯函数（`src/components/shared/toastState.ts`）：
+  - `compactToastLineText(line)`：`论文查重（截止 12-30 23:59）` → `论文查重 · 截止 12-30 23:59`；
+  - `buildToastSummary(toast)`：单对象 `已建待办：论文查重 · 截止 12-30 23:59`；多对象 `新增 2 · 更新 1：待办「论文查重」、账单「OpenAI」 等 3 项`；
+    纯文本去掉「已完成 AI 处理：」「（原件已保存，可回溯）」套话、句号折成「 · 」、超 64 字截断。
+- `ToastCard` 重排（桌面与手机共用）：默认一行摘要（图标 + 摘要 + 展开箭头 + 行内 3 个小图标 查看/撤销/反馈 + 关闭）+
+  rejectable 时 2px 细进度条 + 小字 `Ns`；`data-toast-expand` 展开后才显示完整 headline、分组对象行（仅「查看」）、
+  一行脚注与反馈面板。整卡**只有一个撤销入口**（`data-toast-reject` 出现 1 次），移除每行「拒绝」与「剩余 Ns 可拒绝」「结果条内 30s…可整批拒绝」。
+  错误 / 普通通知同样单行摘要 + 展开（长文案不占半屏）。
+- 无障碍保持：`data-toast-status-region` sr-only `role=status` 播报摘要；剩 5s `data-toast-deadline` 独立 live；
+  `role=timer` 倒计时不进 live；Esc 关闭 / 悬浮聚焦暂停 / 反馈面板打开暂停倒计时 / 关闭视为接受保持不变。
+- 实测（390×844）：折叠态（含进度条）高 **80px**；展开态 139px；摘要 12/16 单行完整显示「已新建待办「论文查重定稿」」（w=scroll=202px，无截断）；
+  小图标 30×30 视觉 + `::after inset:-5px` → 40 热区；桌面 1440 错误提示单行 44px 高，位于右下（`desktop-1440-result-error.png`）。
+- 截图：`after-390-result-card.png`（折叠）/ `after-390-result-card-expanded.png`（展开）/ `desktop-1440-result-error.png`。
+
+## R16/R17-5. 统一尺寸规范（Owner 追加 C，桌面 + 手机同一套 token）
+
+- `src/index.css :root` 新增唯一来源 token（与 `src/design/designTokens.ts` 的 `UNIFIED_SIZE_TOKENS` 对齐）：
+  - 字重 `--sg-weight-{regular,medium,semibold,bold}` = 400/500/600/700；
+  - 间距 `--sg-space-*` = **4 / 6 / 8 / 12 / 16 / 24**（新增 `--sg-space-1-5: 6px`，20/32 收敛进 24）；
+  - 圆角 `--sg-radius-*` = 控件 8 / 卡片 12 / 弹层 14 / 胶囊 999；
+  - 控件高度 `--sg-control-h: 32px`（PC）/ `--sg-control-h-sm: 28px` / `--sg-touch-min: 40px`；
+  - 图标 `--sg-icon-xs/sm/md/lg` = 12/14/16/20（PC）→ 12/12/14/18（手机）；
+  - 卡片内边距 `--sg-card-pad` = 12px（PC）/ 10px（手机）；区块间距 `--sg-section-gap` = 12px（PC）/ 8px（手机）；列表行高 `--sg-list-row-h: 44px`。
+- 语义工具类：`.sg-card-pad` / `.sg-section-stack` / `.sg-section-gap` / `.sg-text-2xs` / `.sg-icon-xs|sm|md|lg` / `.sg-touch-min`。
+- **PC 同步收紧**：App main 垂直内边距 `py-6 → py-4`（24→16）并改用 `OBJECT_SPACING.pagePaddingX/pagePaddingY`；表格单元格
+  `px-3 py-2 → px-2 sm:px-3 py-1.5`（水平 12→8/12、垂直 8→6）；`OBJECT_SPACING.cardPadding = 'sg-card-pad'`（16→12）；
+  `OBJECT_SPACING.sectionGap = 'sg-section-stack'`（Settings 根 20→12）；`DENSITY.rowPadding = 'px-3 py-2'`（桌面 16→12）；
+  `DENSITY.empty` 统一 `px-4 py-6`（桌面 40→24）；`OBJECT_SPACING.headerGap` 12→8；
+  Settings / OCR / ExternalServices / FeedbackPanel 共 14 处 `p-3 sm:p-4` 全部替换为 `sg-card-pad`；`text-[10px]` 两处替换为 `sg-text-2xs`。
+- 测试/审计（`src/utils/uiR17.test.ts`）：锁定 token 定义与手机降档、`.sg-*` 工具类、`UNIFIED_SIZE_TOKENS` 与 CSS 对齐、
+  关键组件（ObjectPageShell / SettingsView / ObjectTable / App / Toast）使用 token class，且关键文件零 `text-[Npx]` / 零 `p-3 sm:p-4` / 零 Tailwind 裸字号。
+- 文档：`docs/design/typography.md` 新增「R17-C 统一尺寸规范」令牌表；`docs/object-ui-contract.md` 更新手机必备件描述。
+
+## R16/R17-6. 密度实测与复核结果
+
+### 390×844（移动）
+
+| 页面 | 关键实测 | 相对 R15 变化 | 结论 |
+| --- | --- | --- | --- |
+| 首页 | Tab 41；composer 70 高、底边 799 vs Tab 顶 803（4px 间隙）；键盘态 composer 底 544 == 键盘上沿 544 | 标题移出后首屏 3 秒面板 + composer 更紧凑；键盘态只留 composer | 通过 |
+| 对象总览 | 14 行全部一屏容纳（行 40 + py 4，分组间距 8） | 行高 44→40、组间距 12→8 | 通过 |
+| 待办 | 工具栏首行即工具条（无标题）；分段轨道 36/段 32；7 条行高 48–54；首屏可用列表高度约 537→645（**+20%**），叠加行高 54→48–49 → 容量约 **+30%** | 首屏 7 条全部显示且余量更大（R15 已满屏） | 通过 |
+| 笔记 | 工具栏 36；7 条行高 48（R15 52）；首屏留白显著 | 行高 −8%，可用高度 +约 20% | 通过 |
+| 笔记详情 | 返回栏 36 视觉 + 40 热区；正文起点上移 | 更紧凑 | 通过 |
+| 新建对象 | sheet 88dvh / 圆角 14 / 内容 px 10 py 10 | 一屏多露出约 0.5–1 字段 | 通过 |
+| 检索 | 标题 28；搜索框 40；筛选按钮 36 视觉+40 热区；推荐卡 p 8 / gap 8；卡高约 −10px；首屏可见 5 张（R15 4.5） | 推荐卡 +约 10% | 通过 |
+| 日历 | 格 44（6 行 264，R15 276）；色点 3px；表头 16；nav p 2 | 月网格下方留白更小，整月一屏更从容 | 通过 |
+| 联系人 / 设置 / 灵感图谱 | 卡片 py 4；设置卡片 token pad 10、开关 44×26、行 36；灵感行 48 | 同 R16 表 | 通过 |
+| 结果卡片 | 折叠 80px（含 2px 进度条 + 29s），展开 139px；1 个撤销入口；摘要 12/16 无截断 | 旧多行卡片约 200–400px → **−60%~−80%** | 通过 |
+
+- 横向溢出：390 / 360 / 430 各页面 `document.documentElement.scrollWidth === innerWidth`（无溢出）。
+- 固定区与 composer：类型/详情页 composer 底 799 / 785–799 ≤ Tab 顶 803（4px 间隙），不遮挡；详情返回栏滚动稳定；搜索滑到底最后一条不被 composer 遮挡（留白 pb-40）。
+- 键盘态：见 R16/R17-3。
+
+### 1440×900（桌面复核）
+
+- `main` padding 24→16（实测 `padding-top/bottom: 16px`）；`MobileTabBar` `display:none`；`[data-mobile-page-title]` 不参与桌面布局；对象页桌面浏览器 `data-desktop-objects-browser` 为 `block`。
+- 截图：`desktop-1440-home.png`、`desktop-1440-search.png`、`desktop-1440-calendar.png`、`desktop-1440-settings.png`、`desktop-1440-objects.png`、`desktop-1440-result-error.png`。
+- 结果卡片桌面端与手机共用同一精简卡片（单行摘要 + 展开）；错误提示单行 44px 高。
+
+### 自动化回归
+
+- `src/utils/uiMobile.test.ts`（10 条，R14–R16 手机断点/导航/工具栏/列表/Sheet/日历/开关/对象名提示）；
+- `src/utils/uiR17.test.ts`（5 条，追加 A 结果卡片 / B 键盘行为 / C 统一 token 与审计）；
+- `src/utils/mobileNav.test.ts`（2 条，4 Tab 顺序与父级归属）；
+- `pnpm check`：`tsc --noEmit` + **1338 tests（1319 pass / 19 skipped / 0 fail）** + `vite build` 全绿。
+
+## R16/R17-7. 遗留项 / 需 Owner 决定
+
+1. **真实 iOS 键盘**：本次键盘态用 focus + `--keyboard-inset:300px` 模拟（Chromium 无软键盘）；visualViewport 公式纯函数已测，仍需 iPhone Safari 真机复核（含 `env(safe-area-inset-*)` 与 composer 贴键盘上沿）。
+2. **结果卡片在非首页的可见性**：`ResultDock` 只在首页渲染，`ToastHost` 按 `dockToastIds` 隐藏全部 pinned 撤销批次——导致非首页提交产生的 undo 结果条当前不显示（R15 前既有行为，本次仅在首页验收结果卡片）。若希望任意页都可见，可让 `ToastHost` 仅在 `view==='capture'` 时过滤 docked，或全局挂载轻量 ResultDock，需 Owner 确认。
+3. **对象页详情 meta / 卡片·看板视图**：仍保留精简后的元信息；卡片/看板视图未进一步裁剪（同 R15 遗留）。
+4. **表格列配置**：`ObjectTable` 在 `<md` 隐藏，手机无列配置入口（同 R15 遗留）。
+5. **快捷推荐 chips**：仍视觉 32 + 44 热区（未再缩）；如需更紧凑可降至 28/40。
+6. **设置深层面面文案**：AI 调试日志 / 偏好 / 语义召回等长说明仍为 2 行 clamp，交互结构未变。
+7. **首页留白**：首页 `main` 维持居中（空态/事实列居中）；键盘打开时改用 bottom 对齐，已符合 Orca 行为。

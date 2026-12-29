@@ -10,7 +10,7 @@ import type { BlobRecord } from '@shiguang/core';
 export type ContactAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 const SIZE_CLASS: Record<ContactAvatarSize, string> = {
-  xs: 'h-5 w-5 text-[10px]',
+  xs: 'h-5 w-5 sg-text-2xs',
   sm: 'h-6 w-6 text-meta',
   md: 'h-8 w-8 text-body',
   lg: 'h-10 w-10 text-title',

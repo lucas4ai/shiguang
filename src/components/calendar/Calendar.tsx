@@ -182,7 +182,7 @@ export function Calendar({
   const monthAnnouncement = `${cursor.year} 年 ${cursor.month + 1} 月，本月共 ${monthCount} 项条目`;
 
   return (
-    <div className="space-y-2.5 sg-calendar sm:space-y-4" onKeyDown={handleGridKeyDown}>
+    <div className="space-y-2 sg-calendar sm:space-y-4" onKeyDown={handleGridKeyDown}>
       {/* SR: announces the month summary once on cursor change (polite). */}
       <div role="status" aria-live="polite" className="sr-only">
         {monthAnnouncement}
@@ -194,7 +194,7 @@ export function Calendar({
             type="button"
             aria-label="上一月"
             onClick={() => shiftMonth(-1)}
-            className="rounded-md p-1 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="rounded-md p-0.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -205,7 +205,7 @@ export function Calendar({
             type="button"
             aria-label="下一月"
             onClick={() => shiftMonth(1)}
-            className="rounded-md p-1 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="rounded-md p-0.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -229,13 +229,13 @@ export function Calendar({
           星期表头与单元格日期数字同一水平中心（均居中），网格对齐稳定不漂移。 */}
       <div
         role="row"
-        className="grid grid-cols-7 gap-0.5 border-b border-line pb-1 text-center sm:gap-1 sm:pb-1.5"
+        className="grid grid-cols-7 gap-0.5 border-b border-line pb-0.5 text-center sm:gap-1 sm:pb-1.5"
         aria-label="星期"
       >
         {WEEKDAY_LABELS.map((label) => (
           <span
             key={label}
-            className="inline-flex h-5 items-center justify-center text-meta leading-4 font-medium tabular-nums text-ink-muted sm:h-6"
+            className="inline-flex h-4 items-center justify-center text-meta leading-4 font-medium tabular-nums text-ink-muted sm:h-6"
           >
             {label}
           </span>
@@ -268,7 +268,7 @@ export function Calendar({
                 role="gridcell"
                 aria-label={`${cell.getMonth() + 1}月${cell.getDate()}日，${srSummary}`}
                 data-calendar-cell={key}
-                className={`flex min-h-[46px] flex-col items-center justify-center gap-0 rounded-lg ${
+                className={`flex min-h-[44px] flex-col items-center justify-center gap-0 rounded-lg ${
                   isSelected
                     ? 'bg-accent-soft/70'
                     : isToday
@@ -301,12 +301,12 @@ export function Calendar({
                       {source.renderDot ? (
                         source.renderDot(obj)
                       ) : (
-                        <span className="h-1 w-1 rounded-full bg-accent" />
+                        <span className="h-[3px] w-[3px] rounded-full bg-accent" />
                       )}
                     </Fragment>
                   ))}
                   {Array.from({ length: Math.max(0, totalDots - items.length) }).map((_, i) => (
-                    <span key={`extra-${i}`} className="h-1 w-1 rounded-full bg-ink-muted/60" />
+                    <span key={`extra-${i}`} className="h-[3px] w-[3px] rounded-full bg-ink-muted/60" />
                   ))}
                 </span>
               </div>

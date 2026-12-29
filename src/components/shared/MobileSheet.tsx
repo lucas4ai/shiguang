@@ -76,7 +76,7 @@ export function MobileSheet({
       >
         <div className="sg-mobile-sheet__handle" aria-hidden="true" />
         {(title || headerRight) && (
-          <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-1.5 pt-0.5">
+          <div className="flex shrink-0 items-center justify-between gap-2 px-2.5 pb-1 pt-0">
             <h2 className="min-w-0 flex-1 truncate text-title font-semibold text-ink">
               {title ?? ''}
             </h2>
@@ -85,9 +85,9 @@ export function MobileSheet({
             ) : null}
           </div>
         )}
-        <div className="sg-overlay-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-1.5">{children}</div>
+        <div className="sg-overlay-scroll min-h-0 flex-1 overflow-y-auto px-2.5 pb-1">{children}</div>
         {footer ? (
-          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-3 pt-2">
+          <div className="flex shrink-0 items-center justify-between gap-1.5 border-t border-line px-2.5 pt-1.5">
             {footer}
           </div>
         ) : null}
