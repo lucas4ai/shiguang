@@ -19,8 +19,9 @@ import {
 } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import { ClipDetailView } from '../../components/clip/ClipDetailView';
-import { ClipCard } from '../../components/clip/ClipCard';
+import { ClipCardBody } from '../../components/clip/ClipCard';
 import {
+  CardView,
   CategoryChip,
   EmptyState,
   ListTools,
@@ -424,11 +425,14 @@ export default function ClipView({
         {filtered.length === 0 ? (
           renderEmpty()
         ) : viewId === 'card' ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-clip-card-grid>
-            {filtered.map((obj) => (
-              <ClipCard key={obj.object_id} obj={obj} onSelect={onSelect} />
-            ))}
-          </div>
+          <CardView
+            items={filtered}
+            getId={(obj) => obj.object_id}
+            getLabel={(obj) => `打开剪藏「${String(obj.payload?.title ?? '未命名')}」`}
+            onOpen={onSelect}
+            renderCard={(obj) => <ClipCardBody obj={obj} />}
+            dataAttributes={{ 'data-clip-card-grid': '' }}
+          />
         ) : (
           renderTable()
         )}

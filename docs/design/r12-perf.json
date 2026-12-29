@@ -1,0 +1,141 @@
+{
+  "at": "2026-12-29T04:04:10.123Z",
+  "baseUrl": "http://127.0.0.1:3013",
+  "node": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "todoTab": "待办604",
+  "memoryBaseline": {
+    "usedMB": 24.9,
+    "totalMB": 27.5
+  },
+  "table1000": {
+    "label": "表格",
+    "mountMs": 6,
+    "layoutMs": 6,
+    "cards": 0,
+    "rows": 2016
+  },
+  "memoryTable": {
+    "usedMB": 23.2,
+    "totalMB": 33.7
+  },
+  "tableFilter": {
+    "filterMs": 184,
+    "rowsAfterFilter": 222
+  },
+  "board1000": {
+    "label": "看板",
+    "mountMs": 442,
+    "layoutMs": 442,
+    "cards": 240,
+    "rows": 240
+  },
+  "memoryBoard": {
+    "usedMB": 37.8,
+    "totalMB": 62.1
+  },
+  "boardBatch": {
+    "cards": 240,
+    "moreButtons": 4,
+    "columns": 4,
+    "moreLabel": "显示更多（还有 341 张）"
+  },
+  "boardDragFrames": {
+    "frames": 84,
+    "avgMs": 19.6,
+    "p95Ms": 33.4,
+    "maxMs": 99.9,
+    "over33ms": 4,
+    "over50ms": 3
+  },
+  "boardDragResult": {
+    "moved": "done"
+  },
+  "boardScrollFrames": {
+    "frames": 45,
+    "avgMs": 19.6,
+    "p95Ms": 33.4,
+    "maxMs": 50.1,
+    "over33ms": 2,
+    "over50ms": 1
+  },
+  "tableSwitch": {
+    "label": "表格",
+    "mountMs": 875,
+    "layoutMs": 875,
+    "cards": 0,
+    "rows": 2016
+  },
+  "boardShowMore": {
+    "before": 240,
+    "after": 300
+  },
+  "ideaTab": "灵感228",
+  "memoryIdeaTable": {
+    "usedMB": 40.5,
+    "totalMB": 91.5
+  },
+  "graphSwitch": {
+    "label": "图谱",
+    "mountMs": 931,
+    "layoutMs": 931,
+    "cards": 240,
+    "rows": 240
+  },
+  "graphMetrics": {
+    "nodes": 226,
+    "edges": 438,
+    "layoutMs": 695.6,
+    "engine": "worker",
+    "zoom": 1,
+    "renderedNodes": 226
+  },
+  "memoryGraph": {
+    "usedMB": 45,
+    "totalMB": 90.2
+  },
+  "graphDragFrames": {
+    "frames": 64,
+    "avgMs": 26.6,
+    "p95Ms": 33.6,
+    "maxMs": 133.4,
+    "over33ms": 11,
+    "over50ms": 2
+  },
+  "graphDragResult": {
+    "after": {
+      "x": 972,
+      "y": 335
+    },
+    "selectedOpened": true
+  },
+  "graphWheelZoom": {
+    "zoomBefore": 1,
+    "zoomAfter": 1.18,
+    "pageScrollBefore": 0,
+    "pageScrollAfter": 0
+  },
+  "graphButtons": {
+    "afterZoomOut": 0.94,
+    "afterZoomIn": 1.18,
+    "afterFit": 0.89,
+    "label": "89%"
+  },
+  "graphPan": {
+    "panBefore": {
+      "x": 61,
+      "y": 19
+    },
+    "panAfter": {
+      "x": 161,
+      "y": -41
+    }
+  },
+  "graphLocate": {
+    "zoom": 1.25,
+    "detail": "压测灵感 #42（AI 与自动化）孵化中#AI 与自动化第 42 条压测灵感正文"
+  },
+  "memoryEnd": {
+    "usedMB": 27.2,
+    "totalMB": 99
+  }
+}

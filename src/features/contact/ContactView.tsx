@@ -23,6 +23,7 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import {
+  CardView,
   EmptyState,
   ListTools,
   SearchInput,
@@ -101,14 +102,12 @@ function textOf(obj: ShiguangObject, key: string): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-export function ContactCard({
+export function ContactCardBody({
   obj,
   nextCelebration,
-  onSelect,
 }: {
   obj: ShiguangObject;
   nextCelebration: ContactCelebration | null;
-  onSelect: (obj: ShiguangObject) => void;
 }) {
   const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'active';
   const category = textOf(obj, 'category');
@@ -119,14 +118,7 @@ export function ContactCard({
   const archived = status === 'archived';
 
   return (
-    <button
-      type="button"
-      data-object-row={obj.object_id}
-      onClick={() => onSelect(obj)}
-      className={`flex h-full flex-col gap-2 rounded-lg border border-line bg-surface p-3.5 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-        archived ? 'opacity-75' : ''
-      }`}
-    >
+    <div className={`flex h-full min-w-0 flex-col gap-2 ${archived ? 'opacity-75' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-secondary">
@@ -173,7 +165,7 @@ export function ContactCard({
       </div>
 
       <TagRow tags={obj.tags ?? []} max={3} className="mt-auto" />
-    </button>
+    </div>
   );
 }
 
@@ -383,16 +375,17 @@ export default function ContactView({
   };
 
   const renderCards = () => (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-contact-card-grid>
-      {contacts.map((obj) => (
-        <ContactCard
-          key={obj.object_id}
-          obj={obj}
-          nextCelebration={nextByObject.get(obj.object_id) ?? null}
-          onSelect={onSelect}
-        />
-      ))}
-    </div>
+    <CardView
+      ariaLabel="联系人卡片"
+      items={contacts}
+      getId={(obj) => obj.object_id}
+      getLabel={(obj) => `打开联系人「${contactTitle(obj)}」`}
+      onOpen={onSelect}
+      renderCard={(obj) => (
+        <ContactCardBody obj={obj} nextCelebration={nextByObject.get(obj.object_id) ?? null} />
+      )}
+      dataAttributes={{ 'data-contact-card-grid': '' }}
+    />
   );
 
   return (

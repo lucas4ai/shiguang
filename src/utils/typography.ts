@@ -6,7 +6,7 @@
  */
 export const TYPE_SCALE = {
   /** Page-level h2: mobile 18 / desktop 20px semibold. */
-  pageTitle: 'text-display leading-5 sm:text-display sm:leading-7 font-semibold tracking-normal',
+  pageTitle: 'text-display leading-7 sm:text-display sm:leading-[30px] font-semibold tracking-normal',
   /** Page-level icon next to the h2: 18-20px. */
   pageIcon: 'w-5 h-5',
   /** Page description line: 13px secondary ink（页面级说明归零，仅保留工具提示）. */
@@ -16,9 +16,9 @@ export const TYPE_SCALE = {
   /** Quick-add submit button: 12px. */
   quickAddButton: 'text-meta',
   /** Group / board-column header: 14px medium（区块标题统一 14px）. */
-  groupHeader: 'text-title leading-5 font-medium tracking-normal text-ink',
-  /** Card / row title: 13-14px medium（行标题 13-14 档）. */
-  cardTitle: 'text-title leading-5 font-medium tracking-normal',
+  groupHeader: 'text-section leading-6 font-medium tracking-normal text-ink',
+  /** Card / row title: 15px medium（行标题 15 档，R12 笔记类基准）. */
+  cardTitle: 'text-title leading-[22px] font-medium tracking-normal',
   /** Row meta (dates / priority / subtask counters / tags): 11-12px. */
   rowMeta: 'text-meta sm:text-meta leading-4',
   /** Compact row/card padding so density matches across list and board. */

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, Lightbulb, Network, Pin, Plus, Table2 } from 'lucide-react';
 import {
   SPEC_URNS,
@@ -10,8 +10,9 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import { IdeaDetailView } from '../../components/idea/IdeaDetailView';
-import { IdeaCard } from '../../components/idea/IdeaCard';
+import { IdeaBoardCard } from '../../components/idea/IdeaBoardCard';
 import {
+  Board,
   CategoryChip,
   EmptyState,
   ListTools,
@@ -23,16 +24,23 @@ import {
   StatusCell,
   TagChips,
   ViewSwitcher,
+  type BoardColumn,
   type ObjectTableColumn,
 } from '../../components/shared';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
-import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DATA_BOARD, DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
 import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
 import { formatShortTime } from '../../utils/format';
 import { ideaDisplayTitle } from '../../components/idea/ideaMaturity';
-import { IdeaGraphView } from './graph/IdeaGraphView';
+/**
+ * 图谱视图按需加载（React.lazy）：Cytoscape.js 与布局 worker 只在使用者切到
+ * 「图谱」时才下载，不进入首屏 bundle（见 docs/design/data-view-components.md）。
+ */
+const IdeaGraphView = lazy(() =>
+  import('./graph/IdeaGraphView').then((module) => ({ default: module.IdeaGraphView }))
+);
 
 type MaturityFilter = 'all' | IdeaMaturity;
 type SortKey = 'updated' | 'created';
@@ -355,54 +363,62 @@ export default function IdeaView({
   };
 
   const renderGraph = () => (
-    <IdeaGraphView
-      objects={filtered}
-      relations={relations}
-      onSelect={onSelect}
-      selectedObjectId={selectedObjectId}
-    />
+    <Suspense
+      fallback={
+        <div
+          data-idea-graph-loading
+          className="flex h-[min(64vh,620px)] min-h-[340px] items-center justify-center rounded-lg border border-line bg-surface text-meta text-ink-muted"
+        >
+          正在加载图谱…
+        </div>
+      }
+    >
+      <IdeaGraphView
+        objects={filtered}
+        relations={relations}
+        onSelect={onSelect}
+        selectedObjectId={selectedObjectId}
+      />
+    </Suspense>
   );
 
   const renderBoard = () => {
-    const columns = FILTERS.filter((f) => f.id !== 'all');
+    const columns: BoardColumn<ShiguangObject>[] = FILTERS.filter((f) => f.id !== 'all').map((col) => {
+      const items = filtered.filter(
+        (obj) => normalizeIdeaMaturity(obj.payload.status) === col.id
+      );
+      return {
+        id: col.id,
+        label: <StatusCell specUrn={SPEC_URNS.IDEA} status={col.id} />,
+        ariaLabel: col.label,
+        aside: <span className={DATA_BOARD.columnCount}>{items.length}</span>,
+        items,
+        emptyText: '暂无',
+      };
+    });
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-idea-board>
-        {columns.map((col) => {
-          const items = (filtered as ShiguangObject[]).filter(
-            (obj) => normalizeIdeaMaturity(obj.payload.status) === col.id
-          );
-          return (
-            <section
-              key={col.id}
-              aria-label={`${col.label}列`}
-              className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-2"
-            >
-              <header className="flex items-center justify-between gap-2 px-1 pt-0.5">
-                <StatusCell specUrn={SPEC_URNS.IDEA} status={col.id} />
-                <span className="text-meta leading-4 tabular-nums text-ink-muted">
-                  {items.length}
-                </span>
-              </header>
-              {items.length === 0 ? (
-                <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-meta text-ink-muted">
-                  暂无
-                </div>
-              ) : (
-                items.map((obj) => (
-                  <IdeaCard
-                    key={obj.object_id}
-                    obj={obj}
-                    compact
-                    pinned={isIdeaPinned(obj)}
-                    onSelect={onSelect}
-                    onAdvance={onAdvanceIdea ? advanceObj : undefined}
-                    onPin={onSaveField ? togglePin : undefined}
-                  />
-                ))
-              )}
-            </section>
-          );
-        })}
+      <div data-idea-board>
+        <Board
+          ariaLabel="按成熟度分列的灵感看板"
+          columns={columns}
+          layout="grid"
+          gridClass="grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          getId={(obj) => obj.object_id}
+          getItemLabel={ideaDisplayTitle}
+          onOpen={onSelect}
+          onMove={
+            onSetMaturity
+              ? (obj, _from, to) => onSetMaturity(obj, to as IdeaMaturity)
+              : undefined
+          }
+          renderCard={(obj) => (
+            <IdeaBoardCard
+              obj={obj}
+              onAdvance={onAdvanceIdea ? advanceObj : onSetMaturity ? advanceObj : undefined}
+              onPin={onSaveField ? togglePin : undefined}
+            />
+          )}
+        />
       </div>
     );
   };

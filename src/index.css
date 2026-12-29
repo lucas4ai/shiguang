@@ -64,21 +64,26 @@
   --color-status-danger: var(--sg-status-danger);
   --color-status-muted: var(--sg-status-muted);
 
-  /* Type scale tokens（docs/design/typography.md）：语义字号工具类
-     text-meta 12/16 · text-body 13/20 · text-title 14/20 · text-strong 16/24 ·
-     text-display 20/28 · text-hero 24/32 */
+  /* Type scale tokens（docs/design/typography.md · R12 笔记类应用基准 12/13/15/16/17/22/28）：
+     text-meta 12/16 · text-body 13/20（密度型：表格/看板/元信息）·
+     text-title 15/22 · text-strong 16/24 · text-reading 16/28（长文阅读）·
+     text-section 17/24（小节标题）· text-display 22/30（页面/详情标题）· text-hero 28/36（字标） */
   --text-meta: 12px;
   --text-meta--line-height: 16px;
   --text-body: 13px;
   --text-body--line-height: 20px;
-  --text-title: 14px;
-  --text-title--line-height: 20px;
+  --text-title: 15px;
+  --text-title--line-height: 22px;
   --text-strong: 16px;
   --text-strong--line-height: 24px;
-  --text-display: 20px;
-  --text-display--line-height: 28px;
-  --text-hero: 24px;
-  --text-hero--line-height: 32px;
+  --text-reading: 16px;
+  --text-reading--line-height: 28px;
+  --text-section: 17px;
+  --text-section--line-height: 24px;
+  --text-display: 22px;
+  --text-display--line-height: 30px;
+  --text-hero: 28px;
+  --text-hero--line-height: 36px;
 }
 
 /* R9 Apple HIG 语义色（Color / Dark Mode / Materials / Hairline）：

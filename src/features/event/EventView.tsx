@@ -15,6 +15,9 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import {
+  Board,
+  BoardCardMeta,
+  BoardCardTitle,
   EmptyState,
   ListTools,
   ObjectTable,
@@ -26,9 +29,10 @@ import {
   StatusCell,
   TagChips,
   ViewSwitcher,
+  type BoardColumn,
   type ObjectTableColumn,
 } from '../../components/shared';
-import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DATA_BOARD, DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue } from '../../components/shared/SortSelect';
@@ -292,76 +296,64 @@ export default function EventView({
     );
   };
 
-  const renderBoard = () => (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-event-board>
-      {EVENT_BOARD_BUCKETS.map((bucket) => {
-        const items = buckets[bucket.key];
-        return (
-          <section
-            key={bucket.key}
-            aria-label={`${bucket.label}列`}
-            className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-2"
-          >
-            <header className="flex items-center justify-between gap-2 px-1 pt-0.5">
-              <span className="text-title font-medium leading-5 text-ink">
-                {bucket.label}
-              </span>
-              <span className="text-meta leading-4 tabular-nums text-ink-muted">
-                {items.length}
-              </span>
-            </header>
-            {items.length === 0 ? (
-              <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-meta text-ink-muted">
-                暂无
+  const renderBoard = () => {
+    const columns: BoardColumn<ShiguangObject>[] = EVENT_BOARD_BUCKETS.map((bucket) => ({
+      id: bucket.key,
+      label: <span className="text-title font-medium text-ink">{bucket.label}</span>,
+      ariaLabel: bucket.label,
+      aside: <span className={DATA_BOARD.columnCount}>{buckets[bucket.key].length}</span>,
+      items: buckets[bucket.key],
+      emptyText: '暂无',
+    }));
+    return (
+      <Board
+        ariaLabel="按时间分组的日程看板"
+        columns={columns}
+        layout="grid"
+        gridClass="grid-cols-1 gap-3 sm:grid-cols-3"
+        getId={(obj) => obj.object_id}
+        getItemLabel={(obj) => String(obj.payload?.title ?? '未命名日程')}
+        onOpen={onSelect}
+        renderCard={(obj) => {
+          const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
+          const closed = status === 'done' || status === 'cancelled';
+          const summary = attendeeSummaries.get(obj.object_id);
+          const location = typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
+          const title = String(obj.payload?.title ?? '未命名日程');
+          const tags = (obj.tags ?? []).slice(0, 2);
+          return (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <StatusCell specUrn={SPEC_URNS.EVENT} status={status} />
+                <span className="shrink-0 whitespace-nowrap text-meta leading-4 tabular-nums text-ink-muted">
+                  {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
+                </span>
               </div>
-            ) : (
-              items.map((obj) => {
-                const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
-                const closed = status === 'done' || status === 'cancelled';
-                const summary = attendeeSummaries.get(obj.object_id);
-                const location = typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
-                return (
-                  <button
-                    key={obj.object_id}
-                    type="button"
-                    data-object-row={obj.object_id}
-                    onClick={() => onSelect(obj)}
-                    className="w-full rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <StatusCell specUrn={SPEC_URNS.EVENT} status={status} />
-                      <span className="shrink-0 text-meta leading-4 tabular-nums text-ink-muted">
-                        {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
-                      </span>
+              <BoardCardTitle muted={closed} title={title}>
+                {title}
+              </BoardCardTitle>
+              {(location || (summary && summary.count > 0) || tags.length > 0) && (
+                <BoardCardMeta>
+                  {location && <CategorylessLocation text={location} />}
+                  {summary && summary.count > 0 && (
+                    <span className="shrink-0" title={summary.names.join('、')}>
+                      {summary.label}
                     </span>
-                    <span
-                      className={`mt-1.5 block truncate text-body font-medium ${
-                        closed ? 'text-ink-muted line-through' : 'text-ink'
-                      }`}
-                      title={String(obj.payload?.title ?? '未命名日程')}
-                    >
-                      {String(obj.payload?.title ?? '未命名日程')}
+                  )}
+                  {tags.map((tag) => (
+                    <span key={tag} className="min-w-0 truncate" title={`#${tag}`}>
+                      #{tag}
                     </span>
-                    {(location || (summary && summary.count > 0) || (obj.tags?.length ?? 0) > 0) && (
-                      <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        {location && <CategorylessLocation text={location} />}
-                        {summary && summary.count > 0 && (
-                          <span className="text-meta leading-4 text-ink-muted" title={summary.names.join('、')}>
-                            {summary.label}
-                          </span>
-                        )}
-                        <TagChips tags={obj.tags ?? []} max={2} />
-                      </span>
-                    )}
-                  </button>
-                );
-              })
-            )}
-          </section>
-        );
-      })}
-    </div>
-  );
+                  ))}
+                </BoardCardMeta>
+              )}
+            </>
+          );
+        }}
+        dataAttributes={{ 'data-event-board': 'true' }}
+      />
+    );
+  };
 
   return (
     <ObjectPageShell

@@ -236,6 +236,7 @@ export default function TaskView({
           objects={filtered}
           onSelect={onSelect}
           onCreateInStatus={onCreate ? (status) => onCreate({ status }) : undefined}
+          onSetState={onSetState}
         />
       );
     }

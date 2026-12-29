@@ -52,31 +52,45 @@ Inter 负责拉丁/数字、Microsoft YaHei UI 负责中文，同字号下不再
 - 自动校验：`src/utils/typography.test.ts` 断言字体文件存在与体积范围、`@font-face`/preload/无外链、
   fallback 顺序、`.tabular-nums` 不改字体族、`.sg-calendar` 三个根节点均带统一上下文。
 
-## 3. Type Scale（唯一阶梯：12 / 13 / 14 / 16 / 20 / 24）
+## 3. Type Scale（R12 笔记类应用基准：12 / 13 / 15 / 16 / 17 / 22 / 28）
 
-实现：`src/index.css @theme` 定义语义字号 token（Tailwind 工具类）：
-`text-meta` 12/16 · `text-body` 13/20 · `text-title` 14/20 · `text-strong` 16/24 · `text-display` 20/28 · `text-hero` 24/32。
-全站 `text-[Npx]` 硬编码已清零；`text-xs/sm/base/2xl` 也统一映射到同名 token。
+> **R12 修订**：拾光定位是图文多媒体**记录类**应用，字号/行高/阅读列宽以 Notion、Obsidian、Craft、Bear、
+> Apple Notes、Linear docs 为参照重定（正文不再用 13px 当全局正文）。实现：`src/index.css @theme` 语义字号
+> token（Tailwind 工具类）+ `src/utils/typography.ts`（`TYPE_SCALE`）+ `src/design/designTokens.ts`
+> （`DESIGN_TYPE_SCALE`）+ `src/design/uiKit.ts`（`UI_TYPOGRAPHY`）。R6 的 6 档阶梯并入本表，旧档名保留兼容。
 
-| Token | 字号 / 行高 | 字重 | 用途 |
+| Token | 字号 / 行高 | 字重 | 用途（参考依据） |
 | --- | --- | --- | --- |
-| `meta` | 12px / 16px | 400（标签 500） | 辅助说明、时间戳、计数、标签 chip、表头、日历星期/日期/日程条/当日清单 |
-| `body` | 13px / 20px | 400 | 正文、列表摘要、字段值、弹层说明 |
-| `title` | 14px / 20px | 500–600 | 行标题、区块标题、卡片标题、表单分组、日历月/周标题与当日清单标题 |
-| `strong` | 16px / 24px | 500–600 | 强调数字、少量大号正文 |
-| `display` | 20px / 28px | 600 | 页面标题 / 详情标题 |
-| `hero` | 24px / 32px | 600–700 | 品牌字标等 |
+| `text-meta` | 12px / 16px | 400（表头/标签 500） | 辅助元信息：时间戳、计数、标签 chip、表头、日历微字号、图例、卡片元信息行（Notion/Obsidian 的 UI meta ≈12–13px） |
+| `text-body` | 13px / 20px | 400 | **密度型**正文：表格单元格、看板卡片文本、列表摘要、字段值、弹层说明（Linear 密度 ≈13–14px） |
+| `text-title` | **15px / 22px** | 500–600 | 行标题、卡片标题、区块标题、分组条、表单分组、日历标题（Notion 行标题 ≈14–16px） |
+| `text-strong` | 16px / 24px | 500–600 | 强调数字、少量大号正文 |
+| `text-reading` | **16px / 28px（1.75）** | 400 | **长文阅读正文**：笔记 / 剪藏 / 灵感正文（Notion/Obsidian 阅读正文 16px / 1.6–1.75） |
+| `text-section` | **17px / 24px** | 500–600 | 小节标题（分组区标题、Markdown H3、详情小节：Notion H2/H3 ≈16–18px） |
+| `text-display` | **22px / 30px** | 600 | 页面标题 / 详情标题（Notion 页面标题 ≈20–24px） |
+| `text-hero` | **28px / 36px** | 600–700 | 品牌字标 / 大标题（28–32px 档） |
 
-规则：
-- 禁止 <12px 正文/说明；字重只用 400 / 500 / 600 / 700（极少）。
-- 数字列（金额、计数、时间戳、日期、HLC 展示值）必须 `tabular-nums`；日期/时间一律无衬线。
-- 等宽只用于 ID / path / 代码 / JSON / 日志行（`font-mono`）。
-- **日历规范（R6）**：星期表头、日期数字、事件 chip 文字、周视图小时尺、当日清单全部使用
-  `sg-calendar` 上下文 + `text-meta leading-4`（12/16px）+ tabular-nums；日历内标题（月份/周范围/选定日标题）
-  用 `text-title leading-5 font-semibold`（14/20px），不出现第三种字号或 mono 数字。
-- **审计页规范（R6）**：时间列统一 `sg-time text-meta leading-4 tabular-nums`（无衬线）；
-  run_id/raw_id/对象 id/路径/JSON 保留 `font-mono`；字段值中的裸 ISO 时间继续由
-  `formatIsoTimestamps` 格式化为本地 `YYYY-MM-DD HH:mm`。
+Markdown 正文（`MarkdownRenderer`）相对 `text-reading` 的块级阶梯：H1 `1.85rem`（≈30px）、H2 `1.4rem`（≈22px，
+带下划分隔）、H3 `1.15rem`（≈18px）、H4 `1rem`（16px）；段落块间距 `space-y-6`（24px），列表项行高 1.75，
+引用块左 accent 竖线 + 内缩 16px，代码块 / 表格走 `rounded-xl` 容器。
+
+### 3.1 布局与舒适度（R12）
+
+- **阅读列宽**：长文正文用 `DETAIL_LAYOUT.readingWidth = max-w-[72ch]`（实测 16px 字体下 727px ≈ 65–75ch，居于 680–760px 区间），
+  列内左对齐、居中摆放（`NoteBodyPanel` / 详情长文）。
+- **段落间距**：Markdown 块间距 24px（`space-y-6`）、列表项间距 8px、引用块内缩 16px、标题上下留白
+  （H1 `pt-3` / H2 `pt-4 pb-2` / H3 `pt-2`），参照 Notion block 间距节奏。
+- **密度型视图例外**：表格 / 看板 / 卡片元信息保持 13px（`text-body`）/ 12px（`text-meta`），层级与阅读视图一致
+  （`section 17 > title 15 > body 13 > meta 12`），避免「13px 当全局正文」与「表格被撑大」。
+- **留白同步**：卡片内边距 12px（看板/卡片）、表格单元格 `px-3 py-2`、页面容器 `px-4 sm:px-6 lg:px-8` 未随字号放大而拥挤；
+  行高上调（title 20→22、reading 20→28、display 28→30）承担舒适度。
+- **字体栈不变**：自托管 Inter（拉丁）+ 系统中文黑体 + `tabular-nums`（金额/时间/计数），无外链 CDN；等宽只给 ID/代码/JSON。
+- **禁止硬编码字号**：`src/**/*.tsx` 中 `text-[Npx]` 已清零（仅 Markdown 标题使用 `rem` 相对值）。
+
+### 3.2 R6 日历 / 审计规范（沿用）
+
+- 日历：`sg-calendar` 上下文 + `text-meta leading-4`（12/16）+ tabular-nums；月份/周/选定日标题 `text-title`。
+- 审计页：时间列 `sg-time text-meta tabular-nums`；run_id/路径/JSON 保留 `font-mono`。
 
 ## 4. 变更落点（R5 → R6）
 
@@ -111,7 +125,18 @@ Inter 负责拉丁/数字、Microsoft YaHei UI 负责中文，同字号下不再
 > 改后为 R6 自托管字体版本（含 R5 第五轮控件统一后的页面对照）。
 
 
-## 6. R7 对象页一致性（2026-12-28）
+## 6. R12 落地与对照（2026-12-29）
+
+- `src/index.css @theme`：新增 `--text-reading`（16/28）、`--text-section`（17/24）；`--text-title` 14/20 → 15/22；
+  `--text-display` 20/28 → 22/30；`--text-hero` 24/32 → 28/36；`--text-meta`（12/16）/`--text-body`（13/20）不变。
+- `src/components/MarkdownRenderer.tsx`：长文正文 `text-title leading-[1.75]` → `text-reading leading-[1.75]`，
+  块间距 `space-y-5` → `space-y-6`；`src/features/NoteBodyPanel.tsx`：Markdown 源码编辑器同步 `text-reading`。
+- `src/design/designTokens.ts` / `src/utils/typography.ts`：`detailTitle` / `pageTitle` / `sectionTitle` / `groupHeader` /
+  `cardTitle` 对齐新阶梯；新增 `DESIGN_TYPE_SCALE.reading`；`src/design/uiKit.ts` 的 `UI_TYPOGRAPHY` 同源。
+- 截图：`docs/design/ui-r12-shots/note-longform-light.png`（笔记长文 16px/1.75，727px 阅读列）、
+  `todo-board-light-after.png` / `todo-board-dark-after.png`（密度看板 15px 标题 / 12px 元信息）。
+
+## 6b. R7 对象页一致性（2026-12-28）
 
 R7 只复用既有 token，**未新增字号/字重/字体**：
 - 对象页 Row1：专属 icon 18px + 计数 `text-meta leading-4 tabular-nums`（12/16）；对象名不在页面内渲染（归侧栏）。

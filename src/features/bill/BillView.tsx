@@ -14,6 +14,9 @@ import {
 } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject, type SyncOp } from '@shiguang/core';
 import {
+  Board,
+  BoardCardMeta,
+  BoardCardTitle,
   CategoryChip,
   EmptyState,
   HeaderStrip,
@@ -25,9 +28,10 @@ import {
   StatusCell,
   TagChips,
   ViewSwitcher,
+  type BoardColumn,
   type ObjectTableColumn,
 } from '../../components/shared';
-import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DATA_BOARD, DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import './scopeHandler';
 import {
   billAmountOf,
@@ -360,86 +364,82 @@ export default function BillView({
   const renderBoard = () => {
     if (bills.length === 0) return renderList();
     if (visibleBills.length === 0) return renderList();
+    const columns: BoardColumn<ShiguangObject>[] = BILL_BOARD_STATUSES.map((status) => {
+      const items = visibleBills.filter((obj) => billStatusOf(obj) === status);
+      return {
+        id: status,
+        label: <StatusCell specUrn={SPEC_URNS.BILL} status={status} />,
+        ariaLabel: status,
+        aside: <span className={DATA_BOARD.columnCount}>{items.length}</span>,
+        items,
+        emptyText: '暂无',
+      };
+    });
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-bill-board>
-        {BILL_BOARD_STATUSES.map((status) => {
-          const items = visibleBills.filter((obj) => billStatusOf(obj) === status);
+      <Board
+        ariaLabel="按账单状态分列的看板"
+        columns={columns}
+        layout="grid"
+        gridClass="grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        getId={(obj) => obj.object_id}
+        getItemLabel={(obj) => String(obj.payload?.title ?? '未命名账单')}
+        onOpen={onSelect}
+        renderCard={(obj) => {
+          const status = billStatusOf(obj);
+          const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
+          const due = dueRaw ? formatBillDueMeta(dueRaw, now) : null;
+          const currency =
+            typeof obj.payload?.currency === 'string' && obj.payload.currency
+              ? obj.payload.currency
+              : 'CNY';
+          const title = String(obj.payload?.title ?? '未命名账单');
           return (
-            <section
-              key={status}
-              aria-label={`${status}列`}
-              className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-2"
-            >
-              <header className="flex items-center justify-between gap-2 px-1 pt-0.5">
-                <StatusCell specUrn={SPEC_URNS.BILL} status={status} />
-                <span className="text-meta leading-4 tabular-nums text-ink-muted">
-                  {items.length}
+            <>
+              <div className="flex items-start justify-between gap-2">
+                <BoardCardTitle muted={status === 'cancelled'} title={title}>
+                  {title}
+                </BoardCardTitle>
+                <span
+                  className={`shrink-0 whitespace-nowrap text-body leading-5 font-semibold tabular-nums ${
+                    status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
+                  }`}
+                >
+                  {formatMoney(billAmountOf(obj), currency)}
                 </span>
-              </header>
-              {items.length === 0 ? (
-                <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-meta text-ink-muted">
-                  暂无
-                </div>
-              ) : (
-                items.map((obj) => {
-                  const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
-                  const due = dueRaw ? formatBillDueMeta(dueRaw, now) : null;
-                  const currency =
-                    typeof obj.payload?.currency === 'string' && obj.payload.currency
-                      ? obj.payload.currency
-                      : 'CNY';
-                  return (
-                    <button
-                      key={obj.object_id}
-                      type="button"
-                      data-object-row={obj.object_id}
-                      onClick={() => onSelect(obj)}
-                      className="w-full rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
-                    >
-                      <span className="flex items-start justify-between gap-2">
-                        <span
-                          className={`min-w-0 flex-1 truncate text-body font-medium ${
-                            status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
-                          }`}
-                          title={String(obj.payload?.title ?? '未命名账单')}
-                        >
-                          {String(obj.payload?.title ?? '未命名账单')}
-                        </span>
-                        <span
-                          className={`shrink-0 text-body font-semibold tabular-nums ${
-                            status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
-                          }`}
-                        >
-                          {formatMoney(billAmountOf(obj), currency)}
-                        </span>
-                      </span>
-                      <span className="mt-1.5 flex items-center gap-1.5">
-                        {due && (
-                          <span
-                            className={`text-meta tabular-nums ${
-                              due.overdue
-                                ? 'font-medium text-status-danger'
-                                : due.soon
-                                  ? 'font-medium text-accent'
-                                  : 'text-ink-muted'
-                            }`}
-                          >
-                            {due.text}
-                          </span>
-                        )}
-                        <TagChips tags={obj.tags ?? []} max={2} />
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </section>
+              </div>
+              <BoardCardMeta>
+                {due && (
+                  <span
+                    className={`shrink-0 whitespace-nowrap tabular-nums ${
+                      due.overdue
+                        ? 'font-medium text-status-danger'
+                        : due.soon
+                          ? 'font-medium text-accent'
+                          : 'text-ink-muted'
+                    }`}
+                    title={`截止：${due.text}`}
+                  >
+                    {due.text}
+                  </span>
+                )}
+                {(obj.tags ?? []).slice(0, 2).map((tag) => (
+                  <span key={tag} className="min-w-0 truncate" title={`#${tag}`}>
+                    #{tag}
+                  </span>
+                ))}
+                {Math.max((obj.tags ?? []).length - 2, 0) > 0 && (
+                  <span className="shrink-0 tabular-nums" title={(obj.tags ?? []).slice(2).join('、')}>
+                    +{(obj.tags ?? []).length - 2}
+                  </span>
+                )}
+              </BoardCardMeta>
+            </>
           );
-        })}
-      </div>
+        }}
+        dataAttributes={{ 'data-bill-board': 'true' }}
+      />
     );
   };
-
   return (
     <ObjectPageShell
       icon={Wallet}

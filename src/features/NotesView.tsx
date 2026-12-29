@@ -8,7 +8,7 @@ import { ViewSwitcher } from '../components/shared/ViewSwitcher';
 import { useObjectFilters } from '../components/shared/useObjectFilters';
 import { SortSelect } from '../components/shared/SortSelect';
 import { SearchInput, filterByQuery } from '../components/shared/SearchInput';
-import { CategoryChip, ObjectPageShell, objectCountText, ObjectTable, StatusCell, TagChips, type ObjectTableColumn } from '../components/shared';
+import { CardView, CategoryChip, ObjectPageShell, objectCountText, ObjectTable, StatusCell, TagChips, type ObjectTableColumn } from '../components/shared';
 import { DENSITY, OBJECT_SPACING, useObjectView, type ObjectViewOption } from '../design';
 import {
   NOTE_SORT_OPTIONS,
@@ -129,29 +129,14 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
     });
   }, [noteObjects, sort, searchQuery, filter.matches]);
 
-  /** 笔记卡片（R5 恢复）：标题/摘要/标签/更新时间，紧凑网格，深浅色一致；长文对象的自然形态。 */
-  const renderNoteCard = (obj: ShiguangObject) => {
+  /** 笔记卡片正文（外壳 / 网格 / 点击 / 键盘由共享 CardView 统一渲染）。 */
+  const renderNoteCardBody = (obj: ShiguangObject) => {
     const meta = getNoteMeta(obj);
     const cover = resolveCover(meta, blobsById);
     return (
-      <article
-        key={obj.object_id}
-        data-object-row={obj.object_id}
-        data-note-card
-        role="button"
-        tabIndex={0}
-        aria-label={`打开笔记「${getObjectTitle(obj)}」`}
-        onClick={() => onSelect(obj)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onSelect(obj);
-          }
-        }}
-        className="group flex cursor-pointer flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-      >
+      <div data-note-card className="flex min-h-0 flex-1 flex-col gap-2">
         {cover?.data_url && (
-          <div className="h-24 shrink-0 overflow-hidden border-b border-line bg-surface-muted">
+          <div className="-mx-3 -mt-3 h-24 shrink-0 overflow-hidden border-b border-line bg-surface-muted">
             <img
               src={cover.data_url}
               alt={cover.filename || getObjectTitle(obj)}
@@ -160,39 +145,37 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
             />
           </div>
         )}
-        <div className={`flex flex-1 flex-col gap-2 ${OBJECT_SPACING.cardPadding}`}>
+        <div className="flex items-center justify-between gap-2 text-meta leading-4 tabular-nums text-ink-muted">
+          <span className={`flex min-w-0 flex-wrap items-center ${OBJECT_SPACING.chipGap}`}>
+            {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+            <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />
+            {meta.category && <CategoryChip>{meta.category}</CategoryChip>}
+          </span>
+          <span className="shrink-0">{formatShortTime(meta.updatedAt)}</span>
+        </div>
+
+        <h3 className="line-clamp-2 text-title font-semibold leading-5 text-ink">
+          {getObjectTitle(obj)}
+        </h3>
+
+        {meta.preview && (
+          <p className="line-clamp-2 text-body leading-5 text-ink-secondary">{meta.preview}</p>
+        )}
+
+        {meta.aliases.length > 0 && (
+          <p className="truncate text-meta leading-4 text-ink-muted">别名：{meta.aliases.join(' / ')}</p>
+        )}
+
+        <div className="mt-auto space-y-1.5 pt-1">
+          {meta.tags.length > 0 && <TagChips tags={meta.tags} max={4} />}
           <div className="flex items-center justify-between gap-2 text-meta leading-4 tabular-nums text-ink-muted">
-            <span className={`flex min-w-0 flex-wrap items-center ${OBJECT_SPACING.chipGap}`}>
-              {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
-              <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />
-              {meta.category && <CategoryChip>{meta.category}</CategoryChip>}
+            <span>
+              {meta.wordCount} 字 · 约 {meta.readingMinutes} 分钟
             </span>
-            <span className="shrink-0">{formatShortTime(meta.updatedAt)}</span>
-          </div>
-
-          <h3 className="line-clamp-2 text-title font-semibold leading-5 text-ink">
-            {getObjectTitle(obj)}
-          </h3>
-
-          {meta.preview && (
-            <p className="line-clamp-2 text-body leading-5 text-ink-secondary">{meta.preview}</p>
-          )}
-
-          {meta.aliases.length > 0 && (
-            <p className="truncate text-meta leading-4 text-ink-muted">别名：{meta.aliases.join(' / ')}</p>
-          )}
-
-          <div className="mt-auto space-y-1.5 pt-1">
-            {meta.tags.length > 0 && <TagChips tags={meta.tags} max={4} />}
-            <div className="flex items-center justify-between gap-2 text-meta leading-4 tabular-nums text-ink-muted">
-              <span>
-                {meta.wordCount} 字 · 约 {meta.readingMinutes} 分钟
-              </span>
-              {meta.reviewedAt && <span>回看 {formatShortTime(meta.reviewedAt)}</span>}
-            </div>
+            {meta.reviewedAt && <span>回看 {formatShortTime(meta.reviewedAt)}</span>}
           </div>
         </div>
-      </article>
+      </div>
     );
   };
 
@@ -378,13 +361,16 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
       {notes.length === 0 ? (
         <EmptyFiltered filtered={noteObjects.length > 0 || searchQuery.length > 0} onReset={() => { filter.clearFilters(); setSearchQuery(''); }} />
       ) : viewId === 'card' ? (
-        <div
+        <CardView
           key={animationKey}
-          data-note-card-grid
-          className={`grid ${OBJECT_SPACING.cardGridGap} sm:grid-cols-2 xl:grid-cols-3`}
-        >
-          {notes.map(renderNoteCard)}
-        </div>
+          ariaLabel="笔记卡片"
+          items={notes}
+          getId={(obj) => obj.object_id}
+          getLabel={(obj) => `打开笔记「${getObjectTitle(obj)}」`}
+          onOpen={onSelect}
+          renderCard={renderNoteCardBody}
+          dataAttributes={{ 'data-note-card-grid': '' }}
+        />
       ) : (
         <div key={animationKey} className="min-w-0 sg-object-view-enter">
           {mobileNoteCards}

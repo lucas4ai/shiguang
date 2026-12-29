@@ -1,11 +1,15 @@
 /**
  * `?` 只读快捷键总表（P1-10 / C11）：Jira / Reader / Google Calendar 同款。
- * 只读（不做重绑定，D4/D5 边界）、无动作、Esc / 关闭按钮 / 遮罩点击关闭；
- * 打开时聚焦层内首元素、Tab 循环、关闭归还焦点（复用 P0-11 useFocusTrap）。
+ * 只读（不做重绑定，D4/D5 边界）、无动作；Esc / 关闭按钮 / 遮罩点击关闭，
+ * 焦点陷阱与焦点归还由统一 `ui/Dialog`（Radix Dialog 基座）承担。
  */
-import { useId, useRef } from 'react';
-import { X } from 'lucide-react';
-import { useFocusTrap } from './useFocusTrap';
+import { Suspense, lazy } from 'react';
+
+/**
+ * 对话框（Radix Dialog 基座 + 焦点陷阱）按需加载：只有真正按下 `?` 打开快捷键
+ * 总表时才下载 Dialog/Radix 那一段（~40KB gzip），不占首屏 bundle。
+ */
+const Dialog = lazy(() => import('../ui/Dialog').then((module) => ({ default: module.Dialog })));
 
 interface ShortcutRow {
   keys: string;
@@ -58,63 +62,41 @@ export interface ShortcutHelpProps {
 }
 
 export function ShortcutHelp({ open, onClose }: ShortcutHelpProps) {
-  const titleId = useId();
-  const containerRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(containerRef, { active: open, onEscape: onClose });
   if (!open) return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      data-shortcut-help
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <Suspense fallback={null}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="键盘快捷键"
+      closeLabel="关闭快捷键总表"
+      contentClassName="max-w-md"
+      dataAttributes={{ 'data-shortcut-help': '' }}
     >
-      <div
-        ref={containerRef}
-        tabIndex={-1}
-        className="w-full max-w-md overflow-hidden rounded-xl border border-line bg-surface shadow-xl"
-      >
-        <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
-          <h2 id={titleId} className="text-title font-semibold text-ink">
-            键盘快捷键
-          </h2>
-          <button
-            type="button"
-            aria-label="关闭快捷键总表"
-            onClick={onClose}
-            className="rounded-md p-1 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-        <div className="max-h-[70vh] overflow-y-auto px-4 py-3" data-shortcut-help-table>
-          {GROUPS.map((group) => (
-            <section key={group.title} className="mb-3 last:mb-0" data-shortcut-help-group={group.title}>
-              <h3 className="mb-1.5 text-meta font-semibold uppercase tracking-wide text-ink-muted">
-                {group.title}
-              </h3>
-              <ul className="space-y-1">
-                {group.rows.map((row) => (
-                  <li
-                    key={row.keys}
-                    data-shortcut-help-row
-                    className="flex items-baseline justify-between gap-3 rounded-md px-1 py-1 text-meta"
-                  >
-                    <span className="text-ink-secondary">{row.label}</span>
-                    <kbd className="shrink-0 rounded border border-line bg-surface-muted/60 px-1.5 py-0.5 font-mono text-meta text-ink-muted">
-                      {row.keys}
-                    </kbd>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+      <div data-shortcut-help-table>
+        {GROUPS.map((group) => (
+          <section key={group.title} className="mb-3 last:mb-0" data-shortcut-help-group={group.title}>
+            <h3 className="mb-1.5 text-meta font-semibold uppercase tracking-wide text-ink-muted">
+              {group.title}
+            </h3>
+            <ul className="space-y-1">
+              {group.rows.map((row) => (
+                <li
+                  key={row.keys}
+                  data-shortcut-help-row
+                  className="flex items-baseline justify-between gap-3 rounded-md px-1 py-1 text-meta"
+                >
+                  <span className="text-ink-secondary">{row.label}</span>
+                  <kbd className="shrink-0 rounded border border-line bg-surface-muted/60 px-1.5 py-0.5 font-mono text-meta text-ink-muted">
+                    {row.keys}
+                  </kbd>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
-    </div>
+    </Dialog>
+    </Suspense>
   );
 }

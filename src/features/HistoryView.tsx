@@ -103,7 +103,7 @@ export function HistoryView({
       {/* 信息密度 v2：说明收进 title tooltip，动作按钮与标题同行；无可见描述行。 */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3" data-chrome>
         <h2
-          className="text-display leading-7 font-semibold tracking-normal text-ink"
+          className="text-display leading-[30px] font-semibold tracking-normal text-ink"
           title="所有输入、AI 分流、字段补丁与检索动作统一留痕；原始输入只增不改，留痕不进倒排索引但可基于记录查找。"
         >
           输入血缘与操作留痕

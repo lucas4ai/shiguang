@@ -12,11 +12,12 @@ import {
   type ShiguangObject,
   type TodoStatus,
 } from '@shiguang/core';
-import { ObjectCard } from '../components/ObjectCard';
 import { SubtaskList, subtasksOfObject } from '../components/todo/SubtaskList';
+import { TodoBoardCard } from '../components/todo/TodoBoardCard';
 import {
   EmptyState,
   ListTools,
+  Board,
   ObjectCheckbox,
   ObjectPageShell,
   objectCountText,
@@ -28,11 +29,13 @@ import {
   StatusCell,
   TagChips,
   ViewSwitcher,
+  type BoardColumn,
   type ObjectTableColumn,
 } from '../components/shared';
 import { useObjectFilters } from '../components/shared/useObjectFilters';
 import { filterByQuery } from '../components/shared/SearchInput';
 import {
+  DATA_BOARD,
   DENSITY,
   MOTION,
   useObjectView,
@@ -53,7 +56,6 @@ import {
   type TodoSortKey,
   type TodoStatusFilter,
 } from './todo/todoUtils';
-import { TYPE_SCALE } from '../utils/typography';
 import { formatDueMeta } from '../utils/format';
 
 type TodoViewMode = 'list' | 'board';
@@ -209,7 +211,6 @@ const EMPTY_COPY: Record<TodoStatusFilter, { title: string; hint: string }> = {
 
 export function TodoView({
   objects,
-  blobsById,
   onSelect,
   onSetTodoStatus,
   onToggleSubtask,
@@ -518,55 +519,41 @@ export function TodoView({
         />
       );
     }
+    const columns: BoardColumn<ShiguangObject>[] = boardColumns.map((col) => {
+      const doneSubtasks = col.items.reduce((sum, obj) => sum + subtaskSummaryOf(obj).done, 0);
+      const totalSubtasks = col.items.reduce((sum, obj) => sum + subtaskSummaryOf(obj).total, 0);
+      return {
+        id: col.status,
+        label: <StatusCell specUrn={SPEC_URNS.TODO} status={col.status} />,
+        ariaLabel: col.label,
+        aside: (
+          <span className={DATA_BOARD.columnCount}>
+            {col.items.length}
+            {totalSubtasks > 0 ? ` · 子任务 ${doneSubtasks}/${totalSubtasks}` : ''}
+          </span>
+        ),
+        items: col.items,
+        emptyText: '暂无',
+      };
+    });
     return (
-      <div key={transitionKey} data-board-scroll className="overflow-x-auto pb-2">
-        <div
-          className="grid gap-2.5 items-start"
-          style={{
-            gridTemplateColumns: `repeat(${Math.max(1, boardColumns.length)}, minmax(210px, 1fr))`,
-          }}
-        >
-          {boardColumns.map((col, colIndex) => {
-            const doneSubtasks = col.items.reduce((sum, obj) => sum + subtaskSummaryOf(obj).done, 0);
-            const totalSubtasks = col.items.reduce((sum, obj) => sum + subtaskSummaryOf(obj).total, 0);
-            return (
-              <section
-                key={col.status}
-                aria-label={`${col.label}列`}
-                className="rounded-lg border border-line bg-canvas/60 p-2 space-y-2 min-w-0 sg-todo-stagger"
-                style={{ animationDelay: `${colIndex * 45}ms` }}
-              >
-                <header className="flex items-center justify-between gap-2 px-1 pt-0.5">
-                  <StatusCell specUrn={SPEC_URNS.TODO} status={col.status} />
-                  <span className={`${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums`}>
-                    {col.items.length}
-                    {totalSubtasks > 0 ? ` · 子任务 ${doneSubtasks}/${totalSubtasks}` : ''}
-                  </span>
-                </header>
-                {col.items.length === 0 ? (
-                  <div className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-meta text-ink-muted">
-                    暂无
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {col.items.map((obj) => (
-                      <ObjectCard
-                        key={obj.object_id}
-                        obj={obj}
-                        blobsById={blobsById}
-                        onSelect={onSelect}
-                        onSetTodoStatus={onSetTodoStatus}
-                        onToggleSubtask={onToggleSubtask}
-                        onRenameSubtask={onRenameSubtask}
-                        compactBoard
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
+      <div key={transitionKey} data-todo-board>
+        <Board
+          ariaLabel="按状态分列的待办看板"
+          columns={columns}
+          getId={(obj) => obj.object_id}
+          getItemLabel={(obj) => String(obj.payload?.title ?? '未命名待办')}
+          onOpen={onSelect}
+          onMove={(obj, _from, to) => onSetTodoStatus(obj, to as TodoStatus)}
+          renderCard={(obj) => (
+            <TodoBoardCard
+              obj={obj}
+              onSetTodoStatus={onSetTodoStatus}
+              onToggleSubtask={onToggleSubtask}
+              onRenameSubtask={onRenameSubtask}
+            />
+          )}
+        />
       </div>
     );
   };

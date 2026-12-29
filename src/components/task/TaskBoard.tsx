@@ -1,7 +1,9 @@
 import { Plus } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject, type TaskState } from '@shiguang/core';
+import { Board, type BoardColumn } from '../shared';
 import { StatusBadge } from '../shared';
 import { TaskBoardCard } from './TaskBoardCard';
+import { DATA_BOARD } from '../../design/dataView';
 import { TASK_BOARD_COLUMNS, taskStateOfObject } from '../../features/task/taskUtils';
 
 export interface TaskBoardProps {
@@ -9,64 +11,53 @@ export interface TaskBoardProps {
   onSelect: (obj: ShiguangObject) => void;
   /** 列头「+」：按该列状态预填新建表单（Plane 式）。缺省时隐藏。 */
   onCreateInStatus?: (status: TaskState) => void;
+  /** 拖拽换列 / 卡片内快捷流转的持久化入口；缺省时看板只读。 */
+  onSetState?: (obj: ShiguangObject, next: TaskState) => void | Promise<void>;
 }
 
-/** Linear-style 5-column status board with horizontal scroll and column counts. */
-export function TaskBoard({ objects, onSelect, onCreateInStatus }: TaskBoardProps) {
-  const byState = new Map<string, ShiguangObject[]>(
-    TASK_BOARD_COLUMNS.map((col) => [col.status, []])
-  );
-  for (const obj of objects) {
-    byState.get(taskStateOfObject(obj))?.push(obj);
-  }
+/**
+ * 任务看板（Linear 式 5 态列）—— 走共享 `Board`（dnd-kit 拖拽 + 键盘 + 触屏），
+ * 本文件只声明列（状态枚举）与卡片字段，不再自写布局 / 拖拽 / 外壳。
+ */
+export function TaskBoard({ objects, onSelect, onCreateInStatus, onSetState }: TaskBoardProps) {
+  const columns: BoardColumn<ShiguangObject>[] = TASK_BOARD_COLUMNS.map((col) => {
+    const items = objects.filter((obj) => taskStateOfObject(obj) === col.status);
+    return {
+      id: col.status,
+      label: <StatusBadge specUrn={SPEC_URNS.TASK} status={col.status} />,
+      ariaLabel: col.label,
+      aside: <span className={DATA_BOARD.columnCount}>{items.length}</span>,
+      action: onCreateInStatus ? (
+        <button
+          type="button"
+          onClick={() => onCreateInStatus(col.status)}
+          aria-label={`新建${col.label}任务`}
+          title={`按「${col.label}」状态新建任务`}
+          className={DATA_BOARD.columnAction}
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      ) : undefined,
+      items,
+      emptyText: '暂无任务',
+    };
+  });
 
   return (
-    <div
-      data-board-scroll
-      className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 no-scrollbar"
-      aria-label="按任务状态分列的看板"
-    >
-      {TASK_BOARD_COLUMNS.map((col) => {
-        const items = byState.get(col.status) ?? [];
-        return (
-          <section
-            key={col.status}
-            aria-label={`${col.label}列，${items.length} 项`}
-            className="flex w-[260px] shrink-0 flex-col rounded-lg border border-line bg-surface-muted/40 sm:w-[276px]"
-          >
-            <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
-              <span className="inline-flex min-w-0 items-center gap-2">
-                <StatusBadge specUrn={SPEC_URNS.TASK} status={col.status} />
-                <span className="text-meta leading-4 tabular-nums text-ink-muted">
-                  {items.length}
-                </span>
-              </span>
-              {onCreateInStatus && (
-                <button
-                  type="button"
-                  onClick={() => onCreateInStatus(col.status)}
-                  aria-label={`新建${col.label}任务`}
-                  title={`按「${col.label}」状态新建任务`}
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              )}
-            </header>
-            <div className="space-y-2 p-2">
-              {items.length === 0 ? (
-                <p className="rounded-md border border-dashed border-line/80 px-2 py-5 text-center text-meta text-ink-muted">
-                  暂无任务
-                </p>
-              ) : (
-                items.map((obj) => (
-                  <TaskBoardCard key={obj.object_id} obj={obj} onSelect={onSelect} />
-                ))
-              )}
-            </div>
-          </section>
-        );
-      })}
-    </div>
+    <Board
+      ariaLabel="按任务状态分列的看板"
+      columns={columns}
+      getId={(obj) => obj.object_id}
+      getItemLabel={(obj) => String(obj.payload?.title ?? '未命名任务')}
+      onOpen={onSelect}
+      onMove={
+        onSetState
+          ? (obj, _from, to) => onSetState(obj, to as TaskState)
+          : undefined
+      }
+      renderCard={(obj) => <TaskBoardCard obj={obj} onSetState={onSetState} />}
+      dataAttributes={{ 'data-task-board': 'true' }}
+      emptyText="暂无任务"
+    />
   );
 }

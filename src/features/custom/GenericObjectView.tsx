@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Boxes, LayoutGrid, Plus, Table2 } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import {
+  CardView,
   EmptyState,
   ListTools,
   ObjectPageShell,
@@ -11,7 +12,6 @@ import {
   type ObjectTableColumn,
   SearchInput,
   SortSelect,
-  TagRow,
 } from '../../components/shared';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { ViewSwitcher } from '../../components/shared/ViewSwitcher';
@@ -274,43 +274,32 @@ export default function GenericObjectView({
           }
         />
       ) : viewId === 'card' ? (
-        <div
+        <CardView
           key={`${animationKey}::${facetedList.length}`}
-          className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-3 ${MOTION.viewEnterClass}`}
-          data-custom-card-grid
-        >
-          {facetedList.map((obj) => (
-            <button
-              key={obj.object_id}
-              type="button"
-              data-object-row={obj.object_id}
-              onClick={() => onSelect(obj)}
-              className="rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
-            >
-              <span className="block truncate text-title font-semibold leading-5 text-ink">
-                {displayFieldValue(titleField, obj.payload?.[titleField?.key ?? 'title']) || '未命名'}
-              </span>
-              <span className="mt-1.5 block space-y-1">
-                {fields
-                  .filter((field) => field.key !== (titleField?.key ?? 'title'))
-                  .slice(0, 4)
-                  .map((field) => (
-                    <span key={field.key} className="flex items-baseline justify-between gap-3 text-meta leading-4">
-                      <span className="shrink-0 text-ink-muted">{field.label}</span>
-                      <span className="min-w-0 truncate text-right text-ink-secondary">
-                        {displayFieldValue(field, obj.payload?.[field.key]) || '—'}
-                      </span>
-                    </span>
-                  ))}
-                {(obj.tags ?? []).length > 0 && (
-                  <span className="block pt-1">
-                    <TagRow tags={obj.tags ?? []} max={3} />
-                  </span>
-                )}
-              </span>
-            </button>
-          ))}
-        </div>
+          ariaLabel={`${title}卡片`}
+          items={facetedList}
+          getId={(obj) => obj.object_id}
+          getLabel={(obj) =>
+            `打开${title}「${
+              displayFieldValue(titleField, obj.payload?.[titleField?.key ?? 'title']) || '未命名'
+            }」`
+          }
+          getTitle={(obj) =>
+            displayFieldValue(titleField, obj.payload?.[titleField?.key ?? 'title']) || '未命名'
+          }
+          fields={fields
+            .filter((field) => field.key !== (titleField?.key ?? 'title'))
+            .map((field) => ({
+              key: field.key,
+              label: field.label,
+              render: (obj: ShiguangObject) => displayFieldValue(field, obj.payload?.[field.key]),
+            }))}
+          maxFields={4}
+          getTags={(obj) => obj.tags ?? []}
+          onOpen={onSelect}
+          dataAttributes={{ 'data-custom-card-grid': '' }}
+          className={MOTION.viewEnterClass}
+        />
       ) : (
         <div key={`${animationKey}::${facetedList.length}`} className={`min-w-0 ${MOTION.viewEnterClass}`}>
           {/* 手机端：表格隐藏，改卡片行（<md）。 */}

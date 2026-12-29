@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, GitBranch, Network } from 'lucide-react';
+import { Archive, GitBranch, Maximize2, Minus, Network, Plus, Search } from 'lucide-react';
 import {
   SPEC_URNS,
   type IdeaMaturity,
@@ -9,7 +9,8 @@ import {
 import { ideaDisplayTitle } from '../../../components/idea/ideaMaturity';
 import { STATUS_TONE_CLASS, STATUS_SEMANTICS } from '../../../design';
 import { buildIdeaGraph } from './ideaGraph';
-import { IdeaGraphCanvas } from './IdeaGraphCanvas';
+import { IdeaGraphCanvas, type IdeaGraphApi } from './IdeaGraphCanvas';
+import { Tooltip, TooltipProvider } from '../../../components/ui/Tooltip';
 
 type GraphColorMode = 'theme' | 'status';
 type GraphStatusFilter = IdeaMaturity | 'all';
@@ -25,7 +26,7 @@ const STATUS_FILTER_OPTIONS: ReadonlyArray<{ value: GraphStatusFilter; label: st
 
 const EDGE_LEGEND: ReadonlyArray<{ label: string; color: string; dash?: string }> = [
   { label: '衍生', color: 'var(--sg-accent)' },
-  { label: '引用', color: 'var(--sg-status-info)', dash: '5 3' },
+  { label: '引用', color: 'var(--sg-status-info)', dash: '2 3' },
   { label: '合并', color: 'var(--sg-status-danger)' },
   { label: '相关', color: 'var(--sg-ink-muted)', dash: '9 5' },
 ];
@@ -77,7 +78,8 @@ function GraphToolbarSegment({
 }
 
 /**
- * 图谱容器（阶段一）：状态过滤 + 着色切换 + 归档折叠 + 节点摘要 + canvas 渲染。
+ * 图谱容器：状态过滤 + 着色切换 + 归档折叠 + 节点摘要 + Cytoscape 画布
+ * （开源图库渲染 + Web Worker 力导向布局，见 IdeaGraphCanvas.tsx）。
  * 遵守 object-ui-contract §4.4：页头/工具条固定，数据区由宿主 pane 唯一滚动；
  * canvas 自身定高不滚动，避免双滚动条。
  */
@@ -92,7 +94,11 @@ export function IdeaGraphView({
   const [archivedCollapsed, setArchivedCollapsed] = useState(true);
   const [hoveredObj, setHoveredObj] = useState<ShiguangObject | null>(null);
   const [canvasSize, setCanvasSize] = useState({ width: 960, height: 480 });
+  const [zoom, setZoom] = useState(1);
+  const [locateQuery, setLocateQuery] = useState('');
+  const [locateMiss, setLocateMiss] = useState(false);
   const shellRef = useRef<HTMLDivElement | null>(null);
+  const canvasApiRef = useRef<IdeaGraphApi | null>(null);
 
   useEffect(() => {
     const shell = shellRef.current;
@@ -152,6 +158,7 @@ export function IdeaGraphView({
       : '';
 
   return (
+    <TooltipProvider delayDuration={240}>
     <section
       data-idea-graph-view
       className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg border border-line bg-surface"
@@ -176,15 +183,86 @@ export function IdeaGraphView({
           options={STATUS_FILTER_OPTIONS}
           ariaLabel="按成熟度筛选"
         />
-        <button
-          type="button"
-          onClick={() => setArchivedCollapsed((collapsed) => !collapsed)}
-          aria-expanded={!archivedCollapsed}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink sm:h-6"
+        <Tooltip content={archivedCollapsed ? '把已归档灵感也放进图谱' : '折叠已归档灵感，减少干扰'}>
+          <button
+            type="button"
+            onClick={() => setArchivedCollapsed((collapsed) => !collapsed)}
+            aria-expanded={!archivedCollapsed}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink sm:h-6"
+          >
+            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+            {archivedCollapsed ? `展开归档（${archivedCount}）` : '折叠归档'}
+          </button>
+        </Tooltip>
+        <div
+          role="group"
+          aria-label="图谱缩放与视图"
+          className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-surface p-0.5"
         >
-          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-          {archivedCollapsed ? `展开归档（${archivedCount}）` : '折叠归档'}
-        </button>
+          <Tooltip content="缩小（-）">
+            <button
+              type="button"
+              onClick={() => canvasApiRef.current?.zoomOut()}
+              aria-label="缩小图谱"
+              className="inline-flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-6 sm:w-6"
+            >
+              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tooltip>
+          <span
+            data-idea-graph-zoom
+            className="min-w-[42px] text-center text-meta leading-4 tabular-nums text-ink-muted"
+            aria-label={`当前缩放 ${Math.round(zoom * 100)}%`}
+            title="滚轮 / 双指 / +/- 缩放；0 或「适应」复位"
+          >
+            {Math.round(zoom * 100)}%
+          </span>
+          <Tooltip content="放大（+）">
+            <button
+              type="button"
+              onClick={() => canvasApiRef.current?.zoomIn()}
+              aria-label="放大图谱"
+              className="inline-flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-6 sm:w-6"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tooltip>
+          <Tooltip content="适应视图（0）：把所有节点收进画布并复位平移">
+            <button
+              type="button"
+              onClick={() => canvasApiRef.current?.resetView()}
+              aria-label="适应视图"
+              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-sm px-2 text-meta leading-4 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-6"
+            >
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              适应
+            </button>
+          </Tooltip>
+        </div>
+        <form
+          role="search"
+          aria-label="定位灵感节点"
+          className="inline-flex h-10 shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 sm:h-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const hit = canvasApiRef.current?.locateNode(locateQuery) ?? null;
+            setLocateMiss(!hit && locateQuery.trim().length > 0);
+          }}
+        >
+          <Search className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+          <input
+            type="search"
+            value={locateQuery}
+            onChange={(event) => {
+              setLocateQuery(event.target.value);
+              setLocateMiss(false);
+            }}
+            placeholder="定位节点…"
+            aria-label="定位灵感节点"
+            aria-invalid={locateMiss || undefined}
+            className="h-full w-24 min-w-0 bg-transparent text-meta leading-4 text-ink placeholder:text-ink-muted focus:outline-none sm:w-28"
+          />
+        </form>
         <span className="ml-auto inline-flex items-center gap-1.5 text-meta leading-4 text-ink-muted tabular-nums">
           <Network className="h-3.5 w-3.5" aria-hidden="true" />
           {graph.nodes.length} 节点 · {graph.edges.length} 边
@@ -205,6 +283,8 @@ export function IdeaGraphView({
             selectedObjectId={selectedObjectId ?? null}
             onSelect={onSelect}
             onHover={setHoveredObj}
+            apiRef={canvasApiRef}
+            onZoomChange={setZoom}
           />
         ) : (
           <div
@@ -271,5 +351,6 @@ export function IdeaGraphView({
         )}
       </div>
     </section>
+    </TooltipProvider>
   );
 }

@@ -183,7 +183,7 @@ export function Calendar({
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <span className="min-w-[96px] text-center text-title leading-5 font-semibold tabular-nums text-ink">
+          <span className="min-w-[96px] text-center text-title font-semibold tabular-nums text-ink">
             {cursor.year} 年 {cursor.month + 1} 月
           </span>
           <button
@@ -302,7 +302,7 @@ export function Calendar({
       {selectedKey && selectedDate && (
         <div data-calendar-day-panel className="sg-todo-enter rounded-lg border border-line bg-surface p-3 shadow-sm" role="region" aria-label="当日清单">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h3 className="text-title leading-5 font-semibold tabular-nums text-ink">
+            <h3 className="text-title font-semibold tabular-nums text-ink">
               {selectedDate.getMonth() + 1}月
               {selectedDate.getDate()}日
               {' · '}

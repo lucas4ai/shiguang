@@ -39,6 +39,13 @@ export default defineConfig(() => {
             groups: [
               { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
               { name: 'vendor-katex', test: /[\\/]node_modules[\\/]katex[\\/]/, priority: 35 },
+              // R12：Radix / floating-ui 只被懒加载的图谱 Tooltip 与 `?` 快捷键 Dialog 使用，
+              // 单独成组避免被并进首屏共享 vendor chunk（默认不进首屏）。
+              {
+                name: 'vendor-radix',
+                test: /[\\/]node_modules[\\/](@radix-ui|@floating-ui|react-remove-scroll|react-remove-scroll-bar|aria-hidden|react-focus-guards|react-focus-scope|react-dismissable-layer|react-popper|react-portal|react-presence|react-primitive|react-slot|react-context|react-compose-refs|react-use-controllable-state|react-use-layout-effect|react-use-callback-ref|react-use-escape-keydown|react-hide-at-focus-outside|use-callback-ref|use-sidecar)[\\/]/,
+                priority: 20,
+              },
               { name: 'vendor-icons', test: /[\\/]node_modules[\\/]lucide-react[\\/]/, priority: 30 },
               { name: 'vendor', test: /[\\/]node_modules[\\/]/, priority: 10 },
             ],

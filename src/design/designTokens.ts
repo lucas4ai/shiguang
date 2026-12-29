@@ -15,13 +15,15 @@ import { TYPE_SCALE } from '../utils/typography';
 export const DESIGN_TYPE_SCALE = {
   ...TYPE_SCALE,
   /** Detail headline: 20px semibold（原 24px 偏大，统一收一档）. */
-  detailTitle: 'text-display leading-7 font-semibold tracking-tight',
+  detailTitle: 'text-display leading-[30px] font-semibold tracking-tight',
   /** Page title: mobile 18px / desktop 20px. */
-  pageTitle: 'text-display leading-5 sm:text-display sm:leading-7 font-semibold tracking-normal',
+  pageTitle: 'text-display leading-[30px] sm:text-display sm:leading-[30px] font-semibold tracking-normal',
   /** Section / group label inside a page: 14px medium. */
-  sectionTitle: 'text-title leading-5 font-medium text-ink',
-  /** Default reading copy: 13px. */
+  sectionTitle: 'text-section leading-6 font-medium text-ink',
+  /** Dense default copy (table cells / rows): 13px. */
   body: 'text-body leading-5 text-ink-secondary',
+  /** Long-form reading copy (note / clip / idea body): 16px / 28px. */
+  reading: 'text-reading leading-[1.75] text-ink-secondary',
   /** Quiet inline metadata: 11px mobile / 12px desktop. */
   meta: 'text-meta leading-4 sm:text-meta text-ink-muted',
   /** Inline chip / tag text: 11px. */
@@ -29,11 +31,11 @@ export const DESIGN_TYPE_SCALE = {
   /** Status dot label: 11px medium. */
   status: 'text-meta leading-4 font-medium',
   /** Bottom scope composer input: 13.5px. */
-  composerInput: 'text-title leading-5',
+  composerInput: 'text-title',
   /** Bottom scope composer submit button: 12px. */
   composerButton: 'text-meta',
   /** Empty state headline: 14px medium. */
-  emptyTitle: 'text-title leading-5 font-medium text-ink',
+  emptyTitle: 'text-title font-medium text-ink',
   /** Empty state supporting copy: 12px muted（单行 ≤24 字）. */
   emptyDesc: 'text-meta leading-5 text-ink-muted',
 } as const;

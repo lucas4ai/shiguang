@@ -210,7 +210,7 @@ export function WeekGrid({
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <span className="min-w-[150px] text-center text-title leading-5 font-semibold tabular-nums text-ink">
+          <span className="min-w-[150px] text-center text-title font-semibold tabular-nums text-ink">
             {weekLabel}
           </span>
           <button

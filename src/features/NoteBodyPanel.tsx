@@ -298,7 +298,7 @@ export function NoteBodyPanel({
               className="sg-md"
             />
           ) : (
-            <p className="text-title text-ink-muted">暂无正文，双击或点击「编辑」开始书写。</p>
+            <p className="text-reading text-ink-muted">暂无正文，双击或点击「编辑」开始书写。</p>
           )}
         </div>
       ) : (
@@ -327,7 +327,7 @@ export function NoteBodyPanel({
               }}
               placeholder="用 Markdown 记录正文… 支持公式 $$...$$ 与流程图 ```mermaid"
               aria-label="笔记正文 Markdown"
-              className="h-[380px] max-h-[70vh] w-full resize-none bg-transparent px-4 py-3 font-mono text-body leading-7 text-ink placeholder:text-ink-muted focus:outline-none sm:h-[520px]"
+              className="h-[380px] max-h-[70vh] w-full resize-none bg-transparent px-4 py-3 font-mono text-reading leading-7 text-ink placeholder:text-ink-muted focus:outline-none sm:h-[520px]"
             />
           </div>
           <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface-muted/20">
