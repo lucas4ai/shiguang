@@ -2,6 +2,15 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — 修复笔记 Mermaid 流程图线上渲染失败（2026-12-29）
+
+### Fixed
+
+- **```mermaid 流程图生产构建渲染失败（`渲染失败：A is not a function`）**：根因不是 iOS Safari，而是 `vite.config.ts` 的全局 `codeSplitting.maxSize = 320KB` 把 mermaid.core 内部互相循环 import 的模块切成了多个彼此 import 的 chunk，模块顶层 `getConfig()` 在依赖 chunk 求值前被调用 → 生产构建下必崩（Chrome / Safari 一样；dev 预打包成单文件所以不复现）。新增 `vendor-mermaid` 分组（`maxSize: Infinity`、不递归吞依赖），mermaid 整包一个按需异步 chunk。
+- **mermaid 10.9.3 → 11.17.2（exact 锁定）**：API 兼容（`initialize` / 异步 `render`）；同时把传递依赖 dompurify 从 3.1.6 带到 3.5.2，关闭 `pnpm audit` 之前那条 high（GHSA-hrxw-jjj6-2g2j）。
+- **`MermaidBlock` 并发/主题健壮性**：`import('mermaid')` 只做一次（失败不缓存）、`initialize` 按主题只做一次、所有 `render` 进同一条串行队列、每次唯一渲染 id（同屏多张图不再互踩全局状态）；跟随 App 浅色/暗色主题切换换配色；手机 390px 保持自然尺寸 + 卡片内横向滚动（不再压到 ~6px 字高），≥640px 仍自适应收进卡片；语法错误仍降级为「错误文案 + 源码 + 查看/收起源码」，不阻断笔记编辑与滚动。
+- 新增 `src/utils/mermaidDiagram.ts` + `src/utils/mermaidDiagram.test.ts`（主题变量 / 串行队列 / 唯一 id / 错误文案 / 拆包配置回归守卫）。
+
 ## [Unreleased] — 修复 iPhone Safari「整屏 / 大块黑屏」（2026-12-29）
 
 ### Fixed
