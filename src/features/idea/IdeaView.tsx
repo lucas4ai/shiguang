@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LayoutGrid, Lightbulb, Pin, Plus, Table2 } from 'lucide-react';
+import { LayoutGrid, Lightbulb, Network, Pin, Plus, Table2 } from 'lucide-react';
 import {
   SPEC_URNS,
   advanceIdeaMaturity,
@@ -32,14 +32,16 @@ import { registerIdeaScopeHandlers } from './scopeHandler';
 import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
 import { formatShortTime } from '../../utils/format';
 import { ideaDisplayTitle } from '../../components/idea/ideaMaturity';
+import { IdeaGraphView } from './graph/IdeaGraphView';
 
 type MaturityFilter = 'all' | IdeaMaturity;
 type SortKey = 'updated' | 'created';
-type IdeaViewMode = 'table' | 'board';
+type IdeaViewMode = 'table' | 'board' | 'graph';
 
 const IDEA_VIEWS: readonly ObjectViewOption<IdeaViewMode>[] = [
   { id: 'table', label: '表格', icon: Table2 },
   { id: 'board', label: '看板', icon: LayoutGrid },
+  { id: 'graph', label: '图谱', icon: Network },
 ];
 
 const IDEA_SORT_OPTIONS: ReadonlyArray<{ value: SortKey; label: string }> = [
@@ -352,6 +354,15 @@ export default function IdeaView({
     );
   };
 
+  const renderGraph = () => (
+    <IdeaGraphView
+      objects={filtered}
+      relations={relations}
+      onSelect={onSelect}
+      selectedObjectId={selectedObjectId}
+    />
+  );
+
   const renderBoard = () => {
     const columns = FILTERS.filter((f) => f.id !== 'all');
     return (
@@ -468,7 +479,13 @@ export default function IdeaView({
         key={`${animationKey}::${filter.activeCount > 0 ? JSON.stringify(filter.values) : ''}::${sort}::${searchQuery}`}
         className={`min-w-0 ${MOTION.viewEnterClass}`}
       >
-        {filtered.length === 0 || viewId === 'table' ? renderList() : renderBoard()}
+        {viewId === 'graph' ? (
+          renderGraph()
+        ) : filtered.length === 0 || viewId === 'table' ? (
+          renderList()
+        ) : (
+          renderBoard()
+        )}
       </div>
     </ObjectPageShell>
   );

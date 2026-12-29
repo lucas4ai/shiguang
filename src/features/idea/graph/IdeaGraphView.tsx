@@ -1,0 +1,275 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Archive, GitBranch, Network } from 'lucide-react';
+import {
+  SPEC_URNS,
+  type IdeaMaturity,
+  type ObjectRelation,
+  type ShiguangObject,
+} from '@shiguang/core';
+import { ideaDisplayTitle } from '../../../components/idea/ideaMaturity';
+import { STATUS_TONE_CLASS, STATUS_SEMANTICS } from '../../../design';
+import { buildIdeaGraph } from './ideaGraph';
+import { IdeaGraphCanvas } from './IdeaGraphCanvas';
+
+type GraphColorMode = 'theme' | 'status';
+type GraphStatusFilter = IdeaMaturity | 'all';
+
+const IDEA_STATUS_LABELS = STATUS_SEMANTICS[SPEC_URNS.IDEA];
+const STATUS_FILTER_OPTIONS: ReadonlyArray<{ value: GraphStatusFilter; label: string }> = [
+  { value: 'all', label: '全部状态' },
+  ...(['spark', 'growing', 'ready', 'archived'] as const).map((status) => ({
+    value: status,
+    label: IDEA_STATUS_LABELS[status]?.label ?? status,
+  })),
+];
+
+const EDGE_LEGEND: ReadonlyArray<{ label: string; color: string; dash?: string }> = [
+  { label: '衍生', color: 'var(--sg-accent)' },
+  { label: '引用', color: 'var(--sg-status-info)', dash: '5 3' },
+  { label: '合并', color: 'var(--sg-status-danger)' },
+  { label: '相关', color: 'var(--sg-ink-muted)', dash: '9 5' },
+];
+
+interface IdeaGraphViewProps {
+  objects: readonly ShiguangObject[];
+  relations: readonly ObjectRelation[];
+  onSelect: (obj: ShiguangObject) => void;
+  selectedObjectId?: string | null;
+}
+
+function GraphToolbarSegment({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  ariaLabel: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-surface p-0.5"
+    >
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option.value)}
+            className={`inline-flex h-10 items-center rounded-sm px-2 text-meta leading-4 transition-colors sm:h-6 ${
+              active
+                ? 'bg-accent-soft font-medium text-accent'
+                : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * 图谱容器（阶段一）：状态过滤 + 着色切换 + 归档折叠 + 节点摘要 + canvas 渲染。
+ * 遵守 object-ui-contract §4.4：页头/工具条固定，数据区由宿主 pane 唯一滚动；
+ * canvas 自身定高不滚动，避免双滚动条。
+ */
+export function IdeaGraphView({
+  objects,
+  relations,
+  onSelect,
+  selectedObjectId,
+}: IdeaGraphViewProps) {
+  const [colorMode, setColorMode] = useState<GraphColorMode>('theme');
+  const [statusFilter, setStatusFilter] = useState<GraphStatusFilter>('all');
+  const [archivedCollapsed, setArchivedCollapsed] = useState(true);
+  const [hoveredObj, setHoveredObj] = useState<ShiguangObject | null>(null);
+  const [canvasSize, setCanvasSize] = useState({ width: 960, height: 480 });
+  const shellRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        setCanvasSize({ width: Math.max(width, 320), height: Math.max(height, 240) });
+      }
+    });
+    observer.observe(shell);
+    return () => observer.disconnect();
+  }, []);
+
+  const visibleObjects = useMemo(
+    () =>
+      objects.filter((obj) => {
+        if (obj.spec_urn !== SPEC_URNS.IDEA || obj.deleted_at) return false;
+        if (!archivedCollapsed) return true;
+        return obj.payload?.status !== 'archived';
+      }),
+    [objects, archivedCollapsed]
+  );
+
+  const graph = useMemo(
+    () =>
+      buildIdeaGraph(visibleObjects, relations, {
+        status: statusFilter === 'all' ? null : statusFilter,
+      }),
+    [visibleObjects, relations, statusFilter]
+  );
+
+  const clusterCount = graph.clusters.filter((cluster) => cluster.theme !== null).length;
+  const archivedCount = objects.filter(
+    (obj) =>
+      obj.spec_urn === SPEC_URNS.IDEA &&
+      !obj.deleted_at &&
+      obj.payload?.status === 'archived'
+  ).length;
+
+  /** 悬停优先、其次当前选中节点：展开摘要（D2）。 */
+  const detailObj =
+    hoveredObj ??
+    (selectedObjectId
+      ? objects.find((obj) => obj.object_id === selectedObjectId && !obj.deleted_at) ?? null
+      : null);
+  const detailStatus = detailObj ? IDEA_STATUS_LABELS[String(detailObj.payload?.status)] : null;
+  const detailContent =
+    typeof detailObj?.payload.content === 'string'
+      ? detailObj.payload.content.trim().replace(/\s+/g, ' ').slice(0, 100)
+      : '';
+  const detailTheme =
+    typeof detailObj?.payload.theme === 'string' ? detailObj.payload.theme.trim() : '';
+  const detailQuestion =
+    typeof detailObj?.payload.next_question === 'string'
+      ? detailObj.payload.next_question.trim().slice(0, 100)
+      : '';
+
+  return (
+    <section
+      data-idea-graph-view
+      className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg border border-line bg-surface"
+      aria-label="灵感图谱"
+    >
+      <div
+        data-idea-graph-toolbar
+        className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line p-2 sm:gap-2 sm:p-2.5"
+      >
+        <GraphToolbarSegment
+          value={colorMode}
+          onChange={(next) => setColorMode(next === 'status' ? 'status' : 'theme')}
+          options={[
+            { value: 'theme', label: '按主题' },
+            { value: 'status', label: '按状态' },
+          ]}
+          ariaLabel="图谱着色模式"
+        />
+        <GraphToolbarSegment
+          value={statusFilter}
+          onChange={(next) => setStatusFilter(next as GraphStatusFilter)}
+          options={STATUS_FILTER_OPTIONS}
+          ariaLabel="按成熟度筛选"
+        />
+        <button
+          type="button"
+          onClick={() => setArchivedCollapsed((collapsed) => !collapsed)}
+          aria-expanded={!archivedCollapsed}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink sm:h-6"
+        >
+          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+          {archivedCollapsed ? `展开归档（${archivedCount}）` : '折叠归档'}
+        </button>
+        <span className="ml-auto inline-flex items-center gap-1.5 text-meta leading-4 text-ink-muted tabular-nums">
+          <Network className="h-3.5 w-3.5" aria-hidden="true" />
+          {graph.nodes.length} 节点 · {graph.edges.length} 边
+          {clusterCount > 0 ? ` · ${clusterCount} 主题簇` : ''}
+        </span>
+      </div>
+
+      <div
+        ref={shellRef}
+        className="relative h-[min(60vh,560px)] min-h-[320px] min-w-0 overflow-hidden rounded-md border border-line bg-canvas"
+      >
+        {graph.nodes.length > 0 ? (
+          <IdeaGraphCanvas
+            graph={graph}
+            width={canvasSize.width}
+            height={canvasSize.height}
+            colorMode={colorMode}
+            selectedObjectId={selectedObjectId ?? null}
+            onSelect={onSelect}
+            onHover={setHoveredObj}
+          />
+        ) : (
+          <div
+            data-idea-graph-empty
+            className="flex h-full items-center justify-center px-4 text-center text-meta text-ink-muted"
+          >
+            <GitBranch className="mr-2 h-4 w-4" aria-hidden="true" />
+            {objects.length === 0
+              ? '暂无灵感：先记录一条灵感，再来看它的关联网络。'
+              : '暂无命中节点：调整状态筛选或展开归档看看。'}
+          </div>
+        )}
+
+        {graph.nodes.length > 0 && detailObj && (
+          <div
+            data-idea-graph-detail
+            className="pointer-events-none absolute left-2 top-2 max-w-[280px] rounded-lg border border-line bg-material-strong p-2.5 text-meta leading-4 shadow-sm"
+          >
+            <p className="truncate font-medium text-ink">{ideaDisplayTitle(detailObj)}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-ink-muted">
+              {detailStatus && (
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${STATUS_TONE_CLASS[detailStatus.tone]}`}
+                    aria-hidden="true"
+                  />
+                  {detailStatus.label}
+                </span>
+              )}
+              {detailTheme && <span>#{detailTheme}</span>}
+              {Boolean(detailObj.payload?.pinned_at) && <span>置顶</span>}
+            </div>
+            {detailContent && (
+              <p className="mt-1 line-clamp-2 text-ink-secondary">{detailContent}</p>
+            )}
+            {detailQuestion && (
+              <p className="mt-1 truncate text-ink-muted">待验证：{detailQuestion}</p>
+            )}
+          </div>
+        )}
+
+        {graph.nodes.length > 0 && (
+          <div
+            data-idea-graph-legend
+            className="pointer-events-none absolute bottom-2 left-2 flex flex-wrap items-center gap-2 rounded-md border border-line bg-material-strong px-2 py-1 text-meta leading-4 text-ink-muted"
+          >
+            {EDGE_LEGEND.map((item) => (
+              <span key={item.label} className="inline-flex items-center gap-1">
+                <svg width="14" height="4" aria-hidden="true">
+                  <line
+                    x1="0"
+                    y1="2"
+                    x2="14"
+                    y2="2"
+                    stroke={item.color}
+                    strokeWidth="1.5"
+                    strokeDasharray={item.dash}
+                  />
+                </svg>
+                {item.label}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
