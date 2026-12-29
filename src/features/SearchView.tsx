@@ -15,7 +15,6 @@ import {
   Wallet,
 } from 'lucide-react';
 import { SPEC_URNS, getSearchFieldLabel, type BlobRecord, type ObjectRelation, type SearchDoc, type SearchResult, type SemanticRetriever, type ShiguangObject } from '@shiguang/core';
-import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import { splitHighlightSegments } from '../utils/searchHighlight';
 import { SEARCH_DEBOUNCE_MS, createLatestOnly, debounce } from '../utils/searchQuery';
 import { loadSearchHistory } from '../utils/searchHistory';
@@ -376,16 +375,6 @@ export function SearchView({
     [searchDocs]
   );
 
-  const tabOptions = useMemo(
-    () =>
-      FILTER_TABS.map((t) => ({
-        id: t.id,
-        label: t.label,
-        count: tabCounts[t.id] ?? 0,
-      })),
-    [tabCounts]
-  );
-
   const handleRebuild = async () => {
     setRebuilding(true);
     setRebuildNote(null);
@@ -399,13 +388,14 @@ export function SearchView({
 
   return (
     <div className="mx-auto max-w-4xl space-y-2 sm:space-y-3">
-      {/* Apple HIG Search fields：搜索作为独立标签页入口，字段置顶、默认宽范围、边输边搜。 */}
+      {/* Apple HIG Search fields：搜索作为独立标签页入口，字段置顶、默认宽范围、边输边搜。
+         界面稳定锚点（owner 反馈：输入时页面不动，开始检索时检索框跳到最顶部）：
+         标题 / 输入框 / 类型筛选条永远同址渲染（不再随 hasQuery 挂载卸载），
+         空态与结果态仅在输入框下方切换内容区，且共用同一宽度容器，消除视觉跳动。 */}
       <section className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
-        {!hasQuery && (
-          <h1 className="font-display text-center text-display font-semibold tracking-tight text-ink">
-            检索全部拾光
-          </h1>
-        )}
+        <h1 className="font-display text-center text-display font-semibold tracking-tight text-ink">
+          检索全部拾光
+        </h1>
 
         <div className="flex items-center gap-2">
           <div className="sg-search-field relative min-w-0 flex-1">
@@ -476,72 +466,75 @@ export function SearchView({
           )}
         </div>
 
-        {/* Apple HIG Scope bar：默认全部（宽范围），可横向滚动细分类型。 */}
-        {!hasQuery && (
-          <div className="flex flex-col items-center gap-2.5 pt-0.5">
-            <div
-              role="tablist"
-              aria-label="按类型筛选"
-              className="sg-h-scroll flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-surface-muted/80 p-0.5 no-scrollbar"
-            >
-              {FILTER_TABS.map((tab, index) => {
-                const active = specFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    ref={(el) => {
-                      tabRefs.current[index] = el;
-                    }}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    tabIndex={rovingTabIndex(active)}
-                    data-search-filter-tab={tab.id}
-                    onClick={() => setSpecFilter(tab.id)}
-                    onKeyDown={(e) => {
-                      const next = getRovingTabIndex(index, e, FILTER_TABS.length);
-                      if (next === null) return;
-                      e.preventDefault();
-                      setSpecFilter(FILTER_TABS[next]!.id);
-                      tabRefs.current[next]?.focus();
-                    }}
-                    className={`inline-flex h-11 sm:h-8 items-center justify-center rounded-md px-3 text-meta font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
-                      active
-                        ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
-                        : 'text-ink-muted hover:text-ink'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {suggestedQueries.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-meta text-ink-muted">
-                <span>常搜：</span>
-                {suggestedQueries.map((term) => (
-                  <button
-                    key={term}
-                    type="button"
-                    onClick={() => {
-                      handleQueryInput(term);
-                      searchInputRef.current?.focus();
-                    }}
-                    className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-8 items-center justify-center px-2 sm:px-0 text-meta text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded"
-                  >
-                    {term}
-                  </button>
-                ))}
-              </div>
-            )}
+        {/* Apple HIG Scope bar：默认全部（宽范围），可横向滚动细分类型。
+           常驻展示（空态用于筛选推荐内容，结果态显示各类型命中数）。 */}
+        <div className="flex flex-col items-center gap-2.5 pt-0.5">
+          <div
+            role="tablist"
+            aria-label="按类型筛选"
+            className="sg-h-scroll flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-surface-muted/80 p-0.5 no-scrollbar"
+          >
+            {FILTER_TABS.map((tab, index) => {
+              const active = specFilter === tab.id;
+              const count = tabCounts[tab.id] ?? 0;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  tabIndex={rovingTabIndex(active)}
+                  data-search-filter-tab={tab.id}
+                  onClick={() => setSpecFilter(tab.id)}
+                  onKeyDown={(e) => {
+                    const next = getRovingTabIndex(index, e, FILTER_TABS.length);
+                    if (next === null) return;
+                    e.preventDefault();
+                    setSpecFilter(FILTER_TABS[next]!.id);
+                    tabRefs.current[next]?.focus();
+                  }}
+                  className={`inline-flex h-11 sm:h-8 items-center justify-center rounded-md px-3 text-meta font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                    active
+                      ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
+                      : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {tab.label}
+                  {hasQuery && count > 0 && (
+                    <span className="ml-1 opacity-70">{count}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-        )}
+
+          {!hasQuery && suggestedQueries.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-meta text-ink-muted">
+              <span>常搜：</span>
+              {suggestedQueries.map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  onClick={() => {
+                    handleQueryInput(term);
+                    searchInputRef.current?.focus();
+                  }}
+                  className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-8 items-center justify-center px-2 sm:px-0 text-meta text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded"
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Recommended Content Section (shown below centered input when not actively searching) */}
+      {/* 内容区：空态（推荐）/ 结果态 / 查询错误共用同一宽度锚点（max-w-3xl 居中）。 */}
       {!hasQuery ? (
-        <section className="space-y-2.5 sm:space-y-3">
+        <section className="mx-auto max-w-3xl space-y-2.5 sm:space-y-3">
           <div className="flex items-center justify-between gap-4 border-b border-line pb-2">
             <div className="flex items-center gap-2.5">
               <h2 className="text-title font-semibold text-ink">
@@ -658,26 +651,27 @@ export function SearchView({
       ) : (
         /* Active Query Results Stream */
         <section className="mx-auto max-w-3xl space-y-3">
-          <UnderlineTabBar
-            items={tabOptions}
-            activeId={specFilter}
-            onChange={setSpecFilter}
-            ariaLabel="按类型筛选检索结果"
-            rightSlot={
-              <span className="flex items-center gap-3 text-meta text-ink-muted tabular-nums whitespace-nowrap">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={includeHistory}
-                    onChange={(e) => setIncludeHistory(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[var(--sg-accent)]"
-                  />
-                  <span>含历史输入</span>
-                </label>
-                <span>{filtered.length} 条结果</span>
+          {/* 结果态头部与空态「推荐内容」头部同高同序：左侧标题 + 计数，右侧操作；
+              类型筛选已上提为常驻 scope bar（不再在结果态另起一条 tab 栏）。 */}
+          <div className="flex items-center justify-between gap-4 border-b border-line pb-2">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-title font-semibold text-ink">检索结果</h2>
+              <span className="text-meta text-ink-muted tabular-nums">
+                {filtered.length} 条结果
               </span>
-            }
-          />
+            </div>
+            <div className="flex items-center gap-3 text-meta text-ink-muted tabular-nums whitespace-nowrap">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={includeHistory}
+                  onChange={(e) => setIncludeHistory(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--sg-accent)]"
+                />
+                <span>含历史输入</span>
+              </label>
+            </div>
+          </div>
 
           {historyOnlyCount > 0 && !includeHistory && (
             <p className="text-meta text-ink-muted">
