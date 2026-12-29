@@ -38,6 +38,18 @@ export default defineConfig(() => {
             maxSize: 320 * 1024,
             groups: [
               { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
+              // mermaid：必须整包落进一个不按体积拆分的 chunk。
+              // maxSize 拆包会把 mermaid.core 内部互相循环 import 的模块切成多个 chunk，
+              // 模块顶层 `getConfig()` 在依赖 chunk 求值完成前被调用 → 生产构建里
+              // 抛 “x is not a function”（Safari/Chrome 都一样，dev 预打包是单文件所以不复现）。
+              // 见 src/components/MermaidBlock.tsx 与 src/utils/mermaidDiagram.test.ts。
+              {
+                name: 'vendor-mermaid',
+                test: /[\\/]node_modules[\\/]mermaid[\\/]/,
+                priority: 50,
+                maxSize: Infinity,
+                includeDependenciesRecursively: false,
+              },
               { name: 'vendor-katex', test: /[\\/]node_modules[\\/]katex[\\/]/, priority: 35 },
               // R12：Radix / floating-ui 只被懒加载的图谱 Tooltip 与 `?` 快捷键 Dialog 使用，
               // 单独成组避免被并进首屏共享 vendor chunk（默认不进首屏）。

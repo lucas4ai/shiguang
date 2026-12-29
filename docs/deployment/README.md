@@ -120,7 +120,12 @@ SHIGUANG_AUTH_TOKEN="$(openssl rand -hex 32)" \
 > / `src/components` 也拆成多块，但该应用存在跨模块循环依赖，拆包后浏览器初始化为空（已回退，保留 vendor 拆包，
 > 避免为追求数字牺牲可用性）。`server.ts` 对带 hash 的 `assets/*-<hash>.js|css` 发
 > `Cache-Control: public, max-age=31536000, immutable`，`index.html` 发 `no-cache`，字体 7 天缓存；
-> mermaid 的 `flowchart-elk`/`cytoscape` 仍是按需异步 chunk（不随首页加载）。
+> mermaid（11.x）走单独的 `vendor-mermaid` 分组：**整包一个按需异步 chunk（不随首页加载）**，
+> 且该组显式 `maxSize: Infinity`（见 `vite.config.ts`）。不要让全局 `maxSize` 按体积把它拆成多个
+> chunk——mermaid.core 内部模块互相循环 import，拆开后模块顶层 `getConfig()` 会在依赖 chunk
+> 求值前被调用，生产构建直接抛 `A is not a function`（Safari / Chrome 同样复现，dev 预打包是
+> 单文件所以看不到）。拆包改动后务必在**生产构建**（`pnpm build && node server.js`）里打开一条含
+> ```mermaid 的笔记验证，不要只看 dev。
 >
 > **401 与缓存排查**：若首页打开仍异常，先在 Edge 清除 `https://shiguang.liferecords.top` 的站点数据/缓存
 > （或 InPrivate / 强制刷新 Ctrl+Shift+R），并访问 `edge://net-internals/#dns` 清 DNS、
