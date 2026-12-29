@@ -9,7 +9,7 @@
  * member — it renders its own internal scrolling grid and never introduces
  * page-level scrolling or squeezes the bottom composer.
  */
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { WEEKDAY_LABELS, buildMonthGrid, dayKeyOf, dayKeyToDate } from '../../features/todo/todoDates';
@@ -137,6 +137,16 @@ export function Calendar({
     const next = new Date(cursor.year, cursor.month + delta, 1);
     onCursorChange({ year: next.getFullYear(), month: next.getMonth() });
   };
+
+  // 当日清单展开在 42 格网格下方；在桌面一屏内往往落在视口之外，
+  // 选中日期后把面板滚进可见区（block:nearest 不扰头部的月导航）。
+  const dayPanelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!selectedKey) return;
+    const panel = dayPanelRef.current;
+    if (!panel) return;
+    panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [selectedKey]);
 
   const goToday = () => {
     onCursorChange({ year: today.getFullYear(), month: today.getMonth() });
@@ -310,7 +320,7 @@ export function Calendar({
 
       {/* Day panel (expands below the grid) */}
       {selectedKey && selectedDate && (
-        <div data-calendar-day-panel className="sg-todo-enter rounded-lg border border-line bg-surface p-3 shadow-sm" role="region" aria-label="当日清单">
+        <div ref={dayPanelRef} data-calendar-day-panel className="sg-todo-enter rounded-lg border border-line bg-surface p-3 shadow-sm" role="region" aria-label="当日清单">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h3 className="text-title font-semibold tabular-nums text-ink">
               {selectedDate.getMonth() + 1}月

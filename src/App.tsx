@@ -5869,6 +5869,7 @@ export default function App() {
             onSetMaturity={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
             onSaveField={applyHumanFieldPatch}
             onSaveTags={handleSaveTags}
+            onConfirmAITags={handleConfirmAITags}
             onPromoteToNote={handlePromoteIdeaToNote}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
             onGoCapture={() => navigateView('capture')}

@@ -580,8 +580,9 @@ export function SettingsView({
           <div className="space-y-0.5">
             <h3 className="text-title font-semibold text-ink">检索与语义召回</h3>
             <p className="text-meta text-ink-muted leading-relaxed">
-              默认是「关键词倒排 + 语义向量」混合检索：服务端用 SiliconFlow{' '}
-              <code className="font-mono text-meta">BAAI/bge-m3</code>{' '}
+              默认是「关键词倒排 + 语义向量」混合检索：服务端按当前生效的 embedding
+              provider（优先本地 <code className="font-mono text-meta">AI_EMBEDDING_*</code>，未配置时回退
+              SiliconFlow <code className="font-mono text-meta">BAAI/bge-m3</code>）
               对对象（标题 + 摘要 + 标签 + 正文）建向量索引，查询时向量召回 + 关键词召回用 RRF
               融合；对象新建/修改时增量更新、删除时清理，启动时自动回填。向量服务不可用时
               自动退回关键词检索并在检索页提示。

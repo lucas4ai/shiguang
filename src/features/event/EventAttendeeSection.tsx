@@ -173,7 +173,7 @@ export function EventAttendeeSection({
 
       {selectedContacts.length === 0 ? (
         <p className="text-meta text-ink-muted">
-          暂未添加参与者。点击「添加参与者」从联系人中选择，关系写入 attendee（event → contact）。
+          暂未添加参与者。点「添加参与者」从联系人里选，可多选。
         </p>
       ) : (
         <div className="flex flex-wrap gap-1.5">

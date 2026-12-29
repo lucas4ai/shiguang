@@ -48,6 +48,8 @@ import {
 } from '../features/event/eventUtils';
 import { billAmountOf, formatMoney } from '../features/bill/billUtils';
 import { formatShortTime, getSpecLabel, getObjectTitle } from '../utils/format';
+import { useObjectFieldConfigResolver } from '../design/fieldConfig';
+import { fieldConfigLabel, isFieldVisible, type ObjectFieldConfig } from '../utils/objectFieldConfig';
 
 interface SpecCalendarVisual {
   icon: ComponentType<{ className?: string }>;
@@ -166,6 +168,30 @@ function dateKeyOf(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
+/**
+ * R13：日历消费数据级字段配置的最小覆盖（只关心驱动落格的日期字段）：
+ * - 字段被隐藏（visible=false）则对应的日历条目不再出现；
+ * - 字段标签（截止 / 到期 / 生日 / 提醒）跟随用户改过的显示名。
+ * 日历自身仍只看标题 / 时间 / 参与者，不把全部字段搬进格子。
+ */
+type FieldConfigFor = (specUrn: string) => ObjectFieldConfig | undefined;
+
+function calendarFieldVisible(configFor: FieldConfigFor | undefined, specUrn: string, key: string): boolean {
+  const config = configFor?.(specUrn);
+  return config ? isFieldVisible(config, key) : true;
+}
+
+function calendarFieldLabel(
+  configFor: FieldConfigFor | undefined,
+  specUrn: string,
+  key: string,
+  fallback: string
+): string {
+  const config = configFor?.(specUrn);
+  if (!config || !config[key]) return fallback;
+  return fieldConfigLabel(config, key) || fallback;
+}
+
 /** 当前月（周一开始的 6×7 网格）范围 key。 */
 export function monthRangeKeys(cursor: { year: number; month: number }): CalendarRange {
   const first = new Date(cursor.year, cursor.month, 1);
@@ -212,10 +238,14 @@ function isoDayKey(raw: unknown): string | null {
 export function buildLegendRanges(
   objects: readonly ShiguangObject[],
   range: CalendarRange,
-  legendSpecs: readonly string[] = LEGEND_SPECS
+  legendSpecs: readonly string[] = LEGEND_SPECS,
+  configFor?: FieldConfigFor
 ): LegendSpecRange[] {
   const inRange = (key: string | null) => Boolean(key && key >= range.startKey && key <= range.endKey);
   const live = objects.filter((obj) => !obj.deleted_at && !obj.purged_at);
+  const showField = (specUrn: string, key: string) => calendarFieldVisible(configFor, specUrn, key);
+  const labelFor = (specUrn: string, key: string, fallback: string) =>
+    calendarFieldLabel(configFor, specUrn, key, fallback);
   const entriesBySpec = new Map<string, LegendEntry[]>();
   const push = (specUrn: string, entry: LegendEntry) => {
     const bucket = entriesBySpec.get(specUrn) ?? [];
@@ -228,6 +258,7 @@ export function buildLegendRanges(
     const title = getObjectTitle(obj);
     const urn = obj.spec_urn;
     if (urn === SPEC_URNS.EVENT) {
+      if (!showField(urn, 'start_at')) continue;
       const start = eventStartDate(obj);
       if (!start) continue;
       const startKey = dateKeyOf(start);
@@ -241,41 +272,56 @@ export function buildLegendRanges(
     }
     // 提醒 reminder_at（所有带该字段的对象）
     const reminderRaw = typeof obj.payload?.reminder_at === 'string' ? obj.payload.reminder_at : '';
-    if (reminderRaw && inRange(isoDayKey(reminderRaw))) {
+    if (reminderRaw && showField(urn, 'reminder_at') && inRange(isoDayKey(reminderRaw))) {
       push(urn, {
         key: `${obj.object_id}::reminder`,
         objectId: obj.object_id,
         obj,
         title,
-        label: '提醒',
+        label: labelFor(urn, 'reminder_at', '提醒'),
         timeText: formatShortTime(reminderRaw),
       });
     }
     if (urn === SPEC_URNS.TODO) {
       const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
-      if (dueRaw && inRange(isoDayKey(dueRaw))) {
-        push(urn, { key: `${obj.object_id}::due`, objectId: obj.object_id, obj, title, label: '截止', timeText: formatShortTime(dueRaw) });
+      if (dueRaw && showField(urn, 'due_at') && inRange(isoDayKey(dueRaw))) {
+        push(urn, {
+          key: `${obj.object_id}::due`,
+          objectId: obj.object_id,
+          obj,
+          title,
+          label: labelFor(urn, 'due_at', '截止'),
+          timeText: formatShortTime(dueRaw),
+        });
       }
     } else if (urn === SPEC_URNS.BILL) {
       const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
       const key = isoDayKey(dueRaw);
-      if (key && inRange(key)) {
+      if (key && showField(urn, 'due_at') && inRange(key)) {
         const currency = typeof obj.payload?.currency === 'string' && obj.payload.currency ? obj.payload.currency : 'CNY';
         push(urn, {
           key: `${obj.object_id}::due`,
           objectId: obj.object_id,
           obj,
           title,
-          label: '到期',
+          label: labelFor(urn, 'due_at', '到期'),
           timeText: formatMoney(billAmountOf(obj), currency),
         });
       }
     } else if (urn === SPEC_URNS.CONTACT) {
       const birthday = typeof obj.payload?.birthday === 'string' ? obj.payload.birthday : '';
-      if (birthday && monthDayInRange(birthday, range)) {
-        push(urn, { key: `${obj.object_id}::birthday`, objectId: obj.object_id, obj, title, label: '生日', timeText: '生日' });
+      if (birthday && showField(urn, 'birthday') && monthDayInRange(birthday, range)) {
+        push(urn, {
+          key: `${obj.object_id}::birthday`,
+          objectId: obj.object_id,
+          obj,
+          title,
+          label: labelFor(urn, 'birthday', '生日'),
+          timeText: labelFor(urn, 'birthday', '生日'),
+        });
       }
       const anniversaries = Array.isArray(obj.payload?.anniversaries) ? (obj.payload.anniversaries as unknown[]) : [];
+      if (!showField(urn, 'anniversaries')) continue;
       for (const item of anniversaries) {
         if (!item || typeof item !== 'object') continue;
         const record = item as { label?: unknown; date?: unknown };
@@ -518,9 +564,11 @@ function clockOf(iso: string): string {
 function DayItemRow({
   entry,
   onSelect,
+  statusVisible = true,
 }: {
   entry: CalendarEntry;
   onSelect: (obj: ShiguangObject) => void;
+  statusVisible?: boolean;
 }) {
   const { obj, kind, label, timeText } = entry;
   const visual = specCalendarVisual(obj.spec_urn);
@@ -549,7 +597,7 @@ function DayItemRow({
       >
         {getObjectTitle(obj)}
       </span>
-      {typeof obj.payload?.status === 'string' && obj.payload.status && kind !== 'contact' && (
+      {statusVisible && typeof obj.payload?.status === 'string' && obj.payload.status && kind !== 'contact' && (
         <StatusCell specUrn={obj.spec_urn} status={String(obj.payload.status)} />
       )}
       <span className="shrink-0 text-meta leading-4 tabular-nums text-ink-muted">{timeText}</span>
@@ -580,10 +628,17 @@ export default function GlobalCalendarView({
     month: now.getMonth(),
     day: now.getDate(),
   });
+  // R13 数据级字段配置：日历只消费驱动落格的日期字段的可见性与显示名。
+  const configFor = useObjectFieldConfigResolver();
+  const showField = (specUrn: string, key: string) => calendarFieldVisible(configFor, specUrn, key);
+  const labelFor = (specUrn: string, key: string, fallback: string) =>
+    calendarFieldLabel(configFor, specUrn, key, fallback);
 
   const model = useMemo(() => {
     const live = objects.filter((obj) => !obj.deleted_at && !obj.purged_at);
-    const events = live.filter((obj) => obj.spec_urn === SPEC_URNS.EVENT);
+    const events = live.filter(
+      (obj) => obj.spec_urn === SPEC_URNS.EVENT && showField(SPEC_URNS.EVENT, 'start_at')
+    );
     const entriesById = new Map<string, CalendarEntry>();
     const entriesByDay = new Map<string, CalendarEntry[]>();
     const primaryByDay = new Map<string, Set<string>>();
@@ -656,6 +711,7 @@ export default function GlobalCalendarView({
     // 2) 待办截止 due_at。
     for (const todo of live) {
       if (todo.spec_urn !== SPEC_URNS.TODO) continue;
+      if (!showField(SPEC_URNS.TODO, 'due_at')) continue;
       const dueRaw = typeof todo.payload?.due_at === 'string' ? todo.payload.due_at : '';
       if (!dueRaw) continue;
       const due = new Date(dueRaw);
@@ -664,7 +720,7 @@ export default function GlobalCalendarView({
       makeEntry(
         todo,
         'todo_due',
-        '截止',
+        labelFor(SPEC_URNS.TODO, 'due_at', '截止'),
         formatShortTime(dueRaw),
         clockOf(dueRaw),
         due.getTime(),
@@ -676,6 +732,7 @@ export default function GlobalCalendarView({
     // 3) 账单到期 due_at（含金额；已付 / 取消的保留但置灰）。
     for (const bill of live) {
       if (bill.spec_urn !== SPEC_URNS.BILL) continue;
+      if (!showField(SPEC_URNS.BILL, 'due_at')) continue;
       const dueRaw = typeof bill.payload?.due_at === 'string' ? bill.payload.due_at : '';
       if (!dueRaw) continue;
       const dateOnly = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(dueRaw.trim());
@@ -691,7 +748,7 @@ export default function GlobalCalendarView({
       makeEntry(
         bill,
         'bill_due',
-        '到期',
+        labelFor(SPEC_URNS.BILL, 'due_at', '到期'),
         formatMoney(billAmountOf(bill), currency),
         '',
         due.getTime(),
@@ -703,10 +760,14 @@ export default function GlobalCalendarView({
     // 4) 联系人生日 / 纪念日（date-only 每年按 MM-DD 重复）。
     for (const contact of live) {
       if (contact.spec_urn !== SPEC_URNS.CONTACT) continue;
-      const birthdayMd = monthDayOf(contact.payload?.birthday);
+      const birthdayMd = showField(SPEC_URNS.CONTACT, 'birthday')
+        ? monthDayOf(contact.payload?.birthday)
+        : null;
       if (birthdayMd) {
-        makeEntry(contact, 'contact', '生日', '生日', '', 0, '', birthdayMd);
+        const birthdayLabel = labelFor(SPEC_URNS.CONTACT, 'birthday', '生日');
+        makeEntry(contact, 'contact', birthdayLabel, birthdayLabel, '', 0, '', birthdayMd);
       }
+      if (!showField(SPEC_URNS.CONTACT, 'anniversaries')) continue;
       const anniversaries = Array.isArray(contact.payload?.anniversaries)
         ? (contact.payload.anniversaries as unknown[])
         : [];
@@ -725,6 +786,7 @@ export default function GlobalCalendarView({
 
     // 5) 提醒 reminder_at（所有对象）：当天已有主日期条目则不重复占位。
     for (const obj of live) {
+      if (!showField(obj.spec_urn, 'reminder_at')) continue;
       const raw = typeof obj.payload?.reminder_at === 'string' ? obj.payload.reminder_at : '';
       if (!raw) continue;
       const at = new Date(raw);
@@ -736,7 +798,15 @@ export default function GlobalCalendarView({
         (entry) => entry.obj.object_id === obj.object_id
       );
       if (contactToday) continue;
-      makeEntry(obj, 'reminder', '提醒', formatShortTime(raw), clockOf(raw), at.getTime(), dayKey);
+      makeEntry(
+        obj,
+        'reminder',
+        labelFor(obj.spec_urn, 'reminder_at', '提醒'),
+        formatShortTime(raw),
+        clockOf(raw),
+        at.getTime(),
+        dayKey
+      );
     }
 
     // 排序：按触发时刻升序（联系人重复日同一天按标签稳定排序）。
@@ -802,15 +872,15 @@ export default function GlobalCalendarView({
       itemsOn,
       entryOf,
     };
-  }, [objects]);
+  }, [configFor, objects]);
 
   const range = useMemo<CalendarRange>(
     () => (tier === 'month' ? monthRangeKeys(monthCursor) : weekRangeKeys(weekCursor, dayCount)),
     [tier, monthCursor, weekCursor, dayCount]
   );
   const legendRanges = useMemo<LegendSpecRange[]>(
-    () => buildLegendRanges(model.live, range),
-    [model.live, range]
+    () => buildLegendRanges(model.live, range, LEGEND_SPECS, configFor),
+    [model.live, range, configFor]
   );
   const rangeLabel = useMemo(() => {
     if (tier === 'month') return `${monthCursor.year}年${monthCursor.month + 1}月`;
@@ -961,6 +1031,7 @@ export default function GlobalCalendarView({
                   key={entry.id}
                   entry={entry}
                   onSelect={onSelect}
+                  statusVisible={showField(urn, 'status')}
                 />
               ))}
             </div>
@@ -973,7 +1044,9 @@ export default function GlobalCalendarView({
         );
       },
     }),
-    [model, onSelect]
+    // showField / labelFor 由 configFor 派生，随 configFor 变化。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [model, onSelect, configFor]
   );
 
   return (

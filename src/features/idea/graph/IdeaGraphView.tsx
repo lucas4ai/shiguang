@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Archive, GitBranch, Maximize2, Minus, Network, Plus, Search } from 'lucide-react';
 import {
   SPEC_URNS,
@@ -8,12 +8,20 @@ import {
 } from '@shiguang/core';
 import { ideaDisplayTitle } from '../../../components/idea/ideaMaturity';
 import { STATUS_TONE_CLASS, STATUS_SEMANTICS } from '../../../design';
+import { useObjectFieldConfig } from '../../../design/fieldConfig';
+import { fieldConfigLabel, isFieldVisible } from '../../../utils/objectFieldConfig';
 import { buildIdeaGraph } from './ideaGraph';
 import { IdeaGraphCanvas, type IdeaGraphApi } from './IdeaGraphCanvas';
 import { Tooltip, TooltipProvider } from '../../../components/ui/Tooltip';
 
 type GraphColorMode = 'theme' | 'status';
 type GraphStatusFilter = IdeaMaturity | 'all';
+/** 图谱摘要里的一个配置驱动块（按数据级字段顺序排列）。 */
+interface DetailItem {
+  key: string;
+  order: number;
+  node: ReactNode;
+}
 
 const IDEA_STATUS_LABELS = STATUS_SEMANTICS[SPEC_URNS.IDEA];
 const STATUS_FILTER_OPTIONS: ReadonlyArray<{ value: GraphStatusFilter; label: string }> = [
@@ -156,6 +164,80 @@ export function IdeaGraphView({
     typeof detailObj?.payload.next_question === 'string'
       ? detailObj.payload.next_question.trim().slice(0, 100)
       : '';
+
+  // R13 数据级字段配置：图谱摘要只消费自己展示的字段（状态 / 主题 / 置顶 / 核心想法 /
+  // 待验证问题）—— 可见性、显示名、顺序与表格 / 详情同源。
+  const { config: ideaFieldConfig } = useObjectFieldConfig(SPEC_URNS.IDEA);
+  const fieldVisible = (key: string) => isFieldVisible(ideaFieldConfig, key);
+  const fieldOrder = (key: string) =>
+    ideaFieldConfig[key]?.order ?? Number.MAX_SAFE_INTEGER;
+  const detailMeta: DetailItem[] = [];
+  if (detailStatus && fieldVisible('status')) {
+    detailMeta.push({
+      key: 'status',
+      order: fieldOrder('status'),
+      node: (
+        <span
+          key="status"
+          className="inline-flex items-center gap-1"
+          title={fieldConfigLabel(ideaFieldConfig, 'status')}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${STATUS_TONE_CLASS[detailStatus.tone]}`}
+            aria-hidden="true"
+          />
+          {detailStatus.label}
+        </span>
+      ),
+    });
+  }
+  if (detailTheme) {
+    detailMeta.push({
+      key: 'theme',
+      order: fieldOrder('theme'),
+      node: <span key="theme">#{detailTheme}</span>,
+    });
+  }
+  if (detailObj && Boolean(detailObj.payload?.pinned_at) && fieldVisible('pinned_at')) {
+    detailMeta.push({
+      key: 'pinned_at',
+      order: fieldOrder('pinned_at'),
+      node: (
+        <span key="pinned_at" title={fieldConfigLabel(ideaFieldConfig, 'pinned_at')}>
+          置顶
+        </span>
+      ),
+    });
+  }
+  detailMeta.sort((a, b) => a.order - b.order);
+  const detailBlocks: DetailItem[] = [];
+  if (detailContent && fieldVisible('content')) {
+    detailBlocks.push({
+      key: 'content',
+      order: fieldOrder('content'),
+      node: (
+        <p
+          key="content"
+          className="mt-1 line-clamp-2 text-ink-secondary"
+          title={fieldConfigLabel(ideaFieldConfig, 'content')}
+        >
+          {detailContent}
+        </p>
+      ),
+    });
+  }
+  if (detailQuestion && fieldVisible('next_question')) {
+    detailBlocks.push({
+      key: 'next_question',
+      order: fieldOrder('next_question'),
+      node: (
+        <p key="next_question" className="mt-1 truncate text-ink-muted">
+          {fieldConfigLabel(ideaFieldConfig, 'next_question')}：{detailQuestion}
+        </p>
+      ),
+    });
+  }
+  detailBlocks.sort((a, b) => a.order - b.order);
 
   return (
     <TooltipProvider delayDuration={240}>
@@ -304,25 +386,12 @@ export function IdeaGraphView({
             className="pointer-events-none absolute left-2 top-2 max-w-[280px] rounded-lg border border-line bg-material-strong p-2.5 text-meta leading-4 shadow-sm"
           >
             <p className="truncate font-medium text-ink">{ideaDisplayTitle(detailObj)}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-ink-muted">
-              {detailStatus && (
-                <span className="inline-flex items-center gap-1">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${STATUS_TONE_CLASS[detailStatus.tone]}`}
-                    aria-hidden="true"
-                  />
-                  {detailStatus.label}
-                </span>
-              )}
-              {detailTheme && <span>#{detailTheme}</span>}
-              {Boolean(detailObj.payload?.pinned_at) && <span>置顶</span>}
-            </div>
-            {detailContent && (
-              <p className="mt-1 line-clamp-2 text-ink-secondary">{detailContent}</p>
+            {detailMeta.length > 0 && (
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-ink-muted">
+                {detailMeta.map((item) => item.node)}
+              </div>
             )}
-            {detailQuestion && (
-              <p className="mt-1 truncate text-ink-muted">待验证：{detailQuestion}</p>
-            )}
+            {detailBlocks.map((item) => item.node)}
           </div>
         )}
 

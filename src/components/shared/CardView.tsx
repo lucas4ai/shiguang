@@ -1,5 +1,7 @@
-import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
+import { useMemo, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { DATA_CARD, DATA_CARD_GRID } from '../../design/dataView';
+import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { applyFieldConfigToFields } from '../../utils/objectFieldConfig';
 import { TagList } from './Tag';
 
 /**
@@ -7,6 +9,8 @@ import { TagList } from './Tag';
  *
  * 各对象只传数据与字段配置，不再各自写 grid + 卡片外壳 + 点击/键盘壳：
  * - `fields` 配置式：传标题取值 + 字段列表（通用对象 / 自定义对象）；
+ *   传 `specUrn` 时统一读取数据级字段配置（显示名 / 可见性 / 顺序），
+ *   与表格 / 详情 / 日历保持同一份字段定义；
  * - `renderCard` 富卡片：传卡片正文（笔记 / 剪藏 / 联系人等需要封面、徽标等
  *   自定义排版的场景），外壳 / hover / focus / 键盘可达仍由本组件统一提供。
  *
@@ -42,6 +46,8 @@ export interface CardViewProps<T> {
   getTags?: (item: T) => readonly string[];
   /** 响应式列数 class（默认手机 1 / sm 2 / xl 3）。 */
   gridClass?: string;
+  /** R13 数据级字段配置：传对象 spec 后字段显示名 / 可见性 / 顺序按配置统一渲染。 */
+  specUrn?: string;
   /** 挂到网格根节点的 data-* 钩子（如 { 'data-note-card-grid': '' }）。 */
   dataAttributes?: Record<string, string>;
   className?: string;
@@ -103,7 +109,14 @@ export function CardView<T>({
   gridClass = DATA_CARD_GRID.grid,
   dataAttributes,
   className = '',
+  specUrn,
 }: CardViewProps<T>) {
+  const { config: fieldConfig } = useObjectFieldConfig(specUrn);
+  const resolvedFields = useMemo(() => {
+    if (!fields) return fields;
+    if (!specUrn) return fields;
+    return applyFieldConfigToFields(fieldConfig, fields);
+  }, [fieldConfig, fields, specUrn]);
   return (
     <div
       role={ariaLabel ? 'list' : undefined}
@@ -122,7 +135,7 @@ export function CardView<T>({
               <GenericCardBody
                 item={item}
                 getTitle={getTitle}
-                fields={fields ?? []}
+                fields={resolvedFields ?? []}
                 maxFields={maxFields}
                 getTags={getTags}
               />

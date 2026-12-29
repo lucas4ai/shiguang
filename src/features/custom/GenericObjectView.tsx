@@ -20,6 +20,7 @@ import { readSortValue, type SortOption } from '../../components/shared/SortSele
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { buildSchemaFormModel, type SchemaField } from '../../utils/schemaForm';
 import { useObjectFieldConfig } from '../../design/fieldConfig';
+import { applyFieldConfigToFields } from '../../utils/objectFieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
 
 type GenericViewMode = 'table' | 'card';
@@ -81,8 +82,12 @@ export default function GenericObjectView({
 }: GenericObjectViewProps) {
   const model = useMemo(() => buildSchemaFormModel(specUrn), [specUrn]);
   const title = model.spec?.title ?? '自定义对象';
-  // D-6 信息密度：自定义配方描述收敛为一行短描述，完整说明进 tooltip。
-  const fields = model.fields;
+  // R13 数据级字段配置：显示名 / 可见性 / 顺序统一从对象类型配置读取（卡片与表格同源）。
+  const { config: filterFieldConfig } = useObjectFieldConfig(specUrn);
+  const fields = useMemo<SchemaField[]>(
+    () => applyFieldConfigToFields<SchemaField>(filterFieldConfig, model.fields),
+    [filterFieldConfig, model.fields]
+  );
   const list = useMemo(
     () => objects.filter((obj) => obj.spec_urn === specUrn && !obj.deleted_at),
     [objects, specUrn]
@@ -132,7 +137,6 @@ export default function GenericObjectView({
     [sortedList, searchQuery, fields]
   );
 
-  const { config: filterFieldConfig } = useObjectFieldConfig(specUrn);
   const filterFields = useMemo(
     () => buildObjectFilterFields(specUrn, filterFieldConfig, list),
     [filterFieldConfig, list]
@@ -149,7 +153,7 @@ export default function GenericObjectView({
 
   const customColumns: ReadonlyArray<ObjectTableColumn> = [
     ...fields.map((field, idx) => {
-      const label = field.key === 'title' ? '标题' : field.label;
+      const label = field.label;
       const valueText = (obj: ShiguangObject) => displayFieldValue(field, obj.payload?.[field.key]);
       return {
         key: field.key,
@@ -283,6 +287,7 @@ export default function GenericObjectView({
           maxFields={4}
           getTags={(obj) => obj.tags ?? []}
           onOpen={onSelect}
+          specUrn={specUrn}
           dataAttributes={{ 'data-custom-card-grid': '' }}
           className={MOTION.viewEnterClass}
         />

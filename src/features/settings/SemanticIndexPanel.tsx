@@ -129,33 +129,33 @@ export function SemanticIndexPanel() {
           aria-live="polite"
         >
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-ink-muted">当前生效 provider</dt>
+            <dt className="shrink-0 whitespace-nowrap text-ink-muted">当前生效 provider</dt>
             <dd className="font-medium text-ink truncate" title={primary?.label ?? ''}>
               {primary ? `${primary.label}（${primary.id}）` : '未配置'}
               {status.choice !== status.configured_choice ? ` · 已手动切换` : ''}
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-ink-muted">模型 / 维度</dt>
+            <dt className="shrink-0 whitespace-nowrap text-ink-muted">模型 / 维度</dt>
             <dd className="font-medium text-ink truncate" title={primary?.model ?? ''}>
               {primary ? `${primary.model} · ${dimLabel}` : '—'}
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-ink-muted">端点</dt>
+            <dt className="shrink-0 whitespace-nowrap text-ink-muted">端点</dt>
             <dd className="font-mono text-meta text-ink-secondary truncate">
               {primary ? hostOf(primary.base_url) : '—'}
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-ink-muted">相似度阈值</dt>
+            <dt className="shrink-0 whitespace-nowrap text-ink-muted">相似度阈值</dt>
             <dd className="font-medium tabular-nums text-ink">
               {primary ? primary.min_similarity.toFixed(2) : '—'}
               {fallback ? ` · 回退 ${fallback.min_similarity.toFixed(2)}` : ''}
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-ink-muted">向量覆盖率（主空间）</dt>
+            <dt className="shrink-0 whitespace-nowrap text-ink-muted">向量覆盖率（主空间）</dt>
             <dd className="font-medium tabular-nums text-ink">
               {status.indexed} / {status.total_active}
               {status.pending > 0 ? ` · 待处理 ${status.pending}` : ''}
@@ -163,13 +163,13 @@ export function SemanticIndexPanel() {
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-ink-muted">降级链</dt>
+            <dt className="shrink-0 whitespace-nowrap text-ink-muted">降级链</dt>
             <dd className="font-medium text-ink truncate" data-semantic-chain>
               {chainLabel}
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-ink-muted">最近入库</dt>
+            <dt className="shrink-0 whitespace-nowrap text-ink-muted">最近入库</dt>
             <dd className="font-medium tabular-nums text-ink">
               {status.last_indexed_at ? formatFullTime(status.last_indexed_at) : '—'}
             </dd>

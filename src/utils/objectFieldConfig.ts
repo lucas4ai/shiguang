@@ -153,6 +153,41 @@ export function fieldConfigLabel(config: ObjectFieldConfig, key: string): string
   return config[key]?.label ?? (key === 'title' ? '标题' : key);
 }
 
+/**
+ * 数据级字段配置 → 非表格视图（卡片 / 图谱 / 日历 / 详情摘要）字段定义：
+ * - label 以数据级配置为准（显示名全站同步）；
+ * - visible=false 的字段（title 除外）从视图字段清单里移除；
+ * - reorder=true 时已知字段按配置顺序排列，配置里没有的视图派生列
+ *   （如标签 / 更新时间）保持原有相对顺序排在末尾。
+ */
+export function applyFieldConfigToFields<T extends { key: string }>(
+  config: ObjectFieldConfig,
+  fields: ReadonlyArray<T>,
+  options: { reorder?: boolean } = {}
+): T[] {
+  const { reorder = true } = options;
+  const kept = fields
+    .filter((field) => {
+      const item = config[field.key];
+      return !item || field.key === 'title' || item.visible !== false;
+    })
+    .map((field) => {
+      const item = config[field.key];
+      if (!item || !item.label) return field;
+      const label = item.label;
+      const current = (field as { label?: string }).label;
+      return current === label ? field : ({ ...field, label } as T);
+    });
+  if (!reorder) return kept;
+  const known = kept.filter((field) => Boolean(config[field.key]));
+  const unknown = kept.filter((field) => !config[field.key]);
+  known.sort(
+    (a, b) =>
+      (config[a.key]?.order ?? 0) - (config[b.key]?.order ?? 0) || a.key.localeCompare(b.key)
+  );
+  return [...known, ...unknown];
+}
+
 /** 按配置顺序排列的字段条目（含不可见项；调用方按需过滤 visible）。 */
 export function orderedFieldConfigItems(config: ObjectFieldConfig): ObjectFieldConfigItem[] {
   return Object.values(config).sort((a, b) => a.order - b.order || a.key.localeCompare(b.key));

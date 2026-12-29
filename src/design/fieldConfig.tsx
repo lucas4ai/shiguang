@@ -20,6 +20,26 @@ const FieldConfigContext = createContext<FieldConfigContextValue>({
 
 export const FieldConfigProvider = FieldConfigContext.Provider;
 
+/**
+ * 跨对象类型的字段配置读取器（日历 / 图谱等一次要读多个 spec 的视图用）：
+ * 返回 `(specUrn) => ObjectFieldConfig`，同一个 provider 快照内结果稳定。
+ */
+export function useObjectFieldConfigResolver(): (specUrn: string | undefined) => ObjectFieldConfig {
+  const ctx = useContext(FieldConfigContext);
+  return useMemo(() => {
+    const cached = loadCachedFieldConfigs();
+    const memo = new Map<string, ObjectFieldConfig>();
+    return (specUrn: string | undefined) => {
+      if (!specUrn) return {};
+      const hit = memo.get(specUrn);
+      if (hit) return hit;
+      const config = buildObjectFieldConfig(specUrn, ctx.map[specUrn] ?? cached[specUrn]);
+      memo.set(specUrn, config);
+      return config;
+    };
+  }, [ctx]);
+}
+
 /** 读某对象类型的字段配置（未配置时按协议默认生成）。 */
 export function useObjectFieldConfig(specUrn: string | undefined): {
   config: ObjectFieldConfig;

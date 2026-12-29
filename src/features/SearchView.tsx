@@ -14,7 +14,8 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import { SPEC_URNS, getSearchFieldLabel, type BlobRecord, type ObjectRelation, type SearchDoc, type SearchResult, type SemanticRetriever, type ShiguangObject } from '@shiguang/core';
+import { SPEC_URNS, getSearchFieldLabel, isSelfContact, type BlobRecord, type ObjectRelation, type SearchDoc, type SearchResult, type SemanticRetriever, type ShiguangObject } from '@shiguang/core';
+import { ContactAvatar } from '../components/shared/ContactAvatar';
 import { splitHighlightSegments } from '../utils/searchHighlight';
 import { SEARCH_DEBOUNCE_MS, createLatestOnly, debounce } from '../utils/searchQuery';
 import { loadSearchHistory } from '../utils/searchHistory';
@@ -146,6 +147,16 @@ function formatFacet(specUrn: string, key: string, rawValue: string): string | n
     return `${prefix} ${day ?? rawValue}`;
   }
   return rawValue;
+}
+
+/** 联系人头像 blob（payload.avatar_ref → blobsById）；无上传时 ContactAvatar 自走文字头像。 */
+function contactAvatarBlob(
+  obj: ShiguangObject | undefined,
+  blobsById: Record<string, BlobRecord>
+): BlobRecord | null {
+  const ref = typeof obj?.payload?.avatar_ref === 'string' ? obj.payload.avatar_ref : '';
+  if (!ref) return null;
+  return blobsById[ref] ?? null;
 }
 
 function HighlightText({ text, query }: { text: string; query: string }) {
@@ -387,7 +398,10 @@ export function SearchView({
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-2 sm:space-y-3">
+    /* 检索页是 main 级整页滚动 + search 作用域 composer fixed bottom-3：
+       底部留出 composer 的高度（pb-32 = 128px），否则滑到底时最后一条结果会被
+       输入的固定面板遮住。 */
+    <div className="mx-auto max-w-4xl space-y-2 pb-32 sm:space-y-3">
       {/* Apple HIG Search fields：搜索作为独立标签页入口，字段置顶、默认宽范围、边输边搜。
          界面稳定锚点（owner 反馈：输入时页面不动，开始检索时检索框跳到最顶部）：
          标题 / 输入框 / 类型筛选条永远同址渲染（不再随 hasQuery 挂载卸载），
@@ -588,6 +602,7 @@ export function SearchView({
                   firstThumb?.data_url && firstThumb.mime_type.startsWith('image/')
                 );
                 const SpecIcon = getSpecIcon(doc.spec_urn);
+                const isContact = doc.spec_urn === SPEC_URNS.CONTACT;
 
                 return (
                   <button
@@ -610,9 +625,18 @@ export function SearchView({
                         />
                       ) : (
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent shrink-0">
-                            <SpecIcon className="w-4 h-4" aria-hidden="true" />
-                          </span>
+                          {isContact ? (
+                            <ContactAvatar
+                              name={doc.title}
+                              blob={contactAvatarBlob(obj, blobsById)}
+                              size="md"
+                              isSelf={isSelfContact(obj)}
+                            />
+                          ) : (
+                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent shrink-0">
+                              <SpecIcon className="w-4 h-4" aria-hidden="true" />
+                            </span>
+                          )}
                           <span className="text-meta text-ink-muted tabular-nums whitespace-nowrap">
                             {formatShortTime(doc.updated_at)}
                           </span>
@@ -770,6 +794,7 @@ export function SearchView({
                   const title = objectsById[id]?.payload?.title;
                   return typeof title === 'string' && title.trim() ? title.trim() : id;
                 };
+                const isContactHit = doc.spec_urn === SPEC_URNS.CONTACT;
 
                 return (
                   <div
@@ -779,6 +804,17 @@ export function SearchView({
                     aria-label={`搜索结果：${doc.title}`}
                     className="group w-full py-3 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-lg hover:bg-surface transition-colors flex items-start gap-3"
                   >
+                    {/* 联系人命中行与联系人列表/卡片同源：有头像渲染 blob，无上传走文字头像。 */}
+                    {isContactHit && (
+                      <span className="shrink-0 pt-0.5" data-search-result-avatar={doc.object_id}>
+                        <ContactAvatar
+                          name={doc.title}
+                          blob={contactAvatarBlob(obj, blobsById)}
+                          size="md"
+                          isSelf={isSelfContact(obj)}
+                        />
+                      </span>
+                    )}
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-meta text-ink-muted tabular-nums">
                         <span className="font-medium text-ink-secondary">

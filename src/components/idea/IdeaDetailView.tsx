@@ -24,6 +24,7 @@ import {
 import { MetaChip, StatusBadge, TagList } from '../shared';
 import { DetailScaffold } from '../shared/DetailScaffold';
 import { formatFullTime, getSpecLabel, getObjectTitle } from '../../utils/format';
+import { aiTagsOfObject } from '../../utils/aiTags';
 import { ideaMaturityTone } from './ideaMaturity';
 
 export interface IdeaDetailViewProps {
@@ -40,6 +41,8 @@ export interface IdeaDetailViewProps {
   /** 字段保存（同 ObjectWorkspace 的 onSaveField，例如 applyHumanFieldPatch）。缺省时详情只读。 */
   onSaveField?: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
   onSaveTags?: (obj: ShiguangObject, tags: string[]) => Promise<void>;
+  /** R13：一键确认 AI 标签（转为用户已确认标签）；缺省时不渲染确认入口。 */
+  onConfirmAITags?: (obj: ShiguangObject) => void | Promise<void>;
   /** 孵化为笔记（等价现有 handlePromoteIdeaToNote）。 */
   onPromoteToNote?: (obj: ShiguangObject) => void | Promise<void>;
   /** 打开 App 层的元数据档案抽屉（可选）。 */
@@ -68,8 +71,11 @@ function payloadString(payload: Record<string, unknown>, key: FieldKey): string 
 }
 
 function bodyRows(text: string): number {
-  const lines = text.split('\n').length;
-  return Math.min(28, Math.max(4, lines + Math.ceil(text.length / 80)));
+  const hardBreaks = text.split('\n').length - 1;
+  // 正文列宽 max-w-[72ch] 下中文约 34 字/行：按实际折行估算行数，
+  // 不预留多余空行（避免短正文留下大段空白把后续卡片推得很远）。
+  const wrapped = Math.ceil(text.length / 34);
+  return Math.min(28, Math.max(2, hardBreaks + wrapped));
 }
 
 function FieldStatus({ pending, saved, dirty }: { pending: boolean; saved: boolean; dirty: boolean }) {
@@ -81,12 +87,17 @@ function FieldStatus({ pending, saved, dirty }: { pending: boolean; saved: boole
 
 function IdeaTagEditor({
   tags,
+  aiTags = [],
   readOnly,
   onCommit,
+  onConfirmAI,
 }: {
   tags: string[];
+  /** AI 打的标签：虚线 + AI 小标识，可一键确认或单独移除（与对象详情同一套）。 */
+  aiTags?: string[];
   readOnly: boolean;
   onCommit: (next: string[]) => void;
+  onConfirmAI?: () => void;
 }) {
   const [draft, setDraft] = useState('');
 
@@ -101,6 +112,7 @@ function IdeaTagEditor({
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-meta leading-4 text-ink-muted">
       <TagList
         tags={tags}
+        aiTags={aiTags}
         max={12}
         onRemove={readOnly ? undefined : (tag) => onCommit(tags.filter((t) => t !== tag))}
       />
@@ -119,6 +131,16 @@ function IdeaTagEditor({
           aria-label="添加标签"
           className="w-24 rounded-md border border-dashed border-line-strong bg-transparent px-1.5 py-0.5 text-meta text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
         />
+      )}
+      {!readOnly && aiTags.length > 0 && onConfirmAI && (
+        <button
+          type="button"
+          onClick={onConfirmAI}
+          title="把 AI 打的标签确认为自己的标签（改为实线普通标签）"
+          className="rounded-full border border-line px-2 py-0.5 text-meta leading-4 font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+        >
+          确认 AI 标签
+        </button>
       )}
     </span>
   );
@@ -139,6 +161,7 @@ export function IdeaDetailView({
   onSetMaturity,
   onSaveField,
   onSaveTags,
+  onConfirmAITags,
   onPromoteToNote,
   onOpenMetadata,
   onOpenObjectById,
@@ -303,8 +326,10 @@ export function IdeaDetailView({
 
           <IdeaTagEditor
             tags={obj.tags ?? []}
+            aiTags={aiTagsOfObject(obj)}
             readOnly={!onSaveTags || tagsBusy}
             onCommit={(next) => void handleTags(next)}
+            onConfirmAI={onConfirmAITags ? () => void onConfirmAITags(obj) : undefined}
           />
         </header>
 

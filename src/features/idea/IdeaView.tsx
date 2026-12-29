@@ -79,6 +79,8 @@ export interface IdeaViewProps {
   onSaveField?: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
   /** 详情标签保存。 */
   onSaveTags?: (obj: ShiguangObject, tags: string[]) => Promise<void>;
+  /** R13：一键确认 AI 标签（转为用户已确认标签）。 */
+  onConfirmAITags?: (obj: ShiguangObject) => void | Promise<void>;
   /** 孵化为笔记（等价现有 handlePromoteIdeaToNote）。 */
   onPromoteToNote?: (obj: ShiguangObject) => void | Promise<void>;
   /** 新建灵感（页头按钮）。 */
@@ -126,6 +128,7 @@ export default function IdeaView({
   onSetMaturity,
   onSaveField,
   onSaveTags,
+  onConfirmAITags,
   onPromoteToNote,
   onCreate,
   onGoCapture,
@@ -439,6 +442,7 @@ export default function IdeaView({
         onSetMaturity={onSetMaturity}
         onSaveField={onSaveField}
         onSaveTags={onSaveTags}
+        onConfirmAITags={onConfirmAITags}
         onPromoteToNote={onPromoteToNote}
         onOpenMetadata={onOpenMetadata}
         onOpenObjectById={onOpenObjectById}
