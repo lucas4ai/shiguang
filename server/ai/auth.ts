@@ -196,6 +196,7 @@ export function createAuthMiddleware(config: AuthConfig) {
 
 export const AI_RATE_LIMITED_PATHS = new Set([
   '/api/ai/triage',
+  '/api/ai/attendees/resolve',
   '/api/ai/agent',
   '/api/ai/embed',
   '/api/ai/ocr',
