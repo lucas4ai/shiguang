@@ -43,13 +43,12 @@ export function stableHash(input: string): number {
 }
 
 /**
- * 主题 -> 色相（0-360）。黄金角分散 + 哈希抖动，相邻主题色相差大；
- * 归档节点不走这里（回退状态灰色）。
+ * 主题 -> 色相（0-360）。哈希直接映射整圈色相（0-359），保证几个常见主题
+ * 能落在橙 / 蓝 / 紫 / 粉 / 绿等不同色区，而不是挤在同一个色带；
+ * 同主题稳定同色。归档节点不走这里（回退状态灰色）。
  */
 export function themeHue(theme: string): number {
-  const hash = stableHash(theme.trim() || THEME_FALLBACK_KEY);
-  const jitter = (hash % 1000) / 1000;
-  return Math.round((137.5 * jitter + 30) % 360);
+  return stableHash(theme.trim() || THEME_FALLBACK_KEY) % 360;
 }
 
 /** 主题节点填充色（强调层）：同主题同色相，饱和度/亮度固定。 */
