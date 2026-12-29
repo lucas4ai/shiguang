@@ -294,9 +294,9 @@ export async function runAIAgent(input: AgentRunInput): Promise<AgentRunResult> 
   }
   const answer = parseAgentAnswer(parsed.answer);
   return {
-    provider_id: provider.id,
-    provider_label: provider.label,
-    model_name: provider.model,
+    provider_id: result.provider_id || provider.id,
+    provider_label: result.provider_label || provider.label,
+    model_name: result.model || provider.model,
     latency_ms: result.latency_ms,
     source,
     steps,

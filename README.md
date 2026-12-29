@@ -24,7 +24,7 @@ pnpm check            # typecheck + test + build 全绿门禁
 | `7860` | WeMM-Embedding-Omni（OpenAI 兼容 `/v1/embeddings`） | 本地向量服务（如 dev-one-4090 SSH 隧道）；服务端代理转发，浏览器不直连 |
 | `8000` | Qwen3-ASR（OpenAI 兼容 `/v1/audio/transcriptions`） | 本地语音转写服务；`max_model_len=32768` 约支持 30 分钟单条音频 |
 
-AI 路由由 `.env` 决定（`AI_CHAT_*` / `AI_EMBEDDING_*` / `AI_ASR_*` / 可选 `AI_VISION_*`），未配置时回退 Gemini（`GEMINI_API_KEY` 只读）。完整变量见 [.env.example](.env.example)。
+AI 路由由 `.env` 决定（`AI_CHAT_*` / `AI_EMBEDDING_*` / `AI_ASR_*` / 可选 `AI_VISION_*`），未配置时回退 Gemini（`GEMINI_API_KEY` 只读）。多模型轮询用 `AI_CHAT_CANDIDATES`（分号分隔 `base_url|model|api_key[|label]`，或 JSON 数组）或 `AI_CHAT_MODELS`（共享 base/key），按序轮转 + 429/5xx/超时冷却自动切换，旧模型自动作为兜底，详见 [ADR-021](docs/adr/021-chat-model-pool.md)。完整变量见 [.env.example](.env.example)。
 
 **图片输入（ADR-019）**：主 chat 网关的 `/v1/chat/completions` 只收 text，配了 `AI_VISION_*`（`AI_VISION_API_STYLE=responses` + 支持图片的模型如 `glm-5.x`）时图片走 `POST /v1/responses`；不配也不报错——图片记入 `unreadable` 后照常做文本 triage，原件仍然保存。
 
@@ -37,7 +37,7 @@ AI 路由由 `.env` 决定（`AI_CHAT_*` / `AI_EMBEDDING_*` / `AI_ASR_*` / 可�
 | `SHIGUANG_DATA_DIR` | `~/.shiguang/data` | 服务端数据目录（每集合一个 `*.json`，ADR-008）；启动时创建并加载，`SIGINT`/`SIGTERM` 刷盘 |
 | `VITE_USE_HTTP_REPO` | 未设（=HTTP 仓储） | `0` / `false` / `indexeddb` → 回退浏览器 IndexedDB 仓储（逃生阀，ADR-008 §5） |
 | `APP_URL` | `http://localhost:3000` | 部署来源；同时用于 Origin 白名单 |
-| `AI_CHAT_*` | — | Chat 引擎（OpenAI 兼容网关或 Gemini），`AI_CHAT_API_KEY` 只在服务端 |
+| `AI_CHAT_*` | — | Chat 引擎（OpenAI 兼容网关或 Gemini），`AI_CHAT_API_KEY` 只在服务端；`AI_CHAT_CANDIDATES` / `AI_CHAT_MODELS` / `AI_CHAT_COOLDOWN_MS` 配置多模型轮询（ADR-021） |
 | `AI_EMBEDDING_*` | `localhost:7860` | 向量引擎与维度（`AI_EMBEDDING_DIMENSION_PARAM` 兼容 vLLM/OpenAI） |
 | `AI_ASR_*` | `localhost:8000` | 语音转写引擎 |
 | `AI_VISION_*` | 未设（= 关闭） | 可选视觉引擎（ADR-019）：`AI_VISION_PROVIDER` / `AI_VISION_BASE_URL` / `AI_VISION_API_KEY` / `AI_VISION_MODEL` / `AI_VISION_API_STYLE`(`chat`\|`responses`) / `AI_VISION_TIMEOUT_MS`。关闭时图片走优雅降级（`unreadable`，不报错） |

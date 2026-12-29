@@ -11,7 +11,7 @@ import { sanitizeAnswer } from '../../packages/core/src/answer-citations';
 import type { AnswerPayload } from '../../packages/core/src/types';
 import { resolveChatProvider, resolveVisionProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
 import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
-import type { ChatContentPart, ChatProvider } from './types';
+import type { ChatContentPart, ChatProvider, ChatProviderId } from './types';
 
 export interface TriageAttachmentInput {
   blob_id?: string;
@@ -687,7 +687,13 @@ export function applyConvertIntentGuard(
 
 /** 结果形状清洗（与视觉通道解耦，降级重试也走同一条出口）。 */
 function finalizeTriage(
-  result: { text: string; latency_ms: number },
+  result: {
+    text: string;
+    latency_ms: number;
+    provider_id?: ChatProviderId;
+    provider_label?: string;
+    model?: string;
+  },
   provider: ChatProvider,
   source: ResolvedChatProvider['source'],
   nowLocalIso: string,
@@ -705,9 +711,9 @@ function finalizeTriage(
   );
   if (guard) {
     return {
-      provider_id: provider.id,
-      provider_label: provider.label,
-      model_name: provider.model,
+      provider_id: result.provider_id || provider.id,
+      provider_label: result.provider_label || provider.label,
+      model_name: result.model || provider.model,
       latency_ms: result.latency_ms,
       items: [],
       ...(guard.answer ? { answer: guard.answer } : {}),
@@ -739,9 +745,9 @@ function finalizeTriage(
     : undefined;
   const finalAnswer = answer ?? fallbackAnswer;
   return {
-    provider_id: provider.id,
-    provider_label: provider.label,
-    model_name: provider.model,
+    provider_id: result.provider_id || provider.id,
+    provider_label: result.provider_label || provider.label,
+    model_name: result.model || provider.model,
     latency_ms: result.latency_ms,
     items,
     ...(finalAnswer ? { answer: finalAnswer } : {}),

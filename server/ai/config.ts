@@ -10,7 +10,20 @@
  * Extra engines use their own AI_* variables (or the BYO_* aliases).
  */
 import type { ChatProviderId, EmbeddingProviderId } from './types';
-import { isLocalEndpoint, normalizeBaseUrl } from './net';
+import { isAllowedProxyUrl, isLocalEndpoint, normalizeBaseUrl } from './net';
+
+/** One endpoint/model entry in the server-side chat candidate pool (R11). */
+export interface ChatCandidateConfig {
+  /** Stable key `base_url::model` for cooldown bookkeeping and dedupe. */
+  key: string;
+  base_url: string;
+  api_key: string;
+  model: string;
+  label: string;
+  supports_vision: boolean;
+  timeout_ms: number;
+  configured: boolean;
+}
 
 interface OpenAICompatibleChatConfig {
   base_url: string;
@@ -82,6 +95,10 @@ export interface ChatEngineConfig {
   gemini: GeminiChatConfig;
   /** Extra key used only when a client points at a *different* authenticated gateway. */
   byo_api_key: string;
+  /** Ordered multi-model candidate pool (env-driven; empty = legacy single-engine path). */
+  candidates: ChatCandidateConfig[];
+  /** Short cooldown after a candidate fails with 429 / 5xx / timeout. */
+  candidate_cooldown_ms: number;
 }
 
 export interface EmbeddingEngineConfig {
@@ -188,6 +205,125 @@ function readDimensionParam(raw: string): 'dimension' | 'dimensions' | 'off' {
   return 'dimension';
 }
 
+function candidateLabelFromEnv(baseUrl: string, model: string): string {
+  try {
+    return `${new URL(baseUrl).host} · ${model}`;
+  } catch {
+    return model;
+  }
+}
+
+/**
+ * Parse `AI_CHAT_CANDIDATES` (semicolon lines `base_url|model|api_key[|label]` or a
+ * JSON array of objects) and `AI_CHAT_MODELS` (models separated by `;` / `,`,
+ * sharing `AI_CHAT_BASE_URL` + `AI_CHAT_API_KEY`).
+ *
+ * The returned descriptors never carry a secret in `label`; `api_key` stays
+ * server-side only and is scrubbed before logging.
+ */
+export function parseChatCandidateEnv(
+  rawCandidates: string,
+  rawModels: string,
+  fallback: { base_url: string; api_key: string; timeout_ms: number; supports_vision: boolean }
+): ChatCandidateConfig[] {
+  const entries: Array<{
+    base_url: string;
+    api_key: string;
+    model: string;
+    label: string;
+    supports_vision: boolean;
+    timeout_ms: number;
+  }> = [];
+
+  if (rawCandidates.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(rawCandidates) as unknown;
+      if (Array.isArray(parsed)) {
+        for (const row of parsed) {
+          if (!row || typeof row !== 'object') continue;
+          const item = row as Record<string, unknown>;
+          const baseUrl = normalizeBaseUrl(item.base_url);
+          const model = typeof item.model === 'string' ? item.model.trim() : '';
+          if (!baseUrl || !model || !isAllowedProxyUrl(baseUrl)) continue;
+          const shareFallbackKey = baseUrl === fallback.base_url;
+          entries.push({
+            base_url: baseUrl,
+            model,
+            api_key:
+              typeof item.api_key === 'string' && item.api_key.trim()
+                ? item.api_key.trim()
+                : shareFallbackKey
+                  ? fallback.api_key
+                  : '',
+            label:
+              typeof item.label === 'string' && item.label.trim()
+                ? item.label.trim()
+                : candidateLabelFromEnv(baseUrl, model),
+            supports_vision: item.supports_vision === true,
+            timeout_ms:
+              typeof item.timeout_ms === 'number' && item.timeout_ms > 0
+                ? item.timeout_ms
+                : fallback.timeout_ms,
+          });
+        }
+      }
+    } catch {
+      // Invalid JSON → ignore the pool and keep the legacy single-engine path.
+    }
+  } else {
+    for (const line of rawCandidates.split(/[;\n]+/)) {
+      const parts = line.split('|').map((part) => part.trim());
+      const baseUrl = normalizeBaseUrl(parts[0]);
+      const model = parts[1] ?? '';
+      if (!baseUrl || !model || !isAllowedProxyUrl(baseUrl)) continue;
+      const apiKey = parts[2] || (baseUrl === fallback.base_url ? fallback.api_key : '');
+      entries.push({
+        base_url: baseUrl,
+        model,
+        api_key: apiKey,
+        label: parts[3] || candidateLabelFromEnv(baseUrl, model),
+        supports_vision: false, // Text-only default for explicit candidate entries.
+        timeout_ms: fallback.timeout_ms,
+      });
+    }
+  }
+
+  // Convenience: AI_CHAT_MODELS + shared AI_CHAT_BASE_URL / AI_CHAT_API_KEY.
+  if (entries.length === 0 && rawModels.trim()) {
+    for (const part of rawModels.split(/[;,\n]+/)) {
+      const model = part.trim();
+      if (!model || !fallback.base_url) continue;
+      entries.push({
+        base_url: fallback.base_url,
+        model,
+        api_key: fallback.api_key,
+        label: candidateLabelFromEnv(fallback.base_url, model),
+        supports_vision: fallback.supports_vision,
+        timeout_ms: fallback.timeout_ms,
+      });
+    }
+  }
+
+  const seen = new Set<string>();
+  const out: ChatCandidateConfig[] = [];
+  for (const entry of entries) {
+    const key = `${entry.base_url}::${entry.model}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      ...entry,
+      key,
+      configured: Boolean(
+        entry.base_url &&
+          entry.model &&
+          isAllowedProxyUrl(entry.base_url) &&
+          (entry.api_key || isLocalEndpoint(entry.base_url))
+      ),
+    });
+  }
+  return out;
+}
+
 export function readAIEngineConfig(): AIEngineConfig {
   const googleApiKey =
     envStr('AI_GEMINI_API_KEY') || envStr('GOOGLE_API_KEY') || envStr('GEMINI_API_KEY');
@@ -238,6 +374,13 @@ export function readAIEngineConfig(): AIEngineConfig {
         timeout_ms: envNum('AI_CHAT_TIMEOUT_MS', DEFAULTS.chat_timeout_ms),
       },
       byo_api_key: envStr('BYO_AI_API_KEY'),
+      candidates: parseChatCandidateEnv(envStr('AI_CHAT_CANDIDATES'), envStr('AI_CHAT_MODELS'), {
+        base_url: normalizeBaseUrl(envStr('AI_CHAT_BASE_URL') || DEFAULTS.chat_base_url),
+        api_key: openaiChatKey,
+        timeout_ms: envNum('AI_CHAT_TIMEOUT_MS', DEFAULTS.chat_timeout_ms),
+        supports_vision: envBool('AI_CHAT_VISION', true),
+      }),
+      candidate_cooldown_ms: envNum('AI_CHAT_COOLDOWN_MS', 60_000),
     },
     vision: {
       provider: visionProvider,

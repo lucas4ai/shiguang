@@ -10,7 +10,8 @@
  * contract in a sibling module, add a branch in the resolver and list it in
  * `describeAIEngines`.
  */
-import { readAIEngineConfig, type AIEngineConfig } from './config';
+import { readAIEngineConfig, type AIEngineConfig, type ChatCandidateConfig } from './config';
+import { createRotatingChatProvider } from './chat/rotating';
 import { createOpenAICompatibleChatProvider } from './chat/openai-compatible';
 import { createOpenAIResponsesChatProvider } from './chat/openai-responses';
 import { createGeminiChatProvider } from './chat/gemini';
@@ -153,6 +154,54 @@ function serverGoogleEmbedding(config: AIEngineConfig): EmbeddingProvider {
   });
 }
 
+function serverChatPool(config: AIEngineConfig): ChatProvider[] {
+  const seen = new Set<string>();
+  const pool: ChatProvider[] = [];
+  const addCandidate = (candidate: ChatCandidateConfig) => {
+    if (!candidate.configured || seen.has(candidate.key)) return;
+    const provider = createOpenAICompatibleChatProvider({
+      base_url: candidate.base_url,
+      api_key: candidate.api_key,
+      model: candidate.model,
+      label: candidate.label,
+      supports_vision: candidate.supports_vision,
+      timeout_ms: candidate.timeout_ms,
+    });
+    if (!provider.configured) return;
+    seen.add(candidate.key);
+    pool.push(provider);
+  };
+
+  // 1. Explicit candidate pool (AI_CHAT_CANDIDATES / AI_CHAT_MODELS) in env order.
+  for (const candidate of config.chat.candidates) addCandidate(candidate);
+  // 2. Legacy AI_CHAT_BASE_URL / AI_CHAT_MODEL remains a fallback candidate.
+  addCandidate({
+    key: `${config.chat.openai.base_url}::${config.chat.openai.model}`,
+    base_url: config.chat.openai.base_url,
+    api_key: config.chat.openai.api_key,
+    model: config.chat.openai.model,
+    label: config.chat.openai.label,
+    supports_vision: config.chat.openai.supports_vision,
+    timeout_ms: config.chat.openai.timeout_ms,
+    configured: true,
+  });
+  // 3. Existing Gemini fallback stays available when configured.
+  const gemini = serverGeminiChat(config);
+  if (gemini.configured) {
+    const key = `gemini::${gemini.model}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      pool.push(gemini);
+    }
+  }
+  return pool;
+}
+
+/**
+ * Build the server-side chat provider. When `AI_CHAT_CANDIDATES` or
+ * `AI_CHAT_MODELS` is configured, all chat callers share one rotating pool with
+ * cooldown / failover; otherwise the legacy single-engine chain is untouched.
+ */
 export function resolveChatProvider(
   settings?: ChatSettingsInput,
   config: AIEngineConfig = readAIEngineConfig()
@@ -182,6 +231,30 @@ export function resolveChatProvider(
         label: (settings.provider_label ?? '').trim() || '自定义 OpenAI 兼容节点',
         supports_vision: config.chat.openai.supports_vision,
         timeout_ms: config.chat.openai.timeout_ms,
+      }),
+    };
+  }
+
+  const pool = serverChatPool(config);
+  if (pool.length > 0) {
+    if (pool.length === 1) return { source: 'server_default', provider: pool[0]! };
+    return {
+      source: 'server_default',
+      provider: createRotatingChatProvider({
+        candidates: pool,
+        cooldown_ms: config.chat.candidate_cooldown_ms,
+        secrets: [
+          config.chat.openai.api_key,
+          ...config.chat.candidates.map((candidate) => candidate.api_key),
+        ].filter(Boolean),
+        onAttempt: (attempt) => {
+          const detail = attempt.ok
+            ? `✓ ${attempt.latency_ms}ms`
+            : `✗ ${attempt.latency_ms}ms — ${attempt.reason ?? '未知错误'}`;
+          console.log(
+            `[ai/chat-pool] #${attempt.index + 1} ${attempt.label} · ${attempt.model} ${detail}`
+          );
+        },
       }),
     };
   }
@@ -373,6 +446,18 @@ export interface AIEngineDescription {
       has_api_key: boolean;
       key_source: ProviderKeySource;
     }>;
+    /** Ordered candidate pool (when AI_CHAT_CANDIDATES / AI_CHAT_MODELS is set). */
+    pool: Array<{
+      key: string;
+      label: string;
+      model: string;
+      base_url: string;
+      configured: boolean;
+      supports_vision: boolean;
+      has_api_key: boolean;
+      key_source: ProviderKeySource;
+    }>;
+    candidate_cooldown_ms: number;
   };
   embedding: {
     default_provider: string;
@@ -455,6 +540,21 @@ export function describeAIEngines(config: AIEngineConfig = readAIEngineConfig())
             : Boolean(config.chat.gemini.api_key),
         key_source: keySourceForChat(provider.id, config),
       })),
+      pool: config.chat.candidates.map((candidate) => ({
+        key: candidate.key,
+        label: candidate.label,
+        model: candidate.model,
+        base_url: candidate.base_url,
+        configured: candidate.configured,
+        supports_vision: candidate.supports_vision,
+        has_api_key: Boolean(candidate.api_key),
+        key_source: candidate.api_key
+          ? 'server_env'
+          : isLocalEndpoint(candidate.base_url)
+            ? 'loopback'
+            : 'none',
+      })),
+      candidate_cooldown_ms: config.chat.candidate_cooldown_ms,
     },
     embedding: {
       default_provider: config.embedding.provider,
