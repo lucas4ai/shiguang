@@ -143,8 +143,12 @@ export interface ProcessingRun {
    */
   output_corrections?: string[];
   error_message?: string | null;
+  /** 入队时间（= queued_at）。 */
   created_at: string;
+  /** R18 排查耗时：请求实际开始 / 结束时间与总耗时（ms）。 */
+  started_at?: string | null;
   finished_at?: string | null;
+  duration_ms?: number | null;
 }
 
 /**

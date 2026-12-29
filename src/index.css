@@ -2717,3 +2717,52 @@ html.sg-motion-off .sg-celebration-layer {
     line-height: 16px;
   }
 }
+
+
+/* R18 整理面板小图标按钮：视觉 28 + 透明热区 40（行内紧凑，不撑高列表）。 */
+button.sg-ingest-btn {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+.sg-ingest-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+/* R18 首页待办行紧凑操作：圆形勾选 22 视觉 / 行尾图标 28 视觉 + 透明热区 40（不挤占标题）。 */
+button.sg-home-check {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+}
+.sg-home-check::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+button.sg-home-row-action {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+.sg-home-row-action::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+/* 键盘态极简上下文：整理指示条一并收起（避免挡住 composer 上方空间）。 */
+@media (max-width: 767px) {
+  html[data-keyboard-open='true'] [data-ingest-indicator] {
+    display: none !important;
+  }
+}

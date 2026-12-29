@@ -308,16 +308,30 @@ export function HomeDigestPanel({
                   <li
                     key={row.key}
                     data-home-digest-row={row.objectId}
-                    className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1"
+                    className="flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-0"
                   >
+                    {/* R18：完成动作改为行首紧凑圆形勾选（22 视觉 + 透明热区 40），不再用大按钮吃标题空间；
+                        账单「标记已付」/其余「查看」也收为行尾小图标按钮（28 视觉 + 热区 40）。 */}
+                    {row.action === 'complete' && (
+                      <button
+                        type="button"
+                        data-home-digest-action="complete"
+                        aria-label={`完成待办「${row.title}」`}
+                        title="完成"
+                        onClick={() => runAction(row)}
+                        className="sg-home-check inline-flex shrink-0 items-center justify-center rounded-full border border-line-strong text-ink-secondary transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                      >
+                        <Check className="h-3 w-3 stroke-[2.5]" aria-hidden="true" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onOpenObject(row.objectId)}
-                      className="flex min-w-0 flex-1 items-center gap-2 rounded-md py-0.5 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                      className="sg-home-row-open flex min-h-10 min-w-0 flex-1 items-center gap-1.5 rounded-md py-0 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       aria-label={`打开${row.specLabel}「${row.title}」`}
                     >
                       <span
-                        className={`shrink-0 rounded px-1.5 py-0.5 text-meta font-medium ${
+                        className={`shrink-0 rounded px-1 py-0.5 text-meta leading-4 font-medium ${
                           row.urgent
                             ? 'bg-status-warning/10 text-status-warning'
                             : 'bg-surface-muted text-ink-secondary'
@@ -329,24 +343,33 @@ export function HomeDigestPanel({
                         {row.title}
                       </span>
                       <span
-                        className={`shrink-0 text-meta tabular-nums ${
+                        className={`shrink-0 text-meta leading-4 tabular-nums ${
                           row.urgent ? 'text-status-warning' : 'text-ink-muted'
                         }`}
                       >
                         {row.timeText}
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      data-home-digest-action={row.action}
-                      onClick={() => runAction(row)}
-                      className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-0.5 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-colors"
-                    >
-                      {row.action === 'complete' && <Check className="h-3 w-3" aria-hidden="true" />}
-                      {row.action === 'pay' && <Wallet className="h-3 w-3" aria-hidden="true" />}
-                      {row.action === 'view' && <Eye className="h-3 w-3" aria-hidden="true" />}
-                      {row.action === 'complete' ? '完成' : row.action === 'pay' ? '标记已付' : '查看'}
-                    </button>
+                    {row.action !== 'complete' && (
+                      <button
+                        type="button"
+                        data-home-digest-action={row.action}
+                        aria-label={
+                          row.action === 'pay'
+                            ? `标记已付「${row.title}」`
+                            : `查看「${row.title}」`
+                        }
+                        title={row.action === 'pay' ? '标记已付' : '查看'}
+                        onClick={() => runAction(row)}
+                        className="sg-home-row-action inline-flex shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                      >
+                        {row.action === 'pay' ? (
+                          <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

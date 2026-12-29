@@ -189,6 +189,7 @@ import {
 import { getExtractedText } from './services/docParseClient';
 import { fetchVisionAvailable } from './services/aiClient';
 import { authFetch, isUnauthorizedError, onUnauthorized, setAuthToken } from './services/authToken';
+import { describeRequestFailure, resilientFetch, TRIAGE_REQUEST_TIMEOUT_MS } from './services/resilientFetch';
 import { LoginGate } from './features/auth/LoginGate';
 import {
   buildAnswerCardState,
@@ -613,6 +614,7 @@ export default function App() {
     ingestStore.getSnapshot
   );
   const ingestTasks = ingestSnapshot.tasks;
+  const ingestHistory = ingestSnapshot.history;
   const submitting = ingestTasks.some((task) => isActiveIngestStage(task.stage));
   /** 重试所需的原始提交参数（仅内存；刷新后走 rawId 重解析路径）。 */
   const ingestRetryPayloadRef = useRef<
@@ -1918,6 +1920,7 @@ export default function App() {
         status: 'running',
         outputs: [],
         created_at: startTime,
+        started_at: startTime,
       };
       await repository.putProcessingRun(pendingRun);
       options?.onRunId?.(runId);
@@ -1954,10 +1957,18 @@ export default function App() {
         };
         // AI 调试日志（ADR-008）：只记路径与体量，不重复存大段上下文。
         options?.debugRecorder?.noteRequest('/api/ai/triage', requestBody, requestStartedMs);
-        const resp = await authFetch('/api/ai/triage', {
+        // R18：移动网络韧性（40s 超时 + 网络类失败最多 1 次短退避重试；离线快速失败）。
+        const resp = await resilientFetch('/api/ai/triage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(requestBody),
+        }, {
+          timeoutMs: TRIAGE_REQUEST_TIMEOUT_MS,
+          retries: 1,
+          retryDelayMs: 800,
+          onRetry: (attempt, reason) => {
+            options?.debugRecorder?.noteStep(`整理请求重试 #${attempt}：${reason}`);
+          },
         });
 
         const data = (await resp.json()) as {
@@ -2807,6 +2818,7 @@ export default function App() {
           outputs,
           ...(corrections.length > 0 ? { output_corrections: corrections } : {}),
           finished_at: new Date().toISOString(),
+          duration_ms: Math.max(0, Date.now() - Date.parse(startTime)),
         });
 
         // AI 调试日志（ADR-008）：把本次处理链路浓缩进 steps + 写入对象。
@@ -2952,20 +2964,29 @@ export default function App() {
           message: '原始输入已保存为原件，AI 未拆解出新的结构化对象（可在「历史」中重新解析）。',
         };
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'AI 分流请求失败';
+        // R18：把 Load failed / Failed to fetch / 超时 等裸错误转成可读中文；
+        // 失败时原件已落库（raw_id 在请求前写入），ingestStore 挂 rawId 可重试、不丢数据。
+        const readable = describeRequestFailure(err);
+        const message = readable;
         // AI 调试日志（ADR-008）：失败也要留一条（排查时最能定位的就是这条）。
         options?.debugRecorder?.noteError(err);
+        const finishedAtIso = new Date().toISOString();
         await repository.putProcessingRun({
           ...pendingRun,
           status: 'failed',
           error_message: message,
-          finished_at: new Date().toISOString(),
+          started_at: startTime,
+          finished_at: finishedAtIso,
+          duration_ms: Math.max(0, Date.parse(finishedAtIso) - Date.parse(startTime)),
         });
         await refreshState();
+        const hasOriginalHint = /保留原件|原文已保存/.test(readable);
         return {
           affectedIds,
           kind: 'error',
-          message: `${message}（原文已保存为原件，可稍后在「历史」中重新解析）`,
+          message: hasOriginalHint
+            ? readable
+            : `${readable}（原文已保存为原件，可稍后在「历史」中重新解析）`,
         };
       }
     },
@@ -3944,6 +3965,7 @@ export default function App() {
     const markFailed = (message: string) => {
       ingestStore.fail(taskId, message);
     };
+    ingestStore.begin(taskId);
     // 新的作用域输入开始时先收起上一次的 AI 回答卡，避免跨对象串台。
     setScopeAnswer(null);
     // Undo batch: every write of this submission records its BEFORE snapshot
@@ -4344,7 +4366,7 @@ export default function App() {
         markDone();
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : '作用域输入处理失败，请稍后重试。';
+      const message = describeRequestFailure(err, { fallback: '作用域输入处理失败，请稍后重试。' });
       debugRecorder.noteError(err);
       try {
         await notifyBatchOutcome('error', message);
@@ -5463,7 +5485,7 @@ export default function App() {
       }
     } catch (err) {
       if (hooks?.taskId) {
-        ingestStore.fail(hooks.taskId, err instanceof Error ? err.message : '重试失败', {
+        ingestStore.fail(hooks.taskId, describeRequestFailure(err, { fallback: '重试失败，已保留原件可重试' }), {
           retryable: true,
         });
       }
@@ -6575,6 +6597,7 @@ export default function App() {
                 {/* 「正在整理 N 条…」常驻指示（应用级 ingestStore：跨页 / 刷新可恢复）。 */}
                 <IngestStatusBar
                   tasks={ingestTasks}
+                  history={ingestHistory}
                   onRetry={(taskId) => void handleIngestRetry(taskId)}
                   onDismiss={(taskId) => {
                     ingestRetryPayloadRef.current.delete(taskId);
