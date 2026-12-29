@@ -37,6 +37,7 @@
 | `idea-graph-dark-status.png` | 深色 · 按状态着色 |
 | `idea-graph-light-hover.png` | 浅色 · 悬停高亮相邻 + 摘要卡片 |
 | `idea-graph-production.png` | **线上生产环境**（`https://shiguang.liferecords.top` 灵感页 · 图谱视图，真实数据 1 节点 0 边） |
+| `idea-graph-cases.png` | **线上生产环境 · 补示例数据后**（9 条灵感 8 条关联，默认折叠归档显示 8 节点 7 边 3 主题簇） |
 
 ## 4. 部署与线上复核
 
@@ -49,3 +50,64 @@
   含 `data-idea-graph-view`；生产浏览器打开「灵感」页，ViewSwitcher 左侧出现
   `表格 / 看板 / 图谱` 三档，切到「图谱」真实渲染 1 节点 0 边（生产数据仅 1 条灵感，
   未造测试数据），截图见上表；0 应用控制台错误。
+
+## 5. 灵感关联 case（数据与单测）
+
+### 5.1 核查：是数据问题，不是代码读取 bug
+
+| 环境 | idea 数量 | idea↔idea 关联 | 说明 |
+| --- | --- | --- | --- |
+| 线上 VPS（seed 前） | 1（`obj_idea_01`） | **0** | 15 条关系均为对象↔原件、待办↔视觉等；唯一 `related_to` 是 idea→media，按 D1 只保留 idea 节点故不成边 |
+| 本地 `~/.shiguang/data`（seed 前） | 2 | **0** | 35 条关系中 idea 只有 derived_from(raw) 与 related_to(media) |
+
+代码核查：`App.tsx` 通过 `repository.listRelations()` 拉取全量 relations，`IdeaView` 把全量
+`objects`/`relations` 传入 `IdeaGraphView`，无分页/特定 kind 过滤导致的边丢失；图里无边是因为
+确实没有 idea↔idea 的关联记录。顺手修正一处方向 bug：`merged_into` 存储已是「被合并→目标」，
+不再错误翻转方向（`derived_from` 仍从子→父翻转为父→子）。
+
+### 5.2 单测 case
+
+- `ideaGraph.test.ts` 增至 12 组：多 kind 共边、双向边保留、孤立节点、已删除对象剔除、
+  非 idea 端点过滤、自环丢弃、同主题跨 status 聚类、status 过滤重建边等。
+- `ideaGraphCases.test.ts` 新增 4 组：验证 seed 数据固定前缀/唯一 ID/确定性时间戳、
+  4 status × 4 主题 × 4 关系 kind、图谱连通性与演进链方向、归档折叠后 3 主题簇。
+
+### 5.3 示例数据 seed（幂等，可一键清理）
+
+脚本：`scripts/seed-idea-graph.ts`（`pnpm seed:idea-graph`），只走 `/api/repo` HTTP 数据面
+（对象 `POST /objects` + 关系 `POST /relations`），只写/只删固定前缀 `idea_case_*`。
+
+| ID | 成熟度 | 主题 | 标题 |
+| --- | --- | --- | --- |
+| `idea_case_01` | 火花 | 灵感中枢 | 灵感不该只是孤立的卡片 |
+| `idea_case_02` | 孵化中 | 灵感中枢 | 用关系网络串起零散灵感 |
+| `idea_case_03` | 可立项（置顶） | 灵感中枢 | 灵感知识图谱视图 |
+| `idea_case_04` | 孵化中 | 本地优先 | 本地优先的个人知识库 |
+| `idea_case_05` | 火花 | 本地优先 | 导出与备份应该一键完成 |
+| `idea_case_06` | 可立项 | 输入体验 | 三秒记下，再慢慢整理 |
+| `idea_case_07` | 孵化中 | 输入体验 | 语音转写后的自动归类 |
+| `idea_case_08` | 已归档 | 工具 | 旧版灵感白板草案 |
+
+8 条关联：`02 derived_from 01`、`03 derived_from 02`、`07 derived_from 06`、
+`08 merged_into 03`、`05 references 04`、`03 references 06`、
+`04 related_to 01`、`07 related_to 02`。
+
+一键清理（同样只动 `idea_case_*`）：
+
+```bash
+SHIGUANG_AUTH_TOKEN=... npx tsx scripts/seed-idea-graph.ts \
+  --base-url https://shiguang.liferecords.top --clean
+# 本地：npx tsx scripts/seed-idea-graph.ts --base-url http://127.0.0.1:3000 --clean
+```
+
+### 5.4 备份与执行结果
+
+- 线上备份：`/opt/shiguang/backups/data-before-idea-cases-20261229105604.tar.gz`
+  （另存一份本地 `/tmp/shiguang-prod-data-before-idea-cases-20261229105604.tar.gz`）。
+  Seed 后：objects `18 → 26`（+8）、object_relations `15 → 23`（+8）、ideas `1 → 9`，
+  derived_consistent=true；owner 原有 18 条对象未改动。
+- 本地备份：`~/.shiguang/backups/data-before-idea-cases-20261229105532.tar.gz`。
+  Seed 后：live objects `31 → 39`（+8）、relations `35 → 43`（+8）、ideas `2 → 10`。
+- 线上灵感页「图谱」视图实机确认：`8 节点 · 7 边 · 3 主题簇`（默认为折叠归档；
+  展开归档后 9 节点 8 边），多色节点 + 连线 + 悬停/点击正常，截图
+  `docs/design/ui-r11-shots/idea-graph-cases.png`。

@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPEC_URNS, type ObjectRelation, type ShiguangObject } from '@shiguang/core';
 import {
@@ -23,6 +23,17 @@ function makeIdea(id: string, payload: Record<string, unknown> = {}): ShiguangOb
     created_at: created,
     updated_at: created,
   };
+}
+
+function makeDeletedIdea(id: string, payload: Record<string, unknown> = {}): ShiguangObject {
+  return {
+    ...makeIdea(id, payload),
+    deleted_at: '2026-01-02T00:00:00.000Z',
+  };
+}
+
+function makeNote(id: string): ShiguangObject {
+  return { ...makeIdea(id), object_id: id, spec_urn: SPEC_URNS.NOTE };
 }
 
 function relation(src: string, dst: string, kind: ObjectRelation['kind']): ObjectRelation {
@@ -71,14 +82,101 @@ test('buildIdeaGraph normalizes direction and keeps non-directional edges as-is'
   const reference = graph.edges.find((edge) => edge.kind === 'references');
   const related = graph.edges.find((edge) => edge.kind === 'related_to');
   assert.ok(derived && merged && reference && related);
+  // derived_from 存储 src=子 / dst=父 → 渲染为 父→子。
   assert.deepEqual([derived.source, derived.target], [A, B]);
-  assert.deepEqual([merged.source, merged.target], [C, B]);
+  // merged_into 存储已是 被合并→目标（buildMergedIntoRelation），保持原向。
+  assert.deepEqual([merged.source, merged.target], [B, C]);
   assert.deepEqual([reference.source, reference.target], [B, C]);
   assert.deepEqual([related.source, related.target], [B, C]);
+  assert.equal(derived.directional, true);
+  assert.equal(merged.directional, true);
+  assert.equal(reference.directional, false);
+  assert.equal(related.directional, false);
   assert.equal(edgeDash('derived_from'), 'none');
   assert.equal(edgeDash('merged_into'), 'none');
   assert.equal(edgeDash('references'), 'short');
   assert.equal(edgeDash('related_to'), 'long');
+});
+
+test('buildIdeaGraph keeps multiple relation kinds between the same pair', () => {
+  const graph = buildIdeaGraph(ideas, [
+    relation(B, A, 'derived_from'),
+    relation(A, B, 'related_to'),
+    relation(A, B, 'references'),
+  ]);
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.source, edge.target, edge.kind, edge.dash, edge.colorKey]),
+    [
+      [A, B, 'derived_from', 'none', 'derived_from'],
+      [A, B, 'related_to', 'long', 'related_to'],
+      [A, B, 'references', 'short', 'references'],
+    ]
+  );
+  assert.equal(new Set(graph.edges.map((edge) => edge.id)).size, 3);
+});
+
+test('buildIdeaGraph keeps opposite-direction edges for bidirectional relations', () => {
+  const graph = buildIdeaGraph(ideas, [
+    relation(A, B, 'related_to'),
+    relation(B, A, 'related_to'),
+  ]);
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.source, edge.target, edge.kind]),
+    [
+      [A, B, 'related_to'],
+      [B, A, 'related_to'],
+    ]
+  );
+});
+
+test('buildIdeaGraph keeps isolated idea nodes and drops self loops', () => {
+  const graph = buildIdeaGraph([...ideas, makeIdea('idea_isolated', { status: 'growing', theme: '独行' })], [
+    relation(A, A, 'related_to'),
+  ]);
+  assert.equal(graph.nodes.length, 4);
+  assert.equal(graph.edges.length, 0);
+  const isolated = graph.nodes.find((node) => node.id === 'idea_isolated');
+  assert.ok(isolated);
+  assert.equal(isolated.theme, '独行');
+  assert.equal(isolated.status, 'growing');
+  assert.deepEqual(
+    graph.clusters.find((cluster) => cluster.key === '独行')?.nodeIds,
+    ['idea_isolated']
+  );
+});
+
+test('buildIdeaGraph excludes deleted ideas and edges touching them', () => {
+  const deleted = makeDeletedIdea('idea_deleted', { status: 'ready', theme: '城市' });
+  const graph = buildIdeaGraph(
+    [...ideas, deleted],
+    [
+      relation(A, 'idea_deleted', 'references'),
+      relation('idea_deleted', B, 'derived_from'),
+      relation(A, B, 'related_to'),
+    ]
+  );
+  assert.deepEqual(graph.nodes.map((node) => node.id), [A, B, C]);
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.source, edge.target, edge.kind]),
+    [[A, B, 'related_to']]
+  );
+});
+
+test('buildIdeaGraph ignores non-idea objects as edge endpoints', () => {
+  const note = makeNote('note_1');
+  const graph = buildIdeaGraph(
+    [...ideas, note],
+    [
+      relation(note.object_id, C, 'references'),
+      relation(B, note.object_id, 'related_to'),
+      relation(A, B, 'related_to'),
+    ]
+  );
+  assert.equal(graph.nodes.length, 3);
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.source, edge.target]),
+    [[A, B]]
+  );
 });
 
 test('buildIdeaGraph clusters by theme and keeps ungrouped last', () => {
@@ -89,6 +187,29 @@ test('buildIdeaGraph clusters by theme and keeps ungrouped last', () => {
   ]);
   const clusters = buildThemeClusters(graph.nodes);
   assert.deepEqual(clusters[0].nodeIds, [A, B]);
+});
+
+test('buildIdeaGraph clusters across statuses inside the same theme', () => {
+  const mixed: ShiguangObject[] = [
+    makeIdea('m1', { status: 'spark', theme: '产品' }),
+    makeIdea('m2', { status: 'growing', theme: '产品' }),
+    makeIdea('m3', { status: 'ready', theme: '产品' }),
+    makeIdea('m4', { status: 'archived', theme: '产品' }),
+    makeIdea('n1', { status: 'growing', theme: '城市' }),
+    makeIdea('n2', { status: 'spark', theme: '城市' }),
+  ];
+  const graph = buildIdeaGraph(mixed, [relation('m2', 'm1', 'derived_from')]);
+  assert.deepEqual(
+    graph.nodes.map((node) => node.status),
+    ['spark', 'growing', 'ready', 'archived', 'growing', 'spark']
+  );
+  assert.deepEqual(
+    Object.fromEntries(graph.clusters.map((cluster) => [cluster.key, cluster.nodeIds])),
+    {
+      产品: ['m1', 'm2', 'm3', 'm4'],
+      城市: ['n1', 'n2'],
+    }
+  );
 });
 
 test('filterIdeaGraph keeps only matching nodes and their internal edges', () => {
@@ -102,6 +223,9 @@ test('filterIdeaGraph keeps only matching nodes and their internal edges', () =>
   const growingCluster = growing.clusters[0];
   assert.ok(growingCluster);
   assert.deepEqual(growingCluster.nodeIds, [B]);
+  const ready = filterIdeaGraph(full, 'ready');
+  assert.deepEqual(ready.nodes.map((node) => node.id), [C]);
+  assert.deepEqual(ready.edges, []);
 });
 
 test('buildIdeaGraph returns empty structures for empty inputs', () => {
@@ -121,4 +245,3 @@ test('buildIdeaGraph drops non-idea relations and deduplicates identical triples
   assert.equal(graph.edges.length, 1);
   assert.equal(graph.edges[0]?.kind, 'related_to');
 });
-

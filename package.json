@@ -18,6 +18,7 @@
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "lint": "pnpm typecheck",
     "bench": "tsx scripts/bench-search.mjs",
+    "seed:idea-graph": "tsx scripts/seed-idea-graph.ts",
     "blob:migrate": "tsx scripts/blob-migrate.mjs"
   },
   "dependencies": {

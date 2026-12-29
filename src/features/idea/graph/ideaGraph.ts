@@ -84,11 +84,13 @@ function buildGraph(
     if (kind === 'attendee' || kind === 'subtask_of') continue;
     if (!ids.has(relation.src_id) || !ids.has(relation.dst_id)) continue;
     if (relation.src_id === relation.dst_id) continue;
-    // D3 方向归一：derived_from / merged_into 语义上是「父 -> 子」「被合并 -> 目标」，
-    // 关系存储方向相反时在视图层翻转端点；其余 kind 保持 src -> dst。
+    // D3 方向归一：derived_from 存储为「子对象 src → 父对象 dst」→ 渲染翻转为父→子；
+    // merged_into 存储已是「被合并 src → 目标 dst」（buildMergedIntoRelation），保持原向。
+    // 其余 kind（references / related_to）同样保持 src → dst。
     const directional = DIRECTIONAL_KINDS.has(kind);
-    const source = directional ? relation.dst_id : relation.src_id;
-    const target = directional ? relation.src_id : relation.dst_id;
+    const flip = kind === 'derived_from';
+    const source = flip ? relation.dst_id : relation.src_id;
+    const target = flip ? relation.src_id : relation.dst_id;
     const edgeKey = `${source}\u0000${target}\u0000${kind}`;
     if (seen.has(edgeKey)) continue;
     seen.add(edgeKey);
