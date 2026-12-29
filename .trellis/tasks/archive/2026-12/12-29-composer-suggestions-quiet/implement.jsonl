@@ -1,0 +1,5 @@
+{"file": ".trellis/spec/core/frontend/index.md", "reason": "frontend pre-development checklist and quality gate"}
+{"file": ".trellis/spec/core/frontend/styling-and-theme.md", "reason": "type scale, color tokens, dark mode and Tailwind conventions"}
+{"file": ".trellis/spec/core/frontend/component-guidelines.md", "reason": "shared component and accessibility guidelines"}
+{"file": "docs/design/typography.md", "reason": "authoritative 12px meta type scale and weight rules"}
+{"file": "docs/object-ui-contract.md", "reason": "section 4.2.1 suggestion chips contract and 4.4 layout invariants"}
