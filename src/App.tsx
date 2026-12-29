@@ -6278,6 +6278,13 @@ export default function App() {
                       repoHealthError={repoHealthError}
                       onRefreshRepoHealth={() => void handleRefreshRepoHealth()}
                       onRebuildDerivedState={handleRebuildDerivedState}
+                      onOcrObjectSaved={async (obj) => {
+                        // OCR 保存的视觉对象走普通 putObject 路径；刷新该对象切片并提示。
+                        await refreshObjectSlices(obj.object_id);
+                        showNotice('info', 'OCR 文本已保存为视觉对象，可在「视觉」与检索中找到。', {
+                          objectId: obj.object_id,
+                        });
+                      }}
                     />
                     </div>
                   </KeepAlivePane>

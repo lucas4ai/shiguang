@@ -167,7 +167,7 @@ export interface ScopeComposerExtras {
 | 对象详情页（ObjectWorkspace，note / bill / 自定义对象） | `DetailScaffold` 内容区 | 返回栏 + 操作条固定 + 内容区内部滚动 + composer 固定在底部（object 作用域） |
 | 详情页（media / idea / task / clip 专属视图内嵌） | `DetailScaffold` 内容区 | 同上；详情仍由专属视图渲染，composer 由 pane 底部提供 |
 | 全部对象 `objects` | **`main` 级整页滚动** | 无 composer；`main` 是滚动容器，内容自然流动 |
-| 检索页 `search` | **`main` 级整页滚动** | 保留 search 作用域 composer（底部吸附），不另加固定层 |
+| 检索页 `search` | **`main` 级整页滚动** | 保留 search 作用域 composer（底部吸附），不另加固定层；页内标题 / 输入框 / 类型筛选条（scope bar）**常驻同址**，空态（推荐内容）与结果态只切换输入框下方区域且共用 `max-w-3xl` 锚点（禁止用 `hasQuery` 条件挂载标题或筛选条——owner 反馈的「检索时检索框跳到最顶部」回归，源码不变量见 `src/utils/searchStableView.test.ts`） |
 | 历史页 `history` | **`main` 级整页滚动** | 无 composer（输入在此页无意义，避免布局冗余） |
 | 设置页 `settings` | **`main` 级整页滚动** | 无 composer（同上） |
 

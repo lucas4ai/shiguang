@@ -220,6 +220,21 @@ export class ServerRepository implements ShiguangRepository {
   private driftRepairedCount = 0;
   private startupSelfCheckResult: StartupSelfCheckResult | null = null;
   private startupSelfCheckStarted = false;
+  /**
+   * Optional observer for search-doc lifecycle (hybrid search semantic index).
+   * Never called unless a listener is registered (semantic routes / server boot),
+   * so plain repository tests / CLI usage stay offline.
+   */
+  private searchDocListener:
+    | ((event: { object_id: string; removed: boolean; reset?: boolean }) => void)
+    | null = null;
+
+  /** Registers the search-doc change listener (one listener; last write wins). */
+  setSearchDocListener(
+    listener: ((event: { object_id: string; removed: boolean; reset?: boolean }) => void) | null
+  ): void {
+    this.searchDocListener = listener;
+  }
 
   constructor(
     private readonly store: PersistentStore,
@@ -779,6 +794,7 @@ export class ServerRepository implements ShiguangRepository {
       });
     }
     this.store.put('search_docs', doc.object_id, doc);
+    this.searchDocListener?.({ object_id: doc.object_id, removed: false });
   }
 
   private removeDocWithIndex(objectId: string): void {
@@ -790,6 +806,7 @@ export class ServerRepository implements ShiguangRepository {
       this.store.delete('doc_tokens', objectId);
     }
     this.store.delete('search_docs', objectId);
+    this.searchDocListener?.({ object_id: objectId, removed: true });
   }
 
   /**
@@ -823,6 +840,9 @@ export class ServerRepository implements ShiguangRepository {
     for (const doc of docs) this.store.put('search_docs', doc.object_id, doc);
     for (const row of tokenRows) this.store.put('inverted_index', row.token, row);
     for (const row of docTokenRows) this.store.put('doc_tokens', row.object_id, row);
+    // Full rebuild invalidates every vector's staleness check → ask the
+    // semantic indexer to rescan (it still skips unchanged content hashes).
+    this.searchDocListener?.({ object_id: '', removed: false, reset: true });
     return count;
   }
 
@@ -1096,6 +1116,10 @@ export class ServerRepository implements ShiguangRepository {
 
   async putEmbedding(record: ObjectEmbedding): Promise<void> {
     this.store.put('embeddings', record.object_id, record);
+  }
+
+  async deleteEmbedding(objectId: string): Promise<void> {
+    this.store.delete('embeddings', objectId);
   }
 
   async listEmbeddings(): Promise<ObjectEmbedding[]> {

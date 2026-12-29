@@ -1071,6 +1071,11 @@ export class IndexedDBRepository implements ShiguangRepository {
     return txPromise<ObjectEmbedding[]>(db, 'embeddings', 'readonly', (s) => s.getAll());
   }
 
+  async deleteEmbedding(objectId: string): Promise<void> {
+    const db = await this.getDB();
+    await txPromise(db, 'embeddings', 'readwrite', (s) => s.delete(objectId));
+  }
+
   // Authoritative search-action log (timeline only; never enters inverted index).
   async putActivityLog(log: ActivityLog): Promise<void> {
     const db = await this.getDB();

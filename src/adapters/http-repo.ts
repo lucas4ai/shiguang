@@ -875,6 +875,10 @@ export class HttpRepository implements ShiguangRepository {
     return (await this.request<ObjectEmbedding[]>('GET', '/embeddings')) ?? [];
   }
 
+  async deleteEmbedding(objectId: string): Promise<void> {
+    await this.write('DELETE', `/embeddings/${encodeURIComponent(objectId)}`);
+  }
+
   // ---- activity log ----
 
   async putActivityLog(log: ActivityLog): Promise<void> {

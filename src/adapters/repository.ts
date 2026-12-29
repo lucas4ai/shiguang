@@ -66,6 +66,8 @@ export interface AppRepository extends ShiguangRepository {
   getEmbedding(objectId: string): Promise<ObjectEmbedding | null>;
   putEmbedding(record: ObjectEmbedding): Promise<void>;
   listEmbeddings(): Promise<ObjectEmbedding[]>;
+  /** Drops one cached vector (semantic index cleanup on delete / policy change). */
+  deleteEmbedding(objectId: string): Promise<void>;
   putActivityLog(log: ActivityLog): Promise<void>;
   listActivityLogs(): Promise<ActivityLog[]>;
   /**
@@ -102,6 +104,14 @@ export function createRepository(): AppRepository {
     return new IndexedDBRepository();
   }
   return new HttpRepository();
+}
+
+/** True when the app talks to the server repository (hybrid search available). */
+export function usesHttpRepository(): boolean {
+  const flag = String(import.meta.env?.VITE_USE_HTTP_REPO ?? '')
+    .trim()
+    .toLowerCase();
+  return !(flag === '0' || flag === 'false' || flag === 'indexeddb');
 }
 
 export const repository: AppRepository = createRepository();

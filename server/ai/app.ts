@@ -19,6 +19,9 @@ import {
 } from './registry';
 import { isAllowedProxyUrl } from './net';
 import { runPreferenceDistill } from './preferences';
+import { decodeDataUrl, runOcrEngine, type OcrFailureReason } from './ocr';
+import { attachSemanticIndex } from './semantic-index';
+import { runExternalServicesHealth } from './services';
 import { parseAudioMultipart } from './transcription/multipart';
 import { streamTranscribeViaOpenAICompatible } from './transcription/openai-compatible';
 import { AIProviderError } from './types';
@@ -83,6 +86,8 @@ const MAX_BATCH_JSON_BYTES = 5 * 1024 * 1024;
 const MAX_BLOB_BYTES = 25 * 1024 * 1024;
 /** ~25 MB covers well over the 30 minute cap of the local ASR model. */
 const MAX_TRANSCRIBE_BYTES = 25 * 1024 * 1024;
+/** OCR upload cap (multipart); the engine enforces SILICONFLOW_OCR_MAX_BYTES (10MB default). */
+const MAX_OCR_UPLOAD_BYTES = 12 * 1024 * 1024;
 const MAX_EMBED_TEXTS = 64;
 const MAX_EMBED_CHARS = 8000;
 
@@ -305,6 +310,23 @@ export function createApp(options: CreateAppOptions = {}): Express {
   /** Provider descriptors for the settings UI (no secrets). */
   app.get('/api/ai/providers', (_req: Request, res: Response) => {
     res.json(describeAIEngines());
+  });
+
+  // 外部服务健康检查（需求 10）：逐项轻量探测，5s 超时 + 并发 3 + 服务端 5 分钟缓存；
+  // `?refresh=1` 强制重探，`?only=<id>` 只探单项（设置页行内「检测」按钮）。
+  app.get('/api/ai/services/health', async (req: Request, res: Response) => {
+    try {
+      const refresh = req.query.refresh === '1' || req.query.refresh === 'true';
+      const only =
+        typeof req.query.only === 'string' && req.query.only.trim()
+          ? req.query.only.trim()
+          : undefined;
+      const health = await runExternalServicesHealth({ refresh, only });
+      res.json(health);
+    } catch (err) {
+      logError(req, '/api/ai/services/health', err);
+      sendApiError(res, 500, '外部服务检测失败。', 'internal_error');
+    }
   });
 
   app.post(
@@ -690,6 +712,93 @@ export function createApp(options: CreateAppOptions = {}): Express {
     }
   });
 
+  // OCR（需求 7）：SiliconFlow PaddleOCR-VL。两条输入：multipart 上传新图片
+  // （字段 file）或 JSON `{ blob_id }` 指已存在的附件。密钥只在服务端。
+  const ocrFailureStatus = (reason: OcrFailureReason): number => {
+    if (reason === 'invalid_request') return 400;
+    if (reason === 'payload_too_large') return 413;
+    if (reason === 'not_configured') return 503;
+    if (reason === 'upstream_timeout') return 504;
+    return 502;
+  };
+  const ocrFailureCode = (reason: OcrFailureReason): ApiErrorCode => {
+    if (reason === 'invalid_request') return 'invalid_request';
+    if (reason === 'payload_too_large') return 'payload_too_large';
+    if (reason === 'upstream_timeout') return 'upstream_timeout';
+    return 'upstream_error';
+  };
+  app.post(
+    '/api/ai/ocr',
+    express.raw({ type: 'multipart/form-data', limit: MAX_OCR_UPLOAD_BYTES }),
+    async (req: Request, res: Response) => {
+      try {
+        const contentType = String(req.headers['content-type'] ?? '');
+        const config = readAIEngineConfig().ocr;
+        let input: { data: Buffer; mimeType: string } | null = null;
+
+        if (contentType.toLowerCase().startsWith('multipart/form-data')) {
+          const body = Buffer.isBuffer(req.body) ? req.body : null;
+          const form = body ? parseAudioMultipart(body, contentType) : null;
+          if (!form || form.data.byteLength === 0) {
+            sendApiError(res, 400, '缺少图片数据（multipart 字段名 file）。', 'invalid_request');
+            return;
+          }
+          input = {
+            data: form.data,
+            mimeType: (form.mime_type || 'application/octet-stream').toLowerCase(),
+          };
+        } else {
+          const blobId =
+            req.body && typeof req.body.blob_id === 'string' ? req.body.blob_id.trim() : '';
+          if (!blobId) {
+            sendApiError(
+              res,
+              400,
+              '请以 multipart 上传图片（字段名 file），或传入已存附件的 {"blob_id": "…"}。',
+              'invalid_request'
+            );
+            return;
+          }
+          const blob = await getRepository().getBlob(blobId);
+          if (!blob) {
+            sendApiError(res, 404, '附件不存在或已删除。', 'not_found');
+            return;
+          }
+          if (!blob.data_url) {
+            sendApiError(res, 400, '该附件没有可读取的图片数据（可能已被清理或仍在远端对象存储）。', 'invalid_request');
+            return;
+          }
+          const decoded = decodeDataUrl(blob.data_url);
+          if (!decoded) {
+            sendApiError(res, 400, '附件不是可识别的图片（base64 data URL）。', 'invalid_request');
+            return;
+          }
+          input = decoded;
+        }
+
+        const result = await runOcrEngine(config, input);
+        if (!result.ok) {
+          sendApiError(res, ocrFailureStatus(result.reason), result.message, ocrFailureCode(result.reason), {
+            details: { reason: result.reason, hint: result.hint },
+          });
+          return;
+        }
+        res.json({
+          ok: true,
+          text: result.text,
+          chars: result.chars,
+          truncated: result.truncated,
+          provider: result.provider,
+          model: result.model,
+          latency_ms: result.latency_ms,
+        });
+      } catch (err) {
+        logError(req, '/api/ai/ocr', err);
+        sendAIError(res, err, 'OCR 识别失败');
+      }
+    }
+  );
+
   app.post('/api/ai/embed', async (req: Request, res: Response) => {
     try {
       const { texts, text, settings = {}, model, dimension } = req.body ?? {};
@@ -775,6 +884,57 @@ export function createApp(options: CreateAppOptions = {}): Express {
     }
     return repository;
   };
+
+  // 语义（混合）检索（需求 8）：首次请求时附着索引监听并启动回填（只在
+  // 这里 / server.ts 显式附着，普通仓储测试永远不会联网）。
+  const semantic = () => attachSemanticIndex(getRepository());
+
+  app.post('/api/ai/search', async (req: Request, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const term = typeof body.term === 'string' ? body.term : '';
+      if (typeof body.term !== 'string') {
+        sendApiError(res, 400, '请提供检索词 term（字符串）。', 'invalid_request');
+        return;
+      }
+      const response = await semantic().search(term, {
+        ...(body.include_history === true ? { includeHistory: true } : {}),
+        ...(typeof body.spec_urn === 'string' && body.spec_urn.trim()
+          ? { specUrn: body.spec_urn.trim() }
+          : {}),
+      });
+      res.json(response);
+    } catch (err) {
+      logError(req, '/api/ai/search', err);
+      sendApiError(
+        res,
+        500,
+        `混合检索失败：${err instanceof Error ? err.message : '未知错误'}`,
+        'internal_error'
+      );
+    }
+  });
+
+  app.get('/api/ai/semantic/status', async (req: Request, res: Response) => {
+    try {
+      res.json(await semantic().status());
+    } catch (err) {
+      logError(req, '/api/ai/semantic/status', err);
+      sendApiError(res, 500, '读取语义索引状态失败。', 'internal_error');
+    }
+  });
+
+  app.post('/api/ai/semantic/reindex', async (req: Request, res: Response) => {
+    try {
+      const force = (req.body ?? {}).force !== false;
+      const queued = await semantic().reindex(force);
+      res.json({ ok: true, queued, force, status: await semantic().status() });
+    } catch (err) {
+      logError(req, '/api/ai/semantic/reindex', err);
+      sendApiError(res, 500, '重建语义索引失败。', 'internal_error');
+    }
+  });
+
   app.use('/api/repo', createRepoRouter({ getRepository }));
 
   // 剪藏服务端抓取（ADR-010）：POST /api/clip/capture。与 /api/repo 共享

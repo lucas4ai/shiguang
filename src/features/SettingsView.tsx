@@ -37,6 +37,9 @@ import { IntentRulePanel } from './custom/IntentRulePanel';
 import { AiDebugLogPanel } from './settings/AiDebugLogPanel';
 import { PreferenceLearningPanel } from './settings/PreferenceLearningPanel';
 import { DailySweepPanel } from './settings/DailySweepPanel';
+import { OcrPanel } from './ocr/OcrPanel';
+import { SemanticIndexPanel } from './settings/SemanticIndexPanel';
+import { ExternalServicesPanel } from './settings/ExternalServicesPanel';
 import type { IntentRule } from '../utils/intentRules';
 import type { DailySweepSummary } from '../utils/dailySweep';
 import type { RepoHealth } from '../adapters/repository';
@@ -122,6 +125,8 @@ interface SettingsViewProps {
   onRefreshRepoHealth: () => void;
   /** 服务端权威派生状态全量重建（空请求体），返回重建后的条目数。 */
   onRebuildDerivedState: () => Promise<number>;
+  /** OCR 面板保存为视觉对象后刷新 App 级状态（对象 / 检索索引）。 */
+  onOcrObjectSaved?: (obj: ShiguangObject) => void | Promise<void>;
 }
 
 export function SettingsView({
@@ -174,6 +179,7 @@ export function SettingsView({
   repoHealthError,
   onRefreshRepoHealth,
   onRebuildDerivedState,
+  onOcrObjectSaved,
 }: SettingsViewProps) {
   const specs = listSpecs();
   const [aiDraft, setAiDraft] = useState<AISettings>(aiSettings);
@@ -572,13 +578,16 @@ export function SettingsView({
 
         <section className="rounded-lg border border-line bg-surface p-3 sm:p-4 space-y-3">
           <div className="space-y-0.5">
-            <h3 className="text-title font-semibold text-ink">检索与语义召回（实验）</h3>
+            <h3 className="text-title font-semibold text-ink">检索与语义召回</h3>
             <p className="text-meta text-ink-muted leading-relaxed">
-              默认仅启用中文 bigram 倒排 + 字段加权检索。开启后追加语义召回（余弦
-              top-K + RRF 融合），文档向量按需懒建并缓存于服务端数据目录（`embeddings` 集合），仅对
-              privacy.allow_vector 的对象生效；失败静默跳过。
+              默认是「关键词倒排 + 语义向量」混合检索：服务端用 SiliconFlow{' '}
+              <code className="font-mono text-meta">BAAI/bge-m3</code>{' '}
+              对对象（标题 + 摘要 + 标签 + 正文）建向量索引，查询时向量召回 + 关键词召回用 RRF
+              融合；对象新建/修改时增量更新、删除时清理，启动时自动回填。向量服务不可用时
+              自动退回关键词检索并在检索页提示。
             </p>
           </div>
+          <SemanticIndexPanel />
           <label className="inline-flex items-center gap-2 text-meta text-ink cursor-pointer select-none">
             <input
               type="checkbox"
@@ -586,11 +595,11 @@ export function SettingsView({
               onChange={(e) => onToggleSemanticRecall(e.target.checked)}
               className="h-4 w-4 accent-[var(--sg-accent)]"
             />
-            <span>语义召回（实验）</span>
-            <span className="text-meta text-ink-muted">默认关闭 · 本地偏好</span>
+            <span>浏览器端语义召回（IndexedDB 模式，实验）</span>
+            <span className="text-meta text-ink-muted">仅本地逃生阀生效 · 本地偏好</span>
           </label>
           <p className="text-meta text-ink-muted tabular-nums">
-            最近词法查询：{searchPerf.samples} 次采样 · p95{' '}
+            最近检索：{searchPerf.samples} 次采样 · p95{' '}
             {searchPerf.p95Ms === null ? '—' : `${searchPerf.p95Ms.toFixed(2)}ms`} · 最近一次{' '}
             {searchPerf.lastMs === null ? '—' : `${searchPerf.lastMs.toFixed(2)}ms`}
           </p>
@@ -630,6 +639,22 @@ export function SettingsView({
             点了「知道了」就写 ack，同一条不会重复响；切回标签页会立刻补跑一次。
           </p>
         </section>
+      </section>
+
+      {/* ============================ 组三：外部服务 ============================
+          OCR 图片识字 +（下方）外部服务健康检查。都是「依赖外部能力」的次级信息，
+          样式克制：不抢数据库/自动化两组的铳点。 */}
+      <section className="space-y-2.5" data-settings-group="services">
+        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
+          <h3 className="text-title font-semibold tracking-wide text-ink">外部服务</h3>
+        </div>
+
+        <ExternalServicesPanel />
+
+        <OcrPanel
+          deviceId={syncSettings.device_id}
+          onSaved={onOcrObjectSaved}
+        />
       </section>
 
       {/* ============================ 组三：高级（折叠） ============================

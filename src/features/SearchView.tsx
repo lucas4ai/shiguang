@@ -15,11 +15,15 @@ import {
   Wallet,
 } from 'lucide-react';
 import { SPEC_URNS, getSearchFieldLabel, type BlobRecord, type ObjectRelation, type SearchDoc, type SearchResult, type SemanticRetriever, type ShiguangObject } from '@shiguang/core';
-import { UnderlineTabBar } from '../components/UnderlineTabBar';
 import { splitHighlightSegments } from '../utils/searchHighlight';
 import { SEARCH_DEBOUNCE_MS, createLatestOnly, debounce } from '../utils/searchQuery';
 import { loadSearchHistory } from '../utils/searchHistory';
 import { SEMANTIC_CANDIDATE_CAP, fuseSearchResults, semanticRecall } from '../utils/semanticRecall';
+import {
+  searchHybrid,
+  serverHybridSearchAvailable,
+  type SemanticSearchMeta,
+} from '../services/hybridSearch';
 import { extractSuggestedQueries, pickRecommendedDocs } from '../utils/searchRecommend';
 import { getRovingTabIndex, rovingTabIndex } from '../utils/rovingTabs';
 import {
@@ -193,6 +197,11 @@ export function SearchView({
   const [specFilter, setSpecFilter] = useState<string>('all');
   const [includeHistory, setIncludeHistory] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
+  /** 服务端混合（关键词 + 语义）检索元信息：用于显示降级 / 混合提示。 */
+  const [hybridInfo, setHybridInfo] = useState<{
+    degraded: boolean;
+    semantic: SemanticSearchMeta;
+  } | null>(null);
   const [rebuilding, setRebuilding] = useState(false);
   const [rebuildNote, setRebuildNote] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -236,47 +245,75 @@ export function SearchView({
       setResults([]);
       setHistoryOnlyCount(0);
       setQueryError(null);
+      setHybridInfo(null);
       return;
     }
     setQueryError(null);
+    const useServerHybrid = serverHybridSearchAvailable();
     const semanticEnabled = semantic?.enabled ?? false;
     const retriever = semantic?.retriever;
     const docs = searchDocsRef.current;
     const docsById = new Map(docs.map((doc) => [doc.object_id, doc]));
     const candidateIds = docs.slice(0, SEMANTIC_CANDIDATE_CAP).map((doc) => doc.object_id);
 
+    /** 词法路径：本地仓储查询 + 可选的浏览器端语义召回（IndexedDB 逃生阀）。 */
+    const lexicalPath = async (): Promise<{ main: SearchResult[]; withHistory: SearchResult[] | null }> => {
+      const [main, withHistory] = await Promise.all([
+        onQuery(trimmed, { includeHistory }),
+        includeHistory
+          ? Promise.resolve<SearchResult[] | null>(null)
+          : onQuery(trimmed, { includeHistory: true }),
+      ]);
+      if (semanticEnabled && retriever) {
+        try {
+          const semanticHits = await semanticRecall(trimmed, candidateIds, docsById, retriever);
+          return { main: fuseSearchResults(main, semanticHits, true), withHistory };
+        } catch {
+          // semantic failures are silent; lexical results stay intact
+          return { main, withHistory };
+        }
+      }
+      return { main, withHistory };
+    };
+
     (async () => {
       try {
         const payload = await runQuery(async () => {
           const t0 = performance.now();
-          const [main, withHistory] = await Promise.all([
-            onQuery(trimmed, { includeHistory }),
-            includeHistory
-              ? Promise.resolve<SearchResult[] | null>(null)
-              : onQuery(trimmed, { includeHistory: true }),
-          ]);
-          onQueryMeasured?.(performance.now() - t0);
-          if (semanticEnabled && retriever) {
+          if (useServerHybrid) {
             try {
-              const semanticHits = await semanticRecall(trimmed, candidateIds, docsById, retriever);
-              return { main: fuseSearchResults(main, semanticHits, true), withHistory };
+              const [mainRes, historyRes] = await Promise.all([
+                searchHybrid(trimmed, { includeHistory }),
+                includeHistory
+                  ? Promise.resolve(null)
+                  : searchHybrid(trimmed, { includeHistory: true }),
+              ]);
+              onQueryMeasured?.(performance.now() - t0);
+              return {
+                main: mainRes.results,
+                withHistory: historyRes ? historyRes.results : null,
+                info: { degraded: mainRes.degraded, semantic: mainRes.semantic },
+              };
             } catch {
-              // semantic failures are silent; lexical results stay intact
-              return { main, withHistory };
+              // 服务端混合检索不可用（网络 / 未启动）→ 静默退回词法查询
             }
           }
-          return { main, withHistory };
+          const legacy = await lexicalPath();
+          onQueryMeasured?.(performance.now() - t0);
+          return { ...legacy, info: null };
         });
         if (!payload) return; // stale — a newer query superseded this one
         setResults(payload.main);
         setHistoryOnlyCount(
           payload.withHistory ? Math.max(0, payload.withHistory.length - payload.main.length) : 0
         );
+        setHybridInfo(payload.info);
         setQueryError(null);
       } catch (err) {
         // 失败不静默（P0-11）：清空结果但保留「搜索失败」状态与重试入口。
         setResults([]);
         setHistoryOnlyCount(0);
+        setHybridInfo(null);
         setQueryError(err instanceof Error ? err.message : '搜索服务暂时不可用。');
       }
     })();
@@ -338,16 +375,6 @@ export function SearchView({
     [searchDocs]
   );
 
-  const tabOptions = useMemo(
-    () =>
-      FILTER_TABS.map((t) => ({
-        id: t.id,
-        label: t.label,
-        count: tabCounts[t.id] ?? 0,
-      })),
-    [tabCounts]
-  );
-
   const handleRebuild = async () => {
     setRebuilding(true);
     setRebuildNote(null);
@@ -361,13 +388,14 @@ export function SearchView({
 
   return (
     <div className="mx-auto max-w-4xl space-y-2 sm:space-y-3">
-      {/* Apple HIG Search fields：搜索作为独立标签页入口，字段置顶、默认宽范围、边输边搜。 */}
+      {/* Apple HIG Search fields：搜索作为独立标签页入口，字段置顶、默认宽范围、边输边搜。
+         界面稳定锚点（owner 反馈：输入时页面不动，开始检索时检索框跳到最顶部）：
+         标题 / 输入框 / 类型筛选条永远同址渲染（不再随 hasQuery 挂载卸载），
+         空态与结果态仅在输入框下方切换内容区，且共用同一宽度容器，消除视觉跳动。 */}
       <section className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
-        {!hasQuery && (
-          <h1 className="font-display text-center text-display font-semibold tracking-tight text-ink">
-            检索全部拾光
-          </h1>
-        )}
+        <h1 className="font-display text-center text-display font-semibold tracking-tight text-ink">
+          检索全部拾光
+        </h1>
 
         <div className="flex items-center gap-2">
           <div className="sg-search-field relative min-w-0 flex-1">
@@ -438,72 +466,75 @@ export function SearchView({
           )}
         </div>
 
-        {/* Apple HIG Scope bar：默认全部（宽范围），可横向滚动细分类型。 */}
-        {!hasQuery && (
-          <div className="flex flex-col items-center gap-2.5 pt-0.5">
-            <div
-              role="tablist"
-              aria-label="按类型筛选"
-              className="sg-h-scroll flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-surface-muted/80 p-0.5 no-scrollbar"
-            >
-              {FILTER_TABS.map((tab, index) => {
-                const active = specFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    ref={(el) => {
-                      tabRefs.current[index] = el;
-                    }}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    tabIndex={rovingTabIndex(active)}
-                    data-search-filter-tab={tab.id}
-                    onClick={() => setSpecFilter(tab.id)}
-                    onKeyDown={(e) => {
-                      const next = getRovingTabIndex(index, e, FILTER_TABS.length);
-                      if (next === null) return;
-                      e.preventDefault();
-                      setSpecFilter(FILTER_TABS[next]!.id);
-                      tabRefs.current[next]?.focus();
-                    }}
-                    className={`inline-flex h-11 sm:h-8 items-center justify-center rounded-md px-3 text-meta font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
-                      active
-                        ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
-                        : 'text-ink-muted hover:text-ink'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {suggestedQueries.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-meta text-ink-muted">
-                <span>常搜：</span>
-                {suggestedQueries.map((term) => (
-                  <button
-                    key={term}
-                    type="button"
-                    onClick={() => {
-                      handleQueryInput(term);
-                      searchInputRef.current?.focus();
-                    }}
-                    className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-8 items-center justify-center px-2 sm:px-0 text-meta text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded"
-                  >
-                    {term}
-                  </button>
-                ))}
-              </div>
-            )}
+        {/* Apple HIG Scope bar：默认全部（宽范围），可横向滚动细分类型。
+           常驻展示（空态用于筛选推荐内容，结果态显示各类型命中数）。 */}
+        <div className="flex flex-col items-center gap-2.5 pt-0.5">
+          <div
+            role="tablist"
+            aria-label="按类型筛选"
+            className="sg-h-scroll flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-surface-muted/80 p-0.5 no-scrollbar"
+          >
+            {FILTER_TABS.map((tab, index) => {
+              const active = specFilter === tab.id;
+              const count = tabCounts[tab.id] ?? 0;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  tabIndex={rovingTabIndex(active)}
+                  data-search-filter-tab={tab.id}
+                  onClick={() => setSpecFilter(tab.id)}
+                  onKeyDown={(e) => {
+                    const next = getRovingTabIndex(index, e, FILTER_TABS.length);
+                    if (next === null) return;
+                    e.preventDefault();
+                    setSpecFilter(FILTER_TABS[next]!.id);
+                    tabRefs.current[next]?.focus();
+                  }}
+                  className={`inline-flex h-11 sm:h-8 items-center justify-center rounded-md px-3 text-meta font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                    active
+                      ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
+                      : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {tab.label}
+                  {hasQuery && count > 0 && (
+                    <span className="ml-1 opacity-70">{count}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-        )}
+
+          {!hasQuery && suggestedQueries.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-meta text-ink-muted">
+              <span>常搜：</span>
+              {suggestedQueries.map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  onClick={() => {
+                    handleQueryInput(term);
+                    searchInputRef.current?.focus();
+                  }}
+                  className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-8 items-center justify-center px-2 sm:px-0 text-meta text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded"
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Recommended Content Section (shown below centered input when not actively searching) */}
+      {/* 内容区：空态（推荐）/ 结果态 / 查询错误共用同一宽度锚点（max-w-3xl 居中）。 */}
       {!hasQuery ? (
-        <section className="space-y-2.5 sm:space-y-3">
+        <section className="mx-auto max-w-3xl space-y-2.5 sm:space-y-3">
           <div className="flex items-center justify-between gap-4 border-b border-line pb-2">
             <div className="flex items-center gap-2.5">
               <h2 className="text-title font-semibold text-ink">
@@ -620,26 +651,27 @@ export function SearchView({
       ) : (
         /* Active Query Results Stream */
         <section className="mx-auto max-w-3xl space-y-3">
-          <UnderlineTabBar
-            items={tabOptions}
-            activeId={specFilter}
-            onChange={setSpecFilter}
-            ariaLabel="按类型筛选检索结果"
-            rightSlot={
-              <span className="flex items-center gap-3 text-meta text-ink-muted tabular-nums whitespace-nowrap">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={includeHistory}
-                    onChange={(e) => setIncludeHistory(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[var(--sg-accent)]"
-                  />
-                  <span>含历史输入</span>
-                </label>
-                <span>{filtered.length} 条结果</span>
+          {/* 结果态头部与空态「推荐内容」头部同高同序：左侧标题 + 计数，右侧操作；
+              类型筛选已上提为常驻 scope bar（不再在结果态另起一条 tab 栏）。 */}
+          <div className="flex items-center justify-between gap-4 border-b border-line pb-2">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-title font-semibold text-ink">检索结果</h2>
+              <span className="text-meta text-ink-muted tabular-nums">
+                {filtered.length} 条结果
               </span>
-            }
-          />
+            </div>
+            <div className="flex items-center gap-3 text-meta text-ink-muted tabular-nums whitespace-nowrap">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={includeHistory}
+                  onChange={(e) => setIncludeHistory(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--sg-accent)]"
+                />
+                <span>含历史输入</span>
+              </label>
+            </div>
+          </div>
 
           {historyOnlyCount > 0 && !includeHistory && (
             <p className="text-meta text-ink-muted">
@@ -651,6 +683,21 @@ export function SearchView({
               >
                 显示历史输入
               </button>
+            </p>
+          )}
+
+          {/* 混合检索（需求 8）：语义可用时低调标注；向量服务不可用时明确提示已降级。 */}
+          {hybridInfo && hybridInfo.degraded && (
+            <p className="text-meta text-ink-muted" role="status" data-search-semantic-degraded>
+              语义召回暂不可用（{hybridInfo.semantic.reason || '向量服务不可达'}），已自动退回关键词检索。
+            </p>
+          )}
+          {hybridInfo && !hybridInfo.degraded && hybridInfo.semantic.status === 'ok' && (
+            <p className="text-meta text-ink-muted" data-search-hybrid-mode>
+              关键词 + 语义混合检索
+              {typeof hybridInfo.semantic.candidates === 'number'
+                ? ` · 语义命中 ${hybridInfo.semantic.candidates} 条`
+                : ''}
             </p>
           )}
 
@@ -753,6 +800,14 @@ export function SearchView({
                               .map((field) => getSearchFieldLabel(field))
                               .join(' / ')}
                             {doc.matched_fields.length > 3 ? ' …' : ''}
+                          </span>
+                        )}
+                        {(doc.match_source === 'semantic' || doc.match_source === 'hybrid') && (
+                          <span className="ml-1 inline-flex items-center gap-1 text-meta text-accent">
+                            语义
+                            {typeof doc.semantic_similarity === 'number'
+                              ? ` ${doc.semantic_similarity.toFixed(2)}`
+                              : ''}
                           </span>
                         )}
                       </div>
