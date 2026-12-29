@@ -82,3 +82,42 @@
 ### Next Steps
 
 - 等待 owner 手机端真机复验（任务 12-28-mobile-real-device-verify / Orca Item #34）
+
+
+## Session 3: R10 输入框快捷推荐样式收敛（去框、小字、弱化）
+<!-- trellis-session: v=2 fp=b427d50f1c6e5f21 -->
+
+**Date**: 2026-12-29
+**Task**: R10 输入框快捷推荐样式收敛（去框、小字、弱化）
+**Package**: core
+**Branch**: `lucas4ai/composer-suggestions-quiet`
+
+### Summary
+
+composer 上方快捷推荐去掉外框/卡片底/彩色 icon 盒，文案收敛到 text-meta 12/16 + 400 + text-ink-muted；保留位置/交互/测试钩子与 R9 移动端 32px 视觉 + 44px 热区；新增单测与真实浏览器 73 项回归，截图落 docs/design/ui-r10-shots，已部署 VPS 并复核线上生效。
+
+### Main Changes
+
+- CaptureComposer 推荐区去框弱化（无 border/bg/圆角、无 icon 盒、primary 不高亮）
+- 新增 uiR10ComposerSuggestions.test.ts 锁定样式与 R9 热区不变量
+- 同步 object-ui-contract / typography / styling-and-theme spec 文档 + R10 验收记录与 24 张对照截图
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `8eb6357` | fix(ui): R10 composer 快捷推荐样式收敛 —— 去框/小字/弱化不抢焦点 |
+| `6b447f7` | docs(r10): 补 composer 推荐收敛线上部署与生产复核记录 |
+
+### Testing
+
+- [OK] pnpm check 全绿（1130 tests / 1114 pass / 0 fail / 16 skipped）
+- [OK] 真实浏览器 verify-composer-suggestions.mjs 73/73 断言通过（1440 + 390/375 浅深色 + 首页/待办页）
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 无；线上 https://shiguang.liferecords.top 已部署 shiguang:composer-quiet-8eb6357 并复核新样式命中
