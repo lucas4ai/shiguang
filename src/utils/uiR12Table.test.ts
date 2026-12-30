@@ -122,11 +122,12 @@ test('R12: 行选择 opt-in（全选 / 半选 / 单行）复用 ObjectCheckbox�
   assert.match(checkbox, /inline-flex h-4 w-4 items-center justify-center rounded-\[3px\] border/, '可见方框 16px（Item 89 v4）');
   assert.match(checkbox, /inline-flex h-5 w-5 shrink-0/, '热区仍 20/16px');
   assert.ok(!/<input/.test(checkbox), '不使用原生 checkbox');
-  // 笔记表格接入 opt-in 选择 + 清除选择
-  assert.match(notesView, /\bselectable\b/, 'NotesView 表格启用 selectable');
-  assert.match(notesView, /data-table-selection-bar/, '选择条钩子');
-  assert.match(notesView, /清除选择/);
-  assert.match(notesView, /onSelectionChange=\{setSelectedNotes\}/);
+  // Item 106：笔记表格去掉左侧行选择键（选择键是待办「checkbox=完成」专属语义），
+  // ObjectTable 的 opt-in 行选择能力保留供待办等对象使用。
+  assert.ok(!/\bselectable\b/.test(notesView), 'NotesView 表格不再启用 selectable（Item 106）');
+  assert.ok(!notesView.includes('data-table-selection-bar'), '笔记不再有批量选择条');
+  assert.ok(!notesView.includes('onSelectionChange'), '笔记不再接线选择回调');
+  assert.ok(!notesView.includes('rowSelection'), '笔记不再维护 rowSelection 状态');
 });
 
 test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展开行、列配置持久化）', () => {

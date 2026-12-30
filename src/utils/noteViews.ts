@@ -6,8 +6,13 @@ import {
 } from '@shiguang/core';
 import { countNoteWords, estimateReadingMinutes, stripMarkdown } from './markdown';
 import { getObjectTitle } from './format';
+import {
+  groupByTimelineGranularity,
+  type TimelineGranularity,
+  type TimelineGroup,
+} from './timelineUtils';
 
-export type NoteViewMode = 'card' | 'table';
+export type NoteViewMode = 'card' | 'table' | 'timeline';
 export type NoteSortKey =
   | 'updated_desc'
   | 'created_desc'
@@ -15,7 +20,7 @@ export type NoteSortKey =
   | 'words_desc'
   | 'category_asc';
 
-export const NOTE_VIEW_MODES: readonly NoteViewMode[] = ['table', 'card'];
+export const NOTE_VIEW_MODES: readonly NoteViewMode[] = ['table', 'card', 'timeline'];
 
 export const NOTE_SORT_OPTIONS: ReadonlyArray<{ value: NoteSortKey; label: string }> = [
   { value: 'updated_desc', label: '最近更新' },
@@ -26,6 +31,7 @@ export const NOTE_SORT_OPTIONS: ReadonlyArray<{ value: NoteSortKey; label: strin
 ];
 
 // R5（owner 第五轮）：笔记恢复「表格 + 卡片」两档；表格仍是默认/主形态。
+// Item 106：新增「时间线」档（复用视觉时间线共享组件）。
 // 视图持久化统一 `shiguang_view_<specUrn>`（并兼容旧键 `shiguang_note_view_mode`）。
 const VIEW_STORAGE_KEY = 'shiguang_view_urn:shiguang:object:note:1';
 const LEGACY_VIEW_STORAGE_KEY = 'shiguang_note_view_mode';
@@ -41,7 +47,7 @@ export function loadNoteViewMode(): NoteViewMode {
       window.localStorage.setItem(VIEW_STORAGE_KEY, saved);
     }
   }
-  return saved === 'card' ? 'card' : 'table';
+  return saved === 'card' || saved === 'timeline' ? saved : 'table';
 }
 
 export function saveNoteViewMode(mode: NoteViewMode): void {
@@ -229,4 +235,45 @@ export function filterAndSortNotes(
         return b.updated_at.localeCompare(a.updated_at);
     }
   });
+}
+
+/** 笔记时间线粒度偏好键（与 `shiguang_note_sort` / 视觉粒度键同一命名惯例）。 */
+export const NOTE_TIMELINE_GRANULARITY_STORAGE_KEY = 'shiguang_note_timeline_granularity';
+
+/**
+ * 笔记时间线口径：显式最后编辑时间 → `updated_at` → `created_at`
+ * （沿用视觉 `captured_at` → `created_at` 的「显式时间优先」）。
+ */
+export function noteTimelineIso(obj: ShiguangObject): string {
+  const edited = obj.payload?.last_edited_at;
+  if (typeof edited === 'string' && edited && !Number.isNaN(new Date(edited).getTime())) {
+    return edited;
+  }
+  if (obj.updated_at && !Number.isNaN(new Date(obj.updated_at).getTime())) {
+    return obj.updated_at;
+  }
+  return obj.created_at;
+}
+
+/** 时间线按时间倒序（不参与置顶前置，保证分桶按时间先后排列）。 */
+export function sortNotesByTimeline(objects: readonly ShiguangObject[]): ShiguangObject[] {
+  const ts = (obj: ShiguangObject) => {
+    const value = new Date(noteTimelineIso(obj)).getTime();
+    return Number.isNaN(value) ? -Infinity : value;
+  };
+  return [...objects].sort((a, b) => {
+    const ta = ts(a);
+    const tb = ts(b);
+    if (ta !== tb) return tb - ta;
+    return b.updated_at.localeCompare(a.updated_at) || a.object_id.localeCompare(b.object_id);
+  });
+}
+
+/** 笔记流时间线分组（按日/月/年，复用共享分组纯函数）。 */
+export function groupNotesByTimeline(
+  objects: readonly ShiguangObject[],
+  granularity: TimelineGranularity,
+  now: Date = new Date()
+): TimelineGroup<ShiguangObject>[] {
+  return groupByTimelineGranularity(sortNotesByTimeline(objects), granularity, noteTimelineIso, now);
 }

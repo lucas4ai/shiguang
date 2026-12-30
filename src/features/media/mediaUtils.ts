@@ -4,6 +4,16 @@
  * here is unit-testable with `node --test`.
  */
 import type { BlobRecord, ShiguangObject } from '@shiguang/core';
+import {
+  dayKeyOf,
+  groupByTimelineGranularity,
+  readSavedTimelineGranularity,
+  saveTimelineGranularity,
+  TIMELINE_GRANULARITIES,
+  type TimelineGranularity,
+  type TimelineGroup,
+  monthKeyOf,
+} from '../../utils/timelineUtils';
 
 export type MediaKindFilter =
   | 'all'
@@ -101,36 +111,13 @@ export function formatMediaDuration(seconds: number): string {
 }
 
 /** 2026年12月 style month label for grid section headers. */
-export function monthKeyOf(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '未知时间';
-  return `${date.getFullYear()}年${date.getMonth() + 1}月`;
-}
-
-/** 2026年 style year label for year-granularity timeline headers. */
-export function yearKeyOf(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '未知时间';
-  return `${date.getFullYear()}年`;
-}
+export { monthKeyOf } from '../../utils/timelineUtils';
 
 /** Sticky timeline day label: 今天 / 昨天 / 2026-12-24（周六）. */
-export function dayLabelOf(iso: string, now: Date = new Date()): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '未知日期';
-  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const dayMs = 24 * 3600 * 1000;
-  const diff = Math.round((startOfDay(date) - startOfDay(now)) / dayMs);
-  if (diff === 0) return '今天';
-  if (diff === -1) return '昨天';
-  const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  const weekday = weekdays[date.getDay()];
-  const yearPrefix = y === now.getFullYear() ? '' : `${y}年`;
-  return `${yearPrefix}${m}-${d}（${weekday}）`;
-}
+export { dayLabelOf } from '../../utils/timelineUtils';
+
+/** 2026年 style year label for year-granularity timeline headers. */
+export { yearKeyOf } from '../../utils/timelineUtils';
 
 export function matchesKindFilter(obj: ShiguangObject, filter: MediaKindFilter): boolean {
   if (filter === 'all') return true;
@@ -180,12 +167,7 @@ export interface MediaDayGroup {
 export function groupMediaByDay(list: readonly ShiguangObject[]): MediaDayGroup[] {
   const buckets = new Map<string, MediaDayGroup>();
   for (const obj of list) {
-    const date = new Date(capturedAtOf(obj).capturedAt);
-    const key = Number.isNaN(date.getTime())
-      ? 'unknown'
-      : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-          date.getDate()
-        ).padStart(2, '0')}`;
+    const key = dayKeyOf(capturedAtOf(obj).capturedAt);
     const bucket = buckets.get(key) ?? { key, items: [] };
     bucket.items.push(obj);
     buckets.set(key, bucket);
@@ -193,71 +175,33 @@ export function groupMediaByDay(list: readonly ShiguangObject[]): MediaDayGroup[
   return Array.from(buckets.values());
 }
 
-/** Immich-style timeline granularity. */
-export type MediaTimelineGranularity = 'year' | 'month' | 'day';
+/** Immich-style timeline granularity (shared across object timelines). */
+export type MediaTimelineGranularity = TimelineGranularity;
 
-export const MEDIA_TIMELINE_GRANULARITIES: readonly {
-  id: MediaTimelineGranularity;
-  label: string;
-}[] = [
-  { id: 'year', label: '年' },
-  { id: 'month', label: '月' },
-  { id: 'day', label: '日' },
-];
+export const MEDIA_TIMELINE_GRANULARITIES = TIMELINE_GRANULARITIES;
+
+/** 视觉粒度偏好键沿用既有 `shiguang_media_timeline_granularity`。 */
+export const MEDIA_TIMELINE_GRANULARITY_STORAGE_KEY = 'shiguang_media_timeline_granularity';
 
 export function readMediaTimelineGranularity(): MediaTimelineGranularity {
-  if (typeof window === 'undefined') return 'day';
-  const saved = window.localStorage.getItem('shiguang_media_timeline_granularity');
-  return MEDIA_TIMELINE_GRANULARITIES.some((g) => g.id === saved)
-    ? (saved as MediaTimelineGranularity)
-    : 'day';
+  return readSavedTimelineGranularity(MEDIA_TIMELINE_GRANULARITY_STORAGE_KEY);
 }
 
 export function saveMediaTimelineGranularity(granularity: MediaTimelineGranularity): void {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem('shiguang_media_timeline_granularity', granularity);
+  saveTimelineGranularity(MEDIA_TIMELINE_GRANULARITY_STORAGE_KEY, granularity);
 }
 
-export interface MediaTimelineGroup {
-  /** Stable bucket key (y2026 / m2026-12 / d2026-12-24 / unknown). */
-  key: string;
-  /** Sticky header label (2026年 / 2026年12月 / 今天 / 2026-12-24（周三）). */
-  label: string;
-  items: ShiguangObject[];
-}
+export type MediaTimelineGroup = TimelineGroup<ShiguangObject>;
 
 /**
  * Groups a (already newest-first) media list by the chosen timeline
- * granularity. Input order is preserved inside each bucket, so the sticky
- * timeline header pattern from the day view keeps working unchanged.
+ * granularity, using `captured_at` → `created_at` fallback.
  */
 export function groupMediaByGranularity(
   list: readonly ShiguangObject[],
   granularity: MediaTimelineGranularity
 ): MediaTimelineGroup[] {
-  if (granularity === 'day') {
-    return groupMediaByDay(list).map((group) => ({
-      key: group.key,
-      label: dayLabelOf(group.items[0] ? capturedAtOf(group.items[0]).capturedAt : new Date().toISOString()),
-      items: group.items,
-    }));
-  }
-  const buckets = new Map<string, MediaTimelineGroup>();
-  for (const obj of list) {
-    const capturedAt = capturedAtOf(obj).capturedAt;
-    const date = new Date(capturedAt);
-    const valid = !Number.isNaN(date.getTime());
-    const key = !valid
-      ? 'unknown'
-      : granularity === 'year'
-        ? `y${date.getFullYear()}`
-        : `m${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    const label = !valid ? '未知时间' : granularity === 'year' ? yearKeyOf(capturedAt) : monthKeyOf(capturedAt);
-    const bucket = buckets.get(key) ?? { key, label, items: [] };
-    bucket.items.push(obj);
-    buckets.set(key, bucket);
-  }
-  return Array.from(buckets.values());
+  return groupByTimelineGranularity(list, granularity, (obj) => capturedAtOf(obj).capturedAt);
 }
 
 /** Newest-first ordering by captured timestamp, then updated_at. */

@@ -1,0 +1,77 @@
+{
+  "at": "2026-12-30T11:24:20.335Z",
+  "baseUrl": "http://127.0.0.1:3261",
+  "phase": "before",
+  "shots": [
+    {
+      "name": "media-timeline-before-top",
+      "note": "视觉时间线首屏（before）：首条卡片 vs 日期分组头"
+    },
+    {
+      "name": "media-timeline-before-scrolled",
+      "note": "视觉时间线滚动后（before）：分组头吸顶"
+    },
+    {
+      "name": "notes-table-before",
+      "note": "笔记表格视图（before）：左侧行选择键状态"
+    }
+  ],
+  "checks": {
+    "seed": {
+      "skipped": true
+    },
+    "mediaNav": "视觉8",
+    "mediaTimelineTab": "时间线",
+    "mediaTimelineTop": {
+      "found": true,
+      "layout": "legacy",
+      "stickyTopClass": "sticky top-14 z-[5] -mx-1 mb-2 flex items-center gap-2 bg-canvas/95 px-1 py-1.5 backdrop-blur-sm",
+      "headerTop": 119,
+      "headerBottom": 151,
+      "firstTop": 103,
+      "firstBottom": 247,
+      "overlapPx": 48,
+      "firstTopHitInHeader": false,
+      "firstTopHitTag": "IMG",
+      "scrollTop": 0,
+      "scrollTopY": 63,
+      "groupCount": 7,
+      "firstGroupLabel": "今天2 项"
+    },
+    "mediaTimelineScrolled": {
+      "found": true,
+      "layout": "legacy",
+      "stickyTopClass": "sticky top-14 z-[5] -mx-1 mb-2 flex items-center gap-2 bg-canvas/95 px-1 py-1.5 backdrop-blur-sm",
+      "headerTop": -45,
+      "headerBottom": -13,
+      "firstTop": -157,
+      "firstBottom": -13,
+      "overlapPx": 144,
+      "firstTopHitInHeader": false,
+      "firstTopHitTag": null,
+      "scrollTop": 260,
+      "scrollTopY": 63,
+      "groupCount": 7,
+      "firstGroupLabel": "今天2 项"
+    },
+    "noteNav": "笔记6",
+    "noteTableTab": "表格",
+    "notesTable": {
+      "found": true,
+      "selectableAttr": "true",
+      "checkboxCount": 7,
+      "headerCells": [
+        "",
+        "标题",
+        "状态",
+        "分类",
+        "标签",
+        "更新时间"
+      ],
+      "selectionBar": false,
+      "tableClass": "relative hidden min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:block",
+      "rows": 6
+    }
+  },
+  "ok": true
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, FileText, LayoutGrid, Pin, Plus, Table2 } from 'lucide-react';
+import { ChevronRight, FileText, LayoutGrid, ListTodo, Pin, Plus, Table2 } from 'lucide-react';
 import { SPEC_URNS, type BlobRecord, type ShiguangObject } from '@shiguang/core';
 import { formatShortTime, getObjectTitle } from '../utils/format';
 import { EmptyState } from '../components/shared/EmptyState';
@@ -8,18 +8,37 @@ import { ViewSwitcher } from '../components/shared/ViewSwitcher';
 import { useObjectFilters } from '../components/shared/useObjectFilters';
 import { SortSelect } from '../components/shared/SortSelect';
 import { SearchInput, filterByQuery } from '../components/shared/SearchInput';
-import { CardView, CategoryChip, ObjectPageShell, objectCountText, ObjectTable, StatusCell, TagChips, type ObjectTableColumn } from '../components/shared';
+import {
+  CardView,
+  CategoryChip,
+  ObjectPageShell,
+  ObjectTable,
+  ObjectTimeline,
+  objectCountText,
+  StatusCell,
+  TagChips,
+  TimelineGranularityControl,
+  type ObjectTableColumn,
+} from '../components/shared';
 import { DENSITY, OBJECT_SPACING, useObjectView, type ObjectViewOption } from '../design';
 import {
   NOTE_SORT_OPTIONS,
+  NOTE_TIMELINE_GRANULARITY_STORAGE_KEY,
   filterAndSortNotes,
   getNoteMeta,
+  groupNotesByTimeline,
   loadNoteSort,
+  noteTimelineIso,
   saveNoteSort,
   type NoteSortKey,
   type NoteMeta,
   type NoteViewMode,
 } from '../utils/noteViews';
+import {
+  readSavedTimelineGranularity,
+  saveTimelineGranularity,
+  type TimelineGranularity,
+} from '../utils/timelineUtils';
 import { useObjectFieldConfig } from '../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../utils/objectFilterFields';
 
@@ -33,6 +52,8 @@ export interface NotesViewProps {
 const NOTE_VIEWS: readonly ObjectViewOption<NoteViewMode>[] = [
   { id: 'table', label: '表格', icon: Table2 },
   { id: 'card', label: '卡片', icon: LayoutGrid },
+  // Item 106：笔记流时间线（复用视觉时间线共享组件 ObjectTimeline）。
+  { id: 'timeline', label: '时间线', icon: ListTodo },
 ];
 
 function resolveCover(
@@ -81,17 +102,17 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
   const [sort, setSort] = useState<NoteSortKey>(loadNoteSort);
   const { viewId, setViewId, animationKey } = useObjectView<NoteViewMode>(SPEC_URNS.NOTE, NOTE_VIEWS);
   const [searchQuery, setSearchQuery] = useState('');
-  // R12：笔记表格视图 opt-in 行选择（TanStack rowSelection），清除选择通过 epoch 信号重置。
-  const [selectedNotes, setSelectedNotes] = useState<readonly ShiguangObject[]>([]);
-  const [selectionEpoch, setSelectionEpoch] = useState(0);
-  useEffect(() => {
-    setSelectedNotes([]);
-    setSelectionEpoch((n) => n + 1);
-  }, [viewId]);
+  const [timelineGranularity, setTimelineGranularity] = useState<TimelineGranularity>(() =>
+    readSavedTimelineGranularity(NOTE_TIMELINE_GRANULARITY_STORAGE_KEY)
+  );
 
   useEffect(() => {
     saveNoteSort(sort);
   }, [sort]);
+
+  useEffect(() => {
+    saveTimelineGranularity(NOTE_TIMELINE_GRANULARITY_STORAGE_KEY, timelineGranularity);
+  }, [timelineGranularity]);
 
   const noteObjects = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.NOTE),
@@ -113,6 +134,11 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
       return [getObjectTitle(obj), meta.preview, meta.category, meta.tags.join(' ')].join(' ');
     });
   }, [noteObjects, sort, searchQuery, filter.matches]);
+
+  const timelineGroups = useMemo(
+    () => groupNotesByTimeline(notes, timelineGranularity),
+    [notes, timelineGranularity]
+  );
 
   /** 笔记卡片正文（外壳 / 网格 / 点击 / 键盘由共享 CardView 统一渲染）。 */
   const renderNoteCardBody = (obj: ShiguangObject) => {
@@ -161,6 +187,36 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
           </div>
         </div>
       </div>
+    );
+  };
+
+  /** 笔记流时间线卡片（Item 106）：标题 + 摘要 + 标签等最小信息。 */
+  const renderNoteTimelineCard = (obj: ShiguangObject) => {
+    const meta = getNoteMeta(obj);
+    const title = getObjectTitle(obj);
+    return (
+      <button
+        type="button"
+        data-object-row={obj.object_id}
+        data-note-timeline-card=""
+        onClick={() => onSelect(obj)}
+        aria-label={`打开笔记「${title}」`}
+        className="sg-card-pad flex w-full min-w-0 flex-col gap-1.5 rounded-xl border border-line bg-surface text-left shadow-[var(--sg-shadow-card)] transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      >
+        <span className="flex items-center justify-between gap-2 text-meta leading-4 tabular-nums text-ink-muted">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+            <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />
+            {meta.category && <CategoryChip>{meta.category}</CategoryChip>}
+          </span>
+          <span className="shrink-0">{formatShortTime(noteTimelineIso(obj))}</span>
+        </span>
+        <span className="line-clamp-1 text-title font-semibold text-ink">{title}</span>
+        {meta.preview && (
+          <span className="line-clamp-2 text-body leading-5 text-ink-secondary">{meta.preview}</span>
+        )}
+        {meta.tags.length > 0 && <TagChips tags={meta.tags} max={4} />}
+      </button>
     );
   };
 
@@ -337,7 +393,17 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
             }
             activeCount={filter.activeCount}
             onReset={filter.clearFilters}
-            extra={filter.filterNodes}
+            extra={
+              <>
+                {filter.filterNodes}
+                {viewId === 'timeline' && (
+                  <TimelineGranularityControl
+                    value={timelineGranularity}
+                    onChange={setTimelineGranularity}
+                  />
+                )}
+              </>
+            }
           />
         </>
       }
@@ -358,6 +424,16 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
     >
       {notes.length === 0 ? (
         <EmptyFiltered filtered={noteObjects.length > 0 || searchQuery.length > 0} onReset={() => { filter.clearFilters(); setSearchQuery(''); }} />
+      ) : viewId === 'timeline' ? (
+        <div key={animationKey} className="min-w-0 sg-object-view-enter">
+          <ObjectTimeline
+            className="space-y-6"
+            layout="column"
+            groups={timelineGroups}
+            getItemKey={(obj) => obj.object_id}
+            renderItem={renderNoteTimelineCard}
+          />
+        </div>
       ) : viewId === 'card' ? (
         <CardView
           key={animationKey}
@@ -372,36 +448,14 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
       ) : (
         <div key={animationKey} className="min-w-0 sg-object-view-enter">
           {mobileNoteCards}
-          {selectedNotes.length > 0 && (
-            <div
-              data-table-selection-bar
-              className="mb-2 hidden items-center justify-between gap-2 rounded-lg border border-line bg-surface-muted/40 px-3 py-1.5 text-meta leading-4 text-ink-secondary md:flex"
-            >
-              <span role="status" aria-live="polite" className="tabular-nums">
-                已选 {selectedNotes.length} 条笔记
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedNotes([]);
-                  setSelectionEpoch((n) => n + 1);
-                }}
-                className="rounded px-1.5 py-0.5 text-meta font-medium text-accent transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
-              >
-                清除选择
-              </button>
-            </div>
-          )}
+          {/* Item 106：笔记表格不再带左侧行选择键与批量选择条（仅待办因 checkbox=完成而保留）。 */}
           <ObjectTable
-        specUrn={SPEC_URNS.NOTE}
+            specUrn={SPEC_URNS.NOTE}
             name="note"
             columns={noteColumns}
             rows={notes}
             rowKey={(obj) => obj.object_id}
             onRowOpen={onSelect}
-            selectable
-            selectionResetKey={selectionEpoch}
-            onSelectionChange={setSelectedNotes}
           />
         </div>
       )}
