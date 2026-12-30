@@ -105,11 +105,12 @@ test('检索页：整页滚动 + fixed composer 时结果列表底部留白，�
   const search = read('src/features/SearchView.tsx');
   assert.match(
     search,
-    /space-y-1.5 pb-40 sm:space-y-3 md:pb-32/,
-    'SearchView 根容器留出 composer 高度（fixed bottom-3 ≈ 94px + 间隙）'
+    /space-y-1.5 pb-16 sm:space-y-3 md:pb-32/,
+    '手机端不再常驻底部 composer，仅留悬浮入口空间；桌面仍留 fixed composer 高度'
   );
   const composer = read('src/components/shared/ScopeComposer.tsx');
-  assert.match(composer, /fixed bottom-3/, 'search 作用域 composer 是 fixed bottom-3（契约 §4.4）');
+  assert.match(composer, /fixed bottom-3/, '桌面 search 作用域 composer 仍是 fixed bottom-3（契约 §4.4）');
+  assert.match(composer, /isFixed = isSearch && !isMobileViewport/, '手机端 search composer 不再 fixed');
 });
 
 test('日历：选中日期后当日清单滚进可见区（网格下方不再看不见）', () => {
@@ -130,8 +131,8 @@ test('灵感详情：AI 标签可确认（与对象详情同一套虚线/确认�
 
 test('设置页：语义召回说明不再写死 SiliconFlow bge-m3（provider 可切换）', () => {
   const settings = read('src/features/SettingsView.tsx');
-  assert.match(settings, /当前生效的 embedding/);
-  assert.match(settings, /优先本地/);
+  assert.ok(!settings.includes('BAAI/bge-m3'), '设置页不再写死具体向量模型');
+  assert.ok(!settings.includes('AI_EMBEDDING_*'), '冗长的 provider 说明已精简');
   const panel = read('src/features/settings/SemanticIndexPanel.tsx');
   assert.ok(
     !/<dt className="text-ink-muted">/.test(panel),

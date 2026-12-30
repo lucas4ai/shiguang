@@ -132,10 +132,10 @@ export const DENSITY = {
   button: {
     /** 页头主按钮（桌面 28px 高，与筛选/视图切换同高；手机 CSS 收敛为 44×44 图标 CTA）。 */
     primary:
-      'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+      'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-md bg-accent px-2 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
     /** 次按钮（描边）：手机 44 / 桌面 28。 */
     secondary:
-      'inline-flex h-11 sm:h-7 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta font-medium leading-4 text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+      'inline-flex h-11 sm:h-7 items-center justify-center gap-1 rounded-md border border-line bg-surface px-2 text-meta font-medium leading-4 text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
     /** 图标按钮：手机 44×44 / 桌面 28×28。 */
     icon:
       'inline-flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',

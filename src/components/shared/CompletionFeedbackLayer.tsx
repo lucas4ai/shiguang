@@ -198,7 +198,7 @@ export function CompletionFeedbackLayer({
                 if (feedback.undoId) onUndo(feedback.undoId);
                 onDismiss(feedback.id);
               }}
-              className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-full border border-line-strong px-2 py-0.5 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-full border border-line-strong px-1.5 py-0 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               撤销

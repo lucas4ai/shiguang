@@ -238,10 +238,6 @@ export function SettingsView({
     };
   }, []);
 
-  const googleKeySource =
-    engineStatus?.embedding.providers.find((provider) => provider.id === 'google')?.key_source ??
-    engineStatus?.chat.providers.find((provider) => provider.id === 'gemini')?.key_source;
-
   const embeddingProviderOptions = useMemo(() => {
     const options = [
       { id: 'openai_compatible', label: EMBEDDING_PROVIDER_LABELS.openai_compatible },
@@ -343,9 +339,7 @@ export function SettingsView({
         <h2
           className="sg-large-title text-display font-semibold tracking-tight text-ink sm:text-display"
           data-mobile-page-title
-          title="数据（导出 / 导入 · 主题 · 软删恢复）· 自动化（每日结算 · 提醒）· 高级（折叠）。日常只需要第一组，其余默认收起。"
         >设置</h2>
-        <p className="text-meta text-ink-secondary">数据 · 自动化 · 高级，日常只需第一组。</p>
       </div>
 
       {feedback && (
@@ -373,7 +367,7 @@ export function SettingsView({
             <div className="space-y-1">
               <h3 className="text-title font-semibold text-ink">本地存储与无损导出</h3>
               <p className="text-meta text-ink-muted tabular-nums">
-                当前数据目录（服务端）：{stats.objects} 个对象 · {stats.rawEntries} 条原始输入 · {stats.blobs} 个内容寻址附件 · {stats.ops} 条 OpLog
+                {stats.objects} 对象 · {stats.rawEntries} 原始输入 · {stats.blobs} 附件 · {stats.ops} 日志
               </p>
             </div>
             <button
@@ -386,7 +380,7 @@ export function SettingsView({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5 pt-1" data-settings-actions>
             <button
               type="button"
               onClick={onExportJSON}
@@ -465,7 +459,7 @@ export function SettingsView({
             data-settings-trash
           >
             <p className="text-meta text-ink-muted tabular-nums">
-              回收站：{deletedObjects.length} 条软删除墓碑 · 30 天内可恢复
+              回收站：{deletedObjects.length} 条
             </p>
             <button
               type="button"
@@ -492,18 +486,12 @@ export function SettingsView({
           className="rounded-lg border border-line bg-surface sg-card-pad space-y-3"
           data-repo-health
         >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1">
-              <h3 className="text-title font-semibold text-ink">本地存储与健康</h3>
-              <p className="text-meta text-ink-muted leading-relaxed">
-                数据落在服务端数据目录（<code className="font-mono">SHIGUANG_DATA_DIR</code>），
-                检索派生索引（search_docs / 倒排 / 文档分词）由服务端维护与自愈。
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3" data-settings-actions>
+            <h3 className="text-title font-semibold text-ink">本地存储与健康</h3>
             <button
               type="button"
               onClick={onRefreshRepoHealth}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 py-1 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               刷新状态
@@ -566,7 +554,7 @@ export function SettingsView({
             </div>
           </dl>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5" data-settings-actions>
             <button
               type="button"
               onClick={() => void handleRebuildDerivedState()}
@@ -590,24 +578,10 @@ export function SettingsView({
             )}
           </div>
 
-          <p className="text-meta text-ink-muted leading-relaxed">
-            手动重建走后端权威：空请求体、服务端用自己的 objects 全量重建，
-            不使用浏览器快照（多端场景不会用陈旧快照覆盖索引）。
-          </p>
         </section>
 
         <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-3">
-          <div className="space-y-0.5">
-            <h3 className="text-title font-semibold text-ink">检索与语义召回</h3>
-            <p className="text-meta text-ink-muted leading-relaxed">
-              默认是「关键词倒排 + 语义向量」混合检索：服务端按当前生效的 embedding
-              provider（优先本地 <code className="font-mono text-meta">AI_EMBEDDING_*</code>，未配置时回退
-              SiliconFlow <code className="font-mono text-meta">BAAI/bge-m3</code>）
-              对对象（标题 + 摘要 + 标签 + 正文）建向量索引，查询时向量召回 + 关键词召回用 RRF
-              融合；对象新建/修改时增量更新、删除时清理，启动时自动回填。向量服务不可用时
-              自动退回关键词检索并在检索页提示。
-            </p>
-          </div>
+          <h3 className="text-title font-semibold text-ink">检索与语义召回</h3>
           <SemanticIndexPanel />
           <label className="inline-flex items-center gap-2 text-meta text-ink cursor-pointer select-none">
             <input
@@ -616,8 +590,7 @@ export function SettingsView({
               onChange={(e) => onToggleSemanticRecall(e.target.checked)}
               className="h-4 w-4 accent-[var(--sg-accent)]"
             />
-            <span>浏览器端语义召回（IndexedDB 模式，实验）</span>
-            <span className="text-meta text-ink-muted">仅本地逃生阀生效 · 本地偏好</span>
+            <span>浏览器端语义召回（实验）</span>
           </label>
           <p className="text-meta text-ink-muted tabular-nums">
             最近检索：{searchPerf.samples} 次采样 · p95{' '}
@@ -650,15 +623,6 @@ export function SettingsView({
           data-reminder-notes
         >
           <h3 className="text-title font-semibold text-ink">到点提醒</h3>
-          <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-            页面开着时每分钟检查一次 <code className="font-mono">reminder_at</code>：
-            到点弹一条只读提醒（可「查看」跳到对象），不会自动改对象、不会自动导航。
-            浏览器关掉就不响——<strong className="font-medium text-ink-secondary">有意不做后台常驻定时器</strong>，
-            也不申请系统通知权限。
-          </p>
-          <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-            点了「知道了」就写 ack，同一条不会重复响；切回标签页会立刻补跑一次。
-          </p>
         </section>
       </section>
 
@@ -722,12 +686,7 @@ export function SettingsView({
 
           {/* AI Engine Routing（ADR-008 BYO-AI）：服务端代理转发，客户端不接触密钥。 */}
           <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-4">
-            <div className="space-y-1">
-              <h3 className="text-title font-semibold text-ink">AI 理解引擎路由（BYO-AI）</h3>
-              <p className="text-meta text-ink-muted leading-relaxed">
-                服务端默认按 <code className="font-mono text-meta">AI_CHAT_*</code> 环境变量路由（OpenAI 兼容网关），未配置时自动回退到 Gemini；也可切换为自定义 OpenAI 兼容节点（由服务端代理转发防 CORS，客户端不接触密钥）。
-              </p>
-            </div>
+            <h3 className="text-title font-semibold text-ink">AI 理解引擎路由（BYO-AI）</h3>
 
             <div className="flex items-center gap-1 p-1 bg-surface-muted rounded-lg w-fit">
               <button
@@ -784,9 +743,6 @@ export function SettingsView({
                     className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none"
                   />
                 </div>
-                <p className="sm:col-span-2 text-meta text-ink-muted">
-                  当 Base URL 与服务端默认网关一致时自动复用服务端密钥；指向其他需鉴权的网关时，请在服务端配置 BYO_AI_API_KEY。
-                </p>
               </div>
             )}
 
@@ -831,14 +787,8 @@ export function SettingsView({
 
           {/* Embedding engine routing */}
           <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1">
-                <h3 className="text-title font-semibold text-ink">Embedding 引擎适配</h3>
-                <p className="text-meta text-ink-muted leading-relaxed">
-                  向量化统一由服务端适配层代理，本地 WeMM-Embedding-Omni 与 Google Gemini Embedding
-                  共用 <code className="font-mono text-meta">/api/ai/embed</code> 契约，后续新增引擎按同一接口扩展。
-                </p>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3" data-settings-actions>
+              <h3 className="text-title font-semibold text-ink">Embedding 引擎适配</h3>
               <label className="flex items-center gap-2 text-meta text-ink-secondary cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -948,14 +898,6 @@ export function SettingsView({
               )}
             </div>
 
-            {embeddingDraft.provider === 'google' && (
-              <p className="text-meta text-ink-muted leading-relaxed border border-line rounded-md bg-surface-muted px-3 py-2">
-                {googleKeySource === 'gemini_env'
-                  ? 'Google 引擎复用服务端现有的 GEMINI_API_KEY，无需修改任何 Google 相关环境变量，也不影响 AI Studio 部署。'
-                  : 'Google 引擎需要服务端提供 GEMINI_API_KEY（部署时注入即可）。请勿改动已有的 Google 环境变量；其它引擎改用 AI_* 变量，互不影响。'}
-              </p>
-            )}
-
             {engineStatus && (
               <p className="text-meta text-ink-muted leading-relaxed">
                 服务端默认 {engineStatus.embedding.default_provider} · 当前生效{' '}
@@ -972,14 +914,7 @@ export function SettingsView({
 
           {/* Speech-to-text engine (ASR) */}
           <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-4">
-            <div className="space-y-1">
-              <h3 className="text-title font-semibold text-ink">语音转文字（ASR）</h3>
-              <p className="text-meta text-ink-muted leading-relaxed">
-                录音上传统一由服务端转发到 OpenAI 兼容的{' '}
-                <code className="font-mono text-meta">/v1/audio/transcriptions</code> 端点，本地默认
-                Qwen3-ASR-1.7B；浏览器只收发文本，不接触任何密钥。
-              </p>
-            </div>
+            <h3 className="text-title font-semibold text-ink">语音转文字（ASR）</h3>
 
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -1029,12 +964,6 @@ export function SettingsView({
             data-sync-channel
           >
             <h3 className="text-title font-semibold text-ink">多端同步（本版本未实现）</h3>
-            <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-              当前是单点部署：访问同一个服务的浏览器 / 设备共享同一份服务端数据，不需要同步通道。
-              WebDAV 增量包、S3 对象存储中继、自托管中继节点均属 ADR-008 Phase 2/3，本版本没有任何
-              传输层代码，因此这里不提供任何可保存的通道开关
-              （参见 <code className="font-mono">docs/adr/008-server-side-persistence.md</code> §7）。
-            </p>
           </section>
 
           {/* 设备标识（HLC 节点名）保留：它确实写进 SyncOp / 导出包，是真实现的字段，
@@ -1053,10 +982,7 @@ export function SettingsView({
               onChange={(e) => setSyncDraft({ ...syncDraft, device_id: e.target.value })}
               className="w-full max-w-sm rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none"
             />
-            <p className="text-meta text-ink-muted">
-              写入 SyncOp 的节点名，导入/导出包与 OpLog 靠它区分来源。
-            </p>
-            <div className="flex justify-end">
+            <div className="flex justify-end" data-settings-actions>
               <button
                 type="button"
                 onClick={handleSaveSync}
@@ -1081,22 +1007,14 @@ export function SettingsView({
               只保留对象规范列表与一句「字段契约」说明，视图不再展开 actions / merge_rules /
               完整 JSON（设置页只留用户真正会用的东西）。 */}
           <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-3" data-spec-browser>
-            <div className="space-y-1">
-              <h3 className="text-title font-semibold text-ink">已注册对象规范（@shiguang/spec v1）</h3>
-              <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-                只增不减原则：未知字段原样透传，第三方或高版本未知 spec_urn 自动降级为通用只读卡片。
-                字段契约（<code className="font-mono">actions</code> /{' '}
-                <code className="font-mono">merge_rules</code> / 原始 JSON）不在界面上展开——
-                它是开发文档，见 <code className="font-mono">docs/schema-contract.md</code>。
-              </p>
-            </div>
+            <h3 className="text-title font-semibold text-ink">已注册对象规范</h3>
 
             <ul className="flex flex-wrap gap-1.5">
               {specs.map((spec) => (
                 <li
                   key={spec.spec_urn}
                   title={spec.description}
-                  className="rounded-md bg-surface-muted px-3 py-1.5 text-meta font-medium text-ink-secondary"
+                  className="rounded-md bg-surface-muted px-2 py-1 text-meta font-medium text-ink-secondary"
                 >
                   {spec.title}
                   <span className="ml-1.5 font-mono text-meta text-ink-muted">

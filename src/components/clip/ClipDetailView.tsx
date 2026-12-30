@@ -222,7 +222,7 @@ export function ClipDetailView({
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-2 py-0.5 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-1.5 py-0 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
               title={`打开原文（新窗口）：${safeUrl}`}
               aria-label={`打开原文链接 ${safeUrl}`}
             >
@@ -280,7 +280,7 @@ export function ClipDetailView({
                 ? '已保存离线正文快照，原文变更/下线不影响回看'
                 : '仅存了链接，没有离线快照：可在下方「重新抓取」或手动编辑正文'
             }
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-meta leading-4 font-medium ${
+            className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0 text-meta leading-4 font-medium ${
               archived
                 ? 'border-status-success/40 bg-status-success/10 text-status-success'
                 : 'border-line bg-surface-muted text-ink-muted'

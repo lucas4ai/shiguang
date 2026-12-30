@@ -103,7 +103,7 @@ test('R10: 位置 / 交互 / 测试钩子不变', () => {
   const suggestionIdx = composer.indexOf('data-composer-suggestions="true"');
   const shellIdx = composer.indexOf('className="sg-composer-shell"');
   assert.ok(suggestionIdx > 0 && shellIdx > suggestionIdx, '推荐区必须仍是 shell 的前一个兄弟（外部上方）');
-  assert.ok(/mb-1\.5/.test(block), '保持 mb-1.5 紧贴输入框上沿');
+  assert.ok(/mb-2/.test(block), '推荐区与输入框之间留出明显间隔（不再紧贴）');
   // 横向排布 / 移动端不换行 / 隐藏滚动条
   const container = block.slice(block.indexOf('data-composer-suggestions="true"'), block.indexOf('{suggestions.map'));
   assert.ok(/flex-nowrap/.test(container) && /overflow-x-auto/.test(container) && /no-scrollbar/.test(container), '单行横向滚动 + 隐藏滚动条');
@@ -122,7 +122,8 @@ test('R10/R12: R9 不变量 —— 移动端视觉 32px + ::before 44px 热区�
   const mobileCss = css.slice(marker);
   assert.match(mobileCss, /\.sg-composer-suggestions button\s*\{[\s\S]*?min-height:\s*32px\s*!important;[\s\S]*?height:\s*32px;/, '移动端 chip 视觉高度保持 32px');
   // R12：chip 带 1px hairline（border-box 下 padding-box 高 30），外扩 7px 仍是 44px 热区
-  assert.match(mobileCss, /\.sg-composer-suggestions button::before\s*\{[\s\S]*?inset:\s*-7px -1px;/, '::before 外扩 7px（30 + 7×2 = 44px 热区）');
-  assert.match(mobileCss, /\.sg-composer-suggestions\s*\{[\s\S]*?padding-top:\s*7px;[\s\S]*?padding-bottom:\s*7px;[\s\S]*?margin-top:\s*-7px;/, '移动端容器为 44px 热区留白且不撑高 composer');
+  assert.match(mobileCss, /\.sg-composer-suggestions button::before\s*\{[\s\S]*?inset:\s*-6px -1px;/, '::before 外扩 6px（30 + 6×2 = 42px 热区，不越过 10px 间隔）');
+  assert.match(mobileCss, /\.sg-composer-suggestions\s*\{[\s\S]*?padding-top:\s*0;[\s\S]*?padding-bottom:\s*0;[\s\S]*?margin-top:\s*0;/, '移动端去掉负 margin 与内边距，避免与输入框贴住/重叠');
+  assert.match(mobileCss, /\.sg-composer-suggestions\s*\{[\s\S]*?margin-bottom:\s*10px;/, '移动端推荐 chips 与输入框留 10px 明显间隔');
   assert.match(css, /\.sg-composer-suggestions::-webkit-scrollbar\s*\{\s*display:\s*none;\s*\}/, '移动端隐藏横向滚动条');
 });

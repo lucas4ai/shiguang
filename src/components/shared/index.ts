@@ -28,6 +28,7 @@ export * from './ObjectCheckbox';
 export * from './useObjectFilters';
 export * from './Popover';
 export * from './MobileSheet';
+export * from './MobileComposerDock';
 export * from './popoverPosition';
 export * from './Board';
 export * from './boardUtils';

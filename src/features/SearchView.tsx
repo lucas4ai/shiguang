@@ -406,7 +406,7 @@ export function SearchView({
     /* 检索页是 main 级整页滚动 + search 作用域 composer fixed bottom-3：
        底部留出 composer 的高度（pb-32 = 128px），否则滑到底时最后一条结果会被
        输入的固定面板遮住。 */
-    <div className="mx-auto max-w-4xl space-y-1.5 pb-40 sm:space-y-3 md:pb-32">
+    <div className="mx-auto max-w-4xl space-y-1.5 pb-16 sm:space-y-3 md:pb-32">
       {/* Apple HIG Search fields：搜索作为独立标签页入口，字段置顶、默认宽范围、边输边搜。
          界面稳定锚点（owner 反馈：输入时页面不动，开始检索时检索框跳到最顶部）：
          标题 / 输入框 / 类型筛选条永远同址渲染（不再随 hasQuery 挂载卸载），

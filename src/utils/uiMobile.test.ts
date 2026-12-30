@@ -57,7 +57,7 @@ test('R15/R16: 手机断点字号（辅助 12 / 正文 14 / 行标题 15 / 输�
   // iOS 开关 44×26 + 设置卡片 8/10 padding + 开关行 36 高
   assert.match(css, /\[data-settings-root\] input\[type='checkbox'\]\s*\{[\s\S]*?width:\s*44px;[\s\S]*?height:\s*26px/);
   assert.match(css, /\[data-settings-root\] section\[data-settings-group\] > section[\s\S]{0,200}padding:\s*var\(--sg-card-pad\)/);
-  assert.match(css, /label:has\(> input\[type='checkbox'\]\)[\s\S]{0,260}min-height:\s*36px/);
+  assert.match(css, /label:has\(> input\[type='checkbox'\]\)[\s\S]{0,260}min-height:\s*44px/);
 });
 
 test('R16: 关键可点目标统一 ≥40（视觉 32–36 用伪元素扩热区）；Tab Bar 40、列表行 44–48、Composer 贴底 6px', () => {
@@ -119,6 +119,7 @@ test('R16: 导航 — 底部 4 项「记录 / 检索 / 日历 / 对象」；对�
 test('R16: 对象类型页不再渲染页内对象名标题（只有紧凑固定工具栏）', () => {
   assert.ok(!shell.includes('data-mobile-page-title'), 'ObjectPageShell 不再有手机对象名标题');
   assert.ok(!shell.includes('sg-large-title'), 'ObjectPageShell 不再使用 Large Title');
+  assert.ok(!calendarPage.includes('sg-large-title'), '日历页移除「日历」大字标题（R19）');
   assert.ok(!shell.includes('titleCollapsed'), 'ObjectPageShell 不再有标题收起逻辑');
   assert.match(shell, /data-object-toolbar/);
   assert.match(shell, /sg-section-gap/);
@@ -127,7 +128,6 @@ test('R16: 对象类型页不再渲染页内对象名标题（只有紧凑固定
   assert.match(home, /data-mobile-page-title/);
   assert.match(home, /sg-large-title/);
   assert.match(settings, /sg-large-title/);
-  assert.match(calendarPage, /sg-large-title/);
   assert.match(search, /sg-large-title/);
 });
 
@@ -164,15 +164,15 @@ test('R16: 对象列表更密 — 待办 44 行（12 号分组头）+ 标签（�
   assert.ok(!/TagChips/.test(noteMobile), '移动端笔记行不再堆标签');
   assert.match(idea, /min-h-\[48px\]/);
   // 标签 chip 再收紧（行高 1rem）
-  assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*1rem;\s*padding:\s*0 0\.35rem/);
+  assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*1rem;\s*padding:\s*0 0\.3rem/);
 });
 
-test('R16: 检索页手机端 — 类型筛选进 Sheet + 结果 / 推荐行精简 + 间距收紧（pb-40）', () => {
+test('R16: 检索页手机端 — 类型筛选进 Sheet + 结果 / 推荐行精简 + 间距收紧（pb-16 悬浮入口）', () => {
   assert.match(search, /data-search-filter-trigger/);
   assert.match(search, /line-clamp-1 md:line-clamp-2/);
   assert.match(search, /hidden[^"]*md:inline-flex/);
   assert.match(search, /data-search-filter-option/);
-  assert.match(search, /pb-40/);
+  assert.match(search, /pb-16/);
   assert.match(search, /gap-2 sm:grid-cols-2/);
 });
 

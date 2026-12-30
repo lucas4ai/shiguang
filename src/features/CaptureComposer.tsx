@@ -958,7 +958,7 @@ export function CaptureComposer({
           data-composer-suggestions="true"
           role="group"
           aria-label="快捷指令推荐"
-          className={`sg-composer-suggestions mb-1.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden no-scrollbar ${
+          className={`sg-composer-suggestions mb-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden no-scrollbar ${
             isBottom ? 'sm:flex-nowrap sm:overflow-x-auto sm:overflow-y-hidden' : 'sm:flex-wrap sm:overflow-visible'
           }`}
         >
@@ -980,7 +980,7 @@ export function CaptureComposer({
                   e.preventDefault();
                 }}
                 onClick={() => applySuggestion(item.template)}
-                className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-transparent px-2.5 py-1 text-left text-meta font-normal leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink-secondary focus-visible:border-line-strong focus-visible:bg-surface focus-visible:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-transparent px-2 py-0.5 text-left text-meta font-normal leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink-secondary focus-visible:border-line-strong focus-visible:bg-surface focus-visible:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <span
                   aria-hidden="true"

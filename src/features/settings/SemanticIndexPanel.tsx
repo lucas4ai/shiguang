@@ -102,10 +102,7 @@ export function SemanticIndexPanel() {
 
   if (!serverMode) {
     return (
-      <p className="text-meta text-ink-muted leading-relaxed">
-        当前使用浏览器本地仓储（IndexedDB 逃生阀），服务端混合检索不可用；打开「浏览器端语义召回（实验）」
-        时才会在浏览器侧懒建向量。默认部署（服务端仓储）自动启用关键词 + 语义混合检索。
-      </p>
+      <p className="text-meta text-ink-muted">本地仓储模式不支持服务端混合检索。</p>
     );
   }
 
@@ -181,8 +178,7 @@ export function SemanticIndexPanel() {
 
       {status && !status.enabled && (
         <p className="text-meta text-ink-muted leading-relaxed">
-          尚未配置任何语义 embedding provider：填写本地 <code className="font-mono">AI_EMBEDDING_*</code>
-          {' '}或 <code className="font-mono">SILICONFLOW_API_KEY</code> 后重启服务。
+          尚未配置语义 embedding provider：配置 <code className="font-mono">AI_EMBEDDING_*</code> 或 <code className="font-mono">SILICONFLOW_API_KEY</code> 后重启服务。
         </p>
       )}
 
@@ -220,10 +216,6 @@ export function SemanticIndexPanel() {
             {switching ? '切换中…' : '应用并重建'}
           </button>
         </div>
-        <p className="text-meta text-ink-muted leading-relaxed">
-          切换 provider 或模型变更后，旧模型空间的向量自动失效（不会与新向量混用比较），
-          已索引对象逐个重嵌入；阈值按各自模型分布校准（bge-m3 0.45 / WeMM 0.50）。
-        </p>
         {providerDirty && (
           <p className="text-meta text-accent" role="status">
             将切换为「{draftChoice}」并重建语义索引（旧向量失效，后台分批重嵌入）。

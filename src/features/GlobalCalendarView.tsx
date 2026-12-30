@@ -14,7 +14,7 @@
  * - 顶部图例（icon ↔ 对象名）+ 空态说明。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType } from 'react';
 import {
   Bookmark,
   CalendarDays,
@@ -533,11 +533,6 @@ function defaultTier(): CalendarTier {
   return 'month';
 }
 
-function narrowDayCount(): 7 | 3 {
-  return typeof window !== 'undefined' && window.matchMedia('(max-width: 500px)').matches ? 3 : 7;
-}
-
-
 /** `YYYY-MM-DD` / `MM-DD` → `MM-DD`（联系人每年的重复月日）。 */
 function monthDayOf(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -560,7 +555,7 @@ function clockOf(iso: string): string {
   return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
 
-/** 今天（或选定日）清单行：对象色 icon + 类型 + 字段标签 + 标题 + 状态 + 时间。 */
+/** 今天（或选定日）清单行：对象色 icon + 标题 + 状态 + 时间（不显示对象类型标签/胶囊）。 */
 function DayItemRow({
   entry,
   onSelect,
@@ -581,17 +576,9 @@ function DayItemRow({
       data-calendar-entry-kind={kind}
       onClick={() => onSelect(obj)}
       title={`${getSpecLabel(obj.spec_urn)} · ${label} · ${getObjectTitle(obj)}`}
-      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+      className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
     >
-      <Icon className={`h-4 w-4 shrink-0 ${visual.accent}`} aria-hidden="true" />
-      <span className={`shrink-0 text-meta leading-4 font-medium ${visual.accent}`}>
-        {getSpecLabel(obj.spec_urn)}
-      </span>
-      {label && (
-        <span className="shrink-0 rounded border border-line bg-surface-muted px-1 text-meta leading-4 text-ink-secondary tabular-nums">
-          {label}
-        </span>
-      )}
+      <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
       <span
         className={`min-w-0 flex-1 truncate text-meta leading-4 font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
       >
@@ -616,7 +603,7 @@ export default function GlobalCalendarView({
 }: GlobalCalendarViewProps) {
   void relations;
   const [tier, setTier] = useState<CalendarTier>(defaultTier);
-  const [dayCount] = useState<7 | 3>(narrowDayCount);
+  const dayCount = 7;
   const now = useMemo(() => new Date(), []);
   const [dayPanel, setDayPanel] = useState<string | null>(null);
   const [monthCursor, setMonthCursor] = useState({
@@ -995,7 +982,7 @@ export default function GlobalCalendarView({
           </div>
         );
       },
-      /** 当日全部条目清单：定时事件 / 全天事件 / 截止 / 提醒 / 账单 / 生日。 */
+      /** 当日全部条目清单：不分组、按触发时刻平铺，只显示标题 + 状态/时间（两端一致）。 */
       renderDayPanel: (key, items) => {
         const entryMap = new Map<string, CalendarEntry>();
         for (const item of items) {
@@ -1007,44 +994,20 @@ export default function GlobalCalendarView({
           const entry = model.entryOf(obj);
           entryMap.set(`all_day::${obj.object_id}`, entry);
         }
-        const all = Array.from(entryMap.values());
-        if (all.length === 0) return null;
-        const grouped = new Map<string, CalendarEntry[]>();
-        for (const entry of all) {
-          const bucket = grouped.get(entry.obj.spec_urn) ?? [];
-          bucket.push(entry);
-          grouped.set(entry.obj.spec_urn, bucket);
-        }
-        const order = new Map(LEGEND_SPECS.map((urn, idx) => [urn, idx]));
-        const nodes: ReactNode[] = [];
-        const sortedGroups = Array.from(grouped.entries()).sort(
-          (a, b) => (order.get(a[0]) ?? 99) - (order.get(b[0]) ?? 99)
+        const all = Array.from(entryMap.values()).sort(
+          (a, b) => a.sortMs - b.sortMs || a.id.localeCompare(b.id)
         );
-        for (const [urn, list] of sortedGroups) {
-          const visual = specCalendarVisual(urn);
-          const Icon = visual.icon;
-          nodes.push(
-            <div key={urn} className="py-1">
-              <p
-                className={`flex items-center gap-1 px-2 pb-0.5 text-meta leading-4 font-medium ${visual.accent}`}
-              >
-                <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-                {getSpecLabel(urn)} · {list.length}
-              </p>
-              {list.map((entry) => (
-                <DayItemRow
-                  key={entry.id}
-                  entry={entry}
-                  onSelect={onSelect}
-                  statusVisible={showField(urn, 'status')}
-                />
-              ))}
-            </div>
-          );
-        }
+        if (all.length === 0) return null;
         return (
-          <div data-calendar-day-panel className="divide-y divide-line/70">
-            {nodes}
+          <div data-calendar-day-panel className="divide-y divide-line/60">
+            {all.map((entry) => (
+              <DayItemRow
+                key={entry.id}
+                entry={entry}
+                onSelect={onSelect}
+                statusVisible={showField(entry.obj.spec_urn, 'status')}
+              />
+            ))}
           </div>
         );
       },
@@ -1056,12 +1019,12 @@ export default function GlobalCalendarView({
 
   return (
     <div className="space-y-1.5 sm:space-y-3 sg-calendar" data-global-calendar>
-      <h1 data-mobile-page-title className="sg-large-title md:hidden">日历</h1>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
           role="tablist"
           aria-label="日历档位"
           data-chrome
+          data-calendar-tier
           className="inline-flex items-center gap-0.5 rounded-lg bg-surface-muted/80 p-0.5"
         >
           {(
@@ -1076,7 +1039,7 @@ export default function GlobalCalendarView({
               role="tab"
               aria-selected={tier === t.id}
               onClick={() => setTier(t.id)}
-              className={`h-11 sm:h-8 rounded-md px-3 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+              className={`h-8 sm:h-8 rounded-md px-2.5 sm:px-3 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                 tier === t.id
                   ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
                   : 'text-ink-muted hover:text-ink'

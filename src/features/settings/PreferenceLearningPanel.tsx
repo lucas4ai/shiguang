@@ -247,11 +247,6 @@ export function PreferenceLearningPanel({
     >
       <div className="space-y-1">
         <h3 className="text-strong font-semibold text-ink">偏好学习（从反馈提炼）</h3>
-        <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-          从「AI 调试日志」里你写过的 👎 / 🤔 反馈归纳可复用偏好，<strong className="text-ink">必须你逐条采纳</strong>
-          才会注入提示词。偏好只影响提示词（更懂你的习惯），
-          <strong className="text-ink">不会自动改任何对象</strong>，每条都可随时关掉或删除。
-        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
@@ -388,9 +383,6 @@ export function PreferenceLearningPanel({
               取消
             </button>
           </div>
-          <p className="text-meta text-ink-muted">
-            手写偏好没有反馈依据，置信度记为低；你随时可以关掉或删除。
-          </p>
         </div>
       )}
 
@@ -616,10 +608,8 @@ export function PreferenceLearningPanel({
         </ul>
       )}
 
-      <p className="text-meta text-ink-muted leading-relaxed">
-        偏好块上限 {ASSISTED_PREFERENCE_LIMITS.promptBlock} 字：启用条目过多时按置信度降序截断，
-        只有实际进入提示词的条目会写进调试日志的 <code className="font-mono">context.preference_ids</code>。
-        偏好只注入每轮上下文，不写进服务端全局提示词（避免跨会话污染）。
+      <p className="text-meta text-ink-muted tabular-nums">
+        共 {stats.total} 条 · 已启用 {stats.enabled} 条
       </p>
     </section>
   );
