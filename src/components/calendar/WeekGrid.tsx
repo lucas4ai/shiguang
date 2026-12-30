@@ -281,7 +281,7 @@ export function WeekGrid({
               >
                 <span
                   className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-meta leading-4 font-medium tabular-nums ${
-                    col.isToday ? 'bg-accent text-white dark:text-slate-950' : ''
+                    col.isToday ? 'bg-accent-solid text-white dark:text-slate-950' : ''
                   }`}
                 >
                   {col.date.getDate()}
@@ -343,7 +343,7 @@ export function WeekGrid({
                       className="absolute inset-x-0 z-20 border-t border-accent"
                       style={{ top: `${linePx}px` }}
                     >
-                      <span className="absolute -left-0.5 -top-[3px] h-1.5 w-1.5 rounded-full bg-accent" />
+                      <span className="absolute -left-0.5 -top-[3px] h-1.5 w-1.5 rounded-full bg-accent-solid" />
                     </div>
                   )}
                   {blocks.map((block) => (

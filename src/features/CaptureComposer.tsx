@@ -1634,7 +1634,7 @@ export function CaptureComposer({
               onClick={() => void handleSubmit()}
               aria-label={canSubmit ? '发送' : submitting ? '正在整理' : '发送'}
               aria-busy={submitting}
-              className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
+              className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent-solid text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
             >
               {submitting && !canSubmit ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

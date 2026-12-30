@@ -31,8 +31,10 @@ import {
 import { MetaChip, StatusBadge, TagRow } from '../shared';
 import { DetailScaffold, useDetailPresentation } from '../shared/DetailScaffold';
 import {
+  DetailOverflowMenu,
   DetailPanelBody,
   DetailPanelSection,
+  DetailPanelStickyFooter,
 } from '../shared/DetailPanel';
 import { formatFullTime, getObjectTitle } from '../../utils/format';
 import { DESIGN_TYPE_SCALE } from '../../design';
@@ -288,6 +290,72 @@ export function TaskDetailView({
   };
 
   const canApprove = status === 'awaiting_approval' || status === 'queued';
+  // Item 89 v3：每屏唯一实心主 CTA —— 批准/继续（可授权时）或 标记完成；
+  // 取消/标记失败降为 ghost，抽屉内收进底部 sticky 主操作栏。
+  const renderTaskPrimary = () => {
+    if (canApprove) {
+      return (
+        <button
+          type="button"
+          disabled={!onApproveTask && !onSaveField}
+          onClick={() => void handleApprove()}
+          className="sg-detail-btn sg-detail-btn--primary disabled:opacity-50"
+        >
+          <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+          {status === 'awaiting_approval' ? '批准并继续执行' : '授权并继续执行'}
+        </button>
+      );
+    }
+    if (status !== 'completed') {
+      return (
+        <button
+          type="button"
+          disabled={!onSetState && !onSaveField}
+          onClick={() => void applyState('completed')}
+          className="sg-detail-btn sg-detail-btn--primary disabled:opacity-50"
+        >
+          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+          标记完成
+        </button>
+      );
+    }
+    return (
+      <button
+        type="button"
+        disabled={!onSetState && !onSaveField}
+        onClick={() => void applyState('queued')}
+        className="sg-detail-btn sg-detail-btn--primary disabled:opacity-50"
+      >
+        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+        重新打开
+      </button>
+    );
+  };
+  const renderTaskSecondary = () => (
+    <>
+      {status === 'awaiting_approval' && (onCancelTask || onSaveField) && (
+        <button
+          type="button"
+          onClick={() => void handleCancel()}
+          className="sg-detail-btn sg-detail-btn--ghost hover:text-status-danger"
+        >
+          <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+          取消
+        </button>
+      )}
+      {status !== 'failed' && status !== 'completed' && !canApprove && (
+        <button
+          type="button"
+          disabled={!onSetState && !onSaveField}
+          onClick={() => void applyState('failed')}
+          className="sg-detail-btn sg-detail-btn--ghost disabled:opacity-50"
+        >
+          <XCircle className="w-3.5 h-3.5 text-status-danger" aria-hidden="true" />
+          标记失败
+        </button>
+      )}
+    </>
+  );
   /** P0-1：待授权原因（批量更新 / 超权限 / 计划批量更新），逐行展示给用户。 */
   const approvalReasons = Array.isArray(obj.payload.approval_reasons)
     ? (obj.payload.approval_reasons as unknown[])
@@ -303,12 +371,19 @@ export function TaskDetailView({
       objectId={obj.object_id}
       contentClassName="space-y-5"
       actions={
-        onOpenMetadata ? (
-          <button
-            type="button"
-            onClick={onOpenMetadata}
-            className="sg-detail-btn"
-          >
+        inDrawer && onOpenMetadata ? (
+          <DetailOverflowMenu
+            items={[
+              {
+                key: 'meta',
+                label: '元数据',
+                icon: <Database className="h-3.5 w-3.5" aria-hidden="true" />,
+                onClick: onOpenMetadata,
+              },
+            ]}
+          />
+        ) : !inDrawer && onOpenMetadata ? (
+          <button type="button" onClick={onOpenMetadata} className="sg-detail-btn">
             <Database className="w-3.5 h-3.5" aria-hidden="true" />
             元数据
           </button>
@@ -388,85 +463,46 @@ export function TaskDetailView({
           />
         </header>
 
-        {/* Action bar: Linear-style status transitions + explicit permission approval */}
-        <section
-          aria-label="任务执行操作"
-          className="flex flex-wrap items-center gap-1.5 sg-detail-section--divided pt-3"
-        >
-          {canApprove && (
-            <button
-              type="button"
-              disabled={!onApproveTask && !onSaveField}
-              onClick={() => void handleApprove()}
-              className={`sg-detail-btn ${status === 'awaiting_approval' ? 'border-transparent bg-status-warning text-white dark:text-slate-950' : 'sg-detail-btn--primary'}`}
-            >
-              <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
-              {status === 'awaiting_approval' ? '批准并继续执行' : '授权并继续执行'}
-            </button>
-          )}
-          {status === 'awaiting_approval' && (onCancelTask || onSaveField) && (
-            <button
-              type="button"
-              onClick={() => void handleCancel()}
-              className="sg-detail-btn hover:border-status-danger/50 hover:text-status-danger"
-            >
-              <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-              取消
-            </button>
-          )}
-          {status !== 'completed' && (
-            <button
-              type="button"
-              disabled={!onSetState && !onSaveField}
-              onClick={() => void applyState('completed')}
-              className="sg-detail-btn disabled:opacity-50"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-status-success" aria-hidden="true" />
-              标记完成
-            </button>
-          )}
-          {status !== 'failed' && (
-            <button
-              type="button"
-              disabled={!onSetState && !onSaveField}
-              onClick={() => void applyState('failed')}
-              className="sg-detail-btn disabled:opacity-50"
-            >
-              <XCircle className="w-3.5 h-3.5 text-status-danger" aria-hidden="true" />
-              标记失败
-            </button>
-          )}
-          {status === 'awaiting_approval' && (
-            <span className="text-meta text-status-warning">
+        {/* 任务状态操作：non-drawer 原位；drawer 收进底部 sticky 主操作栏（唯一实心 CTA）。 */}
+        {!inDrawer && (
+          <section aria-label="任务执行操作" className="flex flex-wrap items-center gap-1.5 sg-detail-section--divided pt-3">
+            {renderTaskPrimary()}
+            {renderTaskSecondary()}
+            {status === 'awaiting_approval' && (
+              <span className="text-meta text-status-warning">
+                该任务正在等待人工授权，授权后方可进入执行队列。
+              </span>
+            )}
+          </section>
+        )}
+        {status === 'awaiting_approval' && (
+          <div className="sg-detail-section">
+            <p className="text-meta leading-5 text-status-warning">
               该任务正在等待人工授权，授权后方可进入执行队列。
-            </span>
-          )}
-          {status === 'awaiting_approval' && approvalReasons.length > 0 && (
-            <ul
-              aria-label="授权原因"
-              className="space-y-1 rounded-md border border-status-warning/40 bg-status-warning/10 px-2.5 py-2 text-meta text-ink-secondary"
-            >
-              {approvalReasons.map((reason) => (
-                <li key={reason} className="flex items-start gap-1.5">
-                  <span aria-hidden="true" className="mt-[3px] shrink-0 text-status-warning">
-                    ●
-                  </span>
-                  <span>{reason}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+            </p>
+            {approvalReasons.length > 0 && (
+              <ul
+                aria-label="授权原因"
+                className="space-y-1 rounded-md border border-status-warning/40 bg-status-warning/10 px-2.5 py-2 text-meta leading-5 text-ink-secondary"
+              >
+                {approvalReasons.map((reason) => (
+                  <li key={reason} className="flex items-start gap-1.5">
+                    <span aria-hidden="true" className="mt-[3px] shrink-0 text-status-warning">
+                      ●
+                    </span>
+                    <span>{reason}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {/* 执行目标：task-specific hero */}
         <DetailPanelSection
           ariaLabel="执行目标"
-          title={
-            <span className="inline-flex items-center gap-1.5">
-              <Target className="w-3.5 h-3.5" aria-hidden="true" />
-              执行目标
-            </span>
-          }
+          icon={<Target aria-hidden="true" />}
+          title="执行目标"
           actions={
             <FieldStatus
               pending={pendingKeys.includes('content')}
@@ -484,10 +520,10 @@ export function TaskDetailView({
               aria-label="执行目标"
               onChange={(e) => setDraft('content', e.target.value)}
               onBlur={() => void commitField('content')}
-              className="sg-detail-field-box"
+              className="sg-detail-prose-field"
             />
           ) : (
-            <p className="sg-detail-prop__value whitespace-pre-line text-ink">
+            <p className="sg-detail-prose whitespace-pre-line">
               {payloadString(obj.payload, 'content') || <span className="sg-detail-empty">未填写执行目标</span>}
             </p>
           )}
@@ -497,12 +533,8 @@ export function TaskDetailView({
         {(editable || payloadString(obj.payload, 'summary')) && (
           <DetailPanelSection
             ariaLabel="执行摘要"
-            title={
-              <span className="inline-flex items-center gap-1.5">
-                <FileText className="w-3 h-3" aria-hidden="true" />
-                执行摘要
-              </span>
-            }
+            icon={<FileText aria-hidden="true" />}
+            title="执行摘要"
             actions={
               <FieldStatus
                 pending={pendingKeys.includes('summary')}
@@ -519,10 +551,10 @@ export function TaskDetailView({
                 aria-label="执行摘要"
                 onChange={(e) => setDraft('summary', e.target.value)}
                 onBlur={() => void commitField('summary')}
-                className="sg-detail-field-box"
+                className="sg-detail-prose-field"
               />
             ) : (
-              <p className="sg-detail-prop__value whitespace-pre-line text-ink-secondary">
+              <p className="sg-detail-prose whitespace-pre-line">
                 {payloadString(obj.payload, 'summary') || <span className="sg-detail-empty">—</span>}
               </p>
             )}
@@ -531,12 +563,8 @@ export function TaskDetailView({
 
         {/* 产物列表 */}
         <DetailPanelSection
-          title={
-            <span className="inline-flex items-center gap-1.5">
-              <FileBox className="w-3 h-3" aria-hidden="true" />
-              执行产物
-            </span>
-          }
+          icon={<FileBox aria-hidden="true" />}
+          title="执行产物"
           count={artifacts.length}
           divided
         >
@@ -559,12 +587,8 @@ export function TaskDetailView({
 
         {/* 执行日志时间线 */}
         <DetailPanelSection
-          title={
-            <span className="inline-flex items-center gap-1.5">
-              <ScrollText className="w-3 h-3" aria-hidden="true" />
-              执行日志
-            </span>
-          }
+          icon={<ScrollText aria-hidden="true" />}
+          title="执行日志"
           count={logs.length}
           divided
         >
@@ -609,6 +633,12 @@ export function TaskDetailView({
         </footer>
         )}
       </article>
+      {inDrawer && (
+        <DetailPanelStickyFooter>
+          {renderTaskSecondary()}
+          {renderTaskPrimary()}
+        </DetailPanelStickyFooter>
+      )}
     </DetailPanelBody>
     </DetailScaffold>
   );

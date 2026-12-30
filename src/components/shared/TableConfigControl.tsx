@@ -271,7 +271,7 @@ export function TableConfigControl() {
       >
         <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="hidden sm:inline">表格设置</span>
-        {active && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />}
+        {active && <span className="h-1.5 w-1.5 rounded-full bg-accent-solid" aria-hidden="true" />}
       </button>
       {isMobile ? (
         <MobileSheet

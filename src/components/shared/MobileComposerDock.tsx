@@ -59,7 +59,7 @@ export function MobileComposerDock({
           aria-label={label}
           title={label}
           onClick={() => setOpen(true)}
-          className="sg-mobile-composer-fab inline-flex items-center justify-center rounded-full bg-accent text-white shadow-[var(--sg-shadow-popover)] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 dark:text-slate-950"
+          className="sg-mobile-composer-fab inline-flex items-center justify-center rounded-full bg-accent-solid text-white shadow-[var(--sg-shadow-popover)] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 dark:text-slate-950"
         >
           <Plus className="h-5 w-5" aria-hidden="true" />
         </button>

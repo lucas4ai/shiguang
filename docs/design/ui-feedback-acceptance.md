@@ -212,3 +212,129 @@
   样式 token 全部落于 `src/index.css` 的 `--sg-detail-*` / `--sg-settings-*`（PC / 手机同源）。
 - 新增回归：`src/utils/uiItem89v2.test.ts`（侧栏降档无字面量、字段裁剪、设置页共享类、移动端阶梯与输入规则、Item 81 标签锁定）。
 - `pnpm check` 全绿（tsc + 全部单测 + build）、`pnpm build` 全绿；独立端口 3241 实测通过；未 push，未触碰 3000 预览。
+
+## 8. Item 89 v3 专家团评审后的视觉重做（2026-12-30）
+
+> 触发：Owner 评价 v2「太丑了，找专家团，参考其他 app 做调整」。三位设计专家（商业生产力 / 移动消费级 / 设计系统与排版）
+> 对照 Linear、Notion、Airtable、Things 3、TickTick、Todoist、iOS Inset Grouped、Bear/Craft 评审结论：
+> **v2 只是把字号调小，没建立视觉层级与质感；是把 PC 原语等比放大到手机；控件拼盘 / 灰底表单框 / 弱对比 / 无主次。**
+> 规范更新：`docs/design/typography.md §0`（阶梯 / 颜色 / 间距）、`docs/design/detail-panel.md`（v3 全文重写）。
+
+### 8.1 实测环境与截图
+
+- 独立生产实例：`PORT=3241 NODE_ENV=production SHIGUANG_DATA_DIR=<隔离目录> node server.js`（未触碰 3000 与主数据目录）。
+- 采集脚本：`scripts/verify-item89v3-cdp.mjs`；结果目录：`docs/design/ui-item89-shots/v3/`（**18 张截图 + `metrics.json`**）。
+  - PC 1440×900（8 张）：`desktop-1440-{home,todo-table,todo-detail-sidebar,task-detail-sidebar,calendar,search,idea,settings}.png`
+  - 手机 390×844（10 张）：`mobile-390-{home,search,calendar,calendar-day-sheet,objects,todo,todo-detail-sheet,task-detail-sheet,settings,idea}.png`
+  - before 对照：`docs/design/ui-item89-shots/v2/`（v2 被否决版）与 `docs/design/ui-item89-shots/`（v1）。
+
+### 8.2 专家意见落地清单（逐条 A / B / C）
+
+#### A. 视觉体系（全站）
+
+| 专家意见 | 落地 | 证据 |
+| --- | --- | --- |
+| 阶梯拉开反差、压缩六连档、中文最小 12px、手机行高不更紧、不单靠字重 | 内容档收敛为 **meta 12/16 · body 13/20（ui 并入）· title 15/22 · section 17/24 · display 22/30 · hero 28/36**；`reading` 复用 title 字号 + 26 行高（15/26）；`strong 16/24` 仅输入档；取消 14/16 中间档；中文最小 12px（`.sg-tag` 11px 锁定，Tab 标签升到 12）；手机同字号同行高 | `typography.md §0.3`、`uiItem89v3.test.ts A1`、`metrics.mobileTokens` |
+| 三层表面与对比度 | canvas `#F2F2F7` → surface `#FFFFFF` + 轻阴影 `0 1px 3px rgba(0,0,0,.06)` → inset `#F8F8FB`；`ink-muted #5F5F64`（**5.69:1**）、`ink-subtle #6E6E73`（**4.54:1 AA**）、`accent #A25700`、`accent-solid #9A5200`（白字 **5.86:1**）、`accent-soft` 12% | `index.css` tokens、`uiItem89v3.test.ts A2`（测试内实时算对比度） |
+| 每屏唯一实心主 CTA、危险操作收菜单 | `DetailPanelStickyFooter` + `DetailOverflowMenu`：任务侧栏仅 `批准并继续执行` primary、`取消` ghost；待办 `完成待办` primary；灵感 `推进` primary；`元数据 / AI 整理 / 删除` 收进顶栏 `⋯`（danger 红字） | `uiItem89v3.test.ts A3`、`metrics.checks.taskDrawer`（primary 1 / ghost 1） |
+| 统一组件语言（分组标题/表单框/子任务/hover focus/动效/ObjectCard 泄漏） | 分组标题统一 `icon + 12/16 600 大写 tracking + 计数`（Task/Todo/Idea/Media/Event/Contact）；备注/摘要/执行目标改 `.sg-detail-prose-field` **15/26 无灰底**、hover/focus 才现边；子任务改 `.sg-detail-subtask-row` 列表行（无边框行内输入 + hover 删除）；hover surface-muted / focus accent ring / 150ms；`ObjectCard.tsx` `rowMeta + leading-relaxed` 泄漏修复为 `leading-5` | `uiItem89v3.test.ts A4`、`SchemaFieldEditor.tsx`、`ObjectCard.tsx` |
+
+#### B. PC 详情侧栏 + 列表
+
+| 专家意见 | 落地（v2 → v3 实测） |
+| --- | --- |
+| 抽屉 ~480px、遮罩减淡 | 520px → **480px**；遮罩 `bg-black/20 + blur` → **`bg-black/[0.14]` 无 blur**；面板 hairline + shadow-popover |
+| 顶栏 ~44px：关闭 + `⋯` | 顶栏 **44px**（`data-detail-scaffold-header`）；关闭左置、`⋯` 右置（`DetailOverflowMenu`：元数据 / AI 整理 / 删除）；`metrics.detailDrawer.headerHeight=44`、`overflowMenu=true` |
+| 标题 ~17/24 600；Pinned 行 ≤3 项；标签另起一行 | 标题 **17/24 600**（手机 15/22 600）；Pinned 行 `进行中 · 高 · 01-02 12:41`（状态点+文字 / 优先级旗 / 截止，12/16 同基线）；标签单独一行 |
+| 分组标题 12/16 600 muted uppercase、段间 24、标题下 8、hairline | `--sg-detail-panel-gap: 24px`、`.sg-detail-section--divided`（hairline + padding-top 8）、section 内 gap 8；实测 `sectionGap=24px`、`sectionDividedPadding=8px` |
+| 属性行 label 76px 12/16 500 muted、值 13/20、行高 32、hover 整行浅底、无边框编辑 | `--sg-detail-prop-label-w: 76px`、`--sg-detail-row-min-h: 32px`、`.sg-detail-prop:hover` 整行浅底；行内 input/select/textarea 透明无边框（hover 浅底 / focus accent ring）；状态+优先级合并一行 |
+| 长文 15/26 阅读档、无灰底 | `.sg-detail-prose-field`：实测 `fontSize=15px`、`lineHeight=26px`、`background=rgba(0,0,0,0)`、`borderColor=rgba(0,0,0,0)` |
+| 底部 sticky 主操作 | `.sg-detail-sticky-footer`（sticky bottom + surface 94% + blur + hairline）；待办/任务/灵感抽屉均渲染，`primaryCount=1` |
+| 列表行高 ~40、表头 12/600、首列 500、日期右对齐、空态 | `OBJECT_SPACING.tableCellY py-1.5 → py-2` + `[data-object-table] tbody td height:40px`；首列 `ink / 500`；日期列 `tabular-nums` 右对齐；EmptyState 保留 |
+| 任务/待办/日程/灵感/剪藏/联系人统一 DetailPanel 原语与 token | `TaskDetailView` / `IdeaDetailView` / `MediaDetail` / `ObjectWorkspace`（待办/日程/账单/联系人/自定义）/ `EventAttendeeSection` / `ContactEventsSection` 全部使用 `DetailPanelBody/Section/Prop/StickyFooter/OverflowMenu` 与 `.sg-detail-*` token；笔记/剪藏整页保留阅读排版 |
+
+#### C. 移动端（390×844）
+
+| 专家意见 | 落地（v2 → v3 实测） |
+| --- | --- |
+| 字阶：meta 12/16、body 13/20、title 15/22、display 20/26；输入 ≥16px | 实测 `metrics.mobileTokens`：meta **12/16**（v2 11/15）、body **13/20**（v2 13/19）、title **15/22**（v2 14/20）、reading 15/26、section 17/24、display 20/26、hero 24/30、`strong` 16/24；全部输入控件 **16px**（`diff.inputSize=16px`）；Tab 标签 12px |
+| 详情 sheet：88dvh、顶圆角 16、拖拽条 36×4、头部 44、属性行 40、单主按钮、状态+优先级合并、无空白圆角方块 | 实测 `detailSheetMobile`：`sheetRadius=16px`、`handle=36×4`、`headerHeight=44`、`--sg-detail-row-min-h=40`（状态+优先级合并行实测 55，普通属性行 40）、`stickyFooter=true`、`primaryCount=1`；状态属性行合并 select + 三档旗（移除空白复选框方块）；面板 padding 12 / 分区 gap 12 |
+| 列表：行 44、左右 16、gap 8、checkbox 20/44、hairline、卡片圆角 12 无阴影、元信息 12/16 muted、仅逾期红 | 卡片容器圆角 12 去阴影；待办行左右 16 / gap 8；checkbox 20 视觉 + 44 热区保留；元信息 12/16 muted；首页逾期徽标/时间由 warning 改 **danger 红**；双行行高 48 保留 |
+| 设置页 inset-grouped：组标题 12/16 uppercase、组间 16、行 44、开关 44×26、按钮 40 主 / 38 次、去全宽堆叠 | 实测 `settingsMobile`：`rootGap=16px`、卡 padding 10 / 卡内 gap 8、按钮 padding 6/10 高 **38–40px**（v2 全宽堆叠 44px）、输入 40、toggle 44×26、分组标题 12/16 600 uppercase muted；`[data-settings-actions]` 改为横向自动换行（不再 `width:100%`） |
+| 日历：日期 13px、圆 ~30px、下半屏「当日议程」列表 | 紧凑日期圆 `h-[30px] min-w-[30px]`（原 32）；新增 `[data-calendar-mobile-agenda]` 下半屏当日议程（标题 `icon + 当日议程 + 计数 + 日期`、空态「当日暂无议程」；种子数据 12-30 无议程，点 12-28 的 `mobile-390-calendar-day-sheet.png` 展示条目列表） |
+
+### 8.3 before / after computed 对照（v2 → v3，实测）
+
+#### 字号阶梯（`UNIFIED_SIZE_TOKENS` / `metrics.mobileTokens`）
+
+| 档位 | PC v2 | PC v3 | 手机 v2 | 手机 v3 |
+| --- | --- | --- | --- | --- |
+| meta | 12/16 | 12/16 | 11/15 | **12/16** |
+| body | 13/20 | 13/20 | 13/19 | **13/20** |
+| ui | 14/22 | **13/20（并入 body）** | 13/18 | **13/20** |
+| title | 15/22 | 15/22 | 14/20 | **15/22** |
+| strong | 16/24 | 16/24（仅输入/强调） | 16/22 | **16/24** |
+| reading | 16/28 | **15/26** | 15/23 | **15/26** |
+| section | 17/24 | 17/24 | 16/22 | **17/24** |
+| display | 22/30 | 22/30 | 20/26 | 20/26 |
+| hero | 28/36 | 28/36 | 24/30 | 24/30 |
+| 输入控件（手机） | 16px | 16px | 14px | **16px** |
+| Tab 标签（手机） | 12px | 12px | 10px | **12px** |
+
+#### 颜色 / 对比度（`--sg-*`，WCAG 对 canvas `#F2F2F7`）
+
+| Token | v2 | v3 | 对比度（canvas / white） |
+| --- | --- | --- | --- |
+| `--sg-ink-muted` | `#6E6E73` | **`#5F5F64`** | 4.54 → **5.69** / 6.35 |
+| `--sg-ink-subtle` | `color-mix(muted 78%, canvas)`（≈3:1） | **`#6E6E73`** | ≈3.0 → **4.54（AA）** / 5.07 |
+| `--sg-accent`（文字/描边/选中） | `#9D5E0C` | **`#A25700`** | 4.66 → **4.83** / 5.39 |
+| `--sg-accent-solid`（实心 CTA 底） | （无，用 accent） | **`#9A5200`** | 白字 5.39 → **5.86** |
+| `--sg-surface-inset` | （无） | **`#F8F8FB`** | 第三层输入面 |
+| `--sg-shadow-card` | `0 1px 2px .04` | **`0 1px 3px .06` + 0.5px ring** | 轻阴影 + 内描边 |
+
+#### 详情 drawers（PC 任务 / 待办实测）
+
+| 指标 | v2 | v3 |
+| --- | --- | --- |
+| 抽屉宽度 | 560 → 520px | **480px**（`panelWidth=480`） |
+| 遮罩 | `bg-black/20` + blur | **`bg-black/[0.14]` 无 blur** |
+| 顶栏 | 44px + 可见「元数据」按钮 | **44px**：关闭 + `⋯` 溢出菜单（`headerHeight=44`, `overflowMenu=true`） |
+| 标题 | 15/22 600 | **17/24 600** |
+| 面板 padding / 分区 gap | 16 / 12px | 16 / **24px**（手机 12 / 12） |
+| 分组分隔内衬 | 12px | hairline + **8px**（段间 24 由容器 gap 提供） |
+| 属性行 label 列 / 最小行高 | 72 / 28px | **76 / 32px**（手机 68 / 40；状态+优先级合并行实测 39 / 55） |
+| 属性 label / 值字号 | 12/16 500 / 13/20 | 12/16 500 / 13/20（不变，对齐与 hover 整行改进） |
+| 长文字段（备注/摘要） | 15/22 灰底字段框 | **15/26 prose 无底色**（hover/focus 才现边） |
+| 子任务 | 每行灰底输入框 + 垃圾桶 | **列表行 32px** + 无边框输入 + hover 删除 |
+| 主操作按钮 | 任务 4 个同权重（批准/取消/完成/失败） | **唯一 primary（批准并继续执行）+ 取消 ghost**（`primaryCount=1, ghostCount=1`），底部 sticky |
+| 破坏性操作 | 顶栏可见 / 底部常驻 | **收进 `⋯` 菜单**（danger 红字） |
+| 待办侧栏 Pinned / 状态 | 无 Pinned；状态独立复选框方块 | **Pinned 行（进行中 · 高 · 01-02 12:41）**；状态+优先级合并一行；底部 `完成待办` primary |
+
+#### 设置页（实测 `checks.settingsDesktop` / `checks.settingsMobile`）
+
+| 指标 | PC v2 | PC v3 | 手机 v2 | 手机 v3 |
+| --- | --- | --- | --- | --- |
+| 分组（组间）间距 | 8px | 8px | 6px | **16px（inset-grouped）** |
+| 分组内 gap | 8px | 8px | 6px | 8px |
+| 卡片 padding / 卡内 gap | 12 / 8 | 12 / 8 | 10 / 6 | 10 / **8** |
+| 按钮 padding / 高 | 4·8 / 26px | 4·8 / 26px | 6·8 / 44px | **6·10 / 38px（主 40）** |
+| 操作区布局 | 横向 | 横向 | **纵向全宽堆叠** | **横向自动换行** |
+| 输入控件字号 / 高 | 12/16 · 32 | 12/16 · 32 | 16px · 44 | **16px · 40** |
+| 分组标题 | 12/16 600 uppercase | 同 | 13/18 600 uppercase | **12/16 600 uppercase muted** |
+| 页头标题 / 卡片标题 | 22/30 / 15/22 | 同 | 24/30 / 15/22 | 24/30 / 15/22 |
+
+#### 列表 / 日历
+
+| 指标 | v2 | v3 |
+| --- | --- | --- |
+| PC 表格行高 / 首列 | 32px（py-1.5）/ 400 | **40px（py-2 + height 40）/ 500 ink** |
+| 移动端卡片 | 圆角 12 + shadow | **圆角 12、无阴影**；待办行左右 16 / gap 8 |
+| 移动端首页逾期 | warning 橙色 | **danger 红色** |
+| 日历日期圆 | 32px | **30px** |
+| 日历下半屏 | 无 | **当日议程列表**（`data-calendar-mobile-agenda`，空态 + 选中日清单 Sheet） |
+
+### 8.4 验证
+
+- `pnpm check` 全绿（tsc + 1439 单测 / 1420 pass / 0 fail / 19 skipped + vite build）；`pnpm build` 全绿。
+- 新增回归：`src/utils/uiItem89v3.test.ts`（A1–A4 / B / C 共 6 条锁 v3 核心不变量与对比度计算）。
+- 独立端口 3241 实测通过后已关闭；3000 预览未触碰；仅本地 commit，未 push。

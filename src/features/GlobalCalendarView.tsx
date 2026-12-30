@@ -576,11 +576,11 @@ function DayItemRow({
       data-calendar-entry-kind={kind}
       onClick={() => onSelect(obj)}
       title={`${getSpecLabel(obj.spec_urn)} · ${label} · ${getObjectTitle(obj)}`}
-      className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+      className="flex min-h-11 w-full items-center gap-2 px-2.5 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 md:min-h-0 md:gap-1.5 md:rounded-md md:px-1.5 md:py-1"
     >
       <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
       <span
-        className={`min-w-0 flex-1 truncate text-meta leading-4 font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+        className={`min-w-0 flex-1 truncate text-body leading-5 font-medium md:text-meta md:leading-4 ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
       >
         {getObjectTitle(obj)}
       </span>
@@ -1017,6 +1017,25 @@ export default function GlobalCalendarView({
     [model, onSelect, configFor]
   );
 
+  // Item 89 v3：手机端日历下半屏「当日议程」列表（选定日或今天）。
+  const agendaKey = dayPanel ?? dayKeyOf(new Date());
+  const agendaEntries = useMemo(() => {
+    const map = new Map<string, CalendarEntry>();
+    for (const item of model.itemsOn(agendaKey)) {
+      const entry = model.entryOf(item);
+      map.set(entry.id, entry);
+    }
+    for (const obj of model.allDayByDay.get(agendaKey) ?? []) {
+      const entry = model.entryOf(obj);
+      map.set(`all_day::${obj.object_id}`, entry);
+    }
+    return Array.from(map.values()).sort((a, b) => a.sortMs - b.sortMs || a.id.localeCompare(b.id));
+  }, [model, agendaKey]);
+  const agendaLabel = useMemo(() => {
+    const [, m, d] = agendaKey.split('-');
+    return `${Number(m)} 月 ${Number(d)} 日`;
+  }, [agendaKey]);
+
   return (
     <div className="space-y-1.5 sm:space-y-3 sg-calendar" data-global-calendar>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1066,17 +1085,49 @@ export default function GlobalCalendarView({
           description="日程、待办截止、提醒、账单到期与联系人生日会汇聚到这里。"
         />
       ) : tier === 'month' ? (
-        <div className="relative">
-          <Calendar
-            source={source}
-            cursor={monthCursor}
-            onCursorChange={setMonthCursor}
-            ariaLabel="全部对象月历"
-            selectedKey={dayPanel}
-            onSelectedKeyChange={setDayPanel}
-            onOpenFocused={(obj) => onSelect(model.entryOf(obj).obj)}
-          />
-        </div>
+        <>
+          <div className="relative">
+            <Calendar
+              source={source}
+              cursor={monthCursor}
+              onCursorChange={setMonthCursor}
+              ariaLabel="全部对象月历"
+              selectedKey={dayPanel}
+              onSelectedKeyChange={setDayPanel}
+              onOpenFocused={(obj) => onSelect(model.entryOf(obj).obj)}
+            />
+          </div>
+          <section
+            data-calendar-mobile-agenda
+            aria-label="当日议程"
+            className="md:hidden"
+          >
+            <header className="mb-1.5 flex items-center justify-between gap-2">
+              <h3 className="sg-detail-section__title">
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                当日议程
+                <span className="sg-detail-section__count">{agendaEntries.length}</span>
+              </h3>
+              <span className="text-meta leading-4 tabular-nums text-ink-muted">{agendaLabel}</span>
+            </header>
+            {agendaEntries.length === 0 ? (
+              <p className="rounded-xl border border-line bg-surface px-3 py-4 text-center text-meta text-ink-muted">
+                当日暂无议程
+              </p>
+            ) : (
+              <div className="divide-y divide-line/60 overflow-hidden rounded-xl border border-line bg-surface">
+                {agendaEntries.map((entry) => (
+                  <DayItemRow
+                    key={entry.id}
+                    entry={entry}
+                    onSelect={onSelect}
+                    statusVisible={showField(entry.obj.spec_urn, 'status')}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </>
       ) : (
         <WeekGrid
           events={model.events}

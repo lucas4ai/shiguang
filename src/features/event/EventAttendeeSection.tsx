@@ -194,7 +194,7 @@ export function EventAttendeeSection({
                   isSelf={self}
                 />
                 {self && (
-                  <span className="rounded-full bg-accent px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+                  <span className="rounded-full bg-accent-solid px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
                     我
                   </span>
                 )}
@@ -286,7 +286,7 @@ export function EventAttendeeSection({
                         <span className="flex items-center gap-1.5 font-medium">
                           <span className="truncate">{name}</span>
                           {isSelfContact(contact) && (
-                            <span className="shrink-0 rounded-full bg-accent px-1.5 py-px text-meta leading-4 text-white dark:text-slate-950">
+                            <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta leading-4 text-white dark:text-slate-950">
                               我
                             </span>
                           )}

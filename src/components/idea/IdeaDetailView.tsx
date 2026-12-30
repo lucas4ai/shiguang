@@ -22,7 +22,7 @@ import {
 } from '@shiguang/core';
 import { MetaChip, StatusBadge, TagList } from '../shared';
 import { DetailScaffold, useDetailPresentation } from '../shared/DetailScaffold';
-import { DetailPanelBody, DetailPanelSection } from '../shared/DetailPanel';
+import { DetailOverflowMenu, DetailPanelBody, DetailPanelSection, DetailPanelStickyFooter } from '../shared/DetailPanel';
 import { formatFullTime, getSpecLabel, getObjectTitle } from '../../utils/format';
 import { aiTagsOfObject } from '../../utils/aiTags';
 import { ideaMaturityTone } from './ideaMaturity';
@@ -267,12 +267,19 @@ export function IdeaDetailView({
       objectId={obj.object_id}
       contentClassName="space-y-6"
       actions={
-        onOpenMetadata ? (
-          <button
-            type="button"
-            onClick={onOpenMetadata}
-            className="sg-detail-btn"
-          >
+        inDrawer && onOpenMetadata ? (
+          <DetailOverflowMenu
+            items={[
+              {
+                key: 'meta',
+                label: '元数据',
+                icon: <Database className="h-3.5 w-3.5" aria-hidden="true" />,
+                onClick: onOpenMetadata,
+              },
+            ]}
+          />
+        ) : !inDrawer && onOpenMetadata ? (
+          <button type="button" onClick={onOpenMetadata} className="sg-detail-btn">
             <Database className="w-3.5 h-3.5" aria-hidden="true" />
             元数据
           </button>
@@ -337,7 +344,7 @@ export function IdeaDetailView({
           />
         </header>
 
-        {/* Maturity controls */}
+        {/* 成熟度与推进操作：每屏唯一实心主 CTA = 推进；归档/孵化降为 ghost/次按钮。 */}
         <section aria-label="成熟度控制" className="flex flex-wrap items-center gap-1.5 sg-detail-section--divided pt-3">
           <div className="inline-flex overflow-hidden rounded-md border border-line" role="group" aria-label="设置成熟度">
             {(['spark', 'growing', 'ready'] as const).map((step) => (
@@ -347,10 +354,8 @@ export function IdeaDetailView({
                 aria-pressed={status === step}
                 disabled={!onSetMaturity || status === step}
                 onClick={() => onSetMaturity?.(obj, step)}
-                className={`sg-detail-btn border-0 rounded-none disabled:cursor-default ${
-                  status === step
-                    ? 'bg-accent text-white dark:text-slate-950'
-                    : 'bg-surface text-ink-secondary hover:bg-surface-muted disabled:hover:bg-surface'
+                className={`sg-detail-btn rounded-none border-0 disabled:cursor-default ${
+                  status === step ? 'bg-accent-soft text-accent' : 'sg-detail-btn--ghost'
                 }`}
               >
                 {IDEA_MATURITY_LABELS[step]}
@@ -363,7 +368,7 @@ export function IdeaDetailView({
               type="button"
               disabled={!onSetMaturity}
               onClick={() => onSetMaturity?.(obj, 'spark')}
-              className="sg-detail-btn disabled:opacity-50"
+              className="sg-detail-btn sg-detail-btn--ghost disabled:opacity-50"
             >
               <ArchiveRestore className="w-3.5 h-3.5" aria-hidden="true" />
               恢复为火花
@@ -374,14 +379,14 @@ export function IdeaDetailView({
               disabled={!onSetMaturity}
               onClick={() => onSetMaturity?.(obj, 'archived')}
               title="归档后不再出现在默认孵化流中"
-              className="sg-detail-btn disabled:opacity-50"
+              className="sg-detail-btn sg-detail-btn--ghost disabled:opacity-50"
             >
               <Archive className="w-3.5 h-3.5" aria-hidden="true" />
               归档
             </button>
           )}
 
-          {nextMaturity && (
+          {!inDrawer && nextMaturity && (
             <button
               type="button"
               disabled={!onAdvanceIdea && !onSetMaturity}
@@ -397,7 +402,7 @@ export function IdeaDetailView({
             <button
               type="button"
               onClick={() => void onPromoteToNote(obj)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="sg-detail-btn"
             >
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               孵化为笔记
@@ -419,7 +424,7 @@ export function IdeaDetailView({
               rows={bodyRows(drafts.content)}
               placeholder="这条灵感是什么？随手写下来就走。"
               onChange={(e) => setDraft('content', e.target.value)}
-              className="sg-detail-field-box"
+              className="sg-detail-prose-field"
             />
             <div className="flex items-center justify-end gap-2">
               <FieldStatus
@@ -430,7 +435,7 @@ export function IdeaDetailView({
             </div>
           </div>
         ) : (
-          <p className="sg-detail-prop__value whitespace-pre-line">
+          <p className="sg-detail-prose whitespace-pre-line">
             {payloadString(obj.payload, 'content') || '（暂无内容）'}
           </p>
         )}
@@ -439,12 +444,8 @@ export function IdeaDetailView({
         <DetailPanelSection
           ariaLabel="触发场景"
           divided
-          title={
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="w-3 h-3" aria-hidden="true" />
-              触发场景
-            </span>
-          }
+          icon={<MapPin aria-hidden="true" />}
+          title="触发场景"
           actions={
             <FieldStatus
               pending={pendingKeys.includes('trigger_context')}
@@ -466,7 +467,7 @@ export function IdeaDetailView({
               className="sg-detail-inline-field text-ink-secondary"
             />
           ) : (
-            <p className="sg-detail-prop__value text-ink-secondary">
+            <p className="sg-detail-prose">
               {payloadString(obj.payload, 'trigger_context') || <span className="sg-detail-empty">—</span>}
             </p>
           )}
@@ -476,12 +477,9 @@ export function IdeaDetailView({
         <DetailPanelSection
           ariaLabel="下一步问题"
           divided
-          title={
-            <span className="inline-flex items-center gap-1.5 text-accent">
-              <HelpCircle className="w-3 h-3" aria-hidden="true" />
-              下一步问题
-            </span>
-          }
+          className="sg-detail-section--accent"
+          icon={<HelpCircle aria-hidden="true" />}
+          title="下一步问题"
           actions={
             <FieldStatus
               pending={pendingKeys.includes('next_question')}
@@ -580,6 +578,31 @@ export function IdeaDetailView({
         </footer>
         )}
       </article>
+      {inDrawer && (nextMaturity || onPromoteToNote) && (
+        <DetailPanelStickyFooter>
+          {onPromoteToNote && (
+            <button
+              type="button"
+              onClick={() => void onPromoteToNote(obj)}
+              className="sg-detail-btn sg-detail-btn--ghost"
+            >
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              孵化为笔记
+            </button>
+          )}
+          {nextMaturity && (
+            <button
+              type="button"
+              disabled={!onAdvanceIdea && !onSetMaturity}
+              onClick={handleAdvance}
+              className="sg-detail-btn sg-detail-btn--primary disabled:opacity-50"
+            >
+              <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
+              {advanceLabel}
+            </button>
+          )}
+        </DetailPanelStickyFooter>
+      )}
     </DetailPanelBody>
     </DetailScaffold>
   );

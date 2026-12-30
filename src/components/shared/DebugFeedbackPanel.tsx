@@ -88,7 +88,7 @@ export function DebugFeedbackPanel({
               onClick={() => pickVerdict(choice.verdict)}
               className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-meta font-medium transition-colors ${
                 active
-                  ? 'border-accent bg-accent text-white dark:text-slate-950'
+                  ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
                   : 'border-line-strong bg-surface text-ink-secondary hover:bg-surface-muted hover:text-ink'
               }`}
             >
@@ -117,7 +117,7 @@ export function DebugFeedbackPanel({
           data-debug-feedback-save
           disabled={saving}
           onClick={() => void persist({ verdict, note })}
-          className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-md bg-accent-solid px-2.5 py-1 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-60"
         >
           <Check className="w-3 h-3" aria-hidden="true" />
           保存反馈

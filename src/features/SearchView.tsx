@@ -777,7 +777,7 @@ export function SearchView({
                   type="button"
                   data-search-retry
                   onClick={() => setRetryNonce((n) => n + 1)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                   重试搜索
@@ -1037,7 +1037,7 @@ export function SearchView({
               type="button"
               data-search-filter-apply
               onClick={() => setFilterSheetOpen(false)}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
             >
               应用
             </button>

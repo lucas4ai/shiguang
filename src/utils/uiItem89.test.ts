@@ -22,7 +22,7 @@ const css = read('src/index.css');
 
 const themeBlock = css.slice(css.indexOf('@theme {'), css.indexOf('/* R9 Apple HIG 语义色'));
 const rootBlock = css.slice(css.indexOf(':root {'), css.indexOf('.dark {'));
-const mobileIdx = css.indexOf('Item 89 v2 移动端字号阶梯');
+const mobileIdx = css.indexOf('Item 89 v3 移动端字号阶梯');
 const mobileBlock = css.slice(mobileIdx, css.indexOf('底部 Tab Bar 文案', mobileIdx));
 
 const tsxFiles = (() => {

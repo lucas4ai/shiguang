@@ -25,6 +25,8 @@ test('89v2-1: 右侧栏文本降一档，全部复用 @theme 阶梯，无独立�
   assert.match(block, /--sg-drawer-title:\s*var\(--text-title\)/);
   assert.match(block, /--sg-drawer-body:\s*var\(--text-body\)/);
   assert.ok(!/\bfont-size:\s*\d+px/.test(block), '右侧栏不得新增独立 px 字号');
+  assert.match(css, /--sg-detail-title-size:\s*var\(--text-section\)/);
+  assert.match(css, /--sg-detail-panel-gap:\s*var\(--sg-space-5\)/);
   assert.match(block, /\[data-object-detail-drawer\] \[data-detail-content-card\] input[\s\S]*?padding:\s*var\(--sg-space-1\) var\(--sg-space-2\)/);
 });
 
@@ -35,9 +37,10 @@ test('89v2-2: 右侧栏字段裁剪 + 商业详情面板重做 — 属性行/分
   assert.match(workspace, /\{!inDrawer && \(\s*<div className="flex flex-wrap items-center gap-2 text-meta text-ink-muted">[\s\S]{0,260}v\{obj\.schema_version\}/);
   assert.match(workspace, /model\.spec && readonlyFields\.length > 0 && !inDrawer/);
   assert.match(workspace, /<DetailPanelBody>/);
-  assert.match(workspace, /<DetailPanelSection title="状态与属性">/);
-  assert.match(workspace, /<DetailPanelSection title="属性" divided>/);
-  assert.match(workspace, /<DetailPanelDangerZone>/);
+  assert.match(workspace, /<DetailPanelSection[\s\S]{0,200}title="状态与属性"/);
+  assert.match(workspace, /<DetailPanelSection[\s\S]{0,200}title="属性"[\s\S]{0,80}divided/);
+  assert.match(workspace, /<DetailOverflowMenu/);
+  assert.match(workspace, /<DetailPanelStickyFooter>/);
   // 抽屉分支不再渲染字段内部 key / hint 徽标 / 协议版本
   const branchStart = workspace.indexOf('if (inDrawer) {');
   const branchEnd = workspace.indexOf('className="group border-t border-line pt-4', branchStart);
@@ -68,12 +71,16 @@ test('89v2-4: 移动端字号阶梯整体下调且可读，输入仍 ≥16px', (
     assert.ok(pair.mobile[1] <= pair.desktop[1], '手机行高不大于桌面');
   }
   assert.equal(typ.body.mobile[0], 13, '移动端正文保持 13px 可读下限');
-  assert.equal(typ.title.mobile[0], 14);
+  assert.equal(typ.title.mobile[0], 15);
   assert.equal(typ.display.mobile[0], 20);
+  // 手机行高不得比 PC 更紧（同字号内容档行高 >= PC）。
+  for (const tier of ['meta', 'body', 'title', 'reading', 'section', 'strong'] as const) {
+    assert.ok(typ[tier].mobile[1] >= typ[tier].desktop[1], `手机 ${tier} 行高不得比 PC 更紧`);
+  }
   assert.equal(typ.hero.mobile[0], 24);
   assert.equal(typ.strong.mobile[0], 16, 'composer / 输入档保持 16px（iOS 防缩放 + §4.5 镜像同档）');
-  const mobile = css.slice(css.indexOf('Item 89 v2 移动端字号阶梯'));
-  assert.match(mobile, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-title\)/);
+  const mobile = css.slice(css.indexOf('Item 89 v3 移动端字号阶梯'));
+  assert.match(mobile, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-strong\)/);
   assert.match(mobile, /\.sg-composer-shell \.sg-composer-textarea[\s\S]{0,80}font-size:\s*var\(--sg-text-strong\)/);
   assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;/, 'Item 81 标签胶囊 11px 不回归');
 });

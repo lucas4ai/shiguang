@@ -106,7 +106,7 @@ export function PendingReviewView({
               onClick={onApplyAllDefault}
               disabled={busy}
               data-pending-apply-all
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-accent px-2.5 text-meta leading-4 font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-meta leading-4 font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
             >
               <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
               全部按默认处理
@@ -166,7 +166,7 @@ export function PendingReviewView({
                       data-pending-accept
                       disabled={busy}
                       onClick={() => onDecide(entry, 'accept')}
-                      className="inline-flex h-7 items-center gap-1 rounded-md bg-accent px-2.5 text-meta leading-4 font-medium text-white hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
+                      className="inline-flex h-7 items-center gap-1 rounded-md bg-accent-solid px-2.5 text-meta leading-4 font-medium text-white hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       已完成 / 已处理

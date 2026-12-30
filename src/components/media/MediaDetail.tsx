@@ -141,7 +141,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
       {/* Title + quiet meta row */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <h2 className={`${DESIGN_TYPE_SCALE.detailTitle} text-ink`}>{title}</h2>
+          <h2 className="sg-detail-panel__title">{title}</h2>
           <div className="flex items-center gap-2">
             <button
               type="button"

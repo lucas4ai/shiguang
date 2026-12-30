@@ -6,10 +6,12 @@ import {
   Database,
   ExternalLink,
   Folder,
+  ListChecks,
   Lock,
   Pin,
   RefreshCw,
   ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   X,
@@ -25,12 +27,14 @@ import {
 import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
 import { DetailScaffold, useDetailPresentation } from '../components/shared/DetailScaffold';
 import {
+  DetailOverflowMenu,
   DetailPanelBody,
-  DetailPanelDangerZone,
   DetailPanelProp,
   DetailPanelProps,
   DetailPanelSection,
+  DetailPanelStickyFooter,
 } from '../components/shared/DetailPanel';
+import { PriorityFlagBadge } from '../components/shared/PriorityFlag';
 import { TagChip, TagList } from '../components/shared/Tag';
 import { ContactAvatar } from '../components/shared/ContactAvatar';
 import { PriorityFlagPicker } from '../components/shared/PriorityFlag';
@@ -43,7 +47,7 @@ import { EventAttendeeSection } from './event/EventAttendeeSection';
 import { ContactEventsSection } from './contact/ContactEventsSection';
 import { buildSchemaFormModel, type SchemaField } from '../utils/schemaForm';
 import { nextTodoStatusFromCheckbox } from './todo/todoUtils';
-import { formatFullTime, formatLocalIsoString, getObjectTitle, getSpecLabel, NOTE_STATUS_LABELS } from '../utils/format';
+import { formatFullTime, formatLocalIsoString, formatShortTime, getObjectTitle, getSpecLabel, NOTE_STATUS_LABELS } from '../utils/format';
 import { countNoteWords, estimateReadingMinutes } from '../utils/markdown';
 import { safeExternalUrl } from './clip/clipUtils';
 export interface ObjectWorkspaceProps {
@@ -779,7 +783,7 @@ export function ObjectWorkspace({
           onClick={toggleDone}
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
             done
-              ? 'border-accent bg-accent text-white dark:text-slate-950'
+              ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
               : cancelled
                 ? 'border-line-strong bg-surface-muted text-ink-muted hover:border-accent'
                 : 'border-line-strong bg-surface hover:border-accent'
@@ -841,12 +845,11 @@ export function ObjectWorkspace({
         return (
           <DetailPanelProps>
             <DetailPanelProp label="状态">
-              <div className="flex items-center gap-2">
-                {statusToggle}
+              <div className="flex flex-wrap items-center gap-2">
                 {statusSelect}
+                {priorityPicker}
               </div>
             </DetailPanelProp>
-            <DetailPanelProp label="优先级">{priorityPicker}</DetailPanelProp>
             <DetailPanelProp label="截止">{dueInput}</DetailPanelProp>
             <DetailPanelProp label="提醒">{reminderInput}</DetailPanelProp>
           </DetailPanelProps>
@@ -911,7 +914,7 @@ export function ObjectWorkspace({
                 aria-pressed={status === step}
                 className={`px-3 py-1.5 text-meta transition-colors ${
                   status === step
-                    ? 'bg-accent text-white dark:text-slate-950'
+                    ? 'bg-accent-solid text-white dark:text-slate-950'
                     : 'bg-surface text-ink-secondary hover:bg-surface-muted'
                 }`}
               >
@@ -992,7 +995,7 @@ export function ObjectWorkspace({
               <button
                 type="button"
                 onClick={() => onApproveTask(obj)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
                 批准并继续执行
@@ -1119,6 +1122,65 @@ export function ObjectWorkspace({
         ) ?? null);
   const noteCoverBlob = noteCoverRef ? blobsById[noteCoverRef] : undefined;
 
+  // Item 89 v3：标题下 pinned 行 ≤3 项（状态点+文字 / 优先级 / 截止），12/16 同基线。
+  const renderPinnedRow = () => {
+    if (!inDrawer || obj.spec_urn !== SPEC_URNS.TODO) return null;
+    const status = String(pendingHeroValue('status') ?? 'open');
+    const statusLabel = enumOptions('status').find((opt) => opt.value === status)?.label ?? status;
+    const dotClass =
+      status === 'done'
+        ? 'bg-status-success'
+        : status === 'cancelled'
+          ? 'bg-ink-muted'
+          : status === 'in_progress'
+            ? 'bg-status-info'
+            : 'bg-status-warning';
+    const dueAt = String(pendingHeroValue('due_at') ?? '');
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta leading-4 text-ink-secondary">
+        <span className="inline-flex items-center gap-1.5">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
+          {statusLabel}
+        </span>
+        <PriorityFlagBadge priority={pendingHeroValue('priority')} />
+        <span className="text-ink-muted tabular-nums">{dueAt ? formatShortTime(dueAt) : '无截止'}</span>
+      </div>
+    );
+  };
+
+  // Item 89 v3：抽屉底部 sticky 主操作（每屏唯一实心主 CTA）。
+  const renderDrawerFooter = () => {
+    if (!inDrawer || obj.spec_urn !== SPEC_URNS.TODO) return null;
+    const status = String(pendingHeroValue('status') ?? 'open');
+    const done = status === 'done';
+    const cancelled = status === 'cancelled';
+    const closed = done || cancelled;
+    const applyStatus = (next: TodoStatus) => {
+      setDrafts((prev) => ({ ...prev, status: next }));
+      if (onSetTodoStatus) {
+        void onSetTodoStatus(objRef.current, next);
+      } else {
+        setHeroValue('status', next);
+        if (!onSetTodoStatus) {
+          setHeroValue('completed_at', next === 'done' ? new Date().toISOString() : null);
+        }
+      }
+    };
+    const nextStatus = nextTodoStatusFromCheckbox(done ? 'done' : cancelled ? 'cancelled' : status);
+    return (
+      <DetailPanelStickyFooter>
+        <button
+          type="button"
+          className="sg-detail-btn sg-detail-btn--primary"
+          onClick={() => applyStatus(nextStatus)}
+        >
+          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          {closed ? '重新打开' : '完成待办'}
+        </button>
+      </DetailPanelStickyFooter>
+    );
+  };
+
   return (
     <DetailScaffold
       backLabel={backLabel}
@@ -1127,6 +1189,44 @@ export function ObjectWorkspace({
       fullWidth
       contentClassName="space-y-4"
       actions={
+        inDrawer ? (
+          <DetailOverflowMenu
+            items={[
+              ...(onOpenMetadata
+                ? [
+                    {
+                      key: 'meta',
+                      label: metaPanelOpen ? '收起元数据' : '元数据',
+                      icon: <Database className="h-3.5 w-3.5" aria-hidden="true" />,
+                      onClick: onOpenMetadata,
+                    },
+                  ]
+                : []),
+              ...(onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0
+                ? [
+                    {
+                      key: 'reparse',
+                      label: reparseBusy ? '重新整理中…' : '用 AI 重新整理',
+                      icon: <RefreshCw className={`h-3.5 w-3.5 ${reparseBusy ? 'animate-spin' : ''}`} aria-hidden="true" />,
+                      disabled: reparseBusy,
+                      onClick: () => onReparseObject(obj),
+                    },
+                  ]
+                : []),
+              ...(onDelete && !obj.deleted_at
+                ? [
+                    {
+                      key: 'delete',
+                      label: `删除${getSpecLabel(obj.spec_urn)}`,
+                      icon: <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />,
+                      danger: true,
+                      onClick: () => void onDelete(obj),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        ) : (
         <>
           {onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0 && (
             <button
@@ -1170,6 +1270,7 @@ export function ObjectWorkspace({
             </span>
           )}
         </>
+        )
       }
     >
       {isNote ? (
@@ -1411,6 +1512,7 @@ export function ObjectWorkspace({
                 onSaveRef={(blobId) => onSaveField(obj, 'payload.avatar_ref', blobId)}
               />
             )}
+            {renderPinnedRow()}
           </header>
 
           {!model.spec && (
@@ -1428,7 +1530,12 @@ export function ObjectWorkspace({
 
           {hero &&
             (inDrawer ? (
-              <DetailPanelSection title="状态与属性">{hero}</DetailPanelSection>
+              <DetailPanelSection
+                title="状态与属性"
+                icon={<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                {hero}
+              </DetailPanelSection>
             ) : (
               <div className="space-y-3">{hero}</div>
             ))}
@@ -1455,7 +1562,11 @@ export function ObjectWorkspace({
 
           {model.spec && editableFields.length > 0 &&
             (inDrawer ? (
-              <DetailPanelSection title="属性" divided>
+              <DetailPanelSection
+                title="属性"
+                divided
+                icon={<ListChecks className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
                 <DetailPanelProps>{editableFields.map(renderField)}</DetailPanelProps>
               </DetailPanelSection>
             ) : (
@@ -1486,18 +1597,7 @@ export function ObjectWorkspace({
             </section>
           )}
 
-          {inDrawer && onDelete && !obj.deleted_at && (
-            <DetailPanelDangerZone>
-              <button
-                type="button"
-                onClick={() => void onDelete(obj)}
-                className="sg-detail-btn sg-detail-btn--danger"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                删除{getSpecLabel(obj.spec_urn)}
-              </button>
-            </DetailPanelDangerZone>
-          )}
+          {renderDrawerFooter()}
         </DetailPanelBody>
       )}
 

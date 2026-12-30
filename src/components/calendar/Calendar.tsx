@@ -285,9 +285,9 @@ export function Calendar({
                   aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
                   data-calendar-date={key}
                   data-calendar-today={isToday ? 'true' : undefined}
-                  className={`inline-flex h-8 min-w-8 items-center justify-center rounded-full px-1 text-body leading-5 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                  className={`inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-full px-1 text-body leading-5 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                     isToday
-                      ? 'bg-accent font-semibold text-white dark:text-slate-950'
+                      ? 'bg-accent-solid font-semibold text-white dark:text-slate-950'
                       : isSelected
                         ? 'font-semibold text-accent'
                         : 'text-ink hover:bg-surface-muted'
@@ -301,7 +301,7 @@ export function Calendar({
                       {source.renderDot ? (
                         source.renderDot(obj)
                       ) : (
-                        <span className="h-[3px] w-[3px] rounded-full bg-accent" />
+                        <span className="h-[3px] w-[3px] rounded-full bg-accent-solid" />
                       )}
                     </Fragment>
                   ))}
@@ -348,7 +348,7 @@ export function Calendar({
                   data-calendar-today={isToday ? 'true' : undefined}
                   className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-meta leading-4 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                     isToday
-                      ? 'bg-accent font-semibold text-white dark:text-slate-950'
+                      ? 'bg-accent-solid font-semibold text-white dark:text-slate-950'
                       : isSelected
                         ? 'bg-accent-soft text-accent'
                         : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'

@@ -301,7 +301,7 @@ export function ToastCard({
           >
             <span
               data-toast-progress
-              className="block h-full rounded-full bg-accent transition-[width] duration-1000 ease-linear"
+              className="block h-full rounded-full bg-accent-solid transition-[width] duration-1000 ease-linear"
               style={{ width: `${progressPct}%` }}
             />
           </span>

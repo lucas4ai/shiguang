@@ -1,46 +1,44 @@
-# 详情面板设计规范（Item 89 v2 · 商业生产力工具标准）
+# 详情面板设计规范（Item 89 v3 · 商业生产力工具标准）
 
-> 适用：任务 / 待办 / 灵感 / 日程 / 账单 / 联系人 / 媒体 / 剪藏 / 笔记等对象的详情侧栏
-> （PC 右侧抽屉 `data-object-detail-drawer` 与移动端底部 Sheet `data-object-detail-sheet`）。
-> 数值唯一来源：`src/index.css`（`@theme --text-*`、`:root --sg-space-*`、`--sg-detail-*`）；
+> 适用：任务 / 待办 / 灵感 / 日程 / 账单 / 联系人 / 媒体等对象详情侧栏
+> （PC 右侧抽屉 `data-object-detail-drawer`、移动端底部 Sheet `data-object-detail-sheet`）。
+> 数值唯一来源：`src/index.css`（`@theme --text-*`、`:root --sg-space-*` / `--sg-*` / `--sg-detail-*`）；
 > 共享原语：`src/components/shared/DetailPanel.tsx`；字体总规范：`docs/design/typography.md §0`。
+> 背景：v2 被 Owner 否决「太丑了」；v3 由三位设计专家（商业生产力工具 / 移动端消费级 App / 设计系统与排版）
+> 对照 Linear、Notion、Airtable、Things 3、TickTick、Todoist、iOS Inset Grouped、Bear/Craft 评审后重做。
 
-## 0. 设计立场：从 Apple HIG 转向「自有生产力规范」
+## 0. 设计立场（v3 专家团结论）
 
-旧版全部套用 Apple HIG（iOS 卡片大圆角、display 22–28px 大标题、24px 大内边距、大触控间距），
-在 PC 侧栏 520–560px 宽度里造成「大而无当的标题与空白」、技术字段堆叠、信息层级扁平。
-Item 89 v2 明确取舍：
+v2 的问题不是 token 不统一，而是「**只是把字号调小，没建立视觉层级与质感；把 PC 原语等比放大到手机；
+控件拼盘 / 灰底表单框 / 弱对比 / 无主次**」。v3 的取舍：
 
-| 维度 | 保留（来自 Apple HIG / 通用无障碍） | 放弃 / 改写（按应用自身需求） |
+| 维度 | 保留 | 改写 / 放弃 |
 | --- | --- | --- |
-| 字体栈 | Apple 系统字体优先 + 自托管 Inter 回退（跨平台一致） | — |
-| 颜色 | 语义色层级 + WCAG AA ≥ 4.5:1，亮暗自适应 | — |
-| 标题字号 | — | PC 侧栏标题不再用 `display 22/30` / `hero 28/36`，统一 **`title` 15/22**（手机 14/20） |
-| 内边距 / 留白 | — | 卡片内边距 24–28px → **面板 16px（手机 12px）**；分区间距 **12px（手机 8px）** |
-| 圆角 | 控件 8px 连续圆角 | 不再给属性行 / 分区加 12–16px 卡片大圆角；属性区只留 hairline 分隔 |
-| 控件 | 无障碍触控最小 40px（手机） | PC 面板按钮按压到 **28px 视觉**（2 行文字的密度），手机仍 ≥40px |
-| 信息密度 | — | PC 效率优先：属性行 28px 最小行高、12px 标签 + 13px 值、行内可编辑；手机可读性优先：属性行 ≥36px、值 13–14px、按钮 ≥40px |
+| 字体栈 / 无障碍 | Apple 系统字体优先 + Inter 回退；WCAG AA 对比度 | 放弃连续 12/13/14/15/16/17 六连档 → **5 个内容语义档**（12 / 13 / 15 / 17 / 22 + hero 28） |
+| 标题层级 | — | 不单靠字重（Windows 雅黑仅 400/700）；用**字号 + 颜色 + 留白**建层级；侧栏标题 **17/24 600**（手机 15/22 600） |
+| 表面 | canvas 浅灰分组底 | 三层表面：canvas `#F2F2F7` → surface `#FFFFFF`（轻阴影 `0 1px 3px rgba(0,0,0,.06)`）→ inset `#F8F8FB`；输入框不再整块灰底 |
+| 对比度 | — | `ink-muted` 提到 **#5F5F64（5.69:1）**；`ink-subtle` **#6E6E73（4.54:1 AA）**；accent 去土黄 → `#A25700`（文字）/ `#9A5200`（实心 CTA，白字 5.86:1）+ accent-soft 12% |
+| 主次 | — | 每屏**唯一实心主 CTA**；次要操作 ghost；破坏/次要操作收进顶栏 `⋯`；每屏主操作放底部 sticky footer |
+| 密度 | — | PC：抽屉 480px、顶栏 44、属性行 32、段间 24、长文 15/26；手机：属性行 40、单主按钮、输入 ≥16px、触控 ≥40/44 |
 
 ## 1. 面板骨架（统一分区顺序）
 
 ```
-┌ 固定头部（DetailScaffold）：关闭　　　　　　　　　元数据 / AI 重新整理（次要操作）
-├ 可滚动内容（DetailPanelBody · sg-detail-panel · 单一滚动容器）
-│  1) Header  标题（sg-detail-panel__title）+ 类型/状态徽标 + 标签
-│  2) 状态与属性  一行一个属性（DetailPanelProps / DetailPanelProp），可内联编辑
-│  3) 属性 / 正文  补充备注、描述、执行目标/摘要、字段表单（label 左列 + 值右列）
-│  4) 关联 / 子项  子任务、附件、参与日程、关联对象、执行产物/日志
-│  5) 危险操作  删除（DetailPanelDangerZone），与内容用危险色 hairline 分隔
+┌ 固定顶栏 44px（DetailScaffold）：关闭　　　　　　　　　　　⋯（元数据 / AI 整理 / 删除）
+├ 可滚动内容（DetailPanelBody · .sg-detail-panel · padding 16 / 手机 12；分区 gap 24 / 手机 12）
+│  1) Header：类型/状态徽标 + 标题（17/24 600 · 手机 15/22 600）+ Pinned 行（≤3 项：状态点+文字 / 优先级 / 截止，12/16 同基线）+ 标签另起一行
+│  2) 状态与属性：属性行（label 76px 12/16 500 muted + 值 13/20），状态+优先级合并一行，截止/提醒各一行
+│  3) 属性 / 内容分区：补充备注、执行目标/摘要、字段表单 —— 长文用 reading 15/26 无灰底（hover/focus 才现边界）
+│  4) 关联 / 子项分区：子任务列表行、附件、参与人/参与日程、执行产物、执行日志
+│  5) 底部 sticky 主操作（DetailPanelStickyFooter）：唯一实心主 CTA（完成待办 / 批准并继续 / 推进）
+└ 破坏性操作（删除）收进顶栏 `⋯` 溢出菜单（DetailOverflowMenu），不常驻视线
 ```
 
-- **技术字段一律不进侧栏**：`schema_version`（`v1.2.1`）、`field.key`（`notes`/`content` 等内部键）、
-  `crdt` 等 merge hint 徽标、只读协议字段（`recurrence`/`location` 空占位）、
-  `创建于/更新于/条操作` 系统计数与时间戳 —— 均收进「元数据」抽屉或直接隐藏。
-  非侧栏的整页详情保留只读协议字段与 key（供调试/核对），由 `useDetailPresentation()` 区分。
-- **有值 / 空值 / 占位统一**：空值统一显示 `—`（`.sg-detail-empty`，`text-ink-muted`）；
-  文本域空值给业务化占位（如「未填写执行目标」），不再渲染整块空卡片。
-- **操作分区**：主操作（批准/完成/推进/孵化）在顶部或状态区；次要操作（元数据/AI 重新整理）在固定头部；
-  破坏性操作（删除）固定在底部危险区，不与主操作混排。
+- **技术字段不进侧栏**：`schema_version`（`v1.2.1`）、`field.key`（`notes`/`content`）、`crdt` merge hint、
+  `已锁定` 文字（改小锁图标）、只读协议字段（`recurrence`/`location` 空占位）、
+  `创建于/更新于/条操作` 系统计数与时间戳 —— 均隐藏或收进「元数据」；整页详情保留只读协议字段。
+- **有值 / 空值统一**：空值 `—`（`.sg-detail-empty`，`text-ink-muted`）；文本域业务化占位（如「未填写执行目标」）。
+- **操作分区**：主操作 sticky 底部；次要与破坏性进 `⋯`；移动端同一套语义（不做 PC 等比放大）。
 
 ## 2. 共享原语与 token（唯一复用入口）
 
@@ -48,80 +46,93 @@ Item 89 v2 明确取舍：
 
 | 原语 | 用途 | 关键类 / token |
 | --- | --- | --- |
-| `DetailPanelBody` | 面板内容容器（含 `data-detail-content-card`） | `.sg-detail-panel`：`padding: var(--sg-detail-panel-pad)`、`gap: var(--sg-detail-panel-gap)` |
-| `DetailPanelSection` | 分组（可选标题/计数/右操作/分隔线） | `.sg-detail-section`、`.sg-detail-section--divided`、`.sg-detail-section__title`、`.sg-detail-section__count` |
-| `DetailPanelProps` / `DetailPanelProp` | 属性行网格（左标签列 72px / 手机 68px + 右值列） | `.sg-detail-props`、`.sg-detail-prop`、`.sg-detail-prop__label`、`.sg-detail-prop__value` |
-| `DetailPanelDangerZone` | 底部破坏性操作区 | `.sg-detail-danger-zone`、`.sg-detail-btn--danger` |
-| 输入 / 控件类 | 行内可编辑值 / 字段框 / 按钮 | `.sg-detail-inline-field`（无边框安静态，hover/focus 才现边界）、`.sg-detail-field-box`、`.sg-detail-btn`（`--primary` / `--danger`） |
-| 标题 / 元信息 | 面板标题 / 次要说明 | `.sg-detail-panel__title`（`--text-title` 600）、`.sg-detail-panel__meta`（`--text-meta`） |
+| `DetailPanelBody` | 面板内容容器（含 `data-detail-content-card`；内部 `article` 自动 flex 分区 gap） | `.sg-detail-panel`：padding `--sg-detail-panel-pad`、gap `--sg-detail-panel-gap` |
+| `DetailPanelSection` | 分区（`icon` + 标题 + `count` + 右操作 + `divided` hairline） | `.sg-detail-section`、`.sg-detail-section--divided`（padding-top 8）、`.sg-detail-section__head--icon`、`.sg-detail-section__title`、`.sg-detail-section__count` |
+| `DetailPanelProps` / `DetailPanelProp` | 属性行网格（label 列 76px / 手机 68px + 值列；hover 整行浅底） | `.sg-detail-props`、`.sg-detail-prop`（min-h 32 / 手机 40）、`.sg-detail-prop__label`、`.sg-detail-prop__value` |
+| `DetailPanelStickyFooter` | 底部 sticky 主操作栏（唯一实心主 CTA） | `.sg-detail-sticky-footer`（sticky bottom + 毛玻璃 + hairline） |
+| `DetailOverflowMenu` | 顶栏 `⋯` 溢出菜单（元数据 / AI 整理 / 删除 danger） | `.sg-detail-menu-btn`、`.sg-detail-menu`、`.sg-detail-menu__item(--danger)` |
+| `DetailPanelDangerZone` | 整页 / 非抽屉场景的底部危险区（可选） | `.sg-detail-danger-zone` |
+| 输入 / 控件类 | 行内可编辑值 / 长文阅读字段 / 字段框 / 按钮 | `.sg-detail-inline-field`、`.sg-detail-prose-field`（15/26 无底）、`.sg-detail-field-box`（inset 面）、`.sg-detail-btn`（`--primary` / `--ghost` / `--danger`） |
+| 标题 / 元信息 | 面板标题 / 次要说明 | `.sg-detail-panel__title`（17/24 手机 15/22 600）、`.sg-detail-panel__meta`（12/16） |
 
-CSS token（`src/index.css` Item 89 v2 区段，PC / 手机同源）：
+CSS token（`src/index.css` Item 89 v3 区段）：
 
 | Token | PC | 手机（<768px） | 含义 |
 | --- | --- | --- | --- |
 | `--sg-detail-panel-pad` | 16px | 12px | 面板内边距 |
-| `--sg-detail-panel-gap` | 12px | 8px | 分区间距 |
-| `--sg-detail-prop-label-w` | 72px | 68px | 属性行标签列宽 |
-| `--sg-detail-row-min-h` | 28px | 36px | 属性行最小行高 |
-| `--sg-detail-title-size/leading` | `--text-title` 15/22 | 随 `--text-title` 14/20 | 面板标题（比主内容 `display` 22 小两档） |
-| `--sg-detail-value-size/leading` | `--text-body` 13/20 | 随 `--text-body` 13/19 | 属性值 / 正文 / 字段框文字 |
-| `--sg-detail-meta-size/leading` | `--text-meta` 12/16 | 随 `--text-meta` 11/15 | 标签 / 分组标题 / 按钮 / 元信息 |
+| `--sg-detail-panel-gap` | 24px | 12px | 分区间距（标题下 8px 由 section gap 提供） |
+| `--sg-detail-prop-label-w` | 76px | 68px | 属性行标签列宽 |
+| `--sg-detail-row-min-h` | 32px | 40px | 属性行最小行高 |
+| `--sg-detail-title-size/leading` | `--text-section` 17/24 | `--text-title` 15/22 | 面板标题 |
+| `--sg-detail-value-size/leading` | `--text-body` 13/20 | 13/20 | 属性值 / 正文 |
+| `--sg-detail-meta-size/leading` | `--text-meta` 12/16 | 12/16 | 标签 / 分组标题 / 按钮 / 元信息 |
+| `--sg-detail-reading-size/leading` | `--text-reading` 15/26 | 15/26 | 长文阅读字段（备注/摘要/执行目标） |
 | `--sg-detail-radius` | 8px | 8px | 控件 / 字段圆角 |
 
-> 侧栏内不新建字号：所有元素落在 `2xs / meta / body / title` 四档内；
-> `[data-object-detail-drawer]` / `[data-object-detail-sheet]` 上的降档规则（`.text-display`→title、
-> `.text-title`→body）兜底旧组件，新组件直接使用上表类名。
+> 侧栏内不新建字号：所有元素落在 `meta 12 / body 13 / title 15 / section 17` 四档内（`.sg-tag` 11px 为 Item 81 锁定例外）；
+> 移动端输入控件（含面板内输入/文本域）遵循全局 ≥16px（`strong`）防 iOS 缩放，展示值为 13/20。
 
 ## 3. 组件级规则
 
 | 元素 | 规格 |
 | --- | --- |
-| 面板标题 | `title` 15/22 PC · 14/20 手机，semibold 600，`text-ink`；单行/可换行，不再用 display 大标题 |
-| 状态 / 类型徽标 | `meta` 12/16（手机 11/15），chip 包围 1px hairline，与标题同区一行内排布（业务信息，保留） |
-| 标签 | `.sg-tag` 11px（Item 81 锁定），最多展示 8–12 个，与标题区紧邻 |
-| 属性行 | 左标签 12/16 500 `ink-muted`；右值 13/20 `ink`；行高 28px PC / 36px 手机；行间 hairline（65% line） |
-| 内联编辑值 | 选中/悬浮才出现底色，聚焦 accent 边框；无边框安静态；日期/枚举控件同高 28–32px（手机 ≥36/40） |
-| 多行字段 | `.sg-detail-field-box`：13/20、canvas 底、8px 圆角、padding 4/8px（手机 6/8px），聚焦转 surface + accent 边 |
-| 分组标题 | `meta` 12/16（手机 11/15）semibold 600、`tracking-label` 0.02em、大写（中文不变形）、`ink-muted`；计数 400 tabular-nums |
-| 操作按钮 | `meta` 12/16 500，视觉高 28px（手机 ≥40px），padding 4/8px（手机 6/8px），圆角 8px；主按钮 accent，次按钮 hairline，危险按钮红字透明底 |
-| 危险操作区 | 底部 `危险操作` 标签 + 右对齐危险按钮，上方 `status-danger 26%` hairline |
-| 固定头部 | 关闭按钮 `meta` 12/16，右侧仅次要操作（元数据 / AI 重新整理），`padding-bottom: 4px`，不再放删除与时间戳 |
-| 宽屏抽屉 | 宽度上限 520px（原 560px），内容 max-w 由 DetailScaffold 统一 |
+| 顶栏 | 高 44px：关闭（12/16，hover 浅底）+ 右侧 `⋯`（30px；手机 40px）；`元数据 / AI 整理 / 删除` 收进菜单（danger 红字） |
+| 面板标题 | 17/24 600（手机 15/22 600）`text-ink`，单行/可换行；左侧类型/状态徽标为 12/16；不再是 display 大标题 |
+| Pinned 行 | 标题下 ≤3 项（状态点+文字 / 优先级旗+文字 / 截止时间），12/16 同基线 `ink-secondary`；标签另起一行 |
+| 标签 | `.sg-tag` 11px（Item 81 锁定），最多 8–12 个 |
+| 分组标题 | `icon(14px) + 12/16 600 + tracking 0.02em + uppercase`（中文不变形）+ 计数 400 tabular-nums；`ink-muted`；全站 Task/Todo/Idea/Media 同一套 |
+| 属性行 | 左 label 12/16 500 `ink-muted`（列宽 76/68），右值 13/20 `ink`；最小行高 32 PC / 40 手机（状态+优先级合并行实测 39 / 55）；row hover 整行 `surface-muted 62%`；hairline 60% |
+| 行内编辑 | 安静态无边框透明底；hover 浅底；focus accent 边框 + 3px 16% ring；select / datetime 按内容宽（min 96px） |
+| 长文 (备注/摘要/执行目标) | `.sg-detail-prose-field`：15/26 reading、无灰底、transparent border；hover 浅底线、focus accent 边 + ring；只读用 `.sg-detail-prose` |
+| 子任务 | `.sg-detail-subtask-row`：行高 32（手机 ≥40）、复选框 18px + 无边框文本输入 + hover/focus 才显现的删除图标；`+ 添加子任务` 文本按钮在最下；不再每行灰底输入框+垃圾桶 |
+| 操作按钮 | `.sg-detail-btn` 12/16 500，高 30（手机 ≥40），padding 4/10（手机 6/10），圆角 8；`--primary` = accent-solid 实心底白字；`--ghost` 无边框；`--danger` 红字；150ms 过渡 |
+| 底部 sticky 主操作 | `.sg-detail-sticky-footer`：sticky bottom，surface 94% + blur，hairline 上边，右侧唯一 primary；次要 ghost 在左 |
+| 溢出菜单 | `.sg-detail-menu`：min-width 176px，项 6/8 padding，hover surface-muted，danger 红字 |
+| 面板范围 | PC 抽屉 `max-w-[480px]`，遮罩 `bg-black/[0.14]`（无 blur），面板左 hairline + shadow-popover |
+| 移动 Sheet | `sg-detail-sheet`：88dvh、顶圆角 **16px**、拖拽条 **36×4**、顶栏 44px、属性行 40px、面板 padding 12 / 分区 gap 12、单主按钮 |
 
 ## 4. 各对象侧栏统一映射
 
-| 对象 | 标题区 | 属性 / 内容分区 |
-| --- | --- | --- |
-| 待办（ObjectWorkspace drawer） | 标题（title）→ 标签 | 状态与属性（状态/优先级/截止/提醒）→ 属性（补充备注/子任务…）→ 危险操作（删除待办） |
-| 任务（TaskDetailView） | 状态/权限徽标 → 标题 → 标签 | 执行操作（批准/取消/完成/失败）→ 执行目标 → 执行摘要 → 执行产物 → 执行日志 |
-| 灵感（IdeaDetailView） | 状态/提醒徽标 → 标题 → 标签 | 成熟度/推进/孵化操作 → 正文 → 触发场景 → 下一步问题 → 提醒 → 关联对象 |
-| 日程 / 联系人 / 账单 / 自定义（ObjectWorkspace drawer） | 标题 → 标签 | 状态与属性（hero）→ 属性行（字段）→ 参与日程/参与人分区 → 危险操作 |
-| 媒体（MediaDetail） | 媒体预览 → 标题（title 档）→ 类型/时间徽标 → 标签 | 画面描述 / OCR 文本 → 附件列表；不再显示创建/更新时间戳 |
-| 笔记 / 剪藏（整页路由） | 沿用整页阅读排版（`text-display` + `text-reading` 72ch） | 侧栏抽屉规范不作用于整页详情 |
+| 对象 | 标题区 | 属性 / 内容分区 | 底部主操作 |
+| --- | --- | --- | --- |
+| 待办（ObjectWorkspace drawer） | 标题 17/24 → 标签 → Pinned 行（状态点/优先级/截止） | 状态与属性（状态+优先级合并一行 / 截止 / 提醒）→ 属性（补充备注 15/26 无底 / 子任务列表行） | `完成待办` / `重新打开`（primary） |
+| 任务（TaskDetailView） | 状态/权限徽标 → 标题 → 标签 → 待授权提示 | 执行目标（prose 15/26）→ 执行摘要（prose 15/26）→ 执行产物（count）→ 执行日志（count） | `批准并继续执行`（primary）/ `取消`（ghost） |
+| 灵感（IdeaDetailView） | 状态/提醒 badge → 标题 → 标签 | 成熟度分段（选中 accent-soft）+ 归档 ghost → 正文（prose 15/26）→ 触发场景（inline）→ 下一步问题（accent 图标）→ 提醒 → 关联对象 | `推进至孵化中`（primary）/ `孵化为笔记`（ghost） |
+| 日程 / 联系人 / 账单 / 自定义 | 标题 → 标签 → Pinned 行（如适用） | 状态与属性 hero → 属性行（字段）→ 参与日程 / 参与人（`.sg-detail-section`） | 按对象主操作（primary） |
+| 媒体（MediaDetail） | 预览 → 标题（17/24）→ 类型/时间徽标 → 标签 | 画面描述 / OCR 文本（`.sg-detail-section`，prose）→ 附件列表 | 标记已回看（按钮） |
+| 笔记 / 剪藏（整页路由） | 整页阅读排版（`text-display` + `text-reading` 72ch） | 不受抽屉规范约束 | — |
 
 ## 5. 移动端与 PC 差异
 
 | 维度 | PC 1440×900 | 手机 390×844 |
 | --- | --- | --- |
-| 承载 | 右侧抽屉 520px | 底部 Sheet（88dvh，停在 Tab 之上） |
-| 面板 padding / 分区 gap | 16 / 12 | 12 / 8 |
-| 属性行 | 标签列 72px，行高 ≥28px，值 13px | 标签列 68px，行高 ≥36px，值 13px（表单输入 14px） |
-| 按钮 / 触控 | 视觉 28px 边框按钮 | 视觉 ≥40px（`--sg-touch-min`），保留可点性 |
-| 移动端字号阶梯 | 桌面阶梯不变 | `meta 11/15 · body 13/19 · title 14/20 · display 20/26 · hero 24/30`（详见 typography.md §0.3） |
+| 承载 | 右侧抽屉 480px，遮罩 14% | 底部 Sheet 88dvh，顶圆角 16，拖拽条 36×4 |
+| 顶栏 / 面板 padding / 分区 gap | 44 / 16 / 24 | 44 / 12 / 12 |
+| 标题 / 属性标签 / 属性值 | 17/24 600 · 12/16 · 13/20 | 15/22 600（输入 16）· 12/16 · 13/20（输入 16） |
+| 属性行高 / label 列宽 | 32 / 76 | 40 / 68 |
+| 长文 | 15/26 prose 无底 | 输入控件 16/24（iOS 防缩放），展示 15/26 |
+| 按钮 / 触控 | 视觉 30px | 视觉 ≥40px（`--sg-touch-min`） |
+| 状态+优先级 | 同一属性行（select + 三档旗） | 同一行横排（不出现空白圆角方块；完成动作在底部主按钮） |
+| 字阶 | meta 12/16 · body 13/20 · title 15/22 · section 17/24 · display 22/30 · hero 28/36 | 同左（display 20/26、hero 24/30；行高不更紧） |
 
 ## 6. 禁止项
 
-1. 侧栏内不得再新增 `font-bold`、`text-display` 大标题、`text-[Npx]` 或独立字号常量；一律走 `--sg-detail-*` / `--text-*`。
+1. 侧栏不得再新增独立字号 / `font-bold` / `text-[Npx]`；一律走 `--sg-detail-*` / `--text-*`。
 2. 不得把 `field.key`、`schema_version`、merge hint、系统时间戳、空只读协议字段渲染进侧栏（整页详情除外）。
-3. 不得把删除等破坏性操作与主操作混排在同一操作条；固定放底部 `DetailPanelDangerZone`。
-4. 不得为侧栏新造卡片圆角/内边距体系；统一 `.sg-detail-panel` / `.sg-detail-section` / `.sg-detail-prop`。
-5. 回归锁定：`src/utils/uiItem89v2.test.ts` + `src/utils/uiItem89.test.ts` + `scripts/verify-item89v2-cdp.mjs`（截图与 computed 实测）。
+3. 不得出现两个同权重实心按钮；每屏唯一 primary，其余 ghost 或收进 `⋯`；删除不得常驻视线。
+4. 不得用整块灰底全宽输入框承载备注/摘要（用 `.sg-detail-prose-field`）；子任务不得每行输入框+垃圾桶拼盘。
+5. 不得为侧栏新造卡片圆角/内边距体系；统一 `.sg-detail-panel` / `.sg-detail-section` / `.sg-detail-prop` / `.sg-detail-sticky-footer`。
+6. 移动端不得低于 12px 中文（`.sg-tag` 11px 除外）；输入控件不得低于 16px；行高不得比 PC 更紧。
+7. 回归锁定：`src/utils/uiItem89v3.test.ts` + `uiItem89v2.test.ts` + `uiItem89.test.ts` + `scripts/verify-item89v3-cdp.mjs`。
 
-## 7. 验收实测（2026-12-30）
+## 7. 验收实测（2026-12-30 · v3）
 
-- 实测目录：`docs/design/ui-item89-shots/v2/`（PC 1440×900 8 张 + 手机 390×844 9 张，共 17 张 + `metrics.json`）。
-- 任务右侧栏（PC）实测：标题 15/22 600、分组标题 12/16 600、字段框 13/20 padding 4/8、按钮 12/16 padding 4/8；
-  `hasInternalKey=false`、`hasFooterTimestamps=false`、抽屉宽度 520px。
-- 任务详情 Sheet（手机）实测：标题 14/20 600、分组标题 11/15 600、字段框 14/19 400；`hasInternalKey=false`。
-- 待办侧栏（PC）：标题 15/22 600、属性标签 12/16 500、标签胶囊 11px、操作按钮 12/16 padding 4/8；
-  协议版本 / 条操作 / 只读协议字段 / 内部键全部不渲染。
+- 实测目录：`docs/design/ui-item89-shots/v3/`（PC 1440×900 8 张 + 手机 390×844 10 张，共 18 张 + `metrics.json`）。
+- 任务右侧栏（PC）实测：面板 480px、顶栏 44px、`⋯` 溢出菜单、sticky footer、**primary 1 / ghost 1**、
+  标题 17/24 600、分组标题 12/16 600、长文 15/26 `background: rgba(0,0,0,0)`、段间 24；
+  `hasInternalKey=false`、`hasFooterTimestamps=false`。
+- 待办侧栏（PC）实测：标题 17/24 600、属性标签 12/16 500、属性行 hover 浅底、子任务行高 32、段间 24、面板 480；
+  Pinned 行 `进行中 · 高 · 01-02 12:41`；primary 1（完成待办）。
+- 待办详情 Sheet（手机）实测：顶圆角 16、拖拽条 36×4、顶栏 44px、属性行最小高 40（状态+优先级合并行 55）、sticky footer primary 1、输入 16px、prose 无底。
+- 移动 token 实测：meta 12/16 · body 13/20 · title 15/22 · strong 16/24 · reading 15/26 · section 17/24 · display 20/26 · hero 24/30；
+  颜色 `ink-muted #5f5f64`、`ink-subtle #6e6e73`、`accent #a25700`、`accent-solid #9a5200`、`surface-inset #f8f8fb`。

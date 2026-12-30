@@ -55,8 +55,10 @@
   --color-ink-secondary: var(--sg-ink-secondary);
   --color-ink-muted: var(--sg-ink-muted);
   --color-accent: var(--sg-accent);
+  --color-accent-solid: var(--sg-accent-solid);
   --color-accent-hover: var(--sg-accent-hover);
   --color-accent-soft: var(--sg-accent-soft);
+  --color-surface-inset: var(--sg-surface-inset);
   --color-status-neutral: var(--sg-status-neutral);
   --color-status-info: var(--sg-status-info);
   --color-status-success: var(--sg-status-success);
@@ -64,25 +66,27 @@
   --color-status-danger: var(--sg-status-danger);
   --color-status-muted: var(--sg-status-muted);
 
-  /* Type scale 唯一数值来源（Item 89 定稿，docs/design/typography.md）：
+  /* Type scale 唯一数值来源（Item 89 v3 专家团评审定稿，docs/design/typography.md）：
      @theme 定义 PC 基准字号 + 行高；:root 的 --sg-text-*/--sg-leading-* 全部别名到这里；
      移动端 <768px 只覆盖这一组 --text-*，别名自动跟随，杜绝双源漂移。
-     阶梯：2xs 10/14 · meta 12/16 · body 13/20 · ui 14/22 · title 15/22 ·
-     strong 16/24 · reading 16/28 · section 17/24 · display 22/30 · hero 28/36。 */
+     压缩阶梯（5 个内容档 + 输入档 + 装饰 2xs）：
+     meta 12/16 · body 13/20（ui 并入）· title 15/22（reading=15/26 长文）·
+     section 17/24（面板/小节标题）· strong 16/24（仅输入/强调）· display 22/30 · hero 28/36。
+     中文最小 12px（仅 .sg-tag 11px 与装饰例外）。 */
   --text-2xs: 10px;
   --text-2xs--line-height: 14px;
   --text-meta: 12px;
   --text-meta--line-height: 16px;
   --text-body: 13px;
   --text-body--line-height: 20px;
-  --text-ui: 14px;
-  --text-ui--line-height: 22px;
+  --text-ui: 13px;
+  --text-ui--line-height: 20px;
   --text-title: 15px;
   --text-title--line-height: 22px;
   --text-strong: 16px;
   --text-strong--line-height: 24px;
-  --text-reading: 16px;
-  --text-reading--line-height: 28px;
+  --text-reading: 15px;
+  --text-reading--line-height: 26px;
   --text-section: 17px;
   --text-section--line-height: 24px;
   --text-display: 22px;
@@ -110,26 +114,28 @@
 :root {
   --sg-canvas: #f2f2f7;
   --sg-surface: #ffffff;
-  --sg-surface-muted: #e9e9ee;
-  --sg-line: rgba(60, 60, 67, 0.16);
-  --sg-line-strong: rgba(60, 60, 67, 0.28);
+  --sg-surface-muted: #ececf1;
+  --sg-surface-inset: #f8f8fb;
+  --sg-line: rgba(60, 60, 67, 0.12);
+  --sg-line-strong: rgba(60, 60, 67, 0.24);
   --sg-ink: #1c1c1e;
-  --sg-ink-secondary: #424245;
-  --sg-ink-muted: #6e6e73;
-  --sg-accent: #9d5e0c;
-  --sg-accent-hover: #7e4a09;
-  --sg-accent-soft: color-mix(in srgb, #9d5e0c 10%, var(--sg-surface));
+  --sg-ink-secondary: #3a3a3c;
+  --sg-ink-muted: #5f5f64;
+  --sg-accent: #a25700;
+  --sg-accent-solid: #9a5200;
+  --sg-accent-hover: #7e4500;
+  --sg-accent-soft: color-mix(in srgb, #a25700 12%, var(--sg-surface));
   --sg-status-neutral: #6e6e73;
   --sg-status-info: #0b6bb5;
   --sg-status-success: #1f7a45;
   --sg-status-warning: #9a5b00;
   --sg-status-danger: #c62f2f;
   --sg-status-muted: #6e6e73;
-  /* Apple 材质与阴影层级：导航层半透明 + vibrancy；内容层实心；sheet/popover 才抬升。 */
+  /* 三层表面：canvas → surface 卡片（0.5px 内描边 + 轻阴影）→ inset 输入面。 */
   --sg-material: color-mix(in srgb, var(--sg-surface) 82%, transparent);
   --sg-material-strong: color-mix(in srgb, var(--sg-surface) 92%, transparent);
-  --sg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --sg-shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --sg-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(60, 60, 67, 0.06);
+  --sg-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06);
   --sg-shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.14);
 
   /* ── Item 89 语义排版别名：全部指向 @theme 唯一字号阶梯（PC / 手机自动同源）──
@@ -177,7 +183,7 @@
   --sg-space-6: 24px;
   --sg-space-8: 24px;
 
-  --sg-ink-subtle: color-mix(in srgb, var(--sg-ink-muted) 78%, var(--sg-canvas));
+  --sg-ink-subtle: #6e6e73;
   --sg-radius-control: 8px;
   --sg-radius-card: 12px;
   --sg-radius-popover: 14px;
@@ -250,12 +256,14 @@
   --sg-canvas: #000000;
   --sg-surface: #1c1c1e;
   --sg-surface-muted: #2c2c2e;
-  --sg-line: rgba(84, 84, 88, 0.62);
-  --sg-line-strong: rgba(116, 116, 121, 0.72);
+  --sg-surface-inset: #242426;
+  --sg-line: rgba(84, 84, 88, 0.56);
+  --sg-line-strong: rgba(116, 116, 121, 0.7);
   --sg-ink: #ffffff;
   --sg-ink-secondary: #e5e5ea;
   --sg-ink-muted: #a1a1a6;
   --sg-accent: #f0b154;
+  --sg-accent-solid: #f0b154;
   --sg-accent-hover: #f7c57d;
   --sg-accent-soft: color-mix(in srgb, #f0b154 16%, var(--sg-surface));
   --sg-status-neutral: #a1a1a6;
@@ -266,10 +274,10 @@
   --sg-status-muted: #a1a1a6;
   --sg-material: color-mix(in srgb, var(--sg-surface) 82%, transparent);
   --sg-material-strong: color-mix(in srgb, var(--sg-surface) 94%, transparent);
-  --sg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --sg-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
   --sg-shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.62), 0 1px 3px rgba(0, 0, 0, 0.45);
   --sg-shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.6);
-  --sg-ink-subtle: color-mix(in srgb, var(--sg-ink-muted) 82%, var(--sg-canvas));
+  --sg-ink-subtle: #8e8e93;
 }
 
 @layer base {
@@ -1999,54 +2007,54 @@
    Item 89 v2 移动端字号阶梯（<768px，390×844 主基准，兼顾 360–430）
    - Owner 反馈「移动端字体很大」→ 内容各档整体再降一档，正文仍保持 13px 可读；
      strong 保持 16/22 以守住 iOS 输入 ≥16px 防缩放与 §4.5 composer 镜像同档。
+   Item 89 v3 移动端字号阶梯（<768px，390×844 主基准，兼顾 360–430）
    - 只覆盖 @theme 的唯一数值源 --text-* / --text-*--line-height；
      :root 的 --sg-text-* / --sg-leading-* 是别名，自动同步（不重复定义数值）。
+   - 中文最小 12px（仅 .sg-tag 11px 锁定例外）；手机行高不得比 PC 更紧（同字号同行高）；
+     输入控件 ≥16px 防 iOS 聚焦缩放（composer 与 §4.5 镜像同档）。
    ════════════════════════════════════════════════════════════════════════ */
 @media (max-width: 767px) {
   :root {
     --text-2xs: 10px;
     --text-2xs--line-height: 14px;
-    --text-meta: 11px;
-    --text-meta--line-height: 15px;
+    --text-meta: 12px;
+    --text-meta--line-height: 16px;
     --text-body: 13px;
-    --text-body--line-height: 19px;
+    --text-body--line-height: 20px;
     --text-ui: 13px;
-    --text-ui--line-height: 18px;
-    --text-title: 14px;
-    --text-title--line-height: 20px;
+    --text-ui--line-height: 20px;
+    --text-title: 15px;
+    --text-title--line-height: 22px;
     --text-strong: 16px;
-    --text-strong--line-height: 22px;
+    --text-strong--line-height: 24px;
     --text-reading: 15px;
-    --text-reading--line-height: 23px;
-    --text-section: 16px;
-    --text-section--line-height: 22px;
+    --text-reading--line-height: 26px;
+    --text-section: 17px;
+    --text-section--line-height: 24px;
     --text-display: 20px;
     --text-display--line-height: 26px;
     --text-hero: 24px;
     --text-hero--line-height: 30px;
 
-    --sg-compact-title-size: 18px;
-    --sg-compact-title-leading: 24px;
+    --sg-compact-title-size: 20px;
+    --sg-compact-title-leading: 26px;
   }
 
-  /* 输入控件 ≥16px：iOS Safari 聚焦时不自动放大页面。
-     CaptureComposer 的 textarea 与 @ 镜像层共用 text-strong（16px），
-     此处覆盖后两者仍逐像素同档，不破坏 §4.5 度量铁律。 */
-  /* 输入控件在手机端归一到标题档（14px，与正文/表单层级一致，避免控件字比正文大）；
-     仅 composer 主输入保留 16px（输入体验 + §4.5 镜像同档；详见 docs/design/detail-panel.md）。 */
-  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not(.sg-composer-textarea),
-  textarea:not(.sg-composer-textarea),
+  /* 输入控件 ≥16px：iOS Safari 聚焦时不自动放大页面；
+     CaptureComposer 的 textarea 与 @ 镜像层共用 text-strong（16px），仍逐像素同档。 */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  textarea,
   select {
-    font-size: var(--sg-text-title);
+    font-size: var(--sg-text-strong);
   }
   .sg-composer-shell .sg-composer-textarea {
     font-size: var(--sg-text-strong);
   }
 
-  /* 底部 Tab Bar 文案（HIG Tab Bar 标签档）+ 数字徽标。 */
+  /* 底部 Tab Bar 文案 12/14（中文不得小于 12px）+ 数字徽标。 */
   [data-mobile-tabbar] button > span:last-child {
-    font-size: var(--sg-text-2xs);
-    line-height: 12px;
+    font-size: var(--sg-text-meta);
+    line-height: 14px;
     letter-spacing: var(--sg-tracking-tab);
   }
   .sg-tab-badge {
@@ -3070,29 +3078,34 @@ button.sg-mini-btn {
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   Item 89 v2 详情面板设计系统（docs/design/detail-panel.md）
-   商业生产力工具标准：PC 信息密度/效率优先，移动端可点性/可读性优先；
-   不再强制 Apple HIG 的 display 大标题/大内边距，统一单位全部为语义 token。
+   Item 89 v3 详情面板设计系统（docs/design/detail-panel.md）
+   专家团评审定稿：拉开层级反差、三层表面、每屏唯一实心主 CTA；
+   PC 商业生产力面板（480px、段间 24、属性行 32、长文 15/26）；
+   移动端不做等比放大（属性行 40、单主按钮、触控 ≥40/44）。
    ════════════════════════════════════════════════════════════════════════ */
 :root {
   --sg-detail-panel-pad: var(--sg-space-4);
-  --sg-detail-panel-gap: var(--sg-space-3);
-  --sg-detail-prop-label-w: 72px;
-  --sg-detail-row-min-h: 28px;
-  --sg-detail-title-size: var(--text-title);
-  --sg-detail-title-leading: var(--text-title--line-height);
+  --sg-detail-panel-gap: var(--sg-space-5);
+  --sg-detail-prop-label-w: 76px;
+  --sg-detail-row-min-h: 32px;
+  --sg-detail-title-size: var(--text-section);
+  --sg-detail-title-leading: var(--text-section--line-height);
   --sg-detail-value-size: var(--text-body);
   --sg-detail-value-leading: var(--text-body--line-height);
   --sg-detail-meta-size: var(--text-meta);
   --sg-detail-meta-leading: var(--text-meta--line-height);
+  --sg-detail-reading-size: var(--text-reading);
+  --sg-detail-reading-leading: var(--text-reading--line-height);
   --sg-detail-radius: var(--sg-radius-control);
 }
 @media (max-width: 767px) {
   :root {
     --sg-detail-panel-pad: var(--sg-space-3);
-    --sg-detail-panel-gap: var(--sg-space-2);
+    --sg-detail-panel-gap: var(--sg-space-3);
     --sg-detail-prop-label-w: 68px;
-    --sg-detail-row-min-h: 36px;
+    --sg-detail-row-min-h: 40px;
+    --sg-detail-title-size: var(--text-title);
+    --sg-detail-title-leading: var(--text-title--line-height);
     --sg-detail-radius: var(--sg-radius-control);
   }
 }
@@ -3147,6 +3160,12 @@ button.sg-mini-btn {
   text-transform: uppercase;
   color: var(--sg-ink-muted);
 }
+.sg-detail-section__head--icon .sg-detail-section__title > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--sg-ink-muted);
+  flex: none;
+}
 .sg-detail-section__count {
   font-weight: var(--sg-weight-regular);
   letter-spacing: 0;
@@ -3164,8 +3183,14 @@ button.sg-mini-btn {
   align-items: start;
   column-gap: var(--sg-space-2);
   min-height: var(--sg-detail-row-min-h);
-  padding: var(--sg-space-1) 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--sg-line) 65%, transparent);
+  margin: 0 calc(-1 * var(--sg-space-2));
+  padding: var(--sg-space-1) var(--sg-space-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--sg-line) 60%, transparent);
+  border-radius: var(--sg-space-1);
+  transition: background-color 150ms ease-out;
+}
+.sg-detail-prop:hover {
+  background: color-mix(in srgb, var(--sg-surface-muted) 62%, transparent);
 }
 .sg-detail-prop:last-child {
   border-bottom: 0;
@@ -3216,29 +3241,104 @@ button.sg-mini-btn {
   min-width: 0;
   border: 1px solid var(--sg-line);
   border-radius: var(--sg-detail-radius);
-  background: var(--sg-canvas);
-  padding: var(--sg-space-1) var(--sg-space-2);
+  background: var(--sg-surface-inset);
+  padding: var(--sg-space-1-5) var(--sg-space-2);
   font-size: var(--sg-detail-value-size);
   line-height: var(--sg-detail-value-leading);
   color: var(--sg-ink);
   outline: none;
   resize: vertical;
-  transition: border-color 120ms ease-out;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 .sg-detail-field-box:focus {
   border-color: var(--sg-accent);
   background: var(--sg-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 16%, transparent);
 }
 .sg-detail-field-box::placeholder {
   color: var(--sg-ink-muted);
+}
+/* 长文阅读字段（备注/摘要/执行目标）：无灰底、阅读档 15/26，hover/focus 才现边界。 */
+.sg-detail-prose-field {
+  width: calc(100% + 16px);
+  min-width: 0;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--sg-detail-radius);
+  background: transparent;
+  font-size: var(--sg-detail-reading-size);
+  line-height: var(--sg-detail-reading-leading);
+  color: var(--sg-ink-secondary);
+  outline: none;
+  resize: vertical;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+.sg-detail-prose-field:hover {
+  background: color-mix(in srgb, var(--sg-surface-muted) 62%, transparent);
+}
+.sg-detail-prose-field:focus {
+  border-color: var(--sg-accent);
+  background: var(--sg-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 16%, transparent);
+}
+.sg-detail-prose-field::placeholder {
+  color: var(--sg-ink-muted);
+}
+.sg-detail-prose {
+  font-size: var(--sg-detail-reading-size);
+  line-height: var(--sg-detail-reading-leading);
+  color: var(--sg-ink-secondary);
+}
+/* 子任务列表行（替代每行输入框 + 垃圾桶的控件拼盘） */
+.sg-detail-subtask-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sg-space-2);
+  min-height: var(--sg-detail-row-min-h);
+  padding: 2px var(--sg-space-1);
+  margin: 0 calc(-1 * var(--sg-space-1));
+  border-radius: var(--sg-space-1);
+  transition: background-color 150ms ease-out;
+}
+.sg-detail-subtask-row:hover {
+  background: color-mix(in srgb, var(--sg-surface-muted) 62%, transparent);
+}
+.sg-detail-subtask-row input[type='text'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  padding: 2px 6px;
+  font-size: var(--sg-detail-value-size);
+  line-height: var(--sg-detail-value-leading);
+  color: var(--sg-ink);
+  outline: none;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+.sg-detail-subtask-row input[type='text']:hover {
+  background: var(--sg-surface);
+}
+.sg-detail-subtask-row input[type='text']:focus {
+  border-color: var(--sg-accent);
+  background: var(--sg-surface);
+}
+.sg-detail-subtask-row__remove {
+  opacity: 0;
+  transition: opacity 150ms ease-out, color 150ms ease-out;
+}
+.sg-detail-subtask-row:hover .sg-detail-subtask-row__remove,
+.sg-detail-subtask-row:focus-within .sg-detail-subtask-row__remove {
+  opacity: 1;
 }
 .sg-detail-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--sg-space-1-5);
-  min-height: 28px;
-  padding: var(--sg-space-1) var(--sg-space-2);
+  min-height: 30px;
+  padding: var(--sg-space-1) 10px;
   border-radius: var(--sg-detail-radius);
   border: 1px solid var(--sg-line);
   background: var(--sg-surface);
@@ -3246,7 +3346,7 @@ button.sg-mini-btn {
   font-size: var(--sg-detail-meta-size);
   line-height: var(--sg-detail-meta-leading);
   font-weight: var(--sg-weight-medium);
-  transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
 }
 .sg-detail-btn:hover {
   background: var(--sg-surface-muted);
@@ -3254,12 +3354,21 @@ button.sg-mini-btn {
 }
 .sg-detail-btn--primary {
   border-color: transparent;
-  background: var(--sg-accent);
+  background: var(--sg-accent-solid);
   color: #fff;
 }
 .sg-detail-btn--primary:hover {
   background: var(--sg-accent-hover);
   color: #fff;
+}
+.sg-detail-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--sg-ink-secondary);
+}
+.sg-detail-btn--ghost:hover {
+  background: var(--sg-surface-muted);
+  color: var(--sg-ink);
 }
 .sg-detail-btn--danger {
   border-color: transparent;
@@ -3270,6 +3379,20 @@ button.sg-mini-btn {
   border-color: color-mix(in srgb, var(--sg-status-danger) 32%, transparent);
   background: color-mix(in srgb, var(--sg-status-danger) 8%, transparent);
   color: var(--sg-status-danger);
+}
+.sg-detail-sticky-footer {
+  position: sticky;
+  bottom: calc(-1 * var(--sg-detail-panel-pad));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sg-space-2);
+  margin: 0 calc(-1 * var(--sg-detail-panel-pad)) calc(-1 * var(--sg-detail-panel-pad));
+  padding: var(--sg-space-2) var(--sg-detail-panel-pad);
+  border-top: 1px solid var(--sg-line);
+  background: color-mix(in srgb, var(--sg-surface) 94%, transparent);
+  backdrop-filter: blur(10px);
 }
 .sg-detail-danger-zone {
   display: flex;
@@ -3284,11 +3407,311 @@ button.sg-mini-btn {
   line-height: var(--sg-detail-meta-leading);
   color: var(--sg-ink-muted);
 }
+/* 详情顶栏溢出菜单（⋯：元数据 / AI 重新整理 / 删除） */
+.sg-detail-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--sg-detail-radius);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sg-ink-muted);
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.sg-detail-menu-btn:hover,
+.sg-detail-menu-btn[aria-expanded='true'] {
+  background: var(--sg-surface-muted);
+  color: var(--sg-ink);
+}
+.sg-detail-menu {
+  min-width: 176px;
+  padding: var(--sg-space-1-5);
+}
+.sg-detail-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sg-space-2);
+  width: 100%;
+  padding: 6px var(--sg-space-2);
+  border-radius: var(--sg-radius-control);
+  font-size: var(--sg-detail-meta-size);
+  line-height: var(--sg-detail-meta-leading);
+  color: var(--sg-ink-secondary);
+  text-align: left;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.sg-detail-menu__item:hover {
+  background: var(--sg-surface-muted);
+  color: var(--sg-ink);
+}
+.sg-detail-menu__item--danger {
+  color: var(--sg-status-danger);
+}
+.sg-detail-menu__item--danger:hover {
+  background: color-mix(in srgb, var(--sg-status-danger) 10%, transparent);
+  color: var(--sg-status-danger);
+}
 @media (max-width: 767px) {
   .sg-detail-btn {
     min-height: var(--sg-touch-min);
   }
+  .sg-detail-menu-btn {
+    width: var(--sg-touch-min);
+    height: var(--sg-touch-min);
+  }
+  .sg-detail-subtask-row__remove {
+    opacity: 1;
+  }
 }
 .dark .sg-detail-btn--primary {
   color: #0b0b0c;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Item 89 v3 面板骨架修订（PC 抽屉 480 / 顶栏 44 / 移动 Sheet 顶圆角 16 + 拖拽条 36×4）
+   ════════════════════════════════════════════════════════════════════════ */
+[data-object-detail-drawer] [data-detail-scaffold-header] {
+  min-height: 44px;
+  padding: 0 var(--sg-detail-panel-pad);
+  border-bottom: 1px solid var(--sg-line);
+}
+[data-object-detail-drawer] [data-detail-scroll] {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+[data-object-detail-sheet] [data-detail-scaffold-header] {
+  min-height: 44px;
+  padding: 0 var(--sg-space-3);
+  border-bottom: 1px solid var(--sg-line);
+}
+[data-object-detail-sheet] [data-detail-scroll] {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+[data-object-detail-drawer] [data-detail-close] {
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  min-height: 30px;
+  color: var(--sg-ink-secondary);
+  font-size: var(--sg-detail-meta-size);
+  line-height: var(--sg-detail-meta-leading);
+}
+[data-object-detail-drawer] [data-detail-close]:hover {
+  background: var(--sg-surface-muted);
+  color: var(--sg-ink);
+}
+.sg-mobile-sheet.sg-detail-sheet {
+  border-radius: 16px 16px 0 0;
+}
+.sg-mobile-sheet.sg-detail-sheet .sg-mobile-sheet__handle {
+  width: 36px;
+  height: 4px;
+  margin: 6px auto 2px;
+}
+.sg-mobile-sheet.sg-detail-sheet > .sg-overlay-scroll {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Item 89 v3：面板内表单控件统一为「安静态无边框，hover 浅底，focus accent 环」，不再整块灰底。 */
+[data-object-detail-drawer] .sg-detail-prop input:not([type='checkbox']):not([type='radio']),
+[data-object-detail-drawer] .sg-detail-prop select,
+[data-object-detail-drawer] .sg-detail-prop textarea,
+[data-object-detail-sheet] .sg-detail-prop input:not([type='checkbox']):not([type='radio']),
+[data-object-detail-sheet] .sg-detail-prop select,
+[data-object-detail-sheet] .sg-detail-prop textarea {
+  width: calc(100% + 12px);
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--sg-detail-radius);
+  background: transparent;
+  font-size: var(--sg-detail-value-size);
+  line-height: var(--sg-detail-value-leading);
+  color: var(--sg-ink);
+  outline: none;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+[data-object-detail-drawer] .sg-detail-prop textarea,
+[data-object-detail-sheet] .sg-detail-prop textarea {
+  font-size: var(--sg-detail-reading-size);
+  line-height: var(--sg-detail-reading-leading);
+  color: var(--sg-ink-secondary);
+  resize: vertical;
+}
+[data-object-detail-drawer] .sg-detail-prop input:not([type='checkbox']):not([type='radio']):hover,
+[data-object-detail-drawer] .sg-detail-prop select:hover,
+[data-object-detail-drawer] .sg-detail-prop textarea:hover,
+[data-object-detail-sheet] .sg-detail-prop input:not([type='checkbox']):not([type='radio']):hover,
+[data-object-detail-sheet] .sg-detail-prop select:hover,
+[data-object-detail-sheet] .sg-detail-prop textarea:hover {
+  background: color-mix(in srgb, var(--sg-surface-muted) 62%, transparent);
+}
+[data-object-detail-drawer] .sg-detail-prop input:not([type='checkbox']):not([type='radio']):focus,
+[data-object-detail-drawer] .sg-detail-prop select:focus,
+[data-object-detail-drawer] .sg-detail-prop textarea:focus,
+[data-object-detail-sheet] .sg-detail-prop input:not([type='checkbox']):not([type='radio']):focus,
+[data-object-detail-sheet] .sg-detail-prop select:focus,
+[data-object-detail-sheet] .sg-detail-prop textarea:focus {
+  border-color: var(--sg-accent);
+  background: var(--sg-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 16%, transparent);
+}
+/* 手机端输入控件保持 ≥16px（iOS 聚焦防缩放），覆盖上面的 13px 安静态字号。 */
+@media (max-width: 767px) {
+  [data-object-detail-drawer] .sg-detail-prop input:not([type='checkbox']):not([type='radio']),
+  [data-object-detail-drawer] .sg-detail-prop select,
+  [data-object-detail-drawer] .sg-detail-prop textarea,
+  [data-object-detail-sheet] .sg-detail-prop input:not([type='checkbox']):not([type='radio']),
+  [data-object-detail-sheet] .sg-detail-prop select,
+  [data-object-detail-sheet] .sg-detail-prop textarea {
+    font-size: var(--sg-text-strong);
+    line-height: var(--sg-text-strong--line-height);
+  }
+}
+/* 下一步问题分区用 accent 图标/标题强调，但不做整块色卡。 */
+.sg-detail-section--accent .sg-detail-section__title,
+.sg-detail-section--accent .sg-detail-section__head--icon .sg-detail-section__title > svg {
+  color: var(--sg-accent);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Item 89 v3 移动端视觉（390×844）：inset-grouped 设置 / 列表 / 日历议程
+   - 视觉小、热区大（触控 ≥40/44）；不做 PC 等比放大；
+   - 设置组间 16、组内 8、行 44、按钮 40 主 / 38 次、toggle 44×26 保留。
+   ════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  [data-settings-root] {
+    gap: var(--sg-space-4);
+  }
+  [data-settings-root] .sg-settings-group {
+    gap: var(--sg-space-1-5);
+  }
+  [data-settings-root] section[data-settings-group] > div > h3 {
+    font-size: var(--sg-text-meta);
+    line-height: var(--sg-leading-meta);
+    font-weight: var(--sg-weight-semibold);
+    letter-spacing: var(--sg-tracking-label);
+    text-transform: uppercase;
+    color: var(--sg-ink-muted);
+  }
+  [data-settings-root] .sg-settings-card {
+    border-radius: var(--sg-radius-card);
+    box-shadow: none;
+    gap: var(--sg-space-2);
+    padding: var(--sg-card-pad);
+  }
+  [data-settings-root] [data-settings-actions] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sg-space-2);
+  }
+  [data-settings-root] [data-settings-actions] > button {
+    width: auto;
+    justify-content: flex-start;
+  }
+  [data-settings-root] section[data-settings-group] button {
+    min-height: 38px;
+  }
+  [data-settings-root] section[data-settings-group] button.bg-accent-solid {
+    min-height: 40px;
+  }
+  [data-settings-root] .sg-settings-btn {
+    padding: 6px 10px;
+  }
+  [data-settings-root] .sg-settings-field,
+  [data-settings-root] select,
+  [data-settings-root] input[type='text'],
+  [data-settings-root] input[type='url'],
+  [data-settings-root] input[type='number'] {
+    min-height: 40px;
+    padding: 6px 8px;
+  }
+  /* 移动端列表卡片：圆角 12、无阴影、hairline 分隔；行高 44/48 保留。 */
+  [data-todo-table-cards] > div,
+  [data-bill-table-cards] > div,
+  [data-event-table-cards] > div,
+  [data-task-table-cards] > div,
+  [data-clip-table-cards] > div,
+  [data-contact-table-cards] > div,
+  [data-custom-table-cards] > div {
+    box-shadow: none;
+  }
+  /* 日历下半屏「当日议程」 */
+  [data-calendar-mobile-agenda] {
+    margin-top: var(--sg-space-3);
+    border-top: 1px solid var(--sg-line);
+    padding-top: var(--sg-space-3);
+  }
+}
+
+/* Item 89 v3 PC 列表：行高 40、首列 ink/500、表头 12/600 muted、日期右对齐 tabular-nums。 */
+[data-object-table] tbody td {
+  height: 40px;
+}
+[data-object-table] tbody td:first-child {
+  color: var(--sg-ink);
+  font-weight: var(--sg-weight-medium);
+}
+[data-object-table] thead th {
+  color: var(--sg-ink-muted);
+}
+@media (max-width: 767px) {
+  [data-todo-table-cards],
+  [data-bill-table-cards],
+  [data-event-table-cards],
+  [data-task-table-cards],
+  [data-clip-table-cards],
+  [data-contact-table-cards],
+  [data-custom-table-cards] {
+    border-radius: var(--sg-radius-card);
+    box-shadow: none;
+  }
+  [data-todo-table-cards] [data-object-row] > div {
+    padding-left: var(--sg-space-4);
+    padding-right: var(--sg-space-4);
+    gap: var(--sg-space-2);
+  }
+}
+
+/* Item 89 v3 校正：面板内 article 作为纵向分区流（与 DetailPanelBody 同间距），
+   分隔线只承担 hairline + 8px 内衬；抽屉内 select / 日期控件按内容宽度收敛。 */
+.sg-detail-panel > article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sg-detail-panel-gap);
+  min-width: 0;
+}
+.sg-detail-section--divided {
+  padding-top: var(--sg-space-2);
+}
+[data-object-detail-drawer] .sg-detail-prop select,
+[data-object-detail-drawer] .sg-detail-prop input[type='datetime-local'],
+[data-object-detail-sheet] .sg-detail-prop select,
+[data-object-detail-sheet] .sg-detail-prop input[type='datetime-local'] {
+  width: auto;
+  max-width: 100%;
+  min-width: 96px;
+}
+
+/* Item 89 v3 校正②：移动端日历日期圆 30px（视觉小、热区 44px）；设置分组内 gap 8。 */
+@media (max-width: 767px) {
+  [data-settings-root] .sg-settings-group {
+    gap: var(--sg-space-2);
+  }
+  main .sg-calendar [data-calendar-date] {
+    position: relative;
+    min-width: 30px;
+    width: 30px;
+    height: 30px;
+  }
+  main .sg-calendar [data-calendar-date]::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+  }
 }

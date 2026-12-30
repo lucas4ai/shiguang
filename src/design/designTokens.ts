@@ -83,7 +83,7 @@ export const OBJECT_SPACING = {
   popoverGap: 'gap-1.5',
   /** 表格单元格：水平 8 / 12px，垂直 6px（PC 同步收紧）。 */
   tableCellX: 'px-2 sm:px-3',
-  tableCellY: 'py-1.5',
+  tableCellY: 'py-2',
   tableHeadY: 'py-1',
   tableRadius: 'rounded-lg',
 } as const;
@@ -133,7 +133,7 @@ export const DENSITY = {
   button: {
     /** 页头主按钮（桌面 28px 高，与筛选/视图切换同高；手机 CSS 收敛为 44×44 图标 CTA）。 */
     primary:
-      'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-md bg-accent px-2 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+      'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-md bg-accent-solid px-2 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
     /** 次按钮（描边）：手机 44 / 桌面 28。 */
     secondary:
       'inline-flex h-11 sm:h-7 items-center justify-center gap-1 rounded-md border border-line bg-surface px-2 text-meta font-medium leading-4 text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
@@ -154,13 +154,13 @@ export const UNIFIED_SIZE_TOKENS = {
   radii: { control: 8, card: 12, popover: 14, pill: 999 },
   typography: {
     '2xs': { desktop: [10, 14], mobile: [10, 14] },
-    meta: { desktop: [12, 16], mobile: [11, 15] },
-    body: { desktop: [13, 20], mobile: [13, 19] },
-    ui: { desktop: [14, 22], mobile: [13, 18] },
-    title: { desktop: [15, 22], mobile: [14, 20] },
-    strong: { desktop: [16, 24], mobile: [16, 22] },
-    reading: { desktop: [16, 28], mobile: [15, 23] },
-    section: { desktop: [17, 24], mobile: [16, 22] },
+    meta: { desktop: [12, 16], mobile: [12, 16] },
+    body: { desktop: [13, 20], mobile: [13, 20] },
+    ui: { desktop: [13, 20], mobile: [13, 20] },
+    title: { desktop: [15, 22], mobile: [15, 22] },
+    strong: { desktop: [16, 24], mobile: [16, 24] },
+    reading: { desktop: [15, 26], mobile: [15, 26] },
+    section: { desktop: [17, 24], mobile: [17, 24] },
     display: { desktop: [22, 30], mobile: [20, 26] },
     hero: { desktop: [28, 36], mobile: [24, 30] },
   },

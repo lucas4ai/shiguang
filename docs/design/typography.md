@@ -1,8 +1,8 @@
 # 拾光字体系统与 Type Scale（R6 字体落地版 · Item 89 全站排版定稿）
 
 > 适用：全 app（首页 / 对象列表与详情 / 平台日历 / 审计页 / 弹层 / toast / 设置 / 检索 / 移动端 4 Tab）。
-> **Item 89 定稿 + v2 视觉校准（下方「§0 全项目字体与排版统一规范」）为全站唯一权威**；下文 R6–R19 为历史沿革，
-> 数值与 §0 冲突时以 §0 为准。右侧详情侧栏的独立设计规范见 `docs/design/detail-panel.md`（Item 89 v2 商业详情面板）。
+> **Item 89 定稿 + v2 校准 + v3 专家团视觉重做（下方「§0 全项目字体与排版统一规范」）为全站唯一权威**；下文 R6–R19 为历史沿革，
+> 数值与 §0 冲突时以 §0 为准。右侧详情侧栏/面板独立规范见 `docs/design/detail-panel.md`（Item 89 v3 商业生产力详情面板）。
 > 单一来源：`src/index.css`（`@font-face` + `@theme --text-*` + `:root --sg-*` 别名 + 基础层）、
 > `src/design/designTokens.ts`（`UNIFIED_SIZE_TOKENS`）、`src/utils/typography.ts`（`TYPE_SCALE`）、
 > `src/design/uiKit.ts`（`UI_TYPOGRAPHY`）。
@@ -43,16 +43,20 @@ TS 侧同源：UNIFIED_SIZE_TOKENS.typography（断言与 CSS 双向一致）、
 
 | 档位 | PC（≥768px） | 手机（<768px） | 默认字重 | 用途 |
 | --- | --- | --- | --- | --- |
-| `2xs` | 10 / 14 | 10 / 14 | 400–600 | 头像首字、表格行号、底部 Tab 标签与徽标、极小角标 |
-| `meta` | 12 / 16 | **11 / 15** | 400（表头/标签 500–600） | 元信息、时间戳、计数、表头、图例、工具条按钮、单行辅助说明；多行说明用 `leading-5`（PC 12/20） |
-| `body` | 13 / 20 | **13 / 19** | 400–500 | 密度型正文：表格单元格、列表摘要、字段值、弹层说明（手机保持 13px 可读下限） |
-| `ui` | 14 / 22 | **13 / 18** | 400–500 | 表单标签、次级标题、设置分组标题（手机） |
-| `title` | 15 / 22 | **14 / 20** | 500–600 | 行标题、卡片标题、区块标题、表单输入值、弹窗正文标题 |
-| `strong` | 16 / 24 | **16 / 22** | 500–600 | 强调正文、composer 主输入（手机仅 composer 文本域保持 16px；其余输入控件统一 `title` 档 14px） |
-| `reading` | 16 / 28 | **15 / 23** | 400 | 长文阅读正文：笔记 / 剪藏 / 灵感渲染，限宽 `72ch` |
-| `section` | 17 / 24 | **16 / 22** | 500–600 | 小节标题、分组区标题、Markdown H3、详情小节、弹窗标题 |
-| `display` | 22 / 30 | **20 / 26** | 600 | 页面 / 详情标题、Markdown H2、大号大标题收起态（手机 18/24） |
-| `hero` | 28 / 36 | **24 / 30** | 600–700 | 品牌字标、移动页头标题（`.sg-large-title`）、Markdown H1、头像大字 |
+| `2xs` | 10 / 14 | 10 / 14 | 400–600 | **仅装饰**：头像首字、数字徽标（中文不得使用） |
+| `meta` | 12 / 16 | 12 / 16 | 400（表头/标签 500–600） | 元信息、时间戳、计数、表头、图例、工具条按钮、单行辅助说明；多行说明 `leading-5`（12/20） |
+| `body` | 13 / 20 | 13 / 20 | 400–500 | 密度型正文：表格单元格、列表摘要、字段值、弹层说明（**`ui` 并入 body**，不再保留 14px 档） |
+| `title` | 15 / 22 | 15 / 22 | 500–600 | 行标题、卡片标题、区块标题、表单输入值、弹窗正文标题 |
+| `reading` | 15 / 26 | 15 / 26 | 400 | 长文阅读（与 title 同字号、更大行高 26）：笔记 / 剪藏 / 灵感 / 侧栏备注摘要，限宽 `72ch` |
+| `strong` | 16 / 24 | 16 / 24 | 400–600 | **仅输入 / 强调**：composer 主输入、手机全部输入控件（≥16px 防 iOS 缩放） |
+| `section` | 17 / 24 | 17 / 24 | 600 | 面板 / 详情侧栏标题、小节标题、分组区标题、弹窗标题、Markdown H3 |
+| `display` | 22 / 30 | 20 / 26 | 600 | 页面 / 详情标题、Markdown H2 |
+| `hero` | 28 / 36 | 24 / 30 | 600–700 | 品牌字标、移动页头标题（`.sg-large-title`）、Markdown H1、头像大字 |
+
+> **压缩原则（Item 89 v3）**：内容语义档收敛为 5 档（meta 12 / body 13 / title 15 / section 17 / display 22 + hero 28），
+> 取消连续 14 / 16 中间档（`ui`→body 13、`reading` 复用 title 字号 + 26 行高、`strong` 16 仅作输入档）；
+> **中文最小 12px**（`.sg-tag` 11px 为 Item 81 锁定例外；2xs / `.sg-kbd` / `.sg-tag__mark` / 数字徽标为装饰例外）。
+> **手机行高不得比 PC 更紧**：meta/body/title/reading/section/strong 与桌面同行高，display/hero 按比例收敛（1.3 / 1.25）。
 
 **锁定装饰例外（不新增正文档）**：`.sg-tag` 11px / `1.05rem`（手机 `0.95rem`，Item 81 验收）；
 `.sg-tag__mark` 9px；`.sg-kbd` 11px；KaTeX 数学式 `1.06em`。
@@ -60,16 +64,21 @@ TS 侧同源：UNIFIED_SIZE_TOKENS.typography（断言与 CSS 双向一致）、
 ### 0.4 字重、行高、颜色与字距
 
 - **字重四档**：`--sg-weight-regular` 400（正文/辅助）、`medium` 500（行标题/卡片标题/控件/表头强调）、
-  `semibold` 600（页面/详情/小节标题、Markdown 标题）、`bold` 700（仅品牌字标 `ProgressiveSidebar` 与 iOS Large Title `.sg-large-title`）。
+  `semibold` 600（页面/详情/小节标题、Markdown 标题）、`bold` 700（仅品牌字标 `ProgressiveSidebar` 与 `.sg-large-title`）。
+  注意 Windows 中文回退雅黑仅 400/700，600 与 400 视觉差异有限：**标题层级主要靠字号 / 颜色 / 留白建立，不单靠字重**。
   `src/**/*.tsx` 禁止 `font-bold`。
 - **行高规则**：优先省略 `leading-*` 使用字号档自带行高；仅允许两种显式变体：
   `leading-4`（16px，单行 `text-meta`）、`leading-5`（20px，多行辅助说明 / `text-body`）。
   **唯一例外**：`CaptureComposer` 输入框 / `@` 引用镜像层 / 光标镜像层 / 提示层四层共用 `leading-relaxed`（1.625），
   逐像素同档以保证 §4.5 度量铁律。
-- **文字颜色层级**（Apple HIG，WCAG AA ≥ 4.5:1，亮/暗自适应）：
-  `text-ink` 主标题与正文强调 → `text-ink-secondary` 正文 → `text-ink-muted` 元信息与辅助说明（`.sg-meta`）→
-  `text-ink-subtle` ID / URN / 协议 key / 来源域名（`.sg-subtle`）；语义态 `text-accent` / `text-status-{info,success,warning,danger}`；
-  原生调色板（如 `text-red-600`）只允许在附件状态等细粒度语义提示中使用，不参与常规排版层级。
+- **三层表面与文字对比度**（Item 89 v3 专家团定稿，WCAG AA ≥ 4.5:1，亮/暗自适应）：
+  - 表面：canvas `#F2F2F7` → 白色卡片 surface `#FFFFFF`（0.5px 内描边 + `0 1px 3px rgba(0,0,0,.06)` 轻阴影）→ inset 输入/字段面 `#F8F8FB`（`--sg-surface-inset`）；
+  - 文字：`text-ink #1C1C1E`（主标题/强调，15.25:1）→ `text-ink-secondary #3A3A3C`（正文，10.17:1）→
+    `text-ink-muted #5F5F64`（元信息 `.sg-meta`，**5.69:1**）→ `text-ink-subtle #6E6E73`（ID/URN/协议 key/来源 `.sg-subtle`，**4.54:1 AA**）；
+    暗色：ink `#FFFFFF` / secondary `#E5E5EA` / muted `#A1A1A6`（6.61:1）/ subtle `#8E8E93`（5.22:1）；
+  - 品牌强调（去土黄感）：`--sg-accent #A25700`（文字/描边，4.83:1 canvas）· `--sg-accent-solid #9A5200`（实心 CTA 底，白字 **5.86:1**）·
+    `--sg-accent-soft` = accent 12% 混 surface（选中/标签底）；暗色 accent `#F0B154`（实心 CTA 用深色字）。
+  - 原生调色板（如 `text-red-600`）只允许在附件状态等细粒度语义提示中使用，不参与常规排版层级。
 - **字距三档**（`@theme --tracking-*`）：`tight` -0.02em（仅 ≥22px 大标题）、`normal` 0em（默认，中文正文/标题一律）、
   `wide` +0.02em（仅 `uppercase` 全角大写微标签 ≤12px）。禁止在中文正文/中号标题上用 `tracking-wide`。
 
@@ -85,8 +94,8 @@ TS 侧同源：UNIFIED_SIZE_TOKENS.typography（断言与 CSS 双向一致）、
 | title-body-gap | `--sg-space-1..2` | 4–8 | 4–8 | 标题与紧随正文/说明之间；分组标题下方 `pb-0.5..1` |
 | 阅读节奏 | `--sg-reading-width` / `--sg-reading-paragraph-gap` | 72ch / 0.9em | 同 | 长文 `.sg-reading` 段间距；Markdown 块间距 `space-y-6`(24px) |
 | 控件/图标 | `--sg-control-h(-sm)` / `--sg-icon-*` | 32/28 · 12/14/16/20 | 36/32 · 12/12/14/18 | 触控最小 `--sg-touch-min` 40 |
-| 设置页节奏（Item 89 v2） | `--sg-settings-group-gap` / `--sg-settings-card-gap` / `--sg-settings-btn-py/-px` / `--sg-settings-field-py/-px` | 8 / 8 / 4·8 / 4·8 | 6 / 6 / 6·8 / 6·8 | 共享类 `.sg-settings-group` / `.sg-settings-card`（内边距 `--sg-card-pad` 12/10）/ `.sg-settings-btn` / `.sg-settings-field`；按钮仍在手机保留 44px 触控高 |
-| 详情面板节奏（Item 89 v2） | `--sg-detail-panel-pad` / `--sg-detail-panel-gap` / `--sg-detail-prop-label-w` / `--sg-detail-row-min-h` | 16 / 12 / 72 / 28 | 12 / 8 / 68 / 36 | 共享原语 `DetailPanelBody` / `DetailPanelSection` / `DetailPanelProp` / `DetailPanelDangerZone`（`src/components/shared/DetailPanel.tsx`），详见 `docs/design/detail-panel.md` |
+| 设置页节奏（Item 89 v3） | `--sg-settings-group-gap` / `--sg-settings-card-gap` / `--sg-settings-btn-py/-px` / `--sg-settings-field-py/-px` | 8 / 8 / 4·8 / 4·8 | 组间 16 / 组内 8 / 6·10 / 6·8 | 共享类 `.sg-settings-group` / `.sg-settings-card`（padding `--sg-card-pad` 12/10）/ `.sg-settings-btn` / `.sg-settings-field`；手机 inset-grouped：组间 16、行 44、按钮 38/40、输入 40、toggle 44×26；不再全宽按钮堆叠 |
+| 详情面板节奏（Item 89 v3） | `--sg-detail-panel-pad` / `--sg-detail-panel-gap` / `--sg-detail-prop-label-w` / `--sg-detail-row-min-h` | 16 / **24** / **76** / **32** | 12 / **12** / 68 / **40** | 共享原语 `DetailPanelBody` / `DetailPanelSection`(icon+count) / `DetailPanelProp` / `DetailPanelStickyFooter` / `DetailOverflowMenu`（`src/components/shared/DetailPanel.tsx`）；PC 抽屉 480px、顶栏 44、标题 17/24、长文 15/26 无灰底；详见 `docs/design/detail-panel.md` |
 
 ### 0.6 组件级排版规则
 
@@ -121,6 +130,26 @@ TS 侧同源：UNIFIED_SIZE_TOKENS.typography（断言与 CSS 双向一致）、
    设置页控件/分组/卡片间距收紧并复用 `.sg-settings-*` 共享类；
    右侧栏按商业产品详情面板标准重做（见 `docs/design/detail-panel.md`），清理技术字段并统一降档；
    回归：`src/utils/uiItem89v2.test.ts`。
+
+
+### 0.8 Item 89 v3 专家团评审视觉重做（2026-12-30）
+
+> 背景：v2 被 Owner 评价「太丑了」；三位设计专家（商业生产力 / 移动消费级 / 设计系统与排版）对照 Linear、Notion、Airtable、
+> Things 3、TickTick、Todoist、iOS Inset Grouped、Bear/Craft 评审，结论「v2 只是把字号调小，没建立视觉层级与质感」。
+
+- **压缩阶梯**：内容语义档收敛为 meta 12/16 · body 13/20 · title 15/22（reading 15/26）· section 17/24 · display 22/30（手机 20/26）· hero 28/36（手机 24/30）；
+  `ui` 并入 body，取消 14/16 中间档；`strong` 16/24 仅作 composer / 手机输入档（输入 ≥16px 防 iOS 缩放）；中文最小 12px。
+- **三层表面与对比度**：canvas `#F2F2F7` → surface `#FFFFFF`（轻阴影 `0 1px 3px rgba(0,0,0,.06)`）→ inset `#F8F8FB`；
+  `ink-muted #5F5F64`（5.69:1）、`ink-subtle #6E6E73`（4.54:1 AA）、`accent #A25700`、`accent-solid #9A5200`（白字 5.86:1）、`accent-soft` 12%。
+- **每屏唯一实心主 CTA**：任务侧栏 `批准并继续执行` primary、其余 `取消/标记失败` ghost 并收进底部 sticky 操作栏；
+  待办 `完成待办` primary；灵感 `推进` primary；`元数据/AI 整理/删除` 收进顶栏 `⋯` 溢出菜单（`DetailOverflowMenu`）。
+- **统一组件语言**：分组标题统一 `icon + 12/16 600 大写 tracking + 计数`；属性行 label 76px/12/16 500 muted、值 13/20、行高 32（手机 40）、hover 整行浅底；
+  长文（备注/摘要/执行目标）使用 15/26 阅读档、无灰底、hover/focus 才现边界（`.sg-detail-prose-field`）；子任务改为列表行（`.sg-detail-subtask-row`），不再每行输入框+垃圾桶；
+  hover=surface-muted、focus=accent ring、150ms 动效统一。
+- **PC 列表 / 移动端**：表格行高 40、首列 500 ink、表头 12/600 muted；移动端输入 ≥16px、详情 Sheet 顶圆角 16 / 拖拽条 36×4 / 顶栏 44 / 属性行 40 / 单主按钮、
+  状态+优先级合并一行、设置 inset-grouped（组间 16 / 行 44 / 按钮 38–40 / 无全宽堆叠）、列表卡片无阴影圆角 12、日历日期圆 30px + 下半屏「当日议程」。
+- 回归：`src/utils/uiItem89v3.test.ts`；实测：`scripts/verify-item89v3-cdp.mjs` → `docs/design/ui-item89-shots/v3/`（18 张 + `metrics.json`）；
+  完整面板规范见 `docs/design/detail-panel.md`。
 
 ---
 
