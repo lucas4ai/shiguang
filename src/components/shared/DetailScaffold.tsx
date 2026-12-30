@@ -10,19 +10,33 @@ import { focusObjectRow, shouldBackOnEscape } from '../../utils/detailFocus';
  */
 export type DetailPresentation = 'page' | 'drawer';
 const DetailPresentationContext = createContext<DetailPresentation>('page');
+/**
+ * Item 104：抽屉/侧边栏模式下的返回栏覆写（日历主视图不离开日历 —— 侧边栏二级详情
+ * 顶部需要「← 返回<对象名>」回到一级对象列表，而不是「关闭」）。缺省 null = 原行为。
+ */
+const DetailDrawerBackLabelContext = createContext<string | null>(null);
 export function DetailPresentationProvider({
   value,
+  drawerBackLabel = null,
   children,
 }: {
   value: DetailPresentation;
+  drawerBackLabel?: string | null;
   children: React.ReactNode;
 }) {
   return (
-    <DetailPresentationContext.Provider value={value}>{children}</DetailPresentationContext.Provider>
+    <DetailPresentationContext.Provider value={value}>
+      <DetailDrawerBackLabelContext.Provider value={drawerBackLabel}>
+        {children}
+      </DetailDrawerBackLabelContext.Provider>
+    </DetailPresentationContext.Provider>
   );
 }
 export function useDetailPresentation(): DetailPresentation {
   return useContext(DetailPresentationContext);
+}
+export function useDetailDrawerBackLabel(): string | null {
+  return useContext(DetailDrawerBackLabelContext);
 }
 
 export interface DetailScaffoldProps {
@@ -74,7 +88,12 @@ export function DetailScaffold({
   children,
 }: DetailScaffoldProps) {
   const presentation = useDetailPresentation();
+  const drawerBackLabel = useDetailDrawerBackLabel();
   const inDrawer = presentation === 'drawer';
+  // 抽屉默认「关闭」；Item 104 日历侧边栏通过 provider 覆写为「← 返回<对象名>」。
+  const drawerDefaultLabel = inDrawer ? '关闭' : backLabel;
+  const backText = inDrawer && drawerBackLabel ? drawerBackLabel : drawerDefaultLabel;
+  const showCloseIcon = inDrawer && !drawerBackLabel;
   // 返回列表：先回列表，再等重新渲染后聚焦打开它的那一行（Esc 与按钮同一路径）。
   const handleBack = useCallback(() => {
     onBack();
@@ -115,17 +134,18 @@ export function DetailScaffold({
         <button
           type="button"
           onClick={handleBack}
-          title={inDrawer ? '关闭（Esc）' : `${backLabel}（Esc）`}
+          title={showCloseIcon ? '关闭（Esc）' : `${backText}（Esc）`}
           aria-keyshortcuts="Escape"
           data-detail-close={inDrawer ? 'true' : undefined}
+          data-detail-back={inDrawer && drawerBackLabel ? 'true' : undefined}
           className={`${inDrawer ? '' : '-ml-2 '}inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-meta font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:min-h-0`}
         >
-          {inDrawer ? (
+          {showCloseIcon ? (
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-          {inDrawer ? '关闭' : backLabel}
+          {backText}
         </button>
         {actions ? (
           <div

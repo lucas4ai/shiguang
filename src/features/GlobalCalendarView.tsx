@@ -13,8 +13,8 @@
  * - 每条/每段带所属对象 icon 与对象色；点条目进入对象详情；点日期看当天全部清单；
  * - 顶部图例（icon ↔ 对象名）+ 空态说明。
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ComponentType } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   Bookmark,
   CalendarDays,
@@ -29,11 +29,27 @@ import {
 } from 'lucide-react';
 import {
   SPEC_URNS,
+  calendarDayInfo,
+  type CalendarDayInfo,
   type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
 import { Calendar, type CalendarCursor, type CalendarSource } from '../components/calendar/Calendar';
 import { WeekGrid } from '../components/calendar/WeekGrid';
+import { groupEntriesBySpec } from '../components/calendar/calendarAdapter';
+import { CalendarCellGroups } from './calendar/CalendarCellGroups';
+import {
+  CalendarSidebar,
+  type CalendarDetailRenderOptions,
+  type CalendarSidebarState,
+} from './calendar/CalendarSidebar';
+import {
+  CELL_SPEC_ORDER,
+  isClosedObjectStatus,
+  type CalendarEntry,
+  type EntryKind,
+  type SpecCalendarVisual,
+} from './calendar/calendarEntry';
 import { EmptyState, StatusCell } from '../components/shared';
 import { Popover } from '../components/shared/Popover';
 import { CONTROL_TOKENS } from '../design/designTokens';
@@ -50,14 +66,7 @@ import { billAmountOf, formatMoney } from '../features/bill/billUtils';
 import { formatShortTime, getSpecLabel, getObjectTitle } from '../utils/format';
 import { useObjectFieldConfigResolver } from '../design/fieldConfig';
 import { fieldConfigLabel, isFieldVisible, type ObjectFieldConfig } from '../utils/objectFieldConfig';
-
-interface SpecCalendarVisual {
-  icon: ComponentType<{ className?: string }>;
-  /** 对象色的 chip 样式（文字 + 浅底 + 描边），浅/深色都保持对比度。 */
-  chip: string;
-  /** 仅用于 icon / 文字的对象色。 */
-  accent: string;
-}
+import { useMobileViewport } from '../design/useMobileViewport';
 
 /** 对象类型 → 专属 icon + 对象色（图例、chip、清单行共用同一映射）。 */
 const SPEC_CALENDAR_VISUAL: Record<string, SpecCalendarVisual> = {
@@ -134,8 +143,15 @@ const LEGEND_SPECS: readonly string[] = [
 export interface GlobalCalendarViewProps {
   objects: ShiguangObject[];
   relations?: ObjectRelation[];
-  /** 点击图例里的条目标题 / 日历事件条 → 直达对象详情。 */
+  /** 周视图 / 图例 / 移动端当日清单条目 → 既有对象详情路由（PC 月历图标/条目改走侧边栏）。 */
   onSelect: (obj: ShiguangObject) => void;
+  /**
+   * Item 104：PC 月历右侧侧边栏二级详情渲染（App 注入既有详情组件：Idea/Task/Media/
+   * ObjectWorkspace，复用同一套 detail 抽屉语义）；缺省时侧边栏回落到轻量占位。
+   */
+  renderObjectDetail?: (obj: ShiguangObject, options: CalendarDetailRenderOptions) => ReactNode;
+  /** 侧边栏二级详情对象变化（供 App 将元数据抽屉挂到当前对象；null = 无详情）。 */
+  onDetailObjectChange?: (obj: ShiguangObject | null) => void;
 }
 
 /** 图例 hover/focus 面板里的一条条目（对象 + 当前月/周范围内的具体条目）。 */
@@ -509,24 +525,6 @@ function CalendarLegend({
 
 type CalendarTier = 'month' | 'week';
 
-type EntryKind = 'event' | 'todo_due' | 'bill_due' | 'contact' | 'reminder';
-
-interface CalendarEntry {
-  /** Synthetic id (`<object_id>::<kind>`), unique even if the same object has
-   * two fields on one day; maps back to the original object for navigation. */
-  id: string;
-  obj: ShiguangObject;
-  synthetic: ShiguangObject;
-  kind: EntryKind;
-  /** 字段标签（截止 / 提醒 / 生日 / 纪念日 …）。 */
-  label: string;
-  /** 清单行右侧时间 / 金额文案。 */
-  timeText: string;
-  /** chip 里显示的时间前缀（有钟点时）。 */
-  clockText: string;
-  sortMs: number;
-}
-
 function defaultTier(): CalendarTier {
   // R14 移动端适配：手机默认月历紧凑档（日期数字 + 对象色点，点日期底部 Sheet 看清单）；
   // 周时间轴降为次级档位（用户可手动切换）。桌面保持月历默认。
@@ -544,15 +542,45 @@ function monthDayOf(raw: unknown): string | null {
   return `${pad2(month)}-${pad2(day)}`;
 }
 
-function isClosedStatus(obj: ShiguangObject): boolean {
-  const status = typeof obj.payload?.status === 'string' ? obj.payload.status : '';
-  return status === 'done' || status === 'cancelled' || status === 'completed' || status === 'paid';
-}
+const isClosedStatus = isClosedObjectStatus;
 
 function clockOf(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+/** Item 104：桌面日期格标题右侧的农历 / 节气 / 节假日标签 + 休/班徽标。 */
+function CalendarCellDateLabel({ info }: { info: CalendarDayInfo }) {
+  const toneClass =
+    info.primaryTone === 'holiday' || info.primaryTone === 'festival'
+      ? 'text-accent font-medium'
+      : info.primaryTone === 'solar-term'
+        ? 'text-emerald-700 dark:text-emerald-300 font-medium'
+        : 'text-ink-muted';
+  return (
+    <span
+      className="flex min-w-0 flex-1 items-center gap-1"
+      data-calendar-lunar-label={info.date}
+      data-calendar-primary-tone={info.primaryTone}
+    >
+      <span className={`min-w-0 flex-1 truncate text-meta leading-4 ${toneClass}`}>
+        {info.primaryLabel}
+      </span>
+      {info.dayOffBadge && (
+        <span
+          data-calendar-dayoff={info.dayOffBadge}
+          className={`shrink-0 rounded px-1 text-meta leading-4 font-medium ${
+            info.dayOffBadge === '休'
+              ? 'bg-accent-soft text-accent'
+              : 'bg-surface-muted text-ink-muted'
+          }`}
+        >
+          {info.dayOffBadge}
+        </span>
+      )}
+    </span>
+  );
 }
 
 /** 今天（或选定日）清单行：对象色 icon + 标题 + 状态 + 时间（不显示对象类型标签/胶囊）。 */
@@ -600,12 +628,16 @@ export default function GlobalCalendarView({
   objects,
   relations,
   onSelect,
+  renderObjectDetail,
+  onDetailObjectChange,
 }: GlobalCalendarViewProps) {
   void relations;
+  const isMobile = useMobileViewport();
   const [tier, setTier] = useState<CalendarTier>(defaultTier);
   const dayCount = 7;
   const now = useMemo(() => new Date(), []);
   const [dayPanel, setDayPanel] = useState<string | null>(null);
+  const [sidebar, setSidebar] = useState<CalendarSidebarState | null>(null);
   const [monthCursor, setMonthCursor] = useState({
     year: now.getFullYear(),
     month: now.getMonth(),
@@ -846,6 +878,20 @@ export default function GlobalCalendarView({
       };
     };
 
+    /** Item 104：某天全部条目（含全天日程），去重并按触发时刻稳定排序。 */
+    const entriesForDay = (key: string): CalendarEntry[] => {
+      const map = new Map<string, CalendarEntry>();
+      for (const entry of entriesByDay.get(key) ?? []) map.set(entry.id, entry);
+      for (const entry of contactRepeatByMonthDay.get(key.slice(5)) ?? []) map.set(entry.id, entry);
+      for (const obj of allDayByDay.get(key) ?? []) {
+        const entry = entryOf(obj);
+        map.set(`${entry.id}::${key}`, entry);
+      }
+      return Array.from(map.values()).sort(
+        (a, b) => a.sortMs - b.sortMs || a.id.localeCompare(b.id)
+      );
+    };
+
     return {
       live,
       events,
@@ -858,6 +904,7 @@ export default function GlobalCalendarView({
       hasAny,
       itemsOn,
       entryOf,
+      entriesForDay,
     };
   }, [configFor, objects]);
 
@@ -879,10 +926,12 @@ export default function GlobalCalendarView({
 
   useEffect(() => {
     setDayPanel(null);
+    setSidebar(null);
   }, [tier, monthCursor, weekCursor]);
 
+  // 移动端当日清单仍是底部 MobileSheet（自身处理点外/Esc）；桌面端当日清单已由侧边栏承接。
   useEffect(() => {
-    if (dayPanel === null) return;
+    if (dayPanel === null || !isMobile) return;
     const onDown = (e: PointerEvent) => {
       const target = e.target as Element | null;
       if (target && target.closest('[data-calendar-day-panel]')) return;
@@ -890,17 +939,108 @@ export default function GlobalCalendarView({
     };
     document.addEventListener('pointerdown', onDown);
     return () => document.removeEventListener('pointerdown', onDown);
-  }, [dayPanel]);
+  }, [dayPanel, isMobile]);
+
+  // Item 104：桌面月历右侧侧边栏状态与一级/二级导航（主视图始终停留在日历）。
+  const closeSidebar = useCallback(() => {
+    setSidebar(null);
+    setDayPanel(null);
+  }, []);
+  const openTypeSidebar = useCallback((dayKey: string, specUrn: string) => {
+    setDayPanel(dayKey);
+    setSidebar({ kind: 'day-type', dayKey, specUrn, detailId: null });
+  }, []);
+  const openEntrySidebar = useCallback(
+    (dayKey: string, specUrn: string, entry: CalendarEntry) => {
+      setDayPanel(dayKey);
+      setSidebar({ kind: 'day-type', dayKey, specUrn, detailId: entry.obj.object_id });
+    },
+    []
+  );
+  const openDaySidebar = useCallback((dayKey: string) => {
+    setDayPanel(dayKey);
+    setSidebar({ kind: 'day', dayKey, detailId: null });
+  }, []);
+  const openSidebarDetail = useCallback((objectId: string) => {
+    setSidebar((prev) => (prev ? { ...prev, detailId: objectId } : prev));
+  }, []);
+  const backToSidebarList = useCallback(() => {
+    setSidebar((prev) => (prev ? { ...prev, detailId: null } : prev));
+  }, []);
+
+  // 侧边栏关闭（一级列表态）Esc：二级详情由 DetailScaffold 的 Esc 处理（回到一级）。
+  useEffect(() => {
+    if (!sidebar || sidebar.detailId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"]');
+      for (const dialog of dialogs) {
+        if (dialog.closest('[hidden]')) continue;
+        if (typeof dialog.getClientRects === 'function' && dialog.getClientRects().length === 0) continue;
+        return;
+      }
+      event.preventDefault();
+      closeSidebar();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [sidebar, closeSidebar]);
+
+  const sidebarEntries = useMemo<CalendarEntry[]>(() => {
+    if (!sidebar) return [];
+    const all = model.entriesForDay(sidebar.dayKey);
+    return sidebar.kind === 'day-type' && sidebar.specUrn
+      ? all.filter((entry) => entry.obj.spec_urn === sidebar.specUrn)
+      : all;
+  }, [model, sidebar]);
+
+  const sidebarDetailObj = useMemo<ShiguangObject | null>(() => {
+    const id = sidebar?.detailId;
+    if (!id) return null;
+    return model.live.find((obj) => obj.object_id === id) ?? null;
+  }, [model.live, sidebar?.detailId]);
+
+  const sidebarDayInfo = useMemo<CalendarDayInfo | null>(
+    () => (sidebar ? calendarDayInfo(sidebar.dayKey) : null),
+    [sidebar]
+  );
+
+  const openSidebarRelated = useCallback(
+    (objectId: string) => {
+      setSidebar((prev) =>
+        prev
+          ? { ...prev, detailId: objectId }
+          : { kind: 'day', dayKey: dayPanel ?? dayKeyOf(new Date()), detailId: objectId }
+      );
+    },
+    [dayPanel]
+  );
+
+  // App 元数据抽屉挂到当前侧边栏二级详情对象（对象变化 / 关闭侧边栏时通知）。
+  const notifyDetailRef = useRef(onDetailObjectChange);
+  notifyDetailRef.current = onDetailObjectChange;
+  useEffect(() => {
+    notifyDetailRef.current?.(sidebarDetailObj);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sidebarDetailObj?.object_id]);
+  useEffect(
+    () => () => {
+      notifyDetailRef.current?.(null);
+    },
+    []
+  );
 
   const source = useMemo<CalendarSource>(
     () => ({
       itemsOn: model.itemsOn,
       maxPerDay: 3,
       extraCountOn: (key) => model.allDayByDay.get(key)?.length ?? 0,
-      summarizeDay: (items) => {
+      summarizeDay: (items, dayKey) => {
+        const entries = dayKey
+          ? model.entriesForDay(dayKey)
+          : items.map((item) => model.entryOf(item));
         const bySpec = new Map<string, number>();
-        for (const item of items) {
-          const entry = model.entryOf(item);
+        for (const entry of entries) {
           const urn = entry.obj.spec_urn;
           bySpec.set(urn, (bySpec.get(urn) ?? 0) + 1);
         }
@@ -910,6 +1050,17 @@ export default function GlobalCalendarView({
             .join('、') || '0 项'
         );
       },
+      renderDateLabel: (dayKey) => <CalendarCellDateLabel info={calendarDayInfo(dayKey)} />,
+      renderCellContent: (dayKey) => (
+        <CalendarCellGroups
+          dayKey={dayKey}
+          groups={groupEntriesBySpec(model.entriesForDay(dayKey), CELL_SPEC_ORDER)}
+          visualFor={specCalendarVisual}
+          onOpenType={openTypeSidebar}
+          onOpenEntry={openEntrySidebar}
+          onOpenDay={openDaySidebar}
+        />
+      ),
       renderDot: (obj) => {
         const entry = model.entryOf(obj);
         const visual = specCalendarVisual(entry.obj.spec_urn);
@@ -1012,33 +1163,25 @@ export default function GlobalCalendarView({
         );
       },
     }),
-    // showField / labelFor 由 configFor 派生，随 configFor 变化。
+    // showField / labelFor 由 configFor 派生，随 configFor 变化；侧边栏回调由 useCallback 固定。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [model, onSelect, configFor]
+    [model, onSelect, configFor, openTypeSidebar, openEntrySidebar, openDaySidebar]
   );
 
   // Item 89 v3：手机端日历下半屏「当日议程」列表（选定日或今天）。
   const agendaKey = dayPanel ?? dayKeyOf(new Date());
-  const agendaEntries = useMemo(() => {
-    const map = new Map<string, CalendarEntry>();
-    for (const item of model.itemsOn(agendaKey)) {
-      const entry = model.entryOf(item);
-      map.set(entry.id, entry);
-    }
-    for (const obj of model.allDayByDay.get(agendaKey) ?? []) {
-      const entry = model.entryOf(obj);
-      map.set(`all_day::${obj.object_id}`, entry);
-    }
-    return Array.from(map.values()).sort((a, b) => a.sortMs - b.sortMs || a.id.localeCompare(b.id));
-  }, [model, agendaKey]);
+  const agendaEntries = useMemo(() => model.entriesForDay(agendaKey), [model, agendaKey]);
   const agendaLabel = useMemo(() => {
     const [, m, d] = agendaKey.split('-');
     return `${Number(m)} 月 ${Number(d)} 日`;
   }, [agendaKey]);
 
   return (
-    <div className="space-y-1.5 sm:space-y-3 sg-calendar" data-global-calendar>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div
+      className="flex min-h-0 flex-1 flex-col gap-1.5 sg-calendar sm:gap-3 md:gap-1.5"
+      data-global-calendar
+    >
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div
           role="tablist"
           aria-label="日历档位"
@@ -1068,13 +1211,10 @@ export default function GlobalCalendarView({
             </button>
           ))}
         </div>
-        <p className="hidden text-meta leading-4 text-ink-muted md:block">
-          整合全部对象：日程按持续时长铺开，待办截止、提醒、账单到期、生日落格；点条目进入对象详情，点日期看当天全部条目。
-        </p>
       </div>
 
       {/* 图例：每个对象只显示专属 icon；hover/focus 展示当前范围条目数与可点击标题列表。手机隐藏（点日期看清单分组即可）。 */}
-      <div className="hidden md:block">
+      <div className="hidden shrink-0 md:block">
         <CalendarLegend ranges={legendRanges} rangeLabel={rangeLabel} onNavigate={onSelect} />
       </div>
 
@@ -1084,59 +1224,95 @@ export default function GlobalCalendarView({
           title="日历还没有带时间的条目"
           description="日程、待办截止、提醒、账单到期与联系人生日会汇聚到这里。"
         />
-      ) : tier === 'month' ? (
-        <>
-          <div className="relative">
-            <Calendar
-              source={source}
-              cursor={monthCursor}
-              onCursorChange={setMonthCursor}
-              ariaLabel="全部对象月历"
-              selectedKey={dayPanel}
-              onSelectedKeyChange={setDayPanel}
-              onOpenFocused={(obj) => onSelect(model.entryOf(obj).obj)}
-            />
-          </div>
-          <section
-            data-calendar-mobile-agenda
-            aria-label="当日议程"
-            className="md:hidden"
-          >
-            <header className="mb-1.5 flex items-center justify-between gap-2">
-              <h3 className="sg-detail-section__title">
-                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                当日议程
-                <span className="sg-detail-section__count">{agendaEntries.length}</span>
-              </h3>
-              <span className="text-meta leading-4 tabular-nums text-ink-muted">{agendaLabel}</span>
-            </header>
-            {agendaEntries.length === 0 ? (
-              <p className="rounded-xl border border-line bg-surface px-3 py-4 text-center text-meta text-ink-muted">
-                当日暂无议程
-              </p>
-            ) : (
-              <div className="divide-y divide-line/60 overflow-hidden rounded-xl border border-line bg-surface">
-                {agendaEntries.map((entry) => (
-                  <DayItemRow
-                    key={entry.id}
-                    entry={entry}
-                    onSelect={onSelect}
-                    statusVisible={showField(entry.obj.spec_urn, 'status')}
+      ) : (
+        <div
+          data-calendar-stage
+          className="flex min-w-0 flex-col gap-1.5 md:min-h-0 md:flex-1 md:flex-row md:gap-3"
+        >
+          <div className="flex min-w-0 flex-col md:min-h-0 md:flex-1">
+            {tier === 'month' ? (
+              <>
+                <div className="relative flex min-w-0 flex-col md:min-h-0 md:flex-1">
+                  <Calendar
+                    source={source}
+                    cursor={monthCursor}
+                    onCursorChange={setMonthCursor}
+                    ariaLabel="全部对象月历"
+                    selectedKey={dayPanel}
+                    onSelectedKeyChange={(key) => {
+                      if (isMobile) {
+                        setDayPanel(key);
+                        return;
+                      }
+                      if (!key) {
+                        closeSidebar();
+                        return;
+                      }
+                      openDaySidebar(key);
+                    }}
+                    hideDesktopDayPanel
+                    onOpenFocused={(obj) => onSelect(model.entryOf(obj).obj)}
                   />
-                ))}
+                </div>
+                <section
+                  data-calendar-mobile-agenda
+                  aria-label="当日议程"
+                  className="md:hidden"
+                >
+                  <header className="mb-1.5 flex items-center justify-between gap-2">
+                    <h3 className="sg-detail-section__title">
+                      <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                      当日议程
+                      <span className="sg-detail-section__count">{agendaEntries.length}</span>
+                    </h3>
+                    <span className="text-meta leading-4 tabular-nums text-ink-muted">{agendaLabel}</span>
+                  </header>
+                  {agendaEntries.length === 0 ? (
+                    <p className="rounded-xl border border-line bg-surface px-3 py-4 text-center text-meta text-ink-muted">
+                      当日暂无议程
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-line/60 overflow-hidden rounded-xl border border-line bg-surface">
+                      {agendaEntries.map((entry) => (
+                        <DayItemRow
+                          key={entry.id}
+                          entry={entry}
+                          onSelect={onSelect}
+                          statusVisible={showField(entry.obj.spec_urn, 'status')}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </>
+            ) : (
+              <div className="min-h-0 flex-1 overflow-y-auto" data-calendar-week-scroll>
+                <WeekGrid
+                  events={model.events}
+                  allObjects={model.live}
+                  cursor={weekCursor}
+                  onCursorChange={setWeekCursor}
+                  dayCount={dayCount}
+                  onSelect={onSelect}
+                />
               </div>
             )}
-          </section>
-        </>
-      ) : (
-        <WeekGrid
-          events={model.events}
-          allObjects={model.live}
-          cursor={weekCursor}
-          onCursorChange={setWeekCursor}
-          dayCount={dayCount}
-          onSelect={onSelect}
-        />
+          </div>
+          {!isMobile && sidebar && sidebarDayInfo && (
+            <CalendarSidebar
+              state={sidebar}
+              entries={sidebarEntries}
+              detailObj={sidebarDetailObj}
+              dayInfo={sidebarDayInfo}
+              visualFor={specCalendarVisual}
+              renderDetail={renderObjectDetail}
+              onClose={closeSidebar}
+              onBackToList={backToSidebarList}
+              onOpenDetail={openSidebarDetail}
+              onOpenObjectById={openSidebarRelated}
+            />
+          )}
+        </div>
       )}
     </div>
   );

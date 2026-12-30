@@ -1,0 +1,366 @@
+/**
+ * Item 104 月历日期格 · 对象类型图标聚合 + 悬浮预览。
+ *
+ * - 每个日期格下方按对象类型显示专属 icon + 数量（同类型多条才会出现数字）；
+ * - 悬浮 / 键盘 focus 任一类型图标 → 共享 `Popover`（portal + fixed）列出当天该类型
+ *   全部条目（标题 + 时间/状态最小信息），不遮挡主格、不改变日历布局；
+ * - 点击类型图标 → 右侧侧边栏一级（当天 + 该类型全部条目）；点击预览条目 → 侧边栏二级详情；
+ * - 超出 `MAX_CELL_TYPE_GROUPS` 个类型时折叠为 `+n`，悬浮预览当天全部条目，点击查看当日全部。
+ */
+import { useEffect, useRef, useState, type FocusEvent } from 'react';
+import { Popover } from '../../components/shared/Popover';
+import { CONTROL_TOKENS } from '../../design/designTokens';
+import {
+  sliceSpecGroups,
+  type SpecEntryGroup,
+} from '../../components/calendar/calendarAdapter';
+import {
+  MAX_CELL_TYPE_GROUPS,
+  isClosedObjectStatus,
+  type CalendarEntry,
+  type SpecCalendarVisual,
+} from './calendarEntry';
+import { getObjectTitle, getSpecLabel } from '../../utils/format';
+
+export interface CalendarCellGroupsProps {
+  dayKey: string;
+  /** 当天全部条目按对象类型聚合后的组（已排序）。 */
+  groups: ReadonlyArray<SpecEntryGroup<CalendarEntry>>;
+  visualFor: (specUrn: string) => SpecCalendarVisual;
+  onOpenType: (dayKey: string, specUrn: string) => void;
+  onOpenEntry: (dayKey: string, specUrn: string, entry: CalendarEntry) => void;
+  onOpenDay: (dayKey: string) => void;
+}
+
+/** 悬浮 / focus 打开、移入面板保持、移出延迟关闭（避免按钮↔portal 面板之间断链）。 */
+function useHoverPopover() {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const clearTimer = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+  useEffect(() => clearTimer, []);
+  const openNow = () => {
+    clearTimer();
+    setOpen(true);
+  };
+  const scheduleClose = () => {
+    clearTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setOpen(false);
+    }, 140);
+  };
+  const onWrapperBlur = (e: FocusEvent<HTMLSpanElement>) => {
+    const next = e.relatedTarget as Node | null;
+    if (next && (e.currentTarget.contains(next) || panelRef.current?.contains(next))) return;
+    setOpen(false);
+  };
+  return {
+    open,
+    setOpen,
+    buttonRef,
+    panelRef,
+    openNow,
+    scheduleClose,
+    onWrapperBlur,
+  };
+}
+
+function PreviewEntryRow({
+  entry,
+  visualFor,
+  onSelect,
+}: {
+  entry: CalendarEntry;
+  visualFor: (specUrn: string) => SpecCalendarVisual;
+  onSelect: () => void;
+}) {
+  const visual = visualFor(entry.obj.spec_urn);
+  const Icon = visual.icon;
+  const closed = isClosedObjectStatus(entry.obj) && entry.kind !== 'contact';
+  const title = getObjectTitle(entry.obj);
+  const meta = entry.timeText || entry.label;
+  return (
+    <button
+      type="button"
+      data-calendar-cell-entry={entry.obj.object_id}
+      data-calendar-entry-kind={entry.kind}
+      title={`${title}${meta ? ` · ${meta}` : ''}`}
+      onClick={onSelect}
+      className="flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+    >
+      <Icon className={`h-3 w-3 shrink-0 ${visual.accent}`} aria-hidden="true" />
+      <span
+        className={`min-w-0 flex-1 truncate text-meta leading-4 ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+      >
+        {title}
+      </span>
+      {meta ? (
+        <span className="shrink-0 text-meta leading-4 tabular-nums text-ink-muted">{meta}</span>
+      ) : null}
+    </button>
+  );
+}
+
+function CalendarCellTypeGroup({
+  dayKey,
+  group,
+  visualFor,
+  onOpenType,
+  onOpenEntry,
+}: {
+  dayKey: string;
+  group: SpecEntryGroup<CalendarEntry>;
+  visualFor: (specUrn: string) => SpecCalendarVisual;
+  onOpenType: (dayKey: string, specUrn: string) => void;
+  onOpenEntry: (dayKey: string, specUrn: string, entry: CalendarEntry) => void;
+}) {
+  const { open, setOpen, buttonRef, panelRef, openNow, scheduleClose, onWrapperBlur } =
+    useHoverPopover();
+  const { specUrn, entries } = group;
+  const visual = visualFor(specUrn);
+  const Icon = visual.icon;
+  const specLabel = getSpecLabel(specUrn);
+  const panelId = `calendar-cell-popover-${dayKey}-${specUrn.replace(/[^a-z0-9]+/gi, '-')}`;
+  return (
+    <span
+      className="relative inline-flex min-w-0"
+      onMouseEnter={openNow}
+      onMouseLeave={scheduleClose}
+      onBlur={onWrapperBlur}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        data-calendar-type-group={`${dayKey}::${specUrn}`}
+        data-calendar-spec={specUrn}
+        data-calendar-group-count={entries.length}
+        aria-label={`${specLabel} ${entries.length} 条，点击查看当天全部；悬浮预览`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onFocus={openNow}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setOpen(false);
+            return;
+          }
+          if ((e.key === 'Tab' && !e.shiftKey) || e.key === 'ArrowDown') {
+            if (!open) return;
+            const first = panelRef.current?.querySelector<HTMLElement>('button');
+            if (first) {
+              e.preventDefault();
+              first.focus({ preventScroll: true });
+            }
+          }
+        }}
+        onClick={() => {
+          setOpen(false);
+          onOpenType(dayKey, specUrn);
+        }}
+        className={`inline-flex h-5 min-w-0 items-center gap-0.5 rounded-md border px-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.chip} ${
+          open ? 'brightness-95' : 'hover:brightness-95'
+        }`}
+      >
+        <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+        {entries.length > 1 ? (
+          <span className="text-meta leading-4 font-medium tabular-nums">{entries.length}</span>
+        ) : null}
+      </button>
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={buttonRef}
+        panelRef={panelRef}
+        id={panelId}
+        role="dialog"
+        ariaLabel={`${specLabel} 当天 ${entries.length} 条`}
+        dataAttributes={{ 'data-calendar-cell-popover': `${dayKey}::${specUrn}` }}
+        align="start"
+        side="bottom"
+        offset={4}
+        maxHeight={260}
+        autoFocus="none"
+        onMouseEnter={openNow}
+        onMouseLeave={scheduleClose}
+        className={`block w-60 max-w-[min(15rem,calc(100vw-2rem))] ${CONTROL_TOKENS.popover} p-1.5`}
+      >
+        <span className="flex min-w-0 flex-col" onMouseEnter={openNow} onMouseLeave={scheduleClose}>
+          <span className="flex items-center gap-1.5 px-1.5 pb-1 text-meta leading-4 font-medium text-ink">
+            <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
+            <span>{specLabel}</span>
+            <span className="ml-auto tabular-nums text-ink-muted">{entries.length} 条</span>
+          </span>
+          <span className="block min-h-0 overflow-y-auto">
+            {entries.map((entry) => (
+              <span key={entry.id} className="block">
+                <PreviewEntryRow
+                  entry={entry}
+                  visualFor={visualFor}
+                  onSelect={() => {
+                    setOpen(false);
+                    onOpenEntry(dayKey, specUrn, entry);
+                  }}
+                />
+              </span>
+            ))}
+          </span>
+        </span>
+      </Popover>
+    </span>
+  );
+}
+
+function CalendarCellOverflow({
+  dayKey,
+  allGroups,
+  hiddenCount,
+  visualFor,
+  onOpenEntry,
+  onOpenDay,
+}: {
+  dayKey: string;
+  allGroups: ReadonlyArray<SpecEntryGroup<CalendarEntry>>;
+  hiddenCount: number;
+  visualFor: (specUrn: string) => SpecCalendarVisual;
+  onOpenEntry: (dayKey: string, specUrn: string, entry: CalendarEntry) => void;
+  onOpenDay: (dayKey: string) => void;
+}) {
+  const { open, setOpen, buttonRef, panelRef, openNow, scheduleClose, onWrapperBlur } =
+    useHoverPopover();
+  const panelId = `calendar-cell-overflow-${dayKey}`;
+  const total = allGroups.reduce((sum, g) => sum + g.entries.length, 0);
+  return (
+    <span
+      className="relative inline-flex min-w-0"
+      onMouseEnter={openNow}
+      onMouseLeave={scheduleClose}
+      onBlur={onWrapperBlur}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        data-calendar-overflow={dayKey}
+        aria-label={`还有 ${hiddenCount} 类共 ${total} 条，悬浮预览全部；点击查看当日全部`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onFocus={openNow}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setOpen(false);
+            return;
+          }
+          if ((e.key === 'Tab' && !e.shiftKey) || e.key === 'ArrowDown') {
+            if (!open) return;
+            const first = panelRef.current?.querySelector<HTMLElement>('button');
+            if (first) {
+              e.preventDefault();
+              first.focus({ preventScroll: true });
+            }
+          }
+        }}
+        onClick={() => {
+          setOpen(false);
+          onOpenDay(dayKey);
+        }}
+        className="inline-flex h-5 items-center rounded-md px-1 text-meta leading-4 font-medium tabular-nums text-ink-muted transition-colors hover:bg-surface-muted hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      >
+        +{hiddenCount}
+      </button>
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={buttonRef}
+        panelRef={panelRef}
+        id={panelId}
+        role="dialog"
+        ariaLabel={`当日全部 ${total} 条`}
+        dataAttributes={{ 'data-calendar-cell-popover': `${dayKey}::all` }}
+        align="start"
+        side="bottom"
+        offset={4}
+        maxHeight={280}
+        autoFocus="none"
+        onMouseEnter={openNow}
+        onMouseLeave={scheduleClose}
+        className={`block w-64 max-w-[min(16rem,calc(100vw-2rem))] ${CONTROL_TOKENS.popover} p-1.5`}
+      >
+        <span className="flex min-w-0 flex-col" onMouseEnter={openNow} onMouseLeave={scheduleClose}>
+          <span className="flex items-center px-1.5 pb-1 text-meta leading-4 font-medium text-ink">
+            <span>当日全部</span>
+            <span className="ml-auto tabular-nums text-ink-muted">{total} 条</span>
+          </span>
+          <span className="block min-h-0 overflow-y-auto">
+            {allGroups.map((group) => {
+              const visual = visualFor(group.specUrn);
+              const Icon = visual.icon;
+              return (
+                <span key={group.specUrn} className="block pb-1">
+                  <span className="flex items-center gap-1.5 px-1.5 py-0.5 text-meta leading-4 font-medium text-ink-muted">
+                    <Icon className={`h-3 w-3 shrink-0 ${visual.accent}`} aria-hidden="true" />
+                    <span>{getSpecLabel(group.specUrn)}</span>
+                    <span className="tabular-nums">{group.entries.length}</span>
+                  </span>
+                  {group.entries.map((entry) => (
+                    <PreviewEntryRow
+                      key={entry.id}
+                      entry={entry}
+                      visualFor={visualFor}
+                      onSelect={() => {
+                        setOpen(false);
+                        onOpenEntry(dayKey, group.specUrn, entry);
+                      }}
+                    />
+                  ))}
+                </span>
+              );
+            })}
+          </span>
+        </span>
+      </Popover>
+    </span>
+  );
+}
+
+export function CalendarCellGroups({
+  dayKey,
+  groups,
+  visualFor,
+  onOpenType,
+  onOpenEntry,
+  onOpenDay,
+}: CalendarCellGroupsProps) {
+  if (groups.length === 0) return null;
+  const { visible, hiddenCount } = sliceSpecGroups(groups, MAX_CELL_TYPE_GROUPS);
+  return (
+    <div className="flex min-w-0 flex-wrap content-start items-start gap-1" data-calendar-cell-groups={dayKey}>
+      {visible.map((group) => (
+        <CalendarCellTypeGroup
+          key={group.specUrn}
+          dayKey={dayKey}
+          group={group}
+          visualFor={visualFor}
+          onOpenType={onOpenType}
+          onOpenEntry={onOpenEntry}
+        />
+      ))}
+      {hiddenCount > 0 && (
+        <CalendarCellOverflow
+          dayKey={dayKey}
+          allGroups={groups}
+          hiddenCount={hiddenCount}
+          visualFor={visualFor}
+          onOpenEntry={onOpenEntry}
+          onOpenDay={onOpenDay}
+        />
+      )}
+    </div>
+  );
+}

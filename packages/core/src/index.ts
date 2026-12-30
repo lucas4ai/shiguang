@@ -18,6 +18,8 @@ export * from './activity-timeline';
 export * from './time-of-day';
 export * from './holiday-calendar';
 export * from './lunar-calendar';
+export * from './solar-terms';
+export * from './calendar-day-info';
 export * from './recurrence';
 export * from './calendar-tools';
 export * from './long-term-recurrence';

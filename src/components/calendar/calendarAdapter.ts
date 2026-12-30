@@ -22,3 +22,58 @@ export function sliceVisibleItems(
     hidden: Math.max(0, items.length - limit),
   };
 }
+
+/**
+ * Item 104：日期格对象图标聚合（纯函数）。
+ * 同一对象类型（`specUrn`）的当天条目合并为一组，组内保持输入顺序；
+ * 组顺序按 `specOrder`（固定对象色板顺序），未知类型排在最后并保持首次出现顺序。
+ */
+export interface SpecEntryGroup<T> {
+  specUrn: string;
+  entries: T[];
+}
+
+export function groupEntriesBySpec<T extends { obj: ShiguangObject }>(
+  entries: readonly T[],
+  specOrder: readonly string[]
+): SpecEntryGroup<T>[] {
+  const orderIndex = new Map<string, number>();
+  specOrder.forEach((spec, index) => orderIndex.set(spec, index));
+  const buckets = new Map<string, T[]>();
+  const firstSeen = new Map<string, number>();
+  entries.forEach((entry, index) => {
+    const specUrn = entry.obj.spec_urn;
+    if (!buckets.has(specUrn)) {
+      buckets.set(specUrn, []);
+      firstSeen.set(specUrn, index);
+    }
+    buckets.get(specUrn)!.push(entry);
+  });
+  return Array.from(buckets.entries())
+    .map(([specUrn, list]) => ({ specUrn, entries: list }))
+    .sort((a, b) => {
+      const ai = orderIndex.get(a.specUrn) ?? specOrder.length + (firstSeen.get(a.specUrn) ?? 0);
+      const bi = orderIndex.get(b.specUrn) ?? specOrder.length + (firstSeen.get(b.specUrn) ?? 0);
+      return ai - bi;
+    });
+}
+
+export interface SpecGroupSlice<T> {
+  /** 前 `maxGroups` 个类型组（格内直接显示图标）。 */
+  visible: SpecEntryGroup<T>[];
+  /** 溢出的类型组（折叠进 `+n`，悬浮可查看全部）。 */
+  hiddenGroups: SpecEntryGroup<T>[];
+  /** 折叠掉的对象类型数量（`+n` 的 n）。 */
+  hiddenCount: number;
+}
+
+/** 日期格类型图标溢出策略：前 N 类图标 + `+n`（n = 被折叠的类型数）。 */
+export function sliceSpecGroups<T>(
+  groups: readonly SpecEntryGroup<T>[],
+  maxGroups: number
+): SpecGroupSlice<T> {
+  const limit = Math.max(0, Math.floor(maxGroups));
+  const visible = groups.slice(0, limit);
+  const hiddenGroups = groups.slice(limit);
+  return { visible, hiddenGroups, hiddenCount: hiddenGroups.length };
+}

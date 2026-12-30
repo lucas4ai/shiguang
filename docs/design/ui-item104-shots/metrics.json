@@ -1,0 +1,259 @@
+{
+  "at": "2026-12-30T12:34:28.113Z",
+  "baseUrl": "http://127.0.0.1:3291",
+  "shots": [
+    "desktop-1440-calendar-month",
+    "desktop-1440-calendar-hover-preview",
+    "desktop-1440-calendar-sidebar-list",
+    "desktop-1440-calendar-sidebar-detail",
+    "desktop-1440-calendar-sidebar-back-list",
+    "mobile-390-calendar",
+    "mobile-390-calendar-day-sheet"
+  ],
+  "checks": {
+    "layout": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden",
+        "rect": {
+          "x": 64,
+          "y": 0,
+          "w": 1376,
+          "h": 900,
+          "bottom": 900,
+          "right": 1440
+        }
+      },
+      "root": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 868,
+        "bottom": 884,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 102,
+        "w": 1280,
+        "h": 782,
+        "bottom": 884,
+        "right": 1392
+      },
+      "grid": {
+        "x": 112,
+        "y": 167,
+        "w": 1280,
+        "h": 717,
+        "bottom": 884,
+        "right": 1392
+      },
+      "gridStyle": {
+        "flex": "1 1 0%",
+        "minHeight": "0px",
+        "rows": "116.156px 116.172px 116.156px 116.172px 116.172px 116.156px"
+      },
+      "cellCount": 42,
+      "rowHeights": {
+        "167": 116,
+        "287": 116,
+        "407": 116,
+        "527": 116,
+        "648": 116,
+        "768": 116
+      },
+      "lastCellBottom": 884,
+      "lunarLabelCount": 42,
+      "lunarSamples": [
+        {
+          "date": "2026-11-30",
+          "text": "廿二",
+          "tone": "lunar"
+        },
+        {
+          "date": "2026-12-01",
+          "text": "廿三",
+          "tone": "lunar"
+        },
+        {
+          "date": "2026-12-02",
+          "text": "廿四",
+          "tone": "lunar"
+        },
+        {
+          "date": "2026-12-03",
+          "text": "廿五",
+          "tone": "lunar"
+        }
+      ],
+      "dayoffSamples": [
+        {
+          "date": "2027-01-01",
+          "badge": "休"
+        },
+        {
+          "date": "2027-01-02",
+          "badge": "休"
+        },
+        {
+          "date": "2027-01-03",
+          "badge": "休"
+        }
+      ],
+      "typeGroupCount": 10,
+      "groupSamples": [
+        {
+          "key": "2026-12-22::urn:shiguang:object:event:1",
+          "count": "1",
+          "text": ""
+        },
+        {
+          "key": "2026-12-25::urn:shiguang:object:todo:1",
+          "count": "1",
+          "text": ""
+        },
+        {
+          "key": "2026-12-28::urn:shiguang:object:todo:1",
+          "count": "3",
+          "text": "3"
+        },
+        {
+          "key": "2026-12-28::urn:shiguang:object:event:1",
+          "count": "1",
+          "text": ""
+        },
+        {
+          "key": "2026-12-28::urn:shiguang:object:clip:1",
+          "count": "1",
+          "text": ""
+        },
+        {
+          "key": "2026-12-28::urn:shiguang:object:bill:1",
+          "count": "1",
+          "text": ""
+        }
+      ],
+      "overflowCount": 1,
+      "overflowSamples": [
+        {
+          "day": "2026-12-28",
+          "text": "+2"
+        }
+      ]
+    },
+    "hoverTarget": {
+      "x": 135,
+      "y": 689
+    },
+    "hover": {
+      "found": true,
+      "visible": true,
+      "rect": {
+        "x": 119,
+        "y": 703,
+        "w": 240,
+        "h": 106
+      },
+      "targetRect": {
+        "x": 119,
+        "y": 679,
+        "w": 32,
+        "h": 20
+      },
+      "coversTarget": false,
+      "entries": 3,
+      "entryTitles": [
+        "核对十二月同步协议快照12-28 09:00",
+        "续保车险并上传保单12-28 10:30",
+        "整理报销凭证与发票12-28 23:59"
+      ]
+    },
+    "overflowHoverTarget": {
+      "x": 245,
+      "y": 689,
+      "text": "+2"
+    },
+    "overflowHover": {
+      "found": true,
+      "entries": 8
+    },
+    "sidebarList": {
+      "found": true,
+      "level": "list",
+      "width": 480,
+      "rect": {
+        "x": 912,
+        "y": 102,
+        "w": 480,
+        "h": 782,
+        "right": 1392
+      },
+      "calendarRight": 900,
+      "overlapsCalendar": false,
+      "firstCellWidth": 109,
+      "title": "待办 · 12 月 28 日",
+      "subtitle": "周一 · 3 条 · 二十",
+      "entries": [
+        "核对十二月同步协议快照截止时间 · 12-28 09:00进行中",
+        "续保车险并上传保单截止时间 · 12-28 10:30未开始",
+        "整理报销凭证与发票截止时间 · 12-28 23:59未开始"
+      ],
+      "hasClose": true,
+      "stillOnCalendarView": true,
+      "activeNavTab": ""
+    },
+    "sidebarDetail": {
+      "found": true,
+      "level": "detail",
+      "object": "item104_todo_1",
+      "width": 480,
+      "calendarRight": 900,
+      "overlapsCalendar": false,
+      "backText": "返回待办",
+      "backIcon": "lucide lucide-arrow-left h-3.5 w-3.5",
+      "hasDetailScaffold": true,
+      "hasDetailContent": true,
+      "stickyFooter": true,
+      "stillOnCalendarView": true,
+      "hasDrawerOverlay": false
+    },
+    "backToList": {
+      "found": true,
+      "level": "list",
+      "entries": 3,
+      "title": "待办 · 12 月 28 日"
+    },
+    "sidebarClosed": {
+      "sidebarGone": true,
+      "gridWidth": 1280
+    },
+    "weekTier": {
+      "found": true,
+      "scrollable": true,
+      "overflowY": "auto"
+    },
+    "mobile": {
+      "compactCalendar": true,
+      "cellHeight": 44,
+      "circleSize": 30,
+      "agendaFound": true,
+      "agendaRows": 3,
+      "sidebarPresent": false,
+      "horizontalOverflow": false
+    },
+    "mobileSheet": {
+      "found": true,
+      "rows": 8,
+      "sidebarPresent": false
+    }
+  }
+}
