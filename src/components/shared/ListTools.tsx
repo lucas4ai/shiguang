@@ -58,7 +58,7 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="hidden sm:inline">筛选</span>
         {activeCount > 0 && (
-          <span className="rounded-full bg-accent px-1.5 text-meta leading-4 text-white dark:text-slate-950 tabular-nums">
+          <span className="rounded-full bg-accent-solid px-1.5 text-meta leading-4 text-white dark:text-slate-950 tabular-nums">
             {activeCount}
           </span>
         )}
@@ -86,7 +86,7 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
                 type="button"
                 data-list-tools-apply
                 onClick={() => setOpen(false)}
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
               >
                 应用
               </button>

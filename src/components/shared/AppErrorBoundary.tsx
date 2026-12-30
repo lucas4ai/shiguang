@@ -55,7 +55,7 @@ export class AppErrorBoundary extends React.Component<
               type="button"
               data-app-error-reload
               onClick={this.handleReload}
-              className="inline-flex min-h-9 flex-1 items-center justify-center rounded-md bg-accent px-3 text-body font-medium text-white"
+              className="inline-flex min-h-9 flex-1 items-center justify-center rounded-md bg-accent-solid px-3 text-body font-medium text-white"
             >
               重新加载
             </button>

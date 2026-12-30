@@ -410,7 +410,7 @@ export function TodoView({
         data-object-row={obj.object_id}
         className={`bg-surface ${collapsing.has(obj.object_id) ? 'sg-row-collapse' : ''}`}
       >
-        <div className="flex min-h-11 items-center gap-1.5 px-3 py-1">
+        <div className="flex min-h-11 items-center gap-1 px-2 py-1">
           <ObjectCheckbox
             checked={status === 'done'}
             ariaLabel={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
@@ -470,7 +470,7 @@ export function TodoView({
           ) : null}
         </div>
         {nested.length > 0 && isExpanded && (
-          <div className="border-t border-line/60 px-3 py-2">
+          <div className="border-t border-line/60 px-2 py-2">
             <SubtaskList
               subtasks={nested}
               onToggle={(id) => void onToggleSubtask(obj, id)}

@@ -301,7 +301,7 @@ export function ToastCard({
           >
             <span
               data-toast-progress
-              className="block h-full rounded-full bg-accent transition-[width] duration-1000 ease-linear"
+              className="block h-full rounded-full bg-accent-solid transition-[width] duration-1000 ease-linear"
               style={{ width: `${progressPct}%` }}
             />
           </span>
@@ -346,7 +346,7 @@ export function ToastCard({
           {toast.text && (
             <p
               data-toast-headline
-              className="break-words text-meta leading-relaxed text-ink-secondary"
+              className="break-words text-meta leading-5 text-ink-secondary"
             >
               {toast.text}
             </p>

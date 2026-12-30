@@ -148,7 +148,7 @@ export function HomeDigestPanel({
               >
                 <div
                   data-today-progress-fill
-                  className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                  className="h-full rounded-full bg-accent-solid transition-[width] duration-300 ease-out motion-reduce:transition-none"
                   style={{ width: `${Math.round(todayProgress.ratio * 100)}%` }}
                 />
               </div>
@@ -194,7 +194,7 @@ export function HomeDigestPanel({
                       <span
                         className={`shrink-0 rounded px-1 py-0.5 text-meta leading-4 font-medium ${
                           row.urgent
-                            ? 'bg-status-warning/10 text-status-warning'
+                            ? 'bg-status-danger/10 text-status-danger'
                             : 'bg-surface-muted text-ink-secondary'
                         }`}
                       >
@@ -205,7 +205,7 @@ export function HomeDigestPanel({
                       </span>
                       <span
                         className={`shrink-0 text-meta leading-4 tabular-nums ${
-                          row.urgent ? 'text-status-warning' : 'text-ink-muted'
+                          row.urgent ? 'text-status-danger' : 'text-ink-muted'
                         }`}
                       >
                         {row.timeText}

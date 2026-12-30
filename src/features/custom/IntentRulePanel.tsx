@@ -86,7 +86,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
             onClick={handleAdd}
             disabled={saving}
             data-intent-rules-add
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" />
             新增规则
@@ -232,7 +232,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                   onChange={(e) => void patchRule(rule.id, { instruction: e.target.value })}
                   rows={2}
                   placeholder="按账单处理，补充 due_at 并设置 reminder_at …"
-                  className="w-full resize-y rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta leading-relaxed text-ink focus:border-accent focus:outline-none"
+                  className="w-full resize-y rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta leading-5 text-ink focus:border-accent focus:outline-none"
                 />
               </div>
             </div>

@@ -60,7 +60,7 @@ export function ContactListRow({ obj, nextCelebration, blob, onSelect }: Contact
         <ContactAvatar name={title} blob={blob} size="sm" isSelf={self} />
         <span className={`truncate ${TYPE_SCALE.cardTitle} text-ink`}>{title}</span>
         {self && (
-          <span className="shrink-0 rounded-full bg-accent px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+          <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
             我
           </span>
         )}

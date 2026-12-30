@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { UNIFIED_SIZE_TOKENS } from '../design/designTokens';
+
+/**
+ * Item 89 v3（设计专家团评审后视觉重做）回归锁定：
+ * A. 视觉体系：压缩字号阶梯、三层表面、AA 对比度、单一实心主 CTA、统一组件语言；
+ * B. PC 详情侧栏：480px、顶栏 ⋯ 溢出菜单 + 底部 sticky 主操作、17/24 标题、属性行 32、
+ *    长文 15/26 无灰底、子任务列表行、列表行高 40；
+ * C. 移动端：输入 ≥16px、详情 sheet 16 圆角 / 36×4 拖拽条、属性行 40、设置 inset-grouped、
+ *    日历下半屏当日议程。
+ */
+const root = process.cwd();
+const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+const css = read('src/index.css');
+const drawer = read('src/components/shared/ObjectDetailDrawer.tsx');
+const workspace = read('src/features/ObjectWorkspace.tsx');
+const task = read('src/components/task/TaskDetailView.tsx');
+const idea = read('src/components/idea/IdeaDetailView.tsx');
+const calendar = read('src/features/GlobalCalendarView.tsx');
+const settings = read('src/features/SettingsView.tsx');
+
+function lum(hex: string): number {
+  const h = hex.replace('#', '');
+  const rgb = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const f = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = rgb.map(f);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+test('89v3-A1: 压缩字号阶梯 — 12/13/15/17/22/28（ui 并入 body、reading 同字号 15/26），手机行高不更紧', () => {
+  const typ = UNIFIED_SIZE_TOKENS.typography;
+  assert.deepEqual(typ.meta.desktop, [12, 16]);
+  assert.deepEqual(typ.body.desktop, [13, 20]);
+  assert.deepEqual(typ.ui.desktop, [13, 20], 'ui 并入 body，不再有 14px 连档');
+  assert.deepEqual(typ.title.desktop, [15, 22]);
+  assert.deepEqual(typ.reading.desktop, [15, 26], 'reading 与 title 同字号，行高 26 作阅读档');
+  assert.deepEqual(typ.section.desktop, [17, 24]);
+  assert.deepEqual(typ.strong.desktop, [16, 24]);
+  assert.deepEqual(typ.display.desktop, [22, 30]);
+  assert.deepEqual(typ.hero.desktop, [28, 36]);
+  // Item 89 v4：移动端内容档再收紧一档（Owner 反馈字体仍偏大）；输入档 strong 保持 16/24。
+  assert.deepEqual(typ.meta.mobile, [12, 16]);
+  assert.deepEqual(typ.body.mobile, [12, 19]);
+  assert.deepEqual(typ.title.mobile, [14, 20]);
+  assert.deepEqual(typ.reading.mobile, [14, 23]);
+  assert.deepEqual(typ.section.mobile, [15, 22]);
+  assert.deepEqual(typ.strong.mobile, [16, 24]);
+  assert.deepEqual(typ.display.mobile, [18, 25]);
+  assert.deepEqual(typ.hero.mobile, [22, 28]);
+  assert.ok(!Object.values(typ).some((p) => (p.desktop[0] as number) === 14), '桌面不再保留 14px 档');
+});
+
+test('89v3-A2: 三层表面与 AA 对比度 — canvas/surface/inset、ink-muted ≥5:1、ink-subtle AA、accent 深金棕', () => {
+  const pick = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(css)?.[1]?.toLowerCase() ?? '';
+  const canvas = pick('--sg-canvas');
+  const inkMuted = pick('--sg-ink-muted');
+  const inkSubtle = pick('--sg-ink-subtle');
+  const accent = pick('--sg-accent');
+  const accentSolid = pick('--sg-accent-solid');
+  assert.equal(canvas, '#f2f2f7');
+  assert.equal(inkMuted, '#5f5f64');
+  assert.equal(inkSubtle, '#6e6e73');
+  assert.equal(accent, '#a25700');
+  assert.equal(accentSolid, '#9a5200');
+  assert.ok(contrast(inkMuted, canvas) >= 5, `ink-muted 对比度不足 5:1: ${contrast(inkMuted, canvas)}`);
+  assert.ok(contrast(inkSubtle, canvas) >= 4.5, `ink-subtle 未过 AA: ${contrast(inkSubtle, canvas)}`);
+  assert.ok(contrast('#ffffff', accentSolid) >= 5.5, `实心 CTA 白字未达 5.5:1: ${contrast('#ffffff', accentSolid)}`);
+  assert.ok(contrast(accent, canvas) >= 4.5, `accent 文字未过 AA: ${contrast(accent, canvas)}`);
+  assert.match(css, /--sg-surface-inset:\s*#f8f8fb/);
+  assert.match(css, /--sg-shadow-card:\s*0 1px 3px rgba\(0, 0, 0, 0\.06\)/);
+  assert.match(css, /--sg-accent-soft:\s*color-mix\(in srgb, #a25700 12%, var\(--sg-surface\)\)/);
+  assert.match(css, /--sg-ink-subtle:\s*#8e8e93/);
+});
+
+test('89v3-A3: 唯一实心主 CTA — 任务/待办/灵感 主操作用 primary，其余 ghost；删除收进 ⋯ 菜单', () => {
+  assert.match(task, /renderTaskPrimary/);
+  assert.match(task, /renderTaskSecondary/);
+  // secondary 全部用 ghost，不得再出现 primary
+  const secondaryBlock = task.slice(task.indexOf('const renderTaskSecondary'), task.indexOf('const renderTaskPrimary'));
+  assert.ok(!secondaryBlock.includes('--primary'), '次要操作不再与主操作同权重');
+  assert.match(task, /<DetailPanelStickyFooter>/);
+  assert.match(idea, /<DetailPanelStickyFooter>/);
+  assert.match(workspace, /<DetailPanelStickyFooter>/);
+  assert.match(workspace, /<DetailOverflowMenu/);
+  assert.ok(!workspace.includes('<DetailPanelDangerZone>'), '抽屉删除收进 ⋯ 菜单，不再常驻视线');
+  // 任务/灵感/工作台 次要操作/危险操作都在溢出菜单
+  assert.match(workspace, /label: `删除\$\{getSpecLabel\(obj\.spec_urn\)\}`/);
+  assert.match(workspace, /danger: true/);
+});
+
+test('89v3-A4: 统一组件语言 — 子任务列表行、长文无灰底、属性行 hover、分组标题 icon、ObjectCard 泄漏修复', () => {
+  assert.match(css, /\.sg-detail-subtask-row\s*\{/);
+  assert.match(css, /\.sg-detail-prose-field\s*\{[\s\S]*?background:\s*transparent/);
+  assert.match(css, /\.sg-detail-prose-field\s*\{[\s\S]*?font-size:\s*var\(--sg-detail-reading-size\)/);
+  assert.match(css, /\.sg-detail-prop:hover\s*\{/);
+  assert.match(css, /\.sg-detail-section__head--icon/);
+  assert.match(read('src/components/SchemaFieldEditor.tsx'), /sg-detail-subtask-row/);
+  assert.match(task, /sg-detail-prose-field/);
+  assert.match(idea, /sg-detail-prose-field/);
+  assert.match(task, /icon=\{</);
+  const card = read('src/components/ObjectCard.tsx');
+  assert.ok(!/rowMeta\} text-ink-muted leading-relaxed/.test(card), 'ObjectCard rowMeta 不再泄漏 leading-relaxed');
+});
+
+test('89v3-B: PC 详情侧栏 — 480px 抽屉 / 14% 遮罩 / 顶栏 ⋯ / 17-24 标题 / 行 32 / 段间 24 / 列表行 40', () => {
+  assert.match(drawer, /max-w-\[480px\]/);
+  assert.match(drawer, /bg-black\/\[0\.14\]/);
+  assert.match(css, /--sg-detail-title-size:\s*var\(--text-section\)/);
+  assert.match(css, /--sg-detail-panel-gap:\s*var\(--sg-space-5\)/);
+  assert.match(css, /--sg-detail-row-min-h:\s*32px/);
+  assert.match(css, /--sg-detail-prop-label-w:\s*76px/);
+  assert.match(css, /\.sg-detail-sticky-footer\s*\{[\s\S]*?position:\s*sticky/);
+  assert.match(css, /\.sg-detail-menu-btn\s*\{/);
+  assert.match(css, /\[data-object-detail-drawer\] \[data-detail-scaffold-header\]\s*\{[\s\S]*?min-height:\s*44px/);
+  assert.match(css, /\[data-object-table\] tbody td\s*\{[\s\S]*?height:\s*40px/);
+  assert.match(css, /\[data-object-table\] tbody td:first-child\s*\{[\s\S]*?font-weight:\s*var\(--sg-weight-medium\)/);
+});
+
+test('89v3-C: 移动端 — 输入 ≥16px、详情 sheet 16/36×4/行 40、设置 inset-grouped、日历当日议程', () => {
+  assert.match(css, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-strong\)/);
+  assert.match(css, /\.sg-mobile-sheet\.sg-detail-sheet\s*\{\s*border-radius:\s*16px 16px 0 0/);
+  assert.match(css, /\.sg-mobile-sheet\.sg-detail-sheet \.sg-mobile-sheet__handle\s*\{[\s\S]*?width:\s*36px;[\s\S]*?height:\s*4px/);
+  assert.match(css, /--sg-detail-row-min-h:\s*40px/);
+  assert.match(css, /\[data-mobile-tabbar\] button > span:last-child\s*\{[\s\S]*?font-size:\s*var\(--sg-text-meta\)/);
+  assert.match(css, /\[data-settings-root\]\s*\{\s*gap:\s*var\(--sg-space-4\)/);
+  assert.match(css, /\[data-settings-root\] \[data-settings-actions\]\s*\{[\s\S]*?flex-direction:\s*row/);
+  assert.match(settings, /sg-settings-group/);
+  assert.match(calendar, /data-calendar-mobile-agenda/);
+  assert.match(calendar, /当日议程/);
+  assert.match(read('src/components/calendar/Calendar.tsx'), /h-\[30px\] min-w-\[30px\]/);
+});

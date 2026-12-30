@@ -46,7 +46,7 @@ export function CaptureRoutePrompt({
           <p className="text-body font-semibold text-ink">
             这条输入要合并到已有对象吗？
           </p>
-          <p className="mt-0.5 text-meta leading-relaxed text-ink-secondary">
+          <p className="mt-0.5 text-meta leading-5 text-ink-secondary">
             {text ? `输入：${text}` : '（无纯文本输入）'}
             {' —— '}
             看起来和相关对象有关，但不够确定。
@@ -96,7 +96,7 @@ export function CaptureRoutePrompt({
             onClick={() => onMerge(candidate.object_id)}
             data-route-prompt-merge={candidate.object_id}
             title={`${getSpecLabel(candidate.spec_urn)} · ${candidate.object_id}`}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/40 bg-accent-soft px-3 py-1 text-meta font-medium text-accent hover:bg-accent/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50 transition-colors sm:min-h-0 sm:px-2.5"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/40 bg-accent-soft px-3 py-1 text-meta font-medium text-accent hover:bg-accent-solid/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50 transition-colors sm:min-h-0 sm:px-2.5"
           >
             {index === 0 && <GitMerge className="h-3.5 w-3.5" aria-hidden="true" />}
             {index === 0 && <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />}

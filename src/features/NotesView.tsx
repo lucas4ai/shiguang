@@ -139,7 +139,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
           <span className="shrink-0">{formatShortTime(meta.updatedAt)}</span>
         </div>
 
-        <h3 className="line-clamp-2 text-title font-semibold leading-5 text-ink">
+        <h3 className="line-clamp-2 text-title font-semibold text-ink">
           {getObjectTitle(obj)}
         </h3>
 
@@ -272,7 +272,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
             type="button"
             data-object-row={obj.object_id}
             onClick={() => onSelect(obj)}
-            className="flex min-h-[48px] w-full items-center gap-2 px-3 py-1.5 text-left transition-colors active:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+            className="flex min-h-[48px] w-full items-center gap-1.5 px-2 py-1.5 text-left transition-colors active:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/60"
           >
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">

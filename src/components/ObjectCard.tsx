@@ -240,7 +240,7 @@ function TodoCard({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <h3
-              className={`min-w-0 ${compactBoard ? 'text-title leading-[21px] font-medium' : TYPE_SCALE.cardTitle} ${
+              className={`min-w-0 ${compactBoard ? 'text-title font-medium' : TYPE_SCALE.cardTitle} ${
                 isDone || isCancelled ? 'line-through text-ink-muted/75' : 'text-ink'
               }`}
             >
@@ -254,7 +254,7 @@ function TodoCard({
             <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 ${TYPE_SCALE.rowMeta}`}>
               {!compactBoard && status === 'in_progress' && (
                 <span className="inline-flex items-center gap-1 text-accent font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent-solid" aria-hidden="true" />
                   进行中
                 </span>
               )}
@@ -315,7 +315,7 @@ function TodoCard({
                   aria-label="子任务完成进度"
                 >
                   <span
-                    className="block h-full rounded-full bg-accent transition-[width]"
+                    className="block h-full rounded-full bg-accent-solid transition-[width]"
                     style={{ width: `${progress}%` }}
                   />
                 </span>
@@ -582,10 +582,10 @@ function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
       />
       <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
       {typeof p.content === 'string' && p.content && (
-        <p className="text-body leading-5 text-ink-secondary leading-relaxed line-clamp-2">{p.content}</p>
+        <p className="text-body leading-5 text-ink-secondary line-clamp-2">{p.content}</p>
       )}
       {typeof p.summary === 'string' && p.summary && (
-        <p className={`${TYPE_SCALE.rowMeta} text-ink-muted leading-relaxed`}>{p.summary}</p>
+        <p className={`${TYPE_SCALE.rowMeta} leading-5 text-ink-muted`}>{p.summary}</p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div className={`flex items-center gap-2 ${TYPE_SCALE.rowMeta} text-ink-muted font-mono`}>
@@ -600,7 +600,7 @@ function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
               e.stopPropagation();
               onApproveTask?.(obj);
             }}
-            className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 rounded-md bg-accent-solid px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors whitespace-nowrap shrink-0"
           >
             <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
             授权并继续

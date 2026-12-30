@@ -14,7 +14,7 @@ export interface ObjectDetailDrawerProps {
 /**
  * Item 84：共享对象详情侧边栏（笔记 / 剪藏走整页路由，其余对象统一在这里展开）。
  *
- * - 桌面：右侧 drawover（`data-object-detail-drawer`，宽度 560px 上限，内部滚动，
+ * - 桌面：右侧 drawover（`data-object-detail-drawer`，宽度 480px 上限（Item 89 v3），内部滚动，
  *   遮罩点击 / Esc 关闭；打开聚焦面板、关闭归还焦点，不使用全局 inert 以兼容元数据抽屉 / 嵌套弹层）；
  * - 移动端：共享底部 `MobileSheet`（`data-object-detail-sheet`，遵循 Item 82 裁剪，
  *   停在底部导航栏之上，内部由 DetailScaffold 单一滚动容器滚动）；
@@ -78,14 +78,14 @@ export function ObjectDetailDrawer({ open, onClose, title, children }: ObjectDet
       data-object-detail-drawer
     >
       <div
-        className="absolute inset-0 bg-black/20 backdrop-blur-[1px] dark:bg-black/50"
+        className="absolute inset-0 bg-black/[0.14] dark:bg-black/50"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="sg-drawer-enter relative z-10 flex h-full w-full max-w-[560px] flex-col border-l border-line bg-surface shadow-[var(--sg-shadow-popover)] focus:outline-none"
+        className="sg-drawer-enter sg-detail-drawer-panel relative z-10 flex h-full w-full max-w-[480px] flex-col border-l border-line bg-surface shadow-[var(--sg-shadow-popover)] focus:outline-none"
       >
         {content}
       </div>

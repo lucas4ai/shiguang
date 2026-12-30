@@ -321,7 +321,7 @@ export function ProgressiveSidebar<T extends string>({
                             <span
                               className={`rounded-full px-1.5 py-0.2 text-meta tabular-nums font-normal ${
                                 active
-                                  ? 'bg-accent/15 text-accent'
+                                  ? 'bg-accent-solid/15 text-accent'
                                   : 'bg-surface-muted text-ink-muted'
                               }`}
                             >
@@ -386,7 +386,7 @@ export function ProgressiveSidebar<T extends string>({
                               <span
                                 className={`rounded-full px-1.5 py-0.2 text-meta tabular-nums ${
                                   childActive
-                                    ? 'bg-accent/15 text-accent'
+                                    ? 'bg-accent-solid/15 text-accent'
                                     : 'bg-surface-muted text-ink-muted'
                                 }`}
                               >
@@ -455,8 +455,8 @@ export function ProgressiveSidebar<T extends string>({
             <span
               className={`absolute inset-y-0 left-[2px] w-[2px] transition-colors ${
                 resizingSidebar
-                  ? 'bg-accent'
-                  : 'bg-transparent group-hover:bg-accent/55 group-focus-visible:bg-accent'
+                  ? 'bg-accent-solid'
+                  : 'bg-transparent group-hover:bg-accent-solid/55 group-focus-visible:bg-accent-solid'
               }`}
             />
           </div>

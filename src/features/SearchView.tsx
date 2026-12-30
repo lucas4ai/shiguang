@@ -680,7 +680,7 @@ export function SearchView({
                       </div>
 
                       <div className="min-w-0 space-y-1">
-                        <h3 className="text-title font-semibold leading-6 text-ink transition-colors group-hover:text-accent line-clamp-1">
+                        <h3 className="text-title font-semibold text-ink transition-colors group-hover:text-accent line-clamp-1">
                           {doc.title}
                         </h3>
                         {doc.body && (
@@ -777,7 +777,7 @@ export function SearchView({
                   type="button"
                   data-search-retry
                   onClick={() => setRetryNonce((n) => n + 1)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                   重试搜索
@@ -891,7 +891,7 @@ export function SearchView({
                       </h3>
 
                       {doc.body && (
-                        <p className="text-body text-ink-secondary line-clamp-1 leading-relaxed md:line-clamp-2">
+                        <p className="text-body text-ink-secondary line-clamp-1 leading-5 md:line-clamp-2">
                           <HighlightText text={doc.body.replace(/\s+/g, ' ')} query={query} />
                         </p>
                       )}
@@ -1037,7 +1037,7 @@ export function SearchView({
               type="button"
               data-search-filter-apply
               onClick={() => setFilterSheetOpen(false)}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
             >
               应用
             </button>
@@ -1058,7 +1058,7 @@ export function SearchView({
                 onClick={() => setSpecFilter(tab.id)}
                 className="flex min-h-10 w-full items-center justify-between gap-3 px-1 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
               >
-                <span className={`text-title leading-6 ${active ? 'font-semibold text-accent' : 'text-ink'}`}>
+                <span className={`text-title ${active ? 'font-semibold text-accent' : 'text-ink'}`}>
                   {tab.label}
                 </span>
                 <span className="flex items-center gap-2 text-meta tabular-nums text-ink-muted">

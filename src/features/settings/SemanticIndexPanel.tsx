@@ -177,7 +177,7 @@ export function SemanticIndexPanel() {
       )}
 
       {status && !status.enabled && (
-        <p className="text-meta text-ink-muted leading-relaxed">
+        <p className="text-meta text-ink-muted leading-5">
           尚未配置语义 embedding provider：配置 <code className="font-mono">AI_EMBEDDING_*</code> 或 <code className="font-mono">SILICONFLOW_API_KEY</code> 后重启服务。
         </p>
       )}

@@ -108,9 +108,9 @@ function SubtasksEditor({
   const generateId = () => `sub_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 
   return (
-    <div className="space-y-2">
+    <div>
       {items.map((item, idx) => (
-        <div key={item.id || idx} className="flex items-center gap-2">
+        <div key={item.id || idx} className="sg-detail-subtask-row group" data-subtask-edit-row>
           <input
             type="checkbox"
             disabled={disabled}
@@ -118,7 +118,7 @@ function SubtasksEditor({
             onChange={(e) =>
               onChange(items.map((s, i) => (i === idx ? { ...s, done: e.target.checked } : s)))
             }
-            className="h-4 w-4 accent-[var(--sg-accent)] shrink-0"
+            className="h-[18px] w-[18px] accent-[var(--sg-accent)] shrink-0"
             aria-label={`完成子任务 ${idx + 1}`}
           />
           <input
@@ -129,14 +129,14 @@ function SubtasksEditor({
               onChange(items.map((s, i) => (i === idx ? { ...s, text: e.target.value } : s)))
             }
             placeholder="子任务描述"
-            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-title text-ink focus:border-accent focus:outline-none read-only:opacity-70"
+            className={item.done ? 'line-through opacity-60' : ''}
           />
           {!disabled && (
             <button
               type="button"
               aria-label={`删除子任务 ${idx + 1}`}
               onClick={() => onChange(items.filter((_, i) => i !== idx))}
-              className="rounded-md p-1.5 text-ink-muted hover:text-red-600 hover:bg-surface-muted shrink-0"
+              className="sg-detail-subtask-row__remove rounded-md p-1 text-ink-muted hover:bg-surface-muted hover:text-status-danger shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -147,7 +147,7 @@ function SubtasksEditor({
         <button
           type="button"
           onClick={() => onChange([...items, { id: generateId(), text: '', done: false }])}
-          className="inline-flex items-center gap-1 text-meta font-medium text-accent hover:text-accent-hover"
+          className="mt-1 inline-flex items-center gap-1 text-meta font-medium text-accent hover:text-accent-hover"
         >
           <Plus className="w-3 h-3" />
           添加子任务

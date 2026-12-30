@@ -88,14 +88,14 @@ export const UI_PROGRESS = {
 } as const;
 
 export const UI_TYPOGRAPHY = {
-  /** 行标题 / 卡片标题：15px medium。 */
-  title: 'text-title leading-[22px] font-medium text-ink',
-  /** 小节标题：17px medium。 */
-  section: 'text-section leading-6 font-medium text-ink',
-  /** 长文阅读：16px / 1.75。 */
-  reading: 'text-reading leading-[1.75] text-ink-secondary',
-  /** 密度正文（表格 / 看板 / 元信息）：13px。 */
+  /** 行标题 / 卡片标题：15/22 PC · 15/21 手机 medium。 */
+  title: 'text-title font-medium text-ink',
+  /** 小节标题：17/24 PC · 18/24 手机 medium。 */
+  section: 'text-section font-medium text-ink',
+  /** 长文阅读：16/28 PC · 16/26 手机，行高由 text-reading 档自带。 */
+  reading: 'text-reading text-ink-secondary',
+  /** 密度正文（表格 / 看板 / 元信息）：13/20 PC · 14/20 手机。 */
   dense: 'text-body leading-5 text-ink-secondary',
-  /** 辅助元信息：12px。 */
+  /** 辅助元信息：12/16。 */
   meta: 'text-meta leading-4 text-ink-muted',
 } as const;

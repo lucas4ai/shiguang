@@ -584,7 +584,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
                 title={mode === 'and' ? '全部条件同时满足（AND）' : '任一条件满足即可（OR）'}
                 className={`px-1.5 py-1 text-meta leading-4 transition-colors ${
                   state.combinator === mode
-                    ? 'bg-accent text-white dark:text-slate-950'
+                    ? 'bg-accent-solid text-white dark:text-slate-950'
                     : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                 }`}
               >
@@ -708,7 +708,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
               onClick={() => removeCondition(cond.id)}
               aria-label={`移除筛选：${describeCondition(cond, fields)}`}
               title="移除这个条件"
-              className="shrink-0 rounded-full p-0.5 transition-colors hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="shrink-0 rounded-full p-0.5 transition-colors hover:bg-accent-solid/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
             >
               <X className="h-2.5 w-2.5" aria-hidden="true" />
             </button>

@@ -34,8 +34,8 @@ export function ContactEventsSection({
   const nowYear = new Date().getFullYear();
 
   return (
-    <section aria-label="参与日程" className="space-y-3 border-t border-line pt-4">
-      <h4 className="inline-flex items-center gap-1.5 text-meta font-semibold text-ink-secondary">
+    <section aria-label="参与日程" className="sg-detail-section sg-detail-section--divided">
+      <h4 className="sg-detail-section__title">
         <CalendarDays className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
         参与日程
         <span className="font-normal tabular-nums text-ink-muted">

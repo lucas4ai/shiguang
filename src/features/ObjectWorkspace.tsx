@@ -6,10 +6,12 @@ import {
   Database,
   ExternalLink,
   Folder,
+  ListChecks,
   Lock,
   Pin,
   RefreshCw,
   ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   X,
@@ -23,7 +25,16 @@ import {
   type TodoStatus,
 } from '@shiguang/core';
 import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
-import { DetailScaffold } from '../components/shared/DetailScaffold';
+import { DetailScaffold, useDetailPresentation } from '../components/shared/DetailScaffold';
+import {
+  DetailOverflowMenu,
+  DetailPanelBody,
+  DetailPanelProp,
+  DetailPanelProps,
+  DetailPanelSection,
+  DetailPanelStickyFooter,
+} from '../components/shared/DetailPanel';
+import { PriorityFlagBadge } from '../components/shared/PriorityFlag';
 import { TagChip, TagList } from '../components/shared/Tag';
 import { ContactAvatar } from '../components/shared/ContactAvatar';
 import { PriorityFlagPicker } from '../components/shared/PriorityFlag';
@@ -36,7 +47,7 @@ import { EventAttendeeSection } from './event/EventAttendeeSection';
 import { ContactEventsSection } from './contact/ContactEventsSection';
 import { buildSchemaFormModel, type SchemaField } from '../utils/schemaForm';
 import { nextTodoStatusFromCheckbox } from './todo/todoUtils';
-import { formatFullTime, formatLocalIsoString, getObjectTitle, getSpecLabel, NOTE_STATUS_LABELS } from '../utils/format';
+import { formatFullTime, formatLocalIsoString, formatShortTime, getObjectTitle, getSpecLabel, NOTE_STATUS_LABELS } from '../utils/format';
 import { countNoteWords, estimateReadingMinutes } from '../utils/markdown';
 import { safeExternalUrl } from './clip/clipUtils';
 export interface ObjectWorkspaceProps {
@@ -388,6 +399,9 @@ export function ObjectWorkspace({
   onSetEventAttendees,
   onOpenObjectById,
 }: ObjectWorkspaceProps) {
+  // Item 89 v2：右侧详情侧栏（drawer）与主内容共用同一 token 阶梯但整体降一档，
+  // 同时隐藏对用户无实际意义的协议/技术字段，只保留核心业务信息。
+  const inDrawer = useDetailPresentation() === 'drawer';
   const { config: fieldConfig } = useObjectFieldConfig(obj.spec_urn);
   // R13 数据级字段配置：显示名 / 必填 / 详情展示以对象类型配置为准。
   const model = useMemo(() => {
@@ -611,19 +625,88 @@ export function ObjectWorkspace({
     const hint = model.mergeHints[field.key];
     const dirty = !valuesEqual(drafts[field.key], obj.payload[field.key]);
     const label = field.key === 'media_refs' ? '附件' : field.label;
+    const commitHandlers = {
+      onBlur: (e: React.FocusEvent<HTMLDivElement>) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(field);
+      },
+      onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === 'Enter' && field.kind === 'text' && !e.nativeEvent.isComposing) {
+          e.currentTarget.querySelector('input')?.blur();
+        }
+      },
+    };
+    const control = (
+      <div id={`workspace-field-${field.key}`}>
+        {field.key === 'media_refs' ? (
+          <MediaPreview
+            refs={drafts.media_refs}
+            blobsById={blobsById}
+            onRemove={(blobId) => {
+              const current = Array.isArray(draftsRef.current.media_refs)
+                ? (draftsRef.current.media_refs as string[])
+                : [];
+              commitValue(field, current.filter((id) => id !== blobId));
+            }}
+          />
+        ) : (
+          <SchemaFieldEditor
+            field={field}
+            value={drafts[field.key]}
+            onChange={(value) => changeField(field, value)}
+          />
+        )}
+      </div>
+    );
+
+    // 商业详情面板：属性行（label 左对齐固定列宽 + 可编辑值），紧凑且无技术字段。
+    if (inDrawer) {
+      const statusText = saving
+        ? '保存中…'
+        : error
+          ? error
+          : saved
+            ? '已保存'
+            : dirty
+              ? '未保存'
+              : null;
+      return (
+        <DetailPanelProp
+          key={field.key}
+          label={
+            <span className="inline-flex items-center gap-1">
+              {label}
+              {field.required && <span className="text-status-danger">*</span>}
+              {locked && (
+                <span
+                  className="inline-flex items-center text-accent"
+                  title="该字段已人工锁定，AI 重解析不会覆盖"
+                >
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                </span>
+              )}
+            </span>
+          }
+          htmlFor={`workspace-field-${field.key}`}
+        >
+          <div {...commitHandlers}>
+            {control}
+            {statusText && (
+              <p
+                className={`mt-0.5 text-meta ${error ? 'text-status-danger' : saved ? 'text-accent' : 'text-ink-muted'}`}
+              >
+                {statusText}
+              </p>
+            )}
+          </div>
+        </DetailPanelProp>
+      );
+    }
 
     return (
       <div
         key={field.key}
         className="group border-t border-line pt-4 first:border-t-0 first:pt-0"
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(field);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && field.kind === 'text' && !e.nativeEvent.isComposing) {
-            e.currentTarget.querySelector('input')?.blur();
-          }
-        }}
+        {...commitHandlers}
       >
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <label
@@ -664,26 +747,7 @@ export function ObjectWorkspace({
             )}
           </div>
         </div>
-        <div id={`workspace-field-${field.key}`}>
-          {field.key === 'media_refs' ? (
-            <MediaPreview
-              refs={drafts.media_refs}
-              blobsById={blobsById}
-              onRemove={(blobId) => {
-                const current = Array.isArray(draftsRef.current.media_refs)
-                  ? (draftsRef.current.media_refs as string[])
-                  : [];
-                commitValue(field, current.filter((id) => id !== blobId));
-              }}
-            />
-          ) : (
-            <SchemaFieldEditor
-              field={field}
-              value={drafts[field.key]}
-              onChange={(value) => changeField(field, value)}
-            />
-          )}
-        </div>
+        {control}
       </div>
     );
   };
@@ -711,58 +775,99 @@ export function ObjectWorkspace({
           setHeroValue('completed_at', next === 'done' ? new Date().toISOString() : null);
         }
       };
+      const statusToggle = (
+        <button
+          type="button"
+          aria-label={closed ? '重新打开待办' : '完成待办'}
+          title={cancelled ? '已取消 · 重新打开' : closed ? '重新打开' : '完成'}
+          onClick={toggleDone}
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
+            done
+              ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
+              : cancelled
+                ? 'border-line-strong bg-surface-muted text-ink-muted hover:border-accent'
+                : 'border-line-strong bg-surface hover:border-accent'
+          }`}
+        >
+          {done && <Check className="w-4 h-4 stroke-[2.5]" />}
+          {cancelled && <Ban className="w-3.5 h-3.5" aria-hidden="true" />}
+        </button>
+      );
+      const statusSelect = (
+        <select
+          aria-label="待办状态"
+          value={status}
+          onChange={(e) => {
+            const next = e.target.value as TodoStatus;
+            applyTodoStatus(next);
+            if (!onSetTodoStatus) {
+              if (next === 'done') {
+                setHeroValue('completed_at', new Date().toISOString());
+              } else if (done) {
+                setHeroValue('completed_at', null);
+              }
+            }
+          }}
+          className="rounded-md border border-line bg-surface px-2 py-1 text-meta text-ink focus:border-accent focus:outline-none"
+        >
+          {enumOptions('status').map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      );
+      const priorityPicker = (
+        <PriorityFlagPicker
+          value={pendingHeroValue('priority')}
+          onChange={(next) => setHeroValue('priority', next)}
+        />
+      );
+      const dueInput = (
+        <input
+          type="datetime-local"
+          aria-label="截止时间"
+          value={isoToLocalInput(pendingHeroValue('due_at'))}
+          onChange={(e) => setHeroValue('due_at', localInputToIso(e.target.value))}
+          className="sg-detail-inline-field tabular-nums"
+        />
+      );
+      const reminderInput = (
+        <input
+          type="datetime-local"
+          aria-label="提醒时间"
+          value={isoToLocalInput(pendingHeroValue('reminder_at'))}
+          onChange={(e) => setHeroValue('reminder_at', localInputToIso(e.target.value))}
+          className="sg-detail-inline-field tabular-nums"
+        />
+      );
+      if (inDrawer) {
+        return (
+          <DetailPanelProps>
+            <DetailPanelProp label="状态">
+              <div className="flex flex-wrap items-center gap-2">
+                {statusSelect}
+                {priorityPicker}
+              </div>
+            </DetailPanelProp>
+            <DetailPanelProp label="截止">{dueInput}</DetailPanelProp>
+            <DetailPanelProp label="提醒">{reminderInput}</DetailPanelProp>
+          </DetailPanelProps>
+        );
+      }
       return (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-label={closed ? '重新打开待办' : '完成待办'}
-              title={cancelled ? '已取消 · 重新打开' : closed ? '重新打开' : '完成'}
-              onClick={toggleDone}
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                done
-                  ? 'border-accent bg-accent text-white dark:text-slate-950'
-                  : cancelled
-                    ? 'border-line-strong bg-surface-muted text-ink-muted hover:border-accent'
-                    : 'border-line-strong bg-surface hover:border-accent'
-              }`}
-            >
-              {done && <Check className="w-4 h-4 stroke-[2.5]" />}
-              {cancelled && <Ban className="w-3.5 h-3.5" aria-hidden="true" />}
-            </button>
-            <select
-              aria-label="待办状态"
-              value={status}
-              onChange={(e) => {
-                const next = e.target.value as TodoStatus;
-                applyTodoStatus(next);
-                if (!onSetTodoStatus) {
-                  if (next === 'done') {
-                    setHeroValue('completed_at', new Date().toISOString());
-                  } else if (done) {
-                    setHeroValue('completed_at', null);
-                  }
-                }
-              }}
-              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
-            >
-              {enumOptions('status').map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <PriorityFlagPicker
-              value={pendingHeroValue('priority')}
-              onChange={(next) => setHeroValue('priority', next)}
-            />
+            {statusToggle}
+            {statusSelect}
+            {priorityPicker}
             <label className="flex items-center gap-1.5 text-meta text-ink-muted">
               截止
               <input
                 type="datetime-local"
                 value={isoToLocalInput(pendingHeroValue('due_at'))}
                 onChange={(e) => setHeroValue('due_at', localInputToIso(e.target.value))}
-                className="rounded-md border border-line bg-surface px-2 py-1.5 text-meta text-ink tabular-nums focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2 py-1 text-meta text-ink tabular-nums focus:border-accent focus:outline-none"
               />
             </label>
           </div>
@@ -773,7 +878,7 @@ export function ObjectWorkspace({
                 type="datetime-local"
                 value={isoToLocalInput(pendingHeroValue('reminder_at'))}
                 onChange={(e) => setHeroValue('reminder_at', localInputToIso(e.target.value))}
-                className="rounded-md border border-line bg-surface px-2 py-1.5 text-meta text-ink tabular-nums focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2 py-1 text-meta text-ink tabular-nums focus:border-accent focus:outline-none"
               />
             </label>
             {typeof drafts.started_at === 'string' && drafts.started_at && (
@@ -809,7 +914,7 @@ export function ObjectWorkspace({
                 aria-pressed={status === step}
                 className={`px-3 py-1.5 text-meta transition-colors ${
                   status === step
-                    ? 'bg-accent text-white dark:text-slate-950'
+                    ? 'bg-accent-solid text-white dark:text-slate-950'
                     : 'bg-surface text-ink-secondary hover:bg-surface-muted'
                 }`}
               >
@@ -890,7 +995,7 @@ export function ObjectWorkspace({
               <button
                 type="button"
                 onClick={() => onApproveTask(obj)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
                 批准并继续执行
@@ -1017,6 +1122,65 @@ export function ObjectWorkspace({
         ) ?? null);
   const noteCoverBlob = noteCoverRef ? blobsById[noteCoverRef] : undefined;
 
+  // Item 89 v3：标题下 pinned 行 ≤3 项（状态点+文字 / 优先级 / 截止），12/16 同基线。
+  const renderPinnedRow = () => {
+    if (!inDrawer || obj.spec_urn !== SPEC_URNS.TODO) return null;
+    const status = String(pendingHeroValue('status') ?? 'open');
+    const statusLabel = enumOptions('status').find((opt) => opt.value === status)?.label ?? status;
+    const dotClass =
+      status === 'done'
+        ? 'bg-status-success'
+        : status === 'cancelled'
+          ? 'bg-ink-muted'
+          : status === 'in_progress'
+            ? 'bg-status-info'
+            : 'bg-status-warning';
+    const dueAt = String(pendingHeroValue('due_at') ?? '');
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta leading-4 text-ink-secondary">
+        <span className="inline-flex items-center gap-1.5">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
+          {statusLabel}
+        </span>
+        <PriorityFlagBadge priority={pendingHeroValue('priority')} />
+        <span className="text-ink-muted tabular-nums">{dueAt ? formatShortTime(dueAt) : '无截止'}</span>
+      </div>
+    );
+  };
+
+  // Item 89 v3：抽屉底部 sticky 主操作（每屏唯一实心主 CTA）。
+  const renderDrawerFooter = () => {
+    if (!inDrawer || obj.spec_urn !== SPEC_URNS.TODO) return null;
+    const status = String(pendingHeroValue('status') ?? 'open');
+    const done = status === 'done';
+    const cancelled = status === 'cancelled';
+    const closed = done || cancelled;
+    const applyStatus = (next: TodoStatus) => {
+      setDrafts((prev) => ({ ...prev, status: next }));
+      if (onSetTodoStatus) {
+        void onSetTodoStatus(objRef.current, next);
+      } else {
+        setHeroValue('status', next);
+        if (!onSetTodoStatus) {
+          setHeroValue('completed_at', next === 'done' ? new Date().toISOString() : null);
+        }
+      }
+    };
+    const nextStatus = nextTodoStatusFromCheckbox(done ? 'done' : cancelled ? 'cancelled' : status);
+    return (
+      <DetailPanelStickyFooter>
+        <button
+          type="button"
+          className="sg-detail-btn sg-detail-btn--primary"
+          onClick={() => applyStatus(nextStatus)}
+        >
+          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          {closed ? '重新打开' : '完成待办'}
+        </button>
+      </DetailPanelStickyFooter>
+    );
+  };
+
   return (
     <DetailScaffold
       backLabel={backLabel}
@@ -1025,6 +1189,44 @@ export function ObjectWorkspace({
       fullWidth
       contentClassName="space-y-4"
       actions={
+        inDrawer ? (
+          <DetailOverflowMenu
+            items={[
+              ...(onOpenMetadata
+                ? [
+                    {
+                      key: 'meta',
+                      label: metaPanelOpen ? '收起元数据' : '元数据',
+                      icon: <Database className="h-3.5 w-3.5" aria-hidden="true" />,
+                      onClick: onOpenMetadata,
+                    },
+                  ]
+                : []),
+              ...(onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0
+                ? [
+                    {
+                      key: 'reparse',
+                      label: reparseBusy ? '重新整理中…' : '用 AI 重新整理',
+                      icon: <RefreshCw className={`h-3.5 w-3.5 ${reparseBusy ? 'animate-spin' : ''}`} aria-hidden="true" />,
+                      disabled: reparseBusy,
+                      onClick: () => onReparseObject(obj),
+                    },
+                  ]
+                : []),
+              ...(onDelete && !obj.deleted_at
+                ? [
+                    {
+                      key: 'delete',
+                      label: `删除${getSpecLabel(obj.spec_urn)}`,
+                      icon: <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />,
+                      danger: true,
+                      onClick: () => void onDelete(obj),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        ) : (
         <>
           {onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0 && (
             <button
@@ -1032,7 +1234,7 @@ export function ObjectWorkspace({
               onClick={() => onReparseObject(obj)}
               disabled={reparseBusy}
               title="用最新助理提示词重新解析该对象的原始输入（合并到本对象，不新建重复对象）"
-              className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-meta font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent disabled:cursor-not-allowed disabled:opacity-60"
+              className="sg-detail-btn disabled:cursor-not-allowed disabled:opacity-60"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${reparseBusy ? 'animate-spin' : ''}`}
@@ -1045,33 +1247,30 @@ export function ObjectWorkspace({
             type="button"
             onClick={onOpenMetadata}
             aria-expanded={metaPanelOpen}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-meta font-medium transition-colors ${
-              metaPanelOpen
-                ? 'border-accent/50 bg-accent-soft text-accent'
-                : 'border-line text-ink-secondary hover:bg-surface-muted hover:text-ink'
-            }`}
+            className={`sg-detail-btn ${metaPanelOpen ? 'border-accent/50 bg-accent-soft text-accent' : ''}`}
           >
             <Database className="w-3.5 h-3.5" />
             {metaPanelOpen ? '收起元数据' : '元数据'}
           </button>
           {/* P2-9：删除改为立即执行——不再先弹「确认删除」，改由 30s 内的结果条
               「拒绝」（同一 UndoBatch 整批回滚）与「回收站」兜底，少一次确认点击。 */}
-          {onDelete && !obj.deleted_at && (
+          {onDelete && !obj.deleted_at && !inDrawer && (
             <button
               type="button"
               onClick={() => void onDelete(obj)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-meta font-medium text-ink-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-800 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+              className="sg-detail-btn sg-detail-btn--danger"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               删除
             </button>
           )}
-          {!isNote && (
+          {!isNote && !inDrawer && (
             <span className="text-meta text-ink-muted tabular-nums">
               {formatFullTime(obj.updated_at)} · {opCount} 条操作
             </span>
           )}
         </>
+        )
       }
     >
       {isNote ? (
@@ -1125,7 +1324,7 @@ export function ObjectWorkspace({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     }}
-                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
+                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
                   />
                   {(errors.title || savingKeys.includes('title')) && (
                     <p className="mt-1 text-meta text-red-600 dark:text-red-400">
@@ -1134,14 +1333,14 @@ export function ObjectWorkspace({
                   )}
                 </div>
               ) : (
-                <h1 className="font-display text-display font-bold leading-tight tracking-tight text-ink sm:text-display">
+                <h1 className="font-display text-display font-semibold tracking-tight text-ink sm:text-display">
                   {getObjectTitle(obj)}
                 </h1>
               )}
 
               {noteSummary && (
                 // D-6.4 字体层级：正文主 13–14px（原 15/16px 超层）。
-                <p className="text-title leading-6 text-ink-secondary">{noteSummary}</p>
+                <p className="text-title text-ink-secondary">{noteSummary}</p>
               )}
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta tabular-nums text-ink-muted">
@@ -1202,7 +1401,7 @@ export function ObjectWorkspace({
                       <h4 className="text-meta font-semibold uppercase tracking-wide text-ink-muted">
                         关键要点
                       </h4>
-                      <ol className="list-decimal space-y-1.5 pl-5 text-title leading-6 text-ink-secondary marker:text-ink-muted">
+                      <ol className="list-decimal space-y-1.5 pl-5 text-title text-ink-secondary marker:text-ink-muted">
                         {noteKeyPoints.map((point, idx) => (
                           <li key={`${idx}-${point}`}>{point}</li>
                         ))}
@@ -1231,7 +1430,7 @@ export function ObjectWorkspace({
                               {field.label}
                               <span className="ml-1.5 sg-subtle font-mono">{field.key}</span>
                             </dt>
-                            <dd className="min-w-0 break-words text-meta leading-relaxed text-ink-secondary">
+                            <dd className="min-w-0 break-words text-meta leading-5 text-ink-secondary">
                               {obj.field_locks[field.path]?.locked_by === 'human' ? (
                                 <span className="text-ink-muted">（已人工锁定）</span>
                               ) : null}
@@ -1248,64 +1447,77 @@ export function ObjectWorkspace({
           </div>
         </article>
       ) : (
-        <div data-detail-content-card className="rounded-xl border border-line bg-surface px-4 py-3.5 sm:px-6 sm:py-5 space-y-4">
-          <>
-            <div className="space-y-3">
+        <DetailPanelBody>
+          <header className="space-y-2">
+            {!inDrawer && (
               <div className="flex flex-wrap items-center gap-2 text-meta text-ink-muted">
                 <span className="rounded-full border border-line px-2 py-0.5 font-medium text-ink-secondary">
                   {getSpecLabel(obj.spec_urn)}
                 </span>
                 <span className="font-mono">v{obj.schema_version}</span>
               </div>
+            )}
 
-              {titleField ? (
-                <div
-                  onBlur={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(titleField);
+            {titleField ? (
+              <div
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(titleField);
+                }}
+              >
+                <input
+                  id="workspace-title"
+                  aria-label="标题"
+                  value={typeof drafts.title === 'string' ? drafts.title : ''}
+                  placeholder="未命名"
+                  onChange={(e) => changeField(titleField, e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                   }}
-                >
-                  <input
-                    id="workspace-title"
-                    aria-label="标题"
-                    value={typeof drafts.title === 'string' ? drafts.title : ''}
-                    placeholder="未命名"
-                    onChange={(e) => changeField(titleField, e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
-                    }}
-                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted hover:border-line focus:border-accent focus:outline-none sm:text-display"
-                  />
-                  {(errors.title || savingKeys.includes('title')) && (
-                    <p className="mt-1 text-meta text-red-600 dark:text-red-400">
-                      {errors.title || '保存中…'}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <h1 className="font-display text-display font-bold leading-tight text-ink sm:text-display">
-                  {getObjectTitle(obj)}
-                </h1>
-              )}
-
-              <TagEditor
-                tags={obj.tags ?? []}
-                aiTags={aiTagsOfObject(obj)}
-                onCommit={handleTags}
-                onConfirmAI={onConfirmAITags ? () => void onConfirmAITags(obj) : undefined}
-              />
-              {tagsBusy && <p className="text-meta text-ink-muted">标签同步中…</p>}
-              {obj.spec_urn === SPEC_URNS.CONTACT && (
-                <ContactAvatarEditor
-                  obj={obj}
-                  blobsById={blobsById}
-                  onUploadBlob={onUploadBlob}
-                  onSaveRef={(blobId) => onSaveField(obj, 'payload.avatar_ref', blobId)}
+                  className={`w-full border-b border-transparent bg-transparent placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none ${
+                    inDrawer
+                      ? 'sg-detail-panel__title pb-0.5'
+                      : 'pb-1 font-display text-display font-semibold tracking-tight text-ink'
+                  }`}
                 />
-              )}
-            </div>
+                {(errors.title || savingKeys.includes('title')) && (
+                  <p className="mt-1 text-meta text-status-danger">
+                    {errors.title || '保存中…'}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <h1
+                className={
+                  inDrawer
+                    ? 'sg-detail-panel__title'
+                    : 'font-display text-display font-semibold tracking-tight text-ink'
+                }
+              >
+                {getObjectTitle(obj)}
+              </h1>
+            )}
 
-            {!model.spec && (
-              <div className="space-y-3 rounded-lg border border-dashed border-line-strong bg-surface-muted p-4 text-meta text-ink-secondary leading-relaxed">
+            <TagEditor
+              tags={obj.tags ?? []}
+              aiTags={aiTagsOfObject(obj)}
+              onCommit={handleTags}
+              onConfirmAI={onConfirmAITags ? () => void onConfirmAITags(obj) : undefined}
+            />
+            {tagsBusy && <p className="sg-detail-panel__meta">标签同步中…</p>}
+            {obj.spec_urn === SPEC_URNS.CONTACT && (
+              <ContactAvatarEditor
+                obj={obj}
+                blobsById={blobsById}
+                onUploadBlob={onUploadBlob}
+                onSaveRef={(blobId) => onSaveField(obj, 'payload.avatar_ref', blobId)}
+              />
+            )}
+            {renderPinnedRow()}
+          </header>
+
+          {!model.spec && (
+            <DetailPanelSection title="扩展协议">
+              <div className="space-y-2 rounded-lg border border-dashed border-line-strong bg-surface-muted p-3 text-meta leading-5 text-ink-secondary">
                 <p>
                   未注册的扩展协议（{obj.spec_urn}），当前视图按只读降级渲染，所有未知字段原样保留。
                 </p>
@@ -1313,60 +1525,80 @@ export function ObjectWorkspace({
                   {JSON.stringify(obj.payload, null, 2)}
                 </pre>
               </div>
-            )}
+            </DetailPanelSection>
+          )}
 
-            {hero && <div className="space-y-3">{hero}</div>}
+          {hero &&
+            (inDrawer ? (
+              <DetailPanelSection
+                title="状态与属性"
+                icon={<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                {hero}
+              </DetailPanelSection>
+            ) : (
+              <div className="space-y-3">{hero}</div>
+            ))}
 
-            {obj.spec_urn === SPEC_URNS.EVENT && (
-              <EventAttendeeSection
-                eventId={obj.object_id}
-                relations={relations ?? []}
-                contacts={contacts ?? []}
-                blobsById={blobsById}
-                onSetAttendees={onSetEventAttendees}
-                onOpenObjectById={onOpenObjectById}
-              />
-            )}
+          {obj.spec_urn === SPEC_URNS.EVENT && (
+            <EventAttendeeSection
+              eventId={obj.object_id}
+              relations={relations ?? []}
+              contacts={contacts ?? []}
+              blobsById={blobsById}
+              onSetAttendees={onSetEventAttendees}
+              onOpenObjectById={onOpenObjectById}
+            />
+          )}
 
-            {obj.spec_urn === SPEC_URNS.CONTACT && (
-              <ContactEventsSection
-                contactId={obj.object_id}
-                relations={relations ?? []}
-                events={events ?? []}
-                onOpenObjectById={onOpenObjectById}
-              />
-            )}
+          {obj.spec_urn === SPEC_URNS.CONTACT && (
+            <ContactEventsSection
+              contactId={obj.object_id}
+              relations={relations ?? []}
+              events={events ?? []}
+              onOpenObjectById={onOpenObjectById}
+            />
+          )}
 
-            {model.spec && editableFields.length > 0 && (
+          {model.spec && editableFields.length > 0 &&
+            (inDrawer ? (
+              <DetailPanelSection
+                title="属性"
+                divided
+                icon={<ListChecks className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                <DetailPanelProps>{editableFields.map(renderField)}</DetailPanelProps>
+              </DetailPanelSection>
+            ) : (
               <div className="space-y-5">{editableFields.map(renderField)}</div>
-            )}
+            ))}
 
-            {model.spec && readonlyFields.length > 0 && (
-              <section className="space-y-2 border-t border-line pt-4">
-                <h4 className="text-meta font-semibold uppercase tracking-wide text-ink-muted">
-                  自动生成与协议字段（只读）
-                </h4>
-                <dl className="divide-y divide-line/70 rounded-md border border-line bg-canvas px-3">
-                  {readonlyFields.map((field) => (
-                    <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
-                      <dt className="text-meta text-ink-muted">
-                        {field.label}
-                        <span className="ml-1.5 sg-subtle font-mono">{field.key}</span>
-                      </dt>
-                      <dd className="min-w-0 text-meta leading-relaxed text-ink-secondary break-words">
-                        {obj.field_locks[field.path]?.locked_by === 'human' ? (
-                          <span className="text-ink-muted">（已人工锁定）</span>
-                        ) : null}
-                        {readonlyValue(field)}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
+          {model.spec && readonlyFields.length > 0 && !inDrawer && (
+            <section className="space-y-2 border-t border-line pt-4">
+              <h4 className="text-meta font-semibold uppercase tracking-wide text-ink-muted">
+                自动生成与协议字段（只读）
+              </h4>
+              <dl className="divide-y divide-line/70 rounded-md border border-line bg-canvas px-3">
+                {readonlyFields.map((field) => (
+                  <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
+                    <dt className="text-meta text-ink-muted">
+                      {field.label}
+                      <span className="ml-1.5 sg-subtle font-mono">{field.key}</span>
+                    </dt>
+                    <dd className="min-w-0 text-meta leading-5 text-ink-secondary break-words">
+                      {obj.field_locks[field.path]?.locked_by === 'human' ? (
+                        <span className="text-ink-muted">（已人工锁定）</span>
+                      ) : null}
+                      {readonlyValue(field)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
 
-          </>
-        </div>
+          {renderDrawerFooter()}
+        </DetailPanelBody>
       )}
 
       {obj.deleted_at && (

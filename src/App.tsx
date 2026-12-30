@@ -6037,12 +6037,12 @@ export default function App() {
                           : `查看引用对象 ${title}${evidenceRows.length > 0 ? `，命中 ${evidenceRows.map((r) => r.field).join('、')}` : ''}`
                       }
                       data-answer-citation-deleted={missing ? '' : undefined}
-                      className={`flex w-full flex-col gap-1 rounded-md px-1.5 py-1 text-left hover:bg-accent/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
+                      className={`flex w-full flex-col gap-1 rounded-md px-1.5 py-1 text-left hover:bg-accent-solid/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
                         missing ? 'cursor-not-allowed opacity-60' : ''
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-meta font-medium text-accent">
+                        <span className="shrink-0 rounded bg-accent-solid/15 px-1.5 py-0.5 text-meta font-medium text-accent">
                           {getSpecLabel(citation.spec_urn)}
                         </span>
                         <span className="truncate text-meta font-medium text-ink">{title}</span>
@@ -6193,7 +6193,7 @@ export default function App() {
     if (paneView === 'objects') {
       const objectTypeChildren = navItems.find((item) => item.id === 'objects')?.children ?? [];
       const mobileRowClass =
-        'flex min-h-10 w-full items-center gap-3 px-3 py-1 text-left text-title transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40';
+        'flex min-h-10 w-full items-center gap-2 px-2 py-1 text-left text-title transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40';
       return (
         <>
           {/* R15 移动端「对象」Tab：对象类型总览页（对象类型 + 待确认收件箱 + 历史 / 回收站 / 设置 / 快捷键）。
@@ -6205,7 +6205,7 @@ export default function App() {
                 type="button"
                 aria-label="新建对象"
                 onClick={() => setObjectForm({})}
-                className="inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-accent text-white shadow-[var(--sg-shadow-card)] transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
+                className="inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-accent-solid text-white shadow-[var(--sg-shadow-card)] transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -6329,7 +6329,7 @@ export default function App() {
               }
               aria-label="新建对象"
               title="新建对象（⌘/Ctrl+N）"
-              className="sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+              className="sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建对象</span>

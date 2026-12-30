@@ -270,7 +270,7 @@ function renderBlocks(
               {lang}
             </span>
           )}
-          <pre className="overflow-x-auto px-4 pb-4 pt-7 font-mono text-body leading-6 text-ink">
+          <pre className="overflow-x-auto px-4 pb-4 pt-7 font-mono text-body leading-5 text-ink">
             <code>{codeLines.join('\n')}</code>
           </pre>
         </div>
@@ -286,14 +286,14 @@ function renderBlocks(
       const headingClass = [
         'scroll-mt-24',
         level <= 1
-          ? 'font-display text-[1.85rem] font-bold leading-tight tracking-tight text-ink pt-3'
+          ? 'font-display text-hero font-semibold tracking-tight text-ink pt-3'
           : level === 2
-            ? 'font-display text-[1.4rem] font-semibold leading-snug tracking-tight text-ink border-b border-line/70 pb-2 pt-4'
+            ? 'font-display text-display font-semibold tracking-tight text-ink border-b border-line/70 pb-2 pt-4'
             : level === 3
-              ? 'font-display text-[1.15rem] font-semibold leading-snug text-ink pt-2'
+              ? 'font-display text-section font-semibold text-ink pt-2'
               : level === 4
-                ? 'text-[1rem] font-semibold text-ink pt-1'
-                : 'text-[0.82rem] font-semibold uppercase tracking-wide text-ink-muted pt-1',
+                ? 'text-strong font-semibold text-ink pt-1'
+                : 'text-meta font-semibold uppercase tracking-wide text-ink-muted pt-1',
       ].join(' ');
       const Tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
       blocks.push(
@@ -339,7 +339,7 @@ function renderBlocks(
       }
       blocks.push(
         <div key={key} className="overflow-x-auto rounded-xl border border-line/80 bg-surface">
-          <table className="w-full border-collapse text-body leading-6">
+          <table className="w-full border-collapse text-body leading-5">
             <thead>
               <tr>
                 {headers.map((cell, idx) => (
@@ -399,7 +399,7 @@ function renderBlocks(
               const task = taskItems[idx]!;
               const checked = task[1].toLowerCase() === 'x';
               return (
-                <li key={idx} className="flex items-start gap-2.5 leading-[1.75] text-ink-secondary">
+                <li key={idx} className="flex items-start gap-2.5 text-ink-secondary">
                   <input
                     type="checkbox"
                     checked={checked}
@@ -424,7 +424,7 @@ function renderBlocks(
             className={`${ordered ? 'list-decimal' : 'list-disc'} space-y-1.5 pl-6 text-ink-secondary marker:text-ink-muted`}
           >
             {items.map((item, idx) => (
-              <li key={idx} className="pl-1 leading-[1.75]">
+              <li key={idx} className="pl-1">
                 {renderInline(item, blobsById, `${key}-li${idx}`)}
               </li>
             ))}
@@ -441,7 +441,7 @@ function renderBlocks(
       i += 1;
     }
     blocks.push(
-      <p key={key} className="leading-[1.75] text-ink-secondary">
+      <p key={key} className="text-ink-secondary">
         {renderInline(paraLines.join('\n'), blobsById, `${key}-p`)}
       </p>
     );
@@ -462,14 +462,14 @@ export function MarkdownRenderer({
 }: MarkdownRendererProps) {
   if (renderMode === 'plain') {
     return (
-      <div className={`sg-md whitespace-pre-wrap text-reading leading-[1.75] text-ink-secondary ${className}`}>
+      <div className={`sg-md whitespace-pre-wrap text-reading text-ink-secondary ${className}`}>
         {markdown}
       </div>
     );
   }
   const headings = extractMarkdownHeadings(markdown);
   return (
-    <div className={`sg-md space-y-6 text-reading leading-[1.75] text-ink-secondary ${className}`}>
+    <div className={`sg-md space-y-6 text-reading text-ink-secondary ${className}`}>
       {renderBlocks(markdown, headings, blobsById, 'md')}
     </div>
   );

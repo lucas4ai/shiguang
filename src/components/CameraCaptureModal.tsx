@@ -354,7 +354,7 @@ export function CameraCaptureModal({
             )
           ) : errorMsg ? (
             <div className="px-6 text-center max-w-sm">
-              <p className="text-title text-neutral-200 leading-relaxed mb-4">{errorMsg}</p>
+              <p className="text-title text-neutral-200 mb-4">{errorMsg}</p>
               <div className="flex items-center justify-center gap-2.5">
                 <button
                   type="button"
@@ -417,7 +417,7 @@ export function CameraCaptureModal({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleConfirm()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-accent-solid px-4 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-50 transition-colors"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{saving ? '添加中…' : `使用${preview.kind === 'image' ? '照片' : '视频'}`}</span>
@@ -441,9 +441,9 @@ export function CameraCaptureModal({
                   disabled={!streamReady}
                   onClick={handleTakePhoto}
                   aria-label="拍摄照片"
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-accent bg-accent/10 hover:bg-accent/20 disabled:opacity-35 transition-colors"
+                  className="inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-accent bg-accent-solid/10 hover:bg-accent-solid/20 disabled:opacity-35 transition-colors"
                 >
-                  <span className="h-8 w-8 rounded-full bg-accent" />
+                  <span className="h-8 w-8 rounded-full bg-accent-solid" />
                 </button>
               ) : recording ? (
                 <button

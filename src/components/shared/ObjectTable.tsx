@@ -779,7 +779,7 @@ export function ObjectTable<T extends ShiguangObject>({
                       {dragColumn && dragColumn !== column.id && dropTarget?.key === column.id && (
                         <span
                           aria-hidden="true"
-                          className={`pointer-events-none absolute inset-y-1 w-0.5 rounded-full bg-accent ${
+                          className={`pointer-events-none absolute inset-y-1 w-0.5 rounded-full bg-accent-solid ${
                             dropTarget.side === 'before' ? '-left-px' : '-right-px'
                           }`}
                         />
@@ -845,7 +845,7 @@ export function ObjectTable<T extends ShiguangObject>({
                           onPointerUp={onResizePointerEnd}
                           onPointerCancel={onResizePointerEnd}
                           onKeyDown={(e) => onResizeKeyDown(e, column.id)}
-                          className="absolute bottom-1 right-0 top-1 w-1.5 cursor-col-resize touch-none rounded-full bg-transparent transition-colors hover:bg-accent/40 focus-visible:bg-accent/50 focus-visible:outline-none"
+                          className="absolute bottom-1 right-0 top-1 w-1.5 cursor-col-resize touch-none rounded-full bg-transparent transition-colors hover:bg-accent-solid/40 focus-visible:bg-accent-solid/50 focus-visible:outline-none"
                         />
                       )}
                     </th>

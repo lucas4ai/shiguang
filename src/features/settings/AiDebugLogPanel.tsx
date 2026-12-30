@@ -373,7 +373,7 @@ export function AiDebugLogPanel({
                 onClick={() => setFeedbackFilter(item.id)}
                 className={`rounded-md border px-2 py-1 text-meta transition-colors ${
                   feedbackFilter === item.id
-                    ? 'border-accent bg-accent text-white dark:text-slate-950'
+                    ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
                     : 'border-line-strong text-ink-secondary hover:bg-surface-muted hover:text-ink'
                 }`}
               >
@@ -390,7 +390,7 @@ export function AiDebugLogPanel({
                 onClick={() => setTimeFilter(item.id)}
                 className={`rounded-md border px-2 py-1 text-meta transition-colors ${
                   timeFilter === item.id
-                    ? 'border-accent bg-accent text-white dark:text-slate-950'
+                    ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
                     : 'border-line-strong text-ink-secondary hover:bg-surface-muted hover:text-ink'
                 }`}
               >
@@ -522,7 +522,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
           <p className="text-meta font-medium uppercase tracking-wide text-ink-muted">
             ① 我的输入
           </p>
-          <p className="whitespace-pre-wrap break-words rounded-md border border-line bg-surface p-2 text-meta leading-relaxed text-ink">
+          <p className="whitespace-pre-wrap break-words rounded-md border border-line bg-surface p-2 text-meta leading-5 text-ink">
             {log.input_text || '（空输入）'}
           </p>
           <p className="text-meta text-ink-muted tabular-nums">
@@ -575,7 +575,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
           {response?.answer && (
             <div className="rounded-md border border-line bg-surface p-2">
               <p className="text-meta font-medium text-ink-muted">answer</p>
-              <p className="whitespace-pre-wrap break-words text-meta leading-relaxed text-ink">
+              <p className="whitespace-pre-wrap break-words text-meta leading-5 text-ink">
                 {response.answer}
               </p>
             </div>
