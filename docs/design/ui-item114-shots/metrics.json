@@ -1,0 +1,524 @@
+{
+  "at": "2026-12-30T14:28:58.792Z",
+  "baseUrl": "http://127.0.0.1:3262",
+  "shots": [
+    {
+      "name": "desktop-1440-record",
+      "note": "记录页（今日结算去重 + 层级 + 一屏不滚动）"
+    },
+    {
+      "name": "desktop-1440-pending",
+      "note": "待确认（升级项置顶 + 中文规则名台账 + 热区）"
+    },
+    {
+      "name": "desktop-1440-settings",
+      "note": "设置页（外观组 + 运行状态无内部实现 + 三组折叠）"
+    },
+    {
+      "name": "desktop-1440-settings-advanced",
+      "note": "高级折叠（按主题分组，默认全折叠）"
+    },
+    {
+      "name": "desktop-1440-settings-custom",
+      "note": "自定义对象（无 URN + 配方表单 13/20）"
+    },
+    {
+      "name": "desktop-1440-dock-todo",
+      "note": "待办对象页（dock gap 16）"
+    },
+    {
+      "name": "desktop-1440-dock-note",
+      "note": "笔记对象页（dock gap 16）"
+    },
+    {
+      "name": "desktop-1440-dock-custom",
+      "note": "自定义对象页（dock gap 16）"
+    },
+    {
+      "name": "mobile-390-record",
+      "note": "手机记录页（去重 + 层级 + 两行长句 + 一屏）"
+    },
+    {
+      "name": "mobile-390-pending",
+      "note": "手机待确认（操作行换行、按钮全可见、升级置顶）"
+    },
+    {
+      "name": "mobile-390-settings",
+      "note": "手机设置页（外观组 + 无路径/URN）"
+    }
+  ],
+  "checks": {
+    "seed": {
+      "ok": true,
+      "customUrn": "urn:shiguang:object:custom:obj-dsj3:1"
+    },
+    "navCapture": "记录",
+    "recordPc": {
+      "sweepCount": 1,
+      "hasResultDock": false,
+      "hasAdvance": false,
+      "hasReminderCount": true,
+      "factsSectionCount": 2,
+      "blockCount": 3,
+      "recentText": "今日结算：已归档 2 个日程 · 11 个待办已逾期 · 2 个账单已过到期日 · 1 条剪藏待读 · 2 条提醒已响",
+      "todayHeadFont": {
+        "size": "12px",
+        "lineHeight": "16px",
+        "weight": "600"
+      },
+      "recentHeadFont": {
+        "size": "12px",
+        "lineHeight": "16px",
+        "weight": "600"
+      },
+      "rowTitleFont": {
+        "size": "15px",
+        "lineHeight": "22px",
+        "weight": "500"
+      },
+      "recentLineFont": {
+        "size": "13px",
+        "lineHeight": "20px",
+        "weight": "400"
+      },
+      "recentClamp": {
+        "display": "flow-root",
+        "clamp": "2",
+        "h": 20,
+        "lh": "20px"
+      },
+      "clampedTwoLines": true,
+      "docH": 900,
+      "docW": 1440,
+      "viewportH": 900,
+      "mainOverflow": "hidden",
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900
+      },
+      "factsScroll": {
+        "scrollH": 259,
+        "clientH": 259
+      },
+      "composerBottom": 682,
+      "factsToComposerGap": 70,
+      "glyphVariants": [
+        "12px/16px",
+        "16px/24px",
+        "15px/22px",
+        "13px/20px",
+        "16px/26px"
+      ]
+    },
+    "navPending": "待确认",
+    "pendingPc": {
+      "found": true,
+      "order": [
+        {
+          "id": "item104_todo_1",
+          "escalated": true,
+          "text": "待办"
+        },
+        {
+          "id": "item104_todo_2",
+          "escalated": false,
+          "text": "待办"
+        },
+        {
+          "id": "item104_bill_1",
+          "escalated": false,
+          "text": "账单"
+        }
+      ],
+      "undoText": [
+        "待办逾期待确认 · 整理报销凭证与发票 12-30 22:00 · 待办 · 自动处理 撤销",
+        "日程结束归档 · 周四架构评审 12-30 22:14 · 日程 · 超时自动处理 撤销"
+      ],
+      "undoHasRawRuleId": false,
+      "undoHasUrn": false,
+      "undoHasExpiryPrefix": false,
+      "undoShowsChineseRule": true,
+      "undoShowsObjectTitle": true,
+      "minButtonH": 22,
+      "lastView": "pending"
+    },
+    "pendingAfterF5": {
+      "stillPending": true,
+      "lastView": "pending",
+      "items": 3,
+      "captureShown": false
+    },
+    "navSettings": "设置",
+    "settingsPc": {
+      "groups": [
+        "appearance",
+        "data",
+        "automation",
+        "advanced"
+      ],
+      "themeGroup": "appearance",
+      "themeLabel": "深色",
+      "advancedOpen": false,
+      "advancedGroups": [
+        {
+          "id": "search",
+          "open": false,
+          "title": "搜索与检索"
+        },
+        {
+          "id": "ai",
+          "open": false,
+          "title": "AI 引擎与调试"
+        },
+        {
+          "id": "intent-rules",
+          "open": false,
+          "title": "意图规则"
+        },
+        {
+          "id": "sync",
+          "open": false,
+          "title": "同步与设备"
+        },
+        {
+          "id": "custom",
+          "open": false,
+          "title": "自定义对象"
+        }
+      ],
+      "diagOpen": false,
+      "hasAbsPath": false,
+      "hasUrn": false,
+      "hasHlc": false,
+      "hasBlobLocal": false,
+      "hasCopyDiagnostics": true,
+      "sweepOpen": false,
+      "sweepSummaryLine": {
+        "text": "今日结算：已归档 2 个日程 · 11 个待办已逾期 · 2 个账单已过到期日 · 1 条剪藏待读",
+        "h": 16,
+        "truncate": "ellipsis"
+      },
+      "groupOrder": [
+        "appearance",
+        "data",
+        "automation",
+        "advanced"
+      ],
+      "hasRewriteData": true
+    },
+    "settingsAdvanced": {
+      "advancedOpen": true,
+      "groups": [
+        {
+          "id": "search",
+          "open": false,
+          "title": "搜索与检索"
+        },
+        {
+          "id": "ai",
+          "open": false,
+          "title": "AI 引擎与调试"
+        },
+        {
+          "id": "intent-rules",
+          "open": false,
+          "title": "意图规则"
+        },
+        {
+          "id": "sync",
+          "open": false,
+          "title": "同步与设备"
+        },
+        {
+          "id": "custom",
+          "open": false,
+          "title": "自定义对象"
+        }
+      ],
+      "diagOpenAfterAdvance": false
+    },
+    "settingsCustom": {
+      "customGroupOpen": true,
+      "listText": [
+        "书单 4 个字段 · 1 条存量对象 复制标识 删除定义"
+      ],
+      "listHasUrn": false,
+      "listShowsFields": true,
+      "copyBtn": true,
+      "nameFont": "13px/20px",
+      "slugFont": "13px/20px",
+      "fieldFonts": [
+        "13px/20px",
+        "13px/20px",
+        "13px/20px"
+      ],
+      "formHasUrnText": false,
+      "pageTextAfterOpen": "设置\n外观\n主题\n\n当前：浅色主题\n\n深色\n数据\n数据与存储\n\n32 对象 · 6 原始输入 · 3 附件 · 5 日志\n\n导出 JSON\n导出 Markdown\n导入 JSON\n回收站\n0\n重置示例数据\n运行状态\n刷新\n连接\n已连接\n索引一致性\n一致\n自愈\n0 次\n重建\n空闲\n诊断信息\n重建检索索引\n复制诊断信息\n自动化\n每日结算\n已开启\n立即扫描\n\n上次扫描：2026-12-30 21:29 · 启动自动\n\n今日结算：已归档 2 个日程 · 11 个待办已逾期 · 2 个账单已过到期日 · 1 条剪藏待读\n3 条提示\n动效与反馈\n动效\n开\n提示音\n关\n高级\n搜索与检索\nAI 引擎与调试\n意图规则\n同步与设备\n自定义对象\n新建对象 · 自定义对象配方\n对象显示名 *（≤40 字）\n标识 slug（可选）\n\n字段列表 *（最多 31 个）\n\n添加字段\n文本\n数值\n金额\n日期\n枚举\n布尔\n⨯\n创建自定义对象\n\n已创建的自定义对象（1）\n\n书单\n\n4 个字段 · 1 条存量对象\n\n复制标识\n删除定义\n对象规范\n待办\n笔记\n视觉\n灵感\n任务\n剪藏\n账单\n日程\n联系人\n书单",
+      "hasUrnAfterOpen": false,
+      "diagTextVisible": "block"
+    },
+    "settingsDiagnostics": {
+      "open": true,
+      "text": "诊断信息 Blob local（本机数据目录） 数据目录 E:\\Project\\ORCA\\workspace\\shiguang\\.qa-item114-3262"
+    },
+    "dockPc": {
+      "expanded": "对象",
+      "pages": {
+        "待办": {
+          "clicked": "待办",
+          "hasDock": true,
+          "dockBottom": 884,
+          "composerBottom": 884,
+          "viewportH": 900,
+          "gap": 16,
+          "gapComposer": 16,
+          "dockPadBottom": "0px",
+          "viewportGap": "desktop",
+          "mainPadBottom": "16px",
+          "docScrollW": 1440
+        },
+        "笔记": {
+          "clicked": "笔记",
+          "hasDock": true,
+          "dockBottom": 884,
+          "composerBottom": 884,
+          "viewportH": 900,
+          "gap": 16,
+          "gapComposer": 16,
+          "dockPadBottom": "0px",
+          "viewportGap": "desktop",
+          "mainPadBottom": "16px",
+          "docScrollW": 1440
+        },
+        "视觉": {
+          "clicked": "视觉",
+          "hasDock": true,
+          "dockBottom": 884,
+          "composerBottom": 884,
+          "viewportH": 900,
+          "gap": 16,
+          "gapComposer": 16,
+          "dockPadBottom": "0px",
+          "viewportGap": "desktop",
+          "mainPadBottom": "16px",
+          "docScrollW": 1440
+        },
+        "灵感": {
+          "clicked": "灵感",
+          "hasDock": true,
+          "dockBottom": 884,
+          "composerBottom": 884,
+          "viewportH": 900,
+          "gap": 16,
+          "gapComposer": 16,
+          "dockPadBottom": "0px",
+          "viewportGap": "desktop",
+          "mainPadBottom": "16px",
+          "docScrollW": 1440
+        },
+        "任务": {
+          "clicked": "任务",
+          "hasDock": true,
+          "dockBottom": 884,
+          "composerBottom": 884,
+          "viewportH": 900,
+          "gap": 16,
+          "gapComposer": 16,
+          "dockPadBottom": "0px",
+          "viewportGap": "desktop",
+          "mainPadBottom": "16px",
+          "docScrollW": 1440
+        },
+        "剪藏": {
+          "clicked": "剪藏",
+          "hasDock": true,
+          "dockBottom": 884,
+          "composerBottom": 884,
+          "viewportH": 900,
+          "gap": 16,
+          "gapComposer": 16,
+          "dockPadBottom": "0px",
+          "viewportGap": "desktop",
+          "mainPadBottom": "16px",
+          "docScrollW": 1440
+        },
+        "账单": {
+          "clicked": "账单",
+          "hasDock": true,
+          "dockBottom": 884,
+          "composerBottom": 884,
+          "viewportH": 900,
+          "gap": 16,
+          "gapComposer": 16,
+          "dockPadBottom": "0px",
+          "viewportGap": "desktop",
+          "mainPadBottom": "16px",
+          "docScrollW": 1440
+        },
+        "日程": {
+          "clicked": "日程",
+          "hasDock": true,
+          "dockBottom": 884,
+          "composerBottom": 884,
+          "viewportH": 900,
+          "gap": 16,
+          "gapComposer": 16,
+          "dockPadBottom": "0px",
+          "viewportGap": "desktop",
+          "mainPadBottom": "16px",
+          "docScrollW": 1440
+        },
+        "联系人": {
+          "clicked": "联系人",
+          "hasDock": true,
+          "dockBottom": 884,
+          "composerBottom": 884,
+          "viewportH": 900,
+          "gap": 16,
+          "gapComposer": 16,
+          "dockPadBottom": "0px",
+          "viewportGap": "desktop",
+          "mainPadBottom": "16px",
+          "docScrollW": 1440
+        },
+        "书单": {
+          "clicked": "书单",
+          "hasDock": true,
+          "dockBottom": 884,
+          "composerBottom": 884,
+          "viewportH": 900,
+          "gap": 16,
+          "gapComposer": 16,
+          "dockPadBottom": "0px",
+          "viewportGap": "desktop",
+          "mainPadBottom": "16px",
+          "docScrollW": 1440
+        }
+      }
+    },
+    "recordMobile": {
+      "sweepCount": 1,
+      "hasAdvance": false,
+      "hasResultDock": false,
+      "hasReminderCount": true,
+      "sectionCount": 2,
+      "blockCount": 3,
+      "todayHeadFont": "12px/16px w600",
+      "rowTitleFont": "14px/20px w500",
+      "rowTitleSizePx": 14,
+      "recentClamp": {
+        "clamp": "2",
+        "h": 40,
+        "lh": "20px"
+      },
+      "clampedTwoLines": true,
+      "docH": 844,
+      "docW": 390,
+      "viewportH": 844,
+      "composerBottom": 682,
+      "mainScroll": {
+        "scrollH": 803,
+        "clientH": 803
+      }
+    },
+    "pendingMobile": {
+      "found": true,
+      "itemCount": 3,
+      "escalatedOrder": [
+        {
+          "id": "item104_todo_1",
+          "escalated": true
+        },
+        {
+          "id": "item104_todo_2",
+          "escalated": false
+        },
+        {
+          "id": "item104_bill_1",
+          "escalated": false
+        }
+      ],
+      "actionRowWrap": [
+        {
+          "wrap": "wrap",
+          "overflowX": "visible",
+          "scrollW": 340,
+          "clientW": 340
+        },
+        {
+          "wrap": "wrap",
+          "overflowX": "visible",
+          "scrollW": 340,
+          "clientW": 340
+        },
+        {
+          "wrap": "wrap",
+          "overflowX": "visible",
+          "scrollW": 340,
+          "clientW": 340
+        }
+      ],
+      "buttonsAllInViewport": true,
+      "buttonCount": 9,
+      "minButtonH": 40,
+      "buttonRects": [
+        {
+          "x": 25,
+          "right": 150,
+          "h": 40
+        },
+        {
+          "x": 156,
+          "right": 294,
+          "h": 40
+        },
+        {
+          "x": 25,
+          "right": 107,
+          "h": 40
+        },
+        {
+          "x": 25,
+          "right": 150,
+          "h": 40
+        },
+        {
+          "x": 156,
+          "right": 294,
+          "h": 40
+        },
+        {
+          "x": 25,
+          "right": 107,
+          "h": 40
+        }
+      ],
+      "undoHasInternalId": false,
+      "undoText": [
+        "待办逾期待确认 · 整理报销凭证与发票 12-30 22:00 · 待办 · 自动处理 撤销",
+        "日程结束归档 · 周四架构评审 12-30 22:14 · 日程 · 超时自动处理 撤销"
+      ],
+      "docScrollW": 390
+    },
+    "pendingMobileAfterF5": {
+      "stillPending": true,
+      "lastView": "pending"
+    },
+    "settingsMobile": {
+      "found": true,
+      "groups": [
+        "appearance",
+        "data",
+        "automation",
+        "advanced"
+      ],
+      "themeGroup": "appearance",
+      "hasAbsPath": false,
+      "hasUrn": false,
+      "hasHlc": false,
+      "advancedOpen": false,
+      "docScrollW": 390
+    }
+  },
+  "consoleErrors": []
+}

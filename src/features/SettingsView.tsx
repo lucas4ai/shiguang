@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   ChevronRight,
+  Copy,
   DatabaseZap,
   Download,
   RefreshCw,
@@ -224,6 +226,42 @@ export function SettingsView({
           ? 's3（远程对象存储）'
           : repoHealth.blob_store;
 
+  /** Item 114（P1-4）：运行状态默认只展示用户可读结论；技术路径 / Blob 后端
+      收进折叠的「诊断信息」，并提供一键复制诊断。 */
+  const diagnosticsText = [
+    '运行状态诊断（拾光）',
+    `连接：${
+      repoHealthError ? '未连接' : repoHealth === null ? (repoHealthLoading ? '读取中…' : '未连接') : '已连接'
+    }`,
+    `索引一致性：${
+      repoHealth?.derived_consistent === undefined
+        ? '—'
+        : repoHealth.derived_consistent
+          ? '一致'
+          : '漂移待自愈'
+    }`,
+    `自愈：${
+      repoHealth?.drift_repaired_count === undefined
+        ? '—'
+        : `${repoHealth.drift_repaired_count} 次${
+            repoHealth.last_drift_repair_at ? ` · ${formatFullTime(repoHealth.last_drift_repair_at)}` : ''
+          }`
+    }`,
+    `重建：${
+      repoHealth?.rebuilding === undefined ? '—' : repoHealth.rebuilding ? '重建中' : '空闲'
+    }`,
+    `Blob：${blobStoreLabel}`,
+    `数据目录：${repoHealth?.data_dir ?? '—'}`,
+  ].join('\n');
+  const copyDiagnostics = async () => {
+    try {
+      await navigator.clipboard?.writeText(diagnosticsText);
+      setFeedback('已复制诊断信息。');
+    } catch {
+      setFeedback('复制失败：当前环境不允许访问剪贴板。');
+    }
+  };
+
   useEffect(() => {
     let active = true;
     fetchAIProviders()
@@ -353,6 +391,30 @@ export function SettingsView({
         </p>
       )}
 
+      {/* ============================ 组零：外观 ============================ */}
+      <section className="sg-settings-group" data-settings-group="appearance">
+        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
+          <h3 className="text-title font-semibold tracking-normal text-ink">外观</h3>
+        </div>
+        <section className="rounded-lg border border-line bg-surface sg-settings-card" data-settings-theme>
+          <div className="sg-settings-row">
+            <div className="min-w-0 space-y-0.5">
+              <h3 className="text-title font-semibold text-ink">主题</h3>
+              <p className="text-meta text-ink-muted">当前：{theme === 'dark' ? '深色' : '浅色'}主题</p>
+            </div>
+            <button
+              type="button"
+              data-settings-theme-toggle
+              onClick={onToggleTheme}
+              className="sg-settings-btn inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
+            >
+              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" aria-hidden="true" /> : <Moon className="h-3.5 w-3.5" aria-hidden="true" />}
+              {theme === 'dark' ? '浅色' : '深色'}
+            </button>
+          </div>
+        </section>
+      </section>
+
       {/* ============================ 组一：数据 ============================ */}
       <section className="sg-settings-group" data-settings-group="data">
         <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
@@ -367,14 +429,6 @@ export function SettingsView({
                 {stats.objects} 对象 · {stats.rawEntries} 原始输入 · {stats.blobs} 附件 · {stats.ops} 日志
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
-            >
-              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" aria-hidden="true" /> : <Moon className="h-3.5 w-3.5" aria-hidden="true" />}
-              {theme === 'dark' ? '浅色' : '深色'}
-            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2" data-settings-actions>
@@ -525,17 +579,33 @@ export function SettingsView({
                     : '空闲'}
               </dd>
             </div>
-            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-              <dt className="text-ink-muted">Blob</dt>
-              <dd className="font-medium tabular-nums text-ink">{blobStoreLabel}</dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-              <dt className="shrink-0 text-ink-muted">数据目录</dt>
-              <dd className="max-w-[60%] truncate font-mono text-meta text-ink" title={repoHealth?.data_dir ?? ''}>
-                {repoHealth?.data_dir ?? '—'}
-              </dd>
-            </div>
           </dl>
+
+          {/* Item 114（P1-4）：内部实现（Blob 后端 / 数据目录绝对路径）默认收起。 */}
+          <details className="group" data-repo-diagnostics>
+            <summary className="flex cursor-pointer list-none items-center gap-1 text-meta text-ink-muted marker:content-none">
+              <ChevronRight
+                className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90"
+                aria-hidden="true"
+              />
+              诊断信息
+            </summary>
+            <dl className="mt-1.5 grid grid-cols-1 gap-x-6 gap-y-2 text-meta sm:grid-cols-2">
+              <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+                <dt className="text-ink-muted">Blob</dt>
+                <dd className="font-medium tabular-nums text-ink">{blobStoreLabel}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+                <dt className="shrink-0 text-ink-muted">数据目录</dt>
+                <dd
+                  className="max-w-[60%] truncate font-mono text-meta text-ink"
+                  title={repoHealth?.data_dir ?? ''}
+                >
+                  {repoHealth?.data_dir ?? '—'}
+                </dd>
+              </div>
+            </dl>
+          </details>
 
           <div className="flex flex-wrap items-center gap-2" data-settings-actions>
             <button
@@ -546,6 +616,15 @@ export function SettingsView({
             >
               <DatabaseZap className="h-3.5 w-3.5" aria-hidden="true" />
               {rebuildState.state === 'running' ? '重建中…' : '重建检索索引'}
+            </button>
+            <button
+              type="button"
+              data-settings-copy-diagnostics
+              onClick={() => void copyDiagnostics()}
+              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              复制诊断信息
             </button>
             {rebuildState.message && (
               <span
@@ -598,6 +677,8 @@ export function SettingsView({
           </summary>
 
           <div className="sg-settings-group pt-2">
+            {/* Item 114（P1-4）：开发者面板按主题分组，默认折叠（搜索 / AI 引擎与调试 / 意图规则 / 同步 / 自定义对象）。 */}
+            <AdvancedGroup id="search" title="搜索与检索">
             <section className="rounded-lg border border-line bg-surface sg-settings-card">
               <h3 className="text-title font-semibold text-ink">检索与语义召回</h3>
               <SemanticIndexPanel />
@@ -624,7 +705,9 @@ export function SettingsView({
                 onSaved={onOcrObjectSaved}
               />
             </section>
+            </AdvancedGroup>
 
+            <AdvancedGroup id="ai" title="AI 引擎与调试">
             <AiDebugLogPanel
               enabled={debugLogsEnabled}
               onToggleEnabled={onToggleDebugLogs}
@@ -745,8 +828,6 @@ export function SettingsView({
                 </button>
               </div>
             </section>
-
-            <IntentRulePanel rules={intentRules} onSave={onSaveIntentRules} />
 
             <section className="rounded-lg border border-line bg-surface sg-settings-card">
               <div className="sg-settings-row">
@@ -912,14 +993,20 @@ export function SettingsView({
                 </p>
               )}
             </section>
+            </AdvancedGroup>
 
+            <AdvancedGroup id="intent-rules" title="意图规则">
+              <IntentRulePanel rules={intentRules} onSave={onSaveIntentRules} />
+            </AdvancedGroup>
+
+            <AdvancedGroup id="sync" title="同步与设备">
             <p data-sync-channel className="text-meta text-ink-muted">
               多端同步：未实现（共享同一服务端数据）
             </p>
 
             <section className="rounded-lg border border-line bg-surface sg-settings-card">
               <label htmlFor="device-id" className="sg-field-label">
-                设备标识（HLC 节点名）
+                设备标识
               </label>
               <input
                 id="device-id"
@@ -938,7 +1025,9 @@ export function SettingsView({
                 </button>
               </div>
             </section>
+            </AdvancedGroup>
 
+            <AdvancedGroup id="custom" title="自定义对象">
             <CustomObjectPanel
               customSpecs={customSpecs}
               existingSpecUrns={specs.map((spec) => spec.spec_urn)}
@@ -961,9 +1050,34 @@ export function SettingsView({
                 ))}
               </ul>
             </section>
+            </AdvancedGroup>
           </div>
         </details>
       </section>
     </div>
+  );
+}
+
+/** Item 114：高级区内的折叠分组（默认折叠；标题 + 箭头，嵌套于「高级」details 内）。 */
+function AdvancedGroup({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="group rounded-lg border border-line bg-surface" data-advanced-group={id}>
+      <summary className="flex cursor-pointer select-none list-none items-center gap-1.5 px-3 py-2 text-title font-semibold text-ink marker:content-none">
+        <ChevronRight
+          className="h-3.5 w-3.5 shrink-0 text-ink-muted transition-transform group-open:rotate-90"
+          aria-hidden="true"
+        />
+        {title}
+      </summary>
+      <div className="sg-settings-group border-t border-line p-3">{children}</div>
+    </details>
   );
 }

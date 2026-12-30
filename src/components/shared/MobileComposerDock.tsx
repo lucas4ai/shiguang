@@ -12,7 +12,7 @@ export interface MobileComposerDockProps {
   children: ReactNode;
   /** 悬浮入口的无障碍文案（同时是展开面板标题）。 */
   label?: string;
-  /** 桌面端外层容器 class 覆盖（默认 `shrink-0 pb-3 sg-safe-bottom`）。 */
+  /** 桌面端外层容器 class 覆盖（默认 `shrink-0 pb-0`，唯一来源：底部留白交给 main 的 `py-4`）。 */
   desktopClassName?: string;
 }
 
@@ -53,7 +53,7 @@ export function MobileComposerDock({
     if (desktopClassName) {
       return desktop ? <div className={desktopClassName}>{children}</div> : null;
     }
-    return desktop ? <div className="shrink-0 pb-3 sg-safe-bottom">{children}</div> : null;
+    return desktop ? <div className="shrink-0 pb-0">{children}</div> : null;
   }
 
   return (

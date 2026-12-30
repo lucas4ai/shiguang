@@ -37,7 +37,7 @@ test('80-1: 「+」入口位于底部导航栏居中位置并向上凸出导航�
   // 仍由 MobileComposerDock 渲染，且非 capture 页才挂载
   assert.match(dock, /data-mobile-composer-fab/);
   assert.match(dock, /<Plus /);
-  assert.match(dock, /return desktop \? <div className="shrink-0 pb-3 sg-safe-bottom">\{children\}<\/div> : null/, '桌面端保持原样');
+  assert.match(dock, /return desktop \? <div className="shrink-0 pb-0">\{children\}<\/div> : null/, '桌面 dock 默认与 main 同源（Item 114 统一 16px）');
   assert.equal((app.match(/<MobileComposerDock/g) ?? []).length, 6, '非记录页的 6 处入口保留');
   assert.ok(!app.includes('<ScopeComposer') || app.includes("active={view === 'capture'}"), '记录页仍保留底部输入框');
   // 底部导航仍为 4 个 tab（不加第 5 个，不破坏导航结构）

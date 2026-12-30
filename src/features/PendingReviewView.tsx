@@ -10,12 +10,20 @@
  */
 import { AlertTriangle, Archive, CalendarClock, Check, CheckCheck, Inbox, RefreshCw, RotateCcw } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
-import type { ExpiryUndoEntry, PendingDecision, PendingReviewEntry } from '../utils/expiryPolicy';
+import {
+  expiryActionLabel,
+  expiryRuleLabel,
+  type ExpiryUndoEntry,
+  type PendingDecision,
+  type PendingReviewEntry,
+} from '../utils/expiryPolicy';
 import { getObjectTitle, getSpecLabel } from '../utils/format';
 
 export interface PendingReviewViewProps {
   entries: PendingReviewEntry[];
   undoEntries: ExpiryUndoEntry[];
+  /** 实时对象（撤销台账只显示对象标题 + 类型，不暂露 urn）。 */
+  objects?: ShiguangObject[];
   busy: boolean;
   /** 自动收敛模式（ask = 问一次后沉默超时收敛；off = 只提示不写）。 */
   mode: 'ask' | 'auto' | 'off';
@@ -37,6 +45,7 @@ function formatTime(iso: string): string {
 export function PendingReviewView({
   entries,
   undoEntries,
+  objects = [],
   busy,
   mode,
   onModeChange,
@@ -47,6 +56,7 @@ export function PendingReviewView({
   onOpenObject,
 }: PendingReviewViewProps) {
   const escalatedCount = entries.filter((entry) => entry.escalated).length;
+  const objectsById = new Map(objects.map((obj) => [obj.object_id, obj]));
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4" data-pending-review-view>
@@ -237,7 +247,10 @@ export function PendingReviewView({
               .slice()
               .reverse()
               .slice(0, 8)
-              .map((entry) => (
+              .map((entry) => {
+                const target = objectsById.get(entry.object_id);
+                const title = target ? getObjectTitle(target) : getSpecLabel(entry.spec_urn);
+                return (
                 <li
                   key={entry.id}
                   data-expiry-undo-item={entry.id}
@@ -245,10 +258,11 @@ export function PendingReviewView({
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body leading-5 text-ink-secondary">
-                      {entry.rule_id} · {entry.reason}
+                      {expiryRuleLabel(entry.rule_id)} · {title}
                     </span>
                     <span className="block sg-subtle">
-                      {formatTime(entry.at)} · {entry.spec_urn}
+                      {formatTime(entry.at)} · {getSpecLabel(entry.spec_urn)} ·{' '}
+                      {expiryActionLabel(entry.reason)}
                     </span>
                   </span>
                   <button
@@ -261,7 +275,8 @@ export function PendingReviewView({
                     撤销
                   </button>
                 </li>
-              ))}
+                );
+              })}
           </ul>
         </section>
       )}

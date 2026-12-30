@@ -82,7 +82,7 @@ test('76-4: 非「记录」页签移动端右下「+」悬浮输入；记录页�
   assert.match(dock, /<Plus /);
   assert.match(dock, /<MobileSheet/);
   assert.match(dock, /textarea\?\.focus\(\{ preventScroll: true \}\)/, '展开后自动聚焦输入');
-  assert.match(dock, /return desktop \? <div className="shrink-0 pb-3 sg-safe-bottom">\{children\}<\/div> : null/, '桌面保持原样');
+  assert.match(dock, /return desktop \? <div className="shrink-0 pb-0">\{children\}<\/div> : null/, '桌面 dock 默认与 main 同源（Item 114 统一 16px）');
   assert.equal((app.match(/<MobileComposerDock/g) ?? []).length, 6, '对象详情 / 待办 / 类型页 / 对象总览 / 日历 / 检索均接入');
   assert.match(app, /<MobileComposerDock active=\{view === 'calendar'\} desktop=\{false\}>/);
   assert.match(app, /<MobileComposerDock active=\{view === 'objects'\} desktop=\{false\}>/);
