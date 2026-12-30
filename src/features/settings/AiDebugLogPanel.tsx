@@ -243,11 +243,6 @@ export function AiDebugLogPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h3 className="text-strong font-semibold text-ink">AI 调试日志（开发/反馈）</h3>
-          <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-            记录你每次输入 → AI 处理 → 你的反馈，用于排查问题。数据落在当前数据目录
-            （服务端）`SHIGUANG_DATA_DIR`，可随时关闭或清空；导出 JSON 可以发给开发定位问题。上线后
-            这个功能可以整块下线（把默认值改成关闭即可，不需要改代码）。
-          </p>
         </div>
         <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-meta font-medium text-ink">
           <input
@@ -687,7 +682,6 @@ export function DebugVerdictLegend() {
   return (
     <p className="text-meta text-ink-muted">
       {DEBUG_VERDICT_CHOICES.map((choice) => `${choice.emoji} ${choice.label}`).join(' / ')}
-      ：标记只存在本机，导出时随日志一起带给开发。
     </p>
   );
 }

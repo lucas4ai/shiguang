@@ -21,10 +21,6 @@ export function FeedbackPanel({ prefs, onToggleMotion, onToggleSound }: Feedback
     >
       <div className="space-y-0.5">
         <h3 className="text-title font-semibold text-ink">动效与庆祝</h3>
-        <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-          完成反馈只在原地、短暂、可关闭；系统开启「减少动态效果」时自动停用全部动效。
-          关闭后「已完成 / 已收好」短条与撤销仍然保留。
-        </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <label

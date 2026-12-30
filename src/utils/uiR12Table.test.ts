@@ -50,7 +50,8 @@ test('R12: ObjectTable 由 TanStack Table v8 驱动（core / sorted / expanded /
   assert.match(objectTable, /getExpandedRowModel\(\)/);
   assert.match(objectTable, /flexRender\(cell\.column\.columnDef\.cell,\s*cell\.getContext\(\)\)/, '单元格走 flexRender');
   assert.match(objectTable, /table\.getVisibleLeafColumns\(\)/, '可见列来自 TanStack 列可见性状态');
-  assert.match(objectTable, /table\.getRowModel\(\)\.rows\.map/, '行模型来自 TanStack（含排序）');
+  assert.match(objectTable, /table\.getRowModel\(\)\.rows/, '行模型来自 TanStack（含排序）');
+  assert.match(objectTable, /rowGroup\?: \(obj: T\) => ObjectTableRowGroup \| null/, '同一张表内分组行（不拆多表）');
   assert.match(objectTable, /columnVisibility,/, 'columnVisibility 受控状态');
   assert.match(objectTable, /columnOrder,/, 'columnOrder 受控状态');
   assert.match(objectTable, /columnSizing: normalizedWidths/, 'columnSizing 用百分比权重');
@@ -155,7 +156,9 @@ test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展
   // 分组表共用列配置键不变
   const todo = read('src/features/TodoView.tsx');
   assert.match(todo, /configStorageKey="shiguang_columns_todo"/);
-  assert.match(todo, /configurable=\{group\.key === firstGroupKey\}/);
+  assert.equal((todo.match(/<ObjectTable\b/g) ?? []).length, 1, '待办列表只渲染一张表（分组用表内分组行）');
+  assert.match(todo, /rowGroup=\{rowGroup\}/);
+  assert.ok(!todo.includes('configurable={group.key === firstGroupKey}'), '表格设置不再只作用于第一组');
   // 9 类对象页 + 自定义配方仍复用 ObjectTable
   for (const file of [
     'src/features/TodoView.tsx',

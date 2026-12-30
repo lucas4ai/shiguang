@@ -324,6 +324,7 @@ export default function GenericObjectView({
           <ObjectTable
         specUrn={specUrn}
             name="custom"
+            configStorageKey={`shiguang_columns_custom_${specUrn.replace(/[^a-z0-9]+/gi, '_')}`}
             columns={customColumns}
             rows={facetedList}
             rowKey={(obj) => obj.object_id}

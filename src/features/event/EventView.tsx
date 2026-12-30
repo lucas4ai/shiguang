@@ -25,13 +25,13 @@ import {
   SortSelect,
   ObjectPageShell,
   objectCountText,
-  SectionGroup,
   StatusCell,
   TagChips,
   TagList,
   ViewSwitcher,
   type BoardColumn,
   type ObjectTableColumn,
+  type ObjectTableRowGroup,
 } from '../../components/shared';
 import { DATA_BOARD, DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
@@ -86,16 +86,52 @@ function CategorylessLocation({ text }: { text: string }) {
   );
 }
 
-function EventList({
+function EventMobileCards({
+  objects,
+  onSelect,
+}: {
+  objects: ShiguangObject[];
+  onSelect: (obj: ShiguangObject) => void;
+}) {
+  return (
+    <div className="space-y-1.5" data-event-table-cards>
+      {objects.map((obj) => {
+        const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
+        const closed = status === 'done' || status === 'cancelled';
+        return (
+          <button
+            key={obj.object_id}
+            type="button"
+            data-object-row={obj.object_id}
+            onClick={() => onSelect(obj)}
+            className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+          >
+            <span className="flex items-center gap-2">
+              <StatusCell specUrn={SPEC_URNS.EVENT} status={status} />
+              <span className={`min-w-0 flex-1 truncate text-body font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}>
+                {String(obj.payload?.title ?? '未命名日程')}
+              </span>
+            </span>
+            <span className="mt-1 block text-meta tabular-nums text-ink-muted">
+              {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function EventTable({
   objects,
   attendeeSummaries,
   onSelect,
-  configurable = true,
+  rowGroup,
 }: {
   objects: ShiguangObject[];
   attendeeSummaries?: Map<string, EventAttendeeSummary>;
   onSelect: (obj: ShiguangObject) => void;
-  configurable?: boolean;
+  rowGroup?: (obj: ShiguangObject) => ObjectTableRowGroup | null;
 }) {
   /** 日程多列表格列（对象 UI 反馈 R6）：状态 / 标题 / 时间 / 地点 / 参与者 / 标签。 */
   const eventColumns: ReadonlyArray<ObjectTableColumn> = [
@@ -167,44 +203,16 @@ function EventList({
     },
   ];
   return (
-    <>
-      {/* 手机端紧凑卡片降级（<md）。 */}
-      <div className="space-y-1.5 md:hidden" data-event-table-cards>
-        {objects.map((obj) => {
-          const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
-          const closed = status === 'done' || status === 'cancelled';
-          return (
-            <button
-              key={obj.object_id}
-              type="button"
-              data-object-row={obj.object_id}
-              onClick={() => onSelect(obj)}
-              className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
-            >
-              <span className="flex items-center gap-2">
-                <StatusCell specUrn={SPEC_URNS.EVENT} status={status} />
-                <span className={`min-w-0 flex-1 truncate text-body font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}>
-                  {String(obj.payload?.title ?? '未命名日程')}
-                </span>
-              </span>
-              <span className="mt-1 block text-meta tabular-nums text-ink-muted">
-                {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <ObjectTable
-        specUrn={SPEC_URNS.EVENT}
-        name="event"
-        configStorageKey="shiguang_columns_event"
-        configurable={configurable}
-        columns={eventColumns}
-        rows={objects}
-        rowKey={(obj) => obj.object_id}
-        onRowOpen={onSelect}
-      />
-    </>
+    <ObjectTable
+      specUrn={SPEC_URNS.EVENT}
+      name="event"
+      configStorageKey="shiguang_columns_event"
+      columns={eventColumns}
+      rows={objects}
+      rowGroup={rowGroup}
+      rowKey={(obj) => obj.object_id}
+      onRowOpen={onSelect}
+    />
   );
 }
 
@@ -278,28 +286,41 @@ export default function EventView({
       { key: 'upcoming', title: '即将', items: buckets.upcoming },
       { key: 'past', title: '已过', items: buckets.past },
     ];
-    const firstKey = sections.find((s) => s.items.length > 0)?.key;
+    const sectionByObjectId = new Map<string, { key: string; label: string; count: number }>();
+    for (const section of sections) {
+      if (section.items.length === 0) continue;
+      for (const obj of section.items) {
+        sectionByObjectId.set(obj.object_id, {
+          key: section.key,
+          label: section.title,
+          count: section.items.length,
+        });
+      }
+    }
+    const rows = sections.flatMap((section) => section.items);
     return (
       <div className={DENSITY.sectionGap}>
-        {sections.map((section) =>
-          section.items.length === 0 ? null : (
-            <SectionGroup
-              key={section.key}
-              title={section.title}
-              count={section.items.length}
-              defaultOpen={section.key !== 'past'}
-            >
-              <div className="pt-1">
-                <EventList
-                  objects={section.items}
-                  attendeeSummaries={attendeeSummaries}
-                  onSelect={onSelect}
-                  configurable={section.key === firstKey}
-                />
-              </div>
-            </SectionGroup>
-          )
-        )}
+        {/* 手机端紧凑卡片保留时间分组标题。 */}
+        <div className="space-y-2 md:hidden">
+          {sections.map((section) =>
+            section.items.length === 0 ? null : (
+              <section key={section.key} aria-label={section.title} data-event-mobile-group={section.key}>
+                <h2 className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">
+                  {section.title}
+                  <span className="ml-1.5 font-normal tabular-nums">{section.items.length}</span>
+                </h2>
+                <EventMobileCards objects={section.items} onSelect={onSelect} />
+              </section>
+            )
+          )}
+        </div>
+        {/* 桌面单表：时间分组用表内分组行分隔，不再每组各拆一张表。 */}
+        <EventTable
+          objects={rows}
+          attendeeSummaries={attendeeSummaries}
+          onSelect={onSelect}
+          rowGroup={(obj) => sectionByObjectId.get(obj.object_id) ?? null}
+        />
       </div>
     );
   };

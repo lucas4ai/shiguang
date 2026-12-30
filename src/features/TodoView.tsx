@@ -24,7 +24,6 @@ import {
   ObjectTable,
   PriorityCell,
   SearchInput,
-  SectionGroup,
   SortSelect,
   StatusCell,
   TagChips,
@@ -542,54 +541,37 @@ export function TodoView({
       ),
     };
 
-    if (grouped) {
-      const groups = buildTodoGroups(searched, new Date());
-      const firstGroupKey = groups.find((g) => g.items.length > 0)?.key;
-      return (
-        <div key={transitionKey} className="space-y-2">
-          {mobileTodoCards}
-          <div className="hidden md:block space-y-2">
-          {groups.map((group) =>
-            group.items.length === 0 ? null : (
-              <SectionGroup
-                key={group.key}
-                title={group.label}
-                count={group.items.length}
-                open={!collapsedGroups[group.key]}
-                onOpenChange={(open) =>
-                  setCollapsedGroups((prev) => ({ ...prev, [group.key]: !open }))
-                }
-                bodyClassName="pb-1"
-              >
-                <ObjectTable
-        specUrn={SPEC_URNS.TODO}
-                  name={`todo-${group.key}`}
-                  configStorageKey="shiguang_columns_todo"
-                  configurable={group.key === firstGroupKey}
-                  columns={todoColumns}
-                  rows={group.items}
-                  rowKey={(obj) => obj.object_id}
-                  onRowOpen={onSelect}
-                  {...expandedRowProps}
-                  rowClassName={(obj) => (collapsing.has(obj.object_id) ? 'sg-row-fade' : undefined)}
-                />
-              </SectionGroup>
-            )
-          )}
-          </div>
-        </div>
-      );
+    const groups = grouped ? buildTodoGroups(searched, new Date()).filter((g) => g.items.length > 0) : [];
+    const groupByObjectId = new Map<string, (typeof groups)[number]>();
+    for (const group of groups) {
+      for (const obj of group.items) groupByObjectId.set(obj.object_id, group);
     }
+    const tableRows = grouped ? groups.flatMap((group) => group.items) : searched;
+    const rowGroup = grouped
+      ? (obj: ShiguangObject) => {
+          const group = groupByObjectId.get(obj.object_id);
+          if (!group) return null;
+          return {
+            key: group.key,
+            label: group.label,
+            count: group.items.length,
+            collapsed: Boolean(collapsedGroups[group.key]),
+            onToggle: () =>
+              setCollapsedGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] })),
+          };
+        }
+      : undefined;
 
     return (
       <div key={transitionKey} className="space-y-2">
         {mobileTodoCards}
         <ObjectTable
-        specUrn={SPEC_URNS.TODO}
-          name="todo-filtered"
+          specUrn={SPEC_URNS.TODO}
+          name="todo"
           configStorageKey="shiguang_columns_todo"
           columns={todoColumns}
-          rows={searched}
+          rows={tableRows}
+          rowGroup={rowGroup}
           rowKey={(obj) => obj.object_id}
           onRowOpen={onSelect}
           {...expandedRowProps}

@@ -194,7 +194,8 @@ export function ScopeComposer({
   const searchPlaceholder = isMobileViewport
     ? '搜一搜，或直接说'
     : '搜索，或输入新内容由 AI 帮你创建…';
-  const isFixed = isSearch;
+  // 移动端检索页的底部输入已收敛进右下「+」悬浮面板，不再常驻 fixed 定位。
+  const isFixed = isSearch && !isMobileViewport;
   const fixedStyle = isFixed
     ? // D-6.3 移动端：≤sm 全宽（左右 12px），桌面保持居中 + 侧栏补偿。
       { left: 'calc(50% + 32px)', transform: 'translateX(-50%)', width: 'min(56rem, calc(100vw - 96px))' }

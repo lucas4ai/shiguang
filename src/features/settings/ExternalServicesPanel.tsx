@@ -155,10 +155,6 @@ export function ExternalServicesPanel() {
             <Activity className="h-4 w-4 text-ink-muted" aria-hidden="true" />
             外部依赖检测
           </h3>
-          <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-            从服务端配置自动枚举全部外部依赖，逐项发轻量请求（模型列表 / 可达性，单项 5s 超时）。
-            密钥只显示掩码；检测结果缓存 10 分钟，刷新页面不会重复打外部 API。
-          </p>
           {health?.semantic && (
             <p className="text-meta text-ink-muted leading-relaxed" data-services-semantic-active>
               语义检索当前生效：

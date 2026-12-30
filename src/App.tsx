@@ -139,6 +139,7 @@ import {
   runScopeActionHandlers,
   ToastHost,
   ResultDock,
+  MobileComposerDock,
   appendToastWithPin,
   removeToast,
   removeToastLine,
@@ -6127,7 +6128,7 @@ export default function App() {
             />
         </div>
         </div>
-        <div className="shrink-0 pb-3 sg-safe-bottom">
+        <MobileComposerDock active={view === paneView}>
           {renderScopeAnswerCard('object')}
           <ScopeComposer
             scope={{
@@ -6143,7 +6144,7 @@ export default function App() {
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
-        </div>
+        </MobileComposerDock>
         </div>
       );
     }
@@ -6162,7 +6163,7 @@ export default function App() {
               onGoCapture={() => navigateView('capture')}
             />
           </div>
-          <div className="shrink-0 pb-3 sg-safe-bottom">
+          <MobileComposerDock active={view === paneView}>
             <ScopeComposer
               scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
               mentionCandidates={mentionCandidates}
@@ -6172,7 +6173,7 @@ export default function App() {
               submitting={submitting}
               onSubmit={handleScopeSubmit}
             />
-          </div>
+          </MobileComposerDock>
         </div>
       );
     }
@@ -6275,6 +6276,20 @@ export default function App() {
               </div>
             </section>
           </div>
+
+          {/* 移动端非「记录」页签不常驻底部 AI 输入框，右下角「+」点击展开输入。 */}
+          <MobileComposerDock active={view === 'objects'} desktop={false}>
+            {renderScopeAnswerCard('home')}
+            <ScopeComposer
+              scope={{ kind: 'home' }}
+              mentionCandidates={mentionCandidates}
+              draftHandleRef={draftHandleRef}
+              visionAvailable={visionAvailable !== false}
+              submitting={submitting}
+              autoTriage={aiSettings.auto_triage_on_capture}
+              onSubmit={handleScopeSubmit}
+            />
+          </MobileComposerDock>
 
           {/* 桌面端对象浏览器（原样保留，手机隐藏）。 */}
           <div data-desktop-objects-browser className="hidden space-y-3 sm:space-y-5 md:block">
@@ -6504,7 +6519,7 @@ export default function App() {
         )}
         </div>
         </div>
-        <div className="shrink-0 pb-3 sg-safe-bottom">
+        <MobileComposerDock active={view === paneView}>
           {/* 类型页里打开了对象详情时，回答卡归 'object'；切换页签则归 'type'。 */}
           {renderScopeAnswerCard('object')}
           {!(selectedObject && selectedObject.spec_urn === typeSpec && view === paneView) &&
@@ -6522,7 +6537,7 @@ export default function App() {
             submitting={submitting}
             onSubmit={handleScopeSubmit}
           />
-        </div>
+        </MobileComposerDock>
       </div>
     );
     };
@@ -6663,6 +6678,18 @@ export default function App() {
                         relations={relations}
                         onSelect={(o) => openObjectById(o.object_id)}
                       />
+                      <MobileComposerDock active={view === 'calendar'} desktop={false}>
+                        {renderScopeAnswerCard('home')}
+                        <ScopeComposer
+                          scope={{ kind: 'home' }}
+                          mentionCandidates={mentionCandidates}
+                          draftHandleRef={draftHandleRef}
+                          visionAvailable={visionAvailable !== false}
+                          submitting={submitting}
+                          autoTriage={aiSettings.auto_triage_on_capture}
+                          onSubmit={handleScopeSubmit}
+                        />
+                      </MobileComposerDock>
                     </div>
                   </KeepAlivePane>
                 )}
@@ -6688,16 +6715,18 @@ export default function App() {
                       onRebuildIndex={handleRebuildIndex}
                     />
                     {renderScopeAnswerCard('search')}
-                    <ScopeComposer
-                      scope={{ kind: 'search' }}
-                      draftValue={searchQuery}
-                      onDraftChange={setSearchQuery}
-                      mentionCandidates={mentionCandidates}
-                      draftHandleRef={draftHandleRef}
-                      visionAvailable={visionAvailable !== false}
-                      submitting={submitting}
-                      onSubmit={handleScopeSubmit}
-                    />
+                    <MobileComposerDock active={view === 'search'}>
+                      <ScopeComposer
+                        scope={{ kind: 'search' }}
+                        draftValue={searchQuery}
+                        onDraftChange={setSearchQuery}
+                        mentionCandidates={mentionCandidates}
+                        draftHandleRef={draftHandleRef}
+                        visionAvailable={visionAvailable !== false}
+                        submitting={submitting}
+                        onSubmit={handleScopeSubmit}
+                      />
+                    </MobileComposerDock>
                     </div>
                   </KeepAlivePane>
                 )}
@@ -6859,7 +6888,9 @@ export default function App() {
           P0-11：真焦点陷阱（打开聚焦首元素 / Tab 循环 / Esc 关闭 / 关闭归还焦点 / 背景 inert）。 */}
       {workspaceObject && metaOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end max-md:items-end"
+          ref={metaDrawerRef}
+          tabIndex={-1}
+          className="fixed inset-0 z-50 flex justify-end focus:outline-none max-md:items-end"
           role="dialog"
           aria-modal="true"
           aria-label="对象元数据档案"
@@ -6871,8 +6902,6 @@ export default function App() {
             aria-hidden="true"
           />
           <div
-            ref={metaDrawerRef}
-            tabIndex={-1}
             className="sg-drawer-enter relative z-10 h-full w-full max-w-[420px] border-l border-line bg-surface shadow-[var(--sg-shadow-popover)] focus:outline-none max-md:h-[88dvh] max-md:max-h-[88dvh] max-md:max-w-none max-md:rounded-t-3xl max-md:border-l-0 max-md:border-t max-md:shadow-[var(--sg-shadow-sheet)] max-md:pb-[env(safe-area-inset-bottom,0px)]"
           >
             <ObjectMetaPanel

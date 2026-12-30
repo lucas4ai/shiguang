@@ -39,16 +39,6 @@ export function DailySweepPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h3 className="text-strong font-semibold text-ink">每日结算</h3>
-          <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-            每天最多跑一次，只做<strong className="font-medium text-ink-secondary">保守的时间状态推进</strong>：日程结束后自动归档、逾期待办提示、
-            生日/纪念日提醒按今天重算、剪藏久拖未读提示。
-            <strong className="font-medium text-ink-secondary">账单永远不会被自动标记已付</strong>
-            （付没付只有你知道），只在你逾期未付时提醒；逾期待办默认也只提示、不会自己「完成」。
-          </p>
-          <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-            所有写入都以「系统」身份记入活动日志，整批共用同一条 30 秒可撤销提示：
-            点「拒绝」即可把这一批还原，不会被悄悄改掉。
-          </p>
         </div>
         <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-meta font-medium text-ink">
           <input

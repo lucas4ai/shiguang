@@ -182,11 +182,6 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
             <ScanText className="h-4 w-4 text-ink-muted" aria-hidden="true" />
             图片识字（OCR）
           </h3>
-          <p className="text-meta text-ink-muted leading-relaxed max-w-2xl">
-            上传、拖入或 <kbd className="rounded border border-line bg-surface-muted px-1">Ctrl/⌘+V</kbd>{' '}
-            粘贴图片，由服务端 SiliconFlow PaddleOCR-VL 识别文字；确认后可保存为「视觉」对象
-            （写入 OCR 文本，原图存为附件）。密钥只在服务端，浏览器不接触。
-          </p>
         </div>
         {imageFile && (
           <button
@@ -386,16 +381,6 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
         </div>
       )}
 
-      {phase === 'idle' && imageFile && (
-        <p className="text-meta text-ink-muted">
-          图片已就绪，点「识别文字」调用服务端 OCR。
-        </p>
-      )}
-      {imageFile && phase === 'done' && !savedObjectId && (
-        <p className="text-meta text-ink-muted">
-          可先修改文本再保存；保存后同时进入检索索引。
-        </p>
-      )}
     </section>
   );
 }

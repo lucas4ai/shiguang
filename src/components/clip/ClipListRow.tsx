@@ -58,7 +58,7 @@ export function ClipListRow({ obj, onSelect }: ClipListRowProps) {
               ? '已保存离线正文快照'
               : '仅存链接，无离线快照（详情页可重新抓取）'
           }
-          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-meta leading-4 ${
+          className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0 text-meta leading-4 ${
             archived
               ? 'border-status-success/40 bg-status-success/10 text-status-success'
               : 'border-line bg-surface-muted text-ink-muted'

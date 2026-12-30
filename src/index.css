@@ -408,16 +408,16 @@
     --sg-tag-h: 220;
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.2rem;
     max-width: 100%;
     min-width: 0;
-    padding: 0 0.4rem;
+    padding: 0 0.3rem;
     border-radius: 999px;
     border: 1px solid hsl(var(--sg-tag-h) 55% 45% / 0.28);
     background: hsl(var(--sg-tag-h) 60% 50% / 0.1);
     color: hsl(var(--sg-tag-h) 55% 30%);
     font-size: var(--sg-text-meta);
-    line-height: 1.25rem;
+    line-height: 1.15rem;
     white-space: nowrap;
   }
   .dark .sg-tag {
@@ -1928,24 +1928,25 @@
 @media (max-width: 767px) {
   .sg-composer-suggestions {
     gap: 6px;
-    padding-top: 7px;
-    padding-bottom: 7px;
-    margin-top: -7px;
-    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-top: 0;
+    /* 与输入框之间保留明显间隔，不与 composer 贴住/重叠。 */
+    margin-bottom: 10px;
   }
   .sg-composer-suggestions button {
     position: relative;
     min-height: 32px !important;
     height: 32px;
-    padding: 0 8px;
+    padding: 0 7px;
     font-size: 12px;
   }
-  /* R12：chip 有 1px 发丝线边框（border-box 下 padding-box 高 30px），
-     故外扩 7px 才能维持 44px 热区（30 + 7×2 = 44），容器 padding/margin 同步 ±7。 */
+  /* chip 有 1px 发丝线边框（border-box 下 padding-box 高 30px），
+     外扩 6px 维持 42px 热区且不越过 10px 间隔压到输入框。 */
   .sg-composer-suggestions button::before {
     content: '';
     position: absolute;
-    inset: -7px -1px;
+    inset: -6px -1px;
   }
   .sg-composer-shell .sg-reveal-toolbar-row {
     overflow: visible;
@@ -1972,11 +1973,11 @@
   width: 100%;
 }
 
-/* 信息密度 v2 收尾：手机推荐 chips 视觉 32 + ::before 上下外扩 12px（44 热区），
-   不改水平流（单行横滚契约不动）。 */
+/* 信息密度 v2 收尾：手机推荐 chips 视觉 32 + ::before 上下外扩 6px，
+   保持与输入框的 10px 可视间隔，不改水平流（单行横滚契约不动）。 */
 @media (max-width: 767px) {
   .sg-composer-suggestions button::before {
-    inset: -7px -1px;
+    inset: -6px -1px;
   }
 }
 
@@ -2108,13 +2109,19 @@
   /* 桌面端隐藏的 Long/标题等不受影响：md:hidden 已由 Tailwind 断点处理。 */
 }
 
-/* iOS 底部 Sheet（MobileSheet）：拖拽指示条 + 圆角顶 + 安全区。 */
+/* iOS 底部 Sheet（MobileSheet）：拖拽指示条 + 圆角顶 + 安全区。
+   面板相对 .sg-mobile-sheet-root 定位，root 停在底部 Tab 导航之上。 */
+.sg-mobile-sheet-root {
+  bottom: var(--sg-mobile-tabbar-h, calc(2.5625rem + env(safe-area-inset-bottom, 0px)));
+}
+html[data-keyboard-open='true'] .sg-mobile-sheet-root {
+  bottom: var(--keyboard-inset, 0px);
+}
+.sg-mobile-sheet-root .sg-mobile-sheet {
+  max-height: min(78dvh, 100%);
+}
 .sg-mobile-sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 70;
+  position: relative;
   display: flex;
   flex-direction: column;
   max-height: 78dvh;
@@ -2122,7 +2129,7 @@
   border-radius: 14px 14px 0 0;
   box-shadow: var(--sg-shadow-sheet);
   padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
-  animation: sg-sheet-rise 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sg-sheet-rise 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes sg-sheet-rise {
@@ -2149,6 +2156,7 @@
   background: var(--sg-line-strong);
   margin: 5px auto 2px;
   flex: none;
+  touch-action: none;
 }
 
 /* 设置页 iOS 风格（<768px）：分组圆角卡片 + 行内缩分隔 + iOS 开关。
@@ -2207,7 +2215,7 @@
     justify-content: space-between;
     width: 100%;
     gap: 10px;
-    min-height: 36px;
+    min-height: 44px;
   }
   /* 设置卡片内的操作按钮：iOS 圆角（紧凑档 8px）。 */
   [data-settings-root] section[data-settings-group] button {
@@ -2562,7 +2570,7 @@ html.sg-motion-off .sg-celebration-layer {
   }
   .sg-tag {
     line-height: 1rem;
-    padding: 0 0.35rem;
+    padding: 0 0.3rem;
     gap: 0.2rem;
   }
 
@@ -2634,7 +2642,7 @@ html.sg-motion-off .sg-celebration-layer {
     padding-bottom: 0;
   }
   [data-settings-root] section[data-settings-group] button {
-    min-height: 36px;
+    min-height: 44px;
   }
 }
 
@@ -2849,5 +2857,99 @@ button.sg-mini-btn {
   }
   [data-table-side-panel] [data-table-side-body] > div:last-child {
     gap: var(--sg-space-1-5);
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   R19 / Item 76 移动端体验修复（仅 <768px；桌面布局与交互不变）
+   - 底部 Tab 高度常量（Sheet / 悬浮输入 / 浮层统一停在 Tab 之上）；
+   - 非「记录」页签右下角「+」悬浮输入入口；
+   - 所有页面一屏宽度内完成（看板等天然横向区域除外）；
+   - 日历月/周分段缩小紧凑；设置页单列 + 大触控目标。
+   ════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  :root {
+    --sg-mobile-tabbar-h: calc(2.5625rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 一屏宽度：除看板等明确 overflow-x-auto 的局部区域外，页面不横向滚动。 */
+  .sg-app-shell,
+  main,
+  [data-settings-root],
+  [data-mobile-objects-overview],
+  [data-global-calendar] {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  [data-calendar-day-sheet],
+  [data-mobile-composer-sheet] {
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  /* 右下角「+」AI 悬浮入口：停在底部 Tab 之上，44px 触控热区。 */
+  .sg-mobile-composer-fab {
+    position: fixed;
+    right: 12px;
+    bottom: calc(var(--sg-mobile-tabbar-h, 2.5625rem) + 12px);
+    z-index: 40;
+    width: 48px;
+    height: 48px;
+  }
+  html[data-keyboard-open='true'] .sg-mobile-composer-fab {
+    display: none !important;
+  }
+
+  /* 日历页月/周分段：视觉更小更紧凑（保留 40px 透明热区）。 */
+  main [data-calendar-tier] {
+    padding: 2px;
+    gap: 1px;
+    border-radius: 8px;
+  }
+  main [data-calendar-tier] button {
+    position: relative;
+    height: 30px;
+    min-height: 30px;
+    min-width: 40px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  main [data-calendar-tier] button::after {
+    content: '';
+    position: absolute;
+    inset: -5px -1px;
+  }
+
+  /* 设置页：纵向单列、不拥挤、触控目标 ≥44px，长串可换行不撑宽。 */
+  [data-settings-root] {
+    padding-bottom: 1.5rem;
+  }
+  [data-settings-root] section,
+  [data-settings-root] details,
+  [data-settings-root] ul,
+  [data-settings-root] dl {
+    min-width: 0;
+  }
+  [data-settings-root] [data-settings-actions] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  [data-settings-root] [data-settings-actions] > button {
+    width: 100%;
+    justify-content: center;
+  }
+  [data-settings-root] summary {
+    min-height: 44px;
+  }
+  [data-settings-root] select,
+  [data-settings-root] input[type='text'],
+  [data-settings-root] input[type='url'],
+  [data-settings-root] input[type='number'] {
+    min-height: 44px;
+  }
+  [data-settings-root] code {
+    overflow-wrap: anywhere;
   }
 }

@@ -79,11 +79,6 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h3 className="text-strong font-semibold text-ink">意图规则库</h3>
-          <p className="text-meta text-ink-muted leading-relaxed">
-            规则在 AI 意图分析时注入（附在原件之后、随 triage 请求发送），帮助区分相似说法：
-            例如「会员到期提醒」按账单处理并写 reminder_at，而不是新建待办。
-            命中多条规则会一并注入；规则只影响提示，不直接改数据，且以当前输入目标为准。
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -109,9 +104,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
       </div>
 
       <p className="text-meta text-ink-muted tabular-nums" data-intent-rules-counter>
-        共 {rules.length} 条规则 · 已启用 {enabledCount} 条 · 对应上方 {rules.length} 张规则卡，
-        修改即保存到当前数据目录（服务端）
-        {notice ? ` · ${notice}` : ''}
+        共 {rules.length} 条 · 已启用 {enabledCount} 条{notice ? ` · ${notice}` : ''}
       </p>
 
       <ul className="space-y-3">

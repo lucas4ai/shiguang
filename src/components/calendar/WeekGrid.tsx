@@ -7,7 +7,7 @@
  * (calendar-design §0/§6: no drag editing in phase 1).
  */
 import { useMemo } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, Plus } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { dayKeyOf } from '../../features/todo/todoDates';
 import { formatEventTimeRange, isEventAllDay } from '../../features/event/eventUtils';
@@ -33,7 +33,7 @@ export interface WeekGridProps {
   /** Controlled cursor; `month` is the month, `year` the year of the week's Thursday. */
   cursor: CalendarCursor;
   onCursorChange: (cursor: CalendarCursor) => void;
-  /** 7 for desktop, 3 for narrow screens (no third view tier). */
+  /** 7 天完整展示（列宽自适应整周，不再窄屏只显示 3 列）。 */
   dayCount?: 7 | 3;
   /** Anchor date (today); the week containing it is shown first. */
   onSelect: (obj: ShiguangObject) => void;
@@ -198,26 +198,26 @@ export function WeekGrid({
   const hours = Array.from({ length: 24 }, (_, h) => h);
 
   return (
-    <div className="space-y-3 sg-calendar" aria-label="日程周视图">
+    <div className="space-y-3 pb-4 sg-calendar md:pb-0" aria-label="日程周视图">
       {/* Header: week label + today + ←/→ */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-1">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
           <button
             type="button"
             aria-label="上一周"
             onClick={() => onCursorChange(shiftWeek(cursor, -1))}
-            className="rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="shrink-0 rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <span className="min-w-[150px] text-center text-title font-semibold tabular-nums text-ink">
+          <span className="min-w-0 flex-1 truncate text-center text-meta font-semibold tabular-nums text-ink sm:min-w-[150px] sm:text-title">
             {weekLabel}
           </span>
           <button
             type="button"
             aria-label="下一周"
             onClick={() => onCursorChange(shiftWeek(cursor, 1))}
-            className="rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="shrink-0 rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -225,7 +225,7 @@ export function WeekGrid({
         <button
           type="button"
           onClick={goToday}
-          className="rounded-md border border-line px-2.5 py-1 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="shrink-0 rounded-md border border-line px-2 py-0.5 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
         >
           今天
         </button>
@@ -235,7 +235,7 @@ export function WeekGrid({
         {/* All-day strip */}
         <div className="flex border-b border-line bg-surface-muted/40" role="row" aria-label="全天与到期">
           <div className="w-10 shrink-0 py-1.5 text-center text-meta leading-4 text-ink-muted">全天</div>
-          <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${dayCount}, 1fr)` }}>
+          <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(0, 1fr))` }}>
             {weekDays.map((col) => {
               const allDay = allDayByDay.get(col.dayKey) ?? [];
               const bills = billByDay.get(col.dayKey) ?? [];
@@ -270,7 +270,7 @@ export function WeekGrid({
         {/* Day headers */}
         <div className="flex border-b border-line" role="row">
           <div className="w-10 shrink-0" />
-          <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${dayCount}, 1fr)` }}>
+          <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(0, 1fr))` }}>
             {weekDays.map((col) => (
               <div
                 key={col.dayKey}
@@ -312,7 +312,7 @@ export function WeekGrid({
           {/* Columns */}
           <div
             className="relative grid flex-1"
-            style={{ gridTemplateColumns: `repeat(${dayCount}, 1fr)` }}
+            style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(0, 1fr))` }}
             role="grid"
             aria-label="周日程时间轴"
           >
@@ -326,7 +326,7 @@ export function WeekGrid({
                   role="gridcell"
                   aria-label={`${col.date.getMonth() + 1}月${col.date.getDate()}日，${blocks.length} 个事件`}
                   className="relative border-r border-line/50 last:border-r-0"
-                  style={{ height: 24 * WEEK_HOUR_PX }}
+                  style={{ height: 24 * WEEK_HOUR_PX + WEEK_MIN_BLOCK_PX }}
                 >
                   {/* Hour separators */}
                   {hours.map((h) => (
@@ -360,11 +360,6 @@ export function WeekGrid({
           </div>
         </div>
       </div>
-      {/* 一句话代劳 hint (calendar-design §0: no manual create form) */}
-      <p className="flex items-center gap-1 text-meta text-ink-muted">
-        <Plus className="h-3 w-3" aria-hidden="true" />
-        在底部输入框说一句「明天下午3点开会」即可加入日程；改期同理。
-      </p>
     </div>
   );
 }
