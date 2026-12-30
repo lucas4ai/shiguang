@@ -897,3 +897,123 @@ test('answer contract (ADR-011): executeAgentPlan keeps { text, citations } and 
     ['obj_zhangsan', 'obj_note']
   );
 });
+
+/* -------------------------------------------------------------------------- */
+/* ADR-023 / item 100：日历工具（只读事实）与长期循环改判 event               */
+/* -------------------------------------------------------------------------- */
+
+test('executeAgentPlan: 日历工具（holiday_calendar / lunar_info / lunar_convert / recurrence_next）产出事实 observation', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const ctx = makeCtx(env, { allowedIds: new Set() });
+  const plan = await executeAgentPlan({
+    steps: [
+      { tool: 'holiday_calendar', args: { date: '2026-02-17' } },
+      { tool: 'lunar_info', args: { date: '2026-09-25' } },
+      { tool: 'lunar_convert', args: { lunar_year: 2026, lunar_month: 8, lunar_day: 15 } },
+      {
+        tool: 'recurrence_next',
+        args: {
+          rule: {
+            freq: 'holiday',
+            holidayAnchor: 'before',
+            offsetDays: 2,
+            dayFilter: { skipWeekend: true, keepIfLegalHoliday: true },
+            time: { hour: 14, minute: 30 },
+          },
+          count: 2,
+          now: '2026-12-30T01:00:00Z',
+        },
+      },
+      { tool: 'holiday_calendar', args: { date: '2028-01-01' } },
+    ],
+    ctx,
+  });
+  assert.equal(plan.stepResults.length, 5);
+  assert.ok(plan.stepResults.every((r) => r.ok || r.tool === 'holiday_calendar'));
+  assert.match(plan.stepResults[0]!.result_summary, /2026-02-17.*法定节假日.*春节/);
+  assert.match(plan.stepResults[1]!.result_summary, /农历八月十五（中秋节）/);
+  assert.match(plan.stepResults[2]!.result_summary, /农历八月十五.*2026-09-25/);
+  assert.match(plan.stepResults[3]!.result_summary, /2026-12-30 14:30 元旦前2天.*2027-02-03 14:30 春节前2天/);
+  // 未覆盖年份：ok=false + correction，摘要仍可读（不静默猜）
+  assert.equal(plan.stepResults[4]!.ok, false);
+  assert.match(plan.stepResults[4]!.result_summary, /未收录/);
+  assert.ok(plan.corrections.some((line) => line.includes('2004–2027')));
+  // 全部只读：不新建/不改任何对象
+  assert.equal(plan.createdIds.length, 0);
+  assert.equal(env.objects.size, 0);
+});
+
+test('executeAgentPlan: todo + 长期循环规则 → 改判成日程 event（Owner 澄清）', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const ctx = makeCtx(env, { allowedIds: new Set() });
+  const plan = await executeAgentPlan({
+    steps: [
+      {
+        tool: 'create_object',
+        args: {
+          spec_urn: SPEC_URNS.TODO,
+          temp_id: 'b1',
+          payload: {
+            title: '妈妈农历生日',
+            status: 'open',
+            due_at: null,
+            reminder_at: null,
+            recurrence_rule: { freq: 'lunar', lunarMonth: 8, lunarDay: 15, time: { hour: 9, minute: 0 } },
+            notes: '',
+          },
+        },
+      },
+    ],
+    ctx,
+  });
+  assert.equal(plan.createdIds.length, 1);
+  const created = env.objects.get(plan.createdIds[0]!)!;
+  assert.equal(created.spec_urn, SPEC_URNS.EVENT, '长期循环 todo 应改判为 event');
+  assert.equal(created.payload.status, 'scheduled');
+  assert.equal(typeof created.payload.start_at, 'string');
+  assert.ok(plan.corrections.some((line) => line.includes('长期循环（lunar）应落日程 event')));
+});
+
+test('executeAgentPlan: 作用域硬锁到 todo 时不做改判；短期循环（有 due_at）保持 todo', async () => {
+  const env: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const lockedCtx = makeCtx(env, { allowedIds: new Set(), allowedSpecUrns: [SPEC_URNS.TODO] });
+  const locked = await executeAgentPlan({
+    steps: [
+      {
+        tool: 'create_object',
+        args: {
+          spec_urn: SPEC_URNS.TODO,
+          payload: {
+            title: '妈妈农历生日',
+            status: 'open',
+            recurrence_rule: { freq: 'lunar', lunarMonth: 8, lunarDay: 15 },
+          },
+        },
+      },
+    ],
+    ctx: lockedCtx,
+  });
+  assert.equal(env.objects.get(locked.createdIds[0]!)!.spec_urn, SPEC_URNS.TODO);
+
+  const env2: FakeEnv = { objects: new Map(), relations: [], nextId: 1 };
+  const shortTerm = await executeAgentPlan({
+    steps: [
+      {
+        tool: 'create_object',
+        args: {
+          spec_urn: SPEC_URNS.TODO,
+          payload: {
+            title: '英语学习',
+            status: 'open',
+            due_at: '2027-01-06T23:59:00+08:00',
+            recurrence_rule: { freq: 'daily', time: { hour: 20, minute: 0 } },
+          },
+        },
+      },
+    ],
+    ctx: makeCtx(env2, { allowedIds: new Set() }),
+  });
+  const created = env2.objects.get(shortTerm.createdIds[0]!)!;
+  assert.equal(created.spec_urn, SPEC_URNS.TODO, '带 due_at 的短期循环留在 todo');
+  assert.equal(created.payload.due_at, '2027-01-06T23:59:00+08:00');
+});

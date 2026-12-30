@@ -919,6 +919,53 @@ test('recurrence: events and todos both derive; objects without a rule are untou
   const result = sweep([event, plain]);
   assert.equal(result.patches.length, 1);
   assert.equal(result.patches[0]!.object_id, 'obj_ev');
+  // 日程：reminder_at 与 start_at 一起钉到下一次触发（列表/详情显示「下一次发生」）
+  assert.deepEqual(result.patches[0]!.ops, [
+    { path: 'payload.reminder_at', value: '2026-12-28T10:00:00+08:00' },
+    { path: 'payload.start_at', value: '2026-12-28T10:00:00+08:00' },
+  ]);
+});
+
+test('recurrence: 长期循环日程不会被 event_ended 归档（永远有下一次）', () => {
+  const event = makeObj(SPEC_URNS.EVENT, {
+    title: '妈妈农历生日',
+    status: 'scheduled',
+    start_at: '2025-10-06T09:00:00+08:00', // 早就过去的 start_at
+    end_at: null,
+    recurrence_rule: { freq: 'lunar', lunarMonth: 8, lunarDay: 15, time: { hour: 9, minute: 0 } },
+    reminder_at: null,
+  });
+  const result = sweep([event]);
+  assert.ok(!result.patches.some((p) => p.reason === 'event_ended'), '循环日程不应被归档');
+  assert.equal(result.patches[0]!.reason, 'recurrence_reminder_derived');
+  assert.deepEqual(result.patches[0]!.ops, [
+    { path: 'payload.reminder_at', value: '2027-09-15T09:00:00+08:00' },
+    { path: 'payload.start_at', value: '2027-09-15T09:00:00+08:00' },
+  ]);
+});
+
+test('recurrence: event 的 start_at 已被人工锁定时只派生 reminder_at', () => {
+  const event = makeObj(
+    SPEC_URNS.EVENT,
+    {
+      title: '每周复盘',
+      status: 'scheduled',
+      start_at: '2026-12-21T10:00:00+08:00',
+      end_at: null,
+      recurrence_rule: { freq: 'weekly', byWeekday: [1], time: { hour: 10, minute: 0 } },
+      reminder_at: null,
+    },
+    {
+      field_locks: {
+        'payload.start_at': {
+          locked_by: 'human',
+          hlc: '0000000001200-00000-devA',
+          updated_at: '2026-12-01T00:00:00.000Z',
+        },
+      },
+    }
+  );
+  const result = sweep([event]);
   assert.deepEqual(result.patches[0]!.ops, [
     { path: 'payload.reminder_at', value: '2026-12-28T10:00:00+08:00' },
   ]);

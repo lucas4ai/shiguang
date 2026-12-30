@@ -2,6 +2,20 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — 日历类 agent 工具 + 长期循环归日程（item 100 / ADR-007 §9 / ADR-023 §1.6-1.7，2026-12-30）
+
+### Added
+
+- **应用内 AI Agent 的 4 个只读日历工具**（`packages/core/src/calendar-tools.ts`，`side_effect: none` / `permission: local_read`，注册进 `AGENT_TOOL_SPECS`，客户端编排器 `src/utils/agentOrchestrator.ts` 执行）：`holiday_calendar`（某天日历类型 + 假期名 / 某年法定节假日段 + 调休补班日）、`lunar_convert`（公历 ⇄ 农历含闰月与农历节日）、`lunar_info`（今天/指定日农历 + 当年闰月）、`recurrence_next`（结构化 `recurrence_rule` 或自然语言规则 → 未来 n 次触发，含 `parseRecurrenceText` 最小自然语言解析）。未覆盖年份（法定节假日 2004–2027 / 农历 1900–2100）返回 `ok:false` + correction，模型据此如实回答不猜。agent 系统指令新增第 11/12 条：日历事实必须走工具查；triage 注入追加「今天农历：…」一行。
+- **Owner 澄清：长期循环提醒归日程 event，待办只短期** —— prompt 硬规则 10 / 14 / 18 + agent 指令改写；纯函数兜底 `packages/core/src/long-term-recurrence.ts`（`isLongTermRecurringRule` / `todoToEventPayload` / `reclassifyLongTermRecurringItem`：长期 = holiday/lunar/yearly 或无 endsAt/due_at 的定期循环；仅新建时把 todo 改判 event，object 作用域部分更新与「作用域硬锁到待办页」不改判），接入服务端 `sanitizeItems` 与客户端 `create_object`。
+- **日程侧补齐循环能力**：`applyRecurrenceRuleToPayload({setStartAt})` 把 event 的 `start_at` 也钉到下一次触发；`daily-sweep` 同时派生 `start_at`（尊重 human field lock）且**长期循环日程不再被 `event_ended` 归档**；人改规则时 system op 同时派生 `start_at`；日程列表新增「重复规则」列（规则 + `· 下次 MM-DD HH:mm`）与移动端 chip；日程详情沿用 `RecurrenceSummary`（规则 + 下次触发 + 未来 3 次 + 结构化编辑）。
+- 文档与验收：`docs/adr/007-assistant-agent.md` §9、`docs/adr/023-holiday-lunar-recurrence.md` §1.6/§1.7、`docs/api-contract.md`、`docs/design/ui-item100-shots/`（`VERIFY.md` + `metrics.json` + 7 张截图，独立端口 3242）、`scripts/verify-item100-cdp.mjs`。
+
+### 未做 / 风险
+
+- 「今天农历几号」在 **triage（单轮、无工具循环）** 靠注入的当天农历一行解答；复杂日历问答（某年调休、农历换算、假期前 N 天排期）仍需要走 agent 路径（多步/工具），triage 不调工具。
+- todo → event 改判只在「新建 + 带结构化 `recurrence_rule`」时确定性生效：模型若只写自然语言 `recurrence` 或把长期循环塞进 `notes`，没有可靠兜底（不靠关键词猜，避免把「买生日礼物」这类短期待办误判成日程）。
+
 ## [Unreleased] — 节假日 / 工作日 / 农历感知的长期提醒（item 92 / ADR-023，2026-12-30）
 
 ### Added

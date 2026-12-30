@@ -1,0 +1,259 @@
+{
+  "at": "2026-12-30T08:41:19.655Z",
+  "baseUrl": "http://127.0.0.1:3242",
+  "shots": [
+    {
+      "name": "desktop-1440-event-list"
+    },
+    {
+      "name": "desktop-1440-event-detail-owner-rule"
+    },
+    {
+      "name": "desktop-1440-rule-editor"
+    },
+    {
+      "name": "desktop-1440-event-detail-lunar-rule"
+    },
+    {
+      "name": "mobile-390-event-list"
+    },
+    {
+      "name": "mobile-390-event-detail"
+    },
+    {
+      "name": "desktop-1440-after-rule-edit"
+    }
+  ],
+  "checks": {
+    "desktopEventRowChips": [
+      {
+        "id": "obj_item100_holiday_event",
+        "repeat": "法定假期前2天 · 下次 2027-02-03 14:30",
+        "startText": [
+          "国债逆回购",
+          "已安排",
+          "14:30",
+          "法定假期前2天 · 下次 2027-02-03 14:30"
+        ]
+      },
+      {
+        "id": "obj_item100_lunar_event",
+        "repeat": "农历八月十五 · 下次 2027-09-15 09:00",
+        "startText": [
+          "妈妈农历生日",
+          "已安排",
+          "09:00",
+          "农历八月十五 · 下次 2027-09-15 09:00"
+        ]
+      }
+    ],
+    "ownerRuleSummary": {
+      "found": true,
+      "visible": true,
+      "text": "法定假期前2天 14:30（跳过普通周末，落在法定节假日内的周末保留） 下次触发：2027-02-03 14:30 改规则 2027-02-03 14:30 · 春节前2天 2027-04-01 14:30 · 清明前2天 2027-04-29 14:30 · 劳动节前2天 法定节假日数据：中国大陆 2004–2027 年（含调休补班日）",
+      "next": "下次触发：2027-02-03 14:30",
+      "occurrences": [
+        "2027-02-03 14:30 · 春节前2天",
+        "2027-04-01 14:30 · 清明前2天",
+        "2027-04-29 14:30 · 劳动节前2天"
+      ],
+      "warning": null,
+      "hasEditor": false
+    },
+    "editor": {
+      "found": true,
+      "visible": true,
+      "text": "法定假期前2天 14:30（跳过普通周末，落在法定节假日内的周末保留） 下次触发：2027-02-03 14:30 频率 法定节假日锚点（假期前/后 N 天） 每个工作日 农历（每年月日 / 每月农历日） 每周固定星期 每月固定几号 每年阳历月日 每天 全部法定节假日 元旦 春节 清明 劳动节 端午 中秋 国庆节 前几天 后几天 当天 天（自然日） 个工作日 跳过普通周末 落点在法定假日内则保留 只要工作日（含调休补班日） 钟点 停用循环 保存规则",
+      "next": "下次触发：2027-02-03 14:30",
+      "occurrences": [],
+      "warning": null,
+      "hasEditor": true
+    },
+    "lunarRuleSummary": {
+      "found": true,
+      "visible": true,
+      "text": "农历八月十五 09:00 下次触发：2027-09-15 09:00 改规则 2027-09-15 09:00 · 农历八月十五 2028-10-03 09:00 · 农历八月十五 2029-09-22 09:00 · 农历八月十五 法定节假日数据：中国大陆 2004–2027 年（含调休补班日）",
+      "next": "下次触发：2027-09-15 09:00",
+      "occurrences": [
+        "2027-09-15 09:00 · 农历八月十五",
+        "2028-10-03 09:00 · 农历八月十五",
+        "2029-09-22 09:00 · 农历八月十五"
+      ],
+      "warning": null,
+      "hasEditor": false
+    },
+    "calendarTools": [
+      {
+        "tool": "holiday_calendar",
+        "args": {
+          "date": "2026-02-17"
+        },
+        "ok": true,
+        "summary": "2026-02-17（星期二）是法定节假日；属于「春节」假期段 2026-02-15~2026-02-23；数据范围 2004–2027",
+        "error": null
+      },
+      {
+        "tool": "holiday_calendar",
+        "args": {
+          "year": 2027
+        },
+        "ok": true,
+        "summary": "2027 年法定节假日 7 段共 29 天：元旦 2027-01-01~2027-01-03（3天）；春节 2027-02-05~2027-02-13（9天）；清明 2027-04-03~2027-04-05（3天）；劳动节 2027-05-01~2027-05-05（5天）；端午 2027-06-09~2027-06-09（1天）；中秋 2027-09-15~2027-09-15（1天）；国庆节 2027-10-01~2027-10-07（7天）。调休补班日 5 天：2027-01-31、2027-02-14、2027-05-08、2027-09-26、2027-10-09（数据范围 2004–2027）",
+        "error": null
+      },
+      {
+        "tool": "lunar_info",
+        "args": {
+          "date": "2026-09-25"
+        },
+        "ok": true,
+        "summary": "2026-09-25 是 农历八月十五（中秋节）；农历 2026 年闰月：无",
+        "error": null
+      },
+      {
+        "tool": "lunar_convert",
+        "args": {
+          "lunar_year": 2027,
+          "lunar_month": 8,
+          "lunar_day": 15
+        },
+        "ok": true,
+        "summary": "农历八月十五（农历 2027 年）= 公历 2027-09-15（星期三），中秋节",
+        "error": null
+      },
+      {
+        "tool": "recurrence_next",
+        "args": {
+          "rule": {
+            "freq": "holiday",
+            "holidayAnchor": "before",
+            "offsetDays": 2,
+            "offsetUnit": "day",
+            "dayFilter": {
+              "skipWeekend": true,
+              "keepIfLegalHoliday": true
+            },
+            "time": {
+              "hour": 14,
+              "minute": 30
+            }
+          },
+          "count": 3,
+          "now": "2026-12-30T01:00:00Z"
+        },
+        "ok": true,
+        "summary": "规则「法定假期前2天 14:30（跳过普通周末，落在法定节假日内的周末保留）」未来 3 次：2026-12-30 14:30 元旦前2天；2027-02-03 14:30 春节前2天；2027-04-01 14:30 清明前2天",
+        "error": null
+      },
+      {
+        "tool": "recurrence_next",
+        "args": {
+          "text": "每年农历八月十五 9点",
+          "count": 2,
+          "now": "2026-12-30T01:00:00Z"
+        },
+        "ok": true,
+        "summary": "规则「农历八月十五 09:00」未来 2 次：2027-09-15 09:00 农历八月十五；2028-10-03 09:00 农历八月十五",
+        "error": null
+      },
+      {
+        "tool": "holiday_calendar",
+        "args": {
+          "date": "2028-01-01"
+        },
+        "ok": false,
+        "summary": "2028-01-01：内置放假数据只覆盖 2004–2027 年，2028 年未收录（无法判断是否节假日/工作日）",
+        "error": "内置法定节假日数据只覆盖 2004–2027 年，2028 年未收录"
+      }
+    ],
+    "mobileRowChips": [
+      {
+        "id": "obj_item100_holiday_event",
+        "chip": "下次 2027-02-03 14:30",
+        "visible": true
+      },
+      {
+        "id": "obj_item100_lunar_event",
+        "chip": "下次 2027-09-15 09:00",
+        "visible": true
+      }
+    ],
+    "mobileSummary": {
+      "found": true,
+      "visible": true,
+      "text": "法定假期前2天 14:30（跳过普通周末，落在法定节假日内的周末保留） 下次触发：2027-02-03 14:30 改规则 2027-02-03 14:30 · 春节前2天 2027-04-01 14:30 · 清明前2天 2027-04-29 14:30 · 劳动节前2天 法定节假日数据：中国大陆 2004–2027 年（含调休补班日）",
+      "next": "下次触发：2027-02-03 14:30",
+      "occurrences": [
+        "2027-02-03 14:30 · 春节前2天",
+        "2027-04-01 14:30 · 清明前2天",
+        "2027-04-29 14:30 · 劳动节前2天"
+      ],
+      "warning": null,
+      "hasEditor": false
+    },
+    "ruleEdit": {
+      "opened": true,
+      "toggled": true,
+      "saved": true
+    },
+    "ruleEditResult": {
+      "recurrence_rule": {
+        "version": 1,
+        "freq": "lunar",
+        "interval": 1,
+        "time": {
+          "hour": 9,
+          "minute": 0
+        },
+        "endsAt": null,
+        "text": null,
+        "lunarMonth": null,
+        "lunarDay": 15,
+        "lunarLeap": "skip"
+      },
+      "recurrence": "农历每月十五 09:00",
+      "reminder_at": "2027-01-22T09:00:00+08:00",
+      "field_locks": [
+        "payload.recurrence_rule"
+      ]
+    },
+    "derivedObjects": [
+      {
+        "id": "obj_item100_holiday_event",
+        "spec_urn": "urn:shiguang:object:event:1",
+        "title": "国债逆回购",
+        "status": "scheduled",
+        "start_at": "2026-12-30T14:30:00+08:00",
+        "reminder_at": "2026-12-30T14:30:00+08:00",
+        "recurrence": "法定假期前2天 14:30（跳过普通周末，落在法定节假日内的周末保留）"
+      },
+      {
+        "id": "obj_item100_lunar_event",
+        "spec_urn": "urn:shiguang:object:event:1",
+        "title": "妈妈农历生日",
+        "status": "scheduled",
+        "start_at": "2027-01-22T09:00:00+08:00",
+        "reminder_at": "2027-01-22T09:00:00+08:00",
+        "recurrence": "农历每月十五 09:00"
+      },
+      {
+        "id": "obj_item100_short_todo",
+        "spec_urn": "urn:shiguang:object:todo:1",
+        "title": "英语学习",
+        "status": "open",
+        "start_at": null,
+        "reminder_at": "2026-12-30T20:00:00+08:00",
+        "recurrence": "每天 20:00"
+      },
+      {
+        "id": "obj_self_contact",
+        "spec_urn": "urn:shiguang:object:contact:1",
+        "title": "我",
+        "status": "active",
+        "start_at": null,
+        "reminder_at": null,
+        "recurrence": null
+      }
+    ]
+  }
+}

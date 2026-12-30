@@ -501,6 +501,7 @@ test('sanitizeItems: recurrence_rule 由核心纯函数算 reminder_at，覆盖�
           // 模型自己「猜」的下个节假日日期 —— 必须被纯函数覆盖
           reminder_at: '2027-01-01T14:30:00+08:00',
           recurrence: null,
+          notes: '日常周末不算，但是日常周末包含节假日就算',
           recurrence_rule: {
             freq: 'holiday',
             holidayAnchor: 'before',
@@ -519,6 +520,13 @@ test('sanitizeItems: recurrence_rule 由核心纯函数算 reminder_at，覆盖�
   assert.equal(payload.reminder_at, '2026-12-30T14:30:00+08:00'); // 元旦前 2 天
   assert.equal(payload.recurrence, '法定假期前2天 14:30（跳过普通周末，落在法定节假日内的周末保留）');
   assert.equal((payload.recurrence_rule as { freq: string }).freq, 'holiday');
+  // Owner 澄清（ADR-023 §1.6）：长期循环的节假日提醒模型给了 todo 也要改判成日程 event
+  assert.equal(items[0]!.spec_urn, 'urn:shiguang:object:event:1');
+  assert.equal(payload.start_at, '2026-12-30T14:30:00+08:00'); // 日程 start_at 钉到下一次触发
+  assert.equal(payload.status, 'scheduled');
+  assert.equal(payload.end_at, null);
+  assert.equal(payload.content, '日常周末不算，但是日常周末包含节假日就算');
+  assert.deepEqual(payload.key_points, []);
 });
 
 test('sanitizeItems: 农历生日规则同样由纯函数定日期（不信任模型）', () => {
@@ -540,6 +548,75 @@ test('sanitizeItems: 农历生日规则同样由纯函数定日期（不信任�
   );
   assert.equal(items[0]!.payload.reminder_at, '2027-09-15T09:00:00+08:00');
   assert.equal(items[0]!.payload.recurrence, '农历八月十五 09:00');
+  // 农历生日（长期循环）→ 改判为日程 event（Owner 澄清），start_at 同步到下一次触发
+  assert.equal(items[0]!.spec_urn, 'urn:shiguang:object:event:1');
+  assert.equal(items[0]!.payload.start_at, '2027-09-15T09:00:00+08:00');
+  assert.equal(items[0]!.payload.status, 'scheduled');
+});
+
+test('sanitizeItems: 短期循环（带 due_at）仍落 todo；长期定期循环（无结束条件）改判 event', () => {
+  // 「接下来一周每天20点提醒我学习」：daily + due_at → 短期 → todo 不变
+  const shortTerm = sanitizeItems(
+    [
+      {
+        spec_urn: 'urn:shiguang:object:todo:1',
+        tags: [],
+        payload: {
+          title: '英语学习',
+          status: 'open',
+          due_at: '2027-01-06T23:59:00+08:00',
+          reminder_at: null,
+          recurrence_rule: { freq: 'daily', time: { hour: 20, minute: 0 } },
+        },
+      },
+    ],
+    '2026-12-30T09:00:00+08:00',
+    '+08:00'
+  );
+  assert.equal(shortTerm[0]!.spec_urn, 'urn:shiguang:object:todo:1');
+  assert.equal(shortTerm[0]!.payload.reminder_at, '2026-12-30T20:00:00+08:00');
+  assert.equal(shortTerm[0]!.payload.due_at, '2027-01-06T23:59:00+08:00');
+
+  // 「每个工作日 9:30 站会提醒」：无结束条件的定期循环 → 长期 → event
+  const longTerm = sanitizeItems(
+    [
+      {
+        spec_urn: 'urn:shiguang:object:todo:1',
+        tags: [],
+        payload: {
+          title: '每工作日站会',
+          status: 'open',
+          due_at: null,
+          reminder_at: null,
+          recurrence_rule: { freq: 'workday', time: { hour: 9, minute: 30 } },
+        },
+      },
+    ],
+    '2026-12-30T09:00:00+08:00',
+    '+08:00'
+  );
+  assert.equal(longTerm[0]!.spec_urn, 'urn:shiguang:object:event:1');
+  assert.equal(longTerm[0]!.payload.start_at, '2026-12-30T09:30:00+08:00');
+  assert.equal(longTerm[0]!.payload.recurrence, '每个工作日 09:30');
+});
+
+test('sanitizeItems: object 作用域的部分更新不改判对象类型（仍是 todo 部分更新）', () => {
+  const partial = sanitizeItems(
+    [
+      {
+        spec_urn: 'urn:shiguang:object:todo:1',
+        object_id: 'obj_todo_1',
+        tags: [],
+        payload: { recurrence_rule: { freq: 'lunar', lunarMonth: 8, lunarDay: 15 } },
+      },
+    ],
+    '2026-12-30T09:00:00+08:00',
+    '+08:00',
+    true
+  );
+  assert.equal(partial[0]!.spec_urn, 'urn:shiguang:object:todo:1');
+  assert.equal(partial[0]!.object_id, 'obj_todo_1');
+  assert.equal(partial[0]!.payload.reminder_at, '2027-09-15T09:00:00+08:00');
 });
 
 test('sanitizeItems: 无法识别的 recurrence_rule 原样保留（不静默改写 reminder_at）', () => {
@@ -567,6 +644,8 @@ test('buildHolidayContext: 注入未来放假段 + 未覆盖年份显式提示',
   const ctx = buildHolidayContext('2026-12-30');
   assert.match(ctx, /2027-02-05~2027-02-13 春节/);
   assert.match(ctx, /2027-01-01~2027-01-03 元旦/);
+  // 今天农历一行（回答「今天农历几号」用，不必调工具）
+  assert.match(ctx, /今天农历：2026 年冬月廿二/);
   const uncovered = buildHolidayContext('2028-01-05');
   assert.match(uncovered, /未收录/);
   assert.match(uncovered, /2004–2027/);

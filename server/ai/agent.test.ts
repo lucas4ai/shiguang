@@ -338,3 +338,16 @@ test('real AI endpoint: observation round 2 sees the previous round results', as
     assert.equal(second.data.observations.length, observations.length);
   }
 });
+
+test('agent prompt：注册 4 个日历工具并强制「日历事实必须走工具查」+ 长期循环落 event', () => {
+  for (const name of ['holiday_calendar', 'lunar_convert', 'lunar_info', 'recurrence_next']) {
+    assert.ok(
+      AGENT_SYSTEM_INSTRUCTION.includes(name),
+      `agent 工具清单应包含 ${name}`
+    );
+  }
+  assert.match(AGENT_SYSTEM_INSTRUCTION, /日历 \/ 农历 \/ 循环规则事实\*\*必须走工具查/);
+  assert.match(AGENT_SYSTEM_INSTRUCTION, /法定节假日只有 2004–2027 年/);
+  assert.match(AGENT_SYSTEM_INSTRUCTION, /长期循环提醒（生日 \/ 纪念日 \/ 节假日循环/);
+  assert.match(AGENT_SYSTEM_INSTRUCTION, /create_object 用 \*\*event\*\*/);
+});

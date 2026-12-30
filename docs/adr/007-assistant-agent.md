@@ -687,3 +687,30 @@ A2 在 A1（单轮 5 步 / 8 工具 / 整批 UndoBatch）上补完 **观察回�
 | 人工锁 / 保护字段 | `packages/core/src/sync-merge.ts:160-193`、`scopeActions.ts:295,304-327` |
 | task schema + 授权 | `packages/spec/schemas/task.v1.json`、`packages/core/src/task-fields.ts:13,32,126,136`、`src/features/task/TaskView.tsx:100-103`、`src/App.tsx:2546`、`src/features/task/scopeHandler.ts:72` |
 | 检索 / 画像 / 主动缺口 | `src/adapters/indexeddb-repo.ts:900`、`src/utils/semanticRecall.ts:12,32`、`packages/core/src/semantic-retriever.ts:91`、`packages/core/src/contact-reminder.ts:136,160`、`src/features/contact/ContactView.tsx:169,185` |
+
+---
+
+## 9. 增补（ADR-023 / item 100，2026-12-30）：4 个只读「日历类」工具
+
+工具注册表（`packages/core/src/agent-tools.ts` 的 `AGENT_TOOL_SPECS`，仍是单一事实来源）新增 4 个
+**只读**工具（`side_effect: none` / `permission: local_read` / `undoable: false`，不需要 UndoBatch）：
+
+| 工具名（Owner 口径） | 入参（schema 摘要） | 出参 / observation | 实现 |
+| --- | --- | --- | --- |
+| `holiday_calendar`（holiday.calendar） | `{ date?: 'YYYY-MM-DD', year?: 2004–2027 }`（缺省 = 今年） | 某天：`day_kind`（legal_holiday/makeup_workday/weekend/workday）+ 假期名 + 假期段 + is_workday/is_rest_day；某年：法定节假日段（名称/起止/天数）+ 调休补班日 + 总天数 | `packages/core/src/holiday-calendar.ts` |
+| `lunar_convert`（lunar.convert） | `{ date? }` 或 `{ lunar_year, lunar_month, lunar_day, is_leap? }` | 公历→农历（年月日 + 是否闰月 + 农历月日中文写法 + 农历节日）或农历→公历 | `packages/core/src/lunar-calendar.ts` |
+| `lunar_info`（lunar.info） | `{ date?, year? }`（缺省 = 今天，按当前时区） | 今天/指定日农历几月几日 + 是否闰月 + 农历节日 + 该农历年闰月与十二个月大小 | `lunar-calendar.ts` + 固定节日表 |
+| `recurrence_next`（recurrence.next） | `{ rule?: RecurrenceRule, text?: string, count? 1–10, now?: ISO }` | 未来 n 次触发（`at` 带时区偏移 / `date` / `label`）+ 规则文案 + 未覆盖年份 `warning` + 数据范围 | `packages/core/src/recurrence.ts`（`text` 走 `parseRecurrenceText` 最小自然语言解析） |
+
+要点：
+- **纯函数执行器** `packages/core/src/calendar-tools.ts`（`runCalendarTool(name,args,ctx)`）+ 客户端编排器
+  `src/utils/agentOrchestrator.ts` 的 switch 里直接调用（不读写仓储、不需要网络、不是 MCP/HTTP）；
+  服务端 prompt（`AGENT_SYSTEM_INSTRUCTION` 第 11 条）强制「日历/农历/循环规则事实必须走工具查，不许凭
+  记忆编」，并写明数据范围（法定节假日 2004–2027、农历 1900–2100）与未覆盖时的如实回答要求。
+- **未覆盖年份 / 非法入参**：`ok:false` + `error` + 可读 `summary`，编排器记 `correction` 并把 `summary`
+  作为 observation 回传（模型据此如实回答，不猜）；observation 摘要一律 ≤ 600 字。
+- **权限**：三个只读档位（`local_read`/`local_write`/`network_read`）都放行（`TOOLS_BY_PERMISSION`
+  由 `side_effect === 'none'` 推导），`network` / `exec` 仍为空；白名单工具数 9 → 13，
+  既有 C5 红线断言（无 merge/delete/convert/purge/exec/network）不变。
+- prompt 制品：`server/ai/prompt.ts` 的 `buildHolidayContext` 追加「今天农历：…」一行（triage 无工具循环，
+  靠注入的当前时间上下文答「今天农历几号」）。

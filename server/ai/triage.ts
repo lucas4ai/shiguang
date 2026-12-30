@@ -13,11 +13,18 @@ import type { AnswerPayload } from '../../packages/core/src/types';
 import {
   applyRecurrenceRuleToPayload,
 } from '../../packages/core/src/recurrence';
+import { reclassifyLongTermRecurringItem } from '../../packages/core/src/long-term-recurrence';
 import {
   holidaySegments,
   HOLIDAY_DATA_MAX_YEAR,
   HOLIDAY_DATA_MIN_YEAR,
 } from '../../packages/core/src/holiday-calendar';
+import {
+  lunarDayLabel,
+  lunarMonthLabel,
+  solarToLunar,
+} from '../../packages/core/src/lunar-calendar';
+import { lunarFestivalsOn } from '../../packages/core/src/calendar-tools';
 import { resolveChatProvider, resolveVisionProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
 import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
 import {
@@ -351,6 +358,7 @@ export function buildNowContext(
  * （`recurrence.ts` 会覆盖模型写的 reminder_at）。
  */
 export function buildHolidayContext(today: string, maxSegments = 12): string {
+  const lunarLine = buildLunarTodayLine(today);
   const year = Number(today.slice(0, 4));
   if (!Number.isFinite(year) || year < HOLIDAY_DATA_MIN_YEAR || year > HOLIDAY_DATA_MAX_YEAR) {
     return `法定节假日：内置数据只覆盖 ${HOLIDAY_DATA_MIN_YEAR}–${HOLIDAY_DATA_MAX_YEAR} 年，该年份放假安排未收录（不要让模型猜）。`;
@@ -358,9 +366,23 @@ export function buildHolidayContext(today: string, maxSegments = 12): string {
   const segments = holidaySegments(year, Math.min(HOLIDAY_DATA_MAX_YEAR, year + 1))
     .filter((seg) => seg.end >= today)
     .slice(0, maxSegments);
-  if (segments.length === 0) return '';
   const list = segments.map((seg) => `${seg.start}~${seg.end} ${seg.name}`).join('；');
-  return `法定节假日（内置数据 ${HOLIDAY_DATA_MIN_YEAR}–${HOLIDAY_DATA_MAX_YEAR} 年，未来放假段）：${list}`;
+  const holidayLine = segments.length
+    ? `法定节假日（内置数据 ${HOLIDAY_DATA_MIN_YEAR}–${HOLIDAY_DATA_MAX_YEAR} 年，未来放假段）：${list}`
+    : '';
+  return [holidayLine, lunarLine].filter(Boolean).join('\n');
+}
+
+/** 今天（或指定公历日）的农历一行摘要（triage 回答「今天农历几号」用；不用调工具）。 */
+function buildLunarTodayLine(today: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
+  if (!m) return '';
+  const lunar = solarToLunar(Number(m[1]), Number(m[2]), Number(m[3]));
+  if (!lunar) return '';
+  const festivals = lunarFestivalsOn(lunar.lunarMonth, lunar.lunarDay, lunar.lunarYear);
+  return `今天农历：${lunar.lunarYear} 年${lunarMonthLabel(lunar.lunarMonth, lunar.isLeap)}${lunarDayLabel(
+    lunar.lunarDay
+  )}${festivals.length ? `（${festivals.join('、')}）` : ''}（农历数据 1900–2100 年，闰月显示为「闰X月」）`;
 }
 
 function isValidIso(value: unknown): value is string {
@@ -543,21 +565,31 @@ export function sanitizeItems(
         : clockNormalized;
     // ADR-023：结构化循环规则 —— 清洗规则 + 确定性算下一次 reminder_at
     // （模型只负责语义分类；节假日/农历日期由 @shiguang/core 纯函数算，不信任 LLM）。
+    const nowDate = normalizeNow ?? new Date();
+    const tzMinutes = tzOffsetMinutes ?? -nowDate.getTimezoneOffset();
+    const isTodoUrn = specUrn === 'urn:shiguang:object:todo:1';
+    const isEventUrn = specUrn === 'urn:shiguang:object:event:1';
     const recurrenceApplied =
-      specUrn === 'urn:shiguang:object:todo:1' || specUrn === 'urn:shiguang:object:event:1'
-        ? applyRecurrenceRuleToPayload(
-            normalizedPayload,
-            normalizeNow ?? new Date(),
-            tzOffsetMinutes ?? -(normalizeNow ?? new Date()).getTimezoneOffset()
-          )
+      isTodoUrn || isEventUrn
+        ? applyRecurrenceRuleToPayload(normalizedPayload, nowDate, tzMinutes, {
+            // 日程：长期循环条目的 start_at 也钉到下一次触发（模型猜的日期一律被覆盖）
+            setStartAt: isEventUrn,
+          })
         : normalizedPayload;
+    const todoCleaned = isTodoUrn
+      ? sanitizeTodoPayload(recurrenceApplied, nowLocalIso, offsetSuffix, { partial: partialTodo })
+      : recurrenceApplied;
+    // Owner 澄清（ADR-023 §1.6）：长期循环提醒（生日/纪念日/节假日循环/长期定期）应落
+    // 日程 event 而不是待办 todo —— 模型给了 todo + 长期循环规则时确定性改判为 event。
+    // 只在「新建」时改判：object 作用域的部分更新（objectId 存在）不改对象类型。
+    const reclassified =
+      isTodoUrn && !objectId
+        ? reclassifyLongTermRecurringItem(specUrn, todoCleaned, nowDate, tzMinutes)
+        : { specUrn, payload: todoCleaned, converted: false as const };
     items.push({
-      spec_urn: specUrn,
+      spec_urn: reclassified.specUrn,
       tags,
-      payload:
-        specUrn === 'urn:shiguang:object:todo:1'
-          ? sanitizeTodoPayload(recurrenceApplied, nowLocalIso, offsetSuffix, { partial: partialTodo })
-          : recurrenceApplied,
+      payload: reclassified.payload,
       ...(objectId ? { object_id: objectId } : {}),
       ...(tempId ? { temp_id: tempId } : {}),
       ...(note ? { confidence_note: note } : {}),

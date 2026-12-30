@@ -21,7 +21,7 @@ import {
   visibleAgentToolSpecs,
 } from './agent-tools';
 
-test('tool registry: 9 tools (8 local + controlled fetch_page), no C5/exec/generic-network tools', () => {
+test('tool registry: 9 既有工具 + 4 只读日历工具，no C5/exec/generic-network tools', () => {
   assert.deepEqual(
     [...AGENT_TOOL_NAMES].sort(),
     [
@@ -34,7 +34,11 @@ test('tool registry: 9 tools (8 local + controlled fetch_page), no C5/exec/gener
       'search_objects',
       'set_relation',
       'set_reminder',
-    ]
+      'holiday_calendar',
+      'lunar_convert',
+      'lunar_info',
+      'recurrence_next',
+    ].sort()
   );
   for (const forbidden of AGENT_FORBIDDEN_TOOLS) {
     assert.equal(isAgentToolName(forbidden), false, `${forbidden} 不得在工具白名单里`);
@@ -84,8 +88,8 @@ test('renderAgentToolCatalog injects the whole registry as the single source of 
 });
 
 test('tool descriptions carry per-object applicability notes (9 built-ins + custom objects)', () => {
-  // 不新增工具：仍然是 9 个白名单工具，C5 工具无处可寻。
-  assert.equal(AGENT_TOOL_NAMES.length, 9);
+  // 9 个既有工具 + 4 个只读日历工具（ADR-023 / item 100）= 13；C5 工具仍无处可寻。
+  assert.equal(AGENT_TOOL_NAMES.length, 13);
   for (const name of [
     'search_objects',
     'get_object',
@@ -172,14 +176,17 @@ test('sanitizeAgentSteps enforces arg shape and create_task permission scope', (
 });
 
 test('TOOLS_BY_PERMISSION: local_read/local_write have no fetch_page, network_read adds only fetch_page, network/exec stay closed (D4)', () => {
-  assert.deepEqual([...TOOLS_BY_PERMISSION.local_read].sort(), ['answer', 'get_object', 'search_objects']);
+  assert.deepEqual(
+    [...TOOLS_BY_PERMISSION.local_read].sort(),
+    ['answer', 'get_object', 'holiday_calendar', 'lunar_convert', 'lunar_info', 'recurrence_next', 'search_objects']
+  );
   // 本地档位绝不包含联网工具（ADR-013）
   assert.equal(TOOLS_BY_PERMISSION.local_read.includes('fetch_page'), false);
   assert.equal(TOOLS_BY_PERMISSION.local_write.includes('fetch_page'), false);
   // network_read = 只读工具 + fetch_page（唯一联网工具）
   assert.deepEqual(
     [...TOOLS_BY_PERMISSION.network_read].sort(),
-    ['answer', 'fetch_page', 'get_object', 'search_objects']
+    ['answer', 'fetch_page', 'get_object', 'holiday_calendar', 'lunar_convert', 'lunar_info', 'recurrence_next', 'search_objects']
   );
   assert.equal(isToolAllowedForPermission('fetch_page', 'network_read'), true);
   assert.equal(isToolAllowedForPermission('fetch_page', 'local_write'), false);
@@ -280,4 +287,82 @@ test('sanitizeAgentObservations shape-cleans observations and clips summaries', 
     observations: [],
     corrections: ['observations 不是数组，已忽略'],
   });
+});
+
+
+/* -------------------------------------------------------------------------- */
+/* ADR-023 / item 100：4 个只读日历工具                                       */
+/* -------------------------------------------------------------------------- */
+
+test('日历工具注册表：4 个只读工具（side_effect=none / local_read / 不可撤销）', () => {
+  for (const name of ['holiday_calendar', 'lunar_convert', 'lunar_info', 'recurrence_next']) {
+    const spec = getAgentToolSpec(name);
+    assert.ok(spec, `${name} 必须在注册表里`);
+    assert.equal(spec!.side_effect, 'none');
+    assert.equal(spec!.permission, 'local_read');
+    assert.equal(spec!.undoable, false);
+    assert.match(spec!.description, /适用对象/, `${name} 描述需含「适用对象」`);
+    assert.equal(isAgentWriteTool(name), false);
+    // 只读档位放行、写库档位也放行（并集），但 network 档位与 exec 仍空
+    assert.equal(isToolAllowedForPermission(name, 'local_read'), true);
+    assert.equal(isToolAllowedForPermission(name, 'local_write'), true);
+    assert.equal(isToolAllowedForPermission(name, 'network_read'), true);
+    // 不会因为新增工具把受控联网 / 危险档位放开口子
+    assert.equal(TOOLS_BY_PERMISSION.network.length, 0);
+    assert.equal(TOOLS_BY_PERMISSION.exec.length, 0);
+  }
+  // 工具清单必须出现在 prompt 的目录里（单一事实来源）
+  const catalog = renderAgentToolCatalog();
+  for (const name of ['holiday_calendar', 'lunar_convert', 'lunar_info', 'recurrence_next']) {
+    assert.ok(catalog.includes(name), `catalog 应包含 ${name}`);
+  }
+});
+
+test('sanitizeAgentSteps: 日历工具入参清洗（date/year/农历/rule 与非法入参丢弃）', () => {
+  const holiday = sanitizeAgentSteps([
+    { tool: 'holiday_calendar', args: { date: ' 2026-02-17 ', extra: 'x' } },
+    { tool: 'holiday_calendar', args: { year: 2026 } },
+    { tool: 'holiday_calendar', args: { date: '2026/02/17' } },
+    { tool: 'holiday_calendar', args: { year: 12345 } },
+  ]);
+  assert.deepEqual(
+    holiday.steps.map((step) => step.args),
+    [{ date: '2026-02-17' }, { year: 2026 }]
+  );
+  assert.ok(holiday.corrections.some((l) => l.includes('date 需为 YYYY-MM-DD')));
+  assert.ok(holiday.corrections.some((l) => l.includes('year 需为 4 位年份')));
+
+  const lunar = sanitizeAgentSteps([
+    { tool: 'lunar_convert', args: { date: '2026-09-25' } },
+    { tool: 'lunar_convert', args: { lunar_year: 2026, lunar_month: 8, lunar_day: 15 } },
+    { tool: 'lunar_convert', args: { lunar_year: 2026 } },
+    { tool: 'lunar_convert', args: { lunar_year: 2026, lunar_month: 6, lunar_day: 1, is_leap: true } },
+    { tool: 'lunar_info', args: {} },
+  ]);
+  assert.deepEqual(
+    lunar.steps.filter((step) => step.tool === 'lunar_convert').map((step) => step.args),
+    [
+      { date: '2026-09-25' },
+      { lunar_year: 2026, lunar_month: 8, lunar_day: 15 },
+      { lunar_year: 2026, lunar_month: 6, lunar_day: 1, is_leap: true },
+    ]
+  );
+  assert.deepEqual(lunar.steps.find((step) => step.tool === 'lunar_info')!.args, {});
+  assert.ok(lunar.corrections.some((l) => l.includes('lunar_year + lunar_month + lunar_day')));
+
+  const rec = sanitizeAgentSteps([
+    { tool: 'recurrence_next', args: { rule: { freq: 'holiday', offsetDays: 2 }, count: 99, now: '2026-12-30T01:00:00Z' } },
+    { tool: 'recurrence_next', args: { text: '假期前2天 14:30' } },
+    { tool: 'recurrence_next', args: {} },
+    { tool: 'recurrence_next', args: { rule: '每天' } },
+  ]);
+  assert.equal(rec.steps.length, 2);
+  assert.deepEqual(rec.steps[0]!.args, {
+    rule: { freq: 'holiday', offsetDays: 2 },
+    count: 10,
+    now: '2026-12-30T01:00:00Z',
+  });
+  assert.deepEqual(rec.steps[1]!.args, { text: '假期前2天 14:30' });
+  assert.ok(rec.corrections.some((l) => l.includes('需要 rule（结构化）或 text')));
+  assert.ok(rec.corrections.some((l) => l.includes('rule 需为对象')));
 });

@@ -112,7 +112,13 @@ ${renderAgentToolCatalog()}
    - 使用了抓取结果的对象（create_object(note/clip)）必须在正文或 answer 里标注来源 URL；正文只写网页里真实存在的内容，自己的推断要明确标为推断。
    - 一次对话最多抓取 2 个 URL；要更多就让用户分开提交。
 9. 观察回路（最多 3 轮规划）：客户端执行完本轮 steps 后会把结果以【上轮执行结果】块回传给你，你可以据此补充剩余步骤；已经成功的步骤不要重复执行，若目标已经完成则输出 {"steps":[],"done":true} 结束；跨轮总步数 ≤ 5 步（本轮只能使用剩余的步数预算）。
-10. 只输出上述 JSON 对象，不要输出任何 items[] 或额外解释。`;
+10. 只输出上述 JSON 对象，不要输出任何 items[] 或额外解释。
+11. 日历 / 农历 / 循环规则事实**必须走工具查，不许凭记忆编**：
+   - 「今天农历几号 / 今年闰几月 / 某个农历日期是哪天」→ lunar_info / lunar_convert；
+   - 「下一个假期是什么 / 某天是否放假 / 今年怎么调休」→ holiday_calendar；
+   - 「假期前 N 天提醒 / 每周几 / 农历生日 / 初一十五 下次什么时候」→ recurrence_next（传结构化 rule 优先，或自然语言 text），把返回的 occurrences 用到 create_object / patch_object 的 reminder_at 与 recurrence_rule 上；
+   - 工具报「未收录 / 超出数据范围」（法定节假日只有 2004–2027 年，农历 1900–2100 年）→ 在 answer 里如实说明，**不要**改用记忆猜日期。
+12. 长期循环提醒（生日 / 纪念日 / 节假日循环 / 每个工作日或每周每月的长期定期提醒）→ create_object 用 **event**（不是 todo），payload 带 recurrence_rule（形状见上方硬规则 18），start_at 与 reminder_at 用 recurrence_next 给出的第一次 occurrence；todo 只用于短期任务或会推迟的一次性事项（带 due_at 或 endsAt）。`;
 
 /** Best-effort JSON schema hint for providers with native structured output. */
 export const AGENT_RESPONSE_SCHEMA: Record<string, unknown> = {
