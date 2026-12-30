@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ArrowDown, ArrowUp, Columns3, RotateCcw, X } from 'lucide-react';
+import { ArrowDown, ArrowLeftRight, ArrowUp, Columns3, RotateCcw, X } from 'lucide-react';
 import type { SortingState } from '@tanstack/react-table';
 import { CONTROL_TOKENS } from '../../design/designTokens';
 import { useMobileViewport } from '../../design/useMobileViewport';
@@ -81,6 +81,7 @@ function TableConfigPanel({
   onClearSorting,
   onClose,
 }: TableConfigDescriptor & { onClose: () => void }) {
+  const hasCustomWidths = Object.keys(prefs.widths ?? {}).length > 0;
   const ordered = normalizeColumnOrder(columns, prefs.order)
     .map((k) => columns.find((c) => columnKey(c) === k))
     .filter((c): c is ObjectTableColumn => Boolean(c));
@@ -214,6 +215,21 @@ function TableConfigPanel({
           )}
           <button
             type="button"
+            data-table-reset-widths
+            disabled={!hasCustomWidths}
+            title="把列宽恢复为默认比例（列顺序 / 显隐 / 排序不变）"
+            onClick={() => {
+              if (!hasCustomWidths) return;
+              const { widths: _drop, ...rest } = prefs;
+              onPrefsChange(rest);
+            }}
+            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+            恢复默认列宽
+          </button>
+          <button
+            type="button"
             data-table-columns-reset
             onClick={() => onPrefsChange(defaultPrefs(columns))}
             className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
@@ -221,6 +237,9 @@ function TableConfigPanel({
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             恢复默认
           </button>
+          <p data-table-resize-hint className="px-0.5 pb-0.5 text-meta leading-4 text-ink-muted">
+            拖动表头右缘调宽，双击手柄恢复该列
+          </p>
         </div>
       </section>
     </div>

@@ -1,0 +1,857 @@
+{
+  "at": "2026-12-30T07:09:38.374Z",
+  "baseUrl": "http://127.0.0.1:3241",
+  "shots": [
+    {
+      "name": "desktop-1440-todo-before",
+      "note": "初始列宽（标题 30%）"
+    },
+    {
+      "name": "desktop-1440-handle-hover",
+      "note": "hover 表头显示列边界竖条"
+    },
+    {
+      "name": "desktop-1440-todo-dragging",
+      "note": "拖拽中：实时改宽 + 边界高亮"
+    },
+    {
+      "name": "desktop-1440-todo-after",
+      "note": "拖拽后（标题变宽，邻列让出空间）"
+    },
+    {
+      "name": "desktop-1440-todo-persisted",
+      "note": "刷新后列宽（widths）与排序（sorting）同时保留"
+    },
+    {
+      "name": "desktop-1440-todo-dblclick-reset",
+      "note": "双击手柄：标题列回到默认 30%"
+    },
+    {
+      "name": "desktop-1440-table-config",
+      "note": "表格设置面板：恢复默认列宽 + 拖拽提示"
+    },
+    {
+      "name": "desktop-1440-table-config-reset",
+      "note": "恢复默认列宽：只清 widths，排序/列顺序保留"
+    },
+    {
+      "name": "mobile-390-todo",
+      "note": "手机 390：表格降级为卡片，无列宽热区"
+    }
+  ],
+  "checks": {
+    "nav": "待办3",
+    "before": {
+      "found": true,
+      "name": "todo",
+      "headers": [
+        "标题",
+        "执行状态",
+        "优先级",
+        "截止",
+        "子任务"
+      ],
+      "cols": [
+        "30%",
+        "17.5%",
+        "17.5%",
+        "17.5%",
+        "17.5%"
+      ],
+      "thWidths": [
+        393,
+        229,
+        229,
+        229,
+        229
+      ],
+      "handles": [
+        {
+          "key": "title",
+          "x": 486,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "30",
+          "title": "拖动调整「标题」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "status",
+          "x": 715,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "18",
+          "title": "拖动调整「执行状态」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "priority",
+          "x": 945,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "18",
+          "title": "拖动调整「优先级」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "due",
+          "x": 1174,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "18",
+          "title": "拖动调整「截止」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "subtasks",
+          "x": 1403,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "18",
+          "title": "拖动调整「子任务」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "scroll": {
+        "tableScrollW": 1310,
+        "tableClientW": 1310,
+        "docScrollW": 1440,
+        "winW": 1440
+      },
+      "resizing": null,
+      "prefs": null
+    },
+    "handleHover": {
+      "hitArea": {
+        "w": 8,
+        "h": 28
+      },
+      "cursor": "col-resize",
+      "barBg": "rgba(60, 60, 67, 0.24)",
+      "topElementIsHandle": true
+    },
+    "midDrag": {
+      "resizingAttr": "title",
+      "cols": [
+        "39.5%",
+        "8%",
+        "17.5%",
+        "17.5%",
+        "17.5%"
+      ],
+      "activeHandleBg": "rgb(154, 82, 0)"
+    },
+    "hoverDuringDrag": {
+      "barBg": "rgba(60, 60, 67, 0.24)",
+      "topEl": "title"
+    },
+    "afterDrag": {
+      "found": true,
+      "name": "todo",
+      "headers": [
+        "标题",
+        "执行状态",
+        "优先级",
+        "截止",
+        "子任务"
+      ],
+      "cols": [
+        "39.5%",
+        "8%",
+        "17.5%",
+        "17.5%",
+        "17.5%"
+      ],
+      "thWidths": [
+        517,
+        105,
+        229,
+        229,
+        229
+      ],
+      "handles": [
+        {
+          "key": "title",
+          "x": 610,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "40",
+          "title": "拖动调整「标题」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "status",
+          "x": 715,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "8",
+          "title": "拖动调整「执行状态」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(60, 60, 67, 0.24)"
+        },
+        {
+          "key": "priority",
+          "x": 944,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "18",
+          "title": "拖动调整「优先级」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "due",
+          "x": 1174,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "18",
+          "title": "拖动调整「截止」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "subtasks",
+          "x": 1403,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "18",
+          "title": "拖动调整「子任务」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "scroll": {
+        "tableScrollW": 1310,
+        "tableClientW": 1310,
+        "docScrollW": 1440,
+        "winW": 1440
+      },
+      "resizing": null,
+      "prefs": {
+        "order": [
+          "title",
+          "status",
+          "priority",
+          "due",
+          "subtasks",
+          "tags"
+        ],
+        "hidden": [
+          "tags"
+        ],
+        "widths": {
+          "title": 39.5,
+          "status": 8,
+          "priority": 17.5,
+          "due": 17.5,
+          "subtasks": 17.5
+        }
+      }
+    },
+    "sortClicked": "ascending",
+    "persisted": {
+      "found": true,
+      "name": "todo",
+      "headers": [
+        "标题",
+        "执行状态",
+        "优先级",
+        "截止",
+        "子任务"
+      ],
+      "cols": [
+        "39.5%",
+        "8%",
+        "17.5%",
+        "17.5%",
+        "17.5%"
+      ],
+      "thWidths": [
+        517,
+        105,
+        229,
+        229,
+        229
+      ],
+      "handles": [
+        {
+          "key": "title",
+          "x": 610,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "40",
+          "title": "拖动调整「标题」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "status",
+          "x": 715,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "8",
+          "title": "拖动调整「执行状态」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "priority",
+          "x": 944,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "18",
+          "title": "拖动调整「优先级」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "due",
+          "x": 1174,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "18",
+          "title": "拖动调整「截止」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "subtasks",
+          "x": 1403,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "18",
+          "title": "拖动调整「子任务」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "scroll": {
+        "tableScrollW": 1310,
+        "tableClientW": 1310,
+        "docScrollW": 1440,
+        "winW": 1440
+      },
+      "resizing": null,
+      "prefs": {
+        "order": [
+          "title",
+          "status",
+          "priority",
+          "due",
+          "subtasks",
+          "tags"
+        ],
+        "hidden": [
+          "tags"
+        ],
+        "widths": {
+          "title": 39.5,
+          "status": 8,
+          "priority": 17.5,
+          "due": 17.5,
+          "subtasks": 17.5
+        },
+        "sorting": [
+          {
+            "id": "priority",
+            "desc": false
+          }
+        ]
+      }
+    },
+    "afterDoubleClickReset": {
+      "found": true,
+      "name": "todo",
+      "headers": [
+        "标题",
+        "执行状态",
+        "优先级",
+        "截止",
+        "子任务"
+      ],
+      "cols": [
+        "29.99%",
+        "9.26%",
+        "20.25%",
+        "20.25%",
+        "20.25%"
+      ],
+      "thWidths": [
+        393,
+        121,
+        265,
+        265,
+        265
+      ],
+      "handles": [
+        {
+          "key": "title",
+          "x": 486,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "30",
+          "title": "拖动调整「标题」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "status",
+          "x": 607,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "9",
+          "title": "拖动调整「执行状态」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(60, 60, 67, 0.24)"
+        },
+        {
+          "key": "priority",
+          "x": 872,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "20",
+          "title": "拖动调整「优先级」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "due",
+          "x": 1138,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "20",
+          "title": "拖动调整「截止」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "subtasks",
+          "x": 1403,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "20",
+          "title": "拖动调整「子任务」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "scroll": {
+        "tableScrollW": 1310,
+        "tableClientW": 1310,
+        "docScrollW": 1440,
+        "winW": 1440
+      },
+      "resizing": null,
+      "prefs": {
+        "order": [
+          "title",
+          "status",
+          "priority",
+          "due",
+          "subtasks",
+          "tags"
+        ],
+        "hidden": [
+          "tags"
+        ],
+        "widths": {
+          "title": 29.99,
+          "status": 9.26,
+          "priority": 20.25,
+          "due": 20.25,
+          "subtasks": 20.25
+        },
+        "sorting": [
+          {
+            "id": "priority",
+            "desc": false
+          }
+        ]
+      }
+    },
+    "afterDrag2": {
+      "found": true,
+      "name": "todo",
+      "headers": [
+        "标题",
+        "执行状态",
+        "优先级",
+        "截止",
+        "子任务"
+      ],
+      "cols": [
+        "31.25%",
+        "8%",
+        "20.25%",
+        "20.25%",
+        "20.25%"
+      ],
+      "thWidths": [
+        409,
+        105,
+        265,
+        265,
+        265
+      ],
+      "handles": [
+        {
+          "key": "title",
+          "x": 502,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "31",
+          "title": "拖动调整「标题」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "status",
+          "x": 607,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "8",
+          "title": "拖动调整「执行状态」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(60, 60, 67, 0.24)"
+        },
+        {
+          "key": "priority",
+          "x": 872,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "20",
+          "title": "拖动调整「优先级」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "due",
+          "x": 1138,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "20",
+          "title": "拖动调整「截止」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "subtasks",
+          "x": 1403,
+          "y": 64,
+          "w": 8,
+          "h": 28,
+          "now": "20",
+          "title": "拖动调整「子任务」列宽（双击恢复默认，键盘 ←/→）",
+          "barBg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "scroll": {
+        "tableScrollW": 1310,
+        "tableClientW": 1310,
+        "docScrollW": 1440,
+        "winW": 1440
+      },
+      "resizing": null,
+      "prefs": {
+        "order": [
+          "title",
+          "status",
+          "priority",
+          "due",
+          "subtasks",
+          "tags"
+        ],
+        "hidden": [
+          "tags"
+        ],
+        "widths": {
+          "title": 31.25,
+          "status": 8,
+          "priority": 20.25,
+          "due": 20.25,
+          "subtasks": 20.25
+        },
+        "sorting": [
+          {
+            "id": "priority",
+            "desc": false
+          }
+        ]
+      }
+    },
+    "configOpen": {
+      "open": true,
+      "resetWidthsDisabled": false,
+      "resetWidthsLabel": "恢复默认列宽",
+      "hint": "拖动表头右缘调宽，双击手柄恢复该列"
+    },
+    "reorder": {
+      "moved": true,
+      "label": "下移执行状态",
+      "after": {
+        "found": true,
+        "name": "todo",
+        "headers": [
+          "标题",
+          "优先级",
+          "执行状态",
+          "截止",
+          "子任务"
+        ],
+        "cols": [
+          "31.25%",
+          "20.25%",
+          "8%",
+          "20.25%",
+          "20.25%"
+        ],
+        "thWidths": [
+          409,
+          265,
+          105,
+          265,
+          265
+        ],
+        "handles": [
+          {
+            "key": "title",
+            "x": 502,
+            "y": 64,
+            "w": 8,
+            "h": 28,
+            "now": "31",
+            "title": "拖动调整「标题」列宽（双击恢复默认，键盘 ←/→）",
+            "barBg": "rgba(0, 0, 0, 0)"
+          },
+          {
+            "key": "priority",
+            "x": 768,
+            "y": 64,
+            "w": 8,
+            "h": 28,
+            "now": "20",
+            "title": "拖动调整「优先级」列宽（双击恢复默认，键盘 ←/→）",
+            "barBg": "rgba(0, 0, 0, 0)"
+          },
+          {
+            "key": "status",
+            "x": 872,
+            "y": 64,
+            "w": 8,
+            "h": 28,
+            "now": "8",
+            "title": "拖动调整「执行状态」列宽（双击恢复默认，键盘 ←/→）",
+            "barBg": "rgba(0, 0, 0, 0)"
+          },
+          {
+            "key": "due",
+            "x": 1138,
+            "y": 64,
+            "w": 8,
+            "h": 28,
+            "now": "20",
+            "title": "拖动调整「截止」列宽（双击恢复默认，键盘 ←/→）",
+            "barBg": "rgba(0, 0, 0, 0)"
+          },
+          {
+            "key": "subtasks",
+            "x": 1403,
+            "y": 64,
+            "w": 8,
+            "h": 28,
+            "now": "20",
+            "title": "拖动调整「子任务」列宽（双击恢复默认，键盘 ←/→）",
+            "barBg": "rgba(0, 0, 0, 0)"
+          }
+        ],
+        "scroll": {
+          "tableScrollW": 1310,
+          "tableClientW": 1310,
+          "docScrollW": 1440,
+          "winW": 1440
+        },
+        "resizing": null,
+        "prefs": {
+          "order": [
+            "title",
+            "priority",
+            "status",
+            "due",
+            "subtasks",
+            "tags"
+          ],
+          "hidden": [
+            "tags"
+          ],
+          "widths": {
+            "title": 31.25,
+            "status": 8,
+            "priority": 20.25,
+            "due": 20.25,
+            "subtasks": 20.25
+          },
+          "sorting": [
+            {
+              "id": "priority",
+              "desc": false
+            }
+          ]
+        }
+      }
+    },
+    "resetWidths": {
+      "clicked": {
+        "disabledAfter": true,
+        "panelOpen": true
+      },
+      "after": {
+        "found": true,
+        "name": "todo",
+        "headers": [
+          "标题",
+          "优先级",
+          "执行状态",
+          "截止",
+          "子任务"
+        ],
+        "cols": [
+          "30%",
+          "17.5%",
+          "17.5%",
+          "17.5%",
+          "17.5%"
+        ],
+        "thWidths": [
+          393,
+          229,
+          229,
+          229,
+          229
+        ],
+        "handles": [
+          {
+            "key": "title",
+            "x": 486,
+            "y": 64,
+            "w": 8,
+            "h": 28,
+            "now": "30",
+            "title": "拖动调整「标题」列宽（双击恢复默认，键盘 ←/→）",
+            "barBg": "rgba(0, 0, 0, 0)"
+          },
+          {
+            "key": "priority",
+            "x": 715,
+            "y": 64,
+            "w": 8,
+            "h": 28,
+            "now": "18",
+            "title": "拖动调整「优先级」列宽（双击恢复默认，键盘 ←/→）",
+            "barBg": "rgba(0, 0, 0, 0)"
+          },
+          {
+            "key": "status",
+            "x": 945,
+            "y": 64,
+            "w": 8,
+            "h": 28,
+            "now": "18",
+            "title": "拖动调整「执行状态」列宽（双击恢复默认，键盘 ←/→）",
+            "barBg": "rgba(0, 0, 0, 0)"
+          },
+          {
+            "key": "due",
+            "x": 1174,
+            "y": 64,
+            "w": 8,
+            "h": 28,
+            "now": "18",
+            "title": "拖动调整「截止」列宽（双击恢复默认，键盘 ←/→）",
+            "barBg": "rgba(0, 0, 0, 0)"
+          },
+          {
+            "key": "subtasks",
+            "x": 1403,
+            "y": 64,
+            "w": 8,
+            "h": 28,
+            "now": "18",
+            "title": "拖动调整「子任务」列宽（双击恢复默认，键盘 ←/→）",
+            "barBg": "rgba(0, 0, 0, 0)"
+          }
+        ],
+        "scroll": {
+          "tableScrollW": 1310,
+          "tableClientW": 1310,
+          "docScrollW": 1440,
+          "winW": 1440
+        },
+        "resizing": null,
+        "prefs": {
+          "order": [
+            "title",
+            "priority",
+            "status",
+            "due",
+            "subtasks",
+            "tags"
+          ],
+          "hidden": [
+            "tags"
+          ],
+          "sorting": [
+            {
+              "id": "priority",
+              "desc": false
+            }
+          ]
+        }
+      }
+    },
+    "mobile": {
+      "tableDisplay": "none",
+      "tableVisible": false,
+      "cardsFound": true,
+      "cardRows": 7,
+      "visibleResizeHandles": 0,
+      "rowLeft": 13,
+      "rowWidth": 364,
+      "docScrollW": 390,
+      "winW": 390
+    },
+    "assertions": {
+      "handleHitArea8px": true,
+      "handleHoverVisible": true,
+      "handleHoverTopElement": true,
+      "dragGrewTitle": true,
+      "dragShrankNeighbor": true,
+      "dragSum100": true,
+      "dragMidResizingAttr": true,
+      "noHorizontalScroll": true,
+      "persistedWidthsAfterReload": true,
+      "persistedSortingAfterReload": true,
+      "doubleClickResetTitle": true,
+      "doubleClickKeepsSorting": true,
+      "doubleClickSum100": true,
+      "resetWidthsEnabledWhenCustom": true,
+      "reorderKeepsWidths": true,
+      "reorderChangedOrder": true,
+      "resetWidthsCleared": true,
+      "resetWidthsKeepsSorting": true,
+      "resetWidthsKeepsOrder": true,
+      "resetWidthsDisabledAfter": true,
+      "resetDefaultWidths": true,
+      "mobileTableHidden": true,
+      "mobileNoVisibleHandles": true,
+      "mobileCardsRendered": true,
+      "mobileNoHorizontalScroll": true
+    }
+  },
+  "ok": true
+}

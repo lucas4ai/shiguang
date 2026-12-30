@@ -49,6 +49,7 @@ import {
   normalizeColumnWidths,
   orderObjectTableColumns,
   pruneRowSelection,
+  resetColumnWidth,
   resizeColumnWidths,
   selectedRowsFrom,
   tableSortValue,
@@ -325,7 +326,9 @@ function SortIndicator({
  * - 桌面（≥md）：`table-fixed` + 百分比列宽（可见列恒和 100%，可拖拽/键盘调宽）+ 单元格 truncate，
  *   任何状态都不出现横向滚动条；hover 单元格看全文（`cellTitle`）；
  * - 次要列默认隐藏，可在字段配置里勾选显示 / 上下重排 / 恢复默认（同时重置列宽），按对象持久化 localStorage；
- * - 手机（<md）：表格隐藏，由调用方渲染卡片降级。
+ * - Item 95：列宽手柄跨列边界（8px 热区 + hover/focus 可见竖条），拖拽实时预览、双击手柄恢复该列默认宽度、
+ *   表格设置里可「恢复默认列宽」（列顺序/显隐/排序不变）；
+ * - 手机（<md）：表格隐藏，由调用方渲染卡片降级（无列宽拖拽热区，不会误触）。
  */
 export function ObjectTable<T extends ShiguangObject>({
   columns: columnsProp,
@@ -367,6 +370,9 @@ export function ObjectTable<T extends ShiguangObject>({
   const [dragColumn, setDragColumn] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ key: string; side: 'before' | 'after' } | null>(null);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  // Item 95：正在拖拽的列（拖拽态高亮 + body 光标/禁选），以及双击手柄的间隔判定。
+  const [resizingKey, setResizingKey] = useState<string | null>(null);
+  const lastResizeDownRef = useRef<{ key: string; time: number } | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const rowKeyRef = useRef(rowKey);
   rowKeyRef.current = rowKey;
@@ -638,10 +644,40 @@ export function ObjectTable<T extends ShiguangObject>({
     if (next) updatePrefs({ ...prefs, widths: next });
   };
 
+  // Item 95：双击手柄 / 恢复单列默认宽度。
+  const applyResetColumn = (key: string) => {
+    const next = resetColumnWidth(columns, prefs.hidden, prefs.widths, selectable, key);
+    if (next) updatePrefs({ ...prefs, widths: next });
+  };
+
+  // 拖拽期间禁选文本并保持 col-resize 光标（pointer capture 之外仍覆盖整页）。
+  useEffect(() => {
+    if (!resizingKey || typeof document === 'undefined') return;
+    const prevCursor = document.body.style.cursor;
+    const prevSelect = document.body.style.userSelect;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    return () => {
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevSelect;
+    };
+  }, [resizingKey]);
+
   const onResizePointerDown = (e: React.PointerEvent<HTMLSpanElement>, key: string) => {
     if (e.button !== 0) return;
     const tableWidth = wrapperRef.current?.getBoundingClientRect().width ?? 0;
     if (tableWidth <= 0) return;
+    // pointerdown 被 preventDefault 后浏览器不再派发 dblclick，这里自行判定双击重置。
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const last = lastResizeDownRef.current;
+    if (last && last.key === key && now - last.time < 400) {
+      lastResizeDownRef.current = null;
+      e.preventDefault();
+      e.stopPropagation();
+      applyResetColumn(key);
+      return;
+    }
+    lastResizeDownRef.current = { key, time: now };
     e.preventDefault();
     e.stopPropagation();
     try {
@@ -649,6 +685,7 @@ export function ObjectTable<T extends ShiguangObject>({
     } catch {
       /* 某些环境不支持 pointer capture，退化为普通 pointermove */
     }
+    setResizingKey(key);
     resizeStateRef.current = {
       key,
       startX: e.clientX,
@@ -669,6 +706,7 @@ export function ObjectTable<T extends ShiguangObject>({
     const drag = resizeStateRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     resizeStateRef.current = null;
+    setResizingKey(null);
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
@@ -689,6 +727,7 @@ export function ObjectTable<T extends ShiguangObject>({
       className="relative hidden min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:block"
       data-object-table={name}
       data-table-selectable={selectable ? 'true' : undefined}
+      data-resizing-column={resizingKey ?? undefined}
     >
       <div ref={wrapperRef} className="min-w-0 overflow-hidden">
         <table className="w-full table-fixed text-left">
@@ -766,7 +805,7 @@ export function ObjectTable<T extends ShiguangObject>({
                         handleColumnDrop(column.id, side);
                       }}
                       data-sortable-column={column.id}
-                      className={`group relative whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted ${
+                      className={`group/th group relative whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted ${
                         col.align === 'right' ? 'text-right' : ''
                       } ${
                         dropTarget?.key === column.id
@@ -838,15 +877,31 @@ export function ObjectTable<T extends ShiguangObject>({
                           role="separator"
                           aria-orientation="vertical"
                           aria-label={`调整${col.label}列宽`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={Math.round(normalizedWidths[column.id] ?? 0)}
+                          aria-keyshortcuts="ArrowLeft ArrowRight"
+                          title={`拖动调整「${col.label}」列宽（双击恢复默认，键盘 ←/→）`}
                           tabIndex={0}
                           data-column-resize={column.id}
+                          data-resizing={resizingKey === column.id ? 'true' : undefined}
                           onPointerDown={(e) => onResizePointerDown(e, column.id)}
                           onPointerMove={onResizePointerMove}
                           onPointerUp={onResizePointerEnd}
                           onPointerCancel={onResizePointerEnd}
                           onKeyDown={(e) => onResizeKeyDown(e, column.id)}
-                          className="absolute bottom-1 right-0 top-1 w-1.5 cursor-col-resize touch-none rounded-full bg-transparent transition-colors hover:bg-accent-solid/40 focus-visible:bg-accent-solid/50 focus-visible:outline-none"
-                        />
+                          className="absolute -right-1 bottom-0 top-0 z-10 flex w-2 cursor-col-resize touch-none items-center justify-center focus-visible:outline-none"
+                        >
+                          {/* Item 95：跨列边界 8px 热区 + 可见手柄竖条（hover/focus/拖拽态高亮），双击恢复该列默认宽度。 */}
+                          <span
+                            aria-hidden="true"
+                            className={`pointer-events-none w-0.5 rounded-full transition-colors ${
+                              resizingKey === column.id
+                                ? 'h-full bg-accent-solid'
+                                : 'h-4 bg-transparent group-hover/th:bg-line-strong group-focus-within/th:bg-accent-solid/70'
+                            }`}
+                          />
+                        </span>
                       )}
                     </th>
                   );

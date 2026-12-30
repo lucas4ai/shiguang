@@ -478,6 +478,51 @@ export function resizeColumnWidths<T extends ShiguangObject>(
   return out;
 }
 
+/**
+ * Item 95：恢复单列默认宽度 —— 该列回到默认百分比（`defaultColumnWidths`），
+ * 其余可见列按当前比例缩放填满剩余空间（恒和 100 / selectable 时 96.8）。
+ * 该列本就无自定义宽度 / 不可见 / 只剩一列时返回 null（调用方保持原状）。
+ * shortcut: 其余列等比缩放而非只挪邻列，保持恒和 100 不需额外分摊策略；
+ * 若将来要「只动相邻列」再改为邻列转移。
+ */
+export function resetColumnWidth<T extends ShiguangObject>(
+  columns: ReadonlyArray<ObjectTableColumn<T>>,
+  hidden: ReadonlyArray<string>,
+  stored: Readonly<Record<string, number>> | undefined,
+  selectable: boolean,
+  key: string
+): Record<string, number> | null {
+  if (!stored || !(key in stored)) return null;
+  const col = columns.find((c) => columnKey(c) === key);
+  if (!col) return null;
+  const visibleKeys = visibleDataColumnKeys(columns, hidden);
+  if (!visibleKeys.includes(key) || visibleKeys.length < 2) return null;
+  const defaults = defaultColumnWidths(columns, hidden, selectable);
+  const target = defaults[key] ?? minWidthFor(col);
+  const cur = normalizeColumnWidths(columns, hidden, stored, selectable);
+  const dataTotal = selectable ? 100 - SELECT_COLUMN_WIDTH : 100;
+  const othersSum = dataTotal - (cur[key] ?? target);
+  if (othersSum <= 0.001) return null;
+  const scale = (dataTotal - target) / othersSum;
+  const visibleCols = visibleKeys
+    .map((k) => columns.find((c) => columnKey(c) === k))
+    .filter((c): c is ObjectTableColumn<T> => Boolean(c));
+  const values = visibleKeys.map((k) => {
+    if (k === key) return target;
+    const c = columns.find((cc) => columnKey(cc) === k);
+    return (cur[k] ?? (c ? minWidthFor(c) : MIN_DATA_COLUMN_WIDTH)) * scale;
+  });
+  const final = roundWidths(
+    distributeToTotal(values, visibleCols.map(minWidthFor), dataTotal),
+    dataTotal
+  );
+  const out: Record<string, number> = { ...cur };
+  visibleKeys.forEach((k, i) => {
+    out[k] = final[i]!;
+  });
+  return out;
+}
+
 /** 表头排序三态循环：未排序 → asc → desc → 未排序。 */
 export function nextSortDirection(current: SortDirection): SortDirection {
   if (current === 'asc') return 'desc';

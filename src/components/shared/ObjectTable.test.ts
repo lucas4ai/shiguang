@@ -18,6 +18,7 @@ import {
   normalizeColumnWidths,
   orderObjectTableColumns,
   pruneRowSelection,
+  resetColumnWidth,
   resizeColumnWidths,
   selectedRowsFrom,
   tableSortValue,
@@ -273,6 +274,76 @@ test('R12 resizeColumnWidths: 邻列转移、最小宽度保护、边界返回 n
   assert.ok(
     Math.abs(sumWidths(selResized!, ['title', 'status', 'permission', 'artifacts', 'updated']) - (100 - SELECT_COLUMN_WIDTH)) < 0.011
   );
+});
+
+test('Item 95 resetColumnWidth: 恢复单列默认宽度、保持恒和、无自定义/未知列返回 null', () => {
+  const visibleKeys = ['title', 'status', 'permission', 'artifacts', 'updated'];
+  const base = normalizeColumnWidths(taskColumns, ['logs'], undefined, false);
+  const grown = resizeColumnWidths(taskColumns, ['logs'], base, false, 'title', 12);
+  assert.ok(grown);
+  // 隐藏列 widths 保留其它列自定义值时，重置主列不应清掉别人的值。
+  const mixed = { ...grown!, logs: 22 };
+  const reset = resetColumnWidth(taskColumns, ['logs'], mixed, false, 'title');
+  assert.ok(reset);
+  assert.ok(Math.abs((reset!.title ?? 0) - (base.title ?? 0)) < 0.011, '主列回到默认 30%');
+  assert.equal(reset!.logs, 22, '隐藏列已存宽度不动');
+  assert.ok(Math.abs(sumWidths(reset!, visibleKeys) - 100) < 0.011, '重置后仍恒和 100');
+  // 重置后预置宽度表包含全部可见列，再重置另一列同样回到该列默认值。
+  const other = resetColumnWidth(taskColumns, ['logs'], reset!, false, 'status');
+  assert.ok(other, 'status 已有存储值 → 可重置');
+  assert.ok(Math.abs((other!.status ?? 0) - (base.status ?? 0)) < 0.011, 'status 回到默认');
+  assert.ok(Math.abs(sumWidths(other!, visibleKeys) - 100) < 0.011);
+  // 未存宽度的列 / 未知列 / 无存储 → null。
+  assert.equal(resetColumnWidth(taskColumns, ['logs'], { title: 40 }, false, 'status'), null);
+  assert.equal(resetColumnWidth(taskColumns, ['logs'], undefined, false, 'title'), null);
+  assert.equal(resetColumnWidth(taskColumns, ['logs'], mixed, false, 'ghost'), null);
+  // 隐藏列不可重置（不参与可见归一化）。
+  assert.equal(resetColumnWidth(taskColumns, ['logs'], mixed, false, 'logs'), null);
+  // selectable：重置后数据列仍恒和 96.8%。
+  const sel = normalizeColumnWidths(taskColumns, ['logs'], undefined, true);
+  const selGrown = resizeColumnWidths(taskColumns, ['logs'], sel, true, 'title', 6);
+  assert.ok(selGrown);
+  const selReset = resetColumnWidth(taskColumns, ['logs'], selGrown!, true, 'title');
+  assert.ok(selReset);
+  assert.ok(
+    Math.abs(sumWidths(selReset!, visibleKeys) - (100 - SELECT_COLUMN_WIDTH)) < 0.011
+  );
+});
+
+test('Item 95: 列宽与排序/列重排/持久化共存（同一 prefs.widths）', () => {
+  const sortableCols: ObjectTableColumn[] = taskColumns.map((col) => ({
+    ...col,
+    cellTitle: () => col.label,
+  }));
+  const base = normalizeColumnWidths(sortableCols, ['logs'], undefined, false);
+  const resized = resizeColumnWidths(sortableCols, ['logs'], base, false, 'status', 3);
+  assert.ok(resized);
+  // 列重排不动 widths。
+  const reordered = moveColumnTo(sortableCols, defaultPrefs(sortableCols).order, 'updated', 'status', 'before');
+  assert.ok(reordered);
+  assert.deepEqual(reordered!.filter((k) => k !== 'updated' && k !== 'status'), ['title', 'permission', 'artifacts', 'logs']);
+  // 排序规则与 widths 可同时序列化到同一 prefs，并被 loadColumnPrefs 回读。
+  const stored = JSON.stringify({
+    order: reordered,
+    hidden: ['logs'],
+    widths: resized,
+    sorting: normalizeSortRules(sortableCols, [{ id: 'status', desc: true }]),
+  });
+  const original = globalThis.window;
+  (globalThis as unknown as { window: unknown }).window = {
+    localStorage: { getItem: () => stored },
+  };
+  try {
+    const prefs = loadColumnPrefs('shiguang_columns_task', sortableCols);
+    assert.deepEqual(prefs.widths, resized, '列宽持久化回读');
+    assert.deepEqual(prefs.sorting, [{ id: 'status', desc: true }], '排序持久化回读');
+    assert.deepEqual(prefs.order.slice(0, 2), ['title', 'updated'], '列重排持久化回读');
+    // 归一化后仍恒和 100。
+    const normalized = normalizeColumnWidths(sortableCols, prefs.hidden, prefs.widths, false);
+    assert.ok(Math.abs(sumWidths(normalized) - 100) < 0.011);
+  } finally {
+    (globalThis as unknown as { window: unknown }).window = original;
+  }
 });
 
 test('R12 nextSortDirection cycles asc → desc → none', () => {
