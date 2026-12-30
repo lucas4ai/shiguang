@@ -177,13 +177,18 @@ test('R16: 检索页手机端 — 类型筛选进 Sheet + 结果 / 推荐行精�
   assert.match(search, /gap-2 sm:grid-cols-2/);
 });
 
-test('R16: 日历手机端 — 默认月历 + 紧凑格 44px（3px 色点）+ 点日期底部 Sheet 看当日清单', () => {
+test('R16: 日历手机端 — 默认月历 + 紧凑格 44px（Item 113：农历/节日/休班 + 类型图标）+ 点日期底部 Sheet 看当日清单', () => {
   assert.match(calendarPage, /return 'month'/);
   assert.match(calendar, /data-calendar-compact/);
   assert.match(calendar, /min-h-\[44px\]/);
   assert.match(calendar, /source\.renderDot/);
   assert.match(calendarPage, /renderDot:/);
   assert.match(calendar, /data-calendar-day-sheet/);
+  // Item 113：手机紧凑月历补齐农历/节气/节假日 + 类型图标聚合（旧 3px 色点降为缺省回落）。
+  assert.match(calendar, /source\.renderCompactDateLabel/);
+  assert.match(calendar, /source\.renderCompactCellContent/);
+  assert.match(calendarPage, /renderCompactCellContent:/);
+  assert.match(calendarPage, /CalendarCellGroupsCompact/);
 });
 
 test('R16: 灵感图谱手机端降级为精简列表；新建对象手机端为紧凑底部 sheet（88dvh / 顶圆角 14）', () => {

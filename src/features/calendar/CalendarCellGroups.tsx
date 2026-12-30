@@ -11,6 +11,7 @@ import { useEffect, useRef, useState, type FocusEvent } from 'react';
 import { Popover } from '../../components/shared/Popover';
 import { CONTROL_TOKENS } from '../../design/designTokens';
 import {
+  sliceCompactTypeGroups,
   sliceSpecGroups,
   type SpecEntryGroup,
 } from '../../components/calendar/calendarAdapter';
@@ -325,6 +326,74 @@ function CalendarCellOverflow({
           </span>
         </span>
       </Popover>
+    </span>
+  );
+}
+
+/**
+ * Item 113：手机紧凑月历的类型聚合图标行（无悬浮预览）。
+ *
+ * 复用 `groupEntriesBySpec` + `sliceCompactTypeGroups` 的聚合/溢出逻辑，
+ * 只保留图标（12px）+ >1 条时的数字（`.sg-text-2xs` 10/14 数字徽标），溢出折叠为 `+n`；
+ * 点击类型图标 → 该类型当日全部条目 Sheet；点击 `+n` → 当日全部条目 Sheet。
+ */
+export function CalendarCellGroupsCompact({
+  dayKey,
+  groups,
+  visualFor,
+  onOpenType,
+  onOpenDay,
+}: {
+  dayKey: string;
+  groups: ReadonlyArray<SpecEntryGroup<CalendarEntry>>;
+  visualFor: (specUrn: string) => SpecCalendarVisual;
+  onOpenType: (dayKey: string, specUrn: string) => void;
+  onOpenDay: (dayKey: string) => void;
+}) {
+  if (groups.length === 0) return null;
+  const { visible, hiddenCount } = sliceCompactTypeGroups(groups);
+  const total = groups.reduce((sum, group) => sum + group.entries.length, 0);
+  return (
+    <span
+      className="pointer-events-none flex h-5 min-w-0 max-w-full items-center justify-center gap-0.5"
+      data-calendar-compact-groups={dayKey}
+    >
+      {visible.map((group) => {
+        const visual = visualFor(group.specUrn);
+        const Icon = visual.icon;
+        const count = group.entries.length;
+        const specLabel = getSpecLabel(group.specUrn);
+        return (
+          <button
+            key={group.specUrn}
+            type="button"
+            data-calendar-type-group={`${dayKey}::${group.specUrn}`}
+            data-calendar-spec={group.specUrn}
+            data-calendar-group-count={count}
+            aria-label={`${specLabel} ${count} 条，点击查看当天该类型全部`}
+            onClick={() => onOpenType(dayKey, group.specUrn)}
+            className={`pointer-events-auto inline-flex h-5 shrink-0 items-center justify-center gap-px rounded transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.accent}`}
+          >
+            <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+            {count > 1 ? (
+              <span className="sg-text-2xs font-medium tabular-nums">
+                {count > 9 ? '9+' : count}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          data-calendar-overflow={dayKey}
+          aria-label={`还有 ${hiddenCount} 类共 ${total} 条，点击查看当日全部`}
+          onClick={() => onOpenDay(dayKey)}
+          className="pointer-events-auto inline-flex h-5 shrink-0 items-center justify-center rounded sg-text-2xs font-medium tabular-nums text-ink-muted transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        >
+          +{hiddenCount}
+        </button>
+      )}
     </span>
   );
 }

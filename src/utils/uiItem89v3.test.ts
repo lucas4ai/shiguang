@@ -147,5 +147,11 @@ test('89v3-C: 移动端 — 输入 ≥16px、详情 sheet 16/36×4/行 40、设�
   assert.match(settings, /sg-settings-group/);
   assert.match(calendar, /data-calendar-mobile-agenda/);
   assert.match(calendar, /当日议程/);
-  assert.match(read('src/components/calendar/Calendar.tsx'), /h-\[30px\] min-w-\[30px\]/);
+  // Item 113：手机紧凑月历日期热区由 30px 圆 + ::after 改为整格按钮（≥44px），
+  // 旧契约校准为「整格绝对定位热区 + 固定 44px 格高」。
+  assert.match(read('src/components/calendar/Calendar.tsx'), /min-h-\[44px\]/);
+  assert.match(
+    read('src/components/calendar/Calendar.tsx'),
+    /data-calendar-date=\{key\}[\s\S]{0,260}absolute inset-0/
+  );
 });

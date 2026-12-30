@@ -77,3 +77,41 @@ export function sliceSpecGroups<T>(
   const hiddenGroups = groups.slice(limit);
   return { visible, hiddenGroups, hiddenCount: hiddenGroups.length };
 }
+
+/**
+ * Item 113：手机紧凑月历日期格宽度预算（390px 视口 7 列 ≈ 52px/格，预留 4px 视觉呼吸）。
+ * 紧凑格高度固定 44px，类型图标行高 20px（h-5），按像素预算贪心收纳
+ * 「类型图标 12px + 数量（>1 才显示，text-2xs 数字徽标 6/12px）+ 分隔 2px」，
+ * 余下的类型折叠为 `+n`（12/18px），保证不溢出单元格、不与邻格碰撞。
+ */
+export const COMPACT_CELL_TYPE_BUDGET = 48;
+const COMPACT_ICON_W = 12;
+const COMPACT_GAP_W = 2;
+
+function compactCountWidth(count: number): number {
+  if (count <= 1) return 0;
+  // 与图标间 1px + 10px 数字宽度（1 位 ≈ 6px，2 位 ≈ 12px）。
+  return 1 + (count <= 9 ? 6 : 12);
+}
+
+function compactOverflowWidth(hiddenCount: number): number {
+  return hiddenCount <= 9 ? 12 : 18;
+}
+
+export function sliceCompactTypeGroups<T>(
+  groups: readonly SpecEntryGroup<T>[],
+  budget: number = COMPACT_CELL_TYPE_BUDGET
+): SpecGroupSlice<T> {
+  if (groups.length === 0) return { visible: [], hiddenGroups: [], hiddenCount: 0 };
+  const widths = groups.map((group) => COMPACT_ICON_W + compactCountWidth(group.entries.length));
+  for (let k = groups.length; k >= 1; k -= 1) {
+    const groupsWidth =
+      widths.slice(0, k).reduce((sum, w) => sum + w, 0) + COMPACT_GAP_W * (k - 1);
+    const hiddenCount = groups.length - k;
+    const overflowWidth = hiddenCount > 0 ? COMPACT_GAP_W + compactOverflowWidth(hiddenCount) : 0;
+    if (groupsWidth + overflowWidth <= budget) {
+      return { visible: groups.slice(0, k), hiddenGroups: groups.slice(k), hiddenCount };
+    }
+  }
+  return { visible: groups.slice(0, 1), hiddenGroups: groups.slice(1), hiddenCount: groups.length - 1 };
+}

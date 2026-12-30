@@ -562,3 +562,13 @@ Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）         
 首页摘要网格、详情关联区、检索结果、历史/回收站/审计流、全部对象跨 spec 卡片保留原形态，
 理由逐条见 `docs/design/object-page-audit.md` §4（不可统一的原因：固定骨架约束 / 非对象实体 /
 跨类型列语义不统一 / 行内动作与匹配摘要非字段列）。
+
+### 12.6 平台日历交互口径（Item 113 · R29 P0-3 / P2-2）
+
+- **桌面日历侧边栏（方案 A，Owner 拍板）**：点击主视图空白区域关闭侧边栏（与对象抽屉 `ObjectDetailDrawer` 同一捕获阶段 click 判定）；主视图按钮（日期格 / 类型图标 / 月导航 / 档位 / 图例）保留自身行为——点其他日期仍切换当日内容；侧栏内部、弹层、元数据抽屉、宽度手柄拖拽 / 双击复原的合成 click 不误关；表单编辑失焦先提交不丢数据。移动端继续 `MobileSheet` 点遮罩关闭。
+- **手机紧凑月历（<768px，390×844 一页不滚动，格高 44px ≤48）**：
+  - 行 1（h-5）：日期数字 + 农历/节气/节日/法定假文案（中文 12px `text-meta`，≤2 字缩写，规则见 `compactCalendarLabel`：`圣诞节→圣诞`、`平安夜→平安`、`闰六月→闰六`，完整文案保留在 `title` / `aria`）+ 法定假「休 / 班」角标（`data-calendar-dayoff`）；
+  - 行 2（h-5）：对象类型图标聚合（`CalendarCellGroupsCompact` + `sliceCompactTypeGroups`，48px 宽度预算：图标 12px + >1 条时 10px 数字徽标 `.sg-text-2xs` + `+n` 溢出），沿用桌面 `groupEntriesBySpec` / `CELL_SPEC_ORDER` 聚合逻辑；
+  - 整格日期热区（绝对定位按钮 ≥44px）；点日期 → 当日清单 Sheet（既有）；点类型图标 → 该类型当日全部条目 Sheet（可「当日全部」回退）；点 `+n` → 当日全部；
+  - 文案优先级沿用 core `calendarDayInfo`（法定节假日 > 农历节日 > 节气 > 公历节日 > 农历日/月名）；
+  - 验收：`docs/design/ui-item113-acceptance.md` + `docs/design/ui-item113-shots/` + `scripts/verify-item113-cdp.mjs` + `src/utils/uiItem113.test.ts`。

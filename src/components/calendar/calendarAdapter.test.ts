@@ -8,7 +8,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMonthGrid, dayKeyOf } from '../../features/todo/todoDates';
 import { buildMonthCells, eventsOnLocalDay } from '../../features/event/eventUtils';
-import { groupEntriesBySpec, sliceSpecGroups, sliceVisibleItems } from './calendarAdapter';
+import {
+  COMPACT_CELL_TYPE_BUDGET,
+  groupEntriesBySpec,
+  sliceCompactTypeGroups,
+  sliceSpecGroups,
+  sliceVisibleItems,
+} from './calendarAdapter';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 
 function makeObject(
@@ -125,4 +131,46 @@ test('Item 104: sliceSpecGroups shows N type icons and folds the rest into +n', 
   assert.equal(sliceSpecGroups(groups, 4).hiddenCount, 0);
   assert.equal(sliceSpecGroups(groups, 0).visible.length, 0);
   assert.equal(sliceSpecGroups(groups, 0).hiddenCount, 4);
+});
+
+test('Item 113: sliceCompactTypeGroups fits the 390px compact cell budget (icon + count or +n)', () => {
+  // 12-28 场景：待办 3 条 + 日程 1 条 + 剪藏/账单/联系人/视觉 各 1 条 → 6 类 8 条。
+  const specs = [
+    { urn: SPEC_URNS.TODO, n: 3 },
+    { urn: SPEC_URNS.EVENT, n: 1 },
+    { urn: SPEC_URNS.CLIP, n: 1 },
+    { urn: SPEC_URNS.BILL, n: 1 },
+    { urn: SPEC_URNS.CONTACT, n: 1 },
+    { urn: SPEC_URNS.MEDIA, n: 1 },
+  ];
+  const entries = specs.flatMap(({ urn, n }) =>
+    Array.from({ length: n }, (_, i) => ({ id: `${urn}-${i}`, obj: makeObject(`${urn}-${i}`, {}, urn) }))
+  );
+  const order = specs.map((s) => s.urn);
+  const groups = groupEntriesBySpec(entries, order);
+  const sliced = sliceCompactTypeGroups(groups);
+  // 待办(3) 19px + 日程 12px + 间隔 2px + `+4` 14px = 47px ≤ 48px 预算。
+  assert.deepEqual(sliced.visible.map((g) => g.specUrn), [SPEC_URNS.TODO, SPEC_URNS.EVENT]);
+  assert.equal(sliced.hiddenCount, 4);
+  assert.equal(sliced.visible[0].entries.length, 3);
+  // 3 类无数量徽标（12×3 + 间隙 4 = 40px）全部显示，不产生 +n。
+  const three = groups.slice(0, 3).map((g) => ({ ...g, entries: g.entries.slice(0, 1) }));
+  const threeSliced = sliceCompactTypeGroups(three);
+  assert.equal(threeSliced.visible.length, 3);
+  assert.equal(threeSliced.hiddenCount, 0);
+  assert.equal(sliceCompactTypeGroups([]).visible.length, 0);
+  // 预算不变量：非空分组永远至少显示 1 个图标；预算单位存在且小于单格宽度（52px）。
+  assert.ok(COMPACT_CELL_TYPE_BUDGET <= 48 && COMPACT_CELL_TYPE_BUDGET >= 40);
+  const dense = sliceCompactTypeGroups(
+    groupEntriesBySpec(
+      specs.map(({ urn, n }) => ({
+        id: urn,
+        obj: makeObject(urn, {}, urn),
+        extra: n,
+      })),
+      order
+    ).map((g) => ({ ...g, entries: Array.from({ length: 12 }, () => g.entries[0]) }))
+  );
+  assert.ok(dense.visible.length >= 1);
+  assert.ok(dense.hiddenCount >= 1);
 });

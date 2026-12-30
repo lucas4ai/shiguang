@@ -53,3 +53,20 @@ export function isClosedObjectStatus(obj: ShiguangObject): boolean {
   const status = typeof obj.payload?.status === 'string' ? obj.payload.status : '';
   return status === 'done' || status === 'cancelled' || status === 'completed' || status === 'paid';
 }
+
+/**
+ * Item 113：手机紧凑月历日期格文案压缩（≤2 个汉字，保证 390px 宽度下
+ * 「日期数字 + 文案 + 休/班」不溢出 52px 单元格；完整文案保留在 title / aria 里）。
+ *
+ * - `圣诞节 / 端午节 / 清明节` → `圣诞 / 端午 / 清明`（去掉尾字「节」）；
+ * - `闰六月` → `闰六`（闰月月名取前两字）；
+ * - 其他 3 字以上（`平安夜 / 万圣节`）→ 前两字（`平安 / 万圣`）；
+ * - ≤2 字（`廿二 / 冬至 / 元旦 / 春节 / 休 / 班`）原样保留。
+ */
+export function compactCalendarLabel(label: string): string {
+  const text = (label ?? '').trim();
+  if (text.length <= 2) return text;
+  if (text.startsWith('闰')) return text.slice(0, 2);
+  if (text.endsWith('节')) return text.slice(0, -1);
+  return text.slice(0, 2);
+}
