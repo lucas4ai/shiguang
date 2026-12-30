@@ -21,9 +21,9 @@ function ruleLine(ruleNumber: number): string {
   return match[1];
 }
 
-test('硬规则编号 1–17 连续且互不重复', () => {
+test('硬规则编号 1–18 连续且互不重复', () => {
   const numbers = Array.from(RULES_BLOCK.matchAll(/^(\d+)\. /gm)).map((m) => Number(m[1]));
-  assert.deepEqual(numbers, Array.from({ length: 17 }, (_, i) => i + 1));
+  assert.deepEqual(numbers, Array.from({ length: 18 }, (_, i) => i + 1));
 });
 
 test('规则 13: note 承载纪要 / 文章 / 总结 / 清单草稿，Markdown 正文 + draft 默认', () => {

@@ -13,6 +13,7 @@
  * `packages/core` has zero runtime dependencies.
  */
 import { deriveContactReminderAt } from './contact-reminder';
+import { deriveRecurrenceReminderAt, hasRecurrenceRule } from './recurrence';
 import { SPEC_URNS, type ShiguangObject } from './types';
 
 const HOUR_MS = 3_600_000;
@@ -34,7 +35,8 @@ export const DAILY_SWEEP_DEFAULTS = {
 export type DailySweepPatchReason =
   | 'event_ended'
   | 'todo_overdue_autocomplete'
-  | 'contact_reminder_derived';
+  | 'contact_reminder_derived'
+  | 'recurrence_reminder_derived';
 
 export type DailySweepNoticeKind = 'todo_overdue' | 'bill_due' | 'bill_due_long' | 'clip_unread';
 
@@ -371,6 +373,35 @@ export function sweepDaily(input: DailySweepInput): DailySweepResult {
       default:
         break;
     }
+
+    // ---- f. recurrence_rule: re-derive reminder_at (ADR-023) --------------
+    // 与 contact 生日同一范式：纯函数派生 + 尊重 human field lock + 幂等。
+    // `deriveRecurrenceReminderAt` 用 24h grace（与 due-reminders 静默窗口对齐）：
+    // 刚过去不到一天的 occurrence 仍保留（补播机会），超过 → 推到下一次。
+    if (
+      (obj.spec_urn === SPEC_URNS.TODO || obj.spec_urn === SPEC_URNS.EVENT) &&
+      hasRecurrenceRule(payload)
+    ) {
+      const derived = deriveRecurrenceReminderAt(payload, input.now, ctx.tzOffsetMinutes);
+      const current =
+        typeof payload.reminder_at === 'string' && payload.reminder_at.trim()
+          ? payload.reminder_at
+          : null;
+      if (derived !== null && derived !== current) {
+        if (guard) {
+          skipped.push(`${obj.object_id}:touched_since_last_sweep`);
+        } else if (isHumanLocked(obj, 'payload.reminder_at')) {
+          skipped.push(`${obj.object_id}:human_lock`);
+        } else {
+          patches.push({
+            object_id: obj.object_id,
+            spec_urn: obj.spec_urn,
+            reason: 'recurrence_reminder_derived',
+            ops: [{ path: 'payload.reminder_at', value: derived }],
+          });
+        }
+      }
+    }
   }
 
   if (dueTodos.length > 0) {
@@ -409,4 +440,5 @@ export const DAILY_SWEEP_PATCH_LABELS: Record<DailySweepPatchReason, string> = {
   event_ended: '日程已结束，自动归档',
   todo_overdue_autocomplete: '待办逾期，自动完成',
   contact_reminder_derived: '生日/纪念日提醒已重算',
+  recurrence_reminder_derived: '循环提醒已重算到下一次',
 };

@@ -1,3 +1,5 @@
+import type { RecurrenceRule } from './recurrence';
+
 export type ActorKind = 'human' | 'ai' | 'system' | 'plugin';
 
 export type MergeHint = 'lww' | 'append' | 'crdt' | 'immutable';
@@ -312,8 +314,11 @@ export interface TodoPayload extends Record<string, unknown> {
   cancelled_at?: string | null;
   reminder_at?: string | null;
   /** v1.2: repeat rule — an RFC3339 interval (e.g. `P1W`) or a free-form
-   * description like `每天` / `每周一`. Optional so 1.0/1.1 payloads stay valid. */
+   * description like `每天` / `每周一`. Optional so 1.0/1.1 payloads stay valid.
+   * v1.3 (ADR-023): 人类可读文案（结构化规则写在 `recurrence_rule`）。 */
   recurrence?: string | null;
+  /** v1.3 (ADR-023): 结构化循环规则（节假日/工作日/农历），由 `recurrence.ts` 求下一次触发。 */
+  recurrence_rule?: RecurrenceRule | null;
   /** v1.2: free-form location. Optional for backward compatibility. */
   location?: string | null;
 }
@@ -609,6 +614,8 @@ export interface EventPayload extends Record<string, unknown> {
   location?: string | null;
   reminder_at?: string | null;
   recurrence?: string | null;
+  /** v1.3 (ADR-023): 结构化循环规则（复用 todo 语义）。 */
+  recurrence_rule?: RecurrenceRule | null;
   captured_at?: string | null;
   reviewed_at?: string | null;
   key_points?: string[];

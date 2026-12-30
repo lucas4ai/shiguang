@@ -141,7 +141,8 @@
 
 - **契约**：`urn:shiguang:object:todo:1`；必填 `title`、`status`。字段：`status`(open/in_progress/done/cancelled)、
   `priority`(low/normal/high/urgent，默认 normal)、`due_at` / `started_at` / `completed_at` / `cancelled_at` /
-  `reminder_at`（ISO 8601 带时区或 null）、`notes`(crdt)、`subtasks[{id,text,done}]`、`recurrence`、`location`。
+  `reminder_at`（ISO 8601 带时区或 null）、`notes`(crdt)、`subtasks[{id,text,done}]`、`recurrence`（文案）、
+  `recurrence_rule`（结构化循环规则，ADR-023）、`location`。
   声明性 `actions`：`toggle_done`、`toggle_subtask`、`decompose_subtasks`、`start_todo`、`complete_todo`、
   `cancel_todo`、`reopen_todo`；`events` 5 个（todo.created/updated/completed/cancelled/reopened，仅声明）。
 - **AI 分流**：硬规则 1–6（标题 / 时间 / 状态 / 提醒 / 拆分 / 优先级）、规则 12（口语时段表）、允许清单 §1；
@@ -167,7 +168,10 @@
 - **生命周期**：合并（同 spec 池）+ 软删（墓碑可恢复）+ 转类型（`parseConvertCommand`：待办转笔记/灵感/任务/剪藏/视觉/账单/日程/联系人；
   `convertedPayload` 落到 todo 时为 `{title,status:'open',priority:'normal',started_at:now,notes}`）；
   转成 todo 后的来源对象被软删、`delete_reason='converted_to:<newId>'`。
-- **已知缺口**：`recurrence` 只是数据字段，**没有重复任务实例化器**；`subtask_of` 关系无写入方；
+- **循环规则（ADR-023 / item 92）**：`recurrence_rule` 由 `@shiguang/core` 的 `recurrence.ts` 求下一次触发，
+  每日结算把 `reminder_at` 派生到下一次 occurrence（`reason: recurrence_reminder_derived`），`due-reminders`
+  照旧只认 `reminder_at` → 同一规则反复提醒且不重复响。`recurrence`（自由文本）仅作人类可读文案。
+- **已知缺口**：`count`（最多触发 N 次）未实现（只支持 `endsAt`）；`subtask_of` 关系无写入方；
   `actions`（拆子任务 / 重开等）为声明性元数据，未接事件总线。
 
 ### 4.2 笔记 note（v1.4.0）
@@ -505,7 +509,7 @@
 | 缺口 | 涉及对象 | 现状 |
 | --- | --- | --- |
 | **到点提醒不做后台定时器 / 系统通知** | 全部（含 7 个有 `reminder_at` 的类型） | 客户端 pass 已实现（ADR-015）：启动 + 变可见 + **页面可见时每 60s tick**（`src/utils/reminderTicker.ts`，`docs/frontend/implementation-plan.md` P0-6）。**有意不做**后台常驻定时器与系统通知（ADR-015 §1.6）；标签页隐藏期间不响，回来立即补一次 |
-| **重复规则无展开器** | todo `recurrence`、event `recurrence` | 字段可写可搜（权重 0.5），但没有生成下一次实例的逻辑 |
+| **重复规则展开器** | todo / event 的 `recurrence_rule` | **已部分补齐（ADR-023 / item 92）**：结构化 `recurrence_rule` 由纯函数展开（节假日前/后 N 天、工作日、农历、weekday/monthly/yearly…），每日结算派生 `reminder_at`；老的自然语言 `recurrence` 文本仍不展开（UI 标注「老数据，暂不自动触发」） |
 | **仅数据字段、无专属命令** | note `media_refs`/`cover_ref`；media `timestamps`/`extracted_meta`/`duration_s`；idea `pinned_at` 命令；task `artifacts`/`estimate_minutes`/`requested_by`；clip `progress`；event `all_day`/`recurrence`；contact `key_points`/`media_refs` | 只能通过表单、AI 部分更新或（部分）通用兜底 `追加备注 X` 写入 |
 | **无 type 作用域确定性命令** | event、contact | 列表页没有确定性新建/改期命令，只能 AI triage 或表单；object 作用域命令已具备 |
 | **无专属 scopeHandler** | 自定义对象 | 仅通用兜底（`parseLocalObjectCommand` + 生命周期命令 + Agent 工具） |

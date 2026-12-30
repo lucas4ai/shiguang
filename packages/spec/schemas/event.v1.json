@@ -77,6 +77,13 @@
         ],
         "description": "重复规则（复用 todo 语义：RFC3339 间隔如 P1W，或自然语言如 每天 / 每周一）"
       },
+      "recurrence_rule": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "结构化循环规则（复用 todo 语义），ADR-023"
+      },
       "captured_at": {
         "type": [
           "string",
@@ -149,6 +156,7 @@
     "location": "lww",
     "reminder_at": "lww",
     "recurrence": "lww",
+    "recurrence_rule": "lww",
     "captured_at": "lww",
     "reviewed_at": "lww",
     "key_points": "append",

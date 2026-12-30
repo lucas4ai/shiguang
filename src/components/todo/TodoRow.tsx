@@ -7,6 +7,7 @@ import { Ban, Bell, Check, ListTodo, MapPin, Play, Repeat, RotateCcw } from 'luc
 import type { ShiguangObject, TodoStatus } from '@shiguang/core';
 import { MetaChip, PriorityFlagBadge, TagRow } from '../shared';
 import { formatDueMeta, formatShortTime, PRIORITY_LABELS } from '../../utils/format';
+import { recurrenceDisplayInfo, recurrenceNextSentence } from '../../utils/recurrenceDisplay';
 import { TYPE_SCALE } from '../../utils/typography';
 import { isTodoClosed, nextTodoStatusFromCheckbox, subtaskSummaryOf, todoPriorityOf, todoStatusOf } from '../../features/todo/todoUtils';
 
@@ -40,7 +41,8 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
   const dueMeta = dueRaw ? formatDueMeta(dueRaw) : null;
   const dueOverdue = Boolean(dueMeta?.overdue && !isClosed);
   const reminderRaw = typeof p.reminder_at === 'string' && p.reminder_at ? p.reminder_at : null;
-  const recurrenceRaw = typeof p.recurrence === 'string' && p.recurrence ? p.recurrence : null;
+  const recurrenceInfo = recurrenceDisplayInfo(p as Record<string, unknown>);
+  const recurrenceRaw = recurrenceInfo ? recurrenceInfo.text : null;
   const locationRaw = typeof p.location === 'string' && p.location ? p.location : null;
 
   const quickActions: Array<{
@@ -117,8 +119,21 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
           </MetaChip>
         )}
         {recurrenceRaw && (
-          <MetaChip icon={Repeat} label={`重复：${recurrenceRaw}`} title={`重复：${recurrenceRaw}`} tone="muted" className="hidden md:inline-flex" >
-            <span className="max-w-[64px] truncate">{recurrenceRaw}</span>
+          // ADR-023：循环规则 + 下次触发在两端都可见（移动端显示紧凑「下次 MM-DD」，
+          // 桌面端显示规则文案；完整文案与未来 3 次在详情页 RecurrenceSummary）。
+          <MetaChip
+            icon={Repeat}
+            label={recurrenceNextSentence(recurrenceInfo)}
+            title={`${recurrenceNextSentence(recurrenceInfo)}｜${recurrenceRaw}`}
+            tone="muted"
+            className="inline-flex"
+          >
+            <span className="md:hidden tabular-nums">
+              {recurrenceInfo?.nextShort ? `下次 ${recurrenceInfo.nextShort}` : recurrenceRaw.slice(0, 4)}
+            </span>
+            <span className="hidden md:inline max-w-[96px] truncate">
+              {recurrenceInfo?.nextShort ? `${recurrenceRaw} · 下次 ${recurrenceInfo.nextShort}` : recurrenceRaw}
+            </span>
           </MetaChip>
         )}
         {locationRaw && (

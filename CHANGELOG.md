@@ -2,6 +2,22 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — 节假日 / 工作日 / 农历感知的长期提醒（item 92 / ADR-023，2026-12-30）
+
+### Added
+
+- **结构化循环规则 `recurrence_rule`（todo / event，object|null，LWW；ADR-023）**：`freq` = `daily` / `workday`（每个工作日，调休补班日算工作日）/ `weekly` / `monthly` / `yearly` / `holiday`（法定假期**前/后/当天 ± N 天**，`offsetUnit` 取自然日或工作日步进，`holidayNames` 可限定假期）/ `lunar`（农历月日逐年，或每月农历日如初一/十五；`lunarLeap: skip|keep` 闰月策略）；`dayFilter` 表达「日常周末不算，但落点在法定节假日内的周末算 / 只要工作日（含补班日）」；`time` 只给钟点；`endsAt` 失效日。老字段 `recurrence` 降级为人类可读文案，**老数据零迁移**（只显示，不自动触发，UI 明说）。
+- **纯函数引擎（`packages/core/src/recurrence.ts`）**：`normalizeRecurrenceRule` / `nextOccurrences` / `nextOccurrence` / `describeRecurrenceRule` / `deriveRecurrenceReminderAt` / `applyRecurrenceRuleToPayload` / `recurrenceDataWarning`。**模型只做语义分类，日期一律由纯函数算**：服务端 triage 用 `applyRecurrenceRuleToPayload` 确定性重写 `reminder_at`（覆盖模型瞎猜的假期日期），prompt 新增硬规则 18 + 只允许用结构化字段，请求上下文注入紧凑年度放假段摘要（`buildHolidayContext`）。
+- **内置离线数据（零新依赖）**：`packages/core/src/data/cn-holidays.json`（vendored `chinese-days@2.0.0`，MIT，中国大陆法定节假日/调休/补班日 2004–2027，39KB / gzip ≈3.5KB）+ `packages/core/src/holiday-calendar.ts`（`dayKind` / `holidaySegments` / `isWorkday` / 覆盖年份校验）；`packages/core/src/lunar-calendar.ts`（农历 ⇄ 公历 1900–2100，纯函数，`solarlunar` ISC 年表内联）。**未覆盖年份显式提示，不静默猜**。
+- **长期提醒真的「每逢」**：`daily-sweep` 新增 `recurrence_reminder_derived` 分支（抄联系人生日范式：纯函数派生 + 尊重 `field_locks['payload.reminder_at']` + 幂等），把 `reminder_at` 滚到下一次 occurrence；`due-reminders`（ADR-015）一行未改就能反复提醒且同一次不重复响（幂等键仍是 `reminder_at` 逐字）。24h 宽限与 `due-reminders` 静默窗口对齐；过期策略 `isRecurring` 认 `recurrence_rule`。
+- **人改规则即刻生效**：`src/App.tsx` 在 `applyHumanFieldPatch` 里对 `payload.recurrence_rule` 用 **system op** 派生 `payload.reminder_at` 与 `payload.recurrence`（不给 `reminder_at` 加 human lock，避免每日结算停止滚动）。
+- **展示与编辑**：待办表格新增「循环」列（规则 + `· 下次 MM-DD HH:mm`）、移动端卡行 chip `下次 MM-DD HH:mm`（不再隐藏）；详情页 `RecurrenceSummary` 区块显示规则文案 / 下次触发 / 未来 3 次 / 数据覆盖提示 / 未覆盖年份警告，并可**结构化编辑**（频率 / 假期锚点 / 偏移单位 / 过滤开关 / 农历月日与闰月 / 钟点 / 停用循环）。
+- 文档与验收：`docs/adr/023-holiday-lunar-recurrence.md`、`docs/design/ui-item92-shots/`（实测 8 图 + `VERIFY.md` + `metrics.json`，独立端口 3242）、`scripts/verify-item92-cdp.mjs`；schema 文档（`schema-core.md` / `schema-inventory.md` / `object-api-contract.md` / `api-contract.md`）同步。
+
+### 未做 / 风险
+
+- `count`（最多触发 N 次）未实现（只支持 `endsAt`）；不做系统推送（ADR-015 取向不变），超过 24h 宽限的 occurrence 会推到下一次；「国债逆回购」这类金融时点未接交易日历（调休补班日交易所不开市，与本规则「补班日算工作日」不同）。
+
 ## [Unreleased] — 修复笔记 Mermaid 流程图线上渲染失败（2026-12-29）
 
 ### Fixed

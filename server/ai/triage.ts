@@ -10,6 +10,14 @@ import {
 import { sanitizeAnswer } from '../../packages/core/src/answer-citations';
 import { selectAITags } from '../../packages/core/src/ai-tagger';
 import type { AnswerPayload } from '../../packages/core/src/types';
+import {
+  applyRecurrenceRuleToPayload,
+} from '../../packages/core/src/recurrence';
+import {
+  holidaySegments,
+  HOLIDAY_DATA_MAX_YEAR,
+  HOLIDAY_DATA_MIN_YEAR,
+} from '../../packages/core/src/holiday-calendar';
 import { resolveChatProvider, resolveVisionProvider, type ChatSettingsInput, type ResolvedChatProvider } from './registry';
 import { TRIAGE_RESPONSE_SCHEMA, TRIAGE_SYSTEM_INSTRUCTION, extractJsonObject } from './prompt';
 import {
@@ -337,6 +345,24 @@ export function buildNowContext(
     : `当前时间：${localIso}（本地时区偏移：${offsetLabel}，星期${weekday}）`;
 }
 
+/**
+ * 紧凑的年度法定节假日摘要（ADR-023）：只给未来放假段与调休补班日，
+ * 让模型能理解「假期前 N 天」指的是什么；**日期本身仍由纯函数算**
+ * （`recurrence.ts` 会覆盖模型写的 reminder_at）。
+ */
+export function buildHolidayContext(today: string, maxSegments = 12): string {
+  const year = Number(today.slice(0, 4));
+  if (!Number.isFinite(year) || year < HOLIDAY_DATA_MIN_YEAR || year > HOLIDAY_DATA_MAX_YEAR) {
+    return `法定节假日：内置数据只覆盖 ${HOLIDAY_DATA_MIN_YEAR}–${HOLIDAY_DATA_MAX_YEAR} 年，该年份放假安排未收录（不要让模型猜）。`;
+  }
+  const segments = holidaySegments(year, Math.min(HOLIDAY_DATA_MAX_YEAR, year + 1))
+    .filter((seg) => seg.end >= today)
+    .slice(0, maxSegments);
+  if (segments.length === 0) return '';
+  const list = segments.map((seg) => `${seg.start}~${seg.end} ${seg.name}`).join('；');
+  return `法定节假日（内置数据 ${HOLIDAY_DATA_MIN_YEAR}–${HOLIDAY_DATA_MAX_YEAR} 年，未来放假段）：${list}`;
+}
+
 function isValidIso(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const trimmed = value.trim();
@@ -515,13 +541,23 @@ export function sanitizeItems(
             tzOffsetMinutes
           )
         : clockNormalized;
+    // ADR-023：结构化循环规则 —— 清洗规则 + 确定性算下一次 reminder_at
+    // （模型只负责语义分类；节假日/农历日期由 @shiguang/core 纯函数算，不信任 LLM）。
+    const recurrenceApplied =
+      specUrn === 'urn:shiguang:object:todo:1' || specUrn === 'urn:shiguang:object:event:1'
+        ? applyRecurrenceRuleToPayload(
+            normalizedPayload,
+            normalizeNow ?? new Date(),
+            tzOffsetMinutes ?? -(normalizeNow ?? new Date()).getTimezoneOffset()
+          )
+        : normalizedPayload;
     items.push({
       spec_urn: specUrn,
       tags,
       payload:
         specUrn === 'urn:shiguang:object:todo:1'
-          ? sanitizeTodoPayload(normalizedPayload, nowLocalIso, offsetSuffix, { partial: partialTodo })
-          : normalizedPayload,
+          ? sanitizeTodoPayload(recurrenceApplied, nowLocalIso, offsetSuffix, { partial: partialTodo })
+          : recurrenceApplied,
       ...(objectId ? { object_id: objectId } : {}),
       ...(tempId ? { temp_id: tempId } : {}),
       ...(note ? { confidence_note: note } : {}),
@@ -593,6 +629,7 @@ export async function runAITriage(input: TriageRunInput): Promise<TriageRunResul
         tz_offset_minutes: input.tz_offset_minutes,
         time_zone: input.time_zone,
       }),
+      buildHolidayContext(nowLocalIso.slice(0, 10)),
       `输入模态：${input.modality || 'text'}`,
       cleanText ? `原始文本：\n${cleanText}` : '（无纯文本，请依据附件内容解析）',
     ];

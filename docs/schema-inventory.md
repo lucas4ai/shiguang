@@ -76,7 +76,8 @@
 | due_at / started_at / completed_at / cancelled_at / reminder_at | string\|null (ISO 8601 带时区) | lww | 生命周期时间戳，状态迁移由 `buildTodoStatusPatch` 维护 |
 | notes | string | crdt | 补充备注（不并入 content） |
 | subtasks | array | append | 人工删除走 `set` 替换（见 ADR-002 修正） |
-| recurrence / location | string\|null | lww | 重复规则 / 地点 |
+| recurrence / location | string\|null | lww | 重复规则文案 / 地点 |
+| recurrence_rule | object\|null | lww | 结构化循环规则（ADR-023）：`freq`(daily/workday/weekly/monthly/yearly/holiday/lunar)、`holidayAnchor`/`anchorPoint`/`holidayNames`/`offsetDays`/`offsetUnit`、`dayFilter`、`lunarMonth`/`lunarDay`/`lunarLeap`、`time`、`endsAt`；每日结算据此派生 `reminder_at`（`recurrence_reminder_derived`） |
 
 ### note v1.4.0
 | 字段 | 类型 | 合并 | 说明 |
@@ -143,7 +144,8 @@
 | priority | enum(low,normal,high,urgent) | lww | 默认 normal |
 | end_at / reminder_at / captured_at / reviewed_at | string\|null (ISO 8601 带时区) | lww | end_at 区间 `[start_at, end_at)` |
 | all_day | boolean | lww | 默认 false；true 时 start_at 取当天 00:00，end_at 取结束日次日 00:00 |
-| location / recurrence | string\|null | lww | 地点 / 重复规则（复用 todo 语义） |
+| location / recurrence | string\|null | lww | 地点 / 重复规则文案（复用 todo 语义） |
+| recurrence_rule | object\|null | lww | 结构化循环规则（复用 todo 语义，ADR-023） |
 | key_points / media_refs | array | append | 要点 / 议程、附件引用 |
 | 参与人 | relations store | append | `attendee` 关系指向 contact（不写 payload）；`RelationKind` 已增 `attendee`；统一约定 `src_id` = event、`dst_id` = contact、`kind` = `'attendee'`；UI 增删走 `putRelation` / `deleteRelation`（验证见 ADR-005 §7.7） |
 

@@ -11,6 +11,7 @@
  * - human_lock / 本轮人工改动 / 已删除对象一律跳过。
  */
 import { SPEC_URNS, type ShiguangObject } from './types';
+import { hasRecurrenceRule } from './recurrence';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
@@ -318,6 +319,8 @@ function titleOf(obj: ShiguangObject): string {
 }
 
 function isRecurring(obj: ShiguangObject): boolean {
+  // ADR-023：结构化循环规则（recurrence_rule）与旧的自然语言 recurrence 都算循环对象。
+  if (hasRecurrenceRule(obj.payload)) return true;
   const value = obj.payload?.recurrence;
   return typeof value === 'string' && value.trim().length > 0;
 }

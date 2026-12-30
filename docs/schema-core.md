@@ -143,8 +143,8 @@
 
 ## 5. 各对象独有字段表
 
-### todo v1.2.1（12 属性）
-`title`、`status`(enum, 必)、`priority`、`due_at`、`notes`、`subtasks`（list\<object\>: `{id,text,done}`，append）、`started_at`、`completed_at`、`cancelled_at`、`reminder_at`、`recurrence`（重复规则，RFC3339 间隔或自然语言）、`location`。
+### todo v1.2.1（13 属性）
+`title`、`status`(enum, 必)、`priority`、`due_at`、`notes`、`subtasks`（list\<object\>: `{id,text,done}`，append）、`started_at`、`completed_at`、`cancelled_at`、`reminder_at`、`recurrence`（重复规则文案，RFC3339 间隔或自然语言）、**`recurrence_rule`**（结构化循环规则 object\|null，ADR-023：`freq` / `holidayAnchor`+`offsetDays`+`offsetUnit`+`holidayNames` / `dayFilter` / `lunarMonth`+`lunarDay`+`lunarLeap` / `time` / `endsAt`；由 `recurrence.ts` 纯函数求下一次触发）、`location`。
 
 ### note v1.4.0（16 属性）
 `title`、`summary`、`content`(必, crdt)、`key_points`（关键要点，append）、`category`、`status`(enum)、`aliases`（别名，append）、`media_refs`（append）、`cover_ref`（封面 blob_id）、`pinned_at`、`render_mode`（markdown/plain）、`word_count` / `reading_minutes` / `last_edited_at`（系统派生）、`reviewed_at`、`reminder_at`。
@@ -166,7 +166,7 @@
 `title`、`amount`(money, 必)、`currency`（默认 CNY）、`billing_cycle`(enum: one_time/monthly/quarterly/yearly)、`due_at`（**无时区 `YYYY-MM-DD`**，唯一 date-only）、`status`(enum: unpaid/paid/cancelled；overdue 派生不落库)、`category`、`account`、`auto_renew`、`reminder_at`（到期/续费提醒时刻，ISO 8601 带时区）、`notes`。
 
 ### event v1.0.0（14 属性，已接线）
-`title`(必)、`content`（描述/议程，可选，crdt）、`status`(enum: scheduled/in_progress/done/cancelled，默认 scheduled)、`priority`(enum, 默认 normal)、`start_at`（必，ISO 8601 带时区）、`end_at`（string\|null，区间 `[start_at, end_at)`）、`all_day`（boolean，默认 false）、`location`、`reminder_at`、`recurrence`（复用 todo 重复规则语义）、`captured_at`、`reviewed_at`、`key_points`（append）、`media_refs`（append）。参与人走 `relations` store 的 `attendee` 关系，不在 payload 存 id 列表；统一约定 `src_id` = event `object_id`、`dst_id` = contact `object_id`、`kind` = `'attendee'`、`actor_kind` = `'human'`，删除用 `deleteRelation`，详见 ADR-005 §7.2 / §7.7。完整字段表与视图约定见 ADR-005 §7.2。
+`title`(必)、`content`（描述/议程，可选，crdt）、`status`(enum: scheduled/in_progress/done/cancelled，默认 scheduled)、`priority`(enum, 默认 normal)、`start_at`（必，ISO 8601 带时区）、`end_at`（string\|null，区间 `[start_at, end_at)`）、`all_day`（boolean，默认 false）、`location`、`reminder_at`、`recurrence`（复用 todo 重复规则语义）+ `recurrence_rule`（结构化循环规则，同 todo）、`captured_at`、`reviewed_at`、`key_points`（append）、`media_refs`（append）。参与人走 `relations` store 的 `attendee` 关系，不在 payload 存 id 列表；统一约定 `src_id` = event `object_id`、`dst_id` = contact `object_id`、`kind` = `'attendee'`、`actor_kind` = `'human'`，删除用 `deleteRelation`，详见 ADR-005 §7.2 / §7.7。完整字段表与视图约定见 ADR-005 §7.2。
 
 ### contact v1.1.0（16 属性，已接线）
 `title`(必，姓名/称呼)、`is_self`（boolean，默认 false；「我」本人标识：全局唯一、不可删除，联系人选择器置顶并带「我」徽标，默认创建者/默认参与者语义来源；lww）、`nicknames`（array\<string\>，append；昵称/别名，供 AI 参与者实体链接与检索命中）、`summary`、`content`（备注/简介，可选，crdt）、`status`(enum: active/archived，默认 active)、`category`（关系分类自由文本）、`phone`、`email`、`organization`、`location`、`birthday`（string\|null，`format: date`，`YYYY-MM-DD`）、`anniversaries`（array\<{label, date(date)}\>，lww）、`reminder_at`（生日/纪念日派生提醒，ISO 8601 带时区）、`media_refs`（append）、`key_points`（append）。生日/纪念日每年按 `MM-DD` 重复，由应用派生 `reminder_at`（下一个未来日期当地 09:00）并提前 7 天进入待办横幅，不另建对象或待办；详见 ADR-005 §7.3–7.4。
@@ -175,7 +175,8 @@
 
 | 差异点 | 说明 |
 | --- | --- |
-| `billing_cycle` vs `recurrence` | bill 用结构化枚举（用于周期推算下次扣款日）；todo 用自由文本重复规则（自然语言/RFC3339 间隔） |
+| `billing_cycle` vs `recurrence` / `recurrence_rule` | bill 用结构化枚举（用于周期推算下次扣款日）；todo/event 的 `recurrence` 是人类可读文案，**可执行的循环语义在结构化 `recurrence_rule`**（ADR-023：法定节假日/工作日/农历/钟点/过滤），每日结算按它派生 `reminder_at` |
+| `dayFilter`（recurrence_rule 内） | 落点过滤：`skipWeekend`（普通周末跳过）/ `keepIfLegalHoliday`（落点属法定节假日段则保留）/ `workdayOnly`（只要工作日，含调休补班日）/ `skipMakeupWorkday`；被排除 → 跳过本次（不顺延） |
 | `artifacts` vs `media_refs` | task 产出物 `{name,kind,blob_id?}`（带名称/类型）；`media_refs` 是纯 blob_id 数组 |
 | media 专用 | `media_kind` / `caption` / `ocr_text` / `extracted_meta` / `timestamps` / `duration_s`（媒体语义强，不复用 text/list 导致误读） |
 | task 专用 | `permission_scope` / `requested_by` / `estimate_minutes` / `logs` / `artifacts` |

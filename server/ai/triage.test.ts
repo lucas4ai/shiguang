@@ -10,6 +10,7 @@ import {
   resolveTzOffsetMinutes,
   sanitizeExtractedText,
   sanitizeItems,
+  buildHolidayContext,
   sanitizeTodoPayload,
   sanitizeTriageAttachments,
 } from './triage';
@@ -482,4 +483,91 @@ test('attachAttendeesToEventItems resolves event attendees with default 「我�
   // 无 event item 时原样返回（不产生额外计算副作用）。
   const todosOnly = [items[1]!];
   assert.deepEqual(attachAttendeesToEventItems(todosOnly, '和张三开会', contacts), todosOnly);
+});
+
+/* -------------------------------------------------------------------------- */
+/* ADR-023 循环规则：服务端确定性清洗 + 重写 reminder_at                      */
+/* -------------------------------------------------------------------------- */
+
+test('sanitizeItems: recurrence_rule 由核心纯函数算 reminder_at，覆盖模型瞎猜的日期', () => {
+  const items = sanitizeItems(
+    [
+      {
+        spec_urn: 'urn:shiguang:object:todo:1',
+        tags: [],
+        payload: {
+          title: '国债逆回购',
+          status: 'open',
+          // 模型自己「猜」的下个节假日日期 —— 必须被纯函数覆盖
+          reminder_at: '2027-01-01T14:30:00+08:00',
+          recurrence: null,
+          recurrence_rule: {
+            freq: 'holiday',
+            holidayAnchor: 'before',
+            offsetDays: 2,
+            dayFilter: { skipWeekend: true, keepIfLegalHoliday: true },
+            time: { hour: 14, minute: 30 },
+          },
+        },
+      },
+    ],
+    '2026-12-30T09:00:00+08:00', // 本地 2026-12-30 09:00
+    '+08:00'
+  );
+  assert.equal(items.length, 1);
+  const payload = items[0]!.payload;
+  assert.equal(payload.reminder_at, '2026-12-30T14:30:00+08:00'); // 元旦前 2 天
+  assert.equal(payload.recurrence, '法定假期前2天 14:30（跳过普通周末，落在法定节假日内的周末保留）');
+  assert.equal((payload.recurrence_rule as { freq: string }).freq, 'holiday');
+});
+
+test('sanitizeItems: 农历生日规则同样由纯函数定日期（不信任模型）', () => {
+  const items = sanitizeItems(
+    [
+      {
+        spec_urn: 'urn:shiguang:object:todo:1',
+        tags: [],
+        payload: {
+          title: '妈妈农历生日',
+          status: 'open',
+          reminder_at: null,
+          recurrence_rule: { freq: 'lunar', lunarMonth: 8, lunarDay: 15, time: { hour: 9, minute: 0 } },
+        },
+      },
+    ],
+    '2026-12-30T09:00:00+08:00',
+    '+08:00'
+  );
+  assert.equal(items[0]!.payload.reminder_at, '2027-09-15T09:00:00+08:00');
+  assert.equal(items[0]!.payload.recurrence, '农历八月十五 09:00');
+});
+
+test('sanitizeItems: 无法识别的 recurrence_rule 原样保留（不静默改写 reminder_at）', () => {
+  const items = sanitizeItems(
+    [
+      {
+        spec_urn: 'urn:shiguang:object:todo:1',
+        tags: [],
+        payload: {
+          title: '每月最后一个工作日',
+          status: 'open',
+          reminder_at: '2027-01-29T09:00:00+08:00',
+          recurrence_rule: { freq: 'last_workday_of_month' },
+        },
+      },
+    ],
+    '2026-12-30T09:00:00+08:00',
+    '+08:00'
+  );
+  assert.equal(items[0]!.payload.reminder_at, '2027-01-29T09:00:00+08:00');
+  assert.deepEqual(items[0]!.payload.recurrence_rule, { freq: 'last_workday_of_month' });
+});
+
+test('buildHolidayContext: 注入未来放假段 + 未覆盖年份显式提示', () => {
+  const ctx = buildHolidayContext('2026-12-30');
+  assert.match(ctx, /2027-02-05~2027-02-13 春节/);
+  assert.match(ctx, /2027-01-01~2027-01-03 元旦/);
+  const uncovered = buildHolidayContext('2028-01-05');
+  assert.match(uncovered, /未收录/);
+  assert.match(uncovered, /2004–2027/);
 });
