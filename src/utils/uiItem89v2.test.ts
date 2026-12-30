@@ -39,7 +39,9 @@ test('89v2-2: 右侧栏字段裁剪 + 商业详情面板重做 — 属性行/分
   assert.match(workspace, /<DetailPanelBody>/);
   assert.match(workspace, /<DetailPanelSection[\s\S]{0,200}title="状态与属性"/);
   assert.match(workspace, /<DetailPanelSection[\s\S]{0,200}title="属性"[\s\S]{0,80}divided/);
-  assert.match(workspace, /<DetailOverflowMenu/);
+  // Item 107：顶栏右上角改为三个独立图标操作（元数据 / AI 整理 / 删除）+ 删除确认。
+  assert.match(workspace, /data-detail-action="metadata"/);
+  assert.match(workspace, /data-detail-action="delete"/);
   assert.match(workspace, /<DetailPanelStickyFooter>/);
   // 抽屉分支不再渲染字段内部 key / hint 徽标 / 协议版本
   const branchStart = workspace.indexOf('if (inDrawer) {');

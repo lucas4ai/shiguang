@@ -75,15 +75,18 @@ export function DetailPanelProps({ children }: { children: ReactNode }) {
 export function DetailPanelProp({
   label,
   htmlFor,
+  layout = 'row',
   children,
 }: {
   label: ReactNode;
   htmlFor?: string;
+  /** Item 107：`stack` 为两列并排短字段（label 上置），默认 `row` 保持左 label 右值。 */
+  layout?: 'row' | 'stack';
   children: ReactNode;
 }) {
   const labelClass = 'sg-detail-prop__label';
   return (
-    <div className="sg-detail-prop">
+    <div className={`sg-detail-prop${layout === 'stack' ? ' sg-detail-prop--stack' : ''}`}>
       {htmlFor ? (
         <label htmlFor={htmlFor} className={labelClass}>
           {label}

@@ -34,12 +34,10 @@ export function DailySweepPanel({
   return (
     <section
       data-daily-sweep-panel
-      className="rounded-lg border border-line bg-surface sg-card-pad space-y-3"
+      className="rounded-lg border border-line bg-surface sg-settings-card"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h3 className="text-strong font-semibold text-ink">每日结算</h3>
-        </div>
+      <div className="sg-settings-row">
+        <h3 className="text-title font-semibold text-ink">每日结算</h3>
         <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-meta font-medium text-ink">
           <input
             type="checkbox"
@@ -59,7 +57,7 @@ export function DailySweepPanel({
           onClick={onRunNow}
           disabled={busy}
           aria-busy={busy}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+          className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
         >
           {busy ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -76,7 +74,7 @@ export function DailySweepPanel({
 
       {summary ? (
         <div
-          className="space-y-2 rounded-md border border-line bg-surface-muted/60 p-3"
+          className="space-y-2 rounded-md border border-line bg-surface-muted/60 sg-settings-field"
           role="status"
           aria-live="polite"
           aria-atomic="true"
@@ -101,9 +99,7 @@ export function DailySweepPanel({
             {skippedCount > 0 ? ` · 跳过 ${skippedCount} 个（当天已改过或字段被人工锁定）` : ''}
           </p>
         </div>
-      ) : (
-        <p className="text-meta text-ink-muted">尚未扫描。</p>
-      )}
+      ) : null}
     </section>
   );
 }

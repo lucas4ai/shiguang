@@ -17,11 +17,9 @@ export function FeedbackPanel({ prefs, onToggleMotion, onToggleSound }: Feedback
   return (
     <section
       data-feedback-panel
-      className="rounded-lg border border-line bg-surface sg-card-pad space-y-3"
+      className="rounded-lg border border-line bg-surface sg-settings-card"
     >
-      <div className="space-y-0.5">
-        <h3 className="text-title font-semibold text-ink">动效与庆祝</h3>
-      </div>
+      <h3 className="text-title font-semibold text-ink">动效与反馈</h3>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <label
           data-feedback-motion-toggle
@@ -33,8 +31,8 @@ export function FeedbackPanel({ prefs, onToggleMotion, onToggleSound }: Feedback
             onChange={(e) => onToggleMotion(e.target.checked)}
             className="h-4 w-4 accent-[var(--sg-accent)]"
           />
-          动效与庆祝
-          <span className="font-normal text-ink-muted">{prefs.motion ? '已开启' : '已关闭'}</span>
+          动效
+          <span className="font-normal text-ink-muted">{prefs.motion ? '开' : '关'}</span>
         </label>
         <label
           data-feedback-sound-toggle
@@ -46,8 +44,8 @@ export function FeedbackPanel({ prefs, onToggleMotion, onToggleSound }: Feedback
             onChange={(e) => onToggleSound(e.target.checked)}
             className="h-4 w-4 accent-[var(--sg-accent)]"
           />
-          完成提示音
-          <span className="font-normal text-ink-muted">{prefs.sound ? '已开启' : '默认关闭'}</span>
+          提示音
+          <span className="font-normal text-ink-muted">{prefs.sound ? '开' : '关'}</span>
         </label>
       </div>
     </section>

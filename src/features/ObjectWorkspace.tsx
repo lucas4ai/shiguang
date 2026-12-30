@@ -27,13 +27,13 @@ import {
 import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
 import { DetailScaffold, useDetailPresentation } from '../components/shared/DetailScaffold';
 import {
-  DetailOverflowMenu,
   DetailPanelBody,
   DetailPanelProp,
   DetailPanelProps,
   DetailPanelSection,
   DetailPanelStickyFooter,
 } from '../components/shared/DetailPanel';
+import { Popover } from '../components/shared/Popover';
 import { PriorityFlagBadge } from '../components/shared/PriorityFlag';
 import { TagChip, TagList } from '../components/shared/Tag';
 import { ContactAvatar } from '../components/shared/ContactAvatar';
@@ -465,6 +465,9 @@ export function ObjectWorkspace({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [tagsBusy, setTagsBusy] = useState(false);
+  // Item 107：侧栏右上角三个独立图标操作；删除图标点击先弹确认（危险操作不因误点直接执行）。
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const deleteBtnRef = useRef<HTMLButtonElement>(null);
   const [noteMode, setNoteMode] = useState<NoteBodyMode>(() =>
     typeof obj.payload.content === 'string' && obj.payload.content.trim().length > 0
       ? 'read'
@@ -623,7 +626,7 @@ export function ObjectWorkspace({
     }
   };
 
-  const renderField = (field: SchemaField) => {
+  const renderField = (field: SchemaField, layout: 'row' | 'stack' = 'row') => {
     const saving = savingKeys.includes(field.key);
     const error = errors[field.key];
     const saved = savedKey === field.key;
@@ -678,6 +681,7 @@ export function ObjectWorkspace({
       return (
         <DetailPanelProp
           key={field.key}
+          layout={layout}
           label={
             <span className="inline-flex items-center gap-1">
               {label}
@@ -856,8 +860,11 @@ export function ObjectWorkspace({
                 {priorityPicker}
               </div>
             </DetailPanelProp>
-            <DetailPanelProp label="截止">{dueInput}</DetailPanelProp>
-            <DetailPanelProp label="提醒">{reminderInput}</DetailPanelProp>
+            {/* Item 107：两个日期短字段并排（label 上置），一屏更紧凑。 */}
+            <div className="sg-detail-prop-grid">
+              <DetailPanelProp label="截止" layout="stack">{dueInput}</DetailPanelProp>
+              <DetailPanelProp label="提醒" layout="stack">{reminderInput}</DetailPanelProp>
+            </div>
           </DetailPanelProps>
         );
       }
@@ -1087,6 +1094,46 @@ export function ObjectWorkspace({
     return text.length > 120 ? `${text.slice(0, 120)}…` : text;
   };
 
+  // Item 107：抽屉字段排列 —— 短字段（状态/优先级/日期/数值/短文本）靠前并两列并排，
+  // 长文（描述/要点）顺延其后，关键可填写字段不沉底。
+  const isShortDrawerField = (field: SchemaField) =>
+    field.key !== 'media_refs' &&
+    ['enum', 'date', 'datetime', 'number', 'money', 'text'].includes(field.kind);
+  const drawerFields = useMemo(() => {
+    if (!inDrawer) return editableFields;
+    const short: SchemaField[] = [];
+    const rest: SchemaField[] = [];
+    for (const field of editableFields) {
+      if (isShortDrawerField(field)) short.push(field);
+      else rest.push(field);
+    }
+    // 状态/优先级是用户最常填写的关键字段，提到最前；其余短字段保持原 schema 顺序
+    //（开始/结束、全天/地点、提醒/采集 自然两两成对）。
+    const rank = (field: SchemaField) =>
+      field.key === 'status' || field.key === 'priority' ? 0 : 1;
+    short.sort((a, b) => rank(a) - rank(b));
+    return [...short, ...rest];
+  }, [editableFields, inDrawer]);
+  const renderDrawerFieldRows = (fields: SchemaField[]) => {
+    const nodes: React.ReactNode[] = [];
+    for (let i = 0; i < fields.length; i += 1) {
+      const field = fields[i];
+      const next = fields[i + 1];
+      if (isShortDrawerField(field) && next && isShortDrawerField(next)) {
+        nodes.push(
+          <div key={`pair-${field.key}-${next.key}`} className="sg-detail-prop-grid">
+            {renderField(field, 'stack')}
+            {renderField(next, 'stack')}
+          </div>
+        );
+        i += 1;
+        continue;
+      }
+      nodes.push(renderField(field));
+    }
+    return nodes;
+  };
+
   const titleField = fieldByKey('title');
   const hero = model.spec ? renderHero() : null;
 
@@ -1196,42 +1243,89 @@ export function ObjectWorkspace({
       contentClassName="space-y-4"
       actions={
         inDrawer ? (
-          <DetailOverflowMenu
-            items={[
-              ...(onOpenMetadata
-                ? [
-                    {
-                      key: 'meta',
-                      label: metaPanelOpen ? '收起元数据' : '元数据',
-                      icon: <Database className="h-3.5 w-3.5" aria-hidden="true" />,
-                      onClick: onOpenMetadata,
-                    },
-                  ]
-                : []),
-              ...(onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0
-                ? [
-                    {
-                      key: 'reparse',
-                      label: reparseBusy ? '重新整理中…' : '用 AI 重新整理',
-                      icon: <RefreshCw className={`h-3.5 w-3.5 ${reparseBusy ? 'animate-spin' : ''}`} aria-hidden="true" />,
-                      disabled: reparseBusy,
-                      onClick: () => onReparseObject(obj),
-                    },
-                  ]
-                : []),
-              ...(onDelete && !obj.deleted_at
-                ? [
-                    {
-                      key: 'delete',
-                      label: `删除${getSpecLabel(obj.spec_urn)}`,
-                      icon: <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />,
-                      danger: true,
-                      onClick: () => void onDelete(obj),
-                    },
-                  ]
-                : []),
-            ]}
-          />
+          <>
+            {onOpenMetadata && (
+              <button
+                type="button"
+                data-detail-action="metadata"
+                aria-label={metaPanelOpen ? '收起元数据' : '元数据'}
+                title={metaPanelOpen ? '收起元数据' : '元数据'}
+                aria-pressed={metaPanelOpen}
+                onClick={onOpenMetadata}
+                className="sg-detail-icon-btn"
+              >
+                <Database className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            {onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0 && (
+              <button
+                type="button"
+                data-detail-action="reparse"
+                aria-label={reparseBusy ? '重新整理中' : '用 AI 重新整理'}
+                title={reparseBusy ? '重新整理中…' : '用 AI 重新整理'}
+                disabled={reparseBusy}
+                onClick={() => onReparseObject(obj)}
+                className="sg-detail-icon-btn disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${reparseBusy ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+            {onDelete && !obj.deleted_at && (
+              <>
+                <button
+                  ref={deleteBtnRef}
+                  type="button"
+                  data-detail-action="delete"
+                  aria-label={`删除${getSpecLabel(obj.spec_urn)}`}
+                  title={`删除${getSpecLabel(obj.spec_urn)}`}
+                  aria-haspopup="menu"
+                  aria-expanded={deleteConfirmOpen}
+                  onClick={() => setDeleteConfirmOpen(true)}
+                  className="sg-detail-icon-btn sg-detail-icon-btn--danger"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <Popover
+                  open={deleteConfirmOpen}
+                  onClose={() => setDeleteConfirmOpen(false)}
+                  anchorRef={deleteBtnRef}
+                  side="bottom"
+                  align="end"
+                  className="sg-popover sg-detail-menu"
+                  ariaLabel="确认删除"
+                  dataAttributes={{ 'data-detail-delete-confirm': '' }}
+                >
+                  <div className="space-y-2 p-1">
+                    <p className="text-meta leading-5 text-ink">
+                      删除{getSpecLabel(obj.spec_urn)}？30 秒内可撤销，也可在回收站恢复。
+                    </p>
+                    <div className="flex justify-end gap-1.5">
+                      <button
+                        type="button"
+                        className="sg-detail-btn sg-detail-btn--ghost"
+                        onClick={() => setDeleteConfirmOpen(false)}
+                      >
+                        取消
+                      </button>
+                      <button
+                        type="button"
+                        className="sg-detail-btn sg-detail-btn--danger"
+                        onClick={() => {
+                          setDeleteConfirmOpen(false);
+                          void onDelete(obj);
+                        }}
+                      >
+                        删除
+                      </button>
+                    </div>
+                  </div>
+                </Popover>
+              </>
+            )}
+          </>
         ) : (
         <>
           {onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0 && (
@@ -1557,6 +1651,28 @@ export function ObjectWorkspace({
             />
           )}
 
+          {obj.spec_urn === SPEC_URNS.CONTACT && (
+            <ContactEventsSection
+              contactId={obj.object_id}
+              relations={relations ?? []}
+              events={events ?? []}
+              onOpenObjectById={onOpenObjectById}
+            />
+          )}
+
+          {model.spec && drawerFields.length > 0 &&
+            (inDrawer ? (
+              <DetailPanelSection
+                title="属性"
+                divided
+                icon={<ListChecks className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                <DetailPanelProps>{renderDrawerFieldRows(drawerFields)}</DetailPanelProps>
+              </DetailPanelSection>
+            ) : (
+              <div className="space-y-5">{editableFields.map((field) => renderField(field))}</div>
+            ))}
+
           {obj.spec_urn === SPEC_URNS.EVENT && (
             <EventAttendeeSection
               eventId={obj.object_id}
@@ -1567,28 +1683,6 @@ export function ObjectWorkspace({
               onOpenObjectById={onOpenObjectById}
             />
           )}
-
-          {obj.spec_urn === SPEC_URNS.CONTACT && (
-            <ContactEventsSection
-              contactId={obj.object_id}
-              relations={relations ?? []}
-              events={events ?? []}
-              onOpenObjectById={onOpenObjectById}
-            />
-          )}
-
-          {model.spec && editableFields.length > 0 &&
-            (inDrawer ? (
-              <DetailPanelSection
-                title="属性"
-                divided
-                icon={<ListChecks className="h-3.5 w-3.5" aria-hidden="true" />}
-              >
-                <DetailPanelProps>{editableFields.map(renderField)}</DetailPanelProps>
-              </DetailPanelSection>
-            ) : (
-              <div className="space-y-5">{editableFields.map(renderField)}</div>
-            ))}
 
           {model.spec && readonlyFields.length > 0 && !inDrawer && (
             <section className="space-y-2 border-t border-line pt-4">
