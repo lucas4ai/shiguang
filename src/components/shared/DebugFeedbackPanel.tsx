@@ -74,7 +74,7 @@ export function DebugFeedbackPanel({
       }`}
     >
       {summary && (
-        <p className="line-clamp-2 text-meta leading-5 text-ink-muted">{summary}</p>
+        <p className="line-clamp-2 text-meta text-ink-muted">{summary}</p>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
         {DEBUG_VERDICT_CHOICES.map((choice) => {
@@ -86,7 +86,7 @@ export function DebugFeedbackPanel({
               data-debug-verdict={choice.verdict}
               aria-pressed={active}
               onClick={() => pickVerdict(choice.verdict)}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-meta font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-label font-medium transition-colors ${
                 active
                   ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
                   : 'border-line-strong bg-surface text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -109,7 +109,7 @@ export function DebugFeedbackPanel({
         onChange={(e) => setNote(e.target.value)}
         placeholder="我发现的问题…（例如：应该关联到另一篇笔记）"
         rows={compact ? 2 : 3}
-        className="w-full resize-y rounded-md border border-line bg-surface px-2 py-1.5 text-meta leading-5 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+        className="w-full resize-y rounded-md border border-line bg-surface px-2 py-1.5 text-label text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
       />
       <div className="flex items-center gap-2">
         <button
@@ -117,7 +117,7 @@ export function DebugFeedbackPanel({
           data-debug-feedback-save
           disabled={saving}
           onClick={() => void persist({ verdict, note })}
-          className="inline-flex items-center gap-1 rounded-md bg-accent-solid px-2.5 py-1 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-md bg-accent-solid px-2.5 py-1 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-60"
         >
           <Check className="w-3 h-3" aria-hidden="true" />
           保存反馈
@@ -126,7 +126,7 @@ export function DebugFeedbackPanel({
           type="button"
           data-debug-feedback-cancel
           onClick={onCancel}
-          className="inline-flex items-center gap-1 rounded-md border border-line-strong px-2.5 py-1 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+          className="inline-flex items-center gap-1 rounded-md border border-line-strong px-2.5 py-1 text-label text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
         >
           <X className="w-3 h-3" aria-hidden="true" />
           收起
@@ -143,7 +143,7 @@ export function DebugFeedbackPanel({
         )}
         {saveError && (
           <span
-            className="text-meta text-red-600 dark:text-red-400"
+            className="text-label text-red-600 dark:text-red-400"
             data-debug-feedback-error
             role="alert"
           >

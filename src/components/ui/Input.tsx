@@ -33,7 +33,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     <textarea
       ref={ref}
       aria-invalid={invalid || undefined}
-      className={`${UI_INPUT.base} min-h-[88px] py-2 text-body leading-5 ${invalid ? UI_INPUT.invalid : ''} ${className}`.trim()}
+      className={`${UI_INPUT.base} min-h-[88px] py-2 text-body ${invalid ? UI_INPUT.invalid : ''} ${className}`.trim()}
       {...rest}
     />
   );

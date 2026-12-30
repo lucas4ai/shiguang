@@ -293,7 +293,7 @@ export default function GenericObjectView({
               <button
                 type="button"
                 onClick={onGoCapture}
-                className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                className="text-label text-ink-muted underline-offset-2 hover:text-ink hover:underline"
               >
                 去记录
               </button>
@@ -340,7 +340,7 @@ export default function GenericObjectView({
                 onClick={() => onSelect(obj)}
                 className="w-full rounded-lg border border-line bg-surface px-2 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
               >
-                <span className="block truncate text-body font-medium leading-5 text-ink">
+                <span className="block truncate text-body font-medium text-ink">
                   {displayFieldValue(titleField, obj.payload?.[titleField?.key ?? 'title']) || '未命名'}
                 </span>
                 <span className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -348,7 +348,7 @@ export default function GenericObjectView({
                     .filter((field) => field.key !== (titleField?.key ?? 'title'))
                     .slice(0, 2)
                     .map((field) => (
-                      <span key={field.key} className="text-meta leading-4 text-ink-muted">
+                      <span key={field.key} className="text-meta text-ink-muted">
                         {field.label}：{displayFieldValue(field, obj.payload?.[field.key])}
                       </span>
                     ))}

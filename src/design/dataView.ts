@@ -35,10 +35,10 @@ export const DATA_CARD = {
   /** 卡片标题弱化态（已关闭 / 已取消：删除线 + 弱化 ink）。 */
   titleMuted: 'min-w-0 truncate text-title font-medium text-ink-muted line-through',
   /** 卡片辅助元信息行：12px muted、单行、不换行。 */
-  meta: 'flex min-w-0 items-center gap-x-2 gap-y-1 overflow-hidden text-meta leading-4 text-ink-muted',
+  meta: 'flex min-w-0 items-center gap-x-2 gap-y-1 overflow-hidden text-meta text-ink-muted',
   /** 卡片内快捷操作按钮（始终可见；hover 仅强化）。 */
   action:
-    'inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-meta font-medium leading-4 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-label font-medium leading-4 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40',
   /** 卡片内图标操作按钮（始终可见）。 */
   iconAction:
     'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40',
@@ -61,7 +61,7 @@ export const DATA_BOARD = {
   /** 列头：标签 + 右侧计数。 */
   columnHeader: 'flex items-center justify-between gap-2 px-1 pt-0.5',
   /** 列计数：12px tabular。 */
-  columnCount: 'text-meta leading-4 tabular-nums text-ink-muted',
+  columnCount: 'text-meta tabular-nums text-ink-muted',
   /** 列头图标按钮（新建「+」）。 */
   columnAction:
     'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40',
@@ -76,7 +76,7 @@ export const DATA_CARD_GRID = {
   /** 默认响应式列数：手机 1 / sm 2 / xl 3（笔记 / 剪藏 / 联系人 / 自定义对象一致）。 */
   grid: 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3',
   /** 卡内字段列表（自定义对象卡片：字段名 ↔ 值两列对齐）。 */
-  fieldRow: 'flex items-baseline justify-between gap-3 text-meta leading-4',
+  fieldRow: 'flex items-baseline justify-between gap-3 text-meta',
   fieldLabel: 'shrink-0 text-ink-muted',
   fieldValue: 'min-w-0 truncate text-right text-ink-secondary',
   /** 空态 / 加载态占位（骨架卡片）。 */

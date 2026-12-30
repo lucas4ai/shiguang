@@ -74,10 +74,10 @@ export function SchemaPayloadForm({
   if (!model.spec) {
     return (
       <div className="space-y-3">
-        <div className="rounded-md border border-dashed border-line-strong bg-surface-muted p-3 text-meta text-ink-secondary leading-5">
+        <div className="rounded-md border border-dashed border-line-strong bg-surface-muted p-3 text-meta text-ink-secondary">
           未注册的扩展协议（{specUrn}），已按只读降级模式渲染并原样保留所有未知字段。
         </div>
-        <pre className="font-mono text-meta text-ink-secondary bg-surface-muted rounded-md p-3.5 overflow-x-auto leading-5">
+        <pre className="font-mono text-label text-ink-secondary bg-surface-muted rounded-md p-3.5 overflow-x-auto">
           {JSON.stringify(payload, null, 2)}
         </pre>
       </div>
@@ -94,7 +94,7 @@ export function SchemaPayloadForm({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor={`schema-field-${field.key}`}
-                className="text-meta font-medium text-ink-secondary"
+                className="text-label font-medium text-ink-secondary"
               >
                 {field.label}
                 {field.required && <span className="ml-1 text-red-500">*</span>}

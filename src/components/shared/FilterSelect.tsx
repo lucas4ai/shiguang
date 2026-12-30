@@ -101,7 +101,7 @@ export function FilterSelect({
       className={`flex min-w-0 w-full items-center gap-1.5 ${className}`.trim()}
     >
       {label && (
-        <span className="w-8 shrink-0 text-meta leading-4 text-ink-muted">{label}</span>
+        <span className="w-8 shrink-0 text-meta text-ink-muted">{label}</span>
       )}
       <div className="relative min-w-0 flex-1">
         <button

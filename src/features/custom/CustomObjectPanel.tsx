@@ -59,7 +59,7 @@ export function CustomObjectPanel({
 
       {customSpecs.length > 0 && (
         <div className="space-y-2 border-t border-line pt-4">
-          <p className="text-meta font-medium text-ink-secondary tabular-nums">
+          <p className="text-label font-medium text-ink-secondary tabular-nums">
             已创建的自定义对象（{customSpecs.length}）
           </p>
           <ul className="divide-y divide-line rounded-md border border-line bg-canvas px-3">
@@ -83,7 +83,7 @@ export function CustomObjectPanel({
                       onClick={() => void copySpecUrn(spec.spec_urn)}
                       title="复制对象标识"
                       aria-label={`复制 ${spec.title} 的对象标识`}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-label font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
                     >
                       <Copy className="h-3 w-3" aria-hidden="true" />
                       {copiedUrn === spec.spec_urn ? '已复制' : '复制标识'}
@@ -93,7 +93,7 @@ export function CustomObjectPanel({
                         type="button"
                         onClick={() => setConfirmingUrn(spec.spec_urn)}
                         aria-label={`删除自定义对象 ${spec.title}`}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-meta font-medium text-ink-secondary hover:border-red-400 hover:text-red-600 transition-colors"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-label font-medium text-ink-secondary hover:border-red-400 hover:text-red-600 transition-colors"
                       >
                         <Trash2 className="w-3 h-3" aria-hidden="true" />
                         删除定义

@@ -86,7 +86,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
             onClick={handleAdd}
             disabled={saving}
             data-intent-rules-add
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3 py-1.5 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" />
             新增规则
@@ -95,7 +95,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
             type="button"
             onClick={handleRestore}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-label font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             恢复预置规则
@@ -116,7 +116,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
             className="rounded-md border border-line bg-canvas p-3.5 space-y-3"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <label className="flex items-center gap-2 text-meta cursor-pointer select-none">
+              <label className="flex items-center gap-2 text-label cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={rule.enabled}
@@ -130,7 +130,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                   value={rule.name}
                   onChange={(e) => void patchRule(rule.id, { name: e.target.value })}
                   aria-label="规则名称"
-                  className="w-44 rounded border border-line bg-surface px-2 py-1 text-meta font-medium text-ink focus:border-accent focus:outline-none"
+                  className="w-44 rounded border border-line bg-surface px-2 py-1 text-label font-medium text-ink focus:border-accent focus:outline-none"
                 />
                 <span className="rounded bg-surface-muted px-1.5 py-0.5 text-meta text-ink-muted">
                   {rule.builtin ? '预置' : '自定义'}
@@ -142,7 +142,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                 disabled={saving}
                 data-intent-rule-delete={rule.id}
                 aria-label={`删除规则 ${rule.name}`}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-meta text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 删除
@@ -153,7 +153,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
               <div className="space-y-1">
                 <label
                   htmlFor={`intent-rule-keywords-${rule.id}`}
-                  className="text-meta font-medium text-ink-secondary"
+                  className="text-label font-medium text-ink-secondary"
                 >
                   关键词（用「、」或逗号分隔，任一命中即触发）
                 </label>
@@ -167,13 +167,13 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                     })
                   }
                   placeholder="到期、续费、扣款"
-                  className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
+                  className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-label text-ink focus:border-accent focus:outline-none"
                 />
               </div>
               <div className="space-y-1">
                 <label
                   htmlFor={`intent-rule-spec-${rule.id}`}
-                  className="text-meta font-medium text-ink-secondary"
+                  className="text-label font-medium text-ink-secondary"
                 >
                   首选对象类型
                 </label>
@@ -185,7 +185,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                       trigger: { ...rule.trigger, spec_urn: e.target.value || undefined },
                     })
                   }
-                  className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
+                  className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-label text-ink focus:border-accent focus:outline-none"
                 >
                   <option value="">不限定（由 AI 自主判断）</option>
                   {specs.map((spec) => (
@@ -198,7 +198,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
               <div className="space-y-1 sm:col-span-2">
                 <label
                   htmlFor={`intent-rule-scope-${rule.id}`}
-                  className="text-meta font-medium text-ink-secondary"
+                  className="text-label font-medium text-ink-secondary"
                 >
                   生效作用域
                 </label>
@@ -210,7 +210,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                       trigger: { ...rule.trigger, scope: e.target.value as IntentRuleScope },
                     })
                   }
-                  className="w-full sm:w-56 rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
+                  className="w-full sm:w-56 rounded-md border border-line bg-surface px-2.5 py-1.5 text-label text-ink focus:border-accent focus:outline-none"
                 >
                   {SCOPE_OPTIONS.map((scope) => (
                     <option key={scope} value={scope}>
@@ -222,7 +222,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
               <div className="space-y-1 sm:col-span-2">
                 <label
                   htmlFor={`intent-rule-instruction-${rule.id}`}
-                  className="text-meta font-medium text-ink-secondary"
+                  className="text-label font-medium text-ink-secondary"
                 >
                   处理指令（命中后注入 AI 提示）
                 </label>
@@ -232,7 +232,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                   onChange={(e) => void patchRule(rule.id, { instruction: e.target.value })}
                   rows={2}
                   placeholder="按账单处理，补充 due_at 并设置 reminder_at …"
-                  className="w-full resize-y rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta leading-5 text-ink focus:border-accent focus:outline-none"
+                  className="w-full resize-y rounded-md border border-line bg-surface px-2.5 py-1.5 text-label text-ink focus:border-accent focus:outline-none"
                 />
               </div>
             </div>

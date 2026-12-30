@@ -100,12 +100,12 @@ function SidebarEntryRow({
       <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span
-          className={`block truncate text-body leading-5 font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+          className={`block truncate text-body font-medium ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
         >
           {getObjectTitle(obj)}
         </span>
         {metaParts.length > 0 && (
-          <span className="block truncate text-meta leading-4 text-ink-muted">
+          <span className="block truncate text-meta text-ink-muted">
             {metaParts.join(' · ')}
           </span>
         )}
@@ -129,7 +129,7 @@ function SidebarSpecGroup({
   const Icon = visual.icon;
   return (
     <section className="pb-1" data-calendar-sidebar-group={group.specUrn}>
-      <h4 className="flex items-center gap-1.5 px-2 pb-1 pt-2 text-meta leading-4 font-semibold text-ink-muted">
+      <h4 className="flex items-center gap-1.5 px-2 pb-1 pt-2 text-label font-semibold text-ink-muted">
         <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
         <span>{getSpecLabel(group.specUrn)}</span>
         <span className="tabular-nums">{group.entries.length}</span>
@@ -245,7 +245,7 @@ export function CalendarSidebar({
             className="min-h-0 flex-1 overflow-y-auto p-2"
           >
             {entries.length === 0 ? (
-              <p className="px-2 py-6 text-center text-meta leading-5 text-ink-muted">
+              <p className="px-2 py-6 text-center text-meta text-ink-muted">
                 这一天没有{specLabel ? ` ${specLabel} ` : ''}条目
               </p>
             ) : state.kind === 'day-type' ? (

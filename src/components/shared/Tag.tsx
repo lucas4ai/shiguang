@@ -175,7 +175,7 @@ export function TagList({
       {overflow.length > 0 && (
         <span
           role="listitem"
-          className="sg-num shrink-0 text-meta leading-4 text-ink-muted"
+          className="sg-num shrink-0 text-meta text-ink-muted"
           title={overflow.map((t) => `#${t}`).join('、')}
         >
           +{overflow.length}

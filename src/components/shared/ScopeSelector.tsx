@@ -81,7 +81,7 @@ export function ScopeSelector({
         className="sg-dropdown-enter w-52 sg-popover p-2"
       >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b border-line">
-            <span className="text-meta font-medium text-ink-muted">输入范围（可多选）</span>
+            <span className="text-label font-medium text-ink-muted">输入范围（可多选）</span>
             <button
               type="button"
               aria-pressed={isAll}
@@ -89,7 +89,7 @@ export function ScopeSelector({
                 onChange([]);
                 setOpen(false);
               }}
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-meta transition-colors ${BORDER.focusRing} ${
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-label transition-colors ${BORDER.focusRing} ${
                 isAll ? 'bg-accent-soft text-accent' : 'text-ink-secondary hover:bg-surface-muted'
               }`}
             >
@@ -103,7 +103,7 @@ export function ScopeSelector({
               return (
                 <label
                   key={specUrn}
-                  className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-meta transition-colors ${
+                  className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-label transition-colors ${
                     checked ? 'bg-accent-soft/60 text-ink' : 'text-ink-secondary hover:bg-surface-muted'
                   }`}
                 >
@@ -118,7 +118,7 @@ export function ScopeSelector({
               );
             })}
           </div>
-        <p className="px-2 pt-1.5 text-meta leading-4 text-ink-muted">
+        <p className="px-2 pt-1.5 text-meta text-ink-muted">
           不选即代表全部对象；输入将针对所选范围处理。
         </p>
       </Popover>

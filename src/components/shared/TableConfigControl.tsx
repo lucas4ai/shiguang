@@ -107,7 +107,7 @@ function TableConfigPanel({
     <div data-table-config className="space-y-2">
       <section data-table-config-section="sort" className="space-y-1">
         <div className="flex h-6 items-center justify-between gap-1 px-1">
-          <span className="text-meta leading-4 font-semibold text-ink-muted">排序</span>
+          <span className="text-label font-semibold text-ink-muted">排序</span>
           {sorting.length > 0 && (
             <button
               type="button"
@@ -120,7 +120,7 @@ function TableConfigPanel({
                 )
                 .join('；')}（点击清除排序）`}
               aria-label="清除排序"
-              className="rounded px-1.5 py-0.5 text-meta leading-4 font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="rounded px-1.5 py-0.5 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               清除
             </button>
@@ -132,11 +132,11 @@ function TableConfigPanel({
               <li
                 key={rule.id}
                 data-table-config-sort-row={rule.id}
-                className="flex min-h-7 items-center gap-1 rounded-md border border-line/60 bg-surface-muted/30 px-1.5 text-meta leading-4 text-ink-secondary"
+                className="flex min-h-7 items-center gap-1 rounded-md border border-line/60 bg-surface-muted/30 px-1.5 text-meta text-ink-secondary"
               >
                 <span className="w-3 shrink-0 tabular-nums text-ink-muted">{idx + 1}</span>
                 <span className="min-w-0 flex-1 truncate">{sortedLabel(rule.id)}</span>
-                <span className="shrink-0 rounded bg-accent-soft px-1 text-meta text-accent">
+                <span className="shrink-0 rounded bg-accent-soft px-1 text-label text-accent">
                   {rule.desc ? '降序' : '升序'}
                 </span>
               </li>
@@ -145,7 +145,7 @@ function TableConfigPanel({
         )}
       </section>
       <section data-table-config-section="columns" className="space-y-1 border-t border-line/60 pt-1.5">
-        <span className="block h-6 px-1 text-meta leading-4 font-semibold text-ink-muted">列</span>
+        <span className="block h-6 px-1 text-label font-semibold text-ink-muted">列</span>
         <div className="space-y-0.5">
           {ordered.map((col) => {
             const key = columnKey(col);
@@ -166,7 +166,7 @@ function TableConfigPanel({
                   onChange={() => toggle(key)}
                 />
                 <span
-                  className={`min-w-0 flex-1 truncate text-meta leading-4 ${
+                  className={`min-w-0 flex-1 truncate text-meta ${
                     visible ? 'text-ink' : 'text-ink-muted'
                   }`}
                 >
@@ -207,7 +207,7 @@ function TableConfigPanel({
                 onClose();
                 onOpenFieldConfig();
               }}
-              className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
             >
               <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
               编辑对象字段
@@ -223,7 +223,7 @@ function TableConfigPanel({
               const { widths: _drop, ...rest } = prefs;
               onPrefsChange(rest);
             }}
-            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
             恢复默认列宽
@@ -232,12 +232,12 @@ function TableConfigPanel({
             type="button"
             data-table-columns-reset
             onClick={() => onPrefsChange(defaultPrefs(columns))}
-            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             恢复默认
           </button>
-          <p data-table-resize-hint className="px-0.5 pb-0.5 text-meta leading-4 text-ink-muted">
+          <p data-table-resize-hint className="px-0.5 pb-0.5 text-meta text-ink-muted">
             拖动表头右缘调宽，双击手柄恢复该列
           </p>
         </div>
@@ -318,7 +318,7 @@ export function TableConfigControl() {
           className="sg-popover flex w-56 flex-col"
         >
           <div className="flex shrink-0 items-center justify-between gap-1 border-b border-line/70 px-2 py-1.5">
-            <span className="text-meta leading-4 font-semibold text-ink">表格设置</span>
+            <span className="text-label font-semibold text-ink">表格设置</span>
             <button
               type="button"
               data-table-config-collapse

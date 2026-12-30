@@ -187,7 +187,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
           <button
             type="button"
             onClick={reset}
-            className="inline-flex min-h-6 items-center gap-1 rounded text-meta text-ink-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="inline-flex min-h-6 items-center gap-1 rounded text-label text-ink-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             清空
@@ -247,7 +247,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-label font-medium text-ink hover:bg-surface-muted transition-colors"
           >
             <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
             选择图片
@@ -257,7 +257,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
             onClick={() => void runOcr()}
             disabled={!imageFile || phase === 'running'}
             data-ocr-run
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-1.5 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-50"
           >
             {phase === 'running' ? (
               <>
@@ -281,14 +281,14 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
           data-ocr-error
           className="rounded-md border border-line bg-surface-muted/60 px-3 py-2 space-y-1"
         >
-          <p className="text-meta font-medium text-red-600 dark:text-red-400">{error.message}</p>
-          <p className="text-meta text-ink-muted leading-5">{error.hint}</p>
+          <p className="text-label font-medium text-red-600 dark:text-red-400">{error.message}</p>
+          <p className="text-meta text-ink-muted">{error.hint}</p>
           {imageFile && (
             <button
               type="button"
               onClick={() => void runOcr()}
               data-ocr-retry
-              className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+              className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-label font-medium text-ink hover:bg-surface-muted transition-colors"
             >
               <RefreshCw className="h-3 w-3" aria-hidden="true" />
               重试识别
@@ -312,7 +312,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
                 type="button"
                 onClick={() => void copyText()}
                 disabled={!editedText.trim()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-meta text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-label text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
               >
                 {copied ? (
                   <Check className="h-3 w-3 text-accent" aria-hidden="true" />
@@ -325,7 +325,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
                 type="button"
                 onClick={() => void runOcr()}
                 disabled={!imageFile || phase === 'running'}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-meta text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-label text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
               >
                 <RefreshCw className="h-3 w-3" aria-hidden="true" />
                 重新识别
@@ -344,7 +344,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
               setSavedObjectId(null);
             }}
             rows={8}
-            className="w-full resize-y rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta leading-5 text-ink focus:border-accent focus:outline-none"
+            className="w-full resize-y rounded-md border border-line bg-canvas px-3 py-2 font-mono text-label text-ink focus:border-accent focus:outline-none"
           />
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -355,7 +355,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
               id="ocr-media-kind"
               value={mediaKind}
               onChange={(e) => setMediaKind(e.target.value)}
-              className="rounded-md border border-line bg-canvas px-2.5 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
+              className="rounded-md border border-line bg-canvas px-2.5 py-1.5 text-label text-ink focus:border-accent focus:outline-none"
             >
               {MEDIA_KIND_OPTIONS.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -368,12 +368,12 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
               onClick={() => void saveAsMedia()}
               disabled={saving || !editedText.trim() || !imageFile}
               data-ocr-save
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-label font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
             >
               {saving ? '保存中…' : '保存为视觉对象'}
             </button>
             {savedObjectId && (
-              <span role="status" className="text-meta text-accent">
+              <span role="status" className="text-label text-accent">
                 已保存（{savedObjectId}）· {formatShortTime(new Date().toISOString())}，可在「视觉」与检索中找到
               </span>
             )}

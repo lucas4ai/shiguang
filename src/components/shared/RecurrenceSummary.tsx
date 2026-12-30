@@ -54,7 +54,7 @@ const FREQ_OPTIONS: Array<{ value: RecurrenceRule['freq']; label: string }> = [
 ];
 
 const INPUT =
-  'rounded-md border border-line bg-canvas px-2 py-1 text-meta text-ink tabular-nums focus:border-accent focus:outline-none';
+  'rounded-md border border-line bg-canvas px-2 py-1 text-label text-ink tabular-nums focus:border-accent focus:outline-none';
 const SELECT = `${INPUT} pr-6`;
 
 function blankRule(): RecurrenceRule {
@@ -200,7 +200,7 @@ export function RecurrenceSummary({ payload, onSaveRule, now }: RecurrenceSummar
       <div className="flex items-start gap-2">
         <Repeat className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="text-meta font-medium text-ink break-words">{info.text}</p>
+          <p className="text-label font-medium text-ink break-words">{info.text}</p>
           {info.legacyTextOnly ? (
             <p className="sg-subtle text-ink-muted">
               这是自然语言重复规则（老数据），暂不自动触发；点右侧「编辑」可改成结构化循环。
@@ -210,7 +210,7 @@ export function RecurrenceSummary({ payload, onSaveRule, now }: RecurrenceSummar
               下次触发：{info.nextDate} {info.nextClock}
             </p>
           ) : (
-            <p className="text-meta text-status-warning">暂时算不出下一次触发（放假安排未覆盖或已过期）</p>
+            <p className="text-label text-status-warning">暂时算不出下一次触发（放假安排未覆盖或已过期）</p>
           )}
         </div>
         {onSaveRule && !editing && (
@@ -218,7 +218,7 @@ export function RecurrenceSummary({ payload, onSaveRule, now }: RecurrenceSummar
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-meta text-ink-secondary hover:border-line-strong hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-label text-ink-secondary hover:border-line-strong hover:text-ink"
             >
               <Pencil className="h-3 w-3" aria-hidden="true" />
               {info.legacyTextOnly ? '编辑' : '改规则'}
@@ -238,7 +238,7 @@ export function RecurrenceSummary({ payload, onSaveRule, now }: RecurrenceSummar
       </div>
 
       {info.warning && (
-        <p data-recurrence-warning className="flex items-start gap-1.5 text-meta text-status-warning">
+        <p data-recurrence-warning className="flex items-start gap-1.5 text-label text-status-warning">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{info.warning}</span>
         </p>
@@ -504,7 +504,7 @@ export function RecurrenceSummary({ payload, onSaveRule, now }: RecurrenceSummar
               <button
                 type="button"
                 onClick={disable}
-                className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-meta text-ink-muted hover:border-line-strong hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-label text-ink-muted hover:border-line-strong hover:text-ink"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
                 停用循环
@@ -512,7 +512,7 @@ export function RecurrenceSummary({ payload, onSaveRule, now }: RecurrenceSummar
               <button
                 type="button"
                 onClick={save}
-                className="rounded-md border border-accent bg-accent-solid px-2.5 py-1 text-meta font-medium text-white dark:text-slate-950"
+                className="rounded-md border border-accent bg-accent-solid px-2.5 py-1 text-label font-medium text-white dark:text-slate-950"
               >
                 保存规则
               </button>

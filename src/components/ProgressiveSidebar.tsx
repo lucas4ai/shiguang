@@ -226,7 +226,7 @@ export function ProgressiveSidebar<T extends string>({
             >
               <ShiguangLogo size={22} className="shrink-0" />
               {isVisuallyExpanded && (
-                <span className="font-display text-strong font-bold tracking-tight text-ink whitespace-nowrap">
+                <span className="font-display text-brand font-bold text-ink whitespace-nowrap">
                   拾光
                 </span>
               )}
@@ -274,7 +274,7 @@ export function ProgressiveSidebar<T extends string>({
                   {showSection && (
                     <div className="h-7 flex items-center px-2.5">
                       {isVisuallyExpanded ? (
-                        <div className="text-meta font-semibold text-ink-muted">
+                        <div className="text-label font-semibold text-ink-muted">
                           {item.section}
                         </div>
                       ) : (

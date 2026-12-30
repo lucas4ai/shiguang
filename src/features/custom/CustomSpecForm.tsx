@@ -88,7 +88,7 @@ export function CustomSpecForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label htmlFor="custom-object-name" className="text-meta font-medium text-ink-secondary">
+          <label htmlFor="custom-object-name" className="text-label font-medium text-ink-secondary">
             对象显示名 *（≤40 字）
           </label>
           <input
@@ -102,7 +102,7 @@ export function CustomSpecForm({
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="custom-object-slug" className="text-meta font-medium text-ink-secondary">
+          <label htmlFor="custom-object-slug" className="text-label font-medium text-ink-secondary">
             标识 slug（可选）
           </label>
           <input
@@ -118,11 +118,11 @@ export function CustomSpecForm({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <p className="text-meta font-medium text-ink-secondary">字段列表 *（最多 31 个）</p>
+          <p className="text-label font-medium text-ink-secondary">字段列表 *（最多 31 个）</p>
           <button
             type="button"
             onClick={() => setRows((prev) => [...prev, newRow()])}
-            className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+            className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-label font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
           >
             <Plus className="w-3 h-3" aria-hidden="true" />
             添加字段
@@ -192,13 +192,13 @@ export function CustomSpecForm({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-meta font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
+          className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-label font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
           {saving ? '创建中…' : submitLabel}
         </button>
-        {error && <span className="text-meta text-red-600 dark:text-red-400">{error}</span>}
-        {feedback && <span className="text-meta text-accent">{feedback}</span>}
+        {error && <span className="text-label text-red-600 dark:text-red-400">{error}</span>}
+        {feedback && <span className="text-label text-accent">{feedback}</span>}
       </div>
     </form>
   );

@@ -43,7 +43,7 @@ export function IdeaBoardCard({ obj, onAdvance, onPin, onArchive, onRestore }: I
           {pinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
           <StatusBadge specUrn={obj.spec_urn} status={status} tone={ideaMaturityTone(status)} />
         </span>
-        <span className="shrink-0 whitespace-nowrap text-meta leading-5 tabular-nums text-ink-muted">
+        <span className="shrink-0 whitespace-nowrap text-meta tabular-nums text-ink-muted">
           {formatShortTime(obj.updated_at)}
         </span>
       </div>
@@ -51,7 +51,7 @@ export function IdeaBoardCard({ obj, onAdvance, onPin, onArchive, onRestore }: I
       <BoardCardTitle title={title}>{title}</BoardCardTitle>
 
       {hasOwnTitle && content && (
-        <p className="line-clamp-1 text-meta leading-4 text-ink-secondary" title={content}>
+        <p className="line-clamp-1 text-meta text-ink-secondary" title={content}>
           {content}
         </p>
       )}

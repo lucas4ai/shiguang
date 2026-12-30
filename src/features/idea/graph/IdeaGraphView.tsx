@@ -71,7 +71,7 @@ function GraphToolbarSegment({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`inline-flex h-10 items-center rounded-sm px-2 text-meta leading-4 transition-colors sm:h-6 ${
+            className={`inline-flex h-10 items-center rounded-sm px-2 text-label transition-colors sm:h-6 ${
               active
                 ? 'bg-accent-soft font-medium text-accent'
                 : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
@@ -270,7 +270,7 @@ export function IdeaGraphView({
             type="button"
             onClick={() => setArchivedCollapsed((collapsed) => !collapsed)}
             aria-expanded={!archivedCollapsed}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-meta leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink sm:h-6"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-label text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink sm:h-6"
           >
             <Archive className="h-3.5 w-3.5" aria-hidden="true" />
             {archivedCollapsed ? `展开归档（${archivedCount}）` : '折叠归档'}
@@ -293,7 +293,7 @@ export function IdeaGraphView({
           </Tooltip>
           <span
             data-idea-graph-zoom
-            className="min-w-[42px] text-center text-meta leading-4 tabular-nums text-ink-muted"
+            className="min-w-[42px] text-center text-meta tabular-nums text-ink-muted"
             aria-label={`当前缩放 ${Math.round(zoom * 100)}%`}
             title="滚轮 / 双指 / +/- 缩放；0 或「适应」复位"
           >
@@ -314,7 +314,7 @@ export function IdeaGraphView({
               type="button"
               onClick={() => canvasApiRef.current?.resetView()}
               aria-label="适应视图"
-              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-sm px-2 text-meta leading-4 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-6"
+              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-sm px-2 text-label text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-6"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
               适应
@@ -342,10 +342,10 @@ export function IdeaGraphView({
             placeholder="定位节点…"
             aria-label="定位灵感节点"
             aria-invalid={locateMiss || undefined}
-            className="h-full w-24 min-w-0 bg-transparent text-meta leading-4 text-ink placeholder:text-ink-muted focus:outline-none sm:w-28"
+            className="h-full w-24 min-w-0 bg-transparent text-label text-ink placeholder:text-ink-muted focus:outline-none sm:w-28"
           />
         </form>
-        <span className="ml-auto inline-flex items-center gap-1.5 text-meta leading-4 text-ink-muted tabular-nums">
+        <span className="ml-auto inline-flex items-center gap-1.5 text-meta text-ink-muted tabular-nums">
           <Network className="h-3.5 w-3.5" aria-hidden="true" />
           {graph.nodes.length} 节点 · {graph.edges.length} 边
           {clusterCount > 0 ? ` · ${clusterCount} 主题簇` : ''}
@@ -383,7 +383,7 @@ export function IdeaGraphView({
         {graph.nodes.length > 0 && detailObj && (
           <div
             data-idea-graph-detail
-            className="pointer-events-none absolute left-2 top-2 max-w-[280px] rounded-lg border border-line bg-material-strong p-2.5 text-meta leading-4 shadow-sm"
+            className="pointer-events-none absolute left-2 top-2 max-w-[280px] rounded-lg border border-line bg-material-strong p-2.5 text-meta shadow-sm"
           >
             <p className="truncate font-medium text-ink">{ideaDisplayTitle(detailObj)}</p>
             {detailMeta.length > 0 && (
@@ -398,7 +398,7 @@ export function IdeaGraphView({
         {graph.nodes.length > 0 && (
           <div
             data-idea-graph-legend
-            className="pointer-events-none absolute bottom-2 left-2 flex flex-wrap items-center gap-2 rounded-md border border-line bg-material-strong px-2 py-1 text-meta leading-4 text-ink-muted"
+            className="pointer-events-none absolute bottom-2 left-2 flex flex-wrap items-center gap-2 rounded-md border border-line bg-material-strong px-2 py-1 text-meta text-ink-muted"
           >
             {EDGE_LEGEND.map((item) => (
               <span key={item.label} className="inline-flex items-center gap-1">

@@ -6090,7 +6090,7 @@ export default function App() {
         className="mb-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-title text-ink"
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-1.5 text-meta font-medium text-accent min-w-0">
+          <div className="flex items-center gap-1.5 text-label font-medium text-accent min-w-0">
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">AI 回答{scopeAnswer.title ? ` · ${scopeAnswer.title}` : ''}</span>
           </div>
@@ -6113,7 +6113,7 @@ export default function App() {
             data-answer-basis
             className="mt-2 border-t border-accent/20 pt-2"
           >
-            <h4 id="answer-basis-title" className="text-meta font-medium text-accent">
+            <h4 id="answer-basis-title" className="text-label font-medium text-accent">
               依据 {scopeAnswer.citations.length} 条
             </h4>
             <ul className="mt-1 space-y-1">
@@ -6149,12 +6149,12 @@ export default function App() {
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="shrink-0 rounded bg-accent-solid/15 px-1.5 py-0.5 text-meta font-medium text-accent">
+                        <span className="shrink-0 rounded bg-accent-solid/15 px-1.5 py-0.5 text-label font-medium text-accent">
                           {getSpecLabel(citation.spec_urn)}
                         </span>
-                        <span className="truncate text-meta font-medium text-ink">{title}</span>
+                        <span className="truncate text-label font-medium text-ink">{title}</span>
                         {missing && (
-                          <span className="shrink-0 text-meta text-status-warning">对象已删除</span>
+                          <span className="shrink-0 text-label text-status-warning">对象已删除</span>
                         )}
                       </span>
                       {/* P1-2 ②：字段 chips 升级为「字段名：值」证据行（值从 payload
@@ -6165,7 +6165,7 @@ export default function App() {
                             <span
                               key={row.field}
                               data-answer-evidence-field={row.field}
-                              className="rounded bg-ink/5 px-1.5 py-0.5 text-meta text-ink-muted dark:bg-white/10"
+                              className="rounded bg-ink/5 px-1.5 py-0.5 text-label text-ink-muted dark:bg-white/10"
                             >
                               {row.value ? `${row.field}: ${row.value}` : row.field}
                             </span>
@@ -6181,7 +6181,7 @@ export default function App() {
         )}
         {scopeAnswer.dropped > 0 && (
           <p
-            className="mt-2 border-t border-accent/20 pt-2 text-meta text-status-warning"
+            className="mt-2 border-t border-accent/20 pt-2 text-label text-status-warning"
             aria-label="未通过校验的引用"
           >
             {scopeAnswer.dropped} 条引用未通过校验
@@ -6322,7 +6322,7 @@ export default function App() {
             </header>
 
             <section aria-label="对象类型">
-              <h2 className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">对象类型</h2>
+              <h2 className="px-1 pb-0.5 text-label font-semibold text-ink-muted">对象类型</h2>
               <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
                 {objectTypeChildren.map((child) => {
                   const Icon = child.icon;
@@ -6339,7 +6339,7 @@ export default function App() {
                       <Icon className="h-[18px] w-[18px] shrink-0 text-accent" aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate">{child.label}</span>
                       {count > 0 && (
-                        <span className="text-meta leading-4 tabular-nums text-ink-muted">{count}</span>
+                        <span className="text-meta tabular-nums text-ink-muted">{count}</span>
                       )}
                       <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted/60" aria-hidden="true" />
                     </button>
@@ -6349,7 +6349,7 @@ export default function App() {
             </section>
 
             <section aria-label="收件箱">
-              <h2 className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">收件箱</h2>
+              <h2 className="px-1 pb-0.5 text-label font-semibold text-ink-muted">收件箱</h2>
               <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
                 <button
                   type="button"
@@ -6360,7 +6360,7 @@ export default function App() {
                   <Inbox className="h-[18px] w-[18px] shrink-0 text-accent" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">待确认</span>
                   {pendingReviews.length > 0 && (
-                    <span className="text-meta leading-4 tabular-nums text-ink-muted">
+                    <span className="text-meta tabular-nums text-ink-muted">
                       {pendingReviews.length}
                     </span>
                   )}
@@ -6370,7 +6370,7 @@ export default function App() {
             </section>
 
             <section aria-label="工具">
-              <h2 className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">工具</h2>
+              <h2 className="px-1 pb-0.5 text-label font-semibold text-ink-muted">工具</h2>
               <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
                 {[
                   { id: 'history', label: '历史', icon: History, count: undefined as number | undefined, onClick: () => navigateView('history') },
@@ -6390,7 +6390,7 @@ export default function App() {
                       <Icon className="h-[18px] w-[18px] shrink-0 text-ink-muted" aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate">{row.label}</span>
                       {typeof row.count === 'number' && row.count > 0 && (
-                        <span className="text-meta leading-4 tabular-nums text-ink-muted">{row.count}</span>
+                        <span className="text-meta tabular-nums text-ink-muted">{row.count}</span>
                       )}
                       <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted/60" aria-hidden="true" />
                     </button>
@@ -6421,7 +6421,7 @@ export default function App() {
             <header data-page-header data-chrome aria-label="全部对象" className="flex min-w-0 flex-1 items-center gap-2">
               <Layers className="h-[18px] w-[18px] text-accent shrink-0 max-md:hidden" aria-hidden="true" />
               <h1 data-mobile-page-title className="sg-large-title truncate md:hidden">全部对象</h1>
-              <span data-page-count className="text-meta leading-4 tabular-nums text-ink-muted whitespace-nowrap">
+              <span data-page-count className="text-meta tabular-nums text-ink-muted whitespace-nowrap">
                 {filteredObjects.length === objects.length
                   ? `共 ${objects.length} 条`
                   : `共 ${filteredObjects.length} / ${objects.length} 条`}
@@ -6439,7 +6439,7 @@ export default function App() {
               }
               aria-label="新建对象"
               title="新建对象（⌘/Ctrl+N）"
-              className="sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+              className="sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建对象</span>
@@ -6458,7 +6458,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateView('capture')}
-                className="text-meta text-accent hover:underline"
+                className="text-label text-accent hover:underline"
               >
                 去记录
               </button>
@@ -6864,7 +6864,7 @@ export default function App() {
             role="status"
             aria-live="polite"
             data-repo-rebuilding
-            className="flex shrink-0 items-center gap-2 border-b border-line bg-accent-soft px-4 py-2 text-meta text-accent sm:px-6"
+            className="flex shrink-0 items-center gap-2 border-b border-line bg-accent-soft px-4 py-2 text-label text-accent sm:px-6"
           >
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             <span>检索索引重建中，稍后自动刷新（期间搜索结果可能为空）。</span>

@@ -111,7 +111,7 @@ export function QuickAddShell({
               inputRef.current?.blur();
             }
           }}
-          className="min-w-0 flex-1 bg-transparent py-2 text-body leading-5 text-ink placeholder:text-ink-muted focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent py-2 text-body text-ink placeholder:text-ink-muted focus:outline-none"
         />
         <button
           type="button"
@@ -142,14 +142,14 @@ export function QuickAddShell({
               }}
               title="打开完整字段弹窗"
               aria-label={advancedLabel ?? '更多字段（打开完整弹窗）'}
-              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7"
+              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7"
             >
               <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{advancedLabel ?? '更多字段'}</span>
             </button>
           )}
           {error && (
-            <span role="alert" className="text-meta leading-4 text-red-600 dark:text-red-400">
+            <span role="alert" className="text-label text-red-600 dark:text-red-400">
               {error}
             </span>
           )}

@@ -92,7 +92,7 @@ export function HeaderStrip({
                   : 'text-ink';
             return (
               <div key={stat.label} className="min-w-0 space-y-0.5">
-                <p className="flex items-center gap-1 text-meta leading-4 text-ink-muted">
+                <p className="flex items-center gap-1 text-meta text-ink-muted">
                   {Icon ? <Icon className="h-3 w-3 shrink-0" /> : null}
                   <span className="truncate">{stat.label}</span>
                 </p>
@@ -106,7 +106,7 @@ export function HeaderStrip({
       {hasBanner && (
         <div
           role="status"
-          className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-meta leading-4 text-ink sm:px-3 sm:py-2 ${bannerClass}`}
+          className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-label text-ink sm:px-3 sm:py-2 ${bannerClass}`}
         >
           {BannerIcon ? (
             <BannerIcon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${iconClass}`} aria-hidden="true" />

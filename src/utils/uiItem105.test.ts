@@ -284,9 +284,9 @@ test('105-9: lww / 内部技术键不再展示；新建弹窗与表单字号统�
     '详情字段不再展示内部 key'
   );
   assert.match(payloadForm, /Item 105：merge hint/);
-  assert.match(modal, /data-object-form-ai-input[\s\S]{0,220}text-body leading-5/);
-  assert.match(schemaEditor, /const inputClass =[\s\S]{0,160}text-body leading-5|const inputClass =[\s\S]{0,80}text-body leading-5/);
-  assert.ok(!/text-title text-ink/.test(modal), '弹窗输入不再另起 15px 大号档');
+  assert.match(modal, /data-object-form-ai-input[\s\S]{0,220}text-body text-ink/);
+  assert.match(schemaEditor, /const inputClass =[\s\S]{0,160}text-body text-ink|const inputClass =[\s\S]{0,80}text-body text-ink/);
+  assert.ok(!/text-title text-ink/.test(modal), '弹窗输入不再另起大号档');
   // 缺失中文标签的内部 key 补齐（列表内不再出现裸英文 key）
   for (const key of [
     'recurrence_rule',

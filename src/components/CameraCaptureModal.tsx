@@ -298,7 +298,7 @@ export function CameraCaptureModal({
                 clearPreview();
                 setMode('photo');
               }}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-meta font-medium transition-colors disabled:opacity-50 ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors disabled:opacity-50 ${
                 mode === 'photo'
                   ? 'bg-surface text-ink'
                   : 'text-ink-secondary hover:text-ink'
@@ -314,7 +314,7 @@ export function CameraCaptureModal({
                 clearPreview();
                 setMode('video');
               }}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-meta font-medium transition-colors disabled:opacity-50 ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors disabled:opacity-50 ${
                 mode === 'video'
                   ? 'bg-surface text-ink'
                   : 'text-ink-secondary hover:text-ink'
@@ -359,7 +359,7 @@ export function CameraCaptureModal({
                 <button
                   type="button"
                   onClick={() => void startStream(mode, facing)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3.5 py-2 text-meta font-medium text-white hover:bg-white/25 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3.5 py-2 text-label font-medium text-white hover:bg-white/25 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>重试</span>
@@ -367,7 +367,7 @@ export function CameraCaptureModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-meta font-medium text-neutral-200 hover:bg-white/20 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-label font-medium text-neutral-200 hover:bg-white/20 transition-colors"
                 >
                   <span>关闭</span>
                 </button>
@@ -391,7 +391,7 @@ export function CameraCaptureModal({
                 <div className="absolute inset-0 bg-white/80 pointer-events-none" />
               )}
               {recording && (
-                <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-meta font-medium text-white tabular-nums">
+                <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-label font-medium text-white tabular-nums">
                   <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
                   <span>{formatTimer(recordSeconds)}</span>
                 </div>
@@ -408,7 +408,7 @@ export function CameraCaptureModal({
                 type="button"
                 disabled={saving}
                 onClick={clearPreview}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-label font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{preview.kind === 'image' ? '重拍' : '重录'}</span>
@@ -417,7 +417,7 @@ export function CameraCaptureModal({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleConfirm()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-accent-solid px-4 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-accent-solid px-4 py-2 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-50 transition-colors"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{saving ? '添加中…' : `使用${preview.kind === 'image' ? '照片' : '视频'}`}</span>

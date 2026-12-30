@@ -367,7 +367,7 @@ export default function IdeaView({
                 <button
                   type="button"
                   onClick={onGoCapture}
-                  className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                  className="text-label text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                 >
                   去记录
                 </button>
@@ -384,7 +384,7 @@ export default function IdeaView({
             <button
               type="button"
               onClick={filter.clearFilters}
-              className="text-meta font-medium text-accent hover:underline"
+              className="text-label font-medium text-accent hover:underline"
             >
               查看全部灵感
             </button>

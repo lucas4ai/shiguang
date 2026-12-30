@@ -101,7 +101,7 @@ export function TimelineGranularityControl({
               aria-label={`按${option.label}分组时间线`}
               title={`按${option.label}分组`}
               onClick={() => onChange(option.id)}
-              className={`h-7 min-w-8 rounded px-2 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
+              className={`h-7 min-w-8 rounded px-2 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
                 active
                   ? 'bg-accent-soft text-accent'
                   : 'text-ink-muted hover:bg-surface-muted hover:text-ink'

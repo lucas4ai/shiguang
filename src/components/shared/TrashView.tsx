@@ -107,7 +107,7 @@ export function TrashView({
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6" data-trash-view>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h2 className="text-display font-semibold tracking-tight text-ink sm:text-display">回收站</h2>
+          <h2 className="text-display font-semibold text-ink sm:text-display">回收站</h2>
           <p className="text-title text-ink-secondary">
             删除的对象在这里留 {TRASH_RETENTION_DAYS} 天，期间随时可以恢复；彻底删除不可撤销。
           </p>
@@ -172,7 +172,7 @@ export function TrashView({
                     data-trash-restore={row.obj.object_id}
                     disabled={!restorable || busy}
                     onClick={() => void run(row.obj.object_id, () => onRestore(row.obj))}
-                    className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-40 disabled:hover:bg-surface"
+                    className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-label font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-40 disabled:hover:bg-surface"
                   >
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
                     恢复
@@ -182,7 +182,7 @@ export function TrashView({
                     data-trash-purge={row.obj.object_id}
                     disabled={busy}
                     onClick={() => setConfirmPurgeId(row.obj.object_id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-meta text-ink-muted hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-label text-ink-muted hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden="true" />
                     彻底删除
@@ -209,7 +209,7 @@ export function TrashView({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <h3 className="text-strong font-semibold text-ink">彻底删除这个对象？</h3>
-                <p className="text-meta leading-5 text-ink-secondary">
+                <p className="text-meta text-ink-secondary">
                   「{getObjectTitle(confirmRow.obj)}」将被清空正文与附件并标记为已抹除，此操作不可撤销。
                 </p>
               </div>
@@ -226,7 +226,7 @@ export function TrashView({
               <button
                 type="button"
                 onClick={() => setConfirmPurgeId(null)}
-                className="inline-flex min-h-11 items-center justify-center rounded-md border border-line-strong bg-surface px-4 py-2 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-line-strong bg-surface px-4 py-2 text-label font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
               >
                 取消
               </button>
@@ -240,7 +240,7 @@ export function TrashView({
                     setConfirmPurgeId(null);
                   })
                 }
-                className="inline-flex min-h-11 items-center justify-center rounded-md bg-red-600 px-4 py-2 text-meta font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-md bg-red-600 px-4 py-2 text-label font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-50"
               >
                 确认彻底删除
               </button>

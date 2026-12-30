@@ -36,49 +36,70 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-test('89v3-A1: 压缩字号阶梯 — 12/13/15/17/22/28（ui 并入 body、reading 同字号 15/26），手机行高不更紧', () => {
+test('89v3-A1（Item 117 校准）: 13px 正文基准阶梯 — 11/12/13/14/15/16/18/20，旧 10/17/22/28 不再作为内容档', () => {
   const typ = UNIFIED_SIZE_TOKENS.typography;
-  assert.deepEqual(typ.meta.desktop, [12, 16]);
-  assert.deepEqual(typ.body.desktop, [13, 20]);
-  assert.deepEqual(typ.ui.desktop, [13, 20], 'ui 并入 body，不再有 14px 连档');
-  assert.deepEqual(typ.title.desktop, [15, 22]);
-  assert.deepEqual(typ.reading.desktop, [15, 26], 'reading 与 title 同字号，行高 26 作阅读档');
-  assert.deepEqual(typ.section.desktop, [17, 24]);
+  assert.deepEqual(typ['2xs'].desktop, [10, 14], '2xs 仅装饰（头像首字 / 数字徽标）');
+  assert.deepEqual(typ.meta.desktop, [11, 16]);
+  assert.deepEqual(typ.label.desktop, [12, 17]);
+  assert.deepEqual(typ.body.desktop, [13, 22], '正文基准 13px / 行高 1.7');
+  assert.deepEqual(typ.ui.desktop, [13, 22]);
+  assert.deepEqual(typ.reading.desktop, [13, 22], 'reading 与正文同 13/1.7（长文 22px）');
+  assert.deepEqual(typ.title.desktop, [14, 21]);
+  assert.deepEqual(typ.brand.desktop, [15, 22]);
+  assert.deepEqual(typ.section.desktop, [16, 24]);
   assert.deepEqual(typ.strong.desktop, [16, 24]);
-  assert.deepEqual(typ.display.desktop, [22, 30]);
-  assert.deepEqual(typ.hero.desktop, [28, 36]);
-  // Item 89 v4：移动端内容档再收紧一档（Owner 反馈字体仍偏大）；输入档 strong 保持 16/24。
-  assert.deepEqual(typ.meta.mobile, [12, 16]);
-  assert.deepEqual(typ.body.mobile, [12, 19]);
-  assert.deepEqual(typ.title.mobile, [14, 20]);
-  assert.deepEqual(typ.reading.mobile, [14, 23]);
-  assert.deepEqual(typ.section.mobile, [15, 22]);
-  assert.deepEqual(typ.strong.mobile, [16, 24]);
-  assert.deepEqual(typ.display.mobile, [18, 25]);
-  assert.deepEqual(typ.hero.mobile, [22, 28]);
-  assert.ok(!Object.values(typ).some((p) => (p.desktop[0] as number) === 14), '桌面不再保留 14px 档');
+  assert.deepEqual(typ.display.desktop, [18, 24]);
+  assert.deepEqual(typ.hero.desktop, [20, 28]);
+  // Item 117：手机与桌面同一套阶梯（不再降档），输入档 strong 保持 16/24（iOS 防缩放平台例外）。
+  for (const [tier, pair] of Object.entries(typ)) {
+    assert.deepEqual(pair.mobile, pair.desktop, `${tier} 手机与桌面同规范`);
+  }
+  assert.deepEqual(typ.strong.mobile, [16, 24], '手机输入控件 16/24');
+  const sizes = Object.values(typ).map((p) => p.desktop[0] as number);
+  assert.ok(!sizes.includes(17) && !sizes.includes(22) && !sizes.includes(28), '旧 17/22/28 不再作为内容档');
 });
 
-test('89v3-A2: 三层表面与 AA 对比度 — canvas/surface/inset、ink-muted ≥5:1、ink-subtle AA、accent 深金棕', () => {
+test('89v3-A2（Item 117 校准）: design.md v1.1 深浅调色板 + WCAG AA 对比度（浅 / 深双主题）', () => {
   const pick = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(css)?.[1]?.toLowerCase() ?? '';
   const canvas = pick('--sg-canvas');
+  const surface = pick('--sg-surface');
+  const ink = pick('--sg-ink');
+  const inkSecondary = pick('--sg-ink-secondary');
   const inkMuted = pick('--sg-ink-muted');
   const inkSubtle = pick('--sg-ink-subtle');
   const accent = pick('--sg-accent');
   const accentSolid = pick('--sg-accent-solid');
-  assert.equal(canvas, '#f2f2f7');
-  assert.equal(inkMuted, '#5f5f64');
-  assert.equal(inkSubtle, '#6e6e73');
-  assert.equal(accent, '#a25700');
-  assert.equal(accentSolid, '#9a5200');
-  assert.ok(contrast(inkMuted, canvas) >= 5, `ink-muted 对比度不足 5:1: ${contrast(inkMuted, canvas)}`);
+  // design.md §8 light 调色板（AA 安全校准值见 index.css :root 注释）
+  assert.equal(canvas, '#f7f7f5');
+  assert.equal(surface, '#ffffff');
+  assert.equal(ink, '#222222');
+  assert.equal(inkSecondary, '#666666');
+  assert.equal(inkMuted, '#6e6e6e');
+  assert.equal(inkSubtle, '#717171');
+  assert.equal(accent, '#96681f');
+  assert.equal(accentSolid, '#96681f');
+  assert.ok(contrast(ink, canvas) >= 12, `正文主色对比度不足: ${contrast(ink, canvas)}`);
+  assert.ok(contrast(inkSecondary, canvas) >= 4.5, `ink-secondary 未过 AA: ${contrast(inkSecondary, canvas)}`);
+  assert.ok(contrast(inkMuted, canvas) >= 4.5, `ink-muted 未过 AA: ${contrast(inkMuted, canvas)}`);
   assert.ok(contrast(inkSubtle, canvas) >= 4.5, `ink-subtle 未过 AA: ${contrast(inkSubtle, canvas)}`);
-  assert.ok(contrast('#ffffff', accentSolid) >= 5.5, `实心 CTA 白字未达 5.5:1: ${contrast('#ffffff', accentSolid)}`);
+  assert.ok(contrast('#ffffff', accentSolid) >= 4.5, `实心 CTA 白字未过 AA: ${contrast('#ffffff', accentSolid)}`);
   assert.ok(contrast(accent, canvas) >= 4.5, `accent 文字未过 AA: ${contrast(accent, canvas)}`);
-  assert.match(css, /--sg-surface-inset:\s*#f8f8fb/);
+  for (const [name, value] of [['--sg-status-success', pick('--sg-status-success')], ['--sg-status-warning', pick('--sg-status-warning')], ['--sg-status-danger', pick('--sg-status-danger')], ['--sg-status-info', pick('--sg-status-info')]] as const) {
+    assert.ok(contrast(value, canvas) >= 4.5, `${name} 未过 AA: ${contrast(value, canvas)}`);
+  }
+  // 深色主题（design.md §8 dark）
+  const rootIdx = css.indexOf(':root {');
+  const darkBlock = css.slice(css.indexOf('.dark,', rootIdx));
+  const darkPick = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(darkBlock)?.[1]?.toLowerCase() ?? '';
+  assert.equal(darkPick('--sg-canvas'), '#111111');
+  assert.equal(darkPick('--sg-surface'), '#191919');
+  assert.equal(darkPick('--sg-ink'), '#e8e8e8');
+  assert.equal(darkPick('--sg-accent'), '#e7b45d');
+  assert.ok(contrast(darkPick('--sg-ink-muted'), darkPick('--sg-surface')) >= 4.5, '深色 ink-muted 未过 AA');
+  assert.ok(contrast(darkPick('--sg-ink-secondary'), darkPick('--sg-surface')) >= 4.5, '深色 ink-secondary 未过 AA');
+  assert.match(css, /--sg-surface-inset:\s*color-mix\(in srgb, #f1f1ef 55%, #ffffff\)/);
   assert.match(css, /--sg-shadow-card:\s*0 1px 3px rgba\(0, 0, 0, 0\.06\)/);
-  assert.match(css, /--sg-accent-soft:\s*color-mix\(in srgb, #a25700 12%, var\(--sg-surface\)\)/);
-  assert.match(css, /--sg-ink-subtle:\s*#8e8e93/);
+  assert.match(css, /--sg-accent-soft:\s*color-mix\(in srgb, #96681f 12%, var\(--sg-surface\)\)/);
 });
 
 test('89v3-A3: 唯一实心主 CTA — 任务/待办/灵感 主操作用 primary，其余 ghost；删除收进 ⋯ 菜单', () => {

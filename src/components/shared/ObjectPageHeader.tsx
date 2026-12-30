@@ -41,7 +41,7 @@ export function ObjectPageHeader({
       {count !== undefined && count !== null && (
         <span
           data-page-count
-          className="text-meta leading-4 tabular-nums text-ink-muted whitespace-nowrap"
+          className="text-meta tabular-nums text-ink-muted whitespace-nowrap"
         >
           {count}
         </span>

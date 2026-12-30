@@ -119,12 +119,12 @@ export function FieldConfigDialog({
               aria-label={`${item.key} 显示名`}
               value={item.label}
               onChange={(e) => patchItem(item.key, { label: e.target.value })}
-              className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2 py-1 text-body leading-5 text-ink focus:border-accent focus:outline-none"
+              className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2 py-1 text-body text-ink focus:border-accent focus:outline-none"
             />
             <span className="sg-subtle hidden max-w-[110px] truncate font-mono sm:inline" title={item.key}>
               {item.key}
             </span>
-            <label className="inline-flex shrink-0 items-center gap-1 text-meta leading-4 text-ink-secondary">
+            <label className="inline-flex shrink-0 items-center gap-1 text-meta text-ink-secondary">
               <ObjectCheckbox
                 checked={item.visible !== false}
                 disabled={item.key === 'title'}
@@ -133,7 +133,7 @@ export function FieldConfigDialog({
               />
               可见
             </label>
-            <label className="inline-flex shrink-0 items-center gap-1 text-meta leading-4 text-ink-secondary">
+            <label className="inline-flex shrink-0 items-center gap-1 text-meta text-ink-secondary">
               <ObjectCheckbox
                 checked={item.detail !== false}
                 disabled={item.key === 'title'}
@@ -142,7 +142,7 @@ export function FieldConfigDialog({
               />
               详情
             </label>
-            <label className="inline-flex shrink-0 items-center gap-1 text-meta leading-4 text-ink-secondary">
+            <label className="inline-flex shrink-0 items-center gap-1 text-meta text-ink-secondary">
               <ObjectCheckbox
                 checked={item.required === true}
                 disabled={item.key === 'title'}
@@ -158,7 +158,7 @@ export function FieldConfigDialog({
         <button
           type="button"
           onClick={reset}
-          className="inline-flex items-center gap-1 text-meta leading-4 text-ink-secondary transition-colors hover:text-accent"
+          className="inline-flex items-center gap-1 text-label text-ink-secondary transition-colors hover:text-accent"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           恢复默认字段配置
@@ -167,14 +167,14 @@ export function FieldConfigDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-line px-3 py-1.5 text-meta leading-4 font-medium text-ink-secondary hover:bg-surface-muted"
+            className="rounded-md border border-line px-3 py-1.5 text-label font-medium text-ink-secondary hover:bg-surface-muted"
           >
             取消
           </button>
           <button
             type="button"
             onClick={apply}
-            className="rounded-md bg-accent-solid px-3 py-1.5 text-meta leading-4 font-medium text-white hover:bg-accent-hover dark:text-slate-950"
+            className="rounded-md bg-accent-solid px-3 py-1.5 text-label font-medium text-white hover:bg-accent-hover dark:text-slate-950"
           >
             保存字段配置
           </button>

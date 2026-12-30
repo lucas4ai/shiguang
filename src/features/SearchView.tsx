@@ -416,7 +416,7 @@ export function SearchView({
       <section className="mx-auto max-w-2xl space-y-2 sm:space-y-4">
         <h1
           data-mobile-page-title
-          className="sg-large-title font-display text-display font-semibold tracking-tight text-ink md:text-center"
+          className="sg-large-title font-display text-display font-semibold text-ink md:text-center"
         >
           检索全部拾光
         </h1>
@@ -483,7 +483,7 @@ export function SearchView({
                 handleQueryInput('');
                 searchInputRef.current?.blur();
               }}
-              className="inline-flex h-11 shrink-0 items-center rounded-lg px-2 text-meta font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:hidden"
+              className="inline-flex h-11 shrink-0 items-center rounded-lg px-2 text-label font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:hidden"
             >
               取消
             </button>
@@ -511,7 +511,7 @@ export function SearchView({
                 </span>
               )}
             </span>
-            <span className="text-meta text-accent">筛选</span>
+            <span className="text-label text-accent">筛选</span>
           </button>
           <div
             role="tablist"
@@ -540,7 +540,7 @@ export function SearchView({
                     setSpecFilter(FILTER_TABS[next]!.id);
                     tabRefs.current[next]?.focus();
                   }}
-                  className={`inline-flex h-11 sm:h-8 items-center justify-center rounded-md px-3 text-meta font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                  className={`inline-flex h-11 sm:h-8 items-center justify-center rounded-md px-3 text-label font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                     active
                       ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
                       : 'text-ink-muted hover:text-ink'
@@ -566,7 +566,7 @@ export function SearchView({
                     handleQueryInput(term);
                     searchInputRef.current?.focus();
                   }}
-                  className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-8 items-center justify-center px-2 sm:px-0 text-meta text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded"
+                  className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-8 items-center justify-center px-2 sm:px-0 text-label text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded"
                 >
                   {term}
                 </button>
@@ -618,7 +618,7 @@ export function SearchView({
               <button
                 type="button"
                 onClick={() => setSpecFilter('all')}
-                className="text-meta text-accent hover:underline"
+                className="text-label text-accent hover:underline"
               >
                 查看全部推荐
               </button>
@@ -671,7 +671,7 @@ export function SearchView({
                             <SpecIcon className="h-4 w-4" aria-hidden="true" />
                           </span>
                         )}
-                        <span className="text-meta leading-5 text-ink-muted tabular-nums whitespace-nowrap">
+                        <span className="text-meta text-ink-muted tabular-nums whitespace-nowrap">
                           <span className="md:hidden">
                             {getSpecLabel(doc.spec_urn)} · {formatShortTime(doc.updated_at)}
                           </span>
@@ -684,14 +684,14 @@ export function SearchView({
                           {doc.title}
                         </h3>
                         {doc.body && (
-                          <p className="text-meta leading-5 text-ink-secondary line-clamp-1 md:line-clamp-2">
+                          <p className="text-meta text-ink-secondary line-clamp-1 md:line-clamp-2">
                             {doc.body.replace(/^[#>*`\-\s]+/gm, ' ').replace(/\s+/g, ' ').trim()}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="hidden items-center justify-between gap-2 border-t border-line/60 pt-1 text-meta leading-5 text-ink-muted tabular-nums md:flex">
+                    <div className="hidden items-center justify-between gap-2 border-t border-line/60 pt-1 text-meta text-ink-muted tabular-nums md:flex">
                       <span className="truncate font-medium text-ink-secondary">
                         {getSpecLabel(doc.spec_urn)}
                         {doc.tags[0] ? ` · ${doc.tags[0]}` : ''}
@@ -777,7 +777,7 @@ export function SearchView({
                   type="button"
                   data-search-retry
                   onClick={() => setRetryNonce((n) => n + 1)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                   重试搜索
@@ -797,7 +797,7 @@ export function SearchView({
                     handleQueryInput('');
                     searchInputRef.current?.focus();
                   }}
-                  className="text-meta font-medium text-accent hover:underline"
+                  className="text-label font-medium text-accent hover:underline"
                 >
                   清空搜索词
                 </button>
@@ -805,7 +805,7 @@ export function SearchView({
                   <button
                     type="button"
                     onClick={() => setSpecFilter('all')}
-                    className="text-meta font-medium text-ink-secondary hover:text-ink hover:underline"
+                    className="text-label font-medium text-ink-secondary hover:text-ink hover:underline"
                   >
                     查看全部类型
                   </button>
@@ -867,7 +867,7 @@ export function SearchView({
                         </span>
                         <span>{formatShortTime(doc.updated_at)}</span>
                         {doc.matched_fields?.length > 0 && (
-                          <span className="ml-1 hidden items-center gap-1 text-meta text-accent md:inline-flex">
+                          <span className="ml-1 hidden items-center gap-1 text-label text-accent md:inline-flex">
                             命中：
                             {doc.matched_fields
                               .slice(0, 3)
@@ -877,7 +877,7 @@ export function SearchView({
                           </span>
                         )}
                         {(doc.match_source === 'semantic' || doc.match_source === 'hybrid') && (
-                          <span className="ml-1 hidden items-center gap-1 text-meta text-accent md:inline-flex">
+                          <span className="ml-1 hidden items-center gap-1 text-label text-accent md:inline-flex">
                             语义
                             {typeof doc.semantic_similarity === 'number'
                               ? ` ${doc.semantic_similarity.toFixed(2)}`
@@ -891,7 +891,7 @@ export function SearchView({
                       </h3>
 
                       {doc.body && (
-                        <p className="text-body text-ink-secondary line-clamp-1 leading-5 md:line-clamp-2">
+                        <p className="text-body text-ink-secondary line-clamp-1 md:line-clamp-2">
                           <HighlightText text={doc.body.replace(/\s+/g, ' ')} query={query} />
                         </p>
                       )}
@@ -994,7 +994,7 @@ export function SearchView({
                       data-search-result-open={doc.object_id}
                       aria-label={`打开对象 ${doc.title}`}
                       onClick={() => obj && onSelectObject(obj)}
-                      className="inline-flex shrink-0 items-center justify-center self-center rounded-md border border-line p-2 text-meta font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:px-2.5 md:py-1.5"
+                      className="inline-flex shrink-0 items-center justify-center self-center rounded-md border border-line p-2 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:px-2.5 md:py-1.5"
                     >
                       <span className="hidden md:inline">打开</span>
                       <ChevronRight className="h-4 w-4 md:hidden" aria-hidden="true" />
@@ -1009,7 +1009,7 @@ export function SearchView({
               <button
                 type="button"
                 onClick={() => setVisibleCount((n) => n + 50)}
-                className="rounded-md border border-line px-4 py-2 text-meta text-ink-secondary hover:bg-surface hover:text-ink transition-colors"
+                className="rounded-md border border-line px-4 py-2 text-label text-ink-secondary hover:bg-surface hover:text-ink transition-colors"
               >
                 加载更多（已显示 {visibleCount} / {filtered.length}）
               </button>
