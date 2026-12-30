@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T16:26:49.025Z",
+  "at": "2026-12-30T17:04:41.985Z",
   "baseUrl": "http://127.0.0.1:3268",
   "todayKey": "2026-12-31",
   "shots": [
@@ -73,9 +73,9 @@
         "weight": "600",
         "lineHeight": "21.6px",
         "letterSpacing": "normal",
-        "family": "-apple-system",
+        "family": "Inter",
         "numeric": "tabular-nums",
-        "color": "rgb(28, 28, 30)"
+        "color": "rgb(34, 34, 34)"
       },
       "titleBox": {
         "rect": {
@@ -92,13 +92,13 @@
       "countText": "本月 16 项",
       "countVisible": true,
       "countFont": {
-        "size": "12px",
+        "size": "11px",
         "weight": "400",
         "lineHeight": "16px",
         "letterSpacing": "normal",
-        "family": "-apple-system",
+        "family": "Inter",
         "numeric": "tabular-nums",
-        "color": "rgb(95, 95, 100)"
+        "color": "rgb(110, 110, 110)"
       },
       "weekdays": {
         "rect": {
@@ -115,9 +115,9 @@
           "weight": "600",
           "lineHeight": "16.8px",
           "letterSpacing": "normal",
-          "family": "-apple-system",
+          "family": "Inter",
           "numeric": "tabular-nums",
-          "color": "rgb(95, 95, 100)"
+          "color": "rgb(110, 110, 110)"
         },
         "wraps": false
       },
@@ -138,19 +138,19 @@
           "weight": "600",
           "lineHeight": "22.4px",
           "letterSpacing": "normal",
-          "family": "-apple-system",
+          "family": "Inter",
           "numeric": "tabular-nums",
-          "color": "rgb(28, 28, 30)"
+          "color": "rgb(34, 34, 34)"
         },
         "meta": "农历冬月廿三",
         "metaFont": {
-          "size": "11px",
+          "size": "12px",
           "weight": "400",
-          "lineHeight": "15.95px",
+          "lineHeight": "17.4px",
           "letterSpacing": "normal",
-          "family": "-apple-system",
+          "family": "Inter",
           "numeric": "tabular-nums",
-          "color": "rgb(95, 95, 100)"
+          "color": "rgb(110, 110, 110)"
         },
         "empty": null,
         "emptyFont": null,
@@ -163,9 +163,9 @@
               "weight": "600",
               "lineHeight": "16.8px",
               "letterSpacing": "normal",
-              "family": "-apple-system",
+              "family": "Inter",
               "numeric": "tabular-nums",
-              "color": "rgb(95, 95, 100)"
+              "color": "rgb(110, 110, 110)"
             },
             "entries": [
               {
@@ -176,9 +176,9 @@
                   "weight": "500",
                   "lineHeight": "19.5px",
                   "letterSpacing": "normal",
-                  "family": "-apple-system",
+                  "family": "Inter",
                   "numeric": "tabular-nums",
-                  "color": "rgb(28, 28, 30)"
+                  "color": "rgb(34, 34, 34)"
                 },
                 "titleClampLines": "2",
                 "meta": "截止时间 · 今天 10:00",
@@ -187,9 +187,9 @@
                   "weight": "400",
                   "lineHeight": "18px",
                   "letterSpacing": "normal",
-                  "family": "-apple-system",
+                  "family": "Inter",
                   "numeric": "tabular-nums",
-                  "color": "rgb(95, 95, 100)"
+                  "color": "rgb(110, 110, 110)"
                 }
               }
             ]
@@ -202,9 +202,9 @@
               "weight": "600",
               "lineHeight": "16.8px",
               "letterSpacing": "normal",
-              "family": "-apple-system",
+              "family": "Inter",
               "numeric": "tabular-nums",
-              "color": "rgb(95, 95, 100)"
+              "color": "rgb(110, 110, 110)"
             },
             "entries": [
               {
@@ -215,9 +215,9 @@
                   "weight": "500",
                   "lineHeight": "19.5px",
                   "letterSpacing": "normal",
-                  "family": "-apple-system",
+                  "family": "Inter",
                   "numeric": "tabular-nums",
-                  "color": "rgb(28, 28, 30)"
+                  "color": "rgb(34, 34, 34)"
                 },
                 "titleClampLines": "2",
                 "meta": "日程 · 15:00–16:00",
@@ -226,9 +226,9 @@
                   "weight": "400",
                   "lineHeight": "18px",
                   "letterSpacing": "normal",
-                  "family": "-apple-system",
+                  "family": "Inter",
                   "numeric": "tabular-nums",
-                  "color": "rgb(95, 95, 100)"
+                  "color": "rgb(110, 110, 110)"
                 }
               }
             ]
@@ -237,8 +237,8 @@
         "entryCount": 2,
         "dayoff": null,
         "scroll": {
-          "scrollH": 753,
-          "clientH": 753
+          "scrollH": 751,
+          "clientH": 751
         }
       },
       "lunarCount": 35,
@@ -279,9 +279,9 @@
             "weight": "600",
             "lineHeight": "19.2px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(28, 28, 30)"
+            "color": "rgb(34, 34, 34)"
           },
           "label": "冬至",
           "labelFont": {
@@ -289,7 +289,7 @@
             "weight": "400",
             "lineHeight": "14.85px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
             "color": "oklch(0.508 0.118 165.612)"
           },
@@ -332,9 +332,9 @@
             "weight": "600",
             "lineHeight": "19.2px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(28, 28, 30)"
+            "color": "rgb(34, 34, 34)"
           },
           "label": "廿二",
           "labelFont": {
@@ -342,9 +342,9 @@
             "weight": "400",
             "lineHeight": "14.85px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(95, 95, 100)"
+            "color": "rgb(110, 110, 110)"
           },
           "tone": "lunar",
           "badge": null,
@@ -399,9 +399,9 @@
             "weight": "600",
             "lineHeight": "19.2px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(28, 28, 30)"
+            "color": "rgb(34, 34, 34)"
           },
           "label": "二十",
           "labelFont": {
@@ -409,9 +409,9 @@
             "weight": "400",
             "lineHeight": "14.85px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(95, 95, 100)"
+            "color": "rgb(110, 110, 110)"
           },
           "tone": "lunar",
           "badge": null,
@@ -477,9 +477,9 @@
             "weight": "600",
             "lineHeight": "19.2px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(28, 28, 30)"
+            "color": "rgb(34, 34, 34)"
           },
           "label": "元旦",
           "labelFont": {
@@ -487,9 +487,9 @@
             "weight": "400",
             "lineHeight": "14.85px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(162, 87, 0)"
+            "color": "rgb(150, 104, 31)"
           },
           "tone": "holiday",
           "badge": "休",
@@ -498,9 +498,9 @@
             "weight": "600",
             "lineHeight": "12.1px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(162, 87, 0)"
+            "color": "rgb(150, 104, 31)"
           },
           "badgeRect": {
             "x": 764,
@@ -655,7 +655,7 @@
     "clearTypeFilter": {
       "clicked": true,
       "x": 1343,
-      "y": 156,
+      "y": 158,
       "w": 64,
       "h": 28
     },
@@ -690,7 +690,7 @@
     "clickEntry": {
       "clicked": true,
       "x": 1232,
-      "y": 193,
+      "y": 194,
       "w": 302,
       "h": 52
     },
@@ -828,9 +828,9 @@
         "weight": "600",
         "lineHeight": "21.6px",
         "letterSpacing": "normal",
-        "family": "-apple-system",
+        "family": "Inter",
         "numeric": "tabular-nums",
-        "color": "rgb(28, 28, 30)"
+        "color": "rgb(34, 34, 34)"
       },
       "titleBox": {
         "rect": {
@@ -847,13 +847,13 @@
       "countText": "本周 14 项",
       "countVisible": true,
       "countFont": {
-        "size": "12px",
+        "size": "11px",
         "weight": "400",
         "lineHeight": "16px",
         "letterSpacing": "normal",
-        "family": "-apple-system",
+        "family": "Inter",
         "numeric": "tabular-nums",
-        "color": "rgb(95, 95, 100)"
+        "color": "rgb(110, 110, 110)"
       },
       "weekdays": null,
       "panel": {
@@ -873,19 +873,19 @@
           "weight": "600",
           "lineHeight": "22.4px",
           "letterSpacing": "normal",
-          "family": "-apple-system",
+          "family": "Inter",
           "numeric": "tabular-nums",
-          "color": "rgb(28, 28, 30)"
+          "color": "rgb(34, 34, 34)"
         },
         "meta": "农历冬月廿三",
         "metaFont": {
-          "size": "11px",
+          "size": "12px",
           "weight": "400",
-          "lineHeight": "15.95px",
+          "lineHeight": "17.4px",
           "letterSpacing": "normal",
-          "family": "-apple-system",
+          "family": "Inter",
           "numeric": "tabular-nums",
-          "color": "rgb(95, 95, 100)"
+          "color": "rgb(110, 110, 110)"
         },
         "empty": null,
         "emptyFont": null,
@@ -898,9 +898,9 @@
               "weight": "600",
               "lineHeight": "16.8px",
               "letterSpacing": "normal",
-              "family": "-apple-system",
+              "family": "Inter",
               "numeric": "tabular-nums",
-              "color": "rgb(95, 95, 100)"
+              "color": "rgb(110, 110, 110)"
             },
             "entries": [
               {
@@ -911,9 +911,9 @@
                   "weight": "500",
                   "lineHeight": "19.5px",
                   "letterSpacing": "normal",
-                  "family": "-apple-system",
+                  "family": "Inter",
                   "numeric": "tabular-nums",
-                  "color": "rgb(28, 28, 30)"
+                  "color": "rgb(34, 34, 34)"
                 },
                 "titleClampLines": "2",
                 "meta": "截止时间 · 今天 10:00",
@@ -922,9 +922,9 @@
                   "weight": "400",
                   "lineHeight": "18px",
                   "letterSpacing": "normal",
-                  "family": "-apple-system",
+                  "family": "Inter",
                   "numeric": "tabular-nums",
-                  "color": "rgb(95, 95, 100)"
+                  "color": "rgb(110, 110, 110)"
                 }
               }
             ]
@@ -937,9 +937,9 @@
               "weight": "600",
               "lineHeight": "16.8px",
               "letterSpacing": "normal",
-              "family": "-apple-system",
+              "family": "Inter",
               "numeric": "tabular-nums",
-              "color": "rgb(95, 95, 100)"
+              "color": "rgb(110, 110, 110)"
             },
             "entries": [
               {
@@ -950,9 +950,9 @@
                   "weight": "500",
                   "lineHeight": "19.5px",
                   "letterSpacing": "normal",
-                  "family": "-apple-system",
+                  "family": "Inter",
                   "numeric": "tabular-nums",
-                  "color": "rgb(28, 28, 30)"
+                  "color": "rgb(34, 34, 34)"
                 },
                 "titleClampLines": "2",
                 "meta": "日程 · 15:00–16:00",
@@ -961,9 +961,9 @@
                   "weight": "400",
                   "lineHeight": "18px",
                   "letterSpacing": "normal",
-                  "family": "-apple-system",
+                  "family": "Inter",
                   "numeric": "tabular-nums",
-                  "color": "rgb(95, 95, 100)"
+                  "color": "rgb(110, 110, 110)"
                 }
               }
             ]
@@ -972,8 +972,8 @@
         "entryCount": 2,
         "dayoff": null,
         "scroll": {
-          "scrollH": 753,
-          "clientH": 753
+          "scrollH": 751,
+          "clientH": 751
         }
       },
       "lunarCount": 0,
@@ -1026,14 +1026,14 @@
     "darkTheme": {
       "dark": true,
       "panelVisible": true,
-      "panelBg": "rgb(28, 28, 30)",
-      "cellBg": "oklab(0.331231 0.0071937 0.0253229 / 0.6)",
+      "panelBg": "rgb(25, 25, 25)",
+      "cellBg": "oklab(0.320836 0.00417696 0.0257293 / 0.6)",
       "onePage": true,
-      "bg": "rgb(0, 0, 0)"
+      "bg": "rgb(17, 17, 17)"
     },
     "todayPanelList": {
-      "scrollH": 753,
-      "clientH": 753,
+      "scrollH": 751,
+      "clientH": 751,
       "panelH": 822,
       "panelBottom": 884,
       "viewportH": 900
@@ -1091,9 +1091,9 @@
         "weight": "600",
         "lineHeight": "21.6px",
         "letterSpacing": "normal",
-        "family": "-apple-system",
+        "family": "Inter",
         "numeric": "tabular-nums",
-        "color": "rgb(28, 28, 30)"
+        "color": "rgb(34, 34, 34)"
       },
       "titleBox": {
         "rect": {
@@ -1110,13 +1110,13 @@
       "countText": "本月 16 项",
       "countVisible": false,
       "countFont": {
-        "size": "12px",
+        "size": "11px",
         "weight": "400",
         "lineHeight": "16px",
         "letterSpacing": "normal",
-        "family": "-apple-system",
+        "family": "Inter",
         "numeric": "tabular-nums",
-        "color": "rgb(95, 95, 100)"
+        "color": "rgb(110, 110, 110)"
       },
       "weekdays": {
         "rect": {
@@ -1133,9 +1133,9 @@
           "weight": "600",
           "lineHeight": "16.8px",
           "letterSpacing": "normal",
-          "family": "-apple-system",
+          "family": "Inter",
           "numeric": "tabular-nums",
-          "color": "rgb(95, 95, 100)"
+          "color": "rgb(110, 110, 110)"
         },
         "wraps": false
       },
@@ -1174,11 +1174,11 @@
           "numFont": null,
           "label": "冬至",
           "labelFont": {
-            "size": "12px",
+            "size": "11px",
             "weight": "500",
             "lineHeight": "16px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
             "color": "oklch(0.508 0.118 165.612)"
           },
@@ -1212,13 +1212,13 @@
           "numFont": null,
           "label": "廿二",
           "labelFont": {
-            "size": "12px",
+            "size": "11px",
             "weight": "400",
             "lineHeight": "16px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(95, 95, 100)"
+            "color": "rgb(110, 110, 110)"
           },
           "tone": "lunar",
           "badge": null,
@@ -1264,13 +1264,13 @@
           "numFont": null,
           "label": "二十",
           "labelFont": {
-            "size": "12px",
+            "size": "11px",
             "weight": "400",
             "lineHeight": "16px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(95, 95, 100)"
+            "color": "rgb(110, 110, 110)"
           },
           "tone": "lunar",
           "badge": null,
@@ -1313,32 +1313,32 @@
           "numFont": null,
           "label": "元旦",
           "labelFont": {
-            "size": "12px",
+            "size": "11px",
             "weight": "500",
             "lineHeight": "16px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(162, 87, 0)"
+            "color": "rgb(150, 104, 31)"
           },
           "tone": "holiday",
           "badge": "休",
           "badgeFont": {
-            "size": "12px",
-            "weight": "500",
-            "lineHeight": "16px",
+            "size": "11px",
+            "weight": "600",
+            "lineHeight": "12.1px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(162, 87, 0)"
+            "color": "rgb(150, 104, 31)"
           },
           "badgeRect": {
-            "x": 258,
-            "y": 280,
-            "w": 12,
-            "h": 16,
-            "bottom": 296,
-            "right": 270
+            "x": 257,
+            "y": 282,
+            "w": 11,
+            "h": 12,
+            "bottom": 294,
+            "right": 268
           },
           "numRect": null,
           "groups": [
@@ -1495,9 +1495,9 @@
         "weight": "600",
         "lineHeight": "21.6px",
         "letterSpacing": "normal",
-        "family": "-apple-system",
+        "family": "Inter",
         "numeric": "tabular-nums",
-        "color": "rgb(28, 28, 30)"
+        "color": "rgb(34, 34, 34)"
       },
       "titleBox": {
         "rect": {
@@ -1514,13 +1514,13 @@
       "countText": "本月 16 项",
       "countVisible": false,
       "countFont": {
-        "size": "12px",
+        "size": "11px",
         "weight": "400",
         "lineHeight": "16px",
         "letterSpacing": "normal",
-        "family": "-apple-system",
+        "family": "Inter",
         "numeric": "tabular-nums",
-        "color": "rgb(95, 95, 100)"
+        "color": "rgb(110, 110, 110)"
       },
       "weekdays": {
         "rect": {
@@ -1537,9 +1537,9 @@
           "weight": "600",
           "lineHeight": "16.8px",
           "letterSpacing": "normal",
-          "family": "-apple-system",
+          "family": "Inter",
           "numeric": "tabular-nums",
-          "color": "rgb(95, 95, 100)"
+          "color": "rgb(110, 110, 110)"
         },
         "wraps": false
       },
@@ -1578,11 +1578,11 @@
           "numFont": null,
           "label": "冬至",
           "labelFont": {
-            "size": "12px",
+            "size": "11px",
             "weight": "500",
             "lineHeight": "16px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
             "color": "oklch(0.508 0.118 165.612)"
           },
@@ -1616,13 +1616,13 @@
           "numFont": null,
           "label": "廿二",
           "labelFont": {
-            "size": "12px",
+            "size": "11px",
             "weight": "400",
             "lineHeight": "16px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(95, 95, 100)"
+            "color": "rgb(110, 110, 110)"
           },
           "tone": "lunar",
           "badge": null,
@@ -1668,13 +1668,13 @@
           "numFont": null,
           "label": "二十",
           "labelFont": {
-            "size": "12px",
+            "size": "11px",
             "weight": "400",
             "lineHeight": "16px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(95, 95, 100)"
+            "color": "rgb(110, 110, 110)"
           },
           "tone": "lunar",
           "badge": null,
@@ -1717,32 +1717,32 @@
           "numFont": null,
           "label": "元旦",
           "labelFont": {
-            "size": "12px",
+            "size": "11px",
             "weight": "500",
             "lineHeight": "16px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(162, 87, 0)"
+            "color": "rgb(150, 104, 31)"
           },
           "tone": "holiday",
           "badge": "休",
           "badgeFont": {
-            "size": "12px",
-            "weight": "500",
-            "lineHeight": "16px",
+            "size": "11px",
+            "weight": "600",
+            "lineHeight": "12.1px",
             "letterSpacing": "normal",
-            "family": "-apple-system",
+            "family": "Inter",
             "numeric": "tabular-nums",
-            "color": "rgb(162, 87, 0)"
+            "color": "rgb(150, 104, 31)"
           },
           "badgeRect": {
-            "x": 258,
-            "y": 280,
-            "w": 12,
-            "h": 16,
-            "bottom": 296,
-            "right": 270
+            "x": 257,
+            "y": 282,
+            "w": 11,
+            "h": 12,
+            "bottom": 294,
+            "right": 268
           },
           "numRect": null,
           "groups": [

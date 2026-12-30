@@ -569,7 +569,7 @@ Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）         
 > 验收：`docs/design/ui-item118-acceptance.md` + `docs/design/ui-item118-shots/` + `scripts/verify-item118-cdp.mjs` + `src/utils/uiItem118.test.ts`。
 
 - **页面结构（桌面）**：左主右辅双栏。顶部工具栏（`data-calendar-toolbar`）：左 = 当前年月标题（`data-calendar-title`，16px/600/1.35 左对齐单行）+ 上/下一月（上一/下一周）+ 今天 + 月/周切换（`data-calendar-tier`）；右 = 图例（筛选/预览入口，`CalendarLegend`）+ 统计计数（`data-calendar-count`，tabular-nums）。
-- **右侧当日详情面板（`CalendarDayPanel`，`data-calendar-detail-panel`）**：常驻显示（不再点击才弹抽屉/遮罩），宽度固定 320px（`--sg-calendar-day-panel-w`，规范范围 300–360；不再共用抽屉可拖宽度模型与左缘手柄）。头部 = 日期标题（16/600/1.4，`{M} 月 {D} 日 · 周X`）+ 公历/农历摘要（11/400/1.45，`daySummaryParts`：农历 + 节假日/节气/公历节日）+ 休/班标识；中部 = 当日对象列表（按对象类型分组，`groupEntriesBySpec` + `CELL_SPEC_ORDER`；对象主标题 13/500/1.5 最多 2 行截断，元数据 12/400/1.5 tabular-nums）；无对象 → 空状态（13/400）；点击类型图标 → 面板按类型筛选 + `当日全部` 回退；点击条目 → 面板内二级详情（`DetailPresentationProvider value="drawer"` + App 注入 `renderObjectDetail`，带「← 返回X」，主视图始终留在日历）。
+- **右侧当日详情面板（`CalendarDayPanel`，`data-calendar-detail-panel`）**：常驻显示（不再点击才弹抽屉/遮罩），宽度固定 320px（`--sg-calendar-day-panel-w`，规范范围 300–360；不再共用抽屉可拖宽度模型与左缘手柄）。头部 = 日期标题（16/600/1.4，`{M} 月 {D} 日 · 周X`）+ 公历/农历摘要（12/400/1.45，`daySummaryParts`：农历 + 节假日/节气/公历节日）+ 休/班标识（11/600）；中部 = 当日对象列表（按对象类型分组，`groupEntriesBySpec` + `CELL_SPEC_ORDER`；分组头 12/600/1.4；对象主标题 13/500/1.5 最多 2 行截断，元数据 12/400/1.5 tabular-nums）；无对象 → 空状态（13/400）；点击类型图标 → 面板按类型筛选 + `当日全部` 回退；点击条目 → 面板内二级详情（`DetailPresentationProvider value="drawer"` + App 注入 `renderObjectDetail`，带「← 返回X」，主视图始终留在日历）。字号全部走 item 117 语义 token（`--sg-text-strong` 16 / `--sg-text-body` 13 / `--sg-text-label` 12 / `--fs-11` 11，见 `.sg-calendar__*`）。
 - **默认选中今天 + 立即切换**：`selectedKey` 默认 `todayKey`；点任意日期 → 格子进入选中态（`data-calendar-selected`，accent 描边 + accent-soft/60 底），面板立即切换为该日全部对象；切月后选中日不在可见网格内 → 选中新月份 1 号；Esc 回落到今天。
 - **日期格信息量（月视图 7 列 × 5–6 行，`visibleMonthCellCount`：5 行月 35 格 / 6 行月 42 格，`minmax(0,1fr)` 占满）**：
   - 右上角绝对定位角标槽位：休/班（`data-calendar-dayoff`，10–11px/600/1.1–1.2 单字不换行），不挤压日期数字；
@@ -580,5 +580,5 @@ Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）         
   - 非本月日期整格 `opacity-45` 弱化；星期表头固定高 32–38px（`h-8 md:h-9`）、单行不换行、12/600/1.4 居中、与网格同列对齐。
 - **一屏不滚动**：1440×900 下 `main` 为 `overflow-hidden` 且 `scrollH === clientH`；网格与面板底边 = 内容区底边（884），无页面滚动条 / 无第二滚动条；面板列表内部滚动。
 - **移动端降级（<768px）**：不渲染右侧面板；紧凑月历（`data-calendar-compact`，42 格 52×44，一页不滚动）+ 底部 `MobileSheet` 当日清单；格子内仍只放对象类型图标（`CalendarCellGroupsCompact`，48px 预算：图标 12px + `+` 图标，无计数文案）；当日议程区默认跟随选中日（默认今天）；点遮罩 / 关闭按钮关闭 Sheet。
-- **手机紧凑月历文案规则（沿用 Item 113）**：行 1 日期数字 + 农历/节气/节日/法定假文案（12px `text-meta`，≤2 字缩写，`compactCalendarLabel`，完整文案保留在 `title`/`aria`）+ 休/班角标；整格日期热区（≥44px）；点类型图标 → 该类型条目 Sheet（可「当日全部」回退）；点 `+` → 当日全部；文案优先级沿用 core `calendarDayInfo`。
+- **手机紧凑月历文案规则（沿用 Item 113，Item 117 字号校准）**：行 1 日期数字（12/17 `text-label`）+ 农历/节气/节日/法定假文案（11/16 `text-meta`，≤2 字缩写，`compactCalendarLabel`，完整文案保留在 `title`/`aria`）+ 休/班角标（`.sg-calendar__dayoff` 11/600）；整格日期热区（≥44px）；点类型图标 → 该类型条目 Sheet（可「当日全部」回退）；点 `+` → 当日全部；文案优先级沿用 core `calendarDayInfo`。
 - **未纳入（可选 / 遗留）**：面板底部「快速新建当前日期对象」入口（需 App 级创建对象接线，本次未改 `App.tsx`）；独立「视图设置」入口（工具栏右侧以图例 + 统计计数承担）。
