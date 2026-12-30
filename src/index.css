@@ -2114,6 +2114,12 @@
    面板相对 .sg-mobile-sheet-root 定位，root 停在底部 Tab 导航之上。 */
 .sg-mobile-sheet-root {
   bottom: var(--sg-mobile-tabbar-h, calc(2.5625rem + env(safe-area-inset-bottom, 0px)));
+  /* Item 82：root 底边正好是底部 Tab 导航顶边，必须裁掉越界内容——
+     下滑跟手（transform: translateY）与入场动画（sg-sheet-rise 从 +24px 起）
+     都会把面板推到 root 底边之外，不裁剪就会盖住/遮没底部导航（z-[70] > 流内 Tab）。
+     overflow: hidden 让面板下移时从 Tab 顶边「滑入栏后」被裁掉，Tab 全程可见可点；
+     遮罩层是 inset-0，仍精确覆盖 root 范围，不遮底栏。 */
+  overflow: hidden;
 }
 html[data-keyboard-open='true'] .sg-mobile-sheet-root {
   bottom: var(--keyboard-inset, 0px);
