@@ -96,7 +96,7 @@ export function HeaderStrip({
                   {Icon ? <Icon className="h-3 w-3 shrink-0" /> : null}
                   <span className="truncate">{stat.label}</span>
                 </p>
-                <p className={`truncate text-body font-semibold leading-5 tabular-nums sm:text-title ${valueClass}`}>{stat.value}</p>
+                <p className={`truncate text-body font-semibold tabular-nums sm:text-title ${valueClass}`}>{stat.value}</p>
               </div>
             );
           })}

@@ -346,7 +346,7 @@ export function ToastCard({
           {toast.text && (
             <p
               data-toast-headline
-              className="break-words text-meta leading-relaxed text-ink-secondary"
+              className="break-words text-meta leading-5 text-ink-secondary"
             >
               {toast.text}
             </p>

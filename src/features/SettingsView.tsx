@@ -358,7 +358,7 @@ export function SettingsView({
           只删「预留未实现 / 零使用」的项，已实现功能一律保留（只是搬进这一组）。 */}
       <section className="space-y-2.5" data-settings-group="data">
         <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
-          <h3 className="text-title font-semibold tracking-wide text-ink">数据</h3>
+          <h3 className="text-title font-semibold tracking-normal text-ink">数据</h3>
         </div>
 
         {/* Data sovereignty & Export */}
@@ -587,7 +587,7 @@ export function SettingsView({
           这一组不做配置面板细分，只放开关和状态。 */}
       <section className="space-y-2.5" data-settings-group="automation">
         <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
-          <h3 className="text-title font-semibold tracking-wide text-ink">自动化</h3>
+          <h3 className="text-title font-semibold tracking-normal text-ink">自动化</h3>
         </div>
 
         {/* 每日结算（ADR-012）：一天一次的时间状态推进，开关 + 上次摘要 + 立即扫描。 */}
@@ -607,7 +607,7 @@ export function SettingsView({
       <section className="space-y-2.5" data-settings-group="advanced">
         <details className="group" data-settings-advanced>
           <summary className="flex cursor-pointer items-center justify-between gap-2 border-b border-line pb-1.5 select-none marker:content-none">
-            <span className="flex items-center gap-1.5 text-title font-semibold tracking-wide text-ink">
+            <span className="flex items-center gap-1.5 text-title font-semibold tracking-normal text-ink">
               <ChevronRight
                 className="h-3.5 w-3.5 text-ink-muted transition-transform group-open:rotate-90"
                 aria-hidden="true"
@@ -884,7 +884,7 @@ export function SettingsView({
             </div>
 
             {engineStatus && (
-              <p className="text-meta text-ink-muted leading-relaxed">
+              <p className="text-meta text-ink-muted leading-5">
                 服务端默认 {engineStatus.embedding.default_provider} · 当前生效{' '}
                 {engineStatus.embedding.active_provider ?? '未配置'}
                 {engineStatus.embedding.providers.map(
@@ -924,7 +924,7 @@ export function SettingsView({
             </div>
 
             {engineStatus?.asr && (
-              <p className="text-meta text-ink-muted leading-relaxed">
+              <p className="text-meta text-ink-muted leading-5">
                 服务端默认 {engineStatus.asr.default_provider} · 当前生效{' '}
                 {engineStatus.asr.active_provider ?? '未配置'}
                 {engineStatus.asr.providers.map(

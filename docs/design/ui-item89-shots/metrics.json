@@ -1,0 +1,1108 @@
+{
+  "at": "2026-12-30T04:43:56.745Z",
+  "baseUrl": "http://127.0.0.1:3241",
+  "shots": [
+    {
+      "name": "desktop-1440-home",
+      "status": "home"
+    },
+    {
+      "name": "desktop-1440-todo-table",
+      "status": "待办1"
+    },
+    {
+      "name": "desktop-1440-todo-detail-sidebar",
+      "status": "补齐 OpLog 快照压缩与同步协议说明# 同步"
+    },
+    {
+      "name": "desktop-1440-calendar",
+      "status": "日历"
+    },
+    {
+      "name": "desktop-1440-search",
+      "status": "检索"
+    },
+    {
+      "name": "desktop-1440-idea",
+      "status": "灵感"
+    },
+    {
+      "name": "desktop-1440-settings",
+      "status": "设置"
+    },
+    {
+      "name": "mobile-390-home",
+      "status": "home"
+    },
+    {
+      "name": "mobile-390-search",
+      "status": "检索"
+    },
+    {
+      "name": "mobile-390-calendar",
+      "status": "日历"
+    },
+    {
+      "name": "mobile-390-objects",
+      "status": "对象总览"
+    },
+    {
+      "name": "mobile-390-todo",
+      "status": "待办"
+    },
+    {
+      "name": "mobile-390-settings",
+      "status": "设置"
+    },
+    {
+      "name": "mobile-390-idea",
+      "status": "灵感"
+    }
+  ],
+  "checks": [
+    {
+      "viewport": "390x844",
+      "meta": [
+        "12px",
+        "16px"
+      ],
+      "body": [
+        "14px",
+        "20px"
+      ],
+      "title": [
+        "15px",
+        "21px"
+      ],
+      "strong": [
+        "16px",
+        "22px"
+      ],
+      "reading": [
+        "16px",
+        "26px"
+      ],
+      "display": [
+        "24px",
+        "30px"
+      ],
+      "hero": [
+        "28px",
+        "34px"
+      ],
+      "sgDisplay": [
+        "24px",
+        "30px"
+      ],
+      "fontReady": true
+    }
+  ],
+  "metrics": [
+    {
+      "label": "desktop-1440-home",
+      "variants": [
+        {
+          "sample": "记一笔账单：把这笔支出记下来",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "全部",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "​",
+          "tag": "SPAN",
+          "size": "16px",
+          "lineHeight": "26px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-todo-table",
+      "variants": [
+        {
+          "sample": "表格",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "共 1 条",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "标题",
+          "tag": "TH",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明",
+          "tag": "TD",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明",
+          "tag": "SPAN",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-todo-detail-sidebar",
+      "variants": [
+        {
+          "sample": "# 同步内核",
+          "tag": "SPAN",
+          "size": "11px",
+          "lineHeight": "16.8px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "表格",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "共 1 条",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "标题",
+          "tag": "TH",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "v1.2.1",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "SFMono-Regular, ui-monospace, Menlo, Consolas, \"JetBrains Mono\", \"Liberation Mono\", monospace",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明",
+          "tag": "TD",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明",
+          "tag": "SPAN",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "结合周四架构评审白板图，先完成本地 object",
+          "tag": "TEXTAREA",
+          "size": "15px",
+          "lineHeight": "24.375px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-calendar",
+      "variants": [
+        {
+          "sample": "月",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "整合全部对象：日程按持续时长铺开，待办截止、提醒",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "30",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "2026 年 12 月",
+          "tag": "SPAN",
+          "size": "15px",
+          "lineHeight": "22px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-search",
+      "variants": [
+        {
+          "sample": "全部",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "常搜：",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "确定 OpLog 快照压缩阈值、WebDAV 增",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "笔记 · 架构评审",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "推荐内容",
+          "tag": "H2",
+          "size": "15px",
+          "lineHeight": "22px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "笔记 · 今天 07:41今天 07:41周四架",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "检索全部拾光",
+          "tag": "H1",
+          "size": "22px",
+          "lineHeight": "30px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "-0.44px"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-idea",
+      "variants": [
+        {
+          "sample": "共 14 条",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "新建对象",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "14",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "已生成本地调研提纲，等待用户授权联网抓取 SQL",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "19.5px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "fts5-benchmark-plan.md",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "SFMono-Regular, ui-monospace, Menlo, Consolas, \"JetBrains Mono\", \"Liberation Mono\", monospace",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "定义原始输入如何被 AI 分流为 todo / ",
+          "tag": "P",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "多模态输入分流协议设计草案",
+          "tag": "H3",
+          "size": "15px",
+          "lineHeight": "22px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-settings",
+      "variants": [
+        {
+          "sample": "14 对象 · 6 原始输入 · 3 附件 · ",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "切换为深色",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "本次自动推进 0 个对象",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "数据",
+          "tag": "H3",
+          "size": "15px",
+          "lineHeight": "22px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "每日结算",
+          "tag": "H3",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "⨯",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "设置",
+          "tag": "H2",
+          "size": "22px",
+          "lineHeight": "30px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "-0.44px"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-home",
+      "variants": [
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "对象",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "14 对象 · 6 原始输入 · 3 附件 · ",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "切换为深色",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "本次自动推进 0 个对象",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "对象",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "数据",
+          "tag": "H3",
+          "size": "14px",
+          "lineHeight": "18px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.28px"
+        },
+        {
+          "sample": "数据与存储",
+          "tag": "H3",
+          "size": "15px",
+          "lineHeight": "21px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "每日结算",
+          "tag": "H3",
+          "size": "16px",
+          "lineHeight": "22px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "按账单（bill）处理，不要拆成待办：补充 du",
+          "tag": "TEXTAREA",
+          "size": "16px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "⨯",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "设置",
+          "tag": "H2",
+          "size": "28px",
+          "lineHeight": "34px",
+          "weight": "700",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "-0.56px"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-search",
+      "variants": [
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "检索",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "筛选",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "常搜：",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "笔记 · 今天 07:41今天 07:41",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "检索",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "全部类型筛选",
+          "tag": "BUTTON",
+          "size": "15px",
+          "lineHeight": "21px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "推荐内容",
+          "tag": "H2",
+          "size": "15px",
+          "lineHeight": "21px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "笔记 · 今天 07:41今天 07:41周四架",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "检索全部拾光",
+          "tag": "H1",
+          "size": "28px",
+          "lineHeight": "34px",
+          "weight": "700",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "-0.56px"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-calendar",
+      "variants": [
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "日历",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "月",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "日历",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "30",
+          "tag": "BUTTON",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "30",
+          "tag": "BUTTON",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "2026 年 12 月",
+          "tag": "SPAN",
+          "size": "15px",
+          "lineHeight": "21px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-objects",
+      "variants": [
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "对象",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "对象类型",
+          "tag": "H2",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "1",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "记录",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "待办1",
+          "tag": "BUTTON",
+          "size": "15px",
+          "lineHeight": "21px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "对象",
+          "tag": "H1",
+          "size": "28px",
+          "lineHeight": "34px",
+          "weight": "700",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "-0.56px"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-todo",
+      "variants": [
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "待办",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "# 同步内核",
+          "tag": "SPAN",
+          "size": "11px",
+          "lineHeight": "15.2px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "表格",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "3 天后",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "待办",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明",
+          "tag": "SPAN",
+          "size": "15px",
+          "lineHeight": "21px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明# 同步",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-settings",
+      "variants": [
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "对象",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "14 对象 · 6 原始输入 · 3 附件 · ",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "切换为深色",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "本次自动推进 0 个对象",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "对象",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "数据",
+          "tag": "H3",
+          "size": "14px",
+          "lineHeight": "18px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.28px"
+        },
+        {
+          "sample": "数据与存储",
+          "tag": "H3",
+          "size": "15px",
+          "lineHeight": "21px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "每日结算",
+          "tag": "H3",
+          "size": "16px",
+          "lineHeight": "22px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "按账单（bill）处理，不要拆成待办：补充 du",
+          "tag": "TEXTAREA",
+          "size": "16px",
+          "lineHeight": "20px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "⨯",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "设置",
+          "tag": "H2",
+          "size": "28px",
+          "lineHeight": "34px",
+          "weight": "700",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "-0.56px"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-idea",
+      "variants": [
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "灵感",
+          "tag": "SPAN",
+          "size": "10px",
+          "lineHeight": "12px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "0.1px"
+        },
+        {
+          "sample": "表格",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "今天 02:41",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "灵感",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "多张白板照片按时间窗口自动聚合会议草稿",
+          "tag": "SPAN",
+          "size": "15px",
+          "lineHeight": "21px",
+          "weight": "500",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        },
+        {
+          "sample": "多张白板照片按时间窗口自动聚合会议草稿今天 02",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", Inter, \"Segoe UI Variable\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+          "letterSpacing": "normal"
+        }
+      ]
+    }
+  ]
+}

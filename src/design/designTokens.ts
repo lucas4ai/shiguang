@@ -8,35 +8,36 @@
 import { TYPE_SCALE } from '../utils/typography';
 
 /**
- * 信息密度 v2 字阶（全站唯一来源，详见 docs/design/typography.md）：
- * 标题 20 · 区块 14 · 行标题 14 · 正文 13-14 · 辅助 12。
- * 阶梯：12 / 13 / 14 / 16 / 20 / 24；禁止 12px 以下的正文/说明文字。
+ * 全站字阶别名（Item 89 定稿；数值唯一来源：`src/index.css @theme --text-*`）。
+ * 阶梯：2xs 10/14 · meta 12/16 · body 13/20 · ui 14/22 · title 15/22 ·
+ * strong 16/24 · reading 16/28 · section 17/24 · display 22/30 · hero 28/36。
+ * 手机 <768px 只降 token 数值，不新增类名；禁止 12px 以下正文/说明文字。
  */
 export const DESIGN_TYPE_SCALE = {
   ...TYPE_SCALE,
-  /** Detail headline: 20px semibold（原 24px 偏大，统一收一档）. */
-  detailTitle: 'text-display leading-[30px] font-semibold tracking-tight',
-  /** Page title: mobile 18px / desktop 20px. */
-  pageTitle: 'text-display leading-[30px] sm:text-display sm:leading-[30px] font-semibold tracking-normal',
-  /** Section / group label inside a page: 14px medium. */
-  sectionTitle: 'text-section leading-6 font-medium text-ink',
-  /** Dense default copy (table cells / rows): 13px. */
+  /** Detail headline: 22/30 PC · 24/30 手机 semibold. */
+  detailTitle: 'text-display font-semibold tracking-normal',
+  /** Page title: 22/30 PC · 24/30 手机. */
+  pageTitle: 'text-display font-semibold tracking-normal',
+  /** Section / group label inside a page: 17/24 PC · 18/24 手机 medium. */
+  sectionTitle: 'text-section font-medium text-ink',
+  /** Dense default copy (table cells / rows): 13/20 PC · 14/20 手机. */
   body: 'text-body leading-5 text-ink-secondary',
-  /** Long-form reading copy (note / clip / idea body): 16px / 28px. */
-  reading: 'text-reading leading-[1.75] text-ink-secondary',
-  /** Quiet inline metadata: 11px mobile / 12px desktop. */
-  meta: 'text-meta leading-4 sm:text-meta text-ink-muted',
-  /** Inline chip / tag text: 11px. */
+  /** Long-form reading copy (note / clip / idea body): 16/28 PC · 16/26 手机. */
+  reading: 'text-reading text-ink-secondary',
+  /** Quiet inline metadata: 12/16. */
+  meta: 'text-meta leading-4 text-ink-muted',
+  /** Inline chip / tag text: 12/16（标签胶囊 .sg-tag 为 Item 81 锁定 11px 例外）. */
   chip: 'text-meta leading-4',
-  /** Status dot label: 11px medium. */
+  /** Status dot label: 12/16 medium. */
   status: 'text-meta leading-4 font-medium',
-  /** Bottom scope composer input: 13.5px. */
-  composerInput: 'text-title',
-  /** Bottom scope composer submit button: 12px. */
+  /** Bottom scope composer input: 16/24 PC · 16/22 手机. */
+  composerInput: 'text-strong',
+  /** Bottom scope composer submit button: 12/16. */
   composerButton: 'text-meta',
-  /** Empty state headline: 14px medium. */
+  /** Empty state headline: 15/22 medium. */
   emptyTitle: 'text-title font-medium text-ink',
-  /** Empty state supporting copy: 12px muted（单行 ≤24 字）. */
+  /** Empty state supporting copy: 12/16 muted（单行 ≤24 字）. */
   emptyDesc: 'text-meta leading-5 text-ink-muted',
 } as const;
 
@@ -160,8 +161,8 @@ export const UNIFIED_SIZE_TOKENS = {
     strong: { desktop: [16, 24], mobile: [16, 22] },
     reading: { desktop: [16, 28], mobile: [16, 26] },
     section: { desktop: [17, 24], mobile: [18, 24] },
-    display: { desktop: [20, 30], mobile: [24, 30] },
-    hero: { desktop: [24, 32], mobile: [28, 34] },
+    display: { desktop: [22, 30], mobile: [24, 30] },
+    hero: { desktop: [28, 36], mobile: [28, 34] },
   },
   control: {
     desktop: { regular: 32, compact: 28, touchMin: 40 },

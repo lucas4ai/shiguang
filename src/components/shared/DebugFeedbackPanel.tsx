@@ -74,7 +74,7 @@ export function DebugFeedbackPanel({
       }`}
     >
       {summary && (
-        <p className="line-clamp-2 text-meta leading-relaxed text-ink-muted">{summary}</p>
+        <p className="line-clamp-2 text-meta leading-5 text-ink-muted">{summary}</p>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
         {DEBUG_VERDICT_CHOICES.map((choice) => {
@@ -109,7 +109,7 @@ export function DebugFeedbackPanel({
         onChange={(e) => setNote(e.target.value)}
         placeholder="我发现的问题…（例如：应该关联到另一篇笔记）"
         rows={compact ? 2 : 3}
-        className="w-full resize-y rounded-md border border-line bg-surface px-2 py-1.5 text-meta leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+        className="w-full resize-y rounded-md border border-line bg-surface px-2 py-1.5 text-meta leading-5 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
       />
       <div className="flex items-center gap-2">
         <button

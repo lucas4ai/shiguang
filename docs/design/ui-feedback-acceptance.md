@@ -86,3 +86,37 @@
 4. **里程碑「连续多日完成」**：按 `completed_at` 本地日界统计待办（≥3 天）；跨设备/主数据历史仅本机对象集，未引入独立连续天数落库（避免新增 schema）。
 5. **过期策略的「已问次数 / 每日汇总卡」**：当前 `global_ask_cap_per_day` 语义 = 全部 ask 聚合为一张卡（0 = 不提问只提示），并非按天重置的计数表；如需「每天最多问 N 次」的严格配额，需在 `expiry_policy_state_v1` 增加按日计数并配一轮评审。
 6. **默认规则中 `task_stale_close` / `task_awaiting_approval_expire` / `clip_unread_notify`** 维持设计文档默认（300+ 天量级阈值与 7 天通知），本次验收数据未触发；纯函数已覆盖阈值逻辑，端到端触发待真实脏数据场景。
+
+## 6. Item 89 全项目字体与排版统一验收（2026-12-30）
+
+规范正文见 `docs/design/typography.md` §0（Item 89 定稿，覆盖历史章节中的冲突数值）。
+
+### 6.1 实测环境
+
+- 独立生产实例：`PORT=3241 NODE_ENV=production SHIGUANG_DATA_DIR=<隔离目录> node server.js`，
+  **未触碰 3000 预览与主数据目录**。
+- 采集脚本：`scripts/verify-item89-cdp.mjs`（无依赖 CDP，headless Chrome）；
+  结果目录：`docs/design/ui-item89-shots/`（14 张截图 + `metrics.json`）。
+
+### 6.2 截图清单
+
+| 视口 | 截图 |
+| --- | --- |
+| PC 1440×900 | `desktop-1440-home.png`、`desktop-1440-todo-table.png`、`desktop-1440-todo-detail-sidebar.png`、`desktop-1440-calendar.png`、`desktop-1440-search.png`、`desktop-1440-idea.png`、`desktop-1440-settings.png` |
+| 手机 390×844 | `mobile-390-home.png`、`mobile-390-todo.png`、`mobile-390-calendar.png`、`mobile-390-objects.png`、`mobile-390-search.png`、`mobile-390-settings.png`、`mobile-390-idea.png` |
+
+### 6.3 实测结论
+
+- `metrics.json` 记录每页可见文本真实 `computed style`：字号全部落在 §0.3 阶梯内（10 / 11 / 12 / 13 / 14 / 15 / 16 / 22 / 24 / 28px），
+  行高与字号档自带值或 `leading-4` / `leading-5` 一致；中文正文/标题无 `tracking-wide`，字体栈为 Apple 系统字体优先 + 自托管 Inter 回退。
+- 手机断点 token 实测：`meta 12/16 · body 14/20 · title 15/21 · strong 16/22 · reading 16/26 · display 24/30 · hero 28/34`，
+  且 `--sg-text-display = var(--text-display)`、`--sg-leading-display = var(--text-display--line-height)` 双源漂移消除；
+  `document.fonts.check('13px Inter') === true`。
+- 关键页面视觉复核：PC 待办表格 + 右侧详情侧边栏、设置、日历、检索、灵感；手机 4 Tab（记录 / 检索 / 日历 / 对象）、待办行、对象总览、设置、灵感，
+  层级清晰、无过小不可读或过大突兀；Item 76–83 验收项（11px 标签胶囊、移动端底部「+」、表格工具条配置、侧边栏精简、底部 Sheet 裁剪）均保持。
+
+### 6.4 自动化与工程验证
+
+- `pnpm check` 全绿（`tsc --noEmit` + 1425 单测 + `vite build`），`pnpm build` 全绿。
+- 新增 `src/utils/uiItem89.test.ts` 5 条断言：CSS/TS token 三向一致、零游离硬编码字号、行高搭配收敛、共享 token 模块同源、
+  composer 四层度量与 Item 81 标签胶囊不变量。

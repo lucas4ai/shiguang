@@ -46,7 +46,7 @@ export function CaptureRoutePrompt({
           <p className="text-body font-semibold text-ink">
             这条输入要合并到已有对象吗？
           </p>
-          <p className="mt-0.5 text-meta leading-relaxed text-ink-secondary">
+          <p className="mt-0.5 text-meta leading-5 text-ink-secondary">
             {text ? `输入：${text}` : '（无纯文本输入）'}
             {' —— '}
             看起来和相关对象有关，但不够确定。

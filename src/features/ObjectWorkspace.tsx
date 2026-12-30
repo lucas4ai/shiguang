@@ -1125,7 +1125,7 @@ export function ObjectWorkspace({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     }}
-                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
+                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
                   />
                   {(errors.title || savingKeys.includes('title')) && (
                     <p className="mt-1 text-meta text-red-600 dark:text-red-400">
@@ -1134,14 +1134,14 @@ export function ObjectWorkspace({
                   )}
                 </div>
               ) : (
-                <h1 className="font-display text-display font-bold leading-tight tracking-tight text-ink sm:text-display">
+                <h1 className="font-display text-display font-semibold tracking-tight text-ink sm:text-display">
                   {getObjectTitle(obj)}
                 </h1>
               )}
 
               {noteSummary && (
                 // D-6.4 字体层级：正文主 13–14px（原 15/16px 超层）。
-                <p className="text-title leading-6 text-ink-secondary">{noteSummary}</p>
+                <p className="text-title text-ink-secondary">{noteSummary}</p>
               )}
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta tabular-nums text-ink-muted">
@@ -1202,7 +1202,7 @@ export function ObjectWorkspace({
                       <h4 className="text-meta font-semibold uppercase tracking-wide text-ink-muted">
                         关键要点
                       </h4>
-                      <ol className="list-decimal space-y-1.5 pl-5 text-title leading-6 text-ink-secondary marker:text-ink-muted">
+                      <ol className="list-decimal space-y-1.5 pl-5 text-title text-ink-secondary marker:text-ink-muted">
                         {noteKeyPoints.map((point, idx) => (
                           <li key={`${idx}-${point}`}>{point}</li>
                         ))}
@@ -1231,7 +1231,7 @@ export function ObjectWorkspace({
                               {field.label}
                               <span className="ml-1.5 sg-subtle font-mono">{field.key}</span>
                             </dt>
-                            <dd className="min-w-0 break-words text-meta leading-relaxed text-ink-secondary">
+                            <dd className="min-w-0 break-words text-meta leading-5 text-ink-secondary">
                               {obj.field_locks[field.path]?.locked_by === 'human' ? (
                                 <span className="text-ink-muted">（已人工锁定）</span>
                               ) : null}
@@ -1273,7 +1273,7 @@ export function ObjectWorkspace({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     }}
-                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted hover:border-line focus:border-accent focus:outline-none sm:text-display"
+                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted hover:border-line focus:border-accent focus:outline-none sm:text-display"
                   />
                   {(errors.title || savingKeys.includes('title')) && (
                     <p className="mt-1 text-meta text-red-600 dark:text-red-400">
@@ -1282,7 +1282,7 @@ export function ObjectWorkspace({
                   )}
                 </div>
               ) : (
-                <h1 className="font-display text-display font-bold leading-tight text-ink sm:text-display">
+                <h1 className="font-display text-display font-semibold text-ink sm:text-display">
                   {getObjectTitle(obj)}
                 </h1>
               )}
@@ -1305,7 +1305,7 @@ export function ObjectWorkspace({
             </div>
 
             {!model.spec && (
-              <div className="space-y-3 rounded-lg border border-dashed border-line-strong bg-surface-muted p-4 text-meta text-ink-secondary leading-relaxed">
+              <div className="space-y-3 rounded-lg border border-dashed border-line-strong bg-surface-muted p-4 text-meta text-ink-secondary leading-5">
                 <p>
                   未注册的扩展协议（{obj.spec_urn}），当前视图按只读降级渲染，所有未知字段原样保留。
                 </p>
@@ -1353,7 +1353,7 @@ export function ObjectWorkspace({
                         {field.label}
                         <span className="ml-1.5 sg-subtle font-mono">{field.key}</span>
                       </dt>
-                      <dd className="min-w-0 text-meta leading-relaxed text-ink-secondary break-words">
+                      <dd className="min-w-0 text-meta leading-5 text-ink-secondary break-words">
                         {obj.field_locks[field.path]?.locked_by === 'human' ? (
                           <span className="text-ink-muted">（已人工锁定）</span>
                         ) : null}

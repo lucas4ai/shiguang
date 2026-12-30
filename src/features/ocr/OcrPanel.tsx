@@ -282,7 +282,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
           className="rounded-md border border-line bg-surface-muted/60 px-3 py-2 space-y-1"
         >
           <p className="text-meta font-medium text-red-600 dark:text-red-400">{error.message}</p>
-          <p className="text-meta text-ink-muted leading-relaxed">{error.hint}</p>
+          <p className="text-meta text-ink-muted leading-5">{error.hint}</p>
           {imageFile && (
             <button
               type="button"
@@ -344,7 +344,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
               setSavedObjectId(null);
             }}
             rows={8}
-            className="w-full resize-y rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta leading-relaxed text-ink focus:border-accent focus:outline-none"
+            className="w-full resize-y rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta leading-5 text-ink focus:border-accent focus:outline-none"
           />
 
           <div className="flex flex-wrap items-center gap-2.5">

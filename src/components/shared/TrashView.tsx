@@ -209,7 +209,7 @@ export function TrashView({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <h3 className="text-strong font-semibold text-ink">彻底删除这个对象？</h3>
-                <p className="text-meta leading-relaxed text-ink-secondary">
+                <p className="text-meta leading-5 text-ink-secondary">
                   「{getObjectTitle(confirmRow.obj)}」将被清空正文与附件并标记为已抹除，此操作不可撤销。
                 </p>
               </div>

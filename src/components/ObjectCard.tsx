@@ -240,7 +240,7 @@ function TodoCard({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <h3
-              className={`min-w-0 ${compactBoard ? 'text-title leading-[21px] font-medium' : TYPE_SCALE.cardTitle} ${
+              className={`min-w-0 ${compactBoard ? 'text-title font-medium' : TYPE_SCALE.cardTitle} ${
                 isDone || isCancelled ? 'line-through text-ink-muted/75' : 'text-ink'
               }`}
             >
@@ -582,7 +582,7 @@ function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
       />
       <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
       {typeof p.content === 'string' && p.content && (
-        <p className="text-body leading-5 text-ink-secondary leading-relaxed line-clamp-2">{p.content}</p>
+        <p className="text-body leading-5 text-ink-secondary line-clamp-2">{p.content}</p>
       )}
       {typeof p.summary === 'string' && p.summary && (
         <p className={`${TYPE_SCALE.rowMeta} text-ink-muted leading-relaxed`}>{p.summary}</p>

@@ -680,7 +680,7 @@ export function SearchView({
                       </div>
 
                       <div className="min-w-0 space-y-1">
-                        <h3 className="text-title font-semibold leading-6 text-ink transition-colors group-hover:text-accent line-clamp-1">
+                        <h3 className="text-title font-semibold text-ink transition-colors group-hover:text-accent line-clamp-1">
                           {doc.title}
                         </h3>
                         {doc.body && (
@@ -891,7 +891,7 @@ export function SearchView({
                       </h3>
 
                       {doc.body && (
-                        <p className="text-body text-ink-secondary line-clamp-1 leading-relaxed md:line-clamp-2">
+                        <p className="text-body text-ink-secondary line-clamp-1 leading-5 md:line-clamp-2">
                           <HighlightText text={doc.body.replace(/\s+/g, ' ')} query={query} />
                         </p>
                       )}
@@ -1058,7 +1058,7 @@ export function SearchView({
                 onClick={() => setSpecFilter(tab.id)}
                 className="flex min-h-10 w-full items-center justify-between gap-3 px-1 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
               >
-                <span className={`text-title leading-6 ${active ? 'font-semibold text-accent' : 'text-ink'}`}>
+                <span className={`text-title ${active ? 'font-semibold text-accent' : 'text-ink'}`}>
                   {tab.label}
                 </span>
                 <span className="flex items-center gap-2 text-meta tabular-nums text-ink-muted">

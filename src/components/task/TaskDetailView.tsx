@@ -356,7 +356,7 @@ export function TaskDetailView({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                 }}
-                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
+                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
               />
               <div className="h-4">
                 <FieldStatus
@@ -367,7 +367,7 @@ export function TaskDetailView({
               </div>
             </div>
           ) : (
-            <h1 className="font-display text-display font-bold leading-tight tracking-tight text-ink sm:text-display">
+            <h1 className="font-display text-display font-semibold tracking-tight text-ink sm:text-display">
               {title}
             </h1>
           )}
@@ -476,10 +476,10 @@ export function TaskDetailView({
               aria-label="执行目标"
               onChange={(e) => setDraft('content', e.target.value)}
               onBlur={() => void commitField('content')}
-              className="w-full resize-y rounded-md border border-transparent bg-transparent text-title leading-7 text-ink placeholder:text-ink-muted transition-colors hover:border-accent/40 focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
+              className="w-full resize-y rounded-md border border-transparent bg-transparent text-title text-ink placeholder:text-ink-muted transition-colors hover:border-accent/40 focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
             />
           ) : (
-            <p className="whitespace-pre-line text-title leading-7 text-ink">
+            <p className="whitespace-pre-line text-title text-ink">
               {payloadString(obj.payload, 'content') || '（未填写执行目标）'}
             </p>
           )}
@@ -507,10 +507,10 @@ export function TaskDetailView({
                 aria-label="执行摘要"
                 onChange={(e) => setDraft('summary', e.target.value)}
                 onBlur={() => void commitField('summary')}
-                className="w-full resize-y rounded-md border border-line bg-surface px-3 py-2 text-body leading-6 text-ink-secondary placeholder:text-ink-muted focus:border-accent focus:outline-none"
+                className="w-full resize-y rounded-md border border-line bg-surface px-3 py-2 text-body leading-5 text-ink-secondary placeholder:text-ink-muted focus:border-accent focus:outline-none"
               />
             ) : (
-              <p className="whitespace-pre-line text-body leading-6 text-ink-secondary">
+              <p className="whitespace-pre-line text-body leading-5 text-ink-secondary">
                 {payloadString(obj.payload, 'summary')}
               </p>
             )}

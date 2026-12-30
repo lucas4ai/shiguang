@@ -191,7 +191,7 @@ export function ObjectFormModal({
                 placeholder={`用一句话描述，让 AI 直接创建${getSpecLabel(specUrn)}…`}
                 aria-label="AI 指令输入框"
                 data-object-form-ai-input
-                className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-title leading-5 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-title text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
               />
               <button
                 type="button"
@@ -216,7 +216,7 @@ export function ObjectFormModal({
               value={tagsRaw}
               onChange={(e) => setTagsRaw(e.target.value)}
               placeholder="例如：工作, 会议"
-              className="w-full rounded-md border border-line bg-canvas px-2.5 py-2 text-title leading-5 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              className="w-full rounded-md border border-line bg-canvas px-2.5 py-2 text-title text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
             />
           </div>
 

@@ -42,7 +42,7 @@ export function LoginGate({ onLogin, notice }: LoginGateProps) {
           </div>
         </div>
 
-        <p className="mt-4 text-body leading-6 text-ink-secondary">
+        <p className="mt-4 text-body leading-5 text-ink-secondary">
           此部署已开启访问认证。请输入管理员配置的访问令牌（<code className="rounded bg-surface-muted px-1 py-0.5 text-meta">SHIGUANG_AUTH_TOKEN</code>），
           令牌仅保存在当前浏览器本地。
         </p>

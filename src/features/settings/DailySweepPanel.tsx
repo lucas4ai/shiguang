@@ -87,13 +87,13 @@ export function DailySweepPanel({
           {summary.notices.length > 0 ? (
             <ul className="space-y-1">
               {summary.notices.map((notice, index) => (
-                <li key={`${index}-${notice}`} className="text-meta text-ink-secondary leading-relaxed">
+                <li key={`${index}-${notice}`} className="text-meta text-ink-secondary leading-5">
                   · {notice}
                 </li>
               ))}
             </ul>
           ) : null}
-          <p className="text-meta text-ink-muted leading-relaxed">
+          <p className="text-meta text-ink-muted leading-5">
             本次自动推进 {summary.patchCount} 个对象
             {summary.longOverdueBills > 0
               ? ` · 其中 ${summary.longOverdueBills} 个账单长期逾期待确认`

@@ -354,7 +354,7 @@ export function CameraCaptureModal({
             )
           ) : errorMsg ? (
             <div className="px-6 text-center max-w-sm">
-              <p className="text-title text-neutral-200 leading-relaxed mb-4">{errorMsg}</p>
+              <p className="text-title text-neutral-200 mb-4">{errorMsg}</p>
               <div className="flex items-center justify-center gap-2.5">
                 <button
                   type="button"

@@ -94,7 +94,7 @@ export function ClipListRow({ obj, onSelect }: ClipListRowProps) {
 
       {/* Title */}
       <h3
-        className={`mt-1.5 min-w-0 truncate text-title leading-6 font-medium text-ink ${
+        className={`mt-1.5 min-w-0 truncate text-title font-medium text-ink ${
           reviewed ? 'text-ink-secondary' : ''
         }`}
         title={title || '未命名剪藏'}

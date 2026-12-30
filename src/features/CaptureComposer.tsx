@@ -1157,7 +1157,7 @@ export function CaptureComposer({
                   {described && (
                     <div
                       data-attachment-status-line
-                      className={`flex flex-wrap items-center gap-1.5 border-t border-line px-2 py-1 text-meta leading-tight ${
+                      className={`flex flex-wrap items-center gap-1.5 border-t border-line px-2 py-1 text-meta leading-4 ${
                         described.tone === 'failed'
                           ? 'text-red-600 dark:text-red-400 bg-red-50/60 dark:bg-red-950/30'
                           : described.tone === 'degraded'
@@ -1202,7 +1202,7 @@ export function CaptureComposer({
                     <span
                       data-attachment-unreadable="true"
                       title={IMAGE_UNREADABLE_LABEL}
-                      className="absolute inset-x-0 bottom-0 z-10 bg-ink/80 px-1 py-0.5 text-meta leading-tight text-surface text-center"
+                      className="absolute inset-x-0 bottom-0 z-10 bg-ink/80 px-1 py-0.5 text-meta leading-4 text-surface text-center"
                     >
                       {IMAGE_UNREADABLE_LABEL}
                     </span>
@@ -1215,7 +1215,7 @@ export function CaptureComposer({
               role="status"
               aria-live="polite"
               data-attachment-summary
-              className={`basis-full text-meta leading-tight ${attachmentSummary ? 'text-ink-muted' : 'sr-only'}`}
+              className={`basis-full text-meta leading-4 ${attachmentSummary ? 'text-ink-muted' : 'sr-only'}`}
             >
               {attachmentSummary ?? ''}
             </p>

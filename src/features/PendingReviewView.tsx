@@ -50,7 +50,7 @@ export function PendingReviewView({
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Inbox className="h-[18px] w-[18px] shrink-0 text-accent" aria-hidden="true" />
-          <h2 className="text-display leading-[30px] font-semibold text-ink">待确认</h2>
+          <h2 className="text-display font-semibold text-ink">待确认</h2>
           <span className="sg-meta sg-num" data-pending-count>
             {entries.length > 0 ? `${entries.length} 条等待确认` : '已清空'}
           </span>
@@ -140,7 +140,7 @@ export function PendingReviewView({
                           type="button"
                           onClick={() => onOpenObject(entry.object)}
                           title={`打开「${title}」`}
-                          className="min-w-0 truncate text-title leading-[22px] font-medium text-ink hover:text-accent hover:underline"
+                          className="min-w-0 truncate text-title font-medium text-ink hover:text-accent hover:underline"
                         >
                           {title}
                         </button>

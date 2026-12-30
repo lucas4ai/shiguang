@@ -64,14 +64,19 @@
   --color-status-danger: var(--sg-status-danger);
   --color-status-muted: var(--sg-status-muted);
 
-  /* Type scale tokens（docs/design/typography.md · R12 笔记类应用基准 12/13/15/16/17/22/28）：
-     text-meta 12/16 · text-body 13/20（密度型：表格/看板/元信息）·
-     text-title 15/22 · text-strong 16/24 · text-reading 16/28（长文阅读）·
-     text-section 17/24（小节标题）· text-display 22/30（页面/详情标题）· text-hero 28/36（字标） */
+  /* Type scale 唯一数值来源（Item 89 定稿，docs/design/typography.md）：
+     @theme 定义 PC 基准字号 + 行高；:root 的 --sg-text-*/--sg-leading-* 全部别名到这里；
+     移动端 <768px 只覆盖这一组 --text-*，别名自动跟随，杜绝双源漂移。
+     阶梯：2xs 10/14 · meta 12/16 · body 13/20 · ui 14/22 · title 15/22 ·
+     strong 16/24 · reading 16/28 · section 17/24 · display 22/30 · hero 28/36。 */
+  --text-2xs: 10px;
+  --text-2xs--line-height: 14px;
   --text-meta: 12px;
   --text-meta--line-height: 16px;
   --text-body: 13px;
   --text-body--line-height: 20px;
+  --text-ui: 14px;
+  --text-ui--line-height: 22px;
   --text-title: 15px;
   --text-title--line-height: 22px;
   --text-strong: 16px;
@@ -84,6 +89,11 @@
   --text-display--line-height: 30px;
   --text-hero: 28px;
   --text-hero--line-height: 36px;
+
+  /* Item 89 字距三档：仅大标题收紧、全角大写微标签放宽，其余一律 normal。 */
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.02em;
 }
 
 /* R9 Apple HIG 语义色（Color / Dark Mode / Materials / Hairline）：
@@ -122,28 +132,40 @@
   --sg-shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
   --sg-shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.14);
 
-  /* ── R13 全局排版 / 间距 / 文字层级 token（全站唯一来源）─────────────────
-     字号阶梯（px/行高）：12/16 · 13/20 · 14/22 · 15/22 · 16/24 · 16/28 · 20/30 · 24/32。
-     弱化文字三级：ink（主）> ink-secondary（次）> ink-muted（元信息）> ink-subtle（ID/时间戳/来源）。
-     间距尺度（4px 基准）：4 / 8 / 12 / 16 / 20 / 24 / 32。 */
-  --sg-text-meta: 12px;
-  --sg-leading-meta: 16px;
-  --sg-text-body: 13px;
-  --sg-leading-body: 20px;
-  --sg-text-ui: 14px;
-  --sg-leading-ui: 22px;
-  --sg-text-title: 15px;
-  --sg-leading-title: 22px;
-  --sg-text-strong: 16px;
-  --sg-leading-strong: 24px;
-  --sg-text-reading: 16px;
-  --sg-leading-reading: 28px;
-  --sg-text-section: 17px;
-  --sg-leading-section: 24px;
-  --sg-text-display: 20px;
-  --sg-leading-display: 30px;
-  --sg-text-hero: 24px;
-  --sg-leading-hero: 32px;
+  /* ── Item 89 语义排版别名：全部指向 @theme 唯一字号阶梯（PC / 手机自动同源）──
+     文字色四级：ink（主）> ink-secondary（次）> ink-muted（元信息）> ink-subtle（ID/来源）。
+     间距尺度（4px 基准）：4 / 6 / 8 / 12 / 16 / 24。 */
+  --sg-text-2xs: var(--text-2xs);
+  --sg-leading-2xs: var(--text-2xs--line-height);
+  --sg-text-meta: var(--text-meta);
+  --sg-leading-meta: var(--text-meta--line-height);
+  --sg-text-body: var(--text-body);
+  --sg-leading-body: var(--text-body--line-height);
+  --sg-text-ui: var(--text-ui);
+  --sg-leading-ui: var(--text-ui--line-height);
+  --sg-text-title: var(--text-title);
+  --sg-leading-title: var(--text-title--line-height);
+  --sg-text-strong: var(--text-strong);
+  --sg-leading-strong: var(--text-strong--line-height);
+  --sg-text-reading: var(--text-reading);
+  --sg-leading-reading: var(--text-reading--line-height);
+  --sg-text-section: var(--text-section);
+  --sg-leading-section: var(--text-section--line-height);
+  --sg-text-display: var(--text-display);
+  --sg-leading-display: var(--text-display--line-height);
+  --sg-text-hero: var(--text-hero);
+  --sg-leading-hero: var(--text-hero--line-height);
+
+  /* Item 89 排版例外 token（仅装饰性极小标识 / 紧凑标题 / 字距，不新增正文号档） */
+  --sg-text-tag: 11px;
+  --sg-leading-tag: 1.05rem;
+  --sg-leading-kbd: 1.4;
+  --sg-text-tag-mark: 9px;
+  --sg-text-compact-title: 20px;
+  --sg-leading-compact-title: 26px;
+  --sg-tracking-display: -0.02em;
+  --sg-tracking-label: 0.02em;
+  --sg-tracking-tab: 0.01em;
 
   /* R17-C 统一间距尺度（唯一来源，4/6/8/12/16/24；PC 与手机共用，手机在断点内降一档）。 */
   --sg-space-1: 4px;
@@ -164,15 +186,13 @@
   --sg-reading-width: 72ch;
   --sg-reading-paragraph-gap: 0.9em;
 
-  /* ── R17-C 全站统一尺寸规范（PC 基准；移动端 <768px 在断点内整体降一档）──────
-     字号 / 行高：见上方 --sg-text-* / --sg-leading-*（另有 10/14 极小号 --sg-text-2xs）。
-     字重：400 / 500 / 600 / 700。
-     间距：4 / 6 / 8 / 12 / 16 / 24（--sg-space-*）。
-     圆角：控件 8 / 卡片 12 / 弹层 14 / 尾胶囊 999（--sg-radius-*）。
+  /* ── R17-C 全站统一尺寸规范（PC 基准；移动端 <768px 整体降一档）──────
+     字号 / 行高：唯一来源见 @theme --text-*，此处 --sg-text-* / --sg-leading-* 为别名。
+     字重：--sg-weight-*（400 / 500 / 600 / 700）。
+     间距：--sg-space-*（4 / 6 / 8 / 12 / 16 / 24）。
+     圆角：--sg-radius-*（控件 8 / 卡片 12 / 弹层 14 / 胶囊 999）。
      控件高度：常规 32 / 紧凑 28 / 触控最小 40；图标：12 / 14 / 16 / 20；
      卡片内边距 12；区块间距 12；列表行高 44。 */
-  --sg-text-2xs: 10px;
-  --sg-leading-2xs: 14px;
   --sg-weight-regular: 400;
   --sg-weight-medium: 500;
   --sg-weight-semibold: 600;
@@ -399,8 +419,8 @@
     background: color-mix(in srgb, var(--sg-surface-muted) 70%, var(--sg-surface));
     color: var(--sg-ink-muted);
     font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.4;
+    font-size: var(--sg-text-tag);
+    line-height: var(--sg-leading-kbd);
   }
   /* 标签胶囊（完整视觉组件：稳定取色 + 淡底 + 边框 + AI 标识）。
      `--sg-tag-h` 由 JS 按标签名稳定散列写入，同一标签全站同色。 */
@@ -660,13 +680,6 @@
   [data-toast] [data-toast-line] > div:last-child,
   [data-trash-row] > div:last-child {
     gap: 8px;
-  }
-
-  /* iOS 聚焦自动放大：输入控件统一 ≥ 16px 字号（桌面保持原字号）。 */
-  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
-  select,
-  textarea {
-    font-size: 16px;
   }
 
   /* 输入区：手机常显工具栏（不因 idle 变淡/悬停才出现）；输入框最高 30vh 内部滚动。 */
@@ -1940,7 +1953,7 @@
     min-height: 32px !important;
     height: 32px;
     padding: 0 7px;
-    font-size: 12px;
+    font-size: var(--sg-text-meta);
   }
   /* chip 有 1px 发丝线边框（border-box 下 padding-box 高 30px），
      外扩 6px 维持 42px 热区且不越过 10px 间隔压到输入框。 */
@@ -1983,19 +1996,21 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   R14/R15 移动端 Apple HIG 适配（<768px，390×844 主基准，兼顾 360–430）
-   - R15 Owner 反馈「移动端组件整体偏大」→ 全站再收紧一档：
-     字号（辅助 12 / 正文 14 / 行标题 15 / Large Title 28 可收 20 / 输入 16）、
-     行高（44–48）、卡片内边距（10–12）、按钮 40（关键 44）、Tab Bar 48；
-   - 只在手机断点覆盖 token，桌面（≥768）全部原值不变；
-   - 触摸目标 ≥40×40，底部 Tab / 发送等关键操作 ≥44。
+   Item 89 移动端字号阶梯（<768px，390×844 主基准，兼顾 360–430）
+   - 只覆盖 @theme 的唯一数值源 --text-* / --text-*--line-height；
+     :root 的 --sg-text-* / --sg-leading-* 是别名，自动同步（不重复定义数值）。
+   - PC 阶梯保持不变；触控目标 ≥40×40，底部 Tab / 发送等关键操作 ≥44。
    ════════════════════════════════════════════════════════════════════════ */
 @media (max-width: 767px) {
   :root {
+    --text-2xs: 10px;
+    --text-2xs--line-height: 14px;
     --text-meta: 12px;
     --text-meta--line-height: 16px;
     --text-body: 14px;
     --text-body--line-height: 20px;
+    --text-ui: 14px;
+    --text-ui--line-height: 18px;
     --text-title: 15px;
     --text-title--line-height: 21px;
     --text-strong: 16px;
@@ -2008,25 +2023,6 @@
     --text-display--line-height: 30px;
     --text-hero: 28px;
     --text-hero--line-height: 34px;
-
-    --sg-text-meta: 12px;
-    --sg-leading-meta: 16px;
-    --sg-text-body: 14px;
-    --sg-leading-body: 20px;
-    --sg-text-ui: 14px;
-    --sg-leading-ui: 18px;
-    --sg-text-title: 15px;
-    --sg-leading-title: 21px;
-    --sg-text-strong: 16px;
-    --sg-leading-strong: 22px;
-    --sg-text-reading: 16px;
-    --sg-leading-reading: 26px;
-    --sg-text-section: 18px;
-    --sg-leading-section: 24px;
-    --sg-text-display: 24px;
-    --sg-leading-display: 30px;
-    --sg-text-hero: 28px;
-    --sg-leading-hero: 34px;
   }
 
   /* 输入控件 ≥16px：iOS Safari 聚焦时不自动放大页面。
@@ -2035,18 +2031,18 @@
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
   textarea,
   select {
-    font-size: 16px;
+    font-size: var(--sg-text-strong);
   }
 
-  /* 底部 Tab Bar 文案 10px（HIG Tab Bar 标签档）+ 数字徽标。 */
+  /* 底部 Tab Bar 文案（HIG Tab Bar 标签档）+ 数字徽标。 */
   [data-mobile-tabbar] button > span:last-child {
-    font-size: 10px;
+    font-size: var(--sg-text-2xs);
     line-height: 12px;
-    letter-spacing: 0.01em;
+    letter-spacing: var(--sg-tracking-tab);
   }
   .sg-tab-badge {
-    font-size: 10px;
-    line-height: 14px;
+    font-size: var(--sg-text-2xs);
+    line-height: var(--sg-leading-2xs);
   }
 
   /* 搜索胶囊字段：手机 40px（原 44）。 */
@@ -2077,19 +2073,19 @@
     min-height: 76px;
   }
 
-  /* 页面大字标题（iOS Large Title 风格 28/34；滚动后收成 20/26 紧凑标题）。 */
+  /* 页面大字标题（iOS Large Title 风格，紧凑标题用统一例外 token）。 */
   .sg-large-title {
     font-family: var(--font-display);
-    font-size: 28px;
-    line-height: 34px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: var(--sg-text-hero);
+    line-height: var(--sg-leading-hero);
+    font-weight: var(--sg-weight-bold);
+    letter-spacing: var(--sg-tracking-display);
     color: var(--sg-ink);
     transition: font-size 180ms ease-out, line-height 180ms ease-out;
   }
   .sg-large-title--compact {
-    font-size: 20px;
-    line-height: 26px;
+    font-size: var(--sg-text-compact-title);
+    line-height: var(--sg-leading-compact-title);
   }
 
   /* R15 一档收紧：显式 h-11 / min-h-11 的控件（分段控件、工具条按钮、Sheet 操作键）
@@ -2170,10 +2166,10 @@ html[data-keyboard-open='true'] .sg-mobile-sheet-root {
    桌面布局与类名不变，仅在手机断点收口样式。 */
 @media (max-width: 767px) {
   [data-settings-root] section[data-settings-group] > div > h3 {
-    font-size: 13px;
-    line-height: 18px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    font-size: var(--sg-text-body);
+    line-height: var(--sg-leading-ui);
+    font-weight: var(--sg-weight-semibold);
+    letter-spacing: var(--sg-tracking-label);
     text-transform: uppercase;
     color: var(--sg-ink-muted);
   }
@@ -2512,8 +2508,8 @@ html.sg-motion-off .sg-celebration-layer {
     padding: 0 8px;
     gap: 3px;
     border-radius: 7px;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: var(--sg-text-meta);
+    line-height: var(--sg-leading-meta);
   }
   .sg-segment .sg-segment__item svg {
     width: 12px;
@@ -2731,8 +2727,8 @@ html.sg-motion-off .sg-celebration-layer {
 /* R17-A 结果条：手机端摘要 13px（正文 14 收一档，保证「已建待办：标题 · 时间」一行可读）。 */
 @media (max-width: 767px) {
   .sg-toast-summary {
-    font-size: 12px;
-    line-height: 16px;
+    font-size: var(--sg-text-meta);
+    line-height: var(--sg-leading-meta);
   }
 }
 
@@ -2922,8 +2918,8 @@ button.sg-mini-btn {
     min-width: 40px;
     padding: 0 10px;
     border-radius: 6px;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: var(--sg-text-meta);
+    line-height: var(--sg-leading-meta);
   }
   main [data-calendar-tier] button::after {
     content: '';

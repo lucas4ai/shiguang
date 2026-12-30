@@ -139,7 +139,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
           <span className="shrink-0">{formatShortTime(meta.updatedAt)}</span>
         </div>
 
-        <h3 className="line-clamp-2 text-title font-semibold leading-5 text-ink">
+        <h3 className="line-clamp-2 text-title font-semibold text-ink">
           {getObjectTitle(obj)}
         </h3>
 

@@ -307,7 +307,7 @@ export function IdeaDetailView({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                 }}
-                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-bold leading-tight tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
+                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
               />
               <div className="mt-0.5 h-4">
                 <FieldStatus
@@ -318,7 +318,7 @@ export function IdeaDetailView({
               </div>
             </div>
           ) : (
-            <h1 className="font-display text-display font-bold leading-tight tracking-tight text-ink sm:text-display">
+            <h1 className="font-display text-display font-semibold tracking-tight text-ink sm:text-display">
               {getObjectTitle(obj)}
             </h1>
           )}
@@ -414,7 +414,7 @@ export function IdeaDetailView({
               rows={bodyRows(drafts.content)}
               placeholder="这条灵感是什么？随手写下来就走。"
               onChange={(e) => setDraft('content', e.target.value)}
-              className="w-full resize-none rounded-lg border border-transparent bg-transparent px-0 py-1 text-strong leading-8 text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:bg-surface focus:px-3 focus:outline-none"
+              className="w-full resize-none rounded-lg border border-transparent bg-transparent px-0 py-1 text-strong leading-6 text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:bg-surface focus:px-3 focus:outline-none"
             />
             <div className="flex items-center justify-end gap-2">
               <FieldStatus
@@ -425,7 +425,7 @@ export function IdeaDetailView({
             </div>
           </div>
         ) : (
-          <p className="whitespace-pre-line text-strong leading-8 text-ink">
+          <p className="whitespace-pre-line text-strong leading-6 text-ink">
             {payloadString(obj.payload, 'content') || '（暂无内容）'}
           </p>
         )}
@@ -456,10 +456,10 @@ export function IdeaDetailView({
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
               }}
               onBlur={() => void commitField('trigger_context')}
-              className="w-full rounded-md border border-transparent bg-transparent text-body leading-6 text-ink-secondary placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
+              className="w-full rounded-md border border-transparent bg-transparent text-body leading-5 text-ink-secondary placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
             />
           ) : (
-            <p className="text-body leading-6 text-ink-secondary">
+            <p className="text-body leading-5 text-ink-secondary">
               {payloadString(obj.payload, 'trigger_context') || '—'}
             </p>
           )}
@@ -492,10 +492,10 @@ export function IdeaDetailView({
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
               }}
               onBlur={() => void commitField('next_question')}
-              className="w-full rounded-md border border-transparent bg-transparent text-title font-medium leading-6 text-ink placeholder:text-ink-muted transition-colors hover:border-accent/40 focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
+              className="w-full rounded-md border border-transparent bg-transparent text-title font-medium text-ink placeholder:text-ink-muted transition-colors hover:border-accent/40 focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
             />
           ) : (
-            <p className="text-title font-medium leading-6 text-ink">
+            <p className="text-title font-medium text-ink">
               {payloadString(obj.payload, 'next_question') || '—'}
             </p>
           )}

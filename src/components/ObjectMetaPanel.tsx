@@ -62,7 +62,7 @@ function MetaRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[84px_1fr] items-baseline gap-2 py-1">
       <dt className="text-meta text-ink-muted">{label}</dt>
-      <dd className="min-w-0 font-mono text-meta leading-relaxed text-ink-secondary break-all">
+      <dd className="min-w-0 font-mono text-meta leading-5 text-ink-secondary break-all">
         {children}
       </dd>
     </div>
@@ -255,7 +255,7 @@ export function ObjectMetaPanel({
             )}
 
             {!spec && (
-              <p className="rounded-md border border-dashed border-line-strong bg-surface-muted p-2.5 text-meta leading-relaxed text-ink-secondary">
+              <p className="rounded-md border border-dashed border-line-strong bg-surface-muted p-2.5 text-meta leading-5 text-ink-secondary">
                 未注册的扩展协议，字段按 Protobuf 规则原样保留。
               </p>
             )}
@@ -324,7 +324,7 @@ export function ObjectMetaPanel({
               title="payload 原文"
               hint={unknownKeys.length > 0 ? `${unknownKeys.length} 个未知字段` : undefined}
             >
-              <pre className="max-h-[420px] overflow-auto rounded-md border border-line bg-canvas p-3 font-mono text-meta leading-relaxed text-ink-secondary">
+              <pre className="max-h-[420px] overflow-auto rounded-md border border-line bg-canvas p-3 font-mono text-meta leading-5 text-ink-secondary">
                 {JSON.stringify(obj.payload, null, 2)}
               </pre>
             </Section>
@@ -359,7 +359,7 @@ export function ObjectMetaPanel({
                         {raw.raw_id} · {MODALITY_LABELS[raw.modality] ?? raw.modality} ·{' '}
                         {formatFullTime(raw.captured_at)}
                       </p>
-                      <p className="text-meta leading-relaxed text-ink whitespace-pre-wrap break-words">
+                      <p className="text-meta leading-5 text-ink whitespace-pre-wrap break-words">
                         {raw.content_text || '（纯多媒体附件输入）'}
                       </p>
                       {raw.blob_ids.length > 0 && (

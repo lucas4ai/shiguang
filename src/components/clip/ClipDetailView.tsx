@@ -388,7 +388,7 @@ export function ClipDetailView({
                 key={`${index}-${highlight.slice(0, 24)}`}
                 className={`group relative ${RADIUS.control} border-l-2 border-accent/50 bg-surface px-3.5 py-2.5`}
               >
-                <blockquote className="whitespace-pre-wrap break-words text-body leading-6 text-ink-secondary">
+                <blockquote className="whitespace-pre-wrap break-words text-body leading-5 text-ink-secondary">
                   {highlight}
                 </blockquote>
                 {editable && (

@@ -134,11 +134,11 @@ export function ArticleInfoPanel({
         <div className="min-h-0 flex-1 overflow-y-auto">
           <nav aria-label="文章标题导航" className="px-3 py-3">
             {isPlain ? (
-              <p className="px-1 text-meta leading-relaxed text-ink-muted">
+              <p className="px-1 text-meta leading-5 text-ink-muted">
                 当前为纯文本渲染模式，切换到 Markdown 排版后显示目录。
               </p>
             ) : headings.length === 0 ? (
-              <p className="px-1 text-meta leading-relaxed text-ink-muted">
+              <p className="px-1 text-meta leading-5 text-ink-muted">
                 暂无标题，可在正文中使用 <code className="font-mono">##</code> 生成目录。
               </p>
             ) : (

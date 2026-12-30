@@ -79,8 +79,8 @@ test('R13+: Markdown 内容源码编辑器与笔记正文源码同档（等宽 +
 test('R13+: 新建对象弹窗输入框同档（AI 指令输入 / 标签输入 / 字段输入同为 15px text-title）', () => {
   const modal = fs.readFileSync(path.join(root, 'src/features/ObjectFormModal.tsx'), 'utf8');
   assert.ok(!/text-body leading-5/.test(modal), '弹窗输入框不得残留 13px text-body 与 15px 字段输入混用');
-  assert.match(modal, /data-object-form-ai-input[\s\S]{0,200}text-title leading-5/, 'AI 指令输入 15px');
-  assert.match(modal, /placeholder="例如：工作[\s\S]{0,160}text-title leading-5/, '标签输入 15px');
+  assert.match(modal, /data-object-form-ai-input[\s\S]{0,200}text-title text-ink/, 'AI 指令输入 15px 档');
+  assert.match(modal, /placeholder="例如：工作[\s\S]{0,160}text-title text-ink/, '标签输入 15px 档');
   const schema = fs.readFileSync(path.join(root, 'src/components/SchemaFieldEditor.tsx'), 'utf8');
   assert.match(schema, /const inputClass =\s*\n?\s*'w-full[^']*text-title/, '表单字段输入 15px');
 });
