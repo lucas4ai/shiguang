@@ -76,6 +76,7 @@ import { IdeaDetailView } from './components/idea/IdeaDetailView';
 import { TaskDetailView } from './components/task/TaskDetailView';
 import { MediaDetail } from './components/media/MediaDetail';
 import { DetailScaffold } from './components/shared/DetailScaffold';
+import { DetailPanelActions } from './components/shared/DetailPanel';
 import { ObjectDetailDrawer } from './components/shared/ObjectDetailDrawer';
 import { NotesView } from './features/NotesView';
 import MediaView from './features/media/MediaView';
@@ -6518,6 +6519,13 @@ export default function App() {
             onGoCapture={() => navigateView('capture')}
             selectedObject={null}
             onBackToList={closeObjectDetail}
+            onOpenMetadata={() => {
+              setTocOpen(false);
+              setMetaOpen((open) => !open);
+            }}
+            metaPanelOpen={metaOpen}
+            onDelete={handleSoftDelete}
+            onReparseObject={handleReparseObject}
           />
         ) : paneView === 'idea' ? (
           <IdeaView
@@ -6539,6 +6547,9 @@ export default function App() {
               setTocOpen(false);
               setMetaOpen((open) => !open);
             }}
+            metaPanelOpen={metaOpen}
+            onDelete={handleSoftDelete}
+            onReparseObject={handleReparseObject}
             onOpenObjectById={(objectId) => openObjectById(objectId)}
           />
         ) : paneView === 'task' ? (
@@ -6564,6 +6575,9 @@ export default function App() {
               setTocOpen(false);
               setMetaOpen((open) => !open);
             }}
+            metaPanelOpen={metaOpen}
+            onDelete={handleSoftDelete}
+            onReparseObject={handleReparseObject}
           />
         ) : paneView === 'clip' ? (
           <ClipView
@@ -6674,6 +6688,25 @@ export default function App() {
       view !== 'clip'
   );
 
+  /** Item 112：媒体详情的共享三图标操作组（元数据 / AI 整理 / 删除）。 */
+  const renderMediaDetailActions = (detailObj: ShiguangObject) => (
+    <DetailPanelActions
+      specLabel="视觉"
+      metaPanelOpen={metaOpen}
+      onOpenMetadata={() => {
+        setTocOpen(false);
+        setMetaOpen((open) => !open);
+      }}
+      onReparse={() => void handleReparseObject(detailObj)}
+      reparseBusy={Boolean(
+        detailObj.raw_entry_ids?.[0] && reparseBusyId === detailObj.raw_entry_ids[0]
+      )}
+      hasRawEntry={(detailObj.raw_entry_ids?.length ?? 0) > 0}
+      onDelete={() => handleSoftDelete(detailObj)}
+      deleted={Boolean(detailObj.deleted_at)}
+    />
+  );
+
   /**
    * Item 104：对象详情内容渲染器 —— App 共享详情抽屉与日历右侧侧边栏二级详情共用同一套
    * 组件接线（Idea / Task / Media / ObjectWorkspace）。参数名保持 closeObjectDetail /
@@ -6701,6 +6734,12 @@ export default function App() {
             setTocOpen(false);
             setMetaOpen((open) => !open);
           }}
+          metaPanelOpen={metaOpen}
+          onDelete={handleSoftDelete}
+          onReparseObject={handleReparseObject}
+          reparseBusy={Boolean(
+            detailObj.raw_entry_ids?.[0] && reparseBusyId === detailObj.raw_entry_ids[0]
+          )}
           onOpenObjectById={openObjectById}
         />
       ) : detailObj.spec_urn === SPEC_URNS.TASK ? (
@@ -6718,9 +6757,16 @@ export default function App() {
             setTocOpen(false);
             setMetaOpen((open) => !open);
           }}
+          metaPanelOpen={metaOpen}
+          onDelete={handleSoftDelete}
+          onReparseObject={handleReparseObject}
+          reparseBusy={Boolean(
+            detailObj.raw_entry_ids?.[0] && reparseBusyId === detailObj.raw_entry_ids[0]
+          )}
         />
       ) : detailObj.spec_urn === SPEC_URNS.MEDIA ? (
         <DetailScaffold
+          actions={renderMediaDetailActions(detailObj)}
           backLabel="返回视觉"
           onBack={closeObjectDetail}
           objectId={detailObj.object_id}

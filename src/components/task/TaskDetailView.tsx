@@ -31,10 +31,11 @@ import {
 import { MetaChip, StatusBadge, TagRow } from '../shared';
 import { DetailScaffold, useDetailPresentation } from '../shared/DetailScaffold';
 import {
-  DetailOverflowMenu,
+  DetailPanelActions,
   DetailPanelBody,
   DetailPanelSection,
   DetailPanelStickyFooter,
+  DetailTitleField,
 } from '../shared/DetailPanel';
 import { formatFullTime, getObjectTitle } from '../../utils/format';
 import { DESIGN_TYPE_SCALE } from '../../design';
@@ -53,6 +54,13 @@ export interface TaskDetailViewProps {
   onSaveField?: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
   onSaveTags?: (obj: ShiguangObject, tags: string[]) => Promise<void>;
   onOpenMetadata?: () => void;
+  /** 元数据面板是否已打开（三图标组的 aria-pressed / 文案）。 */
+  metaPanelOpen?: boolean;
+  /** 删除任务（二次确认 popover 后触发，由 App 的 handleSoftDelete 接管）。 */
+  onDelete?: (obj: ShiguangObject) => void | Promise<void>;
+  /** 用 AI 重新整理任务（无 raw_entry_ids 时按钮保持可见但禁用）。 */
+  onReparseObject?: (obj: ShiguangObject) => void | Promise<void>;
+  reparseBusy?: boolean;
 }
 
 type EditableKey = 'title' | 'content' | 'summary';
@@ -164,6 +172,10 @@ export function TaskDetailView({
   onSaveField,
   onSaveTags,
   onOpenMetadata,
+  metaPanelOpen = false,
+  onDelete,
+  onReparseObject,
+  reparseBusy = false,
 }: TaskDetailViewProps) {
   const inDrawer = useDetailPresentation() === 'drawer';
   const editable = Boolean(onSaveField);
@@ -371,18 +383,18 @@ export function TaskDetailView({
       objectId={obj.object_id}
       contentClassName="space-y-5"
       actions={
-        inDrawer && onOpenMetadata ? (
-          <DetailOverflowMenu
-            items={[
-              {
-                key: 'meta',
-                label: '元数据',
-                icon: <Database className="h-3.5 w-3.5" aria-hidden="true" />,
-                onClick: onOpenMetadata,
-              },
-            ]}
+        inDrawer ? (
+          <DetailPanelActions
+            specLabel="任务"
+            metaPanelOpen={metaPanelOpen}
+            onOpenMetadata={onOpenMetadata}
+            onReparse={onReparseObject ? () => void onReparseObject(obj) : undefined}
+            reparseBusy={reparseBusy}
+            hasRawEntry={(obj.raw_entry_ids?.length ?? 0) > 0}
+            onDelete={onDelete ? () => onDelete(obj) : undefined}
+            deleted={Boolean(obj.deleted_at)}
           />
-        ) : !inDrawer && onOpenMetadata ? (
+        ) : onOpenMetadata ? (
           <button type="button" onClick={onOpenMetadata} className="sg-detail-btn">
             <Database className="w-3.5 h-3.5" aria-hidden="true" />
             元数据
@@ -423,24 +435,32 @@ export function TaskDetailView({
           </div>
 
           {editable ? (
-            <div
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void commitField('title');
-              }}
-            >
+            <div>
               <label htmlFor="task-detail-title" className="sr-only">
                 任务标题
               </label>
-              <input
-                id="task-detail-title"
-                value={drafts.title}
-                placeholder="未命名任务"
-                onChange={(e) => setDraft('title', e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
-                }}
-                className={`w-full border-b border-transparent bg-transparent placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none ${inDrawer ? 'sg-detail-panel__title pb-0.5' : 'pb-1 font-display text-display font-semibold tracking-tight text-ink'}`}
-              />
+              {inDrawer ? (
+                <DetailTitleField
+                  id="task-detail-title"
+                  ariaLabel="任务标题"
+                  value={drafts.title}
+                  placeholder="未命名任务"
+                  onChange={(next) => setDraft('title', next)}
+                  onCommit={() => void commitField('title')}
+                />
+              ) : (
+                <input
+                  id="task-detail-title"
+                  value={drafts.title}
+                  placeholder="未命名任务"
+                  onChange={(e) => setDraft('title', e.target.value)}
+                  onBlur={() => void commitField('title')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
+                  }}
+                  className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none"
+                />
+              )}
               <div className="h-4">
                 <FieldStatus
                   pending={pendingKeys.includes('title')}

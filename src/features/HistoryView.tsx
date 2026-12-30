@@ -10,6 +10,7 @@ import {
   type SyncOp,
 } from '@shiguang/core';
 import { UnderlineTabBar } from '../components/UnderlineTabBar';
+import { mergeHintLabel } from '../utils/mergeHint';
 import { ActivityTimelineView } from './ActivityTimelineView';
 import {
   MODALITY_LABELS,
@@ -403,7 +404,7 @@ export function HistoryView({
                       <p className="break-all font-mono text-body leading-5 text-ink-secondary">{op.path}</p>
                     </div>
                     <p className="font-mono text-meta text-ink-secondary">
-                      {op.op_type} · {op.merge_hint || 'lww'}
+                      {op.op_type} · {mergeHintLabel(op.merge_hint)}
                     </p>
                     <p className="break-all font-mono text-meta text-ink-muted">
                       {op.value_json ?? '—'}
@@ -460,7 +461,7 @@ export function HistoryView({
                         <p className="font-mono text-meta text-ink-secondary">{op.path}</p>
                       </td>
                       <td className="py-3 px-4 font-mono text-meta text-ink-secondary whitespace-nowrap">
-                        {op.op_type} · {op.merge_hint || 'lww'}
+                        {op.op_type} · {mergeHintLabel(op.merge_hint)}
                       </td>
                       <td className="py-3 px-4 text-meta text-ink whitespace-nowrap">
                         {op.actor_kind === 'human' ? '人工' : op.actor_kind === 'ai' ? 'AI' : '系统'}

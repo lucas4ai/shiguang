@@ -401,7 +401,7 @@ export function createSeedDataset(): SeedDataset {
         title: '多模态输入分流协议设计草案',
         summary: '定义原始输入如何被 AI 分流为 todo / note / media 等对象，以及字段锁与合并护栏。',
         content:
-          '## 设计目标\n\n让每一条原始输入都能被无歧义地归档到合适的对象类型，同时保留完整的血缘链。\n\n## 分流流程\n\n```mermaid\nflowchart LR\n  A[原始输入] --> B{AI 分流}\n  B --> C[todo 待办]\n  B --> D[note 笔记]\n  B --> E[media 视觉]\n  C & D & E --> F[field_locks 护栏]\n  F --> G[SyncOp 合并]\n```\n\n## 核心约束\n\n1. **原始输入不可变**：raw_entries 只增不改。\n2. **未知字段透传**：payload 未知字段原样保留。\n3. **人机边界清晰**：人工编辑过的字段立即写入 field_locks。\n\n## 字段合并规则\n\n| 字段 | 合并策略 | 说明 |\n| --- | --- | --- |\n| title | lww | 按 HLC 取最新 |\n| content | crdt | 文本增量收敛 |\n| key_points | append | 去重并集 |\n| aliases | append | 去重并集 |\n\n> 当 AI 重解析命中人工锁字段时，返回 skipped_locked 而不是静默覆盖。',
+          '## 设计目标\n\n让每一条原始输入都能被无歧义地归档到合适的对象类型，同时保留完整的血缘链。\n\n## 分流流程\n\n```mermaid\nflowchart LR\n  A[原始输入] --> B{AI 分流}\n  B --> C[todo 待办]\n  B --> D[note 笔记]\n  B --> E[media 视觉]\n  C & D & E --> F[field_locks 护栏]\n  F --> G[SyncOp 合并]\n```\n\n## 核心约束\n\n1. **原始输入不可变**：raw_entries 只增不改。\n2. **未知字段透传**：payload 未知字段原样保留。\n3. **人机边界清晰**：人工编辑过的字段立即写入 field_locks。\n\n## 字段合并规则\n\n| 字段 | 合并策略 | 说明 |\n| --- | --- | --- |\n| title | 最后写入生效 | 按 HLC 取最新 |\n| content | 文本合并 | 文本增量收敛 |\n| key_points | 追加合并 | 去重并集 |\n| aliases | 追加合并 | 去重并集 |\n\n> 当 AI 重解析命中人工锁字段时，返回 skipped_locked 而不是静默覆盖。',
         key_points: [
           '原始输入不可变，对象经 derived_from 关联',
           '人工编辑字段自动上锁，AI 重解析不得覆盖',

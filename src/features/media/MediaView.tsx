@@ -36,6 +36,7 @@ import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
 import { MediaTile } from '../../components/media/MediaTile';
 import { MediaDetail } from '../../components/media/MediaDetail';
+import { DetailPanelActions } from '../../components/shared/DetailPanel';
 import { DetailScaffold } from '../../components/shared/DetailScaffold';
 import {
   DENSITY,
@@ -73,6 +74,14 @@ export interface MediaViewProps {
   selectedObject?: ShiguangObject | null;
   /** Back from detail to the list. */
   onBackToList?: () => void;
+  /** 侧边栏三图标组的元数据回调（可选）。 */
+  onOpenMetadata?: () => void;
+  metaPanelOpen?: boolean;
+  /** 侧边栏三图标组的删除回调（二次确认后触发）。 */
+  onDelete?: (obj: ShiguangObject) => void | Promise<void>;
+  /** 用 AI 重新整理（无 raw_entry_ids 时禁用置灰）。 */
+  onReparseObject?: (obj: ShiguangObject) => void | Promise<void>;
+  reparseBusy?: boolean;
 }
 
 const VIEWS: readonly ObjectViewOption<MediaViewMode>[] = [
@@ -100,6 +109,11 @@ export default function MediaView({
   onGoCapture,
   selectedObject = null,
   onBackToList,
+  onOpenMetadata,
+  metaPanelOpen = false,
+  onDelete,
+  onReparseObject,
+  reparseBusy = false,
 }: MediaViewProps) {
   const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
   const [granularity, setGranularity] = useState<MediaTimelineGranularity>(readMediaTimelineGranularity);
@@ -168,6 +182,20 @@ export default function MediaView({
         onBack={() => onBackToList?.()}
         objectId={selectedObject.object_id}
         contentClassName="space-y-4"
+        actions={
+          <DetailPanelActions
+            specLabel="视觉"
+            metaPanelOpen={metaPanelOpen}
+            onOpenMetadata={onOpenMetadata}
+            onReparse={
+              onReparseObject ? () => void onReparseObject(selectedObject) : undefined
+            }
+            reparseBusy={reparseBusy}
+            hasRawEntry={(selectedObject.raw_entry_ids?.length ?? 0) > 0}
+            onDelete={onDelete ? () => onDelete(selectedObject) : undefined}
+            deleted={Boolean(selectedObject.deleted_at)}
+          />
+        }
       >
         <MediaDetail
           obj={selectedObject}

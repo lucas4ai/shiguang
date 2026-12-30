@@ -89,6 +89,13 @@ export interface IdeaViewProps {
   onGoCapture?: () => void;
   /** 打开 App 层元数据档案抽屉（可选）。 */
   onOpenMetadata?: () => void;
+  /** 元数据面板是否已打开（三图标组的 aria-pressed / 文案）。 */
+  metaPanelOpen?: boolean;
+  /** 删除灵感（侧边栏三图标组的删除，二次确认后回调 App）。 */
+  onDelete?: (obj: ShiguangObject) => void | Promise<void>;
+  /** 用 AI 重新整理灵感（无 raw_entry_ids 时禁用置灰）。 */
+  onReparseObject?: (obj: ShiguangObject) => void | Promise<void>;
+  reparseBusy?: boolean;
   /** 点击关联对象时跳转（可选）。 */
   onOpenObjectById?: (objectId: string) => void;
   /** 共享 relations store：详情页关联对象从 relations 读取。 */
@@ -133,6 +140,10 @@ export default function IdeaView({
   onCreate,
   onGoCapture,
   onOpenMetadata,
+  metaPanelOpen,
+  onDelete,
+  onReparseObject,
+  reparseBusy,
   onOpenObjectById,
   relations = [],
 }: IdeaViewProps) {
@@ -456,6 +467,10 @@ export default function IdeaView({
         onConfirmAITags={onConfirmAITags}
         onPromoteToNote={onPromoteToNote}
         onOpenMetadata={onOpenMetadata}
+        metaPanelOpen={metaPanelOpen}
+        onDelete={onDelete}
+        onReparseObject={onReparseObject}
+        reparseBusy={reparseBusy}
         onOpenObjectById={onOpenObjectById}
       />
     );
