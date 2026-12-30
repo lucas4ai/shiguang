@@ -1289,7 +1289,7 @@ export function CaptureComposer({
                 aria-hidden="true"
                 data-mention-layer="true"
                 className={`sg-mention-layer absolute inset-0 z-20 overflow-hidden text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
-                  isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-title' : 'text-strong'
+                  isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-strong'
                 }`}
               >
                 {/* 内层随 textarea 的 scrollTop 平移；外层只负责裁剪到 textarea 同高。 */}
@@ -1401,7 +1401,7 @@ export function CaptureComposer({
             }}
             placeholder={showAnimatedHint ? '' : placeholder}
             className={`sg-composer-textarea relative z-10 w-full resize-none overflow-y-auto bg-transparent leading-relaxed placeholder:text-ink-muted focus:outline-none ${
-              isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-title' : 'text-strong'
+              isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-strong'
             } ${showMentionLayer ? 'sg-mention-textarea' : 'text-ink'}`}
           />
           </div>

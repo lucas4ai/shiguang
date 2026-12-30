@@ -22,8 +22,11 @@ export interface ObjectTableColumn<T extends ShiguangObject = ShiguangObject> {
   primary?: boolean;
   /** Relative CSS width hint (e.g. '28%'); rest columns share remaining width evenly. */
   width?: string;
-  /** Numeric columns align right with tabular-nums. */
-  align?: 'left' | 'right';
+  /**
+   * Explicit alignment override. 缺省由 `columnAlignOf` 派生：
+   * 主列 / 长文本列左对齐，数值 / 日期列右对齐（tabular-nums），其余字段居中。
+   */
+  align?: 'left' | 'center' | 'right';
   /** Cell renderer. */
   render: (obj: T) => ReactNode;
   /** Plain-text full value for hover tooltip (truncated cells show full text). */
@@ -547,6 +550,34 @@ export function isLongContentColumn<T extends ShiguangObject>(col: ObjectTableCo
 export function isColumnSortable<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
   if (col.sortable === false) return false;
   return !isLongContentColumn(col);
+}
+
+/**
+ * Item 105：表格列对齐语义。
+ * - 主列（标题/名称/姓名）与长文本列（描述/摘要/正文/备注等）左对齐；
+ * - 数值 / 日期列右对齐 + tabular-nums（与既有契约 §10.1 一致）；
+ * - 其余字段（状态 / 优先级 / 标签 / 分类 / 循环等）统一居中；
+ * - 显式 `col.align` 优先。表头与单元格共用同一判定，保证对齐一致。
+ */
+const NUMERIC_OR_DATE_KEY_PATTERN =
+  /^(amount|price|total|count|word_count|reading_minutes|progress|subtasks|duration_s|estimate_minutes)$|(_at|_ms)$|^birthday$/i;
+const NUMERIC_OR_DATE_LABEL_PATTERN = /金额|字数|数量|计数|进度|时长|分钟|子任务|截止|时间|日期|生日/;
+
+export function isNumericOrDateColumn<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
+  const key = columnKey(col);
+  return NUMERIC_OR_DATE_KEY_PATTERN.test(key) || NUMERIC_OR_DATE_LABEL_PATTERN.test(col.label);
+}
+
+export type ObjectTableAlign = 'left' | 'center' | 'right';
+
+export function columnAlignOf<T extends ShiguangObject>(
+  col: ObjectTableColumn<T>
+): ObjectTableAlign {
+  if (col.align === 'left' || col.align === 'center' || col.align === 'right') return col.align;
+  if (isPrimary(col)) return 'left';
+  if (isLongContentColumn(col)) return 'left';
+  if (isNumericOrDateColumn(col)) return 'right';
+  return 'center';
 }
 
 /** 列 key / 标签 → 常见 payload 字段映射（用于没有显式 sortValue 的字段列统一兜底）。 */

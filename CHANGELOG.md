@@ -2,6 +2,31 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — 待办看板独立配置 + 卡片规整；待办表格 / 新建对象残留修复（item 105，2026-12-30）
+
+### Added
+
+- **待办看板独立配置（`shiguang_board_todo`）**：`src/features/todo/todoBoardPrefs.ts` 纯函数偏好模型 + `TodoBoardConfigControl`（桌面共享 `Popover` / 手机共享 `MobileSheet`，仅看板视图渲染）：列顺序 / 显隐（至少留一列）/ 折叠 / 每列 WIP 上限（仅提示不阻止）、卡片显示字段（优先级 / 截止时间 / 子任务进度 / 标签 / 描述摘要）、卡片密度（舒适 / 紧凑）、恢复默认。与表格列偏好 `shiguang_columns_todo` 完全隔离，刷新 / 切表互不影响；`Board` 新增 opt-in props `collapsed` / `onToggleCollapse` / `cardDensity`；看板画布去掉 `-mx-1 px-1` 消除双横向滚动，待办列宽 `min-w-[272px] max-w-[420px] flex-1` 自适应填充。
+- **待办表格底部一行式新建 `TodoQuickAdd`**：完整复合输入框（`buildTodoCreatePayload` + `PriorityFlagPicker`，桌面 13px / 手机 16px），聚焦展开优先级 / 截止时间 / 标签，Enter 创建不跳转（`handleCreateObject(..., { navigate: false })`），空态同样可达；表格视图「新建待办」聚焦该输入框，看板视图仍可走完整弹窗。
+- **待办一行快捷筛选**：状态 chips（带各状态计数）+ 优先级下拉 + 生效条件 chips + 清除，保留 `ListTools` 折叠筛选与激活数量徽标。
+
+### Changed
+
+- **卡片层级统一**：看板卡片固定为「勾选框 + 标题 / 元信息一行 / 标签一行 / 描述摘要 1 行截断 / 常显快捷操作」；checkbox 沿用 `ObjectCheckbox`（视觉 16px、框→标题 6px、手机热区 20px）。
+- **表格列对齐（共享 `ObjectTable` / `columnAlignOf`）**：主列与长文本列左对齐、数值/日期右对齐 + `tabular-nums`、其余居中；表头与单元格同一判定。列间常驻 hairline 列边界，拖拽手柄竖条 `h-full`，hover/拖拽加强（配合 item 95/96 列宽拖拽 / 双击重置 / 恢复默认列宽）。
+- **新建对象弹窗 / 表单字段输入统一 body 13/20 档**（`ObjectFormModal` / `SchemaFieldEditor` / `SchemaPayloadForm`）；标题不再使用 15px 大号档；待办 composer 输入框桌面回落 `text-body`（手机仍 `text-strong` 16px）。
+- **待办 composer 贴底**：`MobileComposerDock` 新增 `desktopClassName`，待办页去掉多余 `pb-3`，composer 底边距视口底 16px（= `main` padding-bottom，遵守 §4.4 `shrink-0` 末成员、无 sticky / `pb-28`）。
+
+### Fixed
+
+- **不再向用户展示内部协议字段**：新建/编辑表单与详情字段移除 merge hint（`lww` / `crdt` / `append`）与内部字段 key；缺失中文标签的内部 key 补齐（`recurrence_rule` / `duration_s` / `requested_by` / `estimate_minutes` / `runtime` / `approval_reasons` / `error_message` / `is_self` / `nicknames`）；`recurrence_rule` 归入默认隐藏的元字段。
+- 文档与验收：`docs/object-ui-contract.md` §12.2、`docs/design/typography.md` §0.3、`docs/design/ui-item105-shots/`（`VERIFY.md` + `metrics.json` + 15 张截图，独立端口 3241 隔离数据目录）、`scripts/verify-item105-cdp.mjs`；回归测试 `src/utils/uiItem105.test.ts`（13 例）+ `src/utils/typography.test.ts`。
+
+### 未做 / 风险
+
+- 看板列宽不可手动拖拽（自适应 + 420px 上限）；折叠列列体不渲染、暂不接收拖入；WIP 仅提示不阻止新建/拖入。
+- 表格列对齐/列间 hairline 为共享 `ObjectTable` 全局变化（所有对象页生效）；自定义配方表单 `CustomSpecForm` 输入仍为 15px。
+
 ## [Unreleased] — 日历类 agent 工具 + 长期循环归日程（item 100 / ADR-007 §9 / ADR-023 §1.6-1.7，2026-12-30）
 
 ### Added

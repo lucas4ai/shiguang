@@ -5106,7 +5106,8 @@ export default function App() {
   const handleCreateObject = async (
     specUrn: string,
     rawPayload: Record<string, unknown>,
-    tags: string[]
+    tags: string[],
+    options?: { navigate?: boolean }
   ) => {
     const hlc = nextClock();
     const now = new Date().toISOString();
@@ -5156,6 +5157,11 @@ export default function App() {
       }
     }
     await refreshObjectSlices(objectId, [op]);
+    if (options?.navigate === false) {
+      // Item 105：表格底部一行式新建保持当前页（不跳转、不打开详情）。
+      showNotice('info', `已创建 ${getSpecLabel(specUrn)} 对象。`);
+      return;
+    }
     navigateView(resolveViewForSpec(specUrn));
     setSelectedObjectId(objectId);
     showNotice('info', `已创建 ${getSpecLabel(specUrn)} 对象，并写入 OpLog。`);
@@ -6263,10 +6269,13 @@ export default function App() {
               onToggleSubtask={handleToggleSubtask}
               onRenameSubtask={handleRenameSubtask}
               onCreate={() => setObjectForm({ initialSpecUrn: SPEC_URNS.TODO })}
+              onQuickCreate={async (payload, tags) => {
+                await handleCreateObject(SPEC_URNS.TODO, payload, tags, { navigate: false });
+              }}
               onGoCapture={() => navigateView('capture')}
             />
           </div>
-          <MobileComposerDock active={view === paneView}>
+          <MobileComposerDock active={view === paneView} desktopClassName="shrink-0 pb-0">
             <ScopeComposer
               scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
               mentionCandidates={mentionCandidates}

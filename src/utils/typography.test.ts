@@ -76,11 +76,18 @@ test('R13+: Markdown 内容源码编辑器与笔记正文源码同档（等宽 +
   assert.match(body, /font-mono text-reading leading-7/, '笔记源码编辑器保持同档');
 });
 
-test('R13+: 新建对象弹窗输入框同档（AI 指令输入 / 标签输入 / 字段输入同为 15px text-title）', () => {
+test('Item 105: 新建对象弹窗 / 表单字段输入统一 body 13/20 档（不再另起 15px 大号档）', () => {
   const modal = fs.readFileSync(path.join(root, 'src/features/ObjectFormModal.tsx'), 'utf8');
-  assert.ok(!/text-body leading-5/.test(modal), '弹窗输入框不得残留 13px text-body 与 15px 字段输入混用');
-  assert.match(modal, /data-object-form-ai-input[\s\S]{0,200}text-title text-ink/, 'AI 指令输入 15px 档');
-  assert.match(modal, /placeholder="例如：工作[\s\S]{0,160}text-title text-ink/, '标签输入 15px 档');
+  assert.match(
+    modal,
+    /data-object-form-ai-input[\s\S]{0,220}text-body leading-5 text-ink/,
+    'AI 指令输入与表单同一档（body 13/20）'
+  );
+  assert.match(
+    modal,
+    /placeholder="例如：工作[\s\S]{0,180}text-body leading-5 text-ink/,
+    '标签输入与表单同一档（body 13/20）'
+  );
   const schema = fs.readFileSync(path.join(root, 'src/components/SchemaFieldEditor.tsx'), 'utf8');
-  assert.match(schema, /const inputClass =\s*\n?\s*'w-full[^']*text-title/, '表单字段输入 15px');
+  assert.match(schema, /const inputClass =[\s\S]{0,80}text-body leading-5 text-ink/, '表单字段输入 body 13/20');
 });
