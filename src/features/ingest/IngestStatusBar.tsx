@@ -83,7 +83,7 @@ export function IngestStatusBar({
           role="status"
           aria-live="polite"
           data-ingest-summary
-          className="min-w-0 flex-1 truncate text-meta leading-5 text-ink-secondary"
+          className="min-w-0 flex-1 truncate text-meta text-ink-secondary"
         >
           {summary.text}
         </p>
@@ -124,14 +124,14 @@ export function IngestStatusBar({
                   <div className="flex min-h-7 min-w-0 items-center gap-1.5">
                     <span
                       data-ingest-preview
-                      className="min-w-0 flex-1 truncate text-meta leading-5 text-ink"
+                      className="min-w-0 flex-1 truncate text-meta text-ink"
                       title={task.preview}
                     >
                       {task.preview}
                     </span>
                     <span
                       data-ingest-stage
-                      className={`shrink-0 text-meta leading-4 ${
+                      className={`shrink-0 text-meta ${
                         isActive ? 'text-accent' : 'text-status-warning'
                       }`}
                     >
@@ -139,7 +139,7 @@ export function IngestStatusBar({
                     </span>
                     <span
                       data-ingest-timing
-                      className="shrink-0 text-meta leading-4 tabular-nums text-ink-muted"
+                      className="shrink-0 text-meta tabular-nums text-ink-muted"
                     >
                       {timing}
                     </span>
@@ -175,7 +175,7 @@ export function IngestStatusBar({
                       <p
                         data-ingest-task-error
                         title={task.error}
-                        className={`min-w-0 flex-1 text-meta leading-4 text-ink-muted ${
+                        className={`min-w-0 flex-1 text-meta text-ink-muted ${
                           errorExpanded ? 'break-words whitespace-pre-wrap' : 'truncate'
                         }`}
                       >
@@ -192,7 +192,7 @@ export function IngestStatusBar({
                               [task.id]: !prev[task.id],
                             }))
                           }
-                          className="shrink-0 rounded px-1 text-meta leading-4 font-medium text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                          className="shrink-0 rounded px-1 text-label font-medium text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                         >
                           {errorExpanded ? '收起' : '详情'}
                         </button>
@@ -206,7 +206,7 @@ export function IngestStatusBar({
 
           {recentHistory.length > 0 && (
             <div data-ingest-history className="border-t border-line/70 pt-1">
-              <p className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">
+              <p className="px-1 pb-0.5 text-label font-semibold text-ink-muted">
                 最近整理
                 <span className="ml-1 font-normal tabular-nums">{recentHistory.length}</span>
               </p>
@@ -215,7 +215,7 @@ export function IngestStatusBar({
                   <li
                     key={entry.id}
                     data-ingest-history-row={entry.status}
-                    className="flex min-w-0 items-center gap-1.5 px-1 text-meta leading-4"
+                    className="flex min-w-0 items-center gap-1.5 px-1 text-meta"
                   >
                     <span className="min-w-0 flex-1 truncate text-ink-secondary" title={entry.preview}>
                       {entry.preview}

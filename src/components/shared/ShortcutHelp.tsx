@@ -77,7 +77,7 @@ export function ShortcutHelp({ open, onClose }: ShortcutHelpProps) {
       <div data-shortcut-help-table>
         {GROUPS.map((group) => (
           <section key={group.title} className="mb-3 last:mb-0" data-shortcut-help-group={group.title}>
-            <h3 className="mb-1.5 text-meta font-semibold uppercase tracking-wide text-ink-muted">
+            <h3 className="mb-1.5 text-label font-semibold uppercase tracking-wide text-ink-muted">
               {group.title}
             </h3>
             <ul className="space-y-1">

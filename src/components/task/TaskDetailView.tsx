@@ -84,7 +84,7 @@ function FieldStatus({
   dirty: boolean;
 }) {
   if (pending) return <span className="text-meta text-ink-muted">保存中…</span>;
-  if (saved) return <span className="text-meta text-accent">已保存</span>;
+  if (saved) return <span className="text-label text-accent">已保存</span>;
   if (dirty) return <span className="text-meta text-ink-muted">未保存</span>;
   return null;
 }
@@ -136,7 +136,7 @@ function ArtifactRow({
           download={blob.filename || name}
           aria-label={`下载产物 ${name}`}
           title="下载产物"
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-meta text-ink-secondary transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-label text-ink-secondary transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
         >
           <Download className="w-3 h-3" aria-hidden="true" />
           下载
@@ -428,7 +428,7 @@ export function TaskDetailView({
               </MetaChip>
             )}
             {!inDrawer && (
-              <span className="text-meta leading-4 tabular-nums text-ink-muted">
+              <span className="text-meta tabular-nums text-ink-muted">
                 更新于 {formatFullTime(obj.updated_at)}
               </span>
             )}
@@ -458,7 +458,7 @@ export function TaskDetailView({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                   }}
-                  className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none"
+                  className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none"
                 />
               )}
               <div className="h-4">
@@ -470,7 +470,7 @@ export function TaskDetailView({
               </div>
             </div>
           ) : (
-            <h1 className={inDrawer ? 'sg-detail-panel__title' : 'font-display text-display font-semibold tracking-tight text-ink'}>
+            <h1 className={inDrawer ? 'sg-detail-panel__title' : 'font-display text-display font-semibold text-ink'}>
               {title}
             </h1>
           )}
@@ -489,7 +489,7 @@ export function TaskDetailView({
             {renderTaskPrimary()}
             {renderTaskSecondary()}
             {status === 'awaiting_approval' && (
-              <span className="text-meta text-status-warning">
+              <span className="text-label text-status-warning">
                 该任务正在等待人工授权，授权后方可进入执行队列。
               </span>
             )}
@@ -497,13 +497,13 @@ export function TaskDetailView({
         )}
         {status === 'awaiting_approval' && (
           <div className="sg-detail-section">
-            <p className="text-meta leading-5 text-status-warning">
+            <p className="text-label text-status-warning">
               该任务正在等待人工授权，授权后方可进入执行队列。
             </p>
             {approvalReasons.length > 0 && (
               <ul
                 aria-label="授权原因"
-                className="space-y-1 rounded-md border border-status-warning/40 bg-status-warning/10 px-2.5 py-2 text-meta leading-5 text-ink-secondary"
+                className="space-y-1 rounded-md border border-status-warning/40 bg-status-warning/10 px-2.5 py-2 text-meta text-ink-secondary"
               >
                 {approvalReasons.map((reason) => (
                   <li key={reason} className="flex items-start gap-1.5">
@@ -628,11 +628,11 @@ export function TaskDetailView({
                     />
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       {timestamp && (
-                        <time className="sg-time text-meta leading-4 tabular-nums text-ink-muted">
+                        <time className="sg-time text-meta tabular-nums text-ink-muted">
                           {timestamp}
                         </time>
                       )}
-                      <span className="text-body leading-5 text-ink-secondary whitespace-pre-wrap">
+                      <span className="text-body text-ink-secondary whitespace-pre-wrap">
                         {message}
                       </span>
                     </div>

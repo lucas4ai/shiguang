@@ -85,7 +85,7 @@ export function MediaLightbox({ imageRefs, blobsById, initialIndex = 0, onClose 
     >
       {/* Top bar */}
       <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0">
-        <span className="truncate text-meta font-medium text-white/90 tabular-nums">
+        <span className="truncate text-label font-medium text-white/90 tabular-nums">
           {filename}
           {images.length > 1 ? `（${index + 1}/${images.length}）` : ''}
         </span>

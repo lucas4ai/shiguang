@@ -183,20 +183,33 @@ test('118-D1: 排版与尺寸 — 面板 320px（300–360）与日历专属 CSS
   assert.match(css, /\.sg-calendar\s*\{[^}]*--sg-calendar-day-panel-w:\s*320px/s);
   assert.match(css, /\.sg-calendar__panel\s*\{[^}]*width:\s*var\(--sg-calendar-day-panel-w\);[^}]*flex:\s*0 0 var\(--sg-calendar-day-panel-w\)/s);
   assert.match(panel, /sg-calendar__panel relative flex min-h-0 flex-col overflow-hidden/);
-  // 页面标题 16/600/1.35；星期表头 12/600/1.4（字距 0）
+  // 页面标题 16/600/1.35；星期表头 12/600/1.4（字距 0，--sg-text-label = Item 117 12/17）
   assert.match(css, /\.sg-calendar__page-title\s*\{[^}]*font-size:\s*var\(--sg-text-strong\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.35/s);
-  assert.match(css, /\.sg-calendar__weekday\s*\{[^}]*font-size:\s*var\(--sg-text-meta\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.4;[^}]*letter-spacing:\s*0/s);
+  assert.match(css, /\.sg-calendar__weekday\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.4;[^}]*letter-spacing:\s*0/s);
   // 日期数字 16/600/1.2；农历/节日 11/400/1.35；休/班角标 10–11/600/1.1（nowrap）
   assert.match(css, /\.sg-calendar__daynum\s*\{[^}]*font-size:\s*var\(--sg-text-strong\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.2/s);
-  assert.match(css, /\.sg-calendar__lunar\s*\{[^}]*font-size:\s*var\(--fs-11, 11px\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.35/s);
-  assert.match(css, /\.sg-calendar__dayoff\s*\{[^}]*font-size:\s*var\(--fs-11, 11px\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.1;[^}]*white-space:\s*nowrap/s);
+  assert.match(css, /\.sg-calendar__lunar\s*\{[^}]*font-size:\s*var\(--fs-11\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.35/s);
+  assert.match(css, /\.sg-calendar__dayoff\s*\{[^}]*font-size:\s*var\(--fs-11\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.1;[^}]*white-space:\s*nowrap/s);
   // 面板：标题 16/600/1.4；分组标题 12/600/1.4；对象主标题 13/500/1.5 两行截断；元数据 12/400/1.5；空态 13/400
   assert.match(css, /\.sg-calendar__panel-title\s*\{[^}]*font-size:\s*var\(--sg-text-strong\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.4/s);
-  assert.match(css, /\.sg-calendar__panel-meta\s*\{[^}]*font-size:\s*var\(--fs-11, 11px\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.45/s);
-  assert.match(css, /\.sg-calendar__group-title\s*\{[^}]*font-size:\s*var\(--sg-text-meta\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.4/s);
+  assert.match(css, /\.sg-calendar__panel-meta\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.45/s);
+  assert.match(css, /\.sg-calendar__group-title\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.4/s);
   assert.match(css, /\.sg-calendar__entry-title\s*\{[^}]*font-size:\s*var\(--sg-text-body\);[^}]*font-weight:\s*500;[^}]*line-height:\s*1\.5/s);
-  assert.match(css, /\.sg-calendar__entry-meta\s*\{[^}]*font-size:\s*var\(--sg-text-meta\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.5/s);
+  assert.match(css, /\.sg-calendar__entry-meta\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.5/s);
   assert.match(css, /\.sg-calendar__empty\s*\{[^}]*font-size:\s*var\(--sg-text-body\);[^}]*font-weight:\s*400/s);
+  // Item 117 新 token 存在（日历引用的是语义 token，不写死字号档）
+  for (const token of ['--sg-text-strong', '--sg-text-body', '--sg-text-label']) {
+    assert.ok(css.includes(token), `缺少语义 token ${token}`);
+  }
+  assert.match(css, /\n\s*--fs-11:\s*11px;/);
+  // Item 117 收敛：日历模块不再留旧行高工具类（leading-4 / leading-5）与 10/17/22/28 旧档类
+  for (const file of [calendar, groups, page, panel, weekGrid]) {
+    assert.ok(!/\bleading-4\b/.test(file), '日历模块不得再写 leading-4（新字号档自带行高）');
+    assert.ok(!/\bleading-5\b/.test(file), '日历模块不得再写 leading-5');
+    assert.ok(!/\btext-(display|hero|section|brand)\b/.test(file), '日历模块不得使用大标题档');
+  }
+  // 手机紧凑格休/班角标也用日历专属 11/600 角标类（不回到 12px 文案档）
+  assert.match(page, /sg-calendar__dayoff shrink-0 rounded-sm/);
   // 对象主标题两行截断 + 元数据 tabular-nums
   assert.match(panel, /sg-calendar__entry-title line-clamp-2/);
   assert.match(css, /\.sg-calendar__entry-meta\s*\{[^}]*font-variant-numeric:\s*tabular-nums/s);

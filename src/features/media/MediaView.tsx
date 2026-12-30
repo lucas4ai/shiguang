@@ -234,7 +234,7 @@ export default function MediaView({
         <button
           type="button"
           onClick={filter.clearFilters}
-          className="text-meta text-ink-muted hover:text-ink hover:underline"
+          className="text-label text-ink-muted hover:text-ink hover:underline"
         >
           清除筛选
         </button>
@@ -242,7 +242,7 @@ export default function MediaView({
         <button
           type="button"
           onClick={onGoCapture}
-          className="text-meta text-ink-muted hover:text-ink hover:underline"
+          className="text-label text-ink-muted hover:text-ink hover:underline"
         >
           去记录
         </button>
@@ -365,7 +365,7 @@ export default function MediaView({
                 <TimelineGranularityControl value={granularity} onChange={setGranularity} />
               )}
               {unreviewedCount > 0 && (
-                <p className="text-meta leading-4 text-ink-muted tabular-nums">
+                <p className="text-meta text-ink-muted tabular-nums">
                   {unreviewedCount} 个未回看
                 </p>
               )}

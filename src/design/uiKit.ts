@@ -25,21 +25,21 @@ export const UI_BUTTON = {
   },
   size: {
     /** 卡片 / 行内紧凑档（桌面 24px / 手机 32px 视觉热区）。 */
-    xs: 'h-8 sm:h-6 px-1.5 text-meta',
+    xs: 'h-8 sm:h-6 px-1.5 text-label',
     /** 工具条默认档（桌面 28px / 手机 44px，与 ViewSwitcher / 筛选 / 新建同高）。 */
-    sm: 'h-11 sm:h-7 px-2.5 text-meta',
+    sm: 'h-11 sm:h-7 px-2.5 text-label',
     /** 常规档。 */
     md: 'h-11 px-3.5 text-body sm:h-9',
   },
   iconSize: {
-    xs: 'h-8 w-8 sm:h-6 sm:w-6 text-meta',
-    sm: 'h-11 w-11 sm:h-7 sm:w-7 text-meta',
-    md: 'h-11 w-11 sm:h-9 sm:w-9 text-meta',
+    xs: 'h-8 w-8 sm:h-6 sm:w-6 text-label',
+    sm: 'h-11 w-11 sm:h-7 sm:w-7 text-label',
+    md: 'h-11 w-11 sm:h-9 sm:w-9 text-label',
   },
 } as const;
 
 export const UI_INPUT = {
-  base: `w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-meta leading-4 text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50`,
+  base: `w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-body text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50`,
   size: {
     sm: 'h-11 sm:h-7',
     md: 'h-11 sm:h-9 text-body',
@@ -48,7 +48,7 @@ export const UI_INPUT = {
 } as const;
 
 export const UI_BADGE = {
-  base: 'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-meta leading-4',
+  base: 'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-meta font-semibold',
   tone: {
     neutral: 'border-line bg-surface-muted text-ink-secondary',
     accent: 'border-accent/40 bg-accent-soft text-accent',
@@ -62,7 +62,7 @@ export const UI_BADGE = {
 
 export const UI_TOOLTIP = {
   content:
-    'sg-popover z-[70] max-w-[260px] rounded-md border border-line bg-surface px-2 py-1 text-meta leading-4 text-ink-secondary shadow-[var(--sg-shadow-popover)]',
+    'sg-popover z-[70] max-w-[260px] rounded-md border border-line bg-surface px-2 py-1 text-meta text-ink-secondary shadow-[var(--sg-shadow-popover)]',
   arrow: 'fill-[var(--sg-surface)]',
 } as const;
 
@@ -71,13 +71,13 @@ export const UI_DIALOG = {
   content:
     'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-popover)] focus:outline-none',
   header: 'flex shrink-0 items-center justify-between border-b border-line px-4 py-3',
-  title: 'text-title font-semibold text-ink',
+  title: 'text-section font-semibold text-ink',
   body: 'max-h-[70vh] overflow-y-auto px-4 py-3',
 } as const;
 
 export const UI_TABS = {
   list: 'inline-flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-surface p-0.5',
-  trigger: `inline-flex h-10 items-center rounded-sm px-2.5 text-meta leading-4 transition-colors sm:h-6 ${UI_FOCUS}`,
+  trigger: `inline-flex h-10 items-center rounded-sm px-2.5 text-label transition-colors sm:h-6 ${UI_FOCUS}`,
   triggerActive: 'bg-accent-soft font-medium text-accent',
   triggerIdle: 'text-ink-muted hover:bg-surface-muted hover:text-ink',
 } as const;
@@ -88,14 +88,16 @@ export const UI_PROGRESS = {
 } as const;
 
 export const UI_TYPOGRAPHY = {
-  /** 行标题 / 卡片标题：15/22 PC · 15/21 手机 medium。 */
+  /** 行标题 / 卡片标题：14/21（design.md title 档）medium。 */
   title: 'text-title font-medium text-ink',
-  /** 小节标题：17/24 PC · 18/24 手机 medium。 */
+  /** 小节标题：16/24（design.md section 档）medium。 */
   section: 'text-section font-medium text-ink',
-  /** 长文阅读：16/28 PC · 16/26 手机，行高由 text-reading 档自带。 */
+  /** 长文阅读：13/22（与正文同 13，行高 1.7），行高由 text-reading 档自带。 */
   reading: 'text-reading text-ink-secondary',
-  /** 密度正文（表格 / 看板 / 元信息）：13/20 PC · 14/20 手机。 */
-  dense: 'text-body leading-5 text-ink-secondary',
-  /** 辅助元信息：12/16。 */
-  meta: 'text-meta leading-4 text-ink-muted',
+  /** 密度正文（表格 / 看板 / 字段值）：13/22（design.md 正文基准 13/1.7）。 */
+  dense: 'text-body text-ink-secondary',
+  /** 辅助元信息（Metadata / Count / Helper）：11/16。 */
+  meta: 'text-meta text-ink-muted',
+  /** 表头 / 次级说明 / 筛选标签 / 错误警告：12/17。 */
+  label: 'text-label text-ink-muted',
 } as const;

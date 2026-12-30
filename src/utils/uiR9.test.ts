@@ -29,18 +29,20 @@ test('R9: 对象切换零闪烁 — pane 级入场动画类已删除，切换只
   assert.ok(!/viewEnterClass:\s*'sg-/.test(tokens), 'MOTION.viewEnterClass 不再挂动画类');
 });
 
-test('R9: Apple HIG 基础 — 系统字体栈 / 语义色 / 材质 / 阴影 / 连续圆角', () => {
-  const sans = /--font-sans:\s*([^;]+);/.exec(css)?.[1] ?? '';
-  assert.match(sans, /^-apple-system/);
-  assert.match(sans, /"SF Pro Text"/);
-  assert.match(sans, /"Inter"/);
+test('R9（Item 117 校准）: 主题基础 — design.md v1.1 字体栈 / 语义色 / 材质 / 阴影 / 圆角阶梯', () => {
+  const sans = /--font-sans:\s*([^;]+);/.exec(css)?.[1]?.trim() ?? '';
+  assert.match(sans, /^Inter,/);
+  assert.ok(!/SF Pro|Hiragino|Noto Sans/i.test(sans), '旧字体栈残留已移除');
   assert.match(sans, /"PingFang SC"/);
-  assert.match(sans, /"Microsoft YaHei UI"/);
-  assert.match(css, /--sg-canvas:\s*#f2f2f7/);
-  assert.match(css, /\.dark\s*\{[^}]*--sg-canvas:\s*#000000/s);
+  assert.match(sans, /"Microsoft YaHei"/);
+  assert.match(css, /--sg-canvas:\s*#f7f7f5/);
+  assert.match(css, /--sg-canvas:\s*#111111/s);
   assert.match(css, /--sg-material:/);
   assert.match(css, /--sg-shadow-popover:/);
-  assert.match(css, /--radius-xl:\s*14px/);
+  assert.match(css, /--radius-sm:\s*6px/);
+  assert.match(css, /--radius-md:\s*8px/);
+  assert.match(css, /--radius-lg:\s*12px/);
+  assert.match(css, /--radius-xl:\s*16px/);
   assert.match(css, /\.sg-material\s*\{[^}]*backdrop-filter:\s*blur/s);
 });
 

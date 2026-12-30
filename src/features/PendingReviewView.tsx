@@ -63,7 +63,7 @@ export function PendingReviewView({
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Inbox className="h-[18px] w-[18px] shrink-0 text-accent" aria-hidden="true" />
-          <h2 className="sg-large-title text-display font-semibold tracking-tight text-ink">
+          <h2 className="sg-large-title text-display font-semibold text-ink">
             待确认
           </h2>
           <span className="sg-meta sg-num" data-pending-count>
@@ -71,13 +71,13 @@ export function PendingReviewView({
           </span>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-meta leading-4 text-ink-muted">
+          <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-meta text-ink-muted">
             <span className="hidden shrink-0 sm:inline">默认策略</span>
             <select
               aria-label="过期信息默认策略"
               value={mode}
               onChange={(e) => onModeChange(e.target.value as 'ask' | 'auto' | 'off')}
-              className="sg-detail-field-box max-w-full text-meta leading-4"
+              className="sg-detail-field-box max-w-full text-meta"
             >
               <option value="ask">问一次，超时自动处理</option>
               <option value="auto">不问直接处理</option>
@@ -115,7 +115,7 @@ export function PendingReviewView({
             </h3>
             <div className="flex items-center gap-2">
               {escalatedCount > 0 && (
-                <span className="inline-flex items-center gap-1 text-meta leading-4 text-status-warning">
+                <span className="inline-flex items-center gap-1 text-label text-status-warning">
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                   {escalatedCount} 条优先
                 </span>
@@ -153,7 +153,7 @@ export function PendingReviewView({
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <span className="shrink-0 rounded-md border border-line bg-surface-muted px-1.5 py-px text-meta leading-4 text-ink-muted">
+                        <span className="shrink-0 rounded-md border border-line bg-surface-muted px-1.5 py-px text-meta text-ink-muted">
                           {getSpecLabel(entry.object.spec_urn)}
                         </span>
                         <button
@@ -165,7 +165,7 @@ export function PendingReviewView({
                           {title}
                         </button>
                       </div>
-                      <p className="mt-1 text-body leading-5 text-ink-secondary">{entry.copy}</p>
+                      <p className="mt-1 text-body text-ink-secondary">{entry.copy}</p>
                       <p className="mt-0.5 sg-subtle">
                         问询于 {formatTime(entry.record.asked_at)} · 超时后自动
                         {entry.fallback_action === 'defer'
@@ -257,7 +257,7 @@ export function PendingReviewView({
                   className="flex items-center justify-between gap-2 px-3 py-2"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body leading-5 text-ink-secondary">
+                    <span className="block truncate text-body text-ink-secondary">
                       {expiryRuleLabel(entry.rule_id)} · {title}
                     </span>
                     <span className="block sg-subtle">

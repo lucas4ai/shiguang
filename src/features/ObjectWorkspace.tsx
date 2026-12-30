@@ -292,14 +292,14 @@ function TagEditor({
         onBlur={commitDraft}
         placeholder="+ 标签"
         aria-label="添加标签"
-        className="w-20 rounded-full border border-dashed border-line-strong bg-transparent px-2 py-0.5 text-meta text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+        className="w-20 rounded-full border border-dashed border-line-strong bg-transparent px-2 py-0.5 text-label text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
       />
       {aiTags.length > 0 && onConfirmAI && (
         <button
           type="button"
           onClick={onConfirmAI}
           title="把 AI 打的标签确认为自己的标签（改为实线普通标签）"
-          className="rounded-full border border-line px-2 py-0.5 text-meta leading-4 font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+          className="rounded-full border border-line px-2 py-0.5 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
         >
           确认 AI 标签
         </button>
@@ -330,7 +330,7 @@ function ContactAvatarEditor({
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           {onUploadBlob && (
-            <label className="inline-flex cursor-pointer items-center rounded-md border border-line px-2 py-1 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent">
+            <label className="inline-flex cursor-pointer items-center rounded-md border border-line px-2 py-1 text-label font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent">
               {busy ? '上传中…' : blob ? '更换头像' : '上传头像'}
               <input
                 type="file"
@@ -361,13 +361,13 @@ function ContactAvatarEditor({
             <button
               type="button"
               onClick={() => void onSaveRef(null)}
-              className="rounded-md px-2 py-1 text-meta leading-4 text-ink-muted transition-colors hover:text-status-danger"
+              className="rounded-md px-2 py-1 text-label text-ink-muted transition-colors hover:text-status-danger"
             >
               移除头像
             </button>
           )}
         </div>
-        {error && <span className="text-meta text-red-600 dark:text-red-400">{error}</span>}
+        {error && <span className="text-label text-red-600 dark:text-red-400">{error}</span>}
       </div>
     </div>
   );
@@ -718,13 +718,13 @@ export function ObjectWorkspace({
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <label
             htmlFor={`workspace-field-${field.key}`}
-            className="flex items-center gap-1.5 text-meta font-medium text-ink-secondary"
+            className="flex items-center gap-1.5 text-label font-medium text-ink-secondary"
           >
             {label}
             {field.required && <span className="text-red-500">*</span>}
             {locked && (
               <span
-                className="inline-flex items-center gap-0.5 text-meta font-normal text-accent"
+                className="inline-flex items-center gap-0.5 text-label font-normal text-accent"
                 title="该字段已人工锁定，AI 重解析不会覆盖"
               >
                 <Lock className="w-2.5 h-2.5" />
@@ -808,7 +808,7 @@ export function ObjectWorkspace({
               }
             }
           }}
-          className="rounded-md border border-line bg-surface px-2 py-1 text-meta text-ink focus:border-accent focus:outline-none"
+          className="rounded-md border border-line bg-surface px-2 py-1 text-label text-ink focus:border-accent focus:outline-none"
         >
           {enumOptions('status').map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -870,7 +870,7 @@ export function ObjectWorkspace({
                 type="datetime-local"
                 value={isoToLocalInput(pendingHeroValue('due_at'))}
                 onChange={(e) => setHeroValue('due_at', localInputToIso(e.target.value))}
-                className="rounded-md border border-line bg-surface px-2 py-1 text-meta text-ink tabular-nums focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2 py-1 text-label text-ink tabular-nums focus:border-accent focus:outline-none"
               />
             </label>
           </div>
@@ -881,7 +881,7 @@ export function ObjectWorkspace({
                 type="datetime-local"
                 value={isoToLocalInput(pendingHeroValue('reminder_at'))}
                 onChange={(e) => setHeroValue('reminder_at', localInputToIso(e.target.value))}
-                className="rounded-md border border-line bg-surface px-2 py-1 text-meta text-ink tabular-nums focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2 py-1 text-label text-ink tabular-nums focus:border-accent focus:outline-none"
               />
             </label>
             {typeof drafts.started_at === 'string' && drafts.started_at && (
@@ -915,7 +915,7 @@ export function ObjectWorkspace({
                 type="button"
                 onClick={() => setHeroValue('status', step)}
                 aria-pressed={status === step}
-                className={`px-3 py-1.5 text-meta transition-colors ${
+                className={`px-3 py-1.5 text-label transition-colors ${
                   status === step
                     ? 'bg-accent-solid text-white dark:text-slate-950'
                     : 'bg-surface text-ink-secondary hover:bg-surface-muted'
@@ -928,7 +928,7 @@ export function ObjectWorkspace({
           <button
             type="button"
             onClick={() => onPromoteIdeaToNote(obj)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-label font-medium text-ink hover:bg-surface-muted transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5" />
             孵化为笔记对象
@@ -945,7 +945,7 @@ export function ObjectWorkspace({
             aria-label="任务状态"
             value={taskStatus}
             onChange={(e) => setHeroValue('status', e.target.value)}
-            className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
+            className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-label text-ink focus:border-accent focus:outline-none"
           >
             {enumOptions('status').map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -959,7 +959,7 @@ export function ObjectWorkspace({
               aria-label="权限范围"
               value={String(pendingHeroValue('permission_scope') ?? '')}
               onChange={(e) => setHeroValue('permission_scope', e.target.value)}
-              className="rounded-md border border-line bg-surface px-2 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
+              className="rounded-md border border-line bg-surface px-2 py-1.5 text-label text-ink focus:border-accent focus:outline-none"
             >
               {enumOptions('permission_scope').map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -998,7 +998,7 @@ export function ObjectWorkspace({
               <button
                 type="button"
                 onClick={() => onApproveTask(obj)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3 py-1.5 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
                 批准并继续执行
@@ -1007,7 +1007,7 @@ export function ObjectWorkspace({
                 <button
                   type="button"
                   onClick={() => onCancelTask(obj)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-meta font-medium text-ink-secondary transition-colors hover:border-status-danger/50 hover:text-status-danger"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-label font-medium text-ink-secondary transition-colors hover:border-status-danger/50 hover:text-status-danger"
                 >
                   取消
                 </button>
@@ -1026,7 +1026,7 @@ export function ObjectWorkspace({
               aria-label="媒体类型"
               value={String(pendingHeroValue('media_kind') ?? 'photo')}
               onChange={(e) => setHeroValue('media_kind', e.target.value)}
-              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
+              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-label text-ink focus:border-accent focus:outline-none"
             >
               {enumOptions('media_kind').map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -1062,7 +1062,7 @@ export function ObjectWorkspace({
           href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-surface-muted px-3 py-1.5 text-meta text-accent hover:bg-accent-soft transition-colors"
+          className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-surface-muted px-3 py-1.5 text-label text-accent hover:bg-accent-soft transition-colors"
         >
           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate">{sourceUrl}</span>
@@ -1185,7 +1185,7 @@ export function ObjectWorkspace({
             : 'bg-status-warning';
     const dueAt = String(pendingHeroValue('due_at') ?? '');
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta leading-4 text-ink-secondary">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-ink-secondary">
         <span className="inline-flex items-center gap-1.5">
           <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
           {statusLabel}
@@ -1346,16 +1346,16 @@ export function ObjectWorkspace({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     }}
-                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
+                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
                   />
                   {(errors.title || savingKeys.includes('title')) && (
-                    <p className="mt-1 text-meta text-red-600 dark:text-red-400">
+                    <p className="mt-1 text-label text-red-600 dark:text-red-400">
                       {errors.title || '保存中…'}
                     </p>
                   )}
                 </div>
               ) : (
-                <h1 className="font-display text-display font-semibold tracking-tight text-ink sm:text-display">
+                <h1 className="font-display text-display font-semibold text-ink sm:text-display">
                   {getObjectTitle(obj)}
                 </h1>
               )}
@@ -1402,7 +1402,7 @@ export function ObjectWorkspace({
 
             {(noteKeyPoints.length > 0 || noteMediaRefs.length > 0 || readonlyFields.length > 0) && (
               <details className="group border-t border-line pt-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-meta font-medium text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-label font-medium text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex flex-wrap items-center gap-2">
                     附录
                     <span className="font-normal tabular-nums text-ink-muted">
@@ -1420,7 +1420,7 @@ export function ObjectWorkspace({
                 <div className="mt-4 space-y-5">
                   {noteKeyPoints.length > 0 && (
                     <section className="space-y-2">
-                      <h4 className="text-meta font-semibold uppercase tracking-wide text-ink-muted">
+                      <h4 className="text-label font-semibold uppercase tracking-wide text-ink-muted">
                         关键要点
                       </h4>
                       <ol className="list-decimal space-y-1.5 pl-5 text-title text-ink-secondary marker:text-ink-muted">
@@ -1433,7 +1433,7 @@ export function ObjectWorkspace({
 
                   {noteMediaRefs.length > 0 && (
                     <section className="space-y-2">
-                      <h4 className="text-meta font-semibold uppercase tracking-wide text-ink-muted">
+                      <h4 className="text-label font-semibold uppercase tracking-wide text-ink-muted">
                         附件
                       </h4>
                       <MediaPreview refs={noteMediaRefs} blobsById={blobsById} />
@@ -1442,14 +1442,14 @@ export function ObjectWorkspace({
 
                   {readonlyFields.length > 0 && (
                     <section className="space-y-2">
-                      <h4 className="text-meta font-semibold uppercase tracking-wide text-ink-muted">
+                      <h4 className="text-label font-semibold uppercase tracking-wide text-ink-muted">
                         协议字段（只读）
                       </h4>
                       <dl className="divide-y divide-line/60 rounded-lg border border-line/70 bg-surface px-3">
                         {readonlyFields.map((field) => (
                           <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
                             <dt className="text-meta text-ink-muted">{field.label}</dt>
-                            <dd className="min-w-0 break-words text-meta leading-5 text-ink-secondary">
+                            <dd className="min-w-0 break-words text-meta text-ink-secondary">
                               {obj.field_locks[field.path]?.locked_by === 'human' ? (
                                 <span className="text-ink-muted">（已人工锁定）</span>
                               ) : null}
@@ -1489,7 +1489,7 @@ export function ObjectWorkspace({
                     onCommit={() => commit(titleField)}
                   />
                   {(errors.title || savingKeys.includes('title')) && (
-                    <p className="mt-1 text-meta text-status-danger">
+                    <p className="mt-1 text-label text-status-danger">
                       {errors.title || '保存中…'}
                     </p>
                   )}
@@ -1509,10 +1509,10 @@ export function ObjectWorkspace({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                   }}
-                  className={`w-full border-b border-transparent bg-transparent placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none ${inDrawer ? 'sg-detail-panel__title pb-0.5' : 'pb-1 font-display text-display font-semibold tracking-tight text-ink'}`}
+                  className={`w-full border-b border-transparent bg-transparent placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none ${inDrawer ? 'sg-detail-panel__title pb-0.5' : 'pb-1 font-display text-display font-semibold text-ink'}`}
                 />
                 {(errors.title || savingKeys.includes('title')) && (
-                  <p className="mt-1 text-meta text-status-danger">
+                  <p className="mt-1 text-label text-status-danger">
                     {errors.title || '保存中…'}
                   </p>
                 )}
@@ -1523,7 +1523,7 @@ export function ObjectWorkspace({
                 className={
                   inDrawer
                     ? 'sg-detail-panel__title'
-                    : 'font-display text-display font-semibold tracking-tight text-ink'
+                    : 'font-display text-display font-semibold text-ink'
                 }
               >
                 {getObjectTitle(obj)}
@@ -1550,7 +1550,7 @@ export function ObjectWorkspace({
 
           {!model.spec && (
             <DetailPanelSection title="扩展协议">
-              <div className="space-y-2 rounded-lg border border-dashed border-line-strong bg-surface-muted p-3 text-meta leading-5 text-ink-secondary">
+              <div className="space-y-2 rounded-lg border border-dashed border-line-strong bg-surface-muted p-3 text-meta text-ink-secondary">
                 <p>
                   未注册的扩展协议（{obj.spec_urn}），当前视图按只读降级渲染，所有未知字段原样保留。
                 </p>
@@ -1619,14 +1619,14 @@ export function ObjectWorkspace({
 
           {model.spec && readonlyFields.length > 0 && !inDrawer && (
             <section className="space-y-2 border-t border-line pt-4">
-              <h4 className="text-meta font-semibold uppercase tracking-wide text-ink-muted">
+              <h4 className="text-label font-semibold uppercase tracking-wide text-ink-muted">
                 自动生成与协议字段（只读）
               </h4>
               <dl className="divide-y divide-line/70 rounded-md border border-line bg-canvas px-3">
                 {readonlyFields.map((field) => (
                   <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
                     <dt className="text-meta text-ink-muted">{field.label}</dt>
-                    <dd className="min-w-0 text-meta leading-5 text-ink-secondary break-words">
+                    <dd className="min-w-0 text-meta text-ink-secondary break-words">
                       {obj.field_locks[field.path]?.locked_by === 'human' ? (
                         <span className="text-ink-muted">（已人工锁定）</span>
                       ) : null}

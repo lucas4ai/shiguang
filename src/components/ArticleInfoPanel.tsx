@@ -113,7 +113,7 @@ export function ArticleInfoPanel({
         className="sg-drawer-enter relative z-10 m-3 flex max-h-[calc(100vh-1.5rem)] w-[min(320px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-surface max-md:m-0 max-md:max-h-[80dvh] max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom,0px)] sm:m-4"
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <p className="flex items-center gap-1.5 text-meta font-semibold uppercase tracking-wide text-ink-muted">
+          <p className="flex items-center gap-1.5 text-label font-semibold uppercase tracking-wide text-ink-muted">
             <ListTree className="w-3.5 h-3.5" />
             文章目录
           </p>
@@ -134,11 +134,11 @@ export function ArticleInfoPanel({
         <div className="min-h-0 flex-1 overflow-y-auto">
           <nav aria-label="文章标题导航" className="px-3 py-3">
             {isPlain ? (
-              <p className="px-1 text-meta leading-5 text-ink-muted">
+              <p className="px-1 text-meta text-ink-muted">
                 当前为纯文本渲染模式，切换到 Markdown 排版后显示目录。
               </p>
             ) : headings.length === 0 ? (
-              <p className="px-1 text-meta leading-5 text-ink-muted">
+              <p className="px-1 text-meta text-ink-muted">
                 暂无标题，可在正文中使用 <code className="font-mono">##</code> 生成目录。
               </p>
             ) : (
@@ -152,7 +152,7 @@ export function ArticleInfoPanel({
                         onClick={() => jumpToHeading(heading.anchor)}
                         aria-current={active ? 'location' : undefined}
                         style={{ paddingLeft: `${10 + Math.max(0, heading.level - 1) * 12}px` }}
-                        className={`block w-full truncate rounded-md py-1.5 pr-2 text-left text-meta leading-5 transition-colors ${
+                        className={`block w-full truncate rounded-md py-1.5 pr-2 text-left text-label transition-colors ${
                           active
                             ? 'bg-accent-soft font-medium text-accent'
                             : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -232,7 +232,7 @@ export function ArticleInfoPanel({
           <button
             type="button"
             onClick={onOpenMetadata}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-line bg-surface-muted/60 px-2.5 py-1.5 text-meta font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-line bg-surface-muted/60 px-2.5 py-1.5 text-label font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink"
           >
             <Database className="w-3.5 h-3.5" />
             元数据 · 档案与属性编辑

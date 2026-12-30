@@ -482,7 +482,7 @@ export function TodoView({
     <button
       type="button"
       onClick={onGoCapture}
-      className="text-meta text-ink-muted hover:text-ink hover:underline"
+      className="text-label text-ink-muted hover:text-ink hover:underline"
     >
       去记录
     </button>
@@ -552,7 +552,7 @@ export function TodoView({
           <PriorityFlagBadge priority={todoPriorityOf(obj)} />
           {dueMeta && (
             <span
-              className={`shrink-0 text-meta leading-5 tabular-nums ${
+              className={`shrink-0 text-meta tabular-nums ${
                 overdue ? 'font-medium text-status-danger' : 'text-ink-muted'
               }`}
             >
@@ -785,7 +785,7 @@ export function TodoView({
               data-todo-quick-status={option.value}
               aria-pressed={active}
               onClick={() => filter.setFilter('status', option.value)}
-              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-md border px-2 text-meta leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7 ${
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-md border px-2 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7 ${
                 active
                   ? 'border-accent/60 bg-accent-soft text-accent'
                   : 'border-line bg-surface text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink'

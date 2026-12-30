@@ -96,7 +96,7 @@ export function CategoryChip({ children, title }: { children: React.ReactNode; t
   return (
     <span
       title={title}
-      className="inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px text-meta leading-4 text-ink-secondary whitespace-nowrap"
+      className="inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px text-meta text-ink-secondary whitespace-nowrap"
     >
       <span className="truncate">{children}</span>
     </span>
@@ -118,7 +118,7 @@ export function PriorityCell({
 export function StatusCell({ specUrn, status }: { specUrn: string; status: string }) {
   const semantic = resolveStatus(specUrn, status);
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-meta leading-4 text-ink-secondary">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-meta text-ink-secondary">
       <span
         className={`h-1.5 w-1.5 rounded-full ${STATUS_TONE_CLASS[semantic.tone] ?? STATUS_TONE_CLASS.neutral}`}
         aria-hidden="true"
@@ -249,7 +249,7 @@ function ObjectTableRowView<T extends ShiguangObject>({
           return (
             <td
               key={cell.id}
-              className={`max-w-0 overflow-hidden border-r border-line last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} align-middle text-body leading-5 text-ink-secondary ${alignClass}`}
+              className={`max-w-0 overflow-hidden border-r border-line last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} align-middle text-body text-ink-secondary ${alignClass}`}
             >
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </td>
@@ -819,7 +819,7 @@ export function ObjectTable<T extends ShiguangObject>({
                       }}
                       data-sortable-column={column.id}
                       data-column-align={headerAlign}
-                      className={`group/th group relative whitespace-nowrap border-r border-line last:border-r-0 transition-colors hover:border-r-line-strong focus-within:border-r-line-strong ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} ${headerAlignClass} text-meta font-semibold text-ink-muted ${
+                      className={`group/th group relative whitespace-nowrap border-r border-line last:border-r-0 transition-colors hover:border-r-line-strong focus-within:border-r-line-strong ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} ${headerAlignClass} text-label font-semibold text-ink-muted ${
                         dropTarget?.key === column.id
                           ? dropTarget.side === 'before'
                             ? 'border-l-2 border-l-accent'

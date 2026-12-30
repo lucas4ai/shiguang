@@ -66,8 +66,8 @@ test('113-B1: 紧凑格保持 44px 格高 + 整格日期热区（≥44px），�
   assert.doesNotMatch(css, /main \.sg-calendar \[data-calendar-date\]\s*\{[\s\S]*?min-width:\s*30px/);
   assert.doesNotMatch(css, /main \.sg-calendar \[data-calendar-date\]::after/);
   assert.match(css, /main \.sg-calendar \[data-calendar-compact\] \[data-calendar-date\]\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0/);
-  // 中文最小 12px：文案走 text-meta（12/16）；数量/`+n` 走 text-2xs 数字徽标例外（纯数字）。
-  assert.match(page, /truncate text-meta leading-4/);
+  // Item 117：元信息/农历文案走 meta 档（11/16）；数量/`+n` 走 text-2xs 装饰例外（纯数字）。
+  assert.match(page, /truncate text-meta/);
   assert.doesNotMatch(calendar, /\[data-calendar-compact\][\s\S]{0,2400}text-\[1[01]px\]/);
 });
 

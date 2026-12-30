@@ -251,7 +251,7 @@ export function CalendarDayPanel({
                   type="button"
                   data-calendar-day-type-clear
                   onClick={onClearSpec}
-                  className="inline-flex min-h-7 shrink-0 items-center rounded-md px-2 text-meta leading-4 font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                  className="inline-flex min-h-7 shrink-0 items-center rounded-md px-2 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
                 >
                   当日全部
                 </button>

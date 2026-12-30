@@ -63,7 +63,7 @@ function MetaRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[84px_1fr] items-baseline gap-2 py-1">
       <dt className="text-meta text-ink-muted">{label}</dt>
-      <dd className="min-w-0 font-mono text-meta leading-5 text-ink-secondary break-all">
+      <dd className="min-w-0 font-mono text-meta text-ink-secondary break-all">
         {children}
       </dd>
     </div>
@@ -82,7 +82,7 @@ function Section({
   return (
     <section className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-meta font-semibold uppercase tracking-wide text-ink-muted">
+        <h4 className="text-label font-semibold uppercase tracking-wide text-ink-muted">
           {title}
         </h4>
         {hint && <span className="text-meta text-ink-muted tabular-nums">{hint}</span>}
@@ -168,7 +168,7 @@ export function ObjectMetaPanel({
     >
       <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-3 shrink-0">
         <div className="min-w-0 space-y-1">
-          <p className="flex items-center gap-1.5 text-meta font-semibold uppercase tracking-wide text-ink-muted">
+          <p className="flex items-center gap-1.5 text-label font-semibold uppercase tracking-wide text-ink-muted">
             <Database className="w-3 h-3" />
             元数据档案
             <span className="font-normal normal-case tracking-normal">
@@ -256,7 +256,7 @@ export function ObjectMetaPanel({
             )}
 
             {!spec && (
-              <p className="rounded-md border border-dashed border-line-strong bg-surface-muted p-2.5 text-meta leading-5 text-ink-secondary">
+              <p className="rounded-md border border-dashed border-line-strong bg-surface-muted p-2.5 text-meta text-ink-secondary">
                 未注册的扩展协议，字段按 Protobuf 规则原样保留。
               </p>
             )}
@@ -310,7 +310,7 @@ export function ObjectMetaPanel({
                       <button
                         type="button"
                         onClick={() => onToggleFieldLock(obj, path)}
-                        className="inline-flex shrink-0 items-center gap-1 text-meta text-ink-muted hover:text-accent transition-colors"
+                        className="inline-flex shrink-0 items-center gap-1 text-label text-ink-muted hover:text-accent transition-colors"
                       >
                         <Unlock className="w-3 h-3" />
                         解锁
@@ -325,7 +325,7 @@ export function ObjectMetaPanel({
               title="payload 原文"
               hint={unknownKeys.length > 0 ? `${unknownKeys.length} 个未知字段` : undefined}
             >
-              <pre className="max-h-[420px] overflow-auto rounded-md border border-line bg-canvas p-3 font-mono text-meta leading-5 text-ink-secondary">
+              <pre className="max-h-[420px] overflow-auto rounded-md border border-line bg-canvas p-3 font-mono text-meta text-ink-secondary">
                 {JSON.stringify(obj.payload, null, 2)}
               </pre>
             </Section>
@@ -360,7 +360,7 @@ export function ObjectMetaPanel({
                         {raw.raw_id} · {MODALITY_LABELS[raw.modality] ?? raw.modality} ·{' '}
                         {formatFullTime(raw.captured_at)}
                       </p>
-                      <p className="text-meta leading-5 text-ink whitespace-pre-wrap break-words">
+                      <p className="text-meta text-ink whitespace-pre-wrap break-words">
                         {raw.content_text || '（纯多媒体附件输入）'}
                       </p>
                       {raw.blob_ids.length > 0 && (
@@ -373,7 +373,7 @@ export function ObjectMetaPanel({
                   <button
                     type="button"
                     onClick={() => onReparseRaw(linkedRaws[0])}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-2.5 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-2.5 py-1.5 text-label font-medium text-ink hover:bg-surface-muted transition-colors"
                   >
                     <RefreshCw className="w-3 h-3" />
                     重新解析原始输入

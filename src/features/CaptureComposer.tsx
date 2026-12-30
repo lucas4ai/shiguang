@@ -243,7 +243,7 @@ function MentionReferenceBar({
             aria-label={`移除引用 ${label}`}
             title={`移除引用 ${label}`}
             onClick={() => onRemove(segment)}
-            className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-meta text-ink-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent transition-colors"
+            className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-label text-ink-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent transition-colors"
           >
             <span className="truncate max-w-[160px]">{segment.text}</span>
             <X className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
@@ -980,7 +980,7 @@ export function CaptureComposer({
                   e.preventDefault();
                 }}
                 onClick={() => applySuggestion(item.template)}
-                className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-transparent px-2 py-0.5 text-left text-meta font-normal leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink-secondary focus-visible:border-line-strong focus-visible:bg-surface focus-visible:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-transparent px-2 py-0.5 text-left text-label font-normal text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink-secondary focus-visible:border-line-strong focus-visible:bg-surface focus-visible:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <span
                   aria-hidden="true"
@@ -1124,7 +1124,7 @@ export function CaptureComposer({
                     <div className="flex items-center gap-2 px-3 py-2.5 pr-8 max-w-[240px]">
                       <AudioLines className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                       <div className="min-w-0">
-                        <p className="text-meta font-medium text-ink truncate">
+                        <p className="text-label font-medium text-ink truncate">
                           {att.filename || '音频'}
                         </p>
                         <audio controls src={att.data_url} className="h-7 w-40 mt-1" />
@@ -1134,7 +1134,7 @@ export function CaptureComposer({
                     <div className="flex items-center gap-2 px-3 py-2.5 pr-8 max-w-[220px]">
                       <FileText className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
                       <div className="min-w-0">
-                        <p className="text-meta font-medium text-ink truncate">
+                        <p className="text-label font-medium text-ink truncate">
                           {att.filename || '文件'}
                         </p>
                         <p className="text-meta text-ink-muted tabular-nums">
@@ -1144,7 +1144,7 @@ export function CaptureComposer({
                           <button
                             type="button"
                             onClick={() => setPreviewBlob(att)}
-                            className="text-meta text-accent hover:underline"
+                            className="text-label text-accent hover:underline"
                           >
                             在线阅读
                           </button>
@@ -1157,7 +1157,7 @@ export function CaptureComposer({
                   {described && (
                     <div
                       data-attachment-status-line
-                      className={`flex flex-wrap items-center gap-1.5 border-t border-line px-2 py-1 text-meta leading-4 ${
+                      className={`flex flex-wrap items-center gap-1.5 border-t border-line px-2 py-1 text-meta ${
                         described.tone === 'failed'
                           ? 'text-red-600 dark:text-red-400 bg-red-50/60 dark:bg-red-950/30'
                           : described.tone === 'degraded'
@@ -1202,7 +1202,7 @@ export function CaptureComposer({
                     <span
                       data-attachment-unreadable="true"
                       title={IMAGE_UNREADABLE_LABEL}
-                      className="absolute inset-x-0 bottom-0 z-10 bg-ink/80 px-1 py-0.5 text-meta leading-4 text-surface text-center"
+                      className="absolute inset-x-0 bottom-0 z-10 bg-ink/80 px-1 py-0.5 text-meta text-surface text-center"
                     >
                       {IMAGE_UNREADABLE_LABEL}
                     </span>
@@ -1215,7 +1215,7 @@ export function CaptureComposer({
               role="status"
               aria-live="polite"
               data-attachment-summary
-              className={`basis-full text-meta leading-4 ${attachmentSummary ? 'text-ink-muted' : 'sr-only'}`}
+              className={`basis-full text-meta ${attachmentSummary ? 'text-ink-muted' : 'sr-only'}`}
             >
               {attachmentSummary ?? ''}
             </p>
@@ -1421,7 +1421,7 @@ export function CaptureComposer({
         )}
 
         {errorMsg && (
-          <p className="px-3 sm:px-5 pb-1.5 text-meta text-red-600 dark:text-red-400" role="alert">
+          <p className="px-3 sm:px-5 pb-1.5 text-label text-red-600 dark:text-red-400" role="alert">
             {errorMsg}
           </p>
         )}
@@ -1450,7 +1450,7 @@ export function CaptureComposer({
                   onClick={stopRecording}
                   aria-label="停止录音"
                   title="点击停止并添加录音"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-red-600 px-2.5 py-2 text-meta font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap tabular-nums"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-red-600 px-2.5 py-2 text-label font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap tabular-nums"
                 >
                   <MiniWaveform />
                   <span>{formatTimer(recordSeconds)}</span>
@@ -1537,7 +1537,7 @@ export function CaptureComposer({
               disabled={recording || transcribing}
               onClick={() => setCameraModal({ open: true, mode: 'photo' })}
               title="拍照或拍视频"
-              className="hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md px-1.5 py-1 text-meta font-medium text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+              className="hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md px-1.5 py-1 text-label font-medium text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
             >
               <Camera className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>拍摄</span>
@@ -1550,7 +1550,7 @@ export function CaptureComposer({
                 onClick={stopRecording}
                 aria-label="停止录音"
                 title="点击停止并添加录音"
-                className="hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md bg-red-600 px-2 py-1 text-meta font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
+                className="hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md bg-red-600 px-2 py-1 text-label font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
               >
                 <MiniWaveform />
                 <span>{formatTimer(recordSeconds)}</span>
@@ -1561,7 +1561,7 @@ export function CaptureComposer({
                 disabled={recording || transcribing}
                 onClick={() => void startRecording('attach')}
                 title="点击开始录音"
-                className="hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md px-1.5 py-1 text-meta font-medium text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md px-1.5 py-1 text-label font-medium text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
               >
                 <AudioLines className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>音频</span>
@@ -1579,7 +1579,7 @@ export function CaptureComposer({
               onDragLeave={() => setButtonDropTarget((cur) => (cur === 'file' ? null : cur))}
               onDrop={(e) => void handleDropPayload(e, 'file')}
               title="上传图片、视频、录音、办公文档"
-              className={`hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md px-1.5 py-1 text-meta font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`hidden md:inline-flex min-h-11 sm:min-h-7 items-center gap-1 rounded-md px-1.5 py-1 text-label font-medium transition-colors whitespace-nowrap shrink-0 ${
                 buttonDropTarget === 'file'
                   ? 'bg-accent-soft text-accent'
                   : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
@@ -1606,7 +1606,7 @@ export function CaptureComposer({
                 onClick={stopRecording}
                 aria-label="停止并转文字"
                 title="停止并转文字"
-                className="inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-xl bg-red-600 px-2.5 text-meta font-medium text-white hover:bg-red-700 transition-colors shrink-0 tabular-nums"
+                className="inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-xl bg-red-600 px-2.5 text-label font-medium text-white hover:bg-red-700 transition-colors shrink-0 tabular-nums"
               >
                 <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                 <MiniWaveform />

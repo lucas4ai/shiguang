@@ -38,18 +38,18 @@ export function LoginGate({ onLogin, notice }: LoginGateProps) {
           </div>
           <div className="min-w-0">
             <h1 className="text-strong font-semibold tracking-normal text-ink">拾光 · 需要访问令牌</h1>
-            <p className="text-meta leading-4 text-ink-muted">本地优先的个人多模态中枢</p>
+            <p className="text-meta text-ink-muted">本地优先的个人多模态中枢</p>
           </div>
         </div>
 
-        <p className="mt-4 text-body leading-5 text-ink-secondary">
+        <p className="mt-4 text-body text-ink-secondary">
           此部署已开启访问认证。请输入管理员配置的访问令牌（<code className="rounded bg-surface-muted px-1 py-0.5 text-meta">SHIGUANG_AUTH_TOKEN</code>），
           令牌仅保存在当前浏览器本地。
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3" noValidate>
           <div className="space-y-1.5">
-            <label htmlFor="shiguang-auth-token" className="block text-meta font-medium text-ink">
+            <label htmlFor="shiguang-auth-token" className="block text-label font-medium text-ink">
               访问令牌
             </label>
             <input
@@ -75,7 +75,7 @@ export function LoginGate({ onLogin, notice }: LoginGateProps) {
             <p
               id="shiguang-auth-message"
               role="alert"
-              className="text-meta leading-5 text-status-danger"
+              className="text-label text-status-danger"
             >
               {error || notice}
             </p>
@@ -84,7 +84,7 @@ export function LoginGate({ onLogin, notice }: LoginGateProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-meta font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60 dark:text-slate-950"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-label font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60 dark:text-slate-950"
           >
             {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
             进入拾光

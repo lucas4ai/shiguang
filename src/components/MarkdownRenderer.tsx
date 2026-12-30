@@ -95,7 +95,7 @@ function renderInline(text: string, blobsById: BlobMap | undefined, key: string,
               alt={alt || blobsById?.[url]?.filename || '图片'}
               referrerPolicy="no-referrer"
               loading="lazy"
-              className="my-3 max-w-full rounded-xl border border-line bg-surface-muted"
+              className="max-w-full"
             />
           );
         } else {
@@ -120,7 +120,7 @@ function renderInline(text: string, blobsById: BlobMap | undefined, key: string,
               href={url}
               target={external ? '_blank' : undefined}
               rel={external ? 'noopener noreferrer' : undefined}
-              className="text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:decoration-accent break-words"
+              className="break-words"
             >
               {renderInline(label, blobsById, `${tokenKey}-l`, depth + 1)}
             </a>
@@ -136,19 +136,14 @@ function renderInline(text: string, blobsById: BlobMap | undefined, key: string,
 
     if (token.startsWith('`')) {
       nodes.push(
-        <code
-          key={tokenKey}
-          className="rounded-md border border-line/70 bg-surface-muted px-1.5 py-0.5 font-mono text-[0.85em] text-ink"
-        >
-          {token.slice(1, -1)}
-        </code>
+        <code key={tokenKey}>{token.slice(1, -1)}</code>
       );
       continue;
     }
 
     if (token.startsWith('**') || token.startsWith('__')) {
       nodes.push(
-        <strong key={tokenKey} className="font-semibold text-ink">
+        <strong key={tokenKey}>
           {renderInline(token.slice(2, -2), blobsById, `${tokenKey}-b`, depth + 1)}
         </strong>
       );
@@ -157,7 +152,7 @@ function renderInline(text: string, blobsById: BlobMap | undefined, key: string,
 
     if (token.startsWith('~~')) {
       nodes.push(
-        <del key={tokenKey} className="text-ink-muted">
+        <del key={tokenKey}>
           {renderInline(token.slice(2, -2), blobsById, `${tokenKey}-d`, depth + 1)}
         </del>
       );
@@ -237,7 +232,7 @@ function renderBlocks(
       blocks.push(
         <div
           key={key}
-          className="overflow-x-auto rounded-xl border border-line/80 bg-surface-muted/40 px-5 py-4 text-center text-ink"
+          className="my-3 overflow-x-auto rounded-lg border border-line bg-surface-muted/40 px-4 py-3 text-center text-ink"
           dangerouslySetInnerHTML={{ __html: renderMath(tex, true) }}
         />
       );
@@ -264,13 +259,13 @@ function renderBlocks(
         continue;
       }
       blocks.push(
-        <div key={key} className="relative overflow-hidden rounded-xl border border-line/80 bg-surface-muted/60">
+        <div key={key} className="relative">
           {lang && (
-            <span className="absolute right-3 top-2 font-mono text-meta uppercase tracking-wide text-ink-muted">
+            <span className="meta absolute right-3 top-2 font-mono uppercase tracking-wide">
               {lang}
             </span>
           )}
-          <pre className="overflow-x-auto px-4 pb-4 pt-7 font-mono text-body leading-5 text-ink">
+          <pre>
             <code>{codeLines.join('\n')}</code>
           </pre>
         </div>
@@ -283,21 +278,11 @@ function renderBlocks(
       const level = headingMatch[1].length;
       const anchor = headingByLine.get(i)?.anchor;
       const content = renderInline(headingMatch[2], blobsById, `${key}-h`);
-      const headingClass = [
-        'scroll-mt-24',
-        level <= 1
-          ? 'font-display text-hero font-semibold tracking-tight text-ink pt-3'
-          : level === 2
-            ? 'font-display text-display font-semibold tracking-tight text-ink border-b border-line/70 pb-2 pt-4'
-            : level === 3
-              ? 'font-display text-section font-semibold text-ink pt-2'
-              : level === 4
-                ? 'text-strong font-semibold text-ink pt-1'
-                : 'text-meta font-semibold uppercase tracking-wide text-ink-muted pt-1',
-      ].join(' ');
+      // design.md v1.1 §6：标题层级 18 → 16 → 15 → 14 → 13 由 `.markdown-body` CSS 统一编排
+      // （h1 16/600/1.4 · h2 15/600/1.45 · h3 14/600/1.5 · h4 13/600/1.55；h5/h6 12/600 微标签）。
       const Tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
       blocks.push(
-        <Tag key={key} id={anchor} className={headingClass} data-md-heading={level}>
+        <Tag key={key} id={anchor} className="scroll-mt-24" data-md-heading={level}>
           {content}
         </Tag>
       );
@@ -306,7 +291,7 @@ function renderBlocks(
     }
 
     if (HR_RE.test(line)) {
-      blocks.push(<hr key={key} className="border-t border-line my-8" />);
+      blocks.push(<hr key={key} />);
       i += 1;
       continue;
     }
@@ -318,10 +303,7 @@ function renderBlocks(
         i += 1;
       }
       blocks.push(
-        <blockquote
-          key={key}
-          className="border-l-2 border-accent/60 pl-4 pr-2 py-1 text-ink-secondary space-y-2"
-        >
+        <blockquote key={key}>
           {renderBlocks(quoteLines.join('\n'), [], blobsById, `${key}-q`)}
         </blockquote>
       );
@@ -338,17 +320,12 @@ function renderBlocks(
         i += 1;
       }
       blocks.push(
-        <div key={key} className="overflow-x-auto rounded-xl border border-line/80 bg-surface">
-          <table className="w-full border-collapse text-body leading-5">
+        <div key={key} className="my-3 overflow-x-auto rounded-lg border border-line">
+          <table>
             <thead>
               <tr>
                 {headers.map((cell, idx) => (
-                  <th
-                    key={idx}
-                    className="border-b border-line bg-surface-muted/60 px-3 py-2 text-left font-semibold text-ink"
-                  >
-                    {renderInline(cell, blobsById, `${key}-th${idx}`)}
-                  </th>
+                  <th key={idx}>{renderInline(cell, blobsById, `${key}-th${idx}`)}</th>
                 ))}
               </tr>
             </thead>
@@ -356,7 +333,7 @@ function renderBlocks(
               {rows.map((row, rowIdx) => (
                 <tr key={rowIdx}>
                   {headers.map((_, colIdx) => (
-                    <td key={colIdx} className="border-t border-line/60 px-3 py-2 align-top text-ink-secondary">
+                    <td key={colIdx}>
                       {renderInline(row[colIdx] ?? '', blobsById, `${key}-td${rowIdx}-${colIdx}`)}
                     </td>
                   ))}
@@ -394,19 +371,19 @@ function renderBlocks(
       const isTaskList = taskItems.every(Boolean);
       if (isTaskList) {
         blocks.push(
-          <ul key={key} className="space-y-2">
+          <ul key={key} className="task-list">
             {items.map((_item, idx) => {
               const task = taskItems[idx]!;
               const checked = task[1].toLowerCase() === 'x';
               return (
-                <li key={idx} className="flex items-start gap-2.5 text-ink-secondary">
+                <li key={idx} className="task-list__item flex items-start gap-2">
                   <input
                     type="checkbox"
                     checked={checked}
                     disabled
                     readOnly
                     aria-label={task[2]}
-                    className="mt-[0.35rem] h-4 w-4 shrink-0 accent-[var(--sg-accent)]"
+                    className="mt-[0.3rem] h-4 w-4 shrink-0 accent-[var(--sg-accent)]"
                   />
                   <span className={checked ? 'line-through text-ink-muted' : ''}>
                     {renderInline(task[2], blobsById, `${key}-task${idx}`)}
@@ -419,14 +396,9 @@ function renderBlocks(
       } else {
         const ListTag = ordered ? 'ol' : 'ul';
         blocks.push(
-          <ListTag
-            key={key}
-            className={`${ordered ? 'list-decimal' : 'list-disc'} space-y-1.5 pl-6 text-ink-secondary marker:text-ink-muted`}
-          >
+          <ListTag key={key}>
             {items.map((item, idx) => (
-              <li key={idx} className="pl-1">
-                {renderInline(item, blobsById, `${key}-li${idx}`)}
-              </li>
+              <li key={idx}>{renderInline(item, blobsById, `${key}-li${idx}`)}</li>
             ))}
           </ListTag>
         );
@@ -440,11 +412,7 @@ function renderBlocks(
       paraLines.push(lines[i]);
       i += 1;
     }
-    blocks.push(
-      <p key={key} className="text-ink-secondary">
-        {renderInline(paraLines.join('\n'), blobsById, `${key}-p`)}
-      </p>
-    );
+    blocks.push(<p key={key}>{renderInline(paraLines.join('\n'), blobsById, `${key}-p`)}</p>);
   }
 
   return blocks;
@@ -462,14 +430,12 @@ export function MarkdownRenderer({
 }: MarkdownRendererProps) {
   if (renderMode === 'plain') {
     return (
-      <div className={`sg-md whitespace-pre-wrap text-reading text-ink-secondary ${className}`}>
-        {markdown}
-      </div>
+      <div className={`sg-md markdown-body whitespace-pre-wrap ${className}`.trim()}>{markdown}</div>
     );
   }
   const headings = extractMarkdownHeadings(markdown);
   return (
-    <div className={`sg-md space-y-6 text-reading text-ink-secondary ${className}`}>
+    <div className={`sg-md markdown-body ${className}`.trim()}>
       {renderBlocks(markdown, headings, blobsById, 'md')}
     </div>
   );

@@ -1,5 +1,8 @@
 # 拾光全项目字体与样式盘查（Item 111 · 只读审计）
 
+> ⚠️ **本文已被 `docs/design/design.md`（Owner v1.1 设计规范）取代——字号 / 行高 / 颜色数值一律以 `design.md` 为准。**
+> 本文为 Item 111 的只读历史盘查快照（旧阶梯 / 旧字体栈 / 旧色值），仅作追溯，不作实现依据。
+
 > 仓库：shiguang，基线 `f91cdde`（含 item 104–109，本地 main 未 push）。
 > 规范来源：`docs/design/typography.md §0`（唯一权威）+ `docs/design/detail-panel.md`。
 > 审计方式：**只读**（未改 `src/` 任何源码）。

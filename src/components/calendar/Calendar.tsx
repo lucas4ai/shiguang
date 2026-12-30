@@ -273,13 +273,13 @@ export function Calendar({
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <span className={`hidden text-meta leading-4 text-ink-muted tabular-nums sm:inline`}>
+          <span className={`hidden text-meta text-ink-muted tabular-nums sm:inline`}>
             本月 {monthCount} 项
           </span>
           <button
             type="button"
             onClick={goToday}
-            className={`rounded-md border border-line px-2 py-0.5 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
+            className={`rounded-md border border-line px-2 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
           >
             今天
           </button>
@@ -328,7 +328,7 @@ export function Calendar({
               : `${items.length + extra} 项`;
             // Item 113：当日休/班角标（同源 calendarDayInfo）——压缩为裸字时改用主题色数字（不挤入实心圆）。
             const badgeNode = source.renderCompactBadge?.(key, cell) ?? null;
-            const dateNumClass = `inline-flex items-center justify-center text-meta leading-4 font-medium tabular-nums ${
+            const dateNumClass = `inline-flex items-center justify-center text-label font-medium tabular-nums ${
               isToday && !badgeNode
                 ? 'h-5 min-w-5 rounded-full bg-accent-solid px-1 font-semibold text-white dark:text-slate-950'
                 : isToday || isSelected
@@ -480,7 +480,7 @@ export function Calendar({
                       aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
                       data-calendar-date={key}
                       data-calendar-today={isToday ? 'true' : undefined}
-                      className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-meta leading-4 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                      className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-label font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                         isToday
                           ? 'bg-accent-solid font-semibold text-white dark:text-slate-950'
                           : isSelected
@@ -516,7 +516,7 @@ export function Calendar({
                         type="button"
                         onClick={() => selectDay(key, null)}
                         aria-label={`还有 ${hidden} 项，展开 ${cell.getMonth() + 1}月${cell.getDate()}日清单`}
-                        className="rounded px-1 text-left text-meta font-medium text-ink-muted tabular-nums transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="rounded px-1 text-left text-label font-medium text-ink-muted tabular-nums transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
                         +{hidden}
                       </button>
@@ -542,11 +542,11 @@ export function Calendar({
                   {selectedDate.getDate()}日
                   {' · '}
                   {weekdayLabel(selectedDate)}
-                  <span className="ml-2 text-meta leading-4 font-normal text-ink-muted tabular-nums">
+                  <span className="ml-2 text-meta font-normal text-ink-muted tabular-nums">
                     {selectedItems.length} 项
                   </span>
                   {selectedKey === todayKey && (
-                    <span className="ml-1.5 rounded bg-accent-soft px-1.5 py-0.5 text-meta font-medium text-accent">
+                    <span className="ml-1.5 rounded bg-accent-soft px-1.5 py-0.5 text-label font-medium text-accent">
                       今天
                     </span>
                   )}
@@ -561,7 +561,7 @@ export function Calendar({
                 </button>
               </div>
               {selectedItems.length === 0 ? (
-                <p className={`px-1 py-3 text-center text-meta leading-4 text-ink-muted`}>
+                <p className={`px-1 py-3 text-center text-meta text-ink-muted`}>
                   这一天没有条目，点击日期上的数字关闭此清单。
                 </p>
               ) : (
@@ -589,7 +589,7 @@ export function Calendar({
                       {selectedItems.length} 项
                     </span>
                     {selectedKey === todayKey && (
-                      <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-meta font-medium text-accent">
+                      <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-label font-medium text-accent">
                         今天
                       </span>
                     )}

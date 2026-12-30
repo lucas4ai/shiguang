@@ -170,7 +170,7 @@ export function ObjectQuickAdd({
               onChange={(event) =>
                 setExtraValues((prev) => ({ ...prev, [field.key]: event.target.value }))
               }
-              className="h-11 min-w-0 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink tabular-nums placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7"
+              className="h-11 min-w-0 rounded-md border border-line bg-surface px-2 text-label text-ink tabular-nums placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7"
             />
           ))}
           <input
@@ -180,7 +180,7 @@ export function ObjectQuickAdd({
             aria-label={`新建${label}标签（逗号分隔）`}
             placeholder="标签，逗号分隔"
             onChange={(event) => setTagsRaw(event.target.value)}
-            className="h-11 min-w-0 flex-1 basis-32 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7"
+            className="h-11 min-w-0 flex-1 basis-32 rounded-md border border-line bg-surface px-2 text-label text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7"
           />
         </>
       }

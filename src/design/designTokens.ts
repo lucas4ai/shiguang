@@ -4,45 +4,74 @@
  * Everything here is layered on top of the existing `--sg-*` CSS variables in
  * `src/index.css`, `TYPE_SCALE` in `src/utils/typography.ts` and the
  * 340ms expo-out motion language. No new runtime dependencies.
+ *
+ * 规范权威：`docs/design/design.md`（Owner v1.1 · Item 117 落库）。
  */
-import { TYPE_SCALE } from '../utils/typography';
+import {
+  TYPE_SCALE,
+  DESIGN_FONT_STACK,
+  DESIGN_FONT_MONO_STACK,
+  DESIGN_FONT_SIZES,
+  DESIGN_FONT_WEIGHTS,
+  DESIGN_SPACING,
+  DESIGN_RADII,
+  DESIGN_CONTROL_HEIGHTS,
+  DESIGN_TABLE_METRICS,
+} from '../utils/typography';
 
 /**
- * 全站字阶别名（Item 89 定稿；数值唯一来源：`src/index.css @theme --text-*`）。
- * 阶梯：2xs 10/14 · meta 12/16 · body 13/20 · ui 14/22 · title 15/22 ·
- * strong 16/24 · reading 16/28 · section 17/24 · display 22/30 · hero 28/36。
- * 手机 <768px 只降 token 数值，不新增类名；禁止 12px 以下正文/说明文字。
+ * design.md v1.1 primitive token 同源镜像（与 `src/utils/typography.ts` / `src/index.css :root` 三向一致）。
  */
-export const DESIGN_TYPE_SCALE = {
-  ...TYPE_SCALE,
-  /** Detail headline: 22/30 PC · 24/30 手机 semibold. */
-  detailTitle: 'text-display font-semibold tracking-normal',
-  /** Page title: 22/30 PC · 24/30 手机. */
-  pageTitle: 'text-display font-semibold tracking-normal',
-  /** Section / group label inside a page: 17/24 PC · 18/24 手机 medium. */
-  sectionTitle: 'text-section font-medium text-ink',
-  /** Dense default copy (table cells / rows): 13/20 PC · 14/20 手机. */
-  body: 'text-body leading-5 text-ink-secondary',
-  /** Long-form reading copy (note / clip / idea body): 16/28 PC · 16/26 手机. */
-  reading: 'text-reading text-ink-secondary',
-  /** Quiet inline metadata: 12/16. */
-  meta: 'text-meta leading-4 text-ink-muted',
-  /** Inline chip / tag text: 12/16（标签胶囊 .sg-tag 为 Item 81 锁定 11px 例外）. */
-  chip: 'text-meta leading-4',
-  /** Status dot label: 12/16 medium. */
-  status: 'text-meta leading-4 font-medium',
-  /** Bottom scope composer input: 16/24 PC · 16/22 手机. */
-  composerInput: 'text-strong',
-  /** Bottom scope composer submit button: 12/16. */
-  composerButton: 'text-meta',
-  /** Empty state headline: 15/22 medium. */
-  emptyTitle: 'text-title font-medium text-ink',
-  /** Empty state supporting copy: 12/16 muted（单行 ≤24 字）. */
-  emptyDesc: 'text-meta leading-5 text-ink-muted',
+export const DESIGN_PRIMITIVES = {
+  fontStack: DESIGN_FONT_STACK,
+  fontMonoStack: DESIGN_FONT_MONO_STACK,
+  fontSizes: DESIGN_FONT_SIZES,
+  fontWeights: DESIGN_FONT_WEIGHTS,
+  spacing: DESIGN_SPACING,
+  radii: DESIGN_RADII,
+  controlHeights: DESIGN_CONTROL_HEIGHTS,
+  table: DESIGN_TABLE_METRICS,
 } as const;
 
 /**
- * R5 间距 token 表（4px 基准，页面内只允许这 6 档；详见 docs/object-ui-contract.md §11）：
+ * 全站字阶别名（docs/design/design.md v1.1 · Item 117；数值唯一来源：`src/index.css @theme --text-*`）。
+ * 阶梯：13px 正文基准；meta 11/16 · label 12/17 · body 13/22 · title 14/21 ·
+ * brand 15/22 · strong/section 16/24 · display 18/24 · hero 20/28；
+ * 装饰档 2xs 10/14（头像首字 / 数字徽标）；旧 10/17/22/28 不再作为内容档。
+ * 全站含手机同一套阶梯（唯一例外：手机输入控件 ≥16px 防 iOS 缩放）。
+ */
+export const DESIGN_TYPE_SCALE = {
+  ...TYPE_SCALE,
+  /** Detail headline: 18/24 semibold（原 display 档，现为内容页 / 详情主标题档）。 */
+  detailTitle: 'text-display font-semibold tracking-normal',
+  /** Page title: 20/28（hero 档，列表 / 后台大页主标题）。 */
+  pageTitle: 'text-hero font-semibold tracking-normal',
+  /** Section / group label inside a page: 16/24 medium。 */
+  sectionTitle: 'text-section font-medium text-ink',
+  /** Dense default copy (table cells / rows): 13/22 · 1.7。 */
+  body: 'text-body text-ink-secondary',
+  /** Long-form reading copy (note / clip / idea body): 13/22（与 body 同 13，行高 1.7）。 */
+  reading: 'text-reading text-ink-secondary',
+  /** Metadata / time / count / helper: 11/16。 */
+  meta: 'text-meta text-ink-muted',
+  /** Table header / description / error·warning / breadcrumb / filter label / code: 12/17。 */
+  label: 'text-label text-ink-muted',
+  /** Inline chip / tag text: 11/16（tag 胶囊 .sg-tag 11/500）。 */
+  chip: 'text-meta',
+  /** Status dot label: 11/16 medium。 */
+  status: 'text-meta font-medium',
+  /** Bottom scope composer input: 16/24（手机输入平台例外同档）。 */
+  composerInput: 'text-strong',
+  /** Bottom scope composer submit button: 12/17。 */
+  composerButton: 'text-label',
+  /** Empty state headline: 14/21 medium。 */
+  emptyTitle: 'text-title font-medium text-ink',
+  /** Empty state supporting copy: 11/16 muted。 */
+  emptyDesc: 'text-meta text-ink-muted',
+} as const;
+
+/**
+ * 间距 token 表（design.md §7 4px 基准步进 4 / 8 / 12 / 16 / 20 / 24 / 32；详见 docs/object-ui-contract.md §11）：
  *   space-1=4px  gap-1  · 紧凑 chip / 图标与文字
  *   space-2=8px  gap-2  · 工具条控件间距 / 行内按钮群 / 弹层内间距
  *   space-3=12px gap-3  · 页头与内容 / 表格与工具条 / 卡片网格间距
@@ -56,6 +85,7 @@ export const SPACING_SCALE = {
   4: '16px',
   5: '20px',
   6: '24px',
+  8: '32px',
 } as const;
 
 /** 对象页布局/控件间距权威 token（ObjectPageShell / ListTools / ObjectTable / 工具栏共用）。 */
@@ -81,7 +111,7 @@ export const OBJECT_SPACING = {
   /** 弹层 / 右侧折叠面板（ListTools / FilterSelect）：6px padding / 6px gap。 */
   popoverPadding: 'p-1.5',
   popoverGap: 'gap-1.5',
-  /** 表格单元格：水平 8 / 12px，垂直 6px（PC 同步收紧）。 */
+  /** 表格单元格：水平 8 / 12px，垂直 6px（PC 同步收紧；design.md 表头 38 / 左右 13 / 行高 46 于 Item 118 逐组件落地）。 */
   tableCellX: 'px-2 sm:px-3',
   tableCellY: 'py-2',
   tableHeadY: 'py-1',
@@ -89,26 +119,26 @@ export const OBJECT_SPACING = {
 } as const;
 
 /**
- * 统一控件 token（R5）：视图切换 / 筛选触发 / 下拉 / 搜索 / 新建按钮同一套尺寸与描边。
- * 桌面 28px（h-7）紧凑贴合页面 20px 标题；手机 44px 触控热区不缩小。
+ * 统一控件 token（R5 / design.md §7）：视图切换 / 筛选触发 / 下拉 / 搜索 / 新建按钮同一套尺寸与描边。
+ * 桌面 28px（h-7）紧凑贴合；手机 44px 触控热区不缩小。字号 12/17（label 档 = 小按钮 12px）。
  */
 export const CONTROL_TOKENS = {
   height: 'h-11 sm:h-7',
   square: 'h-11 w-11 sm:h-7 sm:w-7',
-  text: 'text-meta leading-4',
+  text: 'text-label',
   radius: 'rounded-md',
   border: 'border border-line',
   paddingX: 'px-2',
   gap: 'gap-1 sm:gap-1.5',
   iconGap: 'gap-1',
   trigger:
-    'inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 sm:gap-1.5 rounded-md border border-line bg-surface px-2 text-meta font-medium leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 sm:gap-1.5 rounded-md border border-line bg-surface px-2 text-label font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40',
   field:
-    'h-11 sm:h-7 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50',
+    'h-11 sm:h-7 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-label text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50',
   popover:
     'sg-popover p-1.5',
   option:
-    'flex h-11 sm:h-7 w-full items-center justify-between gap-1.5 rounded-md px-2 text-left text-meta leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+    'flex h-11 sm:h-7 w-full items-center justify-between gap-1.5 rounded-md px-2 text-left text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
 } as const;
 
 /**
@@ -133,10 +163,10 @@ export const DENSITY = {
   button: {
     /** 页头主按钮（桌面 28px 高，与筛选/视图切换同高；手机 CSS 收敛为 44×44 图标 CTA）。 */
     primary:
-      'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-md bg-accent-solid px-2 text-meta font-medium leading-4 text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+      'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-md bg-accent-solid px-2 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
     /** 次按钮（描边）：手机 44 / 桌面 28。 */
     secondary:
-      'inline-flex h-11 sm:h-7 items-center justify-center gap-1 rounded-md border border-line bg-surface px-2 text-meta font-medium leading-4 text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+      'inline-flex h-11 sm:h-7 items-center justify-center gap-1 rounded-md border border-line bg-surface px-2 text-label font-medium text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
     /** 图标按钮：手机 44×44 / 桌面 28×28。 */
     icon:
       'inline-flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
@@ -144,25 +174,36 @@ export const DENSITY = {
 } as const;
 
 /**
- * R17-C 全站统一尺寸规范（唯一来源，与 `src/index.css` :root token 一一对应；移动端在
- * `@media (max-width: 767px)` 内整体降一档，桌面与手机共用同一套语义 token）。
+ * 全站统一尺寸规范（docs/design/design.md v1.1 · Item 117；唯一来源，与 `src/index.css` :root token
+ * 一一对应；全站含手机同一套字号阶梯 —— 手机只保留输入控件 ≥16px 平台例外与既有触控热区降档）。
  */
 export const UNIFIED_SIZE_TOKENS = {
-  fontWeights: { regular: 400, medium: 500, semibold: 600, bold: 700 },
-  /** 4 / 6 / 8 / 12 / 16 / 24 */
+  fontStack: DESIGN_FONT_STACK,
+  fontMonoStack: DESIGN_FONT_MONO_STACK,
+  fontWeights: { ...DESIGN_FONT_WEIGHTS, bold: 700 },
+  /** design.md §7 间距步进：4 / 8 / 12 / 16 / 20 / 24 / 32 */
+  spacingScale: [...DESIGN_SPACING],
+  /** R17-C 语义间距（4 / 6 / 8 / 12 / 16 / 24）*/
   spacing: [4, 6, 8, 12, 16, 24],
-  radii: { control: 8, card: 12, popover: 14, pill: 999 },
+  /** design.md §7 圆角：sm 6 / md 8 / lg 12 / xl 16 / pill 999 */
+  radii: { ...DESIGN_RADII, control: 8, card: 12, popover: 16 },
+  /** design.md §7 控件高度 28 / 32 / 34 + 触控最小 40 */
+  controlHeights: { ...DESIGN_CONTROL_HEIGHTS, touchMin: 40 },
+  /** design.md §4 / §9 表格：表头 38 / 左右 13 / 行高 46 */
+  table: { ...DESIGN_TABLE_METRICS },
   typography: {
     '2xs': { desktop: [10, 14], mobile: [10, 14] },
-    meta: { desktop: [12, 16], mobile: [12, 16] },
-    body: { desktop: [13, 20], mobile: [12, 19] },
-    ui: { desktop: [13, 20], mobile: [12, 19] },
-    title: { desktop: [15, 22], mobile: [14, 20] },
+    meta: { desktop: [11, 16], mobile: [11, 16] },
+    label: { desktop: [12, 17], mobile: [12, 17] },
+    body: { desktop: [13, 22], mobile: [13, 22] },
+    ui: { desktop: [13, 22], mobile: [13, 22] },
+    reading: { desktop: [13, 22], mobile: [13, 22] },
+    title: { desktop: [14, 21], mobile: [14, 21] },
+    brand: { desktop: [15, 22], mobile: [15, 22] },
     strong: { desktop: [16, 24], mobile: [16, 24] },
-    reading: { desktop: [15, 26], mobile: [14, 23] },
-    section: { desktop: [17, 24], mobile: [15, 22] },
-    display: { desktop: [22, 30], mobile: [18, 25] },
-    hero: { desktop: [28, 36], mobile: [22, 28] },
+    section: { desktop: [16, 24], mobile: [16, 24] },
+    display: { desktop: [18, 24], mobile: [18, 24] },
+    hero: { desktop: [20, 28], mobile: [20, 28] },
   },
   control: {
     desktop: { regular: 32, compact: 28, touchMin: 40 },
@@ -192,7 +233,7 @@ export const SPACING = {
 } as const;
 
 export const RADIUS = {
-  /** Apple HIG 连续圆角：小格 4 / 控件 8 / 卡片 12 / 弹层 14 / 输入面 16。 */
+  /** design.md §7 圆角：小格 4 / sm 6 / md 8 / lg 12 / xl 16 / pill 999。 */
   cell: 'rounded-xs',
   control: 'rounded-md',
   card: 'rounded-lg',
@@ -202,8 +243,8 @@ export const RADIUS = {
   pill: 'rounded-full',
 } as const;
 
-/** Apple HIG 圆角数值源（4 / 8 / 12 / 14 / 16 / 20）。 */
-export const DESIGN_RADIUS = { cell: 4, control: 8, card: 12, popover: 14, input: 16, sheet: 20 } as const;
+/** 圆角数值源（4 / 6 / 8 / 12 / 16 / 999）。 */
+export const DESIGN_RADIUS = { cell: 4, sm: 6, control: 8, card: 12, popover: 16, input: 16, sheet: 16 } as const;
 
 export const BORDER = {
   hairline: 'border border-line',
@@ -216,16 +257,19 @@ export const BORDER = {
  * Semantic color roles. Surface/ink/accent roles resolve to the existing
  * `--sg-*` variables; status roles resolve to `--sg-status-*` (added in
  * `src/index.css`) so light/dark themes stay synchronized automatically.
+ * 调色板数值源自 design.md v1.1 §8（AA 安全校准见 `src/index.css :root` 注释）。
  */
 export const COLOR_SEMANTICS = {
   canvas: 'var(--sg-canvas)',
   surface: 'var(--sg-surface)',
+  surfaceRaised: 'var(--sg-surface-raised)',
   surfaceMuted: 'var(--sg-surface-muted)',
   line: 'var(--sg-line)',
   lineStrong: 'var(--sg-line-strong)',
   ink: 'var(--sg-ink)',
   inkSecondary: 'var(--sg-ink-secondary)',
   inkMuted: 'var(--sg-ink-muted)',
+  inkSubtle: 'var(--sg-ink-subtle)',
   accent: 'var(--sg-accent)',
   accentHover: 'var(--sg-accent-hover)',
   accentSoft: 'var(--sg-accent-soft)',

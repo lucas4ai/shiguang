@@ -225,7 +225,7 @@ export function DetailPanelActions({
         dataAttributes={{ 'data-detail-delete-confirm': '' }}
       >
         <div className="space-y-2 p-1">
-          <p className="text-meta leading-5 text-ink">
+          <p className="text-meta text-ink">
             删除{specLabel}？30 秒内可撤销，也可在回收站恢复。
           </p>
           <div className="flex justify-end gap-1.5">

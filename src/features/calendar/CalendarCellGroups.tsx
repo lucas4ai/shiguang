@@ -100,12 +100,12 @@ function PreviewEntryRow({
     >
       <Icon className={`h-3 w-3 shrink-0 ${visual.accent}`} aria-hidden="true" />
       <span
-        className={`min-w-0 flex-1 truncate text-meta leading-4 ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+        className={`min-w-0 flex-1 truncate text-label ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
       >
         {title}
       </span>
       {meta ? (
-        <span className="shrink-0 text-meta leading-4 tabular-nums text-ink-muted">{meta}</span>
+        <span className="shrink-0 text-meta tabular-nums text-ink-muted">{meta}</span>
       ) : null}
     </button>
   );
@@ -193,7 +193,7 @@ function CalendarCellTypeGroup({
         className={`block w-60 max-w-[min(15rem,calc(100vw-2rem))] ${CONTROL_TOKENS.popover} p-1.5`}
       >
         <span className="flex min-w-0 flex-col" onMouseEnter={openNow} onMouseLeave={scheduleClose}>
-          <span className="flex items-center gap-1.5 px-1.5 pb-1 text-meta leading-4 font-medium text-ink">
+          <span className="flex items-center gap-1.5 px-1.5 pb-1 text-label font-medium text-ink">
             <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
             <span>{specLabel}</span>
             <span className="ml-auto tabular-nums text-ink-muted">{entries.length} 条</span>
@@ -295,7 +295,7 @@ function CalendarCellOverflow({
         className={`block w-64 max-w-[min(16rem,calc(100vw-2rem))] ${CONTROL_TOKENS.popover} p-1.5`}
       >
         <span className="flex min-w-0 flex-col" onMouseEnter={openNow} onMouseLeave={scheduleClose}>
-          <span className="flex items-center px-1.5 pb-1 text-meta leading-4 font-medium text-ink">
+          <span className="flex items-center px-1.5 pb-1 text-label font-medium text-ink">
             <span>当日全部</span>
             <span className="ml-auto tabular-nums text-ink-muted">{total} 条</span>
           </span>
@@ -305,7 +305,7 @@ function CalendarCellOverflow({
               const Icon = visual.icon;
               return (
                 <span key={group.specUrn} className="block pb-1">
-                  <span className="flex items-center gap-1.5 px-1.5 py-0.5 text-meta leading-4 font-medium text-ink-muted">
+                  <span className="flex items-center gap-1.5 px-1.5 py-0.5 text-label font-medium text-ink-muted">
                     <Icon className={`h-3 w-3 shrink-0 ${visual.accent}`} aria-hidden="true" />
                     <span>{getSpecLabel(group.specUrn)}</span>
                     <span className="tabular-nums">{group.entries.length}</span>

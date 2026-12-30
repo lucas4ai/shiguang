@@ -88,7 +88,7 @@ export function ObjectMentionPopover({
             }`}
           >
             <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-meta font-medium">{obj.title || obj.object_id}</span>
+            <span className="min-w-0 flex-1 truncate text-label font-medium">{obj.title || obj.object_id}</span>
             <span className="shrink-0 text-meta text-ink-muted">{getSpecLabel(obj.spec_urn)}</span>
           </button>
         );

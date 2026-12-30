@@ -68,7 +68,7 @@ function StringListEditor({
             value={item}
             onChange={(e) => commit(drafts.map((d, i) => (i === idx ? e.target.value : d)))}
             placeholder="输入一条内容"
-            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body leading-5 text-ink focus:border-accent focus:outline-none read-only:opacity-70"
+            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body text-ink focus:border-accent focus:outline-none read-only:opacity-70"
           />
           {!disabled && (
             <button
@@ -86,7 +86,7 @@ function StringListEditor({
         <button
           type="button"
           onClick={() => commit([...drafts, ''])}
-          className="inline-flex items-center gap-1 text-meta font-medium text-accent hover:text-accent-hover"
+          className="inline-flex items-center gap-1 text-label font-medium text-accent hover:text-accent-hover"
         >
           <Plus className="w-3 h-3" />
           添加一条
@@ -147,7 +147,7 @@ function SubtasksEditor({
         <button
           type="button"
           onClick={() => onChange([...items, { id: generateId(), text: '', done: false }])}
-          className="mt-1 inline-flex items-center gap-1 text-meta font-medium text-accent hover:text-accent-hover"
+          className="mt-1 inline-flex items-center gap-1 text-label font-medium text-accent hover:text-accent-hover"
         >
           <Plus className="w-3 h-3" />
           添加子任务
@@ -178,7 +178,7 @@ function TimestampsEditor({
               onChange(items.map((ts, i) => (i === idx ? { ...ts, start_ms: Number(e.target.value) } : ts)))
             }
             title="开始毫秒"
-            className="w-20 rounded-md border border-line bg-canvas px-2 py-1.5 text-meta text-ink tabular-nums focus:border-accent focus:outline-none read-only:opacity-70"
+            className="w-20 rounded-md border border-line bg-canvas px-2 py-1.5 text-label text-ink tabular-nums focus:border-accent focus:outline-none read-only:opacity-70"
           />
           <span className="text-meta text-ink-muted">–</span>
           <input
@@ -189,7 +189,7 @@ function TimestampsEditor({
               onChange(items.map((ts, i) => (i === idx ? { ...ts, end_ms: Number(e.target.value) } : ts)))
             }
             title="结束毫秒"
-            className="w-20 rounded-md border border-line bg-canvas px-2 py-1.5 text-meta text-ink tabular-nums focus:border-accent focus:outline-none read-only:opacity-70"
+            className="w-20 rounded-md border border-line bg-canvas px-2 py-1.5 text-label text-ink tabular-nums focus:border-accent focus:outline-none read-only:opacity-70"
           />
           <input
             type="text"
@@ -199,7 +199,7 @@ function TimestampsEditor({
               onChange(items.map((ts, i) => (i === idx ? { ...ts, label: e.target.value } : ts)))
             }
             placeholder="片段标签"
-            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body leading-5 text-ink focus:border-accent focus:outline-none read-only:opacity-70"
+            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body text-ink focus:border-accent focus:outline-none read-only:opacity-70"
           />
           {!disabled && (
             <button
@@ -217,7 +217,7 @@ function TimestampsEditor({
         <button
           type="button"
           onClick={() => onChange([...items, { start_ms: 0, end_ms: 0, label: '' }])}
-          className="inline-flex items-center gap-1 text-meta font-medium text-accent hover:text-accent-hover"
+          className="inline-flex items-center gap-1 text-label font-medium text-accent hover:text-accent-hover"
         >
           <Plus className="w-3 h-3" />
           添加时间片段
@@ -248,7 +248,7 @@ function ArtifactsEditor({
               onChange(items.map((a, i) => (i === idx ? { ...a, name: e.target.value } : a)))
             }
             placeholder="产物名称"
-            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body leading-5 text-ink focus:border-accent focus:outline-none read-only:opacity-70"
+            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body text-ink focus:border-accent focus:outline-none read-only:opacity-70"
           />
           <input
             type="text"
@@ -258,7 +258,7 @@ function ArtifactsEditor({
               onChange(items.map((a, i) => (i === idx ? { ...a, kind: e.target.value } : a)))
             }
             placeholder="类型"
-            className="w-24 rounded-md border border-line bg-canvas px-2 py-1.5 text-meta text-ink focus:border-accent focus:outline-none read-only:opacity-70"
+            className="w-24 rounded-md border border-line bg-canvas px-2 py-1.5 text-label text-ink focus:border-accent focus:outline-none read-only:opacity-70"
           />
           {!disabled && (
             <button
@@ -276,7 +276,7 @@ function ArtifactsEditor({
         <button
           type="button"
           onClick={() => onChange([...items, { name: '', kind: 'markdown' }])}
-          className="inline-flex items-center gap-1 text-meta font-medium text-accent hover:text-accent-hover"
+          className="inline-flex items-center gap-1 text-label font-medium text-accent hover:text-accent-hover"
         >
           <Plus className="w-3 h-3" />
           添加产物
@@ -303,10 +303,10 @@ export function SchemaFieldEditor({
 
   // Item 105：表单字段输入统一到 body 13/20（与详情侧栏字段框同一档，不再另起 15px 大号档）。
   const inputClass =
-    'w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body leading-5 text-ink focus:border-accent focus:outline-none read-only:opacity-70';
-  // Markdown 源码编辑与笔记正文源码编辑器（NoteBodyPanel）同一档：等宽 + 16/28 阅读字号。
+    'w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body text-ink focus:border-accent focus:outline-none read-only:opacity-70';
+  // Markdown 源码编辑与笔记正文源码编辑器（NoteBodyPanel）同一档：等宽 + 13/1.7 阅读正文档（design.md v1.1 §6）。
   const markdownInputClass =
-    'w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-reading leading-7 text-ink focus:border-accent focus:outline-none read-only:opacity-70 resize-y';
+    'w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-reading text-ink focus:border-accent focus:outline-none read-only:opacity-70 resize-y';
 
   if (field.key === 'priority') {
     return (
@@ -504,7 +504,7 @@ export function SchemaFieldEditor({
           }}
           className={`${inputClass} font-mono text-meta`}
         />
-        {jsonError && <p className="text-meta text-red-600 dark:text-red-400">{jsonError}</p>}
+        {jsonError && <p className="text-label text-red-600 dark:text-red-400">{jsonError}</p>}
       </div>
     );
   }

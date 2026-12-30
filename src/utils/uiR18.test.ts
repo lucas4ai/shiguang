@@ -152,7 +152,7 @@ test('R18-5/Item79: 表格配置入口与筛选同层级（工具条）+ 筛选�
   assert.match(CONTROL_TOKENS.popover, /p-1\.5/);
   assert.match(tokens, /compactGap: 'gap-1 sm:gap-1\.5'/);
   assert.match(filters, /className="flex flex-wrap items-center gap-1"/);
-  assert.match(filters, /px-1\.5 py-0\.5 text-meta/, '筛选 chips 内边距收紧');
+  assert.match(filters, /px-1\.5 py-0\.5 text-label/, '筛选 chips 内边距收紧 + 12/17（Filter Label 档）');
   assert.match(css, /\[data-object-toolbar\]\s*\{\s*gap:\s*var\(--sg-space-1-5\)/);
   assert.match(css, /\[data-filter-chips\]\s*\{\s*gap:\s*var\(--sg-space-1\)/);
   assert.match(css, /\[data-filter-chip\]\s*\{\s*padding:\s*2px var\(--sg-space-1-5\)/);

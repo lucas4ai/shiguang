@@ -23,7 +23,7 @@ export function FeedbackPanel({ prefs, onToggleMotion, onToggleSound }: Feedback
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <label
           data-feedback-motion-toggle
-          className="inline-flex cursor-pointer items-center gap-2 text-meta font-medium text-ink"
+          className="inline-flex cursor-pointer items-center gap-2 text-label font-medium text-ink"
         >
           <input
             type="checkbox"
@@ -36,7 +36,7 @@ export function FeedbackPanel({ prefs, onToggleMotion, onToggleSound }: Feedback
         </label>
         <label
           data-feedback-sound-toggle
-          className="inline-flex cursor-pointer items-center gap-2 text-meta font-medium text-ink"
+          className="inline-flex cursor-pointer items-center gap-2 text-label font-medium text-ink"
         >
           <input
             type="checkbox"

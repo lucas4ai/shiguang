@@ -150,7 +150,7 @@ export function TodoBoardCard({
           )}
           {showDue && dueRaw && (
             <span
-              className={`shrink-0 whitespace-nowrap text-meta leading-4 tabular-nums ${
+              className={`shrink-0 whitespace-nowrap text-meta tabular-nums ${
                 isClosed
                   ? 'text-ink-muted/70'
                   : dueOverdue
@@ -205,7 +205,7 @@ export function TodoBoardCard({
       {showDescription && (
         <p
           data-board-card-desc
-          className="truncate text-meta leading-4 text-ink-muted"
+          className="truncate text-meta text-ink-muted"
           title={description}
         >
           {description}
@@ -253,7 +253,7 @@ export function TodoBoardCard({
                   data-card-action={action.next}
                   aria-label={`${action.label}待办「${title}」`}
                   onClick={() => runAction(action.next)}
-                  className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                  className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   {action.label}
@@ -267,7 +267,7 @@ export function TodoBoardCard({
                 data-card-action="cancelled"
                 aria-label={`取消待办「${title}」`}
                 onClick={() => runAction('cancelled')}
-                className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
               >
                 <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 取消

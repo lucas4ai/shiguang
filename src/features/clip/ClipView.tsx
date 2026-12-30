@@ -246,7 +246,7 @@ export default function ClipView({
         sortValue: (obj) => (isClipArchived(obj) ? 1 : 0),
         render: (obj) => (
           <span
-            className={`whitespace-nowrap text-meta font-medium ${
+            className={`whitespace-nowrap text-label font-medium ${
               isClipArchived(obj) ? 'text-status-success' : 'text-ink-muted'
             }`}
           >
@@ -353,7 +353,7 @@ export default function ClipView({
             <button
               type="button"
               onClick={filter.clearFilters}
-              className="text-meta font-medium text-accent hover:underline"
+              className="text-label font-medium text-accent hover:underline"
             >
               清除筛选
             </button>
@@ -372,7 +372,7 @@ export default function ClipView({
               <button
                 type="button"
                 onClick={onGoCapture}
-                className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                className="text-label text-ink-muted underline-offset-2 hover:text-ink hover:underline"
               >
                 去记录
               </button>

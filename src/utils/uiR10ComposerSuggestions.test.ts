@@ -14,7 +14,7 @@ import path from 'node:path';
  * - 推荐区容器不得有 border / 卡片底 / 圆角卡片观感（外层永远不做卡片）；
  * - chip 不得是卡片：只有 1px hairline（border-line）+ rounded-lg，无常驻底色，
  *   hover / focus-visible 才出现轻填充；
- * - 文案仍是既有最小档 text-meta（12/16）+ font-normal（400），不新增字号/字重；
+ * - 文案走 12/17（Item 117：筛选标签/小按钮档 --text-label）+ font-normal（400），不新增字号/字重；
  * - primary 不做主按钮式高亮分支；
  * - 位置、aria/测试钩子、点击填模板不提交、R9 移动端 32px 视觉 + 44px 热区保持不变。
  */
@@ -48,7 +48,7 @@ test('R10/R12: 推荐区容器仍然去框 —— 无 border / 卡片底 / 圆�
 
 test('R12: chip = 发丝线小胶囊 —— 仅 1px hairline、无常驻底色、无卡片化/高亮分支', () => {
   const block = suggestionBlock();
-  const chipClassLine = block.split('\n').find((line) => line.includes('className=') && line.includes('text-meta'));
+  const chipClassLine = block.split('\n').find((line) => line.includes('className=') && line.includes('text-label'));
   assert.ok(chipClassLine, '找不到 chip 样式行');
   const chipTokens = (chipClassLine.match(/className="([^"]+)"/)?.[1] ?? '').split(/\s+/).filter(Boolean);
 
@@ -78,10 +78,10 @@ test('R12: chip = 发丝线小胶囊 —— 仅 1px hairline、无常驻底色�
   assert.ok(!/<(CheckSquare|Wallet|CalendarDays|FileText|Lightbulb|Cpu|Bookmark|ImageIcon)\b/.test(block), 'chip 不得内嵌大图标（只保留小圆点）');
 });
 
-test('R12: 小字 + 双色调层级 —— text-meta 最小档 / 400 / 两段同源文案', () => {
+test('R12: 小字 + 双色调层级 —— label 12/17 档 / 400 / 两段同源文案', () => {
   const block = suggestionBlock();
-  const chipClassLine = block.split('\n').find((line) => line.includes('className=') && line.includes('text-meta')) ?? '';
-  assert.ok(/\btext-meta\b/.test(chipClassLine), 'chip 文案必须走既有最小档 text-meta');
+  const chipClassLine = block.split('\n').find((line) => line.includes('className=') && line.includes('text-label')) ?? '';
+  assert.ok(/\btext-label\b/.test(chipClassLine), 'chip 文案必须走 12/17 档 text-label');
   assert.ok(/\bfont-normal\b/.test(chipClassLine), 'chip 文案必须常规字重 400');
   assert.ok(!/\bfont-(medium|semibold|bold)\b/.test(block), '推荐区任何位置不得加粗');
   assert.ok(/\btext-ink-muted\b/.test(chipClassLine), 'chip 基准文字色为弱化 token');

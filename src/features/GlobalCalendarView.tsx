@@ -465,7 +465,7 @@ function CalendarLegendItem({
             onOpenChange(false);
           }}
         >
-          <span className="flex items-center gap-1.5 px-1 pb-1 text-meta leading-4 font-medium text-ink">
+          <span className="flex items-center gap-1.5 px-1 pb-1 text-label font-medium text-ink">
             <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
             <span>{specLabel}</span>
             <span className="ml-auto tabular-nums text-ink-muted">
@@ -473,7 +473,7 @@ function CalendarLegendItem({
             </span>
           </span>
           {entries.length === 0 ? (
-            <span className="block px-1 py-1.5 text-meta leading-4 text-ink-muted">
+            <span className="block px-1 py-1.5 text-meta text-ink-muted">
               {rangeLabel}内没有{specLabel}条目
             </span>
           ) : (
@@ -487,7 +487,7 @@ function CalendarLegendItem({
                     onOpenChange(false);
                     onNavigate(entry.obj);
                   }}
-                  className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-meta leading-4 text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-label text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                 >
                   <span className="min-w-0 truncate" title={entry.title}>
                     {entry.title}
@@ -522,7 +522,7 @@ function CalendarLegend({
       data-calendar-legend
       role="list"
       aria-label="对象图例"
-      className="relative flex flex-wrap items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-meta leading-4 text-ink-secondary"
+      className="relative flex flex-wrap items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-meta text-ink-secondary"
     >
       <span className="sr-only">图例</span>
       {ranges.map(({ specUrn, entries }) => (
@@ -618,7 +618,7 @@ function CalendarCellDateLabelCompact({ info }: { info: CalendarDayInfo }) {
       title={info.fullLabel}
       data-calendar-lunar-label={info.date}
       data-calendar-primary-tone={info.primaryTone}
-      className={`min-w-0 truncate text-meta leading-4 ${toneClass}`}
+      className={`min-w-0 truncate text-meta ${toneClass}`}
     >
       {compactCalendarLabel(info.primaryLabel)}
     </span>
@@ -632,7 +632,7 @@ function CalendarCellDayOffBadgeCompact({ info }: { info: CalendarDayInfo }) {
     <span
       data-calendar-dayoff={info.dayOffBadge}
       title={info.fullLabel}
-      className={`shrink-0 rounded-sm text-meta leading-4 font-medium ${
+      className={`sg-calendar__dayoff shrink-0 rounded-sm ${
         info.dayOffBadge === '休' ? 'bg-accent-soft text-accent' : 'bg-surface-muted text-ink-muted'
       }`}
     >
@@ -666,14 +666,14 @@ function DayItemRow({
     >
       <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
       <span
-        className={`min-w-0 flex-1 truncate text-body leading-5 font-medium md:text-meta md:leading-4 ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+        className={`min-w-0 flex-1 truncate text-body font-medium md:text-meta ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
       >
         {getObjectTitle(obj)}
       </span>
       {statusVisible && typeof obj.payload?.status === 'string' && obj.payload.status && kind !== 'contact' && (
         <StatusCell specUrn={obj.spec_urn} status={String(obj.payload.status)} />
       )}
-      <span className="shrink-0 text-meta leading-4 tabular-nums text-ink-muted">{timeText}</span>
+      <span className="shrink-0 text-meta tabular-nums text-ink-muted">{timeText}</span>
     </button>
   );
 }
@@ -1213,13 +1213,13 @@ export default function GlobalCalendarView({
             type="button"
             onClick={() => onSelect(original)}
             title={`${typeLabel} · ${entry.label} · ${title}${entry.timeText ? ` · ${entry.timeText}` : ''}`}
-            className={`flex min-w-0 w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left text-meta leading-4 transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.chip} ${
+            className={`flex min-w-0 w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left text-label transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.chip} ${
               closed ? 'opacity-60 line-through' : ''
             }`}
           >
             <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
             {entry.clockText && (
-              <span className="shrink-0 text-meta leading-4 tabular-nums opacity-80">{entry.clockText}</span>
+              <span className="shrink-0 text-meta tabular-nums opacity-80">{entry.clockText}</span>
             )}
             <span className="min-w-0 flex-1 truncate">{displayTitle}</span>
           </button>
@@ -1252,7 +1252,7 @@ export default function GlobalCalendarView({
             <div className="mb-1 flex items-center justify-between gap-2 px-1 py-1">
               <span
                 data-calendar-day-type-header={specUrn}
-                className="flex min-w-0 items-center gap-1.5 text-meta leading-4 font-medium text-ink"
+                className="flex min-w-0 items-center gap-1.5 text-label font-medium text-ink"
               >
                 <SpecIcon className={`h-3.5 w-3.5 shrink-0 ${specVisual.accent}`} aria-hidden="true" />
                 <span>{getSpecLabel(specUrn)}</span>
@@ -1262,7 +1262,7 @@ export default function GlobalCalendarView({
                 type="button"
                 data-calendar-day-type-clear
                 onClick={() => ctx?.clearSpec()}
-                className="inline-flex min-h-8 shrink-0 items-center rounded-lg px-2 text-meta leading-4 font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="inline-flex min-h-8 shrink-0 items-center rounded-lg px-2 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
               >
                 当日全部
               </button>
@@ -1334,7 +1334,7 @@ export default function GlobalCalendarView({
             type="button"
             data-calendar-today-btn
             onClick={goToday}
-            className="shrink-0 rounded-md border border-line px-2 py-0.5 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="shrink-0 rounded-md border border-line px-2 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             今天
           </button>
@@ -1357,7 +1357,7 @@ export default function GlobalCalendarView({
                 role="tab"
                 aria-selected={tier === t.id}
                 onClick={() => switchTier(t.id)}
-                className={`h-8 rounded-md px-2.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:px-3 ${
+                className={`h-8 rounded-md px-2.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:px-3 ${
                   tier === t.id
                     ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
                     : 'text-ink-muted hover:text-ink'
@@ -1376,7 +1376,7 @@ export default function GlobalCalendarView({
           </div>
           <span
             data-calendar-count
-            className="hidden shrink-0 text-meta leading-4 tabular-nums text-ink-muted md:inline"
+            className="hidden shrink-0 text-meta tabular-nums text-ink-muted md:inline"
           >
             {countLabel}
           </span>
@@ -1411,7 +1411,7 @@ export default function GlobalCalendarView({
                     当日议程
                     <span className="sg-detail-section__count">{agendaEntries.length}</span>
                   </h3>
-                  <span className="text-meta leading-4 tabular-nums text-ink-muted">{agendaLabel}</span>
+                  <span className="text-meta tabular-nums text-ink-muted">{agendaLabel}</span>
                 </header>
                 {agendaEntries.length === 0 ? (
                   <p className="rounded-xl border border-line bg-surface px-3 py-4 text-center text-meta text-ink-muted">

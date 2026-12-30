@@ -271,7 +271,7 @@ function BoardColumnView<T>({
       {collapsed && (
         <p
           data-board-collapsed-hint={column.id}
-          className="rounded-md border border-dashed border-line px-2 py-2 text-center text-meta leading-4 text-ink-muted"
+          className="rounded-md border border-dashed border-line px-2 py-2 text-center text-meta text-ink-muted"
         >
           已折叠 · 不可拖入，展开后可接收卡片
         </p>
@@ -287,7 +287,7 @@ function BoardColumnView<T>({
               type="button"
               data-board-more={column.id}
               onClick={onShowMore}
-              className="inline-flex h-8 w-full items-center justify-center rounded-md border border-dashed border-line text-meta leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+              className="inline-flex h-8 w-full items-center justify-center rounded-md border border-dashed border-line text-label text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
               aria-label={`${labelText}列还有 ${hiddenCount} 张卡片，显示更多`}
             >
               显示更多（还有 {hiddenCount} 张）

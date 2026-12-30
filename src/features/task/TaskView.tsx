@@ -228,7 +228,7 @@ export default function TaskView({
                 <button
                   type="button"
                   onClick={onGoCapture}
-                  className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                  className="text-label text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                 >
                   去记录
                 </button>
@@ -248,7 +248,7 @@ export default function TaskView({
                 setStateFilter('all');
                 setPermissionFilter('all');
               }}
-              className="text-meta font-medium text-accent hover:underline"
+              className="text-label font-medium text-accent hover:underline"
             >
               查看全部任务
             </button>

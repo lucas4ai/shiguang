@@ -87,7 +87,7 @@ function EmptyFiltered({
       description={filtered ? '清除筛选条件看看全部笔记。' : '点「新建笔记」或说一句话。'}
       action={
         filtered ? (
-          <button type="button" onClick={onReset} className="text-meta text-accent hover:underline">
+          <button type="button" onClick={onReset} className="text-label text-accent hover:underline">
             清除筛选
           </button>
         ) : undefined
@@ -175,7 +175,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
             />
           </div>
         )}
-        <div className="flex items-center justify-between gap-2 text-meta leading-4 tabular-nums text-ink-muted">
+        <div className="flex items-center justify-between gap-2 text-meta tabular-nums text-ink-muted">
           <span className={`flex min-w-0 flex-wrap items-center ${OBJECT_SPACING.chipGap}`}>
             {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
             <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />
@@ -189,16 +189,16 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
         </h3>
 
         {meta.preview && (
-          <p className="line-clamp-2 text-body leading-5 text-ink-secondary">{meta.preview}</p>
+          <p className="line-clamp-2 text-body text-ink-secondary">{meta.preview}</p>
         )}
 
         {meta.aliases.length > 0 && (
-          <p className="truncate text-meta leading-4 text-ink-muted">别名：{meta.aliases.join(' / ')}</p>
+          <p className="truncate text-meta text-ink-muted">别名：{meta.aliases.join(' / ')}</p>
         )}
 
         <div className="mt-auto space-y-1.5 pt-1">
           {meta.tags.length > 0 && <TagChips tags={meta.tags} max={4} />}
-          <div className="flex items-center justify-between gap-2 text-meta leading-4 tabular-nums text-ink-muted">
+          <div className="flex items-center justify-between gap-2 text-meta tabular-nums text-ink-muted">
             <span>
               {meta.wordCount} 字 · 约 {meta.readingMinutes} 分钟
             </span>
@@ -222,7 +222,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
         aria-label={`打开笔记「${title}」`}
         className="sg-card-pad flex w-full min-w-0 flex-col gap-1.5 rounded-xl border border-line bg-surface text-left shadow-[var(--sg-shadow-card)] transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
       >
-        <span className="flex items-center justify-between gap-2 text-meta leading-4 tabular-nums text-ink-muted">
+        <span className="flex items-center justify-between gap-2 text-meta tabular-nums text-ink-muted">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
             <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />
@@ -232,7 +232,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
         </span>
         <span className="line-clamp-1 text-title font-semibold text-ink">{title}</span>
         {meta.preview && (
-          <span className="line-clamp-2 text-body leading-5 text-ink-secondary">{meta.preview}</span>
+          <span className="line-clamp-2 text-body text-ink-secondary">{meta.preview}</span>
         )}
         {meta.tags.length > 0 && <TagChips tags={meta.tags} max={4} />}
       </button>
