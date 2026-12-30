@@ -118,7 +118,7 @@ export function ArticleInfoPanel({
             文章目录
           </p>
           <div className="flex items-center gap-1">
-            <span className="text-meta tabular-nums text-ink-muted">{headings.length} 节</span>
+            <span className="sg-count text-ink-muted">{headings.length} 节</span>
             <button
               type="button"
               onClick={onClose}

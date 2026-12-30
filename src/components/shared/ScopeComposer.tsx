@@ -232,7 +232,7 @@ export function ScopeComposer({
                 className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-label font-medium bg-canvas text-ink-secondary border border-line"
                 title="先检索已有内容；无命中时由 AI 分流创建新对象"
               >
-                <Search className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate max-w-[120px] sm:max-w-[200px]">检索 / 新建</span>
               </span>
             ) : (

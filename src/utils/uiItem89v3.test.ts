@@ -153,8 +153,12 @@ test('89v3-B: PC 详情侧栏 — 宽度 token（Item 109 默认 400px） / 14% 
   assert.match(css, /\.sg-detail-sticky-footer\s*\{[\s\S]*?position:\s*sticky/);
   assert.match(css, /\.sg-detail-menu-btn\s*\{/);
   assert.match(css, /\[data-object-detail-drawer\] \[data-detail-scaffold-header\]\s*\{[\s\S]*?min-height:\s*44px/);
-  assert.match(css, /\[data-object-table\] tbody td\s*\{[\s\S]*?height:\s*40px/);
-  assert.match(css, /\[data-object-table\] tbody td:first-child\s*\{[\s\S]*?font-weight:\s*var\(--sg-weight-medium\)/);
+  // Item 119 校准（design.md §4 表格规范）：行高不再硬编码 40px（走 --table-row-height 46 的 .sg-table-row），
+  // 首列不再一刀切 ink/500（由 ObjectTable 列语义决定：主信息 13/500 · 日期计数 12/400）；表头颜色 secondary。
+  assert.match(css, /\.sg-table-row\s*\{[\s\S]*?height:\s*var\(--table-row-height\)/);
+  assert.match(css, /\[data-object-table\] thead th\s*\{[\s\S]*?color:\s*var\(--sg-ink-secondary\)/);
+  assert.ok(!/\[data-object-table\] tbody td\s*\{[\s\S]{0,40}height:\s*40px/.test(css), '表格行高不再硬编码 40px');
+  assert.ok(!/\[data-object-table\] tbody td:first-child/.test(css), '首列不再一刀切 ink/500');
 });
 
 test('89v3-C: 移动端 — 输入 ≥16px、详情 sheet 16/36×4/行 40、设置 inset-grouped、日历当日议程', () => {

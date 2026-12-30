@@ -313,7 +313,7 @@ export default function TaskView({
         render: (obj) => {
           const artifacts = taskArtifactsOf(obj);
           return artifacts.length > 0 ? (
-            <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary">
+            <span className="whitespace-nowrap tabular-nums text-label text-ink-secondary">
               {artifacts.length}
             </span>
           ) : (
@@ -328,7 +328,7 @@ export default function TaskView({
         render: (obj) => {
           const logs = taskLogsOf(obj);
           return logs.length > 0 ? (
-            <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary">
+            <span className="whitespace-nowrap tabular-nums text-label text-ink-secondary">
               {logs.length}
             </span>
           ) : (
@@ -341,7 +341,7 @@ export default function TaskView({
         label: '更新时间',
         sortValue: (obj) => obj.updated_at,
         render: (obj) => (
-          <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
+          <span className="whitespace-nowrap text-label tabular-nums text-ink-muted">
             {formatShortTime(obj.updated_at)}
           </span>
         ),

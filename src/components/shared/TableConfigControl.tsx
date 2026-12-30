@@ -209,7 +209,7 @@ function TableConfigPanel({
               }}
               className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
             >
-              <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Columns3 className="h-4 w-4" aria-hidden="true" />
               编辑对象字段
             </button>
           )}
@@ -288,7 +288,7 @@ export function TableConfigControl() {
         onClick={() => setOpen((v) => !v)}
         className={`${CONTROL_TOKENS.trigger} ${open ? 'border-accent/60 bg-accent-soft text-accent' : ''}`}
       >
-        <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+        <Columns3 className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">表格设置</span>
         {active && <span className="h-1.5 w-1.5 rounded-full bg-accent-solid" aria-hidden="true" />}
       </button>

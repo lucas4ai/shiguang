@@ -25,6 +25,7 @@ import {
   DESIGN_TYPE_SCALE,
   RADIUS,
   OBJECT_SPACING,
+  TABLE_TEXT,
 } from '../../design/designTokens';
 import { ObjectCheckbox } from './ObjectCheckbox';
 import { PriorityFlagBadge } from './PriorityFlag';
@@ -38,6 +39,7 @@ import {
   SELECT_COLUMN_ID,
   SELECT_COLUMN_WIDTH,
   columnAlignOf,
+  columnCellToneOf,
   columnKey,
   columnOrderWithSelection,
   compareTableValues,
@@ -96,7 +98,7 @@ export function CategoryChip({ children, title }: { children: React.ReactNode; t
   return (
     <span
       title={title}
-      className="inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px text-meta text-ink-secondary whitespace-nowrap"
+      className="inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px text-meta font-medium text-ink-secondary whitespace-nowrap"
     >
       <span className="truncate">{children}</span>
     </span>
@@ -118,7 +120,7 @@ export function PriorityCell({
 export function StatusCell({ specUrn, status }: { specUrn: string; status: string }) {
   const semantic = resolveStatus(specUrn, status);
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-meta text-ink-secondary">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-meta font-medium text-ink-secondary">
       <span
         className={`h-1.5 w-1.5 rounded-full ${STATUS_TONE_CLASS[semantic.tone] ?? STATUS_TONE_CLASS.neutral}`}
         aria-hidden="true"
@@ -221,7 +223,7 @@ function ObjectTableRowView<T extends ShiguangObject>({
             onRowOpen(obj);
           }
         }}
-        className={`cursor-pointer align-middle transition-colors hover:bg-surface-muted/45 focus-visible:outline-none focus-visible:bg-surface-muted/45 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
+        className={`sg-table-row cursor-pointer align-middle transition-colors hover:bg-surface-muted/45 focus-visible:outline-none focus-visible:bg-surface-muted/45 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
           selected ? 'bg-accent-soft/40' : ''
         } ${rowClassName ?? ''}`}
       >
@@ -246,10 +248,13 @@ function ObjectTableRowView<T extends ShiguangObject>({
               : align === 'left'
                 ? 'text-left'
                 : 'text-center';
+          const tone = columnCellToneOf(col);
+          const toneClass =
+            tone === 'primary' ? TABLE_TEXT.primary : tone === 'meta' ? TABLE_TEXT.meta : TABLE_TEXT.body;
           return (
             <td
               key={cell.id}
-              className={`max-w-0 overflow-hidden border-r border-line last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} align-middle text-body text-ink-secondary ${alignClass}`}
+              className={`max-w-0 overflow-hidden border-r border-line last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} align-middle ${toneClass} ${alignClass}`}
             >
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </td>
@@ -310,9 +315,9 @@ function SortIndicator({
     return (
       <span className="inline-flex shrink-0 items-center gap-0.5 text-accent">
         {direction === 'asc' ? (
-          <ArrowUp className="h-3 w-3" aria-hidden="true" />
+          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
         ) : (
-          <ArrowDown className="h-3 w-3" aria-hidden="true" />
+          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
         )}
         {priority !== undefined && (
           <span className="sg-num sg-text-2xs leading-none font-semibold" aria-hidden="true">
@@ -322,7 +327,7 @@ function SortIndicator({
       </span>
     );
   }
-  return <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-45" aria-hidden="true" />;
+  return <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 opacity-45" aria-hidden="true" />;
 }
 
 /**
@@ -819,7 +824,7 @@ export function ObjectTable<T extends ShiguangObject>({
                       }}
                       data-sortable-column={column.id}
                       data-column-align={headerAlign}
-                      className={`group/th group relative whitespace-nowrap border-r border-line last:border-r-0 transition-colors hover:border-r-line-strong focus-within:border-r-line-strong ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} ${headerAlignClass} text-label font-semibold text-ink-muted ${
+                      className={`group/th group relative whitespace-nowrap border-r border-line last:border-r-0 transition-colors hover:border-r-line-strong focus-within:border-r-line-strong ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} ${headerAlignClass} ${TABLE_TEXT.header} ${
                         dropTarget?.key === column.id
                           ? dropTarget.side === 'before'
                             ? 'border-l-2 border-l-accent'
@@ -854,9 +859,9 @@ export function ObjectTable<T extends ShiguangObject>({
                               setDragColumn(null);
                               setDropTarget(null);
                             }}
-                            className="-ml-1 inline-flex h-5 w-4 shrink-0 cursor-grab items-center justify-center rounded text-ink-muted opacity-0 transition-opacity hover:bg-surface-muted hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 active:cursor-grabbing"
+                            className="-ml-2 inline-flex h-8 w-8 shrink-0 cursor-grab items-center justify-center rounded text-ink-muted opacity-0 transition-opacity hover:bg-surface-muted hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 active:cursor-grabbing"
                           >
-                            <GripVertical className="h-3 w-3" aria-hidden="true" />
+                            <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
                           </span>
                         )}
                         {sortable ? (
@@ -866,7 +871,7 @@ export function ObjectTable<T extends ShiguangObject>({
                             aria-label={`按${col.label}排序${sorting.length > 0 ? '（Shift 点击追加为次级排序）' : '（Shift 点击追加次级排序）'}`}
                             aria-keyshortcuts="Shift"
                             data-sort-button={column.id}
-                            className={`inline-flex max-w-full items-center gap-1 rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                            className={`inline-flex h-8 max-w-full items-center gap-1 rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                               headerAlign === 'right' ? 'flex-row-reverse' : ''
                             } ${sortedDirection ? 'text-ink' : ''}`}
                           >
@@ -926,7 +931,7 @@ export function ObjectTable<T extends ShiguangObject>({
               <tr>
                 <td
                   colSpan={safeColumns.length}
-                  className="px-3 py-6 text-center text-meta text-ink-muted"
+                  className={`${OBJECT_SPACING.tableCellX} py-6 text-center ${TABLE_TEXT.empty}`}
                 >
                   {emptyText}
                 </td>

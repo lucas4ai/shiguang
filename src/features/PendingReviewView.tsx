@@ -63,10 +63,10 @@ export function PendingReviewView({
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Inbox className="h-[18px] w-[18px] shrink-0 text-accent" aria-hidden="true" />
-          <h2 className="sg-large-title text-display font-semibold text-ink">
+          <h2 className="sg-large-title text-hero font-semibold text-ink">
             待确认
           </h2>
-          <span className="sg-meta sg-num" data-pending-count>
+          <span className="sg-count text-ink-muted" data-pending-count>
             {entries.length > 0 ? `${entries.length} 条` : '已清空'}
           </span>
         </div>
@@ -115,7 +115,7 @@ export function PendingReviewView({
             </h3>
             <div className="flex items-center gap-2">
               {escalatedCount > 0 && (
-                <span className="inline-flex items-center gap-1 text-label text-status-warning">
+                <span className="inline-flex items-center gap-1 text-label font-medium text-status-warning">
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                   {escalatedCount} 条优先
                 </span>

@@ -6154,7 +6154,7 @@ export default function App() {
                         </span>
                         <span className="truncate text-label font-medium text-ink">{title}</span>
                         {missing && (
-                          <span className="shrink-0 text-label text-status-warning">对象已删除</span>
+                          <span className="shrink-0 text-label font-medium text-status-warning">对象已删除</span>
                         )}
                       </span>
                       {/* P1-2 ②：字段 chips 升级为「字段名：值」证据行（值从 payload
@@ -6181,7 +6181,7 @@ export default function App() {
         )}
         {scopeAnswer.dropped > 0 && (
           <p
-            className="mt-2 border-t border-accent/20 pt-2 text-label text-status-warning"
+            className="mt-2 border-t border-accent/20 pt-2 text-label font-medium text-status-warning"
             aria-label="未通过校验的引用"
           >
             {scopeAnswer.dropped} 条引用未通过校验
@@ -6439,7 +6439,7 @@ export default function App() {
               }
               aria-label="新建对象"
               title="新建对象（⌘/Ctrl+N）"
-              className="sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+              className="sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)] shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3 text-body font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建对象</span>

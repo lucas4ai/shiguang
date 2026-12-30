@@ -184,7 +184,7 @@ function EventTable({
       sortValue: (obj) =>
         typeof obj.payload?.start_at === 'string' ? obj.payload.start_at : '',
       render: (obj) => (
-        <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary">
+        <span className="whitespace-nowrap tabular-nums text-label text-ink-secondary">
           {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
         </span>
       ),
@@ -204,9 +204,9 @@ function EventTable({
         return (
           <span
             data-recurrence-cell
-            className="inline-flex min-w-0 max-w-[260px] items-center gap-1 text-meta text-ink-secondary"
+            className="inline-flex min-w-0 max-w-[260px] items-center gap-1 text-label text-ink-secondary"
           >
-            <Repeat className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
+            <Repeat className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 truncate">{info.nextShort ? info.text.split(' ')[0] : info.text}</span>
             {info.nextShort && (
               <span className="shrink-0 tabular-nums text-ink-muted">· 下次 {info.nextShort}</span>
@@ -234,7 +234,7 @@ function EventTable({
       render: (obj) => {
         const summary = attendeeSummaries?.get(obj.object_id);
         return summary && summary.count > 0 ? (
-          <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary" title={summary.names.join('、')}>
+          <span className="whitespace-nowrap tabular-nums text-label text-ink-secondary" title={summary.names.join('、')}>
             {summary.label}
           </span>
         ) : (

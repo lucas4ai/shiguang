@@ -1,0 +1,2196 @@
+{
+  "at": "2026-12-30T17:33:43.241Z",
+  "baseUrl": "http://127.0.0.1:3279",
+  "shots": [
+    {
+      "name": "pc-1440-light-capture",
+      "note": "PC 浅色 · 记录页（AI 输入区 14/400 · 最小高 88）"
+    },
+    {
+      "name": "pc-1440-light-todo-table",
+      "note": "PC 浅色 · 待办表格（表头 38 / 左右 13 / 12·600·1.4 · 行 46 · 日期计数循环 12px）"
+    },
+    {
+      "name": "pc-1440-light-detail-drawer",
+      "note": "PC 浅色 · 待办详情抽屉（抽屉标题 16/24 600）"
+    },
+    {
+      "name": "pc-1440-light-note-table",
+      "note": "PC 浅色 · 笔记表格（字数 / 更新时间 12px · 标签 11/500 胶囊）"
+    },
+    {
+      "name": "pc-1440-light-object-form-modal",
+      "note": "PC 浅色 · 新建笔记弹窗（弹窗标题 16/600 · 单行 Input 13/34）"
+    },
+    {
+      "name": "pc-1440-light-note-detail",
+      "note": "PC 浅色 · 笔记详情（内容页主标题 18/600/1.35）"
+    },
+    {
+      "name": "pc-1440-light-settings",
+      "note": "PC 浅色 · 设置（大页主标题 20/28 600）"
+    },
+    {
+      "name": "pc-1440-light-pending",
+      "note": "PC 浅色 · 待确认（大页主标题 20/28 600 · Count 11/500）"
+    },
+    {
+      "name": "pc-1440-light-search",
+      "note": "PC 浅色 · 检索（大页主标题 20/28 600 · 输入 34px）"
+    },
+    {
+      "name": "pc-1440-light-history",
+      "note": "PC 浅色 · 历史（大页主标题 20/28 600）"
+    },
+    {
+      "name": "pc-1440-light-objects",
+      "note": "PC 浅色 · 对象总览（对象类型分组）"
+    },
+    {
+      "name": "pc-1440-dark-todo-table",
+      "note": "PC 深色 · 待办表格（表头颜色 secondary #A0A0A0）"
+    },
+    {
+      "name": "pc-1440-dark-settings",
+      "note": "PC 深色 · 设置（深色调色板 + 标题档）"
+    },
+    {
+      "name": "mobile-390-light-capture",
+      "note": "手机 390 浅色 · 记录页（输入控件 16 平台例外）"
+    },
+    {
+      "name": "mobile-390-light-todo",
+      "note": "手机 390 浅色 · 待办卡片列表（热区 ≥40）"
+    },
+    {
+      "name": "mobile-390-light-note",
+      "note": "手机 390 浅色 · 笔记列表"
+    },
+    {
+      "name": "mobile-390-light-settings",
+      "note": "手机 390 浅色 · 设置（大页主标题 20/28）"
+    },
+    {
+      "name": "mobile-390-dark-capture",
+      "note": "手机 390 深色 · 记录页"
+    }
+  ],
+  "pages": {
+    "pc-1440-light-capture": {
+      "note": "PC 浅色 · 记录页（AI 输入区 14/400 · 最小高 88）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": {
+          "shellHeight": 156,
+          "variant": "full",
+          "textarea": {
+            "text": "",
+            "fontSize": "14px",
+            "lineHeight": "22.75px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 846,
+            "h": 68,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "textareaMinHeight": "0px"
+        },
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": {
+            "text": "今天要处理的3",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(110, 110, 110)",
+            "w": 86,
+            "h": 17,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "今天要处理的3",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(110, 110, 110)",
+            "w": 86,
+            "h": 17,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "pc-1440-light-todo-table": {
+      "note": "PC 浅色 · 待办表格（表头 38 / 左右 13 / 12·600·1.4 · 行 46 · 日期计数循环 12px）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": {
+          "shellHeight": 89,
+          "variant": "bottom",
+          "textarea": {
+            "text": "",
+            "fontSize": "13px",
+            "lineHeight": "21.125px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 1270,
+            "h": 29,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "textareaMinHeight": "0px"
+        },
+        "controls": {
+          "toolbarTab": {
+            "text": "表格",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 68,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "toolbarTrigger": {
+            "text": "筛选",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "w": 70,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "pageCta": {
+            "text": "新建待办",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(255, 255, 255)",
+            "w": 98,
+            "h": 34,
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "borderRadius": "8px"
+          },
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": {
+            "rect": {
+              "w": 16,
+              "h": 16
+            },
+            "hitInset": "-8px"
+          }
+        },
+        "icons": {
+          "text": "",
+          "fontSize": "13px",
+          "lineHeight": "22px",
+          "fontWeight": "500",
+          "letterSpacing": "normal",
+          "color": "rgb(34, 34, 34)",
+          "w": 16,
+          "h": 16,
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "borderRadius": "0px"
+        },
+        "titles": {
+          "pageTitle": null,
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": {
+            "text": "共 8 条",
+            "fontSize": "11px",
+            "lineHeight": "16px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(110, 110, 110)",
+            "w": 53,
+            "h": 16,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "meta": null,
+          "label": {
+            "text": "全部8",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(150, 104, 31)",
+            "w": 54,
+            "h": 28,
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "borderRadius": "8px"
+          },
+          "errorLike": null
+        },
+        "theme": "light",
+        "table": {
+          "header": {
+            "height": 38,
+            "rowHeight": 38,
+            "paddingLeft": "13px",
+            "paddingRight": "13px",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "headerCount": 6
+          },
+          "row": {
+            "height": 46,
+            "count": 8
+          },
+          "cells": [
+            {
+              "text": "补齐 OpLog 快照压缩与同步",
+              "fontSize": "13px",
+              "fontWeight": "500",
+              "lineHeight": "22px",
+              "fontVariantNumeric": "normal",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "13px",
+              "innerFontWeight": "500",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(34, 34, 34)"
+            },
+            {
+              "text": "已完成",
+              "fontSize": "13px",
+              "fontWeight": "400",
+              "lineHeight": "22px",
+              "fontVariantNumeric": "normal",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "13px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(102, 102, 102)"
+            },
+            {
+              "text": "高",
+              "fontSize": "13px",
+              "fontWeight": "400",
+              "lineHeight": "22px",
+              "fontVariantNumeric": "normal",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "13px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(102, 102, 102)"
+            },
+            {
+              "text": "12-28 17:34",
+              "fontSize": "12px",
+              "fontWeight": "400",
+              "lineHeight": "17px",
+              "fontVariantNumeric": "tabular-nums",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "12px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(102, 102, 102)"
+            },
+            {
+              "text": "1/3",
+              "fontSize": "12px",
+              "fontWeight": "400",
+              "lineHeight": "17px",
+              "fontVariantNumeric": "tabular-nums",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "12px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(102, 102, 102)"
+            },
+            {
+              "text": "—",
+              "fontSize": "12px",
+              "fontWeight": "400",
+              "lineHeight": "17px",
+              "fontVariantNumeric": "tabular-nums",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "12px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(102, 102, 102)"
+            }
+          ],
+          "tag": null,
+          "checkbox": {
+            "w": 16,
+            "h": 16,
+            "hitInset": "-8px"
+          },
+          "sortIcon": {
+            "w": 14,
+            "h": 14
+          }
+        }
+      }
+    },
+    "pc-1440-light-detail-drawer": {
+      "note": "PC 浅色 · 待办详情抽屉（抽屉标题 16/24 600）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": {
+          "shellHeight": 89,
+          "variant": "bottom",
+          "textarea": {
+            "text": "",
+            "fontSize": "13px",
+            "lineHeight": "21.125px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 870,
+            "h": 29,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "textareaMinHeight": "0px"
+        },
+        "controls": {
+          "toolbarTab": {
+            "text": "表格",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 68,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "toolbarTrigger": {
+            "text": "筛选",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "w": 70,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "pageCta": {
+            "text": "新建待办",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(255, 255, 255)",
+            "w": 98,
+            "h": 34,
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "borderRadius": "8px"
+          },
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": {
+            "rect": {
+              "w": 16,
+              "h": 16
+            },
+            "hitInset": "-8px"
+          }
+        },
+        "icons": {
+          "text": "",
+          "fontSize": "13px",
+          "lineHeight": "22px",
+          "fontWeight": "500",
+          "letterSpacing": "normal",
+          "color": "rgb(34, 34, 34)",
+          "w": 16,
+          "h": 16,
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "borderRadius": "0px"
+        },
+        "titles": {
+          "pageTitle": null,
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": {
+            "text": "共 8 条",
+            "fontSize": "11px",
+            "lineHeight": "16px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(110, 110, 110)",
+            "w": 53,
+            "h": 16,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "meta": null,
+          "label": {
+            "text": "全部8",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(150, 104, 31)",
+            "w": 54,
+            "h": 28,
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "borderRadius": "8px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "pc-1440-light-note-table": {
+      "note": "PC 浅色 · 笔记表格（字数 / 更新时间 12px · 标签 11/500 胶囊）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": {
+          "shellHeight": 89,
+          "variant": "bottom",
+          "textarea": {
+            "text": "",
+            "fontSize": "13px",
+            "lineHeight": "21.125px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 1270,
+            "h": 29,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "textareaMinHeight": "0px"
+        },
+        "controls": {
+          "toolbarTab": {
+            "text": "表格",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 68,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "toolbarTrigger": {
+            "text": "筛选",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "w": 70,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "pageCta": {
+            "text": "新建笔记",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(255, 255, 255)",
+            "w": 98,
+            "h": 34,
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "borderRadius": "8px"
+          },
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": {
+          "text": "",
+          "fontSize": "13px",
+          "lineHeight": "22px",
+          "fontWeight": "500",
+          "letterSpacing": "normal",
+          "color": "rgb(34, 34, 34)",
+          "w": 16,
+          "h": 16,
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "borderRadius": "0px"
+        },
+        "titles": {
+          "pageTitle": null,
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": {
+            "text": "共 7 条",
+            "fontSize": "11px",
+            "lineHeight": "16px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(110, 110, 110)",
+            "w": 53,
+            "h": 16,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "meta": null,
+          "label": {
+            "text": "标题",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "w": 393,
+            "h": 38,
+            "paddingLeft": "13px",
+            "paddingRight": "13px",
+            "borderRadius": "0px"
+          },
+          "errorLike": null
+        },
+        "theme": "light",
+        "table": {
+          "header": {
+            "height": 38,
+            "rowHeight": 38,
+            "paddingLeft": "13px",
+            "paddingRight": "13px",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "headerCount": 5
+          },
+          "row": {
+            "height": 46,
+            "count": 7
+          },
+          "cells": [
+            {
+              "text": "多模态输入分流协议设计草案",
+              "fontSize": "13px",
+              "fontWeight": "500",
+              "lineHeight": "22px",
+              "fontVariantNumeric": "normal",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "13px",
+              "innerFontWeight": "500",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(34, 34, 34)"
+            },
+            {
+              "text": "已定稿",
+              "fontSize": "13px",
+              "fontWeight": "400",
+              "lineHeight": "22px",
+              "fontVariantNumeric": "normal",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "13px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(102, 102, 102)"
+            },
+            {
+              "text": "协议设计",
+              "fontSize": "13px",
+              "fontWeight": "400",
+              "lineHeight": "22px",
+              "fontVariantNumeric": "normal",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "13px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(102, 102, 102)"
+            },
+            {
+              "text": "# 同步内核# 协议设计",
+              "fontSize": "13px",
+              "fontWeight": "400",
+              "lineHeight": "22px",
+              "fontVariantNumeric": "normal",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "13px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(102, 102, 102)"
+            },
+            {
+              "text": "12-24 21:34",
+              "fontSize": "12px",
+              "fontWeight": "400",
+              "lineHeight": "17px",
+              "fontVariantNumeric": "tabular-nums",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "12px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(102, 102, 102)"
+            }
+          ],
+          "tag": {
+            "fontSize": "11px",
+            "fontWeight": "500",
+            "borderRadius": "999px",
+            "paddingLeft": "5.12px"
+          },
+          "checkbox": null,
+          "sortIcon": {
+            "w": 14,
+            "h": 14
+          }
+        }
+      }
+    },
+    "pc-1440-light-object-form-modal": {
+      "note": "PC 浅色 · 新建笔记弹窗（弹窗标题 16/600 · 单行 Input 13/34）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": {
+          "shellHeight": 89,
+          "variant": "bottom",
+          "textarea": {
+            "text": "",
+            "fontSize": "13px",
+            "lineHeight": "21.125px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 1270,
+            "h": 29,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "textareaMinHeight": "0px"
+        },
+        "controls": {
+          "toolbarTab": {
+            "text": "表格",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 68,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "toolbarTrigger": {
+            "text": "筛选",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "w": 70,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "pageCta": {
+            "text": "新建笔记",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(255, 255, 255)",
+            "w": 98,
+            "h": 34,
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "borderRadius": "8px"
+          },
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": {
+          "text": "",
+          "fontSize": "13px",
+          "lineHeight": "22px",
+          "fontWeight": "500",
+          "letterSpacing": "normal",
+          "color": "rgb(34, 34, 34)",
+          "w": 16,
+          "h": 16,
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "borderRadius": "0px"
+        },
+        "titles": {
+          "pageTitle": null,
+          "dialogTitle": {
+            "text": "新建笔记",
+            "fontSize": "16px",
+            "lineHeight": "24px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 64,
+            "h": 24,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": {
+            "text": "共 7 条",
+            "fontSize": "11px",
+            "lineHeight": "16px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(110, 110, 110)",
+            "w": 53,
+            "h": 16,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "meta": null,
+          "label": {
+            "text": "标题",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "w": 393,
+            "h": 38,
+            "paddingLeft": "13px",
+            "paddingRight": "13px",
+            "borderRadius": "0px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "pc-1440-light-note-detail": {
+      "note": "PC 浅色 · 笔记详情（内容页主标题 18/600/1.35）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": {
+          "shellHeight": 89,
+          "variant": "bottom",
+          "textarea": {
+            "text": "",
+            "fontSize": "13px",
+            "lineHeight": "21.125px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 1270,
+            "h": 29,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "textareaMinHeight": "0px"
+        },
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": null,
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "返回笔记",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "w": 84,
+            "h": 25,
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "borderRadius": "8px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "pc-1440-light-settings": {
+      "note": "PC 浅色 · 设置（大页主标题 20/28 600）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": null,
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": {
+            "text": "设置",
+            "fontSize": "20px",
+            "lineHeight": "28px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 896,
+            "h": 28,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "dialogTitle": null,
+          "sectionTitle": {
+            "text": "外观",
+            "fontSize": "16px",
+            "lineHeight": "24px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 32,
+            "h": 24,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          }
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "深色",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 62,
+            "h": 27,
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "borderRadius": "8px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "pc-1440-light-pending": {
+      "note": "PC 浅色 · 待确认（大页主标题 20/28 600 · Count 11/500）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": null,
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": {
+            "text": "待确认",
+            "fontSize": "20px",
+            "lineHeight": "28px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 60,
+            "h": 28,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": {
+            "text": "2 条",
+            "fontSize": "11px",
+            "lineHeight": "16px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(110, 110, 110)",
+            "w": 21,
+            "h": 16,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "meta": null,
+          "label": null,
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "pc-1440-light-search": {
+      "note": "PC 浅色 · 检索（大页主标题 20/28 600 · 输入 34px）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": {
+          "shellHeight": 89,
+          "variant": "bottom",
+          "textarea": {
+            "text": "",
+            "fontSize": "13px",
+            "lineHeight": "21.125px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 854,
+            "h": 29,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "textareaMinHeight": "0px"
+        },
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": {
+            "text": "",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 670,
+            "h": 32,
+            "paddingLeft": "40px",
+            "paddingRight": "40px",
+            "borderRadius": "0px"
+          },
+          "checkbox": null
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": {
+            "text": "检索全部拾光",
+            "fontSize": "20px",
+            "lineHeight": "28px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 672,
+            "h": 28,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "AI",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "w": 12,
+            "h": 32,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "8px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "pc-1440-light-history": {
+      "note": "PC 浅色 · 历史（大页主标题 20/28 600）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": null,
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": {
+            "text": "",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 240,
+            "h": 34,
+            "paddingLeft": "32px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "checkbox": null
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": {
+            "text": "输入血缘与操作留痕",
+            "fontSize": "20px",
+            "lineHeight": "28px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 180,
+            "h": 28,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": {
+            "text": "共 200 条留痕（原始输入 / AI ",
+            "fontSize": "11px",
+            "lineHeight": "16px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(110, 110, 110)",
+            "w": 896,
+            "h": 16,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "meta": null,
+          "label": null,
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "pc-1440-light-objects": {
+      "note": "PC 浅色 · 对象总览（对象类型分组）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": null,
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": {
+            "rect": {
+              "w": 16,
+              "h": 16
+            },
+            "hitInset": "-8px"
+          }
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": null,
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "高",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(196, 69, 77)",
+            "w": 26,
+            "h": 19,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "pc-1440-dark-todo-table": {
+      "note": "PC 深色 · 待办表格（表头颜色 secondary #A0A0A0）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#a0a0a0"
+        },
+        "composer": {
+          "shellHeight": 89,
+          "variant": "bottom",
+          "textarea": {
+            "text": "",
+            "fontSize": "13px",
+            "lineHeight": "21.125px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(232, 232, 232)",
+            "w": 1270,
+            "h": 29,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "textareaMinHeight": "0px"
+        },
+        "controls": {
+          "toolbarTab": {
+            "text": "表格",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(232, 232, 232)",
+            "w": 68,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "toolbarTrigger": {
+            "text": "筛选",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(160, 160, 160)",
+            "w": 70,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "pageCta": {
+            "text": "新建待办",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "oklch(0.129 0.042 264.695)",
+            "w": 98,
+            "h": 34,
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "borderRadius": "8px"
+          },
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": {
+            "rect": {
+              "w": 16,
+              "h": 16
+            },
+            "hitInset": "-8px"
+          }
+        },
+        "icons": {
+          "text": "",
+          "fontSize": "13px",
+          "lineHeight": "22px",
+          "fontWeight": "500",
+          "letterSpacing": "normal",
+          "color": "rgb(232, 232, 232)",
+          "w": 16,
+          "h": 16,
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "borderRadius": "0px"
+        },
+        "titles": {
+          "pageTitle": null,
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": {
+            "text": "共 8 条",
+            "fontSize": "11px",
+            "lineHeight": "16px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(138, 138, 138)",
+            "w": 53,
+            "h": 16,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "meta": null,
+          "label": {
+            "text": "全部8",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(231, 180, 93)",
+            "w": 54,
+            "h": 28,
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "borderRadius": "8px"
+          },
+          "errorLike": null
+        },
+        "theme": "dark",
+        "table": {
+          "header": {
+            "height": 38,
+            "rowHeight": 38,
+            "paddingLeft": "13px",
+            "paddingRight": "13px",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "letterSpacing": "normal",
+            "color": "rgb(160, 160, 160)",
+            "headerCount": 6
+          },
+          "row": {
+            "height": 46,
+            "count": 8
+          },
+          "cells": [
+            {
+              "text": "补齐 OpLog 快照压缩与同步",
+              "fontSize": "13px",
+              "fontWeight": "500",
+              "lineHeight": "22px",
+              "fontVariantNumeric": "normal",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "13px",
+              "innerFontWeight": "500",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(232, 232, 232)"
+            },
+            {
+              "text": "已完成",
+              "fontSize": "13px",
+              "fontWeight": "400",
+              "lineHeight": "22px",
+              "fontVariantNumeric": "normal",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "13px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(160, 160, 160)"
+            },
+            {
+              "text": "高",
+              "fontSize": "13px",
+              "fontWeight": "400",
+              "lineHeight": "22px",
+              "fontVariantNumeric": "normal",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "13px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(160, 160, 160)"
+            },
+            {
+              "text": "12-28 17:34",
+              "fontSize": "12px",
+              "fontWeight": "400",
+              "lineHeight": "17px",
+              "fontVariantNumeric": "tabular-nums",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "12px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(160, 160, 160)"
+            },
+            {
+              "text": "1/3",
+              "fontSize": "12px",
+              "fontWeight": "400",
+              "lineHeight": "17px",
+              "fontVariantNumeric": "tabular-nums",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "12px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(160, 160, 160)"
+            },
+            {
+              "text": "—",
+              "fontSize": "12px",
+              "fontWeight": "400",
+              "lineHeight": "17px",
+              "fontVariantNumeric": "tabular-nums",
+              "paddingLeft": "13px",
+              "paddingRight": "13px",
+              "height": 46,
+              "innerFontSize": "12px",
+              "innerFontWeight": "400",
+              "textOverflow": "ellipsis",
+              "whiteSpace": "nowrap",
+              "overflow": "hidden",
+              "color": "rgb(160, 160, 160)"
+            }
+          ],
+          "tag": null,
+          "checkbox": {
+            "w": 16,
+            "h": 16,
+            "hitInset": "-8px"
+          },
+          "sortIcon": {
+            "w": 14,
+            "h": 14
+          }
+        }
+      }
+    },
+    "pc-1440-dark-settings": {
+      "note": "PC 深色 · 设置（深色调色板 + 标题档）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#a0a0a0"
+        },
+        "composer": null,
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": {
+            "text": "设置",
+            "fontSize": "20px",
+            "lineHeight": "28px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(232, 232, 232)",
+            "w": 896,
+            "h": 28,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "dialogTitle": null,
+          "sectionTitle": {
+            "text": "外观",
+            "fontSize": "16px",
+            "lineHeight": "24px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(232, 232, 232)",
+            "w": 32,
+            "h": 24,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          }
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "浅色",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(232, 232, 232)",
+            "w": 62,
+            "h": 27,
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "borderRadius": "8px"
+          },
+          "errorLike": null
+        },
+        "theme": "dark"
+      }
+    },
+    "mobile-390-light-capture": {
+      "note": "手机 390 浅色 · 记录页（输入控件 16 平台例外）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": {
+          "shellHeight": 132,
+          "variant": "full",
+          "textarea": {
+            "text": "",
+            "fontSize": "16px",
+            "lineHeight": "26px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 340,
+            "h": 78,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "textareaMinHeight": "40px"
+        },
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": {
+            "text": "记录",
+            "fontSize": "20px",
+            "lineHeight": "28px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 366,
+            "h": 32,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "今天要处理的3",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(110, 110, 110)",
+            "w": 86,
+            "h": 17,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "mobile-390-light-todo": {
+      "note": "手机 390 浅色 · 待办卡片列表（热区 ≥40）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": null,
+        "controls": {
+          "toolbarTab": {
+            "text": "表格",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 64,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "7px"
+          },
+          "toolbarTrigger": {
+            "text": "筛选",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "w": 40,
+            "h": 36,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "pageCta": {
+            "text": "新建待办",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(255, 255, 255)",
+            "w": 36,
+            "h": 36,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "8px"
+          },
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": {
+            "rect": {
+              "w": 20,
+              "h": 20
+            },
+            "hitInset": "-10px"
+          }
+        },
+        "icons": {
+          "text": "",
+          "fontSize": "13px",
+          "lineHeight": "22px",
+          "fontWeight": "500",
+          "letterSpacing": "normal",
+          "color": "rgb(34, 34, 34)",
+          "w": 12,
+          "h": 12,
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "borderRadius": "0px"
+        },
+        "titles": {
+          "pageTitle": null,
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "全部8",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(150, 104, 31)",
+            "w": 54,
+            "h": 40,
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "borderRadius": "8px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "mobile-390-light-note": {
+      "note": "手机 390 浅色 · 笔记列表",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": null,
+        "controls": {
+          "toolbarTab": {
+            "text": "表格",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 68,
+            "h": 32,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "7px"
+          },
+          "toolbarTrigger": {
+            "text": "筛选",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(102, 102, 102)",
+            "w": 40,
+            "h": 36,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "pageCta": {
+            "text": "新建笔记",
+            "fontSize": "13px",
+            "lineHeight": "22px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(255, 255, 255)",
+            "w": 36,
+            "h": 36,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "8px"
+          },
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": {
+          "text": "",
+          "fontSize": "13px",
+          "lineHeight": "22px",
+          "fontWeight": "500",
+          "letterSpacing": "normal",
+          "color": "rgb(34, 34, 34)",
+          "w": 12,
+          "h": 12,
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "borderRadius": "0px"
+        },
+        "titles": {
+          "pageTitle": null,
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "记录",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(110, 110, 110)",
+            "w": 98,
+            "h": 40,
+            "paddingLeft": "4px",
+            "paddingRight": "4px",
+            "borderRadius": "0px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "mobile-390-light-settings": {
+      "note": "手机 390 浅色 · 设置（大页主标题 20/28）",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#666"
+        },
+        "composer": null,
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": {
+            "text": "设置",
+            "fontSize": "20px",
+            "lineHeight": "28px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 366,
+            "h": 28,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "dialogTitle": null,
+          "sectionTitle": {
+            "text": "外观",
+            "fontSize": "11px",
+            "lineHeight": "16px",
+            "fontWeight": "600",
+            "letterSpacing": "0.22px",
+            "color": "rgb(110, 110, 110)",
+            "w": 22,
+            "h": 16,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          }
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "深色",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "500",
+            "letterSpacing": "normal",
+            "color": "rgb(34, 34, 34)",
+            "w": 66,
+            "h": 38,
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "borderRadius": "8px"
+          },
+          "errorLike": null
+        },
+        "theme": "light"
+      }
+    },
+    "mobile-390-dark-capture": {
+      "note": "手机 390 深色 · 记录页",
+      "metrics": {
+        "tokens": {
+          "controlSm": "28px",
+          "controlMd": "32px",
+          "controlLg": "34px",
+          "tableHeaderHeight": "38px",
+          "tableHeaderPx": "13px",
+          "tableRowHeight": "46px",
+          "fs12": "12px",
+          "fs13": "13px",
+          "fs14": "14px",
+          "fs18": "18px",
+          "fs20": "20px",
+          "inkSecondary": "#a0a0a0"
+        },
+        "composer": {
+          "shellHeight": 132,
+          "variant": "full",
+          "textarea": {
+            "text": "",
+            "fontSize": "16px",
+            "lineHeight": "26px",
+            "fontWeight": "400",
+            "letterSpacing": "normal",
+            "color": "rgb(232, 232, 232)",
+            "w": 340,
+            "h": 78,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "textareaMinHeight": "40px"
+        },
+        "controls": {
+          "toolbarTab": null,
+          "toolbarTrigger": null,
+          "pageCta": null,
+          "filterChip": null,
+          "searchInput": null,
+          "checkbox": null
+        },
+        "icons": null,
+        "titles": {
+          "pageTitle": {
+            "text": "记录",
+            "fontSize": "20px",
+            "lineHeight": "28px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(232, 232, 232)",
+            "w": 366,
+            "h": 32,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "dialogTitle": null,
+          "sectionTitle": null
+        },
+        "helpers": {
+          "count": null,
+          "meta": null,
+          "label": {
+            "text": "今天要处理的3",
+            "fontSize": "12px",
+            "lineHeight": "17px",
+            "fontWeight": "600",
+            "letterSpacing": "normal",
+            "color": "rgb(138, 138, 138)",
+            "w": 86,
+            "h": 17,
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "borderRadius": "0px"
+          },
+          "errorLike": null
+        },
+        "theme": "dark"
+      }
+    }
+  },
+  "consoleErrors": [],
+  "drawer": {
+    "open": true,
+    "title": {
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": "600"
+    },
+    "width": 1440
+  },
+  "formModal": {
+    "opened": true,
+    "title": "新建笔记"
+  },
+  "navSearch": "检索",
+  "navHistory": "历史",
+  "navObjects": "对象",
+  "mobileTodo": {
+    "ok": true
+  },
+  "mobileNote": {
+    "ok": true
+  }
+}

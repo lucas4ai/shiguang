@@ -416,7 +416,7 @@ export function SearchView({
       <section className="mx-auto max-w-2xl space-y-2 sm:space-y-4">
         <h1
           data-mobile-page-title
-          className="sg-large-title font-display text-display font-semibold text-ink md:text-center"
+          className="sg-large-title font-display text-hero font-semibold text-ink md:text-center"
         >
           检索全部拾光
         </h1>
@@ -448,7 +448,7 @@ export function SearchView({
               }}
               onChange={(e) => handleQueryInput(e.target.value)}
               placeholder="搜索笔记、待办、视觉或剪藏…"
-              className="h-full w-full min-w-0 bg-transparent pl-10 pr-10 text-body sm:text-title text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+              className="h-full w-full min-w-0 bg-transparent pl-10 pr-10 text-body text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
               <button
@@ -458,7 +458,7 @@ export function SearchView({
                   handleQueryInput('');
                   searchInputRef.current?.focus();
                 }}
-                className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:right-1 sm:h-7 sm:w-7"
+                className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:right-1 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
               >
                 <span className="sg-search-clear" aria-hidden="true">
                   <X className="h-2.5 w-2.5" />
@@ -540,7 +540,7 @@ export function SearchView({
                     setSpecFilter(FILTER_TABS[next]!.id);
                     tabRefs.current[next]?.focus();
                   }}
-                  className={`inline-flex h-11 sm:h-8 items-center justify-center rounded-md px-3 text-label font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                  className={`inline-flex h-11 sm:h-[var(--control-height-md)] items-center justify-center rounded-md px-2.5 text-body font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                     active
                       ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
                       : 'text-ink-muted hover:text-ink'
@@ -566,7 +566,7 @@ export function SearchView({
                     handleQueryInput(term);
                     searchInputRef.current?.focus();
                   }}
-                  className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-8 items-center justify-center px-2 sm:px-0 text-label text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded"
+                  className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-[var(--control-height-md)] items-center justify-center px-2 sm:px-0 text-label text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded"
                 >
                   {term}
                 </button>

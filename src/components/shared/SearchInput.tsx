@@ -166,7 +166,7 @@ export function SearchInput({
               inputRef.current?.focus();
             }}
             aria-label="清空搜索"
-            className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:right-0.5 sm:h-7 sm:w-7"
+            className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:right-0.5 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
           >
             <span className="sg-search-clear" aria-hidden="true">
               <X className="h-2.5 w-2.5" />

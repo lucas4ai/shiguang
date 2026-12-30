@@ -210,7 +210,7 @@ export function RecurrenceSummary({ payload, onSaveRule, now }: RecurrenceSummar
               下次触发：{info.nextDate} {info.nextClock}
             </p>
           ) : (
-            <p className="text-label text-status-warning">暂时算不出下一次触发（放假安排未覆盖或已过期）</p>
+            <p className="text-label font-medium text-status-warning">暂时算不出下一次触发（放假安排未覆盖或已过期）</p>
           )}
         </div>
         {onSaveRule && !editing && (
@@ -238,7 +238,7 @@ export function RecurrenceSummary({ payload, onSaveRule, now }: RecurrenceSummar
       </div>
 
       {info.warning && (
-        <p data-recurrence-warning className="flex items-start gap-1.5 text-label text-status-warning">
+        <p data-recurrence-warning className="flex items-start gap-1.5 text-label font-medium text-status-warning">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{info.warning}</span>
         </p>

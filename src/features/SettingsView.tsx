@@ -375,7 +375,7 @@ export function SettingsView({
     <div className="sg-section-stack max-w-4xl" data-settings-root>
       <div className="space-y-0.5" data-chrome>
         <h2
-          className="sg-large-title text-display font-semibold text-ink sm:text-display"
+          className="sg-large-title text-hero font-semibold text-ink"
           data-mobile-page-title
         >设置</h2>
       </div>
@@ -394,7 +394,7 @@ export function SettingsView({
       {/* ============================ 组零：外观 ============================ */}
       <section className="sg-settings-group" data-settings-group="appearance">
         <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
-          <h3 className="text-title font-semibold tracking-normal text-ink">外观</h3>
+          <h3 className="text-section font-semibold tracking-normal text-ink">外观</h3>
         </div>
         <section className="rounded-lg border border-line bg-surface sg-settings-card" data-settings-theme>
           <div className="sg-settings-row">
@@ -418,7 +418,7 @@ export function SettingsView({
       {/* ============================ 组一：数据 ============================ */}
       <section className="sg-settings-group" data-settings-group="data">
         <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
-          <h3 className="text-title font-semibold tracking-normal text-ink">数据</h3>
+          <h3 className="text-section font-semibold tracking-normal text-ink">数据</h3>
         </div>
 
         <section className="rounded-lg border border-line bg-surface sg-settings-card">
@@ -645,7 +645,7 @@ export function SettingsView({
       {/* ============================ 组二：自动化 ============================ */}
       <section className="sg-settings-group" data-settings-group="automation">
         <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
-          <h3 className="text-title font-semibold tracking-normal text-ink">自动化</h3>
+          <h3 className="text-section font-semibold tracking-normal text-ink">自动化</h3>
         </div>
 
         <DailySweepPanel

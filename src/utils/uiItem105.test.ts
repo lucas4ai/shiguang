@@ -250,13 +250,15 @@ test('105-7: 待办 composer 贴底 + 输入字号统一 body 档（桌面 13 / 
   assert.match(dock, /desktopClassName\?: string/);
   assert.match(dock, /return desktop \? <div className="shrink-0 pb-0">\{children\}<\/div> : null/);
   assert.ok(!/pb-28/.test(todoView) && !/sticky/.test(todoView));
-  // bottom 变体输入与镜像层同档：手机 16（CSS 强制 + text-strong）/ 桌面 body 13
+  // bottom 变体输入与镜像层同档：手机 16（CSS 强制 + text-strong）/ 桌面 body 13；
+  // Item 119：full 变体 AI/多模态输入区正文 14/400（text-title，design.md §7；手机仍由 CSS 兜 16）。
   assert.equal(
-    (composer.match(/isBottom \? 'py-0\.5 sm:py-1 text-strong sm:text-body' : 'text-strong'/g) ?? [])
+    (composer.match(/isBottom \? 'py-0\.5 sm:py-1 text-strong sm:text-body' : 'text-title'/g) ?? [])
       .length,
     2,
-    'textarea 与镜像层共用 text-strong sm:text-body'
+    'textarea 与镜像层共用 text-strong sm:text-body（bottom）/ text-title（full 14px）'
   );
+  assert.ok(!/: 'text-strong'/g.test(composer), 'full 变体输入区不再固定 16px（桌面 14px / 手机 CSS 16px）');
 });
 
 test('105-8: 快捷筛选一行可见 —— 状态 chips + 优先级下拉 + 生效 chips + 快速清空', () => {

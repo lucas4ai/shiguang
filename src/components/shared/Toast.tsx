@@ -201,7 +201,7 @@ export function ToastCard({
         const next = e.relatedTarget as Node | null;
         if (!next || !e.currentTarget.contains(next)) setPaused(false);
       }}
-      className={`sg-toast-enter pointer-events-auto w-full rounded-[10px] border px-2 py-2 ${
+      className={`sg-toast-enter pointer-events-auto w-full rounded-lg border px-2 py-2 ${
         isError
           ? 'border-red-200 bg-red-50/95 text-red-700 dark:border-red-900/60 dark:bg-red-950/90 dark:text-red-300'
           : 'border-line bg-surface/95 text-ink'

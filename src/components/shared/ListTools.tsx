@@ -55,10 +55,10 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
         data-list-tools-trigger
         className={`${CONTROL_TOKENS.trigger} ${open ? 'border-accent/60 bg-accent-soft text-accent' : ''}`}
       >
-        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+        <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">筛选</span>
         {activeCount > 0 && (
-          <span className="rounded-full bg-accent-solid px-1.5 text-meta text-white dark:text-slate-950 tabular-nums">
+          <span className="sg-count rounded-full bg-accent-solid px-1.5 text-white dark:text-slate-950">
             {activeCount}
           </span>
         )}

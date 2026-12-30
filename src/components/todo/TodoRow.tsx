@@ -76,7 +76,7 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
           e.stopPropagation();
           onSetTodoStatus(obj, nextTodoStatusFromCheckbox(status));
         }}
-        className={`sg-todo-check flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
+        className={`sg-todo-check flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border transition-colors ${
           isDone
             ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
             : isCancelled
