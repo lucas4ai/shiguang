@@ -41,6 +41,14 @@ export interface CalendarDayContext {
  * each of the 42 day keys once; per-day work must stay O(1) against the map
  * built once per month (calendar-design §9 forbids per-cell filtering).
  */
+/** 手机紧凑月历：点击类型图标后的类型清单 Sheet 上下文。 */
+export interface CalendarDayPanelContext {
+  /** 类型筛选（手机紧凑月历点击类型图标）；null = 当日全部。 */
+  specUrn: string | null;
+  /** 清除类型筛选，回到当日全部条目。 */
+  clearSpec: () => void;
+}
+
 export interface CalendarSource {
   /** Items landing on a day key (already bucketed by the source). */
   itemsOn: (dayKey: string) => ShiguangObject[];
@@ -52,12 +60,32 @@ export interface CalendarSource {
   renderChip: (obj: ShiguangObject, day: CalendarDayContext) => ReactNode;
   /** Type counts for the screen-reader announcement, e.g. `2 个事件、1 个待办`. */
   summarizeDay?: (items: ShiguangObject[], dayKey?: string) => string;
-  /** Item 104：桌面日期格标题右侧内容（农历 / 节气 / 节假日标签），移动端不渲染。 */
+  /** Item 104：桌面日期格标题右侧内容（农历 / 节气 / 节假日标签）。 */
   renderDateLabel?: (dayKey: string, date: Date) => ReactNode;
+  /**
+   * Item 113：手机紧凑月历日期数字右侧的简短文案（农历日 / 节气 / 节日 / 法定假名，
+   * ≤2 字缩写；与 `renderDateLabel` 同源 `calendarDayInfo`）。
+   */
+  renderCompactDateLabel?: (dayKey: string, date: Date) => ReactNode;
+  /** Item 113：手机紧凑月历「休 / 班」角标（紧贴在简短文案之后，不增格高）。 */
+  renderCompactBadge?: (dayKey: string, date: Date) => ReactNode;
+  /**
+   * Item 113：手机紧凑月历日期格内容（对象类型聚合图标行）。
+   * `openType` 打开该类型当日清单 Sheet，`openDay` 打开当日全部条目 Sheet；
+   * 缺省回落 `renderDot`（旧色点）。
+   */
+  renderCompactCellContent?: (
+    dayKey: string,
+    date: Date,
+    items: ShiguangObject[],
+    ctx: { openType: (specUrn: string) => void; openDay: () => void }
+  ) => ReactNode;
+  /** 手机类型清单 Sheet 标题用的对象类型名（如 待办 / 日程）。 */
+  specLabelOf?: (specUrn: string) => string;
   /** Item 104：桌面日期格主体内容（对象类型图标聚合）；缺省走原有 chip / +N 渲染。 */
   renderCellContent?: (dayKey: string, date: Date, items: ShiguangObject[]) => ReactNode;
-  /** Renders the day panel body for a selected day (already expanded list). */
-  renderDayPanel?: (dayKey: string, items: ShiguangObject[]) => ReactNode;
+  /** Renders the day panel body for a selected day (already expanded list). `ctx` 仅手机类型筛选时传入。 */
+  renderDayPanel?: (dayKey: string, items: ShiguangObject[], ctx?: CalendarDayPanelContext) => ReactNode;
   /** Renders entries pinned to the top of a cell (e.g. all-day bars). */
   renderDayTop?: (dayKey: string, date: Date) => ReactNode;
   /** Entries counted but not rendered as chips (e.g. all-day bars); adds to the month header count. */
@@ -105,6 +133,8 @@ export function Calendar({
   const today = useMemo(() => new Date(), []);
   const todayKey = dayKeyOf(today);
   const [innerSelectedKey, setInnerSelectedKey] = useState<string | null>(null);
+  // Item 113：手机紧凑月历点击类型图标后的类型筛选（与 selectedKey 联动；null = 当日全部）。
+  const [mobileSpec, setMobileSpec] = useState<string | null>(null);
   const controlled = selectedKeyProp !== undefined;
   const selectedKey = controlled ? selectedKeyProp : innerSelectedKey;
   const setSelectedKey = useCallback(
@@ -113,6 +143,14 @@ export function Calendar({
       onSelectedKeyChange?.(next);
     },
     [controlled, onSelectedKeyChange]
+  );
+  /** 统一选择入口：每次选择都重置类型筛选（除非显式传入 specUrn）。 */
+  const selectDay = useCallback(
+    (next: string | null, spec: string | null = null) => {
+      setMobileSpec(next ? spec : null);
+      setSelectedKey(next);
+    },
+    [setSelectedKey]
   );
 
   const cells = useMemo(
@@ -162,7 +200,7 @@ export function Calendar({
 
   const goToday = () => {
     onCursorChange({ year: today.getFullYear(), month: today.getMonth() });
-    setSelectedKey(todayKey);
+    selectDay(todayKey, null);
   };
 
   const handleGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -177,12 +215,13 @@ export function Calendar({
       goToday();
     } else if (event.key === 'Escape' && selectedKey) {
       event.preventDefault();
-      setSelectedKey(null);
+      selectDay(null, null);
     }
   };
 
   const selectedItems = selectedKey ? monthItems.get(selectedKey) ?? source.itemsOn(selectedKey) : [];
   const selectedDate = selectedKey ? dayKeyToDate(selectedKey) : null;
+  const mobileSpecLabel = mobileSpec ? source.specLabelOf?.(mobileSpec) ?? '' : '';
 
   // Screen-reader announcement announced once per month toggle (C8):
   // `2026 年 3 月，共 18 项条目` — not per-cell.
@@ -269,13 +308,22 @@ export function Calendar({
             const srSummary = source.summarizeDay
               ? source.summarizeDay(items)
               : `${items.length + extra} 项`;
+            // Item 113：当日休/班角标（同源 calendarDayInfo）——压缩为裸字时改用主题色数字（不挤入实心圆）。
+            const badgeNode = source.renderCompactBadge?.(key, cell) ?? null;
+            const dateNumClass = `inline-flex items-center justify-center text-meta leading-4 font-medium tabular-nums ${
+              isToday && !badgeNode
+                ? 'h-5 min-w-5 rounded-full bg-accent-solid px-1 font-semibold text-white dark:text-slate-950'
+                : isToday || isSelected
+                  ? 'font-semibold text-accent'
+                  : 'text-ink'
+            }`;
             return (
               <div
                 key={key}
                 role="gridcell"
                 aria-label={`${cell.getMonth() + 1}月${cell.getDate()}日，${srSummary}`}
                 data-calendar-cell={key}
-                className={`flex min-h-[44px] flex-col items-center justify-center gap-0 rounded-lg ${
+                className={`relative flex min-h-[44px] flex-col items-center justify-center rounded-lg transition-colors ${
                   isSelected
                     ? 'bg-accent-soft/70'
                     : isToday
@@ -285,36 +333,48 @@ export function Calendar({
                         : 'opacity-40'
                 }`}
               >
+                {/* 整格日期热区（≥44px）：视觉层 pointer-events-none，类型图标行抬到 z-2 单独响应。 */}
                 <button
                   type="button"
-                  onClick={() => setSelectedKey(isSelected ? null : key)}
+                  onClick={() => selectDay(isSelected && mobileSpec === null ? null : key, null)}
                   aria-pressed={isSelected}
                   aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
                   data-calendar-date={key}
                   data-calendar-today={isToday ? 'true' : undefined}
-                  className={`inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-full px-1 text-body leading-5 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                    isToday
-                      ? 'bg-accent-solid font-semibold text-white dark:text-slate-950'
-                      : isSelected
-                        ? 'font-semibold text-accent'
-                        : 'text-ink hover:bg-surface-muted'
-                  }`}
-                >
-                  {cell.getDate()}
-                </button>
-                <span className="flex h-1 items-center justify-center gap-0.5" aria-hidden="true">
-                  {items.slice(0, totalDots).map((obj) => (
-                    <Fragment key={obj.object_id}>
-                      {source.renderDot ? (
-                        source.renderDot(obj)
-                      ) : (
-                        <span className="h-[3px] w-[3px] rounded-full bg-accent-solid" />
-                      )}
-                    </Fragment>
-                  ))}
-                  {Array.from({ length: Math.max(0, totalDots - items.length) }).map((_, i) => (
-                    <span key={`extra-${i}`} className="h-[3px] w-[3px] rounded-full bg-ink-muted/60" />
-                  ))}
+                  className="absolute inset-0 z-0 rounded-lg transition-colors active:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+                />
+                {/* 行 1（h-5）：日期数字 + 农历/节气/节日简短文案（≤2 字）+ 休/班角标。 */}
+                <span className="pointer-events-none relative z-[1] flex h-5 max-w-full items-center justify-center gap-px">
+                  <span className={dateNumClass}>{cell.getDate()}</span>
+                  {source.renderCompactDateLabel && (
+                    <span className="flex min-w-0 items-center">
+                      {source.renderCompactDateLabel(key, cell)}
+                      {badgeNode}
+                    </span>
+                  )}
+                </span>
+                {/* 行 2（h-5）：对象类型聚合图标行（无条目时仍占位，保证全行日数字对齐）。 */}
+                <span className="relative z-[2] flex h-5 min-w-0 max-w-full items-center justify-center">
+                  {source.renderCompactCellContent ? (
+                    source.renderCompactCellContent(key, cell, items, {
+                      openType: (specUrn) => selectDay(key, specUrn),
+                      openDay: () => selectDay(key, null),
+                    })
+                  ) : (
+                    <span
+                      className="pointer-events-none flex h-1 items-center justify-center gap-0.5"
+                      aria-hidden="true"
+                    >
+                      {items.slice(0, totalDots).map((obj) => (
+                        <Fragment key={obj.object_id}>
+                          {source.renderDot ? source.renderDot(obj) : <span className="h-[3px] w-[3px] rounded-full bg-accent-solid" />}
+                        </Fragment>
+                      ))}
+                      {Array.from({ length: Math.max(0, totalDots - items.length) }).map((_, i) => (
+                        <span key={`extra-${i}`} className="h-[3px] w-[3px] rounded-full bg-ink-muted/60" />
+                      ))}
+                    </span>
+                  )}
                 </span>
               </div>
             );
@@ -359,7 +419,7 @@ export function Calendar({
               >
                 <button
                   type="button"
-                  onClick={() => setSelectedKey(isSelected ? null : key)}
+                  onClick={() => selectDay(isSelected ? null : key, null)}
                   aria-pressed={isSelected}
                   aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
                   data-calendar-date={key}
@@ -403,7 +463,7 @@ export function Calendar({
                     {hidden > 0 && (
                       <button
                         type="button"
-                        onClick={() => setSelectedKey(key)}
+                        onClick={() => selectDay(key, null)}
                         aria-label={`还有 ${hidden} 项，展开 ${cell.getMonth() + 1}月${cell.getDate()}日清单`}
                         className="rounded px-1 text-left text-meta font-medium text-ink-muted tabular-nums transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
@@ -443,7 +503,7 @@ export function Calendar({
                 <button
                   type="button"
                   aria-label="关闭当日清单"
-                  onClick={() => setSelectedKey(null)}
+                  onClick={() => selectDay(null, null)}
                   className="rounded p-1 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -460,18 +520,29 @@ export function Calendar({
           )}
           <MobileSheet
             open={isMobile}
-            onClose={() => setSelectedKey(null)}
-            ariaLabel="当日清单"
+            onClose={() => selectDay(null, null)}
+            ariaLabel={mobileSpec ? `${mobileSpecLabel} 清单` : '当日清单'}
             title={
               <span className="tabular-nums">
-                {selectedDate.getMonth() + 1}月{selectedDate.getDate()}日 · {weekdayLabel(selectedDate)}
-                <span className="ml-2 text-meta font-normal text-ink-muted tabular-nums">
-                  {selectedItems.length} 项
-                </span>
-                {selectedKey === todayKey && (
-                  <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-meta font-medium text-accent">
-                    今天
-                  </span>
+                {mobileSpec ? (
+                  <>
+                    {mobileSpecLabel} · {selectedDate.getMonth() + 1}月{selectedDate.getDate()}日
+                    <span className="ml-2 text-meta font-normal text-ink-muted">
+                      {weekdayLabel(selectedDate)}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {selectedDate.getMonth() + 1}月{selectedDate.getDate()}日 · {weekdayLabel(selectedDate)}
+                    <span className="ml-2 text-meta font-normal text-ink-muted tabular-nums">
+                      {selectedItems.length} 项
+                    </span>
+                    {selectedKey === todayKey && (
+                      <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-meta font-medium text-accent">
+                        今天
+                      </span>
+                    )}
+                  </>
                 )}
               </span>
             }
@@ -479,7 +550,7 @@ export function Calendar({
             headerRight={
               <button
                 type="button"
-                onClick={() => setSelectedKey(null)}
+                onClick={() => selectDay(null, null)}
                 className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
               >
                 关闭
@@ -491,7 +562,10 @@ export function Calendar({
                 这一天没有条目。
               </p>
             ) : (
-              source.renderDayPanel?.(selectedKey, selectedItems) ?? null
+              source.renderDayPanel?.(selectedKey, selectedItems, {
+                specUrn: mobileSpec,
+                clearSpec: () => setMobileSpec(null),
+              }) ?? null
             )}
           </MobileSheet>
         </>

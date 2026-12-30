@@ -637,6 +637,15 @@
     min-width: 40px;
   }
 
+  /* Item 113：手机紧凑月历格内类型图标行（h-5=20px）与 `+n` 保持紧凑热区
+     （日期已有整格 ≥44px 热区），不套用全局 40×40 触摸目标兜底，
+     否则 52px 格宽下多个类型按钮会重叠、互相遮挡点击。 */
+  main .sg-calendar [data-calendar-compact] [data-calendar-type-group],
+  main .sg-calendar [data-calendar-compact] [data-calendar-overflow] {
+    min-height: 20px;
+    min-width: 0;
+  }
+
   button[aria-label],
   a[aria-label] {
     min-width: 40px;
@@ -3785,21 +3794,19 @@ button.sg-mini-btn {
   min-width: 96px;
 }
 
-/* Item 89 v3 校正②：移动端日历日期圆 30px（视觉小、热区 44px）；设置分组内 gap 8。 */
+/* Item 89 v3 校正② / Item 113：移动端日历日期热区（整格 ≥44px）；设置分组内 gap 8。 */
 @media (max-width: 767px) {
   [data-settings-root] .sg-settings-group {
     gap: var(--sg-space-2);
   }
-  main .sg-calendar [data-calendar-date] {
-    position: relative;
-    min-width: 30px;
-    width: 30px;
-    height: 30px;
-  }
-  main .sg-calendar [data-calendar-date]::after {
-    content: '';
+  /* Item 113：手机紧凑月历日期热区改为整格（≥44px），不再用 30px 圆 + ::after 外扩；
+     日期数字本身在 JSX 里按 text-meta 排版（今日为实心小圆），热区由整格按钮承接。 */
+  main .sg-calendar [data-calendar-compact] [data-calendar-date] {
     position: absolute;
-    inset: -7px;
+    inset: 0;
+    width: auto;
+    height: auto;
+    min-width: 0;
   }
 }
 

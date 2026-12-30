@@ -1,0 +1,907 @@
+{
+  "at": "2026-12-30T15:01:08.128Z",
+  "baseUrl": "http://127.0.0.1:3261",
+  "shots": [
+    "desktop-1440-calendar",
+    "desktop-1440-sidebar-type-list",
+    "desktop-1440-sidebar-detail-editing",
+    "desktop-1440-sidebar-closed-by-main-click",
+    "desktop-1440-sidebar-switched-day",
+    "mobile-390-calendar",
+    "mobile-390-calendar-grid-zoom",
+    "mobile-390-day-sheet-1228",
+    "mobile-390-type-sheet-todo",
+    "mobile-390-type-sheet-all"
+  ],
+  "checks": {
+    "navToCalendar": "日历",
+    "desktopLayout": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden",
+        "rect": {
+          "x": 64,
+          "y": 0,
+          "w": 1376,
+          "h": 900,
+          "bottom": 900,
+          "right": 1440
+        }
+      },
+      "compact": null,
+      "monthGrid": {
+        "x": 112,
+        "y": 167,
+        "w": 1280,
+        "h": 717,
+        "bottom": 884,
+        "right": 1392
+      },
+      "cellCount": 42,
+      "cellSize": {
+        "w": 179,
+        "h": 116
+      },
+      "lunarCount": 42,
+      "dayoffCount": 3,
+      "typeGroupCount": 10,
+      "overflowCount": 1,
+      "lunarSamples": [
+        {
+          "date": "2026-11-30",
+          "text": "廿二"
+        },
+        {
+          "date": "2026-12-01",
+          "text": "廿三"
+        },
+        {
+          "date": "2026-12-02",
+          "text": "廿四"
+        }
+      ],
+      "dayoffSamples": [
+        {
+          "cell": "2027-01-01",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-02",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-03",
+          "badge": "休"
+        }
+      ],
+      "aria1222": "12月22日，1 个日程",
+      "aria1225": "12月25日，1 个待办",
+      "aria0101": "1月1日，1 个待办",
+      "aria1228": "12月28日，1 个联系人、1 个账单、3 个待办、1 个剪藏、1 个日程、1 个视觉",
+      "cells": {
+        "2026-12-22": {
+          "rect": {
+            "x": 295,
+            "y": 527,
+            "w": 179,
+            "h": 116
+          },
+          "label": "冬至",
+          "labelTitle": null,
+          "labelFont": "16px/24px",
+          "tone": "solar-term",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "w": 22
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        },
+        "2026-12-25": {
+          "rect": {
+            "x": 846,
+            "y": 527,
+            "w": 179,
+            "h": 116
+          },
+          "label": "圣诞节",
+          "labelTitle": null,
+          "labelFont": "16px/24px",
+          "tone": "festival",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "w": 22
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        },
+        "2027-01-01": {
+          "rect": {
+            "x": 846,
+            "y": 648,
+            "w": 179,
+            "h": 116
+          },
+          "label": "元旦休",
+          "labelTitle": null,
+          "labelFont": "16px/24px",
+          "tone": "holiday",
+          "badge": "休",
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "w": 22
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        },
+        "2026-12-28": {
+          "rect": {
+            "x": 112,
+            "y": 648,
+            "w": 179,
+            "h": 116
+          },
+          "label": "二十",
+          "labelTitle": null,
+          "labelFont": "16px/24px",
+          "tone": "lunar",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 3,
+              "w": 32
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "w": 22
+            },
+            {
+              "spec": "urn:shiguang:object:clip:1",
+              "count": 1,
+              "w": 22
+            },
+            {
+              "spec": "urn:shiguang:object:bill:1",
+              "count": 1,
+              "w": 22
+            }
+          ],
+          "overflow": "+2",
+          "overflowW": 24,
+          "overflowX": false
+        },
+        "2026-12-30": {
+          "rect": {
+            "x": 479,
+            "y": 648,
+            "w": 179,
+            "h": 116
+          },
+          "label": "廿二",
+          "labelTitle": null,
+          "labelFont": "16px/24px",
+          "tone": "lunar",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "w": 22
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "w": 22
+            },
+            {
+              "spec": "urn:shiguang:object:media:1",
+              "count": 1,
+              "w": 22
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        }
+      }
+    },
+    "openTypeSidebar": {
+      "clicked": true,
+      "x": 135,
+      "y": 689,
+      "w": 32,
+      "h": 20
+    },
+    "sidebarOpen": {
+      "open": true,
+      "level": "list",
+      "title": "待办 · 12 月 28 日",
+      "entries": 3,
+      "stillOnCalendar": true
+    },
+    "openDetail": {
+      "clicked": true,
+      "x": 1192,
+      "y": 188,
+      "w": 382,
+      "h": 48
+    },
+    "detailEdit": {
+      "open": true,
+      "hasTextarea": true,
+      "objectId": "item104_todo_1",
+      "focused": true
+    },
+    "blankPoint1": {
+      "x": 84,
+      "y": 495,
+      "tag": "MAIN",
+      "cls": "flex-1 min-w-0 w-full flex flex-col px-3 sm:px-6 lg:px-8 py-"
+    },
+    "afterBlankClick": {
+      "sidebarGone": true,
+      "stillOnCalendar": true,
+      "blurCommitSaved": true,
+      "notes": "item113-blur-commit-marker"
+    },
+    "reopenTypeSidebar": {
+      "clicked": true,
+      "x": 135,
+      "y": 689,
+      "w": 32,
+      "h": 20
+    },
+    "clickOtherDate": {
+      "clicked": true,
+      "x": 631,
+      "y": 544,
+      "w": 28,
+      "h": 24
+    },
+    "afterOtherDate": {
+      "open": true,
+      "level": "list",
+      "side": "day",
+      "title": "12 月 25 日 · 全部条目",
+      "entries": 1
+    },
+    "resizeHandle": {
+      "x": 997,
+      "y": 493,
+      "w": 400
+    },
+    "afterResizeDrag": {
+      "open": true,
+      "width": 440
+    },
+    "afterResizeReset": {
+      "open": true,
+      "width": 400
+    },
+    "blankPoint2": {
+      "x": 84,
+      "y": 495,
+      "tag": "MAIN",
+      "cls": "flex-1 min-w-0 w-full flex flex-col px-3 sm:px-6 lg:px-8 py-"
+    },
+    "closedByBlankAgain": {
+      "sidebarGone": true,
+      "stillOnCalendar": true
+    },
+    "mobileTab": "日历",
+    "mobileLayout": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "docScroll": {
+        "scrollH": 844,
+        "clientH": 844,
+        "scrollW": 390
+      },
+      "mainScroll": {
+        "scrollH": 803,
+        "clientH": 803,
+        "overflowY": "auto",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 803,
+          "bottom": 803,
+          "right": 390
+        }
+      },
+      "compact": {
+        "rect": {
+          "x": 12,
+          "y": 127,
+          "w": 366,
+          "h": 264,
+          "bottom": 391,
+          "right": 378
+        },
+        "display": "compact"
+      },
+      "monthGrid": null,
+      "cellCount": 42,
+      "cellSize": {
+        "w": 52,
+        "h": 44
+      },
+      "lunarCount": 42,
+      "dayoffCount": 3,
+      "typeGroupCount": 8,
+      "overflowCount": 1,
+      "lunarSamples": [
+        {
+          "date": "2026-11-30",
+          "text": "廿二"
+        },
+        {
+          "date": "2026-12-01",
+          "text": "廿三"
+        },
+        {
+          "date": "2026-12-02",
+          "text": "廿四"
+        }
+      ],
+      "dayoffSamples": [
+        {
+          "cell": "2027-01-01",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-02",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-03",
+          "badge": "休"
+        }
+      ],
+      "aria1222": "12月22日，1 个日程",
+      "aria1225": "12月25日，1 个待办",
+      "aria0101": "1月1日，1 个待办",
+      "aria1228": "12月28日，1 个账单、3 个待办、1 个剪藏、1 个日程、1 个视觉、1 个联系人",
+      "cells": {
+        "2026-12-22": {
+          "rect": {
+            "x": 64,
+            "y": 259,
+            "w": 52,
+            "h": 44
+          },
+          "label": "冬至",
+          "labelTitle": "2026年12月22日 · 周二 · 农历冬月十四",
+          "labelFont": "12px/16px",
+          "tone": "solar-term",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "w": 12
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        },
+        "2026-12-25": {
+          "rect": {
+            "x": 221,
+            "y": 259,
+            "w": 52,
+            "h": 44
+          },
+          "label": "圣诞",
+          "labelTitle": "2026年12月25日 · 周五 · 农历冬月十七",
+          "labelFont": "12px/16px",
+          "tone": "festival",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "w": 12
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        },
+        "2027-01-01": {
+          "rect": {
+            "x": 221,
+            "y": 303,
+            "w": 52,
+            "h": 44
+          },
+          "label": "元旦",
+          "labelTitle": "2027年1月1日 · 周五 · 农历冬月廿四 · 元旦假期",
+          "labelFont": "12px/16px",
+          "tone": "holiday",
+          "badge": "休",
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "w": 12
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        },
+        "2026-12-28": {
+          "rect": {
+            "x": 12,
+            "y": 303,
+            "w": 52,
+            "h": 44
+          },
+          "label": "二十",
+          "labelTitle": "2026年12月28日 · 周一 · 农历冬月二十",
+          "labelFont": "12px/16px",
+          "tone": "lunar",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 3,
+              "w": 19
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "w": 12
+            }
+          ],
+          "overflow": "+4",
+          "overflowW": 13,
+          "overflowX": false
+        },
+        "2026-12-30": {
+          "rect": {
+            "x": 117,
+            "y": 303,
+            "w": 52,
+            "h": 44
+          },
+          "label": "廿二",
+          "labelTitle": "2026年12月30日 · 周三 · 农历冬月廿二",
+          "labelFont": "12px/16px",
+          "tone": "lunar",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "w": 12
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "w": 12
+            },
+            {
+              "spec": "urn:shiguang:object:media:1",
+              "count": 1,
+              "w": 12
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        }
+      }
+    },
+    "clickDate1228": {
+      "tapped": true,
+      "x": 38,
+      "y": 313,
+      "w": 52,
+      "h": 44
+    },
+    "daySheet1228": {
+      "open": true,
+      "typePanel": null,
+      "typeHeaderText": null,
+      "hasClearAll": false,
+      "titleText": "12月28日 · 周一8 项 | 关闭 | 郭飞",
+      "rows": 8,
+      "rowSpecs": [
+        "lucide lucide-users h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400",
+        "lucide lucide-wallet h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400",
+        "lucide lucide-bookmark h-3.5 w-3.5 shrink-0 text-orange-600 dark:text-orange-400",
+        "lucide lucide-calendar-days h-3.5 w-3.5 shrink-0 text-accent",
+        "lucide lucide-image h-3.5 w-3.5 shrink-0 text-pink-600 dark:text-pink-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+      ],
+      "rowTitles": [
+        "郭飞生日",
+        "平安车险续费未支付¥1,280.00",
+        "核对十二月同步协议快照进行中12-28 09:00",
+        "续保车险并上传保单未开始12-28 10:30",
+        "SQLite FTS5 Extension 官方参考12-2",
+        "周四架构评审已完成14:00–15:00",
+        "架构评审玻璃白板拓扑12-28 15:30",
+        "整理报销凭证与发票未开始12-28 23:59"
+      ]
+    },
+    "daySheetClosedByBackdrop": {
+      "open": false
+    },
+    "clickTypeTodo": {
+      "tapped": true,
+      "x": 24,
+      "y": 335,
+      "w": 19,
+      "h": 20
+    },
+    "typeSheetTodo": {
+      "open": true,
+      "typePanel": "urn:shiguang:object:todo:1",
+      "typeHeaderText": "待办3 条",
+      "hasClearAll": true,
+      "titleText": "待办 · 12月28日周一 | 关闭 | 待办",
+      "rows": 3,
+      "rowSpecs": [
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+      ],
+      "rowTitles": [
+        "核对十二月同步协议快照进行中12-28 09:00",
+        "续保车险并上传保单未开始12-28 10:30",
+        "整理报销凭证与发票未开始12-28 23:59"
+      ]
+    },
+    "clickClearSpec": {
+      "tapped": true,
+      "x": 344,
+      "y": 645,
+      "w": 64,
+      "h": 40
+    },
+    "typeSheetAll": {
+      "open": true,
+      "typePanel": null,
+      "typeHeaderText": null,
+      "hasClearAll": false,
+      "titleText": "12月28日 · 周一8 项 | 关闭 | 郭飞",
+      "rows": 8,
+      "rowSpecs": [
+        "lucide lucide-users h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400",
+        "lucide lucide-wallet h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400",
+        "lucide lucide-bookmark h-3.5 w-3.5 shrink-0 text-orange-600 dark:text-orange-400",
+        "lucide lucide-calendar-days h-3.5 w-3.5 shrink-0 text-accent",
+        "lucide lucide-image h-3.5 w-3.5 shrink-0 text-pink-600 dark:text-pink-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+      ],
+      "rowTitles": [
+        "郭飞生日",
+        "平安车险续费未支付¥1,280.00",
+        "核对十二月同步协议快照进行中12-28 09:00",
+        "续保车险并上传保单未开始12-28 10:30",
+        "SQLite FTS5 Extension 官方参考12-2",
+        "周四架构评审已完成14:00–15:00",
+        "架构评审玻璃白板拓扑12-28 15:30",
+        "整理报销凭证与发票未开始12-28 23:59"
+      ]
+    },
+    "sheetClosedAfterAll": {
+      "open": false
+    },
+    "clickOverflow": {
+      "tapped": true,
+      "x": 56,
+      "y": 335,
+      "w": 13,
+      "h": 20
+    },
+    "overflowSheet": {
+      "open": true,
+      "typePanel": null,
+      "typeHeaderText": null,
+      "hasClearAll": false,
+      "titleText": "12月28日 · 周一8 项 | 关闭 | 郭飞",
+      "rows": 8,
+      "rowSpecs": [
+        "lucide lucide-users h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400",
+        "lucide lucide-wallet h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400",
+        "lucide lucide-bookmark h-3.5 w-3.5 shrink-0 text-orange-600 dark:text-orange-400",
+        "lucide lucide-calendar-days h-3.5 w-3.5 shrink-0 text-accent",
+        "lucide lucide-image h-3.5 w-3.5 shrink-0 text-pink-600 dark:text-pink-400",
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+      ],
+      "rowTitles": [
+        "郭飞生日",
+        "平安车险续费未支付¥1,280.00",
+        "核对十二月同步协议快照进行中12-28 09:00",
+        "续保车险并上传保单未开始12-28 10:30",
+        "SQLite FTS5 Extension 官方参考12-2",
+        "周四架构评审已完成14:00–15:00",
+        "架构评审玻璃白板拓扑12-28 15:30",
+        "整理报销凭证与发票未开始12-28 23:59"
+      ]
+    },
+    "clickDate0101": {
+      "tapped": true,
+      "x": 247,
+      "y": 313,
+      "w": 52,
+      "h": 44
+    },
+    "daySheet0101": {
+      "open": true,
+      "typePanel": null,
+      "typeHeaderText": null,
+      "hasClearAll": false,
+      "titleText": "1月1日 · 周五1 项 | 关闭 | 元旦假期行程确认",
+      "rows": 1,
+      "rowSpecs": [
+        "lucide lucide-square-check-big h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+      ],
+      "rowTitles": [
+        "元旦假期行程确认未开始01-01 09:00"
+      ]
+    },
+    "todayButton": {
+      "available": true,
+      "pressed": [
+        "2026-12-30"
+      ],
+      "sheetOpen": true,
+      "titleSnippet": "12月30日 · 周三3 项今天 | 关闭"
+    },
+    "monthShift": {
+      "prevMonth": "2026 年 11 月",
+      "backMonth": "2026 年 12 月",
+      "stillOnePage": true
+    },
+    "mobileLayoutAfter": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "docScroll": {
+        "scrollH": 844,
+        "clientH": 844,
+        "scrollW": 390
+      },
+      "mainScroll": {
+        "scrollH": 803,
+        "clientH": 803,
+        "overflowY": "auto",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 803,
+          "bottom": 803,
+          "right": 390
+        }
+      },
+      "compact": {
+        "rect": {
+          "x": 12,
+          "y": 127,
+          "w": 366,
+          "h": 264,
+          "bottom": 391,
+          "right": 378
+        },
+        "display": "compact"
+      },
+      "monthGrid": null,
+      "cellCount": 42,
+      "cellSize": {
+        "w": 52,
+        "h": 44
+      },
+      "lunarCount": 42,
+      "dayoffCount": 3,
+      "typeGroupCount": 8,
+      "overflowCount": 1,
+      "lunarSamples": [
+        {
+          "date": "2026-11-30",
+          "text": "廿二"
+        },
+        {
+          "date": "2026-12-01",
+          "text": "廿三"
+        },
+        {
+          "date": "2026-12-02",
+          "text": "廿四"
+        }
+      ],
+      "dayoffSamples": [
+        {
+          "cell": "2027-01-01",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-02",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-03",
+          "badge": "休"
+        }
+      ],
+      "aria1222": "12月22日，1 个日程",
+      "aria1225": "12月25日，1 个待办",
+      "aria0101": "1月1日，1 个待办",
+      "aria1228": "12月28日，1 个账单、3 个待办、1 个剪藏、1 个日程、1 个视觉、1 个联系人",
+      "cells": {
+        "2026-12-22": {
+          "rect": {
+            "x": 64,
+            "y": 259,
+            "w": 52,
+            "h": 44
+          },
+          "label": "冬至",
+          "labelTitle": "2026年12月22日 · 周二 · 农历冬月十四",
+          "labelFont": "12px/16px",
+          "tone": "solar-term",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "w": 12
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        },
+        "2026-12-25": {
+          "rect": {
+            "x": 221,
+            "y": 259,
+            "w": 52,
+            "h": 44
+          },
+          "label": "圣诞",
+          "labelTitle": "2026年12月25日 · 周五 · 农历冬月十七",
+          "labelFont": "12px/16px",
+          "tone": "festival",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "w": 12
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        },
+        "2027-01-01": {
+          "rect": {
+            "x": 221,
+            "y": 303,
+            "w": 52,
+            "h": 44
+          },
+          "label": "元旦",
+          "labelTitle": "2027年1月1日 · 周五 · 农历冬月廿四 · 元旦假期",
+          "labelFont": "12px/16px",
+          "tone": "holiday",
+          "badge": "休",
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "w": 12
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        },
+        "2026-12-28": {
+          "rect": {
+            "x": 12,
+            "y": 303,
+            "w": 52,
+            "h": 44
+          },
+          "label": "二十",
+          "labelTitle": "2026年12月28日 · 周一 · 农历冬月二十",
+          "labelFont": "12px/16px",
+          "tone": "lunar",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 3,
+              "w": 19
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "w": 12
+            }
+          ],
+          "overflow": "+4",
+          "overflowW": 13,
+          "overflowX": false
+        },
+        "2026-12-30": {
+          "rect": {
+            "x": 117,
+            "y": 303,
+            "w": 52,
+            "h": 44
+          },
+          "label": "廿二",
+          "labelTitle": "2026年12月30日 · 周三 · 农历冬月廿二",
+          "labelFont": "12px/16px",
+          "tone": "lunar",
+          "badge": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "w": 12
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "w": 12
+            },
+            {
+              "spec": "urn:shiguang:object:media:1",
+              "count": 1,
+              "w": 12
+            }
+          ],
+          "overflow": null,
+          "overflowW": null,
+          "overflowX": false
+        }
+      }
+    }
+  }
+}

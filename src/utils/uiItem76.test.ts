@@ -48,8 +48,9 @@ test('76-1/11: 当日清单 Sheet 停在底部 Tab 之上 + 下滑跟手关闭 +
   assert.match(calendar, /data-calendar-day-sheet/);
   assert.match(calendar, />\s*关闭\s*</, '保留右上「关闭」');
 
-  // 不分组、只显示标题 + 状态/时间，对象类型标签/胶囊已移除（两端共用 source.renderDayPanel）
-  assert.match(globalCalendar, /const all = Array\.from\(entryMap\.values\(\)\)\.sort\(/);
+  // 不分组、只显示标题 + 状态/时间，对象类型标签/胶囊已移除（两端共用 source.renderDayPanel）；
+  // Item 113：条目统一由 model.entriesForDay(key)（已按触发时刻稳定排序）提供，仍为扁平列表。
+  assert.match(globalCalendar, /model\s*\n?\s*\.entriesForDay\(key\)/);
   assert.ok(!globalCalendar.includes('sortedGroups'), '不再按对象类型分组');
   assert.ok(!globalCalendar.includes('getSpecLabel(urn)} · {list.length}'), '不再有「日程 · 2」分组标题');
   const dayRow = globalCalendar.slice(globalCalendar.indexOf('function DayItemRow'), globalCalendar.indexOf('/** 全 app 日历视图'));

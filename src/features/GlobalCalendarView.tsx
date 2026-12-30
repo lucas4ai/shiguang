@@ -37,7 +37,7 @@ import {
 import { Calendar, type CalendarCursor, type CalendarSource } from '../components/calendar/Calendar';
 import { WeekGrid } from '../components/calendar/WeekGrid';
 import { groupEntriesBySpec } from '../components/calendar/calendarAdapter';
-import { CalendarCellGroups } from './calendar/CalendarCellGroups';
+import { CalendarCellGroups, CalendarCellGroupsCompact } from './calendar/CalendarCellGroups';
 import {
   CalendarSidebar,
   type CalendarDetailRenderOptions,
@@ -45,11 +45,13 @@ import {
 } from './calendar/CalendarSidebar';
 import {
   CELL_SPEC_ORDER,
+  compactCalendarLabel,
   isClosedObjectStatus,
   type CalendarEntry,
   type EntryKind,
   type SpecCalendarVisual,
 } from './calendar/calendarEntry';
+import { isDetailPanelResizeGestureRecent } from '../components/shared/DetailPanelResizer';
 import { EmptyState, StatusCell } from '../components/shared';
 import { Popover } from '../components/shared/Popover';
 import { CONTROL_TOKENS } from '../design/designTokens';
@@ -583,6 +585,42 @@ function CalendarCellDateLabel({ info }: { info: CalendarDayInfo }) {
   );
 }
 
+/** Item 113：手机紧凑月历日期数字旁的简短文案（农历/节气/节日/法定假名，≤2 字）。 */
+function CalendarCellDateLabelCompact({ info }: { info: CalendarDayInfo }) {
+  const toneClass =
+    info.primaryTone === 'holiday' || info.primaryTone === 'festival'
+      ? 'text-accent font-medium'
+      : info.primaryTone === 'solar-term'
+        ? 'text-emerald-700 dark:text-emerald-300 font-medium'
+        : 'text-ink-muted';
+  return (
+    <span
+      title={info.fullLabel}
+      data-calendar-lunar-label={info.date}
+      data-calendar-primary-tone={info.primaryTone}
+      className={`min-w-0 truncate text-meta leading-4 ${toneClass}`}
+    >
+      {compactCalendarLabel(info.primaryLabel)}
+    </span>
+  );
+}
+
+/** Item 113：手机紧凑月历「休 / 班」角标（紧贴简短文案，不增格高）。 */
+function CalendarCellDayOffBadgeCompact({ info }: { info: CalendarDayInfo }) {
+  if (!info.dayOffBadge) return null;
+  return (
+    <span
+      data-calendar-dayoff={info.dayOffBadge}
+      title={info.fullLabel}
+      className={`shrink-0 rounded-sm text-meta leading-4 font-medium ${
+        info.dayOffBadge === '休' ? 'bg-accent-soft text-accent' : 'bg-surface-muted text-ink-muted'
+      }`}
+    >
+      {info.dayOffBadge}
+    </span>
+  );
+}
+
 /** 今天（或选定日）清单行：对象色 icon + 标题 + 状态 + 时间（不显示对象类型标签/胶囊）。 */
 function DayItemRow({
   entry,
@@ -924,10 +962,12 @@ export default function GlobalCalendarView({
     return `${fmt(start)} – ${fmt(end)}`;
   }, [tier, monthCursor, range]);
 
+  // 月份/周锚点/档位真正变化才清空选中日（Item 113：按值比较而非对象身份，
+  // 「今天」在已处于本月时仍能保留 selectDay(todayKey) 的选中/当日清单）。
   useEffect(() => {
     setDayPanel(null);
     setSidebar(null);
-  }, [tier, monthCursor, weekCursor]);
+  }, [tier, monthCursor.year, monthCursor.month, weekCursor.year, weekCursor.month, weekCursor.day]);
 
   // 移动端当日清单仍是底部 MobileSheet（自身处理点外/Esc）；桌面端当日清单已由侧边栏承接。
   useEffect(() => {
@@ -967,6 +1007,36 @@ export default function GlobalCalendarView({
   const backToSidebarList = useCallback(() => {
     setSidebar((prev) => (prev ? { ...prev, detailId: null } : prev));
   }, []);
+
+  // Item 113 P2-2（方案 A）：桌面日历侧边栏与对象抽屉同一口径 —— 点击主视图空白区域
+  // 关闭侧边栏（保留日历）；主视图里的按钮（日期格 / 类型图标 / 月导航 / 档位等）与非
+  // 交互区域外的控件保留自身行为（点其他日期仍切换当日内容）；侧栏内部 / 弹层 /
+  // 元数据抽屉 / 手柄拖拽复原的合成 click 不关。移动端走 MobileSheet 点遮罩关闭。
+  useEffect(() => {
+    if (!sidebar || isMobile) return;
+    const onDocClick = (event: MouseEvent) => {
+      if (isDetailPanelResizeGestureRecent()) return;
+      const target = event.target as Element | null;
+      if (!target || typeof target.closest !== 'function') return;
+      if (target.closest('[data-calendar-sidebar]')) return;
+      if (target.closest('[data-object-detail-drawer]')) return;
+      if (target.closest('[data-sg-popover]')) return;
+      if (document.querySelector('[data-object-meta-drawer]')) return;
+      if (
+        target.closest('main') &&
+        target.closest(
+          'button, a, input, select, textarea, label, [role="button"], [role="checkbox"], [data-object-row]'
+        )
+      ) {
+        return;
+      }
+      closeSidebar();
+    };
+    // 捕获阶段监听（同 ObjectDetailDrawer）：React 重渲染可能把点击目标从 DOM 摘掉，
+    // 冒泡阶段判定会误伤。失焦提交在 mousedown 已先于 click 完成，不丢编辑。
+    document.addEventListener('click', onDocClick, true);
+    return () => document.removeEventListener('click', onDocClick, true);
+  }, [sidebar, isMobile, closeSidebar]);
 
   // 侧边栏关闭（一级列表态）Esc：二级详情由 DetailScaffold 的 Esc 处理（回到一级）。
   useEffect(() => {
@@ -1051,6 +1121,23 @@ export default function GlobalCalendarView({
         );
       },
       renderDateLabel: (dayKey) => <CalendarCellDateLabel info={calendarDayInfo(dayKey)} />,
+      renderCompactDateLabel: (dayKey) => (
+        <CalendarCellDateLabelCompact info={calendarDayInfo(dayKey)} />
+      ),
+      renderCompactBadge: (dayKey) => {
+        const info = calendarDayInfo(dayKey);
+        return info.dayOffBadge ? <CalendarCellDayOffBadgeCompact info={info} /> : null;
+      },
+      renderCompactCellContent: (dayKey, _date, _items, ctx) => (
+        <CalendarCellGroupsCompact
+          dayKey={dayKey}
+          groups={groupEntriesBySpec(model.entriesForDay(dayKey), CELL_SPEC_ORDER)}
+          visualFor={specCalendarVisual}
+          onOpenType={(_day, specUrn) => ctx.openType(specUrn)}
+          onOpenDay={() => ctx.openDay()}
+        />
+      ),
+      specLabelOf: (specUrn) => getSpecLabel(specUrn),
       renderCellContent: (dayKey) => (
         <CalendarCellGroups
           dayKey={dayKey}
@@ -1133,24 +1220,15 @@ export default function GlobalCalendarView({
           </div>
         );
       },
-      /** 当日全部条目清单：不分组、按触发时刻平铺，只显示标题 + 状态/时间（两端一致）。 */
-      renderDayPanel: (key, items) => {
-        const entryMap = new Map<string, CalendarEntry>();
-        for (const item of items) {
-          const entry = model.entryOf(item);
-          entryMap.set(entry.id, entry);
-        }
-        const allDay = model.allDayByDay.get(key) ?? [];
-        for (const obj of allDay) {
-          const entry = model.entryOf(obj);
-          entryMap.set(`all_day::${obj.object_id}`, entry);
-        }
-        const all = Array.from(entryMap.values()).sort(
-          (a, b) => a.sortMs - b.sortMs || a.id.localeCompare(b.id)
-        );
+      /** 当日全部（或指定类型）条目清单：按触发时刻平铺，只显示标题 + 状态/时间（两端一致）。 */
+      renderDayPanel: (key, _items, ctx) => {
+        const specUrn = ctx?.specUrn ?? null;
+        const all = model
+          .entriesForDay(key)
+          .filter((entry) => !specUrn || entry.obj.spec_urn === specUrn);
         if (all.length === 0) return null;
-        return (
-          <div data-calendar-day-panel className="divide-y divide-line/60">
+        const rows = (
+          <div className="divide-y divide-line/60">
             {all.map((entry) => (
               <DayItemRow
                 key={entry.id}
@@ -1159,6 +1237,32 @@ export default function GlobalCalendarView({
                 statusVisible={showField(entry.obj.spec_urn, 'status')}
               />
             ))}
+          </div>
+        );
+        if (!specUrn) return <div data-calendar-day-panel>{rows}</div>;
+        const specVisual = specCalendarVisual(specUrn);
+        const SpecIcon = specVisual.icon;
+        return (
+          <div data-calendar-day-panel data-calendar-day-type-panel={specUrn}>
+            <div className="mb-1 flex items-center justify-between gap-2 px-1 py-1">
+              <span
+                data-calendar-day-type-header={specUrn}
+                className="flex min-w-0 items-center gap-1.5 text-meta leading-4 font-medium text-ink"
+              >
+                <SpecIcon className={`h-3.5 w-3.5 shrink-0 ${specVisual.accent}`} aria-hidden="true" />
+                <span>{getSpecLabel(specUrn)}</span>
+                <span className="tabular-nums text-ink-muted">{all.length} 条</span>
+              </span>
+              <button
+                type="button"
+                data-calendar-day-type-clear
+                onClick={() => ctx?.clearSpec()}
+                className="inline-flex min-h-8 shrink-0 items-center rounded-lg px-2 text-meta leading-4 font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              >
+                当日全部
+              </button>
+            </div>
+            {rows}
           </div>
         );
       },
