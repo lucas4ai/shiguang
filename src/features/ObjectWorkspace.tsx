@@ -26,6 +26,7 @@ import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
 import { DetailScaffold } from '../components/shared/DetailScaffold';
 import { TagChip, TagList } from '../components/shared/Tag';
 import { ContactAvatar } from '../components/shared/ContactAvatar';
+import { PriorityFlagPicker } from '../components/shared/PriorityFlag';
 import { aiTagsOfObject } from '../utils/aiTags';
 import { useObjectFieldConfig } from '../design/fieldConfig';
 import { isFieldDetailVisible } from '../utils/objectFieldConfig';
@@ -181,7 +182,7 @@ function MediaPreview({
 }) {
   const ids = Array.isArray(refs) ? (refs as string[]) : [];
   if (ids.length === 0) {
-    return <p className="text-meta text-ink-muted">暂无附件。</p>;
+    return <span className="text-meta text-ink-muted">—</span>;
   }
   return (
     <div className={layout === 'stacked' ? 'space-y-2' : 'grid gap-2 sm:grid-cols-2'}>
@@ -353,7 +354,6 @@ function ContactAvatarEditor({
             </button>
           )}
         </div>
-        <span className="sg-subtle">未上传时按姓名首字生成文字头像</span>
         {error && <span className="text-meta text-red-600 dark:text-red-400">{error}</span>}
       </div>
     </div>
@@ -684,9 +684,6 @@ export function ObjectWorkspace({
             />
           )}
         </div>
-        {field.description && field.description !== field.label && (
-          <p className="mt-1 text-meta text-ink-muted">{field.description}</p>
-        )}
       </div>
     );
   };
@@ -755,19 +752,10 @@ export function ObjectWorkspace({
                 </option>
               ))}
             </select>
-            <select
-              aria-label="优先级"
-              value={String(pendingHeroValue('priority') ?? '')}
-              onChange={(e) => setHeroValue('priority', e.target.value)}
-              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
-            >
-              <option value="">无优先级</option>
-              {enumOptions('priority').map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            <PriorityFlagPicker
+              value={pendingHeroValue('priority')}
+              onChange={(next) => setHeroValue('priority', next)}
+            />
             <label className="flex items-center gap-1.5 text-meta text-ink-muted">
               截止
               <input
@@ -1374,21 +1362,9 @@ export function ObjectWorkspace({
                     </div>
                   ))}
                 </dl>
-                <p className="text-meta text-ink-muted">
-                  这些字段由 AI 分流或协议约定产生，工作台不直接修改；需要改内容请重新输入一条信息。
-                </p>
               </section>
             )}
 
-            {model.spec && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-meta text-ink-muted">
-                <span className="inline-flex items-center gap-1">
-                  <Database className="w-3 h-3" />
-                  改动失焦即写入人工 SyncOp，可在元数据档案中核对
-                </span>
-                <span className="tabular-nums">{model.fields.length} 个协议字段</span>
-              </div>
-            )}
           </>
         </div>
       )}

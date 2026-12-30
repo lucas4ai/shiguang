@@ -6,7 +6,7 @@ import { applySpecCreationDefaults } from './objectDefaults';
 test('applySpecCreationDefaults 为 todo 补齐全部 schema 字段（可空字段显式 null）', () => {
   const payload = applySpecCreationDefaults(SPEC_URNS.TODO, { title: 'OpenAI' });
   assert.equal(payload.status, 'open');
-  assert.equal(payload.priority, 'normal');
+  assert.equal(payload.priority, 'medium');
   for (const key of [
     'started_at',
     'due_at',
@@ -105,7 +105,7 @@ test('applySpecCreationDefaults 为 event / contact 补齐默认值与可空字�
     start_at: '2027-01-20T15:00:00+08:00',
   });
   assert.equal(event.status, 'scheduled');
-  assert.equal(event.priority, 'normal');
+  assert.equal(event.priority, 'medium');
   assert.equal(event.all_day, false);
   assert.equal(event.content, '');
   for (const key of ['end_at', 'location', 'reminder_at', 'recurrence', 'captured_at', 'reviewed_at']) {

@@ -610,3 +610,86 @@
 
 - `pnpm check`（`tsc --noEmit` + 全量单测 + `vite build`）：**全绿**，`1419 tests / 1400 pass / 19 skipped / 0 fail`。
 - 新增 `src/utils/uiItem82.test.ts`（4 条）：sheet root 停在底栏之上且 `overflow: hidden` 裁剪越界 + 面板拖拽/入场动画仍只位移面板；下滑关闭/回弹/遮罩/Esc/右上关闭保留；底栏唯一且无条件渲染、`shrink-0`、仅在键盘态按既有约定隐藏；5 个移动端 Sheet 调用点均走共享 `MobileSheet`（一处修复全站生效）。
+
+---
+
+## 10. Items 84–88 · 一批交互统一与简化改造（Owner 2026-12-30）
+
+> 基线：分支 `lucas4ai/shiguang-mobile` `6ec40b4`（Item 82 已本地提交）。
+> 总原则：优先复用共享件（`ObjectPageShell` / `ListTools` / `TableConfigControl` / 共享 `Popover` / `MobileSheet` / `DetailScaffold` / `PriorityFlag`），两端风格统一，不回退 Item 76/79/80/81/82。
+> 截图目录：`docs/design/ui-item84-shots/`（390×844 移动 + 1440×900 桌面）。
+
+### 10.1 Item 84 · 详情打开方式（右侧侧边栏 vs 整页）
+
+| 项 | 落地 | 文件 / 复用点 |
+| --- | --- | --- |
+| 整页路由范围 | 仅 **笔记**、**剪藏** 保留整页详情（笔记走 `ObjectWorkspace` 整页分支，剪藏走 `ClipView` 内嵌 `ClipDetailView`），因为这两类以长文阅读/摘录编辑为中心 | `src/App.tsx`（`isFullPageDetailSpec`）、`src/features/ClipView.tsx`（现状保留） |
+| 其余对象统一侧边栏 | 待办 / 视觉 / 灵感 / 任务 / 账单 / 日程 / 联系人 / 自定义配方的详情一律进共享 `ObjectDetailDrawer`；MediaView / IdeaView / TaskView 不再在页内内嵌详情（`selectedObject=null` / `selectedObjectId=null`），列表保持原位 | `src/components/shared/ObjectDetailDrawer.tsx`（新增）、`src/App.tsx` |
+| 同一套详情容器与样式 | 抽屉内通过 `DetailPresentationProvider value="drawer"` 复用各详情组件的 `DetailScaffold`：抽屉模式返回栏自动切换为「关闭」+ X 图标，滚动容器唯一且不变；待办/账单/日程/联系人/自定义复用 `ObjectWorkspace`，灵感/任务/视觉复用 `IdeaDetailView` / `TaskDetailView` / `MediaDetail` | `src/components/shared/DetailScaffold.tsx`、`src/features/ObjectWorkspace.tsx` 等 |
+| PC 右侧 drawer / 移动端 sheet | PC：`data-object-detail-drawer` 右侧 drawover（最大 560px 宽，遮罩点击 / Esc 关闭，打开聚焦面板、关闭归还焦点；不使用全局 inert 以免与元数据档案抽屉 / 嵌套弹层冲突）；移动端：复用共享 `MobileSheet`（`data-object-detail-sheet`，`sg-detail-sheet` 高度 88dvh，仍停在底部导航之上并遵循 Item 82 `overflow:hidden` 裁剪规则），内部滚动交给 `DetailScaffold` | `src/components/shared/ObjectDetailDrawer.tsx`、`src/index.css` |
+
+**判断说明**：Owner「其他对象/条目」按「除笔记、剪藏外的全部对象类型（含待办/视觉/灵感/任务/账单/日程/联系人/自定义）」实现；移动端对应形态采用项目既有底部 `MobileSheet`（而非右侧滑出），与 Item 76–82 的移动端 Sheet 规范一致。
+
+### 10.2 Item 85 · 表格所有字段可点击排序（长内容字段除外）
+
+- `objectTableModel.ts`：`ObjectTableColumn` 新增 `sortable?: boolean`；`isColumnSortable` 改为**默认可排序**，仅 `isLongContentColumn`（正文 / 内容 / 摘要 / 摘录 / 描述 / 备注 / 日志 / 转写 / 文本等 key 或标签）或显式 `sortable: false` 例外；`tableSortValue` 增加 payload 同名字段兜底（含中文列名别名映射、标签数组、优先级三档权重）。
+- 各对象页列补充显式 `sortValue`（状态 / 优先级 / 日期 / 金额 / 字数 / 权限 / 产物数 / 参与者数 / 回看 / 存档 / 标签等派生列），表头统一走既有 `data-sort-button` 的三态排序按钮 + `SortIndicator` 图标（未排序 `ChevronsUpDown`、升/降箭头、Shift 多级排序序号），列显隐/拖拽重排/列宽拖拽不变。
+- 表格设置面板删去「点击表头排序」提示；排序规则区保留清除入口与当前规则。
+- 实测（1440×900）：待办表头 `标题 / 执行状态 / 优先级 / 截止 / 子任务` 均有 `data-sort-button`；点击「优先级」`aria-sort=ascending` 且高优先级行置顶；笔记表可见列全部可排，隐藏的「摘要」启用后仍保持不可排。
+
+### 10.3 Item 86 · 筛选入口归位工具条 + 侧边栏文案精简
+
+- **筛选不再出现在右侧侧边栏**：`ListTools` 桌面端删除 `dock="right"` / `data-list-tools-drawer`，改为与 `TableConfigControl` 同形态的工具条内锚定 `Popover`（`side="bottom" align="end"`、宽 288、`data-list-tools-popover`、portal 到 body 不被裁剪、`keepMounted` 保留搜索输入态）；移动端仍为共享底部 `MobileSheet`（实测 bottom 803 = 底栏顶边 803）。
+- **清理侧边栏冗余文字**：筛选面板空态改为「暂无筛选条件」；详情抽屉 / 对象元数据面板清理空泛说明（如「未上传时按姓名首字生成文字头像」「改动失焦即写入人工 SyncOp…」「这些字段由 AI 分流…」「火花 → 孵化中 → 可立项」「暂无产物；执行完成后可在这里追溯…」「人工编辑某个字段后会自动加锁…」等），只留字段值、状态与必要操作。
+
+### 10.4 Item 87 · 设置页内容继续简化（两端一致）
+
+- 可见分组由 4 组收敛为 **3 组**：`data`（数据与存储 + 动效与庆祝 + 运行状态）、`automation`（每日结算）、`advanced`（折叠）。
+- 删除只有标题的「到点提醒」空卡片与「多端同步（本版本未实现）」大卡片（保留 `data-sync-channel` 一行只读事实）；「检索与语义召回」「外部依赖检测 / OCR」从首屏移入「高级」折叠（与 AI 路由 / 意图规则 / Embedding / ASR / 调试日志 / 偏好 / 自定义对象 / 规范列表同层）。
+- 「本地存储与无损导出」与重复的「本地存储与健康」标题合并为「数据与存储」+ 紧凑「运行状态」；健康状态文案与空态文案收短（如 `未连接` / `漂移待自愈` / `重建中` / `尚未扫描`）。
+- 实测：1440×900 与 390×844 首屏均只呈现数据与存储、动效与庆祝、运行状态、每日结算入口与「高级」折叠标题；两端同一份 DOM 与样式 token。
+
+### 10.5 Item 88 · 待办优先级三档旗标识（默认中档）
+
+- 数据模型：`TodoPriority = 'low' | 'medium' | 'high'`；core 新增 `TODO_PRIORITIES` 与 `normalizeTodoPriority`——旧值 `urgent → high`、`normal / 缺省 → medium`、`low → low`，历史数据读取时平滑映射、再次编辑即落新值。
+- 默认值：创建默认（`schemaForm` / `objectDefaults` / todo scope handler / event scope handler / objectCommands / 服务端 `triage.ts` 归一化与 `prompt.ts` 提示词）统一改为 `medium`；AI 提示词与取值校验同步为三档。
+- 共享组件 `src/components/shared/PriorityFlag.tsx`：`PriorityFlagBadge`（旗子 + 高/中/低短标签；高=红实心旗、中=琥珀实心旗、低=灰描边旗）与 `PriorityFlagPicker`（三档并列可点选，`aria-pressed`，移动端 40px 触控热区）。
+- 全站一致呈现：待办表格列（`PriorityCell`）、移动端待办行、待办看板卡、共享 `ObjectCard`、详情侧栏（`ObjectWorkspace` hero 与 `SchemaFieldEditor` 新建/编辑字段）全部改用旗标识；筛选/排序按三档归一化权重（高→0 / 中→1 / 低→2）。
+
+**判断说明**：Owner 指定「三档（如 高/中/低），默认中档」，因此不再保留「无优先级 / 紧急 / 常规」四档；旧 `urgent` 并入高档、`normal` 并入中档、`low` 保留低档，避免历史数据丢失且无需迁移脚本。
+
+### 10.6 改动文件清单（按项）
+
+| Item | 主要文件 |
+| --- | --- |
+| 84 | `src/components/shared/ObjectDetailDrawer.tsx`（新增）、`src/components/shared/DetailScaffold.tsx`、`src/components/shared/index.ts`、`src/App.tsx`、`src/index.css` |
+| 85 | `src/components/shared/objectTableModel.ts`、`src/components/shared/ObjectTable.tsx`、`src/features/{NotesView,TodoView,idea/IdeaView,task/TaskView,clip/ClipView,bill/BillView,event/EventView,contact/ContactView,custom/GenericObjectView}.tsx`、`src/components/shared/TableConfigControl.tsx` |
+| 86 | `src/components/shared/ListTools.tsx`、`src/components/shared/useObjectFilters.tsx`、`src/components/shared/TableConfigControl.tsx`、详情/元数据文案清理（`ObjectWorkspace` / `IdeaDetailView` / `TaskDetailView` / `MediaDetail` / `ObjectMetaPanel`） |
+| 87 | `src/features/SettingsView.tsx`、`src/features/settings/DailySweepPanel.tsx`、`src/features/settings/ExternalServicesPanel.tsx` |
+| 88 | `packages/core/src/types.ts`、`packages/core/src/todo-transition.ts`、`packages/core/src/expiry-policy.ts`、`src/components/shared/PriorityFlag.tsx`（新增）、`ObjectTable` / `TodoRow` / `TodoBoardCard` / `ObjectCard` / `ObjectWorkspace` / `SchemaFieldEditor`、`todoUtils` / `todoViewHelpers` / `format` / `schemaForm` / `objectDefaults` / `scopeActions` / `objectCommands` / `objectFilterFields` / `SearchView` / `CaptureRoutePrompt` / `expiryPolicy` / `server/ai/{prompt,triage}.ts` |
+
+### 10.7 实测与截图（`docs/design/ui-item84-shots/`）
+
+| 视口 | 截图 | 说明 |
+| --- | --- | --- |
+| 1440×900 | `desktop-1440-todo-detail-drawer.png` | 待办行点击在右侧侧边栏展开详情（「关闭」替代返回；优先级三档旗选择器） |
+| 1440×900 | `desktop-1440-filter-popover.png` | 筛选入口在工具条，向下锚定 Popover（不再占右侧侧边栏） |
+| 1440×900 | `desktop-1440-todo-table-config.png` | 表格设置 Popover：当前排序规则 + 列显隐/重排（与筛选同层级） |
+| 1440×900 | `desktop-1440-settings.png` | 设置页首屏：3 组结构 + 高级折叠，文案精简 |
+| 390×844 | `mobile-390-todo.png` | 移动端待办列表：行内三档旗标识（高/中/低）+ 居中凸起「+」 |
+| 390×844 | `mobile-390-filter-sheet.png` | 移动端筛选底部 Sheet（bottom 803 = Tab 顶边 803） |
+| 390×844 | `mobile-390-todo-detail-sheet.png` | 移动端待办详情底部 Sheet（88dvh，停在底栏之上，内部滚动，含旗选择器） |
+| 390×844 | `mobile-390-settings.png` | 移动端设置页：与桌面同一套精简结构与紧凑触控 |
+
+实测核对（独立 `node server.js` 端口 3245，数据目录为 `~/.shiguang/data` 副本；未触碰 3000 预览）：
+- 桌面：点待办/视觉/灵感/任务/账单/日程/联系人/自定义均打开 `[data-object-detail-drawer]`（560px 右侧栏、`[data-detail-close]` 存在、无整页 `data-object-frame` 抢占）；笔记与剪藏保持整页（`data-detail-scaffold-header` 返回文案「返回笔记」/剪藏页内详情）。
+- 移动 390×844：待办行 → `[data-object-detail-sheet]` rect `top 60.3 / bottom 803`，`[data-mobile-tabbar]` `top 803 / bottom 844`（全程可见）；筛选 Sheet `bottom 803`；页面 `scrollWidth = 390` 无横向溢出。
+- 优先级：详情旗选择器点击「低」→ `data-priority-picker="low"`、`aria-pressed="true"`，保存成功；旧 `urgent` 数据在列表/表格显示为「高」。
+- 排序：待办「优先级」表头点击后 `aria-sort="ascending"` 且首行为高优先级；笔记表「摘要」列不可排。
+
+### 10.8 验证
+
+- 新增 `src/utils/uiItem84to88.test.ts`（5 条）：84 详情分流与共享抽屉/Sheet、85 全字段排序与长内容例外、86 筛选回工具条与文案精简、87 设置三组结构与删除空/未实现卡片、88 三档旗标识与旧值映射/默认中档。
+- 更新既有回归断言：`ObjectTable.test.ts` / `uiR12Table.test.ts`（可排序策略）、`uiItem79.test.ts`（状态列 regex 兼容 `sortValue`）、`uiR18.test.ts`（筛选由右侧抽屉改工具条 Popover）、`objectDefaults.test.ts` / `todoViewHelpers.test.ts` / `scopeActions.test.ts` / `server/ai/triage.test.ts`（优先级三档与旧值映射）。
+- `pnpm check`（`tsc --noEmit` + 全量单测 + `vite build`）：**全绿**（1424 tests / 1405 pass / 19 skipped / 0 fail）。
+- 仅本地 git commit；未 push、未重启/改动 3000 预览。

@@ -17,7 +17,9 @@ import {
   Check,
   ChevronRight,
 } from 'lucide-react';
-import { SPEC_URNS, getSearchFieldLabel, isSelfContact, type BlobRecord, type ObjectRelation, type SearchDoc, type SearchResult, type SemanticRetriever, type ShiguangObject } from '@shiguang/core';
+import { SPEC_URNS, getSearchFieldLabel, isSelfContact, type BlobRecord, type ObjectRelation, type SearchDoc, type SearchResult, type SemanticRetriever, type ShiguangObject ,
+  normalizeTodoPriority,
+} from '@shiguang/core';
 import { ContactAvatar } from '../components/shared/ContactAvatar';
 import { MobileSheet } from '../components/shared/MobileSheet';
 import { splitHighlightSegments } from '../utils/searchHighlight';
@@ -136,7 +138,7 @@ function formatFacetDate(rawValue: string): string | null {
 function formatFacet(specUrn: string, key: string, rawValue: string): string | null {
   if (key === 'spec') return null;
   if (key === 'status') return statusFacetLabel(specUrn, rawValue);
-  if (key === 'priority') return rawValue === 'normal' ? null : `优先级${PRIORITY_LABELS[rawValue] ?? rawValue}`;
+  if (key === 'priority') { const p = normalizeTodoPriority(rawValue); return p === 'medium' ? null : `优先级${PRIORITY_LABELS[p] ?? p}`; }
   if (key === 'media_kind') return MEDIA_KIND_LABELS[rawValue] ?? rawValue;
   if (key === 'permission_scope') return `权限 ${rawValue}`;
   if (key === 'all_day') return rawValue === 'true' ? '全天' : null;

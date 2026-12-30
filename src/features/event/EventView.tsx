@@ -135,6 +135,8 @@ function EventTable({
     {
       key: 'status',
       label: '状态',
+      sortValue: (obj) =>
+        typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled',
       render: (obj) => (
         <StatusCell
           specUrn={SPEC_URNS.EVENT}
@@ -162,6 +164,8 @@ function EventTable({
     {
       key: 'time',
       label: '时间',
+      sortValue: (obj) =>
+        typeof obj.payload?.start_at === 'string' ? obj.payload.start_at : '',
       render: (obj) => (
         <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary">
           {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
@@ -172,6 +176,8 @@ function EventTable({
       key: 'location',
       label: '地点',
       secondary: true,
+      sortValue: (obj) =>
+        typeof obj.payload?.location === 'string' ? obj.payload.location : '',
       render: (obj) => {
         const location = typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
         return location ? <span className="truncate" title={location}>{location}</span> : <span className="text-ink-muted/50">—</span>;
@@ -181,6 +187,7 @@ function EventTable({
       key: 'attendees',
       label: '参与者',
       secondary: true,
+      sortValue: (obj) => attendeeSummaries?.get(obj.object_id)?.count ?? 0,
       render: (obj) => {
         const summary = attendeeSummaries?.get(obj.object_id);
         return summary && summary.count > 0 ? (
@@ -196,6 +203,7 @@ function EventTable({
       key: 'tags',
       label: '标签',
       secondary: true,
+      sortValue: (obj) => (obj.tags ?? []).join(' '),
       render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
     },
   ];

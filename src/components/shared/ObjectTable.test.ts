@@ -289,7 +289,10 @@ test('R12 tableSortValue / isColumnSortable / compareTableValues', () => {
     cellTitle: () => '标题',
   };
   assert.equal(isColumnSortable(titleCol), true, 'cellTitle 兜底可排序');
-  assert.equal(isColumnSortable({ label: '状态', render: () => null }), false, '无排序值列不可排序');
+  assert.equal(isColumnSortable({ label: '状态', render: () => null }), true, '所有字段默认可排序');
+  assert.equal(isColumnSortable({ key: 'content', label: '正文', render: () => null }), false, '长内容字段除外');
+  assert.equal(isColumnSortable({ label: '摘要', render: () => null }), false, '摘要类长内容字段除外');
+  assert.equal(isColumnSortable({ label: '标签', render: () => null, sortable: false }), false, '显式 sortable:false 除外');
 
   const explicit: ObjectTableColumn = {
     key: 'amount',
@@ -390,15 +393,20 @@ test('R13 normalizeSortRules drops unknown/unsortable/duplicate rules', () => {
   const cols: ObjectTableColumn[] = [
     { key: 'title', label: '标题', render: () => null, cellTitle: () => 'x' },
     { key: 'created', label: '创建时间', render: () => null },
+    { key: 'content', label: '正文', render: () => null },
   ];
   const rules = normalizeSortRules(cols, [
     { id: 'title', desc: true },
     { id: 'title', desc: false },
     { id: 'created', desc: false },
+    { id: 'content', desc: false },
     { id: 'ghost', desc: false },
     'bad',
   ]);
-  assert.deepEqual(rules, [{ id: 'title', desc: true }]);
+  assert.deepEqual(rules, [
+    { id: 'title', desc: true },
+    { id: 'created', desc: false },
+  ]);
 });
 
 test('R13 loadColumnPrefs reads persisted multi-sort', () => {

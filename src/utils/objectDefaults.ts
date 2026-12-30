@@ -45,7 +45,7 @@ export function applySpecCreationDefaults(
   switch (specUrn) {
     case SPEC_URNS.TODO: {
       fillDefault(next, 'status', 'open');
-      fillDefault(next, 'priority', 'normal');
+      fillDefault(next, 'priority', 'medium');
       for (const key of [
         'started_at',
         'due_at',
@@ -126,7 +126,7 @@ export function applySpecCreationDefaults(
     }
     case SPEC_URNS.EVENT: {
       fillDefault(next, 'status', 'scheduled');
-      fillDefault(next, 'priority', 'normal');
+      fillDefault(next, 'priority', 'medium');
       if (typeof next.all_day !== 'boolean') next.all_day = false;
       assureText(next, 'content');
       for (const key of [

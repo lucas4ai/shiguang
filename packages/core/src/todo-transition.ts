@@ -1,4 +1,4 @@
-import type { TodoPayload, TodoStatus } from './types';
+import type { TodoPayload, TodoPriority, TodoStatus } from './types';
 
 export const TODO_STATUSES: readonly TodoStatus[] = [
   'open',
@@ -13,6 +13,18 @@ export function isTodoStatus(value: unknown): value is TodoStatus {
 
 export function normalizeTodoStatus(value: unknown): TodoStatus {
   return isTodoStatus(value) ? value : 'open';
+}
+
+export const TODO_PRIORITIES: readonly TodoPriority[] = ['high', 'medium', 'low'] as const;
+
+/**
+ * 待办优先级统一三档（Item 88）：高 / 中 / 低，默认中档。
+ * 旧数据兼容映射：urgent → high，normal / 缺省 → medium，low → low。
+ */
+export function normalizeTodoPriority(value: unknown): TodoPriority {
+  if (value === 'high' || value === 'urgent') return 'high';
+  if (value === 'low') return 'low';
+  return 'medium';
 }
 
 /**

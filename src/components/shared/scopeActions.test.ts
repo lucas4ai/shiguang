@@ -409,7 +409,7 @@ test('formatTriageOutputLines: one line per object with per-spec key fields and 
   assert.equal(lines[0]!.objectId, 'obj_todo_1');
   assert.match(lines[0]!.text, /提交周报/);
   assert.match(lines[0]!.text, /截止 12-28 周一/);
-  assert.match(lines[0]!.text, /紧急/);
+  assert.match(lines[0]!.text, /高优先级/);
 
   assert.equal(lines[1]!.action, 'updated');
   assert.equal(lines[1]!.specLabel, '联系人');

@@ -527,7 +527,7 @@ export function TaskDetailView({
         >
           {artifacts.length === 0 ? (
             <p className="rounded-md border border-dashed border-line py-6 text-center text-meta text-ink-muted">
-              暂无产物；执行完成后可在这里追溯生成的文件与链接。
+              暂无产物
             </p>
           ) : (
             <ul className="space-y-2">
@@ -552,7 +552,7 @@ export function TaskDetailView({
         >
           {logs.length === 0 ? (
             <p className="rounded-md border border-dashed border-line py-6 text-center text-meta text-ink-muted">
-              暂无执行日志；在底部输入框说「追加日志 …」可记录一条。
+              暂无日志
             </p>
           ) : (
             <ol className="relative ml-1.5 space-y-3 border-l border-line pl-4">

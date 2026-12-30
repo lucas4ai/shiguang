@@ -233,7 +233,7 @@ function buildImageParts(
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 const TODO_STATUSES = new Set(['open', 'in_progress', 'done', 'cancelled']);
-const TODO_PRIORITIES = new Set(['low', 'normal', 'high', 'urgent']);
+const TODO_PRIORITIES = new Set(['low', 'medium', 'high', 'normal', 'urgent']);
 const TODO_TIME_KEYS = [
   'started_at',
   'due_at',
@@ -407,7 +407,13 @@ export function sanitizeTodoPayload(
   next.status =
     typeof next.status === 'string' && TODO_STATUSES.has(next.status) ? next.status : 'open';
   next.priority =
-    typeof next.priority === 'string' && TODO_PRIORITIES.has(next.priority) ? next.priority : 'normal';
+    typeof next.priority === 'string' && TODO_PRIORITIES.has(next.priority)
+      ? next.priority === 'urgent'
+        ? 'high'
+        : next.priority === 'normal'
+          ? 'medium'
+          : next.priority
+      : 'medium';
   // 新建对象按 schema 全字段输出（ADR-004 §2.2）：可空时间字段的显式 null 原样保留，
   // 不再删字段，避免详情页出现大片缺字段；仅非法值才删除。
   for (const key of TODO_TIME_KEYS) {

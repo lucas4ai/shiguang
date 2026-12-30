@@ -7,6 +7,7 @@
 import {
   SPEC_URNS,
   getSpec,
+  normalizeTodoPriority,
   normalizeTodoStatus,
   type AISettings,
   type BlobRecord,
@@ -360,8 +361,9 @@ export function mergeObjectScopedPayload(
       }
       if (
         key === 'priority' &&
-        value === 'normal' &&
+        (value === 'medium' || value === 'normal') &&
         typeof target.payload.priority === 'string' &&
+        target.payload.priority !== 'medium' &&
         target.payload.priority !== 'normal'
       ) {
         continue;
@@ -592,9 +594,9 @@ const TOAST_SUMMARY_FIELD_MAX = 18;
 const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
 const PRIORITY_TOAST_LABELS: Record<string, string> = {
-  urgent: '紧急',
-  high: '重要',
-  low: '低',
+  high: '高优先级',
+  medium: '中优先级',
+  low: '低优先级',
 };
 
 const MEDIA_KIND_TOAST_LABELS: Record<string, string> = {
@@ -660,8 +662,9 @@ export function summarizeToastPayload(
     case SPEC_URNS.TODO: {
       const due = formatToastDateTimeShort(String(payload.due_at ?? ''));
       if (due) push(`截止 ${due}`);
-      const priority =
-        typeof payload.priority === 'string' ? PRIORITY_TOAST_LABELS[payload.priority] : '';
+      const priority = payload.priority
+        ? PRIORITY_TOAST_LABELS[normalizeTodoPriority(payload.priority)] ?? ''
+        : '';
       if (priority) push(priority);
       const status =
         typeof payload.status === 'string' && payload.status !== 'open'

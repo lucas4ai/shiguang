@@ -23,6 +23,7 @@ import {
   objectCountText,
   ObjectTable,
   PriorityCell,
+  PriorityFlagBadge,
   SearchInput,
   SortSelect,
   StatusCell,
@@ -81,6 +82,7 @@ function buildTodoColumns(
     {
       key: 'status',
       label: '状态',
+      sortValue: (obj) => todoStatusOf(obj),
       render: (obj) => <StatusCell specUrn={SPEC_URNS.TODO} status={todoStatusOf(obj)} />,
     },
     {
@@ -148,6 +150,7 @@ function buildTodoColumns(
     {
       key: 'due',
       label: '截止',
+      sortValue: (obj) => (typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : ''),
       render: (obj) => {
         const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
         if (!dueRaw) return <span className="text-ink-muted/50">—</span>;
@@ -175,6 +178,7 @@ function buildTodoColumns(
     {
       key: 'subtasks',
       label: '子任务',
+      sortValue: (obj) => subtaskSummaryOf(obj).total,
       render: (obj) => {
         const subtasks = subtaskSummaryOf(obj);
         return subtasks.total > 0 ? (
@@ -190,6 +194,7 @@ function buildTodoColumns(
       key: 'tags',
       label: '标签',
       secondary: true,
+      sortValue: (obj) => (obj.tags ?? []).join(' '),
       render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
     },
   ];
@@ -437,6 +442,7 @@ export function TodoView({
               </span>
             )}
           </button>
+          <PriorityFlagBadge priority={todoPriorityOf(obj)} />
           {dueMeta && (
             <span
               className={`shrink-0 text-meta leading-5 tabular-nums ${

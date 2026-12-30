@@ -27,6 +27,7 @@ import {
   OBJECT_SPACING,
 } from '../../design/designTokens';
 import { ObjectCheckbox } from './ObjectCheckbox';
+import { PriorityFlagBadge } from './PriorityFlag';
 import { TagList, tagHue } from './Tag';
 import { FieldConfigDialog } from './FieldConfigDialog';
 import { useTableConfigRegistration, type TableConfigDescriptor } from './TableConfigControl';
@@ -62,7 +63,7 @@ import {
  *
  * - tag chip：按标签名稳定散列到 6 个色相（tag 名一样色一样，跨列表稳定）；
  * - category chip：语义色 soft 底徽章（Bill 分类 / Contact 分类 / Note 分类）；
- * - priority dot：色点 + 文字（urgent=红 / high=橙 / normal=无 / low=弱化）；
+ * - priority flag：三档旗标识（高/中/低；Item 88）；
  * - status：复用 STATUS_SEMANTICS 的语义色点（`StatusBadge` 的表格窄版）。
  */
 
@@ -100,14 +101,7 @@ export function CategoryChip({ children, title }: { children: React.ReactNode; t
   );
 }
 
-const PRIORITY_DOT: Record<string, { dot: string; text: string } | null> = {
-  urgent: { dot: 'bg-status-danger', text: 'text-status-danger font-medium' },
-  high: { dot: 'bg-status-warning', text: 'text-status-warning font-medium' },
-  normal: null,
-  low: { dot: 'bg-status-muted', text: 'text-ink-muted' },
-};
-
-/** 优先级色点 + 文字；normal 折叠为「常规」弱化文本（不给色点，降噪）。 */
+/** 优先级旗标识（Item 88）：三档（高/中/低）统一走共享 PriorityFlagBadge。 */
 export function PriorityCell({
   priority,
   labels,
@@ -115,14 +109,7 @@ export function PriorityCell({
   priority: string;
   labels: Record<string, string>;
 }) {
-  const conf = PRIORITY_DOT[priority] ?? null;
-  if (!conf) return <span className="text-ink-muted/70">{labels[priority] ?? priority}</span>;
-  return (
-    <span className={`inline-flex items-center gap-1 text-meta leading-4 ${conf.text}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${conf.dot}`} aria-hidden="true" />
-      {labels[priority] ?? priority}
-    </span>
-  );
+  return <PriorityFlagBadge priority={priority} labels={labels} />;
 }
 
 /** 语义状态窄版（StatusBadge 的表格格）：语义色点 + 标签，无边框。 */

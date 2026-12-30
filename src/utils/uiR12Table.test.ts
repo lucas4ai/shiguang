@@ -63,7 +63,7 @@ test('R12: ObjectTable 由 TanStack Table v8 驱动（core / sorted / expanded /
   assert.match(objectTable, /getRowCanExpand: \(\) => typeof renderExpanded === 'function'/);
 });
 
-test('R12: 表头排序三态 + aria-sort + 排序指示 icon，仅可排序列渲染按钮', () => {
+test('R12: 表头排序三态 + aria-sort + 排序指示 icon，可排序列渲染按钮', () => {
   assert.match(objectTable, /aria-sort=\{ariaSort\}/, 'th 挂 aria-sort');
   assert.match(objectTable, /'ascending'/, 'asc → ascending');
   assert.match(objectTable, /'descending'/, 'desc → descending');
@@ -76,7 +76,7 @@ test('R12: 表头排序三态 + aria-sort + 排序指示 icon，仅可排序列�
   assert.match(model, /new Intl\.Collator\('zh-Hans-CN',\s*\{\s*numeric: true,\s*sensitivity: 'base'\s*\}\)/);
   // 不可排序列保持纯表头文本
   assert.match(objectTable, /const sortable = column\.getCanSort\(\)/);
-  assert.match(model, /typeof col\.sortValue === 'function' \|\| typeof col\.cellTitle === 'function'/);
+  assert.match(model, /!isLongContentColumn\(col\)/, '所有字段可排序，仅长内容字段除外');
 });
 
 test('R12: 列宽可调（拖拽 + 键盘）与恒和 100% 不横滚约束', () => {

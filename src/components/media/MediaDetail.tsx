@@ -218,7 +218,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
           {caption ? (
             <p className={`${DESIGN_TYPE_SCALE.body} whitespace-pre-wrap break-words`}>{caption}</p>
           ) : (
-            <p className="text-meta text-ink-muted">暂无描述。</p>
+            <p className="text-meta text-ink-muted">未填写</p>
           )}
         </section>
         <section className={`${RADIUS.card} ${BORDER.hairline} bg-surface p-4 space-y-2`}>
@@ -231,7 +231,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
               {ocrText}
             </pre>
           ) : (
-            <p className="text-meta text-ink-muted">暂无识别文本。</p>
+            <p className="text-meta text-ink-muted">暂无文本</p>
           )}
         </section>
       </div>

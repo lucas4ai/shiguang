@@ -1,10 +1,9 @@
-import { normalizeTodoStatus, type ShiguangObject, type SubtaskItem, type TodoStatus } from '@shiguang/core';
+import { normalizeTodoPriority, normalizeTodoStatus, type ShiguangObject, type SubtaskItem, type TodoPriority, type TodoStatus } from '@shiguang/core';
 import { formatLocalIsoString } from './format';
 
 export type TodoStatusFilter = 'all' | 'active' | 'in_progress' | 'done' | 'cancelled';
 export type TodoSortKey = 'priority' | 'due' | 'updated';
 export type TodoGroupKey = 'overdue' | 'today' | 'tomorrow' | 'future' | 'none' | 'done' | 'cancelled';
-export type TodoPriority = 'urgent' | 'high' | 'normal' | 'low';
 
 export interface TodoGroup {
   key: TodoGroupKey;
@@ -22,17 +21,15 @@ export interface TodoCounts {
 }
 
 export const PRIORITY_WEIGHT: Record<TodoPriority, number> = {
-  urgent: 0,
-  high: 1,
-  normal: 2,
-  low: 3,
+  high: 0,
+  medium: 1,
+  low: 2,
 };
 
 export const PRIORITY_OPTIONS: Array<{ value: TodoPriority; label: string; shortLabel: string }> = [
-  { value: 'urgent', label: '紧急', shortLabel: '紧急' },
-  { value: 'high', label: '高优先级', shortLabel: '高' },
-  { value: 'normal', label: '常规', shortLabel: '常规' },
-  { value: 'low', label: '低优先级', shortLabel: '低' },
+  { value: 'high', label: '高', shortLabel: '高' },
+  { value: 'medium', label: '中', shortLabel: '中' },
+  { value: 'low', label: '低', shortLabel: '低' },
 ];
 
 export const GROUP_ORDER: Array<{ key: TodoGroupKey; label: string }> = [
@@ -52,9 +49,7 @@ export function getTodoStatus(obj: ShiguangObject): TodoStatus {
 }
 
 export function getTodoPriority(obj: ShiguangObject): TodoPriority {
-  const raw = obj.payload.priority;
-  if (raw === 'urgent' || raw === 'high' || raw === 'normal' || raw === 'low') return raw;
-  return 'normal';
+  return normalizeTodoPriority(obj.payload.priority);
 }
 
 export function getTodoDueTimestamp(obj: ShiguangObject): number {

@@ -34,7 +34,7 @@ export function DailySweepPanel({
   return (
     <section
       data-daily-sweep-panel
-      className="rounded-lg border border-line bg-surface p-5 space-y-4"
+      className="rounded-lg border border-line bg-surface sg-card-pad space-y-3"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
@@ -102,7 +102,7 @@ export function DailySweepPanel({
           </p>
         </div>
       ) : (
-        <p className="text-meta text-ink-muted">还没有结算记录；下次启动应用或点「立即扫描」会跑一次。</p>
+        <p className="text-meta text-ink-muted">尚未扫描。</p>
       )}
     </section>
   );

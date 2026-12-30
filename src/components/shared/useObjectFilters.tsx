@@ -595,7 +595,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
         </div>
 
         {state.conditions.length === 0 && (
-          <p className="text-meta leading-4 text-ink-muted">还没有筛选条件。添加后可即时生效。</p>
+          <p className="text-meta leading-4 text-ink-muted">暂无筛选条件</p>
         )}
 
         {state.conditions.map((cond) => {

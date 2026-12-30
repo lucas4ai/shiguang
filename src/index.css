@@ -2962,3 +2962,23 @@ button.sg-mini-btn {
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Item 84：共享对象详情侧边栏（移动端底部 Sheet）——
+   复用 MobileSheet（Item 82 裁剪规则：root 停在底部导航之上并 overflow:hidden），
+   面板加高到 88dvh，内容区不再由 MobileSheet 滚动，交给 DetailScaffold 单一滚动容器。 */
+.sg-mobile-sheet.sg-detail-sheet {
+  height: min(88dvh, 100%);
+  max-height: min(88dvh, 100%);
+}
+.sg-mobile-sheet.sg-detail-sheet > .sg-overlay-scroll {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+}
+.sg-mobile-sheet.sg-detail-sheet > .sg-overlay-scroll > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}

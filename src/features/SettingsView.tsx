@@ -365,7 +365,7 @@ export function SettingsView({
         <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
-              <h3 className="text-title font-semibold text-ink">本地存储与无损导出</h3>
+              <h3 className="text-title font-semibold text-ink">数据与存储</h3>
               <p className="text-meta text-ink-muted tabular-nums">
                 {stats.objects} 对象 · {stats.rawEntries} 原始输入 · {stats.blobs} 附件 · {stats.ops} 日志
               </p>
@@ -428,7 +428,7 @@ export function SettingsView({
             ) : (
               <div className="ml-auto flex items-center gap-2 text-meta">
                 <span className="text-red-600 dark:text-red-400">
-                  将清空全部记录（服务端数据目录 / 浏览器本地库）并重新加载示例
+                  将清空全部记录并重新加载示例
                 </span>
                 <button
                   type="button"
@@ -487,7 +487,7 @@ export function SettingsView({
           data-repo-health
         >
           <div className="flex flex-wrap items-center justify-between gap-3" data-settings-actions>
-            <h3 className="text-title font-semibold text-ink">本地存储与健康</h3>
+            <h3 className="text-title font-semibold text-ink">运行状态</h3>
             <button
               type="button"
               onClick={onRefreshRepoHealth}
@@ -503,7 +503,7 @@ export function SettingsView({
               <dt className="text-ink-muted">连接</dt>
               <dd className="font-medium tabular-nums text-ink">
                 {repoHealthError
-                  ? '未连接（健康接口不可达）'
+                  ? '未连接'
                   : repoHealth === null
                     ? repoHealthLoading
                       ? '读取中…'
@@ -512,17 +512,17 @@ export function SettingsView({
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-              <dt className="text-ink-muted">派生索引一致性</dt>
+              <dt className="text-ink-muted">索引一致性</dt>
               <dd className="font-medium tabular-nums text-ink">
                 {repoHealth?.derived_consistent === undefined
                   ? '—'
                   : repoHealth.derived_consistent
                     ? '一致'
-                    : '存在漂移（等待自愈）'}
+                    : '漂移待自愈'}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-              <dt className="text-ink-muted">已自愈</dt>
+              <dt className="text-ink-muted">自愈</dt>
               <dd className="font-medium tabular-nums text-ink">
                 {repoHealth?.drift_repaired_count === undefined
                   ? '—'
@@ -533,17 +533,17 @@ export function SettingsView({
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-              <dt className="text-ink-muted">索引重建</dt>
+              <dt className="text-ink-muted">重建</dt>
               <dd className="font-medium tabular-nums text-ink">
                 {repoHealth?.rebuilding === undefined
                   ? '—'
                   : repoHealth.rebuilding
-                    ? '正在后台重建（期间搜索结果可能为空）'
+                    ? '重建中'
                     : '空闲'}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
-              <dt className="text-ink-muted">Blob 存储</dt>
+              <dt className="text-ink-muted">Blob</dt>
               <dd className="font-medium tabular-nums text-ink">{blobStoreLabel}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
@@ -580,24 +580,6 @@ export function SettingsView({
 
         </section>
 
-        <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-3">
-          <h3 className="text-title font-semibold text-ink">检索与语义召回</h3>
-          <SemanticIndexPanel />
-          <label className="inline-flex items-center gap-2 text-meta text-ink cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={semanticRecall}
-              onChange={(e) => onToggleSemanticRecall(e.target.checked)}
-              className="h-4 w-4 accent-[var(--sg-accent)]"
-            />
-            <span>浏览器端语义召回（实验）</span>
-          </label>
-          <p className="text-meta text-ink-muted tabular-nums">
-            最近检索：{searchPerf.samples} 次采样 · p95{' '}
-            {searchPerf.p95Ms === null ? '—' : `${searchPerf.p95Ms.toFixed(2)}ms`} · 最近一次{' '}
-            {searchPerf.lastMs === null ? '—' : `${searchPerf.lastMs.toFixed(2)}ms`}
-          </p>
-      </section>
       </section>
 
       {/* ============================ 组二：自动化 ============================
@@ -617,34 +599,11 @@ export function SettingsView({
           onRunNow={onRunDailySweepNow}
         />
 
-        {/* 到点提醒说明：客户端 pass 已实现，有意不做后台定时器（P0-12 口径）。 */}
-        <section
-          className="rounded-lg border border-line bg-surface sg-card-pad space-y-2"
-          data-reminder-notes
-        >
-          <h3 className="text-title font-semibold text-ink">到点提醒</h3>
-        </section>
       </section>
 
-      {/* ============================ 组三：外部服务 ============================
-          OCR 图片识字 +（下方）外部服务健康检查。都是「依赖外部能力」的次级信息，
-          样式克制：不抢数据库/自动化两组的铳点。 */}
-      <section className="space-y-2.5" data-settings-group="services">
-        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
-          <h3 className="text-title font-semibold tracking-wide text-ink">外部服务</h3>
-        </div>
-
-        <ExternalServicesPanel />
-
-        <OcrPanel
-          deviceId={syncSettings.device_id}
-          onSaved={onOcrObjectSaved}
-        />
-      </section>
-
-      {/* ============================ 组三：高级（折叠） ============================
-          自定义配方 · AI 节点 · 意图规则 · 调试日志 · 偏好 · Embedding/ASR · 检索实验。
-          默认收起：日常不用看，出了问题或要调教时才展开。 */}
+      {/* ============================ 高级（折叠） ============================
+          检索与语义召回 · 外部服务 / OCR · 自定义配方 · AI 路由 · 意图规则 ·
+          调试日志 · 偏好 · Embedding/ASR · 设备与规范。默认收起：日常只需前两组。 */}
       <section className="space-y-2.5" data-settings-group="advanced">
         <details className="group" data-settings-advanced>
           <summary className="flex cursor-pointer items-center justify-between gap-2 border-b border-line pb-1.5 select-none marker:content-none">
@@ -658,6 +617,32 @@ export function SettingsView({
           </summary>
 
           <div className="space-y-4 sm:space-y-5 pt-3">
+        <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-3">
+          <h3 className="text-title font-semibold text-ink">检索与语义召回</h3>
+          <SemanticIndexPanel />
+          <label className="inline-flex items-center gap-2 text-meta text-ink cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={semanticRecall}
+              onChange={(e) => onToggleSemanticRecall(e.target.checked)}
+              className="h-4 w-4 accent-[var(--sg-accent)]"
+            />
+            <span>浏览器端语义召回（实验）</span>
+          </label>
+          <p className="text-meta text-ink-muted tabular-nums">
+            最近检索：{searchPerf.samples} 次采样 · p95{' '}
+            {searchPerf.p95Ms === null ? '—' : `${searchPerf.p95Ms.toFixed(2)}ms`} · 最近一次{' '}
+            {searchPerf.lastMs === null ? '—' : `${searchPerf.lastMs.toFixed(2)}ms`}
+          </p>
+        </section>
+          <section className="space-y-3" data-settings-services>
+<ExternalServicesPanel />
+
+        <OcrPanel
+          deviceId={syncSettings.device_id}
+          onSaved={onOcrObjectSaved}
+        />
+          </section>
           {/* AI 调试日志（ADR-008）：用户输入 → 系统处理 → 用户反馈 → 可导出审计。 */}
           <AiDebugLogPanel
             enabled={debugLogsEnabled}
@@ -952,19 +937,8 @@ export function SettingsView({
             )}
           </section>
 
-          {/* 多端同步（P2-6 收敛）：WebDAV / S3 / 自托管这些「可保存选项」在后端
-              （ADR-008 Phase 2/3 传输层）根本不存在，存了也无人消费。整块降级为一句只读
-              说明 + ADR 指向；保留 `data-sync-channel` 锚点（QA 脚本按它断言「无 select /
-              无 option」）。设备标识也跟着删：它只影响导入包里的来源字段，不值得占一个
-              设置项（导出包仍会写当前默认节点名）。
-              注意：「Blob 存储 local·s3」是 env 驱动的服务端 BlobStore（见上方健康行），
-              与此处的同步通道同名异义。 */}
-          <section
-            className="rounded-lg border border-line bg-surface sg-card-pad space-y-2"
-            data-sync-channel
-          >
-            <h3 className="text-title font-semibold text-ink">多端同步（本版本未实现）</h3>
-          </section>
+          {/* 多端同步：本版本不提供可保存通道，只留只读事实。 */}
+          <p data-sync-channel className="text-meta text-ink-muted">多端同步：本版本未实现（单点部署，共享同一服务端数据）。</p>
 
           {/* 设备标识（HLC 节点名）保留：它确实写进 SyncOp / 导出包，是真实现的字段，
               只是从「同步通道」里搬出来，不再和那堆预留选项混在一起。 */}
@@ -1007,7 +981,7 @@ export function SettingsView({
               只保留对象规范列表与一句「字段契约」说明，视图不再展开 actions / merge_rules /
               完整 JSON（设置页只留用户真正会用的东西）。 */}
           <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-3" data-spec-browser>
-            <h3 className="text-title font-semibold text-ink">已注册对象规范</h3>
+            <h3 className="text-title font-semibold text-ink">对象规范</h3>
 
             <ul className="flex flex-wrap gap-1.5">
               {specs.map((spec) => (
@@ -1017,9 +991,6 @@ export function SettingsView({
                   className="rounded-md bg-surface-muted px-2 py-1 text-meta font-medium text-ink-secondary"
                 >
                   {spec.title}
-                  <span className="ml-1.5 font-mono text-meta text-ink-muted">
-                    {spec.spec_urn.replace(/^urn:shiguang:object:/, '').replace(/:\d+$/, '')}
-                  </span>
                 </li>
               ))}
             </ul>

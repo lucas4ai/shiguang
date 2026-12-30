@@ -294,7 +294,7 @@ export interface SubtaskItem {
 
 export type TodoStatus = 'open' | 'in_progress' | 'done' | 'cancelled';
 
-export type TodoPriority = 'low' | 'normal' | 'high' | 'urgent';
+export type TodoPriority = 'low' | 'medium' | 'high';
 
 /**
  * Typed helper for the todo v1 payload. Timestamp fields are optional so

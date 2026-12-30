@@ -296,7 +296,7 @@ export function ObjectMetaPanel({
             <Section title="字段锁" hint={`${lockEntries.length} 个`}>
               {lockEntries.length === 0 ? (
                 <p className="text-meta text-ink-muted">
-                  暂无人工锁。人工编辑某个字段后会自动加锁，AI 重解析不再覆盖它。
+                  暂无
                 </p>
               ) : (
                 <ul className="divide-y divide-line rounded-md border border-line">
@@ -350,7 +350,7 @@ export function ObjectMetaPanel({
           <>
             <Section title="不可变原始输入" hint={`${linkedRaws.length} 条`}>
               {linkedRaws.length === 0 ? (
-                <p className="text-meta text-ink-muted">暂无关联原始输入（手工创建的对象）。</p>
+                <p className="text-meta text-ink-muted">暂无</p>
               ) : (
                 <div className="space-y-2">
                   {linkedRaws.map((raw) => (
@@ -383,7 +383,7 @@ export function ObjectMetaPanel({
 
             <Section title="AI 处理流水线" hint={`${linkedRuns.length} 条`}>
               {linkedRuns.length === 0 ? (
-                <p className="text-meta text-ink-muted">尚无处理记录。</p>
+                <p className="text-meta text-ink-muted">暂无</p>
               ) : (
                 <ul className="divide-y divide-line rounded-md border border-line">
                   {linkedRuns.map((run) => (
@@ -410,7 +410,7 @@ export function ObjectMetaPanel({
 
             <Section title="引用关系" hint={`引用了 ${outgoingRefs.length} · 被引用 ${incomingRefs.length}`}>
               {outgoingRefs.length === 0 && incomingRefs.length === 0 ? (
-                <p className="text-meta text-ink-muted">暂无 @ 或 [[双链]] 引用。</p>
+                <p className="text-meta text-ink-muted">暂无</p>
               ) : (
                 <ul className="space-y-1.5">
                   {outgoingRefs.map((rel, idx) => (
@@ -481,7 +481,7 @@ export function ObjectMetaPanel({
           <>
             <Section title="同步操作日志" hint={`${linkedOps.length} 条`}>
               {linkedOps.length === 0 ? (
-                <p className="text-meta text-ink-muted">暂无字段变更日志。</p>
+                <p className="text-meta text-ink-muted">暂无</p>
               ) : (
                 <ul className="divide-y divide-line rounded-md border border-line">
                   {linkedOps.map((op) => (

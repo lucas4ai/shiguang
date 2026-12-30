@@ -133,8 +133,10 @@ test('R18-5/Item79: 表格配置入口与筛选同层级（工具条）+ 筛选�
   assert.match(popover, /dockWidth = 320/);
   assert.match(popover, /right: 0,/);
   assert.match(popover, /data-docked=\{docked \? 'right' : undefined\}/);
-  assert.match(listTools, /dock="right"/);
-  assert.match(listTools, /data-list-tools-drawer/);
+  // Item 86：筛选不再走右侧侧边栏，改为工具条内锚定 Popover（与表格设置同形态）
+  assert.ok(!listTools.includes('dock="right"'), '筛选不在右侧侧边栏展开');
+  assert.match(listTools, /data-list-tools-popover/);
+  assert.match(listTools, /side="bottom"/);
   assert.match(listTools, /data-list-tools-collapse/);
   assert.match(listTools, /aria-label="收起筛选与排序"/);
   assert.match(css, /\.sg-dock-right\s*\{/);

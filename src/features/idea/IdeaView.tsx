@@ -206,6 +206,7 @@ export default function IdeaView({
       {
         key: 'status',
         label: '成熟度',
+        sortValue: (obj) => normalizeIdeaMaturity(obj.payload.status),
         render: (obj) => (
           <StatusCell specUrn={SPEC_URNS.IDEA} status={normalizeIdeaMaturity(obj.payload.status)} />
         ),
@@ -244,6 +245,8 @@ export default function IdeaView({
       {
         key: 'trigger',
         label: '触发场景',
+        sortValue: (obj) =>
+          typeof obj.payload?.trigger_context === 'string' ? obj.payload.trigger_context : '',
         render: (obj) => {
           const ctx = typeof obj.payload?.trigger_context === 'string' ? obj.payload.trigger_context.trim() : '';
           return ctx ? <CategoryChip title={ctx}>{ctx}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
@@ -253,11 +256,13 @@ export default function IdeaView({
         key: 'tags',
         label: '标签',
         secondary: true,
+        sortValue: (obj) => (obj.tags ?? []).join(' '),
         render: (obj) => <TagChips tags={obj.tags ?? []} max={3} />,
       },
       {
         key: 'updated',
         label: '更新时间',
+        sortValue: (obj) => obj.updated_at,
         render: (obj) => (
           <span className="whitespace-nowrap text-ink-muted tabular-nums text-meta">
             {formatShortTime(obj.updated_at)}
