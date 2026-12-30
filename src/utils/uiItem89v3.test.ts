@@ -7,7 +7,7 @@ import { UNIFIED_SIZE_TOKENS } from '../design/designTokens';
 /**
  * Item 89 v3（设计专家团评审后视觉重做）回归锁定：
  * A. 视觉体系：压缩字号阶梯、三层表面、AA 对比度、单一实心主 CTA、统一组件语言；
- * B. PC 详情侧栏：480px、顶栏 ⋯ 溢出菜单 + 底部 sticky 主操作、17/24 标题、属性行 32、
+ * B. PC 详情侧栏：宽度 token（Item 109 默认 400px，原 480px）、顶栏 ⋯ 溢出菜单 + 底部 sticky 主操作、17/24 标题、属性行 32、
  *    长文 15/26 无灰底、子任务列表行、列表行高 40；
  * C. 移动端：输入 ≥16px、详情 sheet 16 圆角 / 36×4 拖拽条、属性行 40、设置 inset-grouped、
  *    日历下半屏当日议程。
@@ -112,8 +112,10 @@ test('89v3-A4: 统一组件语言 — 子任务列表行、长文无灰底、属
   assert.ok(!/rowMeta\} text-ink-muted leading-relaxed/.test(card), 'ObjectCard rowMeta 不再泄漏 leading-relaxed');
 });
 
-test('89v3-B: PC 详情侧栏 — 480px 抽屉 / 14% 遮罩 / 顶栏 ⋯ / 17-24 标题 / 行 32 / 段间 24 / 列表行 40', () => {
-  assert.match(drawer, /max-w-\[480px\]/);
+test('89v3-B: PC 详情侧栏 — 宽度 token（Item 109 默认 400px） / 14% 遮罩 / 顶栏 ⋯ / 17-24 标题 / 行 32 / 段间 24 / 列表行 40', () => {
+  // Item 109 校准：抽屉宽度 480px → --sg-detail-drawer-w（默认 400px，可拖拽 320–640）。
+  assert.match(drawer, /max-w-\[var\(--sg-detail-drawer-w\)\]/);
+  assert.match(css, /--sg-detail-drawer-w:\s*400px/);
   assert.match(drawer, /bg-black\/\[0\.14\]/);
   assert.match(css, /--sg-detail-title-size:\s*var\(--text-section\)/);
   assert.match(css, /--sg-detail-panel-gap:\s*var\(--sg-space-5\)/);

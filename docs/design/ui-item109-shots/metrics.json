@@ -1,0 +1,494 @@
+{
+  "at": "2026-12-30T13:21:58.363Z",
+  "baseUrl": "http://127.0.0.1:3291",
+  "shots": [
+    {
+      "name": "desktop-1440-default-400",
+      "note": "默认窄宽度 400px（窄面板短字段回落单列）"
+    },
+    {
+      "name": "desktop-1440-dragged-wide-520",
+      "note": "左缘手柄拖宽到 520px（两列并排恢复 + 主视图让位跟随）"
+    },
+    {
+      "name": "desktop-1440-dragged-narrow-320",
+      "note": "左缘手柄拖窄夹到下限 320px"
+    },
+    {
+      "name": "desktop-1440-double-press-reset-400",
+      "note": "二次按下 / 双击手柄恢复默认 400px"
+    },
+    {
+      "name": "desktop-1440-long-scroll",
+      "note": "长内容上下滚动（顶栏固定 + sticky 主操作吸底，仅内容区滚动）"
+    },
+    {
+      "name": "desktop-1440-persisted-480",
+      "note": "刷新后宽度持久化 480px（主视图让位同宽）"
+    },
+    {
+      "name": "desktop-1440-calendar-sidebar-400",
+      "note": "日历右侧栏复用同一宽度 token（默认 400px + 左缘手柄）"
+    },
+    {
+      "name": "desktop-1440-calendar-sidebar-dragged",
+      "note": "日历右侧栏拖宽（与详情抽屉同源宽度模型）"
+    },
+    {
+      "name": "mobile-390-detail-sheet",
+      "note": "手机底部 Sheet 88dvh（不套用 PC 拖拽手柄，内容区可滚动）"
+    }
+  ],
+  "checks": {
+    "seed": {
+      "ok": true,
+      "status": 200,
+      "body": "{\"ok\":true}",
+      "id": "obj_item109_scroll",
+      "subtasks": 18
+    },
+    "navObjects": "对象",
+    "navTodo": "待办",
+    "openTodo": {
+      "opened": true,
+      "rows": 8,
+      "text": "【Item109】长内容侧栏验收未开始高明天 1"
+    },
+    "defaultState": {
+      "drawerKind": "drawer",
+      "drawerOpen": true,
+      "panelWidth": 400,
+      "panelLeft": 1040,
+      "panelHeight": 900,
+      "mainPaddingRight": "400px",
+      "mainColWidth": 1376,
+      "mainWidth": 976,
+      "mainRight": 1040,
+      "mainNotCovered": true,
+      "calendarContentNotCovered": null,
+      "docScrollW": 1440,
+      "clientW": 1440,
+      "noHorizOverflow": true,
+      "viewportH": 900,
+      "narrowAttr": "true",
+      "gridColumns": "367px",
+      "cssVar": "400px",
+      "stored": null,
+      "handle": {
+        "role": "separator",
+        "orientation": "vertical",
+        "min": "320",
+        "max": "640",
+        "now": "400",
+        "shortcuts": "ArrowLeft ArrowRight",
+        "tabIndex": "0",
+        "hitWidth": 8,
+        "barColor": "oklab(0.358846 0.00327331 -0.0115175 / 0.119608)",
+        "barHeight": 900,
+        "centerX": 1045,
+        "centerY": 450,
+        "top": 0,
+        "bottom": 900
+      },
+      "scroll": {
+        "scrollH": 1128,
+        "clientH": 856,
+        "overflowY": "auto",
+        "scrollable": true,
+        "scrollTop": 0,
+        "top": 44,
+        "bottom": 900,
+        "footerVisible": true
+      },
+      "headerTop": 0,
+      "footer": {
+        "position": "sticky",
+        "top": 853,
+        "bottom": 900,
+        "scrollBottomGap": 0
+      }
+    },
+    "dragWide": {
+      "ok": true,
+      "kind": "wide",
+      "start": {
+        "x": 1045,
+        "y": 450
+      },
+      "dx": -120
+    },
+    "wideState": {
+      "drawerKind": "drawer",
+      "drawerOpen": true,
+      "panelWidth": 520,
+      "panelLeft": 920,
+      "panelHeight": 900,
+      "mainPaddingRight": "520px",
+      "mainColWidth": 1376,
+      "mainWidth": 856,
+      "mainRight": 920,
+      "mainNotCovered": true,
+      "calendarContentNotCovered": null,
+      "docScrollW": 1440,
+      "clientW": 1440,
+      "noHorizOverflow": true,
+      "viewportH": 900,
+      "narrowAttr": null,
+      "gridColumns": "237.5px 237.5px",
+      "cssVar": "520px",
+      "stored": "520",
+      "handle": {
+        "role": "separator",
+        "orientation": "vertical",
+        "min": "320",
+        "max": "640",
+        "now": "520",
+        "shortcuts": "ArrowLeft ArrowRight",
+        "tabIndex": "0",
+        "hitWidth": 8,
+        "barColor": "oklab(0.514738 0.0649257 0.104497 / 0.7)",
+        "barHeight": 900,
+        "centerX": 925,
+        "centerY": 450,
+        "top": 0,
+        "bottom": 900
+      },
+      "scroll": {
+        "scrollH": 1080,
+        "clientH": 856,
+        "overflowY": "auto",
+        "scrollable": true,
+        "scrollTop": 0,
+        "top": 44,
+        "bottom": 900,
+        "footerVisible": true
+      },
+      "headerTop": 0,
+      "footer": {
+        "position": "sticky",
+        "top": 853,
+        "bottom": 900,
+        "scrollBottomGap": 0
+      }
+    },
+    "dragNarrow": {
+      "ok": true,
+      "kind": "narrow",
+      "start": {
+        "x": 925,
+        "y": 450
+      },
+      "dx": 460
+    },
+    "narrowState": {
+      "drawerKind": "drawer",
+      "drawerOpen": true,
+      "panelWidth": 320,
+      "panelLeft": 1120,
+      "panelHeight": 900,
+      "mainPaddingRight": "320px",
+      "mainColWidth": 1376,
+      "mainWidth": 1056,
+      "mainRight": 1120,
+      "mainNotCovered": true,
+      "calendarContentNotCovered": null,
+      "docScrollW": 1440,
+      "clientW": 1440,
+      "noHorizOverflow": true,
+      "viewportH": 900,
+      "narrowAttr": "true",
+      "gridColumns": "287px",
+      "cssVar": "320px",
+      "stored": "320",
+      "handle": {
+        "role": "separator",
+        "orientation": "vertical",
+        "min": "320",
+        "max": "640",
+        "now": "320",
+        "shortcuts": "ArrowLeft ArrowRight",
+        "tabIndex": "0",
+        "hitWidth": 8,
+        "barColor": "oklab(0.358846 0.00327331 -0.0115175 / 0.119608)",
+        "barHeight": 900,
+        "centerX": 1125,
+        "centerY": 450,
+        "top": 0,
+        "bottom": 900
+      },
+      "scroll": {
+        "scrollH": 1181,
+        "clientH": 856,
+        "overflowY": "auto",
+        "scrollable": true,
+        "scrollTop": 0,
+        "top": 44,
+        "bottom": 900,
+        "footerVisible": true
+      },
+      "headerTop": 0,
+      "footer": {
+        "position": "sticky",
+        "top": 853,
+        "bottom": 900,
+        "scrollBottomGap": 0
+      }
+    },
+    "keyboard": {
+      "before": "320",
+      "afterLeft2": "336",
+      "afterRight1": "328",
+      "afterRight2": "320",
+      "panelWidthAfter": 320
+    },
+    "doublePressReset": {
+      "beforeWidth": 440,
+      "afterWidth": 400,
+      "storedAfter": "400",
+      "restored": true
+    },
+    "scroll": {
+      "top": {
+        "scrollH": 1128,
+        "clientH": 856,
+        "overflowY": "auto",
+        "scrollable": true,
+        "scrollTop": 0,
+        "top": 44,
+        "bottom": 900,
+        "footerVisible": true
+      },
+      "headerTopBefore": 0,
+      "footerBefore": {
+        "position": "sticky",
+        "top": 853,
+        "bottom": 900,
+        "scrollBottomGap": 0
+      },
+      "midScrollTop": 260,
+      "midHeaderTop": 0,
+      "midFooter": {
+        "position": "sticky",
+        "top": 853,
+        "bottom": 900,
+        "scrollBottomGap": 0
+      },
+      "endScrollTop": 272,
+      "endHeaderTop": 0,
+      "endFooter": {
+        "position": "sticky",
+        "top": 853,
+        "bottom": 900,
+        "scrollBottomGap": 0
+      },
+      "headerPinned": true,
+      "footerPinned": true
+    },
+    "openTodoReload": {
+      "opened": true,
+      "rows": 8,
+      "text": "【Item109】长内容侧栏验收未开始高明天 1"
+    },
+    "persistence": {
+      "widthBeforeReload": 480,
+      "storedBeforeReload": "480",
+      "widthAfterReload": 480,
+      "storedAfterReload": "480",
+      "mainPaddingAfterReload": "480px",
+      "mainNotCoveredAfterReload": true
+    },
+    "restoredBeforeMobile": {
+      "width": 400,
+      "stored": "400"
+    },
+    "calendarDay": "2026-12-27",
+    "navCalendar": "日历",
+    "openCalendarSidebar": {
+      "opened": true,
+      "cells": 42,
+      "day": "2026-12-27",
+      "text": "27"
+    },
+    "calendarDefault": {
+      "drawerKind": "calendar-sidebar",
+      "drawerOpen": true,
+      "panelWidth": 400,
+      "panelLeft": 992,
+      "panelHeight": 782,
+      "mainPaddingRight": "0px",
+      "mainColWidth": 1376,
+      "mainWidth": 1376,
+      "mainRight": 1440,
+      "mainNotCovered": false,
+      "calendarContentNotCovered": true,
+      "docScrollW": 1440,
+      "clientW": 1440,
+      "noHorizOverflow": true,
+      "viewportH": 900,
+      "narrowAttr": "true",
+      "gridColumns": null,
+      "cssVar": "400px",
+      "stored": "400",
+      "handle": {
+        "role": "separator",
+        "orientation": "vertical",
+        "min": "320",
+        "max": "640",
+        "now": "400",
+        "shortcuts": "ArrowLeft ArrowRight",
+        "tabIndex": "0",
+        "hitWidth": 8,
+        "barColor": "oklab(0.358846 0.00327331 -0.0115175 / 0.119608)",
+        "barHeight": 780,
+        "centerX": 997,
+        "centerY": 493,
+        "top": 103,
+        "bottom": 883
+      },
+      "scroll": {
+        "scrollH": 727,
+        "clientH": 727,
+        "overflowY": "auto",
+        "scrollable": false,
+        "scrollTop": 0,
+        "top": 156,
+        "bottom": 883,
+        "footerVisible": false
+      },
+      "headerTop": 103,
+      "footer": null
+    },
+    "calendarDrag": {
+      "ok": true,
+      "kind": "calendar-wide",
+      "start": {
+        "x": 997,
+        "y": 493
+      },
+      "dx": -100
+    },
+    "calendarWide": {
+      "drawerKind": "calendar-sidebar",
+      "drawerOpen": true,
+      "panelWidth": 500,
+      "panelLeft": 892,
+      "panelHeight": 782,
+      "mainPaddingRight": "0px",
+      "mainColWidth": 1376,
+      "mainWidth": 1376,
+      "mainRight": 1440,
+      "mainNotCovered": false,
+      "calendarContentNotCovered": true,
+      "docScrollW": 1440,
+      "clientW": 1440,
+      "noHorizOverflow": true,
+      "viewportH": 900,
+      "narrowAttr": null,
+      "gridColumns": null,
+      "cssVar": "500px",
+      "stored": "500",
+      "handle": {
+        "role": "separator",
+        "orientation": "vertical",
+        "min": "320",
+        "max": "640",
+        "now": "500",
+        "shortcuts": "ArrowLeft ArrowRight",
+        "tabIndex": "0",
+        "hitWidth": 8,
+        "barColor": "oklab(0.514738 0.0649257 0.104497 / 0.7)",
+        "barHeight": 780,
+        "centerX": 897,
+        "centerY": 493,
+        "top": 103,
+        "bottom": 883
+      },
+      "scroll": {
+        "scrollH": 727,
+        "clientH": 727,
+        "overflowY": "auto",
+        "scrollable": false,
+        "scrollTop": 0,
+        "top": 156,
+        "bottom": 883,
+        "footerVisible": false
+      },
+      "headerTop": 103,
+      "footer": null
+    },
+    "calendarReset": {
+      "drawerKind": "calendar-sidebar",
+      "drawerOpen": true,
+      "panelWidth": 400,
+      "panelLeft": 992,
+      "panelHeight": 782,
+      "mainPaddingRight": "0px",
+      "mainColWidth": 1376,
+      "mainWidth": 1376,
+      "mainRight": 1440,
+      "mainNotCovered": false,
+      "calendarContentNotCovered": true,
+      "docScrollW": 1440,
+      "clientW": 1440,
+      "noHorizOverflow": true,
+      "viewportH": 900,
+      "narrowAttr": "true",
+      "gridColumns": null,
+      "cssVar": "400px",
+      "stored": "400",
+      "handle": {
+        "role": "separator",
+        "orientation": "vertical",
+        "min": "320",
+        "max": "640",
+        "now": "400",
+        "shortcuts": "ArrowLeft ArrowRight",
+        "tabIndex": "0",
+        "hitWidth": 8,
+        "barColor": "oklab(0.358846 0.00327331 -0.0115175 / 0.119608)",
+        "barHeight": 780,
+        "centerX": 997,
+        "centerY": 493,
+        "top": 103,
+        "bottom": 883
+      },
+      "scroll": {
+        "scrollH": 727,
+        "clientH": 727,
+        "overflowY": "auto",
+        "scrollable": false,
+        "scrollTop": 0,
+        "top": 156,
+        "bottom": 883,
+        "footerVisible": false
+      },
+      "headerTop": 103,
+      "footer": null
+    },
+    "mobileNav": {
+      "opened": true,
+      "rows": 8
+    },
+    "mobileSheet": {
+      "sheetOpen": true,
+      "desktopDrawer": false,
+      "hasResizeHandle": false,
+      "sheetWidth": 390,
+      "sheetHeight": 743,
+      "viewportH": 844,
+      "heightRatio": 0.88,
+      "borderRadius": "16px",
+      "scroll": {
+        "scrollH": 1387,
+        "clientH": 677,
+        "scrollable": true,
+        "overflowY": "auto"
+      },
+      "handleTrack": "present",
+      "docScrollW": 390,
+      "clientW": 390,
+      "noHorizOverflow": true
+    }
+  },
+  "consoleErrors": []
+}

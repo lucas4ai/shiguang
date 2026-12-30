@@ -8,13 +8,18 @@
  *   回到一级对象列表（不改路由、不离开日历）。
  *
  * 侧边栏是主内容区的 flex 同级成员（非 fixed 遮罩）：出现时日历内容列收缩让位，
- * 宽度沿用既有详情面板上限 `max-w-[480px]`，并带 `data-object-detail-drawer` 复用
+ * 宽度沿用详情面板 token `--sg-detail-drawer-w`（Item 109：默认 400px、左缘 8px 手柄可
+ * 拖拽 / 键盘 ←→ 调宽 320–640px、双击恢复默认），并带 `data-object-detail-drawer` 复用
  * 抽屉内同一套紧凑排版 CSS。
  */
 import type { ReactNode } from 'react';
 import { ChevronRight, X } from 'lucide-react';
 import type { CalendarDayInfo, ShiguangObject } from '@shiguang/core';
 import { DetailPresentationProvider } from '../../components/shared/DetailScaffold';
+import {
+  DetailPanelResizeHandle,
+  useDetailPanelWidth,
+} from '../../components/shared/DetailPanelResizer';
 import {
   DetailPanelBody,
   DetailPanelSection,
@@ -156,6 +161,9 @@ export function CalendarSidebar({
   onOpenObjectById,
 }: CalendarSidebarProps) {
   const detailMode = Boolean(detailObj);
+  // Item 109：与对象详情抽屉共用同一宽度模型（localStorage + :root 变量），日历侧栏自动跟随。
+  const { width: panelWidth, narrow: panelNarrow, setWidth: setPanelWidth, resetWidth } =
+    useDetailPanelWidth();
   const specLabel = state.kind === 'day-type' && state.specUrn ? getSpecLabel(state.specUrn) : null;
   const title = specLabel
     ? `${specLabel} · ${monthDayLabel(state.dayKey)}`
@@ -175,9 +183,15 @@ export function CalendarSidebar({
       data-calendar-sidebar-level={detailMode ? 'detail' : 'list'}
       data-calendar-sidebar-side={detailMode ? 'detail' : state.kind}
       data-calendar-sidebar-object={detailObj?.object_id}
+      data-detail-panel-narrow={panelNarrow ? 'true' : undefined}
       aria-label="日历侧边栏"
-      className="flex h-full min-h-0 w-full max-w-[480px] shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--sg-shadow-card)]"
+      className="relative flex h-full min-h-0 w-full max-w-[var(--sg-detail-drawer-w)] shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--sg-shadow-card)]"
     >
+      <DetailPanelResizeHandle
+        width={panelWidth}
+        onWidthChange={setPanelWidth}
+        onReset={resetWidth}
+      />
       {detailObj ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <DetailPresentationProvider value="drawer" drawerBackLabel={`返回${getSpecLabel(detailObj.spec_urn)}`}>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useMobileViewport } from '../../design/useMobileViewport';
 import { DetailPresentationProvider } from './DetailScaffold';
+import { DetailPanelResizeHandle, isDetailPanelResizeGestureRecent, useDetailPanelWidth } from './DetailPanelResizer';
 import { MobileSheet } from './MobileSheet';
 
 export interface ObjectDetailDrawerProps {
@@ -14,7 +15,8 @@ export interface ObjectDetailDrawerProps {
 /**
  * Item 84：共享对象详情侧边栏（笔记 / 剪藏走整页路由，其余对象统一在这里展开）。
  *
- * - 桌面：右侧 drawover（`data-object-detail-drawer`，宽度 480px 上限（Item 89 v3），内部滚动，
+ * - 桌面：右侧 drawover（`data-object-detail-drawer`，宽度走 `--sg-detail-drawer-w`（Item 109 默认
+ *   400px，左缘 8px 手柄可拖拽 / 键盘 ←→ 调宽 320–640px，双击恢复默认），内部滚动，
  *   遮罩点击 / Esc 关闭；打开聚焦面板、关闭归还焦点，不使用全局 inert 以兼容元数据抽屉 / 嵌套弹层）；
  * - 移动端：共享底部 `MobileSheet`（`data-object-detail-sheet`，遵循 Item 82 裁剪，
  *   停在底部导航栏之上，内部由 DetailScaffold 单一滚动容器滚动）；
@@ -24,6 +26,9 @@ export interface ObjectDetailDrawerProps {
 export function ObjectDetailDrawer({ open, onClose, title, children }: ObjectDetailDrawerProps) {
   const isMobile = useMobileViewport();
   const panelRef = useRef<HTMLDivElement>(null);
+  // Item 109：宽度可调（持久化 localStorage，窄面板短字段回落单列）；手机 Sheet 不套用。
+  const { width: panelWidth, narrow: panelNarrow, setWidth: setPanelWidth, resetWidth } =
+    useDetailPanelWidth();
 
   // 桌面抽屉：打开聚焦面板、Esc 关闭（嵌套弹层 / 元数据抽屉打开时让它们先处理），
   // 关闭后把焦点还给触发元素。不使用 useFocusTrap 的全局 inert，避免把同级的
@@ -55,6 +60,8 @@ export function ObjectDetailDrawer({ open, onClose, title, children }: ObjectDet
   useEffect(() => {
     if (!open || isMobile) return;
     const onDocClick = (event: MouseEvent) => {
+      // Item 109：手柄拖拽 / 双击复原后的合成 click（宽度突变后松手点已在面板外）不算「点主视图空白」。
+      if (isDetailPanelResizeGestureRecent()) return;
       const target = event.target as Element | null;
       if (!target || typeof target.closest !== 'function') return;
       if (target.closest('[data-object-detail-drawer]')) return;
@@ -103,7 +110,7 @@ export function ObjectDetailDrawer({ open, onClose, title, children }: ObjectDet
       aria-label={`${title} 详情`}
       data-object-detail-drawer
     >
-      {/* <1024px 保留 14% 遮罩（点遮罩关闭）；≥1024px 主内容区让位 480px，不再压暗内容。 */}
+      {/* <1024px 保留 14% 遮罩（点遮罩关闭）；≥1024px 主内容区让位 --sg-detail-drawer-w，不再压暗内容。 */}
       <div
         className="sg-detail-drawer-backdrop pointer-events-auto absolute inset-0 bg-black/[0.14] dark:bg-black/50 lg:hidden"
         onClick={onClose}
@@ -112,8 +119,15 @@ export function ObjectDetailDrawer({ open, onClose, title, children }: ObjectDet
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="sg-drawer-enter sg-detail-drawer-panel pointer-events-auto relative z-10 flex h-full w-full max-w-[480px] flex-col border-l border-line bg-surface shadow-[var(--sg-shadow-popover)] focus:outline-none"
+        data-detail-panel-narrow={panelNarrow ? 'true' : undefined}
+        className="sg-drawer-enter sg-detail-drawer-panel pointer-events-auto relative z-10 flex h-full w-full max-w-[var(--sg-detail-drawer-w)] flex-col border-l border-line bg-surface shadow-[var(--sg-shadow-popover)] focus:outline-none"
       >
+        {/* Item 109：左缘 8px 拖拽手柄（拖拽 / 键盘 ←→ 调宽，双击恢复默认 400px）。 */}
+        <DetailPanelResizeHandle
+          width={panelWidth}
+          onWidthChange={setPanelWidth}
+          onReset={resetWidth}
+        />
         {content}
       </div>
     </div>

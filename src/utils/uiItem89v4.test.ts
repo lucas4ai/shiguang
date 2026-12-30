@@ -72,7 +72,7 @@ test('89v4-3: 移动端字号再收紧一档 — 统一在断点 --text-* 数值
   assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;/, 'Item 81 标签胶囊 11px 锁定不回归');
 });
 
-test('89v4-4: 桌面不劣化 — PC 阶梯 / 详情面板 / 设置 / 抽屉 480 保持 v3 定稿', () => {
+test('89v4-4: 桌面不劣化 — PC 阶梯 / 详情面板 / 设置 / 抽屉宽度 token（Item 109 默认 400px）保持 v3 定稿', () => {
   const typ = UNIFIED_SIZE_TOKENS.typography;
   assert.deepEqual(typ.body.desktop, [13, 20]);
   assert.deepEqual(typ.title.desktop, [15, 22]);
@@ -80,7 +80,9 @@ test('89v4-4: 桌面不劣化 — PC 阶梯 / 详情面板 / 设置 / 抽屉 480
   assert.deepEqual(typ.section.desktop, [17, 24]);
   assert.deepEqual(typ.display.desktop, [22, 30]);
   assert.deepEqual(typ.hero.desktop, [28, 36]);
-  assert.match(read('src/components/shared/ObjectDetailDrawer.tsx'), /max-w-\[480px\]/);
+  // Item 109 校准：抽屉宽度 480px → --sg-detail-drawer-w（默认 400px，可拖拽调整）。
+  assert.match(read('src/components/shared/ObjectDetailDrawer.tsx'), /max-w-\[var\(--sg-detail-drawer-w\)\]/);
+  assert.match(css, /--sg-detail-drawer-w:\s*400px/);
   assert.match(css, /--sg-detail-panel-gap:\s*var\(--sg-space-5\)/);
   assert.match(css, /--sg-detail-row-min-h:\s*40px/);
 });

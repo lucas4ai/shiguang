@@ -39,3 +39,4 @@ export * from './CardView';
 export * from './ObjectTimeline';
 
 export * from './DetailPanel';
+export * from './DetailPanelResizer';

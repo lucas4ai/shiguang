@@ -19,7 +19,7 @@ v2 的问题不是 token 不统一，而是「**只是把字号调小，没建�
 | 表面 | canvas 浅灰分组底 | 三层表面：canvas `#F2F2F7` → surface `#FFFFFF`（轻阴影 `0 1px 3px rgba(0,0,0,.06)`）→ inset `#F8F8FB`；输入框不再整块灰底 |
 | 对比度 | — | `ink-muted` 提到 **#5F5F64（5.69:1）**；`ink-subtle` **#6E6E73（4.54:1 AA）**；accent 去土黄 → `#A25700`（文字）/ `#9A5200`（实心 CTA，白字 5.86:1）+ accent-soft 12% |
 | 主次 | — | 每屏**唯一实心主 CTA**；次要操作 ghost；破坏/次要操作收进顶栏 `⋯`；每屏主操作放底部 sticky footer |
-| 密度 | — | PC：抽屉 480px、顶栏 44、属性行 32、段间 24、长文 15/26；手机：属性行 40、单主按钮、输入 ≥16px、触控 ≥40/44 |
+| 密度 | — | PC：抽屉默认 400px（Item 109 从 480px 收窄，可拖拽 320–640px）、顶栏 44、属性行 32、段间 24、长文 15/26；手机：属性行 40、单主按钮、输入 ≥16px、触控 ≥40/44 |
 
 ## 1. 面板骨架（统一分区顺序）
 
@@ -88,7 +88,7 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 | 操作按钮 | `.sg-detail-btn` 12/16 500，高 30（手机 ≥40），padding 4/10（手机 6/10），圆角 8；`--primary` = accent-solid 实心底白字；`--ghost` 无边框；`--danger` 红字；150ms 过渡 |
 | 底部 sticky 主操作 | `.sg-detail-sticky-footer`：sticky bottom，surface 94% + blur，hairline 上边，右侧唯一 primary；次要 ghost 在左 |
 | 溢出菜单 | `.sg-detail-menu`：min-width 176px，项 6/8 padding，hover surface-muted，danger 红字 |
-| 面板范围 | PC 抽屉 `max-w-[480px]`，遮罩 `bg-black/[0.14]`（无 blur），面板左 hairline + shadow-popover |
+| 面板范围 | PC 抽屉 `max-w-[var(--sg-detail-drawer-w)]`（Item 109 默认 400px、拖拽 / 键盘 320–640px），遮罩 `bg-black/[0.14]`（无 blur），面板左 hairline + shadow-popover + 左缘 8px 拖拽手柄 |
 | 移动 Sheet | `sg-detail-sheet`：88dvh、顶圆角 **16px**、拖拽条 **36×4**、顶栏 44px、属性行 40px、面板 padding 12 / 分区 gap 12、单主按钮 |
 
 ## 4. 各对象侧栏统一映射
@@ -106,7 +106,7 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 
 | 维度 | PC 1440×900 | 手机 390×844 |
 | --- | --- | --- |
-| 承载 | 右侧抽屉 480px，遮罩 14% | 底部 Sheet 88dvh，顶圆角 16，拖拽条 36×4 |
+| 承载 | 右侧抽屉（`--sg-detail-drawer-w`，Item 109 默认 400px / 可调 320–640px），遮罩 14% | 底部 Sheet 88dvh，顶圆角 16，拖拽条 36×4 |
 | 顶栏 / 面板 padding / 分区 gap | 44 / 16 / 24 | 44 / 12 / 12 |
 | 标题 / 属性标签 / 属性值 | 17/24 600 · 12/16 · 13/20 | **14/20 600（输入 16）· 12/16 · 12/19（输入 16）**（Item 89 v4） |
 | 属性行高 / label 列宽 | 32 / 76 | 40 / 68 |
@@ -123,15 +123,15 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 4. 不得用整块灰底全宽输入框承载备注/摘要（用 `.sg-detail-prose-field`）；子任务不得每行输入框+垃圾桶拼盘。
 5. 不得为侧栏新造卡片圆角/内边距体系；统一 `.sg-detail-panel` / `.sg-detail-section` / `.sg-detail-prop` / `.sg-detail-sticky-footer`。
 6. 移动端不得低于 12px 中文（`.sg-tag` 11px 除外）；输入控件不得低于 16px；行高不得比 PC 更紧。
-7. 回归锁定：`src/utils/uiItem89v3.test.ts` + `uiItem89v2.test.ts` + `uiItem89.test.ts` + `scripts/verify-item89v3-cdp.mjs`。
+7. 回归锁定：`src/utils/uiItem89v3.test.ts` + `uiItem89v2.test.ts` + `uiItem89.test.ts` + `uiItem109.test.ts` + `scripts/verify-item89v3-cdp.mjs` + `scripts/verify-item109-cdp.mjs`。
 
 ## 7. 验收实测（2026-12-30 · v3）
 
 - 实测目录：`docs/design/ui-item89-shots/v3/`（PC 1440×900 8 张 + 手机 390×844 10 张，共 18 张 + `metrics.json`）。
-- 任务右侧栏（PC）实测：面板 480px、顶栏 44px、`⋯` 溢出菜单、sticky footer、**primary 1 / ghost 1**、
+- 任务右侧栏（PC）实测：面板 480px（v3 阶段值，Item 109 已收窄为 400px，见 §9）、顶栏 44px、`⋯` 溢出菜单、sticky footer、**primary 1 / ghost 1**、
   标题 17/24 600、分组标题 12/16 600、长文 15/26 `background: rgba(0,0,0,0)`、段间 24；
   `hasInternalKey=false`、`hasFooterTimestamps=false`。
-- 待办侧栏（PC）实测：标题 17/24 600、属性标签 12/16 500、属性行 hover 浅底、子任务行高 32、段间 24、面板 480；
+- 待办侧栏（PC）实测：标题 17/24 600、属性标签 12/16 500、属性行 hover 浅底、子任务行高 32、段间 24、面板 480（v3 阶段值）；
   Pinned 行 `进行中 · 高 · 01-02 12:41`；primary 1（完成待办）。
 - 待办详情 Sheet（手机）实测：顶圆角 16、拖拽条 36×4、顶栏 44px、属性行最小高 40（状态+优先级合并行 55）、sticky footer primary 1、输入 16px、prose 无底。
 - 移动 token 实测（v4，`docs/design/ui-item89-shots/v4/metrics.json`）：meta 12/16 · body **12/19** · ui 12/19 · title **14/20** · strong 16/24 · reading **14/23** · section **15/22** · display **18/25** · hero **22/28**；输入控件 16px；Tab 标签 12px；
@@ -140,7 +140,7 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 
 ## 8. Item 107（2026-12-30）：待确认 / 设置 / 记录 / 侧栏细节核查修复
 
-- **让位式桌面抽屉**：`--sg-detail-drawer-w: 480px` 与抽屉 `max-w-[480px]` 同值；`≥1024px` 时
+- **让位式桌面抽屉**：`--sg-detail-drawer-w: 480px` 与抽屉 `max-w-[480px]` 同值（Item 109 已把默认值收窄为 400px、宽度改为可调，见 §9）；`≥1024px` 时
   `.sg-app-shell[data-detail-drawer-open='true'] .sg-app-main { padding-right: var(--sg-detail-drawer-w) }`
   主内容区收缩重排，不再被遮罩压暗/截断；`<1024px` 仍保留 14% 遮罩点遮罩关闭。
   桌面非模态（不再 `aria-modal`）：点击主视图空白 / 左侧导航关闭，捕获阶段监听（避免 React 重渲染
@@ -159,3 +159,30 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 - **待确认 / 设置 / 记录页**：待确认统一 `.sg-detail-btn` 控件语言与 `--sg-touch-min` 移动端热区、去顶部大段说明、
   分组标题走 `.sg-detail-section__title`；设置页新增 `.sg-settings-row` / `.sg-settings-input` 复用类，
   动效与反馈归入「自动化」组，说明文字精简；记录页事实分区 `space-y-3` + 分区标题统一 meta 600 档。
+
+## 9. Item 109（2026-12-30）：侧栏收窄 + 宽度可调 + 允许上下滚动
+
+Owner 反馈：「右侧边栏还是太宽了，实在不能一页展示，也是可以采用上下滚动，另外宽度可以调整」。
+
+- **默认宽度收窄**：`--sg-detail-drawer-w` 480px → **400px**（唯一数值源；抽屉/日历侧边栏
+  `max-w-[var(--sg-detail-drawer-w)]` 与主内容区让位 `padding-right: var(--sg-detail-drawer-w)` 共用同一变量）。
+  宽度模型在 `src/utils/detailPanelWidth.ts`（纯函数 + localStorage），数值：
+  默认 **400** / min **320** / max **640** / 键盘步长 8（Shift 32）/ 双击窗口 400ms /
+  两列并排阈值 **460px**；CSS 默认值与 `DETAIL_PANEL_WIDTH.default` 由 `uiItem109.test.ts` 双向断言。
+- **宽度可调**：左缘 8px 拖拽手柄（`DetailPanelResizer.tsx`，`detail-panel-resize` / `data-detail-panel-resize`），
+  交互语汇对齐 item 95 表格列宽手柄：`role="separator"` + `aria-orientation="vertical"` +
+  `aria-valuemin/max/now`（px）+ `aria-keyshortcuts="ArrowLeft ArrowRight"` + `tabIndex=0`；
+  pointer capture 拖拽（**左缘左移 = 变宽**）、键盘 ←/→（Shift 加速）、二次按下 <400ms 视为**双击恢复默认 400px**；
+  常驻静默竖条 → hover/focus 加强 → 拖拽时 `--sg-accent-solid`；拖拽期间全局 `col-resize` 光标 + 禁选文本。
+  宽度写 localStorage `shiguang_detail_panel_width`（越界/非法值读回被夹或回落默认），
+  并实时写 `:root --sg-detail-drawer-w`（主内容区让位实时跟随，不遮挡/不横向滚动）。
+- **覆盖范围**：共享抽屉 `ObjectDetailDrawer`（日程/账单/联系人/自定义/任务/灵感/媒体 + 待办）
+  与日历右侧栏 `CalendarSidebar`（同一 `useDetailPanelWidth` 钩子与 token，切换后自动跟随）。
+- **窄面板自适应**：面板宽度 < 460px（含默认 400px）时 `data-detail-panel-narrow='true'` →
+  `.sg-detail-prop-grid` 回落单列（避免 datetime-local / select 值被截断）；拖宽到 ≥460px 自动恢复两列并排。
+- **允许上下滚动**：外壳 `h-screen overflow-hidden` 不变，侧栏顶栏（关闭 + 右上三图标）与底部
+  `DetailPanelStickyFooter`（`position: sticky` 吸底）固定，仅 `DetailScaffold` 的 `[data-detail-scroll]`
+  （`min-h-0 flex-1 overflow-y-auto`）上下滚动；矮/窄视口一屏读不完自然滚动，不挤压字段。
+- **移动端不劣化**：`<768px` 仍为底部 `MobileSheet`（`sg-detail-sheet` 88dvh），早返回分支不渲染手柄。
+- **验收实测**：`docs/design/ui-item109-shots/`（截图 + `metrics.json`）+ `scripts/verify-item109-cdp.mjs`
+  （默认 400 / 拖宽 520 / 拖窄 320 / 双击复原 / 键盘步进 / 长内容滚动 / 主视图让位 / 手机 Sheet）。

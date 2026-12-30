@@ -8,7 +8,7 @@ import path from 'node:path';
  * A. 待确认：控件统一走 `.sg-detail-btn` 控件语言、删除冗余说明文字、移动端操作热区 ≥40px；
  * B. 设置：信息架构（数据 / 自动化 / 高级）不退化，控件走 `--sg-settings-*` token 类，少说明文字；
  * C. 记录页：事实分区节奏统一（space-y-3）、分区标题统一 meta 档、布局铁律不退化；
- * D. 侧边栏：让位式（主视图收缩 480px）、点主视图空白关闭且不抢主视图交互、
+ * D. 侧边栏：让位式（主视图收缩 --sg-detail-drawer-w，Item 109 默认 400px）、点主视图空白关闭且不抢主视图交互、
  *    右上角三个独立图标（元数据 / AI 整理 / 删除红字 + 二次确认）、描述文本域定高内部滚动、
  *    短字段两列并排且靠前、参与者选择器单行展示 + 选完自动收起。
  */
@@ -79,11 +79,12 @@ test('107-C: 记录页 — 分区节奏与标题统一，布局铁律不退化',
 });
 
 test('107-D1: 侧边栏让位式 + 点主视图空白关闭，不抢主视图交互', () => {
-  assert.match(css, /--sg-detail-drawer-w:\s*480px/);
+  // Item 109 校准：默认宽度 480px → 400px，抽屉宽度改走同一 token（可拖拽调整）。
+  assert.match(css, /--sg-detail-drawer-w:\s*400px/);
   assert.match(css, /\.sg-app-shell\[data-detail-drawer-open='true'\] \.sg-app-main\s*\{\s*padding-right:\s*var\(--sg-detail-drawer-w\)/);
   assert.match(app, /data-detail-drawer-open=\{detailDrawerOpen \? 'true' : undefined\}/);
   assert.match(app, /className="sg-app-main flex-1 min-w-0 flex flex-col"/);
-  assert.match(drawer, /max-w-\[480px\]/);
+  assert.match(drawer, /max-w-\[var\(--sg-detail-drawer-w\)\]/);
   assert.match(drawer, /pointer-events-none fixed inset-0/);
   // 宽屏无遮罩（主内容可见可读），窄屏保留 14% 遮罩点遮罩关闭
   assert.match(drawer, /bg-black\/\[0\.14\][\s\S]{0,40}lg:hidden/);
