@@ -520,3 +520,42 @@
 ### 7.4 验证
 
 - `pnpm typecheck`、`pnpm build`、`pnpm check` 全绿（含新增 `uiItem80.test.ts`）。
+
+---
+
+## 8. Item 81 · 移动端待办行折叠箭头右移 + 标签字号调小
+
+> 基线：分支 `lucas4ai/shiguang-mobile` `34a8fbe`；Owner 附移动端 390×844 待办页截图反馈 3 条。
+> 截图目录：`docs/design/ui-item81-shots/`；`pnpm check`（含 `pnpm build`）全绿。
+
+### 8.1 三条要求逐条落地
+
+| Owner 要求 | 落地改动 | 文件 |
+| --- | --- | --- |
+| 1. 待办行左侧折叠/展开箭头位置不对，应移到行右端（参考 Apple 手机提醒事项），同源移动端列表行一致 | 手机端待办行 `renderMobileTodoRow`：子任务展开/折叠按钮（`data-todo-subtask-toggle`）从行首（checkbox 之前）移到行尾（截止时间之后，`-mr-1` 贴右缘）；行内顺序改为「勾选 → 标题/标签 → 截止 → 右端 chevron」，左侧不再有 chevron。仅行内有子任务时渲染该入口（无子任务的待办保持无箭头）。同源移动端列表行复核：笔记手机行、检索结果手机端的 chevron 原本已在右端；账单/日程/剪藏/联系人/自定义/任务/灵感手机卡片行均无左侧 chevron（回归测试锁定） | `src/features/TodoView.tsx`、`src/utils/uiItem81.test.ts` |
+| 2. 标签胶囊（`#同步内核` `#协议文档` 等）字号偏大，适当调小并微调 padding/行高，PC 与移动端一致 | `.sg-tag`：`font-size` 12px（`var(--sg-text-meta)`）→ **11px**，`line-height` 1.15rem → **1.05rem**，`padding` `0 .3rem` → **`0 .32rem`**；`<768px` 触摸屏再收一档 `line-height: 1rem` → **0.95rem**、`padding: 0 .32rem`；AI 标识 `.sg-tag__mark` 10px → 9px。共享类名，列表/表格/卡片/详情/搜索全站同一套（PC 看板实测 computed `11px / 16.8px`，移动端 `11px / 15.2px`） | `src/index.css`、`src/components/shared/Tag.tsx`（注释）、`docs/design/typography.md` |
+| 3. 复核移动端待办是否残留「今天 3 / 已完成 1 / 已取消 1」分组标题与右下角「+」 | 当前工作树（含 `34a8fbe` Item 79/80）实测：手机端待办卡片列表 `data-todo-table-cards` 内无任何分组标题文字（逐行只有 标题 / 标签 / 截止）；表 `rowGroup` 已移除；「+」为底部导航居中凸起主按钮（中心 x=195=视口中心，top 775 → bottom 831，跨过 Tab 顶边 803 一半凸出）。**无残留，无需修正** | `src/features/TodoView.tsx`（现状复核）、`src/utils/uiItem81.test.ts` |
+
+**范围说明**：本条以移动端列表/卡片行为准；PC 端待办表格的标题列展开器保持原有表格行首展开规范（不在本次移动端整改范围内），PC 端仅共享标签胶囊样式变更。
+
+### 8.2 390×844 实测（当前工作树最新 build）
+
+- 实测方式：`NODE_ENV=production node server.js`，独立端口 **3241**，数据目录为 `~/.shiguang/data` 副本（**未触碰 / 未重启 3000 预览服务**；3000 预览进程为 dev middleware 模式，读取的是其启动时快照，未热更新本次未提交的改动，仍运行 `34a8fbe` 状态，已验证其无分组标题 + 居中凸起「+」）。
+- 待办表格视图（390×844，`data-todo-table-cards`）：
+  - 7 行卡片；唯一带子任务的「补齐 OpLog 快照压缩与同步协议说明」行，其 `[data-todo-subtask-toggle]` rect `left 325 → right 365`（行 `17 → 373`），位于行**右端**；左侧行首无 chevron；
+  - 点击该右端箭头 → `aria-expanded=true`，下方就地展开 3 条子任务（箭头 `rotate-90` 向下），截图见 `mobile-390-todo-subtasks-expanded.png`；
+  - 分组标题检测：卡片 `innerText` 不含「今天 N / 已完成 N / 已取消 N」等分组文案（`hasGroupText=false`），只有字段数据；
+  - 标签 `.sg-tag` computed：`font-size 11px`、`line-height 15.2px`、`padding 0 5.12px`、胶囊高 17px；
+  - 凸起「+」`[data-mobile-composer-fab]`：`left 167 → right 223`（中心 195）、`top 775 → bottom 831`，Tab 顶边 803（凸出 28px / 栏内 28px）。
+- PC 1440×900：待办表格无表内分组行、无右侧配置控件；看板卡片标签 computed `font-size 11px / line-height 16.8px / padding 0 5.12px`，胶囊高 19px，视觉与移动端协调一致。
+
+### 8.3 截图（`docs/design/ui-item81-shots/`）
+
+- `mobile-390-todo.png` — 390×844 待办列表：子任务展开箭头位于行右端、标签胶囊缩小、无分组标题、底部居中凸起「+」；
+- `mobile-390-todo-subtasks-expanded.png` — 点击右端箭头后就地展开子任务（箭头旋转 90°）；
+- `desktop-1440-todo-board.png` — PC 1440×900 待办看板：11px 标签胶囊在 PC 端同样协调；
+- `desktop-1440-todo.png` — PC 1440×900 待办表格（无分组行 / 无右缘配置控件现状）。
+
+### 8.4 验证
+
+- `pnpm check`（`tsc --noEmit` + 全量单测 + `vite build`）：**全绿**；新增 `src/utils/uiItem81.test.ts`（4 条断言：移动端待办行 chevron 右端 + 同源列表行无左侧 chevron + 标签字号/行高/padding + 手机卡片无分组标题）；同步更新 `uiItem76.test.ts` / `uiMobile.test.ts` 中旧的 `.sg-tag` 样式断言。

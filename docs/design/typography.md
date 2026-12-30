@@ -215,7 +215,7 @@ composer 上方的快捷推荐（suggestion chips）按「参考主流 AI 对话
 
 ### R13 标签组件（`src/components/shared/Tag.tsx`）
 
-- `TagChip` / `TagList` / `SuggestedTagList`：12px 胶囊 + 淡色底 + 边框，`--sg-tag-h` 按标签名 FNV 稳定散列取色，
+- `TagChip` / `TagList` / `SuggestedTagList`：**11px 胶囊**（Item 81 从 12px 调小，行高 1.05rem，移动端 0.95rem；padding `0 .32rem`）+ 淡色底 + 边框，`--sg-tag-h` 按标签名 FNV 稳定散列取色，
   同一标签全站同色；超出 `max` 折叠 `+N`（tooltip 列全部）；AI 标签虚线描边 + `AI` 小标识（`tone="ai"`），
   建议态（`tone="suggested"`）带一键采纳 / 忽略按钮；工作台可「确认 AI 标签」转为普通标签。
 
