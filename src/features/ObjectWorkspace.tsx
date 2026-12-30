@@ -631,7 +631,6 @@ export function ObjectWorkspace({
     const error = errors[field.key];
     const saved = savedKey === field.key;
     const locked = obj.field_locks[field.path]?.locked_by === 'human';
-    const hint = model.mergeHints[field.key];
     const dirty = !valuesEqual(drafts[field.key], obj.payload[field.key]);
     const label = field.key === 'media_refs' ? '附件' : field.label;
     const commitHandlers = {
@@ -725,9 +724,6 @@ export function ObjectWorkspace({
           >
             {label}
             {field.required && <span className="text-red-500">*</span>}
-            <span className="sg-subtle font-mono font-normal" title={`内部字段：${field.key}`}>
-              {field.key}
-            </span>
             {locked && (
               <span
                 className="inline-flex items-center gap-0.5 text-meta font-normal text-accent"
@@ -739,11 +735,7 @@ export function ObjectWorkspace({
             )}
           </label>
           <div className="flex items-center gap-2 text-meta tabular-nums">
-            {hint && (
-              <span className="rounded border border-line px-1.5 py-0.5 font-mono text-ink-muted">
-                {hint}
-              </span>
-            )}
+            {/* Item 105：merge hint（lww / crdt / append）与内部字段 key 不再展示给用户。 */}
             {saving && <span className="text-ink-muted">保存中…</span>}
             {!saving && error && <span className="text-red-600 dark:text-red-400">{error}</span>}
             {!saving && !error && saved && (
@@ -1526,10 +1518,7 @@ export function ObjectWorkspace({
                       <dl className="divide-y divide-line/60 rounded-lg border border-line/70 bg-surface px-3">
                         {readonlyFields.map((field) => (
                           <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
-                            <dt className="text-meta text-ink-muted">
-                              {field.label}
-                              <span className="ml-1.5 sg-subtle font-mono">{field.key}</span>
-                            </dt>
+                            <dt className="text-meta text-ink-muted">{field.label}</dt>
                             <dd className="min-w-0 break-words text-meta leading-5 text-ink-secondary">
                               {obj.field_locks[field.path]?.locked_by === 'human' ? (
                                 <span className="text-ink-muted">（已人工锁定）</span>
@@ -1692,10 +1681,7 @@ export function ObjectWorkspace({
               <dl className="divide-y divide-line/70 rounded-md border border-line bg-canvas px-3">
                 {readonlyFields.map((field) => (
                   <div key={field.key} className="grid grid-cols-[110px_1fr] gap-3 py-2">
-                    <dt className="text-meta text-ink-muted">
-                      {field.label}
-                      <span className="ml-1.5 sg-subtle font-mono">{field.key}</span>
-                    </dt>
+                    <dt className="text-meta text-ink-muted">{field.label}</dt>
                     <dd className="min-w-0 text-meta leading-5 text-ink-secondary break-words">
                       {obj.field_locks[field.path]?.locked_by === 'human' ? (
                         <span className="text-ink-muted">（已人工锁定）</span>

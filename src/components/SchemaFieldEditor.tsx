@@ -68,7 +68,7 @@ function StringListEditor({
             value={item}
             onChange={(e) => commit(drafts.map((d, i) => (i === idx ? e.target.value : d)))}
             placeholder="输入一条内容"
-            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-title text-ink focus:border-accent focus:outline-none read-only:opacity-70"
+            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body leading-5 text-ink focus:border-accent focus:outline-none read-only:opacity-70"
           />
           {!disabled && (
             <button
@@ -199,7 +199,7 @@ function TimestampsEditor({
               onChange(items.map((ts, i) => (i === idx ? { ...ts, label: e.target.value } : ts)))
             }
             placeholder="片段标签"
-            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-title text-ink focus:border-accent focus:outline-none read-only:opacity-70"
+            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body leading-5 text-ink focus:border-accent focus:outline-none read-only:opacity-70"
           />
           {!disabled && (
             <button
@@ -248,7 +248,7 @@ function ArtifactsEditor({
               onChange(items.map((a, i) => (i === idx ? { ...a, name: e.target.value } : a)))
             }
             placeholder="产物名称"
-            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-title text-ink focus:border-accent focus:outline-none read-only:opacity-70"
+            className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body leading-5 text-ink focus:border-accent focus:outline-none read-only:opacity-70"
           />
           <input
             type="text"
@@ -301,8 +301,9 @@ export function SchemaFieldEditor({
     setJsonError(null);
   }, [value]);
 
+  // Item 105：表单字段输入统一到 body 13/20（与详情侧栏字段框同一档，不再另起 15px 大号档）。
   const inputClass =
-    'w-full rounded-md border border-line bg-canvas px-3 py-2 text-title text-ink focus:border-accent focus:outline-none read-only:opacity-70';
+    'w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body leading-5 text-ink focus:border-accent focus:outline-none read-only:opacity-70';
   // Markdown 源码编辑与笔记正文源码编辑器（NoteBodyPanel）同一档：等宽 + 16/28 阅读字号。
   const markdownInputClass =
     'w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-reading leading-7 text-ink focus:border-accent focus:outline-none read-only:opacity-70 resize-y';

@@ -85,13 +85,12 @@ export function SchemaPayloadForm({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {visibleFields.map((field) => {
         const dirty = !valuesEqual(drafts[field.key], payload[field.key]);
         const locked = obj?.field_locks[field.path]?.locked_by === 'human';
-        const hint = model.mergeHints[field.key];
         return (
-          <div key={field.key} className="space-y-1.5">
+          <div key={field.key} className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor={`schema-field-${field.key}`}
@@ -106,9 +105,7 @@ export function SchemaPayloadForm({
                 )}
               </label>
               <div className="flex items-center gap-2 text-meta text-ink-muted tabular-nums">
-                {hint && (
-                  <span className="rounded border border-line px-1.5 py-0.5 font-mono">{hint}</span>
-                )}
+                {/* Item 105：merge hint（lww / crdt / append）属内部协议细节，不再展示给用户。 */}
                 {dirty && <span className="text-accent">待保存</span>}
                 {obj && onToggleLock && (
                   <button

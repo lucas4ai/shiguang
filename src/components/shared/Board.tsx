@@ -31,6 +31,7 @@ import {
   type SensorOptions,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { ChevronRight } from 'lucide-react';
 import { DATA_BOARD, DATA_CARD } from '../../design/dataView';
 import {
   applyBoardPending,
@@ -50,6 +51,10 @@ export interface BoardColumn<T> {
   aside?: ReactNode;
   /** 列头右侧操作（如任务看板的「+」新建）。 */
   action?: ReactNode;
+  /** Item 105：列折叠态（传 `onToggleCollapse` 时列头出现折叠按钮，折叠后隐藏列内卡片）。 */
+  collapsed?: boolean;
+  /** Item 105：折叠 / 展开该列（与 collapsed 成对使用）。 */
+  onToggleCollapse?: () => void;
   items: readonly T[];
   /** 空列文案；缺省用 Board 级 emptyText / '暂无'。 */
   emptyText?: string;
@@ -74,6 +79,8 @@ export interface BoardProps<T> {
   gridClass?: string;
   /** scroll 模式的列宽 class（默认 264px）。 */
   columnWidthClass?: string;
+  /** Item 105：卡片密度（默认 comfortable；compact 收紧卡片内边距与行距）。 */
+  cardDensity?: 'comfortable' | 'compact';
   /** 全局空列文案（默认「暂无」）。 */
   emptyText?: string;
   /** 挂到画布根节点的 data 属性集合（如 { 'data-task-board': 'true' }）。 */
@@ -106,6 +113,7 @@ interface BoardCardShellProps {
   itemLabel: string;
   columnLabel: string;
   interactive: boolean;
+  compact?: boolean;
   /** 稳定回调（收 itemId）：保证 memo 的卡片在拖拽 pending 重排时不被全量重渲染。 */
   onOpenItem?: (id: string) => void;
   suppressClickRef: { current: boolean };
@@ -117,6 +125,7 @@ const BoardCardShell = memo(function BoardCardShell({
   itemLabel,
   columnLabel,
   interactive,
+  compact = false,
   onOpenItem,
   suppressClickRef,
   children,
@@ -150,7 +159,7 @@ const BoardCardShell = memo(function BoardCardShell({
   );
 
   const className = [
-    DATA_CARD.base,
+    compact ? DATA_CARD.baseCompact : DATA_CARD.base,
     isDragging ? DATA_CARD.placeholder : '',
     interactive ? `${DATA_CARD.interactive} active:cursor-grabbing` : '',
   ]
@@ -215,37 +224,59 @@ function BoardColumnView<T>({
     data: { columnLabel: column.ariaLabel ?? column.id },
   });
   const labelText = column.ariaLabel ?? column.id;
+  const collapsed = column.collapsed === true;
   return (
     <section
       data-board-column={column.id}
       data-board-column-over={isOver && dropping ? 'true' : undefined}
-      aria-label={`${labelText}列，${column.items.length} 项`}
+      data-board-collapsed={collapsed ? 'true' : undefined}
+      aria-label={`${labelText}列，${column.items.length} 项${collapsed ? '（已折叠）' : ''}`}
       className={`${DATA_BOARD.column}${isOver && dropping ? ` ${DATA_BOARD.columnOver}` : ''}`}
     >
       <header className={DATA_BOARD.columnHeader}>
-        <span className="inline-flex min-w-0 items-center gap-2">{column.label}</span>
+        <span className="inline-flex min-w-0 items-center gap-2">
+          {column.onToggleCollapse && (
+            <button
+              type="button"
+              data-board-column-toggle={column.id}
+              aria-expanded={!collapsed}
+              aria-label={`${collapsed ? '展开' : '折叠'}${labelText}列`}
+              title={collapsed ? '展开此列' : '折叠此列'}
+              onClick={column.onToggleCollapse}
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+            >
+              <ChevronRight
+                className={`h-3.5 w-3.5 transition-transform duration-150 ${collapsed ? '' : 'rotate-90'}`}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+          {column.label}
+        </span>
         <span className="ml-auto flex shrink-0 items-center gap-1">
           {column.aside ?? <span className={DATA_BOARD.columnCount}>{column.items.length}</span>}
           {column.action}
         </span>
       </header>
-      <div ref={setNodeRef} className={DATA_BOARD.columnBody}>
-        {column.items.length === 0 && !isOver ? (
-          <p className={DATA_BOARD.emptyColumn}>{column.emptyText ?? emptyText}</p>
-        ) : null}
-        {cards}
-        {hiddenCount > 0 && onShowMore && (
-          <button
-            type="button"
-            data-board-more={column.id}
-            onClick={onShowMore}
-            className="inline-flex h-8 w-full items-center justify-center rounded-md border border-dashed border-line text-meta leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
-            aria-label={`${labelText}列还有 ${hiddenCount} 张卡片，显示更多`}
-          >
-            显示更多（还有 {hiddenCount} 张）
-          </button>
-        )}
-      </div>
+      {!collapsed && (
+        <div ref={setNodeRef} className={DATA_BOARD.columnBody}>
+          {column.items.length === 0 && !isOver ? (
+            <p className={DATA_BOARD.emptyColumn}>{column.emptyText ?? emptyText}</p>
+          ) : null}
+          {cards}
+          {hiddenCount > 0 && onShowMore && (
+            <button
+              type="button"
+              data-board-more={column.id}
+              onClick={onShowMore}
+              className="inline-flex h-8 w-full items-center justify-center rounded-md border border-dashed border-line text-meta leading-4 text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+              aria-label={`${labelText}列还有 ${hiddenCount} 张卡片，显示更多`}
+            >
+              显示更多（还有 {hiddenCount} 张）
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -269,6 +300,7 @@ export function Board<T>({
   layout = 'scroll',
   gridClass = 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4',
   columnWidthClass = 'w-[260px] sm:w-[276px]',
+  cardDensity = 'comfortable',
   emptyText = '暂无',
   dataAttributes,
   className = '',
@@ -476,6 +508,7 @@ export function Board<T>({
               itemLabel={label}
               columnLabel={col.ariaLabel ?? col.id}
               interactive={interactive}
+              compact={cardDensity === 'compact'}
               onOpenItem={onOpen ? handleOpenItem : undefined}
               suppressClickRef={suppressClickRef}
             >
@@ -486,7 +519,7 @@ export function Board<T>({
       );
     }
     return map;
-  }, [effectiveColumns, getId, getItemLabel, handleOpenItem, onOpen, renderCard, interactive, pageSize, visibleCounts]);
+  }, [effectiveColumns, getId, getItemLabel, handleOpenItem, onOpen, renderCard, interactive, cardDensity, pageSize, visibleCounts]);
 
   const canvasClass =
     layout === 'grid'

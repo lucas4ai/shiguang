@@ -501,6 +501,10 @@ Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）         
 - **不横向滚动**：`table-fixed` + 百分比列宽（主列 30% / 其余均分 70%）+ `overflow-hidden`；
   桌面 `md+` 渲染表格，手机由调用方提供 `md:hidden` 紧凑卡片降级（表格自身 `hidden md:block`）。
 - **主字段优先**：`标题/名称/姓名`（或 `primary: true`）恒排首列左对齐；数值列 `align:'right'` + `tabular-nums`。
+- **列对齐（Item 105，`columnAlignOf`）**：主列与长文本列（描述/摘要/正文/备注）左对齐；数值 / 日期列右对齐 + `tabular-nums`；其余字段（状态 / 优先级 / 标签 / 分类 / 循环等）默认居中；显式 `col.align` 优先。表头与单元格共用同一判定，保证对齐一致。
+- **列宽界限（Item 105）**：表头与单元格均带常驻列间 hairline（`border-r border-line/40 last:border-r-0`），拖拽手柄 `h-full` 竖条 hover/focus/拖拽时加强；配合 item 95/96 的拖拽 + 双击重置 + 恢复默认列宽。
+- **一行式新建（Item 105）**：`TodoQuickAdd` 常驻待办表格底部一行（`buildTodoCreatePayload` + `PriorityFlagPicker`，聚焦展开优先级/截止/标签，Enter 创建不跳转），空态同样可达。
+- **看板偏好独立（Item 105）**：待办看板设置写 `shiguang_board_todo`（`columns` / `hiddenColumns` / `collapsedColumns` / `wipLimit` / `cardFields` / `density`），与表格列配置 `shiguang_columns_todo` 相互独立；`Board` 的 `collapsed` / `onToggleCollapse` / `cardDensity` 为 opt-in props。
 - **长文本**：单元格 `truncate`，列可提供 `cellTitle(obj)` 挂 hover 全文 tooltip。
 - **次要字段**：列 `secondary: true` 默认隐藏，核心列优先展示；用户可在「字段」配置里勾选显示/隐藏。
 - **列配置持久化**：表头右上「字段」popover —— `ObjectCheckbox` 勾选显示/隐藏、上下移动重排序

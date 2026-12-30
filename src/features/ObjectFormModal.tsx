@@ -191,7 +191,7 @@ export function ObjectFormModal({
                 placeholder={`用一句话描述，让 AI 直接创建${getSpecLabel(specUrn)}…`}
                 aria-label="AI 指令输入框"
                 data-object-form-ai-input
-                className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-title text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-body leading-5 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
               />
               <button
                 type="button"
@@ -205,7 +205,7 @@ export function ObjectFormModal({
           </div>
         )}
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-2.5 py-2.5 sm:space-y-5 sm:px-5 sm:py-4">
+        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-2.5 py-2.5 sm:space-y-3 sm:px-5 sm:py-3">
           <div className="space-y-1">
             <label htmlFor="object-tags-input" className="sg-field-label">
               标签（逗号分隔）
@@ -216,11 +216,11 @@ export function ObjectFormModal({
               value={tagsRaw}
               onChange={(e) => setTagsRaw(e.target.value)}
               placeholder="例如：工作, 会议"
-              className="w-full rounded-md border border-line bg-canvas px-2.5 py-2 text-title text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body leading-5 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
             />
           </div>
 
-          <div className="border-t border-line pt-4">
+          <div className="border-t border-line pt-3">
             <SchemaPayloadForm
               specUrn={specUrn}
               payload={payload}

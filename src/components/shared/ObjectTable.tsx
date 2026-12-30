@@ -37,6 +37,7 @@ import {
   COLUMN_CONFIG_PREFIX,
   SELECT_COLUMN_ID,
   SELECT_COLUMN_WIDTH,
+  columnAlignOf,
   columnKey,
   columnOrderWithSelection,
   compareTableValues,
@@ -230,7 +231,7 @@ function ObjectTableRowView<T extends ShiguangObject>({
             return (
               <td
                 key={cell.id}
-                className={`${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} align-middle`}
+                className={`border-r border-line/40 last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} text-center align-middle`}
               >
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </td>
@@ -238,12 +239,17 @@ function ObjectTableRowView<T extends ShiguangObject>({
           }
           const col = meta?.col;
           if (!col) return null;
+          const align = columnAlignOf(col);
+          const alignClass =
+            align === 'right'
+              ? 'text-right tabular-nums'
+              : align === 'left'
+                ? 'text-left'
+                : 'text-center';
           return (
             <td
               key={cell.id}
-              className={`max-w-0 overflow-hidden ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} text-left align-middle text-body leading-5 text-ink-secondary ${
-                col.align === 'right' ? 'text-right tabular-nums' : ''
-              }`}
+              className={`max-w-0 overflow-hidden border-r border-line/40 last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} align-middle text-body leading-5 text-ink-secondary ${alignClass}`}
             >
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </td>
@@ -750,7 +756,7 @@ export function ObjectTable<T extends ShiguangObject>({
                         key={header.id}
                         scope="col"
                         title="选择"
-                        className={`whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left align-middle`}
+                        className={`whitespace-nowrap border-r border-line/40 last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-center align-middle`}
                       >
                         <span className="inline-flex items-center">
                           <ObjectCheckbox
@@ -776,6 +782,13 @@ export function ObjectTable<T extends ShiguangObject>({
                         : 'none';
                   const canResize =
                     canResizeAny && column.getCanResize() && col.resizable !== false;
+                  const headerAlign = columnAlignOf(col);
+                  const headerAlignClass =
+                    headerAlign === 'right'
+                      ? 'text-right'
+                      : headerAlign === 'left'
+                        ? 'text-left'
+                        : 'text-center';
                   return (
                     <th
                       key={header.id}
@@ -805,9 +818,8 @@ export function ObjectTable<T extends ShiguangObject>({
                         handleColumnDrop(column.id, side);
                       }}
                       data-sortable-column={column.id}
-                      className={`group/th group relative whitespace-nowrap ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-left text-meta font-semibold text-ink-muted ${
-                        col.align === 'right' ? 'text-right' : ''
-                      } ${
+                      data-column-align={headerAlign}
+                      className={`group/th group relative whitespace-nowrap border-r border-line/40 last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} ${headerAlignClass} text-meta font-semibold text-ink-muted ${
                         dropTarget?.key === column.id
                           ? dropTarget.side === 'before'
                             ? 'border-l-2 border-l-accent'
@@ -855,7 +867,7 @@ export function ObjectTable<T extends ShiguangObject>({
                             aria-keyshortcuts="Shift"
                             data-sort-button={column.id}
                             className={`inline-flex max-w-full items-center gap-1 rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
-                              col.align === 'right' ? 'flex-row-reverse' : ''
+                              headerAlign === 'right' ? 'flex-row-reverse' : ''
                             } ${sortedDirection ? 'text-ink' : ''}`}
                           >
                             <span className="truncate">{col.label}</span>
@@ -898,7 +910,7 @@ export function ObjectTable<T extends ShiguangObject>({
                             className={`pointer-events-none w-0.5 rounded-full transition-colors ${
                               resizingKey === column.id
                                 ? 'h-full bg-accent-solid'
-                                : 'h-4 bg-transparent group-hover/th:bg-line-strong group-focus-within/th:bg-accent-solid/70'
+                                : 'h-full bg-transparent group-hover/th:bg-line-strong group-focus-within/th:bg-accent-solid/70'
                             }`}
                           />
                         </span>

@@ -31,14 +31,14 @@ export const OBJECT_FIELD_CONFIG_STORAGE_KEY = 'shiguang_field_config_v1';
 
 /** 内部 / 系统元数据字段：默认不打扰用户（表格里默认隐藏，详情里归入只读附录）。 */
 const META_KEYS: Record<string, string[]> = {
-  [SPEC_URNS.TODO]: ['started_at', 'completed_at', 'cancelled_at', 'reminder_at'],
+  [SPEC_URNS.TODO]: ['started_at', 'completed_at', 'cancelled_at', 'reminder_at', 'recurrence_rule'],
   [SPEC_URNS.NOTE]: ['render_mode', 'word_count', 'reading_minutes', 'last_edited_at', 'pinned_at', 'reviewed_at', 'reminder_at', 'media_refs', 'cover_ref'],
   [SPEC_URNS.MEDIA]: ['extracted_meta', 'timestamps', 'reviewed_at'],
   [SPEC_URNS.IDEA]: ['reminder_at', 'pinned_at'],
   [SPEC_URNS.TASK]: ['requested_by', 'estimate_minutes', 'reminder_at', 'completed_at', 'logs', 'artifacts'],
   [SPEC_URNS.CLIP]: ['reviewed_at', 'captured_at', 'progress'],
   [SPEC_URNS.BILL]: ['account', 'auto_renew', 'reminder_at'],
-  [SPEC_URNS.EVENT]: ['captured_at', 'reviewed_at', 'recurrence', 'media_refs', 'key_points'],
+  [SPEC_URNS.EVENT]: ['captured_at', 'reviewed_at', 'recurrence', 'recurrence_rule', 'media_refs', 'key_points'],
   [SPEC_URNS.CONTACT]: ['location', 'reminder_at', 'media_refs', 'key_points'],
 };
 

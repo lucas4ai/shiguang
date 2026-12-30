@@ -17,6 +17,9 @@ export const DATA_CARD = {
   /** 常态：surface 底、line 边、圆角 12px、内边距 12px、行间距 8px。 */
   base:
     'group relative flex w-full min-w-0 flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-left transition-colors',
+  /** Item 105：紧凑密度卡片（内边距 8px、行间距 4px），沿用同一表面语言。 */
+  baseCompact:
+    'group relative flex w-full min-w-0 flex-col gap-1 rounded-lg border border-line bg-surface p-2 text-left transition-colors',
   /** 可交互卡片：hover 加强边线 + focus ring；cursor-pointer。 */
   interactive:
     'cursor-pointer hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40',
@@ -43,8 +46,12 @@ export const DATA_CARD = {
 
 /** 看板列与看板画布。 */
 export const DATA_BOARD = {
-  /** 横向滚动画布（列定宽）。 */
-  scroll: 'flex items-start gap-3 overflow-x-auto pb-2 -mx-1 px-1 no-scrollbar',
+  /**
+   * 横向滚动画布（列定宽 / 可选自适应填充）。
+   * Item 105：去掉 `-mx-1 px-1` 负外边距，避免把画布撑得比内容区宽 8px 而在
+   * 数据区下方多出一条横向滚动条（看板内双滚动条）。
+   */
+  scroll: 'flex items-start gap-3 overflow-x-auto pb-1 no-scrollbar',
   /** 响应式网格画布（列等分）。 */
   grid: 'grid items-start gap-3',
   /** 列外壳：与表格容器同一档圆角/边线，底色 canvas/60。 */

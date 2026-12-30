@@ -12,6 +12,8 @@ export interface MobileComposerDockProps {
   children: ReactNode;
   /** 悬浮入口的无障碍文案（同时是展开面板标题）。 */
   label?: string;
+  /** 桌面端外层容器 class 覆盖（默认 `shrink-0 pb-3 sg-safe-bottom`）。 */
+  desktopClassName?: string;
 }
 
 /**
@@ -27,6 +29,7 @@ export function MobileComposerDock({
   desktop = true,
   children,
   label = 'AI 输入',
+  desktopClassName,
 }: MobileComposerDockProps) {
   const isMobile = useMobileViewport();
   const [open, setOpen] = useState(false);
@@ -47,6 +50,9 @@ export function MobileComposerDock({
   }, [open, isMobile]);
 
   if (!isMobile) {
+    if (desktopClassName) {
+      return desktop ? <div className={desktopClassName}>{children}</div> : null;
+    }
     return desktop ? <div className="shrink-0 pb-3 sg-safe-bottom">{children}</div> : null;
   }
 

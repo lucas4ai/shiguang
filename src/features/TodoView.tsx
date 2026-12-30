@@ -15,8 +15,11 @@ import {
 } from '@shiguang/core';
 import { SubtaskList, subtasksOfObject } from '../components/todo/SubtaskList';
 import { TodoBoardCard } from '../components/todo/TodoBoardCard';
+import { TodoBoardConfigControl } from '../components/todo/TodoBoardConfigControl';
+import { TodoQuickAdd } from '../components/todo/TodoQuickAdd';
 import {
   EmptyState,
+  FilterSelect,
   ListTools,
   Board,
   ObjectCheckbox,
@@ -63,6 +66,15 @@ import { recurrenceDisplayInfo, recurrenceNextSentence } from '../utils/recurren
 import { motionEffectsEnabled } from '../utils/completionFeedback';
 import { useObjectFieldConfig } from '../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../utils/objectFilterFields';
+import {
+  groupTodoBoardItems,
+  loadTodoBoardPrefs,
+  normalizeTodoBoardPrefs,
+  saveTodoBoardPrefs,
+  toggleBoardStatusCollapsed,
+  visibleBoardStatuses,
+  type TodoBoardPrefs,
+} from './todo/todoBoardPrefs';
 
 type TodoViewMode = 'list' | 'board';
 
@@ -239,6 +251,8 @@ interface TodoViewProps {
   onRenameSubtask?: (obj: ShiguangObject, subtaskId: string, text: string) => void | Promise<void>;
   onDeleteTodo?: (obj: ShiguangObject) => void | Promise<void>;
   onCreate: () => void;
+  /** Item 105：一行式快速新建（表格底部复合输入框，不跳转弹窗）。 */
+  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   onGoCapture: () => void;
 }
 
@@ -251,6 +265,21 @@ const TODO_SORT_OPTIONS: ReadonlyArray<{ value: TodoSortKey; label: string }> = 
   { value: 'priority', label: '按优先级' },
   { value: 'due', label: '按截止时间' },
   { value: 'updated', label: '按最近更新' },
+];
+
+const PRIORITY_QUICK_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: 'all', label: '全部优先级' },
+  { value: 'high', label: '高优先级' },
+  { value: 'medium', label: '中优先级' },
+  { value: 'low', label: '低优先级' },
+];
+
+const STATUS_QUICK_OPTIONS: ReadonlyArray<{ value: TodoStatusFilter; label: string }> = [
+  { value: 'all', label: '全部' },
+  { value: 'active', label: '未完成' },
+  { value: 'in_progress', label: '进行中' },
+  { value: 'done', label: '已完成' },
+  { value: 'cancelled', label: '已取消' },
 ];
 
 const EMPTY_COPY: Record<TodoStatusFilter, { title: string; hint: string }> = {
@@ -268,6 +297,7 @@ export function TodoView({
   onToggleSubtask,
   onRenameSubtask,
   onCreate,
+  onQuickCreate,
   onGoCapture,
 }: TodoViewProps) {
   const [sortBy, setSortBy] = useState<TodoSortKey>(() => {
@@ -280,6 +310,20 @@ export function TodoView({
     VIEWS
   );
   const [searchQuery, setSearchQuery] = useState('');
+  // Item 105：看板偏好独立持久化（shiguang_board_todo），与表格列配置（shiguang_columns_todo）互不影响。
+  const [boardPrefs, setBoardPrefs] = useState<TodoBoardPrefs>(() => loadTodoBoardPrefs());
+  const updateBoardPrefs = (next: TodoBoardPrefs) => {
+    const normalized = normalizeTodoBoardPrefs(next);
+    setBoardPrefs(normalized);
+    saveTodoBoardPrefs(normalized);
+  };
+  const [quickAddSignal, setQuickAddSignal] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // 切换表格 / 看板时把数据区滚回顶部（避免看板继承列表滚动偏移而裁掉列头）。
+  useEffect(() => {
+    const scroller = rootRef.current?.closest('[data-object-content]');
+    if (scroller instanceof HTMLElement) scroller.scrollTop = 0;
+  }, [viewMode]);
   const [expandedSubtasks, setExpandedSubtasks] = useState<Set<string>>(() => new Set());
   /** 完成反馈：行收起淡出期间的对象（~210ms 后再提交状态，不排队堆叠、不闪表）。 */
   const [collapsing, setCollapsing] = useState<Set<string>>(() => new Set());
@@ -386,19 +430,32 @@ export function TodoView({
     [filtered, searchQuery]
   );
 
+  const statusCounts = useMemo(() => {
+    const out: Record<TodoStatus, number> = { open: 0, in_progress: 0, done: 0, cancelled: 0 };
+    for (const obj of todos) out[todoStatusOf(obj)] += 1;
+    return out;
+  }, [todos]);
+
+  /** 看板列（Item 105）：列顺序 / 显隐来自独立看板偏好，同一状态内保持排序后的稳定顺序。 */
   const boardColumns = useMemo(() => {
-    const allowed = new Set(
-      BOARD_COLUMNS.map((col) => col.status).filter((status) =>
-        matchesTodoFilter(status, statusFilter)
-      )
+    const normalized = normalizeTodoBoardPrefs(boardPrefs);
+    const visible = visibleBoardStatuses(normalized).filter((status) =>
+      matchesTodoFilter(status, statusFilter)
     );
-    return BOARD_COLUMNS.filter((col) => allowed.has(col.status)).map((col) => ({
-      ...col,
-      items: searched.filter((obj) => todoStatusOf(obj) === col.status),
+    return groupTodoBoardItems(searched, todoStatusOf, visible).map((group) => ({
+      status: group.status,
+      label: BOARD_COLUMNS.find((col) => col.status === group.status)?.label ?? group.status,
+      items: group.items,
     }));
-  }, [searched, statusFilter]);
+  }, [searched, statusFilter, boardPrefs]);
+
+  const normalizedBoardPrefs = useMemo(
+    () => normalizeTodoBoardPrefs(boardPrefs),
+    [boardPrefs]
+  );
 
   const emptyCopy = EMPTY_COPY[statusFilter];
+  const activeQuickStatus = statusFilter;
   // Remount key so filter / sort changes replay the row stagger animation
   // (view switches are handled by the shared animationKey enter animation).
   const transitionKey = `${statusFilter}-${sortBy}`;
@@ -534,15 +591,22 @@ export function TodoView({
       {searched.map((obj) => renderMobileTodoRow(obj))}
     </div>
   );
+  const quickAdd = onQuickCreate ? (
+    <TodoQuickAdd onCreate={onQuickCreate} focusSignal={quickAddSignal} />
+  ) : null;
+
   const renderList = () => {
     if (searched.length === 0) {
       return (
-        <EmptyState
-          icon={ListTodo}
-          title={emptyCopy.title}
-          description={emptyCopy.hint}
-          action={emptyActions}
-        />
+        <div key={transitionKey} className="space-y-2">
+          <EmptyState
+            icon={ListTodo}
+            title={emptyCopy.title}
+            description={emptyCopy.hint}
+            action={emptyActions}
+          />
+          {quickAdd}
+        </div>
       );
     }
 
@@ -585,6 +649,7 @@ export function TodoView({
           {...expandedRowProps}
           rowClassName={(obj) => (collapsing.has(obj.object_id) ? 'sg-row-fade' : undefined)}
         />
+        {quickAdd}
       </div>
     );
   };
@@ -601,18 +666,31 @@ export function TodoView({
       );
     }
     const columns: BoardColumn<ShiguangObject>[] = boardColumns.map((col) => {
-      const doneSubtasks = col.items.reduce((sum, obj) => sum + subtaskSummaryOf(obj).done, 0);
-      const totalSubtasks = col.items.reduce((sum, obj) => sum + subtaskSummaryOf(obj).total, 0);
+      const wip = normalizedBoardPrefs.wipLimit[col.status];
+      const exceeded = typeof wip === 'number' && col.items.length > wip;
+      const collapsed = normalizedBoardPrefs.collapsedColumns.includes(col.status);
       return {
         id: col.status,
         label: <StatusCell specUrn={SPEC_URNS.TODO} status={col.status} />,
         ariaLabel: col.label,
         aside: (
-          <span className={DATA_BOARD.columnCount}>
+          <span
+            data-board-wip={typeof wip === 'number' ? `${wip}` : undefined}
+            data-board-wip-exceeded={exceeded ? 'true' : undefined}
+            className={`${DATA_BOARD.columnCount}${exceeded ? ' font-medium text-status-danger' : ''}`}
+            title={
+              typeof wip === 'number'
+                ? `WIP 上限 ${wip}${exceeded ? '（已超出）' : ''}`
+                : undefined
+            }
+          >
             {col.items.length}
-            {totalSubtasks > 0 ? ` · 子任务 ${doneSubtasks}/${totalSubtasks}` : ''}
+            {typeof wip === 'number' ? `/${wip}` : ''}
           </span>
         ),
+        collapsed,
+        onToggleCollapse: () =>
+          updateBoardPrefs(toggleBoardStatusCollapsed(normalizedBoardPrefs, col.status)),
         items: col.items,
         emptyText: '暂无',
       };
@@ -626,12 +704,16 @@ export function TodoView({
           getItemLabel={(obj) => String(obj.payload?.title ?? '未命名待办')}
           onOpen={onSelect}
           onMove={(obj, _from, to) => onSetTodoStatus(obj, to as TodoStatus)}
+          columnWidthClass="min-w-[272px] max-w-[420px] flex-1"
+          cardDensity={normalizedBoardPrefs.density}
           renderCard={(obj) => (
             <TodoBoardCard
               obj={obj}
               onSetTodoStatus={onSetTodoStatus}
               onToggleSubtask={onToggleSubtask}
               onRenameSubtask={onRenameSubtask}
+              cardFields={normalizedBoardPrefs.cardFields}
+              density={normalizedBoardPrefs.density}
             />
           )}
         />
@@ -649,9 +731,73 @@ export function TodoView({
     />
   );
 
+  /** Item 105：一行可见的快捷筛选条（状态 chips + 优先级下拉 + 生效条件 chips + 快速清空）。 */
+  const quickFilterBar = (
+    <div
+      data-todo-quick-filters
+      className="flex flex-wrap items-center gap-1 sm:gap-1.5"
+    >
+      <div
+        role="group"
+        aria-label="按状态快速筛选"
+        className="flex shrink-0 items-center gap-1 sm:gap-1.5"
+      >
+        {STATUS_QUICK_OPTIONS.map((option) => {
+          const active = activeQuickStatus === option.value;
+          const count =
+            option.value === 'all'
+              ? counts.all
+              : option.value === 'active'
+                ? counts.active
+                : option.value === 'in_progress'
+                  ? counts.in_progress
+                  : option.value === 'done'
+                    ? counts.done
+                    : counts.cancelled;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              data-todo-quick-status={option.value}
+              aria-pressed={active}
+              onClick={() => filter.setFilter('status', option.value)}
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-md border px-2 text-meta leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7 ${
+                active
+                  ? 'border-accent/60 bg-accent-soft text-accent'
+                  : 'border-line bg-surface text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink'
+              }`}
+            >
+              {option.label}
+              <span className="tabular-nums text-ink-muted">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="w-28 shrink-0">
+        <FilterSelect
+          name="todo-priority-quick"
+          value={filter.values.priority ?? 'all'}
+          options={PRIORITY_QUICK_OPTIONS}
+          onChange={(value) => filter.setFilter('priority', value)}
+          ariaLabel="按优先级快速筛选"
+        />
+      </div>
+      {filter.filterChips}
+    </div>
+  );
+
+  const handleCreateClick = () => {
+    // 表格视图：聚焦底部一行式新建输入框；看板视图：仍走完整新建弹窗。
+    if (viewMode === 'list' && onQuickCreate) {
+      setQuickAddSignal((value) => value + 1);
+      return;
+    }
+    onCreate();
+  };
+
   return (
     <ObjectPageShell
-      activeFilters={filter.filterChips}
+      activeFilters={quickFilterBar}
       icon={CheckSquare}
       label="待办"
       count={objectCountText(searched.length, counts.all)}
@@ -665,28 +811,38 @@ export function TodoView({
         />
       }
       tools={
-        <ListTools
-          name="todo"
-          search={
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              ariaLabel="在待办中搜索"
-              name="todo"
-              resultAnnouncement={`待办：${searched.length} 条`}
-              onClear={() => setSearchQuery('')}
-            />
-          }
-          sort={sortControl}
-          activeCount={filter.activeCount}
+        <>
+          <ListTools
+            name="todo"
+            search={
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                ariaLabel="在待办中搜索"
+                name="todo"
+                resultAnnouncement={`待办：${searched.length} 条`}
+                onClear={() => setSearchQuery('')}
+              />
+            }
+            sort={sortControl}
+            activeCount={filter.activeCount}
             onReset={filter.clearFilters}
-          extra={filter.filterNodes}
-        />
+            extra={filter.filterNodes}
+          />
+          {viewMode === 'board' && (
+            <TodoBoardConfigControl
+              prefs={normalizedBoardPrefs}
+              onChange={updateBoardPrefs}
+              counts={statusCounts}
+            />
+          )}
+        </>
       }
       create={
         <button
           type="button"
-          onClick={onCreate}
+          onClick={handleCreateClick}
+          data-todo-create
           aria-label="新建待办"
           title="新建待办（⌘/Ctrl+N）"
           className={DENSITY.button.primary}
@@ -696,7 +852,7 @@ export function TodoView({
         </button>
       }
     >
-      <div key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
+      <div ref={rootRef} key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {viewMode === 'list' && renderList()}
         {viewMode === 'board' && renderBoard()}
       </div>

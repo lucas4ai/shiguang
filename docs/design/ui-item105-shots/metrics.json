@@ -1,0 +1,925 @@
+{
+  "at": "2026-12-30T12:29:57.017Z",
+  "baseUrl": "http://127.0.0.1:3241",
+  "shots": [
+    {
+      "name": "desktop-1440-todo-table",
+      "note": "表格视图：快捷筛选一行可见 + 列对齐 + 列间 hairline + 底部一行式新建 + composer 贴底"
+    },
+    {
+      "name": "desktop-1440-quick-filter-done",
+      "note": "快捷筛选「已完成」：列表收窄 + 生效条件 chip + 激活数量徽标"
+    },
+    {
+      "name": "desktop-1440-quick-filter-priority",
+      "note": "优先级快捷下拉（同一行可见，非侧边栏）"
+    },
+    {
+      "name": "desktop-1440-quickadd-expanded",
+      "note": "表格底部一行式新建：聚焦展开优先级/截止/标签；Enter 创建"
+    },
+    {
+      "name": "desktop-1440-quickadd-created",
+      "note": "Enter 创建成功：新待办出现在列表且输入框清空（不跳转）"
+    },
+    {
+      "name": "desktop-1440-todo-board",
+      "note": "看板视图：列等宽自适应 + 卡片层级统一（勾选+标题/元信息/标签/描述）+ 看板设置入口"
+    },
+    {
+      "name": "desktop-1440-new-todo-modal",
+      "note": "新建对象弹窗：输入统一 13px body 档、无 lww / 无内部 key"
+    },
+    {
+      "name": "desktop-1440-board-config",
+      "note": "看板设置（与表格设置独立）：列显隐/顺序/WIP、卡片字段、密度、恢复默认"
+    },
+    {
+      "name": "desktop-1440-board-configured",
+      "note": "看板配置生效：隐藏描述摘要 + 紧凑密度 + 未开始列 WIP 1（超限提示）"
+    },
+    {
+      "name": "desktop-1440-board-collapsed",
+      "note": "列折叠：已完成列折叠后不渲染卡片并持久化 collapsedColumns"
+    },
+    {
+      "name": "desktop-1440-board-reloaded",
+      "note": "刷新后看板偏好保持（shiguang_board_todo），与表格列偏好隔离"
+    },
+    {
+      "name": "desktop-1440-board-default-restored",
+      "note": "恢复默认看板设置后的看板（列顺序/字段/密度复位）"
+    },
+    {
+      "name": "mobile-390-todo-table",
+      "note": "手机 390：待办卡片行 + 一行式新建 + checkbox 视觉间距 6px"
+    },
+    {
+      "name": "mobile-390-todo-board",
+      "note": "手机 390：看板列自适应 / 卡片层级 / checkbox 间距 6px"
+    },
+    {
+      "name": "mobile-390-board-config-sheet",
+      "note": "手机 390：看板设置走共享 MobileSheet"
+    }
+  ],
+  "checks": {
+    "nav": "待办",
+    "table": {
+      "found": true,
+      "headers": [
+        {
+          "id": "title",
+          "align": "left",
+          "textAlign": "left",
+          "borderRight": "1px solid"
+        },
+        {
+          "id": "status",
+          "align": "center",
+          "textAlign": "center",
+          "borderRight": "1px solid"
+        },
+        {
+          "id": "priority",
+          "align": "center",
+          "textAlign": "center",
+          "borderRight": "1px solid"
+        },
+        {
+          "id": "due",
+          "align": "right",
+          "textAlign": "right",
+          "borderRight": "1px solid"
+        },
+        {
+          "id": "subtasks",
+          "align": "right",
+          "textAlign": "right",
+          "borderRight": "1px solid"
+        },
+        {
+          "id": "recurrence",
+          "align": "center",
+          "textAlign": "center",
+          "borderRight": "0px solid"
+        }
+      ],
+      "cells": [
+        {
+          "textAlign": "left",
+          "borderRight": "1px solid",
+          "fontVariantNumeric": "normal"
+        },
+        {
+          "textAlign": "center",
+          "borderRight": "1px solid",
+          "fontVariantNumeric": "normal"
+        },
+        {
+          "textAlign": "center",
+          "borderRight": "1px solid",
+          "fontVariantNumeric": "normal"
+        },
+        {
+          "textAlign": "right",
+          "borderRight": "1px solid",
+          "fontVariantNumeric": "tabular-nums"
+        },
+        {
+          "textAlign": "right",
+          "borderRight": "1px solid",
+          "fontVariantNumeric": "tabular-nums"
+        },
+        {
+          "textAlign": "center",
+          "borderRight": "0px solid",
+          "fontVariantNumeric": "normal"
+        }
+      ],
+      "widths": [
+        "30%",
+        "12%",
+        "12%",
+        "12%",
+        "12%",
+        "22%"
+      ],
+      "resize": [
+        {
+          "key": "title",
+          "barH": 28,
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "status",
+          "barH": 28,
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "priority",
+          "barH": 28,
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "due",
+          "barH": 28,
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "subtasks",
+          "barH": 28,
+          "barBg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "recurrence",
+          "barH": 28,
+          "barBg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "scroll": {
+        "sw": 1310,
+        "cw": 1310
+      }
+    },
+    "layout": {
+      "vh": 900,
+      "mainPaddingBottom": "16px",
+      "main": {
+        "x": 64,
+        "y": 0,
+        "w": 1376,
+        "h": 900,
+        "bottom": 900
+      },
+      "pane": {
+        "x": 96,
+        "y": 16,
+        "w": 1312,
+        "h": 868,
+        "bottom": 884
+      },
+      "content": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 654,
+        "bottom": 757,
+        "sw": 1312,
+        "cw": 1312,
+        "sh": 654,
+        "ch": 654
+      },
+      "composerOuter": {
+        "x": 96,
+        "y": 757,
+        "w": 1312,
+        "h": 127,
+        "bottom": 884
+      },
+      "composerShell": {
+        "x": 96,
+        "y": 793,
+        "w": 1312,
+        "h": 91,
+        "bottom": 884
+      },
+      "textarea": {
+        "x": 117,
+        "y": 802,
+        "w": 1270,
+        "h": 29,
+        "bottom": 831
+      },
+      "textareaFontSize": "13px",
+      "textareaLineHeight": "21.125px",
+      "gapBottom": 16,
+      "shellGapBottom": 16
+    },
+    "quickAdd": {
+      "found": true,
+      "rect": {
+        "y": 462,
+        "h": 46,
+        "bottom": 508
+      },
+      "expanded": false,
+      "hasOptions": false,
+      "inputFocused": false,
+      "inputFont": "13px",
+      "placeholder": "添加待办，回车创建…"
+    },
+    "quickFilters": {
+      "found": true,
+      "chips": [
+        {
+          "value": "all",
+          "text": "全部8",
+          "pressed": "true",
+          "fontSize": "12px"
+        },
+        {
+          "value": "active",
+          "text": "未完成6",
+          "pressed": "false",
+          "fontSize": "12px"
+        },
+        {
+          "value": "in_progress",
+          "text": "进行中2",
+          "pressed": "false",
+          "fontSize": "12px"
+        },
+        {
+          "value": "done",
+          "text": "已完成1",
+          "pressed": "false",
+          "fontSize": "12px"
+        },
+        {
+          "value": "cancelled",
+          "text": "已取消1",
+          "pressed": "false",
+          "fontSize": "12px"
+        }
+      ],
+      "hasPrioritySelect": true,
+      "priorityText": "全部优先级",
+      "rect": {
+        "y": 63,
+        "h": 28
+      }
+    },
+    "filterDoneApplied": {
+      "rowCount": 1,
+      "chips": [
+        "执行状态 等于 已完成"
+      ],
+      "activeBadge": "1",
+      "empty": false
+    },
+    "filterPriorityApplied": {
+      "activeBadge": "2",
+      "chips": [
+        "执行状态 等于 已完成",
+        "优先级 等于 高"
+      ]
+    },
+    "filterCleared": {
+      "chips": 0,
+      "allPressed": "true"
+    },
+    "priorityMenu": {
+      "opts": [
+        "全部优先级",
+        "高优先级",
+        "中优先级",
+        "低优先级"
+      ]
+    },
+    "quickAddAfterButton": {
+      "found": true,
+      "rect": {
+        "y": 462,
+        "h": 93,
+        "bottom": 555
+      },
+      "expanded": true,
+      "hasOptions": true,
+      "inputFocused": true,
+      "inputFont": "13px",
+      "placeholder": "添加待办，回车创建…"
+    },
+    "quickAddCreated": {
+      "before": 8,
+      "after": 9,
+      "found": true,
+      "hitText": "Item105 一行式新建验证未开始高2027-01-20——",
+      "inputCleared": true,
+      "quickAddExpanded": "true"
+    },
+    "board": {
+      "found": true,
+      "board": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 794
+      },
+      "scroll": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 794
+      },
+      "scrollCls": "flex items-start gap-3 overflow-x-auto pb-1 no-scrollbar",
+      "content": {
+        "sw": 1312,
+        "cw": 1312,
+        "sh": 798,
+        "ch": 654
+      },
+      "doc": {
+        "sw": 1440,
+        "winW": 1440
+      },
+      "cols": [
+        {
+          "id": "open",
+          "x": 96,
+          "y": 103,
+          "w": 319,
+          "h": 790,
+          "collapsed": null
+        },
+        {
+          "id": "in_progress",
+          "x": 427,
+          "y": 103,
+          "w": 319,
+          "h": 362,
+          "collapsed": null
+        },
+        {
+          "id": "done",
+          "x": 758,
+          "y": 103,
+          "w": 319,
+          "h": 187,
+          "collapsed": null
+        },
+        {
+          "id": "cancelled",
+          "x": 1089,
+          "y": 103,
+          "w": 319,
+          "h": 187,
+          "collapsed": null
+        }
+      ],
+      "card": {
+        "x": 105,
+        "y": 146,
+        "w": 301,
+        "h": 163
+      },
+      "cardClass": "group relative flex w-full min-w-0 flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-left transition-colors  cursor-pointer hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 active:cursor-grabbing",
+      "checkboxOuter": {
+        "x": 118,
+        "y": 163,
+        "w": 16,
+        "h": 16
+      },
+      "checkboxInner": {
+        "x": 118,
+        "y": 163,
+        "w": 16,
+        "h": 16
+      },
+      "checkboxTitleGap": 6,
+      "titleFont": "15px",
+      "desc": {
+        "text": "语音、文字、图片统一到一次提交",
+        "truncated": false,
+        "lines": 1
+      },
+      "hasMeta": true,
+      "hasTags": true,
+      "wip": [],
+      "colToggles": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "modal": {
+      "found": true,
+      "inputs": [
+        {
+          "tag": "INPUT",
+          "fs": "13px"
+        },
+        {
+          "tag": "INPUT",
+          "fs": "13px"
+        },
+        {
+          "tag": "INPUT",
+          "fs": "13px"
+        },
+        {
+          "tag": "SELECT",
+          "fs": "13px"
+        },
+        {
+          "tag": "INPUT",
+          "fs": "13px"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fs": "13px"
+        },
+        {
+          "tag": "INPUT",
+          "fs": "13px"
+        },
+        {
+          "tag": "INPUT",
+          "fs": "13px"
+        }
+      ],
+      "labels": [
+        "标签（逗号分隔）",
+        "标题*",
+        "执行状态*",
+        "优先级",
+        "截止时间",
+        "补充备注",
+        "子任务",
+        "重复规则",
+        "地点"
+      ],
+      "hasLww": false,
+      "rawKeys": [],
+      "rect": {
+        "w": 672,
+        "h": 810
+      }
+    },
+    "boardConfigPanel": {
+      "found": true,
+      "rect": {
+        "w": 256,
+        "h": 480
+      },
+      "sections": [
+        "columns",
+        "card-fields",
+        "density"
+      ],
+      "fields": [
+        "priority",
+        "due",
+        "subtasks",
+        "tags",
+        "description"
+      ],
+      "wips": [
+        "open",
+        "in_progress",
+        "done",
+        "cancelled"
+      ],
+      "attachedToBody": true
+    },
+    "boardPrefsAfterConfig": {
+      "board": {
+        "columns": [
+          "open",
+          "in_progress",
+          "done",
+          "cancelled"
+        ],
+        "hiddenColumns": [],
+        "collapsedColumns": [],
+        "wipLimit": {
+          "open": 1
+        },
+        "cardFields": {
+          "priority": true,
+          "due": true,
+          "subtasks": true,
+          "tags": true,
+          "description": false
+        },
+        "density": "compact"
+      },
+      "columns": null
+    },
+    "columnsStorageBefore": null,
+    "boardAfterConfig": {
+      "found": true,
+      "board": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 660
+      },
+      "scroll": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 660
+      },
+      "scrollCls": "flex items-start gap-3 overflow-x-auto pb-1 no-scrollbar",
+      "content": {
+        "sw": 1312,
+        "cw": 1312,
+        "sh": 664,
+        "ch": 654
+      },
+      "doc": {
+        "sw": 1440,
+        "winW": 1440
+      },
+      "cols": [
+        {
+          "id": "open",
+          "x": 96,
+          "y": 103,
+          "w": 319,
+          "h": 656,
+          "collapsed": null
+        },
+        {
+          "id": "in_progress",
+          "x": 427,
+          "y": 103,
+          "w": 319,
+          "h": 294,
+          "collapsed": null
+        },
+        {
+          "id": "done",
+          "x": 758,
+          "y": 103,
+          "w": 319,
+          "h": 165,
+          "collapsed": null
+        },
+        {
+          "id": "cancelled",
+          "x": 1089,
+          "y": 103,
+          "w": 319,
+          "h": 165,
+          "collapsed": null
+        }
+      ],
+      "card": {
+        "x": 105,
+        "y": 146,
+        "w": 301,
+        "h": 117
+      },
+      "cardClass": "group relative flex w-full min-w-0 flex-col gap-1 rounded-lg border border-line bg-surface p-2 text-left transition-colors  cursor-pointer hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 active:cursor-grabbing",
+      "checkboxOuter": {
+        "x": 114,
+        "y": 159,
+        "w": 16,
+        "h": 16
+      },
+      "checkboxInner": {
+        "x": 114,
+        "y": 159,
+        "w": 16,
+        "h": 16
+      },
+      "checkboxTitleGap": 6,
+      "titleFont": "15px",
+      "desc": null,
+      "hasMeta": true,
+      "hasTags": true,
+      "wip": [
+        {
+          "id": "open",
+          "text": "5/1",
+          "exceeded": "true"
+        }
+      ],
+      "colToggles": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "boardCollapsed": {
+      "collapsed": "true",
+      "cards": 0,
+      "stored": [
+        "done"
+      ]
+    },
+    "backToTable": {
+      "hasTableConfig": true,
+      "hasBoardConfig": false,
+      "boardPrefs": {
+        "columns": [
+          "open",
+          "in_progress",
+          "done",
+          "cancelled"
+        ],
+        "hiddenColumns": [],
+        "collapsedColumns": [
+          "done"
+        ],
+        "wipLimit": {
+          "open": 1
+        },
+        "cardFields": {
+          "priority": true,
+          "due": true,
+          "subtasks": true,
+          "tags": true,
+          "description": false
+        },
+        "density": "compact"
+      },
+      "columnsPrefs": null,
+      "table": true
+    },
+    "boardAfterReload": {
+      "found": true,
+      "board": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 660
+      },
+      "scroll": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 660
+      },
+      "scrollCls": "flex items-start gap-3 overflow-x-auto pb-1 no-scrollbar",
+      "content": {
+        "sw": 1312,
+        "cw": 1312,
+        "sh": 664,
+        "ch": 654
+      },
+      "doc": {
+        "sw": 1440,
+        "winW": 1440
+      },
+      "cols": [
+        {
+          "id": "open",
+          "x": 96,
+          "y": 103,
+          "w": 319,
+          "h": 656,
+          "collapsed": null
+        },
+        {
+          "id": "in_progress",
+          "x": 427,
+          "y": 103,
+          "w": 319,
+          "h": 294,
+          "collapsed": null
+        },
+        {
+          "id": "done",
+          "x": 758,
+          "y": 103,
+          "w": 319,
+          "h": 44,
+          "collapsed": "true"
+        },
+        {
+          "id": "cancelled",
+          "x": 1089,
+          "y": 103,
+          "w": 319,
+          "h": 165,
+          "collapsed": null
+        }
+      ],
+      "card": {
+        "x": 105,
+        "y": 146,
+        "w": 301,
+        "h": 117
+      },
+      "cardClass": "group relative flex w-full min-w-0 flex-col gap-1 rounded-lg border border-line bg-surface p-2 text-left transition-colors  cursor-pointer hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 active:cursor-grabbing",
+      "checkboxOuter": {
+        "x": 114,
+        "y": 159,
+        "w": 16,
+        "h": 16
+      },
+      "checkboxInner": {
+        "x": 114,
+        "y": 159,
+        "w": 16,
+        "h": 16
+      },
+      "checkboxTitleGap": 6,
+      "titleFont": "15px",
+      "desc": null,
+      "hasMeta": true,
+      "hasTags": true,
+      "wip": [
+        {
+          "id": "open",
+          "text": "5/1",
+          "exceeded": "true"
+        }
+      ],
+      "colToggles": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "prefs": {
+        "board": {
+          "columns": [
+            "open",
+            "in_progress",
+            "done",
+            "cancelled"
+          ],
+          "hiddenColumns": [],
+          "collapsedColumns": [
+            "done"
+          ],
+          "wipLimit": {
+            "open": 1
+          },
+          "cardFields": {
+            "priority": true,
+            "due": true,
+            "subtasks": true,
+            "tags": true,
+            "description": false
+          },
+          "density": "compact"
+        },
+        "columns": null
+      }
+    },
+    "mobileTable": {
+      "cards": true,
+      "rowHeight": 52,
+      "checkboxOuter": 20,
+      "checkboxInner": 16,
+      "checkboxTitleGap": 6,
+      "quickAdd": {
+        "h": 46,
+        "inputFont": "16px"
+      },
+      "fab": true,
+      "doc": {
+        "sw": 390,
+        "winW": 390
+      }
+    },
+    "mobileBoard": {
+      "found": true,
+      "board": {
+        "x": 12,
+        "y": 155,
+        "w": 366,
+        "h": 922
+      },
+      "scroll": {
+        "x": 12,
+        "y": 155,
+        "w": 366,
+        "h": 922
+      },
+      "scrollCls": "flex items-start gap-3 overflow-x-auto pb-1 no-scrollbar",
+      "content": {
+        "sw": 366,
+        "cw": 366,
+        "sh": 926,
+        "ch": 616
+      },
+      "doc": {
+        "sw": 390,
+        "winW": 390
+      },
+      "cols": [
+        {
+          "id": "open",
+          "x": 12,
+          "y": 155,
+          "w": 272,
+          "h": 918,
+          "collapsed": null
+        },
+        {
+          "id": "in_progress",
+          "x": 296,
+          "y": 155,
+          "w": 272,
+          "h": 446,
+          "collapsed": null
+        },
+        {
+          "id": "done",
+          "x": 580,
+          "y": 155,
+          "w": 272,
+          "h": 217,
+          "collapsed": null
+        },
+        {
+          "id": "cancelled",
+          "x": 864,
+          "y": 155,
+          "w": 272,
+          "h": 217,
+          "collapsed": null
+        }
+      ],
+      "card": {
+        "x": 21,
+        "y": 214,
+        "w": 254,
+        "h": 197
+      },
+      "cardClass": "group relative flex w-full min-w-0 flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-left transition-colors  cursor-pointer hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 active:cursor-grabbing",
+      "checkboxOuter": {
+        "x": 34,
+        "y": 229,
+        "w": 20,
+        "h": 20
+      },
+      "checkboxInner": {
+        "x": 36,
+        "y": 231,
+        "w": 16,
+        "h": 16
+      },
+      "checkboxTitleGap": 6,
+      "titleFont": "14px",
+      "desc": {
+        "text": "语音、文字、图片统一到一次提交",
+        "truncated": false,
+        "lines": 1
+      },
+      "hasMeta": true,
+      "hasTags": true,
+      "wip": [],
+      "colToggles": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "mobileBoardConfig": {
+      "sheet": true,
+      "trigger": true
+    }
+  },
+  "results": {
+    "1_boardConfigIndependent": true,
+    "2_boardLayoutNoDoubleScroll": true,
+    "3_cardHierarchy": true,
+    "4_checkboxSize": true,
+    "5_boardPrefsPersist": true,
+    "6_composerPinnedBottom": true,
+    "7_quickFilters": true,
+    "8_newTodoModalAndQuickAdd": true,
+    "9_columnAlignment": true
+  },
+  "ok": true
+}

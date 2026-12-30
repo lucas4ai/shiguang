@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ban, Check, ChevronRight, Clock, Play, RotateCcw } from 'lucide-react';
+import { Ban, Check, ChevronRight, Play, RotateCcw } from 'lucide-react';
 import { normalizeTodoPriority, normalizeTodoStatus, type ShiguangObject, type TodoStatus } from '@shiguang/core';
 import { BoardCardMeta, BoardCardTitle } from '../shared/Board';
 import { TagList } from '../shared/Tag';
@@ -8,6 +8,11 @@ import { ObjectCheckbox } from '../shared/ObjectCheckbox';
 import { Button } from '../ui/Button';
 import { Progress } from '../ui/Progress';
 import { SubtaskList } from './SubtaskList';
+import {
+  DEFAULT_TODO_BOARD_CARD_FIELDS,
+  type TodoBoardCardFields,
+  type TodoBoardDensity,
+} from '../../features/todo/todoBoardPrefs';
 import {
   PRIORITY_LABELS_LOCAL,
   countNestedSubtasks,
@@ -22,6 +27,10 @@ export interface TodoBoardCardProps {
   onSetTodoStatus: (obj: ShiguangObject, next: TodoStatus) => void | Promise<void>;
   onToggleSubtask: (obj: ShiguangObject, subtaskId: string) => void | Promise<void>;
   onRenameSubtask?: (obj: ShiguangObject, subtaskId: string, text: string) => void | Promise<void>;
+  /** Item 105：卡片显示字段（来自独立看板配置 `shiguang_board_todo`）。 */
+  cardFields?: TodoBoardCardFields;
+  /** Item 105：卡片密度（紧凑时收紧内部间距）。 */
+  density?: TodoBoardDensity;
   /** 当前时间（测试可注入；默认 new Date()）。 */
   now?: Date;
 }
@@ -35,17 +44,23 @@ interface QuickAction {
 /**
  * 待办看板卡片正文（外壳由共享 Board 统一渲染）。
  *
- * 信息收敛为「标题行 + 一行关键元信息 + 常显操作行」：
- * - 标题单行截断（title 给全文），右侧只留截止时间；
- * - 元信息行最多：优先级 / 子任务进度（x/y + 细进度条，默认折叠）/ 前 2 个标签；
- * - 操作行（开始 / 完成 / 重开 / 取消）**始终可见**，hover 只做背景强化，
- *   不再把关键流转藏进 hover（触屏与键盘同样可达）。
+ * Item 105 信息层级（参照 Obsidian Kanban，统一且不挤压）：
+ * 1. 勾选框 + 标题（单行截断，title 给全文）；
+ * 2. 元信息一行（优先级 / 截止时间 / 子任务进度 x/y + 细进度条）；
+ * 3. 标签单独一行（最多 2 个 + 折叠计数）；
+ * 4. 描述摘要（payload.notes）有则 1 行截断；
+ * 5. 常显快捷操作（开始 / 完成 / 重开 / 取消），触屏与键盘同样可达。
+ *
+ * 勾选框沿用共享 `ObjectCheckbox`（视觉 16px）与 Item 89 v4 间距不变量：
+ * 视觉方框 → 标题视觉间距 6px（桌面 gap-1.5 / 手机 gap-1 + 20px 占位的 2px 内缩）。
  */
 export function TodoBoardCard({
   obj,
   onSetTodoStatus,
   onToggleSubtask,
   onRenameSubtask,
+  cardFields = DEFAULT_TODO_BOARD_CARD_FIELDS,
+  density = 'comfortable',
   now,
 }: TodoBoardCardProps) {
   const [subtasksOpen, setSubtasksOpen] = useState(false);
@@ -63,6 +78,8 @@ export function TodoBoardCard({
   const { done: doneCount, total: subtaskTotal } = countNestedSubtasks(nested);
   const progress = subtaskTotal ? Math.round((doneCount / subtaskTotal) * 100) : 0;
   const tags = obj.tags ?? [];
+  const description =
+    typeof obj.payload?.notes === 'string' ? obj.payload.notes.trim() : '';
 
   const quickActions: QuickAction[] = [];
   if (status === 'open') quickActions.push({ label: '开始', next: 'in_progress', icon: Play });
@@ -70,13 +87,18 @@ export function TodoBoardCard({
   if (isClosed) quickActions.push({ label: '重开', next: 'open', icon: RotateCcw });
   const canCancel = status !== 'cancelled';
 
-  // 人工锁定计数不进看板卡片（信息收敛：卡片只留优先级 / 子任务 / 标签三类核心元信息，
-  // 锁定详情仍在表格列与详情页展示）。
-  const hasMeta = true;
+  const showDue = cardFields.due && Boolean(dueRaw);
+  const showSubtasks = cardFields.subtasks && subtaskTotal > 0;
+  const hasMeta = cardFields.priority || showDue || showSubtasks;
+  const showTags = cardFields.tags && tags.length > 0;
+  const showDescription = cardFields.description && description.length > 0;
 
   return (
     <>
-      <div className="flex items-start gap-2" data-object-frame={obj.object_id}>
+      <div
+        className="flex items-start gap-1 sm:gap-1.5"
+        data-object-frame={obj.object_id}
+      >
         <span data-board-no-drag className="shrink-0 pt-0.5">
           <ObjectCheckbox
             checked={isDone}
@@ -88,34 +110,36 @@ export function TodoBoardCard({
         <BoardCardTitle muted={isClosed} title={title}>
           {title}
         </BoardCardTitle>
-        {dueRaw && (
-          <span
-            className={`shrink-0 whitespace-nowrap text-meta leading-5 tabular-nums ${
-              isClosed
-                ? 'text-ink-muted/70'
-                : dueOverdue
-                  ? 'font-medium text-status-danger'
-                  : dueSoon
-                    ? 'font-medium text-accent'
-                    : 'text-ink-muted'
-            }`}
-            title={
-              isClosed
-                ? `截止：${formatShortTime(dueRaw)}`
-                : dueOverdue && dueMeta
-                  ? `逾期：${dueMeta.text}`
-                  : `截止：${dueMeta?.text ?? dueRaw}`
-            }
-          >
-            {isClosed ? formatShortTime(dueRaw) : dueMeta?.text ?? dueRaw.slice(5, 10)}
-          </span>
-        )}
       </div>
 
       {hasMeta && (
-        <BoardCardMeta>
-          <PriorityFlagBadge priority={priorityKey} labels={PRIORITY_LABELS_LOCAL} />
-          {subtaskTotal > 0 && (
+        <BoardCardMeta className="flex-nowrap">
+          {cardFields.priority && (
+            <PriorityFlagBadge priority={priorityKey} labels={PRIORITY_LABELS_LOCAL} />
+          )}
+          {showDue && dueRaw && (
+            <span
+              className={`shrink-0 whitespace-nowrap text-meta leading-4 tabular-nums ${
+                isClosed
+                  ? 'text-ink-muted/70'
+                  : dueOverdue
+                    ? 'font-medium text-status-danger'
+                    : dueSoon
+                      ? 'font-medium text-accent'
+                      : 'text-ink-muted'
+              }`}
+              title={
+                isClosed
+                  ? `截止：${formatShortTime(dueRaw)}`
+                  : dueOverdue && dueMeta
+                    ? `逾期：${dueMeta.text}`
+                    : `截止：${dueMeta?.text ?? dueRaw}`
+              }
+            >
+              {isClosed ? formatShortTime(dueRaw) : dueMeta?.text ?? dueRaw.slice(5, 10)}
+            </span>
+          )}
+          {showSubtasks && (
             <button
               type="button"
               data-board-no-drag
@@ -138,11 +162,29 @@ export function TodoBoardCard({
               <Progress value={progress} label="子任务完成进度" sizeClass="h-1 w-8" />
             </button>
           )}
-          {tags.length > 0 && <TagList tags={tags} max={2} />}
         </BoardCardMeta>
       )}
 
-      <div data-board-no-drag className="-ml-1 flex items-center gap-0.5">
+      {showTags && (
+        <div className="flex min-w-0 items-center overflow-hidden" data-board-card-tags>
+          <TagList tags={tags} max={2} />
+        </div>
+      )}
+
+      {showDescription && (
+        <p
+          data-board-card-desc
+          className="truncate text-meta leading-4 text-ink-muted"
+          title={description}
+        >
+          {description}
+        </p>
+      )}
+
+      <div
+        data-board-no-drag
+        className={`-ml-1 flex items-center gap-0.5 ${density === 'compact' ? '-mt-0.5' : ''}`}
+      >
         {quickActions.map((action) => {
           const Icon = action.icon;
           return (
@@ -177,11 +219,6 @@ export function TodoBoardCard({
           >
             <Ban className="h-3 w-3" aria-hidden="true" />
           </Button>
-        )}
-        {dueRaw && !hasMeta && (
-          <span className="ml-auto inline-flex items-center gap-1 text-meta leading-4 text-ink-muted tabular-nums">
-            <Clock className="h-3 w-3" aria-hidden="true" />
-          </span>
         )}
       </div>
 
