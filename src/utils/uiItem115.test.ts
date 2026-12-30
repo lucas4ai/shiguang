@@ -241,7 +241,7 @@ test('115-7 (P1-3): 新建统一一行式复合输入（共享 QuickAddShell）�
   ] as const;
   for (const [file, urn] of views) {
     const src = read(file);
-    assert.match(src, /onCreate\??: .*\n[\s\S]{0,160}onQuickCreate\?:/, `${file} 声明 onQuickCreate`);
+    assert.match(src, /onCreate\??: .*\r?\n[\s\S]{0,160}onQuickCreate\?:/, `${file} 声明 onQuickCreate`);
     assert.match(src, new RegExp(`<ObjectQuickAdd\\s+specUrn=\\{${urn.replace(/[.]/g, '\\.')}\\}`), `${file} 渲染 ObjectQuickAdd`);
     assert.match(src, /\{quickAdd\}\s*\n\s*<\/ObjectPageShell>/, `${file} quickAdd 常驻内容区底部`);
     assert.match(src, /onClick=\{handleCreateClick\}/, `${file} 新建按钮聚焦一行输入`);
