@@ -1,0 +1,209 @@
+{
+  "at": "2026-12-30T11:32:45.960Z",
+  "baseUrl": "http://127.0.0.1:3261",
+  "phase": "after",
+  "shots": [
+    {
+      "name": "media-timeline-after-top",
+      "note": "视觉时间线首屏（after）：首条卡片 vs 日期分组头"
+    },
+    {
+      "name": "media-timeline-after-scrolled",
+      "note": "视觉时间线滚动后（after）：分组头吸顶"
+    },
+    {
+      "name": "notes-table-after",
+      "note": "笔记表格视图（after）：左侧行选择键状态"
+    },
+    {
+      "name": "notes-timeline-desktop-1440",
+      "note": "笔记流时间线（PC 1440）：复用视觉时间线分组头 + 卡片信息"
+    },
+    {
+      "name": "notes-timeline-desktop-scrolled",
+      "note": "笔记流时间线滚动后：分组头吸顶，卡片不被遮挡"
+    },
+    {
+      "name": "notes-timeline-month-granularity",
+      "note": "笔记流时间线「月」粒度分组"
+    },
+    {
+      "name": "mobile-390-note-timeline",
+      "note": "手机 390：笔记流时间线"
+    }
+  ],
+  "checks": {
+    "seed": {
+      "skipped": true
+    },
+    "mediaNav": "视觉8",
+    "mediaTimelineTab": "时间线",
+    "mediaTimelineTop": {
+      "found": true,
+      "layout": "row",
+      "stickyTopClass": "sticky top-0 z-[5] -mx-1 mb-2 flex items-center gap-2 bg-canvas/95 px-1 py-1.5 backdrop-blur-sm",
+      "headerTop": 63,
+      "headerBottom": 95,
+      "firstTop": 103,
+      "firstBottom": 247,
+      "overlapPx": -8,
+      "firstTopHitInHeader": false,
+      "headerCenterHitInHeader": true,
+      "firstTopHitTag": "IMG",
+      "scrollTop": 0,
+      "scrollTopY": 63,
+      "groupCount": 7,
+      "firstGroupLabel": "今天2 项"
+    },
+    "mediaTimelineScrolled": {
+      "found": true,
+      "layout": "row",
+      "stickyTopClass": "sticky top-0 z-[5] -mx-1 mb-2 flex items-center gap-2 bg-canvas/95 px-1 py-1.5 backdrop-blur-sm",
+      "headerTop": 63,
+      "headerBottom": 95,
+      "firstTop": -17,
+      "firstBottom": 127,
+      "overlapPx": 112,
+      "firstTopHitInHeader": false,
+      "headerCenterHitInHeader": true,
+      "firstTopHitTag": null,
+      "scrollTop": 120,
+      "scrollTopY": 63,
+      "groupCount": 7,
+      "firstGroupLabel": "今天2 项"
+    },
+    "noteNav": "笔记6",
+    "noteTableTab": "表格",
+    "notesTable": {
+      "found": true,
+      "selectableAttr": null,
+      "checkboxCount": 0,
+      "headerCells": [
+        "标题",
+        "状态",
+        "分类",
+        "标签",
+        "更新时间"
+      ],
+      "selectionBar": false,
+      "tableClass": "relative hidden min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:block",
+      "rows": 6
+    },
+    "noteTimelineTab": "时间线",
+    "noteTimelineTop": {
+      "found": true,
+      "layout": "column",
+      "stickyTopClass": "sticky top-0 z-[5] -mx-1 mb-2 flex items-center gap-2 bg-canvas/95 px-1 py-1.5 backdrop-blur-sm",
+      "headerTop": 63,
+      "headerBottom": 95,
+      "firstTop": 103,
+      "firstBottom": 227.8,
+      "overlapPx": -8,
+      "firstTopHitInHeader": false,
+      "headerCenterHitInHeader": true,
+      "firstTopHitTag": "BUTTON",
+      "scrollTop": 0,
+      "scrollTopY": 63,
+      "groupCount": 4,
+      "firstGroupLabel": "今天2 项"
+    },
+    "noteTimelineView": {
+      "cards": 6,
+      "hasTitle": true,
+      "hasTags": 5,
+      "storedView": "timeline"
+    },
+    "noteTimelineScrolled": {
+      "found": true,
+      "layout": "column",
+      "stickyTopClass": "sticky top-0 z-[5] -mx-1 mb-2 flex items-center gap-2 bg-canvas/95 px-1 py-1.5 backdrop-blur-sm",
+      "headerTop": 63,
+      "headerBottom": 95,
+      "firstTop": -17,
+      "firstBottom": 107.8,
+      "overlapPx": 112,
+      "firstTopHitInHeader": false,
+      "headerCenterHitInHeader": true,
+      "firstTopHitTag": null,
+      "scrollTop": 120,
+      "scrollTopY": 63,
+      "groupCount": 4,
+      "firstGroupLabel": "今天2 项"
+    },
+    "granularity": {
+      "found": true,
+      "monthBtn": true,
+      "dayLabels": [
+        "今天2 项",
+        "昨天2 项",
+        "12-25（周五）1 项",
+        "12-23（周三）1 项"
+      ],
+      "labels": [
+        "2026年12月6 项"
+      ],
+      "stored": "month"
+    },
+    "viewPersistenceBeforeReload": {
+      "view": "timeline",
+      "mediaView": "timeline"
+    },
+    "viewPersistenceAfterReload": {
+      "view": "timeline",
+      "activeTab": "笔记6",
+      "timelinePresent": true
+    },
+    "notesTableAfterReload": {
+      "found": true,
+      "selectableAttr": null,
+      "checkboxCount": 0,
+      "headerCells": [
+        "标题",
+        "状态",
+        "分类",
+        "标签",
+        "更新时间"
+      ],
+      "selectionBar": false,
+      "tableClass": "relative hidden min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:block",
+      "rows": 6
+    },
+    "mobileOverview": true,
+    "mobileTimelineTab": "时间线",
+    "mobileTimeline": {
+      "found": true,
+      "layout": "column",
+      "stickyTopClass": "sticky top-0 z-[5] -mx-1 mb-2 flex items-center gap-2 bg-canvas/95 px-1 py-1.5 backdrop-blur-sm",
+      "headerTop": 63,
+      "headerBottom": 94,
+      "firstTop": 102,
+      "firstBottom": 219.2,
+      "overlapPx": -8,
+      "firstTopHitInHeader": false,
+      "headerCenterHitInHeader": true,
+      "firstTopHitTag": "BUTTON",
+      "scrollTop": 0,
+      "scrollTopY": 63,
+      "groupCount": 4,
+      "firstGroupLabel": "今天2 项"
+    },
+    "assertions": {
+      "mediaFirstCardNotCovered": true,
+      "mediaHeaderStickyTop": true,
+      "mediaHeaderStillVisibleWhenScrolled": true,
+      "notesTableNoSelectableAttr": true,
+      "notesTableNoCheckboxes": true,
+      "notesTableNoSelectionBar": true,
+      "noteTimelineTabExists": true,
+      "noteTimelineFirstCardNotCovered": true,
+      "noteTimelineStickyTop": true,
+      "noteTimelineCardsRendered": true,
+      "noteTimelineLayoutColumn": true,
+      "granularityToggleWorks": true,
+      "noteViewPersisted": true,
+      "noteTableStillNoSelection": true,
+      "mobileTimelineVisible": true
+    }
+  },
+  "ok": true
+}

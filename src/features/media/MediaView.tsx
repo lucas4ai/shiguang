@@ -24,9 +24,11 @@ import {
   EmptyState,
   ListTools,
   ObjectPageShell,
+  ObjectTimeline,
   objectCountText,
   SearchInput,
   SectionGroup,
+  TimelineGranularityControl,
   ViewSwitcher,
 } from '../../components/shared';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
@@ -43,7 +45,6 @@ import {
 } from '../../design';
 import './scopeHandler';
 import {
-  MEDIA_TIMELINE_GRANULARITIES,
   groupMediaByGranularity,
   groupMediaByMonth,
   mediaCountByKind,
@@ -253,31 +254,20 @@ export default function MediaView({
       );
     }
     return (
-      <div className="space-y-6">
-        {timelineGroups.map((group) => {
-          return (
-            <section key={group.key} aria-label={`${group.label}时间线`}>
-              <div className="sticky top-14 z-[5] -mx-1 mb-2 flex items-center gap-2 bg-canvas/95 px-1 py-1.5 backdrop-blur-sm">
-                <h3 className="text-body font-medium text-ink">{group.label}</h3>
-                <span className="text-meta text-ink-muted tabular-nums">
-                  {group.items.length} 项
-                </span>
-              </div>
-              <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
-                {group.items.map((obj) => (
-                  <MediaTile
-                    key={obj.object_id}
-                    obj={obj}
-                    blobsById={blobsById}
-                    onSelect={onSelect}
-                    className="w-32 shrink-0 sm:w-36"
-                  />
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+      <ObjectTimeline
+        className="space-y-6"
+        layout="row"
+        groups={timelineGroups}
+        getItemKey={(obj) => obj.object_id}
+        renderItem={(obj) => (
+          <MediaTile
+            obj={obj}
+            blobsById={blobsById}
+            onSelect={onSelect}
+            className="w-32 shrink-0 sm:w-36"
+          />
+        )}
+      />
     );
   };
 
@@ -324,35 +314,7 @@ export default function MediaView({
             <>
               {filter.filterNodes}
               {viewId === 'timeline' && (
-                <div className="flex items-center justify-between gap-2 border-t border-line pt-2">
-                  <span className="text-meta text-ink-muted">粒度</span>
-                  <div
-                    role="group"
-                    aria-label="时间线粒度"
-                    className="inline-flex items-center rounded-md border border-line bg-surface p-0.5"
-                  >
-                    {MEDIA_TIMELINE_GRANULARITIES.map((option) => {
-                      const active = granularity === option.id;
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          aria-pressed={active}
-                          aria-label={`按${option.label}分组时间线`}
-                          title={`按${option.label}分组`}
-                          onClick={() => setGranularity(option.id)}
-                          className={`h-7 min-w-8 rounded px-2 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 ${
-                            active
-                              ? 'bg-accent-soft text-accent'
-                              : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-                          }`}
-                        >
-                          {option.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <TimelineGranularityControl value={granularity} onChange={setGranularity} />
               )}
               {unreviewedCount > 0 && (
                 <p className="text-meta leading-4 text-ink-muted tabular-nums">
