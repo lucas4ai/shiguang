@@ -642,6 +642,14 @@
     min-width: 40px;
   }
 
+  /* Item 115：看板卡片内的 ⋯ 触发与子任务折叠按钮保持紧凑视觉（触摸热区用 ::after 扩到 40×40），
+     不被上面 `main button { min-height: 40px }` 兜底把卡片撑高（默认卡片 ≤120px）。 */
+  [data-board-card] button[data-card-menu-trigger],
+  [data-board-card] [data-card-subtask-toggle] {
+    min-height: 0;
+    min-width: 0;
+  }
+
   /* 附件缩略图上的移除按钮保留紧凑视觉，不占满整块缩略图。 */
   .sg-composer-shell [data-attachment-tile] button[aria-label] {
     min-width: 32px;

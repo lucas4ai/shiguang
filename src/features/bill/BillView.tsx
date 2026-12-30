@@ -31,6 +31,7 @@ import {
   ViewSwitcher,
   type BoardColumn,
   type ObjectTableColumn,
+  ObjectQuickAdd,
 } from '../../components/shared';
 import { DATA_BOARD, DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import './scopeHandler';
@@ -69,6 +70,8 @@ export interface BillViewProps {
   onMarkPaid?: (obj: ShiguangObject) => void | Promise<void>;
   /** 新建账单（弹窗表单）。 */
   onCreate?: () => void;
+  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
 }
@@ -79,8 +82,25 @@ export default function BillView({
   onSelect,
   onMarkPaid,
   onCreate,
+  onQuickCreate,
   onGoCapture,
 }: BillViewProps) {
+  const [quickAddSignal, setQuickAddSignal] = useState(0);
+  const quickAdd = onQuickCreate ? (
+    <ObjectQuickAdd
+      specUrn={SPEC_URNS.BILL}
+      onCreate={onQuickCreate}
+      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
+      focusSignal={quickAddSignal}
+    />
+  ) : null;
+  const handleCreateClick = () => {
+    if (onQuickCreate) {
+      setQuickAddSignal((value) => value + 1);
+      return;
+    }
+    onCreate?.();
+  };
   // 「标记已付」保留为详情页与 composer 确定性命令路径；列表表格化后行内不再放按钮。
   void onMarkPaid;
   const [sortBy, setSortBy] = useState<BillSortKey>(() => readSortValue(BILL_SORT_OPTIONS, SPEC_URNS.BILL));
@@ -483,7 +503,7 @@ export default function BillView({
         onCreate ? (
           <button
             type="button"
-            onClick={onCreate}
+            onClick={handleCreateClick}
             aria-label="新建账单"
             title="新建账单（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
@@ -502,6 +522,7 @@ export default function BillView({
         {renderStats()}
         {viewId === 'board' ? renderBoard() : renderList()}
       </div>
+      {quickAdd}
     </ObjectPageShell>
   );
 }

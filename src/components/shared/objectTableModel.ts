@@ -553,15 +553,20 @@ export function isColumnSortable<T extends ShiguangObject>(col: ObjectTableColum
 }
 
 /**
- * Item 105：表格列对齐语义。
+ * Item 105 / 115：表格列对齐语义。
  * - 主列（标题/名称/姓名）与长文本列（描述/摘要/正文/备注等）左对齐；
  * - 数值 / 日期列右对齐 + tabular-nums（与既有契约 §10.1 一致）；
  * - 其余字段（状态 / 优先级 / 标签 / 分类 / 循环等）统一居中；
  * - 显式 `col.align` 优先。表头与单元格共用同一判定，保证对齐一致。
+ *
+ * Item 115（P1-2）：日期列别名补齐（扣款日 / 收藏于 / 到期 等）——
+ * 账单「扣款日」(key=due) 与剪藏「收藏于」(key=captured) 过去因 key / label 都不命中
+ * 而居中，与「截止 / 更新时间」不一致。
  */
 const NUMERIC_OR_DATE_KEY_PATTERN =
-  /^(amount|price|total|count|word_count|reading_minutes|progress|subtasks|duration_s|estimate_minutes)$|(_at|_ms)$|^birthday$/i;
-const NUMERIC_OR_DATE_LABEL_PATTERN = /金额|字数|数量|计数|进度|时长|分钟|子任务|截止|时间|日期|生日/;
+  /^(amount|price|total|count|word_count|reading_minutes|progress|subtasks|duration_s|estimate_minutes|due|captured|birthday)$|(_at|_ms)$/i;
+const NUMERIC_OR_DATE_LABEL_PATTERN =
+  /金额|字数|数量|计数|进度|时长|分钟|子任务|截止|时间|日期|生日|扣款日|收藏于|到期|开始日|结束日/;
 
 export function isNumericOrDateColumn<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
   const key = columnKey(col);

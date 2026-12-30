@@ -33,6 +33,7 @@ import {
   ViewSwitcher,
   TagChips,
   type ObjectTableColumn,
+  ObjectQuickAdd,
 } from '../../components/shared';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
@@ -81,6 +82,8 @@ export interface ClipViewProps {
   onSaveField?: (obj: ShiguangObject, path: string, value: unknown) => Promise<void>;
   /** 新建剪藏（页头按钮）。 */
   onCreate?: () => void;
+  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
 }
@@ -98,8 +101,25 @@ export default function ClipView({
   onMarkReviewed,
   onSaveField,
   onCreate,
+  onQuickCreate,
   onGoCapture,
 }: ClipViewProps) {
+  const [quickAddSignal, setQuickAddSignal] = useState(0);
+  const quickAdd = onQuickCreate ? (
+    <ObjectQuickAdd
+      specUrn={SPEC_URNS.CLIP}
+      onCreate={onQuickCreate}
+      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
+      focusSignal={quickAddSignal}
+    />
+  ) : null;
+  const handleCreateClick = () => {
+    if (onQuickCreate) {
+      setQuickAddSignal((value) => value + 1);
+      return;
+    }
+    onCreate?.();
+  };
   const [sortBy, setSortBy] = useState<ClipSortKey>(() => readSortValue(CLIP_SORT_OPTIONS, SPEC_URNS.CLIP));
   const [searchQuery, setSearchQuery] = useState('');
   const { viewId, setViewId, animationKey } = useObjectView<ClipViewMode>(SPEC_URNS.CLIP, CLIP_VIEWS);
@@ -412,7 +432,7 @@ export default function ClipView({
         onCreate ? (
           <button
             type="button"
-            onClick={onCreate}
+            onClick={handleCreateClick}
             aria-label="新建剪藏"
             title="新建剪藏（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
@@ -443,6 +463,7 @@ export default function ClipView({
           renderTable()
         )}
       </div>
+      {quickAdd}
     </ObjectPageShell>
   );
 }

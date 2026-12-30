@@ -26,6 +26,7 @@ import {
   ViewSwitcher,
   type BoardColumn,
   type ObjectTableColumn,
+  ObjectQuickAdd,
 } from '../../components/shared';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
@@ -85,6 +86,8 @@ export interface IdeaViewProps {
   onPromoteToNote?: (obj: ShiguangObject) => void | Promise<void>;
   /** 新建灵感（页头按钮）。 */
   onCreate?: () => void;
+  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
   /** 打开 App 层元数据档案抽屉（可选）。 */
@@ -131,11 +134,28 @@ export default function IdeaView({
   onConfirmAITags,
   onPromoteToNote,
   onCreate,
+  onQuickCreate,
   onGoCapture,
   onOpenMetadata,
   onOpenObjectById,
   relations = [],
 }: IdeaViewProps) {
+  const [quickAddSignal, setQuickAddSignal] = useState(0);
+  const quickAdd = onQuickCreate ? (
+    <ObjectQuickAdd
+      specUrn={SPEC_URNS.IDEA}
+      onCreate={onQuickCreate}
+      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
+      focusSignal={quickAddSignal}
+    />
+  ) : null;
+  const handleCreateClick = () => {
+    if (onQuickCreate) {
+      setQuickAddSignal((value) => value + 1);
+      return;
+    }
+    onCreate?.();
+  };
   const [sort, setSort] = useState<SortKey>(readSort);
   const [searchQuery, setSearchQuery] = useState('');
   const { viewId, setViewId, animationKey } = useObjectView<IdeaViewMode>(SPEC_URNS.IDEA, IDEA_VIEWS);
@@ -501,7 +521,7 @@ export default function IdeaView({
         onCreate ? (
           <button
             type="button"
-            onClick={onCreate}
+            onClick={handleCreateClick}
             aria-label="新建灵感"
             title="新建灵感（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
@@ -540,6 +560,7 @@ export default function IdeaView({
           renderBoard()
         )}
       </div>
+      {quickAdd}
     </ObjectPageShell>
   );
 }

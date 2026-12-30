@@ -85,3 +85,27 @@ test('diffAttendeeSelection reports add/remove sets while ignoring blanks and du
   });
   assert.deepEqual(diffAttendeeSelection([], ['a']), { add: ['a'], remove: [] });
 });
+
+// Item 115 (P2-5)：非 UI 路径写入的 attendee relation 可能缺失 created_at；
+// 排序必须对缺失值兜底（`(a.created_at ?? '')`），否则 localeCompare 抛 TypeError 导致整页错误边界。
+test('attendee lookups tolerate relations without created_at (no TypeError, deterministic order)', () => {
+  const relations = [
+    { src_id: 'evt_a', dst_id: 'ct_b', kind: ATTENDEE_RELATION_KIND, actor_kind: 'human' },
+    { src_id: 'evt_a', dst_id: 'ct_a', kind: ATTENDEE_RELATION_KIND, actor_kind: 'human' },
+    {
+      src_id: 'evt_a',
+      dst_id: 'ct_c',
+      kind: ATTENDEE_RELATION_KIND,
+      actor_kind: 'human',
+      created_at: '2026-12-25T01:00:00.000Z',
+    },
+  ] as unknown as ObjectRelation[];
+  // 缺失值按 '' 处理（排最前），同类按 dst_id 决定稳定顺序；有 created_at 的排最后。
+  assert.deepEqual(listEventAttendeeIds(relations, 'evt_a'), ['ct_a', 'ct_b', 'ct_c']);
+
+  const reverse = [
+    { src_id: 'evt_b', dst_id: 'ct_a', kind: ATTENDEE_RELATION_KIND, actor_kind: 'human' },
+    { src_id: 'evt_a', dst_id: 'ct_a', kind: ATTENDEE_RELATION_KIND, actor_kind: 'human' },
+  ] as unknown as ObjectRelation[];
+  assert.deepEqual(listContactAttendeeEventIds(reverse, 'ct_a'), ['evt_a', 'evt_b']);
+});

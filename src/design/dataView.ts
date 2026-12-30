@@ -16,7 +16,7 @@
 export const DATA_CARD = {
   /** 常态：surface 底、line 边、圆角 12px、内边距 12px、行间距 8px。 */
   base:
-    'group relative flex w-full min-w-0 flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-left transition-colors',
+    'group relative flex w-full min-w-0 flex-col gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-2 text-left transition-colors',
   /** Item 105：紧凑密度卡片（内边距 8px、行间距 4px），沿用同一表面语言。 */
   baseCompact:
     'group relative flex w-full min-w-0 flex-col gap-1 rounded-lg border border-line bg-surface p-2 text-left transition-colors',

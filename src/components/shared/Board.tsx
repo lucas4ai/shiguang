@@ -79,6 +79,15 @@ export interface BoardProps<T> {
   gridClass?: string;
   /** scroll 模式的列宽 class（默认 264px）。 */
   columnWidthClass?: string;
+  /** Item 115（P1-1）：每列固定宽度（px，按 column.id）；缺省列仍用 columnWidthClass。 */
+  columnWidths?: Partial<Record<string, number>>;
+  /** Item 115（P1-1）：拖拽列右边界调宽后回调（仅传入时才渲染拖拽手柄）。 */
+  onColumnWidthChange?: (columnId: string, width: number) => void;
+  /** Item 115（P1-1）：双击列边界恢复该列默认自适应宽度。 */
+  onColumnWidthReset?: (columnId: string) => void;
+  /** 列宽拖拽范围（px，默认 220–560）。 */
+  columnMinWidth?: number;
+  columnMaxWidth?: number;
   /** Item 105：卡片密度（默认 comfortable；compact 收紧卡片内边距与行距）。 */
   cardDensity?: 'comfortable' | 'compact';
   /** 全局空列文案（默认「暂无」）。 */
@@ -218,13 +227,14 @@ function BoardColumnView<T>({
   hiddenCount,
   onShowMore,
 }: BoardColumnViewProps<T>) {
-  const { setNodeRef, isOver } = useDroppable({
-    id: `${COLUMN_DROPPABLE_PREFIX}${column.id}`,
-    disabled: !interactive,
-    data: { columnLabel: column.ariaLabel ?? column.id },
-  });
   const labelText = column.ariaLabel ?? column.id;
   const collapsed = column.collapsed === true;
+  const { setNodeRef, isOver } = useDroppable({
+    id: `${COLUMN_DROPPABLE_PREFIX}${column.id}`,
+    // Item 115（P1-1）：折叠列不可拖入（禁用 droppable 热区 + 列内明确提示）。
+    disabled: !interactive || collapsed,
+    data: { columnLabel: labelText },
+  });
   return (
     <section
       data-board-column={column.id}
@@ -258,6 +268,14 @@ function BoardColumnView<T>({
           {column.action}
         </span>
       </header>
+      {collapsed && (
+        <p
+          data-board-collapsed-hint={column.id}
+          className="rounded-md border border-dashed border-line px-2 py-2 text-center text-meta leading-4 text-ink-muted"
+        >
+          已折叠 · 不可拖入，展开后可接收卡片
+        </p>
+      )}
       {!collapsed && (
         <div ref={setNodeRef} className={DATA_BOARD.columnBody}>
           {column.items.length === 0 && !isOver ? (
@@ -300,6 +318,11 @@ export function Board<T>({
   layout = 'scroll',
   gridClass = 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4',
   columnWidthClass = 'w-[260px] sm:w-[276px]',
+  columnWidths,
+  onColumnWidthChange,
+  onColumnWidthReset,
+  columnMinWidth = 220,
+  columnMaxWidth = 560,
   cardDensity = 'comfortable',
   emptyText = '暂无',
   dataAttributes,
@@ -456,7 +479,41 @@ export function Board<T>({
     setPending({});
   }, []);
 
+  const [resizing, setResizing] = useState<{ id: string; width: number } | null>(null);
   const activeItem = activeId ? findItem(activeId) : undefined;
+
+  /** Item 115（P1-1）：拖动列右边界调宽（拖动中本地预览，松手后一次回调持久化）。 */
+  const handleColumnResizeStart = useCallback(
+    (event: ReactPointerEvent<HTMLElement>, columnId: string, labelText: string) => {
+      if (!onColumnWidthChange) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const wrapper = event.currentTarget.closest('[data-board-column-wrapper]') as HTMLElement | null;
+      const startX = event.clientX;
+      const startWidth =
+        wrapper?.getBoundingClientRect().width ?? columnWidths?.[columnId] ?? 280;
+      let last = Math.round(startWidth);
+      const clamp = (value: number) =>
+        Math.min(columnMaxWidth, Math.max(columnMinWidth, Math.round(value)));
+      const onMove = (e: PointerEvent) => {
+        last = clamp(startWidth + (e.clientX - startX));
+        setResizing({ id: columnId, width: last });
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        setResizing(null);
+        onColumnWidthChange(columnId, last);
+      };
+      // 键盘：←/→ 每次 16px（与指针拖拽同一钳制范围）。
+      void labelText;
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    },
+    [onColumnWidthChange, columnWidths, columnMinWidth, columnMaxWidth]
+  );
 
   const announcements = useMemo<Announcements>(
     () => ({
@@ -550,10 +607,25 @@ export function Board<T>({
         {effectiveColumns.map((col) => {
           const sourceColumn = columns.find((c) => c.id === col.id);
           if (!sourceColumn) return null;
+          const explicitWidth =
+            resizing?.id === col.id ? resizing.width : columnWidths?.[col.id];
+          const hasFixedWidth = layout === 'scroll' && typeof explicitWidth === 'number';
+          const labelText = sourceColumn.ariaLabel ?? col.id;
           return (
             <div
               key={col.id}
-              className={layout === 'scroll' ? `${columnWidthClass} shrink-0` : 'min-w-0'}
+              data-board-column-wrapper={col.id}
+              data-board-column-width={hasFixedWidth ? Math.round(explicitWidth as number) : undefined}
+              style={
+                hasFixedWidth
+                  ? { width: explicitWidth as number, flex: '0 0 auto' }
+                  : undefined
+              }
+              className={
+                layout === 'scroll'
+                  ? `group/col relative shrink-0 ${hasFixedWidth ? '' : columnWidthClass}`
+                  : 'relative min-w-0'
+              }
             >
               <BoardColumnView
                 column={{ ...sourceColumn, items: col.items }}
@@ -572,6 +644,48 @@ export function Board<T>({
                 emptyText={emptyText}
                 dropping={activeId !== null}
               />
+              {layout === 'scroll' && onColumnWidthChange && (
+                <span
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label={`调整${labelText}列宽`}
+                  aria-valuemin={columnMinWidth}
+                  aria-valuemax={columnMaxWidth}
+                  aria-valuenow={Math.round(
+                    typeof explicitWidth === 'number' ? explicitWidth : 0
+                  )}
+                  title={`拖动调整「${labelText}」列宽（键盘 ←/→，双击恢复自适应）`}
+                  tabIndex={0}
+                  data-board-column-resizer={col.id}
+                  data-resizing={resizing?.id === col.id ? 'true' : undefined}
+                  onPointerDown={(e) => handleColumnResizeStart(e, col.id, labelText)}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    onColumnWidthReset?.(col.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                    e.preventDefault();
+                    const base =
+                      typeof explicitWidth === 'number' ? explicitWidth : 300;
+                    const next = Math.min(
+                      columnMaxWidth,
+                      Math.max(columnMinWidth, base + (e.key === 'ArrowRight' ? 16 : -16))
+                    );
+                    onColumnWidthChange(col.id, next);
+                  }}
+                  className="absolute -right-2 bottom-0 top-0 z-10 flex w-3 cursor-col-resize touch-none items-center justify-center focus-visible:outline-none"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none w-0.5 rounded-full transition-colors ${
+                      resizing?.id === col.id
+                        ? 'h-full bg-accent-solid'
+                        : 'h-full bg-transparent group-hover/col:bg-line-strong'
+                    }`}
+                  />
+                </span>
+              )}
             </div>
           );
         })}

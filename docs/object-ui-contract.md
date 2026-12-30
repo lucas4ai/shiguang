@@ -502,10 +502,10 @@ Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）         
 - **不横向滚动**：`table-fixed` + 百分比列宽（主列 30% / 其余均分 70%）+ `overflow-hidden`；
   桌面 `md+` 渲染表格，手机由调用方提供 `md:hidden` 紧凑卡片降级（表格自身 `hidden md:block`）。
 - **主字段优先**：`标题/名称/姓名`（或 `primary: true`）恒排首列左对齐；数值列 `align:'right'` + `tabular-nums`。
-- **列对齐（Item 105，`columnAlignOf`）**：主列与长文本列（描述/摘要/正文/备注）左对齐；数值 / 日期列右对齐 + `tabular-nums`；其余字段（状态 / 优先级 / 标签 / 分类 / 循环等）默认居中；显式 `col.align` 优先。表头与单元格共用同一判定，保证对齐一致。
-- **列宽界限（Item 105）**：表头与单元格均带常驻列间 hairline（`border-r border-line/40 last:border-r-0`），拖拽手柄 `h-full` 竖条 hover/focus/拖拽时加强；配合 item 95/96 的拖拽 + 双击重置 + 恢复默认列宽。
-- **一行式新建（Item 105）**：`TodoQuickAdd` 常驻待办表格底部一行（`buildTodoCreatePayload` + `PriorityFlagPicker`，聚焦展开优先级/截止/标签，Enter 创建不跳转），空态同样可达。
-- **看板偏好独立（Item 105）**：待办看板设置写 `shiguang_board_todo`（`columns` / `hiddenColumns` / `collapsedColumns` / `wipLimit` / `cardFields` / `density`），与表格列配置 `shiguang_columns_todo` 相互独立；`Board` 的 `collapsed` / `onToggleCollapse` / `cardDensity` 为 opt-in props。
+- **列对齐（Item 105 / 115，`columnAlignOf`）**：主列与长文本列（描述/摘要/正文/备注）左对齐；数值 / 日期列右对齐 + `tabular-nums`（日期别名含 截止/更新时间/扣款日/收藏于/到期，自定义对象的 date/datetime 字段同样右对齐）；其余字段（状态 / 优先级 / 标签 / 分类 / 循环等）默认居中；显式 `col.align` 优先。表头与单元格共用同一判定，保证对齐一致。
+- **列宽界限（Item 105 / 115）**：表头与单元格均带常驻列间 hairline（`border-r border-line last:border-r-0` —— `--sg-line` 12%，不再用 `/40` 近透明），表头 hover / focus-within 提升到 `border-line-strong`，拖拽手柄 `h-full` 竖条 hover/focus/拖拽时加强；配合 item 95/96 的拖拽 + 双击重置 + 恢复默认列宽。
+- **一行式新建（Item 105 / 115）**：共享原语 `QuickAddShell`（聚焦展开补充字段、Enter 创建、Esc 收起/清空、失焦无草稿收起、二级入口「更多字段」）。`TodoQuickAdd`（`buildTodoCreatePayload` + `PriorityFlagPicker`）常驻待办表格**与看板**底部；`ObjectQuickAdd` 覆盖笔记/视觉/灵感/任务/剪藏/账单/日程/联系人/自定义（标题 + 标签 + 各规格 1–2 个高频字段），空态同样可达；完整字段弹窗（`ObjectFormModal`）保留为二级入口，标题/提交按钮随规格显示「新建待办 / 创建待办…」，字段提示去技术术语（无 ISO 8601 / RFC3339，改写自然语言示例，展示层 `humanizeFieldDescription`）。
+- **看板偏好独立（Item 105 / 115）**：待办看板设置写 `shiguang_board_todo`（`columns` / `hiddenColumns` / `collapsedColumns` / `wipLimit` / `columnWidths` / `cardFields` / `density`），与表格列配置 `shiguang_columns_todo` 相互独立；`Board` 的 `collapsed` / `onToggleCollapse` / `cardDensity` / `columnWidths` / `onColumnWidthChange` / `onColumnWidthReset` 为 opt-in props。卡片默认 ≤4 行（标题 / 元信息 / 标签 / 描述 1 行）且默认高 ≤120px（壳 `px-2.5 py-2 gap-1.5`）；快捷操作（开始/完成/重开/取消）收进标题行右侧 `⋯` 菜单（桌面 hover/focus 显现，手机常显，共享 Popover portal）；列宽支持每列 窄(240)/中(320)/宽(420)/自动 预设 + 拖拽列右边界（220–560，双击恢复自适应）；空列按状态给明确占位文案；折叠列禁用 droppable 并提示「已折叠 · 不可拖入」。
 - **长文本**：单元格 `truncate`，列可提供 `cellTitle(obj)` 挂 hover 全文 tooltip。
 - **次要字段**：列 `secondary: true` 默认隐藏，核心列优先展示；用户可在「字段」配置里勾选显示/隐藏。
 - **列配置持久化**：表头右上「字段」popover —— `ObjectCheckbox` 勾选显示/隐藏、上下移动重排序

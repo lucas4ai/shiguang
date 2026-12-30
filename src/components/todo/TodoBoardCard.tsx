@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { Ban, Check, ChevronRight, Play, RotateCcw } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Ban, Check, ChevronRight, MoreHorizontal, Play, RotateCcw } from 'lucide-react';
 import { normalizeTodoPriority, normalizeTodoStatus, type ShiguangObject, type TodoStatus } from '@shiguang/core';
 import { BoardCardMeta, BoardCardTitle } from '../shared/Board';
+import { Popover } from '../shared/Popover';
 import { TagList } from '../shared/Tag';
 import { PriorityFlagBadge } from '../shared/PriorityFlag';
 import { ObjectCheckbox } from '../shared/ObjectCheckbox';
-import { Button } from '../ui/Button';
 import { Progress } from '../ui/Progress';
 import { SubtaskList } from './SubtaskList';
 import {
@@ -48,9 +48,11 @@ interface QuickAction {
  * 1. 勾选框 + 标题（单行截断，title 给全文）；
  * 2. 元信息一行（优先级 / 截止时间 / 子任务进度 x/y + 细进度条）；
  * 3. 标签单独一行（最多 2 个 + 折叠计数）；
- * 4. 描述摘要（payload.notes）有则 1 行截断；
- * 5. 常显快捷操作（开始 / 完成 / 重开 / 取消），触屏与键盘同样可达。
+ * 4. 描述摘要（payload.notes）有则 1 行截断。
  *
+ * Item 115（P1-1）：卡面默认 ≤ 4 行（标题 / 元信息 / 标签 / 描述），默认高度 ≤ 120px；
+ * 快捷操作（开始 / 完成 / 重开 / 取消）从常驻按钮行收进标题行右侧的 `⋯` 菜单：
+ * 桌面悬停显现（键盘 focus 亦可），手机常显；菜单弹层走共享 Popover（portal，不被列裁剪）。
  * 勾选框沿用共享 `ObjectCheckbox`（视觉 16px）与 Item 89 v4 间距不变量：
  * 视觉方框 → 标题视觉间距 6px（桌面 gap-1.5 / 手机 gap-1 + 20px 占位的 2px 内缩）。
  */
@@ -64,6 +66,8 @@ export function TodoBoardCard({
   now,
 }: TodoBoardCardProps) {
   const [subtasksOpen, setSubtasksOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const status = normalizeTodoStatus(obj.payload?.status);
   const isDone = status === 'done';
   const isCancelled = status === 'cancelled';
@@ -92,12 +96,19 @@ export function TodoBoardCard({
   const hasMeta = cardFields.priority || showDue || showSubtasks;
   const showTags = cardFields.tags && tags.length > 0;
   const showDescription = cardFields.description && description.length > 0;
+  const hasMenuActions = quickActions.length > 0 || canCancel;
+
+  const runAction = (next: TodoStatus) => {
+    setMenuOpen(false);
+    void onSetTodoStatus(obj, next);
+  };
 
   return (
     <>
       <div
         className="flex items-start gap-1 sm:gap-1.5"
         data-object-frame={obj.object_id}
+        data-card-density={density}
       >
         <span data-board-no-drag className="shrink-0 pt-0.5">
           <ObjectCheckbox
@@ -110,6 +121,26 @@ export function TodoBoardCard({
         <BoardCardTitle muted={isClosed} title={title}>
           {title}
         </BoardCardTitle>
+        {hasMenuActions && (
+          <button
+            ref={menuTriggerRef}
+            type="button"
+            data-board-no-drag
+            data-card-menu-trigger={obj.object_id}
+            aria-label={`更多操作「${title}」`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={(event) => {
+              event.stopPropagation();
+              setMenuOpen((open) => !open);
+            }}
+            className={`relative -mr-1 -mt-0.5 ml-auto inline-flex h-6 w-6 min-h-0 min-w-0 shrink-0 items-center justify-center rounded-md text-ink-muted transition-opacity after:absolute after:left-1/2 after:top-1/2 after:h-10 after:w-10 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 ${
+              menuOpen ? 'sm:opacity-100' : ''
+            }`}
+          >
+            <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {hasMeta && (
@@ -150,7 +181,7 @@ export function TodoBoardCard({
                 e.stopPropagation();
                 setSubtasksOpen((open) => !open);
               }}
-              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-0.5 tabular-nums transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+              className="relative inline-flex h-5 min-h-0 min-w-0 shrink-0 items-center gap-1 rounded-md px-0.5 tabular-nums transition-colors after:absolute after:left-1/2 after:top-1/2 after:h-10 after:w-10 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
             >
               <ChevronRight
                 className={`h-3 w-3 shrink-0 transition-transform duration-150 ${subtasksOpen ? 'rotate-90' : ''}`}
@@ -181,47 +212,6 @@ export function TodoBoardCard({
         </p>
       )}
 
-      <div
-        data-board-no-drag
-        className={`-ml-1 flex items-center gap-0.5 ${density === 'compact' ? '-mt-0.5' : ''}`}
-      >
-        {quickActions.map((action) => {
-          const Icon = action.icon;
-          return (
-            <Button
-              key={action.next}
-              variant="ghost"
-              size="xs"
-              onClick={(e) => {
-                e.stopPropagation();
-                void onSetTodoStatus(obj, action.next);
-              }}
-              aria-label={`${action.label}待办「${title}」`}
-              title={action.label}
-            >
-              <Icon className="h-3 w-3" aria-hidden="true" />
-              {action.label}
-            </Button>
-          );
-        })}
-        {canCancel && (
-          <Button
-            variant="ghost"
-            size="xs"
-            icon
-            onClick={(e) => {
-              e.stopPropagation();
-              void onSetTodoStatus(obj, 'cancelled');
-            }}
-            aria-label={`取消待办「${title}」`}
-            title="取消"
-            className="ml-auto"
-          >
-            <Ban className="h-3 w-3" aria-hidden="true" />
-          </Button>
-        )}
-      </div>
-
       {subtasksOpen && subtaskTotal > 0 && (
         <div
           data-board-no-drag
@@ -236,6 +226,55 @@ export function TodoBoardCard({
             size="compact"
           />
         </div>
+      )}
+
+      {hasMenuActions && (
+        <Popover
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          anchorRef={menuTriggerRef}
+          side="bottom"
+          align="end"
+          minWidth={148}
+          role="menu"
+          ariaLabel={`待办「${title}」快捷操作`}
+          autoFocus="first"
+          className="sg-popover flex flex-col p-1"
+          dataAttributes={{ 'data-card-menu': obj.object_id }}
+        >
+          <div data-board-no-drag onClick={(e) => e.stopPropagation()}>
+            {quickActions.map((action) => {
+              const Icon = action.icon;
+              return (
+                <button
+                  key={action.next}
+                  type="button"
+                  role="menuitem"
+                  data-card-action={action.next}
+                  aria-label={`${action.label}待办「${title}」`}
+                  onClick={() => runAction(action.next)}
+                  className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {action.label}
+                </button>
+              );
+            })}
+            {canCancel && (
+              <button
+                type="button"
+                role="menuitem"
+                data-card-action="cancelled"
+                aria-label={`取消待办「${title}」`}
+                onClick={() => runAction('cancelled')}
+                className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              >
+                <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                取消
+              </button>
+            )}
+          </div>
+        </Popover>
       )}
     </>
   );

@@ -304,17 +304,20 @@ test('105-9: lww / 内部技术键不再展示；新建弹窗与表单字号统�
 });
 
 test('105-10: 一行式新建（复合输入框）常驻表格底部，Enter 创建复用既有 payload 语义', () => {
+  // Item 115：TodoQuickAdd 改为复用共享原语 QuickAddShell（data-* 锚点保留在 TodoQuickAdd）
+  const quickAddShell = read('src/components/shared/QuickAddShell.tsx');
+  assert.match(quickAdd, /<QuickAddShell/);
   assert.match(quickAdd, /data-todo-quick-add/);
   assert.match(quickAdd, /data-todo-quick-add-input/);
   assert.match(quickAdd, /data-todo-quick-add-submit/);
   assert.match(quickAdd, /data-todo-quick-add-options/);
   assert.match(quickAdd, /buildTodoCreatePayload/);
   assert.match(quickAdd, /PriorityFlagPicker/);
-  assert.match(quickAdd, /onFocus=\{\(\) => setExpanded\(true\)\}/);
-  assert.match(quickAdd, /event\.key === 'Enter'/);
-  assert.match(todoView, /<TodoQuickAdd onCreate=\{onQuickCreate\} focusSignal=\{quickAddSignal\} \/>/);
-  // 表格视图「新建待办」聚焦底部一行式输入框；看板视图仍可走完整新建弹窗
-  assert.match(todoView, /if \(viewMode === 'list' && onQuickCreate\)/);
+  assert.match(quickAddShell, /onFocus=\{\(\) => onExpandedChange\(true\)\}/);
+  assert.match(quickAddShell, /event\.key === 'Enter'/);
+  assert.match(todoView, /<TodoQuickAdd[\s\S]{0,120}onCreate=\{onQuickCreate\}/);
+  // Item 115：表格视图与看板视图「新建待办」都聚焦一行式输入框（不再弹完整弹窗）
+  assert.match(todoView, /if \(onQuickCreate\)/);
   assert.match(todoView, /setQuickAddSignal\(\(value\) => value \+ 1\)/);
   // 空态也能一行式新建
   assert.match(todoView, /\{quickAdd\}\s*<\/div>\s*\);/);
@@ -347,7 +350,9 @@ test('105-11: 表格列对齐 —— 标题/长文本左、数值/日期右、�
 });
 
 test('105-12: 列宽界限可视化 —— 常驻列间 hairline + hover/拖拽加强', () => {
-  assert.match(objectTable, /border-r border-line\/40 last:border-r-0/);
+  // Item 115（P1-2）：border-line/40（≈4.8% 不透明度，近透明）提升为 border-line（12%）
+  assert.match(objectTable, /border-r border-line last:border-r-0/);
+  assert.match(objectTable, /hover:border-r-line-strong/);
   assert.match(objectTable, /group-hover\/th:bg-line-strong/);
   assert.match(objectTable, /resizingKey === column\.id\s*\?\s*'h-full bg-accent-solid'/);
   assert.match(objectTable, /'h-full bg-transparent group-hover\/th:bg-line-strong/);

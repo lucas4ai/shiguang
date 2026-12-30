@@ -32,6 +32,7 @@ import {
   ViewSwitcher,
   type BoardColumn,
   type ObjectTableColumn,
+  ObjectQuickAdd,
 } from '../../components/shared';
 import { DATA_BOARD, DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
@@ -74,6 +75,8 @@ export interface EventViewProps {
   contacts?: ShiguangObject[];
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
+  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   onGoCapture?: () => void;
   /** 快速切换日程状态（status）。 */
   onSetStatus?: (obj: ShiguangObject, next: string) => void | Promise<void>;
@@ -266,9 +269,26 @@ export default function EventView({
   contacts,
   onSelect,
   onCreate,
+  onQuickCreate,
   onGoCapture,
   onSetStatus,
 }: EventViewProps) {
+  const [quickAddSignal, setQuickAddSignal] = useState(0);
+  const quickAdd = onQuickCreate ? (
+    <ObjectQuickAdd
+      specUrn={SPEC_URNS.EVENT}
+      onCreate={onQuickCreate}
+      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
+      focusSignal={quickAddSignal}
+    />
+  ) : null;
+  const handleCreateClick = () => {
+    if (onQuickCreate) {
+      setQuickAddSignal((value) => value + 1);
+      return;
+    }
+    onCreate?.();
+  };
   // 「标记完成」保留在详情页 / composer 确定性命令；表格化后列表行内不放状态按钮。
   void onSetStatus;
   const now = new Date();
@@ -449,7 +469,7 @@ export default function EventView({
         onCreate ? (
           <button
             type="button"
-            onClick={onCreate}
+            onClick={handleCreateClick}
             aria-label="新建日程"
             title="新建日程（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
@@ -488,6 +508,7 @@ export default function EventView({
           {viewId === 'board' ? renderBoard() : renderListView()}
         </div>
       )}
+      {quickAdd}
     </ObjectPageShell>
   );
 }

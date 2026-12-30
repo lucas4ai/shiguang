@@ -42,6 +42,7 @@ import {
   ViewSwitcher,
   ContactAvatar,
   type ObjectTableColumn,
+  ObjectQuickAdd,
 } from '../../components/shared';
 import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { TYPE_SCALE } from '../../utils/typography';
@@ -94,6 +95,8 @@ export interface ContactViewProps {
   blobsById?: Record<string, BlobRecord>;
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
+  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   onGoCapture?: () => void;
 }
 
@@ -321,8 +324,25 @@ export default function ContactView({
   blobsById,
   onSelect,
   onCreate,
+  onQuickCreate,
   onGoCapture,
 }: ContactViewProps) {
+  const [quickAddSignal, setQuickAddSignal] = useState(0);
+  const quickAdd = onQuickCreate ? (
+    <ObjectQuickAdd
+      specUrn={SPEC_URNS.CONTACT}
+      onCreate={onQuickCreate}
+      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
+      focusSignal={quickAddSignal}
+    />
+  ) : null;
+  const handleCreateClick = () => {
+    if (onQuickCreate) {
+      setQuickAddSignal((value) => value + 1);
+      return;
+    }
+    onCreate?.();
+  };
   const now = new Date();
   const tzOffset = -now.getTimezoneOffset();
   const { viewId, setViewId, animationKey } = useObjectView<ContactViewId>(SPEC_URNS.CONTACT, CONTACT_VIEWS);
@@ -486,7 +506,7 @@ export default function ContactView({
         onCreate ? (
           <button
             type="button"
-            onClick={onCreate}
+            onClick={handleCreateClick}
             aria-label="新建联系人"
             title="新建联系人（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
@@ -595,6 +615,7 @@ export default function ContactView({
           </div>
         </div>
       )}
+      {quickAdd}
     </ObjectPageShell>
   );
 }

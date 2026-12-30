@@ -1,0 +1,1007 @@
+{
+  "at": "2026-12-30T14:43:17.532Z",
+  "baseUrl": "http://127.0.0.1:3257",
+  "shots": [
+    {
+      "name": "desktop-1440-todo-table",
+      "note": "待办表格：列间 border-line 12% 可读边界 + 日期/数值列右对齐"
+    },
+    {
+      "name": "desktop-1440-todo-board",
+      "note": "看板默认：卡片 4 行内 ≤120px，快捷操作收进 ⋯（悬停显现）"
+    },
+    {
+      "name": "desktop-1440-card-menu",
+      "note": "卡片 ⋯ 菜单（未开始卡）：开始 / 取消 收进弹层（共享 Popover，不被列裁剪）"
+    },
+    {
+      "name": "desktop-1440-card-menu-done",
+      "note": "已完成卡 ⋯ 菜单：重开 / 取消"
+    },
+    {
+      "name": "desktop-1440-board-config-widths",
+      "note": "看板设置新增「列宽」：每列 窄/中/宽/自动 预设"
+    },
+    {
+      "name": "desktop-1440-board-width-wide",
+      "note": "列宽预设「宽」：未开始列 420px（其余自适应），与表格偏好隔离"
+    },
+    {
+      "name": "desktop-1440-board-width-dragged",
+      "note": "拖拽列右边界调宽（本地预览 → 松手持久化到 shiguang_board_todo）"
+    },
+    {
+      "name": "desktop-1440-board-empty-columns",
+      "note": "空列占位：按状态明确文案（暂无未开始/已完成的待办…）"
+    },
+    {
+      "name": "desktop-1440-board-collapsed-hint",
+      "note": "折叠列：明确提示「已折叠 · 不可拖入，展开后可接收卡片」"
+    },
+    {
+      "name": "desktop-1440-board-quickadd-expanded",
+      "note": "看板「新建待办」= 一行式复合输入（展开优先级/截止/标签/更多字段），不弹完整弹窗"
+    },
+    {
+      "name": "desktop-1440-board-quickadd-created",
+      "note": "看板 Enter 创建成功：新卡片进入对应列，仍停留在看板（不跳转）"
+    },
+    {
+      "name": "desktop-1440-modal-new-todo",
+      "note": "二级入口弹窗：标题「新建待办」，字段提示自然语言（无 ISO 8601/RFC3339）"
+    },
+    {
+      "name": "desktop-1440-modal-new-note",
+      "note": "弹窗切换规格：标题随规格「新建笔记」"
+    },
+    {
+      "name": "desktop-1440-bill-table",
+      "note": "账单表格：扣款日列右对齐 + tabular-nums；底部一行式复合新建"
+    },
+    {
+      "name": "desktop-1440-clip-table",
+      "note": "剪藏表格：收藏于列右对齐 + tabular-nums"
+    },
+    {
+      "name": "desktop-1440-note-quickadd-expanded",
+      "note": "笔记页一行入口：聚焦展开 分类/标签/更多字段（复用同一 QuickAddShell 原语）"
+    },
+    {
+      "name": "desktop-1440-note-quickadd-created",
+      "note": "笔记页 Enter 创建成功（不跳弹窗/不跳详情）"
+    },
+    {
+      "name": "mobile-390-todo-board",
+      "note": "手机 390：看板卡片 ≤4 行 ≤120px，⋯ 常显可点"
+    },
+    {
+      "name": "mobile-390-card-menu",
+      "note": "手机 390：卡片 ⋯ 菜单（开始/完成/取消）"
+    },
+    {
+      "name": "mobile-390-board-quickadd",
+      "note": "手机 390：看板「新建待办」聚焦一行式复合输入（展开优先级/截止/标签）"
+    },
+    {
+      "name": "mobile-390-board-config-widths",
+      "note": "手机 390：看板设置 MobileSheet 含「列宽」预设区"
+    }
+  ],
+  "checks": {
+    "navTodo": "待办",
+    "todoTable": {
+      "found": true,
+      "headers": [
+        {
+          "id": "title",
+          "align": "left",
+          "textAlign": "left",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "status",
+          "align": "center",
+          "textAlign": "center",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "priority",
+          "align": "center",
+          "textAlign": "center",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "due",
+          "align": "right",
+          "textAlign": "right",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "subtasks",
+          "align": "right",
+          "textAlign": "right",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "recurrence",
+          "align": "center",
+          "textAlign": "center",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "0px",
+            "style": "solid"
+          }
+        }
+      ],
+      "cells": [
+        {
+          "textAlign": "left",
+          "fontVariantNumeric": "normal",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "center",
+          "fontVariantNumeric": "normal",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "center",
+          "fontVariantNumeric": "normal",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "right",
+          "fontVariantNumeric": "tabular-nums",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "right",
+          "fontVariantNumeric": "tabular-nums",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "center",
+          "fontVariantNumeric": "normal",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "0px",
+            "style": "solid"
+          }
+        }
+      ]
+    },
+    "boardInitial": {
+      "found": true,
+      "board": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 725
+      },
+      "scroll": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 671
+      },
+      "content": {
+        "sw": 1312,
+        "cw": 1312,
+        "sh": 729,
+        "ch": 654
+      },
+      "doc": {
+        "sw": 1440,
+        "winW": 1440
+      },
+      "cols": [
+        {
+          "id": "open",
+          "x": 96,
+          "y": 103,
+          "w": 319,
+          "h": 667,
+          "collapsed": null,
+          "emptyText": "语音、文字、图片统一到一次提交",
+          "cards": 6,
+          "collapsedHint": null
+        },
+        {
+          "id": "in_progress",
+          "x": 427,
+          "y": 103,
+          "w": 319,
+          "h": 272,
+          "collapsed": null,
+          "emptyText": "布局耗时 + 拖拽响应",
+          "cards": 2,
+          "collapsedHint": null
+        },
+        {
+          "id": "done",
+          "x": 758,
+          "y": 103,
+          "w": 319,
+          "h": 143,
+          "collapsed": null,
+          "emptyText": null,
+          "cards": 1,
+          "collapsedHint": null
+        },
+        {
+          "id": "cancelled",
+          "x": 1089,
+          "y": 103,
+          "w": 319,
+          "h": 143,
+          "collapsed": null,
+          "emptyText": null,
+          "cards": 1,
+          "collapsedHint": null
+        }
+      ],
+      "wrappers": [
+        {
+          "id": "open",
+          "width": null,
+          "x": 96,
+          "y": 103,
+          "w": 319,
+          "h": 667
+        },
+        {
+          "id": "in_progress",
+          "width": null,
+          "x": 427,
+          "y": 103,
+          "w": 319,
+          "h": 272
+        },
+        {
+          "id": "done",
+          "width": null,
+          "x": 758,
+          "y": 103,
+          "w": 319,
+          "h": 143
+        },
+        {
+          "id": "cancelled",
+          "width": null,
+          "x": 1089,
+          "y": 103,
+          "w": 319,
+          "h": 143
+        }
+      ],
+      "cardCount": 10,
+      "cardHeights": [
+        117,
+        95,
+        91,
+        91,
+        91,
+        91,
+        95,
+        117,
+        91,
+        91
+      ],
+      "maxCardHeight": 117,
+      "cardBlocks": {
+        "title": true,
+        "meta": true,
+        "tags": true,
+        "desc": true,
+        "alwaysActions": 0
+      },
+      "menuTriggerCount": 10,
+      "resizerCount": 4,
+      "cardText": "把「记一下」做成真正的零摩擦入口高已逾期 303 天1/3# 入口# 体验语音、文字、图片统一到一次提交"
+    },
+    "cardMenuTriggerIdle": {
+      "opacity": "0"
+    },
+    "cardMenuTriggerHover": {
+      "opacity": "1",
+      "rect": {
+        "x": 375,
+        "y": 153,
+        "w": 24,
+        "h": 24
+      }
+    },
+    "cardMenu": {
+      "found": true,
+      "role": "menu",
+      "items": [
+        {
+          "action": "in_progress",
+          "text": "开始"
+        },
+        {
+          "action": "cancelled",
+          "text": "取消"
+        }
+      ]
+    },
+    "cardMenuDone": {
+      "found": true,
+      "role": "menu",
+      "items": [
+        {
+          "action": "open",
+          "text": "重开"
+        },
+        {
+          "action": "cancelled",
+          "text": "取消"
+        }
+      ]
+    },
+    "boardConfigPanel": {
+      "found": true,
+      "sections": [
+        "columns",
+        "column-widths",
+        "card-fields",
+        "density"
+      ],
+      "widths": [
+        "open",
+        "in_progress",
+        "done",
+        "cancelled"
+      ],
+      "widthPresets": 4
+    },
+    "widthsAfterPreset": {
+      "stored": {
+        "open": 420
+      },
+      "columnsPref": null
+    },
+    "boardAfterPreset": {
+      "found": true,
+      "board": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 725
+      },
+      "scroll": {
+        "x": 96,
+        "y": 103,
+        "w": 1312,
+        "h": 671
+      },
+      "content": {
+        "sw": 1312,
+        "cw": 1312,
+        "sh": 729,
+        "ch": 654
+      },
+      "doc": {
+        "sw": 1440,
+        "winW": 1440
+      },
+      "cols": [
+        {
+          "id": "open",
+          "x": 96,
+          "y": 103,
+          "w": 420,
+          "h": 667,
+          "collapsed": null,
+          "emptyText": "语音、文字、图片统一到一次提交",
+          "cards": 6,
+          "collapsedHint": null
+        },
+        {
+          "id": "in_progress",
+          "x": 528,
+          "y": 103,
+          "w": 285,
+          "h": 272,
+          "collapsed": null,
+          "emptyText": "布局耗时 + 拖拽响应",
+          "cards": 2,
+          "collapsedHint": null
+        },
+        {
+          "id": "done",
+          "x": 825,
+          "y": 103,
+          "w": 285,
+          "h": 143,
+          "collapsed": null,
+          "emptyText": null,
+          "cards": 1,
+          "collapsedHint": null
+        },
+        {
+          "id": "cancelled",
+          "x": 1123,
+          "y": 103,
+          "w": 285,
+          "h": 143,
+          "collapsed": null,
+          "emptyText": null,
+          "cards": 1,
+          "collapsedHint": null
+        }
+      ],
+      "wrappers": [
+        {
+          "id": "open",
+          "width": "420",
+          "x": 96,
+          "y": 103,
+          "w": 420,
+          "h": 667
+        },
+        {
+          "id": "in_progress",
+          "width": null,
+          "x": 528,
+          "y": 103,
+          "w": 285,
+          "h": 272
+        },
+        {
+          "id": "done",
+          "width": null,
+          "x": 825,
+          "y": 103,
+          "w": 285,
+          "h": 143
+        },
+        {
+          "id": "cancelled",
+          "width": null,
+          "x": 1123,
+          "y": 103,
+          "w": 285,
+          "h": 143
+        }
+      ],
+      "cardCount": 10,
+      "cardHeights": [
+        117,
+        95,
+        91,
+        91,
+        91,
+        91,
+        95,
+        117,
+        91,
+        91
+      ],
+      "maxCardHeight": 117,
+      "cardBlocks": {
+        "title": true,
+        "meta": true,
+        "tags": true,
+        "desc": true,
+        "alwaysActions": 0
+      },
+      "menuTriggerCount": 10,
+      "resizerCount": 4,
+      "cardText": "把「记一下」做成真正的零摩擦入口高已逾期 303 天1/3# 入口# 体验语音、文字、图片统一到一次提交"
+    },
+    "resizerRect": {
+      "x": 518,
+      "y": 436
+    },
+    "afterDrag": {
+      "stored": {
+        "open": 492
+      },
+      "wrapperWidth": "492",
+      "columnsPref": null
+    },
+    "afterReloadWidths": {
+      "stored": {
+        "open": 492
+      },
+      "wrapperWidth": "492"
+    },
+    "boardEmptyColumns": [
+      {
+        "id": "open",
+        "x": 96,
+        "y": 103,
+        "w": 492,
+        "h": 169,
+        "collapsed": null,
+        "emptyText": "语音、文字、图片统一到一次提交",
+        "cards": 1,
+        "collapsedHint": null
+      },
+      {
+        "id": "in_progress",
+        "x": 600,
+        "y": 103,
+        "w": 272,
+        "h": 272,
+        "collapsed": null,
+        "emptyText": "布局耗时 + 拖拽响应",
+        "cards": 2,
+        "collapsedHint": null
+      },
+      {
+        "id": "done",
+        "x": 884,
+        "y": 103,
+        "w": 272,
+        "h": 110,
+        "collapsed": null,
+        "emptyText": "暂无已完成的待办",
+        "cards": 0,
+        "collapsedHint": null
+      },
+      {
+        "id": "cancelled",
+        "x": 1168,
+        "y": 103,
+        "w": 272,
+        "h": 110,
+        "collapsed": null,
+        "emptyText": "暂无已取消的待办",
+        "cards": 0,
+        "collapsedHint": null
+      }
+    ],
+    "collapsedColumn": {
+      "collapsed": "true",
+      "hint": "已折叠 · 不可拖入，展开后可接收卡片",
+      "cards": 0,
+      "aria": "已完成列，1 项（已折叠）"
+    },
+    "boardQuickAddExpanded": {
+      "found": true,
+      "expanded": true,
+      "hasOptions": true,
+      "focused": true,
+      "advancedEntry": true,
+      "modalOpen": false
+    },
+    "boardQuickAddCreated": {
+      "cards": 11,
+      "found": true,
+      "absCol": "open",
+      "stillOnBoard": true,
+      "inputCleared": true
+    },
+    "todoModal": {
+      "found": true,
+      "heading": "新建待办",
+      "ariaLabel": "新建待办",
+      "submitLabel": "创建待办",
+      "hasIso": false,
+      "hasRfc": false,
+      "hasYmd": false,
+      "hasP1W": false,
+      "sample": "新建待办待办笔记视觉灵感任务剪藏账单日程联系人AI 创建标签（逗号分隔）标题*待办标题执行状态*未开始进行中已完成已取消执行状态优先级高中低优先级截止时间截止时间（例如 2027-01-20 09:00）补充备注补充备注子任务添加子任务重复规则重复规则（例如：每天、每周一，或每隔两周）地点地点更多字段（5）取消创建待办"
+    },
+    "noteModal": {
+      "found": true,
+      "heading": "新建笔记",
+      "ariaLabel": "新建笔记",
+      "submitLabel": "创建笔记",
+      "hasIso": false,
+      "hasRfc": false,
+      "hasYmd": false,
+      "hasP1W": false,
+      "sample": "新建笔记待办笔记视觉灵感任务剪藏账单日程联系人AI 创建标签（逗号分隔）标题*笔记标题核心摘要核心摘要正文 Markdown*Markdown 正文（阅读视图按 render_mode 渲染；merge 规则 crdt）关键要点添加一条关键要点分类笔记主题分类整理状态草稿撰写中已定稿已归档整理状态：草稿 / 撰写中 / 已定稿 / 已归档（merge 规则 lww）别名添加一条别名（Obsidian alias，用于检索、双链识别与展示）更多字段（9）取消创建笔记"
+    },
+    "navBill": "账单",
+    "billTable": {
+      "found": true,
+      "headers": [
+        {
+          "id": "title",
+          "align": "left",
+          "textAlign": "left",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "status",
+          "align": "center",
+          "textAlign": "center",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "amount",
+          "align": "right",
+          "textAlign": "right",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "due",
+          "align": "right",
+          "textAlign": "right",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "0px",
+            "style": "solid"
+          }
+        }
+      ],
+      "cells": [
+        {
+          "textAlign": "left",
+          "fontVariantNumeric": "normal",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "center",
+          "fontVariantNumeric": "normal",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "right",
+          "fontVariantNumeric": "tabular-nums",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "right",
+          "fontVariantNumeric": "tabular-nums",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "0px",
+            "style": "solid"
+          }
+        }
+      ]
+    },
+    "billQuickAdd": {
+      "found": true,
+      "placeholder": "添加账单，回车创建…"
+    },
+    "navClip": "剪藏",
+    "clipTable": {
+      "found": true,
+      "headers": [
+        {
+          "id": "title",
+          "align": "left",
+          "textAlign": "left",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "review",
+          "align": "center",
+          "textAlign": "center",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "site",
+          "align": "center",
+          "textAlign": "center",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "excerpt",
+          "align": "left",
+          "textAlign": "left",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "id": "captured",
+          "align": "right",
+          "textAlign": "right",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "0px",
+            "style": "solid"
+          }
+        }
+      ],
+      "cells": [
+        {
+          "textAlign": "left",
+          "fontVariantNumeric": "normal",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "center",
+          "fontVariantNumeric": "normal",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "center",
+          "fontVariantNumeric": "normal",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "left",
+          "fontVariantNumeric": "normal",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "1px",
+            "style": "solid"
+          }
+        },
+        {
+          "textAlign": "right",
+          "fontVariantNumeric": "tabular-nums",
+          "border": {
+            "color": "rgba(60, 60, 67, 0.12)",
+            "width": "0px",
+            "style": "solid"
+          }
+        }
+      ]
+    },
+    "navNote": "笔记",
+    "noteQuickAdd": {
+      "found": true,
+      "expanded": true,
+      "fields": [
+        "category"
+      ],
+      "hasTags": true,
+      "advanced": true
+    },
+    "noteQuickAddCreated": {
+      "created": true,
+      "stillOnPage": true
+    },
+    "mobileBoard": {
+      "found": true,
+      "board": {
+        "x": 12,
+        "y": 155,
+        "w": 366,
+        "h": 828
+      },
+      "scroll": {
+        "x": 12,
+        "y": 155,
+        "w": 366,
+        "h": 774
+      },
+      "content": {
+        "sw": 366,
+        "cw": 366,
+        "sh": 832,
+        "ch": 616
+      },
+      "doc": {
+        "sw": 390,
+        "winW": 390
+      },
+      "cols": [
+        {
+          "id": "open",
+          "x": 12,
+          "y": 155,
+          "w": 272,
+          "h": 770,
+          "collapsed": null,
+          "emptyText": "语音、文字、图片统一到一次提交",
+          "cards": 7,
+          "collapsedHint": null
+        },
+        {
+          "id": "in_progress",
+          "x": 296,
+          "y": 155,
+          "w": 272,
+          "h": 284,
+          "collapsed": null,
+          "emptyText": "布局耗时 + 拖拽响应",
+          "cards": 2,
+          "collapsedHint": null
+        },
+        {
+          "id": "done",
+          "x": 580,
+          "y": 155,
+          "w": 272,
+          "h": 157,
+          "collapsed": null,
+          "emptyText": null,
+          "cards": 1,
+          "collapsedHint": null
+        },
+        {
+          "id": "cancelled",
+          "x": 864,
+          "y": 155,
+          "w": 272,
+          "h": 157,
+          "collapsed": null,
+          "emptyText": null,
+          "cards": 1,
+          "collapsedHint": null
+        }
+      ],
+      "wrappers": [
+        {
+          "id": "open",
+          "width": null,
+          "x": 12,
+          "y": 155,
+          "w": 272,
+          "h": 770
+        },
+        {
+          "id": "in_progress",
+          "width": null,
+          "x": 296,
+          "y": 155,
+          "w": 272,
+          "h": 284
+        },
+        {
+          "id": "done",
+          "width": null,
+          "x": 580,
+          "y": 155,
+          "w": 272,
+          "h": 157
+        },
+        {
+          "id": "cancelled",
+          "width": null,
+          "x": 864,
+          "y": 155,
+          "w": 272,
+          "h": 157
+        }
+      ],
+      "cardCount": 11,
+      "cardHeights": [
+        115,
+        93,
+        89,
+        89,
+        89,
+        89,
+        89,
+        93,
+        115,
+        89,
+        89
+      ],
+      "maxCardHeight": 115,
+      "cardBlocks": {
+        "title": true,
+        "meta": true,
+        "tags": true,
+        "desc": true,
+        "alwaysActions": 0
+      },
+      "menuTriggerCount": 11,
+      "resizerCount": 4,
+      "cardText": "把「记一下」做成真正的零摩擦入口高已逾期 303 天1/3# 入口# 体验语音、文字、图片统一到一次提交"
+    },
+    "mobileMenuTrigger": {
+      "opacity": "1",
+      "visible": true
+    },
+    "mobileCardMenu": {
+      "found": true,
+      "items": [
+        "in_progress",
+        "cancelled"
+      ]
+    },
+    "mobileBoardQuickAdd": {
+      "found": true,
+      "expanded": true,
+      "focused": true,
+      "inputFont": "16px"
+    },
+    "mobileBoardConfig": {
+      "sheet": true,
+      "hasWidthSection": true
+    }
+  },
+  "results": {
+    "1_cardCompactAndMenu": true,
+    "2_columnWidthsAndPersistence": true,
+    "3_emptyColumnPlaceholderAndCollapsedHint": true,
+    "4_boardQuickAddOneLine": true,
+    "5_tableDividerReadable": true,
+    "6_dateColumnsRightAligned": true,
+    "7_modalTitlePerSpecAndNoTechHints": true,
+    "8_objectPagesQuickAdd": true
+  },
+  "ok": true
+}
