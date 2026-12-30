@@ -1,14 +1,9 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  ChevronRight,
   ChevronsUpDown,
-  Columns3,
   GripVertical,
-  PanelRightClose,
-  PanelRightOpen,
-  RotateCcw,
 } from 'lucide-react';
 import {
   flexRender,
@@ -34,6 +29,7 @@ import {
 import { ObjectCheckbox } from './ObjectCheckbox';
 import { TagList, tagHue } from './Tag';
 import { FieldConfigDialog } from './FieldConfigDialog';
+import { useTableConfigRegistration, type TableConfigDescriptor } from './TableConfigControl';
 import { useObjectFieldConfig } from '../../design/fieldConfig';
 import { applyFieldConfigToColumns } from '../../utils/objectFieldConfig';
 import {
@@ -43,14 +39,11 @@ import {
   columnKey,
   columnOrderWithSelection,
   compareTableValues,
-  defaultPrefs,
   isColumnSortable,
   isPrimary,
   loadColumnPrefs,
-  moveColumn,
   moveColumnTo,
   nextMultiSort,
-  normalizeColumnOrder,
   normalizeSortRules,
   normalizeColumnWidths,
   orderObjectTableColumns,
@@ -151,15 +144,6 @@ export function hasStatusSemantics(specUrn: string): boolean {
   return Boolean(STATUS_SEMANTICS[specUrn]);
 }
 
-/** 表格内联分组标识（同一张表内用分组行分隔，不拆多张表）。 */
-export interface ObjectTableRowGroup {
-  key: string;
-  label: React.ReactNode;
-  count?: number;
-  collapsed?: boolean;
-  onToggle?: () => void;
-}
-
 export interface ObjectTableProps<T extends ShiguangObject = ShiguangObject> {
   columns: ReadonlyArray<ObjectTableColumn<T>>;
   rows: readonly T[];
@@ -189,8 +173,6 @@ export interface ObjectTableProps<T extends ShiguangObject = ShiguangObject> {
   specUrn?: string;
   /** 行级附加 class（完成反馈的收起滑出等瞬时动效；缺省不变）。 */
   rowClassName?: (obj: T) => string | undefined;
-  /** 同一张表内的分组行（时间分组等）；分组内行保持同一张表头/表体。 */
-  rowGroup?: (obj: T) => ObjectTableRowGroup | null;
 }
 
 export * from './objectTableModel';
@@ -210,243 +192,6 @@ function sameRowSelection(
   const bKeys = Object.keys(b).filter((k) => b[k]);
   if (aKeys.length !== bKeys.length) return false;
   return aKeys.every((k) => b[k]);
-}
-
-/**
- * R18：表格右侧折叠面板（排序 + 列配置 + 字段配置入口）。
- * - 收起态入口贴在表格右侧边缘（窄竖条 `data-table-side-toggle`）；
- * - 展开后作为右侧侧栏在表格流内占宽（不遮表体、不写绝对定位浮层）；
- * - 排序清除 / 列显隐与重排 / 恢复默认 / 字段配置入口集中在同一侧栏，紧凑行高对齐统一 token。
- */
-function TableSidePanel<T extends ShiguangObject>({
-  columns,
-  prefs,
-  onPrefsChange,
-  defaultHidden = [],
-  fieldMode = false,
-  onOpenFieldConfig,
-  sorting,
-  onClearSorting,
-}: {
-  columns: ReadonlyArray<ObjectTableColumn<T>>;
-  prefs: ColumnPrefs;
-  onPrefsChange: (next: ColumnPrefs) => void;
-  defaultHidden?: ReadonlyArray<string>;
-  fieldMode?: boolean;
-  /** R13：打开对象类型级字段配置（数据级：显示名 / 可见性 / 必填 / 详情展示）。 */
-  onOpenFieldConfig?: () => void;
-  sorting: SortingState;
-  onClearSorting: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const panelId = useId();
-
-  const ordered = normalizeColumnOrder(columns, prefs.order)
-    .map((k) => columns.find((c) => columnKey(c) === k))
-    .filter((c): c is ObjectTableColumn<T> => Boolean(c));
-
-  const toggle = (key: string) => {
-    const col = columns.find((c) => columnKey(c) === key);
-    if (!col || isPrimary(col)) return;
-    const hidden = prefs.hidden.includes(key)
-      ? prefs.hidden.filter((k) => k !== key)
-      : [...prefs.hidden, key];
-    onPrefsChange({ ...prefs, hidden });
-  };
-
-  const move = (key: string, delta: -1 | 1) => {
-    const order = moveColumn(columns, prefs.order, key, delta);
-    if (!order) return;
-    onPrefsChange({ ...prefs, order });
-  };
-
-  const hiddenCount = ordered.filter(
-    (col) =>
-      !isPrimary(col) &&
-      prefs.hidden.includes(columnKey(col)) &&
-      !defaultHidden.includes(columnKey(col))
-  ).length;
-  const sortedLabel = (id: string) => columns.find((c) => columnKey(c) === id)?.label ?? id;
-
-  return (
-    <div
-      data-table-column-config
-      data-table-side-panel
-      data-side-open={open ? 'true' : 'false'}
-      className="flex shrink-0 items-stretch border-l border-line/70 bg-surface"
-    >
-      {!open && (
-        <button
-          type="button"
-          data-table-side-toggle
-          aria-expanded={false}
-          aria-controls={panelId}
-          aria-label={fieldMode ? '展开表格设置（列配置 / 排序）' : '展开表格设置'}
-          title="表格设置（列配置 / 排序）"
-          onClick={() => setOpen(true)}
-          className="sg-table-rail relative flex w-8 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
-        >
-          <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
-          {(sorting.length > 0 || hiddenCount > 0) && (
-            <span
-              className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent"
-              aria-hidden="true"
-            />
-          )}
-        </button>
-      )}
-      <aside
-        id={panelId}
-        hidden={!open}
-        className="flex w-48 min-w-0 flex-col"
-        data-table-side-body
-      >
-        <div className="flex h-9 shrink-0 items-center justify-between gap-1 border-b border-line/70 px-2">
-          <span className="text-meta leading-4 font-semibold text-ink">表格设置</span>
-          <button
-            type="button"
-            data-table-side-collapse
-            aria-expanded={true}
-            aria-controls={panelId}
-            aria-label="收起表格设置"
-            title="收起"
-            onClick={() => setOpen(false)}
-            className="sg-side-collapse inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-          >
-            <PanelRightClose className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-1.5">
-          <section data-table-side-section="sort" className="space-y-1">
-            <div className="flex h-6 items-center justify-between gap-1 px-1">
-              <span className="text-meta leading-4 font-semibold text-ink-muted">排序</span>
-              {sorting.length > 0 && (
-                <button
-                  type="button"
-                  onClick={onClearSorting}
-                  data-clear-sorting
-                  title={`当前排序：${sorting
-                    .map(
-                      (rule, idx) =>
-                        `${idx + 1}. ${sortedLabel(rule.id)} ${rule.desc ? '降序' : '升序'}`
-                    )
-                    .join('；')}（点击清除排序）`}
-                  aria-label="清除排序"
-                  className="rounded px-1.5 py-0.5 text-meta leading-4 font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-                >
-                  清除
-                </button>
-              )}
-            </div>
-            {sorting.length === 0 ? (
-              <p className="px-1 text-meta leading-4 text-ink-muted/70">点击表头排序</p>
-            ) : (
-              <ul className="space-y-1">
-                {sorting.map((rule, idx) => (
-                  <li
-                    key={rule.id}
-                    data-table-side-sort-row={rule.id}
-                    className="flex min-h-7 items-center gap-1 rounded-md border border-line/60 bg-surface-muted/30 px-1.5 text-meta leading-4 text-ink-secondary"
-                  >
-                    <span className="w-3 shrink-0 tabular-nums text-ink-muted">{idx + 1}</span>
-                    <span className="min-w-0 flex-1 truncate">{sortedLabel(rule.id)}</span>
-                    <span className="shrink-0 rounded bg-accent-soft px-1 text-meta text-accent">
-                      {rule.desc ? '降序' : '升序'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <section
-            data-table-side-section="columns"
-            className="space-y-1 border-t border-line/60 pt-1.5"
-          >
-            <span className="block h-6 px-1 text-meta leading-4 font-semibold text-ink-muted">
-              列
-            </span>
-            <div className="space-y-0.5">
-              {ordered.map((col) => {
-                const key = columnKey(col);
-                const visible = !prefs.hidden.includes(key) && !defaultHidden.includes(key);
-                const locked = isPrimary(col);
-                const canMoveUp = !locked && moveColumn(columns, prefs.order, key, -1) !== null;
-                const canMoveDown = !locked && moveColumn(columns, prefs.order, key, 1) !== null;
-                return (
-                  <div
-                    key={key}
-                    data-table-side-column={key}
-                    className="group flex min-h-7 items-center gap-1 rounded-md px-1 transition-colors hover:bg-surface-muted/60"
-                  >
-                    <ObjectCheckbox
-                      checked={visible}
-                      disabled={locked}
-                      ariaLabel={`显示${col.label}${fieldMode ? '字段' : '列'}`}
-                      onChange={() => toggle(key)}
-                    />
-                    <span
-                      className={`min-w-0 flex-1 truncate text-meta leading-4 ${
-                        visible ? 'text-ink' : 'text-ink-muted'
-                      }`}
-                    >
-                      {col.label}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                      <button
-                        type="button"
-                        aria-label={`上移${col.label}`}
-                        title="上移"
-                        disabled={!canMoveUp}
-                        onClick={() => move(key, -1)}
-                        className="sg-mini-btn inline-flex shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:opacity-30"
-                      >
-                        <ArrowUp className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`下移${col.label}`}
-                        title="下移"
-                        disabled={!canMoveDown}
-                        onClick={() => move(key, 1)}
-                        className="sg-mini-btn inline-flex shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:opacity-30"
-                      >
-                        <ArrowDown className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="space-y-1 border-t border-line/60 pt-1.5">
-              {onOpenFieldConfig && (
-                <button
-                  type="button"
-                  data-open-field-config
-                  onClick={() => {
-                    setOpen(false);
-                    onOpenFieldConfig();
-                  }}
-                  className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
-                >
-                  <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
-                  编辑对象字段
-                </button>
-              )}
-              <button
-                type="button"
-                data-table-columns-reset
-                onClick={() => onPrefsChange(defaultPrefs(columns))}
-                className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                恢复默认
-              </button>
-            </div>
-          </section>
-        </div>
-      </aside>
-    </div>
-  );
 }
 
 /** 行视图 props（R12：memo 化单行，排序/切列时避免 500+ 行单元格整表重渲染）。 */
@@ -612,7 +357,6 @@ export function ObjectTable<T extends ShiguangObject>({
   resizable = true,
   specUrn,
   rowClassName,
-  rowGroup,
 }: ObjectTableProps<T>) {
   const storageKey = configStorageKey ?? `${COLUMN_CONFIG_PREFIX}${name}`;
   // R13 数据级字段配置：显示名 / 可见性以对象类型配置为准（表格偏好只管顺序与列宽）。
@@ -675,6 +419,42 @@ export function ObjectTable<T extends ShiguangObject>({
       updatePrefs({ ...prefs, sorting: clean });
     }
   };
+
+  // Item 79：把列/排序/字段配置入口注册到 ObjectPageShell 工具条（与筛选同级），
+  // 不再在表格右侧渲染配置控件。回调通过 ref 保持稳定，避免每次渲染重复注册。
+  const updatePrefsRef = useRef(updatePrefs);
+  updatePrefsRef.current = updatePrefs;
+  const clearSortingRef = useRef(() => persistSorting([]));
+  clearSortingRef.current = () => persistSorting([]);
+  const stableOnPrefsChange = useCallback((next: ColumnPrefs) => updatePrefsRef.current(next), []);
+  const stableOnClearSorting = useCallback(() => clearSortingRef.current(), []);
+  const configDescriptor = useMemo<TableConfigDescriptor>(
+    () => ({
+      columns: columns as unknown as ReadonlyArray<ObjectTableColumn>,
+      prefs,
+      onPrefsChange: stableOnPrefsChange,
+      defaultHidden: providerHidden,
+      fieldMode: Boolean(specUrn),
+      onOpenFieldConfig: specUrn && updateFieldConfig ? () => setFieldConfigOpen(true) : undefined,
+      sorting,
+      onClearSorting: stableOnClearSorting,
+      configurable,
+    }),
+    // providerHiddenSig tracks providerHidden content without identity churn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      columns,
+      prefs,
+      providerHiddenSig,
+      specUrn,
+      updateFieldConfig,
+      sorting,
+      configurable,
+      stableOnPrefsChange,
+      stableOnClearSorting,
+    ]
+  );
+  useTableConfigRegistration(configDescriptor);
 
   const hiddenSig = prefs.hidden.join('|');
   const widthSig = JSON.stringify(prefs.widths ?? null);
@@ -844,47 +624,7 @@ export function ObjectTable<T extends ShiguangObject>({
   const allSelected = selectable && table.getIsAllRowsSelected();
   const someSelected = selectable && table.getIsSomeRowsSelected();
 
-  // 同一张表内按分组行分隔：组顺序按传入 rows（时间分组顺序）固定，
-  // 组内保持 TanStack 排序结果，不拆成多张表。
   const tableRows = table.getRowModel().rows;
-  const groupedRows = useMemo(() => {
-    if (!rowGroup) return null;
-    const map = new Map<string, { meta: ObjectTableRowGroup; rows: Row<T>[] }>();
-    const order: string[] = [];
-    for (const obj of rows) {
-      const group = rowGroup(obj);
-      if (!group) continue;
-      if (!map.has(group.key)) {
-        map.set(group.key, { meta: group, rows: [] });
-        order.push(group.key);
-      }
-    }
-    const ungrouped: Row<T>[] = [];
-    for (const row of tableRows) {
-      const group = rowGroup(row.original);
-      if (!group) {
-        ungrouped.push(row);
-        continue;
-      }
-      let entry = map.get(group.key);
-      if (!entry) {
-        entry = { meta: group, rows: [] };
-        map.set(group.key, entry);
-        order.push(group.key);
-      }
-      entry.meta = group;
-      entry.rows.push(row);
-    }
-    const sections: Array<{ key: string; meta: ObjectTableRowGroup | null; rows: Row<T>[] }> = [];
-    if (ungrouped.length > 0) {
-      sections.push({ key: '__ungrouped__', meta: null, rows: ungrouped });
-    }
-    for (const key of order) {
-      const entry = map.get(key);
-      if (entry) sections.push({ key, meta: entry.meta, rows: entry.rows });
-    }
-    return sections;
-  }, [rowGroup, rows, tableRows]);
 
   const handleSort = (columnId: string, additive = false) => {
     persistSorting(nextMultiSort(sorting, columnId, additive));
@@ -963,10 +703,9 @@ export function ObjectTable<T extends ShiguangObject>({
       data-object-table={name}
       data-table-selectable={selectable ? 'true' : undefined}
     >
-      <div className="flex min-w-0 items-stretch">
-        <div ref={wrapperRef} className="min-w-0 flex-1 overflow-hidden">
-          <table className="w-full table-fixed text-left">
-          <colgroup>
+      <div ref={wrapperRef} className="min-w-0 overflow-hidden">
+        <table className="w-full table-fixed text-left">
+        <colgroup>
             {safeColumns.map((column) => {
               const meta = column.columnDef.meta as ObjectTableMeta<T> | undefined;
               const width = meta?.kind === 'select' ? SELECT_COLUMN_WIDTH : column.getSize();
@@ -1138,70 +877,6 @@ export function ObjectTable<T extends ShiguangObject>({
                   {emptyText}
                 </td>
               </tr>
-            ) : groupedRows ? (
-              groupedRows.map((section) => (
-                <React.Fragment key={section.key}>
-                  {section.meta && (
-                    <tr
-                      data-table-group-row={section.meta.key}
-                      className="border-b border-line/70 bg-surface-muted/35"
-                    >
-                      <th
-                        scope="rowgroup"
-                        colSpan={safeColumns.length}
-                        className="px-2 py-1 text-left"
-                      >
-                        {section.meta.onToggle ? (
-                          <button
-                            type="button"
-                            onClick={section.meta.onToggle}
-                            aria-expanded={!section.meta.collapsed}
-                            className="inline-flex h-6 items-center gap-1 rounded-md px-1 text-meta leading-4 font-semibold text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
-                          >
-                            <ChevronRight
-                              className={`h-3 w-3 transition-transform ${
-                                section.meta.collapsed ? '' : 'rotate-90'
-                              }`}
-                              aria-hidden="true"
-                            />
-                            <span>{section.meta.label}</span>
-                            {typeof section.meta.count === 'number' && (
-                              <span className="font-normal tabular-nums text-ink-muted">
-                                {section.meta.count}
-                              </span>
-                            )}
-                          </button>
-                        ) : (
-                          <span className="inline-flex h-6 items-center gap-1 px-1 text-meta leading-4 font-semibold text-ink-secondary">
-                            <span>{section.meta.label}</span>
-                            {typeof section.meta.count === 'number' && (
-                              <span className="font-normal tabular-nums text-ink-muted">
-                                {section.meta.count}
-                              </span>
-                            )}
-                          </span>
-                        )}
-                      </th>
-                    </tr>
-                  )}
-                  {!section.meta?.collapsed &&
-                    section.rows.map((row) => (
-                      <MemoObjectTableRow
-                        key={row.id}
-                        row={row as Row<T>}
-                        rowKeyValue={rowKey(row.original)}
-                        columnsVersion={tableColumns}
-                        visibleColumnIds={visibleColumnIds}
-                        selectable={selectable}
-                        selected={selectable && row.getIsSelected()}
-                        expanded={row.getIsExpanded() && typeof renderExpanded === 'function'}
-                        onRowOpen={onRowOpen}
-                        renderExpanded={renderExpanded}
-                        rowClassName={rowClassName ? rowClassName(row.original) : undefined}
-                      />
-                    ))}
-                </React.Fragment>
-              ))
             ) : (
               tableRows.map((row) => (
                 <MemoObjectTableRow
@@ -1220,22 +895,7 @@ export function ObjectTable<T extends ShiguangObject>({
               ))
             )}
           </tbody>
-          </table>
-        </div>
-        {(configurable || sorting.length > 0) && (
-          <TableSidePanel
-            columns={columns}
-            prefs={prefs}
-            onPrefsChange={updatePrefs}
-            defaultHidden={providerHidden}
-            fieldMode={Boolean(specUrn)}
-            onOpenFieldConfig={
-              specUrn && updateFieldConfig ? () => setFieldConfigOpen(true) : undefined
-            }
-            sorting={sorting}
-            onClearSorting={() => persistSorting([])}
-          />
-        )}
+        </table>
       </div>
       {fieldConfigOpen && specUrn && updateFieldConfig && (
         <FieldConfigDialog

@@ -6591,7 +6591,7 @@ export default function App() {
             composer). */}
         <div className="flex-1 flex min-w-0 min-h-0">
           <main
-            className={`flex-1 min-w-0 w-full flex flex-col ${OBJECT_SPACING.pagePaddingX} ${OBJECT_SPACING.pagePaddingY} max-md:pb-0 ${
+            className={`flex-1 min-w-0 w-full flex flex-col ${OBJECT_SPACING.pagePaddingX} ${OBJECT_SPACING.pagePaddingY} ${view === 'capture' ? 'max-md:pb-0' : 'max-md:pb-8'} ${
               view === 'capture'
                 ? // D-6.3 移动端：≤sm 收紧内边距，三秒面板纵向堆叠（flex-col 已保证）
                   'items-center justify-center overflow-hidden'

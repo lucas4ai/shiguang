@@ -23,6 +23,7 @@ export * from './ContactAvatar';
 export * from './Tag';
 export * from './ObjectTable';
 export * from './ObjectPageShell';
+export * from './TableConfigControl';
 export * from './FilterSelect';
 export * from './ObjectCheckbox';
 export * from './useObjectFilters';

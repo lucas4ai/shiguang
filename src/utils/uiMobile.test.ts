@@ -151,9 +151,9 @@ test('R15/R16: 底部 Sheet 共享基座（Drag 指示条 + 安全区 + portal +
 test('R16: 对象列表更密 — 待办 44 行（12 号分组头）+ 标签（≤2）；笔记 / 灵感 48 行只留标题 / 摘要一行 / 时间', () => {
   assert.match(todo, /renderMobileTodoRow/);
   assert.match(todo, /min-h-11/);
-  assert.match(todo, /data-todo-mobile-group/);
+  assert.ok(!todo.includes('data-todo-mobile-group'), 'Item 79：手机降级的表格视图不再叠加分组标题（已完成等状态由行内字段体现）');
   assert.match(todo, /TagChips tags=\{tags\} max=\{2\}/);
-  assert.match(todo, /space-y-1\.5 md:hidden/);
+  assert.match(todo, /rounded-xl border border-line bg-surface shadow-\[var\(--sg-shadow-card\)\] md:hidden/, '手机降级为纯数据卡片列表（无分组标题）');
   const noteMobile = notes.slice(notes.indexOf('const mobileNoteCards'), notes.indexOf('return (\n    <ObjectPageShell'));
   assert.match(noteMobile, /getObjectTitle\(obj\)/);
   assert.match(noteMobile, /meta\.preview/);

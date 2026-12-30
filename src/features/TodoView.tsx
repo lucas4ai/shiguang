@@ -45,7 +45,6 @@ import {
 import './todo/scopeHandler';
 import {
   BOARD_COLUMNS,
-  buildTodoGroups,
   isTodoClosed,
   matchesTodoFilter,
   nextTodoStatusFromCheckbox,
@@ -248,7 +247,6 @@ export function TodoView({
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedSubtasks, setExpandedSubtasks] = useState<Set<string>>(() => new Set());
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   /** 完成反馈：行收起淡出期间的对象（~210ms 后再提交状态，不排队堆叠、不闪表）。 */
   const [collapsing, setCollapsing] = useState<Set<string>>(() => new Set());
   const collapseTimers = useRef<Map<string, number>>(new Map());
@@ -367,7 +365,6 @@ export function TodoView({
   }, [searched, statusFilter]);
 
   const emptyCopy = EMPTY_COPY[statusFilter];
-  const grouped = statusFilter === 'all' || statusFilter === 'active';
   // Remount key so filter / sort changes replay the row stagger animation
   // (view switches are handled by the shared animationKey enter animation).
   const transitionKey = `${statusFilter}-${sortBy}`;
@@ -480,22 +477,8 @@ export function TodoView({
     );
   };
 
-  /** 手机端分组卡片列表（<md）：逾期 / 今天 / 明天 / 未来 分组标题 + inset grouped 圆角卡片。 */
-  const mobileTodoCards = grouped ? (
-    <div className="space-y-1.5 md:hidden" data-todo-table-cards>
-      {buildTodoGroups(searched, new Date()).map((group) => (
-        <section key={group.key} aria-label={group.label} data-todo-mobile-group={group.key}>
-          <h2 className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">
-            {group.label}
-            <span className="ml-1.5 font-normal tabular-nums">{group.items.length}</span>
-          </h2>
-          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)]">
-            {group.items.map((obj) => renderMobileTodoRow(obj))}
-          </div>
-        </section>
-      ))}
-    </div>
-  ) : (
+  /** 手机端卡片列表（<md，inset grouped）：只呈现字段数据，不再叠加「已逾期 / 已完成」分组标题。 */
+  const mobileTodoCards = (
     <div
       className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:hidden"
       data-todo-table-cards
@@ -503,7 +486,6 @@ export function TodoView({
       {searched.map((obj) => renderMobileTodoRow(obj))}
     </div>
   );
-
   const renderList = () => {
     if (searched.length === 0) {
       return (
@@ -516,8 +498,8 @@ export function TodoView({
       );
     }
 
-    // 对象 UI 反馈 R4：列表一律表格化（状态/优先级/标题/截止/子任务/标签多列），
-    // 时间分组折叠为表格上方的安静分组条（可收起），不再用卡片行。
+    // 对象 UI 反馈 R4 / Item 79：列表一律纯数据表格化（状态/优先级/标题/截止/子任务/标签多列），
+    // 表内不插入分组标题等非字段文字；状态只由「执行状态」字段列呈现。
     const todoColumns = buildTodoColumns(
       (obj) => requestStatusChange(obj, nextTodoStatusFromCheckbox(todoStatusOf(obj))),
       new Date(),
@@ -541,27 +523,6 @@ export function TodoView({
       ),
     };
 
-    const groups = grouped ? buildTodoGroups(searched, new Date()).filter((g) => g.items.length > 0) : [];
-    const groupByObjectId = new Map<string, (typeof groups)[number]>();
-    for (const group of groups) {
-      for (const obj of group.items) groupByObjectId.set(obj.object_id, group);
-    }
-    const tableRows = grouped ? groups.flatMap((group) => group.items) : searched;
-    const rowGroup = grouped
-      ? (obj: ShiguangObject) => {
-          const group = groupByObjectId.get(obj.object_id);
-          if (!group) return null;
-          return {
-            key: group.key,
-            label: group.label,
-            count: group.items.length,
-            collapsed: Boolean(collapsedGroups[group.key]),
-            onToggle: () =>
-              setCollapsedGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] })),
-          };
-        }
-      : undefined;
-
     return (
       <div key={transitionKey} className="space-y-2">
         {mobileTodoCards}
@@ -570,8 +531,7 @@ export function TodoView({
           name="todo"
           configStorageKey="shiguang_columns_todo"
           columns={todoColumns}
-          rows={tableRows}
-          rowGroup={rowGroup}
+          rows={searched}
           rowKey={(obj) => obj.object_id}
           onRowOpen={onSelect}
           {...expandedRowProps}

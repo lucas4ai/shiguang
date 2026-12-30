@@ -431,3 +431,92 @@
 | 表格设置作用域（PC 追加） | 同一对象类型共用一份列/排序配置（待办 / 日程统一 `configStorageKey`）；自定义配方按 `specUrn` 独立 key；不再只作用于第一分组 | 待办 / 日程 / 其余 7 类均只渲染 1 张 ObjectTable |
 | 表格视图单表（PC 追加） | `ObjectTable` 新增 `rowGroup`：待办（未来/今天…）、日程（今天/即将/已过）都在同一张表内用分组行分隔，分组可折叠/计数；手机卡片保留原分组标题 | 1440 待办：1 张表 `data-object-table="todo"` + 分组行「未来 1」；日程同理 |
 | 元数据面板（PC 追加） | 焦点陷阱容器改挂 drawer 根节点，backdrop 不再被 inert 吞掉点击；保留 Esc 关闭 | 1440：点击遮罩关闭、Esc 关闭均通过；390 共用同一 drawer |
+
+---
+
+## 6. Item 79 · 表格视图整改（Owner 验收整改）
+
+> 基线：分支 `lucas4ai/shiguang-mobile` `a7e5e3c`。整改目标：表格右侧不再有配置控件；
+> 配置入口归位到与「筛选」同层级的工具条；表格只呈现字段数据（移除表内分组行/分组标题等非字段文字）；
+> 全量排查所有表格视图并统一修复。截图目录：`docs/design/ui-item79-shots/`。
+
+### 6.1 三条要求逐条落地
+
+| Owner 要求 | 落地改动 | 文件 / 组件 |
+| --- | --- | --- |
+| 1. 表格右侧不应有配置控件；配置应与筛选同一层级 | 删除 `ObjectTable` 右侧折叠侧栏 `TableSidePanel`（竖条入口 / 右侧 aside / `data-table-side-panel` / `data-table-side-toggle`）与表格外层 flex 侧栏行；新增 `TableConfigProvider` + `TableConfigControl`（`data-table-config-trigger` / `data-table-config-panel`），在 `ObjectPageShell` 工具条中紧邻 `tools`（ListTools 筛选）渲染，与筛选同高同风格（`CONTROL_TOKENS.trigger`）；`ObjectTable` 通过 `useTableConfigRegistration` 向工具条注册当前表格的排序 / 列显隐与重排 / 编辑对象字段 / 恢复默认；桌面端走共享 `Popover`（portal 到 body，不被表格裁剪），移动端走 `MobileSheet`，PC 与移动端一致可用；配置弹层保留 `data-table-column-config` 锚点与排序清除 `data-clear-sorting`，无表格注册（如视觉网格 / 看板视图）时按钮不渲染 | `src/components/shared/TableConfigControl.tsx`（新增）、`src/components/shared/ObjectPageShell.tsx`、`src/components/shared/ObjectTable.tsx`、`src/components/shared/index.ts`、`src/index.css` |
+| 2. 表格中不应有除数据外的文字（如「已完成」），状态由字段体现 | 移除 `ObjectTable` 的 `rowGroup` / `ObjectTableRowGroup` 能力与表内分组行 `data-table-group-row`；待办（`TodoView`）与日程（`EventView`）不再传 `rowGroup`，桌面表格直接渲染筛选/搜索/排序后的纯数据行；手机降级的表格视图卡片同样移除「已逾期 / 已完成 / 今天 / 即将 / 已过」分组标题，只保留行内字段（待办保留勾选 + 删除线 + 截止/标签，日程保留 `StatusCell` 状态字段）。「执行状态 / 日程状态」列中的「已完成」属于字段值，保留不动 | `src/components/shared/ObjectTable.tsx`、`src/features/TodoView.tsx`、`src/features/event/EventView.tsx` |
+| 3. 排查其他表格视图 | 逐一核对 9 类对象页 + 自定义配方（均走 `ObjectPageShell` + `ListTools` + `ObjectTable`）+ 历史日志表格 + Markdown 正文表格，详见 6.2 | 见下表 |
+
+### 6.2 全量表格视图排查清单
+
+| 视图 | 表格形态 | 右缘配置控件 | 表内非字段分组/状态文字 | 处理 |
+| --- | --- | --- | --- | --- |
+| 待办 `TodoView` | 桌面 `ObjectTable` / 手机卡片降级 | 原 `TableSidePanel` → **已移除** | 原表内「已逾期/未来/已完成/已取消」分组行 + 手机分组标题 → **已移除** | 统一走工具条「表格设置」；表格/卡片只留字段数据（状态由执行状态列/勾选行体现） |
+| 日程 `EventView` | 桌面 `ObjectTable` / 手机卡片降级 | 原 `TableSidePanel` → **已移除** | 原表内「今天/即将/已过」分组行 + 手机分组标题 → **已移除** | 同上；桌面状态由「日程状态」列呈现，手机卡片保留 `StatusCell` 字段 |
+| 任务 `TaskView` | `ObjectTable` | 原右缘侧栏 → 已移除 | 无分组行；状态为「状态」字段列 | 自动获得工具条配置入口 |
+| 笔记 `NotesView` | `ObjectTable`（行选择） | 同上 | 无 | 同上（选择条在表格外，保持既有功能） |
+| 灵感 `IdeaView` | `ObjectTable` | 同上 | 无（成熟度为字段列） | 同上 |
+| 剪藏 `ClipView` | `ObjectTable` | 同上 | 无（回看状态为字段列） | 同上 |
+| 账单 `BillView` | `ObjectTable` | 同上 | 无（状态为字段列） | 同上 |
+| 联系人 `ContactView` | `ObjectTable` | 同上 | 无 | 同上 |
+| 自定义配方 `GenericObjectView` | `ObjectTable | 同上 | 无 | 同上（按 `specUrn` 独立列配置键不变） |
+| 视觉 `MediaView` | 网格卡片（无表格） | 无 | 无 | 不注册表格配置，工具条不出现「表格设置」按钮（实测 `configInToolbar=false` / `table=0`） |
+| 历史 `HistoryView` | 原生 `<table>`（AI 流水线 / OpLog 日志） | 无 | 无（状态列本身为字段值） | 数据展示表格，无需改动 |
+| Markdown 正文 | `MarkdownRenderer` 原生 `<table>` | 无 | 无 | 渲染内容数据，无需改动 |
+
+### 6.3 验证结果
+
+- `pnpm typecheck`：通过；`pnpm check`（`tsc --noEmit` + 全量单测 + `vite build`）：**全绿**，`1409 tests / 1390 pass / 19 skipped / 0 fail`。
+- 新增/更新回归锁定：`src/utils/uiItem79.test.ts`（新增，锁定三条要求与全量排查清单）；同步更新 `uiR10.test.ts` / `uiR12Table.test.ts` / `uiR18.test.ts` / `uiItem76.test.ts` / `uiMobile.test.ts` 中锁定旧右侧侧栏 / 表内分组行的断言。
+- 实测（独立 `tsx server.ts`，端口 3239，数据目录为 `~/.shiguang/data` 副本；未触碰 3000 端口预览服务）：
+  - 桌面 1440×900：待办 / 日程 / 任务 / 笔记 / 灵感 / 剪藏 / 账单 / 联系人 8 类对象页工具条均出现「表格设置」（与「筛选」并列），`data-table-side-panel=0`、`data-table-config-trigger=1`、`data-table-group-row=0`；视觉页无表格无配置入口。
+  - 移动 390×844：待办 / 日程工具条同样有「表格设置」图标入口，点击弹出底部 `MobileSheet`（排序 / 列显隐与重排 / 编辑对象字段 / 恢复默认），列表无「已逾期/已完成/今天/即将/已过」等分组标题。
+- 截图（`docs/design/ui-item79-shots/`）：
+  - `desktop-1440-todo.png` — 待办表格：无右侧配置控件、无表内分组行、工具条「筛选 + 表格设置」并列；
+  - `desktop-1440-todo-table-config.png` — 工具条「表格设置」Popover 展开；
+  - `desktop-1440-event.png` — 日程表格：无表内分组行，状态仅由「日程状态」列呈现；
+  - `mobile-390-todo.png` — 手机待办表格视图：无分组标题、工具条配置入口与筛选并列；
+  - `mobile-390-todo-table-config-sheet.png` — 手机「表格设置」底部 Sheet；
+  - `mobile-390-event.png` — 手机日程表格视图：无分组标题，状态在卡片字段中。
+
+> **范围澄清（Owner 补充）**：Item 79 的三条意见以 **PC 端** 为主（右缘配置控件 / 表内非数据文字 / 其他 PC 表格视图）。
+> 手机端待办 / 日程表格视图与 PC 共用 `TodoView` / `EventView` 同一份渲染源，因此**顺带保持一致**（同样移除分组标题），
+> 未重新设计移动端表格布局，也未改动其他既有移动端布局。
+
+---
+
+## 7. Item 80 · 移动端非记录页「+」入口位置（底部导航居中凸起主按钮）
+
+> 目标：非「记录」页签（检索 / 日历 / 对象 / 灵感 / 对象类型页 / 对象详情等）的 AI 输入入口，
+> 从右下角悬浮按钮改为底部导航栏居中凸起主按钮；PC 端与「记录」tab 底栏输入框保持不变。
+> 截图目录：`docs/design/ui-item80-shots/`（390×844 设备模拟）。
+
+### 7.1 改动与实现
+
+| 项 | 改动 | 文件 |
+| --- | --- | --- |
+| 居中凸起按钮 | `.sg-mobile-composer-fab`：`position: fixed; left: 50%; margin-left: -28px`（按 56px 宽度居中）；`bottom: calc(var(--sg-mobile-tabbar-h) - 28px)` → 按钮跨在导航栏上边缘，**一半凸出导航栏顶部、一半落在导航栏内**；56×56 大触控热区 + 3px 表面色描边环 + 既有 shadow；移除旧的 `right: 12px` 右下角定位 | `src/index.css` |
+| 不遮挡内容与安全区 | 非 `capture` 视图的 `main` 在手机端增加 `max-md:pb-8`（32px）底部留白（`capture` 仍 `max-md:pb-0`，底栏输入框自己占位）；键盘打开时复位 `main { padding-bottom: 0 !important }` 并继续隐藏凸起按钮 | `src/App.tsx`、`src/index.css` |
+| 组件语义 | `MobileComposerDock` 注释更新为居中凸起入口；仍仅在 `<768px` 显示、点击复用 `MobileSheet` 并自动聚焦 textarea；桌面端 `return desktop ? <div ...>{children}</div> : null` 原样不变；4 个 tab 的 `MobileTabBar` 结构不改 | `src/components/shared/MobileComposerDock.tsx` |
+| 回归锁定 | 新增 2 条断言：居中/凸出位置 + 56px 触控热区 + 4-tab 结构不变；非 capture 的 `main` 底部 padding / 键盘态复位 / 桌面不受影响 | `src/utils/uiItem80.test.ts`（新增） |
+
+### 7.2 实测（390×844 设备模拟）
+
+- 底部导航 `[data-mobile-tabbar]`：top 803 / height 41 / bottom 844（4 个 tab 等分，未改结构）。
+- 凸起按钮 `[data-mobile-composer-fab]`：rect `left 167 → right 223`（中心 x=195 = 视口中心），
+  `top 775 → bottom 831`：**导航栏上边缘 803 以上凸出 28px、导航栏内 28px**，正好一半浮出；视觉尺寸 56×56，触控热区 56×56。
+- 内容避让：非 capture 页面 `main` computed `padding-bottom: 32px`；待办页滚动容器底边 771 < 按钮顶 775（4px 余量），不遮挡内容与安全区。
+- 点击验证：点击凸起按钮 → 底部 `MobileSheet` 展开（sheet 底边 803 停在 Tab 之上），焦点落在 textarea，展开期间凸起按钮隐藏。
+- 记录 tab：仍保留底部 `ScopeComposer` 输入框（无凸起按钮），未改动。
+- PC 端（1440×900）：所有新样式均位于 `@media (max-width: 767px)` 内，`MobileComposerDock` 在桌面走原分支，无影响。
+
+### 7.3 截图
+
+- `docs/design/ui-item80-shots/mobile-390-fab-objects.png` — 对象总览页：底部导航居中凸起「+」；
+- `docs/design/ui-item80-shots/mobile-390-fab-event.png` — 日程对象页：内容底部留白 + 凸起按钮；
+- `docs/design/ui-item80-shots/mobile-390-fab-idea.png` — 灵感页：凸起按钮位置与点击目标一致。
+
+### 7.4 验证
+
+- `pnpm typecheck`、`pnpm build`、`pnpm check` 全绿（含新增 `uiItem80.test.ts`）。

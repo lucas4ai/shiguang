@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ComponentType } from 'react';
 import { CONTROL_TOKENS, OBJECT_SPACING } from '../../design/designTokens';
+import { TableConfigControl, TableConfigProvider } from './TableConfigControl';
 
 /** 统一计数文案（R7）：所有对象页同一格式，筛选态可见 shown / total。 */
 export function objectCountText(shown: number, total: number): string {
@@ -46,40 +47,43 @@ export function ObjectPageShell({
   className = '',
 }: ObjectPageShellProps) {
   return (
-    <div
-      data-object-page-shell
-      className={`mx-auto flex h-full min-h-0 w-full max-w-[1440px] flex-col sg-section-gap ${className}`.trim()}
-    >
+    <TableConfigProvider>
       <div
-        data-object-toolbar
-        data-chrome
-        aria-label={label}
-        className={`flex shrink-0 items-center justify-between border-b border-line pb-1 sm:pb-1.5 ${OBJECT_SPACING.headerGap}`}
+        data-object-page-shell
+        className={`mx-auto flex h-full min-h-0 w-full max-w-[1440px] flex-col sg-section-gap ${className}`.trim()}
       >
-        <div className={`flex min-w-0 flex-1 items-center ${CONTROL_TOKENS.height}`}>
-          {views ?? <span aria-hidden="true" className="block h-11 w-px sm:h-7" />}
+        <div
+          data-object-toolbar
+          data-chrome
+          aria-label={label}
+          className={`flex shrink-0 items-center justify-between border-b border-line pb-1 sm:pb-1.5 ${OBJECT_SPACING.headerGap}`}
+        >
+          <div className={`flex min-w-0 flex-1 items-center ${CONTROL_TOKENS.height}`}>
+            {views ?? <span aria-hidden="true" className="block h-11 w-px sm:h-7" />}
+          </div>
+          <div className={`flex shrink-0 items-center ${OBJECT_SPACING.actionGap}`}>
+            {(Icon || (count !== undefined && count !== null)) && (
+              <span
+                data-page-header
+                data-page-count
+                title={label}
+                className="hidden items-center gap-1 whitespace-nowrap text-meta leading-4 tabular-nums text-ink-muted sm:inline-flex"
+              >
+                {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-ink-muted/80" aria-hidden="true" />}
+                {count !== undefined && count !== null ? count : null}
+              </span>
+            )}
+            {tools}
+            <TableConfigControl />
+            {create}
+          </div>
         </div>
-        <div className={`flex shrink-0 items-center ${OBJECT_SPACING.actionGap}`}>
-          {(Icon || (count !== undefined && count !== null)) && (
-            <span
-              data-page-header
-              data-page-count
-              title={label}
-              className="hidden items-center gap-1 whitespace-nowrap text-meta leading-4 tabular-nums text-ink-muted sm:inline-flex"
-            >
-              {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-ink-muted/80" aria-hidden="true" />}
-              {count !== undefined && count !== null ? count : null}
-            </span>
-          )}
-          {tools}
-          {create}
+        {activeFilters ? <div data-object-active-filters className="shrink-0">{activeFilters}</div> : null}
+        {/* R13 固定关键信息区：工具条 / 筛选 chips 固定，只有内容区滚动。 */}
+        <div data-object-content className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-1">
+          {children}
         </div>
       </div>
-      {activeFilters ? <div data-object-active-filters className="shrink-0">{activeFilters}</div> : null}
-      {/* R13 固定关键信息区：工具条 / 筛选 chips 固定，只有内容区滚动。 */}
-      <div data-object-content className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-1">
-        {children}
-      </div>
-    </div>
+    </TableConfigProvider>
   );
 }

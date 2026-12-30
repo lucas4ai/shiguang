@@ -2661,6 +2661,9 @@ html.sg-motion-off .sg-celebration-layer {
   html[data-keyboard-open='true'] [data-completion-bar] {
     display: none !important;
   }
+  html[data-keyboard-open='true'] main {
+    padding-bottom: 0 !important;
+  }
   html[data-keyboard-open='true'] .sg-composer-suggestions,
   html[data-keyboard-open='true'] [data-home-digest-facts] > section:not([data-home-digest-ask]),
   html[data-keyboard-open='true'] [data-home-digest-facts] > [data-home-digest-ask],
@@ -2824,22 +2827,15 @@ button.sg-mini-btn {
   padding: 0;
 }
 
-/* 表格右侧收起态竖条标签（writing-mode 竖排）。 */
-.sg-table-rail-label {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  letter-spacing: 0.12em;
-}
-
-/* R18 表格工具条 / 筛选条 / 列配置控件紧凑：与统一尺寸 token（4/6/8px）对齐，PC 同步。 */
+/* 表格工具条 / 筛选条 / 列配置控件紧凑：与统一尺寸 token（4/6/8px）对齐，PC 同步。 */
 @media (min-width: 768px) {
   [data-object-toolbar] {
     gap: var(--sg-space-1-5);
   }
   [data-object-toolbar] button:not([role='tab']),
   [data-list-tools] > button,
-  [data-table-side-panel]
-    button:not(.sg-mini-btn):not(.sg-side-collapse):not([data-table-side-toggle]) {
+  [data-table-config-panel]
+    button:not(.sg-mini-btn):not(.sg-side-collapse) {
     padding-left: var(--sg-space-1-5);
     padding-right: var(--sg-space-1-5);
   }
@@ -2855,7 +2851,7 @@ button.sg-mini-btn {
   [data-filter-builder] {
     gap: var(--sg-space-1-5);
   }
-  [data-table-side-panel] [data-table-side-body] > div:last-child {
+  [data-table-config-panel] [data-table-config] {
     gap: var(--sg-space-1-5);
   }
 }
@@ -2887,14 +2883,20 @@ button.sg-mini-btn {
     overflow-x: hidden;
   }
 
-  /* 右下角「+」AI 悬浮入口：停在底部 Tab 之上，44px 触控热区。 */
+  /* 底部导航居中凸起「+」AI 入口（Item 80）：
+     - 固定在 4 个 tab 的居中位置，跨在导航栏上边缘（一半凸出、一半落在导航栏内）；
+     - 56×56 触控热区（视觉按钮 + 表面色描边环），不遮挡内容（页面底部已留 padding）；
+     - 键盘打开时隐藏（避免遮住输入）。 */
   .sg-mobile-composer-fab {
     position: fixed;
-    right: 12px;
-    bottom: calc(var(--sg-mobile-tabbar-h, 2.5625rem) + 12px);
+    left: 50%;
+    right: auto;
+    margin-left: -28px;
+    bottom: calc(var(--sg-mobile-tabbar-h, 2.5625rem) - 28px);
     z-index: 40;
-    width: 48px;
-    height: 48px;
+    width: 56px;
+    height: 56px;
+    border: 3px solid var(--sg-surface);
   }
   html[data-keyboard-open='true'] .sg-mobile-composer-fab {
     display: none !important;

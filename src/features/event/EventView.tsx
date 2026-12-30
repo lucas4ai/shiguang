@@ -31,7 +31,6 @@ import {
   ViewSwitcher,
   type BoardColumn,
   type ObjectTableColumn,
-  type ObjectTableRowGroup,
 } from '../../components/shared';
 import { DATA_BOARD, DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
@@ -126,12 +125,10 @@ function EventTable({
   objects,
   attendeeSummaries,
   onSelect,
-  rowGroup,
 }: {
   objects: ShiguangObject[];
   attendeeSummaries?: Map<string, EventAttendeeSummary>;
   onSelect: (obj: ShiguangObject) => void;
-  rowGroup?: (obj: ShiguangObject) => ObjectTableRowGroup | null;
 }) {
   /** 日程多列表格列（对象 UI 反馈 R6）：状态 / 标题 / 时间 / 地点 / 参与者 / 标签。 */
   const eventColumns: ReadonlyArray<ObjectTableColumn> = [
@@ -209,7 +206,6 @@ function EventTable({
       configStorageKey="shiguang_columns_event"
       columns={eventColumns}
       rows={objects}
-      rowGroup={rowGroup}
       rowKey={(obj) => obj.object_id}
       onRowOpen={onSelect}
     />
@@ -286,40 +282,17 @@ export default function EventView({
       { key: 'upcoming', title: '即将', items: buckets.upcoming },
       { key: 'past', title: '已过', items: buckets.past },
     ];
-    const sectionByObjectId = new Map<string, { key: string; label: string; count: number }>();
-    for (const section of sections) {
-      if (section.items.length === 0) continue;
-      for (const obj of section.items) {
-        sectionByObjectId.set(obj.object_id, {
-          key: section.key,
-          label: section.title,
-          count: section.items.length,
-        });
-      }
-    }
-    const rows = sections.flatMap((section) => section.items);
-    return (
+    const rows = sections.flatMap((section) => section.items);    return (
       <div className={DENSITY.sectionGap}>
-        {/* 手机端紧凑卡片保留时间分组标题。 */}
+        {/* 手机端紧凑卡片：只呈现字段数据（状态在卡片字段中），不叠加时间分组标题。 */}
         <div className="space-y-2 md:hidden">
-          {sections.map((section) =>
-            section.items.length === 0 ? null : (
-              <section key={section.key} aria-label={section.title} data-event-mobile-group={section.key}>
-                <h2 className="px-1 pb-0.5 text-meta leading-4 font-semibold text-ink-muted">
-                  {section.title}
-                  <span className="ml-1.5 font-normal tabular-nums">{section.items.length}</span>
-                </h2>
-                <EventMobileCards objects={section.items} onSelect={onSelect} />
-              </section>
-            )
-          )}
+          <EventMobileCards objects={rows} onSelect={onSelect} />
         </div>
-        {/* 桌面单表：时间分组用表内分组行分隔，不再每组各拆一张表。 */}
+        {/* 桌面单表：只呈现字段数据，不插入分组标题等非字段文字。 */}
         <EventTable
           objects={rows}
           attendeeSummaries={attendeeSummaries}
           onSelect={onSelect}
-          rowGroup={(obj) => sectionByObjectId.get(obj.object_id) ?? null}
         />
       </div>
     );

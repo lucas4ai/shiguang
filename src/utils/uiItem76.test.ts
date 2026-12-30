@@ -133,33 +133,39 @@ test('76-10: 带框标签 / chip / pill / 小按钮共享 padding 收窄（两�
   assert.match(weekGrid, /rounded-md border border-line px-2 py-0\.5/);
 });
 
-test('76-PC-1/2: 表格设置面板重做（紧凑统一 token）+ 对象类型级统一作用域；表格视图只有一张表，分组用表内分组行', () => {
+test('76-PC-1/2 + Item79: 表格配置面板归位工具条（与筛选同级）+ 对象类型级统一作用域；表格只呈现字段数据、无分组行', () => {
   const objectTable = read('src/components/shared/ObjectTable.tsx');
+  const tableConfig = read('src/components/shared/TableConfigControl.tsx');
+  const pageShell = read('src/components/shared/ObjectPageShell.tsx');
   const todo = read('src/features/TodoView.tsx');
   const event = read('src/features/event/EventView.tsx');
   const generic = read('src/features/custom/GenericObjectView.tsx');
 
-  // 面板重做：紧凑宽 196、统一 6px padding / 8px 间距、按钮式操作、无竖排文字 rail
-  assert.match(objectTable, /className="flex w-48 min-w-0 flex-col"/);
-  assert.match(objectTable, /className="flex h-9 shrink-0 items-center justify-between gap-1 border-b border-line\/70 px-2"/);
-  assert.match(objectTable, /className="min-h-0 flex-1 space-y-2 overflow-y-auto p-1\.5"/);
-  assert.match(objectTable, /h-7 w-full items-center gap-1\.5 rounded-md border border-line bg-surface px-2/, '字段/重置操作改为紧凑按钮');
+  // 面板：工具条配置弹层/Sheet（紧凑宽、统一 6px padding / 8px 间距、按钮式操作、无侧栏 rail）
+  assert.match(objectTable, /useTableConfigRegistration\(configDescriptor\)/, 'ObjectTable 把配置入口注册到工具条');
+  assert.ok(!objectTable.includes('TableSidePanel'), '表格右侧配置侧栏已移除');
+  assert.ok(!objectTable.includes('data-table-side-panel'));
+  assert.ok(!objectTable.includes('data-table-side-toggle'));
+  assert.ok(pageShell.indexOf('<TableConfigControl') > pageShell.indexOf('{tools}'), '配置入口与筛选同级在工具条');
+  assert.match(tableConfig, /className="sg-popover flex w-56 flex-col"/);
+  assert.match(tableConfig, /className="flex shrink-0 items-center justify-between gap-1 border-b border-line\/70 px-2 py-1\.5"/);
+  assert.match(tableConfig, /className="min-h-0 flex-1 overflow-y-auto p-1\.5"/);
+  assert.match(tableConfig, /h-7 w-full items-center gap-1\.5 rounded-md border border-line bg-surface px-2/, '字段/重置操作改为紧凑按钮');
   assert.ok(!objectTable.includes('sg-table-rail-label'), '不再使用竖排文字 rail');
-  assert.match(objectTable, /data-table-side-section="sort"/);
-  assert.match(objectTable, /data-table-side-section="columns"/);
+  assert.match(tableConfig, /data-table-config-section="sort"/);
+  assert.match(tableConfig, /data-table-config-section="columns"/);
 
-  // 单表 + 表内分组行（待办 / 日程不再按分组拆成多张表）
-  assert.match(objectTable, /data-table-group-row=\{section\.meta\.key\}/);
-  assert.match(objectTable, /groupedRows/);
+  // Item 79：表格只呈现字段数据，表内不再有分组标题/状态词等非字段文字
+  assert.ok(!objectTable.includes('data-table-group-row'), '不再渲染表内分组行');
+  assert.ok(!objectTable.includes('rowGroup'), 'ObjectTable 不再支持 rowGroup 分组行');
   assert.equal((todo.match(/<ObjectTable\b/g) ?? []).length, 1, '待办只渲染一张表');
-  assert.match(todo, /rowGroup=\{rowGroup\}/);
+  assert.ok(!todo.includes('rowGroup'), '待办表不再传 rowGroup');
+  assert.match(todo, /rows=\{searched\}/);
   assert.match(todo, /name="todo"/);
   assert.match(todo, /configStorageKey="shiguang_columns_todo"/);
-  assert.ok(!todo.includes('configurable={group.key === firstGroupKey}'), '待办表格设置不再只作用于第一组');
   assert.ok(!todo.includes('SectionGroup'), '待办桌面端不再按分组拆表');
   assert.equal((event.match(/<ObjectTable\b/g) ?? []).length, 1, '日程只渲染一张表');
-  assert.match(event, /rowGroup=\{\(obj\) => sectionByObjectId\.get\(obj\.object_id\) \?\? null\}/);
-  assert.ok(!event.includes('configurable={section.key === firstKey}'), '日程表格设置不再只作用于第一组');
+  assert.ok(!event.includes('rowGroup'), '日程表不再传 rowGroup');
   assert.ok(!event.includes('SectionGroup'), '日程桌面端不再按分组拆表');
 
   // 统一作用域：同一对象类型共用一份列/排序配置；自定义配方按 specUrn 各自独立
