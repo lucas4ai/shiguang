@@ -43,6 +43,37 @@ export const EXPIRY_RUN_INTERVAL_MS = 20 * 3_600_000;
 export const EXPIRY_UNDO_MAX_ENTRIES = 200;
 export const EXPIRY_UNDO_TTL_MS = 30 * 86_400_000;
 
+/**
+ * 过期规则中文名（Item 114 P1-5）：待确认视图与撤销台账只用中文规则名，
+ * 不暂露内部 rule_id（如 `event_ended_done`）。未识别规则回退为通用文案。
+ */
+export const EXPIRY_RULE_LABELS: Record<string, string> = {
+  todo_overdue_ask: '待办逾期待确认',
+  task_stale_close: '任务长期无进展',
+  task_awaiting_approval_expire: '任务等待授权超时',
+  event_ended_done: '日程结束归档',
+  bill_overdue_ask: '账单逾期待确认',
+  note_stale_archive: '笔记长期未更新',
+  idea_stale_archive: '灵感长期未推进',
+  clip_unread_notify: '剪藏长期待读',
+};
+
+export function expiryRuleLabel(ruleId: string): string {
+  return EXPIRY_RULE_LABELS[ruleId] ?? '过期规则';
+}
+
+/**
+ * 自动动作 reason（`expiry:<rule_id>:auto|timeout` 等）→ 中文动作说明（不暴露内部协议串）。
+ */
+export function expiryActionLabel(reason: string): string {
+  if (!reason) return '自动处理';
+  if (reason.endsWith(':timeout')) return '超时自动处理';
+  if (reason.endsWith(':auto')) return '自动处理';
+  if (reason.includes(':user_')) return '人工处理';
+  if (reason === 'expiry:undo') return '撤销回滚';
+  return '自动处理';
+}
+
 export interface ExpiryUndoEntry {
   id: string;
   object_id: string;
@@ -373,7 +404,11 @@ export async function listPendingReviews(
       fallback_action: rule?.fallback_action ?? 'archive',
     });
   }
-  return entries.sort((a, b) => a.record.asked_at.localeCompare(b.record.asked_at));
+  // Item 114（P1-5）：升级项置顶，其余按 asked_at 升序（先问先处理）。
+  return entries.sort((a, b) => {
+    if (a.escalated !== b.escalated) return a.escalated ? -1 : 1;
+    return a.record.asked_at.localeCompare(b.record.asked_at);
+  });
 }
 
 export type PendingDecision = 'accept' | 'dismiss' | 'defer' | 'apply_default';

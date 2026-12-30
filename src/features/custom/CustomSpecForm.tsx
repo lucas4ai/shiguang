@@ -72,7 +72,7 @@ export function CustomSpecForm({
       );
       setSaving(true);
       await onCreateCustomSpec(spec);
-      setFeedback(`已创建自定义对象「${spec.title}」（${spec.spec_urn}），已出现在侧边栏「对象」二级菜单与作用域范围中。`);
+      setFeedback(`已创建自定义对象「${spec.title}」，已出现在侧边栏「对象」二级菜单与作用域范围中。`);
       setName('');
       setSlug('');
       setRows([newRow()]);
@@ -98,7 +98,7 @@ export function CustomSpecForm({
             maxLength={40}
             onChange={(e) => setName(e.target.value)}
             placeholder="例如：书单"
-            className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-title text-ink focus:border-accent focus:outline-none"
+            className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-body text-ink focus:border-accent focus:outline-none"
           />
         </div>
         <div className="space-y-1.5">
@@ -111,7 +111,7 @@ export function CustomSpecForm({
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             placeholder="留空自动生成，如 books"
-            className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none"
+            className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-body text-ink focus:border-accent focus:outline-none"
           />
         </div>
       </div>
@@ -140,7 +140,7 @@ export function CustomSpecForm({
                 onChange={(e) => updateRow(row.id, { name: e.target.value })}
                 placeholder={`字段名 #${index + 1}（如 author）`}
                 aria-label={`字段 ${index + 1} 字段名`}
-                className="rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-meta text-ink focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-body text-ink focus:border-accent focus:outline-none"
               />
               <input
                 type="text"
@@ -148,7 +148,7 @@ export function CustomSpecForm({
                 onChange={(e) => updateRow(row.id, { label: e.target.value })}
                 placeholder="标签（如 作者）"
                 aria-label={`字段 ${index + 1} 标签`}
-                className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-body text-ink focus:border-accent focus:outline-none"
               />
               <select
                 value={row.type}
@@ -156,7 +156,7 @@ export function CustomSpecForm({
                   updateRow(row.id, { type: e.target.value as CustomFieldType })
                 }
                 aria-label={`字段 ${index + 1} 类型`}
-                className="rounded-md border border-line bg-surface px-2 py-1.5 text-meta text-ink focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2 py-1.5 text-body text-ink focus:border-accent focus:outline-none"
               >
                 {CUSTOM_FIELD_TYPES.map((type) => (
                   <option key={type} value={type}>
@@ -171,7 +171,7 @@ export function CustomSpecForm({
                 disabled={row.type !== 'enum'}
                 placeholder={row.type === 'enum' ? '选项，逗号分隔：想读,在读,已读' : '仅枚举类型需要选项'}
                 aria-label={`字段 ${index + 1} 枚举选项`}
-                className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-meta text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-45"
+                className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-45"
               />
               <button
                 type="button"

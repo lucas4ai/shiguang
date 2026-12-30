@@ -124,51 +124,53 @@ export function HomeDigestPanel({
         记录
       </h1>
       {hasFacts && (
-        <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-3 pb-3">
-          {todayProgress.total > 0 && (
-            <section
-              aria-label="今日完成进度"
-              data-today-progress
-              className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 py-2"
-            >
-              <span className="whitespace-nowrap text-meta text-ink-secondary tabular-nums">
-                今日已完成{' '}
-                <span
-                  key={todayProgress.doneToday}
-                  data-today-done-count
-                  className="sg-count-bump inline-block font-semibold text-ink"
-                >
-                  {todayProgress.doneToday}
-                </span>
-                /{todayProgress.total}
-              </span>
-              <div
-                className="h-1 flex-1 overflow-hidden rounded-full bg-surface-muted"
-                role="progressbar"
-                aria-label="今日待办完成进度"
-                aria-valuemin={0}
-                aria-valuemax={todayProgress.total}
-                aria-valuenow={todayProgress.doneToday}
-              >
-                <div
-                  data-today-progress-fill
-                  className="h-full rounded-full bg-accent-solid transition-[width] duration-300 ease-out motion-reduce:transition-none"
-                  style={{ width: `${Math.round(todayProgress.ratio * 100)}%` }}
-                />
-              </div>
-            </section>
-          )}
-          {todayRows.length > 0 && (
+        <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-2.5 pb-2">
+          {(todayProgress.total > 0 || todayRows.length > 0) && (
             <section aria-labelledby="home-digest-today-title" data-home-digest-today className="space-y-1.5">
-              <h2
-                id="home-digest-today-title"
-                className="flex items-center gap-1.5 text-meta font-semibold text-ink-muted"
-              >
-                今天要处理的
-                <span className="font-normal tabular-nums">{todayRows.length}</span>
-              </h2>
-              {/* 对象 UI 反馈 R1：一行两条（桌面双列网格，手机单列）。 */}
-              <ul className="grid grid-cols-1 gap-1 md:grid-cols-2">
+              <div className="flex items-center justify-between gap-2.5">
+                <h2
+                  id="home-digest-today-title"
+                  className="flex shrink-0 items-center gap-1.5 text-meta font-semibold text-ink-muted whitespace-nowrap"
+                >
+                  今天要处理的
+                  <span className="font-normal tabular-nums">{todayRows.length}</span>
+                </h2>
+                {todayProgress.total > 0 && (
+                  <div
+                    aria-label="今日完成进度"
+                    data-today-progress
+                    className="flex min-w-0 flex-1 items-center gap-2.5 sm:max-w-72"
+                  >
+                    <span className="whitespace-nowrap text-meta text-ink-secondary tabular-nums">
+                      今日已完成{' '}
+                      <span
+                        key={todayProgress.doneToday}
+                        data-today-done-count
+                        className="sg-count-bump inline-block font-semibold text-ink"
+                      >
+                        {todayProgress.doneToday}
+                      </span>
+                      /{todayProgress.total}
+                    </span>
+                    <div
+                      className="h-1 flex-1 overflow-hidden rounded-full bg-surface-muted"
+                      role="progressbar"
+                      aria-label="今日待办完成进度"
+                      aria-valuemin={0}
+                      aria-valuemax={todayProgress.total}
+                      aria-valuenow={todayProgress.doneToday}
+                    >
+                      <div
+                        data-today-progress-fill
+                        className="h-full rounded-full bg-accent-solid transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                        style={{ width: `${Math.round(todayProgress.ratio * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+              {todayRows.length > 0 && (
+                <ul className="grid grid-cols-1 gap-1 md:grid-cols-2">
                 {todayRows.map((row) => (
                   <li
                     key={row.key}
@@ -204,7 +206,7 @@ export function HomeDigestPanel({
                       >
                         {row.specLabel}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-body text-ink">
+                      <span className="min-w-0 flex-1 truncate text-title font-medium text-ink">
                         {row.title}
                       </span>
                       <span
@@ -238,6 +240,7 @@ export function HomeDigestPanel({
                   </li>
                 ))}
               </ul>
+              )}
             </section>
           )}
           {recentLines.length > 0 && (
@@ -256,16 +259,20 @@ export function HomeDigestPanel({
                       <button
                         type="button"
                         onClick={() => onOpenObject(line.objectId!)}
-                        className="inline-flex min-h-6 w-full items-center gap-1.5 truncate rounded-md px-1 py-0.5 text-left text-body leading-5 text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        title={line.text}
+                        className="inline-flex min-h-6 w-full items-start gap-1.5 rounded-md px-1 py-0.5 text-left text-body leading-5 text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                         aria-label={`查看「${line.text}」关联对象`}
                       >
-                        <span className="h-1 w-1 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />
-                        <span className="truncate">{line.text}</span>
+                        <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />
+                        <span className="min-w-0 line-clamp-2">{line.text}</span>
                       </button>
                     ) : (
-                      <p className="flex items-center gap-1.5 px-1 py-0.5 text-body leading-5 text-ink-secondary">
-                        <span className="h-1 w-1 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />
-                        <span className="truncate">{line.text}</span>
+                      <p
+                        title={line.text}
+                        className="flex items-start gap-1.5 px-1 py-0.5 text-body leading-5 text-ink-secondary"
+                      >
+                        <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />
+                        <span className="min-w-0 line-clamp-2">{line.text}</span>
                       </p>
                     )}
                   </li>

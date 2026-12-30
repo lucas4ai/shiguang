@@ -390,6 +390,7 @@ const INITIAL_VIEW_IDS = new Set<string>([
   ...BUILTIN_NAV_SPECS.map((entry) => entry.viewId),
   'objects',
   'search',
+  'pending',
   'history',
   'trash',
   'settings',
@@ -6284,7 +6285,7 @@ export default function App() {
               onGoCapture={() => navigateView('capture')}
             />
           </div>
-          <MobileComposerDock active={view === paneView} desktopClassName="shrink-0 pb-0">
+          <MobileComposerDock active={view === paneView}>
             <ScopeComposer
               scope={{ kind: 'type', specUrn: SPEC_URNS.TODO }}
               mentionCandidates={mentionCandidates}
@@ -6851,14 +6852,13 @@ export default function App() {
                   }}
                 />
                 {renderScopeAnswerCard('home')}
-                {/* P1-3：撤销窗口内的批次内嵌结果条 + 「今日推进」安心条。 */}
-                {view === 'capture' && (
+                {/* P1-3：撤销窗口内的批次内嵌结果条（Item 114：每日结算事实已在
+                    HomeDigestPanel 单源展示，这里不再重复「今日推进」行）。 */}
+                {view === 'capture' && dockToastIds.size > 0 && (
                   <div className="mb-3">
                     <ResultDock
                       toasts={toasts}
                       pinnedIds={dockToastIds}
-                      dailySweepSummary={dailySweepSummary}
-                      activityLogs={activityLogs}
                       onExpire={handleToastExpire}
                       onDismiss={handleToastDismiss}
                       onViewObject={handleToastViewObject}
@@ -6973,6 +6973,7 @@ export default function App() {
                       <PendingReviewView
                         entries={pendingReviews}
                         undoEntries={expiryUndoEntries}
+                        objects={objects}
                         busy={expiryBusy}
                         mode={expiryMode}
                         onModeChange={(mode) => void handleExpiryModeChange(mode)}

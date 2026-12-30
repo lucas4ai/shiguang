@@ -243,10 +243,12 @@ test('105-6: 看板卡片层级统一 + checkbox 间距 6px 不变量 + 描述 1
 });
 
 test('105-7: 待办 composer 贴底 + 输入字号统一 body 档（桌面 13 / 手机 16）', () => {
-  // 待办 pane 的桌面 dock 去掉额外 pb-3（保留 flex shrink-0 末成员，不用 sticky / pb-28）
-  assert.match(app, /<MobileComposerDock active=\{view === paneView\} desktopClassName="shrink-0 pb-0">/);
+  // Item 114（P0-6）：待办不再用 desktopClassName 特例，全部对象页共用 dock 默认 `pb-0`
+  // （唯一来源：底部留白由 main 的 `py-4` 提供 → dock.bottom = innerHeight - 16）。
+  assert.match(app, /<MobileComposerDock active=\{view === paneView\}>/);
+  assert.ok(!/desktopClassName="shrink-0 pb-0"/.test(app), '待办不再保留 dock 贴底特例');
   assert.match(dock, /desktopClassName\?: string/);
-  assert.match(dock, /return desktop \? <div className="shrink-0 pb-3 sg-safe-bottom">\{children\}<\/div> : null/);
+  assert.match(dock, /return desktop \? <div className="shrink-0 pb-0">\{children\}<\/div> : null/);
   assert.ok(!/pb-28/.test(todoView) && !/sticky/.test(todoView));
   // bottom 变体输入与镜像层同档：手机 16（CSS 强制 + text-strong）/ 桌面 body 13
   assert.equal(

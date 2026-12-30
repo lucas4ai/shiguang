@@ -3898,14 +3898,10 @@ button.sg-mini-btn {
   [data-pending-review-view] select {
     max-width: 100%;
   }
-  /* 待确认卡片操作行保持一行横向滚动，不把卡片撑成多行。 */
+  /* Item 114（P1-5）：操作行允许换行，不再 nowrap 横向滚动把按钮藏在视口外。 */
   [data-pending-review-view] [data-pending-actions] {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  [data-pending-review-view] [data-pending-actions]::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
   [data-pending-review-view] [data-pending-actions] > * {
     flex: none;

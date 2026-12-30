@@ -99,8 +99,9 @@ test('87: 设置页内容简化（空卡片/未实现卡片移除，低频项收
   assert.ok(!settings.includes('data-reminder-notes'), '移除只有标题的「到点提醒」空卡片');
   assert.ok(!settings.includes('多端同步（本版本未实现）</h3>'), '移除未实现的同步大卡片');
   assert.match(settings, /data-sync-channel/);
-  // 检索语义 / 外部服务 / OCR 收进「高级」折叠，首屏只保留数据 / 自动化 / 高级三组
-  assert.equal((settings.match(/data-settings-group="/g) ?? []).length, 3);
+  // 检索语义 / 外部服务 / OCR 收进「高级」折叠（Item 114：顶部新增外观组，共四组）
+  assert.equal((settings.match(/data-settings-group="/g) ?? []).length, 4);
+  assert.match(settings, /data-settings-group="appearance"/);
   assert.match(settings, /data-settings-group="data"/);
   assert.match(settings, /data-settings-group="automation"/);
   assert.match(settings, /data-settings-group="advanced"/);

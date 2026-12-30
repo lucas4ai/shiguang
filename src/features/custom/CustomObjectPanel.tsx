@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Copy, Plus, Trash2 } from 'lucide-react';
 import type { SpecDefinition } from '@shiguang/core';
 import { CustomSpecForm } from './CustomSpecForm';
 
@@ -27,6 +27,17 @@ export function CustomObjectPanel({
 }: CustomObjectPanelProps) {
   const [confirmingUrn, setConfirmingUrn] = useState<string | null>(null);
   const [deletingUrn, setDeletingUrn] = useState<string | null>(null);
+  const [copiedUrn, setCopiedUrn] = useState<string | null>(null);
+
+  const copySpecUrn = async (urn: string) => {
+    try {
+      await navigator.clipboard?.writeText(urn);
+      setCopiedUrn(urn);
+      window.setTimeout(() => setCopiedUrn((cur) => (cur === urn ? null : cur)), 1600);
+    } catch {
+      /* 剪贴板不可用时静默降级（不暂露内部标识）。 */
+    }
+  };
 
   return (
     <section className="rounded-lg border border-accent/40 bg-surface p-5 space-y-4">
@@ -59,55 +70,67 @@ export function CustomObjectPanel({
               return (
                 <li key={spec.spec_urn} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
-                    <p className="truncate text-meta font-medium text-ink">{spec.title}</p>
-                    <p className="truncate font-mono text-meta text-ink-muted">
-                      {spec.spec_urn} ·{' '}
+                    <p className="truncate text-body font-medium text-ink">{spec.title}</p>
+                    <p className="truncate text-meta text-ink-muted tabular-nums">
                       {Object.keys(spec.payload_schema.properties ?? {}).length} 个字段
                       {count > 0 ? ` · ${count} 条存量对象` : ''}
                     </p>
                   </div>
-                  {!confirming ? (
+                  <span className="flex shrink-0 items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setConfirmingUrn(spec.spec_urn)}
-                      aria-label={`删除自定义对象 ${spec.title}`}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-meta font-medium text-ink-secondary hover:border-red-400 hover:text-red-600 transition-colors"
+                      data-custom-spec-copy={spec.spec_urn}
+                      onClick={() => void copySpecUrn(spec.spec_urn)}
+                      title="复制对象标识"
+                      aria-label={`复制 ${spec.title} 的对象标识`}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-meta font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
                     >
-                      <Trash2 className="w-3 h-3" aria-hidden="true" />
-                      删除定义
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      {copiedUrn === spec.spec_urn ? '已复制' : '复制标识'}
                     </button>
-                  ) : (
-                    <span className="flex shrink-0 items-center gap-2 text-meta">
-                      {count > 0 && (
-                        <span className="text-red-600 dark:text-red-400">
-                          将有 {count} 条对象降级为只读
-                        </span>
-                      )}
+                    {!confirming ? (
                       <button
                         type="button"
-                        disabled={deleting}
-                        onClick={async () => {
-                          setDeletingUrn(spec.spec_urn);
-                          try {
-                            await onDeleteCustomSpec(spec.spec_urn);
-                          } finally {
-                            setDeletingUrn(null);
-                            setConfirmingUrn(null);
-                          }
-                        }}
-                        className="rounded bg-red-600 px-2.5 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                        onClick={() => setConfirmingUrn(spec.spec_urn)}
+                        aria-label={`删除自定义对象 ${spec.title}`}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-meta font-medium text-ink-secondary hover:border-red-400 hover:text-red-600 transition-colors"
                       >
-                        {deleting ? '删除中…' : '确认删除'}
+                        <Trash2 className="w-3 h-3" aria-hidden="true" />
+                        删除定义
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmingUrn(null)}
-                        className="rounded-md border border-line px-2 py-1 font-medium text-ink-secondary hover:text-ink"
-                      >
-                        取消
-                      </button>
-                    </span>
-                  )}
+                    ) : (
+                      <span className="flex shrink-0 items-center gap-2 text-meta">
+                        {count > 0 && (
+                          <span className="text-red-600 dark:text-red-400">
+                            将有 {count} 条对象降级为只读
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          disabled={deleting}
+                          onClick={async () => {
+                            setDeletingUrn(spec.spec_urn);
+                            try {
+                              await onDeleteCustomSpec(spec.spec_urn);
+                            } finally {
+                              setDeletingUrn(null);
+                              setConfirmingUrn(null);
+                            }
+                          }}
+                          className="rounded bg-red-600 px-2.5 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                        >
+                          {deleting ? '删除中…' : '确认删除'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingUrn(null)}
+                          className="rounded-md border border-line px-2 py-1 font-medium text-ink-secondary hover:text-ink"
+                        >
+                          取消
+                        </button>
+                      </span>
+                    )}
+                  </span>
                 </li>
               );
             })}

@@ -44,11 +44,19 @@ test('107-A: 待确认 — 控件统一 sg-detail-btn / 分组标题统一 / 去
   assert.match(css, /\[data-pending-review-view\] button,\s*\[data-pending-review-view\] select\s*\{\s*min-height:\s*var\(--sg-touch-min\)/);
 });
 
-test('107-B: 设置 — 信息架构保持三组，控件走 sg-settings token 类，说明文字精简', () => {
-  assert.equal((settings.match(/data-settings-group="/g) ?? []).length, 3);
+test('107-B: 设置 — 信息架构分组（Item 114 加外观组），控件走 sg-settings token 类，说明文字精简', () => {
+  // Item 114（P1-4）：三组 → 四组（新增顶部「外观」组承载主题切换）。
+  assert.equal((settings.match(/data-settings-group="/g) ?? []).length, 4);
+  assert.match(settings, /data-settings-group="appearance"/);
   assert.match(settings, /data-settings-group="data"/);
   assert.match(settings, /data-settings-group="automation"/);
   assert.match(settings, /data-settings-group="advanced"/);
+  // 主题切换从「数据与存储」移到外观组（data-settings-theme-toggle）。
+  const appearanceIdx = settings.indexOf('data-settings-group="appearance"');
+  const dataIdx = settings.indexOf('data-settings-group="data"');
+  const themeIdx = settings.indexOf('data-settings-theme-toggle');
+  assert.ok(themeIdx > appearanceIdx && themeIdx < dataIdx, '主题切换在外观组内、数据组之前');
+  assert.equal((settings.match(/data-settings-theme-toggle/g) ?? []).length, 1, '主题切换只渲染一处');
   // 数据组只留「数据与存储 / 运行状态」，动效与反馈归自动化组
   assert.ok(settings.indexOf('<FeedbackPanel') > settings.indexOf('data-settings-group="automation"'), 'FeedbackPanel 归入自动化/偏好组');
   // 控件统一复用 token 类
@@ -70,9 +78,15 @@ test('107-C: 记录页 — 分区节奏与标题统一，布局铁律不退化',
   assert.match(home, /hasFacts \? 'justify-start' : 'justify-center'/);
   assert.match(home, /min-h-0 overflow-y-auto/);
   assert.ok(home.indexOf('<div className="shrink-0">{children}</div>') > home.indexOf('data-home-digest-facts'));
-  assert.match(home, /className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-3 pb-3"/);
+  assert.match(home, /className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-2\.5 pb-2"/);
+  // Item 114：今日完成进度并入「今天要处理的」表头（信息块 ≤3），行标题升 title 档。
+  assert.equal((home.match(/data-today-progress(?!-fill)/g) ?? []).length, 1, '进度条只渲染一处（并入表头）');
+  assert.match(home, /min-w-0 flex-1 truncate text-title font-medium text-ink/);
   assert.match(home, /id="home-digest-today-title"[\s\S]{0,80}text-meta font-semibold text-ink-muted/);
   assert.match(home, /id="home-digest-recent-title"[\s\S]{0,80}text-meta font-semibold text-ink-muted/);
+  // 系统长句可两行（不再单行硬截断）
+  assert.match(home, /line-clamp-2/);
+  assert.ok(!home.includes('truncate">{line.text}'), '系统长句不再单行硬截断');
   // R18 行不变式仍保留
   assert.match(home, /className="flex min-h-11 items-center gap-1\.5 rounded-lg border border-line bg-surface px-2 py-0"/);
   assert.match(home, /data-home-digest-action="complete"/);

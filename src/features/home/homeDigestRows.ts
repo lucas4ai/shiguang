@@ -155,7 +155,12 @@ function dueTimeText(dueRaw: string, prefix: string): string {
   return `${prefix}（${m[2]}-${m[3]}）`;
 }
 
-/** 「刚刚替你处理好的」1–2 行：结算摘要 + 最近的系统日志（去重、按时间倒序）。 */
+/**
+ * 「刚刚替你处理好的」1–2 行：结算摘要（并入提醒计数）+ 最近到点提醒明细（去重、按时间倒序）。
+ *
+ * Item 114（P0-5）：每日结算摘要只在这里出现一次（ResultDock 不再重复「今日推进」行）；
+ * 到点提醒计数并入同一行，明细日志仍保留对象跳转。
+ */
 export function buildHomeDigestRecentLines(
   summary: DailySweepSummary | null,
   activityLogs: readonly ActivityLog[]
@@ -169,16 +174,25 @@ export function buildHomeDigestRecentLines(
     lines.push({ key, text: clean, ...(objectId ? { objectId } : {}) });
   };
 
+  const reminderCount = activityLogs.filter(
+    (log) => log.kind === 'system' && log.scope === 'due_reminder'
+  ).length;
+
   // ②a 每日结算：只有真正推进过状态（或产生了提醒类事实）才展示——
   // 「没有需要推进的时间状态」不是「替你处理好的」，不占位。
   const sweepHasFacts = Boolean(summary && (summary.patchCount > 0 || summary.notices.length > 0));
   if (sweepHasFacts && summary) {
-    pushLine(`sweep:${summary.at}`, summary.text);
+    pushLine(
+      `sweep:${summary.at}`,
+      reminderCount > 0 ? `${summary.text} · ${reminderCount} 条提醒已响` : summary.text
+    );
+  } else if (reminderCount > 0) {
+    pushLine(`reminders:${reminderCount}`, `${reminderCount} 条提醒已响`);
   }
 
-  // ②b 最近的系统 ActivityLog（结算 / 到点提醒），按时间倒序补足剩余行。
+  // ②b 最近的到点提醒日志（daily_sweep 日志与 ②a 同源，不重复渲染），按时间倒序补足剩余行。
   const systemLogs = activityLogs
-    .filter((log) => log.kind === 'system' && (log.scope === 'daily_sweep' || log.scope === 'due_reminder'))
+    .filter((log) => log.kind === 'system' && log.scope === 'due_reminder')
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   for (const log of systemLogs) {
     if (lines.length >= MAX_RECENT_LINES) break;
