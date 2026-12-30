@@ -30,6 +30,9 @@ import {
   parseObjectReferences,
   parseWikiLinks,
   planAttendeeRelationSync,
+  deriveRecurrenceReminderAt,
+  describeRecurrenceRule,
+  normalizeRecurrenceRule,
   registerSpec,
   unregisterSpec,
   routeCapture,
@@ -1498,7 +1501,9 @@ export default function App() {
               ? '已归档（日程结束）'
               : patch.reason === 'todo_overdue_autocomplete'
                 ? '逾期自动完成'
-                : '生日/纪念日提醒已重算',
+                : patch.reason === 'recurrence_reminder_derived'
+                  ? '循环提醒已重算到下一次'
+                  : '生日/纪念日提醒已重算',
           objectId: patch.object_id,
         }));
         const message =
@@ -4634,6 +4639,79 @@ export default function App() {
           await repository.putObject(applied.object);
           await repository.appendOp(reminderOp);
           appliedOps.push(reminderOp);
+        }
+      }
+    }
+
+    // ADR-023 循环规则：人改 `recurrence_rule`（或冲突解决后）→ 用 system op 派生
+    // `reminder_at`（下一次触发）与人类可读文案 `recurrence`，不给这两个字段加
+    // human field lock（否则 daily sweep 就不再滚动派生提醒了）。
+    if (
+      (latest.spec_urn === SPEC_URNS.TODO || latest.spec_urn === SPEC_URNS.EVENT) &&
+      path === 'payload.recurrence_rule'
+    ) {
+      const current = (await repository.getObject(latest.object_id)) ?? updated;
+      const rule = normalizeRecurrenceRule(current.payload?.recurrence_rule);
+      if (!rule && current.payload?.recurrence != null) {
+        // 停用循环：把人类可读文案也清掉，避免列表里还挂着一条不生效的「重复」。
+        const clearOp: SyncOp = {
+          op_id: randomId('op'),
+          object_id: latest.object_id,
+          spec_urn: latest.spec_urn,
+          hlc: nextClock(),
+          device_id: syncSettings.device_id,
+          app_id: 'shiguang-web',
+          actor_kind: 'system',
+          op_type: 'set',
+          path: 'payload.recurrence',
+          merge_hint: 'lww',
+          value_json: JSON.stringify(null),
+          created_at: now,
+        };
+        const cleared = applySyncOp(current, clearOp);
+        await repository.putObject(cleared.object);
+        await repository.appendOp(clearOp);
+        appliedOps.push(clearOp);
+      }
+      if (rule) {
+        const text = describeRecurrenceRule(rule);
+        const derived = deriveRecurrenceReminderAt(
+          current.payload as Record<string, unknown>,
+          new Date(),
+          -new Date().getTimezoneOffset()
+        );
+        const pendingOps: Array<{ path: string; value: unknown }> = [];
+        if (text !== (current.payload?.recurrence ?? null)) {
+          pendingOps.push({ path: 'payload.recurrence', value: text });
+        }
+        if (
+          derived !== null &&
+          current.field_locks?.['payload.reminder_at']?.locked_by !== 'human' &&
+          derived !== (current.payload?.reminder_at ?? null)
+        ) {
+          pendingOps.push({ path: 'payload.reminder_at', value: derived });
+        }
+        let state = current;
+        for (const pending of pendingOps) {
+          const ruleOp: SyncOp = {
+            op_id: randomId('op'),
+            object_id: latest.object_id,
+            spec_urn: latest.spec_urn,
+            hlc: nextClock(),
+            device_id: syncSettings.device_id,
+            app_id: 'shiguang-web',
+            actor_kind: 'system',
+            op_type: 'set',
+            path: pending.path,
+            merge_hint: 'lww',
+            value_json: JSON.stringify(pending.value),
+            created_at: now,
+          };
+          const applied = applySyncOp(state, ruleOp);
+          await repository.putObject(applied.object);
+          await repository.appendOp(ruleOp);
+          appliedOps.push(ruleOp);
+          state = applied.object;
         }
       }
     }

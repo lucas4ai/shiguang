@@ -819,3 +819,107 @@ test('hasDailySweepWork is true when only notices or only patches exist', () => 
   assert.equal(DAILY_SWEEP_DEFAULTS.billLongOverdueDays, 30);
   assert.equal(DAILY_SWEEP_DEFAULTS.clipStaleDays, 7);
 });
+
+/* -------------------------------------------------------------------------- */
+/* f. recurrence_rule (ADR-023)                                                */
+/* -------------------------------------------------------------------------- */
+
+const OWNER_RULE = {
+  freq: 'holiday',
+  holidayAnchor: 'before',
+  offsetDays: 2,
+  dayFilter: { skipWeekend: true, keepIfLegalHoliday: true },
+  time: { hour: 14, minute: 30 },
+};
+
+test('recurrence: holiday rule derives reminder_at to 假期前2天 14:30', () => {
+  const obj = makeObj(SPEC_URNS.TODO, {
+    title: '国债逆回购',
+    status: 'open',
+    recurrence_rule: OWNER_RULE,
+    reminder_at: null,
+  });
+  const result = sweep([obj]);
+  assert.equal(result.patches.length, 1);
+  const patch = result.patches[0]!;
+  assert.equal(patch.reason, 'recurrence_reminder_derived');
+  // NOW = 2026-12-25 → 元旦 2027-01-01 前 2 天 = 2026-12-30 14:30
+  assert.deepEqual(patch.ops, [
+    { path: 'payload.reminder_at', value: '2026-12-30T14:30:00+08:00' },
+  ]);
+});
+
+test('recurrence: an already-correct reminder_at produces no patch (idempotent)', () => {
+  const obj = makeObj(SPEC_URNS.TODO, {
+    title: '国债逆回购',
+    status: 'open',
+    recurrence_rule: OWNER_RULE,
+    reminder_at: '2026-12-30T14:30:00+08:00',
+  });
+  assert.deepEqual(sweep([obj]).patches, []);
+});
+
+test('recurrence: a human-locked reminder_at is never overwritten', () => {
+  const obj = makeObj(
+    SPEC_URNS.TODO,
+    { title: '国债逆回购', status: 'open', recurrence_rule: OWNER_RULE, reminder_at: null },
+    { field_locks: { 'payload.reminder_at': { locked_by: 'human', hlc: '0000000001200-00000-devA', updated_at: '2026-12-01T00:00:00.000Z' } } }
+  );
+  const result = sweep([obj]);
+  assert.deepEqual(result.patches, []);
+  assert.ok(result.skipped.includes('obj_1:human_lock'));
+});
+
+test('recurrence: stale reminder_at rolls to the next occurrence; lunar rule derives its date', () => {
+  const stale = makeObj(SPEC_URNS.TODO, {
+    title: '国债逆回购',
+    status: 'open',
+    recurrence_rule: OWNER_RULE,
+    reminder_at: '2026-12-30T14:30:00+08:00',
+  });
+  // NOW = 2026-12-25 … 换成 12-31 后：12-30 已过超 24h → 推到春节前2天 2027-02-03
+  const later = sweepDaily({
+    now: new Date('2026-12-31T15:00:00+08:00'),
+    objects: [stale],
+    options: { tzOffsetMinutes: TZ },
+  });
+  assert.deepEqual(later.patches[0]!.ops, [
+    { path: 'payload.reminder_at', value: '2027-02-03T14:30:00+08:00' },
+  ]);
+
+  const lunar = makeObj(
+    SPEC_URNS.TODO,
+    {
+      title: '妈妈农历生日',
+      status: 'open',
+      recurrence_rule: { freq: 'lunar', lunarMonth: 8, lunarDay: 15, time: { hour: 9, minute: 0 } },
+      reminder_at: null,
+    },
+    { object_id: 'obj_2' }
+  );
+  const lunarResult = sweep([lunar]);
+  assert.deepEqual(lunarResult.patches[0]!.ops, [
+    { path: 'payload.reminder_at', value: '2027-09-15T09:00:00+08:00' },
+  ]);
+});
+
+test('recurrence: events and todos both derive; objects without a rule are untouched', () => {
+  const event = makeObj(
+    SPEC_URNS.EVENT,
+    {
+      title: '每周复盘',
+      status: 'scheduled',
+      start_at: '2026-12-25T09:00:00+08:00',
+      recurrence_rule: { freq: 'weekly', byWeekday: [1], time: { hour: 10, minute: 0 } },
+      reminder_at: null,
+    },
+    { object_id: 'obj_ev' }
+  );
+  const plain = makeObj(SPEC_URNS.TODO, { title: '普通待办', status: 'open' }, { object_id: 'obj_plain' });
+  const result = sweep([event, plain]);
+  assert.equal(result.patches.length, 1);
+  assert.equal(result.patches[0]!.object_id, 'obj_ev');
+  assert.deepEqual(result.patches[0]!.ops, [
+    { path: 'payload.reminder_at', value: '2026-12-28T10:00:00+08:00' },
+  ]);
+});

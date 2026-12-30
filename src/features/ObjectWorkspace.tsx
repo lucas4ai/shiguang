@@ -42,6 +42,7 @@ import { aiTagsOfObject } from '../utils/aiTags';
 import { useObjectFieldConfig } from '../design/fieldConfig';
 import { isFieldDetailVisible } from '../utils/objectFieldConfig';
 import { SchemaFieldEditor } from '../components/SchemaFieldEditor';
+import { RecurrenceSummary } from '../components/shared/RecurrenceSummary';
 import { NoteBodyPanel, type NoteBodyMode } from '../features/NoteBodyPanel';
 import { EventAttendeeSection } from './event/EventAttendeeSection';
 import { ContactEventsSection } from './contact/ContactEventsSection';
@@ -429,10 +430,15 @@ export function ObjectWorkspace({
   }, [obj.spec_urn, model]);
   const contentFields = useMemo(() => {
     const heroKeys = HERO_KEYS[obj.spec_urn] ?? [];
+    // ADR-023：循环规则由 RecurrenceSummary 专属区块展示/编辑，不再在通用字段栈里
+    // 渲染成 JSON 文本框（结构化规则不适合裸 JSON 编辑）。
+    const recurrenceKeys = ['recurrence', 'recurrence_rule'];
+    const hasRecurrenceBlock = obj.spec_urn === SPEC_URNS.TODO || obj.spec_urn === SPEC_URNS.EVENT;
     return model.fields.filter(
       (field) =>
         field.key !== 'title' &&
         !heroKeys.includes(field.key) &&
+        !(hasRecurrenceBlock && recurrenceKeys.includes(field.key)) &&
         isFieldDetailVisible(fieldConfig, field.key)
     );
   }, [model.fields, obj.spec_urn, fieldConfig]);
@@ -1539,6 +1545,17 @@ export function ObjectWorkspace({
             ) : (
               <div className="space-y-3">{hero}</div>
             ))}
+
+          {(obj.spec_urn === SPEC_URNS.TODO || obj.spec_urn === SPEC_URNS.EVENT) && (
+            <RecurrenceSummary
+              payload={obj.payload}
+              onSaveRule={
+                onSaveField
+                  ? (rule) => (rule === null ? onSaveField(obj, 'payload.recurrence_rule', null) : onSaveField(obj, 'payload.recurrence_rule', rule))
+                  : undefined
+              }
+            />
+          )}
 
           {obj.spec_urn === SPEC_URNS.EVENT && (
             <EventAttendeeSection

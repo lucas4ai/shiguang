@@ -97,6 +97,13 @@
         ],
         "description": "重复规则（RFC3339 间隔如 P1W，或自然语言描述如 每天 / 每周一）"
       },
+      "recurrence_rule": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "结构化循环规则（节假日/工作日/农历），ADR-023；由 recurrence.ts 求下一次触发"
+      },
       "location": {
         "type": [
           "string",
@@ -184,6 +191,7 @@
     "cancelled_at": "lww",
     "reminder_at": "lww",
     "recurrence": "lww",
+    "recurrence_rule": "lww",
     "location": "lww"
   }
 }

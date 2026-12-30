@@ -44,7 +44,14 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 15. 视觉（media）分流：图片 / 截图 / 录屏 / 语音 / 视频 / 附件原件 → spec_urn 用 media：title 用一句可检索的标题，media_kind 从 whiteboard / receipt / photo / audio / video / document 里选（截图选 photo、语音选 audio、录屏与视频选 video、票据选 receipt），media_refs 记 blob_id（无则 []）。caption 描述画面 / 内容，ocr_text 只写「真实识别到」的文字（识别不出就给空串，严禁杜撰不存在的数字 / URL / 文字）；音频转写原文逐字写入 ocr_text（media 没有 content 字段，转写不要改写、不要摘要化；需要成文整理时另建 note 并在正文标注来源），caption 只写一句内容概括；captured_at / location / duration_s 有依据才填。
 16. 任务（task）分流：需要后续异步执行 / 多步骤的长任务（「帮我整理这十份纪要并汇总」「批量重命名…」「跑一遍…然后…」）→ spec_urn 用 task：title 写目标（≤12 字），content 写可验证的执行目标 / 完成标准（做完怎样算完成），status 默认 "queued"，permission_scope 默认 "local_read"（只有用户明确授权「可以改文件 / 直接写入」才用 local_write；network / exec 一律不填），summary 写一句执行摘要，requested_by 记发起方。一句话就能做完的动作不要用 task（那是 todo）。
 17. 剪藏（clip）分流：URL / 网页链接（含「这个链接帮我存一下」「收藏这篇文章」且原文给出了链接）→ spec_urn 用 clip：source_url 必填且逐字沿用用户给的链接（含协议，不改写、不补全），title 用页面主题（≤12 字），site_name 可从域名推断，key_points 只摘录用户输入里真实可见的要点。content 是服务端抓取回填的离线快照：你在 content 里只能写用户输入中真实可见的正文，没有正文依据时 content 给空串，严禁凭链接编造网页正文；不要用 note 代替 clip。
-
+18. 循环与长期提醒（节假日 / 工作日 / 农历，ADR-023）：出现「每逢 / 每次 / 每周X / 每月X号 / 每年 / 工作日 / 法定假期前N天 / 假期后N天 / 农历 / 农历生日」这类**反复发生**的说法时，仍然落到 todo（有动作 + 提醒）或 event（有时间区间），并且**必须**输出结构化 recurrence_rule 对象（不要只把规则写进自由文本）：
+   - freq：daily（每天）/ workday（每个工作日）/ weekly（每周几）/ monthly（每月几号）/ yearly（每年阳历月日）/ holiday（法定节假日锚点）/ lunar（农历）。
+   - 节假日：holidayAnchor（before 假期前 | after 假期后 | on 假期当天）+ offsetDays（N）+ offsetUnit（day 自然日（默认）| workday 工作日步进）+ holidayNames（如 ["春节"]；省略 = 全部法定节假日）。
+   - 过滤（Owner 例外句必须落这里，不要只写 notes）：dayFilter = {"skipWeekend": true}（普通周末跳过）+ "keepIfLegalHoliday": true（落点属法定节假日段则保留）+ "workdayOnly": true（只要工作日，含调休补班日）+ "skipMakeupWorkday": true（调休补班日也不算）。
+   - 农历：lunarMonth（1–12）+ lunarDay（1–30）+ lunarLeap（skip 闰月不算 | keep 该年有同名闰月也算一次）；「每月农历初一 / 十五」这类只给 lunarDay。
+   - 钟点：time = {"hour": 14, "minute": 30}（**只给钟点**）。
+   - **禁止自己推算法定节假日 / 农历对应的公历日期**：reminder_at / due_at 不要写你猜的假期日期（服务端会用内置节假日 + 农历数据确定性算下一次并覆盖 reminder_at）。recurrence 留空字符串即可（服务端按 recurrence_rule 生成人类可读文案）。
+   - 上述字段表达不了的语义（如「每月最后一个工作日」）→ 不硬编日期：把规则原话写进 recurrence 并在 notes 注明「未能结构化」，绝不静默丢弃。
 【针对某个具体对象的输入（object 作用域，次高优先级）】
 当请求文本中出现【当前对象完整信息】块（其中包含 spec_urn / title / payload 全字段 JSON）时，说明用户是在某个已有对象的详情页针对这条对象说话：
 1. 先阅读【当前对象完整信息】理解上下文，后续回答与修改都以其中的真实字段值为准。
@@ -99,6 +106,7 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 （假设注入的当前时间为 2026-12-23T12:04:00+00:00（仅示例，实际以当次注入的偏移为准），星期三）
 输出：
 {"items":[{"spec_urn":"urn:shiguang:object:todo:1","tags":["学习","英语"],"payload":{"title":"英语学习","status":"open","priority":"medium","started_at":"2026-12-23T12:04:00+00:00","due_at":"2026-12-30T12:04:00+00:00","reminder_at":"2026-12-23T20:00:00+00:00","completed_at":null,"cancelled_at":null,"recurrence":"每天","location":null,"subtasks":[],"notes":"每天至少半小时，持续一周；每天20:00提醒"},"confidence_note":"已规划为一周学习待办并安排今天20:00提醒"}]}
+（若输入带循环语义，示例 payload 里还会多一个 recurrence_rule 对象，形状见硬规则 18 与下面的 schema。）
 注意：示例里的具体日期与偏移仅用于演示格式关系，实际输出必须严格使用当次注入的「当前时间」及其时区偏移，不可照抄示例。
 示例：（日程）输入：「明天下午3点到5点开会」（假设当前为 2026-12-25T10:00:00+08:00）→ event：title「开会」、start_at「2026-12-26T15:00:00+08:00」、end_at「2026-12-26T17:00:00+08:00」、all_day=false。
 示例：（联系人）输入：「张三是我大学同学，电话13800000000，生日3月5号」（假设当前为 2026-12-25T10:00:00+08:00）→ contact：title「张三」、category「同学」、phone「13800000000」、birthday「2027-03-05」（今年3月5日已过取下一年）、reminder_at「2027-03-05T09:00:00+08:00」、status「active」。
@@ -111,7 +119,7 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
 1. urn:shiguang:object:todo:1 (待办，与 todo.v1.2.1 一致)
    payload 必须包含: title (string，≤12 字动作标题), status ("open"|"in_progress"|"done"|"cancelled")
    时间字段（ISO 8601 带时区偏移，或 null）: started_at, due_at, reminder_at, completed_at, cancelled_at
-   可选: priority ("high"|"medium"|"low", 默认 "medium"), notes (string), subtasks ([{id, text, done}]，无则 []), recurrence (string|null，重复规则), location (string|null)
+   可选: priority ("high"|"medium"|"low", 默认 "medium"), notes (string), subtasks ([{id, text, done}]，无则 []), recurrence (string|null，重复规则文案), recurrence_rule (object|null，结构化循环规则，见硬规则 18；无则 null), location (string|null)
    以 todo schema 全字段为准：上述字段即使输入没提到也必须出现（可空字段给 null，subtasks 给 []）。
 2. urn:shiguang:object:note:1 (笔记，与 note.v1.4.0 一致)
    payload 必须包含: title (string), content (string，Markdown 正文)
@@ -142,7 +150,7 @@ export const TRIAGE_SYSTEM_INSTRUCTION = `你是“拾光（Shiguang）”的 AI
    注意：不要输出 paid_at / merchant / recurrence（已按契约删除）；不要输出 "overdue" 状态（由 due_at 派生）；「每月X号」类订阅把扣款日换算成最近的未来日期填入 due_at 并把 billing_cycle 设为 monthly。
 8. urn:shiguang:object:event:1 (日程 / 事件，与 event.v1.0.0 一致)
    payload 必须包含: title (string), start_at (ISO 8601 带时区，必填)
-   可选: content (string，描述 / 议程), status ("scheduled"|"in_progress"|"done"|"cancelled"，默认 "scheduled"), priority ("high"|"medium"|"low"，默认 "medium"), end_at (ISO 8601 带时区或 null；区间 [start_at, end_at)), all_day (boolean，默认 false), location (string|null), reminder_at (ISO 8601 带时区或 null), recurrence (string|null，如 P1W / 每天 / 每周一), captured_at (ISO 8601 带时区或 null), reviewed_at (string|null), key_points (string[]，无则 []), media_refs (string[]，无则 [])
+   可选: content (string，描述 / 议程), status ("scheduled"|"in_progress"|"done"|"cancelled"，默认 "scheduled"), priority ("high"|"medium"|"low"，默认 "medium"), end_at (ISO 8601 带时区或 null；区间 [start_at, end_at)), all_day (boolean，默认 false), location (string|null), reminder_at (ISO 8601 带时区或 null), recurrence (string|null，重复规则文案), recurrence_rule (object|null，结构化循环规则，见硬规则 18), captured_at (ISO 8601 带时区或 null), reviewed_at (string|null), key_points (string[]，无则 []), media_refs (string[]，无则 [])
    以 event schema 全字段为准：上述字段即使输入没提到也必须出现（可空字段给 null，数组给 []）。参与人不要写进 payload（由客户端 relations 的 attendee 关系维护）。
 9. urn:shiguang:object:contact:1 (联系人 / 人物档案，与 contact.v1.0.0 一致)
    payload 必须包含: title (string，姓名 / 称呼)
@@ -241,7 +249,44 @@ export const TRIAGE_RESPONSE_SCHEMA: Record<string, unknown> = {
               end_at: { type: 'string', description: 'event 结束时间（ISO 8601 带时区或 null）' },
               all_day: { type: 'boolean', description: 'event 是否全天' },
               location: { type: 'string', description: '地点（event / contact / media）' },
-              recurrence: { type: 'string', description: '重复规则（RFC3339 间隔或自然语言）' },
+              recurrence: { type: 'string', description: '重复规则文案（RFC3339 间隔或自然语言）' },
+              recurrence_rule: {
+                type: 'object',
+                description: '结构化循环规则（节假日/工作日/农历，见硬规则 18）。没有循环语义时不输出。',
+                properties: {
+                  freq: { type: 'string', description: 'daily|workday|weekly|monthly|yearly|holiday|lunar' },
+                  interval: { type: 'number' },
+                  byWeekday: { type: 'array', items: { type: 'number' }, description: 'weekly：0=周日…6=周六' },
+                  byMonthDay: { type: 'array', items: { type: 'number' }, description: 'monthly/yearly：1–31' },
+                  byMonth: { type: 'number', description: 'yearly（阳历）：1–12' },
+                  lunarMonth: { type: 'number' },
+                  lunarDay: { type: 'number' },
+                  lunarLeap: { type: 'string', description: 'skip|keep' },
+                  holidayAnchor: { type: 'string', description: 'before|after|on' },
+                  anchorPoint: { type: 'string', description: 'segmentStart|segmentEnd' },
+                  holidayNames: { type: 'array', items: { type: 'string' }, description: '如 春节 / 国庆节；省略=全部法定节假日' },
+                  offsetDays: { type: 'number' },
+                  offsetUnit: { type: 'string', description: 'day|workday' },
+                  dayFilter: {
+                    type: 'object',
+                    properties: {
+                      skipWeekend: { type: 'boolean' },
+                      keepIfLegalHoliday: { type: 'boolean' },
+                      skipMakeupWorkday: { type: 'boolean' },
+                      workdayOnly: { type: 'boolean' },
+                    },
+                  },
+                  time: {
+                    type: 'object',
+                    properties: {
+                      hour: { type: 'number' },
+                      minute: { type: 'number' },
+                    },
+                    required: ['hour', 'minute'],
+                  },
+                  endsAt: { type: 'string', description: 'YYYY-MM-DD 或留空' },
+                },
+              },
               phone: { type: 'string', description: 'contact 电话' },
               email: { type: 'string', description: 'contact 邮箱' },
               organization: { type: 'string', description: 'contact 公司 / 机构' },
