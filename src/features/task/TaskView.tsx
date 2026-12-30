@@ -20,6 +20,7 @@ import {
   StatusCell,
   ViewSwitcher,
   type ObjectTableColumn,
+  ObjectQuickAdd,
 } from '../../components/shared';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
@@ -66,6 +67,8 @@ export interface TaskViewProps {
   onSaveTags?: (obj: ShiguangObject, tags: string[]) => Promise<void>;
   /** 新建任务（页头按钮 / 空状态 / 看板列头「+」按列状态预填 status）。 */
   onCreate?: (preset?: { status?: TaskState }) => void;
+  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
   /** 打开 App 层元数据档案抽屉（可选）。 */
@@ -119,6 +122,7 @@ export default function TaskView({
   onSaveField,
   onSaveTags,
   onCreate,
+  onQuickCreate,
   onGoCapture,
   onOpenMetadata,
   metaPanelOpen,
@@ -126,6 +130,22 @@ export default function TaskView({
   onReparseObject,
   reparseBusy,
 }: TaskViewProps) {
+  const [quickAddSignal, setQuickAddSignal] = useState(0);
+  const quickAdd = onQuickCreate ? (
+    <ObjectQuickAdd
+      specUrn={SPEC_URNS.TASK}
+      onCreate={onQuickCreate}
+      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
+      focusSignal={quickAddSignal}
+    />
+  ) : null;
+  const handleCreateClick = () => {
+    if (onQuickCreate) {
+      setQuickAddSignal((value) => value + 1);
+      return;
+    }
+    onCreate?.();
+  };
   const { viewId, setViewId, animationKey } = useObjectView<TaskViewId>(SPEC_URNS.TASK, VIEWS);
   const [searchQuery, setSearchQuery] = useState('');
   const [sort, setSort] = useState<TaskSortKey>(readSort);
@@ -430,7 +450,7 @@ export default function TaskView({
         onCreate ? (
           <button
             type="button"
-            onClick={() => onCreate()}
+            onClick={handleCreateClick}
             aria-label="新建任务"
             title="新建任务（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
@@ -448,6 +468,7 @@ export default function TaskView({
       >
         {renderContent()}
       </div>
+      {quickAdd}
     </ObjectPageShell>
   );
 }

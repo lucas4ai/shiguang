@@ -46,7 +46,8 @@ export function listEventAttendeeRelations(
     )
     .sort(
       (a, b) =>
-        a.created_at.localeCompare(b.created_at) || a.dst_id.localeCompare(b.dst_id)
+        (a.created_at ?? '').localeCompare(b.created_at ?? '') ||
+        a.dst_id.localeCompare(b.dst_id)
     );
   const seen = new Set<string>();
   const result: ObjectRelation[] = [];
@@ -81,7 +82,8 @@ export function listContactAttendeeRelations(
     )
     .sort(
       (a, b) =>
-        a.created_at.localeCompare(b.created_at) || a.src_id.localeCompare(b.src_id)
+        (a.created_at ?? '').localeCompare(b.created_at ?? '') ||
+        a.src_id.localeCompare(b.src_id)
     );
   const seen = new Set<string>();
   const result: ObjectRelation[] = [];

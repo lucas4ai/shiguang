@@ -12,6 +12,7 @@ import {
   type ObjectTableColumn,
   SearchInput,
   SortSelect,
+  ObjectQuickAdd,
 } from '../../components/shared';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { ViewSwitcher } from '../../components/shared/ViewSwitcher';
@@ -35,6 +36,8 @@ export interface GenericObjectViewProps {
   objects: ShiguangObject[];
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
+  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   onGoCapture?: () => void;
 }
 
@@ -78,8 +81,25 @@ export default function GenericObjectView({
   objects,
   onSelect,
   onCreate,
+  onQuickCreate,
   onGoCapture,
 }: GenericObjectViewProps) {
+  const [quickAddSignal, setQuickAddSignal] = useState(0);
+  const quickAdd = onQuickCreate ? (
+    <ObjectQuickAdd
+      specUrn={specUrn}
+      onCreate={onQuickCreate}
+      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
+      focusSignal={quickAddSignal}
+    />
+  ) : null;
+  const handleCreateClick = () => {
+    if (onQuickCreate) {
+      setQuickAddSignal((value) => value + 1);
+      return;
+    }
+    onCreate?.();
+  };
   const model = useMemo(() => buildSchemaFormModel(specUrn), [specUrn]);
   const title = model.spec?.title ?? '自定义对象';
   // R13 数据级字段配置：显示名 / 可见性 / 顺序统一从对象类型配置读取（卡片与表格同源）。
@@ -167,13 +187,21 @@ export default function GenericObjectView({
           return displayFieldValue(field, value);
         },
         secondary: idx >= 4 && field.key !== 'title',
-        align: field.kind === 'number' || field.kind === 'money' ? ('right' as const) : undefined,
+        // Item 115 (P1-2)：数值 / 日期字段统一右对齐 + tabular-nums（与内置对象页一致）。
+        align:
+          field.kind === 'number' || field.kind === 'money' || field.kind === 'date' || field.kind === 'datetime'
+            ? ('right' as const)
+            : undefined,
         cellTitle: (obj: ShiguangObject) => {
           const text = valueText(obj);
           return text && text !== '—' ? text : undefined;
         },
         render: (obj: ShiguangObject) => {
-          const numeric = field.kind === 'number' || field.kind === 'money';
+          const numeric =
+            field.kind === 'number' ||
+            field.kind === 'money' ||
+            field.kind === 'date' ||
+            field.kind === 'datetime';
           return (
             <span
               className={`${
@@ -243,7 +271,7 @@ export default function GenericObjectView({
         onCreate ? (
           <button
             type="button"
-            onClick={onCreate}
+            onClick={handleCreateClick}
             aria-label={`新建${title}`}
             title={`新建${title}`}
             className={DENSITY.button.primary}
@@ -341,6 +369,7 @@ export default function GenericObjectView({
           />
         </div>
       )}
+      {quickAdd}
     </ObjectPageShell>
   );
 }

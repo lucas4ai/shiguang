@@ -6495,6 +6495,10 @@ export default function App() {
     if (!typeSpec) return null;
     const typeObjects = sortPinnedNotes(objects.filter((o) => o.spec_urn === typeSpec));
     const isCustomType = isCustomSpecUrn(typeSpec);
+    // Item 115（P1-3）：其它对象页同样走一行式复合新建（不跳弹窗；App 侧只传一个可选回调）。
+    const quickCreateForType = async (payload: Record<string, unknown>, tags: string[]) => {
+      await handleCreateObject(typeSpec, payload, tags, { navigate: false });
+    };
     return (
       <div className="flex flex-col h-full min-h-0">
         {/* P2-1 + R13：外层不滚动；列表页由 ObjectPageShell 固定页头/工具条、内容区独立滚动；
@@ -6507,6 +6511,7 @@ export default function App() {
             blobsById={blobsById}
             onSelect={(o) => openObjectById(o.object_id)}
             onCreate={() => setObjectForm({ initialSpecUrn: SPEC_URNS.NOTE })}
+            onQuickCreate={quickCreateForType}
           />
         ) : paneView === 'media' ? (
           <MediaView
@@ -6517,6 +6522,7 @@ export default function App() {
               await applyHumanFieldPatch(o, 'payload.reviewed_at', reviewedAt);
             }}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onQuickCreate={quickCreateForType}
             onGoCapture={() => navigateView('capture')}
             selectedObject={null}
             onBackToList={closeObjectDetail}
@@ -6543,6 +6549,7 @@ export default function App() {
             onConfirmAITags={handleConfirmAITags}
             onPromoteToNote={handlePromoteIdeaToNote}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onQuickCreate={quickCreateForType}
             onGoCapture={() => navigateView('capture')}
             onOpenMetadata={() => {
               setTocOpen(false);
@@ -6571,6 +6578,7 @@ export default function App() {
                 initialPayload: preset?.status ? { status: preset.status } : undefined,
               })
             }
+            onQuickCreate={quickCreateForType}
             onGoCapture={() => navigateView('capture')}
             onOpenMetadata={() => {
               setTocOpen(false);
@@ -6595,6 +6603,7 @@ export default function App() {
             }}
             onSaveField={applyHumanFieldPatch}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onQuickCreate={quickCreateForType}
             onGoCapture={() => navigateView('capture')}
           />
         ) : paneView === 'bill' ? (
@@ -6604,6 +6613,7 @@ export default function App() {
             onSelect={(o) => openObjectById(o.object_id)}
             onMarkPaid={handleMarkBillPaid}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onQuickCreate={quickCreateForType}
             onGoCapture={() => navigateView('capture')}
           />
         ) : paneView === 'event' ? (
@@ -6613,6 +6623,7 @@ export default function App() {
             contacts={contactObjects}
             onSelect={(o) => openObjectById(o.object_id)}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onQuickCreate={quickCreateForType}
             onGoCapture={() => navigateView('capture')}
             onSetStatus={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
           />
@@ -6622,6 +6633,7 @@ export default function App() {
             blobsById={blobsById}
             onSelect={(o) => openObjectById(o.object_id)}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onQuickCreate={quickCreateForType}
             onGoCapture={() => navigateView('capture')}
           />
         ) : isCustomType ? (
@@ -6630,6 +6642,7 @@ export default function App() {
             objects={typeObjects}
             onSelect={(o) => openObjectById(o.object_id)}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onQuickCreate={quickCreateForType}
             onGoCapture={() => navigateView('capture')}
           />
         ) : (
@@ -6638,6 +6651,7 @@ export default function App() {
             objects={typeObjects}
             onSelect={(o) => openObjectById(o.object_id)}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
+            onQuickCreate={quickCreateForType}
             onGoCapture={() => navigateView('capture')}
           />
         )}

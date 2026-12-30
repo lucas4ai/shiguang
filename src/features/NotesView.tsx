@@ -19,6 +19,7 @@ import {
   TagChips,
   TimelineGranularityControl,
   type ObjectTableColumn,
+  ObjectQuickAdd,
 } from '../components/shared';
 import { DENSITY, OBJECT_SPACING, useObjectView, type ObjectViewOption } from '../design';
 import {
@@ -47,6 +48,8 @@ export interface NotesViewProps {
   blobsById: Record<string, BlobRecord>;
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
+  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
 }
 
 const NOTE_VIEWS: readonly ObjectViewOption<NoteViewMode>[] = [
@@ -98,7 +101,23 @@ function EmptyFiltered({
  * card gallery, compact list and metadata table, with category/tag filters,
  * sorting and pinned-first ordering.
  */
-export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewProps) {
+export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreate }: NotesViewProps) {
+  const [quickAddSignal, setQuickAddSignal] = useState(0);
+  const quickAdd = onQuickCreate ? (
+    <ObjectQuickAdd
+      specUrn={SPEC_URNS.NOTE}
+      onCreate={onQuickCreate}
+      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
+      focusSignal={quickAddSignal}
+    />
+  ) : null;
+  const handleCreateClick = () => {
+    if (onQuickCreate) {
+      setQuickAddSignal((value) => value + 1);
+      return;
+    }
+    onCreate?.();
+  };
   const [sort, setSort] = useState<NoteSortKey>(loadNoteSort);
   const { viewId, setViewId, animationKey } = useObjectView<NoteViewMode>(SPEC_URNS.NOTE, NOTE_VIEWS);
   const [searchQuery, setSearchQuery] = useState('');
@@ -411,7 +430,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
         onCreate ? (
           <button
             type="button"
-            onClick={onCreate}
+            onClick={handleCreateClick}
             aria-label="新建笔记"
             title="新建笔记（⌘/Ctrl+N）"
             className={DENSITY.button.primary}
@@ -459,6 +478,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
           />
         </div>
       )}
+      {quickAdd}
     </ObjectPageShell>
   );
 }

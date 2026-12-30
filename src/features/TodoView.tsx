@@ -71,6 +71,7 @@ import {
   loadTodoBoardPrefs,
   normalizeTodoBoardPrefs,
   saveTodoBoardPrefs,
+  setBoardColumnWidth,
   toggleBoardStatusCollapsed,
   visibleBoardStatuses,
   type TodoBoardPrefs,
@@ -288,6 +289,14 @@ const EMPTY_COPY: Record<TodoStatusFilter, { title: string; hint: string }> = {
   in_progress: { title: '没有进行中的待办', hint: '从「未完成」里挑一条开始。' },
   done: { title: '还没有已完成的待办', hint: '完成后会出现在这里。' },
   cancelled: { title: '没有已取消的待办', hint: '取消后会保留在这里。' },
+};
+
+/** Item 115（P1-1）：看板空列占位文案（按状态明确语义）。 */
+const BOARD_EMPTY_COPY: Record<TodoStatus, string> = {
+  open: '暂无未开始的待办',
+  in_progress: '暂无进行中的待办',
+  done: '暂无已完成的待办',
+  cancelled: '暂无已取消的待办',
 };
 
 export function TodoView({
@@ -592,7 +601,11 @@ export function TodoView({
     </div>
   );
   const quickAdd = onQuickCreate ? (
-    <TodoQuickAdd onCreate={onQuickCreate} focusSignal={quickAddSignal} />
+    <TodoQuickAdd
+      onCreate={onQuickCreate}
+      onOpenAdvanced={onCreate}
+      focusSignal={quickAddSignal}
+    />
   ) : null;
 
   const renderList = () => {
@@ -657,12 +670,15 @@ export function TodoView({
   const renderBoard = () => {
     if (searched.length === 0) {
       return (
-        <EmptyState
-          icon={LayoutGrid}
-          title={emptyCopy.title}
-          description={emptyCopy.hint}
-          action={emptyActions}
-        />
+        <div className="space-y-2">
+          <EmptyState
+            icon={LayoutGrid}
+            title={emptyCopy.title}
+            description={emptyCopy.hint}
+            action={emptyActions}
+          />
+          {quickAdd}
+        </div>
       );
     }
     const columns: BoardColumn<ShiguangObject>[] = boardColumns.map((col) => {
@@ -692,11 +708,11 @@ export function TodoView({
         onToggleCollapse: () =>
           updateBoardPrefs(toggleBoardStatusCollapsed(normalizedBoardPrefs, col.status)),
         items: col.items,
-        emptyText: '暂无',
+        emptyText: BOARD_EMPTY_COPY[col.status],
       };
     });
     return (
-      <div key={transitionKey} data-todo-board>
+      <div key={transitionKey} data-todo-board className="space-y-2">
         <Board
           ariaLabel="按状态分列的待办看板"
           columns={columns}
@@ -705,6 +721,13 @@ export function TodoView({
           onOpen={onSelect}
           onMove={(obj, _from, to) => onSetTodoStatus(obj, to as TodoStatus)}
           columnWidthClass="min-w-[272px] max-w-[420px] flex-1"
+          columnWidths={normalizedBoardPrefs.columnWidths}
+          onColumnWidthChange={(status, px) =>
+            updateBoardPrefs(setBoardColumnWidth(normalizedBoardPrefs, status as TodoStatus, px))
+          }
+          onColumnWidthReset={(status) =>
+            updateBoardPrefs(setBoardColumnWidth(normalizedBoardPrefs, status as TodoStatus, null))
+          }
           cardDensity={normalizedBoardPrefs.density}
           renderCard={(obj) => (
             <TodoBoardCard
@@ -717,6 +740,7 @@ export function TodoView({
             />
           )}
         />
+        {quickAdd}
       </div>
     );
   };
@@ -787,8 +811,8 @@ export function TodoView({
   );
 
   const handleCreateClick = () => {
-    // 表格视图：聚焦底部一行式新建输入框；看板视图：仍走完整新建弹窗。
-    if (viewMode === 'list' && onQuickCreate) {
+    // Item 115（P1-1/P1-3）：表格与看板视图都聚焦底部一行式复合输入（不弹完整新建弹窗）。
+    if (onQuickCreate) {
       setQuickAddSignal((value) => value + 1);
       return;
     }

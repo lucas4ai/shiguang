@@ -9,14 +9,18 @@ import { Popover } from '../shared/Popover';
 import { BOARD_COLUMNS } from '../../features/todo/todoUtils';
 import {
   DEFAULT_TODO_BOARD_PREFS,
+  TODO_BOARD_COLUMN_WIDTH_PRESETS,
+  columnWidthPresetOf,
   isDefaultTodoBoardPrefs,
   moveBoardStatus,
   normalizeTodoBoardPrefs,
+  setBoardColumnWidthPreset,
   setBoardDensity,
   setBoardWipLimit,
   toggleBoardCardField,
   toggleBoardStatusHidden,
   type TodoBoardCardFields,
+  type TodoBoardColumnWidthPreset,
   type TodoBoardPrefs,
 } from '../../features/todo/todoBoardPrefs';
 
@@ -38,6 +42,16 @@ const CARD_FIELD_LABELS: ReadonlyArray<{ key: keyof TodoBoardCardFields; label: 
 const DENSITY_OPTIONS: ReadonlyArray<{ value: TodoBoardPrefs['density']; label: string }> = [
   { value: 'comfortable', label: '舒适' },
   { value: 'compact', label: '紧凑' },
+];
+
+/** Item 115（P1-1）：列宽预设选项（窄/中/宽）。 */
+const COLUMN_WIDTH_OPTIONS: ReadonlyArray<{
+  value: TodoBoardColumnWidthPreset;
+  label: string;
+}> = [
+  { value: 'narrow', label: '窄' },
+  { value: 'medium', label: '中' },
+  { value: 'wide', label: '宽' },
 ];
 
 function BoardConfigPanel({
@@ -130,6 +144,79 @@ function BoardConfigPanel({
                     className="sg-mini-btn inline-flex shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:opacity-30"
                   >
                     <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section
+        data-board-config-section="column-widths"
+        className="space-y-1 border-t border-line/60 pt-1.5"
+      >
+        <span className="block h-6 px-1 text-meta leading-4 font-semibold text-ink-muted">
+          列宽（也可拖拽列边界）
+        </span>
+        <div className="space-y-0.5">
+          {normalized.columns.map((status) => {
+            const meta = BOARD_COLUMNS.find((col) => col.status === status);
+            const label = meta?.label ?? status;
+            const preset = columnWidthPresetOf(normalized, status);
+            const custom = normalized.columnWidths[status];
+            return (
+              <div
+                key={status}
+                data-board-config-width={status}
+                className="flex min-h-7 items-center gap-1 rounded-md px-1 transition-colors hover:bg-surface-muted/60"
+              >
+                <span className="min-w-0 flex-1 truncate text-meta leading-4 text-ink">
+                  {label}
+                  {typeof custom === 'number' && (
+                    <span className="ml-1 tabular-nums text-ink-muted">{custom}px</span>
+                  )}
+                </span>
+                <span
+                  role="group"
+                  aria-label={`${label}列宽预设`}
+                  className="inline-flex shrink-0 overflow-hidden rounded-md border border-line"
+                >
+                  {COLUMN_WIDTH_OPTIONS.map((option) => {
+                    const active = preset === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        data-board-config-width-preset={option.value}
+                        aria-pressed={active}
+                        title={`${label}列宽：${option.label}（${TODO_BOARD_COLUMN_WIDTH_PRESETS[option.value]}px）`}
+                        onClick={() =>
+                          onChange(setBoardColumnWidthPreset(normalized, status, option.value))
+                        }
+                        className={`h-6 px-1.5 text-meta leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                          active
+                            ? 'bg-accent-solid text-white dark:text-slate-950'
+                            : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    data-board-config-width-preset="auto"
+                    aria-pressed={typeof custom !== 'number'}
+                    title={`${label}列宽：自适应（默认）`}
+                    onClick={() => onChange(setBoardColumnWidthPreset(normalized, status, null))}
+                    className={`h-6 px-1.5 text-meta leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                      typeof custom !== 'number'
+                        ? 'bg-accent-solid text-white dark:text-slate-950'
+                        : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                    }`}
+                  >
+                    自动
                   </button>
                 </span>
               </div>
@@ -243,7 +330,7 @@ export function TodoBoardConfigControl({ prefs, onChange, counts }: TodoBoardCon
         type="button"
         data-board-config-trigger
         aria-label="看板设置"
-        title="看板设置（列 / 卡片字段 / 密度）"
+        title="看板设置（列 / 列宽 / 卡片字段 / 密度）"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={panelId}

@@ -127,7 +127,7 @@ export function ObjectFormModal({
         onSubmit={handleSubmit}
         role="dialog"
         aria-modal="true"
-        aria-label="新建对象"
+        aria-label={`新建${getSpecLabel(specUrn)}`}
         className="relative z-10 flex h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-xl border-0 border-line bg-surface shadow-[var(--sg-shadow-sheet)] sm:h-[min(90vh,860px)] sm:rounded-xl sm:border"
       >
         {/* 手机：iOS 底部 sheet 拖拽指示条。 */}
@@ -135,7 +135,7 @@ export function ObjectFormModal({
         {/* 固定头部：标题 + 对象类型胶囊标签页（不出现内部 URN） */}
         <div className="shrink-0 border-b border-line px-2.5 pt-1 pb-1.5 sm:px-5 sm:pt-4 sm:pb-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-section font-semibold text-ink">新建对象</h2>
+            <h2 className="text-section font-semibold text-ink">新建{getSpecLabel(specUrn)}</h2>
             <button
               type="button"
               onClick={onClose}
@@ -284,7 +284,7 @@ export function ObjectFormModal({
               className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-4 py-1.5 text-meta leading-4 font-medium text-white hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
             >
               <Plus className="h-3.5 w-3.5" />
-              {saving ? '创建中…' : '创建对象'}
+              {saving ? '创建中…' : `创建${getSpecLabel(specUrn)}`}
             </button>
           </div>
         </div>

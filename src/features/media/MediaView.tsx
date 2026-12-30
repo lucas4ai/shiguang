@@ -30,6 +30,7 @@ import {
   SectionGroup,
   TimelineGranularityControl,
   ViewSwitcher,
+  ObjectQuickAdd,
 } from '../../components/shared';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
@@ -69,6 +70,8 @@ export interface MediaViewProps {
   /** Human-patch pipeline for payload.reviewed_at (标记/取消已回看). */
   onMarkReviewed: (obj: ShiguangObject, reviewedAt: string | null) => void | Promise<void>;
   onCreate: () => void;
+  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   onGoCapture: () => void;
   /** Currently selected media object (detail mode); null = list mode. */
   selectedObject?: ShiguangObject | null;
@@ -106,6 +109,7 @@ export default function MediaView({
   onSelect,
   onMarkReviewed,
   onCreate,
+  onQuickCreate,
   onGoCapture,
   selectedObject = null,
   onBackToList,
@@ -115,6 +119,22 @@ export default function MediaView({
   onReparseObject,
   reparseBusy = false,
 }: MediaViewProps) {
+  const [quickAddSignal, setQuickAddSignal] = useState(0);
+  const quickAdd = onQuickCreate ? (
+    <ObjectQuickAdd
+      specUrn={SPEC_URNS.MEDIA}
+      onCreate={onQuickCreate}
+      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
+      focusSignal={quickAddSignal}
+    />
+  ) : null;
+  const handleCreateClick = () => {
+    if (onQuickCreate) {
+      setQuickAddSignal((value) => value + 1);
+      return;
+    }
+    onCreate?.();
+  };
   const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
   const [granularity, setGranularity] = useState<MediaTimelineGranularity>(readMediaTimelineGranularity);
   const [sortBy, setSortBy] = useState<MediaSortKey>(() => readSortValue(MEDIA_SORT_OPTIONS, SPEC_URNS.MEDIA));
@@ -356,7 +376,7 @@ export default function MediaView({
       create={
         <button
           type="button"
-          onClick={onCreate}
+          onClick={handleCreateClick}
           aria-label="新建视觉"
           title="新建视觉（⌘/Ctrl+N）"
           className={DENSITY.button.primary}
@@ -370,6 +390,7 @@ export default function MediaView({
         {viewId === 'grid' && renderGrid()}
         {viewId === 'timeline' && renderTimeline()}
       </div>
+      {quickAdd}
     </ObjectPageShell>
   );
 }

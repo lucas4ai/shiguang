@@ -231,7 +231,7 @@ function ObjectTableRowView<T extends ShiguangObject>({
             return (
               <td
                 key={cell.id}
-                className={`border-r border-line/40 last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} text-center align-middle`}
+                className={`border-r border-line last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} text-center align-middle`}
               >
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </td>
@@ -249,7 +249,7 @@ function ObjectTableRowView<T extends ShiguangObject>({
           return (
             <td
               key={cell.id}
-              className={`max-w-0 overflow-hidden border-r border-line/40 last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} align-middle text-body leading-5 text-ink-secondary ${alignClass}`}
+              className={`max-w-0 overflow-hidden border-r border-line last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableCellY} align-middle text-body leading-5 text-ink-secondary ${alignClass}`}
             >
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </td>
@@ -756,7 +756,7 @@ export function ObjectTable<T extends ShiguangObject>({
                         key={header.id}
                         scope="col"
                         title="选择"
-                        className={`whitespace-nowrap border-r border-line/40 last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-center align-middle`}
+                        className={`whitespace-nowrap border-r border-line last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} text-center align-middle`}
                       >
                         <span className="inline-flex items-center">
                           <ObjectCheckbox
@@ -819,7 +819,7 @@ export function ObjectTable<T extends ShiguangObject>({
                       }}
                       data-sortable-column={column.id}
                       data-column-align={headerAlign}
-                      className={`group/th group relative whitespace-nowrap border-r border-line/40 last:border-r-0 ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} ${headerAlignClass} text-meta font-semibold text-ink-muted ${
+                      className={`group/th group relative whitespace-nowrap border-r border-line last:border-r-0 transition-colors hover:border-r-line-strong focus-within:border-r-line-strong ${OBJECT_SPACING.tableCellX} ${OBJECT_SPACING.tableHeadY} ${headerAlignClass} text-meta font-semibold text-ink-muted ${
                         dropTarget?.key === column.id
                           ? dropTarget.side === 'before'
                             ? 'border-l-2 border-l-accent'

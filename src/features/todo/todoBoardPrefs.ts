@@ -22,6 +22,18 @@ export const TODO_BOARD_STATUSES: readonly TodoStatus[] = [
 
 export type TodoBoardDensity = 'comfortable' | 'compact';
 
+/** Item 115（P1-1）：列宽预设（窄 / 中 / 宽，px）。 */
+export const TODO_BOARD_COLUMN_WIDTH_PRESETS = {
+  narrow: 240,
+  medium: 320,
+  wide: 420,
+} as const;
+
+export type TodoBoardColumnWidthPreset = keyof typeof TODO_BOARD_COLUMN_WIDTH_PRESETS;
+/** 列宽可调范围（拖拽 / 预设均限制在此区间）。 */
+export const TODO_BOARD_COLUMN_MIN_WIDTH = 220;
+export const TODO_BOARD_COLUMN_MAX_WIDTH = 560;
+
 export interface TodoBoardCardFields {
   /** 优先级旗 + 标签文字。 */
   priority: boolean;
@@ -44,6 +56,8 @@ export interface TodoBoardPrefs {
   collapsedColumns: TodoStatus[];
   /** 每列 WIP 上限（未设置 = 不限；仅提示，不阻止拖拽 / 新建）。 */
   wipLimit: Partial<Record<TodoStatus, number>>;
+  /** Item 115（P1-1）：每列宽度（px）；未设置 = 默认自适应列宽。 */
+  columnWidths: Partial<Record<TodoStatus, number>>;
   cardFields: TodoBoardCardFields;
   density: TodoBoardDensity;
 }
@@ -61,6 +75,7 @@ export const DEFAULT_TODO_BOARD_PREFS: TodoBoardPrefs = {
   hiddenColumns: [],
   collapsedColumns: [],
   wipLimit: {},
+  columnWidths: {},
   cardFields: { ...DEFAULT_TODO_BOARD_CARD_FIELDS },
   density: 'comfortable',
 };
@@ -90,6 +105,21 @@ function normalizeWipLimit(raw: unknown): Partial<Record<TodoStatus, number>> {
     if (typeof value !== 'number' || !Number.isFinite(value)) continue;
     const limit = Math.trunc(value);
     if (limit >= 1 && limit <= 99) out[status] = limit;
+  }
+  return out;
+}
+
+function normalizeColumnWidths(raw: unknown): Partial<Record<TodoStatus, number>> {
+  const out: Partial<Record<TodoStatus, number>> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  const record = raw as Record<string, unknown>;
+  for (const status of TODO_BOARD_STATUSES) {
+    const value = record[status];
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    out[status] = Math.min(
+      TODO_BOARD_COLUMN_MAX_WIDTH,
+      Math.max(TODO_BOARD_COLUMN_MIN_WIDTH, Math.round(value))
+    );
   }
   return out;
 }
@@ -132,6 +162,7 @@ export function normalizeTodoBoardPrefs(raw: unknown): TodoBoardPrefs {
     hiddenColumns,
     collapsedColumns,
     wipLimit: normalizeWipLimit(record.wipLimit),
+    columnWidths: normalizeColumnWidths(record.columnWidths),
     cardFields,
     density: record.density === 'compact' ? 'compact' : 'comfortable',
   };
@@ -238,6 +269,51 @@ export function setBoardWipLimit(
     if (normalizedLimit >= 1) wipLimit[status] = normalizedLimit;
   }
   return { ...normalized, wipLimit };
+}
+
+/** Item 115（P1-1）：设置列宽（px；null 清除 = 恢复自适应）；钳制在 220–560。 */
+export function setBoardColumnWidth(
+  prefs: TodoBoardPrefs,
+  status: TodoStatus,
+  width: number | null
+): TodoBoardPrefs {
+  const normalized = normalizeTodoBoardPrefs(prefs);
+  const columnWidths = { ...normalized.columnWidths };
+  if (width === null || !Number.isFinite(width)) {
+    delete columnWidths[status];
+  } else {
+    columnWidths[status] = Math.min(
+      TODO_BOARD_COLUMN_MAX_WIDTH,
+      Math.max(TODO_BOARD_COLUMN_MIN_WIDTH, Math.round(width))
+    );
+  }
+  return { ...normalized, columnWidths };
+}
+
+/** Item 115（P1-1）：应用列宽预设（窄 / 中 / 宽；null = 恢复默认自适应）。 */
+export function setBoardColumnWidthPreset(
+  prefs: TodoBoardPrefs,
+  status: TodoStatus,
+  preset: TodoBoardColumnWidthPreset | null
+): TodoBoardPrefs {
+  return setBoardColumnWidth(
+    prefs,
+    status,
+    preset === null ? null : TODO_BOARD_COLUMN_WIDTH_PRESETS[preset]
+  );
+}
+
+/** 已配置列宽对应的预设名（未配置 / 非预设值返回 null）。 */
+export function columnWidthPresetOf(
+  prefs: TodoBoardPrefs,
+  status: TodoStatus
+): TodoBoardColumnWidthPreset | null {
+  const width = normalizeTodoBoardPrefs(prefs).columnWidths[status];
+  if (typeof width !== 'number') return null;
+  for (const preset of Object.keys(TODO_BOARD_COLUMN_WIDTH_PRESETS) as TodoBoardColumnWidthPreset[]) {
+    if (TODO_BOARD_COLUMN_WIDTH_PRESETS[preset] === width) return preset;
+  }
+  return null;
 }
 
 /** 切换卡片显示字段。 */

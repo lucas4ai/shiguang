@@ -229,6 +229,70 @@ function inferFieldKind(key: string, prop: Record<string, unknown>): FieldKind {
   return 'text';
 }
 
+/**
+ * Item 115（P1-3）：表单字段提示去技术术语。
+ * schema description 面向协议（ISO 8601 / RFC3339 / YYYY-MM-DD / 内部字段名…），
+ * 新建/编辑弹窗改写成自然语言 + 示例（不改字段语义，仅展示层改写）。
+ */
+const DESCRIPTION_REPLACEMENTS: ReadonlyArray<readonly [string, string]> = [
+  ['date 为无时区 YYYY-MM-DD，每年按 MM-DD 重复', '日期例如 2027-01-20（只记日期），每年按同一月日重复'],
+  ['（ISO 8601 带时区，如 2027-01-20T09:00:00+08:00）', '（例如 2027-01-20 09:00）'],
+  ['（ISO 8601 带时区）', '（例如 2027-01-20 09:00）'],
+  ['ISO 8601 带时区', '本地时间'],
+  [
+    '（下一个未来 MM-DD 对应当天当地 09:00:00）',
+    '（下一个未来的生日/纪念日当天 09:00）',
+  ],
+  ['每年按 MM-DD 重复', '每年按同一月日重复'],
+  ['RFC3339 间隔如 P1W，或自然语言描述如 每天 / 每周一', '例如：每天、每周一，或每隔两周'],
+  ['复用 todo 语义：RFC3339 间隔如 P1W，或自然语言如 每天 / 每周一', '例如：每天、每周一，或每隔两周'],
+  [
+    '（无时区 YYYY-MM-DD，schema format: date；全库唯一 date-only 字段例外；todo.due_at 为带时区 datetime）',
+    '（例如 2027-01-20，只记日期）',
+  ],
+  [
+    '（无时区 YYYY-MM-DD，date-only；每年提醒只取 MM-DD，年份未知时 UI 可用占位年份并在展示层标注仅记月日）',
+    '（例如 2027-01-20，只记日期；每年只取月日）',
+  ],
+  ['；all_day=true 时取开始日当地 00:00:00', '；全天时取开始日当地 00:00:00'],
+  [
+    '区间为 [start_at, end_at)；all_day=true 时取结束日次日当地 00:00:00，null 表示同日结束',
+    '区间为 [开始时间, 结束时间)；全天时取结束日次日当地 00:00:00，留空表示同日结束',
+  ],
+  ['缺省回退信封 created_at', '缺省回退到创建时间'],
+  [
+    '区别于信封 created_at，表示内容实际产生的时间。缺失时回退到信封 created_at。',
+    '区别于创建时间，表示内容实际产生的时间。缺失时回退到创建时间。',
+  ],
+  ['created_at', '创建时间'],
+  ['null 表示未置顶', '留空表示未置顶'],
+  ['置顶判据为 pinned_at != null', '置顶判据为已设置置顶时间'],
+  ['due_at 为无时区日期', '扣款日只记日期'],
+  ['overdue 由 due_at 派生，不落库', '逾期由扣款日派生'],
+];
+
+/** 残留技术词安全兜底（ISO/RFC 序列、日期格式占位、date-only 等）。 */
+const DESCRIPTION_TECH_TOKEN_PATTERN =
+  /\s*(?:ISO\s*8601|RFC\s*3339|date-only|datetime|YYYY-MM-DD|MM-DD|P\d+[WYMD])\s*/gi;
+
+export function humanizeFieldDescription(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  let text = raw.trim();
+  if (!text) return undefined;
+  for (const [from, to] of DESCRIPTION_REPLACEMENTS) {
+    if (text.includes(from)) text = text.split(from).join(to);
+  }
+  // 安全兜底：任何漏网技术词直接剔除，并清理多余标点。
+  text = text
+    .replace(DESCRIPTION_TECH_TOKEN_PATTERN, '')
+    .replace(/（\s*）|\(\s*\)/g, '')
+    .replace(/；\s*；/g, '；')
+    .replace(/[，、；]\s*[）)]/g, '）')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return text || undefined;
+}
+
 export function buildSchemaFormModel(specUrn: string): SchemaFormModel {
   const spec = getSpec(specUrn) ?? null;
   if (!spec) {
@@ -249,7 +313,7 @@ export function buildSchemaFormModel(specUrn: string): SchemaFormModel {
         typeof prop.title === 'string' && prop.title.trim()
           ? prop.title.trim()
           : (FIELD_LABEL_OVERRIDES[specUrn]?.[key] ?? FIELD_LABELS[key] ?? key),
-      description: typeof prop.description === 'string' ? prop.description : undefined,
+      description: humanizeFieldDescription(prop.description),
       kind: inferFieldKind(key, prop),
       required: required.includes(key),
       enumOptions: enumValues
