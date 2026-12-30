@@ -392,6 +392,85 @@
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     font-feature-settings: normal;
+    --sg-calendar-day-panel-w: 320px;
+  }
+
+  /* Item 118：日历模块排版与尺寸（Owner 日历设计规范 / design.md v1.1）：
+     - 字号一律走既有语义 token（--sg-text-*）；11px 档在 item 117 合并前用 `--fs-11`
+       的 11px 回退值，item 117 落地 `--fs-11` 后自动跟随；
+     - 行高 / 字重按规范逐类声明，不新增字号档。 */
+  .sg-calendar__page-title {
+    font-size: var(--sg-text-strong);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0px;
+  }
+  .sg-calendar__weekday {
+    font-size: var(--sg-text-meta);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0px;
+  }
+  .sg-calendar__daynum {
+    font-size: var(--sg-text-strong);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0px;
+    font-variant-numeric: tabular-nums;
+  }
+  .sg-calendar__lunar {
+    font-size: var(--fs-11, 11px);
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: 0px;
+  }
+  .sg-calendar__dayoff {
+    font-size: var(--fs-11, 11px);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0px;
+    white-space: nowrap;
+  }
+  .sg-calendar__panel {
+    width: var(--sg-calendar-day-panel-w);
+    flex: 0 0 var(--sg-calendar-day-panel-w);
+  }
+  .sg-calendar__panel-title {
+    font-size: var(--sg-text-strong);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0px;
+  }
+  .sg-calendar__panel-meta {
+    font-size: var(--fs-11, 11px);
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: 0px;
+  }
+  .sg-calendar__group-title {
+    font-size: var(--sg-text-meta);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0px;
+  }
+  .sg-calendar__entry-title {
+    font-size: var(--sg-text-body);
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: 0px;
+  }
+  .sg-calendar__entry-meta {
+    font-size: var(--sg-text-meta);
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0px;
+    font-variant-numeric: tabular-nums;
+  }
+  .sg-calendar__empty {
+    font-size: var(--sg-text-body);
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0px;
   }
 
   /* ── R13 排版基础工具类（全站引用；禁止各处再硬编码零散字号/行高）──────── */

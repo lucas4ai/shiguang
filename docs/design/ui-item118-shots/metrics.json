@@ -1,0 +1,1764 @@
+{
+  "at": "2026-12-30T16:26:49.025Z",
+  "baseUrl": "http://127.0.0.1:3268",
+  "todayKey": "2026-12-31",
+  "shots": [
+    "desktop-1440-calendar",
+    "desktop-1440-day-switch",
+    "desktop-1440-empty-day",
+    "desktop-1440-hover-preview",
+    "desktop-1440-type-filter",
+    "desktop-1440-entry-detail",
+    "desktop-1440-detail-back",
+    "desktop-1440-cross-month-0101",
+    "desktop-1440-week",
+    "desktop-1440-6rows-2027-05",
+    "desktop-1440-dark",
+    "mobile-390-calendar",
+    "mobile-390-calendar-grid-zoom",
+    "mobile-390-day-sheet",
+    "mobile-390-type-sheet-todo"
+  ],
+  "checks": {
+    "navToCalendar": "日历",
+    "desktopLayout": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden",
+        "rect": {
+          "x": 64,
+          "y": 0,
+          "w": 1376,
+          "h": 900,
+          "bottom": 900,
+          "right": 1440
+        }
+      },
+      "compact": null,
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "titleText": "2026 年 12 月",
+      "titleFont": {
+        "size": "16px",
+        "weight": "600",
+        "lineHeight": "21.6px",
+        "letterSpacing": "normal",
+        "family": "-apple-system",
+        "numeric": "tabular-nums",
+        "color": "rgb(28, 28, 30)"
+      },
+      "titleBox": {
+        "rect": {
+          "x": 112,
+          "y": 24,
+          "w": 107,
+          "h": 22,
+          "bottom": 46,
+          "right": 219
+        },
+        "whiteSpace": "nowrap",
+        "lines": 1
+      },
+      "countText": "本月 16 项",
+      "countVisible": true,
+      "countFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16px",
+        "letterSpacing": "normal",
+        "family": "-apple-system",
+        "numeric": "tabular-nums",
+        "color": "rgb(95, 95, 100)"
+      },
+      "weekdays": {
+        "rect": {
+          "x": 112,
+          "y": 62,
+          "w": 948,
+          "h": 36,
+          "bottom": 98,
+          "right": 1060
+        },
+        "h": 36,
+        "childFont": {
+          "size": "12px",
+          "weight": "600",
+          "lineHeight": "16.8px",
+          "letterSpacing": "normal",
+          "family": "-apple-system",
+          "numeric": "tabular-nums",
+          "color": "rgb(95, 95, 100)"
+        },
+        "wraps": false
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "level": "list",
+        "day": "2026-12-31",
+        "title": "12 月 31 日 · 周四",
+        "titleFont": {
+          "size": "16px",
+          "weight": "600",
+          "lineHeight": "22.4px",
+          "letterSpacing": "normal",
+          "family": "-apple-system",
+          "numeric": "tabular-nums",
+          "color": "rgb(28, 28, 30)"
+        },
+        "meta": "农历冬月廿三",
+        "metaFont": {
+          "size": "11px",
+          "weight": "400",
+          "lineHeight": "15.95px",
+          "letterSpacing": "normal",
+          "family": "-apple-system",
+          "numeric": "tabular-nums",
+          "color": "rgb(95, 95, 100)"
+        },
+        "empty": null,
+        "emptyFont": null,
+        "groups": [
+          {
+            "spec": "urn:shiguang:object:todo:1",
+            "header": "待办1",
+            "headerFont": {
+              "size": "12px",
+              "weight": "600",
+              "lineHeight": "16.8px",
+              "letterSpacing": "normal",
+              "family": "-apple-system",
+              "numeric": "tabular-nums",
+              "color": "rgb(95, 95, 100)"
+            },
+            "entries": [
+              {
+                "id": "item118_today_todo",
+                "title": "日历新规范验收：右侧当日面板复核",
+                "titleFont": {
+                  "size": "13px",
+                  "weight": "500",
+                  "lineHeight": "19.5px",
+                  "letterSpacing": "normal",
+                  "family": "-apple-system",
+                  "numeric": "tabular-nums",
+                  "color": "rgb(28, 28, 30)"
+                },
+                "titleClampLines": "2",
+                "meta": "截止时间 · 今天 10:00",
+                "metaFont": {
+                  "size": "12px",
+                  "weight": "400",
+                  "lineHeight": "18px",
+                  "letterSpacing": "normal",
+                  "family": "-apple-system",
+                  "numeric": "tabular-nums",
+                  "color": "rgb(95, 95, 100)"
+                }
+              }
+            ]
+          },
+          {
+            "spec": "urn:shiguang:object:event:1",
+            "header": "日程1",
+            "headerFont": {
+              "size": "12px",
+              "weight": "600",
+              "lineHeight": "16.8px",
+              "letterSpacing": "normal",
+              "family": "-apple-system",
+              "numeric": "tabular-nums",
+              "color": "rgb(95, 95, 100)"
+            },
+            "entries": [
+              {
+                "id": "item118_today_event",
+                "title": "日历双栏走查",
+                "titleFont": {
+                  "size": "13px",
+                  "weight": "500",
+                  "lineHeight": "19.5px",
+                  "letterSpacing": "normal",
+                  "family": "-apple-system",
+                  "numeric": "tabular-nums",
+                  "color": "rgb(28, 28, 30)"
+                },
+                "titleClampLines": "2",
+                "meta": "日程 · 15:00–16:00",
+                "metaFont": {
+                  "size": "12px",
+                  "weight": "400",
+                  "lineHeight": "18px",
+                  "letterSpacing": "normal",
+                  "family": "-apple-system",
+                  "numeric": "tabular-nums",
+                  "color": "rgb(95, 95, 100)"
+                }
+              }
+            ]
+          }
+        ],
+        "entryCount": 2,
+        "dayoff": null,
+        "scroll": {
+          "scrollH": 753,
+          "clientH": 753
+        }
+      },
+      "lunarCount": 35,
+      "dayoffCount": 3,
+      "typeGroupCount": 12,
+      "overflowCount": 1,
+      "groupButtonsWithText": 0,
+      "cellGroupsHaveText": false,
+      "selectedCells": [
+        "2026-12-31"
+      ],
+      "dayoffSamples": [
+        {
+          "cell": "2027-01-01",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-02",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-03",
+          "badge": "休"
+        }
+      ],
+      "cells": {
+        "2026-12-22": {
+          "rect": {
+            "x": 248,
+            "y": 574,
+            "w": 132,
+            "h": 153
+          },
+          "selected": null,
+          "numText": "22",
+          "numFont": {
+            "size": "16px",
+            "weight": "600",
+            "lineHeight": "19.2px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(28, 28, 30)"
+          },
+          "label": "冬至",
+          "labelFont": {
+            "size": "11px",
+            "weight": "400",
+            "lineHeight": "14.85px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "oklch(0.508 0.118 165.612)"
+          },
+          "tone": "solar-term",
+          "badge": null,
+          "badgeFont": null,
+          "badgeRect": null,
+          "numRect": {
+            "x": 304,
+            "y": 633,
+            "w": 21,
+            "h": 19,
+            "bottom": 652,
+            "right": 324
+          },
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "text": "",
+              "w": 20,
+              "title": "日程 · 1 条"
+            }
+          ],
+          "groupWrapText": "",
+          "overflow": null,
+          "overflowX": false
+        },
+        "2026-12-30": {
+          "rect": {
+            "x": 384,
+            "y": 731,
+            "w": 132,
+            "h": 153
+          },
+          "selected": null,
+          "numText": "30",
+          "numFont": {
+            "size": "16px",
+            "weight": "600",
+            "lineHeight": "19.2px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(28, 28, 30)"
+          },
+          "label": "廿二",
+          "labelFont": {
+            "size": "11px",
+            "weight": "400",
+            "lineHeight": "14.85px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(95, 95, 100)"
+          },
+          "tone": "lunar",
+          "badge": null,
+          "badgeFont": null,
+          "badgeRect": null,
+          "numRect": {
+            "x": 440,
+            "y": 790,
+            "w": 21,
+            "h": 19,
+            "bottom": 809,
+            "right": 460
+          },
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "text": "",
+              "w": 20,
+              "title": "待办 · 1 条"
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "text": "",
+              "w": 20,
+              "title": "日程 · 1 条"
+            },
+            {
+              "spec": "urn:shiguang:object:media:1",
+              "count": 1,
+              "text": "",
+              "w": 20,
+              "title": "视觉 · 1 条"
+            }
+          ],
+          "groupWrapText": "",
+          "overflow": null,
+          "overflowX": false
+        },
+        "2026-12-28": {
+          "rect": {
+            "x": 112,
+            "y": 731,
+            "w": 132,
+            "h": 153
+          },
+          "selected": null,
+          "numText": "28",
+          "numFont": {
+            "size": "16px",
+            "weight": "600",
+            "lineHeight": "19.2px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(28, 28, 30)"
+          },
+          "label": "二十",
+          "labelFont": {
+            "size": "11px",
+            "weight": "400",
+            "lineHeight": "14.85px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(95, 95, 100)"
+          },
+          "tone": "lunar",
+          "badge": null,
+          "badgeFont": null,
+          "badgeRect": null,
+          "numRect": {
+            "x": 168,
+            "y": 790,
+            "w": 21,
+            "h": 19,
+            "bottom": 809,
+            "right": 188
+          },
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 3,
+              "text": "",
+              "w": 20,
+              "title": "待办 · 3 条"
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "text": "",
+              "w": 20,
+              "title": "日程 · 1 条"
+            },
+            {
+              "spec": "urn:shiguang:object:clip:1",
+              "count": 1,
+              "text": "",
+              "w": 20,
+              "title": "剪藏 · 1 条"
+            },
+            {
+              "spec": "urn:shiguang:object:bill:1",
+              "count": 1,
+              "text": "",
+              "w": 20,
+              "title": "账单 · 1 条"
+            }
+          ],
+          "groupWrapText": "",
+          "overflow": {
+            "text": "",
+            "title": "还有 2 类共 8 条",
+            "w": 20
+          },
+          "overflowX": false
+        },
+        "2027-01-01": {
+          "rect": {
+            "x": 656,
+            "y": 731,
+            "w": 132,
+            "h": 153
+          },
+          "selected": null,
+          "numText": "1",
+          "numFont": {
+            "size": "16px",
+            "weight": "600",
+            "lineHeight": "19.2px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(28, 28, 30)"
+          },
+          "label": "元旦",
+          "labelFont": {
+            "size": "11px",
+            "weight": "400",
+            "lineHeight": "14.85px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(162, 87, 0)"
+          },
+          "tone": "holiday",
+          "badge": "休",
+          "badgeFont": {
+            "size": "11px",
+            "weight": "600",
+            "lineHeight": "12.1px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(162, 87, 0)"
+          },
+          "badgeRect": {
+            "x": 764,
+            "y": 736,
+            "w": 19,
+            "h": 12,
+            "bottom": 748,
+            "right": 783
+          },
+          "numRect": {
+            "x": 717,
+            "y": 790,
+            "w": 10,
+            "h": 19,
+            "bottom": 809,
+            "right": 727
+          },
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "text": "",
+              "w": 20,
+              "title": "待办 · 1 条"
+            }
+          ],
+          "groupWrapText": "",
+          "overflow": null,
+          "overflowX": false
+        }
+      }
+    },
+    "click1228": {
+      "clicked": true,
+      "x": 178,
+      "y": 741,
+      "w": 132,
+      "h": 153
+    },
+    "after1228": {
+      "level": "list",
+      "day": "2026-12-28",
+      "object": null,
+      "title": "12 月 28 日 · 周一",
+      "meta": "农历冬月二十",
+      "dayoff": null,
+      "empty": null,
+      "filter": null,
+      "entryCount": 8,
+      "groupSpecs": [
+        "urn:shiguang:object:todo:1",
+        "urn:shiguang:object:event:1",
+        "urn:shiguang:object:clip:1",
+        "urn:shiguang:object:bill:1",
+        "urn:shiguang:object:contact:1",
+        "urn:shiguang:object:media:1"
+      ],
+      "firstEntries": [
+        "核对十二月同步协议快照",
+        "续保车险并上传保单",
+        "整理报销凭证与发票",
+        "周四架构评审"
+      ],
+      "backLabel": null,
+      "detailTitle": null,
+      "stillOnCalendar": true
+    },
+    "click1215": {
+      "clicked": true,
+      "x": 314,
+      "y": 428,
+      "w": 132,
+      "h": 153
+    },
+    "after1215": {
+      "level": "list",
+      "day": "2026-12-15",
+      "object": null,
+      "title": "12 月 15 日 · 周二",
+      "meta": "农历冬月初七",
+      "dayoff": null,
+      "empty": "这一天没有条目",
+      "filter": null,
+      "entryCount": 0,
+      "groupSpecs": [],
+      "firstEntries": [],
+      "backLabel": null,
+      "detailTitle": null,
+      "stillOnCalendar": true
+    },
+    "emptyFont": {
+      "size": "13px",
+      "weight": "400",
+      "text": "这一天没有条目"
+    },
+    "back1228": {
+      "clicked": true,
+      "x": 178,
+      "y": 741,
+      "w": 132,
+      "h": 153
+    },
+    "hoverTodo": {
+      "hovered": true,
+      "x": 134,
+      "y": 867,
+      "w": 20,
+      "h": 20
+    },
+    "popover": {
+      "open": true,
+      "popover": "2026-12-28::urn:shiguang:object:todo:1",
+      "entries": 3,
+      "titles": [
+        "核对十二月同步协议快照12-28 09:00",
+        "续保车险并上传保单12-28 10:30",
+        "整理报销凭证与发票12-28 23:59"
+      ]
+    },
+    "popoverClosed": {
+      "open": false
+    },
+    "clickTypeTodo": {
+      "clicked": true,
+      "x": 134,
+      "y": 867,
+      "w": 20,
+      "h": 20
+    },
+    "typeFilterPanel": {
+      "level": "list",
+      "day": "2026-12-28",
+      "object": null,
+      "title": "12 月 28 日 · 周一",
+      "meta": "农历冬月二十",
+      "dayoff": null,
+      "empty": null,
+      "filter": "urn:shiguang:object:todo:1",
+      "entryCount": 3,
+      "groupSpecs": [
+        "urn:shiguang:object:todo:1"
+      ],
+      "firstEntries": [
+        "核对十二月同步协议快照",
+        "续保车险并上传保单",
+        "整理报销凭证与发票"
+      ],
+      "backLabel": null,
+      "detailTitle": null,
+      "stillOnCalendar": true
+    },
+    "clearTypeFilter": {
+      "clicked": true,
+      "x": 1343,
+      "y": 156,
+      "w": 64,
+      "h": 28
+    },
+    "afterClearFilter": {
+      "level": "list",
+      "day": "2026-12-28",
+      "object": null,
+      "title": "12 月 28 日 · 周一",
+      "meta": "农历冬月二十",
+      "dayoff": null,
+      "empty": null,
+      "filter": null,
+      "entryCount": 8,
+      "groupSpecs": [
+        "urn:shiguang:object:todo:1",
+        "urn:shiguang:object:event:1",
+        "urn:shiguang:object:clip:1",
+        "urn:shiguang:object:bill:1",
+        "urn:shiguang:object:contact:1",
+        "urn:shiguang:object:media:1"
+      ],
+      "firstEntries": [
+        "核对十二月同步协议快照",
+        "续保车险并上传保单",
+        "整理报销凭证与发票",
+        "周四架构评审"
+      ],
+      "backLabel": null,
+      "detailTitle": null,
+      "stillOnCalendar": true
+    },
+    "clickEntry": {
+      "clicked": true,
+      "x": 1232,
+      "y": 193,
+      "w": 302,
+      "h": 52
+    },
+    "afterEntry": {
+      "level": "detail",
+      "day": "2026-12-28",
+      "object": "item104_todo_1",
+      "title": null,
+      "meta": null,
+      "dayoff": null,
+      "empty": null,
+      "filter": null,
+      "entryCount": 0,
+      "groupSpecs": [],
+      "firstEntries": [],
+      "backLabel": "返回待办",
+      "detailTitle": "核对十二月同步协议快照",
+      "stillOnCalendar": true
+    },
+    "clickBack": {
+      "clicked": true,
+      "label": "返回待办"
+    },
+    "afterBack": {
+      "level": "list",
+      "day": "2026-12-28",
+      "object": null,
+      "title": "12 月 28 日 · 周一",
+      "meta": "农历冬月二十",
+      "dayoff": null,
+      "empty": null,
+      "filter": null,
+      "entryCount": 8,
+      "groupSpecs": [
+        "urn:shiguang:object:todo:1",
+        "urn:shiguang:object:event:1",
+        "urn:shiguang:object:clip:1",
+        "urn:shiguang:object:bill:1",
+        "urn:shiguang:object:contact:1",
+        "urn:shiguang:object:media:1"
+      ],
+      "firstEntries": [
+        "核对十二月同步协议快照",
+        "续保车险并上传保单",
+        "整理报销凭证与发票",
+        "周四架构评审"
+      ],
+      "backLabel": null,
+      "detailTitle": null,
+      "stillOnCalendar": true
+    },
+    "click0101": {
+      "clicked": true,
+      "x": 722,
+      "y": 741,
+      "w": 132,
+      "h": 153
+    },
+    "after0101": {
+      "level": "list",
+      "day": "2027-01-01",
+      "object": null,
+      "title": "1 月 1 日 · 周五",
+      "meta": "农历冬月廿四 · 元旦",
+      "dayoff": "休",
+      "empty": null,
+      "filter": null,
+      "entryCount": 1,
+      "groupSpecs": [
+        "urn:shiguang:object:todo:1"
+      ],
+      "firstEntries": [
+        "元旦假期行程确认"
+      ],
+      "backLabel": null,
+      "detailTitle": null,
+      "stillOnCalendar": true
+    },
+    "monthNav": {
+      "prevTitle": "2026 年 11 月",
+      "afterPrevDay": "2026-11-01",
+      "backTitle": "2026 年 12 月",
+      "todayTitle": "2026 年 12 月",
+      "todaySelected": "2026-12-31",
+      "todayPanelDay": "2026-12-31",
+      "todayEntries": 2
+    },
+    "weekTier": {
+      "title": "2026 年 12 月 28 日 – 2027 年 1 月 3 日",
+      "panelVisible": true,
+      "weekHeaderHidden": true,
+      "weekGridPresent": true,
+      "navLabelPrev": "上一周",
+      "onePage": true
+    },
+    "weekLayout": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden",
+        "rect": {
+          "x": 64,
+          "y": 0,
+          "w": 1376,
+          "h": 900,
+          "bottom": 900,
+          "right": 1440
+        }
+      },
+      "compact": null,
+      "monthGrid": null,
+      "gridRows": null,
+      "cellCount": 0,
+      "cellSize": null,
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "titleText": "2026 年 12 月 28 日 – 2027 年 1 月 3 日",
+      "titleFont": {
+        "size": "16px",
+        "weight": "600",
+        "lineHeight": "21.6px",
+        "letterSpacing": "normal",
+        "family": "-apple-system",
+        "numeric": "tabular-nums",
+        "color": "rgb(28, 28, 30)"
+      },
+      "titleBox": {
+        "rect": {
+          "x": 112,
+          "y": 24,
+          "w": 300,
+          "h": 22,
+          "bottom": 46,
+          "right": 412
+        },
+        "whiteSpace": "nowrap",
+        "lines": 1
+      },
+      "countText": "本周 14 项",
+      "countVisible": true,
+      "countFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16px",
+        "letterSpacing": "normal",
+        "family": "-apple-system",
+        "numeric": "tabular-nums",
+        "color": "rgb(95, 95, 100)"
+      },
+      "weekdays": null,
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "level": "list",
+        "day": "2026-12-31",
+        "title": "12 月 31 日 · 周四",
+        "titleFont": {
+          "size": "16px",
+          "weight": "600",
+          "lineHeight": "22.4px",
+          "letterSpacing": "normal",
+          "family": "-apple-system",
+          "numeric": "tabular-nums",
+          "color": "rgb(28, 28, 30)"
+        },
+        "meta": "农历冬月廿三",
+        "metaFont": {
+          "size": "11px",
+          "weight": "400",
+          "lineHeight": "15.95px",
+          "letterSpacing": "normal",
+          "family": "-apple-system",
+          "numeric": "tabular-nums",
+          "color": "rgb(95, 95, 100)"
+        },
+        "empty": null,
+        "emptyFont": null,
+        "groups": [
+          {
+            "spec": "urn:shiguang:object:todo:1",
+            "header": "待办1",
+            "headerFont": {
+              "size": "12px",
+              "weight": "600",
+              "lineHeight": "16.8px",
+              "letterSpacing": "normal",
+              "family": "-apple-system",
+              "numeric": "tabular-nums",
+              "color": "rgb(95, 95, 100)"
+            },
+            "entries": [
+              {
+                "id": "item118_today_todo",
+                "title": "日历新规范验收：右侧当日面板复核",
+                "titleFont": {
+                  "size": "13px",
+                  "weight": "500",
+                  "lineHeight": "19.5px",
+                  "letterSpacing": "normal",
+                  "family": "-apple-system",
+                  "numeric": "tabular-nums",
+                  "color": "rgb(28, 28, 30)"
+                },
+                "titleClampLines": "2",
+                "meta": "截止时间 · 今天 10:00",
+                "metaFont": {
+                  "size": "12px",
+                  "weight": "400",
+                  "lineHeight": "18px",
+                  "letterSpacing": "normal",
+                  "family": "-apple-system",
+                  "numeric": "tabular-nums",
+                  "color": "rgb(95, 95, 100)"
+                }
+              }
+            ]
+          },
+          {
+            "spec": "urn:shiguang:object:event:1",
+            "header": "日程1",
+            "headerFont": {
+              "size": "12px",
+              "weight": "600",
+              "lineHeight": "16.8px",
+              "letterSpacing": "normal",
+              "family": "-apple-system",
+              "numeric": "tabular-nums",
+              "color": "rgb(95, 95, 100)"
+            },
+            "entries": [
+              {
+                "id": "item118_today_event",
+                "title": "日历双栏走查",
+                "titleFont": {
+                  "size": "13px",
+                  "weight": "500",
+                  "lineHeight": "19.5px",
+                  "letterSpacing": "normal",
+                  "family": "-apple-system",
+                  "numeric": "tabular-nums",
+                  "color": "rgb(28, 28, 30)"
+                },
+                "titleClampLines": "2",
+                "meta": "日程 · 15:00–16:00",
+                "metaFont": {
+                  "size": "12px",
+                  "weight": "400",
+                  "lineHeight": "18px",
+                  "letterSpacing": "normal",
+                  "family": "-apple-system",
+                  "numeric": "tabular-nums",
+                  "color": "rgb(95, 95, 100)"
+                }
+              }
+            ]
+          }
+        ],
+        "entryCount": 2,
+        "dayoff": null,
+        "scroll": {
+          "scrollH": 753,
+          "clientH": 753
+        }
+      },
+      "lunarCount": 0,
+      "dayoffCount": 0,
+      "typeGroupCount": 0,
+      "overflowCount": 0,
+      "groupButtonsWithText": 0,
+      "cellGroupsHaveText": false,
+      "selectedCells": [],
+      "dayoffSamples": [],
+      "cells": {
+        "2026-12-22": null,
+        "2026-12-30": null,
+        "2026-12-28": null,
+        "2027-01-01": null
+      }
+    },
+    "sixRowMonth": {
+      "title": "2027 年 5 月",
+      "rows": "6",
+      "cellCount": 42,
+      "gridRect": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884
+      },
+      "panelRect": {
+        "x": 1072,
+        "y": 62,
+        "w": 320,
+        "h": 822,
+        "bottom": 884
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      }
+    },
+    "backToDec": {
+      "title": "2026 年 12 月",
+      "rows": "5"
+    },
+    "darkTheme": {
+      "dark": true,
+      "panelVisible": true,
+      "panelBg": "rgb(28, 28, 30)",
+      "cellBg": "oklab(0.331231 0.0071937 0.0253229 / 0.6)",
+      "onePage": true,
+      "bg": "rgb(0, 0, 0)"
+    },
+    "todayPanelList": {
+      "scrollH": 753,
+      "clientH": 753,
+      "panelH": 822,
+      "panelBottom": 884,
+      "viewportH": 900
+    },
+    "mobileTab": "日历",
+    "mobileLayout": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "docScroll": {
+        "scrollH": 844,
+        "clientH": 844,
+        "scrollW": 390
+      },
+      "mainScroll": {
+        "scrollH": 803,
+        "clientH": 803,
+        "overflowY": "auto",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 803,
+          "bottom": 803,
+          "right": 390
+        }
+      },
+      "compact": {
+        "x": 12,
+        "y": 100,
+        "w": 366,
+        "h": 264,
+        "bottom": 364,
+        "right": 378
+      },
+      "monthGrid": null,
+      "gridRows": null,
+      "cellCount": 42,
+      "cellSize": {
+        "w": 52,
+        "h": 44
+      },
+      "toolbar": {
+        "x": 12,
+        "y": 12,
+        "w": 366,
+        "h": 40,
+        "bottom": 52,
+        "right": 378
+      },
+      "titleText": "2026 年 12 月",
+      "titleFont": {
+        "size": "16px",
+        "weight": "600",
+        "lineHeight": "21.6px",
+        "letterSpacing": "normal",
+        "family": "-apple-system",
+        "numeric": "tabular-nums",
+        "color": "rgb(28, 28, 30)"
+      },
+      "titleBox": {
+        "rect": {
+          "x": 12,
+          "y": 21,
+          "w": 107,
+          "h": 22,
+          "bottom": 43,
+          "right": 119
+        },
+        "whiteSpace": "normal",
+        "lines": 1
+      },
+      "countText": "本月 16 项",
+      "countVisible": false,
+      "countFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16px",
+        "letterSpacing": "normal",
+        "family": "-apple-system",
+        "numeric": "tabular-nums",
+        "color": "rgb(95, 95, 100)"
+      },
+      "weekdays": {
+        "rect": {
+          "x": 12,
+          "y": 60,
+          "w": 366,
+          "h": 32,
+          "bottom": 92,
+          "right": 378
+        },
+        "h": 32,
+        "childFont": {
+          "size": "12px",
+          "weight": "600",
+          "lineHeight": "16.8px",
+          "letterSpacing": "normal",
+          "family": "-apple-system",
+          "numeric": "tabular-nums",
+          "color": "rgb(95, 95, 100)"
+        },
+        "wraps": false
+      },
+      "panel": null,
+      "lunarCount": 42,
+      "dayoffCount": 3,
+      "typeGroupCount": 10,
+      "overflowCount": 1,
+      "groupButtonsWithText": 0,
+      "cellGroupsHaveText": false,
+      "selectedCells": [],
+      "dayoffSamples": [
+        {
+          "cell": "2027-01-01",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-02",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-03",
+          "badge": "休"
+        }
+      ],
+      "cells": {
+        "2026-12-22": {
+          "rect": {
+            "x": 64,
+            "y": 232,
+            "w": 52,
+            "h": 44
+          },
+          "selected": null,
+          "numText": null,
+          "numFont": null,
+          "label": "冬至",
+          "labelFont": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "oklch(0.508 0.118 165.612)"
+          },
+          "tone": "solar-term",
+          "badge": null,
+          "badgeFont": null,
+          "badgeRect": null,
+          "numRect": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "日程 · 1 条"
+            }
+          ],
+          "groupWrapText": null,
+          "overflow": null,
+          "overflowX": false
+        },
+        "2026-12-30": {
+          "rect": {
+            "x": 117,
+            "y": 276,
+            "w": 52,
+            "h": 44
+          },
+          "selected": null,
+          "numText": null,
+          "numFont": null,
+          "label": "廿二",
+          "labelFont": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(95, 95, 100)"
+          },
+          "tone": "lunar",
+          "badge": null,
+          "badgeFont": null,
+          "badgeRect": null,
+          "numRect": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "待办 · 1 条"
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "日程 · 1 条"
+            },
+            {
+              "spec": "urn:shiguang:object:media:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "视觉 · 1 条"
+            }
+          ],
+          "groupWrapText": null,
+          "overflow": null,
+          "overflowX": false
+        },
+        "2026-12-28": {
+          "rect": {
+            "x": 12,
+            "y": 276,
+            "w": 52,
+            "h": 44
+          },
+          "selected": null,
+          "numText": null,
+          "numFont": null,
+          "label": "二十",
+          "labelFont": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(95, 95, 100)"
+          },
+          "tone": "lunar",
+          "badge": null,
+          "badgeFont": null,
+          "badgeRect": null,
+          "numRect": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 3,
+              "text": "",
+              "w": 12,
+              "title": "待办 · 3 条"
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "日程 · 1 条"
+            }
+          ],
+          "groupWrapText": null,
+          "overflow": {
+            "text": "",
+            "title": "还有 4 类共 8 条",
+            "w": 20
+          },
+          "overflowX": false
+        },
+        "2027-01-01": {
+          "rect": {
+            "x": 221,
+            "y": 276,
+            "w": 52,
+            "h": 44
+          },
+          "selected": null,
+          "numText": null,
+          "numFont": null,
+          "label": "元旦",
+          "labelFont": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(162, 87, 0)"
+          },
+          "tone": "holiday",
+          "badge": "休",
+          "badgeFont": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(162, 87, 0)"
+          },
+          "badgeRect": {
+            "x": 258,
+            "y": 280,
+            "w": 12,
+            "h": 16,
+            "bottom": 296,
+            "right": 270
+          },
+          "numRect": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "待办 · 1 条"
+            }
+          ],
+          "groupWrapText": null,
+          "overflow": null,
+          "overflowX": false
+        }
+      }
+    },
+    "mobileTap1228": {
+      "tapped": true,
+      "x": 38,
+      "y": 286,
+      "w": 52,
+      "h": 44
+    },
+    "mobileSheet1228": {
+      "open": true,
+      "typePanel": null,
+      "typeHeaderText": null,
+      "hasClearAll": false,
+      "titleText": "12月28日 · 周一8 项 | 关闭 | 郭飞",
+      "rows": 8,
+      "rowTitles": [
+        "郭飞生日",
+        "平安车险续费未支付¥1,280.00",
+        "核对十二月同步协议快照进行中12-28 09:00",
+        "续保车险并上传保单未开始12-28 10:30",
+        "SQLite FTS5 Extension 官方参考12-2",
+        "周四架构评审已完成14:00–15:00",
+        "架构评审玻璃白板拓扑12-28 15:30",
+        "整理报销凭证与发票未开始12-28 23:59"
+      ]
+    },
+    "mobileSheetClosed": {
+      "open": false
+    },
+    "mobileTapTypeTodo": {
+      "tapped": true,
+      "x": 20,
+      "y": 132,
+      "w": 12,
+      "h": 20
+    },
+    "mobileTypeSheet": {
+      "open": true,
+      "typePanel": "urn:shiguang:object:todo:1",
+      "typeHeaderText": "待办3 条",
+      "hasClearAll": true,
+      "titleText": "待办 · 12月28日周一 | 关闭 | 待办",
+      "rows": 3,
+      "rowTitles": [
+        "核对十二月同步协议快照进行中12-28 09:00",
+        "续保车险并上传保单未开始12-28 10:30",
+        "整理报销凭证与发票未开始12-28 23:59"
+      ]
+    },
+    "mobileClearSpec": {
+      "tapped": true,
+      "x": 344,
+      "y": 645,
+      "w": 64,
+      "h": 40
+    },
+    "mobileTypeSheetAll": {
+      "open": true,
+      "typePanel": null,
+      "typeHeaderText": null,
+      "hasClearAll": false,
+      "titleText": "12月28日 · 周一8 项 | 关闭 | 郭飞",
+      "rows": 8,
+      "rowTitles": [
+        "郭飞生日",
+        "平安车险续费未支付¥1,280.00",
+        "核对十二月同步协议快照进行中12-28 09:00",
+        "续保车险并上传保单未开始12-28 10:30",
+        "SQLite FTS5 Extension 官方参考12-2",
+        "周四架构评审已完成14:00–15:00",
+        "架构评审玻璃白板拓扑12-28 15:30",
+        "整理报销凭证与发票未开始12-28 23:59"
+      ]
+    },
+    "mobileTodayAndShift": {
+      "afterToday": {
+        "title": "2026 年 12 月",
+        "agendaRows": 2
+      },
+      "prevTitle": "2026 年 11 月",
+      "backTitle": "2026 年 12 月",
+      "onePage": true,
+      "docScroll": {
+        "scrollH": 844,
+        "clientH": 844,
+        "scrollW": 390
+      }
+    },
+    "mobileLayoutAfter": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "docScroll": {
+        "scrollH": 844,
+        "clientH": 844,
+        "scrollW": 390
+      },
+      "mainScroll": {
+        "scrollH": 803,
+        "clientH": 803,
+        "overflowY": "auto",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 803,
+          "bottom": 803,
+          "right": 390
+        }
+      },
+      "compact": {
+        "x": 12,
+        "y": 100,
+        "w": 366,
+        "h": 264,
+        "bottom": 364,
+        "right": 378
+      },
+      "monthGrid": null,
+      "gridRows": null,
+      "cellCount": 42,
+      "cellSize": {
+        "w": 52,
+        "h": 44
+      },
+      "toolbar": {
+        "x": 12,
+        "y": 12,
+        "w": 366,
+        "h": 40,
+        "bottom": 52,
+        "right": 378
+      },
+      "titleText": "2026 年 12 月",
+      "titleFont": {
+        "size": "16px",
+        "weight": "600",
+        "lineHeight": "21.6px",
+        "letterSpacing": "normal",
+        "family": "-apple-system",
+        "numeric": "tabular-nums",
+        "color": "rgb(28, 28, 30)"
+      },
+      "titleBox": {
+        "rect": {
+          "x": 12,
+          "y": 21,
+          "w": 107,
+          "h": 22,
+          "bottom": 43,
+          "right": 119
+        },
+        "whiteSpace": "normal",
+        "lines": 1
+      },
+      "countText": "本月 16 项",
+      "countVisible": false,
+      "countFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16px",
+        "letterSpacing": "normal",
+        "family": "-apple-system",
+        "numeric": "tabular-nums",
+        "color": "rgb(95, 95, 100)"
+      },
+      "weekdays": {
+        "rect": {
+          "x": 12,
+          "y": 60,
+          "w": 366,
+          "h": 32,
+          "bottom": 92,
+          "right": 378
+        },
+        "h": 32,
+        "childFont": {
+          "size": "12px",
+          "weight": "600",
+          "lineHeight": "16.8px",
+          "letterSpacing": "normal",
+          "family": "-apple-system",
+          "numeric": "tabular-nums",
+          "color": "rgb(95, 95, 100)"
+        },
+        "wraps": false
+      },
+      "panel": null,
+      "lunarCount": 42,
+      "dayoffCount": 3,
+      "typeGroupCount": 10,
+      "overflowCount": 1,
+      "groupButtonsWithText": 0,
+      "cellGroupsHaveText": false,
+      "selectedCells": [],
+      "dayoffSamples": [
+        {
+          "cell": "2027-01-01",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-02",
+          "badge": "休"
+        },
+        {
+          "cell": "2027-01-03",
+          "badge": "休"
+        }
+      ],
+      "cells": {
+        "2026-12-22": {
+          "rect": {
+            "x": 64,
+            "y": 232,
+            "w": 52,
+            "h": 44
+          },
+          "selected": null,
+          "numText": null,
+          "numFont": null,
+          "label": "冬至",
+          "labelFont": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "oklch(0.508 0.118 165.612)"
+          },
+          "tone": "solar-term",
+          "badge": null,
+          "badgeFont": null,
+          "badgeRect": null,
+          "numRect": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "日程 · 1 条"
+            }
+          ],
+          "groupWrapText": null,
+          "overflow": null,
+          "overflowX": false
+        },
+        "2026-12-30": {
+          "rect": {
+            "x": 117,
+            "y": 276,
+            "w": 52,
+            "h": 44
+          },
+          "selected": null,
+          "numText": null,
+          "numFont": null,
+          "label": "廿二",
+          "labelFont": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(95, 95, 100)"
+          },
+          "tone": "lunar",
+          "badge": null,
+          "badgeFont": null,
+          "badgeRect": null,
+          "numRect": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "待办 · 1 条"
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "日程 · 1 条"
+            },
+            {
+              "spec": "urn:shiguang:object:media:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "视觉 · 1 条"
+            }
+          ],
+          "groupWrapText": null,
+          "overflow": null,
+          "overflowX": false
+        },
+        "2026-12-28": {
+          "rect": {
+            "x": 12,
+            "y": 276,
+            "w": 52,
+            "h": 44
+          },
+          "selected": null,
+          "numText": null,
+          "numFont": null,
+          "label": "二十",
+          "labelFont": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(95, 95, 100)"
+          },
+          "tone": "lunar",
+          "badge": null,
+          "badgeFont": null,
+          "badgeRect": null,
+          "numRect": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 3,
+              "text": "",
+              "w": 12,
+              "title": "待办 · 3 条"
+            },
+            {
+              "spec": "urn:shiguang:object:event:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "日程 · 1 条"
+            }
+          ],
+          "groupWrapText": null,
+          "overflow": {
+            "text": "",
+            "title": "还有 4 类共 8 条",
+            "w": 20
+          },
+          "overflowX": false
+        },
+        "2027-01-01": {
+          "rect": {
+            "x": 221,
+            "y": 276,
+            "w": 52,
+            "h": 44
+          },
+          "selected": null,
+          "numText": null,
+          "numFont": null,
+          "label": "元旦",
+          "labelFont": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(162, 87, 0)"
+          },
+          "tone": "holiday",
+          "badge": "休",
+          "badgeFont": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "letterSpacing": "normal",
+            "family": "-apple-system",
+            "numeric": "tabular-nums",
+            "color": "rgb(162, 87, 0)"
+          },
+          "badgeRect": {
+            "x": 258,
+            "y": 280,
+            "w": 12,
+            "h": 16,
+            "bottom": 296,
+            "right": 270
+          },
+          "numRect": null,
+          "groups": [
+            {
+              "spec": "urn:shiguang:object:todo:1",
+              "count": 1,
+              "text": "",
+              "w": 12,
+              "title": "待办 · 1 条"
+            }
+          ],
+          "groupWrapText": null,
+          "overflow": null,
+          "overflowX": false
+        }
+      }
+    }
+  }
+}

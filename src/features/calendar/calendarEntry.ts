@@ -4,7 +4,7 @@
  * 当日清单里共用同一份条目模型；`CELL_SPEC_ORDER` 决定日期格内对象类型图标的
  * 固定展示顺序（与 `SPEC_CALENDAR_VISUAL` 色板一一对应）。
  */
-import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
+import { SPEC_URNS, type CalendarDayInfo, type ShiguangObject } from '@shiguang/core';
 import type { ComponentType } from 'react';
 
 export type EntryKind = 'event' | 'todo_due' | 'bill_due' | 'contact' | 'reminder';
@@ -52,6 +52,28 @@ export const MAX_CELL_TYPE_GROUPS = 4;
 export function isClosedObjectStatus(obj: ShiguangObject): boolean {
   const status = typeof obj.payload?.status === 'string' ? obj.payload.status : '';
   return status === 'done' || status === 'cancelled' || status === 'completed' || status === 'paid';
+}
+
+/**
+ * Item 118：当日详情面板头部的公历 / 农历摘要（纯函数）：
+ * 「农历冬月二十 · 元旦」——农历日期 + 主标签（节假日 / 节日 / 节气）+ 节气 / 公历节日补偿，
+ * 去重保序；无农历数据时只回主标签。
+ */
+export function daySummaryParts(info: CalendarDayInfo): string[] {
+  const parts: string[] = [];
+  const push = (value: string | null | undefined) => {
+    const text = (value ?? '').trim();
+    if (!text || parts.includes(text)) return;
+    parts.push(text);
+  };
+  if (info.lunar) push(`农历${info.lunar.monthLabel}${info.lunar.dayLabel}`);
+  if (info.primaryTone !== 'lunar') push(info.primaryLabel);
+  if (info.solarTerm && info.solarTerm !== info.primaryLabel) push(info.solarTerm);
+  if (info.gregorianFestival && info.gregorianFestival !== info.primaryLabel) {
+    push(info.gregorianFestival);
+  }
+  if (parts.length === 0) push(info.primaryLabel);
+  return parts;
 }
 
 /**
