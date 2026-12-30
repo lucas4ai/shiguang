@@ -559,3 +559,54 @@
 ### 8.4 验证
 
 - `pnpm check`（`tsc --noEmit` + 全量单测 + `vite build`）：**全绿**；新增 `src/utils/uiItem81.test.ts`（4 条断言：移动端待办行 chevron 右端 + 同源列表行无左侧 chevron + 标签字号/行高/padding + 手机卡片无分组标题）；同步更新 `uiItem76.test.ts` / `uiMobile.test.ts` 中旧的 `.sg-tag` 样式断言。
+
+---
+
+## 9. Item 82 · 移动端日历页下拉/展开明细后底部导航栏消失
+
+> 基线：分支 `lucas4ai/shiguang-mobile` `3868a86`；Owner 附 390×844 截图反馈「移动端日历页下拉时候底部导航栏不见了」
+> （月视图 + 底部「12月30日·周三 4项」明细 Sheet 打开）。截图目录：`docs/design/ui-item82-shots/`。
+
+### 9.1 根因定位（390×844 实测）
+
+| 检查项 | 实测结论 |
+| --- | --- |
+| 底栏是否被条件隐藏 | **否**。`App.tsx` 的 `<MobileTabBar>` 唯一一处、无条件渲染在主列末尾，`md:hidden shrink-0`（`[data-mobile-tabbar]` rect `top 803 / bottom 844 / h 41`）；除既有键盘态 `html[data-keyboard-open='true'] [data-mobile-tabbar]{display:none}` 外，无任何按页面 / 滚动 / Sheet 状态隐藏的规则 |
+| 页面滚动是否顶掉底栏 | **否**。`main` 是 `flex-1 min-w-0 overflow-y-auto` 的独立滚动容器，底栏是主列 `shrink-0` 成员：日历周视图滚到底（`main.scrollTop=551`）、检索页滚到底（`168`）、对象总览 / 待办 / 设置页滚动后，底栏始终 `top 803 / bottom 844`、`elementFromPoint(30,825)` 命中 `[data-mobile-tab=…]` |
+| Sheet 打开静止态是否遮底栏 | **否**。`.sg-mobile-sheet-root` `bottom: var(--sg-mobile-tabbar-h)`（= 41px）→ root 底边 803 = Tab 顶边 803，面板静止 `bottom 803`，遮罩 `inset-0` 只覆盖 0–803，底栏可见可点 |
+| **下拉手势（拖动 Sheet 下滑）** | **是——根因**。`MobileSheet` 面板是 root 的子元素，下滑跟手用 `transform: translateY(dragY)`：root 原本没有裁剪（无 `overflow: hidden`），而 root 是 portal 到 body 的 `fixed z-[70]` 覆盖层，底栏是流内元素（无 z-index）→ 面板一下滑就冲出 root 底边**盖在底部导航上**（拖 39px 时面板 bottom 842、拖 64px 时 bottom 867；`elementFromPoint` 在底栏区域命中 Sheet 面板而非 Tab），视觉上整条底栏消失。入场动画 `sg-sheet-rise`（`from { translateY(24px) }`）同理在展开瞬间也会压住底栏 24px。截图 `mobile-390-before-fix-drag-covers-tabbar.png` |
+
+### 9.2 修复
+
+- **改动**：`src/index.css` → `.sg-mobile-sheet-root` 增加 `overflow: hidden;`（在既有 `bottom: var(--sg-mobile-tabbar-h, …)` 之后，附 Item 82 说明注释）。
+  面板下滑 / 入场动画越出 root 底边（即 Tab 顶边）的部分被裁掉——sheet 像「滑到底栏后面」消失，底栏全程保持可见可点；
+  静止态几何不变（Sheet 仍停在 Tab 之上），遮罩仍是 root 内的 `inset-0`（不遮底栏），`z-[70]` 层级不变（不调低，否则遮罩会漏到底栏）。
+- **共享范围**：所有移动端底部 Sheet 都走同一 `MobileSheet`（日历当日清单 / 列表筛选 `ListTools` / 表格设置 `TableConfigControl` / 检索筛选 / AI 输入 `MobileComposerDock`），一处 CSS 修复同时覆盖所有同类页面，无需逐页打补丁。
+- **保留行为**：下滑跟手位移、过阈值（`min(120, 30%)`）或快速甩动（`velocity > 0.55`）关闭、未过阈值回弹、右上「关闭」、遮罩点击、Esc、切页自动关闭、入场动画与 `prefers-reduced-motion` 全部不动；item 76/79/80/81 行为（Sheet 停在 Tab 之上、底部居中凸起「+」、无分组标题、标签字号、表格配置工具条）零改动。
+- **改动文件**：`src/index.css`（修复）、`src/utils/uiItem82.test.ts`（新增 4 条回归锁定）、`docs/design/ui-mobile-acceptance.md`（本节）、`docs/design/ui-item82-shots/*`（实测截图）。
+
+### 9.3 修复后 390×844 实测
+
+实测方式（**未触碰 / 未重启 3000 预览服务**；3000 端口进程未动）：`NODE_ENV=production node server.js`，独立端口 **3241**，数据目录 `~/.shiguang/data` 副本；`orca browser` 390×844 移动视口。
+
+- 日历页月视图 + 当日清单 Sheet（12月28日·2 项）：静止 `sheet bottom 803 = tab top 803`，`[data-mobile-tabbar]` `top 803 / bottom 844 / display flex`；`root overflow: hidden`。
+- **下拉 64px 跟手拖动中**：面板布局 `bottom 867`（越出 root 底边 803），但被 root 裁掉 → `elementFromPoint(30,825)` 命中 `[data-mobile-tab=capture]`，底栏 4 个 Tab 与居中凸起「+」完整可见；截图 `mobile-390-calendar-day-sheet-dragging.png`。
+- 继续下拖过阈值松手 → Sheet 关闭（`closedByDrag=true`），底栏 `803–844` 不变；小位移松手 → 回弹回 `bottom 803`。
+- 右上「关闭」、遮罩点击（遮罩 rect `top 0 / bottom 803`）、Esc 均能关闭；打开期间底栏 Tab 可点。
+- 同类页面 / 共享 Sheet：待办页「筛选与排序」Sheet 拖 70px 时 `root bottom 803 / overflow hidden`、面板布局 `bottom 867` 被裁，底栏可见（`hitAtTab=capture`），甩动关闭正常（截图 `mobile-390-todo-filter-sheet-dragging.png`）；AI 输入 Sheet（凸起「+」展开）同样裁在 803、底栏可见、下滑关闭正常。
+- 页面滚动：日历周视图滚到底（`main.scrollTop 551`，截图 `mobile-390-calendar-week-scrolled.png`）、检索页滚到底（`168`）、对象总览 / 待办页滚动后，底栏均 `803–844`、命中 Tab，未消失。
+
+### 9.4 截图（`docs/design/ui-item82-shots/`，390×844）
+
+- `mobile-390-before-fix-drag-covers-tabbar.png` — **修复前**：Sheet 下拉 64px 冲出 root 底边，盖住整条底部导航（底栏消失）；
+- `mobile-390-calendar-day-sheet.png` — 修复后静止态：当日清单 Sheet 停在 Tab 之上（bottom 803 = Tab top 803），底栏 + 居中凸起「+」可见；
+- `mobile-390-calendar-day-sheet-dragging.png` — 修复后下拉 64px 拖动中：面板在 Tab 顶边被裁掉，底栏完整可见；
+- `mobile-390-calendar-week-scrolled.png` — 周视图 `main` 滚到底（23:00 之后），底栏仍固定可见；
+- `mobile-390-todo-filter-sheet-dragging.png` — 同类页面（待办「筛选与排序」共享 MobileSheet）下拉 70px：同样被裁，底栏可见。
+
+> 说明：「修复前」截图在同一构建上仅把 `.sg-mobile-sheet-root` 临时改回 `overflow: visible` 后复现（其余条件一致），用于对照。
+
+### 9.5 验证
+
+- `pnpm check`（`tsc --noEmit` + 全量单测 + `vite build`）：**全绿**，`1419 tests / 1400 pass / 19 skipped / 0 fail`。
+- 新增 `src/utils/uiItem82.test.ts`（4 条）：sheet root 停在底栏之上且 `overflow: hidden` 裁剪越界 + 面板拖拽/入场动画仍只位移面板；下滑关闭/回弹/遮罩/Esc/右上关闭保留；底栏唯一且无条件渲染、`shrink-0`、仅在键盘态按既有约定隐藏；5 个移动端 Sheet 调用点均走共享 `MobileSheet`（一处修复全站生效）。
