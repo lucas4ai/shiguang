@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMonthGrid, dayKeyOf } from '../../features/todo/todoDates';
 import { buildMonthCells, eventsOnLocalDay } from '../../features/event/eventUtils';
-import { sliceVisibleItems } from './calendarAdapter';
+import { groupEntriesBySpec, sliceSpecGroups, sliceVisibleItems } from './calendarAdapter';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 
 function makeObject(
@@ -89,4 +89,40 @@ test('sliceVisibleItems splits chips and +N overflow at maxPerDay', () => {
   assert.equal(sliceVisibleItems([], 3).hidden, 0);
   assert.equal(sliceVisibleItems(items, 0).visible.length, 0);
   assert.equal(sliceVisibleItems(items, 0).hidden, 5);
+});
+
+test('Item 104: groupEntriesBySpec collapses same-spec entries and follows the fixed spec order', () => {
+  const entries = [
+    { id: 'a', obj: makeObject('t1', {}, SPEC_URNS.TODO) },
+    { id: 'b', obj: makeObject('e1', {}, SPEC_URNS.EVENT) },
+    { id: 'c', obj: makeObject('t2', {}, SPEC_URNS.TODO) },
+    { id: 'd', obj: makeObject('x1', {}, 'urn:shiguang:object:custom:1') },
+    { id: 'e', obj: makeObject('b1', {}, SPEC_URNS.BILL) },
+  ];
+  const groups = groupEntriesBySpec(entries, [SPEC_URNS.TODO, SPEC_URNS.EVENT, SPEC_URNS.BILL]);
+  assert.deepEqual(
+    groups.map((g) => g.specUrn),
+    [SPEC_URNS.TODO, SPEC_URNS.EVENT, SPEC_URNS.BILL, 'urn:shiguang:object:custom:1']
+  );
+  assert.deepEqual(groups[0].entries.map((e) => e.id), ['a', 'c'], 'same spec grouped in input order');
+  assert.equal(groups[0].entries.length, 2);
+});
+
+test('Item 104: sliceSpecGroups shows N type icons and folds the rest into +n', () => {
+  const entries = [
+    ...['t1', 't2', 't3'].map((id) => ({ id, obj: makeObject(id, {}, SPEC_URNS.TODO) })),
+    { id: 'e1', obj: makeObject('e1', {}, SPEC_URNS.EVENT) },
+    { id: 'b1', obj: makeObject('b1', {}, SPEC_URNS.BILL) },
+    { id: 'n1', obj: makeObject('n1', {}, SPEC_URNS.NOTE) },
+  ];
+  const groups = groupEntriesBySpec(entries, [SPEC_URNS.TODO, SPEC_URNS.EVENT, SPEC_URNS.BILL, SPEC_URNS.NOTE]);
+  assert.equal(groups.length, 4);
+  const sliced = sliceSpecGroups(groups, 2);
+  assert.deepEqual(sliced.visible.map((g) => g.specUrn), [SPEC_URNS.TODO, SPEC_URNS.EVENT]);
+  assert.deepEqual(sliced.hiddenGroups.map((g) => g.specUrn), [SPEC_URNS.BILL, SPEC_URNS.NOTE]);
+  assert.equal(sliced.hiddenCount, 2);
+  // 不溢出时不产生 +n
+  assert.equal(sliceSpecGroups(groups, 4).hiddenCount, 0);
+  assert.equal(sliceSpecGroups(groups, 0).visible.length, 0);
+  assert.equal(sliceSpecGroups(groups, 0).hiddenCount, 4);
 });

@@ -612,6 +612,8 @@ export default function App() {
     }));
   }, [objectMenu]);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
+  /** Item 104：日历右侧侧边栏二级详情对象（元数据抽屉挂载到该对象，主视图仍停留在日历）。 */
+  const [calendarDetailObjectId, setCalendarDetailObjectId] = useState<string | null>(null);
   /**
    * 应用级「整理中」任务（模块级 `ingestStore`，跨页面 / 卸载存活，见
    * `features/ingest/ingestStore.ts`）。旧的单一 `submitting` 布尔值改为
@@ -1321,7 +1323,14 @@ export default function App() {
     [toasts]
   );
   const selectedObject = selectedObjectId ? objectsById[selectedObjectId] ?? null : null;
-  const workspaceObject = isObjectView ? selectedObject : null;
+  const calendarDetailObject = calendarDetailObjectId
+    ? objectsById[calendarDetailObjectId] ?? null
+    : null;
+  const workspaceObject = isObjectView
+    ? selectedObject
+    : view === 'calendar'
+      ? calendarDetailObject
+      : null;
   const workspaceOpCount = useMemo(
     () => (selectedObject ? syncOps.filter((op) => op.object_id === selectedObject.object_id).length : 0),
     [selectedObject, syncOps]
@@ -6646,6 +6655,108 @@ export default function App() {
     );
   }
 
+  /**
+   * Item 104：对象详情内容渲染器 —— App 共享详情抽屉与日历右侧侧边栏二级详情共用同一套
+   * 组件接线（Idea / Task / Media / ObjectWorkspace）。参数名保持 closeObjectDetail /
+   * openObjectById（与原抽屉分支一致，既有源码回归断言沿用）。
+   */
+  const renderObjectDetailContent = (
+    detailObj: ShiguangObject,
+    closeObjectDetail: () => void,
+    openObjectById: (objectId: string) => void
+  ) => (
+    <>
+      {detailObj.spec_urn === SPEC_URNS.IDEA ? (
+        <IdeaDetailView
+          obj={detailObj}
+          objects={objects}
+          relations={relations}
+          onBack={closeObjectDetail}
+          onAdvanceIdea={handleAdvanceIdea}
+          onSetMaturity={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
+          onSaveField={applyHumanFieldPatch}
+          onSaveTags={handleSaveTags}
+          onConfirmAITags={handleConfirmAITags}
+          onPromoteToNote={handlePromoteIdeaToNote}
+          onOpenMetadata={() => {
+            setTocOpen(false);
+            setMetaOpen((open) => !open);
+          }}
+          onOpenObjectById={openObjectById}
+        />
+      ) : detailObj.spec_urn === SPEC_URNS.TASK ? (
+        <TaskDetailView
+          key={detailObj.object_id}
+          obj={detailObj}
+          blobsById={blobsById}
+          onBack={closeObjectDetail}
+          onApproveTask={handleApproveTask}
+          onCancelTask={handleCancelTask}
+          onSetState={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
+          onSaveField={applyHumanFieldPatch}
+          onSaveTags={handleSaveTags}
+          onOpenMetadata={() => {
+            setTocOpen(false);
+            setMetaOpen((open) => !open);
+          }}
+        />
+      ) : detailObj.spec_urn === SPEC_URNS.MEDIA ? (
+        <DetailScaffold
+          backLabel="返回视觉"
+          onBack={closeObjectDetail}
+          objectId={detailObj.object_id}
+          contentClassName="space-y-4"
+        >
+          <MediaDetail
+            obj={detailObj}
+            blobsById={blobsById}
+            onMarkReviewed={async (o, reviewedAt) => {
+              await applyHumanFieldPatch(o, 'payload.reviewed_at', reviewedAt);
+            }}
+          />
+        </DetailScaffold>
+      ) : (
+        <ObjectWorkspace
+          obj={detailObj}
+          blobsById={blobsById}
+          opCount={syncOps.filter((op) => op.object_id === detailObj.object_id).length}
+          backLabel="关闭"
+          onBack={closeObjectDetail}
+          onSetTodoStatus={handleSetTodoStatus}
+          onDelete={handleSoftDelete}
+          onOpenMetadata={() => {
+            setTocOpen(false);
+            setMetaOpen((open) => !open);
+          }}
+          metaPanelOpen={metaOpen}
+          tocOpen={tocOpen}
+          onOpenToc={() => {
+            setMetaOpen(false);
+            setTocOpen(true);
+          }}
+          onCloseToc={() => setTocOpen(false)}
+          onSaveField={applyHumanFieldPatch}
+          onSaveTags={handleSaveTags}
+          onConfirmAITags={handleConfirmAITags}
+          onUploadBlob={handleUploadBlob}
+          onPromoteIdeaToNote={handlePromoteIdeaToNote}
+          onApproveTask={handleApproveTask}
+          onCancelTask={handleCancelTask}
+          onReparseObject={handleReparseObject}
+          reparseBusy={Boolean(
+            detailObj.raw_entry_ids?.[0] &&
+              reparseBusyId === detailObj.raw_entry_ids[0]
+          )}
+          relations={relations}
+          contacts={contactObjects}
+          events={eventObjects}
+          onSetEventAttendees={handleSetEventAttendees}
+          onOpenObjectById={openObjectById}
+        />
+      )}
+    </>
+  );
+
   return (
     <FieldConfigProvider value={{ map: fieldConfigMap, updateConfig: handleUpdateFieldConfig }}>
     <div className="sg-app-shell bg-canvas text-ink flex overflow-hidden">
@@ -6686,9 +6797,11 @@ export default function App() {
               view === 'capture'
                 ? // D-6.3 移动端：≤sm 收紧内边距，三秒面板纵向堆叠（flex-col 已保证）
                   'items-center justify-center overflow-hidden'
-                : isFixedSkeletonView
-                  ? 'overflow-hidden'
-                  : 'overflow-y-auto'
+                : view === 'calendar'
+                  ? 'overflow-y-auto md:overflow-hidden'
+                  : isFixedSkeletonView
+                    ? 'overflow-hidden'
+                    : 'overflow-y-auto'
             }`}
           >
             {loading ? (
@@ -6762,12 +6875,22 @@ export default function App() {
                   ))}
 
                 {visitedViews.includes('calendar') && (
-                  <KeepAlivePane active={view === 'calendar'} className="w-full min-w-0">
-                    <div className="w-full min-w-0 max-w-5xl mx-auto">
+                  <KeepAlivePane
+                    active={view === 'calendar'}
+                    className="w-full min-w-0 md:flex-1 md:min-h-0"
+                  >
+                    <div className="w-full min-w-0 max-w-7xl mx-auto md:flex md:min-h-0 md:flex-1 md:flex-col">
                       <GlobalCalendarView
                         objects={objects}
                         relations={relations}
                         onSelect={(o) => openObjectById(o.object_id)}
+                        renderObjectDetail={(obj, options) =>
+                          renderObjectDetailContent(obj, options.onBack, options.onOpenObjectById)
+                        }
+                        onDetailObjectChange={(obj) => {
+                          setCalendarDetailObjectId(obj ? obj.object_id : null);
+                          if (!obj) setMetaOpen(false);
+                        }}
                       />
                       <MobileComposerDock active={view === 'calendar'} desktop={false}>
                         {renderScopeAnswerCard('home')}
@@ -6988,94 +7111,7 @@ export default function App() {
           onClose={closeObjectDetail}
           title={getObjectTitle(selectedObject)}
         >
-          {selectedObject.spec_urn === SPEC_URNS.IDEA ? (
-            <IdeaDetailView
-              obj={selectedObject}
-              objects={objects}
-              relations={relations}
-              onBack={closeObjectDetail}
-              onAdvanceIdea={handleAdvanceIdea}
-              onSetMaturity={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
-              onSaveField={applyHumanFieldPatch}
-              onSaveTags={handleSaveTags}
-              onConfirmAITags={handleConfirmAITags}
-              onPromoteToNote={handlePromoteIdeaToNote}
-              onOpenMetadata={() => {
-                setTocOpen(false);
-                setMetaOpen((open) => !open);
-              }}
-              onOpenObjectById={openObjectById}
-            />
-          ) : selectedObject.spec_urn === SPEC_URNS.TASK ? (
-            <TaskDetailView
-              key={selectedObject.object_id}
-              obj={selectedObject}
-              blobsById={blobsById}
-              onBack={closeObjectDetail}
-              onApproveTask={handleApproveTask}
-              onCancelTask={handleCancelTask}
-              onSetState={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
-              onSaveField={applyHumanFieldPatch}
-              onSaveTags={handleSaveTags}
-              onOpenMetadata={() => {
-                setTocOpen(false);
-                setMetaOpen((open) => !open);
-              }}
-            />
-          ) : selectedObject.spec_urn === SPEC_URNS.MEDIA ? (
-            <DetailScaffold
-              backLabel="返回视觉"
-              onBack={closeObjectDetail}
-              objectId={selectedObject.object_id}
-              contentClassName="space-y-4"
-            >
-              <MediaDetail
-                obj={selectedObject}
-                blobsById={blobsById}
-                onMarkReviewed={async (o, reviewedAt) => {
-                  await applyHumanFieldPatch(o, 'payload.reviewed_at', reviewedAt);
-                }}
-              />
-            </DetailScaffold>
-          ) : (
-            <ObjectWorkspace
-              obj={selectedObject}
-              blobsById={blobsById}
-              opCount={workspaceOpCount}
-              backLabel="关闭"
-              onBack={closeObjectDetail}
-              onSetTodoStatus={handleSetTodoStatus}
-              onDelete={handleSoftDelete}
-              onOpenMetadata={() => {
-                setTocOpen(false);
-                setMetaOpen((open) => !open);
-              }}
-              metaPanelOpen={metaOpen}
-              tocOpen={tocOpen}
-              onOpenToc={() => {
-                setMetaOpen(false);
-                setTocOpen(true);
-              }}
-              onCloseToc={() => setTocOpen(false)}
-              onSaveField={applyHumanFieldPatch}
-              onSaveTags={handleSaveTags}
-              onConfirmAITags={handleConfirmAITags}
-              onUploadBlob={handleUploadBlob}
-              onPromoteIdeaToNote={handlePromoteIdeaToNote}
-              onApproveTask={handleApproveTask}
-              onCancelTask={handleCancelTask}
-              onReparseObject={handleReparseObject}
-              reparseBusy={Boolean(
-                selectedObject.raw_entry_ids?.[0] &&
-                  reparseBusyId === selectedObject.raw_entry_ids[0]
-              )}
-              relations={relations}
-              contacts={contactObjects}
-              events={eventObjects}
-              onSetEventAttendees={handleSetEventAttendees}
-              onOpenObjectById={openObjectById}
-            />
-          )}
+          {renderObjectDetailContent(selectedObject, closeObjectDetail, openObjectById)}
         </ObjectDetailDrawer>
       ) : null}
 
@@ -7114,7 +7150,14 @@ export default function App() {
               onSoftDelete={handleSoftDelete}
               onRestore={handleRestore}
               onPurge={handlePurge}
-              onSelectObjectById={openObjectById}
+              onSelectObjectById={(id) => {
+                if (view === 'calendar') {
+                  setCalendarDetailObjectId(id);
+                  setMetaOpen(false);
+                } else {
+                  openObjectById(id);
+                }
+              }}
               onToggleFieldLock={handleToggleFieldLock}
             />
           </div>
