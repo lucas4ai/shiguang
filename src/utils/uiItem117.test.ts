@@ -30,7 +30,7 @@ import {
  * G. 手机输入控件 16px 平台例外；字距统一 0（旧页标题 tracking-tight 清零）；tag 11/500 胶囊。
  */
 const root = process.cwd();
-const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n');
 const css = read('src/index.css');
 const tokensTs = read('src/design/designTokens.ts');
 const typographyTs = read('src/utils/typography.ts');
