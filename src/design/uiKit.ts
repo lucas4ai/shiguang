@@ -11,7 +11,7 @@ export const UI_FOCUS =
   'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40';
 
 export const UI_BUTTON = {
-  base: `inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium leading-4 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${UI_FOCUS}`,
+  base: `inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${UI_FOCUS}`,
   variant: {
     /** 主按钮：品牌强调色实心（新建 / 提交）。 */
     primary: 'bg-accent text-white dark:text-slate-950 hover:bg-accent-hover',
@@ -24,25 +24,29 @@ export const UI_BUTTON = {
     danger: 'text-status-danger hover:bg-status-danger/10',
   },
   size: {
-    /** 卡片 / 行内紧凑档（桌面 24px / 手机 32px 视觉热区）。 */
-    xs: 'h-8 sm:h-6 px-1.5 text-label',
-    /** 工具条默认档（桌面 28px / 手机 44px，与 ViewSwitcher / 筛选 / 新建同高）。 */
-    sm: 'h-11 sm:h-7 px-2.5 text-label',
-    /** 常规档。 */
-    md: 'h-11 px-3.5 text-body sm:h-9',
+    /** 小按钮（design.md §7）：12/17 · 桌面最小高 28px · 左右 8px；手机 44 触控。 */
+    xs: 'h-11 sm:h-[var(--control-height-sm)] px-2 text-label',
+    /** 常规按钮（design.md §7）：13/22 · 500 · 桌面最小高 32px · 左右 10px。 */
+    sm: 'h-11 sm:h-[var(--control-height-md)] px-2.5 text-body',
+    /** 主操作按钮（design.md §7）：13/22 · 500 · 桌面最小高 34px · 左右 12px。 */
+    md: 'h-11 sm:h-[var(--control-height-lg)] px-3 text-body',
   },
   iconSize: {
-    xs: 'h-8 w-8 sm:h-6 sm:w-6 text-label',
-    sm: 'h-11 w-11 sm:h-7 sm:w-7 text-label',
-    md: 'h-11 w-11 sm:h-9 sm:w-9 text-label',
+    /** 小图标按钮：桌面 28×28。 */
+    xs: 'h-8 w-8 sm:h-7 sm:w-7 text-label',
+    /** 常规图标按钮：桌面 32×32（可交互热区 ≥32×32）。 */
+    sm: 'h-11 w-11 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)] text-body',
+    /** 主操作图标按钮：桌面 34×34。 */
+    md: 'h-11 w-11 sm:h-[var(--control-height-lg)] sm:w-[var(--control-height-lg)] text-body',
   },
 } as const;
 
 export const UI_INPUT = {
   base: `w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-body text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50`,
   size: {
-    sm: 'h-11 sm:h-7',
-    md: 'h-11 sm:h-9 text-body',
+    /** 单行 Input（design.md §7）：13px · 最小高 34px · 左右 10px。 */
+    sm: 'h-11 sm:h-[var(--control-height-lg)]',
+    md: 'h-11 sm:h-[var(--control-height-lg)] text-body',
   },
   invalid: 'border-status-danger focus:border-status-danger focus-visible:ring-status-danger/40',
 } as const;
@@ -77,7 +81,8 @@ export const UI_DIALOG = {
 
 export const UI_TABS = {
   list: 'inline-flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-surface p-0.5',
-  trigger: `inline-flex h-10 items-center rounded-sm px-2.5 text-label transition-colors sm:h-6 ${UI_FOCUS}`,
+  /** Tab（design.md §7 常规按钮 / Tab）：13/500 · 桌面最小高 32px · 左右 10px；手机 44 触控。 */
+  trigger: `inline-flex h-11 items-center rounded-sm px-2.5 text-body font-medium transition-colors sm:h-[var(--control-height-md)] ${UI_FOCUS}`,
   triggerActive: 'bg-accent-soft font-medium text-accent',
   triggerIdle: 'text-ink-muted hover:bg-surface-muted hover:text-ink',
 } as const;

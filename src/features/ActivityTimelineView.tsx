@@ -67,7 +67,7 @@ function FilterGroup<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(item.id)}
-            className={`inline-flex h-11 sm:h-7 shrink-0 items-center rounded px-2.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+            className={`inline-flex h-11 sm:h-[var(--control-height-md)] shrink-0 items-center rounded px-2.5 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
               active
                 ? 'bg-accent-soft text-accent'
                 : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
@@ -132,7 +132,7 @@ export function ActivityTimelineView({
           aria-label="按对象类型筛选时间线"
           value={specUrn}
           onChange={(e) => setSpecUrn(e.target.value)}
-          className="h-11 sm:h-7 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary focus:border-accent focus:outline-none"
+          className="h-11 sm:h-[var(--control-height-lg)] rounded-md border border-line bg-surface px-2.5 text-body text-ink-secondary focus:border-accent focus:outline-none"
         >
           <option value="all">全部类型</option>
           {specOptions.map((urn) => (
@@ -157,12 +157,12 @@ export function ActivityTimelineView({
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="在本地留痕中查找…"
             aria-label="在本地留痕中查找"
-            className="h-11 sm:h-7 w-full rounded-md border border-line bg-surface pl-8 pr-2 text-label text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+            className="h-11 sm:h-[var(--control-height-lg)] w-full rounded-md border border-line bg-surface pl-8 pr-2.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
           />
         </label>
       </div>
 
-      <p className="text-meta text-ink-muted tabular-nums" data-audit-count>
+      <p className="sg-count text-ink-muted" data-audit-count>
         共 {filtered.length} 条留痕（原始输入 / AI 流水线 / 字段补丁 / 检索动作）· 留痕不进倒排索引
       </p>
 
@@ -280,7 +280,7 @@ export function ActivityTimelineView({
           <button
             type="button"
             onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
-            className="inline-flex h-11 sm:h-9 items-center rounded-md border border-line px-4 text-label font-medium text-ink-secondary hover:bg-surface hover:text-ink transition-colors"
+            className="inline-flex h-11 sm:h-[var(--control-height-md)] items-center rounded-md border border-line px-3 text-body font-medium text-ink-secondary hover:bg-surface hover:text-ink transition-colors"
           >
             加载更多（已显示 {visibleCount} / {filtered.length}）
           </button>

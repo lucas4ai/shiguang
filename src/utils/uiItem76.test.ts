@@ -129,7 +129,8 @@ test('76-10: 带框标签 / chip / pill / 小按钮共享 padding 收窄（两�
   assert.match(css, /\.sg-tag\s*\{[\s\S]*?padding:\s*0 0\.32rem;[\s\S]*?font-size:\s*11px;[\s\S]*?line-height:\s*1\.05rem/);
   assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*0\.95rem;\s*padding:\s*0 0\.32rem/);
   assert.match(read('src/components/shared/MetaChip.tsx'), /\$\{RADIUS\.pill\} border px-1\.5 /);
-  assert.match(tokens, /'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-md bg-accent-solid px-2 /);
+  // Item 119：主操作按钮 13/500 · 桌面 34px（--control-height-lg）· 左右 12px
+  assert.match(tokens, /'sg-page-cta inline-flex h-11 sm:h-\[var\(--control-height-lg\)\] shrink-0 items-center justify-center gap-1\.5 rounded-md bg-accent-solid px-3 text-body font-medium /);
   assert.match(captureComposer, /rounded-lg border border-line bg-transparent px-2 py-0\.5/);
   assert.match(calendar, /rounded-md border border-line px-2 py-0\.5/);
   assert.match(weekGrid, /rounded-md border border-line px-2 py-0\.5/);

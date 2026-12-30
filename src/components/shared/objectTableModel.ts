@@ -573,6 +573,33 @@ export function isNumericOrDateColumn<T extends ShiguangObject>(col: ObjectTable
   return NUMERIC_OR_DATE_KEY_PATTERN.test(key) || NUMERIC_OR_DATE_LABEL_PATTERN.test(col.label);
 }
 
+/**
+ * Item 119（design.md §4.2）：日期 / 计数 / 重复规则列 → 单元格 12px/400 + tabular-nums。
+ * 在数值/日期列基础上补上循环重复规则与派生计数列（循环 / 重复 / 参与者 / 产物 / 日志）。
+ */
+const META_CELL_KEY_PATTERN = /^(recurrence|repeat|cycle|attendees|artifacts|logs)$/i;
+const META_CELL_LABEL_PATTERN = /循环|重复|参与者|产物|日志/;
+
+export function isMetaCellColumn<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
+  const key = columnKey(col);
+  return (
+    isNumericOrDateColumn(col) ||
+    META_CELL_KEY_PATTERN.test(key) ||
+    META_CELL_LABEL_PATTERN.test(col.label)
+  );
+}
+
+/** 表格单元格语义档：主信息 13/500 · 日期计数重复规则 12/400 tabular-nums · 普通字段 13/400。 */
+export type ObjectTableCellTone = 'primary' | 'meta' | 'body';
+
+export function columnCellToneOf<T extends ShiguangObject>(
+  col: ObjectTableColumn<T>
+): ObjectTableCellTone {
+  if (isPrimary(col)) return 'primary';
+  if (isMetaCellColumn(col)) return 'meta';
+  return 'body';
+}
+
 export type ObjectTableAlign = 'left' | 'center' | 'right';
 
 export function columnAlignOf<T extends ShiguangObject>(

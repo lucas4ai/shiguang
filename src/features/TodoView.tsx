@@ -175,7 +175,7 @@ function buildTodoColumns(
         // 终态（完成 / 取消）不再显示「已逾期 N 天」这类催促，只留绝对时间。
         return (
           <span
-            className={`whitespace-nowrap tabular-nums text-meta ${
+            className={`whitespace-nowrap tabular-nums text-label ${
               closed
                 ? 'text-ink-muted/65'
                 : overdue
@@ -197,7 +197,7 @@ function buildTodoColumns(
       render: (obj) => {
         const subtasks = subtaskSummaryOf(obj);
         return subtasks.total > 0 ? (
-          <span className="whitespace-nowrap tabular-nums text-meta text-ink-secondary">
+          <span className="whitespace-nowrap tabular-nums text-label text-ink-secondary">
             {subtasks.done}/{subtasks.total}
           </span>
         ) : (
@@ -221,9 +221,9 @@ function buildTodoColumns(
         return (
           <span
             data-recurrence-cell
-            className="inline-flex min-w-0 max-w-[260px] items-center gap-1 text-meta text-ink-secondary"
+            className="inline-flex min-w-0 max-w-[260px] items-center gap-1 text-label text-ink-secondary"
           >
-            <Repeat className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
+            <Repeat className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 truncate">{info.nextShort ? info.text.split(' ')[0] : info.text}</span>
             {info.nextShort && (
               <span className="shrink-0 tabular-nums text-ink-muted">· 下次 {info.nextShort}</span>

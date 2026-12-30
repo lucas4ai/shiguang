@@ -248,7 +248,7 @@ export default function IdeaView({
         cellTitle: (obj) => ideaDisplayTitle(obj),
         render: (obj) => (
           <span className="flex min-w-0 items-center gap-1.5">
-            {isIdeaPinned(obj) && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+            {isIdeaPinned(obj) && <Pin className="h-3.5 w-3.5 shrink-0 text-accent" aria-label="已置顶" />}
             <span className="min-w-0 truncate font-medium text-ink" title={ideaDisplayTitle(obj)}>
               {ideaDisplayTitle(obj)}
             </span>
@@ -295,7 +295,7 @@ export default function IdeaView({
         label: '更新时间',
         sortValue: (obj) => obj.updated_at,
         render: (obj) => (
-          <span className="whitespace-nowrap text-ink-muted tabular-nums text-meta">
+          <span className="whitespace-nowrap text-ink-muted tabular-nums text-label">
             {formatShortTime(obj.updated_at)}
           </span>
         ),

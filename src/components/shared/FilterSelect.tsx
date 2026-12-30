@@ -120,13 +120,13 @@ export function FilterSelect({
               }
             }
           }}
-          className={`${CONTROL_TOKENS.trigger} w-full justify-between px-2 font-normal ${
+          className={`${CONTROL_TOKENS.trigger} w-full justify-between px-2.5 font-normal ${
             open ? 'border-accent/60 bg-accent-soft text-ink' : ''
           }`}
         >
           <span className="min-w-0 truncate">{activeLabel}</span>
           <ChevronDown
-            className={`h-3 w-3 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
+            className={`h-3.5 w-3.5 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
             aria-hidden="true"
           />
         </button>

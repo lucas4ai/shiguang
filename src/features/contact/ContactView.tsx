@@ -290,12 +290,12 @@ function buildContactColumns(
           : birthday || '—';
         return (
           <span
-            className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-meta ${
+            className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-label ${
               next && next.daysUntil <= 7 ? 'font-medium text-accent' : 'text-ink-muted'
             }`}
             title={text}
           >
-            <Cake className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <Cake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {text}
           </span>
         );

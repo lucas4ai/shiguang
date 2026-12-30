@@ -1054,7 +1054,7 @@ export function CaptureComposer({
 
         {/* Format-aware translucent drop overlay */}
         {dragKind && (
-          <div className="sg-drop-stage absolute inset-0 z-30 flex flex-col items-center justify-center gap-1.5 rounded-[12px] px-4 text-center pointer-events-none">
+          <div className="sg-drop-stage absolute inset-0 z-30 flex flex-col items-center justify-center gap-1.5 rounded-lg px-4 text-center pointer-events-none">
             <span className="sg-drop-icon-float">
               {dragKind === 'image' ? (
                 <ImageIcon className="w-6 h-6" aria-hidden="true" />
@@ -1262,7 +1262,7 @@ export function CaptureComposer({
             <div
               ref={mirrorRef}
               aria-hidden="true"
-              className="pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-strong leading-relaxed whitespace-pre-wrap break-words font-sans"
+              className="sg-composer-mirror pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-title leading-relaxed whitespace-pre-wrap break-words font-sans"
             >
               {text.slice(0, caretIdx)}
               <span ref={mirrorMarkerRef}>{'\u200b'}</span>
@@ -1272,7 +1272,7 @@ export function CaptureComposer({
           {showAnimatedHint && (
             <div
               aria-hidden="true"
-              className="pointer-events-none select-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-strong leading-relaxed text-ink-secondary/85 truncate"
+              className="sg-composer-mirror pointer-events-none select-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-title leading-relaxed text-ink-secondary/85 truncate"
             >
               <span>{IDLE_PROMPTS[hintIdx]}</span>
             </div>
@@ -1288,8 +1288,8 @@ export function CaptureComposer({
               <div
                 aria-hidden="true"
                 data-mention-layer="true"
-                className={`sg-mention-layer absolute inset-0 z-20 overflow-hidden text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
-                  isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-strong'
+                className={`sg-mention-layer sg-composer-mirror absolute inset-0 z-20 overflow-hidden text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
+                  isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-title'
                 }`}
               >
                 {/* 内层随 textarea 的 scrollTop 平移；外层只负责裁剪到 textarea 同高。 */}
@@ -1401,7 +1401,7 @@ export function CaptureComposer({
             }}
             placeholder={showAnimatedHint ? '' : placeholder}
             className={`sg-composer-textarea relative z-10 w-full resize-none overflow-y-auto bg-transparent leading-relaxed placeholder:text-ink-muted focus:outline-none ${
-              isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-strong'
+              isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-title'
             } ${showMentionLayer ? 'sg-mention-textarea' : 'text-ink'}`}
           />
           </div>
@@ -1606,7 +1606,7 @@ export function CaptureComposer({
                 onClick={stopRecording}
                 aria-label="停止并转文字"
                 title="停止并转文字"
-                className="inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-xl bg-red-600 px-2.5 text-label font-medium text-white hover:bg-red-700 transition-colors shrink-0 tabular-nums"
+                className="inline-flex h-11 sm:h-[var(--control-height-lg)] items-center gap-1.5 rounded-xl bg-red-600 px-3 text-body font-medium text-white hover:bg-red-700 transition-colors shrink-0 tabular-nums"
               >
                 <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                 <MiniWaveform />
@@ -1618,7 +1618,7 @@ export function CaptureComposer({
                 onClick={() => void startRecording('transcribe')}
                 aria-label={transcribing ? '正在转文字' : '语音转文字'}
                 title={transcribing ? '正在转文字…' : '语音转文字'}
-                className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
+                className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--control-height-lg)] sm:w-[var(--control-height-lg)] items-center justify-center rounded-xl text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
               >
                 {transcribing ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1634,7 +1634,7 @@ export function CaptureComposer({
               onClick={() => void handleSubmit()}
               aria-label={canSubmit ? '发送' : submitting ? '正在整理' : '发送'}
               aria-busy={submitting}
-              className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-accent-solid text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
+              className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--control-height-lg)] sm:w-[var(--control-height-lg)] items-center justify-center rounded-xl bg-accent-solid text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
             >
               {submitting && !canSubmit ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

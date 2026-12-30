@@ -124,7 +124,7 @@ export function FieldConfigDialog({
             <span className="sg-subtle hidden max-w-[110px] truncate font-mono sm:inline" title={item.key}>
               {item.key}
             </span>
-            <label className="inline-flex shrink-0 items-center gap-1 text-meta text-ink-secondary">
+            <label className="inline-flex shrink-0 items-center gap-1 text-label text-ink-secondary">
               <ObjectCheckbox
                 checked={item.visible !== false}
                 disabled={item.key === 'title'}
@@ -133,7 +133,7 @@ export function FieldConfigDialog({
               />
               可见
             </label>
-            <label className="inline-flex shrink-0 items-center gap-1 text-meta text-ink-secondary">
+            <label className="inline-flex shrink-0 items-center gap-1 text-label text-ink-secondary">
               <ObjectCheckbox
                 checked={item.detail !== false}
                 disabled={item.key === 'title'}
@@ -142,7 +142,7 @@ export function FieldConfigDialog({
               />
               详情
             </label>
-            <label className="inline-flex shrink-0 items-center gap-1 text-meta text-ink-secondary">
+            <label className="inline-flex shrink-0 items-center gap-1 text-label text-ink-secondary">
               <ObjectCheckbox
                 checked={item.required === true}
                 disabled={item.key === 'title'}

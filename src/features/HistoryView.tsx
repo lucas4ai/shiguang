@@ -104,7 +104,7 @@ export function HistoryView({
       {/* 信息密度 v2：说明收进 title tooltip，动作按钮与标题同行；无可见描述行。 */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3" data-chrome>
         <h2
-          className="text-display font-semibold tracking-normal text-ink"
+          className="text-hero font-semibold tracking-normal text-ink"
           title="所有输入、AI 分流、字段补丁与检索动作统一留痕；原始输入只增不改，留痕不进倒排索引但可基于记录查找。"
         >
           输入血缘与操作留痕
@@ -113,7 +113,7 @@ export function HistoryView({
           <button
             type="button"
             onClick={handleSnapshot}
-            className="inline-flex h-11 sm:h-9 items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 text-label font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex h-11 sm:h-[var(--control-height-md)] items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 text-body font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
           >
             <Camera className="w-3.5 h-3.5" />
             写入压缩快照
@@ -124,7 +124,7 @@ export function HistoryView({
             type="button"
             data-history-ai-debug-link
             onClick={onOpenAiDebugLogs}
-            className="inline-flex h-11 sm:h-9 items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 text-label font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex h-11 sm:h-[var(--control-height-md)] items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 text-body font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
             AI 调试日志（含反馈）
@@ -363,7 +363,7 @@ export function HistoryView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setActorFilter(item.id as 'all' | 'human' | 'ai')}
-                    className={`inline-flex h-11 sm:h-7 shrink-0 items-center rounded px-2.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                    className={`inline-flex h-11 sm:h-[var(--control-height-md)] shrink-0 items-center rounded px-2.5 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                       active
                         ? 'bg-accent-soft text-accent'
                         : 'text-ink-muted hover:bg-surface-muted hover:text-ink'

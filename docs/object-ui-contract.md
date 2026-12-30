@@ -456,6 +456,17 @@ const unregister = registerScopeActionHandler(
 | 行式 Tab（`UnderlineTabBar` row） | `h-11 sm:h-7` | `text-meta leading-4 font-medium` | `rounded-md` + 底部分隔线 | 状态筛选行 |
 | 工具条弹层面板（`ListTools`） | — | `text-meta` | `rounded-lg border border-line bg-surface p-2.5` | `gap-2`，宽 `min(18rem, calc(100vw-2rem))`；右侧对齐 |
 
+### 11.2.1 Item 119 校准（design.md §4 / §7 第二阶段，2026-12-31）
+
+| 控件 / 表格 | 新口径（唯一来源 token） |
+| --- | --- |
+| 表格表头 / 行 / 单元格 | 表头 **高 38 / 左右 13 / 12·600·1.4 / 颜色 `--sg-ink-secondary`（`--table-header-height` / `--table-header-px`）**；行高 **`--table-row-height` 46**；主信息 13/500 单行省略、普通 13/400、日期 / 计数 / 重复规则 12/400 `tabular-nums`（`ObjectTable` + `columnCellToneOf` / `TABLE_TEXT`） |
+| 小按钮 / 常规按钮·Tab / 主操作·单行 Input | `--control-height-sm/md/lg` = **28 / 32 / 34**；常规按钮·Tab 13/500 · 左右 10（`CONTROL_TOKENS` / `UI_BUTTON.size.sm` / `UI_TABS`）；主操作按钮与单行 Input 13 · 左右 12 / 10（`DENSITY.button.primary` / `UI_INPUT`） |
+| AI / 多模态输入区 | 14px/400（`text-title`）+ shell `min-height: 88px`；手机输入 16px 平台例外（textarea 与 @ 镜像层同档） |
+| 图标 / 热区 | 常规 16、紧凑表格 14；可交互热区 ≥32×32（checkbox `::after -8px`；手机仍 40/44） |
+
+> 原 §11.2 的 `h-11 sm:h-7` / `text-meta leading-4`（28px·12px）与 §12.1 的「工具条同高」以本节为准；`文字按钮/筛选 chip` 仍可用 12/500（Filter Label 档）。完整实测见 `docs/design/ui-item119-acceptance.md`。
+
 ### 11.3 全站细节一致性自查（发现 → 修复）
 
 | # | 问题 | 修复 |

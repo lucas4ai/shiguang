@@ -177,7 +177,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
         )}
         <div className="flex items-center justify-between gap-2 text-meta tabular-nums text-ink-muted">
           <span className={`flex min-w-0 flex-wrap items-center ${OBJECT_SPACING.chipGap}`}>
-            {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+            {meta.isPinned && <Pin className="h-3.5 w-3.5 shrink-0 text-accent" aria-label="已置顶" />}
             <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />
             {meta.category && <CategoryChip>{meta.category}</CategoryChip>}
           </span>
@@ -224,7 +224,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
       >
         <span className="flex items-center justify-between gap-2 text-meta tabular-nums text-ink-muted">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+            {meta.isPinned && <Pin className="h-3.5 w-3.5 shrink-0 text-accent" aria-label="已置顶" />}
             <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />
             {meta.category && <CategoryChip>{meta.category}</CategoryChip>}
           </span>
@@ -250,7 +250,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
           const meta = getNoteMeta(obj);
           return (
             <span className="flex min-w-0 items-center gap-1.5">
-              {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+              {meta.isPinned && <Pin className="h-3.5 w-3.5 shrink-0 text-accent" aria-label="已置顶" />}
               <span
                 className="min-w-0 truncate font-medium text-ink"
                 title={getObjectTitle(obj)}
@@ -311,7 +311,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
         secondary: true,
         sortValue: (obj) => getNoteMeta(obj).wordCount,
         render: (obj) => (
-          <span className="whitespace-nowrap tabular-nums text-meta text-ink-muted">
+          <span className="whitespace-nowrap tabular-nums text-label text-ink-muted">
             {getNoteMeta(obj).wordCount}
           </span>
         ),
@@ -321,7 +321,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
         label: '更新时间',
         sortValue: (obj) => getNoteMeta(obj).updatedAt,
         render: (obj) => (
-          <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
+          <span className="whitespace-nowrap text-label tabular-nums text-ink-muted">
             {formatShortTime(getNoteMeta(obj).updatedAt)}
           </span>
         ),
@@ -351,7 +351,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
           >
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
-                {meta.isPinned && <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="已置顶" />}
+                {meta.isPinned && <Pin className="h-3.5 w-3.5 shrink-0 text-accent" aria-label="已置顶" />}
                 <span className="min-w-0 flex-1 truncate text-title font-medium text-ink">
                   {getObjectTitle(obj)}
                 </span>

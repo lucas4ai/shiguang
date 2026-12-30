@@ -489,7 +489,7 @@ export function TaskDetailView({
             {renderTaskPrimary()}
             {renderTaskSecondary()}
             {status === 'awaiting_approval' && (
-              <span className="text-label text-status-warning">
+              <span className="text-label font-medium text-status-warning">
                 该任务正在等待人工授权，授权后方可进入执行队列。
               </span>
             )}
@@ -497,7 +497,7 @@ export function TaskDetailView({
         )}
         {status === 'awaiting_approval' && (
           <div className="sg-detail-section">
-            <p className="text-label text-status-warning">
+            <p className="text-label font-medium text-status-warning">
               该任务正在等待人工授权，授权后方可进入执行队列。
             </p>
             {approvalReasons.length > 0 && (

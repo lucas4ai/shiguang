@@ -307,7 +307,7 @@ export default function BillView({
           if (!due) return <span className="text-ink-muted/50">—</span>;
           return (
             <span
-              className={`whitespace-nowrap tabular-nums text-meta ${
+              className={`whitespace-nowrap tabular-nums text-label ${
                 due.overdue
                   ? 'font-medium text-status-danger'
                   : due.soon

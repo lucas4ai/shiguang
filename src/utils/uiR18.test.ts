@@ -143,12 +143,16 @@ test('R18-5/Item79: 表格配置入口与筛选同层级（工具条）+ 筛选�
   // 紧凑 token：工具条 / 筛选条 / 列配置控件（PC 与手机同一套 4/6/8px 间距 token）
   assert.equal(OBJECT_SPACING.popoverPadding, 'p-1.5');
   assert.equal(OBJECT_SPACING.popoverGap, 'gap-1.5');
-  assert.equal(OBJECT_SPACING.tableHeadY, 'py-1');
+  // Item 119（design.md §4）：表头高度走 --table-header-height 38px token（不再 py-1）
+  assert.equal(OBJECT_SPACING.tableHeadY, 'h-[var(--table-header-height)]');
   assert.equal(OBJECT_SPACING.headerGap, 'gap-1 sm:gap-1.5');
-  assert.match(CONTROL_TOKENS.trigger, /px-2 /);
-  assert.match(CONTROL_TOKENS.trigger, /gap-1 sm:gap-1\.5/);
-  assert.match(CONTROL_TOKENS.field, /px-2 /);
-  assert.match(CONTROL_TOKENS.option, /sm:h-7/);
+  // Item 119（design.md §7）：常规按钮 / Tab 13/500 · 32px；单行 Input 34px；左右 10-12px
+  assert.match(CONTROL_TOKENS.trigger, /px-2\.5 /);
+  assert.match(CONTROL_TOKENS.trigger, /text-body font-medium/);
+  assert.match(CONTROL_TOKENS.trigger, /sm:h-\[var\(--control-height-md\)\]/);
+  assert.match(CONTROL_TOKENS.field, /px-2\.5 /);
+  assert.match(CONTROL_TOKENS.field, /sm:h-\[var\(--control-height-lg\)\]/);
+  assert.match(CONTROL_TOKENS.option, /sm:h-\[var\(--control-height-md\)\]/);
   assert.match(CONTROL_TOKENS.popover, /p-1\.5/);
   assert.match(tokens, /compactGap: 'gap-1 sm:gap-1\.5'/);
   assert.match(filters, /className="flex flex-wrap items-center gap-1"/);

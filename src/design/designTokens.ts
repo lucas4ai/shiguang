@@ -60,14 +60,14 @@ export const DESIGN_TYPE_SCALE = {
   chip: 'text-meta',
   /** Status dot label: 11/16 medium。 */
   status: 'text-meta font-medium',
-  /** Bottom scope composer input: 16/24（手机输入平台例外同档）。 */
-  composerInput: 'text-strong',
+  /** AI / 多模态输入区正文（design.md §7）：14/21（手机输入平台例外 16px 由 CSS 兜底）。 */
+  composerInput: 'text-title',
   /** Bottom scope composer submit button: 12/17。 */
   composerButton: 'text-label',
-  /** Empty state headline: 14/21 medium。 */
-  emptyTitle: 'text-title font-medium text-ink',
-  /** Empty state supporting copy: 11/16 muted。 */
-  emptyDesc: 'text-meta text-ink-muted',
+  /** Empty state headline: 13/22 medium（design.md §5 Empty State 13/400，标题保留半档字重）。 */
+  emptyTitle: 'text-body font-medium text-ink',
+  /** Empty state supporting copy: 13/22 muted（§5 Empty State 13/400）。 */
+  emptyDesc: 'text-body text-ink-muted',
 } as const;
 
 /**
@@ -111,34 +111,60 @@ export const OBJECT_SPACING = {
   /** 弹层 / 右侧折叠面板（ListTools / FilterSelect）：6px padding / 6px gap。 */
   popoverPadding: 'p-1.5',
   popoverGap: 'gap-1.5',
-  /** 表格单元格：水平 8 / 12px，垂直 6px（PC 同步收紧；design.md 表头 38 / 左右 13 / 行高 46 于 Item 118 逐组件落地）。 */
-  tableCellX: 'px-2 sm:px-3',
-  tableCellY: 'py-2',
-  tableHeadY: 'py-1',
+  /** 表格单元格：左右 13 / 垂直 10（design.md §4：表头高 38 / 左右 13 / 行高 46，Item 119 落地）。 */
+  tableCellX: 'px-[var(--table-header-px)]',
+  tableCellY: 'py-[10px]',
+  tableHeadY: 'h-[var(--table-header-height)]',
+  tableRowY: 'h-[var(--table-row-height)]',
   tableRadius: 'rounded-lg',
 } as const;
 
 /**
- * 统一控件 token（R5 / design.md §7）：视图切换 / 筛选触发 / 下拉 / 搜索 / 新建按钮同一套尺寸与描边。
- * 桌面 28px（h-7）紧凑贴合；手机 44px 触控热区不缩小。字号 12/17（label 档 = 小按钮 12px）。
+ * design.md §4 表格排版语义（Item 119）：
+ * 表头 12/600/1.4 左右 13 高 38 · 主信息 13/500 · 普通字段 13/400 · 日期/计数/重复规则 12/400 tabular-nums。
+ */
+export const TABLE_TEXT = {
+  header: 'text-label font-semibold tracking-normal text-ink-secondary',
+  primary: 'text-body font-medium text-ink',
+  body: 'text-body text-ink-secondary',
+  meta: 'text-label tabular-nums text-ink-secondary',
+  tag: 'text-meta font-medium',
+  empty: 'text-body text-ink-muted',
+} as const;
+
+/**
+ * design.md §7 控件高度档（唯一来源 = `src/index.css :root --control-height-sm/md/lg`）：
+ * 小按钮 28 / 常规按钮·Tab 32 / 主操作按钮·单行 Input 34；手机保留 44 触控热区。
+ */
+export const CONTROL_HEIGHTS = {
+  sm: 'h-11 sm:h-[var(--control-height-sm)]',
+  md: 'h-11 sm:h-[var(--control-height-md)]',
+  lg: 'h-11 sm:h-[var(--control-height-lg)]',
+} as const;
+
+/**
+ * 统一控件 token（R5 / Item 119 / design.md §7）：视图切换 / 筛选触发 / 下拉 / 搜索 / 新建按钮
+ * 同一套尺寸与描边。
+ * 桌面常规档 32px（`--control-height-md`）；手机 44px 触控热区不缩小。
+ * 字号 13/500（常规按钮 / Tab 档）。
  */
 export const CONTROL_TOKENS = {
-  height: 'h-11 sm:h-7',
-  square: 'h-11 w-11 sm:h-7 sm:w-7',
-  text: 'text-label',
+  height: CONTROL_HEIGHTS.md,
+  square: 'h-11 w-11 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]',
+  text: 'text-body font-medium',
   radius: 'rounded-md',
   border: 'border border-line',
-  paddingX: 'px-2',
-  gap: 'gap-1 sm:gap-1.5',
-  iconGap: 'gap-1',
+  paddingX: 'px-2.5',
+  gap: 'gap-1.5',
+  iconGap: 'gap-1.5',
   trigger:
-    'inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 sm:gap-1.5 rounded-md border border-line bg-surface px-2 text-label font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex h-11 sm:h-[var(--control-height-md)] shrink-0 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-body font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40',
   field:
-    'h-11 sm:h-7 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-label text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50',
+    'h-11 sm:h-[var(--control-height-lg)] w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50',
   popover:
     'sg-popover p-1.5',
   option:
-    'flex h-11 sm:h-7 w-full items-center justify-between gap-1.5 rounded-md px-2 text-left text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+    'flex h-11 sm:h-[var(--control-height-md)] w-full items-center justify-between gap-1.5 rounded-md px-2.5 text-left text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
 } as const;
 
 /**
@@ -149,9 +175,9 @@ export const CONTROL_TOKENS = {
  * - 按钮三档：主按钮 / 次按钮 / 图标按钮（手机视觉 44 或热区 44，桌面 28）。
  */
 export const DENSITY = {
-  /** chrome 行高：手机 44px / 桌面 28px（ViewSwitcher / 工具条 / 筛选 / 新建统一）。 */
+  /** chrome 行高：手机 44px / 桌面 32px（ViewSwitcher / 工具条 / 筛选统一）。 */
   controlHeight: CONTROL_TOKENS.height,
-  /** 紧凑 chrome（页头内视图切换）：手机 44 / 桌面 28。 */
+  /** 紧凑 chrome（页头内视图切换）：手机 44 / 桌面 32。 */
   inlineControlHeight: CONTROL_TOKENS.height,
   /** 区块 / 列表根间距：手机 8px / 桌面 12px。 */
   sectionGap: OBJECT_SPACING.sectionGap,
@@ -161,15 +187,15 @@ export const DENSITY = {
   /** EmptyState padding：统一 px-4 py-6（PC 收紧 40→24）。 */
   empty: 'px-4 py-6',
   button: {
-    /** 页头主按钮（桌面 28px 高，与筛选/视图切换同高；手机 CSS 收敛为 44×44 图标 CTA）。 */
+    /** 页头主按钮（主操作按钮 13/500 · 桌面 34px `--control-height-lg`；手机 CSS 收敛为 44×44 图标 CTA）。 */
     primary:
-      'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-md bg-accent-solid px-2 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
-    /** 次按钮（描边）：手机 44 / 桌面 28。 */
+      'sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)] shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3 text-body font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+    /** 次按钮（描边 · 常规按钮 13/500 · 桌面 32px）：手机 44 / 桌面 32。 */
     secondary:
-      'inline-flex h-11 sm:h-7 items-center justify-center gap-1 rounded-md border border-line bg-surface px-2 text-label font-medium text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
-    /** 图标按钮：手机 44×44 / 桌面 28×28。 */
+      'inline-flex h-11 sm:h-[var(--control-height-md)] items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-body font-medium text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+    /** 图标按钮（可交互热区 ≥32×32）：手机 44×44 / 桌面 32×32。 */
     icon:
-      'inline-flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+      'inline-flex h-11 w-11 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)] items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
   },
 } as const;
 

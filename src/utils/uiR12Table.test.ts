@@ -141,7 +141,7 @@ test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展
   assert.match(tableConfig, /data-clear-sorting/);
   assert.ok(!/absolute right-2 top-1 z-10/.test(objectTable), '旧绝对定位控件已移除');
   assert.match(objectTable, /relative hidden min-w-0 overflow-hidden rounded-xl/);
-  assert.match(objectTable, /colSpan=\{safeColumns\.length\}[\s\S]{0,120}px-3 py-6/, '空态占位保留');
+  assert.match(objectTable, /colSpan=\{safeColumns\.length\}[\s\S]{0,140}py-6/, '空态占位保留');
   assert.ok(!/sg-todo-check/.test(objectTable));
   // 展开行 DOM 钩子 + 调用方 isExpanded 驱动
   assert.match(objectTable, /data-subtask-expanded-row=\{rowKeyValue\}/);

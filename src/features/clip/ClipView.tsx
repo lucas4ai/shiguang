@@ -266,7 +266,7 @@ export default function ClipView({
         label: '收藏于',
         sortValue: (obj) => clipCapturedAtOf(obj).capturedAt,
         render: (obj) => (
-          <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
+          <span className="whitespace-nowrap text-label tabular-nums text-ink-muted">
             {formatShortTime(clipCapturedAtOf(obj).capturedAt)}
           </span>
         ),

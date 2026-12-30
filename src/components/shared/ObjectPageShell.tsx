@@ -59,7 +59,7 @@ export function ObjectPageShell({
           className={`flex shrink-0 items-center justify-between border-b border-line pb-1 sm:pb-1.5 ${OBJECT_SPACING.headerGap}`}
         >
           <div className={`flex min-w-0 flex-1 items-center ${CONTROL_TOKENS.height}`}>
-            {views ?? <span aria-hidden="true" className="block h-11 w-px sm:h-7" />}
+            {views ?? <span aria-hidden="true" className="block h-11 w-px sm:h-[var(--control-height-md)]" />}
           </div>
           <div className={`flex shrink-0 items-center ${OBJECT_SPACING.actionGap}`}>
             {(Icon || (count !== undefined && count !== null)) && (
@@ -67,7 +67,7 @@ export function ObjectPageShell({
                 data-page-header
                 data-page-count
                 title={label}
-                className="hidden items-center gap-1 whitespace-nowrap text-meta tabular-nums text-ink-muted sm:inline-flex"
+                className="sg-count hidden items-center gap-1 whitespace-nowrap text-ink-muted sm:inline-flex"
               >
                 {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-ink-muted/80" aria-hidden="true" />}
                 {count !== undefined && count !== null ? count : null}

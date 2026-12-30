@@ -573,6 +573,62 @@
     font-weight: 500;
     color: var(--sg-ink-secondary);
   }
+  /* ── design.md §4 表格规范（Item 119）：表头 12/600/1.4 · 高 38 · 左右 13；行高 46 ── */
+  .sg-table-head-cell {
+    height: var(--table-header-height);
+    padding-inline: var(--table-header-px);
+    font-family: var(--font-sans);
+    font-size: var(--fs-12);
+    line-height: 1.4;
+    font-weight: var(--weight-semibold);
+    letter-spacing: 0;
+    color: var(--sg-ink-secondary);
+  }
+  .sg-table-cell {
+    padding: 10px var(--table-header-px);
+    line-height: 1.4;
+  }
+  .sg-table-row {
+    height: var(--table-row-height);
+  }
+  /* ── design.md §5 辅助字段语义（Item 119）：Count 11/500 · Error 12/400 · Warning 12/500 ── */
+  .sg-count {
+    font-size: var(--sg-text-meta);
+    line-height: var(--sg-leading-meta);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .sg-error-text {
+    font-size: var(--sg-text-label);
+    line-height: var(--sg-leading-label);
+    font-weight: var(--weight-regular);
+    color: var(--sg-status-danger);
+  }
+  .sg-warning-text {
+    font-size: var(--sg-text-label);
+    line-height: var(--sg-leading-label);
+    font-weight: 500;
+    color: var(--sg-status-warning);
+  }
+  /* ── 勾选框热区（design.md §7 可交互热区 ≥32×32）：视觉方框保持 16/20，::after 外扩命中区 ── */
+  .sg-checkbox {
+    position: relative;
+  }
+  .sg-checkbox::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+  /* ── design.md §7 控件高度档（唯一来源 --control-height-sm/md/lg）── */
+  .sg-control-sm {
+    min-height: var(--control-height-sm);
+  }
+  .sg-control-md {
+    min-height: var(--control-height-md);
+  }
+  .sg-control-lg {
+    min-height: var(--control-height-lg);
+  }
 }
 
 /* 移动端视口（ADR-020，对齐 Orca mobile-web）：
@@ -646,7 +702,7 @@
 
 @media (min-width: 640px) {
   .sg-search-field {
-    height: 32px;
+    height: var(--control-height-lg);
   }
 }
 
@@ -1629,6 +1685,11 @@
   transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 
+/* Item 119（design.md §7）：AI / 多模态输入区最小高 88px 起。 */
+.sg-composer-shell[data-variant='full'] {
+  min-height: 88px;
+}
+
 .sg-composer-shell:focus-within {
   border-color: color-mix(in srgb, var(--sg-accent) 55%, transparent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 16%, transparent);
@@ -2327,7 +2388,8 @@
   select {
     font-size: var(--sg-text-strong);
   }
-  .sg-composer-shell .sg-composer-textarea {
+  .sg-composer-shell .sg-composer-textarea,
+  .sg-composer-shell .sg-composer-mirror {
     font-size: var(--sg-text-strong);
   }
 
@@ -2802,11 +2864,12 @@ html.sg-motion-off .sg-celebration-layer {
     height: 32px;
     min-height: 32px;
     min-width: 40px;
-    padding: 0 8px;
+    padding: 0 10px;
     gap: 3px;
     border-radius: 7px;
-    font-size: var(--sg-text-meta);
-    line-height: var(--sg-leading-meta);
+    /* Item 119（design.md §7）：Tab 文案 13/500（手机保留紧凑 32 视觉 + 40 热区，不降字号档）。 */
+    font-size: var(--sg-text-body);
+    line-height: var(--sg-leading-body);
   }
   .sg-segment .sg-segment__item svg {
     width: 12px;
@@ -3132,8 +3195,8 @@ button.sg-mini-btn {
   [data-object-toolbar] {
     gap: var(--sg-space-1-5);
   }
-  [data-object-toolbar] button:not([role='tab']),
-  [data-list-tools] > button,
+  /* Item 119（design.md §7）：工具条按钮左右内边距回到 10–12px（常规 10 / 主操作 12），
+     不再统一压回 6px；仅列配置弹层内的紧凑行保留 6px。 */
   [data-table-config-panel]
     button:not(.sg-mini-btn):not(.sg-side-collapse) {
     padding-left: var(--sg-space-1-5);
@@ -4043,16 +4106,13 @@ button.sg-mini-btn {
   }
 }
 
-/* Item 89 v3 PC 列表：行高 40、首列 ink/500、表头 12/600 muted、日期右对齐 tabular-nums。 */
-[data-object-table] tbody td {
-  height: 40px;
-}
-[data-object-table] tbody td:first-child {
-  color: var(--sg-ink);
-  font-weight: var(--sg-weight-medium);
-}
+/* Item 119（design.md §4 表格规范，取代 Item 89 v3 的行高 40 / 首列 ink·500 / 表头 muted）：
+   - 行高 42–48 走 `--table-row-height: 46px`（`.sg-table-row`，不再硬编码 40px）；
+   - 单元格字号 / 字重由 ObjectTable 列语义（主信息 13/500 · 普通 13/400 · 日期/计数/重复规则 12/400
+     tabular-nums）统一决定，不再对 :first-child 一刀切（选择列 / 日期首列会被错染）；
+   - 表头颜色走 design.md §4.1 `--color-text-secondary`（light #666666 / dark #A0A0A0）。 */
 [data-object-table] thead th {
-  color: var(--sg-ink-muted);
+  color: var(--sg-ink-secondary);
 }
 @media (max-width: 767px) {
   [data-todo-table-cards],

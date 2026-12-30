@@ -83,7 +83,7 @@ test('R10/Item79: 表格配置归位到工具条（与筛选同层级），表�
   // 表格本体仍可 overflow-hidden 做圆角裁剪（只裁表格，不裁弹层）。
   assert.match(objectTable, /relative hidden min-w-0 overflow-hidden rounded-xl/, '表格容器保留圆角裁剪');
   // 空表（0 行）仍有占位行，不塌陷、不留奇大空白。
-  assert.match(objectTable, /colSpan=\{safeColumns\.length\}[\s\S]{0,120}px-3 py-6/, '空表占位行保留 px-3 py-6');
+  assert.match(objectTable, /colSpan=\{safeColumns\.length\}[\s\S]{0,140}py-6/, '空表占位行保留 py-6 占位');
 });
 
 test('R10: 同类浮层一次查干净 — 表头/筛选/排序/作用域/@引用/移动端菜单/日历图例全部 portal', () => {

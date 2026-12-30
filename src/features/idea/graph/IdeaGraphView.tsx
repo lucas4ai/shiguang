@@ -71,7 +71,7 @@ function GraphToolbarSegment({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`inline-flex h-10 items-center rounded-sm px-2 text-label transition-colors sm:h-6 ${
+            className={`inline-flex h-10 items-center rounded-sm px-2.5 text-body transition-colors sm:h-[var(--control-height-md)] ${
               active
                 ? 'bg-accent-soft font-medium text-accent'
                 : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
@@ -270,7 +270,7 @@ export function IdeaGraphView({
             type="button"
             onClick={() => setArchivedCollapsed((collapsed) => !collapsed)}
             aria-expanded={!archivedCollapsed}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-label text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink sm:h-6"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-body font-medium text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink sm:h-[var(--control-height-md)]"
           >
             <Archive className="h-3.5 w-3.5" aria-hidden="true" />
             {archivedCollapsed ? `展开归档（${archivedCount}）` : '折叠归档'}
@@ -286,7 +286,7 @@ export function IdeaGraphView({
               type="button"
               onClick={() => canvasApiRef.current?.zoomOut()}
               aria-label="缩小图谱"
-              className="inline-flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-6 sm:w-6"
+              className="inline-flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
             >
               <Minus className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -304,7 +304,7 @@ export function IdeaGraphView({
               type="button"
               onClick={() => canvasApiRef.current?.zoomIn()}
               aria-label="放大图谱"
-              className="inline-flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-6 sm:w-6"
+              className="inline-flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -314,7 +314,7 @@ export function IdeaGraphView({
               type="button"
               onClick={() => canvasApiRef.current?.resetView()}
               aria-label="适应视图"
-              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-sm px-2 text-label text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-6"
+              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-sm px-2.5 text-body text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-[var(--control-height-md)]"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
               适应
@@ -324,7 +324,7 @@ export function IdeaGraphView({
         <form
           role="search"
           aria-label="定位灵感节点"
-          className="inline-flex h-10 shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 sm:h-6"
+          className="inline-flex h-10 shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2.5 sm:h-[var(--control-height-md)]"
           onSubmit={(event) => {
             event.preventDefault();
             const hit = canvasApiRef.current?.locateNode(locateQuery) ?? null;

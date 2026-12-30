@@ -131,7 +131,7 @@ export function SchemaPayloadForm({
               />
             </div>
             {field.description && (
-              <p className="text-meta text-ink-muted">{field.description}</p>
+              <p className="text-label text-ink-muted">{field.description}</p>
             )}
           </div>
         );

@@ -120,9 +120,9 @@ export function QuickAddShell({
           title={submitTitle ?? '创建（Enter）'}
           disabled={!value.trim() || busy}
           onClick={() => void onSubmit()}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-solid text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950 sm:h-7 sm:w-7 sm:rounded-md"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-solid text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950 sm:h-[var(--control-height-lg)] sm:w-[var(--control-height-lg)] sm:rounded-md"
         >
-          <ArrowUp className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+          <ArrowUp className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -142,14 +142,14 @@ export function QuickAddShell({
               }}
               title="打开完整字段弹窗"
               aria-label={advancedLabel ?? '更多字段（打开完整弹窗）'}
-              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7"
+              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2.5 text-body font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-[var(--control-height-md)]"
             >
               <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{advancedLabel ?? '更多字段'}</span>
             </button>
           )}
           {error && (
-            <span role="alert" className="text-label text-red-600 dark:text-red-400">
+            <span role="alert" className="sg-error-text">
               {error}
             </span>
           )}
