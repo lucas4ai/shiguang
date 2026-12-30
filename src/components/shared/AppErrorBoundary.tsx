@@ -49,7 +49,7 @@ export class AppErrorBoundary extends React.Component<
           >
             {detail}
           </p>
-          <p className="text-meta leading-5 text-ink-muted">{hint}</p>
+          <p className="text-meta text-ink-muted">{hint}</p>
           <div className="flex items-center gap-2 pt-1">
             <button
               type="button"

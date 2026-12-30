@@ -84,7 +84,7 @@ export interface EventViewProps {
 
 function CategorylessLocation({ text }: { text: string }) {
   return (
-    <span className="inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px text-meta leading-4 text-ink-secondary">
+    <span className="inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px text-meta text-ink-secondary">
       <span className="truncate">{text}</span>
     </span>
   );
@@ -395,7 +395,7 @@ export default function EventView({
             <>
               <div className="flex items-center justify-between gap-2">
                 <StatusCell specUrn={SPEC_URNS.EVENT} status={status} />
-                <span className="shrink-0 whitespace-nowrap text-meta leading-4 tabular-nums text-ink-muted">
+                <span className="shrink-0 whitespace-nowrap text-meta tabular-nums text-ink-muted">
                   {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
                 </span>
               </div>
@@ -492,7 +492,7 @@ export default function EventView({
                 <button
                   type="button"
                   onClick={onGoCapture}
-                  className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                  className="text-label text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                 >
                   去记录
                 </button>

@@ -188,7 +188,7 @@ export default function BillView({
                 <button
                   type="button"
                   onClick={onGoCapture}
-                  className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                  className="text-label text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                 >
                   去记录
                 </button>
@@ -212,7 +212,7 @@ export default function BillView({
                 filter.clearFilters();
                 setSearchQuery('');
               }}
-              className="text-meta font-medium text-accent hover:underline"
+              className="text-label font-medium text-accent hover:underline"
             >
               查看全部账单
             </button>
@@ -424,7 +424,7 @@ export default function BillView({
                   {title}
                 </BoardCardTitle>
                 <span
-                  className={`shrink-0 whitespace-nowrap text-body leading-5 font-semibold tabular-nums ${
+                  className={`shrink-0 whitespace-nowrap text-body font-semibold tabular-nums ${
                     status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
                   }`}
                 >

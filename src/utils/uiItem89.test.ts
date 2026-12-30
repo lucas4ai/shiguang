@@ -20,10 +20,11 @@ const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const css = read('src/index.css');
 
-const themeBlock = css.slice(css.indexOf('@theme {'), css.indexOf('/* R9 Apple HIG 语义色'));
-const rootBlock = css.slice(css.indexOf(':root {'), css.indexOf('.dark {'));
-const mobileIdx = css.indexOf('Item 89 v4 移动端字号阶梯');
-const mobileBlock = css.slice(mobileIdx, css.indexOf('底部 Tab Bar 文案', mobileIdx));
+const themeBlock = css.slice(css.indexOf('@theme {'), css.indexOf('/* docs/design/design.md v1.1 §8'));
+const rootIdx = css.indexOf(':root {');
+const rootBlock = css.slice(rootIdx, css.indexOf('.dark,', rootIdx));
+const mobileIdx = css.indexOf('Item 117 手机断点');
+const mobileBlock = css.slice(mobileIdx, css.indexOf('底部 Tab Bar', mobileIdx));
 
 const tsxFiles = (() => {
   const out: string[] = [];
@@ -38,14 +39,14 @@ const tsxFiles = (() => {
   return out;
 })();
 
-test('89-1: 字号阶梯唯一数值来源 — @theme / :root 别名 / UNIFIED_SIZE_TOKENS 三向一致', () => {
+test('89-1（Item 117 校准）: 字号阶梯唯一数值来源 — @theme / :root 别名 / UNIFIED_SIZE_TOKENS 三向一致，手机不另起一套', () => {
   for (const [tier, pair] of Object.entries(UNIFIED_SIZE_TOKENS.typography)) {
     const [dSize, dLead] = pair.desktop;
-    const [mSize, mLead] = pair.mobile;
-    assert.match(themeBlock, new RegExp(`--text-${tier}:\\s*${dSize}px;`), `@theme 缺少 PC ${tier} 字号`);
-    assert.match(themeBlock, new RegExp(`--text-${tier}--line-height:\\s*${dLead}px;`), `@theme 缺少 PC ${tier} 行高`);
-    assert.match(mobileBlock, new RegExp(`--text-${tier}:\\s*${mSize}px;`), `手机断点缺少 ${tier} 字号`);
-    assert.match(mobileBlock, new RegExp(`--text-${tier}--line-height:\\s*${mLead}px;`), `手机断点缺少 ${tier} 行高`);
+    assert.match(themeBlock, new RegExp(`--text-${tier}:\\s*${dSize}px;`), `@theme 缺少 ${tier} 字号`);
+    assert.match(themeBlock, new RegExp(`--text-${tier}--line-height:\\s*${dLead}px;`), `@theme 缺少 ${tier} 行高`);
+    // design.md v1.1：手机与桌面同一套阶梯（不再在断点覆盖数值）
+    assert.deepEqual(pair.mobile, pair.desktop, `${tier} 手机与桌面同值`);
+    assert.ok(!new RegExp(`--text-${tier}:\\s*\\d+px`).test(mobileBlock), `手机断点不得覆盖 ${tier} 字号`);
     assert.match(
       rootBlock,
       new RegExp(`--sg-text-${tier}:\\s*var\\(--text-${tier}\\);`),
@@ -60,9 +61,14 @@ test('89-1: 字号阶梯唯一数值来源 — @theme / :root 别名 / UNIFIED_S
   // 手机断点不得重复定义 --sg-text-* / --sg-leading-* 数值（别名自动跟随）
   assert.ok(!/--sg-text-[a-z0-9-]+:\s*\d+px/.test(mobileBlock), '手机端不重复字号数值');
   assert.ok(!/--sg-leading-[a-z0-9-]+:\s*\d+px/.test(mobileBlock), '手机端不重复行高数值');
-  assert.match(themeBlock, /--tracking-tight:\s*-0\.02em;\s*--tracking-normal:\s*0em;\s*--tracking-wide:\s*0\.02em;/);
+  // 字距：design.md §2.2 统一 0；tracking-wide 仅保留给 uppercase 英文微标签
+  assert.match(themeBlock, /--tracking-tight:\s*0em;\s*--tracking-normal:\s*0em;\s*--tracking-wide:\s*0\.02em;/);
   assert.match(rootBlock, /--sg-weight-regular:\s*400;[\s\S]*?--sg-weight-bold:\s*700;/);
   assert.match(rootBlock, /--sg-space-1:\s*4px;[\s\S]*?--sg-space-5:\s*24px;/);
+  // design.md v1.1 primitive token 同值落库
+  for (const [name, value] of [['--fs-11', '11px'], ['--fs-13', '13px'], ['--fs-20', '20px'], ['--weight-regular', '400'], ['--weight-medium', '500'], ['--weight-semibold', '600'], ['--space-8', '32px'], ['--radius-pill', '999px'], ['--control-height-sm', '28px'], ['--control-height-md', '32px'], ['--control-height-lg', '34px'], ['--table-header-height', '38px'], ['--table-header-px', '13px'], ['--table-row-height', '46px']] as const) {
+    assert.match(rootBlock, new RegExp(`${name}:\\s*${value};`), `缺少 design.md primitive ${name}`);
+  }
 });
 
 test('89-2: 零游离硬编码字号（CSS 仅在 token 声明与 Item 81 锁定装饰例外中出现 px）', () => {

@@ -287,7 +287,7 @@ function TodoCard({
             </div>
           )}
           {typeof p.notes === 'string' && p.notes && (
-            <p className="text-body leading-5 text-ink-secondary line-clamp-2">{p.notes}</p>
+            <p className="text-body text-ink-secondary line-clamp-2">{p.notes}</p>
           )}
           {subtaskTotal > 0 && (
             <div className="space-y-1 pt-1" onClick={(e) => e.stopPropagation()}>
@@ -353,7 +353,7 @@ function TodoCard({
                       setConfirmDelete(false);
                       void onDelete?.(obj);
                     }}
-                    className="inline-flex items-center gap-1 rounded-md border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-meta font-medium text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-100 dark:hover:bg-rose-900/50"
+                    className="inline-flex items-center gap-1 rounded-md border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-label font-medium text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-100 dark:hover:bg-rose-900/50"
                   >
                     <Trash2 className="w-3 h-3" aria-hidden="true" />
                     确认删除
@@ -361,7 +361,7 @@ function TodoCard({
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="inline-flex items-center rounded-md border border-line px-2 py-1 text-meta text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                    className="inline-flex items-center rounded-md border border-line px-2 py-1 text-label text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
                   >
                     取消
                   </button>
@@ -375,7 +375,7 @@ function TodoCard({
                         key={action.next}
                         type="button"
                         onClick={() => onSetTodoStatus(obj, action.next)}
-                        className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-meta font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent"
+                        className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-label font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent"
                       >
                         <ActionIcon className="w-3 h-3" aria-hidden="true" />
                         {action.label}
@@ -387,7 +387,7 @@ function TodoCard({
                       type="button"
                       aria-label={`删除「${getObjectTitle(obj)}」`}
                       onClick={() => setConfirmDelete(true)}
-                      className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-meta font-medium text-ink-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-800 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                      className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-label font-medium text-ink-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-800 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                     >
                       <Trash2 className="w-3 h-3" aria-hidden="true" />
                       删除
@@ -451,7 +451,7 @@ function NoteCard({ obj, blobsById, onSelect }: ObjectCardProps) {
             <span className="truncate">{getObjectTitle(obj)}</span>
           </h3>
           {summary && (
-            <p className="text-body leading-5 text-ink-secondary line-clamp-2">{summary}</p>
+            <p className="text-body text-ink-secondary line-clamp-2">{summary}</p>
           )}
           {keyPoints.length > 0 && (
             <ul className={`space-y-1 ${TYPE_SCALE.rowMeta} text-ink-muted list-disc pl-4`}>
@@ -511,7 +511,7 @@ function MediaCard({ obj, blobsById, onSelect }: ObjectCardProps) {
         <CardMetaHeader obj={obj} extra={[kindLabel]} />
         <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
         {typeof p.caption === 'string' && p.caption && (
-          <p className="text-body leading-5 text-ink-secondary line-clamp-2">{p.caption}</p>
+          <p className="text-body text-ink-secondary line-clamp-2">{p.caption}</p>
         )}
         {typeof p.ocr_text === 'string' && p.ocr_text && (
           <p className={`font-mono ${TYPE_SCALE.rowMeta} text-ink-muted line-clamp-2 bg-surface-muted rounded px-2.5 py-1.5`}>
@@ -538,7 +538,7 @@ function IdeaCard({ obj, onSelect, onAdvanceIdea }: ObjectCardProps) {
       <CardMetaHeader obj={obj} extra={[`成熟度：${statusLabel}`]} />
       <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
       {typeof p.content === 'string' && p.content && (
-        <p className="text-body leading-5 text-ink-secondary line-clamp-2" title={typeof p.content === 'string' ? p.content.slice(0, 200) : undefined}>{p.content}</p>
+        <p className="text-body text-ink-secondary line-clamp-2" title={typeof p.content === 'string' ? p.content.slice(0, 200) : undefined}>{p.content}</p>
       )}
       {typeof p.next_question === 'string' && p.next_question && (
         <p className={`${TYPE_SCALE.rowMeta} text-ink-muted`}>待验证：{p.next_question}</p>
@@ -552,7 +552,7 @@ function IdeaCard({ obj, onSelect, onAdvanceIdea }: ObjectCardProps) {
               e.stopPropagation();
               onAdvanceIdea?.(obj);
             }}
-            className="inline-flex min-h-6 items-center text-meta font-medium text-accent hover:text-accent-hover whitespace-nowrap shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="inline-flex min-h-6 items-center text-label font-medium text-accent hover:text-accent-hover whitespace-nowrap shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             {nextLabel}
           </button>
@@ -582,7 +582,7 @@ function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
       />
       <h3 className={`${TYPE_SCALE.cardTitle} text-ink`}>{getObjectTitle(obj)}</h3>
       {typeof p.content === 'string' && p.content && (
-        <p className="text-body leading-5 text-ink-secondary line-clamp-2">{p.content}</p>
+        <p className="text-body text-ink-secondary line-clamp-2">{p.content}</p>
       )}
       {typeof p.summary === 'string' && p.summary && (
         <p className={`${TYPE_SCALE.rowMeta} leading-5 text-ink-muted`}>{p.summary}</p>
@@ -600,7 +600,7 @@ function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
               e.stopPropagation();
               onApproveTask?.(obj);
             }}
-            className="inline-flex items-center gap-1 rounded-md bg-accent-solid px-3 py-1.5 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 rounded-md bg-accent-solid px-3 py-1.5 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors whitespace-nowrap shrink-0"
           >
             <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
             授权并继续
@@ -642,7 +642,7 @@ function ClipCard({ obj, onSelect }: ObjectCardProps) {
         )}
       </div>
       {typeof p.content === 'string' && p.content && (
-        <p className="text-body leading-5 text-ink-secondary line-clamp-2">{p.content}</p>
+        <p className="text-body text-ink-secondary line-clamp-2">{p.content}</p>
       )}
       {keyPoints[0] && (
         <p className={`${TYPE_SCALE.rowMeta} text-ink-muted line-clamp-1`}>摘录：{keyPoints[0]}</p>
@@ -745,7 +745,7 @@ function ContactCard({ obj, onSelect }: ObjectCardProps) {
         {birthday && <span className="tabular-nums">生日 {birthday.slice(5)}</span>}
       </div>
       {typeof p.summary === 'string' && p.summary && (
-        <p className="text-body leading-5 text-ink-secondary line-clamp-2">{p.summary}</p>
+        <p className="text-body text-ink-secondary line-clamp-2">{p.summary}</p>
       )}
       <TagLine tags={obj.tags} />
     </article>

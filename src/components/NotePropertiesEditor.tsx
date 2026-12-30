@@ -11,7 +11,7 @@ export interface NotePropertiesEditorProps {
 }
 
 const CONTROL_CLASS =
-  'w-full rounded-md border border-line bg-canvas px-2 py-1 text-meta text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none';
+  'w-full rounded-md border border-line bg-canvas px-2 py-1 text-label text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none';
 
 function isoToLocalInput(value: unknown): string {
   if (typeof value !== 'string' || !value) return '';
@@ -348,7 +348,7 @@ export function NotePropertiesEditor({
         )}
       </Row>
 
-      {error && <p className="text-meta text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="text-label text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
 }

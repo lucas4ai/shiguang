@@ -67,7 +67,7 @@ export function ObjectPageShell({
                 data-page-header
                 data-page-count
                 title={label}
-                className="hidden items-center gap-1 whitespace-nowrap text-meta leading-4 tabular-nums text-ink-muted sm:inline-flex"
+                className="hidden items-center gap-1 whitespace-nowrap text-meta tabular-nums text-ink-muted sm:inline-flex"
               >
                 {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-ink-muted/80" aria-hidden="true" />}
                 {count !== undefined && count !== null ? count : null}

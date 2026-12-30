@@ -109,7 +109,7 @@ export function TagRow({
       {overflow.length > 0 && (
         <span
           role="listitem"
-          className="whitespace-nowrap text-meta leading-4 text-ink-muted tabular-nums"
+          className="whitespace-nowrap text-meta text-ink-muted tabular-nums"
           title={overflow.map((t) => `#${t}`).join('、')}
         >
           +{overflow.length}

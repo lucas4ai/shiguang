@@ -133,7 +133,7 @@ test('114-D: 设置页收口 — 外观组承载主题、运行状态隐藏内�
   const nameInput = customForm.slice(customForm.indexOf('id="custom-object-name"'), customForm.indexOf('id="custom-object-slug"'));
   assert.match(nameInput, /text-body/, '显示名输入 13/20');
   assert.ok(!customForm.includes('text-title text-ink'), '配方表单不再出现 15/22 输入');
-  assert.ok(!/input[\s\S]{0,200}text-meta text-ink/.test(customForm), '配方输入不再游离 12/16');
+  assert.ok(!/input[\s\S]{0,200}text-meta text-ink/.test(customForm), '配方输入不再游离 11/16 元信息档');
   // 每日结算摘要默认折叠为一行
   assert.match(daily, /data-daily-sweep-details/);
   const detailsIdx = daily.indexOf('<details');
@@ -180,7 +180,7 @@ test('114-F: 记录页层级 — 行标题 title 档、系统长句两行、进�
     2,
     '事实区只剩 今天要处理的 / 刚刚替你处理好的 两个 section（+ 你随时能问标题 = 3 块）'
   );
-  // 区块标题仍 12/16 600
-  assert.match(home, /id="home-digest-today-title"[\s\S]{0,80}text-meta font-semibold text-ink-muted/);
-  assert.match(home, /id="home-digest-recent-title"[\s\S]{0,80}text-meta font-semibold text-ink-muted/);
+  // 区块标题 12/17 600（Item 117 design.md label 档）
+  assert.match(home, /id="home-digest-today-title"[\s\S]{0,80}text-label font-semibold text-ink-muted/);
+  assert.match(home, /id="home-digest-recent-title"[\s\S]{0,80}text-label font-semibold text-ink-muted/);
 });

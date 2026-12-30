@@ -244,7 +244,7 @@ export function AiDebugLogPanel({
         <div className="space-y-1">
           <h3 className="text-strong font-semibold text-ink">AI 调试日志（开发/反馈）</h3>
         </div>
-        <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-meta font-medium text-ink">
+        <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-label font-medium text-ink">
           <input
             type="checkbox"
             data-ai-debug-log-toggle
@@ -262,7 +262,7 @@ export function AiDebugLogPanel({
           data-ai-debug-log-export
           onClick={handleExport}
           disabled={logs.length === 0}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-label font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
         >
           <Download className="w-3.5 h-3.5" />
           导出 JSON（{logs.length}）
@@ -270,7 +270,7 @@ export function AiDebugLogPanel({
         <button
           type="button"
           onClick={() => void onReload()}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-label font-medium text-ink hover:bg-surface-muted transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           刷新
@@ -281,7 +281,7 @@ export function AiDebugLogPanel({
             data-ai-debug-log-clear
             onClick={() => setConfirmClear(true)}
             disabled={logs.length === 0 || busy}
-            className="ml-auto inline-flex min-h-6 items-center gap-1.5 rounded text-meta text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="ml-auto inline-flex min-h-6 items-center gap-1.5 rounded text-label text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <Eraser className="w-3.5 h-3.5" />
             清空全部
@@ -310,7 +310,7 @@ export function AiDebugLogPanel({
       </div>
 
       {notice && (
-        <p role="status" className="rounded-md bg-accent-soft px-3.5 py-2 text-meta text-accent">
+        <p role="status" className="rounded-md bg-accent-soft px-3.5 py-2 text-label text-accent">
           {notice}
         </p>
       )}
@@ -350,7 +350,7 @@ export function AiDebugLogPanel({
       {!enabled && (
         <p
           data-ai-debug-log-disabled-hint
-          className="rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2 text-meta text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+          className="rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2 text-label text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
         >
           开关已关闭：不会再产生新日志，已有 {logs.length} 条仍可查看、写反馈、导出或清空。
         </p>
@@ -363,7 +363,7 @@ export function AiDebugLogPanel({
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-            <span className="text-meta font-medium text-ink-secondary">筛选</span>
+            <span className="text-label font-medium text-ink-secondary">筛选</span>
             {FEEDBACK_FILTERS.map((item) => (
               <button
                 key={item.id}
@@ -371,7 +371,7 @@ export function AiDebugLogPanel({
                 data-ai-debug-log-filter={item.id}
                 aria-pressed={feedbackFilter === item.id}
                 onClick={() => setFeedbackFilter(item.id)}
-                className={`rounded-md border px-2 py-1 text-meta transition-colors ${
+                className={`rounded-md border px-2 py-1 text-label transition-colors ${
                   feedbackFilter === item.id
                     ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
                     : 'border-line-strong text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -388,7 +388,7 @@ export function AiDebugLogPanel({
                 data-ai-debug-log-time={item.id}
                 aria-pressed={timeFilter === item.id}
                 onClick={() => setTimeFilter(item.id)}
-                className={`rounded-md border px-2 py-1 text-meta transition-colors ${
+                className={`rounded-md border px-2 py-1 text-label transition-colors ${
                   timeFilter === item.id
                     ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
                     : 'border-line-strong text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -431,7 +431,7 @@ export function AiDebugLogPanel({
                         onClick={() => setExpandedId(expanded ? null : log.log_id)}
                         className="block w-full text-left"
                       >
-                        <p className="truncate text-meta font-medium text-ink">
+                        <p className="truncate text-label font-medium text-ink">
                           {summarizeDebugInput(log)}
                         </p>
                         <p className="text-meta text-ink-muted tabular-nums">
@@ -505,7 +505,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
         type="button"
         data-ai-debug-log-object={objectId}
         onClick={() => onSelectObject(objectId)}
-        className="inline-flex max-w-full items-center gap-1 rounded-md border border-line-strong bg-surface px-2 py-1 text-meta text-ink hover:bg-surface-muted transition-colors"
+        className="inline-flex max-w-full items-center gap-1 rounded-md border border-line-strong bg-surface px-2 py-1 text-label text-ink hover:bg-surface-muted transition-colors"
         title={`${objectId}${specLabel ? ` · ${specLabel}` : ''}`}
       >
         <span className="truncate">{label}</span>
@@ -519,10 +519,10 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
     <div className="space-y-3 border-t border-line bg-canvas px-3 py-3 sm:px-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <p className="text-meta font-medium uppercase tracking-wide text-ink-muted">
+          <p className="text-label font-medium uppercase tracking-wide text-ink-muted">
             ① 我的输入
           </p>
-          <p className="whitespace-pre-wrap break-words rounded-md border border-line bg-surface p-2 text-meta leading-5 text-ink">
+          <p className="whitespace-pre-wrap break-words rounded-md border border-line bg-surface p-2 text-meta text-ink">
             {log.input_text || '（空输入）'}
           </p>
           <p className="text-meta text-ink-muted tabular-nums">
@@ -558,7 +558,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
         </div>
 
         <div className="space-y-1">
-          <p className="text-meta font-medium uppercase tracking-wide text-ink-muted">
+          <p className="text-label font-medium uppercase tracking-wide text-ink-muted">
             ② 系统处理
           </p>
           <p className="text-meta text-ink-muted tabular-nums">
@@ -568,14 +568,14 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
             {typeof response?.latency_ms === 'number' ? ` · ${response.latency_ms}ms` : ''}
           </p>
           {response?.error && (
-            <p className="rounded-md border border-red-200 bg-red-50 p-2 text-meta text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+            <p className="rounded-md border border-red-200 bg-red-50 p-2 text-label text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
               错误：{response.error}
             </p>
           )}
           {response?.answer && (
             <div className="rounded-md border border-line bg-surface p-2">
-              <p className="text-meta font-medium text-ink-muted">answer</p>
-              <p className="whitespace-pre-wrap break-words text-meta leading-5 text-ink">
+              <p className="text-label font-medium text-ink-muted">answer</p>
+              <p className="whitespace-pre-wrap break-words text-meta text-ink">
                 {response.answer}
               </p>
             </div>
@@ -591,7 +591,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
           )}
           {response?.corrections && response.corrections.length > 0 && (
             <div className="rounded-md border border-amber-200 bg-amber-50 p-2 dark:border-amber-900/60 dark:bg-amber-950/40">
-              <p className="text-meta font-medium text-amber-700 dark:text-amber-300">
+              <p className="text-label font-medium text-amber-700 dark:text-amber-300">
                 corrections（客户端拒绝执行的 AI 声明）
               </p>
               <ul className="list-disc pl-4 text-meta text-amber-700 dark:text-amber-300">
@@ -610,7 +610,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
       </div>
 
       <div className="space-y-1">
-        <p className="text-meta font-medium uppercase tracking-wide text-ink-muted">
+        <p className="text-label font-medium uppercase tracking-wide text-ink-muted">
           ③ 写入对象
         </p>
         {result?.summary && (
@@ -628,7 +628,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-meta font-medium uppercase tracking-wide text-ink-muted">
+          <p className="text-label font-medium uppercase tracking-wide text-ink-muted">
             ④ 我的反馈
           </p>
           {describeFeedbackBadge(log.feedback) && (
@@ -644,7 +644,7 @@ function LogDetail({ log, objectsById, onSelectObject, onSaveFeedback }: LogDeta
             type="button"
             data-ai-debug-log-feedback-open
             onClick={() => setFeedbackOpen((prev) => !prev)}
-            className="ml-auto rounded-md border border-line-strong px-2 py-1 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+            className="ml-auto rounded-md border border-line-strong px-2 py-1 text-label text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
           >
             {feedbackOpen ? '收起反馈编辑' : log.feedback ? '修改反馈' : '写反馈'}
           </button>

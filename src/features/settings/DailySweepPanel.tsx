@@ -38,7 +38,7 @@ export function DailySweepPanel({
     >
       <div className="sg-settings-row">
         <h3 className="text-title font-semibold text-ink">每日结算</h3>
-        <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-meta font-medium text-ink">
+        <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-label font-medium text-ink">
           <input
             type="checkbox"
             data-daily-sweep-toggle
@@ -57,7 +57,7 @@ export function DailySweepPanel({
           onClick={onRunNow}
           disabled={busy}
           aria-busy={busy}
-          className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
+          className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
         >
           {busy ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -85,7 +85,7 @@ export function DailySweepPanel({
               className="h-3.5 w-3.5 shrink-0 text-ink-muted transition-transform group-open:rotate-90"
               aria-hidden="true"
             />
-            <span data-daily-sweep-summary className="min-w-0 flex-1 truncate text-meta font-medium text-ink">
+            <span data-daily-sweep-summary className="min-w-0 flex-1 truncate text-label font-medium text-ink">
               {summary.text}
             </span>
             {summary.notices.length > 0 && (
@@ -98,13 +98,13 @@ export function DailySweepPanel({
             {summary.notices.length > 0 ? (
               <ul className="space-y-1">
                 {summary.notices.map((notice, index) => (
-                  <li key={`${index}-${notice}`} className="text-meta text-ink-secondary leading-5">
+                  <li key={`${index}-${notice}`} className="text-meta text-ink-secondary">
                     · {notice}
                   </li>
                 ))}
               </ul>
             ) : null}
-            <p className="text-meta text-ink-muted leading-5">
+            <p className="text-meta text-ink-muted">
               本次自动推进 {summary.patchCount} 个对象
               {summary.longOverdueBills > 0
                 ? ` · 其中 ${summary.longOverdueBills} 个账单长期逾期待确认`

@@ -35,7 +35,7 @@ export function ClipCardBody({ obj }: ClipCardBodyProps) {
           {/* ADR-010 存档徽标 */}
           <span
             title={archived ? '已保存离线正文快照' : '仅存链接，无离线快照'}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0 text-meta leading-4 ${
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0 text-meta ${
               archived
                 ? 'border-status-success/40 bg-status-success/10 text-status-success'
                 : 'border-line bg-surface-muted text-ink-muted'

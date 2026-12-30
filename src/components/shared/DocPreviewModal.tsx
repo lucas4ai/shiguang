@@ -70,7 +70,7 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 py-1 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:px-2"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 py-1 text-label text-ink-secondary hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:px-2"
               title="全屏阅读"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -80,7 +80,7 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 py-1 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:px-2"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 py-1 text-label text-ink-secondary hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:px-2"
               title="在新标签页打开"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -89,7 +89,7 @@ export function DocPreviewModal({ blob, onClose }: DocPreviewModalProps) {
             <a
               href={downloadUrl}
               download={downloadName}
-              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 py-1 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:px-2"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 py-1 text-label text-ink-secondary hover:bg-surface-muted hover:text-ink sm:min-h-0 sm:px-2"
               title="下载原始文件"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />

@@ -38,7 +38,7 @@ test('107-A: 待确认 — 控件统一 sg-detail-btn / 分组标题统一 / 去
   // 不再有顶部大段说明段落（超时策略由下拉自解释）
   assert.ok(!pending.includes('过期对象会在这里问一次'), '删除顶部冗余说明段落');
   // 分组标题不再对中文标题用 uppercase + tracking-wide，改为统一样式
-  assert.ok(!pending.includes('text-meta font-semibold uppercase tracking-wide'), '中文分组标题不使用 uppercase/tracking-wide');
+  assert.ok(!pending.includes('text-label font-semibold uppercase tracking-wide'), '中文分组标题不使用 uppercase/tracking-wide');
   assert.match(pending, /sg-detail-section__title/);
   // 移动端热区 ≥40px
   assert.match(css, /\[data-pending-review-view\] button,\s*\[data-pending-review-view\] select\s*\{\s*min-height:\s*var\(--sg-touch-min\)/);
@@ -82,8 +82,9 @@ test('107-C: 记录页 — 分区节奏与标题统一，布局铁律不退化',
   // Item 114：今日完成进度并入「今天要处理的」表头（信息块 ≤3），行标题升 title 档。
   assert.equal((home.match(/data-today-progress(?!-fill)/g) ?? []).length, 1, '进度条只渲染一处（并入表头）');
   assert.match(home, /min-w-0 flex-1 truncate text-title font-medium text-ink/);
-  assert.match(home, /id="home-digest-today-title"[\s\S]{0,80}text-meta font-semibold text-ink-muted/);
-  assert.match(home, /id="home-digest-recent-title"[\s\S]{0,80}text-meta font-semibold text-ink-muted/);
+  // Item 117：区块/表头档 12/17 600（--text-label）
+  assert.match(home, /id="home-digest-today-title"[\s\S]{0,80}text-label font-semibold text-ink-muted/);
+  assert.match(home, /id="home-digest-recent-title"[\s\S]{0,80}text-label font-semibold text-ink-muted/);
   // 系统长句可两行（不再单行硬截断）
   assert.match(home, /line-clamp-2/);
   assert.ok(!home.includes('truncate">{line.text}'), '系统长句不再单行硬截断');

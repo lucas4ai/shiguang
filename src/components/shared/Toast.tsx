@@ -225,7 +225,7 @@ export function ToastCard({
         >
           <span
             data-toast-summary
-            className="sg-toast-summary min-w-0 flex-1 truncate text-body leading-5 font-medium text-ink"
+            className="sg-toast-summary min-w-0 flex-1 truncate text-body font-medium text-ink"
           >
             {summary}
           </span>
@@ -310,7 +310,7 @@ export function ToastCard({
             role="timer"
             aria-live="off"
             aria-atomic="true"
-            className="shrink-0 text-meta leading-4 text-ink-muted tabular-nums select-none"
+            className="shrink-0 text-meta text-ink-muted tabular-nums select-none"
           >
             {secondsLeft}s
           </span>
@@ -346,7 +346,7 @@ export function ToastCard({
           {toast.text && (
             <p
               data-toast-headline
-              className="break-words text-meta leading-5 text-ink-secondary"
+              className="break-words text-meta text-ink-secondary"
             >
               {toast.text}
             </p>
@@ -355,7 +355,7 @@ export function ToastCard({
             <div className="space-y-1.5" data-toast-lines>
               {lineGroups.map((group) => (
                 <div key={group.action} data-toast-line-group={group.action} className="space-y-1">
-                  <p data-toast-line-group-label className="text-meta leading-4 font-semibold text-ink">
+                  <p data-toast-line-group-label className="text-label font-semibold text-ink">
                     {group.label}：
                   </p>
                   {group.lines.map((line) => (
@@ -363,7 +363,7 @@ export function ToastCard({
                       key={`${line.objectId ?? line.specLabel}-${line.text.slice(0, 8)}`}
                       data-toast-line
                       data-toast-line-action={line.action}
-                      className="flex items-center gap-2 text-meta leading-5"
+                      className="flex items-center gap-2 text-meta"
                     >
                       <div className="min-w-0 flex-1 break-words">
                         <code className="rounded bg-surface-muted px-1 py-px font-mono text-meta text-ink-secondary">
@@ -378,7 +378,7 @@ export function ToastCard({
                           data-toast-view-line={line.objectId}
                           aria-label={`查看 ${line.specLabel}：${line.text}`}
                           onClick={() => onViewObject(toast.id, line.objectId!)}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-meta font-medium text-accent transition-colors hover:bg-accent-soft"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-label font-medium text-accent transition-colors hover:bg-accent-soft"
                         >
                           <Eye className="h-3 w-3" aria-hidden="true" />
                           查看
@@ -396,7 +396,7 @@ export function ToastCard({
             </div>
           )}
           {toast.rejectable && (
-            <p data-toast-footnote className="text-meta leading-4 text-ink-muted">
+            <p data-toast-footnote className="text-meta text-ink-muted">
               30s 内可整批撤销，过期自动接受；原件已保存，可回溯。
             </p>
           )}

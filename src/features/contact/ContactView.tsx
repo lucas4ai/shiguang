@@ -140,7 +140,7 @@ export function ContactCardBody({
             <span className={`flex items-center gap-1.5 ${TYPE_SCALE.cardTitle} text-ink`}>
               <span className="truncate">{contactTitle(obj)}</span>
               {isSelfContact(obj) && (
-                <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+                <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-label font-medium text-white dark:text-slate-950">
                   我
                 </span>
               )}
@@ -155,7 +155,7 @@ export function ContactCardBody({
         <StatusBadge specUrn={SPEC_URNS.CONTACT} status={status} />
       </div>
 
-      {summary && <p className="line-clamp-2 text-meta leading-5 text-ink-secondary">{summary}</p>}
+      {summary && <p className="line-clamp-2 text-meta text-ink-secondary">{summary}</p>}
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {category && <MetaChip tone="muted">{category}</MetaChip>}
@@ -212,7 +212,7 @@ function buildContactColumns(
           />
           <span className="min-w-0 truncate font-medium text-ink">{contactTitle(obj)}</span>
           {isSelfContact(obj) && (
-            <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+            <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-label font-medium text-white dark:text-slate-950">
               我
             </span>
           )}
@@ -531,7 +531,7 @@ export default function ContactView({
                 <button
                   type="button"
                   onClick={onGoCapture}
-                  className="text-meta text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                  className="text-label text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                 >
                   去记录
                 </button>
@@ -576,12 +576,12 @@ export default function ContactView({
                             {contactTitle(obj)}
                           </span>
                           {isSelfContact(obj) && (
-                            <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+                            <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-label font-medium text-white dark:text-slate-950">
                               我
                             </span>
                           )}
                           {next && (
-                            <span className="inline-flex shrink-0 items-center gap-1 text-meta tabular-nums text-accent">
+                            <span className="inline-flex shrink-0 items-center gap-1 text-label tabular-nums text-accent">
                               <Cake className="h-3 w-3" aria-hidden="true" />
                               {next.daysUntil === 0 ? '今天' : `${next.daysUntil} 天`}
                             </span>

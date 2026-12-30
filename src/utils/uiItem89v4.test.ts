@@ -49,37 +49,38 @@ test('89v4-2: checkbox 紧贴内容 — 可见 16px + 20px 占位，40px 热区 
   assert.match(read('src/features/TodoView.tsx'), /gap-1 px-2 py-1/);
 });
 
-test('89v4-3: 移动端字号再收紧一档 — 统一在断点 --text-* 数值源收口，中文最小 12px，输入 16px', () => {
+test('89v4-3（Item 117 校准）: 手机断点不再覆盖字号阶梯（全站同规范），输入控件 16px 平台例外', () => {
   const typ = UNIFIED_SIZE_TOKENS.typography;
-  assert.deepEqual(typ.meta.mobile, [12, 16]);
-  assert.deepEqual(typ.body.mobile, [12, 19]);
-  assert.deepEqual(typ.ui.mobile, [12, 19]);
-  assert.deepEqual(typ.title.mobile, [14, 20]);
-  assert.deepEqual(typ.reading.mobile, [14, 23]);
-  assert.deepEqual(typ.section.mobile, [15, 22]);
+  assert.deepEqual(typ.meta.mobile, [11, 16]);
+  assert.deepEqual(typ.label.mobile, [12, 17]);
+  assert.deepEqual(typ.body.mobile, [13, 22]);
+  assert.deepEqual(typ.ui.mobile, [13, 22]);
+  assert.deepEqual(typ.reading.mobile, [13, 22]);
+  assert.deepEqual(typ.title.mobile, [14, 21]);
+  assert.deepEqual(typ.brand.mobile, [15, 22]);
+  assert.deepEqual(typ.section.mobile, [16, 24]);
   assert.deepEqual(typ.strong.mobile, [16, 24]);
-  assert.deepEqual(typ.display.mobile, [18, 25]);
-  assert.deepEqual(typ.hero.mobile, [22, 28]);
-  for (const tier of ['meta', 'body', 'title', 'reading', 'section', 'display', 'hero'] as const) {
-    assert.ok(typ[tier].mobile[0] >= 12, `${tier} 中文不得小于 12px`);
-  }
-  const mobile = css.slice(css.indexOf('Item 89 v4 移动端字号阶梯'));
-  assert.match(mobile, /--text-body:\s*12px;[\s\S]*?--text-title:\s*14px;[\s\S]*?--text-display:\s*18px;[\s\S]*?--text-hero:\s*22px;/);
+  assert.deepEqual(typ.display.mobile, [18, 24]);
+  assert.deepEqual(typ.hero.mobile, [20, 28]);
+  const mobile = css.slice(css.indexOf('Item 117 手机断点'));
+  assert.ok(mobile.length > 0, '缺少 Item 117 手机断点区段');
+  // 手机断点内不得再重复定义 --text-* 数值（全站同一套阶梯，杜绝双源漂移）
+  assert.ok(!/--text-(meta|label|body|ui|reading|title|brand|strong|section|display|hero):\s*\d+px/.test(mobile), '手机断点不得覆盖语义字号数值');
   // 行高保持舒适不压扁
-  assert.ok(typ.body.mobile[1] / typ.body.mobile[0] >= 1.5);
+  assert.ok(typ.body.mobile[1] / typ.body.mobile[0] >= 1.6);
   assert.ok(typ.title.mobile[1] / typ.title.mobile[0] >= 1.4);
   assert.match(css, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-strong\)/);
-  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;/, 'Item 81 标签胶囊 11px 锁定不回归');
+  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;/, '标签胶囊 11/500 锁定不回归');
 });
 
-test('89v4-4: 桌面不劣化 — PC 阶梯 / 详情面板 / 设置 / 抽屉宽度 token（Item 109 默认 400px）保持 v3 定稿', () => {
+test('89v4-4（Item 117 校准）: 桌面阶梯按 design.md v1.1 落库 / 详情面板与抽屉宽度 token 保持', () => {
   const typ = UNIFIED_SIZE_TOKENS.typography;
-  assert.deepEqual(typ.body.desktop, [13, 20]);
-  assert.deepEqual(typ.title.desktop, [15, 22]);
-  assert.deepEqual(typ.reading.desktop, [15, 26]);
-  assert.deepEqual(typ.section.desktop, [17, 24]);
-  assert.deepEqual(typ.display.desktop, [22, 30]);
-  assert.deepEqual(typ.hero.desktop, [28, 36]);
+  assert.deepEqual(typ.body.desktop, [13, 22]);
+  assert.deepEqual(typ.title.desktop, [14, 21]);
+  assert.deepEqual(typ.reading.desktop, [13, 22]);
+  assert.deepEqual(typ.section.desktop, [16, 24]);
+  assert.deepEqual(typ.display.desktop, [18, 24]);
+  assert.deepEqual(typ.hero.desktop, [20, 28]);
   // Item 109 校准：抽屉宽度 480px → --sg-detail-drawer-w（默认 400px，可拖拽调整）。
   assert.match(read('src/components/shared/ObjectDetailDrawer.tsx'), /max-w-\[var\(--sg-detail-drawer-w\)\]/);
   assert.match(css, /--sg-detail-drawer-w:\s*400px/);

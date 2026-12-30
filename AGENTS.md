@@ -26,7 +26,8 @@
 | [docs/schema-inventory.md](docs/schema-inventory.md) | 改七对象字段清单 / `custom_specs` 注册机制 |
 | [docs/api-contract.md](docs/api-contract.md) | 改 HTTP API、错误码、Origin 白名单、E2E 场景；`/api/repo/*` 数据面见 §5 |
 | [docs/adr/008-server-side-persistence.md](docs/adr/008-server-side-persistence.md) | 改仓储 / 持久化 / `SHIGUANG_DATA_DIR` / `/api/repo` / 仓储选择与迁移 |
-| [docs/object-ui-contract.md](docs/object-ui-contract.md) | **改任何 UI / 布局 / 共享组件（§4.4 布局铁律是权威）** |
+| [docs/design/design.md](docs/design/design.md) | **改任何 UI / 字号 / 间距 / 圆角 / 颜色 / 主题 / Markdown 渲染 —— Owner v1.1 设计规范是唯一权威（字号 13px 基准、字体栈、语义 token、色彩、Markdown 阶梯、表格与控件尺寸）；`docs/design/typography.md` 与 `docs/design/detail-panel.md` 已被它取代（仅保留历史沿革与工程契约补充，旧数值不再适用）** |
+| [docs/object-ui-contract.md](docs/object-ui-contract.md) | **改任何 UI / 布局 / 共享组件（§4.4 布局铁律是权威；字号 / 颜色数值一律回到 design.md）** |
 
 ## 布局铁律（§4.4，改 UI 必看）
 

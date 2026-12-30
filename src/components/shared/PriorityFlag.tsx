@@ -58,7 +58,7 @@ export function PriorityFlagBadge({
       data-priority-flag={key}
       title={`优先级：${label}`}
       aria-label={`优先级：${label}`}
-      className={`inline-flex shrink-0 items-center gap-0.5 text-meta leading-4 font-medium ${tone.text} ${className}`.trim()}
+      className={`inline-flex shrink-0 items-center gap-0.5 text-label font-medium ${tone.text} ${className}`.trim()}
     >
       <PriorityFlagIcon priority={key} className="h-3 w-3" />
       {showLabel && <span>{label}</span>}
@@ -102,7 +102,7 @@ export function PriorityFlagPicker({
             title={`优先级：${label}`}
             disabled={disabled}
             onClick={() => onChange(priority)}
-            className={`inline-flex h-6 min-w-7 items-center justify-center gap-0.5 rounded px-1.5 text-meta leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 max-md:min-h-10 max-md:min-w-10 ${
+            className={`inline-flex h-6 min-w-7 items-center justify-center gap-0.5 rounded px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 max-md:min-h-10 max-md:min-w-10 ${
               active
                 ? `bg-surface-muted ${tone.text}`
                 : 'text-ink-muted hover:bg-surface-muted/60 hover:text-ink'

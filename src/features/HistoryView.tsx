@@ -39,7 +39,7 @@ const HISTORY_PAGE_SIZE = 50;
 
 /** 表格封面：读屏进来先说这张表是什么（P2-7 ⑩）。 */
 function TableCaption({ children }: { children: ReactNode }) {
-  return <caption className="px-4 py-2 text-left text-meta leading-4 text-ink-muted">{children}</caption>;
+  return <caption className="px-4 py-2 text-left text-meta text-ink-muted">{children}</caption>;
 }
 
 export function HistoryView({
@@ -113,7 +113,7 @@ export function HistoryView({
           <button
             type="button"
             onClick={handleSnapshot}
-            className="inline-flex h-11 sm:h-9 items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 text-meta font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex h-11 sm:h-9 items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 text-label font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
           >
             <Camera className="w-3.5 h-3.5" />
             写入压缩快照
@@ -124,7 +124,7 @@ export function HistoryView({
             type="button"
             data-history-ai-debug-link
             onClick={onOpenAiDebugLogs}
-            className="inline-flex h-11 sm:h-9 items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 text-meta font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex h-11 sm:h-9 items-center gap-1.5 self-start sm:self-auto rounded-md border border-line-strong bg-surface px-3 text-label font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
             AI 调试日志（含反馈）
@@ -137,7 +137,7 @@ export function HistoryView({
           role="status"
           aria-live="polite"
           data-history-snap-note
-          className="text-meta text-accent bg-accent-soft rounded-md px-3.5 py-2"
+          className="text-label text-accent bg-accent-soft rounded-md px-3.5 py-2"
         >
           {snapNote}
         </p>
@@ -162,7 +162,7 @@ export function HistoryView({
       {tab === 'raw' && (
         <div className="divide-y divide-line rounded-lg border border-line bg-surface">
           {rawEntries.length === 0 ? (
-            <p className="py-10 text-center text-body leading-5 text-ink-muted">尚无原始多模态输入。</p>
+            <p className="py-10 text-center text-body text-ink-muted">尚无原始多模态输入。</p>
           ) : (
             rawEntries.slice(0, rawVisible).map((raw) => {
               const runs = runsByRawId[raw.raw_id] ?? [];
@@ -170,7 +170,7 @@ export function HistoryView({
               return (
                 <div key={raw.raw_id} className="px-3 py-3 sm:px-4 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-meta leading-4 text-ink-muted tabular-nums flex flex-wrap items-center gap-1.5">
+                    <div className="text-meta text-ink-muted tabular-nums flex flex-wrap items-center gap-1.5">
                       <span className="font-mono text-ink-secondary">{raw.raw_id}</span>
                       <span aria-hidden="true">·</span>
                       <span>{MODALITY_LABELS[raw.modality] ?? raw.modality}</span>
@@ -189,19 +189,19 @@ export function HistoryView({
                       type="button"
                       disabled={busy}
                       onClick={() => onReparseRaw(raw)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-meta font-medium text-ink hover:bg-surface-muted disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-label font-medium text-ink hover:bg-surface-muted disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
                     >
                       <RefreshCw className={`w-3 h-3 ${busy ? 'animate-spin' : ''}`} />
                       {busy ? '重解析中…' : '无损重解析'}
                     </button>
                   </div>
 
-                  <p className="break-words text-body leading-5 text-ink whitespace-pre-wrap">
+                  <p className="break-words text-body text-ink whitespace-pre-wrap">
                     {raw.content_text || '（纯多媒体附件输入）'}
                   </p>
 
                   {runs.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta leading-4 text-ink-muted pt-0.5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-ink-muted pt-0.5">
                       <span>衍生对象：</span>
                       {runs
                         .flatMap((r) => r.outputs)
@@ -234,7 +234,7 @@ export function HistoryView({
                 type="button"
                 data-history-load-more="raw"
                 onClick={() => setRawVisible((n) => n + HISTORY_PAGE_SIZE)}
-                className="rounded-md border border-line px-4 py-2 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                className="rounded-md border border-line px-4 py-2 text-label text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
               >
                 加载更多（已显示 {rawVisible} / {rawEntries.length}）
               </button>
@@ -251,12 +251,12 @@ export function HistoryView({
           data-history-runs-cards
         >
           {processingRuns.length === 0 ? (
-            <p className="px-4 py-10 text-center text-body leading-5 text-ink-muted">尚无 AI 流水线记录。</p>
+            <p className="px-4 py-10 text-center text-body text-ink-muted">尚无 AI 流水线记录。</p>
           ) : (
             processingRuns.map((run) => (
-              <div key={run.run_id} className="space-y-1 px-3 py-2.5 text-meta leading-4">
+              <div key={run.run_id} className="space-y-1 px-3 py-2.5 text-meta">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate font-mono text-meta leading-4 tabular-nums text-ink">{run.run_id}</span>
+                  <span className="min-w-0 truncate font-mono text-meta tabular-nums text-ink">{run.run_id}</span>
                   <span
                     className={`shrink-0 font-medium ${
                       run.status === 'failed'
@@ -269,18 +269,18 @@ export function HistoryView({
                     {RUN_STATUS_LABELS[run.status] ?? run.status}
                   </span>
                 </div>
-                <p className="break-all font-mono text-meta leading-4 text-ink-muted">原始输入 {run.raw_id}</p>
-                <p className="text-body leading-5 text-ink">
+                <p className="break-all font-mono text-meta text-ink-muted">原始输入 {run.raw_id}</p>
+                <p className="text-body text-ink">
                   {run.provider}
-                  <span className="font-mono text-meta leading-4 text-ink-muted"> · {run.model_name}</span>
+                  <span className="font-mono text-meta text-ink-muted"> · {run.model_name}</span>
                 </p>
-                <p className="break-all font-mono text-meta leading-4 text-ink-secondary" title={run.idempotency_key}>
+                <p className="break-all font-mono text-meta text-ink-secondary" title={run.idempotency_key}>
                   幂等键 {run.idempotency_key}
                 </p>
                 {run.error_message && (
-                  <p className="text-meta leading-4 text-red-600 dark:text-red-400">{run.error_message}</p>
+                  <p className="text-label text-red-600 dark:text-red-400">{run.error_message}</p>
                 )}
-                <p className="sg-time text-meta leading-4 tabular-nums text-ink-muted">
+                <p className="sg-time text-meta tabular-nums text-ink-muted">
                   {formatFullTime(run.created_at)}
                 </p>
               </div>
@@ -288,10 +288,10 @@ export function HistoryView({
           )}
         </div>
         <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface md:block">
-          <table className="w-full text-left text-body leading-5">
+          <table className="w-full text-left text-body">
             <TableCaption>AI 流水线：每条原始输入的引擎、幂等键、状态与时间</TableCaption>
             <thead>
-              <tr className="border-b border-line bg-surface-muted/40 text-meta leading-4 text-ink-muted">
+              <tr className="border-b border-line bg-surface-muted/40 text-meta text-ink-muted">
                 <th scope="col" className="py-2 px-4 font-medium">Run / 原始输入</th>
                 <th scope="col" className="py-2 px-4 font-medium">引擎与模型</th>
                 <th scope="col" className="py-2 px-4 font-medium">幂等键</th>
@@ -303,22 +303,22 @@ export function HistoryView({
               {processingRuns.map((run) => (
                 <tr key={run.run_id} className="transition-colors hover:bg-surface-muted/50">
                   <td className="py-2.5 px-4 align-top">
-                    <p className="font-mono text-meta leading-4 tabular-nums text-ink">{run.run_id}</p>
-                    <p className="font-mono text-meta leading-4 tabular-nums text-ink-muted">{run.raw_id}</p>
+                    <p className="font-mono text-meta tabular-nums text-ink">{run.run_id}</p>
+                    <p className="font-mono text-meta tabular-nums text-ink-muted">{run.raw_id}</p>
                   </td>
                   <td className="py-2.5 px-4 align-top">
-                    <p className="text-body leading-5 text-ink font-medium">{run.provider}</p>
-                    <p className="font-mono text-meta leading-4 text-ink-muted">{run.model_name}</p>
+                    <p className="text-body text-ink font-medium">{run.provider}</p>
+                    <p className="font-mono text-meta text-ink-muted">{run.model_name}</p>
                   </td>
                   <td className="py-2.5 px-4 align-top max-w-[260px]">
-                    <p className="font-mono text-meta leading-4 text-ink-secondary truncate" title={run.idempotency_key}>
+                    <p className="font-mono text-meta text-ink-secondary truncate" title={run.idempotency_key}>
                       {run.idempotency_key}
                     </p>
                     {run.error_message && (
-                      <p className="text-meta leading-4 text-red-600 dark:text-red-400 mt-1">{run.error_message}</p>
+                      <p className="text-label text-red-600 dark:text-red-400 mt-1">{run.error_message}</p>
                     )}
                   </td>
-                  <td className="py-2.5 px-4 align-top text-meta leading-4">
+                  <td className="py-2.5 px-4 align-top text-meta">
                     <span
                       className={
                         run.status === 'failed'
@@ -331,7 +331,7 @@ export function HistoryView({
                       {RUN_STATUS_LABELS[run.status] ?? run.status}
                     </span>
                   </td>
-                  <td className="sg-time py-2.5 px-4 align-top text-right text-meta leading-4 text-ink-muted tabular-nums whitespace-nowrap">
+                  <td className="sg-time py-2.5 px-4 align-top text-right text-meta text-ink-muted tabular-nums whitespace-nowrap">
                     {formatFullTime(run.created_at)}
                   </td>
                 </tr>
@@ -345,7 +345,7 @@ export function HistoryView({
       {tab === 'oplog' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" data-history-oplog-filters>
-            <span className="text-meta leading-4 text-ink-muted">操作来源</span>
+            <span className="text-meta text-ink-muted">操作来源</span>
             <div
               role="group"
               aria-label="按操作来源筛选 OpLog"
@@ -363,7 +363,7 @@ export function HistoryView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setActorFilter(item.id as 'all' | 'human' | 'ai')}
-                    className={`inline-flex h-11 sm:h-7 shrink-0 items-center rounded px-2.5 text-meta leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                    className={`inline-flex h-11 sm:h-7 shrink-0 items-center rounded px-2.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                       active
                         ? 'bg-accent-soft text-accent'
                         : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
@@ -382,7 +382,7 @@ export function HistoryView({
               {visibleOps.slice(0, opVisible).map((op) => {
                 const target = objectsById[op.object_id];
                 return (
-                  <div key={op.op_id} data-history-oplog-card={op.op_id} className="space-y-1 px-3 py-2.5 text-meta leading-4">
+                  <div key={op.op_id} data-history-oplog-card={op.op_id} className="space-y-1 px-3 py-2.5 text-meta">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-meta tabular-nums text-ink-muted">{op.hlc}</span>
                       <span className="shrink-0 text-ink">
@@ -394,14 +394,14 @@ export function HistoryView({
                         <button
                           type="button"
                           onClick={() => onSelectObject(target)}
-                          className="inline-flex min-h-6 items-center break-all rounded text-left font-mono text-meta text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                          className="inline-flex min-h-6 items-center break-all rounded text-left font-mono text-label text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                         >
                           {op.object_id}
                         </button>
                       ) : (
                         <span className="break-all font-mono text-meta text-ink-muted">{op.object_id}</span>
                       )}
-                      <p className="break-all font-mono text-body leading-5 text-ink-secondary">{op.path}</p>
+                      <p className="break-all font-mono text-body text-ink-secondary">{op.path}</p>
                     </div>
                     <p className="font-mono text-meta text-ink-secondary">
                       {op.op_type} · {mergeHintLabel(op.merge_hint)}
@@ -419,7 +419,7 @@ export function HistoryView({
                   type="button"
                   data-history-load-more="oplog"
                   onClick={() => setOpVisible((n) => n + HISTORY_PAGE_SIZE)}
-                  className="rounded-md border border-line px-4 py-2 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                  className="rounded-md border border-line px-4 py-2 text-label text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
                 >
                   加载更多（已显示 {opVisible} / {visibleOps.length}）
                 </button>
@@ -427,10 +427,10 @@ export function HistoryView({
             )}
           </div>
           <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface md:block">
-            <table className="w-full text-left text-body leading-5">
+            <table className="w-full text-left text-body">
               <TableCaption>字段级操作日志：HLC、对象路径、动作与补丁值</TableCaption>
               <thead>
-                <tr className="border-b border-line bg-surface-muted/40 text-meta leading-4 text-ink-muted">
+                <tr className="border-b border-line bg-surface-muted/40 text-meta text-ink-muted">
                   <th scope="col" className="py-2 px-4 font-medium">HLC 逻辑时钟</th>
                   <th scope="col" className="py-2 px-4 font-medium">对象 / 路径</th>
                   <th scope="col" className="py-2 px-4 font-medium">动作 / 策略</th>
@@ -443,7 +443,7 @@ export function HistoryView({
                   const target = objectsById[op.object_id];
                   return (
                     <tr key={op.op_id} className="transition-colors hover:bg-surface-muted/50">
-                      <td className="py-2.5 px-4 font-mono text-meta leading-4 text-ink-muted tabular-nums whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-mono text-meta text-ink-muted tabular-nums whitespace-nowrap">
                         {op.hlc}
                       </td>
                       <td className="py-3 px-4">
@@ -451,7 +451,7 @@ export function HistoryView({
                           <button
                             type="button"
                             onClick={() => onSelectObject(target)}
-                            className="inline-flex min-h-6 items-center rounded font-mono text-meta text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                            className="inline-flex min-h-6 items-center rounded font-mono text-label text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                           >
                             {op.object_id}
                           </button>
@@ -480,7 +480,7 @@ export function HistoryView({
                   type="button"
                   data-history-load-more="oplog"
                   onClick={() => setOpVisible((n) => n + HISTORY_PAGE_SIZE)}
-                  className="rounded-md border border-line px-4 py-2 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
+                  className="rounded-md border border-line px-4 py-2 text-label text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors"
                 >
                   加载更多（已显示 {opVisible} / {visibleOps.length}）
                 </button>

@@ -23,10 +23,14 @@ test('R6: Inter 自托管 woff2 子集与 preload 均存在', () => {
 });
 
 test('R6: 字体栈拉丁 Inter + 中文系统黑体 fallback，数字/日历统一无衬线 tabular-nums', () => {
-  const sans = /--font-sans:\s*([^;]+);/.exec(css)?.[1] ?? '';
-  assert.match(sans, /"Inter"/);
-  assert.ok(sans.indexOf('"Microsoft YaHei UI"') > 0);
-  assert.ok(sans.indexOf('"PingFang SC"') > 0);
+  // Item 117：design.md v1.1 §2.1 + Owner 落库校准（顺序固定，不再追加 Hiragino / Noto）。
+  const sans = /--font-sans:\s*([^;]+);/.exec(css)?.[1]?.trim() ?? '';
+  assert.equal(
+    sans,
+    'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+  );
+  assert.ok(!/Hiragino|Noto Sans/i.test(css), '旧字体栈残留（Hiragino / Noto）已移除');
+  assert.match(css, /--font-mono:\s*"SFMono-Regular", Consolas, "Liberation Mono", monospace;/);
   assert.match(sans, /sans-serif\s*$/);
   assert.ok(!/ui-serif|Georgia|Times New Roman/i.test(css), '不得残留衬线数字字体');
   assert.match(css, /--font-time:\s*var\(--font-sans\)/);
@@ -67,27 +71,27 @@ test('R13+: 输入框 / 内容 / 历史 / 设置 / 元数据 全部走语义字�
   }
 });
 
-test('R13+: Markdown 内容源码编辑器与笔记正文源码同档（等宽 + 16/28 阅读字号，不用 12px 元信息档）', () => {
+test('R13+: Markdown 内容源码编辑器与笔记正文源码同档（等宽 + 13/1.7 阅读正文档，不用 11px 元信息档）', () => {
   const field = fs.readFileSync(path.join(root, 'src/components/SchemaFieldEditor.tsx'), 'utf8');
-  assert.match(field, /const markdownInputClass =[\s\S]*?font-mono text-reading leading-7/, 'markdown 字段用 reading 档');
-  assert.ok(!/field\.kind === 'markdown' \? 'font-mono text-meta'/.test(field), 'markdown 内容不得回退 12px 元信息档');
+  assert.match(field, /const markdownInputClass =[\s\S]*?font-mono text-reading/, 'markdown 字段用 reading 档（13/22）');
+  assert.ok(!/field\.kind === 'markdown' \? 'font-mono text-meta'/.test(field), 'markdown 内容不得回退 11px 元信息档');
   assert.match(field, /field\.kind === 'markdown'\s*\? markdownInputClass/, 'markdown textarea 走 markdownInputClass');
   const body = fs.readFileSync(path.join(root, 'src/features/NoteBodyPanel.tsx'), 'utf8');
-  assert.match(body, /font-mono text-reading leading-7/, '笔记源码编辑器保持同档');
+  assert.match(body, /font-mono text-reading/, '笔记源码编辑器保持同档');
 });
 
-test('Item 105: 新建对象弹窗 / 表单字段输入统一 body 13/20 档（不再另起 15px 大号档）', () => {
+test('Item 105: 新建对象弹窗 / 表单字段输入统一 body 13/22 档（不再另起大号档）', () => {
   const modal = fs.readFileSync(path.join(root, 'src/features/ObjectFormModal.tsx'), 'utf8');
   assert.match(
     modal,
-    /data-object-form-ai-input[\s\S]{0,220}text-body leading-5 text-ink/,
-    'AI 指令输入与表单同一档（body 13/20）'
+    /data-object-form-ai-input[\s\S]{0,220}text-body text-ink/,
+    'AI 指令输入与表单同一档（body 13/22）'
   );
   assert.match(
     modal,
-    /placeholder="例如：工作[\s\S]{0,180}text-body leading-5 text-ink/,
-    '标签输入与表单同一档（body 13/20）'
+    /placeholder="例如：工作[\s\S]{0,180}text-body text-ink/,
+    '标签输入与表单同一档（body 13/22）'
   );
   const schema = fs.readFileSync(path.join(root, 'src/components/SchemaFieldEditor.tsx'), 'utf8');
-  assert.match(schema, /const inputClass =[\s\S]{0,80}text-body leading-5 text-ink/, '表单字段输入 body 13/20');
+  assert.match(schema, /const inputClass =[\s\S]{0,80}text-body text-ink/, '表单字段输入 body 13/22');
 });

@@ -177,7 +177,7 @@ export function SemanticIndexPanel() {
       )}
 
       {status && !status.enabled && (
-        <p className="text-meta text-ink-muted leading-5">
+        <p className="text-meta text-ink-muted">
           尚未配置语义 embedding provider：配置 <code className="font-mono">AI_EMBEDDING_*</code> 或 <code className="font-mono">SILICONFLOW_API_KEY</code> 后重启服务。
         </p>
       )}
@@ -186,7 +186,7 @@ export function SemanticIndexPanel() {
       <div className="space-y-1.5 border-t border-line pt-3">
         <div className="flex flex-wrap items-end gap-2.5">
           <div className="min-w-0 flex-1">
-            <label htmlFor="semantic-provider-select" className="text-meta font-medium text-ink-secondary">
+            <label htmlFor="semantic-provider-select" className="text-label font-medium text-ink-secondary">
               Embedding provider（语义检索向量）
             </label>
             <select
@@ -197,7 +197,7 @@ export function SemanticIndexPanel() {
                 setDraftChoice(e.target.value as SemanticEmbeddingProviderChoice);
               }}
               data-semantic-provider
-              className="mt-1 w-full rounded-md border border-line bg-canvas px-3 py-2 text-meta text-ink focus:border-accent focus:outline-none"
+              className="mt-1 w-full rounded-md border border-line bg-canvas px-3 py-2 text-label text-ink focus:border-accent focus:outline-none"
             >
               {CHOICE_OPTIONS.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -211,13 +211,13 @@ export function SemanticIndexPanel() {
             onClick={() => void handleApplyProvider()}
             disabled={switching || !providerDirty}
             data-semantic-provider-apply
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-2 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-2 text-label font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
           >
             {switching ? '切换中…' : '应用并重建'}
           </button>
         </div>
         {providerDirty && (
-          <p className="text-meta text-accent" role="status">
+          <p className="text-label text-accent" role="status">
             将切换为「{draftChoice}」并重建语义索引（旧向量失效，后台分批重嵌入）。
           </p>
         )}
@@ -229,7 +229,7 @@ export function SemanticIndexPanel() {
           onClick={() => void handleReindex()}
           disabled={busy}
           data-semantic-reindex
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-label font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} aria-hidden="true" />
           {busy ? '提交中…' : '重建语义索引'}
@@ -238,17 +238,17 @@ export function SemanticIndexPanel() {
           type="button"
           onClick={() => void load()}
           disabled={busy || switching}
-          className="inline-flex items-center gap-1 rounded text-meta text-ink-muted hover:text-ink transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded text-label text-ink-muted hover:text-ink transition-colors disabled:opacity-60"
         >
           刷新状态
         </button>
         {note && <span className="text-meta text-ink-muted">{note}</span>}
         {status?.last_error && (
-          <span className="text-meta text-red-600 dark:text-red-400">
+          <span className="text-label text-red-600 dark:text-red-400">
             最近错误：{status.last_error}（本次查询已自动退回下一 provider / 关键词检索）
           </span>
         )}
-        {error && <span className="text-meta text-red-600 dark:text-red-400">{error}</span>}
+        {error && <span className="text-label text-red-600 dark:text-red-400">{error}</span>}
       </div>
     </div>
   );

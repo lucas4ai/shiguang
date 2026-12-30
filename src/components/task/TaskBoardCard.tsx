@@ -48,13 +48,13 @@ export function TaskBoardCard({ obj, onSetState }: TaskBoardCardProps) {
         <BoardCardTitle muted={status === 'completed'} title={title}>
           {title}
         </BoardCardTitle>
-        <span className="shrink-0 whitespace-nowrap text-meta leading-5 tabular-nums text-ink-muted">
+        <span className="shrink-0 whitespace-nowrap text-meta tabular-nums text-ink-muted">
           {formatShortTime(obj.updated_at)}
         </span>
       </div>
 
       {content && (
-        <p className="line-clamp-1 text-meta leading-4 text-ink-secondary" title={content}>
+        <p className="line-clamp-1 text-meta text-ink-secondary" title={content}>
           {content}
         </p>
       )}

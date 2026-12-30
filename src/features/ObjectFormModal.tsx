@@ -159,7 +159,7 @@ export function ObjectFormModal({
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleSpecChange(spec.spec_urn)}
-                  className={`shrink-0 rounded-full border px-2.5 py-1 text-meta leading-5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 md:shrink ${
+                  className={`shrink-0 rounded-full border px-2.5 py-1 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 md:shrink ${
                     active
                       ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
                       : 'border-line bg-surface text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink'
@@ -191,13 +191,13 @@ export function ObjectFormModal({
                 placeholder={`用一句话描述，让 AI 直接创建${getSpecLabel(specUrn)}…`}
                 aria-label="AI 指令输入框"
                 data-object-form-ai-input
-                className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-body leading-5 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
               />
               <button
                 type="button"
                 onClick={() => void handleAI()}
                 disabled={!aiText.trim() || aiBusy}
-                className="shrink-0 rounded-md border border-accent/50 bg-accent-soft px-2.5 py-1.5 text-meta leading-5 font-medium text-accent transition-colors hover:border-accent disabled:opacity-40"
+                className="shrink-0 rounded-md border border-accent/50 bg-accent-soft px-2.5 py-1.5 text-label font-medium text-accent transition-colors hover:border-accent disabled:opacity-40"
               >
                 {aiBusy ? 'AI 处理中…' : 'AI 创建'}
               </button>
@@ -216,7 +216,7 @@ export function ObjectFormModal({
               value={tagsRaw}
               onChange={(e) => setTagsRaw(e.target.value)}
               placeholder="例如：工作, 会议"
-              className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body leading-5 text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              className="w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -241,7 +241,7 @@ export function ObjectFormModal({
                 type="button"
                 onClick={() => setShowMore((v) => !v)}
                 aria-expanded={showMore}
-                className="text-meta leading-4 font-medium text-ink-muted transition-colors hover:text-ink"
+                className="text-label font-medium text-ink-muted transition-colors hover:text-ink"
               >
                 {showMore ? '收起更多字段' : `更多字段（${hiddenKeys.length}）`}
               </button>
@@ -269,19 +269,19 @@ export function ObjectFormModal({
           className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-2.5 py-1.5 sm:gap-3 sm:px-5 sm:py-3"
           style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom, 0px))' }}
         >
-          <div className="min-w-0 truncate text-meta text-red-600 dark:text-red-400">{error}</div>
+          <div className="min-w-0 truncate text-label text-red-600 dark:text-red-400">{error}</div>
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-line px-3 py-1.5 text-meta leading-4 font-medium text-ink-secondary hover:bg-surface-muted"
+              className="rounded-md border border-line px-3 py-1.5 text-label font-medium text-ink-secondary hover:bg-surface-muted"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-4 py-1.5 text-meta leading-4 font-medium text-white hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-4 py-1.5 text-label font-medium text-white hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
             >
               <Plus className="h-3.5 w-3.5" />
               {saving ? '创建中…' : `创建${getSpecLabel(specUrn)}`}

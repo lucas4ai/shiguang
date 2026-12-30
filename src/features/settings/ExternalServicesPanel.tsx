@@ -173,7 +173,7 @@ export function ExternalServicesPanel() {
             onClick={() => void runAll(true)}
             disabled={loading !== 'idle'}
             data-services-check-all
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-label font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-60"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${loading !== 'idle' ? 'animate-spin' : ''}`}
@@ -185,7 +185,7 @@ export function ExternalServicesPanel() {
       </div>
 
       {error && (
-        <p role="alert" className="text-meta text-red-600 dark:text-red-400">
+        <p role="alert" className="text-label text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
@@ -206,7 +206,7 @@ export function ExternalServicesPanel() {
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5">
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="text-meta font-medium text-ink">{row.name}</span>
+                      <span className="text-label font-medium text-ink">{row.name}</span>
                       <span className="text-meta text-ink-muted">{row.purpose}</span>
                     </div>
                     <p className="text-meta text-ink-muted tabular-nums truncate">
@@ -218,7 +218,7 @@ export function ExternalServicesPanel() {
 
                   <div className="flex items-start gap-3 shrink-0">
                     <div className="text-right space-y-0.5 max-w-[26rem]">
-                      <p className={`text-meta font-medium tabular-nums ${statusTone(row)}`}>
+                      <p className={`text-label font-medium tabular-nums ${statusTone(row)}`}>
                         {statusLabel(row)}
                         {row.result.status === 'ok' && typeof row.result.latency_ms === 'number'
                           ? ` · ${row.result.latency_ms}ms`
@@ -231,7 +231,7 @@ export function ExternalServicesPanel() {
                           : ''}
                       </p>
                       {row.result.status === 'error' && (
-                        <p className="text-meta text-red-600 dark:text-red-400 break-words">
+                        <p className="text-label text-red-600 dark:text-red-400 break-words">
                           {row.result.message}
                         </p>
                       )}
@@ -254,7 +254,7 @@ export function ExternalServicesPanel() {
                       disabled={busy}
                       data-services-check={row.id}
                       aria-label={`检测 ${row.name}`}
-                      className="inline-flex min-h-6 items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1 text-meta text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors disabled:opacity-50"
+                      className="inline-flex min-h-6 items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1 text-label text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} aria-hidden="true" />
                       {busy ? '检测中' : '检测'}

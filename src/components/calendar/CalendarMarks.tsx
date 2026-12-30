@@ -79,7 +79,7 @@ export function BillDueBadge({ bills, onSelect }: BillBadgeProps) {
       onClick={() => onSelect?.(first)}
       title={title}
       aria-label={title}
-      className="mt-auto inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-md border border-line bg-surface px-1 py-0.5 text-left text-meta leading-4 font-medium text-ink-secondary tabular-nums transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      className="mt-auto inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-md border border-line bg-surface px-1 py-0.5 text-left text-label font-medium text-ink-secondary tabular-nums transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
     >
       <Wallet className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
       <span className="min-w-0 truncate">

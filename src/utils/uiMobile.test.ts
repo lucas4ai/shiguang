@@ -32,24 +32,22 @@ const tabBar = read('src/components/MobileTabBar.tsx');
 const underlineTabs = read('src/components/UnderlineTabBar.tsx');
 const composer = read('src/features/CaptureComposer.tsx');
 
-test('R15/R16/Item89 v4: 手机断点字号（辅助 12 / 正文 12 / 行标题 14 / 输入 16 / Large Title 22），桌面 token 不变', () => {
-  const mediaIdx = css.indexOf('Item 89 v4 移动端字号阶梯');
-  assert.ok(mediaIdx > 0, 'index.css 缺少 Item 89 v4 移动端字号阶梯区段');
+test('R15/R16（Item 117 校准）: 手机断点与桌面同一套字号阶梯（meta 11 / label 12 / body 13 / title 14 / input 16 / hero 20），仅输入 16px 平台例外', () => {
+  const mediaIdx = css.indexOf('Item 117 手机断点');
+  assert.ok(mediaIdx > 0, 'index.css 缺少 Item 117 手机断点区段');
   const tail = css.slice(mediaIdx);
   assert.match(tail, /@media \(max-width: 767px\)/);
-  assert.match(tail, /--text-meta:\s*12px/);
-  assert.match(tail, /--text-body:\s*12px/);
-  assert.match(tail, /--text-title:\s*14px/);
-  assert.match(tail, /--text-strong:\s*16px/);
-  assert.match(tail, /--text-hero:\s*22px/);
-  assert.match(tail, /--text-display:\s*18px/);
+  // 手机断点不再覆盖 --text-*（全站同规范）
+  assert.ok(!/--text-(meta|label|body|title|strong|hero|display|section|reading|ui|brand):\s*\d+px/.test(tail.slice(0, tail.indexOf('底部 Tab Bar'))), '手机断点不得覆盖语义字号数值');
   assert.match(css, /:root\s*\{[\s\S]*?--sg-text-display:\s*var\(--text-display\)/, ':root 别名同源（手机不重复数值）');
   assert.match(tail, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-strong\)/);
   assert.match(tail, /\.sg-composer-shell \.sg-composer-textarea[\s\S]{0,80}font-size:\s*var\(--sg-text-strong\)/);
-  const theme = css.slice(css.indexOf('@theme'), css.indexOf('/* R9 Apple HIG 语义色'));
-  assert.match(theme, /--text-meta:\s*12px/);
+  const theme = css.slice(css.indexOf('@theme'), css.indexOf('/* docs/design/design.md v1.1 §8'));
+  assert.match(theme, /--text-meta:\s*11px/);
+  assert.match(theme, /--text-label:\s*12px/);
   assert.match(theme, /--text-body:\s*13px/);
-  assert.match(theme, /--text-display:\s*22px/);
+  assert.match(theme, /--text-display:\s*18px/);
+  assert.match(theme, /--text-hero:\s*20px/);
   assert.match(tail, /\.sg-large-title\s*\{[\s\S]*?font-size:\s*var\(--sg-text-hero\)/);
   // R16 Sheet：顶圆角 14 / 78dvh / 拖拽条 28×3
   assert.match(css, /\.sg-mobile-sheet\s*\{[\s\S]*?max-height:\s*78dvh/);

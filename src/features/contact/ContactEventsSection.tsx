@@ -70,7 +70,7 @@ export function ContactEventsSection({
               <>
                 <StatusBadge specUrn={SPEC_URNS.EVENT} status={status} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-meta font-medium text-ink">
+                  <span className="block truncate text-label font-medium text-ink">
                     {title}
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">

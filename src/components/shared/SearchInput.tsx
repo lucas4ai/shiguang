@@ -156,7 +156,7 @@ export function SearchInput({
             e.preventDefault();
             clear();
           }}
-          className="h-full w-full min-w-0 bg-transparent pl-8 pr-9 text-meta leading-4 text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="h-full w-full min-w-0 bg-transparent pl-8 pr-9 text-label text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         {hasValue && (
           <button
@@ -182,7 +182,7 @@ export function SearchInput({
             clear();
             inputRef.current?.blur();
           }}
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-md px-2 text-meta font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:hidden"
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-md px-2 text-label font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:hidden"
         >
           取消
         </button>

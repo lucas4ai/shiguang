@@ -93,7 +93,7 @@ function bodyRows(text: string): number {
 
 function FieldStatus({ pending, saved, dirty }: { pending: boolean; saved: boolean; dirty: boolean }) {
   if (pending) return <span className="text-meta text-ink-muted">保存中…</span>;
-  if (saved) return <span className="text-meta text-accent">已保存</span>;
+  if (saved) return <span className="text-label text-accent">已保存</span>;
   if (dirty) return <span className="text-meta text-ink-muted">未保存</span>;
   return null;
 }
@@ -122,7 +122,7 @@ function IdeaTagEditor({
   };
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-meta leading-4 text-ink-muted">
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ink-muted">
       <TagList
         tags={tags}
         aiTags={aiTags}
@@ -142,7 +142,7 @@ function IdeaTagEditor({
           onBlur={commitDraft}
           placeholder="+ 标签"
           aria-label="添加标签"
-          className="w-24 rounded-md border border-dashed border-line-strong bg-transparent px-1.5 py-0.5 text-meta text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+          className="w-24 rounded-md border border-dashed border-line-strong bg-transparent px-1.5 py-0.5 text-label text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
         />
       )}
       {!readOnly && aiTags.length > 0 && onConfirmAI && (
@@ -150,7 +150,7 @@ function IdeaTagEditor({
           type="button"
           onClick={onConfirmAI}
           title="把 AI 打的标签确认为自己的标签（改为实线普通标签）"
-          className="rounded-full border border-line px-2 py-0.5 text-meta leading-4 font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+          className="rounded-full border border-line px-2 py-0.5 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
         >
           确认 AI 标签
         </button>
@@ -315,7 +315,7 @@ export function IdeaDetailView({
               </MetaChip>
             )}
             {!inDrawer && (
-              <span className="text-meta leading-4 tabular-nums text-ink-muted">
+              <span className="text-meta tabular-nums text-ink-muted">
                 更新于 {formatFullTime(obj.updated_at)}
               </span>
             )}
@@ -345,7 +345,7 @@ export function IdeaDetailView({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                   }}
-                  className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none"
+                  className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none"
                 />
               )}
               <div className="mt-0.5 h-4">
@@ -357,7 +357,7 @@ export function IdeaDetailView({
               </div>
             </div>
           ) : (
-            <h1 className={inDrawer ? 'sg-detail-panel__title' : 'font-display text-display font-semibold tracking-tight text-ink'}>
+            <h1 className={inDrawer ? 'sg-detail-panel__title' : 'font-display text-display font-semibold text-ink'}>
               {getObjectTitle(obj)}
             </h1>
           )}
@@ -555,7 +555,7 @@ export function IdeaDetailView({
                     savedTimerRef.current = window.setTimeout(() => setSavedKey(null), 2200);
                   })();
                 }}
-                className="rounded-md border border-line bg-surface px-2 py-1 text-meta text-ink tabular-nums focus:border-accent focus:outline-none"
+                className="rounded-md border border-line bg-surface px-2 py-1 text-label text-ink tabular-nums focus:border-accent focus:outline-none"
               />
             </label>
           </div>
@@ -564,7 +564,7 @@ export function IdeaDetailView({
         {/* 关联对象（共享 relations store） */}
         {relatedIds.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-meta leading-4 text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 text-meta text-ink-muted">
               <Link2 className="w-3 h-3" aria-hidden="true" />
               关联对象
             </span>

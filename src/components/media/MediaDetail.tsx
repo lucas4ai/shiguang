@@ -88,7 +88,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
             />
             <span
               aria-hidden="true"
-              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-black/55 px-2.5 py-1.5 text-meta font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-black/55 px-2.5 py-1.5 text-label font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
             >
               <Maximize2 className="w-3.5 h-3.5" />
               点击放大
@@ -221,7 +221,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
             OCR / 转写文本
           </h3>
           {ocrText ? (
-            <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted px-3 py-2.5 font-mono text-meta leading-5 text-ink-secondary">
+            <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted px-3 py-2.5 font-mono text-meta text-ink-secondary">
               {ocrText}
             </pre>
           ) : (
@@ -233,7 +233,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
       {/* Related objects row (same-capture chain) */}
       {refs.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-meta font-medium text-ink-secondary">附件（{refs.length}）</h3>
+          <h3 className="text-label font-medium text-ink-secondary">附件（{refs.length}）</h3>
           <div className="flex flex-wrap gap-2">
             {refs.map((ref) => {
               const blob = blobsById[ref];
@@ -256,7 +256,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
                     <button
                       type="button"
                       onClick={() => setPreviewBlob(blob)}
-                      className="shrink-0 text-meta text-accent hover:underline"
+                      className="shrink-0 text-label text-accent hover:underline"
                     >
                       预览
                     </button>

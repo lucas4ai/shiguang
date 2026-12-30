@@ -130,7 +130,7 @@ export function HomeDigestPanel({
               <div className="flex items-center justify-between gap-2.5">
                 <h2
                   id="home-digest-today-title"
-                  className="flex shrink-0 items-center gap-1.5 text-meta font-semibold text-ink-muted whitespace-nowrap"
+                  className="flex shrink-0 items-center gap-1.5 text-label font-semibold text-ink-muted whitespace-nowrap"
                 >
                   今天要处理的
                   <span className="font-normal tabular-nums">{todayRows.length}</span>
@@ -198,7 +198,7 @@ export function HomeDigestPanel({
                       aria-label={`打开${row.specLabel}「${row.title}」`}
                     >
                       <span
-                        className={`shrink-0 rounded px-1 py-0.5 text-meta leading-4 font-medium ${
+                        className={`shrink-0 rounded px-1 py-0.5 text-label font-medium ${
                           row.urgent
                             ? 'bg-status-danger/10 text-status-danger'
                             : 'bg-surface-muted text-ink-secondary'
@@ -210,7 +210,7 @@ export function HomeDigestPanel({
                         {row.title}
                       </span>
                       <span
-                        className={`shrink-0 text-meta leading-4 tabular-nums ${
+                        className={`shrink-0 text-meta tabular-nums ${
                           row.urgent ? 'text-status-danger' : 'text-ink-muted'
                         }`}
                       >
@@ -247,7 +247,7 @@ export function HomeDigestPanel({
             <section aria-labelledby="home-digest-recent-title" data-home-digest-recent className="space-y-1.5">
               <h2
                 id="home-digest-recent-title"
-                className="flex items-center gap-1.5 text-meta font-semibold text-ink-muted"
+                className="flex items-center gap-1.5 text-label font-semibold text-ink-muted"
               >
                 <BellRing className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 刚刚替你处理好的
@@ -260,7 +260,7 @@ export function HomeDigestPanel({
                         type="button"
                         onClick={() => onOpenObject(line.objectId!)}
                         title={line.text}
-                        className="inline-flex min-h-6 w-full items-start gap-1.5 rounded-md px-1 py-0.5 text-left text-body leading-5 text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="inline-flex min-h-6 w-full items-start gap-1.5 rounded-md px-1 py-0.5 text-left text-body text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                         aria-label={`查看「${line.text}」关联对象`}
                       >
                         <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />
@@ -269,7 +269,7 @@ export function HomeDigestPanel({
                     ) : (
                       <p
                         title={line.text}
-                        className="flex items-start gap-1.5 px-1 py-0.5 text-body leading-5 text-ink-secondary"
+                        className="flex items-start gap-1.5 px-1 py-0.5 text-body text-ink-secondary"
                       >
                         <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />
                         <span className="min-w-0 line-clamp-2">{line.text}</span>
@@ -280,7 +280,7 @@ export function HomeDigestPanel({
               </ul>
             </section>
           )}
-          <h2 className="text-meta font-semibold text-ink-muted" data-home-digest-ask>
+          <h2 className="text-label font-semibold text-ink-muted" data-home-digest-ask>
             你随时能问
           </h2>
         </div>

@@ -199,7 +199,7 @@ export function EventAttendeeSection({
                   isSelf={self}
                 />
                 {self && (
-                  <span className="rounded-full bg-accent-solid px-1.5 py-px text-meta leading-4 font-medium text-white dark:text-slate-950">
+                  <span className="rounded-full bg-accent-solid px-1.5 py-px text-label font-medium text-white dark:text-slate-950">
                     我
                   </span>
                 )}
@@ -250,7 +250,7 @@ export function EventAttendeeSection({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="搜索联系人姓名 / 分类 / 机构 / 电话"
                 aria-label="搜索联系人"
-                className="w-full rounded-md border border-line-strong bg-surface py-1.5 pl-8 pr-2.5 text-meta text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+                className="w-full rounded-md border border-line-strong bg-surface py-1.5 pl-8 pr-2.5 text-label text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
               />
             </div>
           </div>
@@ -270,7 +270,7 @@ export function EventAttendeeSection({
                   <li key={contact.object_id}>
                     <label
                       data-attendee-option={contact.object_id}
-                      className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-meta text-ink transition-colors hover:bg-surface-muted/60"
+                      className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-label text-ink transition-colors hover:bg-surface-muted/60"
                     >
                       <input
                         type="checkbox"
@@ -294,7 +294,7 @@ export function EventAttendeeSection({
                       <span className="min-w-0 flex-1 truncate">
                         <span className="font-medium">{name}</span>
                         {isSelfContact(contact) && (
-                          <span className="ml-1.5 inline-block align-middle rounded-full bg-accent-solid px-1.5 py-px text-meta leading-4 text-white dark:text-slate-950">
+                          <span className="ml-1.5 inline-block align-middle rounded-full bg-accent-solid px-1.5 py-px text-meta text-white dark:text-slate-950">
                             我
                           </span>
                         )}

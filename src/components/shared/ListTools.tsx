@@ -58,7 +58,7 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="hidden sm:inline">筛选</span>
         {activeCount > 0 && (
-          <span className="rounded-full bg-accent-solid px-1.5 text-meta leading-4 text-white dark:text-slate-950 tabular-nums">
+          <span className="rounded-full bg-accent-solid px-1.5 text-meta text-white dark:text-slate-950 tabular-nums">
             {activeCount}
           </span>
         )}
@@ -115,7 +115,7 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
           className="sg-popover flex w-72 flex-col"
         >
           <div className="flex shrink-0 items-center justify-between gap-1 border-b border-line/70 px-2 py-1.5">
-            <span className="text-meta leading-4 font-semibold text-ink">筛选与排序</span>
+            <span className="text-label font-semibold text-ink">筛选与排序</span>
             <button
               type="button"
               data-list-tools-collapse

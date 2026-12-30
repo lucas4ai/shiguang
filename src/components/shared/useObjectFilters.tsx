@@ -582,7 +582,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
                 onClick={() => setCombinator(mode)}
                 aria-pressed={state.combinator === mode}
                 title={mode === 'and' ? '全部条件同时满足（AND）' : '任一条件满足即可（OR）'}
-                className={`px-1.5 py-1 text-meta leading-4 transition-colors ${
+                className={`px-1.5 py-1 text-label transition-colors ${
                   state.combinator === mode
                     ? 'bg-accent-solid text-white dark:text-slate-950'
                     : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -595,7 +595,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
         </div>
 
         {state.conditions.length === 0 && (
-          <p className="text-meta leading-4 text-ink-muted">暂无筛选条件</p>
+          <p className="text-meta text-ink-muted">暂无筛选条件</p>
         )}
 
         {state.conditions.map((cond) => {
@@ -659,7 +659,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
             type="button"
             onClick={() => addCondition()}
             data-filter-add-condition
-            className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-meta leading-4 font-medium text-ink-secondary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
           >
             <Plus className="h-3 w-3" aria-hidden="true" />
             添加条件
@@ -668,7 +668,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
             <button
               type="button"
               onClick={clearFilters}
-              className="text-meta leading-4 text-accent hover:underline"
+              className="text-label text-accent hover:underline"
             >
               清空筛选
             </button>
@@ -700,7 +700,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
           <span
             key={cond.id}
             data-filter-chip={cond.field}
-            className="inline-flex max-w-full items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-meta leading-4 font-medium text-accent"
+            className="inline-flex max-w-full items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-label font-medium text-accent"
           >
             <span className="truncate">{describeCondition(cond, fields)}</span>
             <button
@@ -718,7 +718,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
           type="button"
           onClick={clearFilters}
           data-filter-clear-all
-          className="text-meta leading-4 text-ink-muted transition-colors hover:text-accent hover:underline"
+          className="text-label text-ink-muted transition-colors hover:text-accent hover:underline"
         >
           清除全部
         </button>

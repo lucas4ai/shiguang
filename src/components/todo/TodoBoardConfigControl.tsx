@@ -66,7 +66,7 @@ function BoardConfigPanel({
   return (
     <div data-board-config className="space-y-2">
       <section data-board-config-section="columns" className="space-y-1">
-        <span className="block h-6 px-1 text-meta leading-4 font-semibold text-ink-muted">
+        <span className="block h-6 px-1 text-label font-semibold text-ink-muted">
           列（显隐 / 顺序 / WIP 上限）
         </span>
         <div className="space-y-0.5">
@@ -91,7 +91,7 @@ function BoardConfigPanel({
                   onChange={() => onChange(toggleBoardStatusHidden(normalized, status))}
                 />
                 <span
-                  className={`min-w-0 flex-1 truncate text-meta leading-4 ${
+                  className={`min-w-0 flex-1 truncate text-meta ${
                     visible ? 'text-ink' : 'text-ink-muted'
                   }`}
                 >
@@ -116,7 +116,7 @@ function BoardConfigPanel({
                       setBoardWipLimit(normalized, status, raw === '' ? null : Number(raw))
                     );
                   }}
-                  className="h-6 w-11 shrink-0 rounded-md border border-line bg-surface px-1 text-center text-meta leading-4 text-ink tabular-nums placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                  className="h-6 w-11 shrink-0 rounded-md border border-line bg-surface px-1 text-center text-label text-ink tabular-nums placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
                 />
                 <span className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
                   <button
@@ -156,7 +156,7 @@ function BoardConfigPanel({
         data-board-config-section="column-widths"
         className="space-y-1 border-t border-line/60 pt-1.5"
       >
-        <span className="block h-6 px-1 text-meta leading-4 font-semibold text-ink-muted">
+        <span className="block h-6 px-1 text-label font-semibold text-ink-muted">
           列宽（也可拖拽列边界）
         </span>
         <div className="space-y-0.5">
@@ -171,7 +171,7 @@ function BoardConfigPanel({
                 data-board-config-width={status}
                 className="flex min-h-7 items-center gap-1 rounded-md px-1 transition-colors hover:bg-surface-muted/60"
               >
-                <span className="min-w-0 flex-1 truncate text-meta leading-4 text-ink">
+                <span className="min-w-0 flex-1 truncate text-meta text-ink">
                   {label}
                   {typeof custom === 'number' && (
                     <span className="ml-1 tabular-nums text-ink-muted">{custom}px</span>
@@ -194,7 +194,7 @@ function BoardConfigPanel({
                         onClick={() =>
                           onChange(setBoardColumnWidthPreset(normalized, status, option.value))
                         }
-                        className={`h-6 px-1.5 text-meta leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                        className={`h-6 px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                           active
                             ? 'bg-accent-solid text-white dark:text-slate-950'
                             : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -210,7 +210,7 @@ function BoardConfigPanel({
                     aria-pressed={typeof custom !== 'number'}
                     title={`${label}列宽：自适应（默认）`}
                     onClick={() => onChange(setBoardColumnWidthPreset(normalized, status, null))}
-                    className={`h-6 px-1.5 text-meta leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                    className={`h-6 px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                       typeof custom !== 'number'
                         ? 'bg-accent-solid text-white dark:text-slate-950'
                         : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -229,7 +229,7 @@ function BoardConfigPanel({
         data-board-config-section="card-fields"
         className="space-y-1 border-t border-line/60 pt-1.5"
       >
-        <span className="block h-6 px-1 text-meta leading-4 font-semibold text-ink-muted">
+        <span className="block h-6 px-1 text-label font-semibold text-ink-muted">
           卡片显示
         </span>
         <div className="space-y-0.5">
@@ -245,7 +245,7 @@ function BoardConfigPanel({
                 onChange={() => onChange(toggleBoardCardField(normalized, field.key))}
               />
               <span
-                className={`min-w-0 flex-1 truncate text-meta leading-4 ${
+                className={`min-w-0 flex-1 truncate text-meta ${
                   normalized.cardFields[field.key] ? 'text-ink' : 'text-ink-muted'
                 }`}
               >
@@ -260,7 +260,7 @@ function BoardConfigPanel({
         data-board-config-section="density"
         className="space-y-1 border-t border-line/60 pt-1.5"
       >
-        <span className="block h-6 px-1 text-meta leading-4 font-semibold text-ink-muted">
+        <span className="block h-6 px-1 text-label font-semibold text-ink-muted">
           卡片密度
         </span>
         <div
@@ -277,7 +277,7 @@ function BoardConfigPanel({
                 data-board-config-density={option.value}
                 aria-pressed={active}
                 onClick={() => onChange(setBoardDensity(normalized, option.value))}
-                className={`h-7 flex-1 px-2 text-meta leading-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                className={`h-7 flex-1 px-2 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
                   active
                     ? 'bg-accent-solid text-white dark:text-slate-950'
                     : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -299,7 +299,7 @@ function BoardConfigPanel({
             onChange(normalizeTodoBoardPrefs(DEFAULT_TODO_BOARD_PREFS));
             onClose?.();
           }}
-          className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-meta leading-4 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           恢复默认看板设置
@@ -372,7 +372,7 @@ export function TodoBoardConfigControl({ prefs, onChange, counts }: TodoBoardCon
           className="sg-popover flex w-64 flex-col"
         >
           <div className="flex shrink-0 items-center justify-between gap-1 border-b border-line/70 px-2 py-1.5">
-            <span className="text-meta leading-4 font-semibold text-ink">看板设置</span>
+            <span className="text-label font-semibold text-ink">看板设置</span>
             <button
               type="button"
               data-board-config-collapse

@@ -375,7 +375,7 @@ export function SettingsView({
     <div className="sg-section-stack max-w-4xl" data-settings-root>
       <div className="space-y-0.5" data-chrome>
         <h2
-          className="sg-large-title text-display font-semibold tracking-tight text-ink sm:text-display"
+          className="sg-large-title text-display font-semibold text-ink sm:text-display"
           data-mobile-page-title
         >设置</h2>
       </div>
@@ -385,7 +385,7 @@ export function SettingsView({
           role="status"
           aria-live="polite"
           data-settings-feedback
-          className="text-meta text-accent bg-accent-soft rounded-md sg-settings-btn"
+          className="text-label text-accent bg-accent-soft rounded-md sg-settings-btn"
         >
           {feedback}
         </p>
@@ -406,7 +406,7 @@ export function SettingsView({
               type="button"
               data-settings-theme-toggle
               onClick={onToggleTheme}
-              className="sg-settings-btn inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
+              className="sg-settings-btn inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted"
             >
               {theme === 'dark' ? <Sun className="h-3.5 w-3.5" aria-hidden="true" /> : <Moon className="h-3.5 w-3.5" aria-hidden="true" />}
               {theme === 'dark' ? '浅色' : '深色'}
@@ -435,7 +435,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={onExportJSON}
-              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md bg-accent-solid text-meta font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md bg-accent-solid text-label font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               导出 JSON
@@ -443,7 +443,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={onExportMarkdown}
-              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
+              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               导出 Markdown
@@ -461,7 +461,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={() => importInputRef.current?.click()}
-              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
+              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               导入 JSON
@@ -476,7 +476,7 @@ export function SettingsView({
               type="button"
               data-settings-trash-open
               onClick={onOpenTrash}
-              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
+              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               回收站
@@ -488,7 +488,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="sg-settings-btn inline-flex items-center gap-1.5 rounded text-meta text-ink-muted transition-colors hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 dark:hover:text-red-400"
+                className="sg-settings-btn inline-flex items-center gap-1.5 rounded text-label text-ink-muted transition-colors hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 dark:hover:text-red-400"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 重置示例数据
@@ -528,7 +528,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={onRefreshRepoHealth}
-              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
+              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               刷新
@@ -612,7 +612,7 @@ export function SettingsView({
               type="button"
               onClick={() => void handleRebuildDerivedState()}
               disabled={rebuildState.state === 'running'}
-              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-60"
+              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-60"
             >
               <DatabaseZap className="h-3.5 w-3.5" aria-hidden="true" />
               {rebuildState.state === 'running' ? '重建中…' : '重建检索索引'}
@@ -621,7 +621,7 @@ export function SettingsView({
               type="button"
               data-settings-copy-diagnostics
               onClick={() => void copyDiagnostics()}
-              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
+              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               复制诊断信息
@@ -636,7 +636,7 @@ export function SettingsView({
               </span>
             )}
             {repoHealthError && (
-              <span className="text-meta text-red-600 dark:text-red-400">{repoHealthError}</span>
+              <span className="text-label text-red-600 dark:text-red-400">{repoHealthError}</span>
             )}
           </div>
         </section>
@@ -739,7 +739,7 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={() => setAiDraft({ ...aiDraft, mode: 'builtin', provider_label: '内置云端 AI' })}
-                  className={`sg-settings-btn rounded-md text-meta font-medium transition-colors ${
+                  className={`sg-settings-btn rounded-md text-label font-medium transition-colors ${
                     aiDraft.mode === 'builtin'
                       ? 'border border-line bg-surface text-ink'
                       : 'text-ink-secondary hover:text-ink'
@@ -752,7 +752,7 @@ export function SettingsView({
                   onClick={() =>
                     setAiDraft({ ...aiDraft, mode: 'custom_openai', provider_label: 'OpenAI 兼容节点' })
                   }
-                  className={`sg-settings-btn rounded-md text-meta font-medium transition-colors ${
+                  className={`sg-settings-btn rounded-md text-label font-medium transition-colors ${
                     aiDraft.mode === 'custom_openai'
                       ? 'border border-line bg-surface text-ink'
                       : 'text-ink-secondary hover:text-ink'
@@ -822,7 +822,7 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={handleSaveAI}
-                  className="sg-settings-btn rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
+                  className="sg-settings-btn rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted"
                 >
                   保存 AI 配置
                 </button>
@@ -924,7 +924,7 @@ export function SettingsView({
                   type="button"
                   onClick={handleTestEmbedding}
                   disabled={embeddingTest.state === 'testing' || !embeddingDraft.enabled}
-                  className="sg-settings-btn rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
+                  className="sg-settings-btn rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
                 >
                   {embeddingTest.state === 'testing' ? '测试中…' : '测试向量接口'}
                 </button>
@@ -942,7 +942,7 @@ export function SettingsView({
               </div>
 
               {engineStatus && (
-                <p className="text-meta leading-5 text-ink-muted">
+                <p className="text-meta text-ink-muted">
                   服务端默认 {engineStatus.embedding.default_provider} · 当前生效{' '}
                   {engineStatus.embedding.active_provider ?? '未配置'}
                   {engineStatus.embedding.providers.map(
@@ -963,7 +963,7 @@ export function SettingsView({
                   type="button"
                   onClick={handleTestASR}
                   disabled={asrTest.state === 'testing'}
-                  className="sg-settings-btn rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
+                  className="sg-settings-btn rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
                 >
                   {asrTest.state === 'testing' ? '测试中…' : '测试语音接口'}
                 </button>
@@ -981,7 +981,7 @@ export function SettingsView({
               </div>
 
               {engineStatus?.asr && (
-                <p className="text-meta leading-5 text-ink-muted">
+                <p className="text-meta text-ink-muted">
                   服务端默认 {engineStatus.asr.default_provider} · 当前生效{' '}
                   {engineStatus.asr.active_provider ?? '未配置'}
                   {engineStatus.asr.providers.map(
@@ -1019,7 +1019,7 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={handleSaveSync}
-                  className="sg-settings-btn rounded-md border border-line-strong bg-surface text-meta font-medium text-ink transition-colors hover:bg-surface-muted"
+                  className="sg-settings-btn rounded-md border border-line-strong bg-surface text-label font-medium text-ink transition-colors hover:bg-surface-muted"
                 >
                   保存节点名
                 </button>
@@ -1043,7 +1043,7 @@ export function SettingsView({
                   <li
                     key={spec.spec_urn}
                     title={spec.description}
-                    className="rounded-md bg-surface-muted px-2 py-1 text-meta font-medium text-ink-secondary"
+                    className="rounded-md bg-surface-muted px-2 py-1 text-label font-medium text-ink-secondary"
                   >
                     {spec.title}
                   </li>

@@ -69,24 +69,23 @@ test('89v2-3: 设置页紧凑节奏 — 共享 token 类替换散落 padding/gap
   assert.ok(!/\bsg-card-pad space-y-/.test(settings), '卡片内间距统一走 sg-settings-card');
 });
 
-test('89v2-4: 移动端字号阶梯整体下调且可读，输入仍 ≥16px', () => {
+test('89v2-4（Item 117 校准）: 手机与桌面同一套字号阶梯（不再降档），输入仍 ≥16px 平台例外', () => {
   const typ = UNIFIED_SIZE_TOKENS.typography;
   for (const [, pair] of Object.entries(typ)) {
-    assert.ok(pair.mobile[0] <= pair.desktop[0], '手机字号不大于桌面');
-    assert.ok(pair.mobile[1] <= pair.desktop[1], '手机行高不大于桌面');
+    assert.deepEqual(pair.mobile, pair.desktop, '手机与桌面同一套语义字号（design.md v1.1）');
   }
-  assert.equal(typ.body.mobile[0], 12, '移动端正文 12px（中文最小可读 12px）');
+  assert.equal(typ.body.mobile[0], 13, '正文基准 13px 全站一致');
   assert.equal(typ.title.mobile[0], 14);
   assert.equal(typ.display.mobile[0], 18);
-  // 手机行高保持舒适（不压扁）：正文 ≥1.5×、标题 ≥1.4×、阅读 ≥1.6×。
+  // 行高保持舒适（不压扁）：正文 1.7、标题 ≥1.4、阅读 1.7。
   const ratio = (tier: 'body' | 'title' | 'reading') => typ[tier].mobile[1] / typ[tier].mobile[0];
-  assert.ok(ratio('body') >= 1.5, `手机正文行高过紧: ${ratio('body')}`);
-  assert.ok(ratio('title') >= 1.4, `手机行标题行高过紧: ${ratio('title')}`);
-  assert.ok(ratio('reading') >= 1.6, `手机阅读行高过紧: ${ratio('reading')}`);
-  assert.equal(typ.hero.mobile[0], 22);
-  assert.equal(typ.strong.mobile[0], 16, 'composer / 输入档保持 16px（iOS 防缩放 + §4.5 镜像同档）');
-  const mobile = css.slice(css.indexOf('Item 89 v4 移动端字号阶梯'));
+  assert.ok(ratio('body') >= 1.6, `正文行高过紧: ${ratio('body')}`);
+  assert.ok(ratio('title') >= 1.4, `行标题行高过紧: ${ratio('title')}`);
+  assert.ok(ratio('reading') >= 1.6, `阅读行高过紧: ${ratio('reading')}`);
+  assert.equal(typ.hero.mobile[0], 20);
+  assert.equal(typ.strong.mobile[0], 16, 'composer / 输入档保持 16px（iOS 防缩放平台例外 + §4.5 镜像同档）');
+  const mobile = css.slice(css.indexOf('Item 117 手机断点'));
   assert.match(mobile, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-strong\)/);
   assert.match(mobile, /\.sg-composer-shell \.sg-composer-textarea[\s\S]{0,80}font-size:\s*var\(--sg-text-strong\)/);
-  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;/, 'Item 81 标签胶囊 11px 不回归');
+  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;/, '标签胶囊 11/500 不回归');
 });
