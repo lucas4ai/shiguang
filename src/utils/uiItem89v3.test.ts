@@ -45,11 +45,15 @@ test('89v3-A1: 压缩字号阶梯 — 12/13/15/17/22/28（ui 并入 body、readi
   assert.deepEqual(typ.strong.desktop, [16, 24]);
   assert.deepEqual(typ.display.desktop, [22, 30]);
   assert.deepEqual(typ.hero.desktop, [28, 36]);
-  for (const tier of ['meta', 'body', 'title', 'reading', 'section', 'strong'] as const) {
-    assert.deepEqual(typ[tier].mobile, typ[tier].desktop, `手机 ${tier} 与 PC 同行高（不得更紧）`);
-  }
-  assert.deepEqual(typ.display.mobile, [20, 26]);
-  assert.deepEqual(typ.hero.mobile, [24, 30]);
+  // Item 89 v4：移动端内容档再收紧一档（Owner 反馈字体仍偏大）；输入档 strong 保持 16/24。
+  assert.deepEqual(typ.meta.mobile, [12, 16]);
+  assert.deepEqual(typ.body.mobile, [12, 19]);
+  assert.deepEqual(typ.title.mobile, [14, 20]);
+  assert.deepEqual(typ.reading.mobile, [14, 23]);
+  assert.deepEqual(typ.section.mobile, [15, 22]);
+  assert.deepEqual(typ.strong.mobile, [16, 24]);
+  assert.deepEqual(typ.display.mobile, [18, 25]);
+  assert.deepEqual(typ.hero.mobile, [22, 28]);
   assert.ok(!Object.values(typ).some((p) => (p.desktop[0] as number) === 14), '桌面不再保留 14px 档');
 });
 

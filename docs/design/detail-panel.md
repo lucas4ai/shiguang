@@ -81,7 +81,7 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 | Pinned 行 | 标题下 ≤3 项（状态点+文字 / 优先级旗+文字 / 截止时间），12/16 同基线 `ink-secondary`；标签另起一行 |
 | 标签 | `.sg-tag` 11px（Item 81 锁定），最多 8–12 个 |
 | 分组标题 | `icon(14px) + 12/16 600 + tracking 0.02em + uppercase`（中文不变形）+ 计数 400 tabular-nums；`ink-muted`；全站 Task/Todo/Idea/Media 同一套 |
-| 属性行 | 左 label 12/16 500 `ink-muted`（列宽 76/68），右值 13/20 `ink`；最小行高 32 PC / 40 手机（状态+优先级合并行实测 39 / 55）；row hover 整行 `surface-muted 62%`；hairline 60% |
+| 属性行 | 左 label 12/16 500 `ink-muted`（列宽 76/68），右值 13/20 PC · **12/19 手机** `ink`；最小行高 32 PC / 40 手机（状态+优先级合并行实测 39 / 55）；row hover 整行 `surface-muted 62%`；hairline 60% |
 | 行内编辑 | 安静态无边框透明底；hover 浅底；focus accent 边框 + 3px 16% ring；select / datetime 按内容宽（min 96px） |
 | 长文 (备注/摘要/执行目标) | `.sg-detail-prose-field`：15/26 reading、无灰底、transparent border；hover 浅底线、focus accent 边 + ring；只读用 `.sg-detail-prose` |
 | 子任务 | `.sg-detail-subtask-row`：行高 32（手机 ≥40）、复选框 18px + 无边框文本输入 + hover/focus 才显现的删除图标；`+ 添加子任务` 文本按钮在最下；不再每行灰底输入框+垃圾桶 |
@@ -108,12 +108,12 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 | --- | --- | --- |
 | 承载 | 右侧抽屉 480px，遮罩 14% | 底部 Sheet 88dvh，顶圆角 16，拖拽条 36×4 |
 | 顶栏 / 面板 padding / 分区 gap | 44 / 16 / 24 | 44 / 12 / 12 |
-| 标题 / 属性标签 / 属性值 | 17/24 600 · 12/16 · 13/20 | 15/22 600（输入 16）· 12/16 · 13/20（输入 16） |
+| 标题 / 属性标签 / 属性值 | 17/24 600 · 12/16 · 13/20 | **14/20 600（输入 16）· 12/16 · 12/19（输入 16）**（Item 89 v4） |
 | 属性行高 / label 列宽 | 32 / 76 | 40 / 68 |
-| 长文 | 15/26 prose 无底 | 输入控件 16/24（iOS 防缩放），展示 15/26 |
+| 长文 | 15/26 prose 无底 | 输入控件 16/24（iOS 防缩放），展示 14/23（Item 89 v4） |
 | 按钮 / 触控 | 视觉 30px | 视觉 ≥40px（`--sg-touch-min`） |
 | 状态+优先级 | 同一属性行（select + 三档旗） | 同一行横排（不出现空白圆角方块；完成动作在底部主按钮） |
-| 字阶 | meta 12/16 · body 13/20 · title 15/22 · section 17/24 · display 22/30 · hero 28/36 | 同左（display 20/26、hero 24/30；行高不更紧） |
+| 字阶 | meta 12/16 · body 13/20 · title 15/22 · section 17/24 · display 22/30 · hero 28/36 | **meta 12/16 · body 12/19 · title 14/20 · reading 14/23 · section 15/22 · display 18/25 · hero 22/28**（Item 89 v4 移动端再收紧） |
 
 ## 6. 禁止项
 
@@ -134,5 +134,6 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 - 待办侧栏（PC）实测：标题 17/24 600、属性标签 12/16 500、属性行 hover 浅底、子任务行高 32、段间 24、面板 480；
   Pinned 行 `进行中 · 高 · 01-02 12:41`；primary 1（完成待办）。
 - 待办详情 Sheet（手机）实测：顶圆角 16、拖拽条 36×4、顶栏 44px、属性行最小高 40（状态+优先级合并行 55）、sticky footer primary 1、输入 16px、prose 无底。
-- 移动 token 实测：meta 12/16 · body 13/20 · title 15/22 · strong 16/24 · reading 15/26 · section 17/24 · display 20/26 · hero 24/30；
+- 移动 token 实测（v4，`docs/design/ui-item89-shots/v4/metrics.json`）：meta 12/16 · body **12/19** · ui 12/19 · title **14/20** · strong 16/24 · reading **14/23** · section **15/22** · display **18/25** · hero **22/28**；输入控件 16px；Tab 标签 12px；
   颜色 `ink-muted #5f5f64`、`ink-subtle #6e6e73`、`accent #a25700`、`accent-solid #9a5200`、`surface-inset #f8f8fb`。
+- 移动端详情 Sheet（v4 复测）：`mobile-390-todo-detail-sheet` 同 v3 结构（顶圆角 16 / 拖拽条 36×4 / 顶栏 44 / 属性行 40 / sticky primary 1），字号与间距随移动阶梯收紧；输入控件保持 16px。

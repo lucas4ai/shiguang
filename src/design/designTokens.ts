@@ -65,7 +65,7 @@ export const OBJECT_SPACING = {
   /** R18 紧凑工具条/筛选条间距：4 / 6px（对齐 --sg-space-1 / --sg-space-1-5）。 */
   compactGap: 'gap-1 sm:gap-1.5',
   /** 页面容器左右/上下留白（App 对象窗外壳 + ObjectPageShell 约定；PC 收紧 24→16）。 */
-  pagePaddingX: 'px-4 sm:px-6 lg:px-8',
+  pagePaddingX: 'px-3 sm:px-6 lg:px-8',
   pagePaddingY: 'py-3 sm:py-4',
   /** 页头两端与 actions 内部间距：4 / 6px（R18 再紧凑一档，对齐统一间距 token）。 */
   headerGap: 'gap-1 sm:gap-1.5',
@@ -155,14 +155,14 @@ export const UNIFIED_SIZE_TOKENS = {
   typography: {
     '2xs': { desktop: [10, 14], mobile: [10, 14] },
     meta: { desktop: [12, 16], mobile: [12, 16] },
-    body: { desktop: [13, 20], mobile: [13, 20] },
-    ui: { desktop: [13, 20], mobile: [13, 20] },
-    title: { desktop: [15, 22], mobile: [15, 22] },
+    body: { desktop: [13, 20], mobile: [12, 19] },
+    ui: { desktop: [13, 20], mobile: [12, 19] },
+    title: { desktop: [15, 22], mobile: [14, 20] },
     strong: { desktop: [16, 24], mobile: [16, 24] },
-    reading: { desktop: [15, 26], mobile: [15, 26] },
-    section: { desktop: [17, 24], mobile: [17, 24] },
-    display: { desktop: [22, 30], mobile: [20, 26] },
-    hero: { desktop: [28, 36], mobile: [24, 30] },
+    reading: { desktop: [15, 26], mobile: [14, 23] },
+    section: { desktop: [17, 24], mobile: [15, 22] },
+    display: { desktop: [22, 30], mobile: [18, 25] },
+    hero: { desktop: [28, 36], mobile: [22, 28] },
   },
   control: {
     desktop: { regular: 32, compact: 28, touchMin: 40 },
@@ -183,7 +183,7 @@ export const SPACING = {
   md: 'gap-3',
   lg: 'gap-4',
   xl: 'gap-5',
-  pageX: 'px-4 sm:px-6 lg:px-8',
+  pageX: 'px-3 sm:px-6 lg:px-8',
   pageY: 'py-6',
   /** Bottom padding used by list/detail panes so the sticky ScopeComposer never covers the last row. */
   paneBottom: 'pb-28',

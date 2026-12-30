@@ -2005,9 +2005,9 @@
 
 /* ════════════════════════════════════════════════════════════════════════
    Item 89 v2 移动端字号阶梯（<768px，390×844 主基准，兼顾 360–430）
-   - Owner 反馈「移动端字体很大」→ 内容各档整体再降一档，正文仍保持 13px 可读；
-     strong 保持 16/22 以守住 iOS 输入 ≥16px 防缩放与 §4.5 composer 镜像同档。
-   Item 89 v3 移动端字号阶梯（<768px，390×844 主基准，兼顾 360–430）
+   - Owner 反馈「字体还是偏大」→ v4 再收一档：body 12/19 · title 14/20 · reading 14/23 ·
+     section 15/22 · display 18/25 · hero 22/28；中文最小 12px；输入控件保持 16px。
+   Item 89 v4 移动端字号阶梯（<768px，390×844 主基准，兼顾 360–430）
    - 只覆盖 @theme 的唯一数值源 --text-* / --text-*--line-height；
      :root 的 --sg-text-* / --sg-leading-* 是别名，自动同步（不重复定义数值）。
    - 中文最小 12px（仅 .sg-tag 11px 锁定例外）；手机行高不得比 PC 更紧（同字号同行高）；
@@ -2019,25 +2019,25 @@
     --text-2xs--line-height: 14px;
     --text-meta: 12px;
     --text-meta--line-height: 16px;
-    --text-body: 13px;
-    --text-body--line-height: 20px;
-    --text-ui: 13px;
-    --text-ui--line-height: 20px;
-    --text-title: 15px;
-    --text-title--line-height: 22px;
+    --text-body: 12px;
+    --text-body--line-height: 19px;
+    --text-ui: 12px;
+    --text-ui--line-height: 19px;
+    --text-title: 14px;
+    --text-title--line-height: 20px;
     --text-strong: 16px;
     --text-strong--line-height: 24px;
-    --text-reading: 15px;
-    --text-reading--line-height: 26px;
-    --text-section: 17px;
-    --text-section--line-height: 24px;
-    --text-display: 20px;
-    --text-display--line-height: 26px;
-    --text-hero: 24px;
-    --text-hero--line-height: 30px;
+    --text-reading: 14px;
+    --text-reading--line-height: 23px;
+    --text-section: 15px;
+    --text-section--line-height: 22px;
+    --text-display: 18px;
+    --text-display--line-height: 25px;
+    --text-hero: 22px;
+    --text-hero--line-height: 28px;
 
-    --sg-compact-title-size: 20px;
-    --sg-compact-title-leading: 26px;
+    --sg-compact-title-size: 18px;
+    --sg-compact-title-leading: 24px;
   }
 
   /* 输入控件 ≥16px：iOS Safari 聚焦时不自动放大页面；
@@ -3672,9 +3672,9 @@ button.sg-mini-btn {
     box-shadow: none;
   }
   [data-todo-table-cards] [data-object-row] > div {
-    padding-left: var(--sg-space-4);
-    padding-right: var(--sg-space-4);
-    gap: var(--sg-space-2);
+    padding-left: var(--sg-space-2);
+    padding-right: var(--sg-space-2);
+    gap: var(--sg-space-1);
   }
 }
 
@@ -3713,5 +3713,49 @@ button.sg-mini-btn {
     content: '';
     position: absolute;
     inset: -7px;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Item 89 v4 移动端内容区边距 / checkbox 间距 / 字号收紧（390×844）
+   - 页面左右 12px（--sg-page-pad-x 由 OBJECT_SPACING.pagePaddingX 控制），
+     卡片内左右再收至 8px（不再叠加 16px 缩进）；
+   - checkbox 可见方框 16px + 20px 占位，手机 40px 热区用 ::after 溢出（不挤压内容）；
+   - 字号统一收口在 @media 断点唯一数值源（--text-*），此处不新增字面量字号。
+   ════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  /* checkbox 热区：可见 20px 占位，40px 触控区绝对定位溢出（不撑开行/不挤出文本） */
+  main button[role='checkbox'] {
+    position: relative;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    width: 20px;
+    height: 20px;
+  }
+  main button[role='checkbox']::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+  /* 移动端卡片列表：容器与行内边距对齐 12px 页面栅格（卡片内左右 8px） */
+  [data-note-table-cards] > button,
+  [data-idea-table-cards] > button,
+  [data-task-table-cards] > button,
+  [data-bill-table-cards] > button,
+  [data-event-table-cards] > button,
+  [data-clip-table-cards] > button,
+  [data-contact-table-cards] > button,
+  [data-custom-table-cards] > button {
+    padding-left: var(--sg-space-2);
+    padding-right: var(--sg-space-2);
+  }
+}
+
+/* Item 89 v4 校正：手机详情 Sheet 内长文文本域保持 16/24（iOS 输入 ≥16px 且行高不压扁）。 */
+@media (max-width: 767px) {
+  [data-object-detail-drawer] .sg-detail-prop .sg-detail-prop__value textarea,
+  [data-object-detail-sheet] .sg-detail-prop .sg-detail-prop__value textarea {
+    font-size: var(--sg-text-strong);
+    line-height: var(--sg-text-strong--line-height);
   }
 }

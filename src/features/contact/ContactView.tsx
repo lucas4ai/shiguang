@@ -543,7 +543,7 @@ export default function ContactView({
                         type="button"
                         data-object-row={obj.object_id}
                         onClick={() => onSelect(obj)}
-                        className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+                        className="w-full rounded-lg border border-line bg-surface px-2 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:bg-surface-muted/60"
                       >
                         <span className="flex items-center gap-2">
                           <ContactAvatar

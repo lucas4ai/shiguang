@@ -70,16 +70,17 @@ test('89v2-4: 移动端字号阶梯整体下调且可读，输入仍 ≥16px', (
     assert.ok(pair.mobile[0] <= pair.desktop[0], '手机字号不大于桌面');
     assert.ok(pair.mobile[1] <= pair.desktop[1], '手机行高不大于桌面');
   }
-  assert.equal(typ.body.mobile[0], 13, '移动端正文保持 13px 可读下限');
-  assert.equal(typ.title.mobile[0], 15);
-  assert.equal(typ.display.mobile[0], 20);
-  // 手机行高不得比 PC 更紧（同字号内容档行高 >= PC）。
-  for (const tier of ['meta', 'body', 'title', 'reading', 'section', 'strong'] as const) {
-    assert.ok(typ[tier].mobile[1] >= typ[tier].desktop[1], `手机 ${tier} 行高不得比 PC 更紧`);
-  }
-  assert.equal(typ.hero.mobile[0], 24);
+  assert.equal(typ.body.mobile[0], 12, '移动端正文 12px（中文最小可读 12px）');
+  assert.equal(typ.title.mobile[0], 14);
+  assert.equal(typ.display.mobile[0], 18);
+  // 手机行高保持舒适（不压扁）：正文 ≥1.5×、标题 ≥1.4×、阅读 ≥1.6×。
+  const ratio = (tier: 'body' | 'title' | 'reading') => typ[tier].mobile[1] / typ[tier].mobile[0];
+  assert.ok(ratio('body') >= 1.5, `手机正文行高过紧: ${ratio('body')}`);
+  assert.ok(ratio('title') >= 1.4, `手机行标题行高过紧: ${ratio('title')}`);
+  assert.ok(ratio('reading') >= 1.6, `手机阅读行高过紧: ${ratio('reading')}`);
+  assert.equal(typ.hero.mobile[0], 22);
   assert.equal(typ.strong.mobile[0], 16, 'composer / 输入档保持 16px（iOS 防缩放 + §4.5 镜像同档）');
-  const mobile = css.slice(css.indexOf('Item 89 v3 移动端字号阶梯'));
+  const mobile = css.slice(css.indexOf('Item 89 v4 移动端字号阶梯'));
   assert.match(mobile, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-strong\)/);
   assert.match(mobile, /\.sg-composer-shell \.sg-composer-textarea[\s\S]{0,80}font-size:\s*var\(--sg-text-strong\)/);
   assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;/, 'Item 81 标签胶囊 11px 不回归');

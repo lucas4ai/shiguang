@@ -12,8 +12,8 @@ export interface ObjectCheckboxProps {
 }
 
 /**
- * 全站对象勾选框（R7）：可见方框 12px 与 13px 正文同量级（不再 16px 撑高行），
- * 外层保留 20/16px 命中热区；表格 / 看板 / 子任务行 / 列配置共用同一实现。
+ * 全站对象勾选框（R7 / Item 89 v4）：可见方框 16px（与 12–13px 正文同量级、不再外圈发虚），
+ * 外层 20px 占位（PC 16px），手机用绝对定位 ::after 扩 40px 热区（不挤压内容）。
  */
 export function ObjectCheckbox({
   checked,
@@ -56,14 +56,14 @@ export function ObjectCheckbox({
     >
       <span
         aria-hidden="true"
-        className={`inline-flex h-3 w-3 items-center justify-center rounded-[3px] border transition-colors ${
+        className={`inline-flex h-4 w-4 items-center justify-center rounded-[3px] border transition-colors ${
           checked || mixed
             ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
             : 'border-line-strong bg-surface hover:border-accent'
         } ${burst ? 'sg-checkbox-ring' : ''}`}
       >
-        {checked && <Check className={`h-2 w-2 stroke-[3] ${burst ? 'sg-check-pop' : ''}`} />}
-        {mixed && <Minus className="h-2 w-2 stroke-[3]" />}
+        {checked && <Check className={`h-3 w-3 stroke-[3] ${burst ? 'sg-check-pop' : ''}`} />}
+        {mixed && <Minus className="h-3 w-3 stroke-[3]" />}
       </span>
     </button>
   );

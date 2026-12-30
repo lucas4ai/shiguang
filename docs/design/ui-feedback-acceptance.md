@@ -338,3 +338,59 @@
 - `pnpm check` 全绿（tsc + 1439 单测 / 1420 pass / 0 fail / 19 skipped + vite build）；`pnpm build` 全绿。
 - 新增回归：`src/utils/uiItem89v3.test.ts`（A1–A4 / B / C 共 6 条锁 v3 核心不变量与对比度计算）。
 - 独立端口 3241 实测通过后已关闭；3000 预览未触碰；仅本地 commit，未 push。
+
+## 9. Item 89 v4 移动端内容区边距 / checkbox 间距 / 字号再收紧（2026-12-30）
+
+> Owner 针对 v3 移动端 390×844 反馈：「手机端表格跟页面边距还有那么大，我的内容都不够放了；checkbox 跟内容为啥间隔那么大；字体也有点大」。
+
+### 9.1 实测环境与截图
+
+- 独立生产实例：`PORT=3241 NODE_ENV=production SHIGUANG_DATA_DIR=<隔离目录> node server.js`（未触碰 3000 与主数据目录）。
+- 采集脚本：`scripts/verify-item89v4-cdp.mjs`；结果目录：`docs/design/ui-item89-shots/v4/`（**18 张截图 + `metrics.json`**）。
+  - PC 1440×900（8 张，回归不劣化）：`desktop-1440-{home,todo-table,todo-detail-sidebar,task-detail-sidebar,calendar,search,idea,settings}.png`
+  - 手机 390×844（10 张）：`mobile-390-{home,search,calendar,calendar-day-sheet,objects,todo,todo-detail-sheet,task-detail-sheet,settings,idea}.png`
+  - before 对照：`docs/design/ui-item89-shots/v3/`（v3 基线）。
+
+### 9.2 整改前后数值对照（390×844，实测 `metrics.json`）
+
+| 指标 | v3（before） | v4（after） | 变化 |
+| --- | --- | --- | --- |
+| 页面左右 padding（`pagePaddingX`） | 16px（`px-4`） | **12px（`px-3`）** | −4px / 侧 |
+| 待办卡片列表 left / 宽度 | 16px / 358px | **12px / 366px** | 内容宽 +8px |
+| 卡片行左右内边距 | 12px（`px-3`，与页面叠加 → 左缩进 29px） | **8px（`px-2`）** | 左缩进 21px（−8px） |
+| 待办行行内 gap | 6px（`gap-1.5`） | **4px（`gap-1`）** | −2px |
+| checkbox 外层占位（手机） | 40px（被 `button[aria-label]` 全局 40px 撑开） | **20px**（20px 占位 + `::after -10px` 40px 热区） | −20px，不挤压内容 |
+| checkbox 可见方框 | 12px | **16px** | +4px，更清晰 |
+| checkbox 方框 → 标题文字视觉间距 | ≈20px | **6px**（`boxToTitleGapPx=6`） | −14px，紧贴内容 |
+| 待办行标题字号 / 行高 | 15 / 22 | **14 / 20**（500） | 更紧凑 |
+| 列表正文 / 摘要 body | 13 / 20 | **12 / 19** | −1 字号，行高 1.58 不压扁 |
+| 元信息 meta | 12 / 16 | 12 / 16 | 不变（中文最小 12px） |
+| 页面标题 display | 20 / 26 | **18 / 25** | −2 |
+| 移动页头 `.sg-large-title`（hero） | 24 / 30 | **22 / 28** | −2 |
+| 详情 / 弹窗标题 section | 17 / 24 | **15 / 22** | −2 |
+| 长文阅读 reading | 15 / 26 | **14 / 23** | −1 |
+| 详情 Sheet 标题（输入） | 16 / 22 | **16 / 20**（输入 ≥16px 规则保留） | 行高 −2 |
+| 详情 Sheet 属性值 / 标签 | 13 / 20 · 12 / 16 | **12 / 19 · 12 / 16** | −1 |
+| 设置页页头 / 卡片标题 / 正文 / meta | 24 / 30 · 15 / 22 · 13 / 20 · 12 / 16 | **22 / 28 · 14 / 20 · 12 / 19 · 12 / 16** | 全面 −1~2 |
+| 设置 inset-grouped 间距 / 按钮高 | root 16 / group 8 / card 8 / 按钮 38–40 | 同（保持 v3） | 不劣化 |
+| 日历日期圆 | 30px | 30px（日期字 13→12） | 同圆更紧凑 |
+| 手机输入控件 | 16px | **16px**（`diff.inputSize=16px`） | 不变（iOS 防缩放） |
+| 手机 Tab 标签 | 12px | 12px | 不变 |
+| PC 1440×900 阶梯 / 抽屉 / 设置 | v3 定稿 | 同 v3（`uiItem89v4.test 89v4-4` 锁定） | 不劣化 |
+
+### 9.3 改动清单
+
+| 类别 | 文件 / 位置 | 改动 |
+| --- | --- | --- |
+| 页面/卡片边距 | `src/design/designTokens.ts`（`OBJECT_SPACING.pagePaddingX` / `SPACING.pageX`） | `px-4 sm:px-6 lg:px-8` → **`px-3 sm:px-6 lg:px-8`**（PC 不变） |
+| 卡片行内边距 | `TodoView.tsx`（移动行 `px-3→px-2`、展开子项 `px-2`、gap `1.5→1`）、`NotesView` / `IdeaView` / `TaskView` / `BillView` / `EventView` / `ClipView` / `ContactView` / `GenericObjectView`（卡片 `px-3`/`px-3.5` → `px-2`；双行 gap→1.5）、`App.tsx` 对象总览行 `gap-2 px-2` | 消除 12px 页面 + 12/14px 卡片叠加缩进 |
+| checkbox | `src/components/shared/ObjectCheckbox.tsx`（可见框 12→16px，勾/半选 icon 10→12px） + `src/index.css` v4 区段（手机 `main button[role='checkbox']` 20px 占位 + `::after inset:-10px` 40px 热区） | 视觉紧贴、热区不挤压内容；行内视觉间距约 20→6px |
+| 移动字阶 | `src/index.css` 手机断点唯一数值源 `--text-*`、`src/design/designTokens.ts` `UNIFIED_SIZE_TOKENS.typography.mobile` | meta 12/16 · body 12/19 · ui 12/19 · title 14/20 · reading 14/23 · section 15/22 · display 18/25 · hero 22/28；strong 16/24 输入档；compact 18/24 |
+| 手机 Sheet 长文 | `src/index.css` v4 校正区段 | 详情 Sheet 长文文本域保持 16px（iOS 输入）+ 舒适行高 |
+| 文档 | `docs/design/typography.md §0`（§0.3 手机数值 + §0.5 移动端边距行 + §0.9 v4）、`docs/design/detail-panel.md`（§3/§5/§7 手机数值）、`docs/design/ui-feedback-acceptance.md §9` | 规范同步 |
+| 回归 | 新增 `src/utils/uiItem89v4.test.ts`（4 条锁定边距 / checkbox / 移动字阶 / PC 不劣化），校准 `uiMobile.test.ts` / `uiItem89.test.ts` / `uiItem89v2.test.ts` / `uiItem89v3.test.ts` | 单一 token 源与不变量 |
+
+### 9.4 验证
+
+- `pnpm check` 全绿（tsc + 1443 单测 / 1424 pass / 0 fail / 19 skipped + vite build）；`pnpm build` 全绿。
+- 独立端口 3241 实测通过后已关闭；3000 预览未触碰；仅本地 commit，未 push。

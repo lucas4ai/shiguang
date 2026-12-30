@@ -1,8 +1,8 @@
 # 拾光字体系统与 Type Scale（R6 字体落地版 · Item 89 全站排版定稿）
 
 > 适用：全 app（首页 / 对象列表与详情 / 平台日历 / 审计页 / 弹层 / toast / 设置 / 检索 / 移动端 4 Tab）。
-> **Item 89 定稿 + v2 校准 + v3 专家团视觉重做（下方「§0 全项目字体与排版统一规范」）为全站唯一权威**；下文 R6–R19 为历史沿革，
-> 数值与 §0 冲突时以 §0 为准。右侧详情侧栏/面板独立规范见 `docs/design/detail-panel.md`（Item 89 v3 商业生产力详情面板）。
+> **Item 89 定稿 + v2 校准 + v3 专家团视觉重做 + v4 移动端再收紧（下方「§0 全项目字体与排版统一规范」）为全站唯一权威**；下文 R6–R19 为历史沿革，
+> 数值与 §0 冲突时以 §0 为准。右侧详情侧栏/面板独立规范见 `docs/design/detail-panel.md`（Item 89 v3/v4 商业生产力详情面板）。
 > 单一来源：`src/index.css`（`@font-face` + `@theme --text-*` + `:root --sg-*` 别名 + 基础层）、
 > `src/design/designTokens.ts`（`UNIFIED_SIZE_TOKENS`）、`src/utils/typography.ts`（`TYPE_SCALE`）、
 > `src/design/uiKit.ts`（`UI_TYPOGRAPHY`）。
@@ -45,18 +45,19 @@ TS 侧同源：UNIFIED_SIZE_TOKENS.typography（断言与 CSS 双向一致）、
 | --- | --- | --- | --- | --- |
 | `2xs` | 10 / 14 | 10 / 14 | 400–600 | **仅装饰**：头像首字、数字徽标（中文不得使用） |
 | `meta` | 12 / 16 | 12 / 16 | 400（表头/标签 500–600） | 元信息、时间戳、计数、表头、图例、工具条按钮、单行辅助说明；多行说明 `leading-5`（12/20） |
-| `body` | 13 / 20 | 13 / 20 | 400–500 | 密度型正文：表格单元格、列表摘要、字段值、弹层说明（**`ui` 并入 body**，不再保留 14px 档） |
-| `title` | 15 / 22 | 15 / 22 | 500–600 | 行标题、卡片标题、区块标题、表单输入值、弹窗正文标题 |
-| `reading` | 15 / 26 | 15 / 26 | 400 | 长文阅读（与 title 同字号、更大行高 26）：笔记 / 剪藏 / 灵感 / 侧栏备注摘要，限宽 `72ch` |
+| `body` | 13 / 20 | **12 / 19** | 400–500 | 密度型正文：表格单元格、列表摘要、字段值、弹层说明（**`ui` 并入 body**，不再保留 14px 档） |
+| `title` | 15 / 22 | **14 / 20** | 500–600 | 行标题、卡片标题、区块标题、表单输入值、弹窗正文标题 |
+| `reading` | 15 / 26 | **14 / 23** | 400 | 长文阅读（与 title 同字号、更大行高 26）：笔记 / 剪藏 / 灵感 / 侧栏备注摘要，限宽 `72ch` |
 | `strong` | 16 / 24 | 16 / 24 | 400–600 | **仅输入 / 强调**：composer 主输入、手机全部输入控件（≥16px 防 iOS 缩放） |
-| `section` | 17 / 24 | 17 / 24 | 600 | 面板 / 详情侧栏标题、小节标题、分组区标题、弹窗标题、Markdown H3 |
-| `display` | 22 / 30 | 20 / 26 | 600 | 页面 / 详情标题、Markdown H2 |
-| `hero` | 28 / 36 | 24 / 30 | 600–700 | 品牌字标、移动页头标题（`.sg-large-title`）、Markdown H1、头像大字 |
+| `section` | 17 / 24 | **15 / 22** | 600 | 面板 / 详情侧栏标题、小节标题、分组区标题、弹窗标题、Markdown H3 |
+| `display` | 22 / 30 | **18 / 25** | 600 | 页面 / 详情标题、Markdown H2 |
+| `hero` | 28 / 36 | **22 / 28** | 600–700 | 品牌字标、移动页头标题（`.sg-large-title`）、Markdown H1、头像大字 |
 
 > **压缩原则（Item 89 v3）**：内容语义档收敛为 5 档（meta 12 / body 13 / title 15 / section 17 / display 22 + hero 28），
 > 取消连续 14 / 16 中间档（`ui`→body 13、`reading` 复用 title 字号 + 26 行高、`strong` 16 仅作输入档）；
 > **中文最小 12px**（`.sg-tag` 11px 为 Item 81 锁定例外；2xs / `.sg-kbd` / `.sg-tag__mark` / 数字徽标为装饰例外）。
-> **手机行高不得比 PC 更紧**：meta/body/title/reading/section/strong 与桌面同行高，display/hero 按比例收敛（1.3 / 1.25）。
+> **手机行高保持舒适不压扁（v4）**：`body 12/19（1.58）· title 14/20（1.43）· reading 14/23（1.64）· section 15/22 · display 18/25 · hero 22/28`；
+> PC 阶梯不变；输入控件 ≥16px（`strong 16/24`）防 iOS 聚焦缩放。
 
 **锁定装饰例外（不新增正文档）**：`.sg-tag` 11px / `1.05rem`（手机 `0.95rem`，Item 81 验收）；
 `.sg-tag__mark` 9px；`.sg-kbd` 11px；KaTeX 数学式 `1.06em`。
@@ -96,6 +97,8 @@ TS 侧同源：UNIFIED_SIZE_TOKENS.typography（断言与 CSS 双向一致）、
 | 控件/图标 | `--sg-control-h(-sm)` / `--sg-icon-*` | 32/28 · 12/14/16/20 | 36/32 · 12/12/14/18 | 触控最小 `--sg-touch-min` 40 |
 | 设置页节奏（Item 89 v3） | `--sg-settings-group-gap` / `--sg-settings-card-gap` / `--sg-settings-btn-py/-px` / `--sg-settings-field-py/-px` | 8 / 8 / 4·8 / 4·8 | 组间 16 / 组内 8 / 6·10 / 6·8 | 共享类 `.sg-settings-group` / `.sg-settings-card`（padding `--sg-card-pad` 12/10）/ `.sg-settings-btn` / `.sg-settings-field`；手机 inset-grouped：组间 16、行 44、按钮 38/40、输入 40、toggle 44×26；不再全宽按钮堆叠 |
 | 详情面板节奏（Item 89 v3） | `--sg-detail-panel-pad` / `--sg-detail-panel-gap` / `--sg-detail-prop-label-w` / `--sg-detail-row-min-h` | 16 / **24** / **76** / **32** | 12 / **12** / 68 / **40** | 共享原语 `DetailPanelBody` / `DetailPanelSection`(icon+count) / `DetailPanelProp` / `DetailPanelStickyFooter` / `DetailOverflowMenu`（`src/components/shared/DetailPanel.tsx`）；PC 抽屉 480px、顶栏 44、标题 17/24、长文 15/26 无灰底；详见 `docs/design/detail-panel.md` |
+
+| 移动端内容区边距（Item 89 v4） | `OBJECT_SPACING.pagePaddingX` / 卡片行内边距 / checkbox | — | 页面左右 **12px（px-3）**；卡片行左右 **8px（px-2）**；checkbox 可见方框 **16px** + 20px 占位（40px 热区 `::after -10px` 溢出）；待办行 gap 4px（视觉 box→标题 6px） | 390px 下待办卡片宽 366px、标题可见内容更宽；中文最小 12px |
 
 ### 0.6 组件级排版规则
 
@@ -150,6 +153,17 @@ TS 侧同源：UNIFIED_SIZE_TOKENS.typography（断言与 CSS 双向一致）、
   状态+优先级合并一行、设置 inset-grouped（组间 16 / 行 44 / 按钮 38–40 / 无全宽堆叠）、列表卡片无阴影圆角 12、日历日期圆 30px + 下半屏「当日议程」。
 - 回归：`src/utils/uiItem89v3.test.ts`；实测：`scripts/verify-item89v3-cdp.mjs` → `docs/design/ui-item89-shots/v3/`（18 张 + `metrics.json`）；
   完整面板规范见 `docs/design/detail-panel.md`。
+
+
+### 0.9 Item 89 v4 移动端内容区边距 / checkbox 间距 / 字号再收紧（2026-12-30）
+
+> Owner 针对 v3 移动端 390×844 反馈：「手机端表格跟页面边距还有那么大，内容不够放；checkbox 跟内容间隔很大；字体也有点大」。
+
+- **页面/卡片边距**：`OBJECT_SPACING.pagePaddingX` 手机由 `px-4`(16) 收紧为 **`px-3`(12)**；待办/笔记/灵感/任务/账单/日程/剪藏/联系人/自定义移动卡片行左右由 `px-3`/`px-3.5` 收紧到 **`px-2`(8)**；待办展开子项 `px-2`；对象总览行 `gap-2 px-2`；390px 下待办卡片宽 358→**366px**，无嵌套多余缩进。
+- **checkbox 间距**：`ObjectCheckbox` 可见方框 12→**16px**（外层 20px 占位）；手机全局 `main button[aria-label] min-width:40px` 不再挤压 checkbox（`main button[role='checkbox']` 覆写为 20px 占位 + `::after inset:-10px` 40px 热区，绝对定位不占布局）；待办行 gap 6→**4px**，视觉方框→标题间距由 ~20px 收到 **6px**。
+- **字号再收一档**（断点唯一数值源 `@media (max-width:767px) :root --text-*`）：`meta 12/16`（不变）· `body 12/19` · `ui 12/19` · `title 14/20` · `reading 14/23` · `section 15/22` · `display 18/25` · `hero 22/28`；`strong 16/24` 仅输入档；中文最小 12px（`.sg-tag` 11px 锁定）；行高保持舒适比例；手机输入控件 16px。
+- **PC 不劣化**：桌面阶梯 / 480 抽屉 / 24 段间 / 属性行 32 / 设置紧凑间距保持 v3。
+- 回归：`src/utils/uiItem89v4.test.ts`；实测：`scripts/verify-item89v4-cdp.mjs` → `docs/design/ui-item89-shots/v4/`（18 张 + `metrics.json`）。
 
 ---
 

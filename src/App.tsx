@@ -6193,7 +6193,7 @@ export default function App() {
     if (paneView === 'objects') {
       const objectTypeChildren = navItems.find((item) => item.id === 'objects')?.children ?? [];
       const mobileRowClass =
-        'flex min-h-10 w-full items-center gap-3 px-3 py-1 text-left text-title transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40';
+        'flex min-h-10 w-full items-center gap-2 px-2 py-1 text-left text-title transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40';
       return (
         <>
           {/* R15 移动端「对象」Tab：对象类型总览页（对象类型 + 待确认收件箱 + 历史 / 回收站 / 设置 / 快捷键）。

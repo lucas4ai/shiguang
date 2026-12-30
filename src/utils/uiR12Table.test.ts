@@ -115,11 +115,11 @@ test('R12: 行选择 opt-in（全选 / 半选 / 单行）复用 ObjectCheckbox�
   assert.match(objectTable, /pruneRowSelection\(/, '行减少时剪枝选择');
   assert.match(model, /export function pruneRowSelection/);
   assert.match(model, /export function selectedRowsFrom/);
-  // ObjectCheckbox 增加 indeterminate，可见 12px 方框 + 20/16px 热区不变；无原生 input
+  // ObjectCheckbox 增加 indeterminate；Item 89 v4 可见方框 12→16px（20px 占位 + 手机 40px 热区 ::after 溢出不挤压内容）；无原生 input
   assert.match(checkbox, /indeterminate\?: boolean/);
   assert.match(checkbox, /aria-checked=\{mixed \? 'mixed' : checked\}/);
   assert.match(checkbox, /<Minus/, '半选横线');
-  assert.match(checkbox, /inline-flex h-3 w-3 items-center justify-center rounded-\[3px\] border/, '可见方框仍 12px');
+  assert.match(checkbox, /inline-flex h-4 w-4 items-center justify-center rounded-\[3px\] border/, '可见方框 16px（Item 89 v4）');
   assert.match(checkbox, /inline-flex h-5 w-5 shrink-0/, '热区仍 20/16px');
   assert.ok(!/<input/.test(checkbox), '不使用原生 checkbox');
   // 笔记表格接入 opt-in 选择 + 清除选择

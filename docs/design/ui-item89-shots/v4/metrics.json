@@ -1,0 +1,1562 @@
+{
+  "at": "2026-12-30T06:50:55.781Z",
+  "baseUrl": "http://127.0.0.1:3241",
+  "shots": [
+    {
+      "name": "desktop-1440-home",
+      "status": "home"
+    },
+    {
+      "name": "desktop-1440-todo-table",
+      "status": "待办4"
+    },
+    {
+      "name": "desktop-1440-todo-detail-sidebar",
+      "status": "补齐 OpLog 快照压缩与同步协议说明进行中高"
+    },
+    {
+      "name": "desktop-1440-task-detail-sidebar",
+      "status": "任务1 / 调研浏览器 OPFS SQLite FTS5 中"
+    },
+    {
+      "name": "desktop-1440-calendar",
+      "status": "日历"
+    },
+    {
+      "name": "desktop-1440-search",
+      "status": "检索"
+    },
+    {
+      "name": "desktop-1440-idea",
+      "status": "灵感"
+    },
+    {
+      "name": "desktop-1440-settings",
+      "status": "设置"
+    },
+    {
+      "name": "mobile-390-home",
+      "status": "home"
+    },
+    {
+      "name": "mobile-390-search",
+      "status": "检索"
+    },
+    {
+      "name": "mobile-390-calendar",
+      "status": "日历"
+    },
+    {
+      "name": "mobile-390-calendar-day-sheet",
+      "status": "12-28 当日清单"
+    },
+    {
+      "name": "mobile-390-objects",
+      "status": "对象总览"
+    },
+    {
+      "name": "mobile-390-todo",
+      "status": "待办"
+    },
+    {
+      "name": "mobile-390-todo-detail-sheet",
+      "status": "ok"
+    },
+    {
+      "name": "mobile-390-task-detail-sheet",
+      "status": "ok"
+    },
+    {
+      "name": "mobile-390-settings",
+      "status": "设置"
+    },
+    {
+      "name": "mobile-390-idea",
+      "status": "灵感"
+    }
+  ],
+  "metrics": [
+    {
+      "label": "desktop-1440-home",
+      "variants": [
+        {
+          "sample": "今日已完成 0/3",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "0",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "待办",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "20 条未完成整理",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "今日推进：",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "写Agent省钱文章",
+          "tag": "SPAN",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "今天要处理的3",
+          "tag": "H2",
+          "size": "15px",
+          "lineHeight": "22px",
+          "weight": "500"
+        },
+        {
+          "sample": "待办写Agent省钱文章已逾期（12-27）",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        },
+        {
+          "sample": "​",
+          "tag": "SPAN",
+          "size": "16px",
+          "lineHeight": "26px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-todo-table",
+      "variants": [
+        {
+          "sample": "表格",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "共 7 条",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "标题",
+          "tag": "TH",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明",
+          "tag": "TD",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "进行中",
+          "tag": "TD",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "输入内容",
+          "tag": "LABEL",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-todo-detail-sidebar",
+      "variants": [
+        {
+          "sample": "# 同步内核",
+          "tag": "SPAN",
+          "size": "11px",
+          "lineHeight": "16.8px",
+          "weight": "400"
+        },
+        {
+          "sample": "表格",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "共 7 条",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "标题",
+          "tag": "TH",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明",
+          "tag": "TD",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "进行中",
+          "tag": "TD",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "结合周四架构评审白板图，先完成本地 object",
+          "tag": "TEXTAREA",
+          "size": "15px",
+          "lineHeight": "26px",
+          "weight": "400"
+        },
+        {
+          "sample": "输入内容",
+          "tag": "LABEL",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-task-detail-sidebar",
+      "variants": [
+        {
+          "sample": "# SQLite",
+          "tag": "SPAN",
+          "size": "11px",
+          "lineHeight": "16.8px",
+          "weight": "400"
+        },
+        {
+          "sample": "列表",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "共 1 条",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "标题",
+          "tag": "TH",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "该任务正在等待人工授权，授权后方可进入执行队列。",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "调研浏览器 OPFS SQLite FTS5 中",
+          "tag": "TD",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "待授权",
+          "tag": "TD",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "对比 unicode61、trigram 与轻量",
+          "tag": "TEXTAREA",
+          "size": "15px",
+          "lineHeight": "26px",
+          "weight": "400"
+        },
+        {
+          "sample": "输入内容",
+          "tag": "LABEL",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-calendar",
+      "variants": [
+        {
+          "sample": "月",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "整合全部对象：日程按持续时长铺开，待办截止、提醒",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "30",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "2026 年 12 月",
+          "tag": "SPAN",
+          "size": "15px",
+          "lineHeight": "22px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-search",
+      "variants": [
+        {
+          "sample": "全部",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "常搜：",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "确定 OpLog 快照压缩阈值、WebDAV 增",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "笔记 · 架构评审",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "推荐内容",
+          "tag": "H2",
+          "size": "15px",
+          "lineHeight": "22px",
+          "weight": "600"
+        },
+        {
+          "sample": "搜索全部记录",
+          "tag": "LABEL",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        },
+        {
+          "sample": "检索全部拾光",
+          "tag": "H1",
+          "size": "22px",
+          "lineHeight": "30px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-idea",
+      "variants": [
+        {
+          "sample": "共 60 条",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "新建对象",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "60",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "已生成本地调研提纲，等待用户授权联网抓取 SQL",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "定义原始输入如何被 AI 分流为 todo / ",
+          "tag": "P",
+          "size": "13px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "多模态输入分流协议设计草案",
+          "tag": "H3",
+          "size": "15px",
+          "lineHeight": "22px",
+          "weight": "500"
+        }
+      ]
+    },
+    {
+      "label": "desktop-1440-settings",
+      "variants": [
+        {
+          "sample": "60 对象 · 46 原始输入 · 5 附件 ·",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "切换为深色",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "本次自动推进 0 个对象",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "数据",
+          "tag": "H3",
+          "size": "15px",
+          "lineHeight": "22px",
+          "weight": "600"
+        },
+        {
+          "sample": "每日结算",
+          "tag": "H3",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "600"
+        },
+        {
+          "sample": "fde的基础是数字化资产2026-12-29 0",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        },
+        {
+          "sample": "设置",
+          "tag": "H2",
+          "size": "22px",
+          "lineHeight": "30px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-home",
+      "variants": [
+        {
+          "sample": "今日已完成 0/3",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "0",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "待办",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "写Agent省钱文章",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "19px",
+          "weight": "400"
+        },
+        {
+          "sample": "· 今日结算：3 个待办已逾期",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "今日推进：",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "600"
+        },
+        {
+          "sample": "检索",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "500"
+        },
+        {
+          "sample": "今天要处理的3",
+          "tag": "H2",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "待办写Agent省钱文章已逾期（12-27）",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        },
+        {
+          "sample": "​",
+          "tag": "SPAN",
+          "size": "16px",
+          "lineHeight": "26px",
+          "weight": "400"
+        },
+        {
+          "sample": "记录",
+          "tag": "H1",
+          "size": "22px",
+          "lineHeight": "28px",
+          "weight": "700"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-search",
+      "variants": [
+        {
+          "sample": "筛选",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "常搜：",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "笔记 · 今天 07:41今天 07:41",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "500"
+        },
+        {
+          "sample": "检索",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "检索",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "600"
+        },
+        {
+          "sample": "全部类型筛选",
+          "tag": "BUTTON",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "推荐内容",
+          "tag": "H2",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "600"
+        },
+        {
+          "sample": "搜索全部记录",
+          "tag": "LABEL",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        },
+        {
+          "sample": "检索全部拾光",
+          "tag": "H1",
+          "size": "22px",
+          "lineHeight": "28px",
+          "weight": "700"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-calendar",
+      "variants": [
+        {
+          "sample": "月",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "30",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "30",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "600"
+        },
+        {
+          "sample": "当日议程0",
+          "tag": "H3",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "0",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "500"
+        },
+        {
+          "sample": "日历",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "600"
+        },
+        {
+          "sample": "2026 年 12 月",
+          "tag": "SPAN",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-calendar-day-sheet",
+      "variants": [
+        {
+          "sample": "月",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "30",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "28",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "600"
+        },
+        {
+          "sample": "当日议程1",
+          "tag": "H3",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "1",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "500"
+        },
+        {
+          "sample": "日历",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "600"
+        },
+        {
+          "sample": "2026 年 12 月",
+          "tag": "SPAN",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "600"
+        },
+        {
+          "sample": "关闭",
+          "tag": "BUTTON",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "车险续保未开始12-28 23:59",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-objects",
+      "variants": [
+        {
+          "sample": "对象类型",
+          "tag": "H2",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "7",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "记录",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "500"
+        },
+        {
+          "sample": "对象",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "600"
+        },
+        {
+          "sample": "待办7",
+          "tag": "BUTTON",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "对象",
+          "tag": "H1",
+          "size": "22px",
+          "lineHeight": "28px",
+          "weight": "700"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-todo",
+      "variants": [
+        {
+          "sample": "# 同步内核",
+          "tag": "SPAN",
+          "size": "11px",
+          "lineHeight": "15.2px",
+          "weight": "400"
+        },
+        {
+          "sample": "表格",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "3 天后",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "已逾期 2 天",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "500"
+        },
+        {
+          "sample": "待办",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "待办",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "600"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明",
+          "tag": "SPAN",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明# 同步",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-todo-detail-sheet",
+      "variants": [
+        {
+          "sample": "# 同步内核",
+          "tag": "SPAN",
+          "size": "11px",
+          "lineHeight": "15.2px",
+          "weight": "400"
+        },
+        {
+          "sample": "表格",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "3 天后",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "已逾期 2 天",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "500"
+        },
+        {
+          "sample": "待办",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "待办",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "600"
+        },
+        {
+          "sample": "进行中",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明",
+          "tag": "SPAN",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "补齐 OpLog 快照压缩与同步协议说明# 同步",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        },
+        {
+          "sample": "结合周四架构评审白板图，先完成本地 object",
+          "tag": "TEXTAREA",
+          "size": "16px",
+          "lineHeight": "19px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-task-detail-sheet",
+      "variants": [
+        {
+          "sample": "# SQLite",
+          "tag": "SPAN",
+          "size": "11px",
+          "lineHeight": "15.2px",
+          "weight": "400"
+        },
+        {
+          "sample": "列表",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "待授权",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "调研浏览器 OPFS SQLite FTS5 中",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "19px",
+          "weight": "500"
+        },
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "500"
+        },
+        {
+          "sample": "任务",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "任务",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "600"
+        },
+        {
+          "sample": "该任务正在等待人工授权，授权后方可进入执行队列。",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "对比 unicode61、trigram 与轻量",
+          "tag": "TEXTAREA",
+          "size": "14px",
+          "lineHeight": "23px",
+          "weight": "400"
+        },
+        {
+          "sample": "待授权调研浏览器 OPFS SQLite FTS",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-settings",
+      "variants": [
+        {
+          "sample": "数据",
+          "tag": "H3",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "60 对象 · 46 原始输入 · 5 附件 ·",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "切换为深色",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "本次自动推进 0 个对象",
+          "tag": "P",
+          "size": "12px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "500"
+        },
+        {
+          "sample": "对象",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "600"
+        },
+        {
+          "sample": "数据与存储",
+          "tag": "H3",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "600"
+        },
+        {
+          "sample": "每日结算",
+          "tag": "H3",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "600"
+        },
+        {
+          "sample": "fde的基础是数字化资产2026-12-29 0",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        },
+        {
+          "sample": "按账单（bill）处理，不要拆成待办：补充 du",
+          "tag": "TEXTAREA",
+          "size": "16px",
+          "lineHeight": "20px",
+          "weight": "400"
+        },
+        {
+          "sample": "设置",
+          "tag": "H2",
+          "size": "22px",
+          "lineHeight": "28px",
+          "weight": "700"
+        }
+      ]
+    },
+    {
+      "label": "mobile-390-idea",
+      "variants": [
+        {
+          "sample": "表格",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "500"
+        },
+        {
+          "sample": "12-29 10:30",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "400"
+        },
+        {
+          "sample": "记录",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "500"
+        },
+        {
+          "sample": "灵感",
+          "tag": "BUTTON",
+          "size": "12px",
+          "lineHeight": "16px",
+          "weight": "600"
+        },
+        {
+          "sample": "灵感",
+          "tag": "SPAN",
+          "size": "12px",
+          "lineHeight": "14px",
+          "weight": "600"
+        },
+        {
+          "sample": "上下文比提示词更值钱",
+          "tag": "SPAN",
+          "size": "14px",
+          "lineHeight": "20px",
+          "weight": "500"
+        },
+        {
+          "sample": "上下文比提示词更值钱12-29 10:30可立项",
+          "tag": "BUTTON",
+          "size": "16px",
+          "lineHeight": "24px",
+          "weight": "400"
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "detailDrawer": {
+      "found": true,
+      "textSample": "关闭\n# 同步内核\n# 协议文档\n进行中\n高\n01-02 12:41\n状态与属性\n状态\n未开始\n进行中\n已完成\n已取消\n高\n中\n低\n截止\n提醒\n属性\n补充备注\n子任务\n添加子任务\n完成待办",
+      "hasSpecVersion": false,
+      "hasOpCount": false,
+      "hasReadonlyProtoSection": false,
+      "hasInternalKeyNotes": false,
+      "widths": {
+        "drawer": 1440
+      },
+      "title": {
+        "size": "17px",
+        "lineHeight": "24px",
+        "weight": "600",
+        "padding": "4px 8px",
+        "gap": "normal"
+      },
+      "fieldLabel": {
+        "size": "12px",
+        "lineHeight": "16px",
+        "weight": "500",
+        "padding": "2px 0px 0px",
+        "gap": "normal"
+      },
+      "firstInput": {
+        "size": "17px",
+        "lineHeight": "24px",
+        "weight": "600",
+        "padding": "4px 8px",
+        "gap": "normal"
+      },
+      "tag": {
+        "size": "11px",
+        "lineHeight": "16.8px",
+        "weight": "400",
+        "padding": "0px 5.12px",
+        "gap": "3.2px"
+      },
+      "actionBtn": {
+        "size": "16px",
+        "lineHeight": "24px",
+        "weight": "400",
+        "padding": "4px 8px",
+        "gap": "normal"
+      },
+      "actionBtnPadding": "4px 8px",
+      "headerPaddingBottom": "0px",
+      "fieldKeysVisible": 0,
+      "readonlySectionCount": 0,
+      "panelWidth": 480,
+      "headerHeight": 44,
+      "overflowMenu": true,
+      "stickyFooter": true,
+      "primaryCount": 1,
+      "ghostCount": 0,
+      "propRowHeight": 39,
+      "proseField": {
+        "fontSize": "15px",
+        "lineHeight": "26px",
+        "background": "rgba(0, 0, 0, 0)",
+        "borderColor": "rgba(0, 0, 0, 0)",
+        "padding": "4px 6px"
+      },
+      "subtaskRowHeight": 32,
+      "sectionGap": "24px",
+      "sectionDividedPadding": "8px"
+    },
+    "taskDrawer": {
+      "found": true,
+      "textSample": "关闭\n待授权\n网络请求\n任务标题\n# SQLite\n# 全文检索\n\n该任务正在等待人工授权，授权后方可进入执行队列。\n\n执行目标\n执行摘要\n执行产物\n1\n\nfts5-benchmark-plan.md\n\nmarkdown\n\n执行日志\n2\n01:12\n解析任务目标并关联已有剪藏 obj_clip_01\n01:13\n请求权限：network（用于检索公开技术文档）\n取消\n批准并继续执行",
+      "title": {
+        "size": "17px",
+        "lineHeight": "24px",
+        "weight": "600",
+        "padding": "4px 8px"
+      },
+      "sectionTitle": {
+        "size": "12px",
+        "lineHeight": "16px",
+        "weight": "600",
+        "padding": "0px"
+      },
+      "fieldBox": null,
+      "actionBtn": {
+        "size": "12px",
+        "lineHeight": "16px",
+        "weight": "500",
+        "padding": "4px 10px"
+      },
+      "hasInternalKey": false,
+      "hasFooterTimestamps": false,
+      "sectionCount": 5,
+      "panelWidth": 480,
+      "headerHeight": 44,
+      "overflowMenu": true,
+      "stickyFooter": true,
+      "primaryCount": 1,
+      "ghostCount": 1,
+      "proseField": {
+        "fontSize": "15px",
+        "lineHeight": "26px",
+        "background": "rgba(0, 0, 0, 0)",
+        "borderColor": "rgba(0, 0, 0, 0)"
+      },
+      "sectionDividedPadding": "8px"
+    },
+    "settingsDesktop": {
+      "rootGap": "12px",
+      "groupGap": "8px",
+      "cardPadding": "12px",
+      "cardGap": "8px",
+      "btnPadding": "4px 8px",
+      "btnHeight": 26,
+      "btnFontSize": "12px",
+      "bodyFont": "13px",
+      "titleFont": "15px",
+      "heroFont": "22px",
+      "fieldCount": 0,
+      "pageTitleFont": "22px",
+      "cardTitleFont": "15px",
+      "metaFont": "12px",
+      "spacingTokens": {
+        "groupGap": "8px",
+        "cardGap": "8px",
+        "btnPy": "4px",
+        "btnPx": "8px"
+      },
+      "css": {
+        "padding": "0px",
+        "paddingTop": "0px",
+        "paddingLeft": "0px",
+        "gap": "normal",
+        "size": "16px",
+        "lineHeight": "24px",
+        "minHeight": "0px",
+        "height": "auto"
+      }
+    },
+    "mobileTokens": {
+      "meta": [
+        "12px",
+        "16px"
+      ],
+      "body": [
+        "12px",
+        "19px"
+      ],
+      "ui": [
+        "12px",
+        "19px"
+      ],
+      "title": [
+        "14px",
+        "20px"
+      ],
+      "strong": [
+        "16px",
+        "24px"
+      ],
+      "reading": [
+        "14px",
+        "23px"
+      ],
+      "section": [
+        "15px",
+        "22px"
+      ],
+      "display": [
+        "18px",
+        "25px"
+      ],
+      "hero": [
+        "22px",
+        "28px"
+      ],
+      "sgDisplay": [
+        "18px",
+        "25px"
+      ],
+      "fontReady": true,
+      "colors": {
+        "canvas": "#f2f2f7",
+        "ink": "#1c1c1e",
+        "inkSecondary": "#3a3a3c",
+        "inkMuted": "#5f5f64",
+        "inkSubtle": "#6e6e73",
+        "accent": "#a25700",
+        "accentSolid": "#9a5200",
+        "surfaceInset": "#f8f8fb",
+        "line": "#3c3c431f"
+      },
+      "diff": {
+        "tabLabelSize": "12px",
+        "inputSize": "16px",
+        "largeTitleSize": "22px"
+      }
+    },
+    "calendarMobile": {
+      "found": true,
+      "rows": 0,
+      "titleText": "当日议程0",
+      "rowHeight": 0,
+      "rowFont": null,
+      "circleSize": 30
+    },
+    "mobileTodoLayout": {
+      "found": true,
+      "pagePaddingLeft": "0px",
+      "mainWidth": 390,
+      "cardsLeft": 12,
+      "cardsWidth": 366,
+      "rowLeft": 13,
+      "rowPaddingLeft": "8px",
+      "rowPaddingRight": "8px",
+      "rowGap": "4px",
+      "checkboxOuter": {
+        "w": 20,
+        "h": 20
+      },
+      "checkboxBox": {
+        "w": 16,
+        "h": 16
+      },
+      "checkboxHitAfter": "-10px",
+      "titleLeft": 45,
+      "boxToTitleGapPx": 6,
+      "titleFont": {
+        "size": "14px",
+        "lineHeight": "20px",
+        "weight": "500"
+      },
+      "metaFont": {
+        "size": "12px",
+        "lineHeight": "16px"
+      },
+      "visibleContentWidthPx": 215,
+      "cardsFontBody": "12px"
+    },
+    "detailSheetMobile": {
+      "found": true,
+      "title": {
+        "size": "16px",
+        "lineHeight": "20px",
+        "weight": "600"
+      },
+      "fieldLabel": {
+        "size": "12px",
+        "lineHeight": "16px",
+        "weight": "500"
+      },
+      "firstInput": {
+        "size": "16px",
+        "lineHeight": "20px",
+        "weight": "600"
+      },
+      "hasSpecVersion": false,
+      "hasReadonlyProtoSection": false,
+      "sheetRadius": "16px",
+      "handle": {
+        "w": 36,
+        "h": 4
+      },
+      "headerHeight": 44,
+      "stickyFooter": true,
+      "primaryCount": 1,
+      "propRowHeight": 55,
+      "proseField": {
+        "size": "16px",
+        "lineHeight": "19px",
+        "background": "rgba(0, 0, 0, 0)"
+      }
+    },
+    "taskSheetMobile": {
+      "found": true,
+      "title": {
+        "size": "16px",
+        "lineHeight": "20px",
+        "weight": "600"
+      },
+      "sectionTitle": {
+        "size": "12px",
+        "lineHeight": "16px",
+        "weight": "600"
+      },
+      "proseField": {
+        "size": "14px",
+        "lineHeight": "23px",
+        "weight": "400"
+      },
+      "hasInternalKey": false,
+      "hasFooterTimestamps": false,
+      "sheetRadius": "16px",
+      "handle": {
+        "w": 36,
+        "h": 4
+      },
+      "headerHeight": 44,
+      "stickyFooter": true,
+      "primaryCount": 1,
+      "propRowHeight": null
+    },
+    "settingsMobile": {
+      "rootGap": "16px",
+      "groupGap": "8px",
+      "cardPadding": "10px",
+      "cardGap": "8px",
+      "btnPadding": "6px 10px",
+      "btnHeight": 38,
+      "btnFontSize": "12px",
+      "bodyFont": "12px",
+      "titleFont": "14px",
+      "heroFont": "22px",
+      "fieldCount": 0,
+      "pageTitleFont": "22px",
+      "cardTitleFont": "14px",
+      "metaFont": "12px",
+      "spacingTokens": {
+        "groupGap": "6px",
+        "cardGap": "6px",
+        "btnPy": "6px",
+        "btnPx": "8px"
+      },
+      "css": {
+        "padding": "0px",
+        "paddingTop": "0px",
+        "paddingLeft": "0px",
+        "gap": "normal",
+        "size": "16px",
+        "lineHeight": "24px",
+        "minHeight": "0px",
+        "height": "auto"
+      }
+    }
+  }
+}
