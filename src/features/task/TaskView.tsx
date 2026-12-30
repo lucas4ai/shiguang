@@ -70,6 +70,13 @@ export interface TaskViewProps {
   onGoCapture?: () => void;
   /** 打开 App 层元数据档案抽屉（可选）。 */
   onOpenMetadata?: () => void;
+  /** 元数据面板是否已打开（三图标组的 aria-pressed / 文案）。 */
+  metaPanelOpen?: boolean;
+  /** 删除任务（侧边栏三图标组的删除，二次确认后回调 App）。 */
+  onDelete?: (obj: ShiguangObject) => void | Promise<void>;
+  /** 用 AI 重新整理任务（无 raw_entry_ids 时禁用置灰）。 */
+  onReparseObject?: (obj: ShiguangObject) => void | Promise<void>;
+  reparseBusy?: boolean;
 }
 
 const VIEWS: readonly ObjectViewOption<TaskViewId>[] = [
@@ -114,6 +121,10 @@ export default function TaskView({
   onCreate,
   onGoCapture,
   onOpenMetadata,
+  metaPanelOpen,
+  onDelete,
+  onReparseObject,
+  reparseBusy,
 }: TaskViewProps) {
   const { viewId, setViewId, animationKey } = useObjectView<TaskViewId>(SPEC_URNS.TASK, VIEWS);
   const [searchQuery, setSearchQuery] = useState('');
@@ -369,6 +380,10 @@ export default function TaskView({
         onSaveField={onSaveField}
         onSaveTags={onSaveTags}
         onOpenMetadata={onOpenMetadata}
+        metaPanelOpen={metaPanelOpen}
+        onDelete={onDelete}
+        onReparseObject={onReparseObject}
+        reparseBusy={reparseBusy}
       />
     );
   }

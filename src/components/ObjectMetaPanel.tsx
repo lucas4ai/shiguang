@@ -23,6 +23,7 @@ import {
   type SyncOp,
 } from '@shiguang/core';
 import { NotePropertiesEditor } from './NotePropertiesEditor';
+import { mergeHintLabel } from '../utils/mergeHint';
 import {
   MODALITY_LABELS,
   RUN_STATUS_LABELS,
@@ -493,7 +494,7 @@ export function ObjectMetaPanel({
                           <span className="font-mono font-normal">{op.path}</span>
                         </span>
                         <span className="shrink-0 font-mono text-meta text-ink-muted">
-                          {op.merge_hint || 'lww'}
+                          合并策略：{mergeHintLabel(op.merge_hint)}
                         </span>
                       </div>
                       <p className="truncate font-mono text-meta text-ink-muted">{op.hlc}</p>

@@ -1,0 +1,1145 @@
+{
+  "at": "2026-12-30T14:35:49.932Z",
+  "baseUrl": "http://127.0.0.1:3297",
+  "shots": [
+    {
+      "name": "pc-1440-todo",
+      "note": "待办详情侧边栏（三图标 / 长标题 / 字段序 / lww 零残留）"
+    },
+    {
+      "name": "pc-1440-long-title-display",
+      "note": "待办长标题非聚焦 2 行截断 + title 全量"
+    },
+    {
+      "name": "pc-1440-meta-ops",
+      "note": "元数据面板操作日志（合并策略中文化）"
+    },
+    {
+      "name": "pc-1440-event",
+      "note": "日程详情侧边栏（三图标 / 长标题 / 字段序 / lww 零残留）"
+    },
+    {
+      "name": "pc-1440-bill",
+      "note": "账单详情侧边栏（三图标 / 长标题 / 字段序 / lww 零残留）"
+    },
+    {
+      "name": "pc-1440-contact",
+      "note": "联系人详情侧边栏（三图标 / 长标题 / 字段序 / lww 零残留）"
+    },
+    {
+      "name": "pc-1440-custom",
+      "note": "书单详情侧边栏（三图标 / 长标题 / 字段序 / lww 零残留）"
+    },
+    {
+      "name": "pc-1440-task",
+      "note": "任务详情侧边栏（三图标 / 长标题 / 字段序 / lww 零残留）"
+    },
+    {
+      "name": "pc-1440-idea",
+      "note": "灵感详情侧边栏（三图标 / 长标题 / 字段序 / lww 零残留）"
+    },
+    {
+      "name": "pc-1440-delete-confirm",
+      "note": "灵感删除二次确认 popover（danger 红 + 取消/删除）"
+    },
+    {
+      "name": "pc-1440-media",
+      "note": "视觉详情侧边栏（三图标 / 长标题 / 字段序 / lww 零残留）"
+    },
+    {
+      "name": "pc-1440-history-oplog",
+      "note": "历史 OpLog 页签（合并策略中文化）"
+    },
+    {
+      "name": "mobile-390-todo",
+      "note": "手机待办详情 Sheet（三图标 / 描述 16-24 / 字段序）"
+    },
+    {
+      "name": "mobile-390-event",
+      "note": "手机日程详情 Sheet（三图标 / 描述 16-24 / 字段序）"
+    },
+    {
+      "name": "mobile-390-bill",
+      "note": "手机账单详情 Sheet（三图标 / 描述 16-24 / 字段序）"
+    },
+    {
+      "name": "mobile-390-contact",
+      "note": "手机联系人详情 Sheet（三图标 / 描述 16-24 / 字段序）"
+    },
+    {
+      "name": "mobile-390-custom",
+      "note": "手机书单详情 Sheet（三图标 / 描述 16-24 / 字段序）"
+    },
+    {
+      "name": "mobile-390-task",
+      "note": "手机任务详情 Sheet（三图标 / 描述 16-24 / 字段序）"
+    },
+    {
+      "name": "mobile-390-idea",
+      "note": "手机灵感详情 Sheet（三图标 / 描述 16-24 / 字段序）"
+    },
+    {
+      "name": "mobile-390-media",
+      "note": "手机视觉详情 Sheet（三图标 / 描述 16-24 / 字段序）"
+    }
+  ],
+  "checks": {
+    "navObjects": "对象",
+    "pcTypes": {
+      "todo": {
+        "nav": "待办",
+        "opened": {
+          "opened": true,
+          "rows": 2,
+          "text": "超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性"
+        },
+        "drawerOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "元数据",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "ariaDisabled": "true",
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "删除待办",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "tag": "BUTTON",
+          "text": "超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性逐项复核并记录证据（复核）",
+          "titleAttr": "超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性逐项复核并记录证据（复核）",
+          "fontSize": "17px",
+          "lineHeight": "24px",
+          "scrollWidth": 367,
+          "clientWidth": 367,
+          "clientHeight": 48,
+          "scrollHeight": 72,
+          "clamp": "2",
+          "isDisplayButton": true
+        },
+        "hasEditingInput": false,
+        "textarea": {
+          "font": "13px/20px",
+          "h": 92,
+          "overflowY": "auto",
+          "scrollH": 168,
+          "clientH": 90
+        },
+        "fieldLabels": [
+          "状态",
+          "截止",
+          "提醒",
+          "补充备注",
+          "子任务"
+        ],
+        "sheetOrDrawerW": 400,
+        "docScrollW": 1440
+      },
+      "event": {
+        "nav": "日程",
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "和贝塔季度复盘已完成14:00–16:00—"
+        },
+        "drawerOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "元数据",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "ariaDisabled": "true",
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "删除日程",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "tag": "BUTTON",
+          "text": "和贝塔季度复盘",
+          "titleAttr": "和贝塔季度复盘",
+          "fontSize": "17px",
+          "lineHeight": "24px",
+          "scrollWidth": 367,
+          "clientWidth": 367,
+          "clientHeight": 24,
+          "scrollHeight": 24,
+          "clamp": "2",
+          "isDisplayButton": true
+        },
+        "hasEditingInput": false,
+        "textarea": {
+          "font": "13px/20px",
+          "h": 92,
+          "overflowY": "auto",
+          "scrollH": 90,
+          "clientH": 90
+        },
+        "fieldLabels": [
+          "日程状态",
+          "优先级",
+          "开始时间*",
+          "结束时间",
+          "全天",
+          "地点",
+          "提醒时间",
+          "描述 / 议程",
+          "要点 / 议程",
+          "附件",
+          "采集时间",
+          "回看时间"
+        ],
+        "sheetOrDrawerW": 400,
+        "docScrollW": 1440
+      },
+      "bill": {
+        "nav": "账单",
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "十二月房租未支付¥4,200.00明天扣款"
+        },
+        "drawerOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "元数据",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "ariaDisabled": "true",
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "删除账单",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "tag": "BUTTON",
+          "text": "十二月房租",
+          "titleAttr": "十二月房租",
+          "fontSize": "17px",
+          "lineHeight": "24px",
+          "scrollWidth": 367,
+          "clientWidth": 367,
+          "clientHeight": 24,
+          "scrollHeight": 24,
+          "clamp": "2",
+          "isDisplayButton": true
+        },
+        "hasEditingInput": false,
+        "textarea": {
+          "font": "13px/20px",
+          "h": 92,
+          "overflowY": "auto",
+          "scrollH": 90,
+          "clientH": 90
+        },
+        "fieldLabels": [
+          "支付状态",
+          "金额*",
+          "币种",
+          "计费周期",
+          "下次扣款日",
+          "分类",
+          "付费账号",
+          "自动续费",
+          "到期/续费提醒",
+          "补充备注"
+        ],
+        "sheetOrDrawerW": 400,
+        "docScrollW": 1440
+      },
+      "contact": {
+        "nav": "联系人",
+        "opened": {
+          "opened": true,
+          "rows": 2,
+          "text": "欧欧阳娜娜合作伙伴1380000111112-28"
+        },
+        "drawerOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "元数据",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "ariaDisabled": "true",
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "删除联系人",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "tag": "BUTTON",
+          "text": "欧阳娜娜",
+          "titleAttr": "欧阳娜娜",
+          "fontSize": "17px",
+          "lineHeight": "24px",
+          "scrollWidth": 367,
+          "clientWidth": 367,
+          "clientHeight": 24,
+          "scrollHeight": 24,
+          "clamp": "2",
+          "isDisplayButton": true
+        },
+        "hasEditingInput": false,
+        "textarea": {
+          "font": "13px/20px",
+          "h": 92,
+          "overflowY": "auto",
+          "scrollH": 90,
+          "clientH": 90
+        },
+        "fieldLabels": [
+          "联系人状态",
+          "关系分类",
+          "电话",
+          "邮箱",
+          "公司 / 机构",
+          "地点",
+          "生日",
+          "提醒时间",
+          "纪念日（JSON 数组）",
+          "关系摘要",
+          "备注 / 简介",
+          "要点",
+          "附件"
+        ],
+        "sheetOrDrawerW": 400,
+        "docScrollW": 1440
+      },
+      "custom": {
+        "nav": "书单",
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "设计心理学唐·诺曼9.2"
+        },
+        "drawerOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "元数据",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "ariaDisabled": "true",
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "删除书单",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "tag": "BUTTON",
+          "text": "设计心理学",
+          "titleAttr": "设计心理学",
+          "fontSize": "17px",
+          "lineHeight": "24px",
+          "scrollWidth": 367,
+          "clientWidth": 367,
+          "clientHeight": 24,
+          "scrollHeight": 24,
+          "clamp": "2",
+          "isDisplayButton": true
+        },
+        "hasEditingInput": false,
+        "textarea": null,
+        "fieldLabels": [
+          "作者",
+          "评分"
+        ],
+        "sheetOrDrawerW": 400,
+        "docScrollW": 1440
+      },
+      "task": {
+        "nav": "任务",
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "复核侧边栏三图标在任务详情上的形态失败本地读取—今天 22:33"
+        },
+        "drawerOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "元数据",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "ariaDisabled": "true",
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "删除任务",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "tag": "BUTTON",
+          "text": "复核侧边栏三图标在任务详情上的形态",
+          "titleAttr": "复核侧边栏三图标在任务详情上的形态",
+          "fontSize": "17px",
+          "lineHeight": "24px",
+          "scrollWidth": 367,
+          "clientWidth": 367,
+          "clientHeight": 24,
+          "scrollHeight": 24,
+          "clamp": "2",
+          "isDisplayButton": true
+        },
+        "hasEditingInput": false,
+        "textarea": null,
+        "fieldLabels": [],
+        "sheetOrDrawerW": 400,
+        "docScrollW": 1440
+      },
+      "idea": {
+        "nav": "灵感",
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "把侧边栏三图标抽成共享原语火花所有对象详情复用 DetailPanelActio"
+        },
+        "drawerOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "元数据",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "ariaDisabled": "true",
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "删除灵感",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "tag": "BUTTON",
+          "text": "把侧边栏三图标抽成共享原语",
+          "titleAttr": "把侧边栏三图标抽成共享原语",
+          "fontSize": "17px",
+          "lineHeight": "24px",
+          "scrollWidth": 367,
+          "clientWidth": 367,
+          "clientHeight": 24,
+          "scrollHeight": 24,
+          "clamp": "2",
+          "isDisplayButton": true
+        },
+        "hasEditingInput": false,
+        "textarea": null,
+        "fieldLabels": [],
+        "sheetOrDrawerW": 400,
+        "docScrollW": 1440
+      },
+      "media": {
+        "nav": "视觉",
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "架构评审玻璃白板拓扑架构评审玻璃白板拓扑image·12-01 08:00架构评"
+        },
+        "drawerOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "元数据",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "ariaDisabled": "true",
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "ariaDisabled": null,
+            "title": "删除视觉",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "tag": "H2",
+          "text": "架构评审玻璃白板拓扑",
+          "titleAttr": "架构评审玻璃白板拓扑",
+          "fontSize": "17px",
+          "lineHeight": "24px",
+          "scrollWidth": 367,
+          "clientWidth": 367,
+          "clientHeight": 24,
+          "scrollHeight": 24,
+          "clamp": "none",
+          "isDisplayButton": false
+        },
+        "hasEditingInput": false,
+        "textarea": null,
+        "fieldLabels": [],
+        "sheetOrDrawerW": 400,
+        "docScrollW": 1440
+      }
+    },
+    "longTitleEdit": {
+      "edited": true,
+      "storedEndsWithSuffix": true,
+      "storedTitleLen": 53,
+      "displayBack": true,
+      "displayTitleAttr": "记录证据（复核）",
+      "displayTextEnds": "记录证据（复核）"
+    },
+    "metaOps": {
+      "opened": true,
+      "lwwHits": [],
+      "hasLastWrite": true,
+      "hasTextMerge": true,
+      "sample": "元数据档案 只读 i112_todo_long 信封 血缘 操作日志 3 同步操作日志 3 条 人工 · set · payload.title 合并策略：最后写入生效 2000000010002-00003-dev_web_hxzwvp \"超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性逐项复核并记录证据（复核）\" 人工 · set_field · payload.notes 合并策略：文本合并 2000000010001-00001-item112 \"合并备注示例\" 人工 · s"
+    },
+    "contactAvatarXs": {
+      "found": true,
+      "size": "xs",
+      "fontSize": "10px",
+      "lineHeight": "14px",
+      "box": "20x20"
+    },
+    "deleteConfirm": {
+      "opened": true,
+      "text": "删除灵感？30 秒内可撤销，也可在回收站恢复。 取消 删除",
+      "dangerColor": "rgb(198, 47, 47)",
+      "stillThere": true,
+      "popClosed": true,
+      "notDeleted": true
+    },
+    "reparseEnabled": {
+      "found": true,
+      "disabled": false,
+      "title": "用 AI 重新整理",
+      "opacity": "1"
+    },
+    "navHistory": "历史",
+    "historyOps": {
+      "tabClicked": true,
+      "lwwHits": [],
+      "hasLastWrite": true,
+      "hasTextMerge": true,
+      "hasAppend": true,
+      "sample": "输入血缘与操作留痕 写入压缩快照 操作时间线 14 原始输入 0 AI 流水线 0 OpLog 与快照 9 操作来源 全部 人工编辑 AI 写入 字段级操作日志：HLC、对象路径、动作与补丁值 HLC 逻辑时钟 对象 / 路径 动作 / 策略 操作者 补丁值 2000000010002-00003-dev_web_hxzwvp i112_todo_long payload.title set · 最后写入生效 人工 \"超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性逐项复核并记录证据（复核）\" 2000000010002-00002-dev_web_hxzwvp"
+    },
+    "mobileTypes": {
+      "todo": {
+        "typeClick": {
+          "ok": true,
+          "id": "todo"
+        },
+        "opened": {
+          "opened": true,
+          "rows": 2,
+          "text": "超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性"
+        },
+        "sheetOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "title": "元数据",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "title": "删除待办",
+            "size": "40x36",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "text": "超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性逐项复核并记录证据（复核）",
+          "titleAttr": "超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性逐项复核并记录证据（复核）",
+          "fontSize": "14px",
+          "lineHeight": "20px",
+          "scrollWidth": 366,
+          "clientWidth": 366,
+          "clientHeight": 40,
+          "clamp": "2"
+        },
+        "textarea": {
+          "font": "16px/24px",
+          "h": 88,
+          "overflowY": "auto",
+          "scrollH": 200,
+          "clientH": 86
+        },
+        "fieldLabels": [
+          "状态",
+          "截止",
+          "提醒",
+          "补充备注",
+          "子任务"
+        ],
+        "docScrollW": 390
+      },
+      "event": {
+        "typeClick": {
+          "ok": true,
+          "id": "event"
+        },
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "已完成和贝塔季度复盘14:00–16:00"
+        },
+        "sheetOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "title": "元数据",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "title": "删除日程",
+            "size": "40x36",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "text": "和贝塔季度复盘",
+          "titleAttr": "和贝塔季度复盘",
+          "fontSize": "14px",
+          "lineHeight": "20px",
+          "scrollWidth": 366,
+          "clientWidth": 366,
+          "clientHeight": 40,
+          "clamp": "2"
+        },
+        "textarea": {
+          "font": "16px/24px",
+          "h": 88,
+          "overflowY": "auto",
+          "scrollH": 86,
+          "clientH": 86
+        },
+        "fieldLabels": [
+          "日程状态",
+          "优先级",
+          "开始时间*",
+          "结束时间",
+          "全天",
+          "地点",
+          "提醒时间",
+          "描述 / 议程",
+          "要点 / 议程",
+          "附件",
+          "采集时间",
+          "回看时间"
+        ],
+        "docScrollW": 390
+      },
+      "bill": {
+        "typeClick": {
+          "ok": true,
+          "id": "bill"
+        },
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "十二月房租¥4,200.00未支付明天扣款—"
+        },
+        "sheetOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "title": "元数据",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "title": "删除账单",
+            "size": "40x36",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "text": "十二月房租",
+          "titleAttr": "十二月房租",
+          "fontSize": "14px",
+          "lineHeight": "20px",
+          "scrollWidth": 366,
+          "clientWidth": 366,
+          "clientHeight": 40,
+          "clamp": "2"
+        },
+        "textarea": {
+          "font": "16px/24px",
+          "h": 88,
+          "overflowY": "auto",
+          "scrollH": 86,
+          "clientH": 86
+        },
+        "fieldLabels": [
+          "支付状态",
+          "金额*",
+          "币种",
+          "计费周期",
+          "下次扣款日",
+          "分类",
+          "付费账号",
+          "自动续费",
+          "到期/续费提醒",
+          "补充备注"
+        ],
+        "docScrollW": 390
+      },
+      "contact": {
+        "typeClick": {
+          "ok": true,
+          "id": "contact"
+        },
+        "opened": {
+          "opened": true,
+          "rows": 2,
+          "text": "欧欧阳娜娜合作伙伴13800001111华东区域协同创新中心数字业务部"
+        },
+        "sheetOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "title": "元数据",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "title": "删除联系人",
+            "size": "40x36",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "text": "欧阳娜娜",
+          "titleAttr": "欧阳娜娜",
+          "fontSize": "14px",
+          "lineHeight": "20px",
+          "scrollWidth": 366,
+          "clientWidth": 366,
+          "clientHeight": 40,
+          "clamp": "2"
+        },
+        "textarea": {
+          "font": "16px/24px",
+          "h": 88,
+          "overflowY": "auto",
+          "scrollH": 86,
+          "clientH": 86
+        },
+        "fieldLabels": [
+          "联系人状态",
+          "关系分类",
+          "电话",
+          "邮箱",
+          "公司 / 机构",
+          "地点",
+          "生日",
+          "提醒时间",
+          "纪念日（JSON 数组）",
+          "关系摘要",
+          "备注 / 简介",
+          "要点",
+          "附件"
+        ],
+        "docScrollW": 390
+      },
+      "custom": {
+        "typeClick": {
+          "ok": true,
+          "id": "custom:urn:shiguang:object:custom:booklist:1"
+        },
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "设计心理学作者：唐·诺曼评分：9.2—"
+        },
+        "sheetOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "title": "元数据",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "title": "删除书单",
+            "size": "40x36",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "text": "设计心理学",
+          "titleAttr": "设计心理学",
+          "fontSize": "14px",
+          "lineHeight": "20px",
+          "scrollWidth": 366,
+          "clientWidth": 366,
+          "clientHeight": 40,
+          "clamp": "2"
+        },
+        "textarea": null,
+        "fieldLabels": [
+          "作者",
+          "评分"
+        ],
+        "docScrollW": 390
+      },
+      "task": {
+        "typeClick": {
+          "ok": true,
+          "id": "task"
+        },
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "失败复核侧边栏三图标在任务详情上的形态今天 22:33"
+        },
+        "sheetOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "title": "元数据",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "title": "删除任务",
+            "size": "40x36",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "text": "复核侧边栏三图标在任务详情上的形态",
+          "titleAttr": "复核侧边栏三图标在任务详情上的形态",
+          "fontSize": "14px",
+          "lineHeight": "20px",
+          "scrollWidth": 366,
+          "clientWidth": 366,
+          "clientHeight": 40,
+          "clamp": "2"
+        },
+        "textarea": null,
+        "fieldLabels": [],
+        "docScrollW": 390
+      },
+      "idea": {
+        "typeClick": {
+          "ok": true,
+          "id": "idea"
+        },
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "把侧边栏三图标抽成共享原语12-01 08:00火花所有对象详情复用 Detai"
+        },
+        "sheetOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "title": "元数据",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "title": "删除灵感",
+            "size": "40x36",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "text": "把侧边栏三图标抽成共享原语",
+          "titleAttr": "把侧边栏三图标抽成共享原语",
+          "fontSize": "14px",
+          "lineHeight": "20px",
+          "scrollWidth": 366,
+          "clientWidth": 366,
+          "clientHeight": 40,
+          "clamp": "2"
+        },
+        "textarea": null,
+        "fieldLabels": [],
+        "docScrollW": 390
+      },
+      "media": {
+        "typeClick": {
+          "ok": true,
+          "id": "media"
+        },
+        "opened": {
+          "opened": true,
+          "rows": 1,
+          "text": "架构评审玻璃白板拓扑架构评审玻璃白板拓扑image·12-01 08:00架构评"
+        },
+        "sheetOpen": true,
+        "actions": [
+          {
+            "action": "metadata",
+            "disabled": false,
+            "title": "元数据",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "1"
+          },
+          {
+            "action": "reparse",
+            "disabled": true,
+            "title": "该对象没有原始输入，无法用 AI 重新整理",
+            "size": "40x36",
+            "color": "rgb(95, 95, 100)",
+            "opacity": "0.5"
+          },
+          {
+            "action": "delete",
+            "disabled": false,
+            "title": "删除视觉",
+            "size": "40x36",
+            "color": "rgb(198, 47, 47)",
+            "opacity": "1"
+          }
+        ],
+        "overflowMenu": 0,
+        "lwwHits": [],
+        "title": {
+          "text": "架构评审玻璃白板拓扑",
+          "titleAttr": "架构评审玻璃白板拓扑",
+          "fontSize": "14px",
+          "lineHeight": "20px",
+          "scrollWidth": 366,
+          "clientWidth": 366,
+          "clientHeight": 20,
+          "clamp": "none"
+        },
+        "textarea": null,
+        "fieldLabels": [],
+        "docScrollW": 390
+      }
+    }
+  },
+  "consoleErrors": []
+}

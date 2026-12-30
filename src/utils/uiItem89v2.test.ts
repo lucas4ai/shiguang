@@ -14,6 +14,7 @@ const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const css = read('src/index.css');
 const workspace = read('src/features/ObjectWorkspace.tsx');
+const detailPanel = read('src/components/shared/DetailPanel.tsx');
 const settings = read('src/features/SettingsView.tsx');
 
 test('89v2-1: 右侧栏文本降一档，全部复用 @theme 阶梯，无独立字面量字号', () => {
@@ -39,9 +40,11 @@ test('89v2-2: 右侧栏字段裁剪 + 商业详情面板重做 — 属性行/分
   assert.match(workspace, /<DetailPanelBody>/);
   assert.match(workspace, /<DetailPanelSection[\s\S]{0,200}title="状态与属性"/);
   assert.match(workspace, /<DetailPanelSection[\s\S]{0,200}title="属性"[\s\S]{0,80}divided/);
-  // Item 107：顶栏右上角改为三个独立图标操作（元数据 / AI 整理 / 删除）+ 删除确认。
-  assert.match(workspace, /data-detail-action="metadata"/);
-  assert.match(workspace, /data-detail-action="delete"/);
+  // Item 107 / Item 112：顶栏右上角改为三个独立图标操作（元数据 / AI 整理 / 删除）+ 删除确认，
+  // 抽成共享原语 DetailPanelActions。
+  assert.match(detailPanel, /data-detail-action="metadata"/);
+  assert.match(detailPanel, /data-detail-action="delete"/);
+  assert.match(workspace, /<DetailPanelActions/);
   assert.match(workspace, /<DetailPanelStickyFooter>/);
   // 抽屉分支不再渲染字段内部 key / hint 徽标 / 协议版本
   const branchStart = workspace.indexOf('if (inDrawer) {');

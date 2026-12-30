@@ -18,27 +18,27 @@ v2 的问题不是 token 不统一，而是「**只是把字号调小，没建�
 | 标题层级 | — | 不单靠字重（Windows 雅黑仅 400/700）；用**字号 + 颜色 + 留白**建层级；侧栏标题 **17/24 600**（手机 15/22 600） |
 | 表面 | canvas 浅灰分组底 | 三层表面：canvas `#F2F2F7` → surface `#FFFFFF`（轻阴影 `0 1px 3px rgba(0,0,0,.06)`）→ inset `#F8F8FB`；输入框不再整块灰底 |
 | 对比度 | — | `ink-muted` 提到 **#5F5F64（5.69:1）**；`ink-subtle` **#6E6E73（4.54:1 AA）**；accent 去土黄 → `#A25700`（文字）/ `#9A5200`（实心 CTA，白字 5.86:1）+ accent-soft 12% |
-| 主次 | — | 每屏**唯一实心主 CTA**；次要操作 ghost；破坏/次要操作收进顶栏 `⋯`；每屏主操作放底部 sticky footer |
+| 主次 | — | 每屏**唯一实心主 CTA**；次要操作 ghost；顶栏右上角固定 `元数据 / AI 整理 / 删除` 三图标（Item 112）；每屏主操作放底部 sticky footer |
 | 密度 | — | PC：抽屉默认 400px（Item 109 从 480px 收窄，可拖拽 320–640px）、顶栏 44、属性行 32、段间 24、长文 15/26；手机：属性行 40、单主按钮、输入 ≥16px、触控 ≥40/44 |
 
 ## 1. 面板骨架（统一分区顺序）
 
 ```
-┌ 固定顶栏 44px（DetailScaffold）：关闭　　　　　　　　　　　⋯（元数据 / AI 整理 / 删除）
+┌ 固定顶栏 44px（DetailScaffold）：关闭　　　　　　　元数据 / AI 整理 / 删除（三图标）
 ├ 可滚动内容（DetailPanelBody · .sg-detail-panel · padding 16 / 手机 12；分区 gap 24 / 手机 12）
 │  1) Header：类型/状态徽标 + 标题（17/24 600 · 手机 15/22 600）+ Pinned 行（≤3 项：状态点+文字 / 优先级 / 截止，12/16 同基线）+ 标签另起一行
 │  2) 状态与属性：属性行（label 76px 12/16 500 muted + 值 13/20），状态+优先级合并一行，截止/提醒各一行
 │  3) 属性 / 内容分区：补充备注、执行目标/摘要、字段表单 —— 长文用 reading 15/26 无灰底（hover/focus 才现边界）
 │  4) 关联 / 子项分区：子任务列表行、附件、参与人/参与日程、执行产物、执行日志
 │  5) 底部 sticky 主操作（DetailPanelStickyFooter）：唯一实心主 CTA（完成待办 / 批准并继续 / 推进）
-└ 破坏性操作（删除）收进顶栏 `⋯` 溢出菜单（DetailOverflowMenu），不常驻视线
+└ 顶栏右上角三图标（DetailPanelActions）：删除为 danger 红 + 二次确认 popover；无 raw_entry_ids 时 AI 整理禁用置灰并 title 说明原因
 ```
 
 - **技术字段不进侧栏**：`schema_version`（`v1.2.1`）、`field.key`（`notes`/`content`）、`crdt` merge hint、
   `已锁定` 文字（改小锁图标）、只读协议字段（`recurrence`/`location` 空占位）、
   `创建于/更新于/条操作` 系统计数与时间戳 —— 均隐藏或收进「元数据」；整页详情保留只读协议字段。
 - **有值 / 空值统一**：空值 `—`（`.sg-detail-empty`，`text-ink-muted`）；文本域业务化占位（如「未填写执行目标」）。
-- **操作分区**：主操作 sticky 底部；次要与破坏性进 `⋯`；移动端同一套语义（不做 PC 等比放大）。
+- **操作分区**：主操作 sticky 底部；次要与破坏性操作走顶栏三图标（二次确认）；移动端同一套语义（不做 PC 等比放大）。
 
 ## 2. 共享原语与 token（唯一复用入口）
 
@@ -50,7 +50,9 @@ v2 的问题不是 token 不统一，而是「**只是把字号调小，没建�
 | `DetailPanelSection` | 分区（`icon` + 标题 + `count` + 右操作 + `divided` hairline） | `.sg-detail-section`、`.sg-detail-section--divided`（padding-top 8）、`.sg-detail-section__head--icon`、`.sg-detail-section__title`、`.sg-detail-section__count` |
 | `DetailPanelProps` / `DetailPanelProp` | 属性行网格（label 列 76px / 手机 68px + 值列；hover 整行浅底） | `.sg-detail-props`、`.sg-detail-prop`（min-h 32 / 手机 40）、`.sg-detail-prop__label`、`.sg-detail-prop__value` |
 | `DetailPanelStickyFooter` | 底部 sticky 主操作栏（唯一实心主 CTA） | `.sg-detail-sticky-footer`（sticky bottom + 毛玻璃 + hairline） |
-| `DetailOverflowMenu` | 顶栏 `⋯` 溢出菜单（元数据 / AI 整理 / 删除 danger） | `.sg-detail-menu-btn`、`.sg-detail-menu`、`.sg-detail-menu__item(--danger)` |
+| `DetailPanelActions` | 顶栏右上角统一三图标：元数据 / AI 整理 / 删除（danger 红 + 二次确认 popover；无 raw_entry_ids 时 AI 整理禁用置灰 + title 原因） | `.sg-detail-icon-btn`（`--danger`）、`data-detail-action=metadata\|reparse\|delete`、`data-detail-delete-confirm` |
+| `DetailTitleField` | 抽屉 / Sheet 标题：非聚焦 2 行截断 + `title` 全量提示，点击进入编辑态（blur 提交保持） | `.sg-detail-panel__title`、`.sg-detail-panel__title--read`（`-webkit-line-clamp: 2`）、`data-detail-title-display` |
+| `DetailOverflowMenu` | 历史 `⋯` 溢出菜单（保留备用；Item 112 起对象侧栏不再使用） | `.sg-detail-menu-btn`、`.sg-detail-menu`、`.sg-detail-menu__item(--danger)` |
 | `DetailPanelDangerZone` | 整页 / 非抽屉场景的底部危险区（可选） | `.sg-detail-danger-zone` |
 | 输入 / 控件类 | 行内可编辑值 / 长文阅读字段 / 字段框 / 按钮 | `.sg-detail-inline-field`、`.sg-detail-prose-field`（15/26 无底）、`.sg-detail-field-box`（inset 面）、`.sg-detail-btn`（`--primary` / `--ghost` / `--danger`） |
 | 标题 / 元信息 | 面板标题 / 次要说明 | `.sg-detail-panel__title`（17/24 手机 15/22 600）、`.sg-detail-panel__meta`（12/16） |
@@ -76,8 +78,8 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 
 | 元素 | 规格 |
 | --- | --- |
-| 顶栏 | 高 44px：关闭（12/16，hover 浅底）+ 右侧 `⋯`（30px；手机 40px）；`元数据 / AI 整理 / 删除` 收进菜单（danger 红字） |
-| 面板标题 | 17/24 600（手机 15/22 600）`text-ink`，单行/可换行；左侧类型/状态徽标为 12/16；不再是 display 大标题 |
+| 顶栏 | 高 44px：关闭（12/16，hover 浅底）+ 右侧固定三图标（30px；手机 40px）`元数据 / AI 整理 / 删除`；删除 danger 红 + 二次确认 popover；无 raw_entry_ids 时 AI 整理可见但禁用置灰 + title 原因（Item 112 全对象统一） |
+| 面板标题 | 17/24 600（手机 15/22 600）`text-ink`；非聚焦态最多 2 行截断（不再硬裁半截字）+ `title` 全量提示，点击进入编辑态（blur 提交）；不再是 display 大标题 |
 | Pinned 行 | 标题下 ≤3 项（状态点+文字 / 优先级旗+文字 / 截止时间），12/16 同基线 `ink-secondary`；标签另起一行 |
 | 标签 | `.sg-tag` 11px（Item 81 锁定），最多 8–12 个 |
 | 分组标题 | `icon(14px) + 12/16 600 + tracking 0.02em + uppercase`（中文不变形）+ 计数 400 tabular-nums；`ink-muted`；全站 Task/Todo/Idea/Media 同一套 |
@@ -119,7 +121,7 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 
 1. 侧栏不得再新增独立字号 / `font-bold` / `text-[Npx]`；一律走 `--sg-detail-*` / `--text-*`。
 2. 不得把 `field.key`、`schema_version`、merge hint、系统时间戳、空只读协议字段渲染进侧栏（整页详情除外）。
-3. 不得出现两个同权重实心按钮；每屏唯一 primary，其余 ghost 或收进 `⋯`；删除不得常驻视线。
+3. 不得出现两个同权重实心按钮；每屏唯一 primary，其余 ghost 或收进顶栏三图标；删除走 danger 红 + 二次确认 popover。
 4. 不得用整块灰底全宽输入框承载备注/摘要（用 `.sg-detail-prose-field`）；子任务不得每行输入框+垃圾桶拼盘。
 5. 不得为侧栏新造卡片圆角/内边距体系；统一 `.sg-detail-panel` / `.sg-detail-section` / `.sg-detail-prop` / `.sg-detail-sticky-footer`。
 6. 移动端不得低于 12px 中文（`.sg-tag` 11px 除外）；输入控件不得低于 16px；行高不得比 PC 更紧。
@@ -147,7 +149,7 @@ CSS token（`src/index.css` Item 89 v3 区段）：
   卸载点击目标被误判为「点外面」）；主视图里的按钮、输入、对象行保留自身行为。移动端仍走 `MobileSheet`。
 - **右上角三个独立图标**（`ObjectWorkspace` 抽屉）：`DataBase` 元数据 / `RefreshCw` AI 重新整理 /
   `Trash2` 删除（`.sg-detail-icon-btn--danger` 红字 + 二次确认 Popover `data-detail-delete-confirm`）；
-  任务 / 灵感详情继续用 `DetailOverflowMenu`（`⋯` 菜单）不变。
+  任务 / 灵感详情继续用 `DetailOverflowMenu`（`⋯` 菜单）不变（**Item 112 已改为统一的 `DetailPanelActions` 三图标**，见 §10）。
 - **描述文本域定高**：`--sg-detail-textarea-h: calc(var(--sg-detail-value-leading) * 4 + var(--sg-space-3))`
   （PC 92px / 手机 88px），内部滚动 `overflow-y: auto`、`resize: none`；PC 字号走 `--sg-detail-value-size`
   body 13/20（不再 15/26 撑高），手机保持 16px 输入档；固定高度 + 常驻 1px 边框，选中/未选中不跳动。
@@ -186,3 +188,28 @@ Owner 反馈：「右侧边栏还是太宽了，实在不能一页展示，也�
 - **移动端不劣化**：`<768px` 仍为底部 `MobileSheet`（`sg-detail-sheet` 88dvh），早返回分支不渲染手柄。
 - **验收实测**：`docs/design/ui-item109-shots/`（截图 + `metrics.json`）+ `scripts/verify-item109-cdp.mjs`
   （默认 400 / 拖宽 520 / 拖窄 320 / 双击复原 / 键盘步进 / 长内容滚动 / 主视图让位 / 手机 Sheet）。
+
+## 10. Item 112（2026-12-30）：侧边栏一致性修复（R29 gap audit P0-1/P0-2/P1-6/P2-1/P2-3/P2-4）
+
+- **三图标全对象统一（P0-1）**：新增共享原语 `DetailPanelActions`（`src/components/shared/DetailPanel.tsx`），
+  待办 / 日程 / 账单 / 联系人 / 自定义 / 任务 / 灵感 / 媒体 的侧边栏（PC 抽屉 + 手机 Sheet）右上角固定
+  `元数据 / AI 整理 / 删除` 三图标（`data-detail-action=metadata|reparse|delete`）；删除为 danger 红
+  （弹确认 popover 时保持红，`data-detail-delete-confirm`）+ 二次确认；`raw_entry_ids` 为空时 AI 整理
+  **保持可见但禁用置灰**（opacity 0.5）并带 `title` 说明原因；任务 / 灵感移除 `⋯` 单菜单；媒体详情补操作组。
+- **长标题可读（P0-2）**：新增共享原语 `DetailTitleField`：非聚焦态最多 2 行截断（`-webkit-line-clamp: 2`，
+  不再硬裁半截字）+ `title` 全量提示，点击进入单行编辑态（Enter / blur 提交，Esc 只退出编辑不关侧栏）。
+  PC 抽屉与手机 Sheet 同源；媒体 `h2` 标题补 `title` 全量。
+- **移动端描述行高（P1-6）**：修正 `src/index.css` 手机详情规则里未定义的
+  `--sg-text-strong--line-height`（计算期非法值回退成继承行高 19px），改用 `--sg-leading-strong` 别名；
+  实测 390×844 待办/日程 Sheet 描述 textarea `16px/24px`，定高 88px + 内部滚动不变。
+- **事件字段顺序（P2-1）**：`ObjectWorkspace` 的 `drawerFields` 把系统派生时间
+  `captured_at / reviewed_at` 降权到用户填写字段之后；事件侧栏实测顺序：
+  状态/优先级 → 开始/结束 → 全天/地点 → 提醒时间 → 描述/议程 → 要点 → 附件 → 采集时间/回看时间。
+- **联系人头像 xs 字号（P2-3）**：桌面 `--text-2xs` 变量原先被 Tailwind 裁剪（未用 `text-2xs` 工具类），
+  导致首字回退继承 13px；以 `@theme static` 强制输出 `--text-2xs: 10px / 14px`，并给头像加
+  `[data-contact-avatar][data-contact-avatar-size='xs']` 显式规则；实测 computed **10px/14px**（20×20）。
+- **lww/crdt 零残留（P2-4）**：新增 `src/utils/mergeHint.ts`（`mergeHintLabel`：lww→最后写入生效、
+  crdt→文本合并、append→追加合并、未知值→自定义合并），`ObjectMetaPanel` / `HistoryView` 统一使用；
+  演示种子笔记内的合并策略表也改为中文；实测侧边栏 / 元数据操作日志 / 历史 OpLog / 全站视图零 `lww`/`crdt`。
+- **验收实测**：`docs/design/ui-item112-shots/`（PC 12 张 + 手机 8 张 + `metrics.json`）
+  + `scripts/verify-item112-cdp.mjs` + `scripts/seed-item112.mjs`；回归锁定 `src/utils/uiItem112.test.ts`。

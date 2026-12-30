@@ -17,6 +17,8 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const css = read('src/index.css');
 const drawer = read('src/components/shared/ObjectDetailDrawer.tsx');
 const workspace = read('src/features/ObjectWorkspace.tsx');
+const detailPanel = read('src/components/shared/DetailPanel.tsx');
+const ideaView = read('src/features/idea/IdeaView.tsx');
 const task = read('src/components/task/TaskDetailView.tsx');
 const idea = read('src/components/idea/IdeaDetailView.tsx');
 const calendar = read('src/features/GlobalCalendarView.tsx');
@@ -88,14 +90,20 @@ test('89v3-A3: 唯一实心主 CTA — 任务/待办/灵感 主操作用 primary
   assert.match(task, /<DetailPanelStickyFooter>/);
   assert.match(idea, /<DetailPanelStickyFooter>/);
   assert.match(workspace, /<DetailPanelStickyFooter>/);
-  // Item 107：抽屉顶栏右上角三个独立图标（元数据 / AI 整理 / 删除），删除红字 + 二次确认
-  assert.match(workspace, /data-detail-action="metadata"/);
-  assert.match(workspace, /data-detail-action="reparse"/);
-  assert.match(workspace, /data-detail-action="delete"/);
-  assert.match(workspace, /sg-detail-icon-btn--danger/);
-  assert.match(workspace, /data-detail-delete-confirm/);
+  // Item 107 / Item 112：抽屉顶栏右上角三个独立图标（元数据 / AI 整理 / 删除），删除红字 + 二次确认
+  // 抽到共享原语 DetailPanelActions（所有对象侧边栏统一复用）。
+  assert.match(detailPanel, /data-detail-action="metadata"/);
+  assert.match(detailPanel, /data-detail-action="reparse"/);
+  assert.match(detailPanel, /data-detail-action="delete"/);
+  assert.match(detailPanel, /sg-detail-icon-btn--danger/);
+  assert.match(detailPanel, /data-detail-delete-confirm/);
+  assert.match(workspace, /<DetailPanelActions/);
+  assert.match(workspace, /specLabel=\{getSpecLabel\(obj\.spec_urn\)\}/);
+  assert.match(task, /<DetailPanelActions/);
+  assert.match(idea, /<DetailPanelActions/);
+  assert.match(ideaView, /onDelete=\{onDelete\}/, 'IdeaView 透传删除回调给详情三图标组');
   assert.ok(!workspace.includes('<DetailPanelDangerZone>'), '抽屉删除不常驻正文视线（收进顶栏图标 + 确认）');
-  assert.ok(workspace.includes('删除') && workspace.includes('getSpecLabel(obj.spec_urn)'), '删除按钮带对象类型语义');
+  assert.ok(detailPanel.includes('删除{specLabel}'), '删除确认文案带对象类型语义');
 });
 
 test('89v3-A4: 统一组件语言 — 子任务列表行、长文无灰底、属性行 hover、分组标题 icon、ObjectCard 泄漏修复', () => {

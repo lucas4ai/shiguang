@@ -111,12 +111,14 @@ test('107-D1: 侧边栏让位式 + 点主视图空白关闭，不抢主视图交
 });
 
 test('107-D2: 侧栏右上角三个独立图标（元数据 / AI 整理 / 删除红字 + 确认）', () => {
-  assert.match(workspace, /data-detail-action="metadata"/);
-  assert.match(workspace, /data-detail-action="reparse"/);
-  assert.match(workspace, /data-detail-action="delete"/);
-  assert.match(workspace, /sg-detail-icon-btn sg-detail-icon-btn--danger/);
-  assert.match(workspace, /data-detail-delete-confirm/);
-  assert.match(workspace, /<Popover[\s\S]{0,200}deleteConfirmOpen/);
+  // Item 112 校准：三图标组抽到共享原语 DetailPanelActions（ObjectWorkspace / Task / Idea / Media 共用）。
+  assert.match(detailPanel, /data-detail-action="metadata"/);
+  assert.match(detailPanel, /data-detail-action="reparse"/);
+  assert.match(detailPanel, /data-detail-action="delete"/);
+  assert.match(detailPanel, /sg-detail-icon-btn sg-detail-icon-btn--danger/);
+  assert.match(detailPanel, /data-detail-delete-confirm/);
+  assert.match(detailPanel, /<Popover[\s\S]{0,200}deleteConfirmOpen/);
+  assert.match(workspace, /<DetailPanelActions/);
   assert.match(css, /\.sg-detail-icon-btn--danger\s*\{[\s\S]*?color:\s*var\(--sg-status-danger\)/);
 });
 

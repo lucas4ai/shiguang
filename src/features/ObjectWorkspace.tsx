@@ -27,13 +27,14 @@ import {
 import { ArticleInfoPanel } from '../components/ArticleInfoPanel';
 import { DetailScaffold, useDetailPresentation } from '../components/shared/DetailScaffold';
 import {
+  DetailPanelActions,
   DetailPanelBody,
   DetailPanelProp,
   DetailPanelProps,
   DetailPanelSection,
   DetailPanelStickyFooter,
+  DetailTitleField,
 } from '../components/shared/DetailPanel';
-import { Popover } from '../components/shared/Popover';
 import { PriorityFlagBadge } from '../components/shared/PriorityFlag';
 import { TagChip, TagList } from '../components/shared/Tag';
 import { ContactAvatar } from '../components/shared/ContactAvatar';
@@ -465,9 +466,6 @@ export function ObjectWorkspace({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [tagsBusy, setTagsBusy] = useState(false);
-  // Item 107：侧栏右上角三个独立图标操作；删除图标点击先弹确认（危险操作不因误点直接执行）。
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const deleteBtnRef = useRef<HTMLButtonElement>(null);
   const [noteMode, setNoteMode] = useState<NoteBodyMode>(() =>
     typeof obj.payload.content === 'string' && obj.payload.content.trim().length > 0
       ? 'read'
@@ -1091,20 +1089,25 @@ export function ObjectWorkspace({
   const isShortDrawerField = (field: SchemaField) =>
     field.key !== 'media_refs' &&
     ['enum', 'date', 'datetime', 'number', 'money', 'text'].includes(field.kind);
+  // Item 112（P2-1）：系统派生时间（采集/回看）降权到用户填写字段之后，
+  // 事件侧栏先呈现状态/优先级、开始/结束、全天/地点、提醒，随后才是描述/议程。
+  const SYSTEM_DERIVED_TIME_KEYS = new Set(['captured_at', 'reviewed_at']);
   const drawerFields = useMemo(() => {
     if (!inDrawer) return editableFields;
     const short: SchemaField[] = [];
     const rest: SchemaField[] = [];
+    const systemTime: SchemaField[] = [];
     for (const field of editableFields) {
-      if (isShortDrawerField(field)) short.push(field);
+      if (SYSTEM_DERIVED_TIME_KEYS.has(field.key)) systemTime.push(field);
+      else if (isShortDrawerField(field)) short.push(field);
       else rest.push(field);
     }
     // 状态/优先级是用户最常填写的关键字段，提到最前；其余短字段保持原 schema 顺序
-    //（开始/结束、全天/地点、提醒/采集 自然两两成对）。
+    //（开始/结束、全天/地点、提醒 自然两两成对）。
     const rank = (field: SchemaField) =>
       field.key === 'status' || field.key === 'priority' ? 0 : 1;
     short.sort((a, b) => rank(a) - rank(b));
-    return [...short, ...rest];
+    return [...short, ...rest, ...systemTime];
   }, [editableFields, inDrawer]);
   const renderDrawerFieldRows = (fields: SchemaField[]) => {
     const nodes: React.ReactNode[] = [];
@@ -1235,89 +1238,16 @@ export function ObjectWorkspace({
       contentClassName="space-y-4"
       actions={
         inDrawer ? (
-          <>
-            {onOpenMetadata && (
-              <button
-                type="button"
-                data-detail-action="metadata"
-                aria-label={metaPanelOpen ? '收起元数据' : '元数据'}
-                title={metaPanelOpen ? '收起元数据' : '元数据'}
-                aria-pressed={metaPanelOpen}
-                onClick={onOpenMetadata}
-                className="sg-detail-icon-btn"
-              >
-                <Database className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-            {onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0 && (
-              <button
-                type="button"
-                data-detail-action="reparse"
-                aria-label={reparseBusy ? '重新整理中' : '用 AI 重新整理'}
-                title={reparseBusy ? '重新整理中…' : '用 AI 重新整理'}
-                disabled={reparseBusy}
-                onClick={() => onReparseObject(obj)}
-                className="sg-detail-icon-btn disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${reparseBusy ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-              </button>
-            )}
-            {onDelete && !obj.deleted_at && (
-              <>
-                <button
-                  ref={deleteBtnRef}
-                  type="button"
-                  data-detail-action="delete"
-                  aria-label={`删除${getSpecLabel(obj.spec_urn)}`}
-                  title={`删除${getSpecLabel(obj.spec_urn)}`}
-                  aria-haspopup="menu"
-                  aria-expanded={deleteConfirmOpen}
-                  onClick={() => setDeleteConfirmOpen(true)}
-                  className="sg-detail-icon-btn sg-detail-icon-btn--danger"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <Popover
-                  open={deleteConfirmOpen}
-                  onClose={() => setDeleteConfirmOpen(false)}
-                  anchorRef={deleteBtnRef}
-                  side="bottom"
-                  align="end"
-                  className="sg-popover sg-detail-menu"
-                  ariaLabel="确认删除"
-                  dataAttributes={{ 'data-detail-delete-confirm': '' }}
-                >
-                  <div className="space-y-2 p-1">
-                    <p className="text-meta leading-5 text-ink">
-                      删除{getSpecLabel(obj.spec_urn)}？30 秒内可撤销，也可在回收站恢复。
-                    </p>
-                    <div className="flex justify-end gap-1.5">
-                      <button
-                        type="button"
-                        className="sg-detail-btn sg-detail-btn--ghost"
-                        onClick={() => setDeleteConfirmOpen(false)}
-                      >
-                        取消
-                      </button>
-                      <button
-                        type="button"
-                        className="sg-detail-btn sg-detail-btn--danger"
-                        onClick={() => {
-                          setDeleteConfirmOpen(false);
-                          void onDelete(obj);
-                        }}
-                      >
-                        删除
-                      </button>
-                    </div>
-                  </div>
-                </Popover>
-              </>
-            )}
-          </>
+          <DetailPanelActions
+            specLabel={getSpecLabel(obj.spec_urn)}
+            metaPanelOpen={metaPanelOpen}
+            onOpenMetadata={onOpenMetadata}
+            onReparse={onReparseObject ? () => void onReparseObject(obj) : undefined}
+            reparseBusy={reparseBusy}
+            hasRawEntry={(obj.raw_entry_ids?.length ?? 0) > 0}
+            onDelete={onDelete ? () => onDelete(obj) : undefined}
+            deleted={Boolean(obj.deleted_at)}
+          />
         ) : (
         <>
           {onReparseObject && (obj.raw_entry_ids?.length ?? 0) > 0 && (
@@ -1548,6 +1478,23 @@ export function ObjectWorkspace({
             )}
 
             {titleField ? (
+              inDrawer ? (
+                <div>
+                  <DetailTitleField
+                    id="workspace-title"
+                    ariaLabel="标题"
+                    value={typeof drafts.title === 'string' ? drafts.title : ''}
+                    placeholder="未命名"
+                    onChange={(next) => changeField(titleField, next)}
+                    onCommit={() => commit(titleField)}
+                  />
+                  {(errors.title || savingKeys.includes('title')) && (
+                    <p className="mt-1 text-meta text-status-danger">
+                      {errors.title || '保存中…'}
+                    </p>
+                  )}
+                </div>
+              ) : (
               <div
                 onBlur={(e) => {
                   if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(titleField);
@@ -1562,11 +1509,7 @@ export function ObjectWorkspace({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                   }}
-                  className={`w-full border-b border-transparent bg-transparent placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none ${
-                    inDrawer
-                      ? 'sg-detail-panel__title pb-0.5'
-                      : 'pb-1 font-display text-display font-semibold tracking-tight text-ink'
-                  }`}
+                  className={`w-full border-b border-transparent bg-transparent placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none ${inDrawer ? 'sg-detail-panel__title pb-0.5' : 'pb-1 font-display text-display font-semibold tracking-tight text-ink'}`}
                 />
                 {(errors.title || savingKeys.includes('title')) && (
                   <p className="mt-1 text-meta text-status-danger">
@@ -1574,6 +1517,7 @@ export function ObjectWorkspace({
                   </p>
                 )}
               </div>
+              )
             ) : (
               <h1
                 className={

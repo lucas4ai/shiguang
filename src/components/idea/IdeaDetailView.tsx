@@ -22,7 +22,13 @@ import {
 } from '@shiguang/core';
 import { MetaChip, StatusBadge, TagList } from '../shared';
 import { DetailScaffold, useDetailPresentation } from '../shared/DetailScaffold';
-import { DetailOverflowMenu, DetailPanelBody, DetailPanelSection, DetailPanelStickyFooter } from '../shared/DetailPanel';
+import {
+  DetailPanelActions,
+  DetailPanelBody,
+  DetailPanelSection,
+  DetailPanelStickyFooter,
+  DetailTitleField,
+} from '../shared/DetailPanel';
 import { formatFullTime, getSpecLabel, getObjectTitle } from '../../utils/format';
 import { aiTagsOfObject } from '../../utils/aiTags';
 import { ideaMaturityTone } from './ideaMaturity';
@@ -47,6 +53,13 @@ export interface IdeaDetailViewProps {
   onPromoteToNote?: (obj: ShiguangObject) => void | Promise<void>;
   /** 打开 App 层的元数据档案抽屉（可选）。 */
   onOpenMetadata?: () => void;
+  /** 元数据面板是否已打开（三图标组的 aria-pressed / 文案）。 */
+  metaPanelOpen?: boolean;
+  /** 删除灵感（二次确认 popover 后触发）。 */
+  onDelete?: (obj: ShiguangObject) => void | Promise<void>;
+  /** 用 AI 重新整理灵感（无 raw_entry_ids 时按钮保持可见但禁用）。 */
+  onReparseObject?: (obj: ShiguangObject) => void | Promise<void>;
+  reparseBusy?: boolean;
   /** 点击关联对象时跳转（可选）。 */
   onOpenObjectById?: (objectId: string) => void;
 }
@@ -164,6 +177,10 @@ export function IdeaDetailView({
   onConfirmAITags,
   onPromoteToNote,
   onOpenMetadata,
+  metaPanelOpen = false,
+  onDelete,
+  onReparseObject,
+  reparseBusy = false,
   onOpenObjectById,
 }: IdeaDetailViewProps) {
   const inDrawer = useDetailPresentation() === 'drawer';
@@ -267,18 +284,18 @@ export function IdeaDetailView({
       objectId={obj.object_id}
       contentClassName="space-y-6"
       actions={
-        inDrawer && onOpenMetadata ? (
-          <DetailOverflowMenu
-            items={[
-              {
-                key: 'meta',
-                label: '元数据',
-                icon: <Database className="h-3.5 w-3.5" aria-hidden="true" />,
-                onClick: onOpenMetadata,
-              },
-            ]}
+        inDrawer ? (
+          <DetailPanelActions
+            specLabel="灵感"
+            metaPanelOpen={metaPanelOpen}
+            onOpenMetadata={onOpenMetadata}
+            onReparse={onReparseObject ? () => void onReparseObject(obj) : undefined}
+            reparseBusy={reparseBusy}
+            hasRawEntry={(obj.raw_entry_ids?.length ?? 0) > 0}
+            onDelete={onDelete ? () => onDelete(obj) : undefined}
+            deleted={Boolean(obj.deleted_at)}
           />
-        ) : !inDrawer && onOpenMetadata ? (
+        ) : onOpenMetadata ? (
           <button type="button" onClick={onOpenMetadata} className="sg-detail-btn">
             <Database className="w-3.5 h-3.5" aria-hidden="true" />
             元数据
@@ -305,22 +322,32 @@ export function IdeaDetailView({
           </div>
 
           {editable ? (
-            <div onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void commitField('title');
-            }}>
+            <div>
               <label htmlFor="idea-detail-title" className="sr-only">
                 灵感标题
               </label>
-              <input
-                id="idea-detail-title"
-                value={drafts.title}
-                placeholder="未命名灵感"
-                onChange={(e) => setDraft('title', e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
-                }}
-                className={`w-full border-b border-transparent bg-transparent placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none ${inDrawer ? 'sg-detail-panel__title pb-0.5' : 'pb-1 font-display text-display font-semibold tracking-tight text-ink'}`}
-              />
+              {inDrawer ? (
+                <DetailTitleField
+                  id="idea-detail-title"
+                  ariaLabel="灵感标题"
+                  value={drafts.title}
+                  placeholder="未命名灵感"
+                  onChange={(next) => setDraft('title', next)}
+                  onCommit={() => void commitField('title')}
+                />
+              ) : (
+                <input
+                  id="idea-detail-title"
+                  value={drafts.title}
+                  placeholder="未命名灵感"
+                  onChange={(e) => setDraft('title', e.target.value)}
+                  onBlur={() => void commitField('title')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
+                  }}
+                  className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none"
+                />
+              )}
               <div className="mt-0.5 h-4">
                 <FieldStatus
                   pending={pendingKeys.includes('title')}

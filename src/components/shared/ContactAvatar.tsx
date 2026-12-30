@@ -64,6 +64,7 @@ export function ContactAvatar({
         referrerPolicy="no-referrer"
         loading="lazy"
         data-contact-avatar="image"
+        data-contact-avatar-size={size}
         className={`${base} object-cover bg-surface-muted`}
       />
     );
@@ -75,6 +76,7 @@ export function ContactAvatar({
       aria-label={label}
       title={name}
       data-contact-avatar="text"
+      data-contact-avatar-size={size}
       style={{
         backgroundColor: `hsl(${hue} 48% 38%)`,
         color: 'hsl(0 0% 100%)',
