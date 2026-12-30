@@ -15,8 +15,9 @@ export interface MobileComposerDockProps {
 }
 
 /**
- * 移动端 AI 输入「右下角 + 悬浮入口 → 点击展开输入」：
+ * 移动端 AI 输入入口（Item 80）：
  * - 仅 <768px 生效：非「记录」页签不再常驻底部 AI 输入框，腾出内容高度；
+ * - 入口按钮放在底部导航栏居中位置，向上凸出导航栏上边缘（常见 App 居中凸起主按钮）；
  * - 桌面端保持原有底部 composer 布局与行为不变；
  * - 展开的输入面板复用 MobileSheet（停在底部 Tab 之上、下滑可关闭、Esc/遮罩关闭），
  *   打开后自动聚焦 textarea 以便直接输入。

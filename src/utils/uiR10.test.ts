@@ -18,8 +18,10 @@ const objectTable = read('src/components/shared/ObjectTable.tsx');
 
 /** 曾用 `absolute ... top-full/bottom-full` 贴在父容器的弹层文件（全部已迁到 Popover）。 */
 const PORTALED_POPOVERS: Array<{ file: string; marker: string }> = [
-  // R18：ObjectTable 列配置改为右侧折叠侧栏（流内占宽，不再是浮层）；仍禁止绝对定位弹层。
+  // R18 → Item 79：列配置/排序配置入口改为与「筛选」同层级的工具条控件（TableConfigControl），
+  // 表格右侧不再有任何配置控件/侧栏。弹层仍走共享 Popover 基座（portal 到 body）。
   { file: 'src/components/shared/ListTools.tsx', marker: '<Popover' },
+  { file: 'src/components/shared/TableConfigControl.tsx', marker: '<Popover' },
   { file: 'src/components/shared/FilterSelect.tsx', marker: '<Popover' },
   { file: 'src/components/shared/ScopeSelector.tsx', marker: '<Popover' },
   { file: 'src/components/shared/ScopeTargetSelector.tsx', marker: '<Popover' },
@@ -50,18 +52,29 @@ test('R10: 共享弹层基座 — portal 到 body + fixed 定位 + 滚动/resize
   assert.match(position, /offscreen/, '锚点滚出视口时隐藏弹层');
 });
 
-test('R10/R18: 列配置改为右侧折叠侧栏（流内占宽，不被表格 overflow-hidden 裁剪）', () => {
-  // R18：右侧折叠侧栏（收起态入口贴表格右缘 / 展开后与表格同一 flex 行）；
-  // 不再使用任何 absolute 浮层，因此也不会被表格容器 overflow-hidden 裁剪。
-  assert.match(objectTable, /data-table-side-panel/, '右侧折叠侧栏面板存在');
-  assert.match(objectTable, /data-table-side-toggle/, '收起态入口在表格右侧边缘');
-  assert.match(objectTable, /data-table-side-collapse/, '展开态收起按钮在右侧面板内');
-  assert.match(objectTable, /PanelRightOpen/, '收起态使用向右展开图标');
-  assert.match(objectTable, /PanelRightClose/, '展开态使用向右收起图标');
-  assert.match(objectTable, /<div className="flex min-w-0 items-stretch">/, '表格与侧栏同一 flex 行（不遮表体）');
+test('R10/Item79: 表格配置归位到工具条（与筛选同层级），表格右侧不再有配置控件', () => {
+  // Item 79：右侧折叠侧栏（TableSidePanel / data-table-side-panel / 竖条入口）已移除。
+  const tableConfig = read('src/components/shared/TableConfigControl.tsx');
+  const pageShell = read('src/components/shared/ObjectPageShell.tsx');
+  assert.ok(!objectTable.includes('TableSidePanel'), '表格右侧配置侧栏已移除');
+  assert.ok(!objectTable.includes('data-table-side-panel'), '不再有表格右侧侧栏锚点');
+  assert.ok(!objectTable.includes('data-table-side-toggle'), '不再有表格右缘配置入口');
+  assert.ok(!objectTable.includes('PanelRightOpen'), '不再使用右侧展开图标');
+  assert.ok(!objectTable.includes('PanelRightClose'), '不再使用右侧收起图标');
   assert.ok(
-    !/absolute right-0 top-full/.test(objectTable),
-    '列配置面板不得再用 absolute right-0 top-full 贴在表格容器里'
+    !objectTable.includes('flex min-w-0 items-stretch'),
+    '表格不再与右侧侧栏同 flex 行（表格独占整行宽度）'
+  );
+  // 配置入口与筛选同一层级：ObjectPageShell 工具条中紧邻 tools/ListTools 渲染。
+  assert.ok(pageShell.indexOf('<TableConfigControl') > pageShell.indexOf('{tools}'), '表格配置与筛选并列在工具条内');
+  assert.match(tableConfig, /export function TableConfigControl/);
+  assert.match(tableConfig, /data-table-config-trigger/, '配置入口按钮');
+  assert.match(tableConfig, /data-table-config-panel/, '配置弹层/Sheet');
+  assert.match(tableConfig, /<Popover/, '桌面端配置弹层走共享 Popover（portal 到 body）');
+  assert.match(tableConfig, /<MobileSheet/, '移动端配置面板走底部 Sheet');
+  assert.ok(
+    !/absolute right-0 top-full/.test(objectTable + tableConfig),
+    '配置面板不得用 absolute right-0 top-full 贴在表格容器里'
   );
   assert.ok(
     !/absolute right-2 top-1 z-10/.test(objectTable),
@@ -89,13 +102,14 @@ test('R10: 同类浮层一次查干净 — 表头/筛选/排序/作用域/@引�
   }
 });
 
-test('R10/R18: 表格容器只裁表格本体，右侧侧栏在流内（无 absolute 浮层）', () => {
-  // 表格本体仍可 overflow-hidden 做圆角裁剪；右侧折叠侧栏在 flex 行内占宽不遮挡。
+test('R10/Item79: 表格配置面板走 portal 弹层（不被表格 overflow-hidden 裁剪）', () => {
+  const tableConfig = read('src/components/shared/TableConfigControl.tsx');
+  // 表格本体仍可 overflow-hidden 做圆角裁剪；配置弹层 portal 到 body，不会被裁剪。
   assert.match(objectTable, /relative hidden min-w-0 overflow-hidden rounded-xl/, '表格容器保留圆角裁剪');
   assert.ok(
     !/hidden=\{!open\}\s*\n\s*className=\{`absolute/.test(objectTable),
     '不得用 hidden + absolute 保留旧浮层'
   );
-  // 排序清除入口移入右侧侧栏（data-clear-sorting 保留）。
-  assert.match(objectTable, /data-clear-sorting/);
+  // 排序清除入口位于工具条配置面板（data-clear-sorting 保留）。
+  assert.match(tableConfig, /data-clear-sorting/);
 });

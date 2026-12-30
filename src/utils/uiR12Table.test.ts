@@ -51,7 +51,8 @@ test('R12: ObjectTable 由 TanStack Table v8 驱动（core / sorted / expanded /
   assert.match(objectTable, /flexRender\(cell\.column\.columnDef\.cell,\s*cell\.getContext\(\)\)/, '单元格走 flexRender');
   assert.match(objectTable, /table\.getVisibleLeafColumns\(\)/, '可见列来自 TanStack 列可见性状态');
   assert.match(objectTable, /table\.getRowModel\(\)\.rows/, '行模型来自 TanStack（含排序）');
-  assert.match(objectTable, /rowGroup\?: \(obj: T\) => ObjectTableRowGroup \| null/, '同一张表内分组行（不拆多表）');
+  assert.ok(!objectTable.includes('rowGroup'), 'Item 79：表格内不再插入分组行（只呈现字段数据）');
+  assert.ok(!objectTable.includes('data-table-group-row'), '不再渲染分组标题行');
   assert.match(objectTable, /columnVisibility,/, 'columnVisibility 受控状态');
   assert.match(objectTable, /columnOrder,/, 'columnOrder 受控状态');
   assert.match(objectTable, /columnSizing: normalizedWidths/, 'columnSizing 用百分比权重');
@@ -129,11 +130,14 @@ test('R12: 行选择 opt-in（全选 / 半选 / 单行）复用 ObjectCheckbox�
 });
 
 test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展开行、列配置持久化）', () => {
-  // R18：列配置/排序改为右侧折叠侧栏（流内占宽，收起态入口在表格右侧边缘）
-  assert.match(objectTable, /data-table-side-panel/);
-  assert.match(objectTable, /data-table-side-toggle/);
-  assert.match(objectTable, /data-table-side-collapse/);
-  assert.match(objectTable, /data-clear-sorting/);
+  // Item 79：列配置/排序入口在工具条（与筛选同层级），表格右侧不再有配置控件。
+  const tableConfig = read('src/components/shared/TableConfigControl.tsx');
+  assert.ok(!objectTable.includes('data-table-side-panel'));
+  assert.ok(!objectTable.includes('data-table-side-toggle'));
+  assert.ok(!objectTable.includes('data-table-side-collapse'));
+  assert.match(tableConfig, /data-table-config-trigger/);
+  assert.match(tableConfig, /data-table-config-panel/);
+  assert.match(tableConfig, /data-clear-sorting/);
   assert.ok(!/absolute right-2 top-1 z-10/.test(objectTable), '旧绝对定位控件已移除');
   assert.match(objectTable, /relative hidden min-w-0 overflow-hidden rounded-xl/);
   assert.match(objectTable, /colSpan=\{safeColumns\.length\}[\s\S]{0,120}px-3 py-6/, '空态占位保留');
@@ -153,12 +157,12 @@ test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展
   assert.match(model, /Array\.isArray\(parsed\.order\)/);
   assert.match(model, /Array\.isArray\(parsed\.hidden\)/);
   assert.match(model, /parseStoredWidths/, 'widths 为可选附加字段');
-  // 分组表共用列配置键不变
+  // 待办表共用列配置键；只渲染一张表，行内不插入分组标题
   const todo = read('src/features/TodoView.tsx');
   assert.match(todo, /configStorageKey="shiguang_columns_todo"/);
-  assert.equal((todo.match(/<ObjectTable\b/g) ?? []).length, 1, '待办列表只渲染一张表（分组用表内分组行）');
-  assert.match(todo, /rowGroup=\{rowGroup\}/);
-  assert.ok(!todo.includes('configurable={group.key === firstGroupKey}'), '表格设置不再只作用于第一组');
+  assert.equal((todo.match(/<ObjectTable\b/g) ?? []).length, 1, '待办列表只渲染一张表');
+  assert.ok(!todo.includes('rowGroup'), '待办表不再传 rowGroup 分组行');
+  assert.match(todo, /rows=\{searched\}/, '待办表只渲染排序后的纯数据行');
   // 9 类对象页 + 自定义配方仍复用 ObjectTable
   for (const file of [
     'src/features/TodoView.tsx',

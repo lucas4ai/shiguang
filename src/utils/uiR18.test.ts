@@ -9,7 +9,7 @@ import { CONTROL_TOKENS, OBJECT_SPACING } from '../design/designTokens';
  * 1. 手机端遮挡 / 组件过大：首页待办完成改紧凑圆形勾选、整理面板紧凑单行列表 + 错误弱化折叠；
  * 2. 整理耗时记录：每条任务 queued/started/finished/duration_ms + 失败原因；最近 20 条（含失败）持久化；
  * 3. Load failed 韧性：resilientFetch（超时 / 重试 / 离线快速失败）+ 可读中文错误；
- * 4. 待办表格右侧折叠面板（列配置 / 排序）+ 筛选右侧抽屉 + 工具条/筛选条/chips 紧凑 token；
+ * 4. 表格配置入口（与筛选同级工具条，Item 79 修正）+ 筛选右侧抽屉 + 工具条/筛选条/chips 紧凑 token；
  * 5. 键盘态收起整理指示条。
  */
 const root = process.cwd();
@@ -21,6 +21,8 @@ const ingestBar = read('src/features/ingest/IngestStatusBar.tsx');
 const ingestStore = read('src/features/ingest/ingestStore.ts');
 const app = read('src/App.tsx');
 const objectTable = read('src/components/shared/ObjectTable.tsx');
+const tableConfig = read('src/components/shared/TableConfigControl.tsx');
+const pageShell = read('src/components/shared/ObjectPageShell.tsx');
 const listTools = read('src/components/shared/ListTools.tsx');
 const popover = read('src/components/shared/Popover.tsx');
 const filters = read('src/components/shared/useObjectFilters.tsx');
@@ -109,23 +111,22 @@ test('R18-4: Load failed 韧性 — 超时 / 重试 / 离线快速失败 + 可�
   assert.match(app, /options\?\.debugRecorder\?\.noteStep\(`整理请求重试/);
 });
 
-test('R18-5: 待办表格右侧折叠面板 + 筛选右侧抽屉 + 工具条/筛选条/列配置控件紧凑 token', () => {
-  // 表格：右侧折叠侧栏（收起态入口在右缘，展开后流内占宽不遮表体）
-  assert.match(objectTable, /function TableSidePanel/);
-  assert.match(objectTable, /data-table-side-panel/);
-  assert.match(objectTable, /data-table-side-toggle/);
-  assert.match(objectTable, /data-table-side-collapse/);
-  assert.match(objectTable, /PanelRightOpen/);
-  assert.match(objectTable, /PanelRightClose/);
-  assert.match(objectTable, /data-table-side-section="sort"/);
-  assert.match(objectTable, /data-table-side-section="columns"/);
-  assert.match(objectTable, /data-table-column-config/, '保留旧测试锚点');
-  assert.match(objectTable, /<div className="flex min-w-0 items-stretch">/, '侧栏在表格同一 flex 行右侧');
-  // 侧栏在表格之后渲染（右侧）
-  const tableIdx = objectTable.indexOf('<table className="w-full table-fixed text-left">');
-  const sideIdx = objectTable.indexOf('<TableSidePanel');
-  assert.ok(tableIdx > 0 && sideIdx > tableIdx, '折叠面板位于表格右侧');
-  // 不再有绝对定位表头控件
+test('R18-5/Item79: 表格配置入口与筛选同层级（工具条）+ 筛选右侧抽屉 + 工具条/筛选条控件紧凑 token', () => {
+  // Item 79：表格右侧不再有配置控件；配置入口（排序 / 列配置 / 字段配置）与筛选同级在工具条。
+  assert.ok(!objectTable.includes('TableSidePanel'), '表格右侧配置侧栏已移除');
+  assert.ok(!objectTable.includes('data-table-side-panel'));
+  assert.ok(!objectTable.includes('data-table-side-toggle'));
+  assert.ok(!objectTable.includes('PanelRightOpen'));
+  assert.match(objectTable, /useTableConfigRegistration\(configDescriptor\)/, 'ObjectTable 向工具条注册配置入口');
+  assert.match(tableConfig, /export function TableConfigControl/);
+  assert.match(tableConfig, /data-table-config-trigger/);
+  assert.match(tableConfig, /data-table-config-panel/);
+  assert.match(tableConfig, /data-table-config-section="sort"/);
+  assert.match(tableConfig, /data-table-config-section="columns"/);
+  assert.match(tableConfig, /data-table-column-config/, '保留旧测试锚点');
+  assert.match(tableConfig, /<Popover/, '桌面端配置弹层走共享 Popover');
+  assert.match(tableConfig, /<MobileSheet/, '移动端配置面板走底部 Sheet');
+  assert.ok(pageShell.indexOf('<TableConfigControl') > pageShell.indexOf('{tools}'), '配置入口与筛选并列在工具条');
   assert.ok(!/absolute right-2 top-1 z-10/.test(objectTable));
   // 筛选：桌面端 dock 到视口右侧，收起态入口在工具条右侧
   assert.match(popover, /dock\?: 'right'/);
