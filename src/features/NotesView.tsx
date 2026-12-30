@@ -189,6 +189,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
       {
         key: '状态',
         label: '状态',
+        sortValue: (obj) => getNoteMeta(obj).status,
         render: (obj) => {
           const meta = getNoteMeta(obj);
           return <StatusCell specUrn={SPEC_URNS.NOTE} status={meta.status} />;
@@ -197,6 +198,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
       {
         key: '分类',
         label: '分类',
+        sortValue: (obj) => getNoteMeta(obj).category,
         render: (obj) => {
           const meta = getNoteMeta(obj);
           return meta.category ? (
@@ -225,12 +227,14 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
       {
         key: '标签',
         label: '标签',
+        sortValue: (obj) => getNoteMeta(obj).tags.join(' '),
         render: (obj) => <TagChips tags={getNoteMeta(obj).tags} max={2} />,
       },
       {
         key: '字数',
         label: '字数',
         secondary: true,
+        sortValue: (obj) => getNoteMeta(obj).wordCount,
         render: (obj) => (
           <span className="whitespace-nowrap tabular-nums text-meta text-ink-muted">
             {getNoteMeta(obj).wordCount}
@@ -240,6 +244,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate }: NotesViewP
       {
         key: '更新时间',
         label: '更新时间',
+        sortValue: (obj) => getNoteMeta(obj).updatedAt,
         render: (obj) => (
           <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
             {formatShortTime(getNoteMeta(obj).updatedAt)}

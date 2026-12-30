@@ -4,9 +4,11 @@
  */
 import {
   SPEC_URNS,
+  normalizeTodoPriority,
   normalizeTodoStatus,
   type ShiguangObject,
   type SubtaskItem,
+  type TodoPriority,
   type TodoStatus,
 } from '@shiguang/core';
 
@@ -15,17 +17,15 @@ export type TodoSortKey = 'priority' | 'due' | 'updated';
 export type TodoGroupKey = 'overdue' | 'today' | 'tomorrow' | 'future' | 'none' | 'done' | 'cancelled';
 
 export const PRIORITY_WEIGHT: Record<string, number> = {
-  urgent: 0,
-  high: 1,
-  normal: 2,
-  low: 3,
+  high: 0,
+  medium: 1,
+  low: 2,
 };
 
 export const PRIORITY_LABELS_LOCAL: Record<string, string> = {
-  low: '低',
-  normal: '常规',
   high: '高',
-  urgent: '紧急',
+  medium: '中',
+  low: '低',
 };
 
 export const BOARD_COLUMNS: Array<{ status: TodoStatus; label: string }> = [
@@ -64,9 +64,8 @@ export function nextTodoStatusFromCheckbox(status: TodoStatus | string | null | 
   return isTodoClosed(status) ? 'open' : 'done';
 }
 
-export function todoPriorityOf(obj: ShiguangObject): string {
-  const raw = obj.payload.priority;
-  return typeof raw === 'string' && raw ? raw : 'normal';
+export function todoPriorityOf(obj: ShiguangObject): TodoPriority {
+  return normalizeTodoPriority(obj.payload.priority);
 }
 
 export function matchesTodoFilter(status: TodoStatus, filter: TodoStatusFilter): boolean {
@@ -297,7 +296,7 @@ export function buildTodoCreatePayload(
   return {
     title,
     status: 'open',
-    priority: 'normal',
+    priority: 'medium',
     started_at: null,
     due_at: dueIso,
     reminder_at: null,

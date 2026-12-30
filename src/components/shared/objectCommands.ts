@@ -194,7 +194,7 @@ function convertedPayload(
       return {
         title,
         status: 'open',
-        priority: 'normal',
+        priority: 'medium',
         started_at: new Date().toISOString(),
         notes: notesText,
       };
@@ -244,7 +244,7 @@ function convertedPayload(
         content: notesText,
         status: 'scheduled',
         priority:
-          typeof source.payload?.priority === 'string' ? source.payload.priority : 'normal',
+          typeof source.payload?.priority === 'string' ? source.payload.priority : 'medium',
         start_at: startSource ?? formatLocalIsoString(new Date()),
         end_at: null,
         all_day: false,

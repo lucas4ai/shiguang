@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Ban, Check, ChevronRight, Clock, Flag, Play, RotateCcw } from 'lucide-react';
-import { normalizeTodoStatus, type ShiguangObject, type TodoStatus } from '@shiguang/core';
+import { Ban, Check, ChevronRight, Clock, Play, RotateCcw } from 'lucide-react';
+import { normalizeTodoPriority, normalizeTodoStatus, type ShiguangObject, type TodoStatus } from '@shiguang/core';
 import { BoardCardMeta, BoardCardTitle } from '../shared/Board';
 import { TagList } from '../shared/Tag';
+import { PriorityFlagBadge } from '../shared/PriorityFlag';
 import { ObjectCheckbox } from '../shared/ObjectCheckbox';
 import { Button } from '../ui/Button';
 import { Progress } from '../ui/Progress';
@@ -15,13 +16,6 @@ import {
   readNestedSubtasks,
 } from '../../features/todo/todoUtils';
 import { formatDueMeta, formatShortTime, getObjectTitle } from '../../utils/format';
-
-const PRIORITY_TEXT: Record<string, string> = {
-  urgent: 'text-status-danger',
-  high: 'text-status-warning',
-  normal: 'text-ink-muted',
-  low: 'text-ink-muted/70',
-};
 
 export interface TodoBoardCardProps {
   obj: ShiguangObject;
@@ -60,8 +54,7 @@ export function TodoBoardCard({
   const isCancelled = status === 'cancelled';
   const isClosed = isTodoClosed(status);
   const title = getObjectTitle(obj);
-  const priorityKey = typeof obj.payload?.priority === 'string' && obj.payload.priority ? obj.payload.priority : 'normal';
-  const priorityLabel = PRIORITY_LABELS_LOCAL[priorityKey] ?? priorityKey;
+  const priorityKey = normalizeTodoPriority(obj.payload?.priority);
   const dueRaw = typeof obj.payload?.due_at === 'string' && obj.payload.due_at ? obj.payload.due_at : null;
   const dueMeta = dueRaw ? formatDueMeta(dueRaw, now) : null;
   const dueOverdue = Boolean(dueMeta?.overdue && !isClosed);
@@ -79,7 +72,7 @@ export function TodoBoardCard({
 
   // 人工锁定计数不进看板卡片（信息收敛：卡片只留优先级 / 子任务 / 标签三类核心元信息，
   // 锁定详情仍在表格列与详情页展示）。
-  const hasMeta = priorityKey !== 'normal' || subtaskTotal > 0 || tags.length > 0;
+  const hasMeta = true;
 
   return (
     <>
@@ -121,18 +114,7 @@ export function TodoBoardCard({
 
       {hasMeta && (
         <BoardCardMeta>
-          {priorityKey !== 'normal' && (
-            <span
-              className={`inline-flex shrink-0 items-center gap-1 font-medium ${PRIORITY_TEXT[priorityKey] ?? 'text-ink-muted'}`}
-              title={`优先级：${priorityLabel}`}
-            >
-              <Flag
-                className={`h-3 w-3 ${priorityKey === 'urgent' || priorityKey === 'high' ? 'fill-current' : ''}`}
-                aria-hidden="true"
-              />
-              {priorityLabel}
-            </span>
-          )}
+          <PriorityFlagBadge priority={priorityKey} labels={PRIORITY_LABELS_LOCAL} />
           {subtaskTotal > 0 && (
             <button
               type="button"

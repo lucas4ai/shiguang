@@ -69,6 +69,11 @@ import {
 import { ObjectCard } from './components/ObjectCard';
 import { useFocusTrap } from './components/shared/useFocusTrap';
 import { ObjectMetaPanel } from './components/ObjectMetaPanel';
+import { IdeaDetailView } from './components/idea/IdeaDetailView';
+import { TaskDetailView } from './components/task/TaskDetailView';
+import { MediaDetail } from './components/media/MediaDetail';
+import { DetailScaffold } from './components/shared/DetailScaffold';
+import { ObjectDetailDrawer } from './components/shared/ObjectDetailDrawer';
 import { NotesView } from './features/NotesView';
 import MediaView from './features/media/MediaView';
 import IdeaView from './features/idea/IdeaView';
@@ -1324,6 +1329,16 @@ export default function App() {
     setMetaOpen(false);
     setTocOpen(false);
   }, []);
+
+  const closeObjectDetail = useCallback(() => {
+    setMetaOpen(false);
+    setTocOpen(false);
+    setSelectedObjectId(null);
+  }, []);
+
+  /** Item 84：笔记 / 剪藏走整页路由；其余对象统一在共享右侧侧边栏（移动端底部 Sheet）展开。 */
+  const isFullPageDetailSpec = (specUrn: string | undefined) =>
+    specUrn === SPEC_URNS.NOTE || specUrn === SPEC_URNS.CLIP;
 
   const openObjectById = useCallback(
     (objectId: string) => {
@@ -6079,7 +6094,9 @@ export default function App() {
     // note / bill / 自定义对象详情复用 ObjectWorkspace（SchemaPayloadForm 自动渲染表单）。
     // 布局契约：详情页与类型页共用同一套「页头/内容 flex-1 内部滚动 + composer shrink-0
     // 固定底部」外壳，保证底部输入框在任何内容长度下都停在视口底部、不被裁剪。
-    if (selectedObject && view === paneView && paneView !== 'media' && paneView !== 'idea' && paneView !== 'task' && paneView !== 'clip') {
+    // Item 84：只有笔记（整页内容型）走整页详情；剪藏由 ClipView 内部整页渲染；
+    // 其余对象（待办 / 视觉 / 灵感 / 任务 / 账单 / 日程 / 联系人 / 自定义）统一在右侧侧边栏展开。
+    if (selectedObject && view === paneView && paneView === 'note') {
       const paneLabel = findNavEntry(paneView)?.label ?? currentNavLabel;
       return (
         <div className="flex flex-col h-full min-h-0">
@@ -6090,11 +6107,7 @@ export default function App() {
             blobsById={blobsById}
             opCount={workspaceOpCount}
             backLabel={`返回${paneLabel}`}
-            onBack={() => {
-              setMetaOpen(false);
-              setTocOpen(false);
-              setSelectedObjectId(null);
-            }}
+            onBack={closeObjectDetail}
             onSetTodoStatus={handleSetTodoStatus}
             onDelete={handleSoftDelete}
             onOpenMetadata={() => {
@@ -6395,25 +6408,17 @@ export default function App() {
             }}
             onCreate={() => setObjectForm({ initialSpecUrn: typeSpec })}
             onGoCapture={() => navigateView('capture')}
-            selectedObject={
-              selectedObject && selectedObject.spec_urn === SPEC_URNS.MEDIA && view === paneView
-                ? selectedObject
-                : null
-            }
-            onBackToList={() => setSelectedObjectId(null)}
+            selectedObject={null}
+            onBackToList={closeObjectDetail}
           />
         ) : paneView === 'idea' ? (
           <IdeaView
             objects={typeObjects}
             relations={relations}
             blobsById={blobsById}
-            selectedObjectId={
-              selectedObject && selectedObject.spec_urn === SPEC_URNS.IDEA && view === paneView
-                ? selectedObject.object_id
-                : null
-            }
+            selectedObjectId={null}
             onSelect={(o) => openObjectById(o.object_id)}
-            onBack={() => setSelectedObjectId(null)}
+            onBack={closeObjectDetail}
             onAdvanceIdea={handleAdvanceIdea}
             onSetMaturity={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
             onSaveField={applyHumanFieldPatch}
@@ -6432,13 +6437,9 @@ export default function App() {
           <TaskView
             objects={typeObjects}
             blobsById={blobsById}
-            selectedObjectId={
-              selectedObject && selectedObject.spec_urn === SPEC_URNS.TASK && view === paneView
-                ? selectedObject.object_id
-                : null
-            }
+            selectedObjectId={null}
             onSelect={(o) => openObjectById(o.object_id)}
-            onBack={() => setSelectedObjectId(null)}
+            onBack={closeObjectDetail}
             onApproveTask={handleApproveTask}
             onCancelTask={handleCancelTask}
             onSetState={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
@@ -6883,6 +6884,110 @@ export default function App() {
           onSelect={handleNavSelect}
         />
       </div>
+
+      {/* Item 84：共享对象详情右侧侧边栏（PC 右侧 drawover / 移动端底部 Sheet）。
+          笔记与剪藏走整页路由，其余对象统一在这里展开，复用同一套详情容器与样式。 */}
+      {selectedObject &&
+      isObjectView &&
+      selectedObject.spec_urn === objectMenu.objectViewSpec[view] &&
+      !isFullPageDetailSpec(selectedObject.spec_urn) &&
+      view !== 'note' &&
+      view !== 'clip' ? (
+        <ObjectDetailDrawer
+          open
+          onClose={closeObjectDetail}
+          title={getObjectTitle(selectedObject)}
+        >
+          {selectedObject.spec_urn === SPEC_URNS.IDEA ? (
+            <IdeaDetailView
+              obj={selectedObject}
+              objects={objects}
+              relations={relations}
+              onBack={closeObjectDetail}
+              onAdvanceIdea={handleAdvanceIdea}
+              onSetMaturity={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
+              onSaveField={applyHumanFieldPatch}
+              onSaveTags={handleSaveTags}
+              onConfirmAITags={handleConfirmAITags}
+              onPromoteToNote={handlePromoteIdeaToNote}
+              onOpenMetadata={() => {
+                setTocOpen(false);
+                setMetaOpen((open) => !open);
+              }}
+              onOpenObjectById={openObjectById}
+            />
+          ) : selectedObject.spec_urn === SPEC_URNS.TASK ? (
+            <TaskDetailView
+              key={selectedObject.object_id}
+              obj={selectedObject}
+              blobsById={blobsById}
+              onBack={closeObjectDetail}
+              onApproveTask={handleApproveTask}
+              onCancelTask={handleCancelTask}
+              onSetState={(o, next) => applyHumanFieldPatch(o, 'payload.status', next)}
+              onSaveField={applyHumanFieldPatch}
+              onSaveTags={handleSaveTags}
+              onOpenMetadata={() => {
+                setTocOpen(false);
+                setMetaOpen((open) => !open);
+              }}
+            />
+          ) : selectedObject.spec_urn === SPEC_URNS.MEDIA ? (
+            <DetailScaffold
+              backLabel="返回视觉"
+              onBack={closeObjectDetail}
+              objectId={selectedObject.object_id}
+              contentClassName="space-y-4"
+            >
+              <MediaDetail
+                obj={selectedObject}
+                blobsById={blobsById}
+                onMarkReviewed={async (o, reviewedAt) => {
+                  await applyHumanFieldPatch(o, 'payload.reviewed_at', reviewedAt);
+                }}
+              />
+            </DetailScaffold>
+          ) : (
+            <ObjectWorkspace
+              obj={selectedObject}
+              blobsById={blobsById}
+              opCount={workspaceOpCount}
+              backLabel="关闭"
+              onBack={closeObjectDetail}
+              onSetTodoStatus={handleSetTodoStatus}
+              onDelete={handleSoftDelete}
+              onOpenMetadata={() => {
+                setTocOpen(false);
+                setMetaOpen((open) => !open);
+              }}
+              metaPanelOpen={metaOpen}
+              tocOpen={tocOpen}
+              onOpenToc={() => {
+                setMetaOpen(false);
+                setTocOpen(true);
+              }}
+              onCloseToc={() => setTocOpen(false)}
+              onSaveField={applyHumanFieldPatch}
+              onSaveTags={handleSaveTags}
+              onConfirmAITags={handleConfirmAITags}
+              onUploadBlob={handleUploadBlob}
+              onPromoteIdeaToNote={handlePromoteIdeaToNote}
+              onApproveTask={handleApproveTask}
+              onCancelTask={handleCancelTask}
+              onReparseObject={handleReparseObject}
+              reparseBusy={Boolean(
+                selectedObject.raw_entry_ids?.[0] &&
+                  reparseBusyId === selectedObject.raw_entry_ids[0]
+              )}
+              relations={relations}
+              contacts={contactObjects}
+              events={eventObjects}
+              onSetEventAttendees={handleSetEventAttendees}
+              onOpenObjectById={openObjectById}
+            />
+          )}
+        </ObjectDetailDrawer>
+      ) : null}
 
       {/* Floating metadata drawer: overlays from the right without squeezing content.
           P0-11：真焦点陷阱（打开聚焦首元素 / Tab 循环 / Esc 关闭 / 关闭归还焦点 / 背景 inert）。 */}

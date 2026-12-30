@@ -69,7 +69,7 @@ export function CaptureRoutePrompt({
             <span className="font-medium text-ink-secondary">AI 规划结果</span>
             <span>
               状态：{TODO_STATUS_LABELS[String(plannedPayload.status ?? 'open')] ?? '未开始'}
-              {' · '}优先级：{String(plannedPayload.priority ?? 'normal')}
+              {' · '}优先级：{String(plannedPayload.priority ?? 'medium')}
             </span>
           </div>
           <p className="text-body font-medium text-ink">{plannedPayload.title}</p>

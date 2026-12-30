@@ -222,6 +222,7 @@ function buildContactColumns(
     {
       key: 'category',
       label: '分类',
+      sortValue: (obj) => textOf(obj, 'category'),
       render: (obj) => {
         const category = textOf(obj, 'category');
         return category ? <CategoryChip>{category}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
@@ -230,6 +231,7 @@ function buildContactColumns(
     {
       key: 'phone',
       label: '电话',
+      sortValue: (obj) => textOf(obj, 'phone'),
       render: (obj) => {
         const phone = textOf(obj, 'phone');
         return phone ? (
@@ -243,6 +245,7 @@ function buildContactColumns(
       key: 'email',
       label: '邮箱',
       secondary: true,
+      sortValue: (obj) => textOf(obj, 'email'),
       render: (obj) => {
         const email = textOf(obj, 'email');
         return email ? <span className="truncate" title={email}>{email}</span> : <span className="text-ink-muted/50">—</span>;
@@ -252,6 +255,7 @@ function buildContactColumns(
       key: 'organization',
       label: '组织',
       secondary: true,
+      sortValue: (obj) => textOf(obj, 'organization'),
       render: (obj) => {
         const org = textOf(obj, 'organization');
         return org ? <span className="truncate" title={org}>{org}</span> : <span className="text-ink-muted/50">—</span>;
@@ -261,6 +265,7 @@ function buildContactColumns(
       key: 'location',
       label: '所在地',
       secondary: true,
+      sortValue: (obj) => textOf(obj, 'location'),
       render: (obj) => {
         const location = textOf(obj, 'location');
         return location ? <span className="truncate" title={location}>{location}</span> : <span className="text-ink-muted/50">—</span>;
@@ -269,6 +274,7 @@ function buildContactColumns(
     {
       key: 'birthday',
       label: '生日 / 纪念日',
+      sortValue: (obj) => textOf(obj, 'birthday'),
       render: (obj) => {
         const next = nextByObject.get(obj.object_id) ?? null;
         const birthday = textOf(obj, 'birthday');
@@ -296,6 +302,7 @@ function buildContactColumns(
       key: 'tags',
       label: '标签',
       secondary: true,
+      sortValue: (obj) => (obj.tags ?? []).join(' '),
       render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
     },
   ];

@@ -8,7 +8,6 @@ import {
   HelpCircle,
   Link2,
   MapPin,
-  RotateCcw,
   Sparkles,
   TrendingUp,
  
@@ -568,10 +567,6 @@ export function IdeaDetailView({
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-meta text-ink-muted">
           <span className="tabular-nums">
             创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <RotateCcw className="w-3 h-3" aria-hidden="true" />
-            火花 → 孵化中 → 可立项
           </span>
         </footer>
       </article>

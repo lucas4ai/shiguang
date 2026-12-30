@@ -1,7 +1,29 @@
-import React, { useCallback, useEffect, useRef } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import React, { createContext, useCallback, useContext, useEffect, useRef } from 'react';
+import { ArrowLeft, X } from 'lucide-react';
 import { DESIGN_TYPE_SCALE, DETAIL_LAYOUT } from '../../design/designTokens';
 import { focusObjectRow, shouldBackOnEscape } from '../../utils/detailFocus';
+
+/**
+ * Item 84：详情呈现上下文 —— `page` 为整页路由（笔记 / 剪藏），`drawer` 为右侧侧边栏
+ * （PC 右侧 drawover / 移动端底部 Sheet）。抽屉模式下复用同一套 DetailScaffold 骨架，
+ * 返回栏改为「关闭」按钮，滚动容器与宽度不变。
+ */
+export type DetailPresentation = 'page' | 'drawer';
+const DetailPresentationContext = createContext<DetailPresentation>('page');
+export function DetailPresentationProvider({
+  value,
+  children,
+}: {
+  value: DetailPresentation;
+  children: React.ReactNode;
+}) {
+  return (
+    <DetailPresentationContext.Provider value={value}>{children}</DetailPresentationContext.Provider>
+  );
+}
+export function useDetailPresentation(): DetailPresentation {
+  return useContext(DetailPresentationContext);
+}
 
 export interface DetailScaffoldProps {
   /** 「返回X」文案；10 个对象统一 `返回{类型}`（如「返回待办」）。 */
@@ -51,6 +73,8 @@ export function DetailScaffold({
   fullWidth = false,
   children,
 }: DetailScaffoldProps) {
+  const presentation = useDetailPresentation();
+  const inDrawer = presentation === 'drawer';
   // 返回列表：先回列表，再等重新渲染后聚焦打开它的那一行（Esc 与按钮同一路径）。
   const handleBack = useCallback(() => {
     onBack();
@@ -91,12 +115,17 @@ export function DetailScaffold({
         <button
           type="button"
           onClick={handleBack}
-          title={`${backLabel}（Esc）`}
+          title={inDrawer ? '关闭（Esc）' : `${backLabel}（Esc）`}
           aria-keyshortcuts="Escape"
-          className="-ml-2 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-meta font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:min-h-0"
+          data-detail-close={inDrawer ? 'true' : undefined}
+          className={`${inDrawer ? '' : '-ml-2 '}inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-meta font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:min-h-0`}
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          {backLabel}
+          {inDrawer ? (
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {inDrawer ? '关闭' : backLabel}
         </button>
         {actions ? (
           <div

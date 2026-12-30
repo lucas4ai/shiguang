@@ -10,6 +10,7 @@
 import {
   SPEC_URNS,
   normalizeIdeaMaturity,
+  normalizeTodoPriority,
   normalizeTodoStatus,
   type ShiguangObject,
 } from '@shiguang/core';
@@ -168,6 +169,7 @@ export function objectFilterValue(
   now: Date = new Date()
 ): string {
   if (key === 'tags') return (obj.tags ?? []).join(',');
+  if (key === 'priority') return normalizeTodoPriority(obj.payload?.priority);
   if (key === 'spec_urn') return obj.spec_urn;
   if (specUrn === SPEC_URNS.TODO) {
     if (key === 'overdue') return todoOverdueState(obj, now);

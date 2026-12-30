@@ -296,7 +296,7 @@ export function buildSchemaFormModel(specUrn: string): SchemaFormModel {
 export function getDefaultPayload(specUrn: string): Record<string, unknown> {
   switch (specUrn) {
     case SPEC_URNS.TODO:
-      return { title: '', status: 'open', priority: 'normal', due_at: null, notes: '', subtasks: [] };
+      return { title: '', status: 'open', priority: 'medium', due_at: null, notes: '', subtasks: [] };
     case SPEC_URNS.NOTE:
       return {
         title: '', summary: '', content: '', key_points: [], category: '',
@@ -332,7 +332,7 @@ export function getDefaultPayload(specUrn: string): Record<string, unknown> {
         title: '',
         content: '',
         status: 'scheduled',
-        priority: 'normal',
+        priority: 'medium',
         start_at: '',
         end_at: null,
         all_day: false,

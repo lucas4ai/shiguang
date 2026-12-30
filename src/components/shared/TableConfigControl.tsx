@@ -125,9 +125,7 @@ function TableConfigPanel({
             </button>
           )}
         </div>
-        {sorting.length === 0 ? (
-          <p className="px-1 text-meta leading-4 text-ink-muted/70">点击表头排序</p>
-        ) : (
+        {sorting.length > 0 && (
           <ul className="space-y-1">
             {sorting.map((rule, idx) => (
               <li

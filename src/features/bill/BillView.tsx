@@ -207,6 +207,7 @@ export default function BillView({
       {
         key: 'status',
         label: '状态',
+        sortValue: (obj) => billStatusOf(obj),
         render: (obj) => <StatusCell specUrn={SPEC_URNS.BILL} status={billStatusOf(obj)} />,
       },
       {
@@ -226,6 +227,7 @@ export default function BillView({
         key: 'amount',
         label: '金额',
         align: 'right',
+        sortValue: (obj) => billAmountOf(obj),
         render: (obj) => {
           const status = billStatusOf(obj);
           return (
@@ -246,6 +248,8 @@ export default function BillView({
         key: 'cycle',
         label: '周期',
         secondary: true,
+        sortValue: (obj) =>
+          typeof obj.payload?.billing_cycle === 'string' ? obj.payload.billing_cycle : '',
         render: (obj) => {
           const cycle = typeof obj.payload?.billing_cycle === 'string' ? obj.payload.billing_cycle : '';
           return cycle ? <CategoryChip>{cycle}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
@@ -255,6 +259,8 @@ export default function BillView({
         key: 'category',
         label: '分类',
         secondary: true,
+        sortValue: (obj) =>
+          typeof obj.payload?.category === 'string' ? obj.payload.category : '',
         render: (obj) => {
           const category = typeof obj.payload?.category === 'string' ? obj.payload.category.trim() : '';
           return category ? <CategoryChip>{category}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
@@ -264,6 +270,8 @@ export default function BillView({
         key: 'account',
         label: '账户',
         secondary: true,
+        sortValue: (obj) =>
+          typeof obj.payload?.account === 'string' ? obj.payload.account : '',
         render: (obj) => {
           const account = typeof obj.payload?.account === 'string' ? obj.payload.account.trim() : '';
           return account ? <span className="truncate" title={account}>{account}</span> : <span className="text-ink-muted/50">—</span>;
@@ -272,6 +280,7 @@ export default function BillView({
       {
         key: 'due',
         label: '扣款日',
+        sortValue: (obj) => (typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : ''),
         render: (obj) => {
           const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
           const due = dueRaw ? formatBillDueMeta(dueRaw, now) : null;
@@ -295,6 +304,7 @@ export default function BillView({
         key: 'tags',
         label: '标签',
         secondary: true,
+        sortValue: (obj) => (obj.tags ?? []).join(' '),
         render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
       },
     ];

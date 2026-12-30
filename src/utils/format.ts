@@ -30,11 +30,11 @@ export const NOTE_STATUS_LABELS: Record<string, string> = {
   archived: '已归档',
 };
 
+/** Item 88：三档优先级（高 / 中 / 低），默认中档；旧值由 normalizeTodoPriority 映射。 */
 export const PRIORITY_LABELS: Record<string, string> = {
-  low: '低',
-  normal: '常规',
   high: '高',
-  urgent: '紧急',
+  medium: '中',
+  low: '低',
 };
 
 export const MATURITY_LABELS: Record<string, string> = {

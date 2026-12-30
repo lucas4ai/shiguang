@@ -255,6 +255,14 @@ const unregister = registerScopeActionHandler(
 2. 自动推进类功能必须在设置页可见且**可关闭**（开关为 meta 权威值），并显示「上次执行时间 + 上次结果」——用户不需要去日志里找系统改了什么。
 3. 自动写入必须成批（一个 `UndoBatch`）+ 一条可「拒绝」的 toast；提示文案与设置页摘要文案同源（`buildDailySweepSummary` / `summary.text`），不允许两套措辞。
 
+### 4.7 详情呈现 / 筛选入口 / 优先级约定（Items 84–88）
+
+- **详情分流**：笔记、剪藏整页路由；其余对象类型（待办/视觉/灵感/任务/账单/日程/联系人/自定义）统一在共享右侧侧边栏 `ObjectDetailDrawer` 中展开（PC 右侧 drawover `data-object-detail-drawer`，最大 560px；移动端共享 `MobileSheet` `data-object-detail-sheet`，停在底部导航之上并遵循 Item 82 裁剪）。抽屉内复用 `DetailScaffold`（`DetailPresentationProvider value="drawer"`，返回栏自动切换为「关闭」）。
+- **表格排序**：`ObjectTable` 所有字段列默认可点击表头排序（三态 + Shift 多级），仅「很长的内容」类字段（正文/内容/摘要/摘录/描述/备注/日志/转写/文本）除外；列显隐/拖拽重排/列宽拖拽保持不变。
+- **筛选入口**：`ListTools` 与 `TableConfigControl` 同级位于对象页工具条；桌面端均为锚定触发按钮的共享 `Popover`（portal 到 body），不再占用右侧侧边栏；移动端为共享底部 `MobileSheet`。侧边栏/配置/筛选面板只留必要字段与操作，不放说明性长文案。
+- **设置页**：首屏保持 3 组（数据 / 自动化 / 高级折叠）；低频与开发向配置收进「高级」，不保留空卡片或未实现功能大卡片。
+- **待办优先级**：三档旗标识（高 / 中 / 低，默认中），全站共用 `PriorityFlagBadge` / `PriorityFlagPicker`；旧值 `urgent → high`、`normal → medium`、`low → low` 由 core `normalizeTodoPriority` 平滑映射。
+
 ---
 
 ## 5. Schema 公共字段规范

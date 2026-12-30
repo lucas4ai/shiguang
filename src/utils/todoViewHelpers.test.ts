@@ -76,12 +76,13 @@ test('sortTodos sorts by priority then due timestamp', () => {
     makeTodo('low', { priority: 'low', due_at: buildDuePresetISO(0, now) }),
     makeTodo('high-late', { priority: 'high', due_at: buildDuePresetISO(5, now) }),
     makeTodo('high-soon', { priority: 'high', due_at: buildDuePresetISO(1, now) }),
-    makeTodo('urgent', { priority: 'urgent', due_at: null }),
+    makeTodo('legacy-urgent', { priority: 'urgent', due_at: null }),
+    makeTodo('medium', { priority: 'normal', due_at: buildDuePresetISO(0, now) }),
   ];
   const sorted = sortTodos(list, 'priority');
   assert.deepEqual(
     sorted.map((t) => t.object_id),
-    ['urgent', 'high-soon', 'high-late', 'low']
+    ['high-soon', 'high-late', 'legacy-urgent', 'medium', 'low']
   );
 });
 

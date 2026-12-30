@@ -5,7 +5,6 @@ import {
   Check,
   ChevronRight,
   Clock,
-  Flag,
   Lock,
   ExternalLink,
   ArrowUpRight,
@@ -21,6 +20,7 @@ import {
 } from 'lucide-react';
 import {
   SPEC_URNS,
+  normalizeTodoPriority,
   normalizeTodoStatus,
   type BlobRecord,
   type ShiguangObject,
@@ -33,7 +33,6 @@ import {
   MEDIA_KIND_LABELS,
   MATURITY_LABELS,
   NOTE_STATUS_LABELS,
-  PRIORITY_LABELS,
   TASK_STATE_LABELS,
   TODO_STATUS_LABELS,
   formatDueMeta,
@@ -47,6 +46,7 @@ import { safeExternalUrl } from '../features/clip/clipUtils';
 import { countNestedSubtasks, isTodoClosed, nextTodoStatusFromCheckbox, readNestedSubtasks } from '../features/todo/todoUtils';
 import { SubtaskList } from './todo/SubtaskList';
 import { ObjectCheckbox } from './shared/ObjectCheckbox';
+import { PriorityFlagBadge } from './shared/PriorityFlag';
 
 export interface ObjectCardProps {
   obj: ShiguangObject;
@@ -149,13 +149,6 @@ function TagLine({ tags }: { tags: string[] }) {
   );
 }
 
-const TODO_PRIORITY_TEXT: Record<string, string> = {
-  urgent: 'text-rose-600 dark:text-rose-400',
-  high: 'text-amber-600 dark:text-amber-400',
-  normal: 'text-ink-muted/75',
-  low: 'text-ink-muted/65',
-};
-
 function TodoCard({
   obj,
   onSelect,
@@ -176,8 +169,7 @@ function TodoCard({
   const { done: doneCount, total: subtaskTotal } = countNestedSubtasks(subtasks);
   const progress = subtaskTotal ? Math.round((doneCount / subtaskTotal) * 100) : 0;
   const statusLabel = TODO_STATUS_LABELS[status] ?? TODO_STATUS_LABELS.open;
-  const priorityKey = typeof p.priority === 'string' && p.priority ? p.priority : 'normal';
-  const priorityLabel = PRIORITY_LABELS[priorityKey] ?? priorityKey;
+  const priorityKey = normalizeTodoPriority(p.priority);
   const dueRaw = typeof p.due_at === 'string' && p.due_at ? p.due_at : null;
   const dueMeta = dueRaw ? formatDueMeta(dueRaw) : null;
   const dueOverdue = Boolean(dueMeta?.overdue && !isClosed);
@@ -210,10 +202,6 @@ function TodoCard({
     quickActions.push({ label: '重新打开', next: 'open', icon: RotateCcw });
   }
   if (status !== 'cancelled') quickActions.push({ label: '取消', next: 'cancelled', icon: Ban });
-
-  const priorityTone = isClosed
-    ? 'text-ink-muted/65'
-    : TODO_PRIORITY_TEXT[priorityKey] ?? TODO_PRIORITY_TEXT.normal;
 
   return (
     <article
@@ -258,22 +246,11 @@ function TodoCard({
             >
               {getObjectTitle(obj)}
             </h3>
-            {!compactBoard && priorityKey !== 'normal' && (
-              <span
-                title={`优先级：${priorityLabel}`}
-                className={`inline-flex shrink-0 items-center gap-1 pt-0.5 text-meta font-medium ${priorityTone}`}
-              >
-                <Flag
-                  className={`w-3 h-3 ${
-                    priorityKey === 'urgent' || priorityKey === 'high' ? 'fill-current' : ''
-                  }`}
-                  aria-hidden="true"
-                />
-                {priorityLabel}
-              </span>
+            {!compactBoard && (
+              <PriorityFlagBadge priority={priorityKey} className="pt-0.5" />
             )}
           </div>
-          {(dueRaw || (compactBoard && (priorityKey !== 'normal' || lockedCount > 0)) || (!compactBoard && status === 'in_progress')) && (
+          {(dueRaw || compactBoard || (!compactBoard && status === 'in_progress')) && (
             <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 ${TYPE_SCALE.rowMeta}`}>
               {!compactBoard && status === 'in_progress' && (
                 <span className="inline-flex items-center gap-1 text-accent font-medium">
@@ -281,20 +258,7 @@ function TodoCard({
                   进行中
                 </span>
               )}
-              {compactBoard && priorityKey !== 'normal' && (
-                <span
-                  title={`优先级：${priorityLabel}`}
-                  className={`inline-flex shrink-0 items-center gap-1 font-medium ${priorityTone}`}
-                >
-                  <Flag
-                    className={`w-3 h-3 ${
-                      priorityKey === 'urgent' || priorityKey === 'high' ? 'fill-current' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                  {priorityLabel}
-                </span>
-              )}
+              {compactBoard && <PriorityFlagBadge priority={priorityKey} />}
               {dueRaw && dueText && (
                 <span
                   className={`inline-flex items-center gap-1 tabular-nums ${

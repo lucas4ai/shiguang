@@ -24,6 +24,8 @@ export * from './Tag';
 export * from './ObjectTable';
 export * from './ObjectPageShell';
 export * from './TableConfigControl';
+export * from './PriorityFlag';
+export * from './ObjectDetailDrawer';
 export * from './FilterSelect';
 export * from './ObjectCheckbox';
 export * from './useObjectFilters';

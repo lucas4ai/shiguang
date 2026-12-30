@@ -131,7 +131,7 @@ export async function handleEventTypeCommand(
     title,
     content: '',
     status: 'scheduled',
-    priority: 'normal',
+    priority: 'medium',
     start_at: startIso,
     end_at: endIso,
     all_day: allDay,

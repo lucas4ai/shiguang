@@ -287,7 +287,7 @@ test('sanitizeTodoPayload partial（对象作用域局部更新）不注入默�
   // full（新建）模式仍然补齐默认值
   const full = sanitizeTodoPayload({ reminder_at: '2026-12-25T10:00' }, nowLocal, '+08:00');
   assert.equal(full.status, 'open');
-  assert.equal(full.priority, 'normal');
+  assert.equal(full.priority, 'medium');
   assert.equal(full.started_at, nowLocal);
 });
 

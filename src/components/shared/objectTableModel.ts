@@ -9,7 +9,7 @@
  * 与 `<col style={{ width: `${n}%` }}>`，任何拖拽/恢复默认都不会产生横向滚动。
  */
 import type { ReactNode } from 'react';
-import type { ShiguangObject } from '@shiguang/core';
+import { normalizeTodoPriority, type ShiguangObject } from '@shiguang/core';
 
 export interface ObjectTableColumn<T extends ShiguangObject = ShiguangObject> {
   /** Stable field key (defaults to label); used by column configuration persistence. */
@@ -35,6 +35,11 @@ export interface ObjectTableColumn<T extends ShiguangObject = ShiguangObject> {
   sortValue?: (obj: T) => string | number | null | undefined;
   /** 是否允许拖拽/键盘调整列宽；默认 true（至少 2 个可见数据列时生效）。 */
   resizable?: boolean;
+  /**
+   * Item 85：是否可点击表头排序；默认 true（所有字段可排序），
+   * 仅「很长的内容」类字段（正文 / 摘要 / 描述等，见 `isLongContentColumn`）或显式 `sortable: false` 例外。
+   */
+  sortable?: boolean;
   /** Export semantics (not rendered). */
   ariaLabel?: string;
 }
@@ -480,20 +485,100 @@ export function nextSortDirection(current: SortDirection): SortDirection {
   return 'asc';
 }
 
-/** 列是否可排序（有显式 `sortValue` 或 `cellTitle` 兜底）。 */
-export function isColumnSortable<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
-  return typeof col.sortValue === 'function' || typeof col.cellTitle === 'function';
+/**
+ * Item 85：「很长的内容」类字段不可点击排序（正文 / 摘要 / 描述 / 备注 / 日志 / 转写等）。
+ * 其余所有字段（含状态 / 优先级 / 标签 / 日期 / 数值 / 派生列）一律可点击排序。
+ */
+const LONG_CONTENT_KEY_PATTERN =
+  /^(content|body|description|desc|notes|summary|excerpt|caption|ocr_text|logs|transcript|text)$/i;
+const LONG_CONTENT_LABEL_PATTERN = /正文|内容|摘要|摘录|描述|备注|日志|转写|文本/;
+
+export function isLongContentColumn<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
+  const key = col.key ?? col.label;
+  return LONG_CONTENT_KEY_PATTERN.test(key) || LONG_CONTENT_LABEL_PATTERN.test(col.label);
 }
 
-/** 排序取值：`sortValue` 优先，其次 `cellTitle`；空值归一化为 undefined（排序恒末位）。 */
+/** 列是否可排序：所有字段默认可排序，只有很长的内容类字段（或显式 `sortable: false`）例外。 */
+export function isColumnSortable<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
+  if (col.sortable === false) return false;
+  return !isLongContentColumn(col);
+}
+
+/** 列 key / 标签 → 常见 payload 字段映射（用于没有显式 sortValue 的字段列统一兜底）。 */
+const SORT_KEY_ALIASES: Record<string, string> = {
+  标题: 'title',
+  名称: 'title',
+  姓名: 'title',
+  状态: 'status',
+  成熟度: 'status',
+  优先级: 'priority',
+  分类: 'category',
+  标签: 'tags',
+  字数: 'word_count',
+  更新时间: 'updated_at',
+  创建时间: 'created_at',
+  触发场景: 'trigger_context',
+  权限: 'permission_scope',
+  产物: 'artifacts',
+  回看: 'reviewed_at',
+  站点: 'site_name',
+  收藏于: 'captured_at',
+  金额: 'amount',
+  周期: 'billing_cycle',
+  账户: 'account',
+  扣款日: 'due_at',
+  截止: 'due_at',
+  时间: 'start_at',
+  地点: 'location',
+  生日: 'birthday',
+};
+
+function comparePayloadValue(value: unknown): string | number | undefined {
+  if (value === null || value === undefined) return undefined;
+  if (typeof value === 'number') return Number.isNaN(value) ? undefined : value;
+  if (typeof value === 'boolean') return Number(value);
+  if (Array.isArray(value)) return value.length > 0 ? value.map(String).join(' ') : undefined;
+  if (typeof value === 'string') {
+    const text = value.trim();
+    return text.length > 0 ? text : undefined;
+  }
+  if (typeof value === 'object') {
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * 排序取值：显式 `sortValue` → `cellTitle` → payload 同名字段兜底（别名映射 + 优先级权重）。
+ * 空值归一化为 undefined（排序恒末位）。
+ */
 export function tableSortValue<T extends ShiguangObject>(
   col: ObjectTableColumn<T>,
   obj: T
 ): string | number | undefined {
-  const raw = col.sortValue ? col.sortValue(obj) : col.cellTitle ? col.cellTitle(obj) : undefined;
+  const key = col.key ?? col.label;
+  let raw: unknown;
+  if (col.sortValue) raw = col.sortValue(obj);
+  else if (col.cellTitle) raw = col.cellTitle(obj);
+  else {
+    if (key === 'priority' || col.label === '优先级') {
+      const map: Record<string, number> = { high: 0, medium: 1, low: 2 };
+      return map[normalizeTodoPriority(obj.payload?.priority)];
+    }
+    if (key === 'tags' || col.label === '标签') return comparePayloadValue(obj.tags ?? []);
+    const payloadKey = SORT_KEY_ALIASES[key] ?? key;
+    raw = obj.payload?.[payloadKey];
+    if (raw === undefined) raw = (obj as unknown as Record<string, unknown>)[payloadKey];
+  }
   if (raw === null || raw === undefined) return undefined;
   if (typeof raw === 'number') return Number.isNaN(raw) ? undefined : raw;
-  const text = raw.trim();
+  if (typeof raw === 'boolean') return Number(raw);
+  if (Array.isArray(raw)) return comparePayloadValue(raw);
+  const text = String(raw).trim();
   return text.length > 0 ? text : undefined;
 }
 

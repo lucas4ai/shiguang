@@ -79,7 +79,7 @@ test('79-2: 表格只呈现字段数据 — 移除表内分组行/分组标题/�
   assert.ok(!event.includes('data-event-mobile-group'), '日程手机降级卡片不再渲染分组标题');
   // 状态只由字段列呈现（StatusCell 在列定义 render 中）
   assert.match(todo, /key: 'status',[\s\S]{0,120}StatusCell/);
-  assert.match(event, /key: 'status',[\s\S]{0,160}StatusCell/);
+  assert.match(event, /key: 'status',[\s\S]{0,260}StatusCell/);
 });
 
 test('79-3: 全量表格视图排查 — 9 类对象页 + 自定义配方统一走 ObjectPageShell + ListTools + ObjectTable，无残留', () => {

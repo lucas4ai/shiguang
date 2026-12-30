@@ -389,9 +389,15 @@ function renderCopy(template: string, obj: ShiguangObject, days: number): string
 }
 
 function downgradePriority(current: unknown, steps: number): string | null {
-  const order = ['urgent', 'high', 'normal', 'low'];
-  const idx = order.indexOf(typeof current === 'string' ? current : 'normal');
-  const from = idx < 0 ? 2 : idx;
+  // Item 88：三档旗标识（high → medium → low）；旧值 urgent/normal 先归一。
+  const normalized =
+    current === 'high' || current === 'urgent'
+      ? 'high'
+      : current === 'low'
+        ? 'low'
+        : 'medium';
+  const order = ['high', 'medium', 'low'];
+  const from = order.indexOf(normalized);
   const next = order[Math.min(order.length - 1, from + Math.max(1, steps))];
   return next && next !== order[from] ? next : next ?? null;
 }

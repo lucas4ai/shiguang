@@ -242,6 +242,7 @@ export default function TaskView({
       {
         key: 'status',
         label: '状态',
+        sortValue: (obj) => normalizeTaskState(obj.payload.status),
         render: (obj) => <StatusCell specUrn={obj.spec_urn} status={normalizeTaskState(obj.payload.status)} />,
       },
       {
@@ -262,6 +263,7 @@ export default function TaskView({
       {
         key: 'permission',
         label: '权限',
+        sortValue: (obj) => taskPermissionScopeOf(obj),
         render: (obj) => {
           const permission = taskPermissionScopeOf(obj);
           return permission ? (
@@ -276,6 +278,7 @@ export default function TaskView({
       {
         key: 'artifacts',
         label: '产物',
+        sortValue: (obj) => taskArtifactsOf(obj).length,
         render: (obj) => {
           const artifacts = taskArtifactsOf(obj);
           return artifacts.length > 0 ? (
@@ -305,6 +308,7 @@ export default function TaskView({
       {
         key: 'updated',
         label: '更新时间',
+        sortValue: (obj) => obj.updated_at,
         render: (obj) => (
           <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
             {formatShortTime(obj.updated_at)}

@@ -174,6 +174,8 @@ export default function ClipView({
       {
         key: 'review',
         label: '回看',
+        sortValue: (obj) =>
+          typeof obj.payload?.reviewed_at === 'string' && obj.payload.reviewed_at ? 1 : 0,
         render: (obj) => {
           const reviewed = typeof obj.payload?.reviewed_at === 'string' && obj.payload.reviewed_at;
           return <StatusCell specUrn={obj.spec_urn} status={reviewed ? 'reviewed' : 'unreviewed'} />;
@@ -195,6 +197,7 @@ export default function ClipView({
       {
         key: 'site',
         label: '站点',
+        sortValue: (obj) => clipSiteNameOf(obj),
         render: (obj) => {
           const site = clipSiteNameOf(obj);
           return site ? <CategoryChip>{site}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
@@ -220,6 +223,7 @@ export default function ClipView({
         key: 'archive',
         label: '存档',
         secondary: true,
+        sortValue: (obj) => (isClipArchived(obj) ? 1 : 0),
         render: (obj) => (
           <span
             className={`whitespace-nowrap text-meta font-medium ${
@@ -234,11 +238,13 @@ export default function ClipView({
         key: 'tags',
         label: '标签',
         secondary: true,
+        sortValue: (obj) => (obj.tags ?? []).join(' '),
         render: (obj) => <TagChips tags={obj.tags ?? []} max={2} />,
       },
       {
         key: 'captured',
         label: '收藏于',
+        sortValue: (obj) => clipCapturedAtOf(obj).capturedAt,
         render: (obj) => (
           <span className="whitespace-nowrap text-meta tabular-nums text-ink-muted">
             {formatShortTime(clipCapturedAtOf(obj).capturedAt)}

@@ -159,6 +159,13 @@ export default function GenericObjectView({
         key: field.key,
         label,
         primary: field.key === 'title' || idx === 0,
+        sortValue: (obj: ShiguangObject) => {
+          const value = obj.payload?.[field.key];
+          if (field.kind === 'number' || field.kind === 'money') {
+            return typeof value === 'number' ? value : Number(value) || 0;
+          }
+          return displayFieldValue(field, value);
+        },
         secondary: idx >= 4 && field.key !== 'title',
         align: field.kind === 'number' || field.kind === 'money' ? ('right' as const) : undefined,
         cellTitle: (obj: ShiguangObject) => {
@@ -183,6 +190,7 @@ export default function GenericObjectView({
       key: 'tags',
       label: '标签',
       secondary: true,
+      sortValue: (obj: ShiguangObject) => (obj.tags ?? []).join(' '),
       render: (obj: ShiguangObject) => <TagChips tags={obj.tags ?? []} max={3} />,
     },
   ];

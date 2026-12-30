@@ -5,7 +5,7 @@
 import React from 'react';
 import { Ban, Bell, Check, ListTodo, MapPin, Play, Repeat, RotateCcw } from 'lucide-react';
 import type { ShiguangObject, TodoStatus } from '@shiguang/core';
-import { MetaChip, TagRow } from '../shared';
+import { MetaChip, PriorityFlagBadge, TagRow } from '../shared';
 import { formatDueMeta, formatShortTime, PRIORITY_LABELS } from '../../utils/format';
 import { TYPE_SCALE } from '../../utils/typography';
 import { isTodoClosed, nextTodoStatusFromCheckbox, subtaskSummaryOf, todoPriorityOf, todoStatusOf } from '../../features/todo/todoUtils';
@@ -21,8 +21,8 @@ export interface TodoRowProps {
 }
 
 const PRIORITY_CHECK_BORDER: Record<string, string> = {
-  urgent: 'border-status-danger',
-  high: 'border-status-warning',
+  high: 'border-status-danger',
+  medium: 'border-status-warning',
 };
 
 export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, staggerIndex }: TodoRowProps) {
@@ -105,6 +105,7 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
       </span>
 
       <div className={`flex items-center gap-1.5 shrink-0 ${TYPE_SCALE.rowMeta} text-ink-muted`}>
+        <PriorityFlagBadge priority={priority} />
         {subtasks.total > 0 && (
           <MetaChip
             icon={ListTodo}

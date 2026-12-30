@@ -161,7 +161,7 @@ export const DEFAULT_INTENT_RULES: IntentRule[] = [
       spec_urn: SPEC_URNS.EVENT,
     },
     instruction:
-      '按日程（event）处理：必填 start_at（ISO 8601 带时区），有时间区间就补 end_at；全天或只给日期时 all_day=true；location 写地点，reminder_at 写提醒时间，status 默认 scheduled，priority 默认 normal；不要把有区间的事件拆成 todo。',
+      '按日程（event）处理：必填 start_at（ISO 8601 带时区），有时间区间就补 end_at；全天或只给日期时 all_day=true；location 写地点，reminder_at 写提醒时间，status 默认 scheduled，priority 默认 medium；不要把有区间的事件拆成 todo。',
     builtin: true,
   },
   {

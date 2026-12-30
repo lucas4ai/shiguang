@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { MediaTimestampItem, SubtaskItem, TaskArtifactItem } from '@shiguang/core';
 import { formatFieldValue, parseFieldValue, type SchemaField } from '../utils/schemaForm';
+import { normalizeTodoPriority } from '@shiguang/core';
+import { PriorityFlagPicker } from './shared/PriorityFlag';
 
 /** ISO 8601（带或不带时区）→ datetime-local 本地钟面值；无法解析返回 ''。 */
 function isoToLocalInput(value: unknown): string {
@@ -304,6 +306,16 @@ export function SchemaFieldEditor({
   // Markdown 源码编辑与笔记正文源码编辑器（NoteBodyPanel）同一档：等宽 + 16/28 阅读字号。
   const markdownInputClass =
     'w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-reading leading-7 text-ink focus:border-accent focus:outline-none read-only:opacity-70 resize-y';
+
+  if (field.key === 'priority') {
+    return (
+      <PriorityFlagPicker
+        value={value}
+        disabled={disabled}
+        onChange={(next) => onChange(normalizeTodoPriority(next))}
+      />
+    );
+  }
 
   if (field.kind === 'enum' && field.enumOptions) {
     const isBoolean = typeof value === 'boolean';

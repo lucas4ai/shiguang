@@ -137,9 +137,7 @@ export function ExternalServicesPanel() {
           <Activity className="h-4 w-4 text-ink-muted" aria-hidden="true" />
           外部依赖检测
         </h3>
-        <p className="mt-1 text-meta text-ink-muted leading-relaxed">
-          当前使用浏览器本地仓储（IndexedDB 逃生阀），外部依赖检测由服务端执行，此处不可用。
-        </p>
+        <p className="mt-1 text-meta text-ink-muted">本地仓储模式下不可用（需服务端）。</p>
       </section>
     );
   }
@@ -156,13 +154,11 @@ export function ExternalServicesPanel() {
             外部依赖检测
           </h3>
           {health?.semantic && (
-            <p className="text-meta text-ink-muted leading-relaxed" data-services-semantic-active>
-              语义检索当前生效：
+            <p className="text-meta text-ink-muted" data-services-semantic-active>
+              语义检索：
               {health.semantic.provider
-                ? `${health.semantic.provider.label}（${health.semantic.provider.id} · ${health.semantic.provider.model}）`
+                ? `${health.semantic.provider.label} · ${health.semantic.provider.model}`
                 : '未配置'}
-              {' · '}降级链{' '}
-              {[...health.semantic.chain.map((p) => `${p.id}`), '关键词'].join(' → ')}
             </p>
           )}
         </div>

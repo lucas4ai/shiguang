@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { PanelRightClose, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { CONTROL_TOKENS, OBJECT_SPACING } from '../../design/designTokens';
 import { useMobileViewport } from '../../design/useMobileViewport';
 import { Popover } from './Popover';
@@ -96,8 +96,8 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
           <div className={`flex flex-col pb-1 ${OBJECT_SPACING.popoverGap}`}>{panelBody}</div>
         </MobileSheet>
       ) : null}
-      {/* R18：桌面端筛选/排序靠右侧展开与收起（右侧折叠侧栏，入口在工具条右侧）。
-          R10：仍 portal 到 body（fixed 定位，不被 main overflow-hidden 裁剪），保持挂载保留搜索输入态。 */}
+      {/* Item 86：筛选不再占用右侧侧边栏 —— 与表格设置同一形态：工具条内触发，
+          Popover 锚定触发按钮下方（portal 到 body，不被 main overflow-hidden 裁剪），保持挂载保留搜索输入态。 */}
       {!isMobile && (
         <Popover
           open={open}
@@ -106,13 +106,15 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
           id={panelId}
           role="dialog"
           ariaLabel="筛选与排序"
-          dock="right"
-          dockWidth={304}
+          side="bottom"
+          align="end"
+          minWidth={280}
+          maxHeight={460}
           keepMounted
-          dataAttributes={{ 'data-list-tools-panel': name ?? '', 'data-list-tools-drawer': '' }}
-          className="sg-dock-right flex w-[304px] flex-col border-l border-line"
+          dataAttributes={{ 'data-list-tools-panel': name ?? '', 'data-list-tools-popover': '' }}
+          className="sg-popover flex w-72 flex-col"
         >
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-2.5 py-1.5">
+          <div className="flex shrink-0 items-center justify-between gap-1 border-b border-line/70 px-2 py-1.5">
             <span className="text-meta leading-4 font-semibold text-ink">筛选与排序</span>
             <button
               type="button"
@@ -122,12 +124,12 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
               onClick={() => setOpen(false)}
               className="sg-side-collapse inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
-              <PanelRightClose className="h-3.5 w-3.5" aria-hidden="true" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           <div
             className={`min-h-0 flex-1 overflow-y-auto ${OBJECT_SPACING.popoverPadding}`}
-            data-list-tools-drawer-body
+            data-list-tools-popover-body
           >
             <div className={`flex flex-col ${OBJECT_SPACING.popoverGap}`}>{panelBody}</div>
           </div>
