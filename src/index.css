@@ -3128,8 +3128,10 @@ button.sg-mini-btn {
   --sg-detail-reading-size: var(--text-reading);
   --sg-detail-reading-leading: var(--text-reading--line-height);
   --sg-detail-radius: var(--sg-radius-control);
-  /* Item 107：桌面详情抽屉让位宽度（与抽屉 max-w 同值）与描述文本框定高（4 行 + padding）。 */
-  --sg-detail-drawer-w: 480px;
+  /* Item 107：桌面详情抽屉让位宽度（与抽屉 max-w 同值）与描述文本框定高（4 行 + padding）。
+     Item 109：默认宽度 480px → 400px（窄一档），拖拽 / 键盘可调 320–640px（：root 内联覆盖）；
+     数值模型见 src/utils/detailPanelWidth.ts。 */
+  --sg-detail-drawer-w: 400px;
   --sg-detail-textarea-h: calc(var(--sg-detail-value-leading) * 4 + var(--sg-space-3));
 }
 @media (max-width: 767px) {
@@ -3437,7 +3439,9 @@ button.sg-mini-btn {
 }
 .sg-detail-sticky-footer {
   position: sticky;
-  bottom: calc(-1 * var(--sg-detail-panel-pad));
+  /* Item 109：吸底基准由 `-pad` 改为 0 —— 内容区允许上下滚动后，负偏移会把唯一实心主按钮
+     裁到滚动视口外（底部边缘被切）；改为 0 后主操作完整落在视口内，横向仍用负 margin 贴边。 */
+  bottom: 0;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -3880,7 +3884,8 @@ button.sg-mini-btn {
   }
 }
 @media (min-width: 1024px) {
-  /* 桌面宽屏：抽屉出现时主内容区让出右侧 480px（内容收缩重排，不被遮挡/截断）。 */
+  /* 桌面宽屏：抽屉出现时主内容区让出右侧 --sg-detail-drawer-w（Item 109 默认 400px，
+     拖拽时由 DetailPanelResizer 实时改写该变量，内容收缩重排，不被遮挡/截断）。 */
   .sg-app-shell[data-detail-drawer-open='true'] .sg-app-main {
     padding-right: var(--sg-detail-drawer-w);
   }
@@ -3905,4 +3910,14 @@ button.sg-mini-btn {
   [data-pending-review-view] [data-pending-actions] > * {
     flex: none;
   }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Item 109：右侧详情侧边栏收窄 + 宽度可调 + 允许上下滚动
+   - 默认宽度 400px（--sg-detail-drawer-w），左缘 8px 手柄拖拽 / 键盘 ←→ 调宽 320–640px；
+   - 窄面板（< 460px，含默认 400px）短字段两列并排回落单列，拖宽后自动恢复两列；
+   - 内容区只在 [data-detail-scroll] 内上下滚动，顶栏与底部 sticky 主操作不滚（§4.4）。
+   ════════════════════════════════════════════════════════════════════════ */
+[data-detail-panel-narrow='true'] .sg-detail-prop-grid {
+  grid-template-columns: minmax(0, 1fr);
 }
