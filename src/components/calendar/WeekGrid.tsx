@@ -37,6 +37,8 @@ export interface WeekGridProps {
   dayCount?: 7 | 3;
   /** Anchor date (today); the week containing it is shown first. */
   onSelect: (obj: ShiguangObject) => void;
+  /** Item 118：隐藏自带周导航行（周标题 / 上一周下一周 / 今天由日历页顶部工具栏承接）。 */
+  hideHeader?: boolean;
 }
 
 interface WeekDayColumn {
@@ -116,6 +118,7 @@ export function WeekGrid({
   onCursorChange,
   dayCount = 7,
   onSelect,
+  hideHeader = false,
 }: WeekGridProps) {
   const today = useMemo(() => new Date(), []);
   const todayKey = dayKeyOf(today);
@@ -199,7 +202,8 @@ export function WeekGrid({
 
   return (
     <div className="space-y-3 pb-4 sg-calendar md:pb-0" aria-label="日程周视图">
-      {/* Header: week label + today + ←/→ */}
+      {/* Header: week label + today + ←/→（Item 118：日历页隐藏，由顶部工具栏承接） */}
+      {!hideHeader && (
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1">
           <button
@@ -230,6 +234,7 @@ export function WeekGrid({
           今天
         </button>
       </div>
+      )}
 
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
         {/* All-day strip */}

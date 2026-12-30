@@ -13,7 +13,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { WEEKDAY_LABELS, buildMonthGrid, dayKeyOf, dayKeyToDate } from '../../features/todo/todoDates';
-import { sliceVisibleItems } from './calendarAdapter';
+import { visibleMonthCellCount, sliceVisibleItems } from './calendarAdapter';
 import { useMobileViewport } from '../../design/useMobileViewport';
 import { MobileSheet } from '../shared/MobileSheet';
 
@@ -62,6 +62,8 @@ export interface CalendarSource {
   summarizeDay?: (items: ShiguangObject[], dayKey?: string) => string;
   /** Item 104：桌面日期格标题右侧内容（农历 / 节气 / 节假日标签）。 */
   renderDateLabel?: (dayKey: string, date: Date) => ReactNode;
+  /** Item 118：桌面日期格右上角绝对定位角标（法定假「休」/ 调休「班」），不挤压日期数字。 */
+  renderDateBadge?: (dayKey: string, date: Date) => ReactNode;
   /**
    * Item 113：手机紧凑月历日期数字右侧的简短文案（农历日 / 节气 / 节日 / 法定假名，
    * ≤2 字缩写；与 `renderDateLabel` 同源 `calendarDayInfo`）。
@@ -113,6 +115,8 @@ export interface CalendarProps {
   onSelectedKeyChange?: (key: string | null) => void;
   /** Item 104：隐藏桌面端月历下方的就地当日清单（日历页改由右侧侧边栏承接）。 */
   hideDesktopDayPanel?: boolean;
+  /** Item 118：隐藏月历自带导航行（年月标题 / 上下一月 / 今天已提升到日历页顶部工具栏）。 */
+  hideNav?: boolean;
 }
 
 function weekdayLabel(date: Date): string {
@@ -128,6 +132,7 @@ export function Calendar({
   selectedKey: selectedKeyProp,
   onSelectedKeyChange,
   hideDesktopDayPanel = false,
+  hideNav = false,
 }: CalendarProps) {
   const isMobile = useMobileViewport();
   const today = useMemo(() => new Date(), []);
@@ -157,13 +162,23 @@ export function Calendar({
     () => buildMonthGrid(cursor.year, cursor.month),
     [cursor.year, cursor.month]
   );
+  // Item 118：月视图 7 列 × 5–6 行（5 行月与 6 行月都占满内容区高度）。
+  const visibleCellCount = useMemo(
+    () => visibleMonthCellCount(cells, cursor.month),
+    [cells, cursor.month]
+  );
+  const visibleCells = useMemo(
+    () => cells.slice(0, visibleCellCount),
+    [cells, visibleCellCount]
+  );
+  const rows = Math.max(1, Math.floor(visibleCellCount / 7));
 
   const maxPerDay = source.maxPerDay ?? 3;
 
   // One pass over the visible range; sources expose O(1) lookups per cell.
   const monthItems = useMemo(() => {
     const byKey = new Map<string, ShiguangObject[]>();
-    for (const cell of cells) {
+    for (const cell of visibleCells) {
       const key = dayKeyOf(cell);
       const items = source.itemsOn(key);
       if (items.length > 0) byKey.set(key, items);
@@ -171,17 +186,17 @@ export function Calendar({
     return byKey;
     // cells + itemsOn identity change together (cursor or source data).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cells, source.itemsOn]);
+  }, [visibleCells, source.itemsOn]);
 
   const monthCount = useMemo(() => {
     let count = 0;
-    for (const cell of cells) {
+    for (const cell of visibleCells) {
       const key = dayKeyOf(cell);
       count += source.itemsOn(key).length + (source.extraCountOn?.(key) ?? 0);
     }
     return count;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cells, source.itemsOn, source.extraCountOn]);
+  }, [visibleCells, source.itemsOn, source.extraCountOn]);
 
   const shiftMonth = (delta: number) => {
     const next = new Date(cursor.year, cursor.month + delta, 1);
@@ -233,7 +248,8 @@ export function Calendar({
       <div role="status" aria-live="polite" className="sr-only">
         {monthAnnouncement}
       </div>
-      {/* Month navigation */}
+      {/* Month navigation（Item 118：日历页隐藏，年月标题 / 上月下月 / 今天由顶部工具栏承接） */}
+      {!hideNav && (
       <div className="flex shrink-0 items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <button
@@ -269,19 +285,21 @@ export function Calendar({
           </button>
         </div>
       </div>
+      )}
       {source.renderHeader?.(cursor)}
 
       {/* Weekday header (Monday-first, shared with buildMonthGrid)：
-          星期表头与单元格日期数字同一水平中心（均居中），网格对齐稳定不漂移。 */}
+          星期表头固定高 32–38px、与网格同列对齐、单行不换行（12px/600/1.4 居中、字距 0）。 */}
       <div
         role="row"
-        className="grid shrink-0 grid-cols-7 gap-0.5 border-b border-line pb-0.5 text-center sm:gap-1 sm:pb-1.5"
+        data-calendar-weekdays
+        className="grid h-8 shrink-0 grid-cols-7 gap-0 border-b border-line text-center md:h-9 md:gap-1"
         aria-label="星期"
       >
         {WEEKDAY_LABELS.map((label) => (
           <span
             key={label}
-            className="inline-flex h-4 items-center justify-center text-label font-medium tabular-nums text-ink-muted sm:h-6"
+            className="sg-calendar__weekday inline-flex h-full items-center justify-center whitespace-nowrap text-ink-muted"
           >
             {label}
           </span>
@@ -385,9 +403,11 @@ export function Calendar({
         role="grid"
         aria-label={ariaLabel}
         data-calendar-month-grid
-        className="grid min-h-0 flex-1 auto-rows-fr grid-cols-7 grid-rows-6 gap-1"
+        data-calendar-rows={rows}
+        className="grid min-h-0 flex-1 grid-cols-7 gap-1"
+        style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
       >
-        {cells.map((cell) => {
+        {visibleCells.map((cell, index) => {
           const key = dayKeyOf(cell);
           const inMonth = cell.getMonth() === cursor.month;
           const isToday = key === todayKey;
@@ -397,55 +417,86 @@ export function Calendar({
           const srSummary = source.summarizeDay
             ? source.summarizeDay(items, key)
             : `${items.length} 项`;
+          const cellClass = `relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border transition-colors ${
+            isSelected
+              ? 'border-accent bg-accent-soft/60'
+              : isToday
+                ? 'border-accent/40 bg-accent-soft/20'
+                : 'border-transparent hover:border-line hover:bg-surface-muted/50'
+          } ${inMonth ? '' : 'opacity-45'}`;
           return (
             <div
               key={key}
               role="gridcell"
               aria-label={`${cell.getMonth() + 1}月${cell.getDate()}日，${srSummary}`}
               data-calendar-cell={key}
-              data-calendar-cell-row={Math.floor(cells.indexOf(cell) / 7)}
-              className={`flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden rounded-md border px-1.5 py-1 transition-colors ${
-                isSelected
-                  ? 'border-accent/60 bg-accent-soft/40'
-                  : isToday
-                    ? 'border-accent/40 bg-accent-soft/20'
-                    : 'border-transparent hover:border-line hover:bg-surface-muted/50'
-              } ${inMonth ? '' : 'opacity-45'}`}
+              data-calendar-cell-row={Math.floor(index / 7)}
+              data-calendar-selected={isSelected ? 'true' : undefined}
+              className={cellClass}
             >
-              <div
-                className={`relative flex h-6 shrink-0 items-center ${
-                  source.renderDateLabel ? 'gap-1' : 'justify-center'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => selectDay(isSelected ? null : key, null)}
-                  aria-pressed={isSelected}
-                  aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
-                  data-calendar-date={key}
-                  data-calendar-today={isToday ? 'true' : undefined}
-                  className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-label font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                    isToday
-                      ? 'bg-accent-solid font-semibold text-white dark:text-slate-950'
-                      : isSelected
-                        ? 'bg-accent-soft text-accent'
-                        : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
-                  }`}
-                >
-                  {cell.getDate()}
-                </button>
-                {source.renderDateLabel?.(key, cell)}
-                {source.renderCellMarks && (
-                  <div className="absolute right-0.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
-                    {source.renderCellMarks(key, cell)}
+              {source.renderDateLabel ? (
+                <>
+                  {/* Item 118：整格点击热区（进入选中态 + 右侧当日面板立即切换） */}
+                  <button
+                    type="button"
+                    onClick={() => selectDay(isMobile && isSelected ? null : key, null)}
+                    aria-pressed={isSelected}
+                    aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
+                    data-calendar-date={key}
+                    data-calendar-today={isToday ? 'true' : undefined}
+                    className="absolute inset-0 z-0 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+                  />
+                  {/* 右上角绝对定位角标槽位（休 / 班），不挤压日期数字 */}
+                  <span
+                    data-calendar-dayoff-slot
+                    className="absolute right-1 top-1 z-[1] flex items-center justify-end gap-1"
+                  >
+                    {source.renderDateBadge?.(key, cell)}
+                    {source.renderCellMarks?.(key, cell)}
+                  </span>
+                  {/* 中上：公历日期数字（16/600）→ 紧随其下：农历日期 / 节假日名（11/400） */}
+                  <span className="pointer-events-none relative z-[1] flex min-w-0 max-w-full flex-1 flex-col items-center justify-center gap-0.5 px-1">
+                    <span
+                      className={`sg-calendar__daynum ${isToday || isSelected ? 'text-accent' : 'text-ink'}`}
+                    >
+                      {cell.getDate()}
+                    </span>
+                    {source.renderDateLabel(key, cell)}
+                  </span>
+                  {/* 底部居中：只渲染对象类型图标（无对象不占额外高度） */}
+                  {source.renderCellContent && (
+                    <span className="absolute inset-x-0 bottom-1.5 z-[2] flex min-w-0 justify-center px-1">
+                      {source.renderCellContent(key, cell, items)}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="relative flex h-6 shrink-0 items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={() => selectDay(isSelected ? null : key, null)}
+                      aria-pressed={isSelected}
+                      aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
+                      data-calendar-date={key}
+                      data-calendar-today={isToday ? 'true' : undefined}
+                      className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-label font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                        isToday
+                          ? 'bg-accent-solid font-semibold text-white dark:text-slate-950'
+                          : isSelected
+                            ? 'bg-accent-soft text-accent'
+                            : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                      }`}
+                    >
+                      {cell.getDate()}
+                    </button>
+                    {source.renderCellMarks && (
+                      <div className="absolute right-0.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                        {source.renderCellMarks(key, cell)}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
-                {source.renderCellContent ? (
-                  source.renderCellContent(key, cell, items)
-                ) : (
-                  <>
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
                     {source.renderDayTop?.(key, cell)}
                     {visible.map((obj) => (
                       <div
@@ -470,10 +521,10 @@ export function Calendar({
                         +{hidden}
                       </button>
                     )}
-                  </>
-                )}
-                {source.renderCellBottom?.(key, cell)}
-              </div>
+                    {source.renderCellBottom?.(key, cell)}
+                  </div>
+                </>
+              )}
             </div>
           );
         })}

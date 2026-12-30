@@ -9,8 +9,9 @@ import { compactCalendarLabel } from '../features/calendar/calendarEntry';
  * Item 113（R29 P0-3 手机紧凑月历补齐信息 + P2-2 日历侧栏点主视图口径）回归锁定：
  * A. 手机紧凑格文案压缩（≤2 字）+ 来源优先级（节气/节日/法定假 > 农历）沿用 calendarDayInfo；
  * B. 紧凑格结构契约：整格日期热区（≥44px 格高）、日期 + 农历/节日文案 + 休/班角标 + 类型图标行；
- * C. 类型聚合交互：点类型图标 → 该类型当日全部条目 Sheet、点 +n → 当日全部、可返回当日全部；
- * D. P2-2 方案 A：桌面日历侧边栏点主视图空白关闭、点其他日期仍切换、编辑失焦先提交不丢数据。
+ * C. 类型聚合交互：点类型图标 → 该类型当日全部条目 Sheet、点 `+` → 当日全部、可返回当日全部；
+ * D. Item 118 校准：「常驻当日面板」取代「点击才出侧栏」——面板常驻（不点主视图关闭），
+ *    点任意日期立即切换面板当日内容（默认选中今天），移动端继续 MobileSheet 点遮罩关闭。
  */
 const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -83,7 +84,7 @@ test('113-B2: 紧凑格渲染农历/节气/节日文案 + 休/班角标（与桌
   assert.match(page, /import \{[\s\S]{0,200}calendarDayInfo[\s\S]{0,80}\} from '@shiguang\/core'/);
 });
 
-test('113-C1: 紧凑格类型图标聚合复用桌面 CalendarCellGroups 聚合/溢出逻辑（图标 + 数量 或 +n）', () => {
+test('113-C1: 紧凑格类型图标聚合复用桌面 CalendarCellGroups 聚合/溢出逻辑（Item 118：只图标 + `+`）', () => {
   assert.match(adapter, /export function sliceCompactTypeGroups/);
   assert.match(adapter, /COMPACT_CELL_TYPE_BUDGET/);
   assert.match(groups, /export function CalendarCellGroupsCompact/);
@@ -92,15 +93,19 @@ test('113-C1: 紧凑格类型图标聚合复用桌面 CalendarCellGroups 聚合/
   assert.match(groups, /data-calendar-spec=\{group\.specUrn\}/);
   assert.match(groups, /data-calendar-group-count=\{count\}/);
   assert.match(groups, /data-calendar-overflow=\{dayKey\}/);
-  assert.match(groups, /\{count > 1 \? \(/);
-  // 数字徽标走已生成的基础类 `.sg-text-2xs`（10/14，纯数字例外），不用未生成的裸 `text-2xs`。
-  assert.match(groups, /sg-text-2xs font-medium tabular-nums/);
   assert.doesNotMatch(groups, /\stext-2xs(?=\s|")/);
   assert.match(page, /renderCompactCellContent/);
   assert.match(page, /CalendarCellGroupsCompact/);
   // 手机紧凑类型行不渲染桌面悬浮 Popover（避免移动端 hover 依赖）。
   const compact = groups.slice(groups.indexOf('export function CalendarCellGroupsCompact'));
   assert.doesNotMatch(compact.slice(0, compact.indexOf('export function CalendarCellGroups(')), /<Popover/);
+  // Item 118：格内只渲染对象类型图标，不带任何对象说明文字 / 计数文案；数量只在 title / aria-label；
+  // 溢出折叠为 `+` 图标（lucide Plus），不再显示 `+n` / 计数数字。
+  assert.doesNotMatch(compact, /\{count > 1 \?/, '紧凑格不再渲染计数文案');
+  assert.ok(!compact.includes('sg-text-2xs'), '紧凑格不再使用数字徽标类');
+  assert.match(compact, /<Plus className="h-3 w-3 shrink-0"/);
+  assert.doesNotMatch(compact, /\+\{hiddenCount\}/);
+  assert.match(compact, /title=\{`\$\{specLabel\} · \$\{count\} 条`\}/);
 });
 
 test('113-C2: 点类型图标 → 该类型当日全部条目 Sheet（可返回当日全部）；点 +n → 当日全部', () => {
@@ -120,29 +125,30 @@ test('113-C2: 点类型图标 → 该类型当日全部条目 Sheet（可返回�
   assert.match(page, /specLabelOf: \(specUrn\) => getSpecLabel\(specUrn\)/);
 });
 
-test('113-D1: P2-2 方案 A — 日历侧边栏点主视图空白关闭（与对象抽屉同口径），点日期/类型按钮保留自身行为', () => {
+test('113-D1: 校准 Item 118 — 右侧当日详情面板常驻（不再点主视图关闭），点日期立即切换当日内容', () => {
   // 对象抽屉原口径仍在（未改动）。
   assert.match(drawer, /if \(\s*target\.closest\('main'\) &&/);
   assert.match(drawer, /button, a, input, select, textarea, label, \[role="button"\], \[role="checkbox"\], \[data-object-row\]/);
-  // 日历侧栏：同一套捕获阶段 click 判定 + 手柄拖拽 / 弹层 / 元数据抽屉保护。
-  assert.match(page, /if \(!sidebar \|\| isMobile\) return;/);
-  assert.match(page, /if \(isDetailPanelResizeGestureRecent\(\)\) return;/);
-  assert.match(page, /if \(target\.closest\('\[data-calendar-sidebar\]'\)\) return;/);
-  assert.match(page, /if \(target\.closest\('\[data-sg-popover\]'\)\) return;/);
-  assert.match(page, /if \(document\.querySelector\('\[data-object-meta-drawer\]'\)\) return;/);
-  assert.match(page, /document\.addEventListener\('click', onDocClick, true\)/);
-  // 点其他日期仍切换：日历自己的按钮被忽略，按日期/类型处理器照常开新内容（openDaySidebar / openTypeSidebar）。
-  assert.match(page, /onOpenType=\{openTypeSidebar\}/);
-  assert.match(page, /openDaySidebar\(key\)/);
-  assert.match(page, /openTypeSidebar = useCallback/);
+  // Item 118：日历右侧面板常驻显示（桌面无条件挂载），不再挂「点主视图空白关闭」的 click 监听。
+  assert.ok(!page.includes('onDocClick'), '常驻面板不再监听主视图空白点击关闭');
+  assert.ok(!page.includes('closeSidebar'), '旧侧边栏关闭入口已移除');
+  assert.match(read('src/features/calendar/CalendarDayPanel.tsx'), /data-calendar-detail-panel/);
+  assert.match(page, /\{!isMobile && \(\s*<CalendarDayPanel/);
+  // 点任意日期 → 选中日切换，面板立即切换为该日全部对象（默认选中今天）。
+  assert.match(page, /const \[selectedKey, setSelectedKey\] = useState<string>\(todayKey\)/);
+  assert.match(page, /onOpenType=\{openTypePanel\}/);
+  assert.match(page, /openTypePanel = useCallback/);
+  assert.match(page, /openDayPanel = useCallback/);
+  assert.match(page, /onSelectedKeyChange=\{handleSelectedKeyChange\}/);
   // 移动端继续 MobileSheet 点遮罩关闭。
   assert.match(calendar, /onClose=\{\(\) => selectDay\(null, null\)\}/);
 });
 
-test('113-D2: 日历侧栏二级详情沿用既有表单编辑失焦先提交（点击主视图前 blur 已落库）', () => {
-  // 捕获阶段 click 在 mousedown/blur 之后触发 → 字段 blur 提交先于侧栏关闭（与对象抽屉一致）。
-  assert.match(page, /document\.addEventListener\('click', onDocClick, true\)/);
-  assert.match(page, /失焦提交在 mousedown 已先于 click 完成/);
-  // 日历侧栏二级继续复用 App 注入的既有详情组件（未改动表单提交链路）。
+test('113-D2: 面板二级详情沿用既有表单编辑失焦先提交（renderObjectDetail 注入未变）', () => {
+  // 面板常驻 + 二级详情复用 App 注入的既有详情组件（未改动表单提交链路）。
   assert.match(page, /renderDetail=\{renderObjectDetail\}/);
+  assert.match(
+    read('src/features/calendar/CalendarDayPanel.tsx'),
+    /renderDetail\(detailObj, \{/
+  );
 });

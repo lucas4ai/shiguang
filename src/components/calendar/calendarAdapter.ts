@@ -79,36 +79,63 @@ export function sliceSpecGroups<T>(
 }
 
 /**
- * Item 113：手机紧凑月历日期格宽度预算（390px 视口 7 列 ≈ 52px/格，预留 4px 视觉呼吸）。
+ * Item 118：月历可见格数（7 列 × 5–6 行）。
+ * 5 行月（28–35 天）与 6 行月（36–42 天）都占满内容区高度（`auto-rows-fr` / `minmax(0,1fr)`），
+ * 最少 5 行（如 2027-02 周一起始的 28 天月仍补足 5 行），最多 6 行。
+ */
+export function visibleMonthCellCount(cells: readonly Date[], month: number): number {
+  let lastIndex = -1;
+  for (let i = 0; i < cells.length; i += 1) {
+    if (cells[i].getMonth() === month) lastIndex = i;
+  }
+  if (lastIndex < 0) return 35;
+  const rows = Math.min(6, Math.max(5, Math.floor(lastIndex / 7) + 1));
+  return rows * 7;
+}
+
+/** Item 118：`YYYY-MM-DD` 闭区间内的全部日期 key（周/月统计计数用，纯函数）。 */
+export function dayKeysBetween(startKey: string, endKey: string): string[] {
+  const parse = (key: string): Date | null => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+    if (!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  };
+  const start = parse(startKey);
+  const end = parse(endKey);
+  if (!start || !end || start > end) return [];
+  const keys: string[] = [];
+  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  while (cursor <= end && keys.length < 400) {
+    keys.push(
+      `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`
+    );
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return keys;
+}
+
+/**
+ * Item 113 / Item 118：手机紧凑月历日期格宽度预算（390px 视口 7 列 ≈ 52px/格，预留 4px 视觉呼吸）。
  * 紧凑格高度固定 44px，类型图标行高 20px（h-5），按像素预算贪心收纳
- * 「类型图标 12px + 数量（>1 才显示，text-2xs 数字徽标 6/12px）+ 分隔 2px」，
- * 余下的类型折叠为 `+n`（12/18px），保证不溢出单元格、不与邻格碰撞。
+ * 「类型图标 12px（只渲染图标，不带计数文案）+ 分隔 2px」，
+ * 余下的类型折叠为 `+` 图标（12px），保证不溢出单元格、不与邻格碰撞。
  */
 export const COMPACT_CELL_TYPE_BUDGET = 48;
 const COMPACT_ICON_W = 12;
 const COMPACT_GAP_W = 2;
-
-function compactCountWidth(count: number): number {
-  if (count <= 1) return 0;
-  // 与图标间 1px + 10px 数字宽度（1 位 ≈ 6px，2 位 ≈ 12px）。
-  return 1 + (count <= 9 ? 6 : 12);
-}
-
-function compactOverflowWidth(hiddenCount: number): number {
-  return hiddenCount <= 9 ? 12 : 18;
-}
+const COMPACT_OVERFLOW_W = 12;
 
 export function sliceCompactTypeGroups<T>(
   groups: readonly SpecEntryGroup<T>[],
   budget: number = COMPACT_CELL_TYPE_BUDGET
 ): SpecGroupSlice<T> {
   if (groups.length === 0) return { visible: [], hiddenGroups: [], hiddenCount: 0 };
-  const widths = groups.map((group) => COMPACT_ICON_W + compactCountWidth(group.entries.length));
+  const widths = groups.map(() => COMPACT_ICON_W);
   for (let k = groups.length; k >= 1; k -= 1) {
     const groupsWidth =
       widths.slice(0, k).reduce((sum, w) => sum + w, 0) + COMPACT_GAP_W * (k - 1);
     const hiddenCount = groups.length - k;
-    const overflowWidth = hiddenCount > 0 ? COMPACT_GAP_W + compactOverflowWidth(hiddenCount) : 0;
+    const overflowWidth = hiddenCount > 0 ? COMPACT_GAP_W + COMPACT_OVERFLOW_W : 0;
     if (groupsWidth + overflowWidth <= budget) {
       return { visible: groups.slice(0, k), hiddenGroups: groups.slice(k), hiddenCount };
     }

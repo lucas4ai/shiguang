@@ -1,13 +1,15 @@
 /**
- * Item 104 月历日期格 · 对象类型图标聚合 + 悬浮预览。
+ * Item 104 月历日期格 · 对象类型图标聚合 + 悬浮预览（Item 118 收紧信息量）。
  *
- * - 每个日期格下方按对象类型显示专属 icon + 数量（同类型多条才会出现数字）；
+ * - 日期格底部只渲染对象类型图标（不渲染任何对象说明文字 / 计数文案，数量只在
+ *   `title` / 悬浮预览里）；
  * - 悬浮 / 键盘 focus 任一类型图标 → 共享 `Popover`（portal + fixed）列出当天该类型
  *   全部条目（标题 + 时间/状态最小信息），不遮挡主格、不改变日历布局；
- * - 点击类型图标 → 右侧侧边栏一级（当天 + 该类型全部条目）；点击预览条目 → 侧边栏二级详情；
- * - 超出 `MAX_CELL_TYPE_GROUPS` 个类型时折叠为 `+n`，悬浮预览当天全部条目，点击查看当日全部。
+ * - 点击类型图标 → 右侧当日面板（当天 + 该类型全部条目）；点击预览条目 → 面板二级详情；
+ * - 超出 `MAX_CELL_TYPE_GROUPS` 个类型时折叠为 `+` 图标，悬浮预览当天全部条目，点击查看当日全部。
  */
 import { useEffect, useRef, useState, type FocusEvent } from 'react';
+import { Plus } from 'lucide-react';
 import { Popover } from '../../components/shared/Popover';
 import { CONTROL_TOKENS } from '../../design/designTokens';
 import {
@@ -98,7 +100,7 @@ function PreviewEntryRow({
     >
       <Icon className={`h-3 w-3 shrink-0 ${visual.accent}`} aria-hidden="true" />
       <span
-        className={`min-w-0 flex-1 truncate text-meta ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
+        className={`min-w-0 flex-1 truncate text-label ${closed ? 'text-ink-muted line-through' : 'text-ink'}`}
       >
         {title}
       </span>
@@ -143,6 +145,7 @@ function CalendarCellTypeGroup({
         data-calendar-spec={specUrn}
         data-calendar-group-count={entries.length}
         aria-label={`${specLabel} ${entries.length} 条，点击查看当天全部；悬浮预览`}
+        title={`${specLabel} · ${entries.length} 条`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={panelId}
@@ -165,14 +168,11 @@ function CalendarCellTypeGroup({
           setOpen(false);
           onOpenType(dayKey, specUrn);
         }}
-        className={`inline-flex h-5 min-w-0 items-center gap-0.5 rounded-md border px-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.chip} ${
-          open ? 'brightness-95' : 'hover:brightness-95'
+        className={`inline-flex h-5 w-5 min-w-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+          open ? 'bg-surface-muted' : 'hover:bg-surface-muted'
         }`}
       >
-        <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-        {entries.length > 1 ? (
-          <span className="text-label font-medium tabular-nums">{entries.length}</span>
-        ) : null}
+        <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
       </button>
       <Popover
         open={open}
@@ -249,6 +249,7 @@ function CalendarCellOverflow({
         type="button"
         data-calendar-overflow={dayKey}
         aria-label={`还有 ${hiddenCount} 类共 ${total} 条，悬浮预览全部；点击查看当日全部`}
+        title={`还有 ${hiddenCount} 类共 ${total} 条`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={panelId}
@@ -271,9 +272,9 @@ function CalendarCellOverflow({
           setOpen(false);
           onOpenDay(dayKey);
         }}
-        className="inline-flex h-5 items-center rounded-md px-1 text-label font-medium tabular-nums text-ink-muted transition-colors hover:bg-surface-muted hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        className="inline-flex h-5 w-5 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
       >
-        +{hiddenCount}
+        <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
       </button>
       <Popover
         open={open}
@@ -331,11 +332,11 @@ function CalendarCellOverflow({
 }
 
 /**
- * Item 113：手机紧凑月历的类型聚合图标行（无悬浮预览）。
+ * Item 113 / Item 118：手机紧凑月历的类型聚合图标行（无悬浮预览）。
  *
  * 复用 `groupEntriesBySpec` + `sliceCompactTypeGroups` 的聚合/溢出逻辑，
- * 只保留图标（12px）+ >1 条时的数字（`.sg-text-2xs` 10/14 数字徽标），溢出折叠为 `+n`；
- * 点击类型图标 → 该类型当日全部条目 Sheet；点击 `+n` → 当日全部条目 Sheet。
+ * 只保留图标（12px，不带任何计数文案），溢出折叠为 `+` 图标；
+ * 点击类型图标 → 该类型当日全部条目 Sheet；点击 `+` → 当日全部条目 Sheet。
  */
 export function CalendarCellGroupsCompact({
   dayKey,
@@ -371,15 +372,11 @@ export function CalendarCellGroupsCompact({
             data-calendar-spec={group.specUrn}
             data-calendar-group-count={count}
             aria-label={`${specLabel} ${count} 条，点击查看当天该类型全部`}
+            title={`${specLabel} · ${count} 条`}
             onClick={() => onOpenType(dayKey, group.specUrn)}
-            className={`pointer-events-auto inline-flex h-5 shrink-0 items-center justify-center gap-px rounded transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.accent}`}
+            className={`pointer-events-auto inline-flex h-5 shrink-0 items-center justify-center rounded transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.accent}`}
           >
             <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-            {count > 1 ? (
-              <span className="sg-text-2xs font-medium tabular-nums">
-                {count > 9 ? '9+' : count}
-              </span>
-            ) : null}
           </button>
         );
       })}
@@ -388,10 +385,11 @@ export function CalendarCellGroupsCompact({
           type="button"
           data-calendar-overflow={dayKey}
           aria-label={`还有 ${hiddenCount} 类共 ${total} 条，点击查看当日全部`}
+          title={`还有 ${hiddenCount} 类共 ${total} 条`}
           onClick={() => onOpenDay(dayKey)}
-          className="pointer-events-auto inline-flex h-5 shrink-0 items-center justify-center rounded sg-text-2xs font-medium tabular-nums text-ink-muted transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="pointer-events-auto inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-muted transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
         >
-          +{hiddenCount}
+          <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
         </button>
       )}
     </span>
@@ -409,7 +407,10 @@ export function CalendarCellGroups({
   if (groups.length === 0) return null;
   const { visible, hiddenCount } = sliceSpecGroups(groups, MAX_CELL_TYPE_GROUPS);
   return (
-    <div className="flex min-w-0 flex-wrap content-start items-start gap-1" data-calendar-cell-groups={dayKey}>
+    <div
+      className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5"
+      data-calendar-cell-groups={dayKey}
+    >
       {visible.map((group) => (
         <CalendarCellTypeGroup
           key={group.specUrn}
