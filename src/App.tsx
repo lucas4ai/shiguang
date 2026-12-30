@@ -4691,6 +4691,18 @@ export default function App() {
         ) {
           pendingOps.push({ path: 'payload.reminder_at', value: derived });
         }
+        // 日程（长期循环条目）：start_at 也钉到下一次触发（无 end_at 区间时），
+        // 让日程列表/详情的时间就是「下一次发生」。
+        const endAt = typeof current.payload?.end_at === 'string' ? current.payload.end_at.trim() : '';
+        if (
+          latest.spec_urn === SPEC_URNS.EVENT &&
+          endAt.length === 0 &&
+          derived !== null &&
+          current.field_locks?.['payload.start_at']?.locked_by !== 'human' &&
+          derived !== (current.payload?.start_at ?? null)
+        ) {
+          pendingOps.push({ path: 'payload.start_at', value: derived });
+        }
         let state = current;
         for (const pending of pendingOps) {
           const ruleOp: SyncOp = {

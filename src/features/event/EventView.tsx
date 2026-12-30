@@ -7,6 +7,7 @@ import {
   CalendarDays,
   LayoutGrid,
   Plus,
+  Repeat,
   Table2,
 } from 'lucide-react';
 import {
@@ -37,6 +38,7 @@ import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue } from '../../components/shared/SortSelect';
 import './scopeHandler';
+import { recurrenceDisplayInfo, recurrenceNextSentence } from '../../utils/recurrenceDisplay';
 import {
   formatEventTimeRange,
   groupEventsByTime,
@@ -97,6 +99,7 @@ function EventMobileCards({
       {objects.map((obj) => {
         const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
         const closed = status === 'done' || status === 'cancelled';
+        const recurrenceInfo = recurrenceDisplayInfo(obj.payload as Record<string, unknown>);
         return (
           <button
             key={obj.object_id}
@@ -111,8 +114,19 @@ function EventMobileCards({
                 {String(obj.payload?.title ?? '未命名日程')}
               </span>
             </span>
-            <span className="mt-1 block text-meta tabular-nums text-ink-muted">
-              {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
+            <span className="mt-1 flex flex-wrap items-center gap-1.5 text-meta tabular-nums text-ink-muted">
+              <span>{isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}</span>
+              {recurrenceInfo && (
+                // ADR-023：移动端也看得到循环规则 + 下次触发（完整文案 / 未来 3 次在详情）
+                <span
+                  data-recurrence-chip
+                  title={`${recurrenceNextSentence(recurrenceInfo)}｜${recurrenceInfo.text}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-line/70 px-1.5 py-0.5 text-ink-muted"
+                >
+                  <Repeat className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  {recurrenceInfo.nextShort ? `下次 ${recurrenceInfo.nextShort}` : recurrenceInfo.text}
+                </span>
+              )}
             </span>
           </button>
         );
@@ -171,6 +185,32 @@ function EventTable({
           {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
         </span>
       ),
+    },
+    {
+      key: 'recurrence',
+      label: '循环',
+      width: '22%',
+      sortValue: (obj) => recurrenceDisplayInfo(obj.payload as Record<string, unknown>)?.text ?? '',
+      cellTitle: (obj) => {
+        const info = recurrenceDisplayInfo(obj.payload as Record<string, unknown>);
+        return info ? `${recurrenceNextSentence(info)}｜${info.text}` : '';
+      },
+      render: (obj) => {
+        const info = recurrenceDisplayInfo(obj.payload as Record<string, unknown>);
+        if (!info) return <span className="text-ink-muted/50">—</span>;
+        return (
+          <span
+            data-recurrence-cell
+            className="inline-flex min-w-0 max-w-[260px] items-center gap-1 text-meta text-ink-secondary"
+          >
+            <Repeat className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
+            <span className="min-w-0 truncate">{info.nextShort ? info.text.split(' ')[0] : info.text}</span>
+            {info.nextShort && (
+              <span className="shrink-0 tabular-nums text-ink-muted">· 下次 {info.nextShort}</span>
+            )}
+          </span>
+        );
+      },
     },
     {
       key: 'location',

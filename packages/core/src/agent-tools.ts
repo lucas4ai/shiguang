@@ -223,6 +223,78 @@ export const AGENT_TOOL_SPECS: readonly AgentToolSpec[] = [
     undoable: false,
   },
   {
+    name: 'holiday_calendar',
+    description:
+      '查中国大陆法定节假日 / 调休补班 / 工作日日历（内置离线数据 2004–2027 年，纯函数）：传 date 返回某天的日历类型（法定节假日 / 调休补班日 / 普通周末 / 普通工作日 + 假期名与假期段），传 year（缺省 = 今年）返回该年全部法定节假日段与调休补班日。用于回答「下一个假期是什么」「某天算工作日吗」「节假日怎么放」；未收录年份明确报错（不猜）。适用对象：任意类型（只读日历事实，不改任何对象）。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: '某一天 YYYY-MM-DD（给了 date 就忽略 year）' },
+        year: { type: 'integer', description: '某一年（4 位，2004–2027）；缺省 = 当前年份' },
+      },
+    },
+    side_effect: 'none',
+    permission: 'local_read',
+    undoable: false,
+  },
+  {
+    name: 'lunar_convert',
+    description:
+      '公历 ⇄ 农历互转（农历数据 1900–2100 年，纯函数）：传 date（公历 YYYY-MM-DD）返回农历年月日 + 是否闰月 + 农历节日（春节/元宵/端午/七夕/中秋/重阳/腊八/除夕）；传 lunar_year + lunar_month + lunar_day(+is_leap) 返回对应公历日期。超出数据范围、该年没有该闰月或该月没有该日会明确报错。适用对象：任意类型（只读日历事实，不改任何对象）。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: '公历日 YYYY-MM-DD → 农历' },
+        lunar_year: { type: 'integer', description: '农历年 1900–2100（农历 → 公历时必填）' },
+        lunar_month: { type: 'integer', description: '农历月 1–12' },
+        lunar_day: { type: 'integer', description: '农历日 1–30' },
+        is_leap: { type: 'boolean', description: '是否闰月（默认 false）' },
+      },
+    },
+    side_effect: 'none',
+    permission: 'local_read',
+    undoable: false,
+  },
+  {
+    name: 'lunar_info',
+    description:
+      '今天（或指定公历日）的农历信息：农历几月几日、是否闰月、是否农历节日，并附该农历年的闰月与十二个月大小。用于回答「今天农历几号」「今年闰几月」「农历八月十五是哪天（配合 lunar_convert）」。缺省用当前时间。适用对象：任意类型（只读日历事实，不改任何对象）。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: '可选：公历日 YYYY-MM-DD；缺省 = 今天' },
+        year: { type: 'integer', description: '可选：要看的农历年（1900–2100）' },
+      },
+    },
+    side_effect: 'none',
+    permission: 'local_read',
+    undoable: false,
+  },
+  {
+    name: 'recurrence_next',
+    description:
+      '按结构化循环规则 recurrence_rule（首选）或自然语言规则文本，算未来 n 次触发时刻（含每次说明，如「春节前2天」）：支持法定假期前/后/当天 ± N 天（自然日或工作日步进）、workday/每周/每月/每年、农历（生日/初一十五/闰月策略）、dayFilter（跳过普通周末 / 落点在法定节假日保留 / 只要工作日）。创建长期循环提醒（生日/纪念日/节假日循环）前先用它核对下一次触发；日期由纯函数算，不许自己推。适用对象：任意类型（只读日历事实，不改任何对象）。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        rule: {
+          type: 'object',
+          description:
+            '结构化 recurrence_rule：freq(daily/workday/weekly/monthly/yearly/holiday/lunar)、holidayAnchor(before/after/on)、anchorPoint、holidayNames、offsetDays、offsetUnit(day/workday)、dayFilter{skipWeekend,keepIfLegalHoliday,skipMakeupWorkday,workdayOnly}、lunarMonth、lunarDay、lunarLeap(skip/keep)、byWeekday、byMonthDay、byMonth、interval、time{hour,minute}、endsAt',
+        },
+        text: {
+          type: 'string',
+          description: '自然语言规则（兜底，如「法定假期前2天 14:30，周末不算」）；只在 rule 缺失时使用',
+        },
+        count: { type: 'integer', description: '未来几次（1–10，默认 3）' },
+        now: { type: 'string', description: '可选：以该时刻为「现在」（ISO 8601）；缺省 = 当前时间' },
+      },
+    },
+    side_effect: 'none',
+    permission: 'local_read',
+    undoable: false,
+  },
+  {
     name: 'answer',
     description: '纯文本回答用户（不做任何写入时使用，例如提问 / 解释 / 请用户补充信息）。适用对象：任意类型（引用对象字段时只能引用候选 / 检索 / 当前对象里真实存在的值）。',
     input_schema: {
@@ -494,6 +566,78 @@ function cleanStepArgs(tool: string, args: Record<string, unknown>): StepArgResu
         const purpose = args.purpose.trim().slice(0, 200);
         if (purpose) next.purpose = purpose;
       }
+      return { args: next };
+    }
+    case 'holiday_calendar': {
+      const next: Record<string, unknown> = {};
+      const date = typeof args.date === 'string' ? args.date.trim() : '';
+      if (date) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { reason: 'date 需为 YYYY-MM-DD' };
+        next.date = date;
+      }
+      if (args.year !== undefined && args.year !== null) {
+        const year = Number(args.year);
+        if (!Number.isInteger(year) || year < 1900 || year > 2999) {
+          return { reason: 'year 需为 4 位年份' };
+        }
+        next.year = year;
+      }
+      return { args: next };
+    }
+    case 'lunar_convert': {
+      const next: Record<string, unknown> = {};
+      const date = typeof args.date === 'string' ? args.date.trim() : '';
+      if (date) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { reason: 'date 需为 YYYY-MM-DD' };
+        next.date = date;
+      }
+      for (const key of ['lunar_year', 'lunar_month', 'lunar_day'] as const) {
+        if (args[key] === undefined || args[key] === null) continue;
+        const value = Number(args[key]);
+        if (!Number.isFinite(value)) return { reason: `${key} 需为数字` };
+        next[key] = Math.round(value);
+      }
+      if (args.is_leap === true) next.is_leap = true;
+      if (!next.date && (next.lunar_year === undefined || next.lunar_month === undefined || next.lunar_day === undefined)) {
+        return { reason: '需要 date，或 lunar_year + lunar_month + lunar_day' };
+      }
+      return { args: next };
+    }
+    case 'lunar_info': {
+      const next: Record<string, unknown> = {};
+      const date = typeof args.date === 'string' ? args.date.trim() : '';
+      if (date) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { reason: 'date 需为 YYYY-MM-DD' };
+        next.date = date;
+      }
+      if (args.year !== undefined && args.year !== null) {
+        const year = Number(args.year);
+        if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+          return { reason: 'year 需为农历年份（1900–2100）' };
+        }
+        next.year = year;
+      }
+      return { args: next };
+    }
+    case 'recurrence_next': {
+      const next: Record<string, unknown> = {};
+      if (args.rule !== undefined && args.rule !== null) {
+        const rule = cleanPayload(args.rule);
+        if (!rule) return { reason: 'rule 需为对象' };
+        next.rule = rule;
+      }
+      if (typeof args.text === 'string' && args.text.trim()) {
+        next.text = args.text.trim().slice(0, 200);
+      }
+      if (next.rule === undefined && next.text === undefined) {
+        return { reason: '需要 rule（结构化）或 text（自然语言）' };
+      }
+      const count = Number(args.count);
+      if (Number.isFinite(count) && count > 0) {
+        next.count = Math.min(10, Math.max(1, Math.round(count)));
+      }
+      const now = typeof args.now === 'string' ? args.now.trim() : '';
+      if (now && !Number.isNaN(Date.parse(now))) next.now = now;
       return { args: next };
     }
     case 'answer': {

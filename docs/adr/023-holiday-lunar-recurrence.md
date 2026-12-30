@@ -142,6 +142,40 @@ due-reminders（ADR-015）
   停用循环 / 保存规则）。通用字段栈不再把 `recurrence_rule` 渲染成裸 JSON。
 - 老数据（只有 `recurrence` 文本）：显示原文 + 「暂不自动触发」提示 + 可一键改成结构化规则。
 
+### 1.6 Owner 澄清（2026-12-30）：长期循环落**日程 event**，待办只短期
+
+「生日、定期提醒应该算日程吧，不能算待办吧；日程是能支持长期循环的，待办短期任务或则可能推迟到长期的。」
+
+- **语义**：**长期周期性**（生日 / 纪念日 / 节假日循环 / 每个工作日·每周·每月的长期定期提醒）→ **event**；
+  **待办 todo** 只用于短期任务或可能被推迟的一次性事项，以及**带结束条件的短期循环**
+  （`due_at` 或 `recurrence_rule.endsAt`，如「接下来一周每天 20 点提醒我学习」）。
+- **prompt**：硬规则 10（event 分流）与 18（循环规则）改写 + 新增「长期循环 → event，短期 → todo」条目；
+  规则 14 同步（idea 的实现动作落 todo 限于短期）；agent 系统指令第 12 条同口径。
+- **确定性兜底**（模型偶尔仍输出 todo + 长期规则）：`packages/core/src/long-term-recurrence.ts`
+  - `isLongTermRecurringRule(rule, payload)`：`holiday`/`lunar`/`yearly` 一律长期；其余看有无 `endsAt`/`due_at`；
+  - `todoToEventPayload(payload, now, tz)`：按 event schema 给全字段（`content ← notes`，`start_at` =
+    下一次触发，`status` 映射 open/in_progress→scheduled / done / cancelled）；
+  - `reclassifyLongTermRecurringItem(specUrn, payload, now, tz, {allowedSpecUrns})`：**仅新建**时把
+    todo 改判为 event；object 作用域的部分更新不改对象类型；作用域硬锁到 todo（用户就在待办页）时不改判。
+  接入两处：服务端 `sanitizeItems`（triage）与客户端 `agentOrchestrator` 的 `create_object`（记 correction）。
+- **event 侧补齐 item 97 能力**（此前只有 todo 接通）：
+  - `applyRecurrenceRuleToPayload(..., { setStartAt: true })`：event 的 `start_at` 也钉到下一次触发
+    （仅无 `end_at` 区间时）；
+  - `daily-sweep`：`recurrence_reminder_derived` 同时派生 `start_at`（尊重 `field_locks['payload.start_at']`）；
+    **长期循环日程不再被 `event_ended` 归档**（永远有下一次）；
+  - `src/App.tsx` 人改 `recurrence_rule` 时同样用 system op 派生 `start_at`（event、无 `end_at`）；
+  - 日程列表 `src/features/event/EventView.tsx`：桌面表格新增「循环」列（规则短标签 + `· 下次 MM-DD HH:mm`），
+    移动端卡行显示 `下次 MM-DD HH:mm` chip；日程详情（`ObjectWorkspace`）沿用 `RecurrenceSummary`
+    （规则 + 下次触发 + 未来 3 次 + 数据覆盖提示 + 未覆盖年份警告 + 结构化编辑）。
+
+### 1.7 应用内 AI Agent 的日历工具（item 100，详见 ADR-007 §9）
+
+`holiday_calendar` / `lunar_convert` / `lunar_info` / `recurrence_next` 四个只读工具注册进
+`AGENT_TOOL_SPECS`（`side_effect: none` / `permission: local_read`），执行器是
+`packages/core/src/calendar-tools.ts`（复用本 ADR 的节假日/农历/循环纯函数），客户端编排器
+`src/utils/agentOrchestrator.ts` 直接调用并把摘要作为 observation 回传。模型不再自己编日历：
+「今天农历几号 / 下一个假期 / 假期前 N 天提醒我」都走工具拿事实后再回答或 `create_object`。
+
 ## 2. 备选与取舍
 
 | 备选 | 为什么没选 |
@@ -178,5 +212,13 @@ due-reminders（ADR-015）
 - `server/ai/triage.test.ts` 新增 4 例（假期规则确定性重写、农历派生、非法规则不静默改写、
   `buildHolidayContext` 覆盖与未覆盖提示）；`server/ai/prompt.test.ts` 硬规则 1–18 连续。
 - `src/utils/recurrenceDisplay.test.ts`（4 例）+ `src/utils/uiItem92.test.ts`（7 例契约断言）。
-- 实测：`scripts/verify-item92-cdp.mjs`（独立端口 3242 + 隔离数据目录，见
-  `docs/design/ui-item92-shots/VERIFY.md`）。
+- 实测：`scripts/verify-item92-cdp.mjs`（todo 侧，`docs/design/ui-item92-shots/VERIFY.md`）与
+  `scripts/verify-item100-cdp.mjs`（event 侧 + 日历工具 CLI 证据，`docs/design/ui-item100-shots/VERIFY.md`）。
+- item 100 / Owner 澄清新增测试：`packages/core/src/calendar-tools.test.ts`（12 例：3 个日历工具 +
+  自然语言规则解析 + 未覆盖年份/非法入参报错 + observation 摘要长度）、
+  `packages/core/src/long-term-recurrence.test.ts`（5 例：长期判据 / todo→event 全字段 / 短期与作用域不改判）、
+  `packages/core/src/agent-tools.test.ts`（注册表 13 工具 + 只读档位 + 入参清洗）、
+  `server/ai/triage.test.ts`（长期循环 todo→event 改判、短期仍 todo、部分更新不改判、今天农历注入）、
+  `server/ai/prompt.test.ts`（规则 10/14/18 归属断言）、`server/ai/agent.test.ts`（agent 工具清单 + 规则 11/12）、
+  `src/utils/agentOrchestrator.test.ts`（日历工具 observation / create_object 改判 / 作用域与短期不改判）、
+  `src/utils/uiItem100.test.ts`（契约断言）。

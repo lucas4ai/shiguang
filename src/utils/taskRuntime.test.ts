@@ -273,7 +273,11 @@ test('buildTaskCancelUpdate: cancel writes failed + 用户取消 + output_correc
 });
 
 test('permission_scope ↔ tool whitelist: local_read read-only, local_write read+write, network/exec closed', () => {
-  assert.deepEqual([...TOOLS_BY_PERMISSION.local_read].sort(), ['answer', 'get_object', 'search_objects']);
+  // 只读档位：既有只读工具 + 4 个只读日历工具（ADR-023 / item 100）
+  assert.deepEqual(
+    [...TOOLS_BY_PERMISSION.local_read].sort(),
+    ['answer', 'get_object', 'holiday_calendar', 'lunar_convert', 'lunar_info', 'recurrence_next', 'search_objects']
+  );
   assert.equal(isToolAllowedForPermission('create_object', 'local_read'), false);
   assert.equal(isToolAllowedForPermission('create_object', 'local_write'), true);
   assert.equal(isToolAllowedForPermission('search_objects', 'local_write'), true);

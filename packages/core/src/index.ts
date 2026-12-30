@@ -19,6 +19,8 @@ export * from './time-of-day';
 export * from './holiday-calendar';
 export * from './lunar-calendar';
 export * from './recurrence';
+export * from './calendar-tools';
+export * from './long-term-recurrence';
 export * from './ai-debug-log';
 export * from './capture-merge';
 export * from './todo-transition';

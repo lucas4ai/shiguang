@@ -664,7 +664,8 @@ export function hasRecurrenceRule(payload: Record<string, unknown> | null | unde
 export function applyRecurrenceRuleToPayload(
   payload: Record<string, unknown>,
   now: Date = new Date(),
-  tzOffsetMinutes: number = -now.getTimezoneOffset()
+  tzOffsetMinutes: number = -now.getTimezoneOffset(),
+  options: { setStartAt?: boolean } = {}
 ): Record<string, unknown> {
   if (!('recurrence_rule' in payload)) return payload;
   const raw = payload.recurrence_rule;
@@ -677,6 +678,12 @@ export function applyRecurrenceRuleToPayload(
     recurrence_rule: rule,
     recurrence: describeRecurrenceRule(rule),
   };
-  if (occurrence) next.reminder_at = occurrence.at;
+  if (occurrence) {
+    next.reminder_at = occurrence.at;
+    // 日程（长期循环条目）：把 start_at 也钉到下一次触发（仅在没有区间 end_at 时），
+    // 这样列表/详情展示的时间就是「下一次发生」，模型猜的日期一律被覆盖。
+    const endAt = typeof payload.end_at === 'string' ? payload.end_at.trim() : '';
+    if (options.setStartAt === true && endAt.length === 0) next.start_at = occurrence.at;
+  }
   return next;
 }

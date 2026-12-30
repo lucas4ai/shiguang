@@ -250,6 +250,8 @@ export function sweepDaily(input: DailySweepInput): DailySweepResult {
     switch (obj.spec_urn) {
       // ---- a. event: scheduled + end passed (+ grace) → done ---------------
       case SPEC_URNS.EVENT: {
+        // ADR-023：长期循环日程（生日/纪念日/节假日循环）永远有「下一次」，不归档。
+        if (hasRecurrenceRule(payload)) break;
         if (payload.status !== 'scheduled') break;
         const endMs = eventEndMs(payload);
         if (endMs === null) break;
@@ -387,18 +389,34 @@ export function sweepDaily(input: DailySweepInput): DailySweepResult {
         typeof payload.reminder_at === 'string' && payload.reminder_at.trim()
           ? payload.reminder_at
           : null;
-      if (derived !== null && derived !== current) {
+      // 日程（无 end_at 区间时）：start_at 也钉到下一次触发，列表/详情的时间就是
+      // 「下一次发生」；有 end_at 的区间日程不动 start_at。
+      const endAt = typeof payload.end_at === 'string' ? payload.end_at.trim() : '';
+      const currentStart =
+        typeof payload.start_at === 'string' && payload.start_at.trim() ? payload.start_at : null;
+      const syncStart =
+        obj.spec_urn === SPEC_URNS.EVENT && endAt.length === 0 && derived !== null && derived !== currentStart;
+      if ((derived !== null && derived !== current) || syncStart) {
         if (guard) {
           skipped.push(`${obj.object_id}:touched_since_last_sweep`);
         } else if (isHumanLocked(obj, 'payload.reminder_at')) {
           skipped.push(`${obj.object_id}:human_lock`);
         } else {
-          patches.push({
-            object_id: obj.object_id,
-            spec_urn: obj.spec_urn,
-            reason: 'recurrence_reminder_derived',
-            ops: [{ path: 'payload.reminder_at', value: derived }],
-          });
+          const ops: DailySweepOp[] = [];
+          if (derived !== null && derived !== current) {
+            ops.push({ path: 'payload.reminder_at', value: derived });
+          }
+          if (syncStart && derived !== null && !isHumanLocked(obj, 'payload.start_at')) {
+            ops.push({ path: 'payload.start_at', value: derived });
+          }
+          if (ops.length > 0) {
+            patches.push({
+              object_id: obj.object_id,
+              spec_urn: obj.spec_urn,
+              reason: 'recurrence_reminder_derived',
+              ops,
+            });
+          }
         }
       }
     }

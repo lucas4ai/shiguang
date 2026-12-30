@@ -26,6 +26,9 @@ import {
   isToolAllowedForScopes,
   isUrlInSourceText,
   decideControlledFetch,
+  isCalendarToolName,
+  runCalendarTool,
+  reclassifyLongTermRecurringItem,
   sanitizeAgentSteps,
   sanitizeAnswer,
   summarizeFetchedPage,
@@ -632,12 +635,26 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
           break;
         }
         case 'create_object': {
-          const specUrn = String(step.args.spec_urn ?? '').trim();
-          const payload = applyFetchedContentFallback(
-            specUrn,
+          const requestedSpecUrn = String(step.args.spec_urn ?? '').trim();
+          const fetchedPayload = applyFetchedContentFallback(
+            requestedSpecUrn,
             step.args.payload as Record<string, unknown>,
             fetchedPages
           );
+          // Owner 澄清（ADR-023 §1.6）：长期循环提醒（生日/纪念日/节假日循环/长期定期）
+          // 应落日程 event，不是待办 —— 模型给了 todo + 长期循环规则时确定性改判。
+          const reclassified = reclassifyLongTermRecurringItem(
+            requestedSpecUrn,
+            fetchedPayload,
+            new Date(),
+            -new Date().getTimezoneOffset(),
+            { allowedSpecUrns: Array.from(allowedSpecs) }
+          );
+          const specUrn = reclassified.specUrn;
+          const payload = reclassified.payload;
+          if (reclassified.converted && reclassified.reason) {
+            pushCorrection(corrections, `${stepLabel} ${reclassified.reason}，已改判为日程`);
+          }
           const tags = Array.isArray(step.args.tags) ? (step.args.tags as string[]) : [];
           const tempId = typeof step.args.temp_id === 'string' ? step.args.temp_id.trim() : '';
           const spec = getSpec(specUrn);
@@ -865,6 +882,36 @@ export async function executeAgentPlan(input: ExecuteAgentPlanInput): Promise<Ag
             },
             AGENT_MAX_OBSERVATION_CHARS
           );
+          executedSteps += 1;
+          break;
+        }
+        case 'holiday_calendar':
+        case 'lunar_convert':
+        case 'lunar_info':
+        case 'recurrence_next': {
+          if (!isCalendarToolName(step.tool)) {
+            pushCorrection(corrections, `${stepLabel} 不在工具白名单，已跳过`);
+            skippedSteps += 1;
+            break;
+          }
+          const result = runCalendarTool(step.tool, step.args, {
+            now: new Date(),
+            tzOffsetMinutes: -new Date().getTimezoneOffset(),
+          });
+          if (!result) {
+            pushCorrection(corrections, `${stepLabel} 工具未注册，已跳过`);
+            skippedSteps += 1;
+            break;
+          }
+          if (!result.ok) {
+            pushCorrection(corrections, `${stepLabel} ${result.error ?? result.summary}`);
+            stepOk = false;
+            stepSummary = result.summary;
+            executedSteps += 1;
+            break;
+          }
+          stepOk = true;
+          stepSummary = result.summary;
           executedSteps += 1;
           break;
         }

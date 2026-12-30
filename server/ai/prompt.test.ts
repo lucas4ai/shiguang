@@ -151,3 +151,25 @@ test('D-1: 转类型硬规则强化 — items 必须为空 + answer 规范句式
   assert.match(TRIAGE_SYSTEM_INSTRUCTION, /服务端会在命中转类型意图时丢弃 items/);
   assert.match(TRIAGE_SYSTEM_INSTRUCTION, /请重新发送该指令以执行转换/);
 });
+
+test('规则 10 / 18（Owner 澄清）：长期循环提醒（生日/纪念日/节假日循环）落日程 event，待办只短期', () => {
+  const rule10 = ruleLine(10);
+  assert.match(rule10, /长期循环/);
+  assert.match(rule10, /生日/);
+  assert.match(rule10, /节假日/);
+  assert.match(rule10, /一律 spec_urn 用 event/);
+  assert.match(rule10, /todo 只用于短期任务/);
+  // 规则 18 是多行块（表头 + 子条目），取整块检查
+  const start = RULES_BLOCK.indexOf('\n18. ') + 1;
+  const end = RULES_BLOCK.indexOf('\n【', start);
+  const rule18Block = RULES_BLOCK.slice(start, end > start ? end : undefined);
+  assert.match(rule18Block, /落到 \*\*event（长期循环/);
+  assert.match(rule18Block, /长期循环 → event，短期 → todo/);
+  assert.match(rule18Block, /holiday.*lunar.*yearly/);
+  assert.match(rule18Block, /带结束条件的短期循环/);
+});
+
+test('规则 14（idea）：执行动作 + 短期时间才落 todo，长期循环归 event', () => {
+  const rule14 = ruleLine(14);
+  assert.match(rule14, /长期循环提醒落 event/);
+});
