@@ -1,0 +1,299 @@
+{
+  "at": "2026-12-30T11:41:07.187Z",
+  "baseUrl": "http://127.0.0.1:3247",
+  "shots": [
+    {
+      "name": "desktop-1440-record",
+      "note": "记录页（事实流 + composer 固定末成员）"
+    },
+    {
+      "name": "desktop-1440-pending",
+      "note": "待确认页（统一控件语言，无冗余说明段落）"
+    },
+    {
+      "name": "desktop-1440-settings",
+      "note": "设置页（数据 / 自动化 / 高级 三组，控件 token 化）"
+    },
+    {
+      "name": "desktop-1440-sidebar-event",
+      "note": "侧边栏（让位 480px + 三图标 + 描述定高 + 参与者）"
+    },
+    {
+      "name": "desktop-1440-sidebar-attendee-picker",
+      "note": "参与者选择器（姓名 + 分类/机构同一行）"
+    },
+    {
+      "name": "mobile-390-record",
+      "note": "手机记录页（一屏不滚动，composer 贴底）"
+    },
+    {
+      "name": "mobile-390-pending",
+      "note": "手机待确认（操作热区 ≥40px）"
+    },
+    {
+      "name": "mobile-390-settings",
+      "note": "手机设置页（inset-grouped 紧凑）"
+    },
+    {
+      "name": "mobile-390-sidebar-event",
+      "note": "手机日程详情 Sheet（参与者 + 描述）"
+    },
+    {
+      "name": "mobile-390-sidebar-attendee-picker",
+      "note": "手机参与者选择器单行"
+    }
+  ],
+  "checks": {
+    "pendingSeed": {
+      "ok": true,
+      "todo": "obj_my4eyhbe_c03c777f",
+      "bill": "obj_my2szfym_9d27d7d6",
+      "todoTitle": "开会",
+      "billTitle": "智谱Coding套餐"
+    },
+    "navCapture": "记录",
+    "recordPc": {
+      "hasRoot": true,
+      "factsClass": "min-h-0 overflow-y-auto sg-overlay-scroll space-y-3 pb-3",
+      "factsScroll": {
+        "scrollH": 313,
+        "clientH": 313,
+        "overflowY": "auto"
+      },
+      "headFont": {
+        "size": "12px",
+        "lineHeight": "16px",
+        "weight": "600"
+      },
+      "composerBottom": 752,
+      "viewportH": 900,
+      "mainScrollH": 900,
+      "mainClientH": 900,
+      "docScrollW": 1440,
+      "variants": [
+        "12px/16px",
+        "16px/24px",
+        "13px/20px",
+        "12px/20px",
+        "16px/26px"
+      ]
+    },
+    "navPending": "待确认",
+    "pendingPc": {
+      "count": 2,
+      "countText": "2 条",
+      "h2Font": {
+        "size": "22px",
+        "lineHeight": "30px",
+        "weight": "600"
+      },
+      "hasLongIntro": false,
+      "acceptBtn": {
+        "h": 30,
+        "font": "12px/16px",
+        "radius": "8px",
+        "bg": "rgb(154, 82, 0)"
+      },
+      "applyAll": "全部按默认处理",
+      "selectValue": "ask",
+      "undoItems": 1
+    },
+    "pendingInteraction": {
+      "before": 2,
+      "after": 1,
+      "acceptedRemoved": true,
+      "scanOk": true,
+      "undoBefore": 1,
+      "undoAfter": 0,
+      "undoWorked": true
+    },
+    "navSettings": "设置",
+    "settingsPc": {
+      "groups": [
+        "data",
+        "automation",
+        "advanced"
+      ],
+      "cards": 10,
+      "rows": 5,
+      "inputs": 6,
+      "firstBtnPadding": "4px 4px",
+      "input": {
+        "fontSize": "12px",
+        "lineHeight": "16px",
+        "borderRadius": "8px"
+      },
+      "feedbackGroup": "automation",
+      "hasSyncNote": true,
+      "docScrollW": 1440
+    },
+    "navObjects": "对象",
+    "navEvent": "日程",
+    "openEvent": {
+      "opened": true,
+      "rows": 70,
+      "text": "已完成和贝塔季度复盘12-27 19:0"
+    },
+    "sidebarPc": {
+      "drawerOpen": true,
+      "shellAttr": "true",
+      "panelWidth": 480,
+      "mainColPaddingRight": "480px",
+      "mainColWidth": 1376,
+      "contentFits": true,
+      "mainWidth": 896,
+      "mainRight": 960,
+      "drawerLeft": 960,
+      "docScrollW": 1440,
+      "actionsCount": 3,
+      "actionKinds": [
+        "metadata",
+        "reparse",
+        "delete"
+      ],
+      "deleteColor": "rgb(198, 47, 47)",
+      "textarea": {
+        "h": 92,
+        "font": "13px/20px",
+        "overflowY": "auto",
+        "resize": "none",
+        "scrollH": 90,
+        "clientH": 90
+      },
+      "gridColumns": "217.5px 217.5px",
+      "pairRows": [
+        "日程状态",
+        "优先级",
+        "开始时间*",
+        "结束时间",
+        "全天",
+        "地点",
+        "提醒时间",
+        "采集时间"
+      ],
+      "rowLabels": [
+        "日程状态",
+        "优先级",
+        "开始时间*",
+        "结束时间",
+        "全天",
+        "地点",
+        "提醒时间",
+        "采集时间",
+        "回看时间",
+        "描述 / 议程",
+        "要点 / 议程",
+        "附件"
+      ],
+      "titleFont": "17px/24px w600",
+      "drawerFonts": [
+        "12px/16px",
+        "11px/16.8px",
+        "13px/normal",
+        "13px/20px"
+      ],
+      "bodyFont": "16px"
+    },
+    "deleteConfirm": {
+      "ok": true,
+      "text": "删除日程？30 秒内可撤销，也可在回收站恢复。取消删除",
+      "closed": true
+    },
+    "attendeePicker": {
+      "ok": true,
+      "rows": [
+        {
+          "text": "我我我",
+          "h": 40
+        },
+        {
+          "text": "郭郭飞同学",
+          "h": 40
+        },
+        {
+          "text": "林林依斯同事",
+          "h": 40
+        }
+      ],
+      "pickerOpenBefore": true
+    },
+    "attendeeAutoClose": {
+      "ok": true,
+      "wasChecked": false,
+      "stillOpen": false,
+      "chips": 1
+    },
+    "textareaScroll": {
+      "ok": true,
+      "height": 92,
+      "font": "13px/20px",
+      "overflowY": "auto",
+      "resize": "none",
+      "scrollH": 228,
+      "clientH": 90,
+      "before": 90
+    },
+    "clickMainClose": {
+      "ok": true,
+      "target": "MAIN.flex-1 min-w-0 w-ful"
+    },
+    "recordMobile": {
+      "hasDigest": true,
+      "composerBottom": 738,
+      "viewportH": 844,
+      "docScrollW": 390
+    },
+    "pendingMobile": {
+      "found": true,
+      "minButtonH": 40,
+      "selectH": 40,
+      "actionRowOverflowX": [
+        {
+          "scrollW": 357,
+          "clientW": 340,
+          "wrap": "nowrap"
+        }
+      ],
+      "docScrollW": 390,
+      "h2Font": "22px/28px"
+    },
+    "settingsMobile": {
+      "found": true,
+      "groups": 3,
+      "minBtnH": 38,
+      "firstCardPad": "10px",
+      "docScrollW": 390
+    },
+    "sidebarMobile": {
+      "sheetOpen": true,
+      "width": 390,
+      "actions": 3,
+      "iconH": 36,
+      "textarea": {
+        "h": 88,
+        "font": "16px/19px",
+        "overflowY": "auto"
+      },
+      "docScrollW": 390
+    },
+    "attendeeMobileRows": [
+      {
+        "text": "我我我",
+        "h": 40
+      },
+      {
+        "text": "郭郭飞同学",
+        "h": 40
+      },
+      {
+        "text": "林林依斯同事",
+        "h": 40
+      }
+    ],
+    "attendeeMobile": {
+      "ok": true,
+      "autoClosed": true
+    }
+  },
+  "consoleErrors": []
+}

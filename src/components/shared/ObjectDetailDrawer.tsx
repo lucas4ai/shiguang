@@ -49,6 +49,33 @@ export function ObjectDetailDrawer({ open, onClose, title, children }: ObjectDet
     };
   }, [open, isMobile, onClose]);
 
+  // Item 107：桌面抽屉为「让位式」非模态面板 —— 点击主视图空白区域 / 左侧导航关闭
+  // （主视图里的按钮、输入、对象行保留自身行为，不抢关闭）；点击主视图前失焦已触发字段提交，
+  // 草稿写入不丢。移动端继续用 MobileSheet（点遮罩关闭）。
+  useEffect(() => {
+    if (!open || isMobile) return;
+    const onDocClick = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (!target || typeof target.closest !== 'function') return;
+      if (target.closest('[data-object-detail-drawer]')) return;
+      if (target.closest('[data-sg-popover]')) return;
+      if (document.querySelector('[data-object-meta-drawer]')) return;
+      if (
+        target.closest('main') &&
+        target.closest(
+          'button, a, input, select, textarea, label, [role="button"], [role="checkbox"], [data-object-row]'
+        )
+      ) {
+        return;
+      }
+      onClose();
+    };
+    // 捕获阶段监听：React 重新渲染可能把点击目标从 DOM 摘掉（如选择参与者后
+    // 选择器自动收起），冒泡阶段再判定会把「抽屉内点击」误判成「点外面」而关抽屉。
+    document.addEventListener('click', onDocClick, true);
+    return () => document.removeEventListener('click', onDocClick, true);
+  }, [open, isMobile, onClose]);
+
   if (!open) return null;
 
   const content = (
@@ -71,21 +98,21 @@ export function ObjectDetailDrawer({ open, onClose, title, children }: ObjectDet
 
   return (
     <div
-      className="fixed inset-0 z-[45] flex justify-end focus:outline-none"
+      className="pointer-events-none fixed inset-0 z-[45] flex justify-end focus:outline-none"
       role="dialog"
-      aria-modal="true"
       aria-label={`${title} 详情`}
       data-object-detail-drawer
     >
+      {/* <1024px 保留 14% 遮罩（点遮罩关闭）；≥1024px 主内容区让位 480px，不再压暗内容。 */}
       <div
-        className="absolute inset-0 bg-black/[0.14] dark:bg-black/50"
+        className="sg-detail-drawer-backdrop pointer-events-auto absolute inset-0 bg-black/[0.14] dark:bg-black/50 lg:hidden"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="sg-drawer-enter sg-detail-drawer-panel relative z-10 flex h-full w-full max-w-[480px] flex-col border-l border-line bg-surface shadow-[var(--sg-shadow-popover)] focus:outline-none"
+        className="sg-drawer-enter sg-detail-drawer-panel pointer-events-auto relative z-10 flex h-full w-full max-w-[480px] flex-col border-l border-line bg-surface shadow-[var(--sg-shadow-popover)] focus:outline-none"
       >
         {content}
       </div>

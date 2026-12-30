@@ -6646,9 +6646,22 @@ export default function App() {
     );
   }
 
+  // Item 107：桌面详情抽屉打开时给外壳打标记，主内容区让位 480px（CSS `sg-app-main`）。
+  const detailDrawerOpen = Boolean(
+    selectedObject &&
+      isObjectView &&
+      selectedObject.spec_urn === objectMenu.objectViewSpec[view] &&
+      !isFullPageDetailSpec(selectedObject.spec_urn) &&
+      view !== 'note' &&
+      view !== 'clip'
+  );
+
   return (
     <FieldConfigProvider value={{ map: fieldConfigMap, updateConfig: handleUpdateFieldConfig }}>
-    <div className="sg-app-shell bg-canvas text-ink flex overflow-hidden">
+    <div
+      className="sg-app-shell bg-canvas text-ink flex overflow-hidden"
+      data-detail-drawer-open={detailDrawerOpen ? 'true' : undefined}
+    >
       {/* Progressive Responsive Left Sidebar (Desktop Expanded -> Tablet Icon Rail -> Mobile Drawer) */}
       <ProgressiveSidebar
         items={navItems}
@@ -6661,7 +6674,7 @@ export default function App() {
       {/* Main Column. 对象 UI 反馈 R3：顶部整条取消（原「图标+标题+主题切换」条与
           页内对象名双重重复），页面内容列直接顶到视口；主题切换挪到 ProgressiveSidebar
           底部工具区，页面标题由各视图的 ObjectPageHeader 承担（单一来源）。 */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="sg-app-main flex-1 min-w-0 flex flex-col">
         {/* 服务端派生索引重建中（P0-9 / E5）：重建期间 /query 返回 [] 并带
             `X-Repo-Rebuilding: 1`，不清掉就会把「重建中」误判成「数据丢了」。
             下一次成功查询 / health 报 rebuilding:false 自动消失。 */}
@@ -6977,12 +6990,7 @@ export default function App() {
 
       {/* Item 84：共享对象详情右侧侧边栏（PC 右侧 drawover / 移动端底部 Sheet）。
           笔记与剪藏走整页路由，其余对象统一在这里展开，复用同一套详情容器与样式。 */}
-      {selectedObject &&
-      isObjectView &&
-      selectedObject.spec_urn === objectMenu.objectViewSpec[view] &&
-      !isFullPageDetailSpec(selectedObject.spec_urn) &&
-      view !== 'note' &&
-      view !== 'clip' ? (
+      {detailDrawerOpen && selectedObject ? (
         <ObjectDetailDrawer
           open
           onClose={closeObjectDetail}

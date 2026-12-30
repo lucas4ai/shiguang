@@ -137,3 +137,25 @@ CSS token（`src/index.css` Item 89 v3 区段）：
 - 移动 token 实测（v4，`docs/design/ui-item89-shots/v4/metrics.json`）：meta 12/16 · body **12/19** · ui 12/19 · title **14/20** · strong 16/24 · reading **14/23** · section **15/22** · display **18/25** · hero **22/28**；输入控件 16px；Tab 标签 12px；
   颜色 `ink-muted #5f5f64`、`ink-subtle #6e6e73`、`accent #a25700`、`accent-solid #9a5200`、`surface-inset #f8f8fb`。
 - 移动端详情 Sheet（v4 复测）：`mobile-390-todo-detail-sheet` 同 v3 结构（顶圆角 16 / 拖拽条 36×4 / 顶栏 44 / 属性行 40 / sticky primary 1），字号与间距随移动阶梯收紧；输入控件保持 16px。
+
+## 8. Item 107（2026-12-30）：待确认 / 设置 / 记录 / 侧栏细节核查修复
+
+- **让位式桌面抽屉**：`--sg-detail-drawer-w: 480px` 与抽屉 `max-w-[480px]` 同值；`≥1024px` 时
+  `.sg-app-shell[data-detail-drawer-open='true'] .sg-app-main { padding-right: var(--sg-detail-drawer-w) }`
+  主内容区收缩重排，不再被遮罩压暗/截断；`<1024px` 仍保留 14% 遮罩点遮罩关闭。
+  桌面非模态（不再 `aria-modal`）：点击主视图空白 / 左侧导航关闭，捕获阶段监听（避免 React 重渲染
+  卸载点击目标被误判为「点外面」）；主视图里的按钮、输入、对象行保留自身行为。移动端仍走 `MobileSheet`。
+- **右上角三个独立图标**（`ObjectWorkspace` 抽屉）：`DataBase` 元数据 / `RefreshCw` AI 重新整理 /
+  `Trash2` 删除（`.sg-detail-icon-btn--danger` 红字 + 二次确认 Popover `data-detail-delete-confirm`）；
+  任务 / 灵感详情继续用 `DetailOverflowMenu`（`⋯` 菜单）不变。
+- **描述文本域定高**：`--sg-detail-textarea-h: calc(var(--sg-detail-value-leading) * 4 + var(--sg-space-3))`
+  （PC 92px / 手机 88px），内部滚动 `overflow-y: auto`、`resize: none`；PC 字号走 `--sg-detail-value-size`
+  body 13/20（不再 15/26 撑高），手机保持 16px 输入档；固定高度 + 常驻 1px 边框，选中/未选中不跳动。
+- **短字段两列并排**：`DetailPanelProp layout="stack"` + `.sg-detail-prop-grid`（`repeat(2, minmax(0,1fr))`），
+  抽屉字段稳定分组：状态/优先级提前 → 其余短字段按原顺序两两成对（开始/结束、全天/地点、提醒/采集），
+  长文（描述/要点）顺延其后；手机 `<768px` 回落单列（避免 datetime-local 值被截断）。
+- **参与者选择器**（`EventAttendeeSection`）：姓名 + 分类/机构同一行展示；选中一位后自动收起（`checked=true`
+  → `setPickerOpen(false)`）；事件抽屉中「参与者」分区排到关键字段之后。
+- **待确认 / 设置 / 记录页**：待确认统一 `.sg-detail-btn` 控件语言与 `--sg-touch-min` 移动端热区、去顶部大段说明、
+  分组标题走 `.sg-detail-section__title`；设置页新增 `.sg-settings-row` / `.sg-settings-input` 复用类，
+  动效与反馈归入「自动化」组，说明文字精简；记录页事实分区 `space-y-3` + 分区标题统一 meta 600 档。

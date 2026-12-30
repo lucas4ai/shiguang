@@ -3076,6 +3076,37 @@ button.sg-mini-btn {
 .sg-settings-field {
   padding: var(--sg-settings-field-py) var(--sg-settings-field-px);
 }
+/* Item 107：设置页统一控件语义 —— 行容器 / 输入控件（token 单一来源，不再每处拼 class）。 */
+.sg-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sg-settings-card-gap);
+  min-width: 0;
+}
+.sg-settings-input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--sg-line);
+  border-radius: var(--sg-radius-control);
+  background: var(--sg-canvas);
+  font-size: var(--sg-text-meta);
+  line-height: var(--sg-leading-meta);
+  color: var(--sg-ink);
+  outline: none;
+  transition: border-color 150ms ease-out;
+}
+.sg-settings-input:focus {
+  border-color: var(--sg-accent);
+}
+.sg-settings-input::placeholder {
+  color: var(--sg-ink-muted);
+}
+.sg-settings-btn:focus-visible,
+.sg-settings-input:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sg-accent) 40%, transparent);
+  outline-offset: 1px;
+}
 
 /* ════════════════════════════════════════════════════════════════════════
    Item 89 v3 详情面板设计系统（docs/design/detail-panel.md）
@@ -3097,6 +3128,9 @@ button.sg-mini-btn {
   --sg-detail-reading-size: var(--text-reading);
   --sg-detail-reading-leading: var(--text-reading--line-height);
   --sg-detail-radius: var(--sg-radius-control);
+  /* Item 107：桌面详情抽屉让位宽度（与抽屉 max-w 同值）与描述文本框定高（4 行 + padding）。 */
+  --sg-detail-drawer-w: 480px;
+  --sg-detail-textarea-h: calc(var(--sg-detail-value-leading) * 4 + var(--sg-space-3));
 }
 @media (max-width: 767px) {
   :root {
@@ -3176,6 +3210,22 @@ button.sg-mini-btn {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+/* Item 107：短字段两列并排（label 上置），长字段仍走 row 布局。 */
+.sg-detail-prop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--sg-space-3);
+  min-width: 0;
+}
+.sg-detail-prop.sg-detail-prop--stack {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 2px;
+  min-height: 0;
+  align-content: start;
+}
+.sg-detail-prop.sg-detail-prop--stack .sg-detail-prop__label {
+  padding-top: 0;
 }
 .sg-detail-prop {
   display: grid;
@@ -3352,6 +3402,11 @@ button.sg-mini-btn {
   background: var(--sg-surface-muted);
   color: var(--sg-ink);
 }
+.sg-detail-btn:focus-visible,
+.sg-detail-icon-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sg-accent) 40%, transparent);
+  outline-offset: 1px;
+}
 .sg-detail-btn--primary {
   border-color: transparent;
   background: var(--sg-accent-solid);
@@ -3425,6 +3480,33 @@ button.sg-mini-btn {
   background: var(--sg-surface-muted);
   color: var(--sg-ink);
 }
+/* Item 107：侧栏右上角三个独立图标操作（元数据 / AI 整理 / 删除），删除为红色。 */
+.sg-detail-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--sg-detail-radius);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sg-ink-muted);
+  transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
+}
+.sg-detail-icon-btn:hover,
+.sg-detail-icon-btn[aria-expanded='true'],
+.sg-detail-icon-btn[aria-pressed='true'] {
+  background: var(--sg-surface-muted);
+  color: var(--sg-ink);
+}
+.sg-detail-icon-btn--danger {
+  color: var(--sg-status-danger);
+}
+.sg-detail-icon-btn--danger:hover {
+  border-color: color-mix(in srgb, var(--sg-status-danger) 32%, transparent);
+  background: color-mix(in srgb, var(--sg-status-danger) 8%, transparent);
+  color: var(--sg-status-danger);
+}
 .sg-detail-menu {
   min-width: 176px;
   padding: var(--sg-space-1-5);
@@ -3457,7 +3539,8 @@ button.sg-mini-btn {
   .sg-detail-btn {
     min-height: var(--sg-touch-min);
   }
-  .sg-detail-menu-btn {
+  .sg-detail-menu-btn,
+  .sg-detail-icon-btn {
     width: var(--sg-touch-min);
     height: var(--sg-touch-min);
   }
@@ -3757,5 +3840,69 @@ button.sg-mini-btn {
   [data-object-detail-sheet] .sg-detail-prop .sg-detail-prop__value textarea {
     font-size: var(--sg-text-strong);
     line-height: var(--sg-text-strong--line-height);
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Item 107：待确认 / 设置 / 记录页 / 侧边栏细节核查修复
+   - 桌面详情抽屉改为「让位式」：主视图收缩 480px，不再被遮罩压暗/截断；
+   - 侧栏描述文本域定高内部滚动（13/20 正文档，不再 15/26 撑高）；
+   - 侧栏属性短字段两列并排（label 上置）；
+   - 待确认移动端热区 ≥40px；
+   - 设置/详情统一 focus-visible 环。
+   ════════════════════════════════════════════════════════════════════════ */
+/* 描述 / 正文文本域：定高 4 行 + 内部滚动（PC 与手机同一份高度 token，选中/未选中不跳动）。 */
+[data-object-detail-drawer] .sg-detail-prop textarea,
+[data-object-detail-sheet] .sg-detail-prop textarea {
+  height: var(--sg-detail-textarea-h);
+  min-height: var(--sg-detail-textarea-h);
+  max-height: var(--sg-detail-textarea-h);
+  overflow-y: auto;
+  resize: none;
+}
+@media (min-width: 768px) {
+  /* 桌面侧栏正文档字号（13/20），不再 15/26 撑大。 */
+  [data-object-detail-drawer] .sg-detail-prop textarea {
+    font-size: var(--sg-detail-value-size);
+    line-height: var(--sg-detail-value-leading);
+    color: var(--sg-ink);
+  }
+  /* 两列并排属性行：去掉行内负 margin 叠加导致的错位，保留 hover 浅底。 */
+  .sg-detail-prop-grid .sg-detail-prop {
+    margin: 0;
+    padding: var(--sg-space-1) var(--sg-space-2);
+  }
+}
+@media (max-width: 767px) {
+  /* 手机详情 Sheet：短字段仍单列（两列会让 datetime-local 值被截断）。 */
+  .sg-detail-prop-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  /* 桌面宽屏：抽屉出现时主内容区让出右侧 480px（内容收缩重排，不被遮挡/截断）。 */
+  .sg-app-shell[data-detail-drawer-open='true'] .sg-app-main {
+    padding-right: var(--sg-detail-drawer-w);
+  }
+}
+@media (max-width: 767px) {
+  [data-pending-review-view] button,
+  [data-pending-review-view] select {
+    min-height: var(--sg-touch-min);
+  }
+  [data-pending-review-view] select {
+    max-width: 100%;
+  }
+  /* 待确认卡片操作行保持一行横向滚动，不把卡片撑成多行。 */
+  [data-pending-review-view] [data-pending-actions] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-pending-review-view] [data-pending-actions]::-webkit-scrollbar {
+    display: none;
+  }
+  [data-pending-review-view] [data-pending-actions] > * {
+    flex: none;
   }
 }

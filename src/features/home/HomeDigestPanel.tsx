@@ -124,9 +124,13 @@ export function HomeDigestPanel({
         记录
       </h1>
       {hasFacts && (
-        <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-2 pb-2">
+        <div role="status" data-home-digest-facts className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-3 pb-3">
           {todayProgress.total > 0 && (
-            <section aria-label="今日完成进度" data-today-progress className="flex items-center gap-2.5">
+            <section
+              aria-label="今日完成进度"
+              data-today-progress
+              className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 py-2"
+            >
               <span className="whitespace-nowrap text-meta text-ink-secondary tabular-nums">
                 今日已完成{' '}
                 <span
@@ -155,16 +159,16 @@ export function HomeDigestPanel({
             </section>
           )}
           {todayRows.length > 0 && (
-            <section aria-labelledby="home-digest-today-title" data-home-digest-today>
+            <section aria-labelledby="home-digest-today-title" data-home-digest-today className="space-y-1.5">
               <h2
                 id="home-digest-today-title"
-                className="text-title font-medium text-ink-secondary"
+                className="flex items-center gap-1.5 text-meta font-semibold text-ink-muted"
               >
                 今天要处理的
-                <span className="ml-1.5 text-ink-muted tabular-nums">{todayRows.length}</span>
+                <span className="font-normal tabular-nums">{todayRows.length}</span>
               </h2>
               {/* 对象 UI 反馈 R1：一行两条（桌面双列网格，手机单列）。 */}
-              <ul className="mt-1.5 grid grid-cols-1 gap-1 md:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-1 md:grid-cols-2">
                 {todayRows.map((row) => (
                   <li
                     key={row.key}
@@ -237,29 +241,31 @@ export function HomeDigestPanel({
             </section>
           )}
           {recentLines.length > 0 && (
-            <section aria-labelledby="home-digest-recent-title" data-home-digest-recent>
+            <section aria-labelledby="home-digest-recent-title" data-home-digest-recent className="space-y-1.5">
               <h2
                 id="home-digest-recent-title"
-                className="flex items-center gap-1.5 text-title font-medium text-ink-secondary"
+                className="flex items-center gap-1.5 text-meta font-semibold text-ink-muted"
               >
                 <BellRing className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 刚刚替你处理好的
               </h2>
-              <ul className="mt-1.5 space-y-1">
+              <ul className="divide-y divide-line/60 rounded-lg border border-line bg-surface px-2.5 py-1">
                 {recentLines.map((line) => (
-                  <li key={line.key} data-home-digest-recent-line={line.key} className="min-w-0">
+                  <li key={line.key} data-home-digest-recent-line={line.key} className="min-w-0 py-1">
                     {line.objectId && objects.some((o) => o.object_id === line.objectId) ? (
                       <button
                         type="button"
                         onClick={() => onOpenObject(line.objectId!)}
-                        className="inline-flex min-h-6 w-full items-center truncate rounded-md px-1 py-0.5 text-left text-body leading-5 text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="inline-flex min-h-6 w-full items-center gap-1.5 truncate rounded-md px-1 py-0.5 text-left text-body leading-5 text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                         aria-label={`查看「${line.text}」关联对象`}
                       >
-                        · {line.text}
+                        <span className="h-1 w-1 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />
+                        <span className="truncate">{line.text}</span>
                       </button>
                     ) : (
-                      <p className="truncate px-1 py-0.5 text-body leading-5 text-ink-secondary">
-                        · {line.text}
+                      <p className="flex items-center gap-1.5 px-1 py-0.5 text-body leading-5 text-ink-secondary">
+                        <span className="h-1 w-1 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />
+                        <span className="truncate">{line.text}</span>
                       </p>
                     )}
                   </li>
@@ -267,7 +273,7 @@ export function HomeDigestPanel({
               </ul>
             </section>
           )}
-          <h2 className="text-title font-medium text-ink-secondary" data-home-digest-ask>
+          <h2 className="text-meta font-semibold text-ink-muted" data-home-digest-ask>
             你随时能问
           </h2>
         </div>

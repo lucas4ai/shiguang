@@ -88,11 +88,14 @@ test('89v3-A3: 唯一实心主 CTA — 任务/待办/灵感 主操作用 primary
   assert.match(task, /<DetailPanelStickyFooter>/);
   assert.match(idea, /<DetailPanelStickyFooter>/);
   assert.match(workspace, /<DetailPanelStickyFooter>/);
-  assert.match(workspace, /<DetailOverflowMenu/);
-  assert.ok(!workspace.includes('<DetailPanelDangerZone>'), '抽屉删除收进 ⋯ 菜单，不再常驻视线');
-  // 任务/灵感/工作台 次要操作/危险操作都在溢出菜单
-  assert.match(workspace, /label: `删除\$\{getSpecLabel\(obj\.spec_urn\)\}`/);
-  assert.match(workspace, /danger: true/);
+  // Item 107：抽屉顶栏右上角三个独立图标（元数据 / AI 整理 / 删除），删除红字 + 二次确认
+  assert.match(workspace, /data-detail-action="metadata"/);
+  assert.match(workspace, /data-detail-action="reparse"/);
+  assert.match(workspace, /data-detail-action="delete"/);
+  assert.match(workspace, /sg-detail-icon-btn--danger/);
+  assert.match(workspace, /data-detail-delete-confirm/);
+  assert.ok(!workspace.includes('<DetailPanelDangerZone>'), '抽屉删除不常驻正文视线（收进顶栏图标 + 确认）');
+  assert.ok(workspace.includes('删除') && workspace.includes('getSpecLabel(obj.spec_urn)'), '删除按钮带对象类型语义');
 });
 
 test('89v3-A4: 统一组件语言 — 子任务列表行、长文无灰底、属性行 hover、分组标题 icon、ObjectCard 泄漏修复', () => {

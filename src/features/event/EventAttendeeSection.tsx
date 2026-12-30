@@ -143,6 +143,11 @@ export function EventAttendeeSection({
         ? [...selectedIds, contactId]
         : selectedIds.filter((id) => id !== contactId)
     );
+    // Item 107：选完一位参与者自动收起选择器（不再手动点「收起选择器」）。
+    if (checked) {
+      setPickerOpen(false);
+      setQuery('');
+    }
   };
 
   return (
@@ -263,7 +268,10 @@ export function EventAttendeeSection({
                 const meta = contactMeta(contact);
                 return (
                   <li key={contact.object_id}>
-                    <label className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-meta text-ink transition-colors hover:bg-surface-muted/60">
+                    <label
+                      data-attendee-option={contact.object_id}
+                      className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-meta text-ink transition-colors hover:bg-surface-muted/60"
+                    >
                       <input
                         type="checkbox"
                         checked={checked}
@@ -282,19 +290,16 @@ export function EventAttendeeSection({
                         size="sm"
                         isSelf={isSelfContact(contact)}
                       />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 font-medium">
-                          <span className="truncate">{name}</span>
-                          {isSelfContact(contact) && (
-                            <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta leading-4 text-white dark:text-slate-950">
-                              我
-                            </span>
-                          )}
-                        </span>
-                        {meta && (
-                          <span className="block truncate text-meta text-ink-muted">
-                            {meta}
+                      {/* Item 107：姓名 + 分类/机构同一行展示（不再折成两行）。 */}
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="font-medium">{name}</span>
+                        {isSelfContact(contact) && (
+                          <span className="ml-1.5 inline-block align-middle rounded-full bg-accent-solid px-1.5 py-px text-meta leading-4 text-white dark:text-slate-950">
+                            我
                           </span>
+                        )}
+                        {meta && (
+                          <span className="ml-1.5 text-ink-muted">{meta}</span>
                         )}
                       </span>
                     </label>
