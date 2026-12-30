@@ -163,8 +163,8 @@ test('R16: 对象列表更密 — 待办 44 行（12 号分组头）+ 标签（�
   assert.ok(!/CategoryChip/.test(noteMobile), '移动端笔记行不再堆分类');
   assert.ok(!/TagChips/.test(noteMobile), '移动端笔记行不再堆标签');
   assert.match(idea, /min-h-\[48px\]/);
-  // 标签 chip 再收紧（行高 1rem）
-  assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*1rem;\s*padding:\s*0 0\.3rem/);
+  // 标签 chip 再收紧（行高 0.95rem，Item 81）
+  assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*0\.95rem;\s*padding:\s*0 0\.32rem/);
 });
 
 test('R16: 检索页手机端 — 类型筛选进 Sheet + 结果 / 推荐行精简 + 间距收紧（pb-16 悬浮入口）', () => {

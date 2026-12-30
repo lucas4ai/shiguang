@@ -124,8 +124,9 @@ test('76-9: 设置页两端精简冗余说明文字', () => {
 });
 
 test('76-10: 带框标签 / chip / pill / 小按钮共享 padding 收窄（两端一致）', () => {
-  assert.match(css, /\.sg-tag\s*\{[\s\S]*?padding:\s*0 0\.3rem;[\s\S]*?line-height:\s*1\.15rem/);
-  assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*1rem;\s*padding:\s*0 0\.3rem/);
+  // Item 81：标签字号/行高再调小（11px / 1.05rem；移动端 0.95rem），padding 同步微调。
+  assert.match(css, /\.sg-tag\s*\{[\s\S]*?padding:\s*0 0\.32rem;[\s\S]*?font-size:\s*11px;[\s\S]*?line-height:\s*1\.05rem/);
+  assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*0\.95rem;\s*padding:\s*0 0\.32rem/);
   assert.match(read('src/components/shared/MetaChip.tsx'), /\$\{RADIUS\.pill\} border px-1\.5 /);
   assert.match(tokens, /'sg-page-cta inline-flex h-11 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-md bg-accent px-2 /);
   assert.match(captureComposer, /rounded-lg border border-line bg-transparent px-2 py-0\.5/);

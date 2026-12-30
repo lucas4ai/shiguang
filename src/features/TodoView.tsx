@@ -406,21 +406,6 @@ export function TodoView({
         className={`bg-surface ${collapsing.has(obj.object_id) ? 'sg-row-collapse' : ''}`}
       >
         <div className="flex min-h-11 items-center gap-1.5 px-3 py-1">
-          {nested.length > 0 ? (
-            <button
-              type="button"
-              data-todo-subtask-toggle={obj.object_id}
-              aria-expanded={isExpanded}
-              aria-label={`${isExpanded ? '折叠' : '展开'}子任务「${title}」`}
-              onClick={() => toggleSubtaskExpand(obj)}
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-            >
-              <ChevronRight
-                className={`h-4 w-4 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
-          ) : null}
           <ObjectCheckbox
             checked={status === 'done'}
             ariaLabel={closed ? `重新打开待办「${title}」` : `完成待办「${title}」`}
@@ -461,6 +446,22 @@ export function TodoView({
               {closed ? formatShortTime(dueRaw) : dueMeta.text}
             </span>
           )}
+          {/* Item 81：折叠/展开箭头移到行右端（Apple 提醒事项式右端展开入口），左侧不放 chevron。 */}
+          {nested.length > 0 ? (
+            <button
+              type="button"
+              data-todo-subtask-toggle={obj.object_id}
+              aria-expanded={isExpanded}
+              aria-label={`${isExpanded ? '折叠' : '展开'}子任务「${title}」`}
+              onClick={() => toggleSubtaskExpand(obj)}
+              className="-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              <ChevronRight
+                className={`h-4 w-4 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+          ) : null}
         </div>
         {nested.length > 0 && isExpanded && (
           <div className="border-t border-line/60 px-3 py-2">

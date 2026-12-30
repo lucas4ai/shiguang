@@ -411,13 +411,14 @@
     gap: 0.2rem;
     max-width: 100%;
     min-width: 0;
-    padding: 0 0.3rem;
+    padding: 0 0.32rem;
     border-radius: 999px;
     border: 1px solid hsl(var(--sg-tag-h) 55% 45% / 0.28);
     background: hsl(var(--sg-tag-h) 60% 50% / 0.1);
     color: hsl(var(--sg-tag-h) 55% 30%);
-    font-size: var(--sg-text-meta);
-    line-height: 1.15rem;
+    /* Item 81：标签字号从 12px 降到 11px，行高同步收窄（胶囊更轻巧，两端一致）。 */
+    font-size: 11px;
+    line-height: 1.05rem;
     white-space: nowrap;
   }
   .dark .sg-tag {
@@ -431,7 +432,7 @@
   .sg-tag__mark {
     display: inline-flex;
     align-items: center;
-    font-size: 10px;
+    font-size: 9px;
     line-height: 1;
     opacity: 0.72;
   }
@@ -2569,8 +2570,8 @@ html.sg-motion-off .sg-celebration-layer {
     min-height: 20px;
   }
   .sg-tag {
-    line-height: 1rem;
-    padding: 0 0.3rem;
+    line-height: 0.95rem;
+    padding: 0 0.32rem;
     gap: 0.2rem;
   }
 
