@@ -394,3 +394,63 @@
 
 - `pnpm check` 全绿（tsc + 1443 单测 / 1424 pass / 0 fail / 19 skipped + vite build）；`pnpm build` 全绿。
 - 独立端口 3241 实测通过后已关闭；3000 预览未触碰；仅本地 commit，未 push。
+
+---
+
+## 10. Item 95 · 表格列宽拖拽调整（2026-12-30）
+
+> Owner：「表格视图，目前拖拽字段，排序都支持了，但是调整宽度目前好像不支持」。
+> 根因：R12 已实现列宽拖拽（`resizeColumnWidths` + `data-column-resize`），但手柄是贴在表头右缘内侧的
+> **6px 全透明热区**（`w-1.5 bg-transparent`，仅直接命中才 hover 变色），既无可见边界/手柄，也没有
+> 单列恢复默认的入口，实际使用中「看起来就是不能拖」。
+
+### 10.1 交互与改动
+
+| 需求 | 落点 | 实现 |
+| --- | --- | --- |
+| 可发现 + 可拖拽 | `ObjectTable.tsx` 表头 | 手柄改为跨列边界的 **8px 热区**（`-right-1 w-2 z-10`），内嵌 2px 可见竖条：hover 表头显示 `line-strong` 边界、键盘 focus 显示 accent、拖拽中该列整条边界 `accent-solid` 高亮（`data-resizing` / `data-resizing-column` 钩子）；`title` 提示「拖动调整列宽（双击恢复默认，键盘 ←/→）」；`aria-valuemin/max/now` + `aria-keyshortcuts` |
+| 实时预览 / 边界 | 已有纯函数 | 拖拽中实时改 `<col width:%>`（百分比权重恒和 100，无横向滚动）；邻列转移 + 最小宽度主列 18% / 数据列 8%；拖拽期间 `body` 禁选文本 + `col-resize` 光标（pointer capture + pointer move/up/cancel） |
+| 键盘调宽 | 已有 | 手柄可聚焦，`←/→` ±1.5%、`Shift+←/→` ±4% |
+| 双击恢复单列默认 | `objectTableModel.resetColumnWidth` + `ObjectTable` | `pointerdown` 被 `preventDefault` 后浏览器不派发 `dblclick`，改为自判 400ms 内同手柄二次按下 → 该列回到 `defaultColumnWidths` 默认百分比，其余可见列等比缩放补位（恒和 100 / selectable 96.8）；隐藏列已存宽度不动 |
+| 菜单「恢复默认列宽」 | `TableConfigControl.tsx` | 表格设置面板新增独立按钮：只移除 `prefs.widths`（列顺序 / 显隐 / 排序不变），无自定义列宽时禁用；并加一行提示「拖动表头右缘调宽，双击手柄恢复该列」；原「恢复默认」语义不变（`defaultPrefs` 全量重置） |
+| 持久化与复用 | 既有 `shiguang_columns_<name>` localStorage | 列宽仍写同一 `ColumnPrefs.widths`（每对象/每视图：`todo` / `note` / `custom_<spec>` …），不另起存储；与排序 `sorting`、列重排 `order`、显隐 `hidden` 互不影响、可同时回读 |
+| 手势不冲突 | 表头 DOM 分区 | 排序按钮 `data-sort-button`（表头标签区）/ 列重排 grip `data-column-drag-handle`（标签左侧，HTML5 drag）/ 列宽手柄 `data-column-resize`（表头右缘 8px 跨边界 pointer 拖拽）三者区域分离；列重排与调宽各写各字段（`order` vs `widths`） |
+| 移动端 | `<md` 表格隐藏 | 保持既有卡片降级（`hidden md:block`），不渲染可见列宽热区（实测 390×844 `visibleResizeHandles=0`），item 89 v4 紧凑边距不变（卡片行 left 13 / width 364） |
+
+### 10.2 实测（独立端口 3241，PC 1440×900 / 手机 390×844）
+
+脚本：`scripts/verify-item95-cdp.mjs`（`pnpm build` → 隔离 `SHIGUANG_DATA_DIR` + `PORT=3241` → 无依赖 CDP 实测）。
+截图 + `metrics.json`：`docs/design/ui-item95-shots/`。
+
+| 检查 | 实测 |
+| --- | --- |
+| hover 手柄 | 热区 8×28px，`cursor: col-resize`，竖条背景 `rgba(60,60,67,0.24)`（可见），`elementFromPoint` 命中手柄 |
+| 拖拽标题列 +140px | `30% → 39.5%`，邻列执行状态 `17.5% → 8%`（触最小宽度 8%），总和恒 100，`data-resizing-column=title` 拖拽中整条边界 `rgb(154,82,0)` |
+| 无横向滚动 | `tableScrollW === tableClientW`，`docScrollW <= winW`（拖拽前/中/后/刷新均成立） |
+| 刷新持久化 | `localStorage.shiguang_columns_todo.widths` 回读 `title=39.5`，同时 `sorting=[{id:'priority',desc:false}]`（排序 + 列宽共存） |
+| 双击手柄 | 标题 `39.5% → 29.99%`（回默认 30%），其余列 `8/17.5/17.5/17.5 → 9.26/20.25/20.25/20.25`，排序保留 |
+| 列重排共存 | 设置面板「下移执行状态」改 `order` 后 `title` 宽度仍 `39.5%` |
+| 恢复默认列宽 | 点击后 `prefs.widths === undefined`，`order`（title, priority, status, …）与 `sorting`（priority 升序）保留；列宽回到 `30/17.5×4`；按钮随即禁用 |
+| 手机 390×844 | 表格 `display:none`（`tableVisible=false`），卡片 7 行（row left 13 / width 364 = item 89 v4），无可见列宽手柄，无横向滚动 |
+| 断言汇总 | 25/25 全过（`metrics.json.ok === true`） |
+
+截图：`desktop-1440-todo-before` / `desktop-1440-handle-hover` / `desktop-1440-todo-dragging` /
+`desktop-1440-todo-after` / `desktop-1440-todo-persisted` / `desktop-1440-todo-dblclick-reset` /
+`desktop-1440-table-config` / `desktop-1440-table-config-reset` / `mobile-390-todo`。
+
+### 10.3 改动清单
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/components/shared/objectTableModel.ts` | 新增 `resetColumnWidth`（恢复单列默认宽度 + 等比补位，恒和不变式） |
+| `src/components/shared/ObjectTable.tsx` | 可见列宽手柄（跨边界 8px 热区 + 竖条 hover/focus/拖拽态）、双击自判重置、拖拽态 body 禁选 / 光标、`aria-valuenow`、`data-resizing*` 钩子 |
+| `src/components/shared/TableConfigControl.tsx` | 「恢复默认列宽」按钮（只清 `widths`，无自定义时禁用）+ 拖拽提示行 |
+| `src/components/shared/ObjectTable.test.ts` | 新增 `resetColumnWidth` 与「列宽 × 排序 × 列重排 × 持久化共存」用例 |
+| `src/utils/uiItem95.test.ts`（新增） | 4 条结构回归：可发现手柄 / 双击重置 / 恢复默认列宽只清 widths / 移动端无热区 |
+| `scripts/verify-item95-cdp.mjs`（新增） | 3241 端口 CDP 实测 + 截图 + `metrics.json`（25 项断言） |
+| `docs/object-ui-contract.md` §12.2 / 本文件 §10 | 契约与验收同步 |
+
+### 10.4 验证
+
+- `pnpm check` 全绿（tsc + 全量单测 + vite build）；`pnpm build` 全绿。
+- 独立端口 3241 实测 25/25 断言通过后已关闭；3000 预览未触碰；仅本地 commit，未 push。

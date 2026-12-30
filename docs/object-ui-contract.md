@@ -516,6 +516,9 @@ Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）         
     单列排序，与工具栏 `SortSelect` 互不冲突）；
   - 列宽可调：表头 `role="separator"` 手柄拖拽 + 键盘 ←/→，**百分比权重恒和 100**（含选择列 3.2%），
     最小宽度主列 18% / 数据列 8%，邻列转移；任何状态不横向溢出、长文本继续 `truncate + title`；
+    Item 95：手柄为跨列边界 8px 热区 + hover/focus/拖拽态可见竖条，**双击手柄恢复该列默认宽度**
+    （`resetColumnWidth`，其余列等比补位）；表格设置面板另有「恢复默认列宽」（只清 `widths`，
+    列顺序/显隐/排序不变；无自定义列宽时禁用）；
   - 列配置持久化 `shiguang_columns_<name>` 兼容 `{order, hidden}`，新增可选 `widths`；恢复默认同时重置列宽；
   - opt-in 行选择 `selectable`（列首选择列：全选 / 半选 `aria-checked="mixed"` / 单行；`NotesView` 已接入 +
     安静选择条「已选 N 条笔记 / 清除选择」）；`onSelectionChange` / `selectionResetKey` 可选 props；
