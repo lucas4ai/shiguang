@@ -36,3 +36,5 @@ export * from './popoverPosition';
 export * from './Board';
 export * from './boardUtils';
 export * from './CardView';
+
+export * from './DetailPanel';

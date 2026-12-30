@@ -120,3 +120,95 @@
 - `pnpm check` 全绿（`tsc --noEmit` + 1425 单测 + `vite build`），`pnpm build` 全绿。
 - 新增 `src/utils/uiItem89.test.ts` 5 条断言：CSS/TS token 三向一致、零游离硬编码字号、行高搭配收敛、共享 token 模块同源、
   composer 四层度量与 Item 81 标签胶囊不变量。
+
+## 7. Item 89 v2 视觉尺寸校准与商业详情面板重做（2026-12-30 返工）
+
+> 触发：Owner 看截图反馈「右侧栏还有一些无关的字段，右侧栏字体还是偏大，没有统一吧；设置中的控件边距还有点大；
+> 移动端的字体也是很大」+ 追加「任务右侧栏按商业产品详情面板标准重做，不必受 Apple 规范约束」。
+> 规范：`docs/design/detail-panel.md`（详情面板）、`docs/design/typography.md §0`（字号 / 间距唯一来源）。
+
+### 7.1 实测环境与截图
+
+- 独立生产实例：`PORT=3241 NODE_ENV=production SHIGUANG_DATA_DIR=<隔离目录> node server.js`（未触碰 3000 与主数据目录）。
+- 采集脚本：`scripts/verify-item89v2-cdp.mjs`；截图与实测数据：`docs/design/ui-item89-shots/v2/`（PC 8 张 + 手机 9 张（共 17 张） + `metrics.json`）。
+  - PC 1440×900：`desktop-1440-{home,todo-table,todo-detail-sidebar,task-detail-sidebar,calendar,search,idea,settings}.png`
+  - 手机 390×844：`mobile-390-{home,search,calendar,objects,todo,todo-detail-sheet,task-detail-sheet,settings,idea}.png`
+  - before 对照：`docs/design/ui-item89-shots/desktop-1440-todo-detail-sidebar.png`、`desktop-1440-settings.png`、`mobile-390-home.png`（commit `242aa4e`，旧版共享详情面板）。
+
+### 7.2 右侧栏字段裁剪清单（before → after）
+
+| 侧栏元素（before） | 处理（after） | 原因 |
+| --- | --- | --- |
+| `待办 v1.2.1` / `v{schema_version}` 协议版本胶囊 | 侧栏隐藏（仅整页详情保留） | 协议内部版本，对用户无业务意义 |
+| `补充备注 notes` 的 `notes` 内部字段 key | 侧栏隐藏（仅显示中文标签「补充备注」） | 技术键名，非业务信息 |
+| `crdt` merge hint 徽标 | 侧栏隐藏 | 合并策略提示，普通用户不可理解 |
+| `已锁定` 文字徽标 | 侧栏改为小锁图标（仅提示可悬浮） | 保留必要信息，去文字噪音 |
+| `自动生成与协议字段（只读）` 整段（重复规则 `recurrence` / 地点 `location` 等空占位） | 侧栏移除（仅整页详情保留） | 无值的协议字段与空占位行 |
+| `2026-12-30 07:11 · 2 条操作` 时间 / 操作计数 | 侧栏移除（整页详情保留） | 系统计数，信息已在元数据抽屉 |
+| `创建于 … · 更新于 …` 底部时间脚注（任务/灵感/媒体侧栏） | 侧栏移除 | 重复系统时间戳；需要时开「元数据」 |
+| `执行目标 · content` 内部键后缀（任务侧栏） | 改为「执行目标」 | 去内部字段 key |
+| 顶部操作条里的「删除」 | 移到底部 `危险操作` 分区（`DetailPanelDangerZone`） | 破坏性操作与主操作分区 |
+| 标题 `text-display 22px` / 宽度 560px / 24px 内边距 | 标题 15/22 `sg-detail-panel__title`、宽度 520px、面板 padding 16px（手机 12px） | 商业生产力面板信息密度 |
+| 属性字段（补充备注/子任务等）纵向堆叠 + 内部 key | 统一属性行 `DetailPanelProps`（72px 标签列 + 值列，hairline 分隔） | 对齐一致、可扫描、紧凑可编辑 |
+
+实测确认（`metrics.json`）：`detailDrawer.hasSpecVersion=false`、`hasOpCount=false`、`hasReadonlyProtoSection=false`、
+`hasInternalKeyNotes=false`、`fieldKeysVisible=0`、`readonlySectionCount=0`；`taskDrawer.hasInternalKey=false`、`hasFooterTimestamps=false`。
+
+### 7.3 「关键页面 × 元素 → 实际 computed 字号 / 间距」对照表
+
+#### PC 1440×900（实测 computed）
+
+| 页面 × 元素 | 字号 / 行高 | 字重 | 间距 / 尺寸（实测 computed） |
+| --- | --- | --- | --- |
+| 设置 · 页面标题 | 22 / 30 | 600 | — |
+| 设置 · 卡片标题 | 15 / 22 | 600 | — |
+| 设置 · 说明 / 计数 | 12 / 16 | 400 | — |
+| 设置 · 卡片（`sg-settings-card`） | — | — | padding 12px，卡内 gap 8px |
+| 设置 · 分组（`sg-settings-group`） | — | — | 分组间距 8px（原 10px），header 下方 `pb` 6px→4px |
+| 设置 · 按钮（`sg-settings-btn`） | 12 / 16 | 500 | padding 4px 8px（原 14px 8px / 12px 6px），高 26px |
+| 设置 · 输入框（`sg-settings-field`） | 12 / 16 | 400 | padding 4px 8px（原 12px 8px） |
+| 任务右侧栏 · 标题 | 15 / 22 | 600 | 抽屉宽度上限 520px（原 560px） |
+| 任务右侧栏 · 分组标题 | 12 / 16 | 600 | tracking 0.02em，uppercase |
+| 任务右侧栏 · 字段框（执行目标/摘要） | 13 / 20 | 400 | padding 4px 8px（原 15px / 12px 8px） |
+| 任务右侧栏 · 操作按钮（批准/完成/失败） | 12 / 16 | 500 | padding 4px 8px，视觉高 28px |
+| 任务右侧栏 · 日志时间 / 产物副标题 | 12 / 16 | 400 | — |
+| 待办右侧栏 · 标题 | 15 / 22 | 600 | 面板 padding 16px，分区间距 12px |
+| 待办右侧栏 · 属性标签 | 12 / 16 | 500 | 标签列宽 72px，行高 ≥28px |
+| 待办右侧栏 · 属性值 / 字段框 | 13 / 20 | 400 | padding 4px 8px |
+| 待办右侧栏 · 标签胶囊 | 11 / 16.8 | 400 | padding 0 5.12px（Item 81 保留） |
+| 待办右侧栏 · 头部操作按钮 | 12 / 16 | 500 | padding 4px 8px，头部下内边距 4px |
+| 待办表格 · 表头 / 单元格 | 12 / 16（500–600） / 13 / 20 | 400–500 | 单元格 `px-2 sm:px-3 py-1.5`（既有） |
+| 日历 · 月标题 / 星期 / 日期 | 15 / 22 / 12 / 16 | 600 / 400–600 | `.sg-calendar` 统一 tabular-nums |
+| 检索 · 页标题 / 输入框 | 22 / 30 / 15 / 22 | 600 | — |
+
+#### 手机 390×844（实测 computed）
+
+| 页面 × 元素 | before（v1） | after（v2） | 间距 / 尺寸（实测） |
+| --- | --- | --- | --- |
+| 全局字号 token | meta 12/16 · body 14/20 · ui 14/18 · title 15/21 · reading 16/26 · section 18/24 · display 24/30 · hero 28/34 | **meta 11/15 · body 13/19 · ui 13/18 · title 14/20 · reading 15/23 · section 16/22 · display 20/26 · hero 24/30**（strong 保持 16/22） | `metrics.json.checks.mobileTokens` 实测同值；`--sg-*` 别名自动跟随 |
+| 首页 · 页头标题（`.sg-large-title`） | 28 / 34 | 24 / 30 | compact 20/26 → 18/24 |
+| 首页 · 元信息 / 摘要 | 12 / 16 · 14 / 20 | 11 / 15 · 13 / 19 | — |
+| 待办列表 · 行标题 | 15 / 21 | 14 / 20 | 行高 ≥44px 保留 |
+| 待办列表 · 标签胶囊 | 11 / 15.2 | 11 / 15.2（Item 81 锁定） | — |
+| 待办详情 Sheet · 标题 | 22 / 30（旧共享布局） | 14 / 20（600） | 面板 padding 12px，分区间距 8px |
+| 待办详情 Sheet · 属性标签 | 12 / 16 | 11 / 15 | 标签列宽 68px，行高 ≥36px |
+| 待办详情 Sheet · 字段框 | 15 / 22 | 14 / 19（输入控件统一 `title` 档；composer 仍 16px） | padding 6px 8px |
+| 任务详情 Sheet · 标题 / 分组标题 | 22 / 30 / 12 / 16 | 14 / 20 600 / 11 / 15 600 | — |
+| 任务详情 Sheet · 字段框 | 15 / 22 | 14 / 19（400） | 按钮视觉 ≥40px 保留 |
+| 设置 · 页头标题 / 卡片标题 / 说明 | 28 / 34 · 15 / 21 · 12 / 16 | 24 / 30 · 14 / 20 · 11 / 15 | — |
+| 设置 · 卡片 / 分组间距 | padding 10px；卡内 gap 12–16px；分组 10px | padding 10px；卡内 gap **6px**；分组 **6px** | `--sg-settings-card-pad` 组 token 实测 gap 6px |
+| 设置 · 按钮 | 12/16，padding 8px 6px–14px 8px | 11 / 15，padding **6px 8px**，高 44px（触控保留） | — |
+| 设置 · 输入框 | 16px（全局输入规则） | 14px（`title` 档），padding 6px 8px，高 44px | 仅 `.sg-composer-textarea` 保留 16px |
+| 日历 · 日期 / 星期 / 月标题 | 12/16 · 15/21 | 13/20 · 14/20 | — |
+| 对象总览 · 对象名 / 计数 | 15/21 · 12/16 | 14/20 · 11/15 | — |
+
+> 说明：上表 before 值来自 `242aa4e`（`docs/design/ui-item89-shots/metrics.json`）；after 值来自 v2 `metrics.json`（`checks.detailDrawer` /
+> `checks.taskDrawer` / `checks.settingsDesktop` / `checks.settingsMobile` / `checks.taskSheetMobile` / `checks.mobileTokens` 及每页 computed variants）。
+
+### 7.4 共享组件 / 样式与回归
+
+- 新增共享原语：`src/components/shared/DetailPanel.tsx`（`DetailPanelBody` / `DetailPanelSection` / `DetailPanelProps` /
+  `DetailPanelProp` / `DetailPanelDangerZone`），任务 / 待办 / 灵感 / 媒体 / 事件参与人 / 联系人日程侧栏统一复用；
+  样式 token 全部落于 `src/index.css` 的 `--sg-detail-*` / `--sg-settings-*`（PC / 手机同源）。
+- 新增回归：`src/utils/uiItem89v2.test.ts`（侧栏降档无字面量、字段裁剪、设置页共享类、移动端阶梯与输入规则、Item 81 标签锁定）。
+- `pnpm check` 全绿（tsc + 全部单测 + build）、`pnpm build` 全绿；独立端口 3241 实测通过；未 push，未触碰 3000 预览。

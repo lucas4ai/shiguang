@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { BlobRecord, ShiguangObject } from '@shiguang/core';
 import { MetaChip, StatusBadge, TagRow } from '../shared';
+import { DetailPanelBody } from '../shared/DetailPanel';
 import { DocPreviewModal } from '../shared/DocPreviewModal';
 import { isParseableDoc } from '../../services/docParseClient';
 import { MediaLightbox } from './MediaLightbox';
@@ -68,7 +69,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
   }, [imageRefs, blobsById]);
 
   return (
-    <div className={`space-y-5 ${className}`}>
+    <DetailPanelBody className={className}>
       {/* Hero: large image with click-to-zoom. */}
       <div className="relative overflow-hidden rounded-xl border border-line bg-surface-muted">
         {heroImage?.data_url ? (
@@ -147,11 +148,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
               onClick={() => onMarkReviewed(obj, reviewedAt ? null : new Date().toISOString())}
               aria-pressed={Boolean(reviewedAt)}
               title={reviewedAt ? '取消已回看标记' : '标记为已回看'}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                reviewedAt
-                  ? 'border-status-success/40 bg-status-success/10 text-status-success'
-                  : 'border-line bg-surface text-ink-secondary hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
-              }`}
+              className={`sg-detail-btn ${reviewedAt ? 'border-status-success/40 bg-status-success/10 text-status-success' : ''}`}
             >
               {reviewedAt ? <Check className="w-3.5 h-3.5" /> : <span className="h-1.5 w-1.5 rounded-full bg-status-neutral" aria-hidden="true" />}
               {reviewedAt ? '已回看' : '标记已回看'}
@@ -200,18 +197,15 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
             specUrn={obj.spec_urn}
             status={reviewedAt ? 'reviewed' : 'unreviewed'}
           />
-          <span className="text-meta text-ink-muted tabular-nums">
-            创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
-          </span>
         </div>
 
         {obj.tags.length > 0 && <TagRow tags={obj.tags} ariaLabel="媒体标签" />}
       </div>
 
       {/* Quiet info panels: caption / OCR */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className={`${RADIUS.card} ${BORDER.hairline} bg-surface p-4 space-y-2`}>
-          <h3 className="flex items-center gap-1.5 text-meta font-medium text-ink-secondary">
+      <div className="grid gap-3">
+        <section className="sg-detail-section sg-detail-section--divided">
+          <h3 className="sg-detail-section__title">
             <ImageIcon className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             画面描述
           </h3>
@@ -221,8 +215,8 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
             <p className="text-meta text-ink-muted">未填写</p>
           )}
         </section>
-        <section className={`${RADIUS.card} ${BORDER.hairline} bg-surface p-4 space-y-2`}>
-          <h3 className="flex items-center gap-1.5 text-meta font-medium text-ink-secondary">
+        <section className="sg-detail-section sg-detail-section--divided">
+          <h3 className="sg-detail-section__title">
             <Camera className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             OCR / 转写文本
           </h3>
@@ -285,6 +279,6 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
           onClose={() => setLightboxIndex(null)}
         />
       )}
-    </div>
+    </DetailPanelBody>
   );
 }

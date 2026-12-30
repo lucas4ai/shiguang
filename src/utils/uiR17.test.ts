@@ -169,7 +169,7 @@ test('C: 关键组件改用统一 token class / 变量（PC 同步收紧），�
   // 关键组件使用 token
   assert.match(shell, /sg-section-gap/);
   assert.match(settings, /sg-section-stack/);
-  assert.match(settings, /sg-card-pad/);
+  assert.match(settings, /sg-settings-card/);
   assert.match(objectTable, /OBJECT_SPACING\.tableCellX/);
   assert.match(objectTable, /OBJECT_SPACING\.tableCellY/);
   assert.match(app, /OBJECT_SPACING\.pagePaddingX/);

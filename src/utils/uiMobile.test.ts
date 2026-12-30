@@ -32,19 +32,20 @@ const tabBar = read('src/components/MobileTabBar.tsx');
 const underlineTabs = read('src/components/UnderlineTabBar.tsx');
 const composer = read('src/features/CaptureComposer.tsx');
 
-test('R15/R16/Item89: 手机断点字号（辅助 12 / 正文 14 / 行标题 15 / 输入 16 / Large Title 28），桌面 token 不变', () => {
-  const mediaIdx = css.indexOf('Item 89 移动端字号阶梯');
-  assert.ok(mediaIdx > 0, 'index.css 缺少 Item 89 移动端字号阶梯区段');
+test('R15/R16/Item89 v2: 手机断点字号（辅助 11 / 正文 13 / 行标题 14 / 输入 16 / Large Title 24），桌面 token 不变', () => {
+  const mediaIdx = css.indexOf('Item 89 v2 移动端字号阶梯');
+  assert.ok(mediaIdx > 0, 'index.css 缺少 Item 89 v2 移动端字号阶梯区段');
   const tail = css.slice(mediaIdx);
   assert.match(tail, /@media \(max-width: 767px\)/);
-  assert.match(tail, /--text-meta:\s*12px/);
-  assert.match(tail, /--text-body:\s*14px/);
-  assert.match(tail, /--text-title:\s*15px/);
+  assert.match(tail, /--text-meta:\s*11px/);
+  assert.match(tail, /--text-body:\s*13px/);
+  assert.match(tail, /--text-title:\s*14px/);
   assert.match(tail, /--text-strong:\s*16px/);
-  assert.match(tail, /--text-hero:\s*28px/);
-  assert.match(tail, /--text-display:\s*24px/);
+  assert.match(tail, /--text-hero:\s*24px/);
+  assert.match(tail, /--text-display:\s*20px/);
   assert.match(css, /:root\s*\{[\s\S]*?--sg-text-display:\s*var\(--text-display\)/, ':root 别名同源（手机不重复数值）');
-  assert.match(tail, /input:not\(\[type='checkbox'\]\)[\s\S]{0,220}font-size:\s*var\(--sg-text-strong\)/);
+  assert.match(tail, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-title\)/);
+  assert.match(tail, /\.sg-composer-shell \.sg-composer-textarea[\s\S]{0,80}font-size:\s*var\(--sg-text-strong\)/);
   const theme = css.slice(css.indexOf('@theme'), css.indexOf('/* R9 Apple HIG 语义色'));
   assert.match(theme, /--text-meta:\s*12px/);
   assert.match(theme, /--text-body:\s*13px/);

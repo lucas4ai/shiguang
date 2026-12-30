@@ -148,10 +148,10 @@ export function EventAttendeeSection({
   return (
     <section
       aria-label="参与者"
-      className="space-y-3 border-t border-line pt-4"
+      className="sg-detail-section sg-detail-section--divided"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="inline-flex items-center gap-1.5 text-meta font-semibold text-ink-secondary">
+        <h4 className="sg-detail-section__title">
           <Users className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
           参与者
           <span className="font-normal tabular-nums text-ink-muted">
@@ -163,7 +163,7 @@ export function EventAttendeeSection({
             type="button"
             aria-expanded={pickerOpen}
             onClick={() => setPickerOpen((open) => !open)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-meta font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="sg-detail-btn"
           >
             <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
             {pickerOpen ? '收起选择器' : '添加参与者'}

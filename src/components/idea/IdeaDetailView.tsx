@@ -21,7 +21,8 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import { MetaChip, StatusBadge, TagList } from '../shared';
-import { DetailScaffold } from '../shared/DetailScaffold';
+import { DetailScaffold, useDetailPresentation } from '../shared/DetailScaffold';
+import { DetailPanelBody, DetailPanelSection } from '../shared/DetailPanel';
 import { formatFullTime, getSpecLabel, getObjectTitle } from '../../utils/format';
 import { aiTagsOfObject } from '../../utils/aiTags';
 import { ideaMaturityTone } from './ideaMaturity';
@@ -165,6 +166,7 @@ export function IdeaDetailView({
   onOpenMetadata,
   onOpenObjectById,
 }: IdeaDetailViewProps) {
+  const inDrawer = useDetailPresentation() === 'drawer';
   const editable = Boolean(onSaveField);
   const status = normalizeIdeaMaturity(obj.payload.status);
   const nextMaturity = advanceIdeaMaturity(status);
@@ -269,7 +271,7 @@ export function IdeaDetailView({
           <button
             type="button"
             onClick={onOpenMetadata}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-meta font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="sg-detail-btn"
           >
             <Database className="w-3.5 h-3.5" aria-hidden="true" />
             元数据
@@ -277,7 +279,8 @@ export function IdeaDetailView({
         ) : null
       }
     >
-      <article className="mx-auto w-full max-w-[72ch] text-left space-y-5">
+      <DetailPanelBody>
+      <article className="w-full text-left">
         {/* Header: status + timestamps + tags */}
         <header className="space-y-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -287,9 +290,11 @@ export function IdeaDetailView({
                 提醒 {formatFullTime(reminderValue)}
               </MetaChip>
             )}
-            <span className="text-meta leading-4 tabular-nums text-ink-muted">
-              更新于 {formatFullTime(obj.updated_at)}
-            </span>
+            {!inDrawer && (
+              <span className="text-meta leading-4 tabular-nums text-ink-muted">
+                更新于 {formatFullTime(obj.updated_at)}
+              </span>
+            )}
           </div>
 
           {editable ? (
@@ -307,7 +312,7 @@ export function IdeaDetailView({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                 }}
-                className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold tracking-tight text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
+                className={`w-full border-b border-transparent bg-transparent placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none ${inDrawer ? 'sg-detail-panel__title pb-0.5' : 'pb-1 font-display text-display font-semibold tracking-tight text-ink'}`}
               />
               <div className="mt-0.5 h-4">
                 <FieldStatus
@@ -318,7 +323,7 @@ export function IdeaDetailView({
               </div>
             </div>
           ) : (
-            <h1 className="font-display text-display font-semibold tracking-tight text-ink sm:text-display">
+            <h1 className={inDrawer ? 'sg-detail-panel__title' : 'font-display text-display font-semibold tracking-tight text-ink'}>
               {getObjectTitle(obj)}
             </h1>
           )}
@@ -333,7 +338,7 @@ export function IdeaDetailView({
         </header>
 
         {/* Maturity controls */}
-        <section aria-label="成熟度控制" className="flex flex-wrap items-center gap-2">
+        <section aria-label="成熟度控制" className="flex flex-wrap items-center gap-1.5 sg-detail-section--divided pt-3">
           <div className="inline-flex overflow-hidden rounded-md border border-line" role="group" aria-label="设置成熟度">
             {(['spark', 'growing', 'ready'] as const).map((step) => (
               <button
@@ -342,7 +347,7 @@ export function IdeaDetailView({
                 aria-pressed={status === step}
                 disabled={!onSetMaturity || status === step}
                 onClick={() => onSetMaturity?.(obj, step)}
-                className={`px-3 py-1.5 text-meta transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 disabled:cursor-default ${
+                className={`sg-detail-btn border-0 rounded-none disabled:cursor-default ${
                   status === step
                     ? 'bg-accent text-white dark:text-slate-950'
                     : 'bg-surface text-ink-secondary hover:bg-surface-muted disabled:hover:bg-surface'
@@ -358,7 +363,7 @@ export function IdeaDetailView({
               type="button"
               disabled={!onSetMaturity}
               onClick={() => onSetMaturity?.(obj, 'spark')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="sg-detail-btn disabled:opacity-50"
             >
               <ArchiveRestore className="w-3.5 h-3.5" aria-hidden="true" />
               恢复为火花
@@ -369,7 +374,7 @@ export function IdeaDetailView({
               disabled={!onSetMaturity}
               onClick={() => onSetMaturity?.(obj, 'archived')}
               title="归档后不再出现在默认孵化流中"
-              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-meta font-medium text-ink-secondary transition-colors hover:bg-surface-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="sg-detail-btn disabled:opacity-50"
             >
               <Archive className="w-3.5 h-3.5" aria-hidden="true" />
               归档
@@ -381,7 +386,7 @@ export function IdeaDetailView({
               type="button"
               disabled={!onAdvanceIdea && !onSetMaturity}
               onClick={handleAdvance}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-meta font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 dark:text-slate-950"
+              className="sg-detail-btn sg-detail-btn--primary disabled:opacity-50"
             >
               <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
               {advanceLabel}
@@ -414,7 +419,7 @@ export function IdeaDetailView({
               rows={bodyRows(drafts.content)}
               placeholder="这条灵感是什么？随手写下来就走。"
               onChange={(e) => setDraft('content', e.target.value)}
-              className="w-full resize-none rounded-lg border border-transparent bg-transparent px-0 py-1 text-strong leading-6 text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:bg-surface focus:px-3 focus:outline-none"
+              className="sg-detail-field-box"
             />
             <div className="flex items-center justify-end gap-2">
               <FieldStatus
@@ -425,27 +430,29 @@ export function IdeaDetailView({
             </div>
           </div>
         ) : (
-          <p className="whitespace-pre-line text-strong leading-6 text-ink">
+          <p className="sg-detail-prop__value whitespace-pre-line">
             {payloadString(obj.payload, 'content') || '（暂无内容）'}
           </p>
         )}
 
         {/* 触发场景/来源：灵感特有的「什么时候、由什么触发」 */}
-        <section
-          aria-label="触发场景"
-          className="space-y-2.5 rounded-lg border border-line bg-surface-muted/60 px-3.5 py-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-meta font-medium text-ink-muted">
+        <DetailPanelSection
+          ariaLabel="触发场景"
+          divided
+          title={
+            <span className="inline-flex items-center gap-1.5">
               <MapPin className="w-3 h-3" aria-hidden="true" />
               触发场景
             </span>
+          }
+          actions={
             <FieldStatus
               pending={pendingKeys.includes('trigger_context')}
               saved={savedKey === 'trigger_context'}
               dirty={drafts.trigger_context !== payloadString(obj.payload, 'trigger_context')}
             />
-          </div>
+          }
+        >
           {editable ? (
             <input
               value={drafts.trigger_context}
@@ -456,32 +463,33 @@ export function IdeaDetailView({
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
               }}
               onBlur={() => void commitField('trigger_context')}
-              className="w-full rounded-md border border-transparent bg-transparent text-body leading-5 text-ink-secondary placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
+              className="sg-detail-inline-field text-ink-secondary"
             />
           ) : (
-            <p className="text-body leading-5 text-ink-secondary">
-              {payloadString(obj.payload, 'trigger_context') || '—'}
+            <p className="sg-detail-prop__value text-ink-secondary">
+              {payloadString(obj.payload, 'trigger_context') || <span className="sg-detail-empty">—</span>}
             </p>
           )}
-
-        </section>
+        </DetailPanelSection>
 
         {/* 下一步问题：把灵感推向验证的关键一问 */}
-        <section
-          aria-label="下一步问题"
-          className="space-y-2 rounded-lg border border-accent/25 bg-accent-soft/70 px-3.5 py-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-meta font-medium text-accent">
+        <DetailPanelSection
+          ariaLabel="下一步问题"
+          divided
+          title={
+            <span className="inline-flex items-center gap-1.5 text-accent">
               <HelpCircle className="w-3 h-3" aria-hidden="true" />
               下一步问题
             </span>
+          }
+          actions={
             <FieldStatus
               pending={pendingKeys.includes('next_question')}
               saved={savedKey === 'next_question'}
               dirty={drafts.next_question !== payloadString(obj.payload, 'next_question')}
             />
-          </div>
+          }
+        >
           {editable ? (
             <input
               value={drafts.next_question}
@@ -492,14 +500,14 @@ export function IdeaDetailView({
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
               }}
               onBlur={() => void commitField('next_question')}
-              className="w-full rounded-md border border-transparent bg-transparent text-title font-medium text-ink placeholder:text-ink-muted transition-colors hover:border-accent/40 focus:border-accent focus:bg-surface focus:px-2 focus:outline-none"
+              className="sg-detail-inline-field font-medium"
             />
           ) : (
-            <p className="text-title font-medium text-ink">
-              {payloadString(obj.payload, 'next_question') || '—'}
+            <p className="sg-detail-prop__value font-medium">
+              {payloadString(obj.payload, 'next_question') || <span className="sg-detail-empty">—</span>}
             </p>
           )}
-        </section>
+        </DetailPanelSection>
 
         {/* 提醒时间（可选编辑） */}
         {editable && (
@@ -564,12 +572,15 @@ export function IdeaDetailView({
           </div>
         )}
 
+        {!inDrawer && (
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-meta text-ink-muted">
           <span className="tabular-nums">
             创建于 {formatFullTime(obj.created_at)} · 更新于 {formatFullTime(obj.updated_at)}
           </span>
         </footer>
+        )}
       </article>
+    </DetailPanelBody>
     </DetailScaffold>
   );
 }

@@ -347,7 +347,7 @@ export function SettingsView({
           role="status"
           aria-live="polite"
           data-settings-feedback
-          className="text-meta text-accent bg-accent-soft rounded-md px-3.5 py-2"
+          className="text-meta text-accent bg-accent-soft rounded-md sg-settings-btn"
         >
           {feedback}
         </p>
@@ -356,14 +356,14 @@ export function SettingsView({
       {/* ============================ 组一：数据 ============================
           导出 / 导入 · 主题 · 软删恢复（+ 数据健康与检索开关，都是「本地数据」范畴）。
           只删「预留未实现 / 零使用」的项，已实现功能一律保留（只是搬进这一组）。 */}
-      <section className="space-y-2.5" data-settings-group="data">
+      <section className="sg-settings-group" data-settings-group="data">
         <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
           <h3 className="text-title font-semibold tracking-normal text-ink">数据</h3>
         </div>
 
         {/* Data sovereignty & Export */}
-        <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <section className="rounded-lg border border-line bg-surface sg-settings-card">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-1">
               <h3 className="text-title font-semibold text-ink">数据与存储</h3>
               <p className="text-meta text-ink-muted tabular-nums">
@@ -373,7 +373,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={onToggleTheme}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface sg-settings-btn text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
             >
               {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
               {theme === 'dark' ? '切换为浅色' : '切换为深色'}
@@ -384,7 +384,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={onExportJSON}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent sg-settings-btn text-meta font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               导出 JSON 全量包
@@ -392,7 +392,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={onExportMarkdown}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface sg-settings-btn text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               导出 Markdown 归档
@@ -410,7 +410,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={() => importInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface sg-settings-btn text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
             >
               <Upload className="w-3.5 h-3.5" />
               导入 JSON 包
@@ -437,7 +437,7 @@ export function SettingsView({
                     setConfirmReset(false);
                     setFeedback('已重置为初始示例数据。');
                   }}
-                  className="inline-flex min-h-6 items-center rounded bg-red-600 px-2.5 py-1 text-white font-medium hover:bg-red-700"
+                  className="inline-flex min-h-6 items-center rounded bg-red-600 sg-settings-btn text-white font-medium hover:bg-red-700"
                 >
                   确认重置
                 </button>
@@ -455,7 +455,7 @@ export function SettingsView({
           {/* 软删除恢复（P2-9）：从设置页搬进独立「回收站」页——设置页只留入口与计数，
               不再把整张墓碑长列表塞进设置。 */}
           <div
-            className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3"
+            className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-2"
             data-settings-trash
           >
             <p className="text-meta text-ink-muted tabular-nums">
@@ -465,7 +465,7 @@ export function SettingsView({
               type="button"
               data-settings-trash-open
               onClick={onOpenTrash}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface sg-settings-btn text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               打开回收站
@@ -483,7 +483,7 @@ export function SettingsView({
         {/* 本地存储与健康（P0-9）：一次接入清掉 E4（漂移自愈指标）/ E5（重建中）/ E7（BlobStore）。
             服务端 `/api/repo/health` 是权威读者；前端只展示，不在本地推断一致性。 */}
         <section
-          className="rounded-lg border border-line bg-surface sg-card-pad space-y-3"
+          className="rounded-lg border border-line bg-surface sg-settings-card"
           data-repo-health
         >
           <div className="flex flex-wrap items-center justify-between gap-3" data-settings-actions>
@@ -559,7 +559,7 @@ export function SettingsView({
               type="button"
               onClick={() => void handleRebuildDerivedState()}
               disabled={rebuildState.state === 'running'}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-surface sg-settings-btn text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-60"
             >
               <DatabaseZap className="h-3.5 w-3.5" aria-hidden="true" />
               {rebuildState.state === 'running' ? '重建中…' : '手动重建检索索引'}
@@ -585,7 +585,7 @@ export function SettingsView({
       {/* ============================ 组二：自动化 ============================
           每日结算开关 + 上次摘要 · 提醒说明。都是「不用你点、系统自己该做的事」，
           这一组不做配置面板细分，只放开关和状态。 */}
-      <section className="space-y-2.5" data-settings-group="automation">
+      <section className="sg-settings-group" data-settings-group="automation">
         <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
           <h3 className="text-title font-semibold tracking-normal text-ink">自动化</h3>
         </div>
@@ -604,7 +604,7 @@ export function SettingsView({
       {/* ============================ 高级（折叠） ============================
           检索与语义召回 · 外部服务 / OCR · 自定义配方 · AI 路由 · 意图规则 ·
           调试日志 · 偏好 · Embedding/ASR · 设备与规范。默认收起：日常只需前两组。 */}
-      <section className="space-y-2.5" data-settings-group="advanced">
+      <section className="sg-settings-group" data-settings-group="advanced">
         <details className="group" data-settings-advanced>
           <summary className="flex cursor-pointer items-center justify-between gap-2 border-b border-line pb-1.5 select-none marker:content-none">
             <span className="flex items-center gap-1.5 text-title font-semibold tracking-normal text-ink">
@@ -616,8 +616,8 @@ export function SettingsView({
             </span>
           </summary>
 
-          <div className="space-y-4 sm:space-y-5 pt-3">
-        <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-3">
+          <div className="sg-settings-group pt-2">
+        <section className="rounded-lg border border-line bg-surface sg-settings-card">
           <h3 className="text-title font-semibold text-ink">检索与语义召回</h3>
           <SemanticIndexPanel />
           <label className="inline-flex items-center gap-2 text-meta text-ink cursor-pointer select-none">
@@ -670,7 +670,7 @@ export function SettingsView({
           />
 
           {/* AI Engine Routing（ADR-008 BYO-AI）：服务端代理转发，客户端不接触密钥。 */}
-          <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-4">
+          <section className="rounded-lg border border-line bg-surface sg-settings-card">
             <h3 className="text-title font-semibold text-ink">AI 理解引擎路由（BYO-AI）</h3>
 
             <div className="flex items-center gap-1 p-1 bg-surface-muted rounded-lg w-fit">
@@ -701,8 +701,8 @@ export function SettingsView({
             </div>
 
             {aiDraft.mode === 'custom_openai' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <div className="space-y-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <div className="space-y-1">
                   <label htmlFor="byo-base-url" className="text-meta font-medium text-ink-secondary">
                     Base URL
                   </label>
@@ -712,10 +712,10 @@ export function SettingsView({
                     value={aiDraft.base_url}
                     onChange={(e) => setAiDraft({ ...aiDraft, base_url: e.target.value })}
                     placeholder="https://llm-api.fuxinsoft.cn/v1"
-                    className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none"
+                    className="w-full rounded-md border border-line bg-canvas sg-settings-btn font-mono text-meta text-ink focus:border-accent focus:outline-none"
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label htmlFor="byo-model" className="text-meta font-medium text-ink-secondary">
                     模型名称
                   </label>
@@ -725,15 +725,15 @@ export function SettingsView({
                     value={aiDraft.model_name}
                     onChange={(e) => setAiDraft({ ...aiDraft, model_name: e.target.value })}
                     placeholder="glm-5.x-fx"
-                    className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none"
+                    className="w-full rounded-md border border-line bg-canvas sg-settings-btn font-mono text-meta text-ink focus:border-accent focus:outline-none"
                   />
                 </div>
               </div>
             )}
 
-            <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
-              <div className="flex flex-wrap items-end gap-5">
-                <div className="space-y-1.5">
+            <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="space-y-1">
                   <label htmlFor="prompt-version" className="text-meta font-medium text-ink-secondary">
                     提示词版本标签（参与幂等键计算）
                   </label>
@@ -742,7 +742,7 @@ export function SettingsView({
                     type="text"
                     value={aiDraft.prompt_version}
                     onChange={(e) => setAiDraft({ ...aiDraft, prompt_version: e.target.value })}
-                    className="w-40 rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none"
+                    className="w-40 rounded-md border border-line bg-canvas sg-settings-btn font-mono text-meta text-ink focus:border-accent focus:outline-none"
                   />
                 </div>
                 <label className="flex items-center gap-2 text-meta text-ink-secondary pb-2 cursor-pointer select-none">
@@ -760,7 +760,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={handleSaveAI}
-                className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+                className="rounded-md border border-line-strong bg-surface sg-settings-btn text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
               >
                 保存 AI 配置
               </button>
@@ -771,7 +771,7 @@ export function SettingsView({
           <IntentRulePanel rules={intentRules} onSave={onSaveIntentRules} />
 
           {/* Embedding engine routing */}
-          <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-4">
+          <section className="rounded-lg border border-line bg-surface sg-settings-card">
             <div className="flex flex-wrap items-center justify-between gap-3" data-settings-actions>
               <h3 className="text-title font-semibold text-ink">Embedding 引擎适配</h3>
               <label className="flex items-center gap-2 text-meta text-ink-secondary cursor-pointer select-none">
@@ -785,8 +785,8 @@ export function SettingsView({
               </label>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="space-y-1">
                 <label htmlFor="embedding-provider" className="text-meta font-medium text-ink-secondary">
                   适配器
                 </label>
@@ -808,7 +808,7 @@ export function SettingsView({
                           }),
                     });
                   }}
-                  className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-meta text-ink focus:border-accent focus:outline-none"
+                  className="w-full rounded-md border border-line bg-canvas sg-settings-btn text-meta text-ink focus:border-accent focus:outline-none"
                 >
                   {embeddingProviderOptions.map((option) => (
                     <option key={option.id} value={option.id}>
@@ -817,7 +817,7 @@ export function SettingsView({
                   ))}
                 </select>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label htmlFor="embedding-model" className="text-meta font-medium text-ink-secondary">
                   模型名称
                 </label>
@@ -827,10 +827,10 @@ export function SettingsView({
                   value={embeddingDraft.model_name}
                   onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, model_name: e.target.value })}
                   placeholder={embeddingDraft.provider === 'google' ? 'gemini-embedding-2' : 'wemm-embedding-omni-0.9b'}
-                  className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none"
+                  className="w-full rounded-md border border-line bg-canvas sg-settings-btn font-mono text-meta text-ink focus:border-accent focus:outline-none"
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label htmlFor="embedding-base-url" className="text-meta font-medium text-ink-secondary">
                   Base URL
                 </label>
@@ -841,10 +841,10 @@ export function SettingsView({
                   onChange={(e) => setEmbeddingDraft({ ...embeddingDraft, base_url: e.target.value })}
                   disabled={embeddingDraft.provider === 'google'}
                   placeholder="http://localhost:7860/v1"
-                  className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none disabled:opacity-50"
+                  className="w-full rounded-md border border-line bg-canvas sg-settings-btn font-mono text-meta text-ink focus:border-accent focus:outline-none disabled:opacity-50"
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label htmlFor="embedding-dimension" className="text-meta font-medium text-ink-secondary">
                   向量维度（0 = 使用端点默认）
                 </label>
@@ -856,7 +856,7 @@ export function SettingsView({
                   onChange={(e) =>
                     setEmbeddingDraft({ ...embeddingDraft, dimension: Math.max(0, Number(e.target.value) || 0) })
                   }
-                  className="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none"
+                  className="w-full rounded-md border border-line bg-canvas sg-settings-btn font-mono text-meta text-ink focus:border-accent focus:outline-none"
                 />
               </div>
             </div>
@@ -866,7 +866,7 @@ export function SettingsView({
                 type="button"
                 onClick={handleTestEmbedding}
                 disabled={embeddingTest.state === 'testing' || !embeddingDraft.enabled}
-                className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+                className="rounded-md border border-line-strong bg-surface sg-settings-btn text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
               >
                 {embeddingTest.state === 'testing' ? '测试中…' : '测试向量接口'}
               </button>
@@ -898,7 +898,7 @@ export function SettingsView({
           </section>
 
           {/* Speech-to-text engine (ASR) */}
-          <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-4">
+          <section className="rounded-lg border border-line bg-surface sg-settings-card">
             <h3 className="text-title font-semibold text-ink">语音转文字（ASR）</h3>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -906,7 +906,7 @@ export function SettingsView({
                 type="button"
                 onClick={handleTestASR}
                 disabled={asrTest.state === 'testing'}
-                className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
+                className="rounded-md border border-line-strong bg-surface sg-settings-btn text-meta font-medium text-ink hover:bg-surface-muted transition-colors disabled:opacity-50"
               >
                 {asrTest.state === 'testing' ? '测试中…' : '测试语音接口'}
               </button>
@@ -942,7 +942,7 @@ export function SettingsView({
 
           {/* 设备标识（HLC 节点名）保留：它确实写进 SyncOp / 导出包，是真实现的字段，
               只是从「同步通道」里搬出来，不再和那堆预留选项混在一起。 */}
-          <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-2">
+          <section className="rounded-lg border border-line bg-surface sg-settings-card">
             <label
               htmlFor="device-id"
               className="text-meta font-medium text-ink-secondary"
@@ -954,13 +954,13 @@ export function SettingsView({
               type="text"
               value={syncDraft.device_id}
               onChange={(e) => setSyncDraft({ ...syncDraft, device_id: e.target.value })}
-              className="w-full max-w-sm rounded-md border border-line bg-canvas px-3 py-2 font-mono text-meta text-ink focus:border-accent focus:outline-none"
+              className="w-full max-w-sm rounded-md border border-line bg-canvas sg-settings-btn font-mono text-meta text-ink focus:border-accent focus:outline-none"
             />
             <div className="flex justify-end" data-settings-actions>
               <button
                 type="button"
                 onClick={handleSaveSync}
-                className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
+                className="rounded-md border border-line-strong bg-surface sg-settings-btn text-meta font-medium text-ink hover:bg-surface-muted transition-colors"
               >
                 保存节点名
               </button>
@@ -980,7 +980,7 @@ export function SettingsView({
           {/* Spec Registry Browser：P2-6 收敛——raw JSON 浏览器是开发者控制台而非用户功能。
               只保留对象规范列表与一句「字段契约」说明，视图不再展开 actions / merge_rules /
               完整 JSON（设置页只留用户真正会用的东西）。 */}
-          <section className="rounded-lg border border-line bg-surface sg-card-pad space-y-3" data-spec-browser>
+          <section className="rounded-lg border border-line bg-surface sg-settings-card" data-spec-browser>
             <h3 className="text-title font-semibold text-ink">对象规范</h3>
 
             <ul className="flex flex-wrap gap-1.5">

@@ -161,8 +161,8 @@
   --sg-leading-tag: 1.05rem;
   --sg-leading-kbd: 1.4;
   --sg-text-tag-mark: 9px;
-  --sg-text-compact-title: 20px;
-  --sg-leading-compact-title: 26px;
+  --sg-compact-title-size: 20px;
+  --sg-compact-title-leading: 26px;
   --sg-tracking-display: -0.02em;
   --sg-tracking-label: 0.02em;
   --sg-tracking-tab: 0.01em;
@@ -1996,41 +1996,50 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   Item 89 移动端字号阶梯（<768px，390×844 主基准，兼顾 360–430）
+   Item 89 v2 移动端字号阶梯（<768px，390×844 主基准，兼顾 360–430）
+   - Owner 反馈「移动端字体很大」→ 内容各档整体再降一档，正文仍保持 13px 可读；
+     strong 保持 16/22 以守住 iOS 输入 ≥16px 防缩放与 §4.5 composer 镜像同档。
    - 只覆盖 @theme 的唯一数值源 --text-* / --text-*--line-height；
      :root 的 --sg-text-* / --sg-leading-* 是别名，自动同步（不重复定义数值）。
-   - PC 阶梯保持不变；触控目标 ≥40×40，底部 Tab / 发送等关键操作 ≥44。
    ════════════════════════════════════════════════════════════════════════ */
 @media (max-width: 767px) {
   :root {
     --text-2xs: 10px;
     --text-2xs--line-height: 14px;
-    --text-meta: 12px;
-    --text-meta--line-height: 16px;
-    --text-body: 14px;
-    --text-body--line-height: 20px;
-    --text-ui: 14px;
+    --text-meta: 11px;
+    --text-meta--line-height: 15px;
+    --text-body: 13px;
+    --text-body--line-height: 19px;
+    --text-ui: 13px;
     --text-ui--line-height: 18px;
-    --text-title: 15px;
-    --text-title--line-height: 21px;
+    --text-title: 14px;
+    --text-title--line-height: 20px;
     --text-strong: 16px;
     --text-strong--line-height: 22px;
-    --text-reading: 16px;
-    --text-reading--line-height: 26px;
-    --text-section: 18px;
-    --text-section--line-height: 24px;
-    --text-display: 24px;
-    --text-display--line-height: 30px;
-    --text-hero: 28px;
-    --text-hero--line-height: 34px;
+    --text-reading: 15px;
+    --text-reading--line-height: 23px;
+    --text-section: 16px;
+    --text-section--line-height: 22px;
+    --text-display: 20px;
+    --text-display--line-height: 26px;
+    --text-hero: 24px;
+    --text-hero--line-height: 30px;
+
+    --sg-compact-title-size: 18px;
+    --sg-compact-title-leading: 24px;
   }
 
   /* 输入控件 ≥16px：iOS Safari 聚焦时不自动放大页面。
      CaptureComposer 的 textarea 与 @ 镜像层共用 text-strong（16px），
      此处覆盖后两者仍逐像素同档，不破坏 §4.5 度量铁律。 */
-  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
-  textarea,
+  /* 输入控件在手机端归一到标题档（14px，与正文/表单层级一致，避免控件字比正文大）；
+     仅 composer 主输入保留 16px（输入体验 + §4.5 镜像同档；详见 docs/design/detail-panel.md）。 */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not(.sg-composer-textarea),
+  textarea:not(.sg-composer-textarea),
   select {
+    font-size: var(--sg-text-title);
+  }
+  .sg-composer-shell .sg-composer-textarea {
     font-size: var(--sg-text-strong);
   }
 
@@ -2084,8 +2093,8 @@
     transition: font-size 180ms ease-out, line-height 180ms ease-out;
   }
   .sg-large-title--compact {
-    font-size: var(--sg-text-compact-title);
-    line-height: var(--sg-leading-compact-title);
+    font-size: var(--sg-compact-title-size);
+    line-height: var(--sg-compact-title-leading);
   }
 
   /* R15 一档收紧：显式 h-11 / min-h-11 的控件（分段控件、工具条按钮、Sheet 操作键）
@@ -2977,4 +2986,309 @@ button.sg-mini-btn {
 .sg-mobile-sheet.sg-detail-sheet > .sg-overlay-scroll > * {
   flex: 1 1 auto;
   min-height: 0;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Item 89 v2 视觉尺寸校准：右侧栏降一档 + 设置页紧凑间距
+   全部复用 @theme --text-* / :root --sg-space-* 唯一数值源，不新增字面量字号。
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* 右侧详情侧栏：与主内容共用同一阶梯，整体降一档（display→title、section→title、
+   title→body、meta 保持最小档），标题/正文/标签层级仍清晰；桌面与移动 Sheet 一致。 */
+[data-object-detail-drawer],
+[data-object-detail-sheet] {
+  --sg-drawer-title: var(--text-title);
+  --sg-drawer-body: var(--text-body);
+  --sg-drawer-meta: var(--text-meta);
+}
+[data-object-detail-drawer] .text-display,
+[data-object-detail-sheet] .text-display {
+  font-size: var(--sg-drawer-title);
+  line-height: var(--text-title--line-height);
+}
+[data-object-detail-drawer] .text-section,
+[data-object-detail-sheet] .text-section,
+[data-object-detail-drawer] .text-strong,
+[data-object-detail-sheet] .text-strong {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+}
+[data-object-detail-drawer] .text-title,
+[data-object-detail-sheet] .text-title {
+  font-size: var(--sg-drawer-body);
+  line-height: var(--text-body--line-height);
+}
+/* 侧栏头部操作条更紧凑：按钮内边距 4/8px，热区仍走全局最小触控规则。 */
+[data-object-detail-drawer] [data-detail-scaffold-header],
+[data-object-detail-sheet] [data-detail-scaffold-header] {
+  padding-bottom: var(--sg-space-1);
+}
+[data-object-detail-drawer] [data-detail-actions] > button,
+[data-object-detail-sheet] [data-detail-actions] > button {
+  padding: var(--sg-space-1) var(--sg-space-2);
+}
+/* 侧栏字段输入紧凑 padding（与降档后的 13px 正文匹配）。 */
+[data-object-detail-drawer] [data-detail-content-card] input,
+[data-object-detail-drawer] [data-detail-content-card] textarea,
+[data-object-detail-drawer] [data-detail-content-card] select {
+  padding: var(--sg-space-1) var(--sg-space-2);
+}
+
+/* 设置页共享紧凑节奏 token（PC / 手机同源，手机在断点内再收一档）。 */
+:root {
+  --sg-settings-group-gap: var(--sg-space-2);
+  --sg-settings-card-gap: var(--sg-space-2);
+  --sg-settings-btn-px: var(--sg-space-2);
+  --sg-settings-btn-py: var(--sg-space-1);
+  --sg-settings-field-px: var(--sg-space-2);
+  --sg-settings-field-py: var(--sg-space-1);
+}
+@media (max-width: 767px) {
+  :root {
+    --sg-settings-group-gap: var(--sg-space-1-5);
+    --sg-settings-card-gap: var(--sg-space-1-5);
+    --sg-settings-btn-py: var(--sg-space-1-5);
+    --sg-settings-field-py: var(--sg-space-1-5);
+  }
+}
+.sg-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sg-settings-group-gap);
+}
+.sg-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sg-settings-card-gap);
+  padding: var(--sg-card-pad);
+}
+.sg-settings-btn {
+  padding: var(--sg-settings-btn-py) var(--sg-settings-btn-px);
+}
+.sg-settings-field {
+  padding: var(--sg-settings-field-py) var(--sg-settings-field-px);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Item 89 v2 详情面板设计系统（docs/design/detail-panel.md）
+   商业生产力工具标准：PC 信息密度/效率优先，移动端可点性/可读性优先；
+   不再强制 Apple HIG 的 display 大标题/大内边距，统一单位全部为语义 token。
+   ════════════════════════════════════════════════════════════════════════ */
+:root {
+  --sg-detail-panel-pad: var(--sg-space-4);
+  --sg-detail-panel-gap: var(--sg-space-3);
+  --sg-detail-prop-label-w: 72px;
+  --sg-detail-row-min-h: 28px;
+  --sg-detail-title-size: var(--text-title);
+  --sg-detail-title-leading: var(--text-title--line-height);
+  --sg-detail-value-size: var(--text-body);
+  --sg-detail-value-leading: var(--text-body--line-height);
+  --sg-detail-meta-size: var(--text-meta);
+  --sg-detail-meta-leading: var(--text-meta--line-height);
+  --sg-detail-radius: var(--sg-radius-control);
+}
+@media (max-width: 767px) {
+  :root {
+    --sg-detail-panel-pad: var(--sg-space-3);
+    --sg-detail-panel-gap: var(--sg-space-2);
+    --sg-detail-prop-label-w: 68px;
+    --sg-detail-row-min-h: 36px;
+    --sg-detail-radius: var(--sg-radius-control);
+  }
+}
+.sg-detail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sg-detail-panel-gap);
+  padding: var(--sg-detail-panel-pad);
+  background: var(--sg-surface);
+}
+.sg-detail-panel__title {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: var(--sg-detail-title-size);
+  line-height: var(--sg-detail-title-leading);
+  font-weight: var(--sg-weight-semibold);
+  letter-spacing: 0;
+  color: var(--sg-ink);
+}
+.sg-detail-panel__meta {
+  font-size: var(--sg-detail-meta-size);
+  line-height: var(--sg-detail-meta-leading);
+  color: var(--sg-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sg-detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sg-space-2);
+  min-width: 0;
+}
+.sg-detail-section--divided {
+  border-top: 1px solid var(--sg-line);
+  padding-top: var(--sg-detail-panel-gap);
+}
+.sg-detail-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sg-space-2);
+  min-height: 18px;
+}
+.sg-detail-section__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sg-space-1-5);
+  font-size: var(--sg-detail-meta-size);
+  line-height: var(--sg-detail-meta-leading);
+  font-weight: var(--sg-weight-semibold);
+  letter-spacing: var(--sg-tracking-label);
+  text-transform: uppercase;
+  color: var(--sg-ink-muted);
+}
+.sg-detail-section__count {
+  font-weight: var(--sg-weight-regular);
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+.sg-detail-props {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sg-detail-prop {
+  display: grid;
+  grid-template-columns: var(--sg-detail-prop-label-w) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--sg-space-2);
+  min-height: var(--sg-detail-row-min-h);
+  padding: var(--sg-space-1) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--sg-line) 65%, transparent);
+}
+.sg-detail-prop:last-child {
+  border-bottom: 0;
+}
+.sg-detail-prop__label {
+  padding-top: 2px;
+  font-size: var(--sg-detail-meta-size);
+  line-height: var(--sg-detail-meta-leading);
+  font-weight: var(--sg-weight-medium);
+  color: var(--sg-ink-muted);
+}
+.sg-detail-prop__value {
+  min-width: 0;
+  font-size: var(--sg-detail-value-size);
+  line-height: var(--sg-detail-value-leading);
+  color: var(--sg-ink);
+}
+/* 属性行里的内联可编辑控件：无边框安静态，hover/focus 才现边界（商业生产力工具惯例）。 */
+.sg-detail-inline-field {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: var(--sg-detail-radius);
+  background: transparent;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  font-size: var(--sg-detail-value-size);
+  line-height: var(--sg-detail-value-leading);
+  color: var(--sg-ink);
+  outline: none;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+.sg-detail-inline-field:hover {
+  background: var(--sg-surface-muted);
+}
+.sg-detail-inline-field:focus {
+  border-color: var(--sg-accent);
+  background: var(--sg-surface);
+}
+.sg-detail-inline-field::placeholder {
+  color: var(--sg-ink-muted);
+}
+.sg-detail-empty {
+  color: var(--sg-ink-muted);
+}
+.sg-detail-field-box {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--sg-line);
+  border-radius: var(--sg-detail-radius);
+  background: var(--sg-canvas);
+  padding: var(--sg-space-1) var(--sg-space-2);
+  font-size: var(--sg-detail-value-size);
+  line-height: var(--sg-detail-value-leading);
+  color: var(--sg-ink);
+  outline: none;
+  resize: vertical;
+  transition: border-color 120ms ease-out;
+}
+.sg-detail-field-box:focus {
+  border-color: var(--sg-accent);
+  background: var(--sg-surface);
+}
+.sg-detail-field-box::placeholder {
+  color: var(--sg-ink-muted);
+}
+.sg-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sg-space-1-5);
+  min-height: 28px;
+  padding: var(--sg-space-1) var(--sg-space-2);
+  border-radius: var(--sg-detail-radius);
+  border: 1px solid var(--sg-line);
+  background: var(--sg-surface);
+  color: var(--sg-ink-secondary);
+  font-size: var(--sg-detail-meta-size);
+  line-height: var(--sg-detail-meta-leading);
+  font-weight: var(--sg-weight-medium);
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+}
+.sg-detail-btn:hover {
+  background: var(--sg-surface-muted);
+  color: var(--sg-ink);
+}
+.sg-detail-btn--primary {
+  border-color: transparent;
+  background: var(--sg-accent);
+  color: #fff;
+}
+.sg-detail-btn--primary:hover {
+  background: var(--sg-accent-hover);
+  color: #fff;
+}
+.sg-detail-btn--danger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--sg-status-danger);
+}
+.sg-detail-btn--danger:hover {
+  border-color: color-mix(in srgb, var(--sg-status-danger) 32%, transparent);
+  background: color-mix(in srgb, var(--sg-status-danger) 8%, transparent);
+  color: var(--sg-status-danger);
+}
+.sg-detail-danger-zone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sg-space-2);
+  border-top: 1px solid color-mix(in srgb, var(--sg-status-danger) 26%, transparent);
+  padding-top: var(--sg-space-2);
+}
+.sg-detail-danger-zone__label {
+  font-size: var(--sg-detail-meta-size);
+  line-height: var(--sg-detail-meta-leading);
+  color: var(--sg-ink-muted);
+}
+@media (max-width: 767px) {
+  .sg-detail-btn {
+    min-height: var(--sg-touch-min);
+  }
+}
+.dark .sg-detail-btn--primary {
+  color: #0b0b0c;
 }
