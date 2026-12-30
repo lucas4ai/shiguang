@@ -1211,9 +1211,6 @@ export default function GlobalCalendarView({
             </button>
           ))}
         </div>
-        <p className="hidden text-meta leading-4 text-ink-muted md:block">
-          农历 / 节气 / 节假日落格；悬浮日期格对象图标预览当日条目，点击图标在右侧侧边栏查看当天该类型全部，点击条目看详情（主视图留在日历）。
-        </p>
       </div>
 
       {/* 图例：每个对象只显示专属 icon；hover/focus 展示当前范围条目数与可点击标题列表。手机隐藏（点日期看清单分组即可）。 */}
