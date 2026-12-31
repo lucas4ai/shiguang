@@ -69,7 +69,7 @@ import {
   repository,
   type RepoHealth,
 } from './adapters/repository';
-import { ObjectCard } from './components/ObjectCard';
+import { ObjectOverviewCard } from './components/ObjectOverviewCard';
 import { useFocusTrap } from './components/shared/useFocusTrap';
 import { ObjectMetaPanel } from './components/ObjectMetaPanel';
 import { IdeaDetailView } from './components/idea/IdeaDetailView';
@@ -117,7 +117,7 @@ import { ProgressiveSidebar, type SidebarNavItem } from './components/Progressiv
 import { MobileTabBar } from './components/MobileTabBar';
 import { UnderlineTabBar } from './components/UnderlineTabBar';
 import { CaptureRoutePrompt } from './features/CaptureRoutePrompt';
-import { HomeDigestPanel } from './features/home/HomeDigestPanel';
+import { RecordPage } from './features/home/RecordPage';
 import {
   ingestStore,
   isActiveIngestStage,
@@ -706,7 +706,7 @@ export default function App() {
 
   /**
    * P1-1：首页三秒面板的「到点提醒」重读信号。每次 `refreshState` 后 +1，
-   * 驱动 `HomeDigestPanel` 从服务端重读 `listDueReminders`（只读、不 ack）。
+   * 驱动记录页（RecordPage）重新计算今日事实（reloadKey 透传）。
    */
   const [homeDigestReloadKey, setHomeDigestReloadKey] = useState(0);
 
@@ -4443,7 +4443,7 @@ export default function App() {
   /* ---------------------------------------------------------------------- *
    * 完成反馈（收尾实现 A）
    * - 待办勾选完成：底部居中「已完成 · 撤销」（4s 悬浮暂停）+ 偶发文案 +
-   *   里程碑庆祝（每天最多一次）+ 今日进度（HomeDigestPanel 消费对象刷新）；
+   *   里程碑庆祝（每天最多一次）+ 今日进度（RecordPage 消费对象刷新）；
    * - 其它对象归档 / 剪藏成功（stowed）：「已收好 · 撤销」；
    * - 任务 / 日程 / 账单状态流转（transition）：仅事件总线脉冲（300ms 回落）。
    * 批量操作不逐行发事件（applyHumanFieldPatchBatch 不发），只由调用方给一次 toast。
@@ -5992,46 +5992,6 @@ export default function App() {
   };
   const currentNavLabel = findNavEntry(view)?.label ?? '记录';
 
-  /** P1-1：首页「今天要处理的」行的主动作 —— 待办「完成」。 */
-  const handleDigestCompleteTodo = useCallback(
-    (obj: ShiguangObject) => handleSetTodoStatus(obj, 'done'),
-    [handleSetTodoStatus]
-  );
-
-  /** P1-1：首页「今天要处理的」行的主动作 —— 账单「标记已付」（30s 可拒绝）。 */
-  const handleDigestPayBill = useCallback(
-    (obj: ShiguangObject) => {
-      const batch = createUndoBatch({ id: randomId('undo'), text: '', blobs: [] });
-      void (async () => {
-        await recordUndoRelationSnapshot(repository, batch);
-        await recordUndoObjectBefore(repository, batch, obj.object_id);
-        const patch = buildBillPaidPatch(obj, new Date());
-        await applyHumanFieldPatchBatch(obj, {
-          status: patch.status,
-          due_at: patch.due_at,
-        }, batch);
-        await finalizeUndoBatch(repository, batch);
-        undoBatchesRef.current.set(batch.id, batch);
-        const dueText = patch.due_at ? `，下次扣款日 ${patch.due_at}` : '（一次性账单）';
-        pushToast({
-          id: batch.id,
-          kind: 'info',
-          text: `已将「${getObjectTitle(obj)}」标记已付${dueText}。`,
-          durationMs: UNDO_WINDOW_MS,
-          rejectable: true,
-          objectId: obj.object_id,
-        });
-      })().catch((err) => {
-        pushToast({
-          kind: 'error',
-          text: `标记已付失败：${err instanceof Error ? err.message : String(err)}`,
-          durationMs: 6000,
-        });
-      });
-    },
-    [applyHumanFieldPatchBatch, pushToast]
-  );
-
   /**
    * P1-2 ③：依据行整行点击 → openObjectById + 目标详情高亮命中字段。
    *
@@ -6471,19 +6431,16 @@ export default function App() {
               onCreate={() => setObjectForm({ initialSpecUrn: SPEC_URNS.NOTE })}
             />
           ) : (
-            <div className="space-y-3">
+            <div
+              data-object-overview-grid
+              className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+            >
               {filteredObjects.map((obj) => (
-                <div key={obj.object_id} data-object-row={obj.object_id}>
-                  <ObjectCard
-                    obj={obj}
-                    blobsById={blobsById}
-                    onSelect={(o) => openObjectById(o.object_id)}
-                    onSetTodoStatus={handleSetTodoStatus}
-                    onToggleSubtask={handleToggleSubtask}
-                    onAdvanceIdea={handleAdvanceIdea}
-                    onApproveTask={handleApproveTask}
-                  />
-                </div>
+                <ObjectOverviewCard
+                  key={obj.object_id}
+                  obj={obj}
+                  onSelect={(o) => openObjectById(o.object_id)}
+                />
               ))}
             </div>
           )}
@@ -6878,8 +6835,8 @@ export default function App() {
           <main
             className={`flex-1 min-w-0 w-full flex flex-col ${OBJECT_SPACING.pagePaddingX} ${OBJECT_SPACING.pagePaddingY} ${view === 'capture' ? 'max-md:pb-0' : 'max-md:pb-8'} ${
               view === 'capture'
-                ? // D-6.3 移动端：≤sm 收紧内边距，三秒面板纵向堆叠（flex-col 已保证）
-                  'items-center justify-center overflow-hidden'
+                ? // Item 142 / P0-4：记录页自持列内布局（有事实 justify-start / 空态居中），main 只锁一屏
+                  'items-center overflow-hidden'
                 : view === 'calendar'
                   ? 'overflow-y-auto md:overflow-hidden'
                   : isFixedSkeletonView
@@ -6892,14 +6849,15 @@ export default function App() {
                 <div className="h-36 rounded-lg border border-line bg-surface animate-pulse" />
               </div>
             ) : view === 'capture' ? (
-              <HomeDigestPanel
+              <RecordPage
                 objects={objects}
                 activityLogs={activityLogs}
                 dailySweepSummary={dailySweepSummary}
+                pendingReviews={pendingReviews}
+                ingestHistory={ingestHistory}
                 reloadKey={homeDigestReloadKey}
                 onOpenObject={(objectId) => openObjectById(objectId)}
-                onCompleteTodo={handleDigestCompleteTodo}
-                onPayBill={handleDigestPayBill}
+                onNavigateView={(target) => navigateView(target)}
               >
                 {/* 「正在整理 N 条…」常驻指示（应用级 ingestStore：跨页 / 刷新可恢复）。 */}
                 <IngestStatusBar
@@ -6913,7 +6871,7 @@ export default function App() {
                 />
                 {renderScopeAnswerCard('home')}
                 {/* P1-3：撤销窗口内的批次内嵌结果条（Item 114：每日结算事实已在
-                    HomeDigestPanel 单源展示，这里不再重复「今日推进」行）。 */}
+                    RecordPage 单源展示，这里不再重复「今日推进」行）。 */}
                 {view === 'capture' && dockToastIds.size > 0 && (
                   <div className="mb-3">
                     <ResultDock
@@ -6939,7 +6897,7 @@ export default function App() {
                   autoTriage={aiSettings.auto_triage_on_capture}
                   onSubmit={handleScopeSubmit}
                 />
-              </HomeDigestPanel>
+              </RecordPage>
             ) : (
               <div className="flex-1 min-h-0 w-full flex flex-col">
                 {objectMenu.objectViewList

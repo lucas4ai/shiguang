@@ -25,12 +25,17 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const home = read('src/features/home/HomeDigestPanel.tsx');
 const app = read('src/App.tsx');
 
-test('R12-A: 首页内容列放宽到 max-w-4xl（不再用 max-w-2xl 窄列）', () => {
+test('R12-A: 首页内容列放宽到 max-w-4xl（旧面板）；Item 142 记录页改为 §26.2 max-w-2xl 列（列宽在 RecordPage）', () => {
   assert.match(home, /max-w-4xl/, 'HomeDigestPanel 输入列必须用 max-w-4xl');
   assert.ok(!/max-w-2xl/.test(home), 'HomeDigestPanel 不得再出现 max-w-2xl');
-  // App.tsx 首页 capture 分支：main 仍 items-center justify-center overflow-hidden（一页不滚动）
-  assert.ok(app.includes("'items-center justify-center overflow-hidden'"), '首页 main 仍是 overflow-hidden（一页不滚动）');
-  assert.ok(!/max-w-2xl/.test(app), '首页 loading 骨架与首页列同步放宽，App.tsx 不再有 max-w-2xl 首页列');
+  // Item 142（design.md §26.2）：旧 HomeDigestPanel 保留不引用；capture 分支改由 RecordPage 承担
+  // （列宽 max-w-2xl 落在 RecordPage，App.tsx 仍不含 max-w-2xl 首页列）。
+  const record = read('src/features/home/RecordPage.tsx');
+  assert.match(record, /max-w-2xl/, 'RecordPage 内容列按 §26.2 使用 max-w-2xl（672）居中');
+  assert.ok(!/max-w-2xl/.test(app), 'App.tsx 不再有 max-w-2xl 首页列（列宽收在 RecordPage）');
+  // App.tsx 首页 capture 分支：main 保持 overflow-hidden（一页不滚动）；对齐交给 RecordPage（P0-4）
+  assert.ok(app.includes("'items-center overflow-hidden'"), '首页 main 仍是 overflow-hidden（一页不滚动）');
+  assert.ok(/hasFacts \? 'justify-start' : 'justify-center'/.test(home), '旧面板布局铁律不变（保留不引用）');
 });
 
 test('R12-A: 布局铁律不变 —— 空态居中 / 有事实顶排 / composer 是 shrink-0 最后成员 / 事实区唯一内部滚动', () => {
