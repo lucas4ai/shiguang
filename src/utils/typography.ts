@@ -16,8 +16,9 @@
 export const DESIGN_FONT_STACK =
   'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
 
-/** design.md v1.1 §2.1 等宽栈（代码 / ID / 路径 / JSON / 快捷键）。 */
-export const DESIGN_FONT_MONO_STACK = '"SFMono-Regular", Consolas, "Liberation Mono", monospace';
+/** design.md v2.0 §2.1 等宽栈（代码 / ID / 路径 / JSON / 快捷键）：并入 Linear 的 ui-monospace / Menlo。 */
+export const DESIGN_FONT_MONO_STACK =
+  '"SFMono-Regular", ui-monospace, Consolas, "Liberation Mono", Menlo, monospace';
 
 /** design.md v1.1 §3 primitive 字号阶梯（13 为全局正文基准；旧 10/17/22/28 不再作为内容档）。 */
 export const DESIGN_FONT_SIZES = {
@@ -37,8 +38,28 @@ export const DESIGN_FONT_WEIGHTS = { regular: 400, medium: 500, semibold: 600 } 
 /** design.md v1.1 §7 间距步进（4px 基准）：4 / 8 / 12 / 16 / 20 / 24 / 32。 */
 export const DESIGN_SPACING = [4, 8, 12, 16, 20, 24, 32] as const;
 
-/** design.md v1.1 §7 圆角体系：sm 6 / md 8 / lg 12 / xl 16 / pill 999。 */
+/** design.md v2.0 §7 圆角体系：sm 6 / md 8 / lg 12 / xl 16 / pill 999。 */
 export const DESIGN_RADII = { sm: 6, md: 8, lg: 12, xl: 16, pill: 999 } as const;
+
+/** design.md v2.0 §7 圆角扩展档（Linear 并入）：xs 4（控件内小格）· xxl 24（oversized banner，仅落地页）· full 9999。 */
+export const DESIGN_RADII_EXT = { xs: 4, xxl: 24, full: 9999 } as const;
+
+/** design.md v2.0 §7 大区块间距（Linear 并入）：48 / 96 仅落地页 / 大区块可选，应用内仍 4..32。 */
+export const DESIGN_SPACING_LAYOUT = { xxl: 48, section: 96 } as const;
+
+/** design.md v2.0 §9 四层表面阶梯（canvas → surface-1..4）与 hairline 三级（Linear 并入，拾光中性灰重算）。 */
+export const DESIGN_SURFACE_LADDER = {
+  dark: { canvas: '#111111', surface1: '#191919', surface2: '#222222', surface3: '#2A2A2A', surface4: '#313131' },
+  light: { canvas: '#F7F7F5', surface1: '#FFFFFF', surface2: '#FFFFFF', surface3: '#F1F1EF', surface4: '#ECECE8' },
+} as const;
+
+export const DESIGN_HAIRLINES = {
+  dark: { hairline: '#303030', strong: '#414141', tertiary: '#4C4C4C' },
+  light: { hairline: '#E6E6E2', strong: '#D5D5D0', tertiary: '#C4C4BE' },
+} as const;
+
+/** design.md v2.0 §9.3 焦点环：2px accent 50% 不透明度（输入 / 按钮 / 可聚焦卡片统一）。 */
+export const DESIGN_FOCUS_RING = { width: 2, offset: 1, accentOpacity: 0.5 } as const;
 
 /** design.md v1.1 §7 控件高度：小按钮 28 / 常规按钮·Tab 32 / 主操作·单行 Input 34。 */
 export const DESIGN_CONTROL_HEIGHTS = { sm: 28, md: 32, lg: 34 } as const;

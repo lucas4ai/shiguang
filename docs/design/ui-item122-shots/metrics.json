@@ -1,0 +1,2587 @@
+{
+  "at": "2026-12-31T02:01:57.284Z",
+  "baseUrl": "http://127.0.0.1:3000",
+  "version": "design.md v2.0 (item 122)",
+  "shots": [
+    {
+      "name": "pc-1440-light-capture",
+      "note": "PC 浅色 · 记录页（composer 表面 + hairline-strong + 焦点环 2px accent 50%）"
+    },
+    {
+      "name": "pc-1440-light-todo-table",
+      "note": "PC 浅色 · 待办表格（Tab 选中 = surface-2 抬升 + hairline-strong）"
+    },
+    {
+      "name": "pc-1440-light-todo-board",
+      "note": "PC 浅色 · 待办看板（卡片 surface-1 + hairline）"
+    },
+    {
+      "name": "pc-1440-light-menu",
+      "note": "PC 浅色 · 列表工具菜单（菜单面 = surface-menu + hairline-strong + shadow-popover）"
+    },
+    {
+      "name": "pc-1440-light-detail-drawer",
+      "note": "PC 浅色 · 待办详情抽屉（属性输入 focused 2px 环 / surface-1）"
+    },
+    {
+      "name": "pc-1440-light-search-focus",
+      "note": "PC 浅色 · 检索输入框 focused（2px accent 50% 焦点环）"
+    },
+    {
+      "name": "pc-1440-light-note-table",
+      "note": "PC 浅色 · 笔记表格（surface-1 + hairline）"
+    },
+    {
+      "name": "pc-1440-light-note-detail",
+      "note": "PC 浅色 · 笔记详情（Markdown §6 + surface 阶梯）"
+    },
+    {
+      "name": "pc-1440-light-object-form-modal",
+      "note": "PC 浅色 · 新建对象弹窗（dialog 面 surface-1 + hairline + xl 16 · 输入 focused 2px 环）"
+    },
+    {
+      "name": "pc-1440-light-calendar",
+      "note": "PC 浅色 · 日历（item 118 双栏 + v2.0 token 生效）"
+    },
+    {
+      "name": "pc-1440-light-settings",
+      "note": "PC 浅色 · 设置（表面层级 + 分段选中态 surface-2）"
+    },
+    {
+      "name": "pc-1440-light-pending",
+      "note": "PC 浅色 · 待确认（status-badge pill 2px 8px + 11/600）"
+    },
+    {
+      "name": "pc-1440-light-sidebar",
+      "note": "PC 浅色 · 侧边栏（导航选中态 + hairline 分隔）"
+    },
+    {
+      "name": "pc-1440-dark-todo-table",
+      "note": "PC 深色 · 待办表格（surface-4 #313131 / hairline-tertiary #4C4C4C / 顶部高光）"
+    },
+    {
+      "name": "pc-1440-dark-calendar",
+      "note": "PC 深色 · 日历（深色表面阶梯 + 焦点环）"
+    },
+    {
+      "name": "pc-1440-dark-settings",
+      "note": "PC 深色 · 设置（深色 token 全套）"
+    },
+    {
+      "name": "mobile-390-light-capture",
+      "note": "手机 390 浅色 · 记录页（输入 16 平台例外 + 同一套 surface/hairline token）"
+    },
+    {
+      "name": "mobile-390-light-todo",
+      "note": "手机 390 浅色 · 待办（触控 40–44 + 分段选中 surface-2）"
+    },
+    {
+      "name": "mobile-390-light-calendar",
+      "note": "手机 390 浅色 · 日历（item 113/118 Sheet 行为不劣化）"
+    },
+    {
+      "name": "mobile-390-light-settings",
+      "note": "手机 390 浅色 · 设置（手机同 token，字阶不降档）"
+    },
+    {
+      "name": "mobile-390-dark-capture",
+      "note": "手机 390 深色 · 记录页（深色表面阶梯 + 焦点环）"
+    },
+    {
+      "name": "mobile-390-dark-todo",
+      "note": "手机 390 深色 · 待办"
+    }
+  ],
+  "pages": {
+    "pc-1440-light-capture": {
+      "note": "PC 浅色 · 记录页（composer 表面 + hairline-strong + 焦点环 2px accent 50%）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "color(srgb 0.950588 0.928941 0.894588)",
+            "borderTopColor": "rgb(150, 104, 31)",
+            "color": "rgb(150, 104, 31)",
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "w": 47,
+            "h": 44
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": null,
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "16px",
+            "height": "34px",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "w": 34,
+            "h": 34
+          },
+          "secondaryBtn": null
+        }
+      }
+    },
+    "pc-1440-light-todo-table": {
+      "note": "PC 浅色 · 待办表格（Tab 选中 = surface-2 抬升 + hairline-strong）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "color": "rgb(34, 34, 34)",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(34, 34, 34)",
+            "borderRadius": "0px",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "13px",
+            "w": 1220,
+            "h": 38
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "8px",
+            "height": "34px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "w": 98,
+            "h": 34
+          },
+          "secondaryBtn": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "8px",
+            "height": "32px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          }
+        },
+        "focus": {
+          "inputFocus": {
+            "tag": "body",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(34, 34, 34)",
+            "outlineStyle": "none",
+            "boxShadow": "none",
+            "ringColor": "",
+            "borderColor": "rgb(34, 34, 34)",
+            "fieldBoxShadow": null,
+            "fieldBorder": null
+          },
+          "buttonFocus": {
+            "tag": "button",
+            "text": "",
+            "outlineWidth": "2px",
+            "outlineStyle": "none",
+            "outlineColor": "color(srgb 0.588235 0.407843 0.121569 / 0.5)",
+            "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.552638 0.0283653 0.100052 / 0.5) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+          }
+        }
+      }
+    },
+    "pc-1440-light-todo-board": {
+      "note": "PC 浅色 · 待办看板（卡片 surface-1 + hairline）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "color": "rgb(34, 34, 34)",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(34, 34, 34)",
+            "borderRadius": "0px",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "13px",
+            "w": 1220,
+            "h": 38
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "8px",
+            "height": "34px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "w": 98,
+            "h": 34
+          },
+          "secondaryBtn": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "8px",
+            "height": "32px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          }
+        }
+      }
+    },
+    "pc-1440-light-menu": {
+      "note": "PC 浅色 · 列表工具菜单（菜单面 = surface-menu + hairline-strong + shadow-popover）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px",
+            "boxShadow": "rgba(0, 0, 0, 0.14) 0px 12px 32px 0px, rgba(0, 0, 0, 0.06) 0px 1px 3px 0px",
+            "w": 288,
+            "h": 207
+          },
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "color": "rgb(34, 34, 34)",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": {
+            "backgroundColor": "color(srgb 0.965961 0.965961 0.961098)",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "999px",
+            "boxShadow": "none",
+            "w": 274,
+            "h": 34
+          },
+          "input": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(34, 34, 34)",
+            "borderRadius": "0px",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "13px",
+            "w": 1220,
+            "h": 38
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "8px",
+            "height": "34px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "w": 98,
+            "h": 34
+          },
+          "secondaryBtn": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "8px",
+            "height": "32px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          }
+        }
+      }
+    },
+    "pc-1440-light-detail-drawer": {
+      "note": "PC 浅色 · 待办详情抽屉（属性输入 focused 2px 环 / surface-1）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopWidth": "0px",
+            "borderTopColor": "rgb(34, 34, 34)",
+            "borderRadius": "0px",
+            "w": 1440,
+            "h": 900
+          },
+          "tabSelected": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "color": "rgb(34, 34, 34)",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(34, 34, 34)",
+            "borderRadius": "0px",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "13px",
+            "w": 820,
+            "h": 38
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "8px",
+            "height": "34px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "w": 98,
+            "h": 34
+          },
+          "secondaryBtn": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "8px",
+            "height": "32px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          }
+        }
+      }
+    },
+    "pc-1440-light-search-focus": {
+      "note": "PC 浅色 · 检索输入框 focused（2px accent 50% 焦点环）",
+      "metrics": {
+        "focus": {
+          "ok": true,
+          "field": {
+            "borderTopColor": "rgb(150, 104, 31)",
+            "boxShadow": "color(srgb 0.588235 0.407843 0.121569 / 0.5) 0px 0px 0px 2px",
+            "height": 34
+          },
+          "input": {
+            "outlineWidth": "2px",
+            "outlineStyle": "none",
+            "outlineColor": "color(srgb 0.588235 0.407843 0.121569 / 0.5)",
+            "fontSize": "13px"
+          }
+        }
+      }
+    },
+    "pc-1440-light-note-table": {
+      "note": "PC 浅色 · 笔记表格（surface-1 + hairline）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "color": "rgb(34, 34, 34)",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(34, 34, 34)",
+            "borderRadius": "0px",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "13px",
+            "w": 1220,
+            "h": 38
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "8px",
+            "height": "34px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "w": 98,
+            "h": 34
+          },
+          "secondaryBtn": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "8px",
+            "height": "32px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          }
+        }
+      }
+    },
+    "pc-1440-light-note-detail": {
+      "note": "PC 浅色 · 笔记详情（Markdown §6 + surface 阶梯）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": null,
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "0px",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "18px",
+            "w": 727,
+            "h": 29
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "16px",
+            "height": "34px",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "w": 34,
+            "h": 34
+          },
+          "secondaryBtn": null
+        }
+      }
+    },
+    "pc-1440-light-object-form-modal": {
+      "note": "PC 浅色 · 新建对象弹窗（dialog 面 surface-1 + hairline + xl 16 · 输入 focused 2px 环）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "16px",
+            "w": 672,
+            "h": 810
+          },
+          "tabSelected": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "color": "rgb(34, 34, 34)",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(34, 34, 34)",
+            "borderRadius": "0px",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "13px",
+            "w": 1220,
+            "h": 38
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "8px",
+            "height": "34px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "w": 98,
+            "h": 34
+          },
+          "secondaryBtn": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "8px",
+            "height": "32px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          }
+        }
+      }
+    },
+    "pc-1440-light-calendar": {
+      "note": "PC 浅色 · 日历（item 118 双栏 + v2.0 token 生效）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "color(srgb 0.950588 0.928941 0.894588)",
+            "borderTopColor": "rgb(150, 104, 31)",
+            "color": "rgb(150, 104, 31)",
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "w": 47,
+            "h": 44
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": null,
+          "primaryBtn": null,
+          "secondaryBtn": null
+        }
+      }
+    },
+    "pc-1440-light-settings": {
+      "note": "PC 浅色 · 设置（表面层级 + 分段选中态 surface-2）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "color(srgb 0.950588 0.928941 0.894588)",
+            "borderTopColor": "rgb(150, 104, 31)",
+            "color": "rgb(150, 104, 31)",
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "w": 47,
+            "h": 44
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgb(247, 247, 245)",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "8px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "fontSize": "11px",
+            "w": 229,
+            "h": 26
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "8px",
+            "height": "25px",
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "w": 96,
+            "h": 25
+          },
+          "secondaryBtn": null
+        }
+      }
+    },
+    "pc-1440-light-pending": {
+      "note": "PC 浅色 · 待确认（status-badge pill 2px 8px + 11/600）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "color(srgb 0.950588 0.928941 0.894588)",
+            "borderTopColor": "rgb(150, 104, 31)",
+            "color": "rgb(150, 104, 31)",
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "w": 47,
+            "h": 44
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": null,
+          "primaryBtn": null,
+          "secondaryBtn": null
+        }
+      }
+    },
+    "pc-1440-light-sidebar": {
+      "note": "PC 浅色 · 侧边栏（导航选中态 + hairline 分隔）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "color(srgb 0.950588 0.928941 0.894588)",
+            "borderTopColor": "rgb(150, 104, 31)",
+            "color": "rgb(150, 104, 31)",
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "w": 47,
+            "h": 44
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(102, 102, 102)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": null,
+          "primaryBtn": null,
+          "secondaryBtn": null
+        }
+      }
+    },
+    "pc-1440-dark-todo-table": {
+      "note": "PC 深色 · 待办表格（surface-4 #313131 / hairline-tertiary #4C4C4C / 顶部高光）",
+      "metrics": {
+        "theme": "dark",
+        "tokens": {
+          "surface1": "#191919",
+          "surface2": "#222",
+          "surface3": "#2a2a2a",
+          "surface4": "#313131",
+          "surfaceMenu": "#2a2a2a",
+          "hairline": "#303030",
+          "hairlineStrong": "#414141",
+          "hairlineTertiary": "#4c4c4c",
+          "focusRing": "color-mix(in srgb, #e7b45d 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #e7b45d 50%, transparent)",
+          "elevatedHighlight": "inset 0 1px 0 #ffffff0a",
+          "accentPressed": "#c99b4c",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#111"
+        },
+        "resolved": {
+          "canvasBg": "rgb(17, 17, 17)",
+          "surface1Bg": "rgb(25, 25, 25)",
+          "surface2Bg": "rgb(34, 34, 34)",
+          "surface3Bg": "rgb(42, 42, 42)",
+          "surface4Bg": "rgb(49, 49, 49)",
+          "hairline": "rgb(48, 48, 48)",
+          "hairlineStrong": "rgb(65, 65, 65)",
+          "hairlineTertiary": "rgb(76, 76, 76)",
+          "focusRing": "color(srgb 0.905882 0.705882 0.364706 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(25, 25, 25)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(48, 48, 48)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(42, 42, 42)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(34, 34, 34)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "boxShadow": "rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(49, 49, 49)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgb(34, 34, 34)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "color": "rgb(232, 232, 232)",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(160, 160, 160)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(232, 232, 232)",
+            "borderRadius": "0px",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "13px",
+            "w": 1220,
+            "h": 38
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(231, 180, 93)",
+            "color": "oklch(0.129 0.042 264.695)",
+            "borderRadius": "8px",
+            "height": "34px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "w": 98,
+            "h": 34
+          },
+          "secondaryBtn": {
+            "backgroundColor": "rgb(25, 25, 25)",
+            "borderTopColor": "rgb(48, 48, 48)",
+            "borderRadius": "8px",
+            "height": "32px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 70,
+            "h": 32
+          }
+        },
+        "focus": {
+          "inputFocus": {
+            "tag": "body",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(232, 232, 232)",
+            "outlineStyle": "none",
+            "boxShadow": "none",
+            "ringColor": "",
+            "borderColor": "rgb(232, 232, 232)",
+            "fieldBoxShadow": null,
+            "fieldBorder": null
+          },
+          "buttonFocus": {
+            "tag": "button",
+            "text": "",
+            "outlineWidth": "2px",
+            "outlineStyle": "none",
+            "outlineColor": "color(srgb 0.905882 0.705882 0.364706 / 0.5)",
+            "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.799286 0.0230457 0.118026 / 0.5) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+          }
+        }
+      }
+    },
+    "pc-1440-dark-calendar": {
+      "note": "PC 深色 · 日历（深色表面阶梯 + 焦点环）",
+      "metrics": {
+        "theme": "dark",
+        "tokens": {
+          "surface1": "#191919",
+          "surface2": "#222",
+          "surface3": "#2a2a2a",
+          "surface4": "#313131",
+          "surfaceMenu": "#2a2a2a",
+          "hairline": "#303030",
+          "hairlineStrong": "#414141",
+          "hairlineTertiary": "#4c4c4c",
+          "focusRing": "color-mix(in srgb, #e7b45d 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #e7b45d 50%, transparent)",
+          "elevatedHighlight": "inset 0 1px 0 #ffffff0a",
+          "accentPressed": "#c99b4c",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#111"
+        },
+        "resolved": {
+          "canvasBg": "rgb(17, 17, 17)",
+          "surface1Bg": "rgb(25, 25, 25)",
+          "surface2Bg": "rgb(34, 34, 34)",
+          "surface3Bg": "rgb(42, 42, 42)",
+          "surface4Bg": "rgb(49, 49, 49)",
+          "hairline": "rgb(48, 48, 48)",
+          "hairlineStrong": "rgb(65, 65, 65)",
+          "hairlineTertiary": "rgb(76, 76, 76)",
+          "focusRing": "color(srgb 0.905882 0.705882 0.364706 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(25, 25, 25)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(48, 48, 48)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(42, 42, 42)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(34, 34, 34)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "boxShadow": "rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(49, 49, 49)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "color(srgb 0.227294 0.195294 0.140706)",
+            "borderTopColor": "rgb(231, 180, 93)",
+            "color": "rgb(231, 180, 93)",
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "w": 47,
+            "h": 44
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(160, 160, 160)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": null,
+          "primaryBtn": null,
+          "secondaryBtn": null
+        }
+      }
+    },
+    "pc-1440-dark-settings": {
+      "note": "PC 深色 · 设置（深色 token 全套）",
+      "metrics": {
+        "theme": "dark",
+        "tokens": {
+          "surface1": "#191919",
+          "surface2": "#222",
+          "surface3": "#2a2a2a",
+          "surface4": "#313131",
+          "surfaceMenu": "#2a2a2a",
+          "hairline": "#303030",
+          "hairlineStrong": "#414141",
+          "hairlineTertiary": "#4c4c4c",
+          "focusRing": "color-mix(in srgb, #e7b45d 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #e7b45d 50%, transparent)",
+          "elevatedHighlight": "inset 0 1px 0 #ffffff0a",
+          "accentPressed": "#c99b4c",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#111"
+        },
+        "resolved": {
+          "canvasBg": "rgb(17, 17, 17)",
+          "surface1Bg": "rgb(25, 25, 25)",
+          "surface2Bg": "rgb(34, 34, 34)",
+          "surface3Bg": "rgb(42, 42, 42)",
+          "surface4Bg": "rgb(49, 49, 49)",
+          "hairline": "rgb(48, 48, 48)",
+          "hairlineStrong": "rgb(65, 65, 65)",
+          "hairlineTertiary": "rgb(76, 76, 76)",
+          "focusRing": "color(srgb 0.905882 0.705882 0.364706 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(25, 25, 25)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(48, 48, 48)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(42, 42, 42)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(34, 34, 34)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "boxShadow": "rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(49, 49, 49)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "color(srgb 0.227294 0.195294 0.140706)",
+            "borderTopColor": "rgb(231, 180, 93)",
+            "color": "rgb(231, 180, 93)",
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "w": 47,
+            "h": 44
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(160, 160, 160)",
+            "w": 47,
+            "h": 44
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgb(17, 17, 17)",
+            "borderTopColor": "rgb(48, 48, 48)",
+            "borderRadius": "8px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "fontSize": "11px",
+            "w": 229,
+            "h": 26
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(231, 180, 93)",
+            "color": "oklch(0.129 0.042 264.695)",
+            "borderRadius": "8px",
+            "height": "25px",
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "w": 96,
+            "h": 25
+          },
+          "secondaryBtn": null
+        }
+      }
+    },
+    "mobile-390-light-capture": {
+      "note": "手机 390 浅色 · 记录页（输入 16 平台例外 + 同一套 surface/hairline token）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(150, 104, 31)",
+            "color": "rgb(150, 104, 31)",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "w": 98,
+            "h": 40
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(110, 110, 110)",
+            "w": 98,
+            "h": 40
+          },
+          "badge": null,
+          "searchField": null,
+          "input": null,
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "9px",
+            "height": "34px",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "w": 34,
+            "h": 34
+          },
+          "secondaryBtn": null
+        }
+      }
+    },
+    "mobile-390-light-todo": {
+      "note": "手机 390 浅色 · 待办（触控 40–44 + 分段选中 surface-2）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "color": "rgb(34, 34, 34)",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 66,
+            "h": 32
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(110, 110, 110)",
+            "w": 64,
+            "h": 32
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(34, 34, 34)",
+            "borderRadius": "0px",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "16px",
+            "w": 268,
+            "h": 38
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "8px",
+            "height": "36px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "w": 36,
+            "h": 36
+          },
+          "secondaryBtn": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "8px",
+            "height": "36px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 40,
+            "h": 36
+          }
+        }
+      }
+    },
+    "mobile-390-light-calendar": {
+      "note": "手机 390 浅色 · 日历（item 113/118 Sheet 行为不劣化）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(34, 34, 34)",
+            "color": "rgb(34, 34, 34)",
+            "fontSize": "11px",
+            "fontWeight": "500",
+            "w": 40,
+            "h": 30
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(110, 110, 110)",
+            "w": 40,
+            "h": 30
+          },
+          "badge": null,
+          "searchField": null,
+          "input": null,
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "9999px",
+            "height": "56px",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "w": 56,
+            "h": 56
+          },
+          "secondaryBtn": null
+        }
+      }
+    },
+    "mobile-390-light-settings": {
+      "note": "手机 390 浅色 · 设置（手机同 token，字阶不降档）",
+      "metrics": {
+        "theme": "light",
+        "tokens": {
+          "surface1": "#fff",
+          "surface2": "#fff",
+          "surface3": "#f1f1ef",
+          "surface4": "#ecece8",
+          "surfaceMenu": "#fff",
+          "hairline": "#e6e6e2",
+          "hairlineStrong": "#d5d5d0",
+          "hairlineTertiary": "#c4c4be",
+          "focusRing": "color-mix(in srgb, #96681f 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #96681f 50%, transparent)",
+          "elevatedHighlight": "none",
+          "accentPressed": "#6b4a15",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#f7f7f5"
+        },
+        "resolved": {
+          "canvasBg": "rgb(247, 247, 245)",
+          "surface1Bg": "rgb(255, 255, 255)",
+          "surface2Bg": "rgb(255, 255, 255)",
+          "surface3Bg": "rgb(241, 241, 239)",
+          "surface4Bg": "rgb(236, 236, 232)",
+          "hairline": "rgb(230, 230, 226)",
+          "hairlineStrong": "rgb(213, 213, 208)",
+          "hairlineTertiary": "rgb(196, 196, 190)",
+          "focusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderTopColor": "rgb(213, 213, 208)",
+            "boxShadow": "none"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(236, 236, 232)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(150, 104, 31)",
+            "color": "rgb(150, 104, 31)",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "w": 98,
+            "h": 40
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(110, 110, 110)",
+            "w": 98,
+            "h": 40
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgb(247, 247, 245)",
+            "borderTopColor": "rgb(230, 230, 226)",
+            "borderRadius": "8px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "fontSize": "16px",
+            "w": 291,
+            "h": 40
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(150, 104, 31)",
+            "color": "rgb(255, 255, 255)",
+            "borderRadius": "8px",
+            "height": "40px",
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "paddingLeft": "10px",
+            "paddingRight": "10px",
+            "w": 100,
+            "h": 40
+          },
+          "secondaryBtn": null
+        }
+      }
+    },
+    "mobile-390-dark-capture": {
+      "note": "手机 390 深色 · 记录页（深色表面阶梯 + 焦点环）",
+      "metrics": {
+        "theme": "dark",
+        "tokens": {
+          "surface1": "#191919",
+          "surface2": "#222",
+          "surface3": "#2a2a2a",
+          "surface4": "#313131",
+          "surfaceMenu": "#2a2a2a",
+          "hairline": "#303030",
+          "hairlineStrong": "#414141",
+          "hairlineTertiary": "#4c4c4c",
+          "focusRing": "color-mix(in srgb, #e7b45d 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #e7b45d 50%, transparent)",
+          "elevatedHighlight": "inset 0 1px 0 #ffffff0a",
+          "accentPressed": "#c99b4c",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#111"
+        },
+        "resolved": {
+          "canvasBg": "rgb(17, 17, 17)",
+          "surface1Bg": "rgb(25, 25, 25)",
+          "surface2Bg": "rgb(34, 34, 34)",
+          "surface3Bg": "rgb(42, 42, 42)",
+          "surface4Bg": "rgb(49, 49, 49)",
+          "hairline": "rgb(48, 48, 48)",
+          "hairlineStrong": "rgb(65, 65, 65)",
+          "hairlineTertiary": "rgb(76, 76, 76)",
+          "focusRing": "color(srgb 0.905882 0.705882 0.364706 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(25, 25, 25)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(48, 48, 48)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(42, 42, 42)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(34, 34, 34)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "boxShadow": "rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(49, 49, 49)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(231, 180, 93)",
+            "color": "rgb(231, 180, 93)",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "w": 98,
+            "h": 40
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(138, 138, 138)",
+            "w": 98,
+            "h": 40
+          },
+          "badge": null,
+          "searchField": null,
+          "input": null,
+          "primaryBtn": {
+            "backgroundColor": "rgb(231, 180, 93)",
+            "color": "oklch(0.129 0.042 264.695)",
+            "borderRadius": "9px",
+            "height": "34px",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "w": 34,
+            "h": 34
+          },
+          "secondaryBtn": null
+        }
+      }
+    },
+    "mobile-390-dark-todo": {
+      "note": "手机 390 深色 · 待办",
+      "metrics": {
+        "theme": "dark",
+        "tokens": {
+          "surface1": "#191919",
+          "surface2": "#222",
+          "surface3": "#2a2a2a",
+          "surface4": "#313131",
+          "surfaceMenu": "#2a2a2a",
+          "hairline": "#303030",
+          "hairlineStrong": "#414141",
+          "hairlineTertiary": "#4c4c4c",
+          "focusRing": "color-mix(in srgb, #e7b45d 50%, transparent)",
+          "focusRingWidth": "2px",
+          "focusRingOffset": "1px",
+          "shadowFocus": "0 0 0 2px color-mix(in srgb, #e7b45d 50%, transparent)",
+          "elevatedHighlight": "inset 0 1px 0 #ffffff0a",
+          "accentPressed": "#c99b4c",
+          "radiusXxs": "4px",
+          "radiusXxl": "24px",
+          "radiusFull": "9999px",
+          "spaceXxl": "48px",
+          "spaceSection": "96px",
+          "fontMono": "\"SFMono-Regular\", ui-monospace, Consolas, \"Liberation Mono\", Menlo, monospace",
+          "canvas": "#111"
+        },
+        "resolved": {
+          "canvasBg": "rgb(17, 17, 17)",
+          "surface1Bg": "rgb(25, 25, 25)",
+          "surface2Bg": "rgb(34, 34, 34)",
+          "surface3Bg": "rgb(42, 42, 42)",
+          "surface4Bg": "rgb(49, 49, 49)",
+          "hairline": "rgb(48, 48, 48)",
+          "hairlineStrong": "rgb(65, 65, 65)",
+          "hairlineTertiary": "rgb(76, 76, 76)",
+          "focusRing": "color(srgb 0.905882 0.705882 0.364706 / 0.5)"
+        },
+        "synthetic": {
+          "card": {
+            "backgroundColor": "rgb(25, 25, 25)",
+            "borderTopWidth": "1px",
+            "borderTopColor": "rgb(48, 48, 48)",
+            "borderRadius": "12px"
+          },
+          "popoverPanel": {
+            "backgroundColor": "rgb(42, 42, 42)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "borderRadius": "16px"
+          },
+          "surface2": {
+            "backgroundColor": "rgb(34, 34, 34)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "boxShadow": "rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset"
+          },
+          "surface4": {
+            "backgroundColor": "rgb(49, 49, 49)"
+          },
+          "badge": {
+            "paddingTop": "2px",
+            "paddingRight": "8px",
+            "paddingBottom": "2px",
+            "paddingLeft": "8px",
+            "fontSize": "11px",
+            "fontWeight": "600",
+            "borderRadius": "9999px"
+          }
+        },
+        "surfaces": {
+          "card": null,
+          "popover": null,
+          "dialog": null,
+          "tabSelected": {
+            "backgroundColor": "rgb(34, 34, 34)",
+            "borderTopColor": "rgb(65, 65, 65)",
+            "color": "rgb(232, 232, 232)",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 66,
+            "h": 32
+          },
+          "tabIdle": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "color": "rgb(138, 138, 138)",
+            "w": 64,
+            "h": 32
+          },
+          "badge": null,
+          "searchField": null,
+          "input": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(232, 232, 232)",
+            "borderRadius": "0px",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "16px",
+            "w": 268,
+            "h": 38
+          },
+          "primaryBtn": {
+            "backgroundColor": "rgb(231, 180, 93)",
+            "color": "oklch(0.129 0.042 264.695)",
+            "borderRadius": "8px",
+            "height": "36px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "w": 36,
+            "h": 36
+          },
+          "secondaryBtn": {
+            "backgroundColor": "rgb(25, 25, 25)",
+            "borderTopColor": "rgb(48, 48, 48)",
+            "borderRadius": "8px",
+            "height": "36px",
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "w": 40,
+            "h": 36
+          }
+        }
+      }
+    }
+  },
+  "consoleErrors": [],
+  "board": true,
+  "menu": {
+    "opened": true
+  },
+  "navSearch": "检索",
+  "searchFocus": {
+    "ok": true,
+    "field": {
+      "borderTopColor": "rgb(150, 104, 31)",
+      "boxShadow": "color(srgb 0.588235 0.407843 0.121569 / 0.5) 0px 0px 0px 2px",
+      "height": 34
+    },
+    "input": {
+      "outlineWidth": "2px",
+      "outlineStyle": "none",
+      "outlineColor": "color(srgb 0.588235 0.407843 0.121569 / 0.5)",
+      "fontSize": "13px"
+    }
+  },
+  "formModal": {
+    "opened": true,
+    "title": "新建笔记"
+  },
+  "navCalendar": "日历",
+  "mobileTodo": {
+    "ok": true
+  }
+}

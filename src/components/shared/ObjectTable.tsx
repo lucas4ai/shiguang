@@ -223,7 +223,7 @@ function ObjectTableRowView<T extends ShiguangObject>({
             onRowOpen(obj);
           }
         }}
-        className={`sg-table-row cursor-pointer align-middle transition-colors hover:bg-surface-muted/45 focus-visible:outline-none focus-visible:bg-surface-muted/45 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
+        className={`sg-table-row cursor-pointer align-middle transition-colors hover:bg-surface-muted/45 focus-visible:outline-none focus-visible:bg-surface-muted/45 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 ${
           selected ? 'bg-accent-soft/40' : ''
         } ${rowClassName ?? ''}`}
       >
@@ -871,7 +871,7 @@ export function ObjectTable<T extends ShiguangObject>({
                             aria-label={`按${col.label}排序${sorting.length > 0 ? '（Shift 点击追加为次级排序）' : '（Shift 点击追加次级排序）'}`}
                             aria-keyshortcuts="Shift"
                             data-sort-button={column.id}
-                            className={`inline-flex h-8 max-w-full items-center gap-1 rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                            className={`inline-flex h-8 max-w-full items-center gap-1 rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                               headerAlign === 'right' ? 'flex-row-reverse' : ''
                             } ${sortedDirection ? 'text-ink' : ''}`}
                           >

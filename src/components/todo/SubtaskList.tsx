@@ -99,7 +99,7 @@ function SubtaskNodeRow({
                 onToggle(node.id);
               }
             }}
-            className={`min-w-0 flex-1 truncate rounded text-left text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+            className={`min-w-0 flex-1 truncate rounded text-left text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
               node.done ? 'text-ink-muted line-through' : 'text-ink-secondary'
             }`}
           >

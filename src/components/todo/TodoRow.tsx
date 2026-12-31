@@ -182,7 +182,7 @@ export function TodoRow({ obj, onSelect, onSetTodoStatus, compact = false, stagg
                 title={action.label}
                 aria-label={`${action.label}「${title}」`}
                 onClick={() => onSetTodoStatus(obj, action.next)}
-                className="inline-flex min-h-6 items-center rounded p-1 text-ink-muted transition-colors hover:bg-surface hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+                className="inline-flex min-h-6 items-center rounded p-1 text-ink-muted transition-colors hover:bg-surface hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 <ActionIcon className="w-3.5 h-3.5" aria-hidden="true" />
               </button>

@@ -120,7 +120,7 @@ function TableConfigPanel({
                 )
                 .join('；')}（点击清除排序）`}
               aria-label="清除排序"
-              className="rounded px-1.5 py-0.5 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="rounded px-1.5 py-0.5 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               清除
             </button>
@@ -207,7 +207,7 @@ function TableConfigPanel({
                 onClose();
                 onOpenFieldConfig();
               }}
-              className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               <Columns3 className="h-4 w-4" aria-hidden="true" />
               编辑对象字段
@@ -223,7 +223,7 @@ function TableConfigPanel({
               const { widths: _drop, ...rest } = prefs;
               onPrefsChange(rest);
             }}
-            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
             恢复默认列宽
@@ -232,7 +232,7 @@ function TableConfigPanel({
             type="button"
             data-table-columns-reset
             onClick={() => onPrefsChange(defaultPrefs(columns))}
-            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             恢复默认
@@ -325,7 +325,7 @@ export function TableConfigControl() {
               aria-label="收起表格设置"
               title="收起"
               onClick={close}
-              className="sg-side-collapse inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="sg-side-collapse inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

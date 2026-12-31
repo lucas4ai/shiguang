@@ -640,7 +640,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
                   onClick={() => removeCondition(cond.id)}
                   aria-label="删除这个筛选条件"
                   title="删除条件"
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 max-md:h-11 max-md:w-11"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 max-md:h-11 max-md:w-11"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -659,7 +659,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
             type="button"
             onClick={() => addCondition()}
             data-filter-add-condition
-            className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <Plus className="h-3 w-3" aria-hidden="true" />
             添加条件
@@ -708,7 +708,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
               onClick={() => removeCondition(cond.id)}
               aria-label={`移除筛选：${describeCondition(cond, fields)}`}
               title="移除这个条件"
-              className="shrink-0 rounded-full p-0.5 transition-colors hover:bg-accent-solid/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="shrink-0 rounded-full p-0.5 transition-colors hover:bg-accent-solid/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               <X className="h-2.5 w-2.5" aria-hidden="true" />
             </button>

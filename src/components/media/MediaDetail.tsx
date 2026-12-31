@@ -78,7 +78,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
             onClick={() => setLightboxIndex(0)}
             aria-label="放大查看大图"
             title="放大查看（Esc 关闭）"
-            className="group relative block w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="group relative block w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <img
               src={heroImage.data_url}

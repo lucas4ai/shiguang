@@ -14,13 +14,18 @@ import {
   DESIGN_FONT_SIZES,
   DESIGN_FONT_WEIGHTS,
   DESIGN_SPACING,
+  DESIGN_SPACING_LAYOUT,
   DESIGN_RADII,
+  DESIGN_RADII_EXT,
+  DESIGN_SURFACE_LADDER,
+  DESIGN_HAIRLINES,
+  DESIGN_FOCUS_RING,
   DESIGN_CONTROL_HEIGHTS,
   DESIGN_TABLE_METRICS,
 } from '../utils/typography';
 
 /**
- * design.md v1.1 primitive token 同源镜像（与 `src/utils/typography.ts` / `src/index.css :root` 三向一致）。
+ * design.md v2.0 primitive token 同源镜像（与 `src/utils/typography.ts` / `src/index.css :root` 三向一致）。
  */
 export const DESIGN_PRIMITIVES = {
   fontStack: DESIGN_FONT_STACK,
@@ -28,9 +33,45 @@ export const DESIGN_PRIMITIVES = {
   fontSizes: DESIGN_FONT_SIZES,
   fontWeights: DESIGN_FONT_WEIGHTS,
   spacing: DESIGN_SPACING,
+  spacingLayout: DESIGN_SPACING_LAYOUT,
   radii: DESIGN_RADII,
+  radiiExt: DESIGN_RADII_EXT,
   controlHeights: DESIGN_CONTROL_HEIGHTS,
   table: DESIGN_TABLE_METRICS,
+} as const;
+
+/**
+ * design.md v2.0 §9 四层表面阶梯 + hairline 三级（Linear 并入、拾光中性灰重算；不引入蓝调）。
+ * canvas → surface-1（卡片）→ surface-2（抬升 / 悬停卡）→ surface-3（悬停填充 / sub-nav / 深色菜单）→ surface-4（嵌套下沉面）。
+ * 浅色下 surface-1/2 同为白（抬升靠 hairline-strong + 阴影），surface-3/4 走暖灰；菜单浅色取白面（--sg-surface-menu）。
+ */
+export const SURFACE_LADDER = {
+  canvas: 'var(--sg-canvas)',
+  surface1: 'var(--sg-surface-1)',
+  surface2: 'var(--sg-surface-2)',
+  surface3: 'var(--sg-surface-3)',
+  surface4: 'var(--sg-surface-4)',
+  menu: 'var(--sg-surface-menu)',
+  levels: DESIGN_SURFACE_LADDER,
+} as const;
+
+/** design.md v2.0 §9.2 hairline 三级：hairline（常规）/ hairline-strong（强调 / 输入聚焦边）/ hairline-tertiary（嵌套表面）。 */
+export const HAIRLINE = {
+  hairline: 'var(--sg-hairline)',
+  strong: 'var(--sg-hairline-strong)',
+  tertiary: 'var(--sg-hairline-tertiary)',
+  levels: DESIGN_HAIRLINES,
+} as const;
+
+/** design.md v2.0 §9.3 焦点环：2px accent 50%（输入 / 按钮 / 可聚焦卡片统一）。 */
+export const FOCUS_RING = {
+  color: 'var(--sg-focus-ring)',
+  width: 'var(--sg-focus-ring-width)',
+  offset: 'var(--sg-focus-ring-offset)',
+  shadow: 'var(--sg-shadow-focus)',
+  spec: DESIGN_FOCUS_RING,
+  /** 需要 box-shadow 形态（贴合圆角）时使用；outline 形态见 .sg-focus-ring。 */
+  boxClass: 'sg-focus-ring-box',
 } as const;
 
 /**
@@ -158,13 +199,13 @@ export const CONTROL_TOKENS = {
   gap: 'gap-1.5',
   iconGap: 'gap-1.5',
   trigger:
-    'inline-flex h-11 sm:h-[var(--control-height-md)] shrink-0 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-body font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex h-11 sm:h-[var(--control-height-md)] shrink-0 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-body font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink active:border-line-strong active:bg-surface-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-40',
   field:
-    'h-11 sm:h-[var(--control-height-lg)] w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50',
+    'h-11 sm:h-[var(--control-height-lg)] w-full min-w-0 rounded-md border border-line bg-surface-1 px-2.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50',
   popover:
     'sg-popover p-1.5',
   option:
-    'flex h-11 sm:h-[var(--control-height-md)] w-full items-center justify-between gap-1.5 rounded-md px-2.5 text-left text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+    'flex h-11 sm:h-[var(--control-height-md)] w-full items-center justify-between gap-1.5 rounded-md px-2.5 text-left text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
 } as const;
 
 /**
@@ -189,13 +230,13 @@ export const DENSITY = {
   button: {
     /** 页头主按钮（主操作按钮 13/500 · 桌面 34px `--control-height-lg`；手机 CSS 收敛为 44×44 图标 CTA）。 */
     primary:
-      'sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)] shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3 text-body font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+      'sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)] shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3 text-body font-medium text-white dark:text-slate-950 hover:bg-accent-hover active:bg-accent-pressed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
     /** 次按钮（描边 · 常规按钮 13/500 · 桌面 32px）：手机 44 / 桌面 32。 */
     secondary:
-      'inline-flex h-11 sm:h-[var(--control-height-md)] items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-body font-medium text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+      'inline-flex h-11 sm:h-[var(--control-height-md)] items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-body font-medium text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink active:border-line-strong active:bg-surface-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
     /** 图标按钮（可交互热区 ≥32×32）：手机 44×44 / 桌面 32×32。 */
     icon:
-      'inline-flex h-11 w-11 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)] items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30',
+      'inline-flex h-11 w-11 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)] items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink active:bg-surface-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
   },
 } as const;
 
@@ -213,6 +254,8 @@ export const UNIFIED_SIZE_TOKENS = {
   spacing: [4, 6, 8, 12, 16, 24],
   /** design.md §7 圆角：sm 6 / md 8 / lg 12 / xl 16 / pill 999 */
   radii: { ...DESIGN_RADII, control: 8, card: 12, popover: 16 },
+  /** design.md v2.0 §7 圆角扩展（xs 4 / xxl 24 / full 9999） */
+  radiiExt: { ...DESIGN_RADII_EXT },
   /** design.md §7 控件高度 28 / 32 / 34 + 触控最小 40 */
   controlHeights: { ...DESIGN_CONTROL_HEIGHTS, touchMin: 40 },
   /** design.md §4 / §9 表格：表头 38 / 左右 13 / 行高 46 */
@@ -259,7 +302,7 @@ export const SPACING = {
 } as const;
 
 export const RADIUS = {
-  /** design.md §7 圆角：小格 4 / sm 6 / md 8 / lg 12 / xl 16 / pill 999。 */
+  /** design.md v2.0 §7 圆角：小格 xs 4 / sm 6 / md 8 / lg 12 / xl 16 / xxl 24 / pill 999 / full 9999。 */
   cell: 'rounded-xs',
   control: 'rounded-md',
   card: 'rounded-lg',
@@ -269,13 +312,15 @@ export const RADIUS = {
   pill: 'rounded-full',
 } as const;
 
-/** 圆角数值源（4 / 6 / 8 / 12 / 16 / 999）。 */
-export const DESIGN_RADIUS = { cell: 4, sm: 6, control: 8, card: 12, popover: 16, input: 16, sheet: 16 } as const;
+/** 圆角数值源（xs 4 / 6 / 8 / 12 / 16 / xxl 24 / 999 / full 9999）。 */
+export const DESIGN_RADIUS = { cell: 4, sm: 6, control: 8, card: 12, popover: 16, input: 16, sheet: 16, xxl: 24, full: 9999 } as const;
 
 export const BORDER = {
   hairline: 'border border-line',
   strong: 'border border-line-strong',
-  focusRing: 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+  tertiary: 'border border-hairline-tertiary',
+  /** design.md v2.0 §9.3 焦点环：2px accent 50%。（Item 122：40% → 50%） */
+  focusRing: 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
   divider: 'divide-y divide-line',
 } as const;
 
@@ -290,15 +335,28 @@ export const COLOR_SEMANTICS = {
   surface: 'var(--sg-surface)',
   surfaceRaised: 'var(--sg-surface-raised)',
   surfaceMuted: 'var(--sg-surface-muted)',
+  /** design.md v2.0 §9 四层表面阶梯 */
+  surface1: 'var(--sg-surface-1)',
+  surface2: 'var(--sg-surface-2)',
+  surface3: 'var(--sg-surface-3)',
+  surface4: 'var(--sg-surface-4)',
+  surfaceMenu: 'var(--sg-surface-menu)',
   line: 'var(--sg-line)',
   lineStrong: 'var(--sg-line-strong)',
+  lineTertiary: 'var(--sg-line-tertiary)',
+  /** hairline 三级 */
+  hairline: 'var(--sg-hairline)',
+  hairlineStrong: 'var(--sg-hairline-strong)',
+  hairlineTertiary: 'var(--sg-hairline-tertiary)',
   ink: 'var(--sg-ink)',
   inkSecondary: 'var(--sg-ink-secondary)',
   inkMuted: 'var(--sg-ink-muted)',
   inkSubtle: 'var(--sg-ink-subtle)',
   accent: 'var(--sg-accent)',
   accentHover: 'var(--sg-accent-hover)',
+  accentPressed: 'var(--sg-accent-pressed)',
   accentSoft: 'var(--sg-accent-soft)',
+  focusRing: 'var(--sg-focus-ring)',
   status: {
     neutral: 'var(--sg-status-neutral)',
     info: 'var(--sg-status-info)',
@@ -337,6 +395,9 @@ export const DESIGN_TOKENS = {
   radius: RADIUS,
   border: BORDER,
   color: COLOR_SEMANTICS,
+  surface: SURFACE_LADDER,
+  hairline: HAIRLINE,
+  focusRing: FOCUS_RING,
   motion: MOTION,
 } as const;
 

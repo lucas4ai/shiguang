@@ -102,7 +102,7 @@ export function PriorityFlagPicker({
             title={`优先级：${label}`}
             disabled={disabled}
             onClick={() => onChange(priority)}
-            className={`inline-flex h-6 min-w-7 items-center justify-center gap-0.5 rounded px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 max-md:min-h-10 max-md:min-w-10 ${
+            className={`inline-flex h-6 min-w-7 items-center justify-center gap-0.5 rounded px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 max-md:min-h-10 max-md:min-w-10 ${
               active
                 ? `bg-surface-muted ${tone.text}`
                 : 'text-ink-muted hover:bg-surface-muted/60 hover:text-ink'

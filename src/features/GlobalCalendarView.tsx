@@ -432,7 +432,7 @@ function CalendarLegendItem({
             }
           }
         }}
-        className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+        className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
           open ? 'bg-surface-muted' : 'hover:bg-surface-muted/70'
         }`}
       >
@@ -487,7 +487,7 @@ function CalendarLegendItem({
                     onOpenChange(false);
                     onNavigate(entry.obj);
                   }}
-                  className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-label text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-label text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 >
                   <span className="min-w-0 truncate" title={entry.title}>
                     {entry.title}
@@ -662,7 +662,7 @@ function DayItemRow({
       data-calendar-entry-kind={kind}
       onClick={() => onSelect(obj)}
       title={`${getSpecLabel(obj.spec_urn)} · ${label} · ${getObjectTitle(obj)}`}
-      className="flex min-h-11 w-full items-center gap-2 px-2.5 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40 md:min-h-0 md:gap-1.5 md:rounded-md md:px-1.5 md:py-1"
+      className="flex min-h-11 w-full items-center gap-2 px-2.5 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 md:min-h-0 md:gap-1.5 md:rounded-md md:px-1.5 md:py-1"
     >
       <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
       <span
@@ -1213,7 +1213,7 @@ export default function GlobalCalendarView({
             type="button"
             onClick={() => onSelect(original)}
             title={`${typeLabel} · ${entry.label} · ${title}${entry.timeText ? ` · ${entry.timeText}` : ''}`}
-            className={`flex min-w-0 w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left text-label transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.chip} ${
+            className={`flex min-w-0 w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left text-label transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${visual.chip} ${
               closed ? 'opacity-60 line-through' : ''
             }`}
           >
@@ -1262,7 +1262,7 @@ export default function GlobalCalendarView({
                 type="button"
                 data-calendar-day-type-clear
                 onClick={() => ctx?.clearSpec()}
-                className="inline-flex min-h-8 shrink-0 items-center rounded-lg px-2 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="inline-flex min-h-8 shrink-0 items-center rounded-lg px-2 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 当日全部
               </button>
@@ -1316,7 +1316,7 @@ export default function GlobalCalendarView({
               data-calendar-nav-prev
               aria-label={tier === 'month' ? '上一月' : '上一周'}
               onClick={() => (tier === 'month' ? shiftMonth(-1) : shiftWeek(-1))}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1325,7 +1325,7 @@ export default function GlobalCalendarView({
               data-calendar-nav-next
               aria-label={tier === 'month' ? '下一月' : '下一周'}
               onClick={() => (tier === 'month' ? shiftMonth(1) : shiftWeek(1))}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1334,7 +1334,7 @@ export default function GlobalCalendarView({
             type="button"
             data-calendar-today-btn
             onClick={goToday}
-            className="shrink-0 rounded-md border border-line px-2 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="shrink-0 rounded-md border border-line px-2 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             今天
           </button>
@@ -1357,7 +1357,7 @@ export default function GlobalCalendarView({
                 role="tab"
                 aria-selected={tier === t.id}
                 onClick={() => switchTier(t.id)}
-                className={`h-8 rounded-md px-2.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:px-3 ${
+                className={`h-8 rounded-md px-2.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:px-3 ${
                   tier === t.id
                     ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
                     : 'text-ink-muted hover:text-ink'

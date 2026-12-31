@@ -134,7 +134,7 @@ export function TodoBoardCard({
               event.stopPropagation();
               setMenuOpen((open) => !open);
             }}
-            className={`relative -mr-1 -mt-0.5 ml-auto inline-flex h-6 w-6 min-h-0 min-w-0 shrink-0 items-center justify-center rounded-md text-ink-muted transition-opacity after:absolute after:left-1/2 after:top-1/2 after:h-10 after:w-10 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 ${
+            className={`relative -mr-1 -mt-0.5 ml-auto inline-flex h-6 w-6 min-h-0 min-w-0 shrink-0 items-center justify-center rounded-md text-ink-muted transition-opacity after:absolute after:left-1/2 after:top-1/2 after:h-10 after:w-10 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 ${
               menuOpen ? 'sm:opacity-100' : ''
             }`}
           >
@@ -181,7 +181,7 @@ export function TodoBoardCard({
                 e.stopPropagation();
                 setSubtasksOpen((open) => !open);
               }}
-              className="relative inline-flex h-5 min-h-0 min-w-0 shrink-0 items-center gap-1 rounded-md px-0.5 tabular-nums transition-colors after:absolute after:left-1/2 after:top-1/2 after:h-10 after:w-10 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+              className="relative inline-flex h-5 min-h-0 min-w-0 shrink-0 items-center gap-1 rounded-md px-0.5 tabular-nums transition-colors after:absolute after:left-1/2 after:top-1/2 after:h-10 after:w-10 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               <ChevronRight
                 className={`h-3 w-3 shrink-0 transition-transform duration-150 ${subtasksOpen ? 'rotate-90' : ''}`}
@@ -253,7 +253,7 @@ export function TodoBoardCard({
                   data-card-action={action.next}
                   aria-label={`${action.label}待办「${title}」`}
                   onClick={() => runAction(action.next)}
-                  className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                  className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   {action.label}
@@ -267,7 +267,7 @@ export function TodoBoardCard({
                 data-card-action="cancelled"
                 aria-label={`取消待办「${title}」`}
                 onClick={() => runAction('cancelled')}
-                className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 取消

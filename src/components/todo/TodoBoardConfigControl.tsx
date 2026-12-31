@@ -116,7 +116,7 @@ function BoardConfigPanel({
                       setBoardWipLimit(normalized, status, raw === '' ? null : Number(raw))
                     );
                   }}
-                  className="h-6 w-11 shrink-0 rounded-md border border-line bg-surface px-1 text-center text-label text-ink tabular-nums placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                  className="h-6 w-11 shrink-0 rounded-md border border-line bg-surface px-1 text-center text-label text-ink tabular-nums placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 />
                 <span className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
                   <button
@@ -194,7 +194,7 @@ function BoardConfigPanel({
                         onClick={() =>
                           onChange(setBoardColumnWidthPreset(normalized, status, option.value))
                         }
-                        className={`h-6 px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                        className={`h-6 px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                           active
                             ? 'bg-accent-solid text-white dark:text-slate-950'
                             : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -210,7 +210,7 @@ function BoardConfigPanel({
                     aria-pressed={typeof custom !== 'number'}
                     title={`${label}列宽：自适应（默认）`}
                     onClick={() => onChange(setBoardColumnWidthPreset(normalized, status, null))}
-                    className={`h-6 px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                    className={`h-6 px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                       typeof custom !== 'number'
                         ? 'bg-accent-solid text-white dark:text-slate-950'
                         : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -277,7 +277,7 @@ function BoardConfigPanel({
                 data-board-config-density={option.value}
                 aria-pressed={active}
                 onClick={() => onChange(setBoardDensity(normalized, option.value))}
-                className={`h-7 flex-1 px-2 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                className={`h-7 flex-1 px-2 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                   active
                     ? 'bg-accent-solid text-white dark:text-slate-950'
                     : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
@@ -299,7 +299,7 @@ function BoardConfigPanel({
             onChange(normalizeTodoBoardPrefs(DEFAULT_TODO_BOARD_PREFS));
             onClose?.();
           }}
-          className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-7 w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-label text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           恢复默认看板设置
@@ -379,7 +379,7 @@ export function TodoBoardConfigControl({ prefs, onChange, counts }: TodoBoardCon
               aria-label="收起看板设置"
               title="收起"
               onClick={close}
-              className="sg-side-collapse inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="sg-side-collapse inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

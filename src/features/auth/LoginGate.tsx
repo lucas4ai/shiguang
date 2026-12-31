@@ -67,7 +67,7 @@ export function LoginGate({ onLogin, notice }: LoginGateProps) {
               placeholder="粘贴 SHIGUANG_AUTH_TOKEN"
               aria-invalid={error ? true : undefined}
               aria-describedby={error || notice ? 'shiguang-auth-message' : undefined}
-              className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             />
           </div>
 
@@ -84,7 +84,7 @@ export function LoginGate({ onLogin, notice }: LoginGateProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-label font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60 dark:text-slate-950"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-label font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-60 dark:text-slate-950"
           >
             {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
             进入拾光

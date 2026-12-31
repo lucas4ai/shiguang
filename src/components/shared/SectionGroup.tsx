@@ -52,7 +52,7 @@ export function SectionGroup({
           onClick={toggle}
           aria-expanded={isOpen}
           aria-controls={bodyId}
-          className="inline-flex min-h-6 items-center gap-1.5 rounded-md text-left hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="inline-flex min-h-6 items-center gap-1.5 rounded-md text-left hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           {isOpen ? (
             <ChevronDown className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />

@@ -220,7 +220,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
         data-note-timeline-card=""
         onClick={() => onSelect(obj)}
         aria-label={`打开笔记「${title}」`}
-        className="sg-card-pad flex w-full min-w-0 flex-col gap-1.5 rounded-xl border border-line bg-surface text-left shadow-[var(--sg-shadow-card)] transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        className="sg-card-pad flex w-full min-w-0 flex-col gap-1.5 rounded-xl border border-line bg-surface text-left shadow-[var(--sg-shadow-card)] transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
       >
         <span className="flex items-center justify-between gap-2 text-meta tabular-nums text-ink-muted">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">

@@ -458,7 +458,7 @@ export function SearchView({
                   handleQueryInput('');
                   searchInputRef.current?.focus();
                 }}
-                className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:right-1 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
+                className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:right-1 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
               >
                 <span className="sg-search-clear" aria-hidden="true">
                   <X className="h-2.5 w-2.5" />
@@ -483,7 +483,7 @@ export function SearchView({
                 handleQueryInput('');
                 searchInputRef.current?.blur();
               }}
-              className="inline-flex h-11 shrink-0 items-center rounded-lg px-2 text-label font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:hidden"
+              className="inline-flex h-11 shrink-0 items-center rounded-lg px-2 text-label font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:hidden"
             >
               取消
             </button>
@@ -498,7 +498,7 @@ export function SearchView({
             type="button"
             data-search-filter-trigger
             onClick={() => setFilterSheetOpen(true)}
-            className="inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 text-title font-medium text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 md:hidden"
+            className="inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 text-title font-medium text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 md:hidden"
           >
             <span className="inline-flex items-center gap-2">
               <SlidersHorizontal className="h-4 w-4 text-ink-muted" aria-hidden="true" />
@@ -540,7 +540,7 @@ export function SearchView({
                     setSpecFilter(FILTER_TABS[next]!.id);
                     tabRefs.current[next]?.focus();
                   }}
-                  className={`inline-flex h-11 sm:h-[var(--control-height-md)] items-center justify-center rounded-md px-2.5 text-body font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+                  className={`inline-flex h-11 sm:h-[var(--control-height-md)] items-center justify-center rounded-md px-2.5 text-body font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                     active
                       ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
                       : 'text-ink-muted hover:text-ink'
@@ -566,7 +566,7 @@ export function SearchView({
                     handleQueryInput(term);
                     searchInputRef.current?.focus();
                   }}
-                  className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-[var(--control-height-md)] items-center justify-center px-2 sm:px-0 text-label text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded"
+                  className="inline-flex h-11 min-w-11 sm:min-w-0 sm:h-[var(--control-height-md)] items-center justify-center px-2 sm:px-0 text-label text-ink-secondary hover:text-accent transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 rounded"
                 >
                   {term}
                 </button>
@@ -601,7 +601,7 @@ export function SearchView({
                 type="button"
                 disabled={rebuilding}
                 onClick={handleRebuild}
-                className="inline-flex min-h-6 items-center gap-1 text-ink-muted hover:text-ink disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded"
+                className="inline-flex min-h-6 items-center gap-1 text-ink-muted hover:text-ink disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 rounded"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${rebuilding ? 'animate-spin' : ''}`}
@@ -639,7 +639,7 @@ export function SearchView({
                     key={doc.object_id}
                     type="button"
                     onClick={() => obj && onSelectObject(obj)}
-                    className="group flex w-full items-start gap-2 rounded-xl border border-line bg-surface p-2 text-left transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:flex-col md:items-stretch md:justify-between md:gap-2.5 md:p-4"
+                    className="group flex w-full items-start gap-2 rounded-xl border border-line bg-surface p-2 text-left transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 md:flex-col md:items-stretch md:justify-between md:gap-2.5 md:p-4"
                   >
                     {hasImage && firstThumb?.data_url ? (
                       <img
@@ -931,7 +931,7 @@ export function SearchView({
                                       const target = objectsById[r.dst_id];
                                       if (target) onSelectObject(target);
                                     }}
-                                    className="rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                                    className="rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                                   >
                                     {refTitle(r.dst_id)}
                                   </button>
@@ -954,7 +954,7 @@ export function SearchView({
                                       const target = objectsById[r.src_id];
                                       if (target) onSelectObject(target);
                                     }}
-                                    className="rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                                    className="rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                                   >
                                     {refTitle(r.src_id)}
                                   </button>
@@ -994,7 +994,7 @@ export function SearchView({
                       data-search-result-open={doc.object_id}
                       aria-label={`打开对象 ${doc.title}`}
                       onClick={() => obj && onSelectObject(obj)}
-                      className="inline-flex shrink-0 items-center justify-center self-center rounded-md border border-line p-2 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:px-2.5 md:py-1.5"
+                      className="inline-flex shrink-0 items-center justify-center self-center rounded-md border border-line p-2 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 md:px-2.5 md:py-1.5"
                     >
                       <span className="hidden md:inline">打开</span>
                       <ChevronRight className="h-4 w-4 md:hidden" aria-hidden="true" />
@@ -1029,7 +1029,7 @@ export function SearchView({
               type="button"
               data-search-filter-reset
               onClick={() => setSpecFilter('all')}
-              className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               重置
             </button>
@@ -1037,7 +1037,7 @@ export function SearchView({
               type="button"
               data-search-filter-apply
               onClick={() => setFilterSheetOpen(false)}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-slate-950"
             >
               应用
             </button>
@@ -1056,7 +1056,7 @@ export function SearchView({
                 aria-checked={active}
                 data-search-filter-option={tab.id}
                 onClick={() => setSpecFilter(tab.id)}
-                className="flex min-h-10 w-full items-center justify-between gap-3 px-1 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="flex min-h-10 w-full items-center justify-between gap-3 px-1 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 <span className={`text-title ${active ? 'font-semibold text-accent' : 'text-ink'}`}>
                   {tab.label}

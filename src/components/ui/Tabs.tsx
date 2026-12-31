@@ -31,7 +31,7 @@ export function Tabs({ value, onChange, items, ariaLabel, className = '', itemDa
             key={item.id}
             value={item.id}
             {...itemDataAttributes?.(item.id)}
-            className={`${UI_TABS.trigger} data-[state=active]:bg-accent-soft data-[state=active]:font-medium data-[state=active]:text-accent data-[state=inactive]:text-ink-muted data-[state=inactive]:hover:bg-surface-muted data-[state=inactive]:hover:text-ink`}
+            className={`${UI_TABS.trigger} data-[state=active]:border data-[state=active]:border-hairline-strong data-[state=active]:bg-surface-2 data-[state=active]:font-medium data-[state=active]:text-ink data-[state=inactive]:text-ink-muted data-[state=inactive]:hover:bg-surface-3 data-[state=inactive]:hover:text-ink`}
           >
             {item.label}
           </TabsPrimitive.Trigger>

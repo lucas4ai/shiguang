@@ -52,7 +52,7 @@ export function ObjectCheckbox({
         if (next) triggerBurst();
         onChange(next);
       }}
-      className={`sg-checkbox inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-40 sm:h-4 sm:w-4 ${className}`}
+      className={`sg-checkbox inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-40 sm:h-4 sm:w-4 ${className}`}
     >
       <span
         aria-hidden="true"

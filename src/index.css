@@ -33,7 +33,8 @@
   --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   /* 时刻 / 日期 / 金额 / 日历统一走同一套无衬线 + tabular-nums（禁止 serif/mono 数字混搭）。 */
   --font-time: var(--font-sans);
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  /* design.md v2.0 §2.1：等宽栈并入 Linear 的 ui-monospace / Menlo（代码 / ID / 路径 / JSON / 快捷键）。 */
+  --font-mono: "SFMono-Regular", ui-monospace, Consolas, "Liberation Mono", Menlo, monospace;
 
   /* design.md §7 圆角体系：sm 6 / md 8 / lg 12 / xl 16 / pill 999（xs 4 保留给小格 / 控件内小块）。
    裸 `rounded` 钉到 8px，旧类名零改写即收敛。 */
@@ -42,6 +43,9 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+  /* design.md v2.0 §7 扩展阶梯：xxl 24（oversized banner，仅落地页）/ full 9999（圆形头像、胶囊）。 */
+  --radius-xxl: 24px;
+  --radius-full: 9999px;
   --radius-2xl: 16px;
   --radius-3xl: 20px;
   --radius: 8px;
@@ -58,8 +62,17 @@
   --color-accent: var(--sg-accent);
   --color-accent-solid: var(--sg-accent-solid);
   --color-accent-hover: var(--sg-accent-hover);
+  --color-accent-pressed: var(--sg-accent-pressed);
   --color-accent-soft: var(--sg-accent-soft);
   --color-surface-inset: var(--sg-surface-inset);
+  /* design.md v2.0 §9：四层表面阶梯 + hairline 三级（Linear 并入，拾光中性灰重算）。 */
+  --color-surface-1: var(--sg-surface-1);
+  --color-surface-2: var(--sg-surface-2);
+  --color-surface-3: var(--sg-surface-3);
+  --color-surface-4: var(--sg-surface-4);
+  --color-hairline: var(--sg-hairline);
+  --color-hairline-strong: var(--sg-hairline-strong);
+  --color-hairline-tertiary: var(--sg-hairline-tertiary);
   --color-status-neutral: var(--sg-status-neutral);
   --color-status-info: var(--sg-status-info);
   --color-status-success: var(--sg-status-success);
@@ -162,8 +175,12 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  /* design.md v2.0 §7：大区块间距（48 / 96）仅落地页 / 大区块可选，应用内仍以 4..32 为主。 */
+  --space-xxl: 48px;
+  --space-section: 96px;
 
   --radius-pill: 999px;
+  --radius-full: 9999px;
 
   --control-height-sm: 28px;
   --control-height-md: 32px;
@@ -195,6 +212,30 @@
   --sg-status-warning: #9c620e;
   --sg-status-danger: #c4454d;
   --sg-status-muted: #666666;
+  /* ── design.md v2.0 §9 表面阶梯 / hairline 三级 / 焦点环（Item 122）──
+     表面阶梯 canvas → surface-1..4：浅色主题下 surface-1/2 同为白色（抬升靠 hairline-strong + 阴影），
+     surface-3/4 走暖灰承担悬停与下沉面；旧名 surface / raised / muted 保留为 1/2/3 级别名。 */
+  --sg-surface-1: var(--sg-surface);
+  --sg-surface-2: var(--sg-surface-raised);
+  --sg-surface-3: var(--sg-surface-muted);
+  --sg-surface-4: #ecece8;
+  --sg-surface-deep: #ecece8;
+  /* 菜单 / popover 面：浅色取白（表面亮度已到顶）+ hairline-strong + 投影；深色取 surface-3。 */
+  --sg-surface-menu: #ffffff;
+  /* hairline 三级：hairline → 常规线；hairline-strong → 强调线 / 输入聚焦边；hairline-tertiary → 嵌套表面。 */
+  --sg-hairline: var(--sg-line);
+  --sg-hairline-strong: var(--sg-line-strong);
+  --sg-hairline-tertiary: #c4c4be;
+  --sg-line-tertiary: #c4c4be;
+  /* 焦点环：2px accent 50% 不透明度（输入 / 按钮 / 可聚焦卡片统一）。 */
+  --sg-focus-ring: color-mix(in srgb, var(--sg-accent) 50%, transparent);
+  --sg-focus-ring-width: 2px;
+  --sg-focus-ring-offset: 1px;
+  --sg-shadow-focus: 0 0 0 var(--sg-focus-ring-width) var(--sg-focus-ring);
+  --sg-focus-ring-danger: color-mix(in srgb, var(--sg-status-danger) 50%, transparent);
+  /* 抬升面板的可选顶部 1px 高光（仅深色；浅色为 none）。 */
+  --sg-elevated-highlight: none;
+  --sg-accent-pressed: #6b4a15;
   /* 三层表面：canvas → surface 卡片（0.5px 内描边 + 轻阴影）→ inset 输入面。 */
   --sg-material: color-mix(in srgb, var(--sg-surface) 82%, transparent);
   --sg-material-strong: color-mix(in srgb, var(--sg-surface) 92%, transparent);
@@ -250,11 +291,17 @@
   --sg-space-5: 24px;
   --sg-space-6: 24px;
   --sg-space-8: 24px;
+  /* design.md v2.0 §7 大区块间距（落地页 / 大区块可选；应用内仍 4..32）。 */
+  --sg-space-xxl: 48px;
+  --sg-space-section: 96px;
 
   --sg-radius-control: 8px;
   --sg-radius-card: 12px;
   --sg-radius-popover: 16px;
   --sg-radius-pill: 999px;
+  --sg-radius-xs: 4px;
+  --sg-radius-xxl: 24px;
+  --sg-radius-full: 9999px;
   /* 阅读区块行宽上限（长文正文 72ch）+ 段落节奏。 */
   --sg-reading-width: 72ch;
   --sg-reading-paragraph-gap: 0.9em;
@@ -329,6 +376,41 @@
   min-width: var(--sg-touch-min);
 }
 
+/* ── design.md v2.0 §9 层级原语（Item 122）：四层表面阶梯 / hairline 三级 / 焦点环 ──
+   应用内直接复用；具体组件（卡片 / 菜单 / 弹窗 / 输入）由 .sg-card / .sg-popover / UI token 接线。 */
+.sg-surface-1 {
+  background: var(--sg-surface-1);
+}
+.sg-surface-2 {
+  background: var(--sg-surface-2);
+  border: 1px solid var(--sg-hairline-strong);
+  box-shadow: var(--sg-elevated-highlight);
+}
+.sg-surface-3 {
+  background: var(--sg-surface-3);
+}
+.sg-surface-4 {
+  background: var(--sg-surface-4);
+}
+.sg-hairline {
+  border: 1px solid var(--sg-hairline);
+}
+.sg-hairline-strong {
+  border: 1px solid var(--sg-hairline-strong);
+}
+.sg-hairline-tertiary {
+  border: 1px solid var(--sg-hairline-tertiary);
+}
+.sg-focus-ring:focus-visible {
+  outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
+  outline-offset: var(--sg-focus-ring-offset);
+}
+.sg-focus-ring-box:focus-visible,
+.sg-focus-ring-box:focus-within {
+  outline: none;
+  box-shadow: var(--sg-shadow-focus);
+}
+
 .dark,
 [data-theme='dark'] {
   /* 深色主题（design.md §8 dark）*/
@@ -353,6 +435,14 @@
   --sg-status-warning: #e8aa4d;
   --sg-status-danger: #e36b72;
   --sg-status-muted: #a0a0a0;
+  /* design.md v2.0 §9：深色表面阶梯第 4 级与 hairline-tertiary（中性灰，无蓝调）。 */
+  --sg-surface-4: #313131;
+  --sg-surface-deep: #313131;
+  --sg-surface-menu: var(--sg-surface-3);
+  --sg-hairline-tertiary: #4c4c4c;
+  --sg-line-tertiary: #4c4c4c;
+  --sg-elevated-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --sg-accent-pressed: #c99b4c;
   --sg-material: color-mix(in srgb, var(--sg-surface) 82%, transparent);
   --sg-material-strong: color-mix(in srgb, var(--sg-surface) 94%, transparent);
   --sg-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
@@ -394,6 +484,13 @@
     /* 文档本身不滚动：滚动只发生在各内容容器（键盘适配也不再靠临时 class）。 */
     overflow: hidden;
     overscroll-behavior: none;
+  }
+
+  /* design.md v2.0 §9.3 焦点环：统一 2px accent 50% 不透明度，用于输入 / 按钮 / 可聚焦卡片。
+     用 :where() 零特异度兜底，Tailwind 的 focus-visible:ring-* 工具类仍可覆盖（环宽统一 2px）。 */
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
+    outline-offset: var(--sg-focus-ring-offset);
   }
 
   #root:has(> .sg-app-shell) {
@@ -745,25 +842,29 @@
   -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
+/* Item 122（design.md v2.0 §10.5）：卡片 / 菜单 / Sheet 按四层表面阶梯定位。
+   card = surface-1 + hairline；popover = surface-menu（深 surface-3 / 浅白）+ hairline-strong + 投影；
+   sheet = surface-1 + 顶部 hairline。 */
 .sg-card {
-  background: var(--sg-surface);
-  border: 1px solid var(--sg-line);
-  border-radius: 12px;
+  background: var(--sg-surface-1);
+  border: 1px solid var(--sg-hairline);
+  border-radius: var(--sg-radius-card);
   box-shadow: var(--sg-shadow-card);
 }
 
 .sg-popover {
-  background: var(--sg-material-strong);
+  background: var(--sg-surface-menu);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--sg-line);
-  border-radius: 14px;
+  border: 1px solid var(--sg-hairline-strong);
+  border-radius: var(--sg-radius-popover);
   box-shadow: var(--sg-shadow-popover);
 }
 
 .sg-sheet {
-  background: var(--sg-surface);
-  border-radius: 20px 20px 0 0;
+  background: var(--sg-surface-1);
+  border-top: 1px solid var(--sg-hairline);
+  border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
   box-shadow: var(--sg-shadow-sheet);
 }
 
@@ -785,8 +886,9 @@
 }
 
 .sg-search-field:focus-within {
-  border-color: color-mix(in srgb, var(--sg-accent) 62%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 18%, transparent);
+  border-color: var(--sg-accent);
+  /* design.md v2.0 §9.3：聚焦统一 2px accent 50% 焦点环。 */
+  box-shadow: var(--sg-shadow-focus);
 }
 
 .sg-search-clear {
@@ -1752,9 +1854,9 @@
    去掉装饰性金线与持续光晕动画，保持输入区始终稳定、不因 idle/active 重排。 */
 .sg-composer-shell {
   position: relative;
-  border-radius: 16px;
-  border: 1px solid var(--sg-line);
-  background: var(--sg-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--sg-hairline-strong);
+  background: var(--sg-surface-1);
   box-shadow: var(--sg-shadow-card);
   --sg-rainbow: var(--sg-accent);
   --sg-drop-bg: var(--sg-surface);
@@ -1769,8 +1871,9 @@
 }
 
 .sg-composer-shell:focus-within {
-  border-color: color-mix(in srgb, var(--sg-accent) 55%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 16%, transparent);
+  border-color: var(--sg-accent);
+  /* design.md v2.0 §9.3：输入聚焦统一 2px accent 50% 焦点环。 */
+  box-shadow: var(--sg-shadow-focus);
 }
 
 .dark .sg-composer-shell {
@@ -3525,8 +3628,8 @@ button.sg-mini-btn {
 }
 .sg-settings-btn:focus-visible,
 .sg-settings-input:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sg-accent) 40%, transparent);
-  outline-offset: 1px;
+  outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
+  outline-offset: var(--sg-focus-ring-offset);
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -3848,8 +3951,8 @@ button.sg-mini-btn {
 }
 .sg-detail-btn:focus-visible,
 .sg-detail-icon-btn:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sg-accent) 40%, transparent);
-  outline-offset: 1px;
+  outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
+  outline-offset: var(--sg-focus-ring-offset);
 }
 .sg-detail-btn--primary {
   border-color: transparent;
@@ -3859,6 +3962,16 @@ button.sg-mini-btn {
 .sg-detail-btn--primary:hover {
   background: var(--sg-accent-hover);
   color: #fff;
+}
+/* design.md v2.0 §10.1：按钮 pressed 态（主按钮暗一档；次 / 幽灵按钮下沉到 surface-4）。 */
+.sg-detail-btn--primary:active {
+  background: var(--sg-accent-pressed);
+  color: #fff;
+}
+.sg-detail-btn:active,
+.sg-detail-btn--ghost:active {
+  background: var(--sg-surface-4);
+  color: var(--sg-ink);
 }
 .sg-detail-btn--ghost {
   border-color: transparent;
@@ -4092,8 +4205,8 @@ button.sg-mini-btn {
 [data-object-detail-sheet] .sg-detail-prop select:focus,
 [data-object-detail-sheet] .sg-detail-prop textarea:focus {
   border-color: var(--sg-accent);
-  background: var(--sg-surface);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 16%, transparent);
+  background: var(--sg-surface-1);
+  box-shadow: var(--sg-shadow-focus);
 }
 /* 手机端输入控件保持 ≥16px（iOS 聚焦防缩放），覆盖上面的 13px 安静态字号。 */
 @media (max-width: 767px) {

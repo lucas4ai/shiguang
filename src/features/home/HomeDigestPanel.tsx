@@ -186,7 +186,7 @@ export function HomeDigestPanel({
                         aria-label={`完成待办「${row.title}」`}
                         title="完成"
                         onClick={() => runAction(row)}
-                        className="sg-home-check inline-flex shrink-0 items-center justify-center rounded-full border border-line-strong text-ink-secondary transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="sg-home-check inline-flex shrink-0 items-center justify-center rounded-full border border-line-strong text-ink-secondary transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                       >
                         <Check className="h-3 w-3 stroke-[2.5]" aria-hidden="true" />
                       </button>
@@ -194,7 +194,7 @@ export function HomeDigestPanel({
                     <button
                       type="button"
                       onClick={() => onOpenObject(row.objectId)}
-                      className="sg-home-row-open flex min-h-10 min-w-0 flex-1 items-center gap-1.5 rounded-md py-0 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                      className="sg-home-row-open flex min-h-10 min-w-0 flex-1 items-center gap-1.5 rounded-md py-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       aria-label={`打开${row.specLabel}「${row.title}」`}
                     >
                       <span
@@ -228,7 +228,7 @@ export function HomeDigestPanel({
                         }
                         title={row.action === 'pay' ? '标记已付' : '查看'}
                         onClick={() => runAction(row)}
-                        className="sg-home-row-action inline-flex shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="sg-home-row-action inline-flex shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                       >
                         {row.action === 'pay' ? (
                           <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
@@ -260,7 +260,7 @@ export function HomeDigestPanel({
                         type="button"
                         onClick={() => onOpenObject(line.objectId!)}
                         title={line.text}
-                        className="inline-flex min-h-6 w-full items-start gap-1.5 rounded-md px-1 py-0.5 text-left text-body text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="inline-flex min-h-6 w-full items-start gap-1.5 rounded-md px-1 py-0.5 text-left text-body text-ink-secondary hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         aria-label={`查看「${line.text}」关联对象`}
                       >
                         <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />

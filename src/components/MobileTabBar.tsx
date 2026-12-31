@@ -52,7 +52,7 @@ export function MobileTabBar<T extends string>({
             data-mobile-tab={entry.id}
             data-mobile-tab-label={label}
             onClick={() => onSelect(entry.id)}
-            className={`relative flex min-h-10 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-0.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
+            className={`relative flex min-h-10 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-0.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 ${
               active ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
             }`}
           >

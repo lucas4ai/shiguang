@@ -30,7 +30,11 @@ test('R6: 字体栈拉丁 Inter + 中文系统黑体 fallback，数字/日历统
     'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
   );
   assert.ok(!/Hiragino|Noto Sans/i.test(css), '旧字体栈残留（Hiragino / Noto）已移除');
-  assert.match(css, /--font-mono:\s*"SFMono-Regular", Consolas, "Liberation Mono", monospace;/);
+  // Item 122（design.md v2.0 §2.1）：等宽栈并入 Linear 的 ui-monospace / Menlo。
+  assert.match(
+    css,
+    /--font-mono:\s*"SFMono-Regular", ui-monospace, Consolas, "Liberation Mono", Menlo, monospace;/
+  );
   assert.match(sans, /sans-serif\s*$/);
   assert.ok(!/ui-serif|Georgia|Times New Roman/i.test(css), '不得残留衬线数字字体');
   assert.match(css, /--font-time:\s*var\(--font-sans\)/);

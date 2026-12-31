@@ -184,7 +184,7 @@ export function ToastCard({
   }, [onDismiss, toast.id]);
 
   const iconBtn =
-    'sg-toast-icon-btn inline-flex shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40';
+    'sg-toast-icon-btn inline-flex shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50';
 
   return (
     <div
@@ -221,7 +221,7 @@ export function ToastCard({
           aria-expanded={expanded}
           aria-label={expanded ? '收起结果详情' : '展开结果详情'}
           onClick={() => setExpanded((prev) => !prev)}
-          className="flex min-w-0 flex-1 items-center gap-1 rounded-md py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="flex min-w-0 flex-1 items-center gap-1 rounded-md py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           <span
             data-toast-summary

@@ -166,7 +166,7 @@ export function SearchInput({
               inputRef.current?.focus();
             }}
             aria-label="清空搜索"
-            className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:right-0.5 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
+            className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:right-0.5 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
           >
             <span className="sg-search-clear" aria-hidden="true">
               <X className="h-2.5 w-2.5" />
@@ -182,7 +182,7 @@ export function SearchInput({
             clear();
             inputRef.current?.blur();
           }}
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-md px-2 text-label font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:hidden"
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-md px-2 text-label font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:hidden"
         >
           取消
         </button>

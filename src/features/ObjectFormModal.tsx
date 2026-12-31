@@ -159,7 +159,7 @@ export function ObjectFormModal({
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleSpecChange(spec.spec_urn)}
-                  className={`shrink-0 rounded-full border px-2.5 py-1 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 md:shrink ${
+                  className={`shrink-0 rounded-full border px-2.5 py-1 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 md:shrink ${
                     active
                       ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
                       : 'border-line bg-surface text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink'
@@ -191,7 +191,7 @@ export function ObjectFormModal({
                 placeholder={`用一句话描述，让 AI 直接创建${getSpecLabel(specUrn)}…`}
                 aria-label="AI 指令输入框"
                 data-object-form-ai-input
-                className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               />
               <button
                 type="button"

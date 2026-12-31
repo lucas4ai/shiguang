@@ -297,7 +297,7 @@ function TodoCard({
                 aria-expanded={subtasksOpen}
                 aria-label={`${subtasksOpen ? '折叠' : '展开'}子任务「${getObjectTitle(obj)}」`}
                 onClick={() => setSubtasksOpen((open) => !open)}
-                className={`inline-flex items-center gap-1.5 rounded-md py-0.5 pr-1 text-left ${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
+                className={`inline-flex items-center gap-1.5 rounded-md py-0.5 pr-1 text-left ${TYPE_SCALE.rowMeta} text-ink-muted tabular-nums transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50`}
               >
                 <ChevronRight
                   className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${subtasksOpen ? 'rotate-90' : ''}`}
@@ -552,7 +552,7 @@ function IdeaCard({ obj, onSelect, onAdvanceIdea }: ObjectCardProps) {
               e.stopPropagation();
               onAdvanceIdea?.(obj);
             }}
-            className="inline-flex min-h-6 items-center text-label font-medium text-accent hover:text-accent-hover whitespace-nowrap shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="inline-flex min-h-6 items-center text-label font-medium text-accent hover:text-accent-hover whitespace-nowrap shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             {nextLabel}
           </button>

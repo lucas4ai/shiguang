@@ -299,7 +299,7 @@ function TagEditor({
           type="button"
           onClick={onConfirmAI}
           title="把 AI 打的标签确认为自己的标签（改为实线普通标签）"
-          className="rounded-full border border-line px-2 py-0.5 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+          className="rounded-full border border-line px-2 py-0.5 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           确认 AI 标签
         </button>

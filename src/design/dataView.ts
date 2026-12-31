@@ -22,7 +22,7 @@ export const DATA_CARD = {
     'group relative flex w-full min-w-0 flex-col gap-1 rounded-lg border border-line bg-surface p-2 text-left transition-colors',
   /** 可交互卡片：hover 加强边线 + focus ring；cursor-pointer。 */
   interactive:
-    'cursor-pointer hover:border-line-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40',
+    'cursor-pointer hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
   /** 拖拽中的原位占位（仍占位、降透明、虚线描边）。 */
   placeholder: 'opacity-40 border-dashed border-accent/50',
   /** 拖拽 overlay 卡片（跟随指针，浮起阴影 + accent 描边）。 */
@@ -38,10 +38,10 @@ export const DATA_CARD = {
   meta: 'flex min-w-0 items-center gap-x-2 gap-y-1 overflow-hidden text-meta text-ink-muted',
   /** 卡片内快捷操作按钮（始终可见；hover 仅强化）。 */
   action:
-    'inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-label font-medium leading-4 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-label font-medium leading-4 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-40',
   /** 卡片内图标操作按钮（始终可见）。 */
   iconAction:
-    'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-40',
 } as const;
 
 /** 看板列与看板画布。 */
@@ -64,7 +64,7 @@ export const DATA_BOARD = {
   columnCount: 'text-meta tabular-nums text-ink-muted',
   /** 列头图标按钮（新建「+」）。 */
   columnAction:
-    'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40',
+    'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
   /** 列内卡片栈。 */
   columnBody: 'flex min-h-2 flex-col gap-2',
   /** 空列占位。 */
