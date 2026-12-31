@@ -29,6 +29,7 @@ import { DetailScaffold, useDetailPresentation } from '../components/shared/Deta
 import {
   DetailPanelActions,
   DetailPanelBody,
+  DetailPanelFieldList,
   DetailPanelProp,
   DetailPanelProps,
   DetailPanelSection,
@@ -624,7 +625,7 @@ export function ObjectWorkspace({
     }
   };
 
-  const renderField = (field: SchemaField, layout: 'row' | 'stack' = 'row') => {
+  const renderField = (field: SchemaField) => {
     const saving = savingKeys.includes(field.key);
     const error = errors[field.key];
     const saved = savedKey === field.key;
@@ -678,7 +679,6 @@ export function ObjectWorkspace({
       return (
         <DetailPanelProp
           key={field.key}
-          layout={layout}
           label={
             <span className="inline-flex items-center gap-1">
               {label}
@@ -850,10 +850,10 @@ export function ObjectWorkspace({
                 {priorityPicker}
               </div>
             </DetailPanelProp>
-            {/* Item 107：两个日期短字段并排（label 上置），一屏更紧凑。 */}
+            {/* design.md v3.0 §23.5：短字段默认单列 label 左置；≥520 两列仍 label 左置（由面板属性驱动）。 */}
             <div className="sg-detail-prop-grid">
-              <DetailPanelProp label="截止" layout="stack">{dueInput}</DetailPanelProp>
-              <DetailPanelProp label="提醒" layout="stack">{reminderInput}</DetailPanelProp>
+              <DetailPanelProp label="截止">{dueInput}</DetailPanelProp>
+              <DetailPanelProp label="提醒">{reminderInput}</DetailPanelProp>
             </div>
           </DetailPanelProps>
         );
@@ -1109,25 +1109,20 @@ export function ObjectWorkspace({
     short.sort((a, b) => rank(a) - rank(b));
     return [...short, ...rest, ...systemTime];
   }, [editableFields, inDrawer]);
-  const renderDrawerFieldRows = (fields: SchemaField[]) => {
-    const nodes: React.ReactNode[] = [];
-    for (let i = 0; i < fields.length; i += 1) {
-      const field = fields[i];
-      const next = fields[i + 1];
-      if (isShortDrawerField(field) && next && isShortDrawerField(next)) {
-        nodes.push(
-          <div key={`pair-${field.key}-${next.key}`} className="sg-detail-prop-grid">
-            {renderField(field, 'stack')}
-            {renderField(next, 'stack')}
-          </div>
-        );
-        i += 1;
-        continue;
-      }
-      nodes.push(renderField(field));
-    }
-    return nodes;
-  };
+  // design.md v3.0 §23.5 / §23.6（Item 133）：抽屉字段行改单列 label 左置（76 / 行 min-h 32），
+  // 并接入 DetailPanelFieldList（拖拽手柄 + 实时落位指示 + shiguang_field_order_v1 持久化 + 恢复默认）；
+  // 两列（≥520，仍 label 左置）与 task/idea/media 抽屉接入由阶段 4 收口。
+  const renderDrawerFieldRows = (fields: SchemaField[]) => (
+    <DetailPanelFieldList
+      fields={fields.map((field) => ({
+        key: field.key,
+        label: field.label,
+        content: renderField(field),
+      }))}
+      specUrn={obj.spec_urn}
+      onReorder={() => undefined}
+    />
+  );
 
   const titleField = fieldByKey('title');
   const hero = model.spec ? renderHero() : null;
@@ -1600,7 +1595,7 @@ export function ObjectWorkspace({
                 divided
                 icon={<ListChecks className="h-3.5 w-3.5" aria-hidden="true" />}
               >
-                <DetailPanelProps>{renderDrawerFieldRows(drawerFields)}</DetailPanelProps>
+                {renderDrawerFieldRows(drawerFields)}
               </DetailPanelSection>
             ) : (
               <div className="space-y-5">{editableFields.map((field) => renderField(field))}</div>

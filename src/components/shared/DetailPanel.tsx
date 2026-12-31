@@ -1,6 +1,18 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Database, MoreHorizontal, RefreshCw, Trash2 } from 'lucide-react';
 import { Popover } from './Popover';
+import { DragHandle } from '../dataview/DragHandle';
+import { DropIndicator } from '../dataview/DropIndicator';
+import { useDataViewDrag } from '../dataview/useDataViewDrag';
+import {
+  LOCKED_FIELD_KEYS,
+  clearFieldOrder,
+  hasFieldOrder,
+  mergeFieldOrder,
+  moveFieldKey,
+  resolveFieldOrder,
+  writeFieldOrder,
+} from '../../utils/fieldOrder';
 
 /**
  * Item 89 v3 共享详情面板原语（docs/design/detail-panel.md）。
@@ -79,18 +91,17 @@ export function DetailPanelProps({ children }: { children: ReactNode }) {
 export function DetailPanelProp({
   label,
   htmlFor,
-  layout = 'row',
   children,
 }: {
   label: ReactNode;
   htmlFor?: string;
-  /** Item 107：`stack` 为两列并排短字段（label 上置），默认 `row` 保持左 label 右值。 */
-  layout?: 'row' | 'stack';
   children: ReactNode;
 }) {
+  // design.md v3.0 §23.5：`layout='stack'`（label 上置）行已废除；字段行恒 label 左置 76 + 值列，
+  // 两列并排由外层 `[data-detail-panel-two-col='true'] .sg-detail-prop-grid` 控制（两列仍 label 左置）。
   const labelClass = 'sg-detail-prop__label';
   return (
-    <div className={`sg-detail-prop${layout === 'stack' ? ' sg-detail-prop--stack' : ''}`}>
+    <div className="sg-detail-prop" data-detail-prop>
       {htmlFor ? (
         <label htmlFor={htmlFor} className={labelClass}>
           {label}
@@ -411,6 +422,311 @@ export function DetailPanelDangerZone({
     <div className="sg-detail-danger-zone" data-detail-danger-zone>
       <span className="sg-detail-danger-zone__label">{label}</span>
       <div className="flex items-center gap-1.5">{children}</div>
+    </div>
+  );
+}
+
+
+/** DetailPanelFieldList 单行（父级提供已渲染的 DetailPanelProp 作为 content）。 */
+export interface DetailPanelFieldItem {
+  key: string;
+  content: ReactNode;
+  /** 拖拽 aria-label / 播报名称（缺省用 key）。 */
+  label?: string;
+  /** 锁定字段（恒首位、不可拖；title 默认锁定）。 */
+  locked?: boolean;
+}
+
+export interface DetailPanelFieldListProps {
+  fields: DetailPanelFieldItem[];
+  /** 显式顺序（缺省读 `shiguang_field_order_v1[specUrn]` / 历史 columns / fields 声明顺序）。 */
+  order?: string[];
+  onReorder: (keys: string[]) => void;
+  /** 默认 true；false = 无手柄只读列表。 */
+  draggable?: boolean;
+  /** 提供 specUrn 时自动读写 `shiguang_field_order_v1[specUrn]`（§23.6 持久化键）。 */
+  specUrn?: string;
+  /** 恢复默认顺序回调（缺省：清除持久化键并回退默认顺序）。 */
+  onResetOrder?: () => void;
+  /** 覆盖「恢复默认顺序」按钮显隐（缺省：存在持久化顺序时显示）。 */
+  showReset?: boolean;
+  className?: string;
+  ariaLabel?: string;
+}
+
+interface FieldRowLayout {
+  key: string;
+  top: number;
+  bottom: number;
+}
+
+interface FieldListLayout {
+  width: number;
+  rows: FieldRowLayout[];
+}
+
+/**
+ * design.md v3.0 §23.6 DetailPanelFieldList（Item 133）：
+ * 字段行拖拽排序 —— DragHandle（GripVertical 14）+ 实时 DropIndicator 横线 +
+ * 持久化 `shiguang_field_order_v1[specUrn]` + 恢复默认 + 键盘可达（Space 拿起 / ↑↓ 移动 / Space 放下 / Esc 取消）。
+ * 标题（title）恒首位不可拖；字段内容恒由 DetailPanelProp 渲染（label 左置 76 / 行 min-h 32）。
+ */
+export function DetailPanelFieldList({
+  fields,
+  order,
+  onReorder,
+  draggable = true,
+  specUrn,
+  onResetOrder,
+  showReset,
+  className = '',
+  ariaLabel = '字段列表',
+}: DetailPanelFieldListProps) {
+  const fieldKeys = useMemo(() => fields.map((f) => f.key), [fields]);
+  const itemByKey = useMemo(() => {
+    const map = new Map<string, DetailPanelFieldItem>();
+    for (const item of fields) map.set(item.key, item);
+    return map;
+  }, [fields]);
+  const lockedKeys = useMemo(() => {
+    const locked = fields
+      .filter((f) => f.locked === true || LOCKED_FIELD_KEYS.includes(f.key))
+      .map((f) => f.key);
+    return Array.from(new Set(locked));
+  }, [fields]);
+
+  const [pendingOrder, setPendingOrder] = useState<string[] | null>(null);
+  const [resetTick, setResetTick] = useState(0);
+
+  const propOrder = useMemo(() => {
+    if (order && order.length > 0) return order;
+    if (specUrn) return resolveFieldOrder({ schemaKeys: fieldKeys, specUrn });
+    return fieldKeys;
+  }, [order, specUrn, fieldKeys]);
+
+  const displayKeys = useMemo(() => {
+    const base = pendingOrder ?? propOrder;
+    const merged = mergeFieldOrder(base, fieldKeys);
+    const lockedPresent = lockedKeys.filter((k) => fieldKeys.includes(k));
+    return [...lockedPresent, ...merged.filter((k) => !lockedPresent.includes(k))];
+  }, [pendingOrder, propOrder, fieldKeys, lockedKeys]);
+
+  const keysRef = useRef<string[]>(displayKeys);
+  keysRef.current = displayKeys;
+  const lockedRef = useRef<string[]>(lockedKeys.filter((k) => fieldKeys.includes(k)));
+  lockedRef.current = lockedKeys.filter((k) => fieldKeys.includes(k));
+  const labelsRef = useRef<Record<string, string>>({});
+  labelsRef.current = Object.fromEntries(fields.map((f) => [f.key, f.label ?? f.key]));
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const rowElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const layoutRef = useRef<FieldListLayout | null>(null);
+  const dragKeyRef = useRef<string | null>(null);
+  const targetIndexRef = useRef<number>(0);
+  const keyboardRef = useRef<{ key: string; from: number; target: number } | null>(null);
+  const [indicator, setIndicator] = useState<{ pos: number; span: number } | null>(null);
+  const announceRef = useRef<(message: string) => void>(() => {});
+
+  const measure = useCallback((): FieldListLayout | null => {
+    const container = containerRef.current;
+    if (!container) return null;
+    const cRect = container.getBoundingClientRect();
+    const rows: FieldRowLayout[] = [];
+    for (const key of keysRef.current) {
+      const el = rowElsRef.current.get(key);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      rows.push({ key, top: rect.top - cRect.top, bottom: rect.bottom - cRect.top });
+    }
+    const layout: FieldListLayout = { width: cRect.width, rows };
+    layoutRef.current = layout;
+    return layout;
+  }, []);
+
+  const indicatorAt = useCallback((index: number): { pos: number; span: number } | null => {
+    const layout = layoutRef.current;
+    if (!layout || layout.rows.length === 0) return null;
+    const clamped = Math.max(0, Math.min(layout.rows.length, index));
+    const pos = clamped >= layout.rows.length ? layout.rows[layout.rows.length - 1].bottom : layout.rows[clamped].top;
+    return { pos, span: layout.width };
+  }, []);
+
+  const commitOrder = useCallback(
+    (next: string[]) => {
+      setPendingOrder(next);
+      if (specUrn) writeFieldOrder(specUrn, next);
+      onReorder(next);
+      setResetTick((v) => v + 1);
+    },
+    [specUrn, onReorder]
+  );
+
+  const updateIndicatorForPointer = useCallback(
+    (clientY: number) => {
+      const layout = measure();
+      if (!layout || layout.rows.length === 0) return;
+      const lockedCount = lockedRef.current.length;
+      const from = keysRef.current.indexOf(dragKeyRef.current ?? '');
+      let insertion = layout.rows.length;
+      for (let i = 0; i < layout.rows.length; i += 1) {
+        const mid = (layout.rows[i].top + layout.rows[i].bottom) / 2;
+        if (clientY - (containerRef.current?.getBoundingClientRect().top ?? 0) < mid) {
+          insertion = i;
+          break;
+        }
+      }
+      const boundedInsertion = Math.max(lockedCount, Math.min(layout.rows.length, insertion));
+      const finalTarget = Math.max(
+        lockedCount,
+        Math.min(layout.rows.length - 1, boundedInsertion > from ? boundedInsertion - 1 : boundedInsertion)
+      );
+      targetIndexRef.current = finalTarget;
+      setIndicator(indicatorAt(boundedInsertion));
+    },
+    [measure, indicatorAt]
+  );
+
+  const drag = useDataViewDrag({
+    axis: 'y',
+    onDragStart: (info) => {
+      const key = info.id ?? '';
+      dragKeyRef.current = key;
+      measure();
+      const from = keysRef.current.indexOf(key);
+      targetIndexRef.current = from >= 0 ? from : 0;
+      if (from >= 0) setIndicator(indicatorAt(from));
+    },
+    onDragMove: (info) => {
+      updateIndicatorForPointer(info.clientY);
+    },
+    onDrop: (info) => {
+      setIndicator(null);
+      const key = info.id ?? dragKeyRef.current ?? '';
+      dragKeyRef.current = null;
+      if (!key) return;
+      const next = moveFieldKey(keysRef.current, key, targetIndexRef.current, lockedRef.current);
+      if (next.join('|') !== keysRef.current.join('|')) commitOrder(next);
+    },
+    onCancel: () => {
+      dragKeyRef.current = null;
+      setIndicator(null);
+    },
+    onKeyboardGrab: (id) => {
+      const key = id ?? '';
+      measure();
+      const from = keysRef.current.indexOf(key);
+      if (from < 0) return;
+      keyboardRef.current = { key, from, target: from };
+      targetIndexRef.current = from;
+      setIndicator(indicatorAt(from));
+    },
+    onKeyboardMove: (step, id) => {
+      const kb = keyboardRef.current;
+      if (!kb) return;
+      measure();
+      const lockedCount = lockedRef.current.length;
+      const maxIndex = keysRef.current.length - 1;
+      const nextTarget = Math.max(lockedCount, Math.min(maxIndex, kb.target + step));
+      kb.target = nextTarget;
+      targetIndexRef.current = nextTarget;
+      setIndicator(indicatorAt(nextTarget));
+      // 落位指示线在目标位置（行间）：用最终下标与 +1 行线均可视；此处以目标下标行顶为准。
+      announceRef.current(
+        `字段 ${labelsRef.current[kb.key] ?? kb.key} 移动到第 ${nextTarget + 1} 位`
+      );
+      void id;
+    },
+    onKeyboardDrop: (id) => {
+      const kb = keyboardRef.current;
+      keyboardRef.current = null;
+      setIndicator(null);
+      if (!kb || kb.key !== (id ?? kb.key)) return;
+      const next = moveFieldKey(keysRef.current, kb.key, kb.target, lockedRef.current);
+      if (next.join('|') !== keysRef.current.join('|')) commitOrder(next);
+      announceRef.current(`字段 ${labelsRef.current[kb.key] ?? kb.key} 已放到第 ${kb.target + 1} 位`);
+    },
+    onKeyboardCancel: () => {
+      keyboardRef.current = null;
+      setIndicator(null);
+    },
+  });
+  announceRef.current = drag.announceMessage;
+
+  const canReorder = draggable && displayKeys.length > 1;
+  const persisted = Boolean(specUrn && hasFieldOrder(specUrn));
+  const showResetButton = showReset ?? (specUrn ? persisted : pendingOrder !== null);
+  void resetTick;
+
+  const resetOrder = () => {
+    if (specUrn) clearFieldOrder(specUrn);
+    const base = mergeFieldOrder(null, fieldKeys);
+    const lockedPresent = lockedKeys.filter((k) => fieldKeys.includes(k));
+    const next = [...lockedPresent, ...base.filter((k) => !lockedPresent.includes(k))];
+    setPendingOrder(next);
+    if (onResetOrder) onResetOrder();
+    else onReorder(next);
+    setResetTick((v) => v + 1);
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      data-detail-field-list="true"
+      data-draggable={canReorder ? 'true' : undefined}
+      aria-label={ariaLabel}
+      className={`sg-detail-field-list ${className}`.trim()}
+    >
+      {displayKeys.map((key) => {
+        const item = itemByKey.get(key);
+        if (!item) return null;
+        const locked = lockedKeys.includes(key);
+        const rowDraggable = canReorder && !locked;
+        const label = item.label ?? key;
+        const dragging = drag.dragging && drag.session?.id === key;
+        const keyboardActive = drag.keyboardActive && drag.keyboardId === key;
+        return (
+          <div
+            key={key}
+            ref={(el) => {
+              if (el) rowElsRef.current.set(key, el);
+              else rowElsRef.current.delete(key);
+            }}
+            data-detail-field-row="true"
+            data-field-key={key}
+            data-draggable={rowDraggable ? 'true' : 'false'}
+            data-dragging={dragging || keyboardActive ? 'true' : undefined}
+            className="sg-detail-field-row"
+            onClickCapture={(event) => {
+              if (drag.consumeClickGuard()) {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            }}
+          >
+            {canReorder &&
+              (rowDraggable ? (
+                <DragHandle
+                  label={label}
+                  dragging={dragging || keyboardActive}
+                  onPointerDown={(event) => drag.startPointerDrag(event, key)}
+                  onKeyDown={(event) => drag.handleHandleKeyDown(event, key, label)}
+                />
+              ) : (
+                <span className="sg-drag-handle-spacer" aria-hidden="true" />
+              ))}
+            {item.content}
+          </div>
+        );
+      })}
+      {indicator && <DropIndicator axis="y" position={indicator.pos} span={indicator.span} />}
+      {drag.liveRegion}
+      {canReorder && showResetButton && (
+        <div className="flex justify-end">
+          <button type="button" className="sg-detail-field-list__reset" data-detail-field-reset onClick={resetOrder}>
+            恢复默认顺序
+          </button>
+        </div>
+      )}
     </div>
   );
 }

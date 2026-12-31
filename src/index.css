@@ -83,10 +83,11 @@
   /* Type scale 唯一数值来源（docs/design/design.md v2.1 §3 / §6 · Item 123）：
      @theme 定义字号 + 行高；:root 的 --sg-text-*/--sg-leading-* 全部别名到这里；
      全站（含手机）共用同一套阶梯（唯一例外：手机输入控件 ≥16px 防 iOS 缩放 = --text-strong）。
-     Owner 2026-12-31：**正文基准 14px**，内容档收敛为 12 / 14 / 16 / 18 / 20（+ tag 胶囊 11 / 装饰 10）；
-     已删除 13 / 15 档（--text-title 14→16、--text-brand 15→16、--text-meta 11→12）。 */
-  --text-2xs: 10px;
-  --text-2xs--line-height: 14px;
+     Owner 2026-12-31：**正文基准 14px**，内容档收敛为 12 / 14 / 16 / 18 / 20（+ tag 胶囊 / 徽标 / 头像首字 11）；
+     已删除 13 / 15 档（--text-title 14→16、--text-brand 15→16、--text-meta 11→12）与装饰 10 / 9 档（并入 11）。 */
+  /* tag 11/14（design.md v3.0 §21.1 最低档）：等价 --fs-11；`.sg-text-2xs` 直接指向 --fs-11，旧 10/9 档已删除。 */
+  --text-tag: 11px;
+  --text-tag--line-height: 14px;
   /* meta 12/17（Item 123：原 11/16 并入 12 档）：Tooltip / Helper / Metadata / Count / Badge / 快捷键 / 表格徽标 */
   --text-meta: 12px;
   --text-meta--line-height: 17px;
@@ -126,12 +127,9 @@
   --tracking-wide: 0.02em;
 }
 
-/* Item 112（P2-3）：装饰档 `2xs` 未以 Tailwind 工具类 `text-2xs` 使用（仅 .sg-text-2xs / 头像首字），
-   Tailwind 默认会裁剪未被工具类引用的主题变量，导致桌面 `--sg-text-2xs` 解析为空、
-   首字回退继承 13px。static 强制输出这只数值变量，保持「@theme 唯一数值源」。 */
+/* Item 133（design.md v3.0 §21）：装饰档 10px / 9px 已删除，`.sg-text-2xs`（头像首字 / Tab 数字徽标）
+   统一并入 11 档（--fs-11）。static 强制输出 --text-ui 以保 `--sg-text-ui` 别名可解析。 */
 @theme static {
-  --text-2xs: 10px;
-  --text-2xs--line-height: 14px;
   /* --text-ui 目前无 `text-ui` 工具类引用，同样强制输出以保 `--sg-text-ui` 别名可解析。 */
   --text-ui: 14px;
   --text-ui--line-height: 24px;
@@ -142,7 +140,7 @@
    - 深色（Linear 原值）：canvas #010102 · surface-1 #0f1011 · surface-2 #141516 · surface-3 #18191a ·
      surface-4 #191a1b · hairline #23252a · hairline-strong #34343a · hairline-tertiary #3e3e44 ·
      ink #f7f8f8 · ink-secondary(Linear ink-muted) #d0d6e0 · ink-muted(Linear ink-subtle) #8a8f98 ·
-     ink-tertiary #62666d · accent-solid/primary #5e6ad2（hover #828fff / pressed·focus #5e69d1）·
+     ink-tertiary #62666d · accent-solid/primary #5e6ad2（hover #4c57c4 AA 安全 / pressed·focus #5e69d1）·
      accent（文字 AA 校准）#6b77e0 · on-primary #ffffff · semantic-success #27a644；
    - 浅色（Linear inverse 体系派生）：canvas #ffffff · surface-1 #f5f6f6 · surface-2 #f6f7f7 ·
      surface-3 #f0f1f1 · surface-4 #e9eaeb · hairline #e6e6e8 · hairline-strong #d5d6d9 ·
@@ -252,8 +250,9 @@
   /* ── 语义排版别名：全部指向 @theme 唯一字号阶梯（全站同源，手机同规范）──
      文字色四级：ink（主）> ink-secondary（次）> ink-muted（元信息）> ink-subtle（ID/来源）。
      间距尺度（4px 基准）：4 / 6 / 8 / 12 / 16 / 24；design.md primitive --space-* 同值登记。 */
-  --sg-text-2xs: var(--text-2xs);
-  --sg-leading-2xs: var(--text-2xs--line-height);
+  /* design.md v3.0 §21.1：装饰档并入 11（头像首字 / Tab 数字徽标 / .sg-tag__mark）。 */
+  --sg-text-2xs: var(--fs-11);
+  --sg-leading-2xs: 14px;
   --sg-text-meta: var(--text-meta);
   --sg-leading-meta: var(--text-meta--line-height);
   --sg-text-label: var(--text-label);
@@ -281,22 +280,22 @@
   --sg-text-tag: 11px;
   --sg-leading-tag: 1.05rem;
   --sg-leading-kbd: 1.4;
-  --sg-text-tag-mark: 9px;
+  --sg-text-tag-mark: 11px;
   --sg-compact-title-size: 16px;
   --sg-compact-title-leading: 24px;
   --sg-tracking-display: 0em;
   --sg-tracking-label: 0.02em;
   --sg-tracking-tab: 0em;
 
-  /* R17-C 统一间距尺度（唯一来源，4/6/8/12/16/24；PC 与手机共用）。 */
+  /* R17-C 统一间距尺度（唯一来源，4/6/8/12/16/20/24/32；PC 与手机共用；v3.0 §7 纠正 5/6/8 = 20/24/32）。 */
   --sg-space-1: 4px;
   --sg-space-1-5: 6px;
   --sg-space-2: 8px;
   --sg-space-3: 12px;
   --sg-space-4: 16px;
-  --sg-space-5: 24px;
+  --sg-space-5: 20px;
   --sg-space-6: 24px;
-  --sg-space-8: 24px;
+  --sg-space-8: 32px;
   /* design.md v2.0 §7 大区块间距（落地页 / 大区块可选；应用内仍 4..32）。 */
   --sg-space-xxl: 48px;
   --sg-space-section: 96px;
@@ -318,7 +317,7 @@
      间距：--sg-space-*（4 / 6 / 8 / 12 / 16 / 24）。
      圆角：--sg-radius-*（控件 8 / 卡片 12 / 弹层 16 / 胶囊 999）。
      控件高度：常规 32 / 紧凑 28 / 触控最小 40（design.md --control-height-sm/md/lg 28/32/34）；
-     图标：12 / 14 / 16 / 20；表格：表头 38 / 左右 13 / 行高 46；
+     图标：12 / 14 / 16 / 20；表格：表头 34 / 左右 12 / 行高 36（design.md v3.0 §4 终值）；
      卡片内边距 12；区块间距 12；列表行高 44。 */
   --sg-weight-regular: 400;
   --sg-weight-medium: 500;
@@ -337,6 +336,61 @@
   --sg-table-header-h: 34px;
   --sg-table-header-px: 12px;
   --sg-table-row-h: 36px;
+
+  /* ── design.md v3.0 §30 新增 token（Item 133 落库；TS 镜像 src/design/v3Tokens.ts）── */
+  /* §30.2 推荐字 chip */
+  --chip-height: 24px;
+  /* §30.5 拖拽（DragHandle / DropIndicator / useDataViewDrag 唯一一套） */
+  --sg-drag-handle-size: 14px;
+  --sg-drag-handle-hit: 24px;
+  --sg-drag-handle-hit-touch: 40px;
+  --sg-drop-indicator-width: 2px;
+  --sg-drop-indicator-color: var(--sg-accent-solid);
+  --sg-drop-target-border: 1px solid color-mix(in srgb, var(--sg-accent) 50%, transparent);
+  --sg-drag-source-opacity: 0.38;
+  --sg-drag-threshold: 6px;
+  --sg-drag-longpress-ms: 220ms;
+  --sg-drag-touch-tolerance: 8px;
+  --sg-drag-click-guard: 60ms;
+  --sg-drag-autoscroll-zone: 40px;
+  --sg-drag-autoscroll-step: 12px;
+  /* §30.6 视图工具栏 / 标签条（DataView 阶段 2 消费） */
+  --sg-view-toolbar-h: 40px;
+  --sg-view-toolbar-control-h: 28px;
+  --sg-view-search-h: 32px;
+  --sg-view-tab-h: 36px;
+  --sg-view-tab-hotzone-h: 40px;
+  --sg-view-tab-max-w: 160px;
+  --sg-view-panel-w: 300px;
+  --sg-view-list-row-h: 40px;
+  --sg-view-list-row-meta-h: 56px;
+  --sg-view-column-w-min: 280px;
+  --sg-view-column-w-max: 320px;
+  --sg-view-item-h: 44px;
+  /* §30.7 左侧栏 / 移动层 */
+  --sg-sidebar-rail-w: 64px;
+  --sg-sidebar-w: 216px;
+  --sg-sidebar-w-min: 180px;
+  --sg-sidebar-w-max: 340px;
+  --sg-sidebar-item-h: 44px;
+  --sg-sidebar-subitem-h: 32px;
+  --sg-sidebar-section-h: 28px;
+  --sg-sidebar-header-h: 56px;
+  --sg-sidebar-flyout-w: 180px;
+  --sg-sidebar-cover-bg: var(--sg-surface-1);
+  --sg-mobile-fab-size: 56px;
+  --sg-settings-switch-w: 44px;
+  --sg-settings-switch-h: 26px;
+  --sg-settings-switch-knob: 22px;
+  --sg-settings-row-h: 44px;
+  --sg-settings-btn-min-h: 28px;
+  --sg-settings-btn-min-h-mobile: 40px;
+  /* §30.7 日历舞台（复核） */
+  --sg-calendar-stage-max-w: 1120px;
+  --sg-calendar-row-h: 124px;
+  --sg-calendar-cell-pad: 6px;
+  --sg-calendar-selected-circle: 28px;
+  --sg-calendar-selected-circle-mobile: 20px;
 }
 
 /* R17-C 语义工具类（组件优先复用；桌面与手机共用 token，移动端只覆盖 token 值）。 */
@@ -355,7 +409,7 @@
   font-size: var(--sg-text-2xs);
   line-height: var(--sg-leading-2xs);
 }
-/* Item 112（P2-3）：头像 xs 首字固定 2xs 10/14（装饰档），
+/* Item 133（design.md v3.0 §21.1）：头像 xs 首字并入 11/14 档，
    显式 [data-contact-avatar] 限定避免被外层/同元素 Tailwind 字号档覆盖。 */
 [data-contact-avatar][data-contact-avatar-size='xs'] {
   font-size: var(--sg-text-2xs);
@@ -436,7 +490,8 @@
      实心 CTA 用 Linear primary #5e6ad2（白字 4.70:1）。 */
   --sg-accent: #6b77e0;
   --sg-accent-solid: #5e6ad2;
-  --sg-accent-hover: #828fff;
+  /* design.md v3.0 §8.1 AA 校准（P2-6 拍板）：深色主 CTA hover 由 #828fff（白字 2.87）改 #4c57c4（白字 ≥4.5）。 */
+  --sg-accent-hover: #4c57c4;
   --sg-on-primary: #ffffff;
   --sg-accent-soft: color-mix(in srgb, #5e6ad2 16%, var(--sg-surface));
   --sg-status-neutral: #8a8f98;
@@ -850,7 +905,8 @@
   .sg-tag__mark {
     display: inline-flex;
     align-items: center;
-    font-size: 9px;
+    /* design.md v3.0 §21.1 / §22.4：装饰 9 档删除，tag mark 并入 11。 */
+    font-size: var(--sg-text-tag-mark);
     line-height: 1;
     opacity: 0.72;
   }
@@ -1497,7 +1553,7 @@
 .markdown-body figcaption,
 .markdown-body .meta {
   font-family: var(--font-sans);
-  font-size: var(--fs-11);
+  font-size: var(--fs-12);
   line-height: 1.5;
   font-weight: var(--weight-regular);
   color: var(--sg-ink-muted);
@@ -2025,7 +2081,8 @@
 .sg-composer-card {
   position: relative;
   z-index: 2;
-  border-radius: 15px;
+  /* design.md v3.0 §30.2 / §32-24：圆角档位 lg = 12（原 15 非档位）。 */
+  border-radius: var(--radius-lg);
   background: var(--sg-surface);
 }
 
@@ -2683,7 +2740,7 @@
 /* ════════════════════════════════════════════════════════════════════════
    Item 117 手机断点（docs/design/design.md v1.1）：
    - 字号阶梯全站同一套（手机 = 桌面，不再降档）：旧 Item 89 v4 的 --text-* 手机覆盖已删除，
-     meta 11/16 · label 12/17 · body 13/22 · title 14/21 · section·strong 16/24 ·
+     meta 12/17 · label 12/17 · body 14/24 · title 16/24 · section·strong 16/24 ·
      display 18/24 · hero 20/28（移动页头同 20/28，紧凑态 16/24）；
    - 唯一平台例外：手机输入控件 ≥16px（iOS Safari 聚焦不自动放大），
      composer textarea / @ 引用镜像层同走 --sg-text-strong（16/24）；
@@ -3392,7 +3449,7 @@ html.sg-motion-off .sg-celebration-layer {
 }
 
 
-/* R17-A 结果条：手机端摘要 13px（正文 14 收一档，保证「已建待办：标题 · 时间」一行可读）。 */
+/* R17-A 结果条：手机端摘要走 meta 12/17 档（保证「已建待办：标题 · 时间」一行可读）。 */
 @media (max-width: 767px) {
   .sg-toast-summary {
     font-size: var(--sg-text-meta);
@@ -3686,7 +3743,7 @@ button.sg-mini-btn {
 [data-object-detail-sheet] [data-detail-actions] > button {
   padding: var(--sg-space-1) var(--sg-space-2);
 }
-/* 侧栏字段输入紧凑 padding（与降档后的 13px 正文匹配）。 */
+/* 侧栏字段输入紧凑 padding（值与 14/24 正文基准同基线，design.md v3.0 §21）。 */
 [data-object-detail-drawer] [data-detail-content-card] input,
 [data-object-detail-drawer] [data-detail-content-card] textarea,
 [data-object-detail-drawer] [data-detail-content-card] select {
@@ -3723,6 +3780,8 @@ button.sg-mini-btn {
 }
 .sg-settings-btn {
   padding: var(--sg-settings-btn-py) var(--sg-settings-btn-px);
+  /* design.md v3.0 §30.7 / §31 P2-2：桌面设置小按钮 min-height 28（原 25–27）；手机 40（§28.2）。 */
+  min-height: var(--sg-settings-btn-min-h);
 }
 .sg-settings-field {
   padding: var(--sg-settings-field-py) var(--sg-settings-field-px);
@@ -3738,36 +3797,52 @@ button.sg-mini-btn {
 .sg-settings-input {
   width: 100%;
   min-width: 0;
+  min-height: var(--control-height-lg);
   border: 1px solid var(--sg-line);
   border-radius: var(--sg-radius-control);
   background: var(--sg-canvas);
-  font-size: var(--sg-text-meta);
-  line-height: var(--sg-leading-meta);
+  /* design.md v3.0 §22.3 / §31 P1-2：桌面输入 14/24（原 12），高 34；手机 16/24（见断点）。 */
+  font-size: var(--sg-text-body);
+  line-height: var(--sg-leading-body);
   color: var(--sg-ink);
   outline: none;
-  transition: border-color 150ms ease-out;
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
 }
+/* 输入框聚焦即显示 2px accent 50% 焦点环（不是仅 :focus-visible）。 */
 .sg-settings-input:focus {
-  border-color: var(--sg-accent);
+  border-color: var(--sg-line-strong);
+  box-shadow: var(--sg-shadow-focus);
+  outline: none;
 }
 .sg-settings-input::placeholder {
   color: var(--sg-ink-muted);
 }
-.sg-settings-btn:focus-visible,
-.sg-settings-input:focus-visible {
+.sg-settings-btn:focus-visible {
   outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
   outline-offset: var(--sg-focus-ring-offset);
+}
+/* 手机 16/24 输入平台例外（iOS 防缩放）。 */
+@media (max-width: 767px) {
+  .sg-settings-input {
+    font-size: var(--sg-text-strong);
+    line-height: var(--sg-leading-strong);
+    min-height: var(--sg-touch-min);
+  }
 }
 
 /* ════════════════════════════════════════════════════════════════════════
    Item 89 v3 详情面板设计系统（docs/design/detail-panel.md）
    专家团评审定稿：拉开层级反差、三层表面、每屏唯一实心主 CTA；
-   PC 商业生产力面板（480px、段间 24、属性行 32、长文 15/26）；
+   PC 面板（默认 400、段间 24、属性行 32、长文 14/24 定高 108）；
    移动端不做等比放大（属性行 40、单主按钮、触控 ≥40/44）。
    ════════════════════════════════════════════════════════════════════════ */
 :root {
   --sg-detail-panel-pad: var(--sg-space-4);
-  --sg-detail-panel-gap: var(--sg-space-5);
+  /* design.md v3.0 §23.4 / §30.4：分组间距显式 24px（不借 --sg-space-5=20）。 */
+  --sg-detail-panel-gap: 24px;
+  /* design.md v3.0 §23.5 / §30.4：两列阈值 520（原 460）；<1280 视口抽屉覆盖层上限。 */
+  --sg-detail-two-col-min: 520px;
+  --sg-drawer-overlay-max: 1279px;
   --sg-detail-prop-label-w: 76px;
   --sg-detail-row-min-h: 32px;
   --sg-detail-title-size: var(--text-section);
@@ -3885,21 +3960,17 @@ button.sg-mini-btn {
   flex-direction: column;
   min-width: 0;
 }
-/* Item 107：短字段两列并排（label 上置），长字段仍走 row 布局。 */
+/* design.md v3.0 §23.5：默认单列（label 左置 76）；仅两列态（面板 ≥520）并排，
+   两列仍 label 左置——旧 `sg-detail-prop--stack`（label 上置）行废除。 */
 .sg-detail-prop-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   column-gap: var(--sg-space-3);
+  row-gap: 0;
   min-width: 0;
 }
-.sg-detail-prop.sg-detail-prop--stack {
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--sg-space-1);
-  min-height: 0;
-  align-content: start;
-}
-.sg-detail-prop.sg-detail-prop--stack .sg-detail-prop__label {
-  padding-top: 0;
+[data-detail-panel-two-col='true'] .sg-detail-prop-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .sg-detail-prop {
   display: grid;
@@ -4006,7 +4077,7 @@ button.sg-mini-btn {
 .sg-detail-field-box::placeholder {
   color: var(--sg-ink-muted);
 }
-/* 长文阅读字段（备注/摘要/执行目标）：无灰底、阅读档 15/26，hover/focus 才现边界。 */
+/* 长文阅读字段（备注/摘要/执行目标）：无灰底、阅读档 14/24，hover/focus 才现边界。 */
 .sg-detail-prose-field {
   width: calc(100% + 16px);
   min-width: 0;
@@ -4365,7 +4436,7 @@ button.sg-mini-btn {
   background: var(--sg-surface-1);
   box-shadow: var(--sg-shadow-focus);
 }
-/* 手机端输入控件保持 ≥16px（iOS 聚焦防缩放），覆盖上面的 13px 安静态字号。 */
+/* 手机端输入控件保持 ≥16px（iOS 聚焦防缩放），覆盖上面的 14px 安静态字号。 */
 @media (max-width: 767px) {
   [data-object-detail-drawer] .sg-detail-prop input:not([type='checkbox']):not([type='radio']),
   [data-object-detail-drawer] .sg-detail-prop select,
@@ -4454,9 +4525,9 @@ button.sg-mini-btn {
   }
 }
 
-/* Item 119 / Item 123（design.md §4 表格规范，紧凑档 40/36/12）：
-   - 行高走 `--table-row-height: 40px`（`.sg-table-row`，紧凑档 38–42）；
-   - 单元格字号 / 字重由 ObjectTable 列语义（主信息 13/500 · 普通 13/400 · 日期/计数/数值/重复规则 12/400
+/* Item 119 / Item 123 / Item 133（design.md v3.0 §4 表格规范，紧凑档 34/36/12/6）：
+   - 行高走 `--table-row-height: 36px`（`.sg-table-row`）；
+   - 单元格字号 / 字重由 ObjectTable 列语义（主信息 14/500 · 普通 14/400 · 日期/计数/数值/重复规则 14/400
      tabular-nums）统一决定，不再对 :first-child 一刀切（选择列 / 日期首列会被错染）；
    - 表头颜色走 §4.1 `--sg-ink-muted`（light #63666f / dark #8a8f98，AA ≥4.5）。 */
 [data-object-table] thead th {
@@ -4575,7 +4646,7 @@ button.sg-mini-btn {
 /* ════════════════════════════════════════════════════════════════════════
    Item 107：待确认 / 设置 / 记录页 / 侧边栏细节核查修复
    - 桌面详情抽屉改为「让位式」：主视图收缩 480px，不再被遮罩压暗/截断；
-   - 侧栏描述文本域定高内部滚动（13/20 正文档，不再 15/26 撑高）；
+   - 侧栏描述文本域定高内部滚动（14/24 正文档，不再撑高）；
    - 侧栏属性短字段两列并排（label 上置）；
    - 待确认移动端热区 ≥40px；
    - 设置/详情统一 focus-visible 环。
@@ -4590,7 +4661,7 @@ button.sg-mini-btn {
   resize: none;
 }
 @media (min-width: 768px) {
-  /* 桌面侧栏正文档字号（13/20），不再 15/26 撑大。 */
+  /* 桌面侧栏正文档字号（14/24），不再撑大。 */
   [data-object-detail-drawer] .sg-detail-prop textarea {
     font-size: var(--sg-detail-value-size);
     line-height: var(--sg-detail-value-leading);
@@ -4634,11 +4705,192 @@ button.sg-mini-btn {
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   Item 109：右侧详情侧边栏收窄 + 宽度可调 + 允许上下滚动
+   Item 109 / Item 133：右侧详情侧边栏收窄 + 宽度可调 + 允许上下滚动
    - 默认宽度 400px（--sg-detail-drawer-w），左缘 8px 手柄拖拽 / 键盘 ←→ 调宽 320–640px；
-   - 窄面板（< 460px，含默认 400px）短字段两列并排回落单列，拖宽后自动恢复两列；
+   - 默认 400 恒单列 label 左置（76）；拖宽到 ≥520（--sg-detail-two-col-min）出现两列（仍 label 左置）；
+     `data-detail-panel-narrow` 仅作状态标记（design.md §23.5，不再驱动 label 上置 stack）；
    - 内容区只在 [data-detail-scroll] 内上下滚动，顶栏与底部 sticky 主操作不滚（§4.4）。
    ════════════════════════════════════════════════════════════════════════ */
 [data-detail-panel-narrow='true'] .sg-detail-prop-grid {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* ── design.md v3.0 §22.14 DragHandle & DropIndicator（唯一实现，Item 133） ── */
+.sg-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--sg-drag-handle-hit);
+  height: var(--sg-drag-handle-hit);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--sg-ink-muted);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 120ms ease-out, background-color 120ms ease-out, color 120ms ease-out;
+}
+.sg-drag-handle:hover {
+  background: var(--sg-surface-3);
+  color: var(--sg-ink);
+}
+.sg-drag-handle:active,
+.sg-drag-handle[data-dragging='true'] {
+  cursor: grabbing;
+  color: var(--sg-ink);
+}
+.sg-drag-handle:focus-visible {
+  opacity: 1;
+  outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
+  outline-offset: var(--sg-focus-ring-offset);
+}
+.sg-drag-handle[data-always-visible='true'],
+[data-drag-row]:hover .sg-drag-handle,
+[data-detail-field-row]:hover .sg-drag-handle,
+[data-detail-field-row]:focus-within .sg-drag-handle {
+  opacity: 1;
+}
+.sg-drag-handle:disabled {
+  opacity: 0;
+  cursor: not-allowed;
+}
+@media (hover: none) {
+  .sg-drag-handle {
+    opacity: 0.4;
+  }
+  .sg-drag-handle:active {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-drag-handle {
+    transition: none;
+  }
+}
+
+.sg-drop-indicator {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  background: var(--sg-drop-indicator-color);
+  border-radius: 999px;
+}
+.sg-drop-indicator--y {
+  height: var(--sg-drop-indicator-width);
+}
+.sg-drop-indicator--x {
+  width: var(--sg-drop-indicator-width);
+}
+.sg-drop-indicator::before,
+.sg-drop-indicator::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sg-drop-indicator-color);
+}
+.sg-drop-indicator--y::before,
+.sg-drop-indicator--y::after {
+  top: -1px;
+}
+.sg-drop-indicator--y::before {
+  left: -1px;
+}
+.sg-drop-indicator--y::after {
+  right: -1px;
+}
+.sg-drop-indicator--x::before,
+.sg-drop-indicator--x::after {
+  left: -1px;
+}
+.sg-drop-indicator--x::before {
+  top: -1px;
+}
+.sg-drop-indicator--x::after {
+  bottom: -1px;
+}
+/* 跨列目标容器高亮（DropIndicator targetBorder）。 */
+.sg-drop-indicator--target {
+  inset: 0;
+  width: auto;
+  height: auto;
+  background: color-mix(in srgb, var(--sg-surface-3) 70%, transparent);
+  border: var(--sg-drop-target-border);
+  border-radius: var(--radius-lg);
+}
+.sg-drop-indicator--target::before,
+.sg-drop-indicator--target::after {
+  display: none;
+}
+/* 拖拽源原位占位（不塌陷布局）。 */
+.sg-drag-source {
+  opacity: var(--sg-drag-source-opacity);
+  border: 1px dashed color-mix(in srgb, var(--sg-accent) 50%, transparent);
+  border-radius: var(--radius-md);
+}
+/* 拖拽中全局光标 / 选中抑制（由 useDataViewDrag 写入 body 属性）。 */
+body[data-dataview-dragging='true'] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* ── DetailPanelFieldList（design.md §23.6）行：手柄恒占 24px 不跳动 ── */
+.sg-detail-field-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+}
+.sg-detail-field-row > .sg-drag-handle,
+.sg-detail-field-row > .sg-drag-handle-spacer {
+  margin-top: 2px;
+}
+.sg-detail-field-row > .sg-drag-handle-spacer {
+  flex: 0 0 auto;
+  width: var(--sg-drag-handle-hit);
+  height: var(--sg-drag-handle-hit);
+}
+.sg-detail-field-row > .sg-detail-prop {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+.sg-detail-field-row:hover > .sg-detail-prop {
+  background: color-mix(in srgb, var(--sg-surface-muted) 62%, transparent);
+}
+.sg-detail-field-row[data-dragging='true'] > .sg-detail-prop {
+  opacity: var(--sg-drag-source-opacity);
+  border: 1px dashed color-mix(in srgb, var(--sg-accent) 50%, transparent);
+}
+.sg-detail-field-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sg-detail-field-list__reset {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-height-sm);
+  padding: 0 var(--sg-space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--sg-ink-muted);
+  font-size: var(--sg-text-meta);
+  line-height: var(--sg-leading-meta);
+  font-weight: var(--sg-weight-medium);
+  cursor: pointer;
+}
+.sg-detail-field-list__reset:hover {
+  background: var(--sg-surface-3);
+  color: var(--sg-ink);
+}
+.sg-detail-field-list__reset:focus-visible {
+  outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
+  outline-offset: var(--sg-focus-ring-offset);
 }

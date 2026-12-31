@@ -120,6 +120,7 @@ export function ObjectDetailDrawer({ open, onClose, title, children }: ObjectDet
         ref={panelRef}
         tabIndex={-1}
         data-detail-panel-narrow={panelNarrow ? 'true' : undefined}
+        data-detail-panel-two-col={panelNarrow ? undefined : 'true'}
         className="sg-drawer-enter sg-detail-drawer-panel pointer-events-auto relative z-10 flex h-full w-full max-w-[var(--sg-detail-drawer-w)] flex-col border-l border-line bg-surface shadow-[var(--sg-shadow-popover)] focus:outline-none"
       >
         {/* Item 109：左缘 8px 拖拽手柄（拖拽 / 键盘 ←→ 调宽，双击恢复默认 400px）。 */}

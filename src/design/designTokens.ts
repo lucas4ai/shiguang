@@ -77,10 +77,10 @@ export const FOCUS_RING = {
 } as const;
 
 /**
- * 全站字阶别名（docs/design/design.md v1.1 · Item 117；数值唯一来源：`src/index.css @theme --text-*`）。
- * 阶梯：13px 正文基准；meta 11/16 · label 12/17 · body 13/22 · title 14/21 ·
- * brand 15/22 · strong/section 16/24 · display 18/24 · hero 20/28；
- * 装饰档 2xs 10/14（头像首字 / 数字徽标）；旧 10/17/22/28 不再作为内容档。
+ * 全站字阶别名（docs/design/design.md v3.0 §21 · Item 133 校准；数值唯一来源：`src/index.css @theme --text-*`）。
+ * 严格 6 档：11 / 12 / 14 / 16 / 18 / 20；正文基准 14/24（1.7）；
+ * meta 12/17 · label 12/17 · body/ui/reading 14/24 · title/brand/strong/section 16/24 ·
+ * display 18/24 · hero 20/28；tag 胶囊 / 数字徽标 / 头像首字并入 11（原 10 / 9 装饰档已删除）。
  * 全站含手机同一套阶梯（唯一例外：手机输入控件 ≥16px 防 iOS 缩放）。
  */
 export const DESIGN_TYPE_SCALE = {
@@ -91,25 +91,25 @@ export const DESIGN_TYPE_SCALE = {
   pageTitle: 'text-hero font-semibold tracking-normal',
   /** Section / group label inside a page: 16/24 medium。 */
   sectionTitle: 'text-section font-medium text-ink',
-  /** Dense default copy (table cells / rows): 13/22 · 1.7。 */
+  /** Dense default copy (table cells / rows): 14/24 · 1.7（design.md v3.0 §21）。 */
   body: 'text-body text-ink-secondary',
-  /** Long-form reading copy (note / clip / idea body): 13/22（与 body 同 13，行高 1.7）。 */
+  /** Long-form reading copy (note / clip / idea body): 14/24（与 body 同档）。 */
   reading: 'text-reading text-ink-secondary',
-  /** Metadata / time / count / helper: 11/16。 */
+  /** Metadata / time / count / helper: 12/17。 */
   meta: 'text-meta text-ink-muted',
   /** Table header / description / error·warning / breadcrumb / filter label / code: 12/17。 */
   label: 'text-label text-ink-muted',
-  /** Inline chip / tag text: 11/16（tag 胶囊 .sg-tag 11/500）。 */
+  /** Inline chip / tag text: 11（tag 胶囊 .sg-tag 11/500）。 */
   chip: 'text-meta',
-  /** Status dot label: 11/16 medium。 */
+  /** Status dot label: 12/17 medium。 */
   status: 'text-meta font-medium',
-  /** AI / 多模态输入区正文（design.md §7）：14/21（手机输入平台例外 16px 由 CSS 兜底）。 */
+  /** AI / 多模态输入区正文（design.md v3.0 §21.3）：14/24（手机输入平台例外 16px 由 CSS 兜底）。 */
   composerInput: 'text-body',
   /** Bottom scope composer submit button: 12/17。 */
   composerButton: 'text-label',
-  /** Empty state headline: 13/22 medium（design.md §5 Empty State 13/400，标题保留半档字重）。 */
+  /** Empty state headline: 14/24 medium（design.md §5 Empty State，标题保留半档字重）。 */
   emptyTitle: 'text-body font-medium text-ink',
-  /** Empty state supporting copy: 13/22 muted（§5 Empty State 13/400）。 */
+  /** Empty state supporting copy: 14/24 muted（§5 Empty State）。 */
   emptyDesc: 'text-body text-ink-muted',
 } as const;
 
@@ -163,9 +163,10 @@ export const OBJECT_SPACING = {
 } as const;
 
 /**
- * design.md §4 表格排版语义（Item 119 / Item 123）：
- * 表头 12/600/1.4 左右 12 高 36 · 主信息 13/500 · 普通字段 13/400 · 日期/计数/数值/重复规则 12/400 tabular-nums ·
- * 标签 11/500 胶囊 · 行内操作 12/500。表格单元格字号/字重/行高只由本表 + `columnCellToneOf` 决定，
+ * design.md §4 表格排版语义（Item 119 / Item 123 / v3.0 §4 终值）：
+ * 表头 12/600/1.4 左右 12 高 34 · 行高 36 · 主信息 14/500 · 普通字段 14/400 ·
+ * 日期/计数/数值/重复规则 14/400 tabular-nums · 徽标 12/500 · 标签 11/500 胶囊 · 行内操作 12/500。
+ * 表格单元格字号/字重/行高只由本表 + `columnCellToneOf` 决定，
  * 列 render 不再自写 `text-title` / `text-strong` / `leading-*` 覆盖。
  */
 export const TABLE_TEXT = {
@@ -193,7 +194,7 @@ export const CONTROL_HEIGHTS = {
  * 统一控件 token（R5 / Item 119 / design.md §7）：视图切换 / 筛选触发 / 下拉 / 搜索 / 新建按钮
  * 同一套尺寸与描边。
  * 桌面常规档 32px（`--control-height-md`）；手机 44px 触控热区不缩小。
- * 字号 13/500（常规按钮 / Tab 档）。
+ * 字号 14/500（常规按钮 / Tab 档，v3.0 §21）。
  */
 export const CONTROL_TOKENS = {
   height: CONTROL_HEIGHTS.md,
@@ -234,10 +235,10 @@ export const DENSITY = {
   /** EmptyState padding：统一 px-4 py-6（PC 收紧 40→24）。 */
   empty: 'px-4 py-6',
   button: {
-    /** 页头主按钮（主操作按钮 13/500 · 桌面 34px `--control-height-lg`；手机 CSS 收敛为 44×44 图标 CTA）。 */
+    /** 页头主按钮（主操作按钮 14/500 · 桌面 34px `--control-height-lg`；手机 CSS 收敛为 44×44 图标 CTA）。 */
     primary:
       'sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)] shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3 text-body font-medium text-white hover:bg-accent-hover active:bg-accent-pressed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
-    /** 次按钮（描边 · 常规按钮 13/500 · 桌面 32px）：手机 44 / 桌面 32。 */
+    /** 次按钮（描边 · 常规按钮 14/500 · 桌面 32px）：手机 44 / 桌面 32。 */
     secondary:
       'inline-flex h-11 sm:h-[var(--control-height-md)] items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-body font-medium text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink active:border-line-strong active:bg-surface-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
     /** 图标按钮（可交互热区 ≥32×32）：手机 44×44 / 桌面 32×32。 */
@@ -256,8 +257,8 @@ export const UNIFIED_SIZE_TOKENS = {
   fontWeights: { ...DESIGN_FONT_WEIGHTS, bold: 700 },
   /** design.md §7 间距步进：4 / 8 / 12 / 16 / 20 / 24 / 32 */
   spacingScale: [...DESIGN_SPACING],
-  /** R17-C 语义间距（4 / 6 / 8 / 12 / 16 / 24）*/
-  spacing: [4, 6, 8, 12, 16, 24],
+  /** R17-C 语义间距 + v3.0 半档 / 大档（4 / 6 / 8 / 12 / 16 / 20 / 24 / 32）*/
+  spacing: [4, 6, 8, 12, 16, 20, 24, 32],
   /** design.md §7 圆角：sm 6 / md 8 / lg 12 / xl 16 / pill 999 */
   radii: { ...DESIGN_RADII, control: 8, card: 12, popover: 16 },
   /** design.md v2.0 §7 圆角扩展（xs 4 / xxl 24 / full 9999） */
@@ -266,10 +267,10 @@ export const UNIFIED_SIZE_TOKENS = {
   controlHeights: { ...DESIGN_CONTROL_HEIGHTS, touchMin: 40 },
   /** design.md §4 表格（Item 123 终版）：表头 34 / 左右 12 / 行高 36 / 单元格垂直 6 */
   table: { ...DESIGN_TABLE_METRICS },
-  /* Item 123（Owner 2026-12-31）：正文 14 基准，内容档收敛 12 / 14 / 16 / 18 / 20
-     （meta 并入 12、title/brand 并入 16；11 仅 tag 胶囊 / 装饰例外，10 装饰档）。 */
+  /* Item 133（design.md v3.0 §21）：严格 6 档 11 / 12 / 14 / 16 / 18 / 20；
+     正文 14 基准，tag 胶囊 / 数字徽标 / 头像首字并入 11（原 10 / 9 装饰档已删除）。 */
   typography: {
-    '2xs': { desktop: [10, 14], mobile: [10, 14] },
+    tag: { desktop: [11, 14], mobile: [11, 14] },
     meta: { desktop: [12, 17], mobile: [12, 17] },
     label: { desktop: [12, 17], mobile: [12, 17] },
     body: { desktop: [14, 24], mobile: [14, 24] },

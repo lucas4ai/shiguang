@@ -4,8 +4,9 @@
  * - 默认宽度从 480px 收窄到 400px（PC 窄一档，主视图让位更少、字段依然可读）；
  * - 左缘拖拽 / 键盘 ←→ 调整宽度，范围 320–640px（拖拽起点是左缘：指针左移 = 变宽）；
  * - 宽度写 localStorage `shiguang_detail_panel_width`，双击手柄恢复默认；
- * - 窄于 460px 时短字段两列并排回落单列（避免 datetime-local / select 值被截断），
- *   拖宽到 ≥460px 自动恢复两列（见 `isDetailPanelNarrow`）。
+ * - design.md v3.0 §23.5：两列阈值 520px（原 460）；默认 400 恒单列 label 左置（不再切 stack），
+ *   拖宽到 ≥520px 出现两列（仍 label 左置，见 `isDetailPanelTwoColumn`）；
+ *   `isDetailPanelNarrow` 仅表示「非两列态」（状态标记，不驱动行布局）。
  *
  * 数值唯一来源：CSS `--sg-detail-drawer-w` 默认值与 `DETAIL_PANEL_WIDTH.default` 必须一致
  * （`src/utils/uiItem109.test.ts` 双向断言）；交互语汇对齐 item 95 表格列宽手柄。
@@ -24,8 +25,8 @@ export const DETAIL_PANEL_WIDTH = {
   doublePressMs: 400,
   /** 手柄手势后的合成 click 保护窗口（ms）：避免让位式抽屉误把松开的 click 当成「点主视图空白」而关闭。 */
   gestureGuardMs: 300,
-  /** 两列并排短字段的最小面板宽度（px）；低于该值回落单列。 */
-  twoColumnMinWidth: 460,
+  /** 两列并排短字段的最小面板宽度（px，design.md v3.0 §23.5：460 → 520）；低于该值单列。 */
+  twoColumnMinWidth: 520,
 } as const;
 
 /** 把任意输入夹到合法宽度区间（非数值回落默认）。 */
@@ -105,7 +106,12 @@ export function stepDetailPanelWidth(
   return clampDetailPanelWidth(clampDetailPanelWidth(width) + step);
 }
 
-/** 窄面板（< 460px，含默认 400px）：短字段两列并排回落单列。 */
+/** 两列判定（唯一来源，design.md §23.5）：`clamp(width) >= 520`。 */
+export function isDetailPanelTwoColumn(width: number): boolean {
+  return clampDetailPanelWidth(width) >= DETAIL_PANEL_WIDTH.twoColumnMinWidth;
+}
+
+/** 非两列态（< 520px，含默认 400px）：仅作 `data-detail-panel-narrow` 状态标记（不再切 stack）。 */
 export function isDetailPanelNarrow(width: number): boolean {
-  return clampDetailPanelWidth(width) < DETAIL_PANEL_WIDTH.twoColumnMinWidth;
+  return !isDetailPanelTwoColumn(width);
 }

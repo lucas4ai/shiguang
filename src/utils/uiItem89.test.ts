@@ -42,6 +42,15 @@ const tsxFiles = (() => {
 test('89-1（Item 117 校准）: 字号阶梯唯一数值来源 — @theme / :root 别名 / UNIFIED_SIZE_TOKENS 三向一致，手机不另起一套', () => {
   for (const [tier, pair] of Object.entries(UNIFIED_SIZE_TOKENS.typography)) {
     const [dSize, dLead] = pair.desktop;
+    if (tier === 'tag') {
+      // Item 133：tag / 数字徽标 / 头像首字并入 11 档（--sg-text-2xs → --fs-11），不再是 @theme 独立档
+      assert.equal(dSize, 11);
+      assert.match(themeBlock, /--text-tag:\s*11px;/);
+      assert.match(rootBlock, /--sg-text-2xs:\s*var\(--fs-11\);/);
+      assert.match(rootBlock, /--sg-leading-2xs:\s*14px;/);
+      assert.deepEqual(pair.mobile, pair.desktop, 'tag 手机与桌面同值');
+      continue;
+    }
     assert.match(themeBlock, new RegExp(`--text-${tier}:\\s*${dSize}px;`), `@theme 缺少 ${tier} 字号`);
     assert.match(themeBlock, new RegExp(`--text-${tier}--line-height:\\s*${dLead}px;`), `@theme 缺少 ${tier} 行高`);
     // design.md v1.1：手机与桌面同一套阶梯（不再在断点覆盖数值）
@@ -64,7 +73,7 @@ test('89-1（Item 117 校准）: 字号阶梯唯一数值来源 — @theme / :ro
   // 字距：design.md §2.2 统一 0；tracking-wide 仅保留给 uppercase 英文微标签
   assert.match(themeBlock, /--tracking-tight:\s*0em;\s*--tracking-normal:\s*0em;\s*--tracking-wide:\s*0\.02em;/);
   assert.match(rootBlock, /--sg-weight-regular:\s*400;[\s\S]*?--sg-weight-bold:\s*700;/);
-  assert.match(rootBlock, /--sg-space-1:\s*4px;[\s\S]*?--sg-space-5:\s*24px;/);
+  assert.match(rootBlock, /--sg-space-1:\s*4px;[\s\S]*?--sg-space-5:\s*20px;[\s\S]*?--sg-space-6:\s*24px;[\s\S]*?--sg-space-8:\s*32px;/);
   // design.md v2.1 primitive token 同值落库（Item 123：正文 14 基准，删除 --fs-13 / --fs-15；表格 34/12/36）
   for (const [name, value] of [['--fs-11', '11px'], ['--fs-14', '14px'], ['--fs-20', '20px'], ['--weight-regular', '400'], ['--weight-medium', '500'], ['--weight-semibold', '600'], ['--space-8', '32px'], ['--radius-pill', '999px'], ['--control-height-sm', '28px'], ['--control-height-md', '32px'], ['--control-height-lg', '34px'], ['--table-header-height', '34px'], ['--table-header-px', '12px'], ['--table-row-height', '36px']] as const) {
     assert.match(rootBlock, new RegExp(`${name}:\\s*${value};`), `缺少 design.md primitive ${name}`);
@@ -75,13 +84,13 @@ test('89-2: 零游离硬编码字号（CSS 仅在 token 声明与 Item 81 锁定
   const declarations = [...css.matchAll(/--[a-z0-9-]+:\s*[^;]+;/g)].map((m) => m[0]).join('\n');
   const withoutDeclarations = css.replace(/--[a-z0-9-]+:\s*[^;]+;/g, '');
   const literals = [...withoutDeclarations.matchAll(/font-size:\s*(\d+(?:\.\d+)?)(px|rem|em)/g)];
-  // Item 81 锁定：.sg-tag 11px / .sg-tag__mark 9px；KaTeX 数学式为相对 em
-  const allowed = ['11px', '9px', '1.06em'];
+  // Item 81 锁定：.sg-tag 11px；Item 133：.sg-tag__mark 并入 11（走 token）；KaTeX 数学式为相对 em
+  const allowed = ['11px', '1.06em'];
   for (const [, value, unit] of literals) {
     assert.ok(allowed.includes(`${value}${unit}`), `CSS 出现未收口字号 font-size: ${value}${unit}`);
   }
   assert.match(declarations, /--sg-text-tag:\s*11px;/);
-  assert.match(declarations, /--sg-text-tag-mark:\s*9px;/);
+  assert.match(declarations, /--sg-text-tag-mark:\s*11px;/);
   for (const file of tsxFiles) {
     const src = read(file);
     assert.ok(!/text-\[[^\]]*px\]/.test(src), `${file} 不得出现 text-[Npx] 硬编码字号`);
@@ -141,5 +150,5 @@ test('89-5: 不变量 — composer 四层输入共享 leading-relaxed；Item 81 
   assert.equal((composer.match(/leading-relaxed/g) ?? []).length, 4, 'composer 输入 / @ 镜像 / 光标镜像 / 提示四层同 leading');
   assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;[\s\S]*?line-height:\s*1\.05rem/);
   assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*0\.95rem;/);
-  assert.match(css, /\.sg-tag__mark\s*\{[\s\S]*?font-size:\s*9px;/);
+  assert.match(css, /\.sg-tag__mark\s*\{[\s\S]*?font-size:\s*var\(--sg-text-tag-mark\);/);
 });

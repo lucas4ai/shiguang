@@ -205,6 +205,7 @@ export function CalendarDayPanel({
       data-calendar-sidebar-level={detailMode ? 'detail' : 'list'}
       data-calendar-sidebar-object={detailObj?.object_id}
       data-detail-panel-narrow={panelNarrow ? 'true' : undefined}
+      data-detail-panel-two-col={panelNarrow ? undefined : 'true'}
       aria-label="当日详情"
       className="sg-calendar__panel relative flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-popover)]"
     >

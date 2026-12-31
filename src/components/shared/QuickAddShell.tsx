@@ -86,7 +86,7 @@ export function QuickAddShell({
       {...dataAttrs?.root}
       data-quick-add-expanded={expanded ? 'true' : undefined}
       onBlur={onBlurContainer}
-      className={`sticky bottom-0 z-[5] min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] ${className}`.trim()}
+      className={`sticky bottom-0 z-[5] min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] transition-shadow focus-within:shadow-[var(--sg-shadow-focus)] ${className}`.trim()}
     >
       <div className="flex min-h-11 items-center gap-2 px-2.5 sm:px-3">
         <Plus className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
@@ -111,7 +111,7 @@ export function QuickAddShell({
               inputRef.current?.blur();
             }
           }}
-          className="min-w-0 flex-1 bg-transparent py-2 text-body text-ink placeholder:text-ink-muted focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent py-2 text-body text-ink placeholder:text-ink-muted focus:outline-none focus-visible:outline-none"
         />
         <button
           type="button"

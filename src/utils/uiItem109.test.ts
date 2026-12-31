@@ -46,11 +46,11 @@ function fakeStorage(initial: Record<string, string> = {}) {
   };
 }
 
-test('109-A1: 宽度模型数值 — 默认 400 / min 320 / max 640 / 两列阈值 460 / 存储键', () => {
+test('109-A1: 宽度模型数值 — 默认 400 / min 320 / max 640 / 两列阈值 520（Item 133 §23.5） / 存储键', () => {
   assert.equal(DETAIL_PANEL_WIDTH.default, 400);
   assert.equal(DETAIL_PANEL_WIDTH.min, 320);
   assert.equal(DETAIL_PANEL_WIDTH.max, 640);
-  assert.equal(DETAIL_PANEL_WIDTH.twoColumnMinWidth, 460);
+  assert.equal(DETAIL_PANEL_WIDTH.twoColumnMinWidth, 520);
   assert.equal(DETAIL_PANEL_WIDTH.keyStep, 8);
   assert.equal(DETAIL_PANEL_WIDTH.doublePressMs, 400);
   assert.equal(DETAIL_PANEL_WIDTH.gestureGuardMs, 300);
@@ -114,11 +114,11 @@ test('109-A5: 键盘 ←/→ 步进 — ← 变宽、→ 变窄，Shift 加速�
   assert.equal(stepDetailPanelWidth(400, 'Enter'), 400, '其他按键不变');
 });
 
-test('109-A6: 窄面板阈值 — 默认 400 回落单列，≥460 恢复两列', () => {
+test('109-A6: 两列阈值 — 默认 400 单列，≥520 两列（Item 133：460 → 520）', () => {
   assert.equal(isDetailPanelNarrow(400), true);
   assert.equal(isDetailPanelNarrow(320), true);
-  assert.equal(isDetailPanelNarrow(459), true);
-  assert.equal(isDetailPanelNarrow(460), false);
+  assert.equal(isDetailPanelNarrow(519), true);
+  assert.equal(isDetailPanelNarrow(520), false);
   assert.equal(isDetailPanelNarrow(640), false);
 });
 

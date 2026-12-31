@@ -128,17 +128,22 @@ test('107-D3: 描述文本域定高内部滚动 + 正文档字号，两列短字
   assert.match(css, /\[data-object-detail-drawer\] \.sg-detail-prop textarea,[\s\S]{0,120}\[data-object-detail-sheet\] \.sg-detail-prop textarea\s*\{[\s\S]{0,260}height:\s*var\(--sg-detail-textarea-h\)/);
   assert.match(css, /@media \(min-width: 768px\)[\s\S]{0,400}\[data-object-detail-drawer\] \.sg-detail-prop textarea\s*\{[\s\S]{0,200}font-size:\s*var\(--sg-detail-value-size\)/);
   assert.match(css, /\[data-object-detail-drawer\] \.sg-detail-prop textarea[\s\S]{0,400}overflow-y:\s*auto/);
-  // DetailPanelProp 支持 stack 布局 + 两列网格
-  assert.match(detailPanel, /layout\?: 'row' \| 'stack'/);
-  assert.match(detailPanel, /sg-detail-prop--stack/);
-  assert.match(css, /\.sg-detail-prop-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  // Item 133（design.md v3.0 §23.5）：stack 行废除；默认单列 label 左置，≥520 两列仍 label 左置
+  const detailPanelNoComments = detailPanel.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/layout\?: 'row' \| 'stack'/.test(detailPanel), 'DetailPanelProp 不再支持 layout=stack');
+  assert.ok(!/sg-detail-prop--stack/.test(detailPanelNoComments), 'DetailPanelProp 不再输出 stack 类');
+  assert.ok(!/\.sg-detail-prop--stack\s*\{/.test(css), 'stack 行样式规则已废除');
+  assert.match(css, /\.sg-detail-prop-grid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\)/);
+  assert.match(css, /\[data-detail-panel-two-col='true'\] \.sg-detail-prop-grid\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
   // 抽屉短字段前置 + 两两并排
   assert.match(workspace, /isShortDrawerField/);
   assert.match(workspace, /const short: SchemaField\[\] = \[\];/);
-  assert.match(workspace, /className="sg-detail-prop-grid"[\s\S]{0,160}renderField\(field, 'stack'\)/);
+  // Item 133（§23.5 / §23.6）：抽屉字段行进 DetailPanelFieldList（单列 label 左置 + 拖拽排序）
+  assert.match(workspace, /DetailPanelFieldList/);
+  assert.match(workspace, /fields\.map\(\(field\) => \(\{[\s\S]{0,120}renderField\(field\)/);
   // 待办 状态 + 优先级合并、截止 + 提醒两列
   assert.match(workspace, /<DetailPanelProp label="状态">/);
-  assert.match(workspace, /className="sg-detail-prop-grid"[\s\S]{0,200}<DetailPanelProp label="截止" layout="stack">/);
+  assert.match(workspace, /className="sg-detail-prop-grid"[\s\S]{0,200}<DetailPanelProp label="截止">/);
 });
 
 test('107-D4: 参与者选择器单行展示 + 选完自动收起', () => {
