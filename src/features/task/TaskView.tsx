@@ -26,7 +26,7 @@ import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { taskArtifactsOf, taskLogsOf, normalizeTaskState, taskPermissionScopeOf, TASK_PERMISSION_LABELS } from '@shiguang/core';
 import { formatShortTime, getObjectTitle } from '../../utils/format';
-import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY, MOTION, type ObjectViewOption } from '../../design';
 import { isPlainLetterKey, shouldBlockShortcut } from '../../utils/objectShortcuts';
 // Importing the module registers the task scope handlers (module-load
 // registration survives list-view unmount when ObjectWorkspace owns the detail).
@@ -40,6 +40,12 @@ import {
 } from './taskUtils';
 import { useObjectFieldConfig } from '../../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
+import {
+  AppFlowyViewActions,
+  AppFlowyViewContent,
+  AppFlowyViewToolbar,
+  useAppFlowyViewIntegration,
+} from '../views';
 
 type TaskViewId = 'list' | 'board';
 
@@ -146,7 +152,14 @@ export default function TaskView({
     }
     onCreate?.();
   };
-  const { viewId, setViewId, animationKey } = useObjectView<TaskViewId>(SPEC_URNS.TASK, VIEWS);
+  const tasks = useMemo(() => objects.filter(isTaskObject), [objects]);
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.TASK);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.TASK, filterFieldConfig, tasks),
+    [filterFieldConfig, tasks]
+  );
+  const af = useAppFlowyViewIntegration(SPEC_URNS.TASK, VIEWS, filterFields);
+  const { viewId, setViewId, animationKey } = af;
   const [searchQuery, setSearchQuery] = useState('');
   const [sort, setSort] = useState<TaskSortKey>(readSort);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -177,13 +190,7 @@ export default function TaskView({
     window.localStorage.setItem(SORT_KEY, sort);
   }, [sort]);
 
-  const tasks = useMemo(() => objects.filter(isTaskObject), [objects]);
 
-  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.TASK);
-  const filterFields = useMemo(
-    () => buildObjectFilterFields(SPEC_URNS.TASK, filterFieldConfig, tasks),
-    [filterFieldConfig, tasks]
-  );
   const filter = useObjectFilters(SPEC_URNS.TASK, filterFields);
   const stateFilter = (filter.values.state ?? 'all') as TaskStateFilter;
   const permissionFilter = (filter.values.permission ?? 'all') as TaskPermissionFilter;
@@ -415,9 +422,27 @@ export default function TaskView({
       label="任务"
       count={objectCountText(filtered.length, tasks.length)}
       views={
-        <ViewSwitcher views={VIEWS} activeId={viewId} onChange={setViewId} ariaLabel="任务视图切换" inline />
+        <ViewSwitcher views={af.allViews} activeId={viewId} onChange={setViewId} ariaLabel="任务视图切换" inline 
+          rightSlot={
+            <AppFlowyViewActions
+              specUrn={SPEC_URNS.TASK}
+              fields={filterFields}
+              activeViewId={viewId}
+              label="任务"
+              onSwitchView={setViewId}
+            />
+          }
+        />
       }
       tools={
+        af.customView ? (
+          <AppFlowyViewToolbar
+            specUrn={SPEC_URNS.TASK}
+            view={af.customView}
+            fields={filterFields}
+            label="任务"
+          />
+        ) : (
         <>
         <ListTools
           name="task"
@@ -445,6 +470,7 @@ export default function TaskView({
           extra={filter.filterNodes}
         />
         </>
+        )
       }
       create={
         onCreate ? (
@@ -461,6 +487,18 @@ export default function TaskView({
         ) : undefined
       }
     >
+      {af.customView ? (
+        <AppFlowyViewContent
+          specUrn={SPEC_URNS.TASK}
+          label="任务"
+          view={af.customView}
+          objects={tasks}
+          fields={filterFields}
+          onSelect={onSelect}
+          animationKey={af.animationKey}
+        />
+      ) : (
+        <>
 
       <div
         key={`${animationKey}::${stateFilter}::${permissionFilter}::${sort}`}
@@ -468,6 +506,8 @@ export default function TaskView({
       >
         {renderContent()}
       </div>
+        </>
+      )}
       {quickAdd}
     </ObjectPageShell>
   );

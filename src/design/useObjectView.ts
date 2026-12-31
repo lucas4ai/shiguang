@@ -30,6 +30,9 @@ export function readObjectView<Id extends string>(
   }
   if (typeof window === 'undefined') return fallback;
   const saved = window.localStorage.getItem(getObjectViewStorageKey(specUrn));
+  // 自定义视图（`af_` 前缀）由服务端 meta 异步加载：加载完成前保留已选 id，
+  // 避免首帧误判为失效并回写默认视图。
+  if (saved && saved.startsWith('af_')) return saved as Id;
   const match = views.find((v) => v.id === saved && !v.disabled);
   return match ? match.id : fallback;
 }
@@ -48,13 +51,21 @@ export function useObjectView<Id extends string>(
   useEffect(() => {
     setViewIdState((current) => {
       const valid = views.find((v) => v.id === current && !v.disabled);
-      return valid ? valid.id : readObjectView(specUrn, views);
+      if (valid) return valid.id;
+      if (typeof window !== 'undefined') {
+        const saved = window.localStorage.getItem(getObjectViewStorageKey(specUrn));
+        if (saved && saved.startsWith('af_')) return saved as Id;
+      }
+      return readObjectView(specUrn, views);
     });
   }, [specUrn, views]);
 
   const setViewId = useCallback(
     (id: Id) => {
-      if (views.some((v) => v.id === id && !v.disabled)) {
+      // `af_` 前缀为动态新增的自定义视图：创建瞬间尚未进入上一次渲染的 views 列表，
+      // 允许先选中并在下一次 views 刷新时完成校验；默认视图仍严格按列表校验。
+      const isNewCustom = typeof id === 'string' && id.startsWith('af_');
+      if (views.some((v) => v.id === id && !v.disabled) || isNewCustom) {
         setViewIdState(id);
       }
     },

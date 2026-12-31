@@ -33,7 +33,7 @@ import {
   type ObjectTableColumn,
   ObjectQuickAdd,
 } from '../../components/shared';
-import { DATA_BOARD, DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DATA_BOARD, DENSITY, MOTION, type ObjectViewOption } from '../../design';
 import './scopeHandler';
 import {
   billAmountOf,
@@ -50,6 +50,12 @@ import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
 import { useObjectFieldConfig } from '../../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
+import {
+  AppFlowyViewActions,
+  AppFlowyViewContent,
+  AppFlowyViewToolbar,
+  useAppFlowyViewIntegration,
+} from '../views';
 
 type BillViewMode = 'table' | 'board';
 
@@ -105,7 +111,6 @@ export default function BillView({
   void onMarkPaid;
   const [sortBy, setSortBy] = useState<BillSortKey>(() => readSortValue(BILL_SORT_OPTIONS, SPEC_URNS.BILL));
   const [searchQuery, setSearchQuery] = useState('');
-  const { viewId, setViewId, animationKey } = useObjectView<BillViewMode>(SPEC_URNS.BILL, BILL_VIEWS);
 
   const bills = useMemo(
     () =>
@@ -122,6 +127,8 @@ export default function BillView({
     () => buildObjectFilterFields(SPEC_URNS.BILL, filterFieldConfig, bills),
     [filterFieldConfig, bills]
   );
+  const af = useAppFlowyViewIntegration(SPEC_URNS.BILL, BILL_VIEWS, filterFields);
+  const { viewId, setViewId, animationKey } = af;
   const filter = useObjectFilters(SPEC_URNS.BILL, filterFields);
 
   const visibleBills = useMemo(
@@ -463,14 +470,32 @@ export default function BillView({
       count={objectCountText(visibleBills.length, bills.length)}
       views={
         <ViewSwitcher
-          views={BILL_VIEWS}
+          views={af.allViews}
           activeId={viewId}
           onChange={setViewId}
           ariaLabel="账单视图切换"
           inline
+
+          rightSlot={
+            <AppFlowyViewActions
+              specUrn={SPEC_URNS.BILL}
+              fields={filterFields}
+              activeViewId={viewId}
+              label="账单"
+              onSwitchView={setViewId}
+            />
+          }
         />
       }
       tools={
+        af.customView ? (
+          <AppFlowyViewToolbar
+            specUrn={SPEC_URNS.BILL}
+            view={af.customView}
+            fields={filterFields}
+            label="账单"
+          />
+        ) : (
         <>
         <ListTools
           name="bill"
@@ -498,6 +523,7 @@ export default function BillView({
           extra={filter.filterNodes}
         />
         </>
+        )
       }
       create={
         onCreate ? (
@@ -514,6 +540,18 @@ export default function BillView({
         ) : undefined
       }
     >
+      {af.customView ? (
+        <AppFlowyViewContent
+          specUrn={SPEC_URNS.BILL}
+          label="账单"
+          view={af.customView}
+          objects={bills}
+          fields={filterFields}
+          onSelect={onSelect}
+          animationKey={af.animationKey}
+        />
+      ) : (
+        <>
 
       <div
         key={`${animationKey}::${JSON.stringify(filter.values)}::${sortBy}::${searchQuery}`}
@@ -522,6 +560,8 @@ export default function BillView({
         {renderStats()}
         {viewId === 'board' ? renderBoard() : renderList()}
       </div>
+        </>
+      )}
       {quickAdd}
     </ObjectPageShell>
   );
