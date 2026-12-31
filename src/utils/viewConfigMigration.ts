@@ -60,6 +60,29 @@ export interface ViewMigrationOptions {
   legacyColumns?: Record<string, readonly string[] | null | undefined> | ((specUrn: string) => readonly string[] | null | undefined);
   /** 默认派生字段（未在 derivedFields 给出时使用）。 */
   defaultDerivedFields?: readonly string[];
+  /**
+   * Item 146：旧列 / 筛选 / 排序键别名（按 specUrn；通用别名 `LEGACY_KEY_ALIASES` 由调用方合并）。
+   * 仅在读取 / 迁移时映射，写回恒用新键。
+   */
+  keyAliases?:
+    | Record<string, Record<string, string> | undefined>
+    | ((specUrn: string) => Record<string, string> | undefined);
+  /**
+   * Item 146：已存在 v2 数据的幂等收敛迁移（design.md §24.3.2）。
+   * 例：`dataViewModel.migrateViewsV2` 按各对象 schema 逐 urn 收敛；返回新状态且与旧不同时写回 `data_views_v2`。
+   */
+  converge?: (state: DataViewsV2State) => DataViewsV2State;
+}
+
+function keyAliasesFor(urn: string, options: ViewMigrationOptions): Record<string, string> {
+  const source = options.keyAliases;
+  if (!source) return {};
+  const raw = typeof source === 'function' ? source(urn) : source[urn];
+  return raw ?? {};
+}
+
+function aliasKey(key: string, aliases: Record<string, string>): string {
+  return aliases[key] ?? key;
 }
 
 interface RawV1View {
@@ -113,14 +136,17 @@ function filterFieldKeys(
 ): string[] {
   const known = options.knownFields?.[urn];
   const knownSet = known ? new Set(known) : null;
+  const aliases = keyAliasesFor(urn, options);
   const derived = new Set<string>([
     ...(options.defaultDerivedFields ?? DEFAULT_DERIVED_FIELD_KEYS),
     ...(options.derivedFields?.[urn] ?? []),
   ]);
   const out: string[] = [];
   for (const item of keys) {
-    const key = typeof item === 'string' ? item.trim() : '';
-    if (!key || out.includes(key)) continue;
+    const rawKey = typeof item === 'string' ? item.trim() : '';
+    if (!rawKey) continue;
+    const key = aliasKey(rawKey, aliases);
+    if (out.includes(key)) continue;
     if (derived.has(key)) continue;
     if (knownSet && !knownSet.has(key)) continue;
     out.push(key);
@@ -134,10 +160,12 @@ function normalizeSorts(raw: unknown, urn: string, options: ViewMigrationOptions
   if (!Array.isArray(raw)) return [];
   const known = options.knownFields?.[urn];
   const knownSet = known ? new Set(known) : null;
+  const aliases = keyAliasesFor(urn, options);
   const out: ViewSortRule[] = [];
   for (const item of raw) {
     if (!isRecord(item)) continue;
-    const field = typeof item.field === 'string' ? item.field.trim() : '';
+    const rawField = typeof item.field === 'string' ? item.field.trim() : '';
+    const field = rawField ? aliasKey(rawField, aliases) : '';
     if (!field || out.some((r) => r.field === field)) continue;
     if (knownSet && !knownSet.has(field)) continue;
     out.push({ field, direction: item.direction === 'desc' ? 'desc' : 'asc' });
@@ -146,16 +174,21 @@ function normalizeSorts(raw: unknown, urn: string, options: ViewMigrationOptions
   return out;
 }
 
-function normalizeConditions(raw: unknown): ObjectFilterCondition[] {
+function normalizeConditions(
+  raw: unknown,
+  aliases: Record<string, string> = {}
+): ObjectFilterCondition[] {
   if (!Array.isArray(raw)) return [];
   const out: ObjectFilterCondition[] = [];
   for (const item of raw) {
     if (!isRecord(item)) continue;
-    const field = typeof item.field === 'string' ? item.field.trim() : '';
+    const rawField = typeof item.field === 'string' ? item.field.trim() : '';
+    const field = rawField ? aliasKey(rawField, aliases) : '';
     const op = typeof item.op === 'string' ? item.op.trim() : '';
     if (!field || !op) continue;
+    const id = typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `fc_${field}_${op}`;
     out.push({
-      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `fc_${field}_${op}`,
+      id,
       field,
       op: op as ObjectFilterCondition['op'],
       value: typeof item.value === 'string' ? item.value : item.value == null ? '' : String(item.value),
@@ -164,15 +197,20 @@ function normalizeConditions(raw: unknown): ObjectFilterCondition[] {
   return out;
 }
 
-function normalizeFilterFromV1(raw: unknown, rawCombinator: unknown, rawSearch: unknown): ViewFilterGroup | null {
+function normalizeFilterFromV1(
+  raw: unknown,
+  rawCombinator: unknown,
+  rawSearch: unknown,
+  aliases: Record<string, string> = {}
+): ViewFilterGroup | null {
   let conditions: ObjectFilterCondition[] = [];
   let combinator: 'and' | 'or' = rawCombinator === 'or' ? 'or' : 'and';
   let query = typeof rawSearch === 'string' ? rawSearch.trim() : '';
   if (Array.isArray(raw)) {
-    conditions = normalizeConditions(raw);
+    conditions = normalizeConditions(raw, aliases);
   } else if (isRecord(raw)) {
     const rec = raw as Record<string, unknown>;
-    conditions = normalizeConditions(rec.conditions);
+    conditions = normalizeConditions(rec.conditions, aliases);
     if (rec.combinator === 'or' || rec.combinator === 'and') combinator = rec.combinator;
     if (typeof rec.query === 'string' && rec.query.trim()) query = rec.query.trim();
   }
@@ -252,15 +290,21 @@ function migrateOneView(entry: { urn: string; raw: RawV1View; index: number }, o
   const sortsSource = raw.sorts ?? raw.sort ?? settings.sort ?? settings.sorts;
   const sorts = normalizeSorts(sortsSource, urn, options);
 
+  const aliases = keyAliasesFor(urn, options);
   const filtersSource = raw.filters ?? raw.filter ?? settings.filter ?? settings.filters;
   const filter = normalizeFilterFromV1(
     filtersSource,
     raw.combinator ?? settings.combinator,
-    raw.search ?? settings.search ?? settings.query
+    raw.search ?? settings.search ?? settings.query,
+    aliases
   );
 
-  const groupBy = normalizedUrn(settings.groupBy) ?? normalizedUrn(settings.group_by) ?? normalizedUrn(raw.groupBy);
-  const dateField = normalizedUrn(settings.dateField) ?? normalizedUrn(settings.date_field) ?? normalizedUrn(raw.dateField);
+  const rawGroupBy =
+    normalizedUrn(settings.groupBy) ?? normalizedUrn(settings.group_by) ?? normalizedUrn(raw.groupBy);
+  const groupBy = rawGroupBy ? aliasKey(rawGroupBy, aliases) : null;
+  const rawDateField =
+    normalizedUrn(settings.dateField) ?? normalizedUrn(settings.date_field) ?? normalizedUrn(raw.dateField);
+  const dateField = rawDateField ? aliasKey(rawDateField, aliases) : null;
   const cardSize = normalizeCardSize(settings.cardSize ?? raw.cardSize ?? raw.fields?.cardSize);
 
   const rawWidths = isRecord(raw.fields) && isRecord(raw.fields.widths) ? raw.fields.widths : {};
@@ -336,11 +380,23 @@ export interface ReadViewsResult {
   migrated: boolean;
   /** 写回 v2 是否成功（失败不回滚内存结果）。 */
   persisted: boolean;
+  /** Item 146：已存在 v2 数据经 `converge` 收敛后发生变化并写回。 */
+  converged?: boolean;
+}
+
+async function persistV2(repo: MetaRepositoryLike, state: DataViewsV2State): Promise<boolean> {
+  try {
+    await repo.setMeta(VIEWS_V2_META_KEY, state);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
- * 读路径（architecture-v3 §4.2）：先读 `data_views_v2`；缺失/无效 → 读 `appflowy_views_v1`
- * → 迁移 → `setMeta(data_views_v2, migrated)`；v1 键保留不删。空 v1 → empty（不写 v2）。
+ * 读路径（architecture-v3 §4.2 + design.md §24.3.2）：先读 `data_views_v2`；缺失/无效 → 读
+ * `appflowy_views_v1` → 迁移 → `setMeta(data_views_v2, migrated)`；v1 键保留不删。空 v1 → empty（不写 v2）。
+ * 若给出 `converge`（Item 146 幂等收敛迁移），v2/v1 结果均先收敛，发生变化才写回 `data_views_v2`（不新增 v3 键）。
  */
 export async function readViewsV2(
   repo: MetaRepositoryLike,
@@ -354,7 +410,19 @@ export async function readViewsV2(
   }
   const normalizedV2 = normalizeViewsV2State(rawV2);
   if (normalizedV2 && (Number((rawV2 as Record<string, unknown>)?.version) === VIEWS_V2_VERSION || Object.keys(normalizedV2.views).length > 0)) {
-    return { state: normalizedV2, source: 'v2', migrated: false, persisted: false };
+    if (!options.converge) {
+      return { state: normalizedV2, source: 'v2', migrated: false, persisted: false, converged: false };
+    }
+    const convergedState = options.converge(normalizedV2);
+    const changed = JSON.stringify(convergedState) !== JSON.stringify(normalizedV2);
+    const persisted = changed ? await persistV2(repo, convergedState) : false;
+    return {
+      state: convergedState,
+      source: 'v2',
+      migrated: false,
+      persisted,
+      converged: changed,
+    };
   }
 
   let rawV1: unknown = null;
@@ -363,15 +431,11 @@ export async function readViewsV2(
   } catch {
     rawV1 = null;
   }
-  const migrated = migrateViewsV1ToV2(rawV1, options);
-  if (Object.keys(migrated.views).length === 0) {
-    return { state: emptyDataViewsV2State(), source: 'empty', migrated: false, persisted: false };
+  const migratedRaw = migrateViewsV1ToV2(rawV1, options);
+  if (Object.keys(migratedRaw.views).length === 0) {
+    return { state: emptyDataViewsV2State(), source: 'empty', migrated: false, persisted: false, converged: false };
   }
-  let persisted = true;
-  try {
-    await repo.setMeta(VIEWS_V2_META_KEY, migrated);
-  } catch {
-    persisted = false;
-  }
-  return { state: migrated, source: 'v1', migrated: true, persisted };
+  const migrated = options.converge ? options.converge(migratedRaw) : migratedRaw;
+  const persisted = await persistV2(repo, migrated);
+  return { state: migrated, source: 'v1', migrated: true, persisted, converged: false };
 }

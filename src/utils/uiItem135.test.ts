@@ -7,6 +7,7 @@ import { createTaskSchema, taskSchema, TASK_FIELDS } from '../features/task/task
 import { createIdeaSchema, ideaSchema, IDEA_FIELDS } from '../features/idea/ideaSchema';
 import { noteSchema, NOTE_FIELDS } from '../features/note/noteSchema';
 import {
+  buildDefaultViewFor,
   buildFilterFields,
   dataFieldsOf,
   displayOf,
@@ -368,16 +369,23 @@ test('135-D: DataView extraViews / legacyViewAliases / 只读看板提示 均为
 // ── E. 持久化 / 旧偏好迁移 ────────────────────────────────────────────────
 
 test('135-E: 视图默认值 / 旧列与看板偏好种子（短名 task·idea·note）/ 清洗 / 别名映射', () => {
+  const expectedDefaults: Record<string, string[]> = {
+    task: ['table'],
+    idea: ['table'],
+    note: ['list', 'gallery'],
+  };
   for (const [name, schema] of [
     ['task', taskSchema],
     ['idea', ideaSchema],
     ['note', noteSchema],
   ] as const) {
     const views = ensureBuiltinViews(schema, []);
-    assert.deepEqual(views.map((v) => v.id), ['table', 'board', 'gallery', 'list', 'feed', 'timeline'], `${name} 六内置视图`);
-    assert.equal(views.find((v) => v.id === 'board')?.groupBy, schema.boardField, `${name} board 默认分组`);
-    assert.equal(views.find((v) => v.id === 'timeline')?.dateField, schema.timelineField, `${name} timeline 默认日期字段`);
-    assert.equal(views.find((v) => v.id === 'feed')?.dateField, schema.feedField, `${name} feed 默认时间字段`);
+    // Item 146 §24.3.1：只 seed 默认视图集（task/idea = table，note = list+gallery）
+    assert.deepEqual(views.map((v) => v.id), expectedDefaults[name], `${name} 默认视图集`);
+    // 非默认 6 类型仅由「+ 新增视图」创建：默认配置由同一 builder 生成
+    assert.equal(buildDefaultViewFor(schema, 'board').groupBy, schema.boardField, `${name} board 默认分组`);
+    assert.equal(buildDefaultViewFor(schema, 'timeline').dateField, schema.timelineField, `${name} timeline 默认日期字段`);
+    assert.equal(buildDefaultViewFor(schema, 'feed').dateField, schema.feedField, `${name} feed 默认时间字段`);
     // 派生字段剔除
     const dirty = sanitizeViewForSchema(schema, {
       ...views[0]!,
@@ -407,11 +415,17 @@ test('135-E: 视图默认值 / 旧列与看板偏好种子（短名 task·idea·
   }));
   assert.deepEqual(noteSeed.columnsOrder, ['title', 'summary', 'word_count']);
   assert.deepEqual(noteSeed.columnsHidden, ['tags']);
-  // 种子并入内置 table / board 视图
+  // 种子并入默认 table 视图（任务默认集 = table）
   const taskViews = ensureBuiltinViews(taskSchema, [], taskSeed);
+  assert.deepEqual(taskViews.map((v) => v.id), ['table']);
   assert.deepEqual(taskViews[0]!.fields.order.slice(0, 3), ['title', 'permission_scope', 'artifacts']);
   assert.deepEqual(taskViews[0]!.fields.hidden, ['logs']);
-  assert.deepEqual(taskViews.find((v) => v.id === 'board')?.collapsedColumns, ['completed']);
+  // 旧 shiguang_board_ 种子只在 board 视图存在时生效（旧数据迁移保留旧 board → collapsedColumns 保留）
+  assert.deepEqual(buildDefaultViewFor(taskSchema, 'board', taskSeed).collapsedColumns, ['completed']);
+  const oldBoard = buildDefaultViewFor(taskSchema, 'board', taskSeed);
+  const migrated = ensureBuiltinViews(taskSchema, [oldBoard], taskSeed);
+  assert.deepEqual(migrated.map((v) => v.id), ['board'], '改过的旧 board 作为可删迁移视图保留');
+  assert.deepEqual(migrated[0]!.collapsedColumns, ['completed']);
 });
 
 // ── F. 文档 / 实测证据 / 零新依赖 ─────────────────────────────────────────

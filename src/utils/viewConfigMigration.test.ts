@@ -217,3 +217,83 @@ test('viewConfigMigration: readViewsV2 — 空 v1 不写 v2；setMeta 失败不�
   assert.equal(result.persisted, false);
   assert.equal(result.state.views[URN].length, 1, '写失败仍返回迁移结果');
 });
+
+test('viewConfigMigration Item 146: 旧键别名（keyAliases）在迁移读取时应用 + converge 收敛幂等写回 v2', async () => {
+  const URN_TODO = 'urn:shiguang:object:todo:1';
+  const meta = new Map<string, unknown>();
+  let writes = 0;
+  const repo = {
+    getMeta: async <T = unknown>(key: string): Promise<T | null> => (meta.get(key) ?? null) as T | null,
+    setMeta: async (key: string, value: unknown) => {
+      writes += 1;
+      meta.set(key, value);
+    },
+  };
+  // 旧 v2（含 6 内置形态的可识别视图）→ converge 去掉非默认视图并保留 table 配置
+  meta.set(VIEWS_V2_META_KEY, {
+    version: 2,
+    views: {
+      [URN_TODO]: [
+        { id: 'table', name: '表格', type: 'table', schemaUrn: URN_TODO, sort: [{ field: 'due', direction: 'asc' }] },
+        { id: 'board', name: '看板', type: 'board', schemaUrn: URN_TODO, groupBy: 'status' },
+      ],
+    },
+  });
+  const converge = (state: { version: 2; views: Record<string, Array<{ id: string; sort?: Array<{ field: string; direction: string }>; fields?: { order?: string[] } }>> }) => ({
+    ...state,
+    views: {
+      ...state.views,
+      [URN_TODO]: state.views[URN_TODO]!
+        .filter((v) => v.id === 'table')
+        .map((v) => ({
+          ...v,
+          sort: (v.sort ?? []).map((r) => ({ ...r, field: r.field === 'due' ? 'due_at' : r.field })),
+        })),
+    },
+  });
+  const first = await readViewsV2(repo, { converge: converge as never });
+  assert.equal(first.source, 'v2');
+  assert.equal(first.converged, true);
+  assert.equal(first.persisted, true);
+  assert.equal(writes, 1);
+  assert.deepEqual(first.state.views[URN_TODO].map((v) => v.id), ['table']);
+  assert.deepEqual(first.state.views[URN_TODO][0]!.sort, [{ field: 'due_at', direction: 'asc' }]);
+  assert.equal(meta.has('data_views_v3'), false);
+  const second = await readViewsV2(repo, { converge: converge as never });
+  assert.equal(second.converged, false, '幂等：二次读取不再写回');
+  assert.equal(writes, 1);
+
+  // v1 迁移：旧列键 / 排序键 / 筛选键经 keyAliases 映射到新键（写回恒用新键）
+  const migrated = migrateViewsV1ToV2(
+    {
+      version: 1,
+      views: {
+        [URN_TODO]: [
+          {
+            id: 'af_legacy',
+            name: '旧视图',
+            type: 'grid',
+            settings: { fieldOrder: ['title', 'due', 'updated'], hiddenFields: ['summary'] },
+            sorts: [{ field: 'due', direction: 'asc' }, { field: 'updated', direction: 'desc' }],
+            filters: [{ field: 'state', op: 'eq', value: 'open' }],
+            combinator: 'and',
+            groupBy: 'state',
+          },
+        ],
+      },
+    },
+    {
+      knownFields: { [URN_TODO]: ['title', 'due_at', 'updated_at', 'content', 'status'] },
+      keyAliases: { [URN_TODO]: { due: 'due_at', updated: 'updated_at', summary: 'content', state: 'status' } },
+    }
+  );
+  const v = migrated.views[URN_TODO][0]!;
+  assert.deepEqual(v.fields.order, ['title', 'due_at', 'updated_at']);
+  assert.deepEqual(v.fields.hidden, ['content'], 'hidden 旧键别名映射（不再因别名被 knownFields 丢弃）');
+  assert.deepEqual(v.sort, [
+    { field: 'due_at', direction: 'asc' },
+    { field: 'updated_at', direction: 'desc' },
+  ]);
+  assert.equal(v.filter?.conditions[0]!.field, 'status');
+  assert.equal(v.groupBy, 'status');
+});

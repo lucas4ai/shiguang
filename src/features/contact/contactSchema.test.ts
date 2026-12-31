@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import { FIELD_KINDS, fieldDisplay } from '../../utils/fieldDisplay';
 import {
+  buildDefaultViewFor,
   defaultBuiltinViews,
   displayOf,
   filterDefsOf,
@@ -63,11 +64,13 @@ test('contactSchema: 字段 kind 合法 / 状态中文 / 派生筛选项只进�
   assert.ok(filterDefsOf(contactSchema).some((e) => e.kind === 'derived' && e.def.key === 'upcoming_celebration'));
   const resolved = resolveViewFields(contactSchema, defaultBuiltinViews(contactSchema)[0]!);
   assert.ok(!resolved.order.includes('upcoming_celebration'));
-  // 只读看板：按分类只读分列；分组下拉禁用（提示「该对象无可用状态字段」）
-  assert.deepEqual(groupableFieldsOf(contactSchema), []);
+  // 只读看板：按分类只读分列；Item 146：只读对象同样可分组（status 枚举 + boardField category 自由文本）
+  const contactGroupable = groupableFieldsOf(contactSchema).map((f) => f.key);
+  assert.ok(contactGroupable.includes('status'), '只读 status 可分组');
+  assert.ok(contactGroupable.includes('category'), 'boardField 自由文本 category 可分组');
   assert.equal(viewTypeAvailability(contactSchema, 'board').available, true);
   assert.equal(contactSchema.writeField, undefined);
-  const board = defaultBuiltinViews(contactSchema).find((v) => v.id === 'board')!;
+  const board = buildDefaultViewFor(contactSchema, 'board');
   assert.equal(board.groupBy, 'category');
 });
 

@@ -85,7 +85,10 @@ test('customSchema: 通用工厂把配方 property 映射为字段 kind（string
   );
   // enum → 中文 options（值即用户输入标签）
   assert.deepEqual(byKey.get('status')!.options?.map((o) => o.label), ['想读', '在读', '读完']);
-  assert.equal(byKey.get('status')!.writable, false, '自定义对象无字段写入口 → enum 只读（board 只读）');
+  // Item 146：enum 不再标 writable:false；只读由 writableFields: [] + 无 writeField 表达（枚举仍可分组）
+  assert.equal(byKey.get('status')!.writable, undefined, 'enum 不 writable:false');
+  assert.deepEqual(schema.writableFields, [], '只读对象 writableFields 为空');
+  assert.equal(schema.writeField, undefined, '只读对象无写入口');
   assert.equal(schema.boardField, 'status', '看板默认分组 = 第一个 enum 字段');
   assert.equal(schema.timelineField, 'finished_at', '时间线默认 = 第一个 date/datetime 字段');
   assert.equal(schema.feedField, 'updated_at');

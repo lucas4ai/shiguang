@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SPEC_URNS, type ObjectRelation, type ShiguangObject } from '@shiguang/core';
 import { FIELD_KINDS, fieldDisplay } from '../../utils/fieldDisplay';
 import {
+  buildDefaultViewFor,
   defaultBuiltinViews,
   displayOf,
   filterDefsOf,
@@ -83,12 +84,15 @@ test('eventSchema: 字段 kind 合法 / 状态中文 / 时间桶只进 filterOnl
   // 筛选面板：数据字段 + 派生时间桶
   const filterKeys = filterDefsOf(eventSchema).map((e) => `${e.kind}:${e.def.key}`);
   assert.ok(filterKeys.includes('derived:time_bucket'));
-  // 只读看板：分组下拉无可用可写字段（提示「该对象无可用状态字段」）；board 类型仍可用
-  assert.deepEqual(groupableFieldsOf(eventSchema), []);
+  // 只读看板：Item 146：只读对象同样可分组（status/priority + filterOnly 派生 time_bucket）；board 类型仍可用
+  const eventGroupable = groupableFieldsOf(eventSchema).map((f) => f.key);
+  assert.ok(eventGroupable.includes('status'), '只读 status 可分组');
+  assert.ok(eventGroupable.includes('priority'), '只读 priority 可分组');
+  assert.ok(eventGroupable.includes('time_bucket'), 'filterOnlyFields 派生枚举 time_bucket 可分组');
   assert.equal(viewTypeAvailability(eventSchema, 'board').available, true);
   assert.equal(eventSchema.writeField, undefined);
-  // 内置看板视图按派生时间桶分组
-  const board = defaultBuiltinViews(eventSchema).find((v) => v.id === 'board')!;
+  // 看板默认配置按派生时间桶分组
+  const board = buildDefaultViewFor(eventSchema, 'board');
   assert.equal(board.groupBy, 'time_bucket');
 });
 

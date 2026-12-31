@@ -49,7 +49,10 @@ test('136-A: 三对象 schema 落库 — 只读看板（无写入口 / 字段 wr
       assert.notEqual(def.kind, 'derived', `${schema.label}.${def.key} 派生字段不得进入 fields`);
     }
     // 分组下拉无可用可写字段 → 工具栏提示「该对象无可用状态字段」；看板类型仍可用
-    assert.deepEqual(groupableFieldsOf(schema), [], `${schema.label} 不应有可写分组字段`);
+    // Item 146 §24.8.1：分组能力 ≠ 可写能力 —— 只读对象同样可分组（含 boardField）
+    const groupKeys = groupableFieldsOf(schema).map((f) => f.key);
+    assert.ok(groupKeys.length > 0, `${schema.label} 只读对象应可分组`);
+    assert.ok(groupKeys.includes(schema.boardField!), `${schema.label} boardField 应可分组`);
     assert.equal(viewTypeAvailability(schema, 'board').available, true, `${schema.label} 只读看板应可用`);
     // 派生字段只在 filterOnlyFields
     for (const def of schema.filterOnlyFields ?? []) {
@@ -63,12 +66,12 @@ test('136-A: 三对象 schema 落库 — 只读看板（无写入口 / 字段 wr
   assert.equal(writableBill.fields.find((f) => f.key === 'status')!.writable, false);
   assert.equal(billSchema.writeField, undefined);
   // 日程：派生时间桶（今天/即将/已过）只在 filterOnlyFields
-  assert.deepEqual(eventSchema.filterOnlyFields!.map((f) => f.key), ['time_bucket']);
+  assert.deepEqual(eventSchema.filterOnlyFields!.map((f) => f.key), ['time_bucket', 'media_refs'], 'Item 146/149：time_bucket（可分组）+ media_refs（筛选出口）');
   assert.deepEqual(eventSchema.filterOnlyFields![0]!.options!.map((o) => o.label), ['今天', '即将', '已过']);
   assert.equal(eventSchema.boardField, 'time_bucket');
   assert.ok(createEventSchema({ relations: [], contacts: [] }).fields.some((f) => f.key === 'attendees'));
   // 联系人：派生「近期生日 / 纪念日」只在 filterOnlyFields；看板按分类只读分列
-  assert.deepEqual(contactSchema.filterOnlyFields!.map((f) => f.key), ['upcoming_celebration']);
+  assert.deepEqual(contactSchema.filterOnlyFields!.map((f) => f.key), ['upcoming_celebration', 'avatar_ref', 'media_refs', 'key_points'], 'Item 146/149：联络/头像/媒体/要点均有出口');
   assert.equal(contactSchema.boardField, 'category');
   // 枚举字段中文选项（零 raw 英文枚举展示）
   const labels = (schema: typeof billSchema, key: string) =>
@@ -120,7 +123,13 @@ test('136-C: 共享层最小可选扩展 — headerStrip / 只读分组排除 / 
   assert.match(objectPage, /data-object-header-strip/);
   assert.match(objectPage, /headerStrip \? \([\s\S]{0,160}shrink-0/);
   const model = read('src/components/dataview/dataViewModel.ts');
-  assert.match(model, /groupableFieldsOf[\s\S]{0,320}f\.writable !== false/);
+  const groupFn = model.slice(model.indexOf('export function groupableFieldsOf'), model.indexOf('export function supportsGroupBy'));
+  assert.ok(groupFn.length > 0, 'groupableFieldsOf 实现存在');
+  assert.ok(!groupFn.includes('writable !== false'), 'Item 146：分组能力不得看 writable');
+  assert.match(groupFn, /filterOnlyFields/);
+  assert.match(groupFn, /schema\.boardField/);
+  assert.match(groupFn, /schema\.groupableFields/);
+  assert.match(model, /boardDragWritable/);
   const toolbar = read('src/components/dataview/DataViewToolbar.tsx');
   assert.match(toolbar, /boardReadOnly = isBoard && groupDisabled/);
   assert.match(toolbar, /该对象无可用状态字段 · 只读看板/);

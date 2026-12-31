@@ -154,3 +154,29 @@ test('viewConfig: findViewConfig / fieldAlignOf', () => {
   assert.equal(fieldAlignOf({ kind: 'text' }), 'left');
   assert.equal(fieldAlignOf({ kind: 'number', align: 'left' }), 'left');
 });
+
+test('viewConfig Item 146: collapsedGroups 可选字段 — 归一化去重、缺省不带、create 透传', () => {
+  const view = normalizeViewConfig(
+    {
+      id: 'v_cg',
+      name: '分组视图',
+      type: 'table',
+      schemaUrn: 'urn:shiguang:object:todo:1',
+      collapsedGroups: ['open', 'open', '  done  ', 42, ''],
+    },
+    'urn:shiguang:object:todo:1'
+  )!;
+  assert.deepEqual(view.collapsedGroups, ['open', 'done'], '按组值去重 + 去空白');
+  const plain = normalizeViewConfig(
+    { id: 'v_plain', name: '无折叠', type: 'table', schemaUrn: 'urn:shiguang:object:todo:1' },
+    'urn:shiguang:object:todo:1'
+  )!;
+  assert.equal(plain.collapsedGroups, undefined, '缺省不带 collapsedGroups 键');
+  const created = createViewConfig({
+    id: 'v_created',
+    name: '新建',
+    schemaUrn: 'urn:shiguang:object:todo:1',
+    collapsedGroups: ['upcoming'],
+  });
+  assert.deepEqual(created.collapsedGroups, ['upcoming']);
+});

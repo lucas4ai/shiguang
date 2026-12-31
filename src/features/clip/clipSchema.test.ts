@@ -46,11 +46,14 @@ test('clipSchema: 字段口径（标题 / 回看 / 站点 / 摘录 / 存档 / �
       'captured_at:datetime',
       'source_url:url',
       'progress:progress',
+      'key_points:tags',
       'content:longtext',
+      'reviewed_at:datetime',
       'updated_at:datetime',
     ]
   );
-  assert.equal(CLIP_FIELDS.filter((f) => f.defaultHidden).map((f) => f.key).join('|'), 'progress|content|updated_at');
+  assert.equal(CLIP_FIELDS.filter((f) => f.defaultHidden).map((f) => f.key).join('|'), 'key_points|content|reviewed_at|updated_at');
+  assert.equal(CLIP_FIELDS.find((f) => f.key === 'progress')!.defaultHidden, undefined, 'Item 146：progress 默认可见');
   // 派生筛选只进筛选面板
   assert.equal((clipSchema.filterOnlyFields ?? []).map((f) => `${f.key}:${f.kind}`).join('|'), 'has_excerpt:derived');
   assert.equal(CLIP_FIELDS.some((f) => f.kind === 'derived' || f.derived), false);
