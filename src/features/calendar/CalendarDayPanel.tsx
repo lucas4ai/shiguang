@@ -16,7 +16,7 @@
  *   `DetailPresentationProvider value="drawer"` + `DetailScaffold`），顶部「← 返回<对象名>」回到当日列表；
  * - 类型筛选：点击日期格内某对象类型图标 → 面板只列该类型当日条目，「当日全部」清除筛选。
  */
-import type { ReactNode } from 'react';
+import { useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { CalendarDayInfo, ShiguangObject } from '@shiguang/core';
 import {
@@ -115,6 +115,12 @@ function PanelEntryRow({
       data-calendar-sidebar-entry={obj.object_id}
       data-calendar-sidebar-spec={obj.spec_urn}
       onClick={onOpen}
+      onContextMenu={(e) => {
+        // Item 141（§25.3）：右键面板条目 = 点击（进入该对象二级详情），阻止浏览器原生菜单。
+        e.preventDefault();
+        e.currentTarget.focus();
+        onOpen();
+      }}
       title={`${getSpecLabel(obj.spec_urn)} · ${getObjectTitle(obj)}${metaParts.length ? ` · ${metaParts.join(' · ')}` : ''}`}
       className="sg-calendar__entry-row -mx-2 flex min-h-8 w-[calc(100%+16px)] min-w-0 items-center gap-2 rounded-[4px] px-2 py-1 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
     >
@@ -170,6 +176,17 @@ function EmptyState({ children }: { children: ReactNode }) {
     </p>
   );}
 
+const PANEL_FOCUSABLE_SELECTOR =
+  'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function visibleFocusables(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(PANEL_FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.closest('[hidden]')) return false;
+    if (typeof el.getClientRects === 'function' && el.getClientRects().length === 0) return false;
+    return true;
+  });
+}
+
 export function CalendarDayPanel({
   dayKey,
   dayInfo,
@@ -188,6 +205,32 @@ export function CalendarDayPanel({
   onOpenObjectById,
   onClearSpec,
 }: CalendarDayPanelProps) {
+  const panelRef = useRef<HTMLElement | null>(null);
+  /**
+   * Item 141（§29.3 / §29.5）：面板内 Tab 循环（焦点陷阱）——
+   * 焦点进入面板后，Tab 在面板内首尾循环；Shift+Tab 反向循环；Esc 层级由页面统一处理。
+   */
+  const handlePanelKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
+    const root = panelRef.current;
+    if (!root) return;
+    const focusables = visibleFocusables(root);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    if (event.shiftKey) {
+      if (active === first || !active || !root.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+      return;
+    }
+    if (active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
   const detailMode = Boolean(detailObj);
   const filtered = specUrn ? entries.filter((entry) => entry.obj.spec_urn === specUrn) : entries;
   const groups = groupEntriesBySpec(filtered, CELL_SPEC_ORDER);
@@ -198,6 +241,8 @@ export function CalendarDayPanel({
 
   return (
     <aside
+      ref={panelRef}
+      onKeyDown={handlePanelKeyDown}
       data-calendar-detail-panel
       data-calendar-detail-level={detailMode ? 'detail' : 'list'}
       data-calendar-detail-day={dayKey}

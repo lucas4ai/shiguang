@@ -1,0 +1,2566 @@
+{
+  "at": "2026-12-31T16:39:06.313Z",
+  "baseUrl": "http://127.0.0.1:3971",
+  "todayKey": "2027-01-01",
+  "shots": [
+    "pc-1440x900-default",
+    "pc-1440x900-panel-open",
+    "pc-1440x900-object-sidebar",
+    "pc-1440x900-right-click-date",
+    "pc-1440x900-panel-detail",
+    "pc-1440x900-right-click-type-icon",
+    "pc-1440x900-week",
+    "pc-1440x900-week-panel-open",
+    "pc-1440x700-week-panel-open",
+    "pc-1024x640-week-panel-open",
+    "pc-1440x700-month-panel-open",
+    "pc-1440x700-month-default",
+    "pc-1024x640-month-panel-open",
+    "pc-1024x640-month-default",
+    "pc-1440x900-dark-default",
+    "pc-1440x900-dark-panel-open",
+    "pc-1440x900-dark-week",
+    "mobile-390x844-default",
+    "mobile-390x844-day-sheet",
+    "mobile-390x844-dark"
+  ],
+  "checks": {
+    "navToCalendar": "日历",
+    "pcDefault": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900
+      },
+      "container": {
+        "x": 192,
+        "y": 16,
+        "w": 1120,
+        "h": 868,
+        "bottom": 884,
+        "right": 1312
+      },
+      "stage": {
+        "x": 192,
+        "y": 64,
+        "w": 1120,
+        "h": 820,
+        "bottom": 884,
+        "right": 1312
+      },
+      "main": {
+        "x": 192,
+        "y": 64,
+        "w": 1120,
+        "h": 820,
+        "bottom": 884,
+        "right": 1312
+      },
+      "monthGrid": {
+        "x": 205,
+        "y": 119,
+        "w": 1094,
+        "h": 616,
+        "bottom": 735,
+        "right": 1299
+      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "panelSlotOpen": "false",
+      "selectedKey": null,
+      "cellCount": 35,
+      "maxOverlapPx": 0,
+      "clippedParts": 0,
+      "clippedDetail": [],
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "legendPresent": false,
+      "selectedVsPanelOverlapPx": 0
+    },
+    "pcOpenToday": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900
+      },
+      "container": {
+        "x": 192,
+        "y": 16,
+        "w": 1120,
+        "h": 868,
+        "bottom": 884,
+        "right": 1312
+      },
+      "stage": {
+        "x": 192,
+        "y": 64,
+        "w": 1120,
+        "h": 820,
+        "bottom": 884,
+        "right": 1312
+      },
+      "main": {
+        "x": 192,
+        "y": 64,
+        "w": 708,
+        "h": 820,
+        "bottom": 884,
+        "right": 900
+      },
+      "monthGrid": {
+        "x": 205,
+        "y": 119,
+        "w": 682,
+        "h": 616,
+        "bottom": 735,
+        "right": 887
+      },
+      "panel": {
+        "x": 912,
+        "y": 64,
+        "w": 400,
+        "h": 684,
+        "bottom": 748,
+        "right": 1312
+      },
+      "panelOpenAttr": "true",
+      "panelSlotOpen": "true",
+      "selectedKey": "2027-01-01",
+      "cellCount": 35,
+      "maxOverlapPx": 0,
+      "clippedParts": 0,
+      "clippedDetail": [],
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "legendPresent": false,
+      "selectedVsPanelOverlapPx": 0
+    },
+    "panelShell": {
+      "rect": {
+        "x": 912,
+        "y": 64,
+        "w": 400,
+        "h": 684,
+        "bottom": 748,
+        "right": 1312
+      },
+      "cssWidth": "400px",
+      "widthVar": "min(400px, 40vw)",
+      "radius": "16px",
+      "borderWidth": "1px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.14) 0px 12px 32px 0px, rgba(0, 0, 0, 0.06) 0px 1px 3px 0px",
+      "alignedWithSurface": {
+        "topDiff": 0,
+        "bottomDiff": 0
+      },
+      "header": {
+        "h": 44,
+        "minHeight": "44px",
+        "paddingLeft": "16px",
+        "borderBottom": "1px"
+      },
+      "close": {
+        "text": "关闭",
+        "label": "关闭当日详情",
+        "font": {
+          "size": "12px",
+          "weight": "500",
+          "lineHeight": "17px",
+          "numeric": "tabular-nums"
+        }
+      },
+      "body": {
+        "padding": "16px",
+        "gap": "24px"
+      },
+      "scrollPadding": {
+        "top": "0px",
+        "bottom": "0px"
+      },
+      "title": {
+        "size": "16px",
+        "weight": "600",
+        "lineHeight": "24px",
+        "numeric": "tabular-nums"
+      },
+      "meta": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "17px",
+        "numeric": "tabular-nums"
+      },
+      "groupTitle": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "17px",
+        "numeric": "tabular-nums"
+      },
+      "entryTitle": {
+        "size": "14px",
+        "weight": "500",
+        "lineHeight": "21px",
+        "numeric": "tabular-nums"
+      },
+      "entryMeta": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "18px",
+        "numeric": "tabular-nums"
+      },
+      "entryRow": {
+        "minHeight": "32px",
+        "borderRadius": "4px"
+      },
+      "resizeHandle": true,
+      "entryCount": 8
+    },
+    "navToTodo": "待办",
+    "openTodoRow": {
+      "opened": true,
+      "rows": 10
+    },
+    "objectSidebarShell": {
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.14) 0px 12px 32px 0px, rgba(0, 0, 0, 0.06) 0px 1px 3px 0px",
+      "bodyPadding": "16px",
+      "header": {
+        "minHeight": "44px",
+        "paddingLeft": "16px"
+      },
+      "close": {
+        "text": "关闭",
+        "label": null
+      },
+      "hasResizeHandle": true
+    },
+    "clickBlankClose": {
+      "x": 198,
+      "y": 878
+    },
+    "afterBlank": false,
+    "rightClickDate": {
+      "probe": {
+        "prevented": true,
+        "target": "2027-01-01"
+      },
+      "panelOpen": true,
+      "selected": "2027-01-01",
+      "focused": "2027-01-01"
+    },
+    "rightClickEntry": {
+      "probe": {
+        "prevented": true,
+        "target": "SPAN"
+      },
+      "level": "detail",
+      "object": "item104_todo_5"
+    },
+    "esc1": {
+      "level": "list",
+      "open": true
+    },
+    "esc2": {
+      "open": false,
+      "focused": "2027-01-01",
+      "selected": null
+    },
+    "rightClickTypeIcon": {
+      "probe": {
+        "prevented": true,
+        "target": "svg"
+      },
+      "panelOpen": true,
+      "filterSpec": "urn:shiguang:object:todo:1",
+      "clearBtn": true
+    },
+    "afterTypeEsc": {
+      "open": false,
+      "focusedSpec": "urn:shiguang:object:todo:1"
+    },
+    "kbEnter": {
+      "open": true,
+      "selected": "2027-01-01",
+      "ariaLabel": "2027-01-01 周五 · 8 项",
+      "ariaPressed": "true",
+      "focusKey": "2027-01-01"
+    },
+    "kbFocusRing": {
+      "boxShadow": "color(srgb 0.247059 0.290196 0.721569 / 0.5) 0px 0px 0px 2px"
+    },
+    "kbArrowRight": {
+      "focusKey": "2027-01-02",
+      "selected": "2027-01-02",
+      "panelDay": "2027-01-02"
+    },
+    "kbArrowDown": {
+      "focusKey": "2027-01-09",
+      "title": "2027 年 1 月",
+      "selected": "2027-01-09"
+    },
+    "kbPageDown": {
+      "focusKey": "2027-02-10",
+      "title": "2027 年 2 月",
+      "selected": "2027-02-10"
+    },
+    "kbEsc": {
+      "open": false,
+      "focusKey": "2027-01-10"
+    },
+    "kbTrap": {
+      "count": 10,
+      "lastTag": "entry",
+      "afterForward": 0,
+      "afterBackward": 9,
+      "lastIndex": 9
+    },
+    "tierWeek": "周",
+    "weekFirst": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "scroller": {
+        "rect": {
+          "x": 192,
+          "y": 64,
+          "w": 1120,
+          "h": 820,
+          "bottom": 884,
+          "right": 1312,
+          "top": 64
+        },
+        "scrollTop": 437,
+        "scrollH": 1257,
+        "clientH": 820
+      },
+      "axisTop": 82,
+      "colWidth": 154,
+      "colCount": 7,
+      "colsVisible": 7,
+      "blockCount": 5,
+      "blocksOutOfColumn": 0,
+      "truncatedWithoutTitle": 0,
+      "blockTwoLine": [
+        {
+          "id": "i112_event",
+          "title": "和贝塔季度复盘 · 14:00–16:00 · 会议室 A",
+          "w": 75,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 A",
+          "hasIcon": true,
+          "ariaLabel": "和贝塔季度复盘，14:00–16:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_1",
+          "title": "周四架构评审 · 14:00–15:00 · 会议室 A",
+          "w": 75,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "14:00–15:00 · 会议室 A",
+          "hasIcon": true,
+          "ariaLabel": "周四架构评审，14:00–15:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_3",
+          "title": "日历重做验收走查 · 15:00–16:00",
+          "w": 151,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "15:00–16:00",
+          "hasIcon": true,
+          "ariaLabel": "日历重做验收走查，15:00–16:00",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_2",
+          "title": "日历数字档位走查与对象侧栏同源复核 · 09:00–10:00 · 线上",
+          "w": 151,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "09:00–10:00 · 线上",
+          "hasIcon": true,
+          "ariaLabel": "日历数字档位走查与对象侧栏同源复核，09:00–10:00 · 线上",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_1",
+          "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+          "w": 151,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 B",
+          "hasIcon": true,
+          "ariaLabel": "周视图可用性走查，14:00–16:00 · 会议室 B",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        }
+      ],
+      "targetBlock": {
+        "rect": {
+          "x": 850,
+          "y": 381,
+          "w": 151,
+          "h": 96,
+          "bottom": 477,
+          "right": 1001,
+          "top": 381
+        },
+        "visible": true,
+        "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+        "h": 96,
+        "w": 151
+      },
+      "allDayCount": 1,
+      "billBadge": {
+        "text": "¥1,280",
+        "title": "平安车险续费 · ¥1,280.00",
+        "rect": {
+          "x": 237,
+          "y": -369,
+          "w": 63,
+          "h": 23,
+          "bottom": -346,
+          "right": 300,
+          "top": -369
+        },
+        "truncated": false
+      },
+      "panel": null,
+      "main": {
+        "x": 192,
+        "y": 64,
+        "w": 1120,
+        "h": 820,
+        "bottom": 884,
+        "right": 1312,
+        "top": 64
+      },
+      "panelVsMainOverlapPx": 0,
+      "narrowBlocks": 0,
+      "expected": {
+        "expectMinute": 480,
+        "rawTarget": 466,
+        "maxScroll": 437,
+        "expectScrollTop": 437,
+        "effectiveMinute": 443.8
+      }
+    },
+    "weekScrollRetained": 300,
+    "rightClickWeekBlock": {
+      "probe": {
+        "prevented": true,
+        "target": "BUTTON"
+      },
+      "level": "detail",
+      "object": "item141_event_1"
+    },
+    "weekOpenPanel": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "scroller": {
+        "rect": {
+          "x": 192,
+          "y": 64,
+          "w": 708,
+          "h": 820,
+          "bottom": 884,
+          "right": 900,
+          "top": 64
+        },
+        "scrollTop": 300,
+        "scrollH": 1257,
+        "clientH": 820
+      },
+      "axisTop": 82,
+      "colWidth": 95.1,
+      "colCount": 7,
+      "colsVisible": 7,
+      "blockCount": 5,
+      "blocksOutOfColumn": 0,
+      "truncatedWithoutTitle": 0,
+      "blockTwoLine": [
+        {
+          "id": "i112_event",
+          "title": "和贝塔季度复盘 · 14:00–16:00 · 会议室 A",
+          "w": 45,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 A",
+          "hasIcon": false,
+          "ariaLabel": "和贝塔季度复盘，14:00–16:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_1",
+          "title": "周四架构评审 · 14:00–15:00 · 会议室 A",
+          "w": 45,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "14:00–15:00 · 会议室 A",
+          "hasIcon": false,
+          "ariaLabel": "周四架构评审，14:00–15:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_3",
+          "title": "日历重做验收走查 · 15:00–16:00",
+          "w": 92,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "15:00–16:00",
+          "hasIcon": false,
+          "ariaLabel": "日历重做验收走查，15:00–16:00",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_2",
+          "title": "日历数字档位走查与对象侧栏同源复核 · 09:00–10:00 · 线上",
+          "w": 92,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "09:00–10:00 · 线上",
+          "hasIcon": false,
+          "ariaLabel": "日历数字档位走查与对象侧栏同源复核，09:00–10:00 · 线上",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_1",
+          "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+          "w": 92,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 B",
+          "hasIcon": false,
+          "ariaLabel": "周视图可用性走查，14:00–16:00 · 会议室 B",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        }
+      ],
+      "targetBlock": {
+        "rect": {
+          "x": 615,
+          "y": 518,
+          "w": 92,
+          "h": 96,
+          "bottom": 614,
+          "right": 707,
+          "top": 518
+        },
+        "visible": true,
+        "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+        "h": 96,
+        "w": 92
+      },
+      "allDayCount": 1,
+      "billBadge": {
+        "text": "¥1,280",
+        "title": "平安车险续费 · ¥1,280.00",
+        "rect": {
+          "x": 237,
+          "y": -232,
+          "w": 63,
+          "h": 23,
+          "bottom": -209,
+          "right": 300,
+          "top": -232
+        },
+        "truncated": false
+      },
+      "panel": {
+        "x": 912,
+        "y": 64,
+        "w": 400,
+        "h": 684,
+        "bottom": 748,
+        "right": 1312,
+        "top": 64
+      },
+      "main": {
+        "x": 192,
+        "y": 64,
+        "w": 708,
+        "h": 820,
+        "bottom": 884,
+        "right": 900,
+        "top": 64
+      },
+      "panelVsMainOverlapPx": 0,
+      "narrowBlocks": 5
+    },
+    "1440x700WeekOpenPanel": {
+      "viewport": {
+        "w": 1440,
+        "h": 700
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "scroller": {
+        "rect": {
+          "x": 192,
+          "y": 64,
+          "w": 708,
+          "h": 620,
+          "bottom": 684,
+          "right": 900,
+          "top": 64
+        },
+        "scrollTop": 300,
+        "scrollH": 1257,
+        "clientH": 620
+      },
+      "axisTop": 82,
+      "colWidth": 95.1,
+      "colCount": 7,
+      "colsVisible": 7,
+      "blockCount": 5,
+      "blocksOutOfColumn": 0,
+      "truncatedWithoutTitle": 0,
+      "blockTwoLine": [
+        {
+          "id": "i112_event",
+          "title": "和贝塔季度复盘 · 14:00–16:00 · 会议室 A",
+          "w": 45,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 A",
+          "hasIcon": false,
+          "ariaLabel": "和贝塔季度复盘，14:00–16:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_1",
+          "title": "周四架构评审 · 14:00–15:00 · 会议室 A",
+          "w": 45,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "14:00–15:00 · 会议室 A",
+          "hasIcon": false,
+          "ariaLabel": "周四架构评审，14:00–15:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_3",
+          "title": "日历重做验收走查 · 15:00–16:00",
+          "w": 92,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "15:00–16:00",
+          "hasIcon": false,
+          "ariaLabel": "日历重做验收走查，15:00–16:00",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_2",
+          "title": "日历数字档位走查与对象侧栏同源复核 · 09:00–10:00 · 线上",
+          "w": 92,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "09:00–10:00 · 线上",
+          "hasIcon": false,
+          "ariaLabel": "日历数字档位走查与对象侧栏同源复核，09:00–10:00 · 线上",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_1",
+          "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+          "w": 92,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 B",
+          "hasIcon": false,
+          "ariaLabel": "周视图可用性走查，14:00–16:00 · 会议室 B",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        }
+      ],
+      "targetBlock": {
+        "rect": {
+          "x": 615,
+          "y": 518,
+          "w": 92,
+          "h": 96,
+          "bottom": 614,
+          "right": 707,
+          "top": 518
+        },
+        "visible": true,
+        "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+        "h": 96,
+        "w": 92
+      },
+      "allDayCount": 1,
+      "billBadge": {
+        "text": "¥1,280",
+        "title": "平安车险续费 · ¥1,280.00",
+        "rect": {
+          "x": 237,
+          "y": -232,
+          "w": 63,
+          "h": 23,
+          "bottom": -209,
+          "right": 300,
+          "top": -232
+        },
+        "truncated": false
+      },
+      "panel": {
+        "x": 912,
+        "y": 64,
+        "w": 400,
+        "h": 620,
+        "bottom": 684,
+        "right": 1312,
+        "top": 64
+      },
+      "main": {
+        "x": 192,
+        "y": 64,
+        "w": 708,
+        "h": 620,
+        "bottom": 684,
+        "right": 900,
+        "top": 64
+      },
+      "panelVsMainOverlapPx": 0,
+      "narrowBlocks": 5
+    },
+    "1024x640WeekOpenPanel": {
+      "viewport": {
+        "w": 1024,
+        "h": 640
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "scroller": {
+        "rect": {
+          "x": 96,
+          "y": 64,
+          "w": 484,
+          "h": 560,
+          "bottom": 624,
+          "right": 580,
+          "top": 64
+        },
+        "scrollTop": 300,
+        "scrollH": 1257,
+        "clientH": 560
+      },
+      "axisTop": 82,
+      "colWidth": 63.1,
+      "colCount": 7,
+      "colsVisible": 7,
+      "blockCount": 5,
+      "blocksOutOfColumn": 0,
+      "truncatedWithoutTitle": 0,
+      "blockTwoLine": [
+        {
+          "id": "i112_event",
+          "title": "和贝塔季度复盘 · 14:00–16:00 · 会议室 A",
+          "w": 29,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 A",
+          "hasIcon": false,
+          "ariaLabel": "和贝塔季度复盘，14:00–16:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_1",
+          "title": "周四架构评审 · 14:00–15:00 · 会议室 A",
+          "w": 29,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "14:00–15:00 · 会议室 A",
+          "hasIcon": false,
+          "ariaLabel": "周四架构评审，14:00–15:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_3",
+          "title": "日历重做验收走查 · 15:00–16:00",
+          "w": 60,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "15:00–16:00",
+          "hasIcon": false,
+          "ariaLabel": "日历重做验收走查，15:00–16:00",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_2",
+          "title": "日历数字档位走查与对象侧栏同源复核 · 09:00–10:00 · 线上",
+          "w": 60,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "09:00–10:00 · 线上",
+          "hasIcon": false,
+          "ariaLabel": "日历数字档位走查与对象侧栏同源复核，09:00–10:00 · 线上",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_1",
+          "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+          "w": 60,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 B",
+          "hasIcon": false,
+          "ariaLabel": "周视图可用性走查，14:00–16:00 · 会议室 B",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        }
+      ],
+      "targetBlock": {
+        "rect": {
+          "x": 391,
+          "y": 518,
+          "w": 60,
+          "h": 96,
+          "bottom": 614,
+          "right": 451,
+          "top": 518
+        },
+        "visible": true,
+        "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+        "h": 96,
+        "w": 60
+      },
+      "allDayCount": 1,
+      "billBadge": {
+        "text": "¥1,280",
+        "title": "平安车险续费 · ¥1,280.00",
+        "rect": {
+          "x": 141,
+          "y": -232,
+          "w": 54,
+          "h": 23,
+          "bottom": -209,
+          "right": 195,
+          "top": -232
+        },
+        "truncated": true
+      },
+      "panel": {
+        "x": 592,
+        "y": 64,
+        "w": 400,
+        "h": 560,
+        "bottom": 624,
+        "right": 992,
+        "top": 64
+      },
+      "main": {
+        "x": 96,
+        "y": 64,
+        "w": 484,
+        "h": 560,
+        "bottom": 624,
+        "right": 580,
+        "top": 64
+      },
+      "panelVsMainOverlapPx": 0,
+      "narrowBlocks": 5
+    },
+    "1440x700MonthOpen": {
+      "viewport": {
+        "w": 1440,
+        "h": 700
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "mainScroll": {
+        "scrollH": 700,
+        "clientH": 700
+      },
+      "container": {
+        "x": 192,
+        "y": 16,
+        "w": 1120,
+        "h": 668,
+        "bottom": 684,
+        "right": 1312
+      },
+      "stage": {
+        "x": 192,
+        "y": 64,
+        "w": 1120,
+        "h": 620,
+        "bottom": 684,
+        "right": 1312
+      },
+      "main": {
+        "x": 192,
+        "y": 64,
+        "w": 708,
+        "h": 620,
+        "bottom": 684,
+        "right": 900
+      },
+      "monthGrid": {
+        "x": 205,
+        "y": 119,
+        "w": 682,
+        "h": 552,
+        "bottom": 671,
+        "right": 887
+      },
+      "panel": {
+        "x": 912,
+        "y": 64,
+        "w": 400,
+        "h": 620,
+        "bottom": 684,
+        "right": 1312
+      },
+      "panelOpenAttr": "true",
+      "panelSlotOpen": "true",
+      "selectedKey": "2027-01-01",
+      "cellCount": 35,
+      "maxOverlapPx": 0,
+      "clippedParts": 0,
+      "clippedDetail": [],
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "legendPresent": false,
+      "selectedVsPanelOverlapPx": 0
+    },
+    "1440x700MonthDefault": {
+      "viewport": {
+        "w": 1440,
+        "h": 700
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "mainScroll": {
+        "scrollH": 700,
+        "clientH": 700
+      },
+      "container": {
+        "x": 192,
+        "y": 16,
+        "w": 1120,
+        "h": 668,
+        "bottom": 684,
+        "right": 1312
+      },
+      "stage": {
+        "x": 192,
+        "y": 64,
+        "w": 1120,
+        "h": 620,
+        "bottom": 684,
+        "right": 1312
+      },
+      "main": {
+        "x": 192,
+        "y": 64,
+        "w": 1120,
+        "h": 620,
+        "bottom": 684,
+        "right": 1312
+      },
+      "monthGrid": {
+        "x": 205,
+        "y": 119,
+        "w": 1094,
+        "h": 552,
+        "bottom": 671,
+        "right": 1299
+      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "panelSlotOpen": "false",
+      "selectedKey": null,
+      "cellCount": 35,
+      "maxOverlapPx": 0,
+      "clippedParts": 0,
+      "clippedDetail": [],
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "legendPresent": false,
+      "selectedVsPanelOverlapPx": 0
+    },
+    "1024x640MonthOpen": {
+      "viewport": {
+        "w": 1024,
+        "h": 640
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "mainScroll": {
+        "scrollH": 640,
+        "clientH": 640
+      },
+      "container": {
+        "x": 96,
+        "y": 16,
+        "w": 896,
+        "h": 608,
+        "bottom": 624,
+        "right": 992
+      },
+      "stage": {
+        "x": 96,
+        "y": 64,
+        "w": 896,
+        "h": 560,
+        "bottom": 624,
+        "right": 992
+      },
+      "main": {
+        "x": 96,
+        "y": 64,
+        "w": 484,
+        "h": 560,
+        "bottom": 624,
+        "right": 580
+      },
+      "monthGrid": {
+        "x": 109,
+        "y": 119,
+        "w": 458,
+        "h": 492,
+        "bottom": 611,
+        "right": 567
+      },
+      "panel": {
+        "x": 592,
+        "y": 64,
+        "w": 400,
+        "h": 560,
+        "bottom": 624,
+        "right": 992
+      },
+      "panelOpenAttr": "true",
+      "panelSlotOpen": "true",
+      "selectedKey": "2027-01-01",
+      "cellCount": 35,
+      "maxOverlapPx": 0,
+      "clippedParts": 0,
+      "clippedDetail": [],
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "legendPresent": false,
+      "selectedVsPanelOverlapPx": 0
+    },
+    "1024x640MonthDefault": {
+      "viewport": {
+        "w": 1024,
+        "h": 640
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "mainScroll": {
+        "scrollH": 640,
+        "clientH": 640
+      },
+      "container": {
+        "x": 96,
+        "y": 16,
+        "w": 896,
+        "h": 608,
+        "bottom": 624,
+        "right": 992
+      },
+      "stage": {
+        "x": 96,
+        "y": 64,
+        "w": 896,
+        "h": 560,
+        "bottom": 624,
+        "right": 992
+      },
+      "main": {
+        "x": 96,
+        "y": 64,
+        "w": 896,
+        "h": 560,
+        "bottom": 624,
+        "right": 992
+      },
+      "monthGrid": {
+        "x": 109,
+        "y": 119,
+        "w": 870,
+        "h": 492,
+        "bottom": 611,
+        "right": 979
+      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "panelSlotOpen": "false",
+      "selectedKey": null,
+      "cellCount": 35,
+      "maxOverlapPx": 0,
+      "clippedParts": 0,
+      "clippedDetail": [],
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "legendPresent": false,
+      "selectedVsPanelOverlapPx": 0
+    },
+    "darkToggle": true,
+    "darkMonthDefault": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900
+      },
+      "container": {
+        "x": 192,
+        "y": 16,
+        "w": 1120,
+        "h": 868,
+        "bottom": 884,
+        "right": 1312
+      },
+      "stage": {
+        "x": 192,
+        "y": 64,
+        "w": 1120,
+        "h": 820,
+        "bottom": 884,
+        "right": 1312
+      },
+      "main": {
+        "x": 192,
+        "y": 64,
+        "w": 1120,
+        "h": 820,
+        "bottom": 884,
+        "right": 1312
+      },
+      "monthGrid": {
+        "x": 205,
+        "y": 119,
+        "w": 1094,
+        "h": 616,
+        "bottom": 735,
+        "right": 1299
+      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "panelSlotOpen": "false",
+      "selectedKey": null,
+      "cellCount": 35,
+      "maxOverlapPx": 0,
+      "clippedParts": 0,
+      "clippedDetail": [],
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "legendPresent": false,
+      "selectedVsPanelOverlapPx": 0
+    },
+    "darkMonthOpen": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900
+      },
+      "container": {
+        "x": 192,
+        "y": 16,
+        "w": 1120,
+        "h": 868,
+        "bottom": 884,
+        "right": 1312
+      },
+      "stage": {
+        "x": 192,
+        "y": 64,
+        "w": 1120,
+        "h": 820,
+        "bottom": 884,
+        "right": 1312
+      },
+      "main": {
+        "x": 192,
+        "y": 64,
+        "w": 708,
+        "h": 820,
+        "bottom": 884,
+        "right": 900
+      },
+      "monthGrid": {
+        "x": 205,
+        "y": 119,
+        "w": 682,
+        "h": 616,
+        "bottom": 735,
+        "right": 887
+      },
+      "panel": {
+        "x": 912,
+        "y": 64,
+        "w": 400,
+        "h": 684,
+        "bottom": 748,
+        "right": 1312
+      },
+      "panelOpenAttr": "true",
+      "panelSlotOpen": "true",
+      "selectedKey": "2027-01-01",
+      "cellCount": 35,
+      "maxOverlapPx": 0,
+      "clippedParts": 0,
+      "clippedDetail": [],
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "legendPresent": false,
+      "selectedVsPanelOverlapPx": 0
+    },
+    "darkWeek": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "scroller": {
+        "rect": {
+          "x": 192,
+          "y": 64,
+          "w": 708,
+          "h": 820,
+          "bottom": 884,
+          "right": 900,
+          "top": 64
+        },
+        "scrollTop": 300,
+        "scrollH": 1257,
+        "clientH": 820
+      },
+      "axisTop": 82,
+      "colWidth": 95.1,
+      "colCount": 7,
+      "colsVisible": 7,
+      "blockCount": 5,
+      "blocksOutOfColumn": 0,
+      "truncatedWithoutTitle": 0,
+      "blockTwoLine": [
+        {
+          "id": "i112_event",
+          "title": "和贝塔季度复盘 · 14:00–16:00 · 会议室 A",
+          "w": 45,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 A",
+          "hasIcon": false,
+          "ariaLabel": "和贝塔季度复盘，14:00–16:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_1",
+          "title": "周四架构评审 · 14:00–15:00 · 会议室 A",
+          "w": 45,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "14:00–15:00 · 会议室 A",
+          "hasIcon": false,
+          "ariaLabel": "周四架构评审，14:00–15:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_3",
+          "title": "日历重做验收走查 · 15:00–16:00",
+          "w": 92,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "15:00–16:00",
+          "hasIcon": false,
+          "ariaLabel": "日历重做验收走查，15:00–16:00",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_2",
+          "title": "日历数字档位走查与对象侧栏同源复核 · 09:00–10:00 · 线上",
+          "w": 92,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "09:00–10:00 · 线上",
+          "hasIcon": false,
+          "ariaLabel": "日历数字档位走查与对象侧栏同源复核，09:00–10:00 · 线上",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_1",
+          "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+          "w": 92,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 B",
+          "hasIcon": false,
+          "ariaLabel": "周视图可用性走查，14:00–16:00 · 会议室 B",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        }
+      ],
+      "targetBlock": {
+        "rect": {
+          "x": 615,
+          "y": 518,
+          "w": 92,
+          "h": 96,
+          "bottom": 614,
+          "right": 707,
+          "top": 518
+        },
+        "visible": true,
+        "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+        "h": 96,
+        "w": 92
+      },
+      "allDayCount": 1,
+      "billBadge": {
+        "text": "¥1,280",
+        "title": "平安车险续费 · ¥1,280.00",
+        "rect": {
+          "x": 237,
+          "y": -232,
+          "w": 63,
+          "h": 23,
+          "bottom": -209,
+          "right": 300,
+          "top": -232
+        },
+        "truncated": false
+      },
+      "panel": {
+        "x": 912,
+        "y": 64,
+        "w": 400,
+        "h": 684,
+        "bottom": 748,
+        "right": 1312,
+        "top": 64
+      },
+      "main": {
+        "x": 192,
+        "y": 64,
+        "w": 708,
+        "h": 820,
+        "bottom": 884,
+        "right": 900,
+        "top": 64
+      },
+      "panelVsMainOverlapPx": 0,
+      "narrowBlocks": 5
+    },
+    "mobileTab": "日历",
+    "mobileDefault": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "mainScroll": {
+        "scrollH": 803,
+        "clientH": 803
+      },
+      "container": {
+        "x": 12,
+        "y": 12,
+        "w": 366,
+        "h": 729,
+        "bottom": 741,
+        "right": 378
+      },
+      "stage": {
+        "x": 12,
+        "y": 60,
+        "w": 366,
+        "h": 681,
+        "bottom": 741,
+        "right": 378
+      },
+      "main": {
+        "x": 12,
+        "y": 60,
+        "w": 366,
+        "h": 681,
+        "bottom": 741,
+        "right": 378
+      },
+      "monthGrid": null,
+      "panel": null,
+      "panelOpenAttr": "false",
+      "panelSlotOpen": null,
+      "selectedKey": null,
+      "cellCount": 42,
+      "maxOverlapPx": 0,
+      "clippedParts": 0,
+      "clippedDetail": [],
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 42,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 42
+      },
+      "legendPresent": false,
+      "selectedVsPanelOverlapPx": 0
+    },
+    "mobileSheet": {
+      "open": true,
+      "rows": 8,
+      "panelPresent": false,
+      "compactCells": 42,
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "ariaLabel": "2027-01-01 周五 · 8 项",
+      "ariaPressed": "true"
+    },
+    "mobileDarkToggle": true,
+    "mobileDark": {
+      "dark": true,
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "cells": 42
+    }
+  },
+  "assertions": [
+    {
+      "name": "navToCalendar",
+      "ok": true,
+      "detail": "日历"
+    },
+    {
+      "name": "pc1440x900 default: panel closed / 7 列 / overlap0 / 一页 / 无横向溢出",
+      "ok": true,
+      "detail": {
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "onePage": true,
+        "noHorizontalOverflow": true,
+        "mainScroll": {
+          "scrollH": 900,
+          "clientH": 900
+        },
+        "container": {
+          "x": 192,
+          "y": 16,
+          "w": 1120,
+          "h": 868,
+          "bottom": 884,
+          "right": 1312
+        },
+        "stage": {
+          "x": 192,
+          "y": 64,
+          "w": 1120,
+          "h": 820,
+          "bottom": 884,
+          "right": 1312
+        },
+        "main": {
+          "x": 192,
+          "y": 64,
+          "w": 1120,
+          "h": 820,
+          "bottom": 884,
+          "right": 1312
+        },
+        "monthGrid": {
+          "x": 205,
+          "y": 119,
+          "w": 1094,
+          "h": 616,
+          "bottom": 735,
+          "right": 1299
+        },
+        "panel": null,
+        "panelOpenAttr": "false",
+        "panelSlotOpen": "false",
+        "selectedKey": null,
+        "cellCount": 35,
+        "maxOverlapPx": 0,
+        "clippedParts": 0,
+        "clippedDetail": [],
+        "gridColumns": {
+          "visibleColumns": 7,
+          "cellsVisible": 35,
+          "cellsCoveredByPanel": 0,
+          "cellsOutOfStage": 0,
+          "gridCells": 35
+        },
+        "legendPresent": false,
+        "selectedVsPanelOverlapPx": 0
+      }
+    },
+    {
+      "name": "todayCell found",
+      "ok": true,
+      "detail": {
+        "x": 909,
+        "y": 179,
+        "w": 151,
+        "h": 118
+      }
+    },
+    {
+      "name": "click today opens panel",
+      "ok": true,
+      "detail": "2027-01-01"
+    },
+    {
+      "name": "panel 400 / 与卡上下对齐 / 共享宽度变量（min(var(--sg-detail-drawer-w), 40vw) 解析为 min(400px, 40vw)）",
+      "ok": true,
+      "detail": {
+        "widthVar": "min(400px, 40vw)",
+        "aligned": {
+          "topDiff": 0,
+          "bottomDiff": 0
+        }
+      }
+    },
+    {
+      "name": "panel 顶栏 44 / 关闭按钮「关闭」44 命中",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "x": 912,
+          "y": 64,
+          "w": 400,
+          "h": 684,
+          "bottom": 748,
+          "right": 1312
+        },
+        "cssWidth": "400px",
+        "widthVar": "min(400px, 40vw)",
+        "radius": "16px",
+        "borderWidth": "1px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.14) 0px 12px 32px 0px, rgba(0, 0, 0, 0.06) 0px 1px 3px 0px",
+        "alignedWithSurface": {
+          "topDiff": 0,
+          "bottomDiff": 0
+        },
+        "header": {
+          "h": 44,
+          "minHeight": "44px",
+          "paddingLeft": "16px",
+          "borderBottom": "1px"
+        },
+        "close": {
+          "text": "关闭",
+          "label": "关闭当日详情",
+          "font": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "17px",
+            "numeric": "tabular-nums"
+          }
+        },
+        "body": {
+          "padding": "16px",
+          "gap": "24px"
+        },
+        "scrollPadding": {
+          "top": "0px",
+          "bottom": "0px"
+        },
+        "title": {
+          "size": "16px",
+          "weight": "600",
+          "lineHeight": "24px",
+          "numeric": "tabular-nums"
+        },
+        "meta": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px",
+          "numeric": "tabular-nums"
+        },
+        "groupTitle": {
+          "size": "12px",
+          "weight": "600",
+          "lineHeight": "17px",
+          "numeric": "tabular-nums"
+        },
+        "entryTitle": {
+          "size": "14px",
+          "weight": "500",
+          "lineHeight": "21px",
+          "numeric": "tabular-nums"
+        },
+        "entryMeta": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "18px",
+          "numeric": "tabular-nums"
+        },
+        "entryRow": {
+          "minHeight": "32px",
+          "borderRadius": "4px"
+        },
+        "resizeHandle": true,
+        "entryCount": 8
+      }
+    },
+    {
+      "name": "panel 正文 padding16 / 分组间距24 / 圆角16",
+      "ok": true,
+      "detail": [
+        {
+          "padding": "16px",
+          "gap": "24px"
+        },
+        "16px"
+      ]
+    },
+    {
+      "name": "panel 标题 16/600/24 + meta 12 + 条目 14/500 + meta 12/400 tabular",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "x": 912,
+          "y": 64,
+          "w": 400,
+          "h": 684,
+          "bottom": 748,
+          "right": 1312
+        },
+        "cssWidth": "400px",
+        "widthVar": "min(400px, 40vw)",
+        "radius": "16px",
+        "borderWidth": "1px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.14) 0px 12px 32px 0px, rgba(0, 0, 0, 0.06) 0px 1px 3px 0px",
+        "alignedWithSurface": {
+          "topDiff": 0,
+          "bottomDiff": 0
+        },
+        "header": {
+          "h": 44,
+          "minHeight": "44px",
+          "paddingLeft": "16px",
+          "borderBottom": "1px"
+        },
+        "close": {
+          "text": "关闭",
+          "label": "关闭当日详情",
+          "font": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "17px",
+            "numeric": "tabular-nums"
+          }
+        },
+        "body": {
+          "padding": "16px",
+          "gap": "24px"
+        },
+        "scrollPadding": {
+          "top": "0px",
+          "bottom": "0px"
+        },
+        "title": {
+          "size": "16px",
+          "weight": "600",
+          "lineHeight": "24px",
+          "numeric": "tabular-nums"
+        },
+        "meta": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px",
+          "numeric": "tabular-nums"
+        },
+        "groupTitle": {
+          "size": "12px",
+          "weight": "600",
+          "lineHeight": "17px",
+          "numeric": "tabular-nums"
+        },
+        "entryTitle": {
+          "size": "14px",
+          "weight": "500",
+          "lineHeight": "21px",
+          "numeric": "tabular-nums"
+        },
+        "entryMeta": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "18px",
+          "numeric": "tabular-nums"
+        },
+        "entryRow": {
+          "minHeight": "32px",
+          "borderRadius": "4px"
+        },
+        "resizeHandle": true,
+        "entryCount": 8
+      }
+    },
+    {
+      "name": "pc1440x900 open: 7 列零遮挡 / 面板与格零重叠 / 一页 / 无横向溢出",
+      "ok": true,
+      "detail": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      }
+    },
+    {
+      "name": "日历右栏与对象侧栏同源：投影同字符串 / 顶栏 minHeight 44 / 正文 padding16 / 同关按钮文案 / 同 resize 手柄",
+      "ok": true,
+      "detail": {
+        "object": {
+          "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.14) 0px 12px 32px 0px, rgba(0, 0, 0, 0.06) 0px 1px 3px 0px",
+          "bodyPadding": "16px",
+          "header": {
+            "minHeight": "44px",
+            "paddingLeft": "16px"
+          },
+          "close": {
+            "text": "关闭",
+            "label": null
+          },
+          "hasResizeHandle": true
+        },
+        "calendar": {
+          "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.14) 0px 12px 32px 0px, rgba(0, 0, 0, 0.06) 0px 1px 3px 0px",
+          "header": {
+            "h": 44,
+            "minHeight": "44px",
+            "paddingLeft": "16px",
+            "borderBottom": "1px"
+          },
+          "body": {
+            "padding": "16px",
+            "gap": "24px"
+          },
+          "close": {
+            "text": "关闭",
+            "label": "关闭当日详情",
+            "font": {
+              "size": "12px",
+              "weight": "500",
+              "lineHeight": "17px",
+              "numeric": "tabular-nums"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "click blank closes panel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "right-click date → 阻止原生菜单 + 选中该日 + 展开面板 + 聚焦格",
+      "ok": true,
+      "detail": {
+        "probe": {
+          "prevented": true,
+          "target": "2027-01-01"
+        },
+        "panelOpen": true,
+        "selected": "2027-01-01",
+        "focused": "2027-01-01"
+      }
+    },
+    {
+      "name": "right-click panel entry → 阻止原生菜单 + 进入二级详情",
+      "ok": true,
+      "detail": {
+        "probe": {
+          "prevented": true,
+          "target": "SPAN"
+        },
+        "level": "detail",
+        "object": "item104_todo_5"
+      }
+    },
+    {
+      "name": "Esc #1: 二级详情 → 当日列表（面板仍开）",
+      "ok": true,
+      "detail": {
+        "level": "list",
+        "open": true
+      }
+    },
+    {
+      "name": "Esc #2: 关闭面板 + 选中态清除 + 焦点归还触发格",
+      "ok": true,
+      "detail": {
+        "open": false,
+        "focused": "2027-01-01",
+        "selected": null
+      }
+    },
+    {
+      "name": "right-click type icon → 阻止原生菜单 + 展开面板 + 按该类型筛选",
+      "ok": true,
+      "detail": {
+        "icon": "urn:shiguang:object:todo:1",
+        "probe": {
+          "prevented": true,
+          "target": "svg"
+        },
+        "panelOpen": true,
+        "filterSpec": "urn:shiguang:object:todo:1",
+        "clearBtn": true
+      }
+    },
+    {
+      "name": "Esc 关闭类型筛选面板 + 焦点归还类型图标",
+      "ok": true,
+      "detail": {
+        "open": false,
+        "focusedSpec": "urn:shiguang:object:todo:1"
+      }
+    },
+    {
+      "name": "Enter 打开面板（= 点击）",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "selected": "2027-01-01",
+        "ariaLabel": "2027-01-01 周五 · 8 项",
+        "ariaPressed": "true",
+        "focusKey": "2027-01-01"
+      }
+    },
+    {
+      "name": "aria-label = `<日期> <周X> · N 项` + aria-pressed=true",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "selected": "2027-01-01",
+        "ariaLabel": "2027-01-01 周五 · 8 项",
+        "ariaPressed": "true",
+        "focusKey": "2027-01-01"
+      }
+    },
+    {
+      "name": "焦点可见环（日期数字圆 box-shadow 非 none）",
+      "ok": true,
+      "detail": {
+        "boxShadow": "color(srgb 0.247059 0.290196 0.721569 / 0.5) 0px 0px 0px 2px"
+      }
+    },
+    {
+      "name": "ArrowRight: 焦点 +1 日，选中日与面板同步",
+      "ok": true,
+      "detail": {
+        "expected": "2027-01-02",
+        "got": {
+          "focusKey": "2027-01-02",
+          "selected": "2027-01-02",
+          "panelDay": "2027-01-02"
+        }
+      }
+    },
+    {
+      "name": "ArrowDown: 焦点 +7 日（跨月自动翻页并保持焦点，选中同步）",
+      "ok": true,
+      "detail": {
+        "expected": "2027-01-09",
+        "got": {
+          "focusKey": "2027-01-09",
+          "title": "2027 年 1 月",
+          "selected": "2027-01-09"
+        }
+      }
+    },
+    {
+      "name": "Home: 行首（周一）",
+      "ok": true,
+      "detail": {
+        "expected": "2027-01-04",
+        "got": "2027-01-04"
+      }
+    },
+    {
+      "name": "End: 行尾（周日）",
+      "ok": true,
+      "detail": {
+        "expected": "2027-01-10",
+        "got": "2027-01-10"
+      }
+    },
+    {
+      "name": "PageDown: 下一月同日 + 自动翻页保持焦点",
+      "ok": true,
+      "detail": {
+        "expected": {
+          "key": "2027-02-10",
+          "year": 2027,
+          "month": 2
+        },
+        "got": {
+          "focusKey": "2027-02-10",
+          "title": "2027 年 2 月",
+          "selected": "2027-02-10"
+        }
+      }
+    },
+    {
+      "name": "PageUp: 回上一月同日",
+      "ok": true,
+      "detail": {
+        "expected": "2027-01-10",
+        "got": "2027-01-10"
+      }
+    },
+    {
+      "name": "Esc 关闭面板 + 焦点留在触发格",
+      "ok": true,
+      "detail": {
+        "beforeEscKey": "2027-01-10",
+        "open": false,
+        "focusKey": "2027-01-10"
+      }
+    },
+    {
+      "name": "面板内 Tab 焦点陷阱（末→首 / Shift+Tab 首→末）",
+      "ok": true,
+      "detail": {
+        "count": 10,
+        "lastTag": "entry",
+        "afterForward": 0,
+        "afterBackward": 9,
+        "lastIndex": 9
+      }
+    },
+    {
+      "name": "周视图首屏滚动到工作时段（max(08:00, now−1h)，内容不足时贴底）",
+      "ok": true,
+      "detail": {
+        "expectMinute": 480,
+        "rawTarget": 466,
+        "maxScroll": 437,
+        "expectScrollTop": 437,
+        "effectiveMinute": 443.8
+      }
+    },
+    {
+      "name": "周视图 14–16 点事件完整可见",
+      "ok": true,
+      "detail": {
+        "rect": {
+          "x": 850,
+          "y": 381,
+          "w": 151,
+          "h": 96,
+          "bottom": 477,
+          "right": 1001,
+          "top": 381
+        },
+        "visible": true,
+        "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+        "h": 96,
+        "w": 151
+      }
+    },
+    {
+      "name": "周视图 7 列全可见 / 块不越列 / 一页 / 无横向溢出",
+      "ok": true,
+      "detail": {
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "onePage": true,
+        "noHorizontalOverflow": true,
+        "scroller": {
+          "rect": {
+            "x": 192,
+            "y": 64,
+            "w": 1120,
+            "h": 820,
+            "bottom": 884,
+            "right": 1312,
+            "top": 64
+          },
+          "scrollTop": 437,
+          "scrollH": 1257,
+          "clientH": 820
+        },
+        "axisTop": 82,
+        "colWidth": 154,
+        "colCount": 7,
+        "colsVisible": 7,
+        "blockCount": 5,
+        "blocksOutOfColumn": 0,
+        "truncatedWithoutTitle": 0,
+        "blockTwoLine": [
+          {
+            "id": "i112_event",
+            "title": "和贝塔季度复盘 · 14:00–16:00 · 会议室 A",
+            "w": 75,
+            "h": 96,
+            "hasMeta": true,
+            "meta": "14:00–16:00 · 会议室 A",
+            "hasIcon": true,
+            "ariaLabel": "和贝塔季度复盘，14:00–16:00 · 会议室 A",
+            "titleFont": {
+              "size": "14px",
+              "weight": "500"
+            }
+          },
+          {
+            "id": "item104_event_1",
+            "title": "周四架构评审 · 14:00–15:00 · 会议室 A",
+            "w": 75,
+            "h": 48,
+            "hasMeta": true,
+            "meta": "14:00–15:00 · 会议室 A",
+            "hasIcon": true,
+            "ariaLabel": "周四架构评审，14:00–15:00 · 会议室 A",
+            "titleFont": {
+              "size": "14px",
+              "weight": "500"
+            }
+          },
+          {
+            "id": "item104_event_3",
+            "title": "日历重做验收走查 · 15:00–16:00",
+            "w": 151,
+            "h": 48,
+            "hasMeta": true,
+            "meta": "15:00–16:00",
+            "hasIcon": true,
+            "ariaLabel": "日历重做验收走查，15:00–16:00",
+            "titleFont": {
+              "size": "14px",
+              "weight": "500"
+            }
+          },
+          {
+            "id": "item141_event_2",
+            "title": "日历数字档位走查与对象侧栏同源复核 · 09:00–10:00 · 线上",
+            "w": 151,
+            "h": 48,
+            "hasMeta": true,
+            "meta": "09:00–10:00 · 线上",
+            "hasIcon": true,
+            "ariaLabel": "日历数字档位走查与对象侧栏同源复核，09:00–10:00 · 线上",
+            "titleFont": {
+              "size": "14px",
+              "weight": "500"
+            }
+          },
+          {
+            "id": "item141_event_1",
+            "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+            "w": 151,
+            "h": 96,
+            "hasMeta": true,
+            "meta": "14:00–16:00 · 会议室 B",
+            "hasIcon": true,
+            "ariaLabel": "周视图可用性走查，14:00–16:00 · 会议室 B",
+            "titleFont": {
+              "size": "14px",
+              "weight": "500"
+            }
+          }
+        ],
+        "targetBlock": {
+          "rect": {
+            "x": 850,
+            "y": 381,
+            "w": 151,
+            "h": 96,
+            "bottom": 477,
+            "right": 1001,
+            "top": 381
+          },
+          "visible": true,
+          "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+          "h": 96,
+          "w": 151
+        },
+        "allDayCount": 1,
+        "billBadge": {
+          "text": "¥1,280",
+          "title": "平安车险续费 · ¥1,280.00",
+          "rect": {
+            "x": 237,
+            "y": -369,
+            "w": 63,
+            "h": 23,
+            "bottom": -346,
+            "right": 300,
+            "top": -369
+          },
+          "truncated": false
+        },
+        "panel": null,
+        "main": {
+          "x": 192,
+          "y": 64,
+          "w": 1120,
+          "h": 820,
+          "bottom": 884,
+          "right": 1312,
+          "top": 64
+        },
+        "panelVsMainOverlapPx": 0,
+        "narrowBlocks": 0,
+        "expected": {
+          "expectMinute": 480,
+          "rawTarget": 466,
+          "maxScroll": 437,
+          "expectScrollTop": 437,
+          "effectiveMinute": 443.8
+        }
+      }
+    },
+    {
+      "name": "周视图事件块：title 全文 + 两行（标题 14/500 + 时间·地点）+ 无裸裁切",
+      "ok": true,
+      "detail": [
+        {
+          "id": "i112_event",
+          "title": "和贝塔季度复盘 · 14:00–16:00 · 会议室 A",
+          "w": 75,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 A",
+          "hasIcon": true,
+          "ariaLabel": "和贝塔季度复盘，14:00–16:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_1",
+          "title": "周四架构评审 · 14:00–15:00 · 会议室 A",
+          "w": 75,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "14:00–15:00 · 会议室 A",
+          "hasIcon": true,
+          "ariaLabel": "周四架构评审，14:00–15:00 · 会议室 A",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item104_event_3",
+          "title": "日历重做验收走查 · 15:00–16:00",
+          "w": 151,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "15:00–16:00",
+          "hasIcon": true,
+          "ariaLabel": "日历重做验收走查，15:00–16:00",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_2",
+          "title": "日历数字档位走查与对象侧栏同源复核 · 09:00–10:00 · 线上",
+          "w": 151,
+          "h": 48,
+          "hasMeta": true,
+          "meta": "09:00–10:00 · 线上",
+          "hasIcon": true,
+          "ariaLabel": "日历数字档位走查与对象侧栏同源复核，09:00–10:00 · 线上",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        },
+        {
+          "id": "item141_event_1",
+          "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+          "w": 151,
+          "h": 96,
+          "hasMeta": true,
+          "meta": "14:00–16:00 · 会议室 B",
+          "hasIcon": true,
+          "ariaLabel": "周视图可用性走查，14:00–16:00 · 会议室 B",
+          "titleFont": {
+            "size": "14px",
+            "weight": "500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "全天行账单金额缩写 ¥1,280（不截断到小数点；语义在 title）",
+      "ok": true,
+      "detail": {
+        "text": "¥1,280",
+        "title": "平安车险续费 · ¥1,280.00",
+        "rect": {
+          "x": 237,
+          "y": -369,
+          "w": 63,
+          "h": 23,
+          "bottom": -346,
+          "right": 300,
+          "top": -369
+        },
+        "truncated": false
+      }
+    },
+    {
+      "name": "切换月↔周保留 scrollTop",
+      "ok": true,
+      "detail": {
+        "savedScroll": 300,
+        "retained": 300
+      }
+    },
+    {
+      "name": "right-click week block → 阻止原生菜单 + 二级详情",
+      "ok": true,
+      "detail": {
+        "probe": {
+          "prevented": true,
+          "target": "BUTTON"
+        },
+        "level": "detail",
+        "object": "item141_event_1"
+      }
+    },
+    {
+      "name": "周视图面板展开：列宽收窄（~96）/ 窄列去图标 / 块 title 全文保留 / 无重叠 / 无横向溢出 / 一页",
+      "ok": true,
+      "detail": {
+        "colWidth": 95.1,
+        "narrowBlocks": 5,
+        "cols": 7,
+        "overlap": 0,
+        "twoLine": [
+          {
+            "id": "i112_event",
+            "title": "和贝塔季度复盘 · 14:00–16:00 · 会议室 A",
+            "w": 45,
+            "h": 96,
+            "hasMeta": true,
+            "meta": "14:00–16:00 · 会议室 A",
+            "hasIcon": false,
+            "ariaLabel": "和贝塔季度复盘，14:00–16:00 · 会议室 A",
+            "titleFont": {
+              "size": "14px",
+              "weight": "500"
+            }
+          },
+          {
+            "id": "item104_event_1",
+            "title": "周四架构评审 · 14:00–15:00 · 会议室 A",
+            "w": 45,
+            "h": 48,
+            "hasMeta": true,
+            "meta": "14:00–15:00 · 会议室 A",
+            "hasIcon": false,
+            "ariaLabel": "周四架构评审，14:00–15:00 · 会议室 A",
+            "titleFont": {
+              "size": "14px",
+              "weight": "500"
+            }
+          },
+          {
+            "id": "item104_event_3",
+            "title": "日历重做验收走查 · 15:00–16:00",
+            "w": 92,
+            "h": 48,
+            "hasMeta": true,
+            "meta": "15:00–16:00",
+            "hasIcon": false,
+            "ariaLabel": "日历重做验收走查，15:00–16:00",
+            "titleFont": {
+              "size": "14px",
+              "weight": "500"
+            }
+          },
+          {
+            "id": "item141_event_2",
+            "title": "日历数字档位走查与对象侧栏同源复核 · 09:00–10:00 · 线上",
+            "w": 92,
+            "h": 48,
+            "hasMeta": true,
+            "meta": "09:00–10:00 · 线上",
+            "hasIcon": false,
+            "ariaLabel": "日历数字档位走查与对象侧栏同源复核，09:00–10:00 · 线上",
+            "titleFont": {
+              "size": "14px",
+              "weight": "500"
+            }
+          },
+          {
+            "id": "item141_event_1",
+            "title": "周视图可用性走查 · 14:00–16:00 · 会议室 B",
+            "w": 92,
+            "h": 96,
+            "hasMeta": true,
+            "meta": "14:00–16:00 · 会议室 B",
+            "hasIcon": false,
+            "ariaLabel": "周视图可用性走查，14:00–16:00 · 会议室 B",
+            "titleFont": {
+              "size": "14px",
+              "weight": "500"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "1440x700 周视图 + 面板展开：无重叠 / 7 列 / 无裸裁切 / 无横向溢出 / 一页",
+      "ok": true,
+      "detail": {
+        "panelNow": true,
+        "colWidth": 95.1,
+        "cols": 7,
+        "overlap": 0,
+        "truncated": 0,
+        "hOverflow": true,
+        "onePage": true
+      }
+    },
+    {
+      "name": "1024x640 周视图 + 面板展开：无重叠 / 7 列 / 无裸裁切 / 无横向溢出 / 一页",
+      "ok": true,
+      "detail": {
+        "panelNow": true,
+        "colWidth": 63.1,
+        "cols": 7,
+        "overlap": 0,
+        "truncated": 0,
+        "hOverflow": true,
+        "onePage": true
+      }
+    },
+    {
+      "name": "1440x700 月视图默认 + 展开：7 列零遮挡 / overlap0 / clipped0 / 一页 / 无横向溢出",
+      "ok": true,
+      "detail": {
+        "open": {
+          "visibleColumns": 7,
+          "cellsVisible": 35,
+          "cellsCoveredByPanel": 0,
+          "cellsOutOfStage": 0,
+          "gridCells": 35
+        },
+        "overlap": 0,
+        "clipped": 0,
+        "onePage": true
+      }
+    },
+    {
+      "name": "1024x640 月视图默认 + 展开：7 列零遮挡 / overlap0 / clipped0 / 一页 / 无横向溢出",
+      "ok": true,
+      "detail": {
+        "open": {
+          "visibleColumns": 7,
+          "cellsVisible": 35,
+          "cellsCoveredByPanel": 0,
+          "cellsOutOfStage": 0,
+          "gridCells": 35
+        },
+        "overlap": 0,
+        "clipped": 0,
+        "onePage": true
+      }
+    },
+    {
+      "name": "深色主题：月默认/展开 + 周视图均一页 / 无横向溢出 / 7 列 / overlap0",
+      "ok": true,
+      "detail": {
+        "dark": true,
+        "def": true,
+        "open": {
+          "visibleColumns": 7,
+          "cellsVisible": 35,
+          "cellsCoveredByPanel": 0,
+          "cellsOutOfStage": 0,
+          "gridCells": 35
+        },
+        "week": 7
+      }
+    },
+    {
+      "name": "手机：紧凑月历 42 格 + 点日期 Sheet（不渲染右栏）+ 一页 / 无横向溢出",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "rows": 8,
+        "panelPresent": false,
+        "compactCells": 42,
+        "onePage": true,
+        "noHorizontalOverflow": true,
+        "ariaLabel": "2027-01-01 周五 · 8 项",
+        "ariaPressed": "true"
+      }
+    },
+    {
+      "name": "手机 aria-label / aria-pressed 正确",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "rows": 8,
+        "panelPresent": false,
+        "compactCells": 42,
+        "onePage": true,
+        "noHorizontalOverflow": true,
+        "ariaLabel": "2027-01-01 周五 · 8 项",
+        "ariaPressed": "true"
+      }
+    },
+    {
+      "name": "手机深色：一页 / 无横向溢出 / 42 格",
+      "ok": true,
+      "detail": {
+        "dark": true,
+        "onePage": true,
+        "noHorizontalOverflow": true,
+        "cells": 42
+      }
+    }
+  ],
+  "summary": {
+    "passed": 44,
+    "failed": 0
+  }
+}

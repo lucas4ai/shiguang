@@ -803,6 +803,25 @@
     line-height: 1.5;
     letter-spacing: 0px;
   }
+  /* Item 141（§25.6）：周视图事件块标题 14/500（两行可读）；<1h 的极矮块收紧到 12/500 单行；
+     时间 · 地点 meta 12/400 tabular。 */
+  .sg-week-block__title {
+    font-size: var(--fs-14);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0px;
+  }
+  .sg-week-block--compact .sg-week-block__title {
+    font-size: var(--sg-text-label);
+    line-height: 1.4;
+  }
+  .sg-week-block__meta {
+    font-size: var(--sg-text-label);
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: 0px;
+    font-variant-numeric: tabular-nums;
+  }
   .sg-calendar__entry-meta {
     font-size: var(--sg-text-label);
     font-weight: 400;

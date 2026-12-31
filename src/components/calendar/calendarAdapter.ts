@@ -179,3 +179,97 @@ export function sliceCompactTypeGroups<T>(
   }
   return { visible: groups.slice(0, 1), hiddenGroups: groups.slice(1), hiddenCount: groups.length - 1 };
 }
+
+/**
+ * Item 141（design.md §25.3 / §29.3）：月历日期格的键盘导航（纯函数）。
+ *
+ * - `←/→` 焦点 ±1 日、`↑/↓` 焦点 ±7 日（跨周跨月按真实日期运算，调用方负责翻页）；
+ * - `Home` / `End` 行首（周一）/ 行尾（周日）；
+ * - `PageUp` / `PageDown` 上一月 / 下一月（同日，超出月长时夹到当月最后一天）。
+ */
+export type CalendarDayMoveKey =
+  | 'ArrowLeft'
+  | 'ArrowRight'
+  | 'ArrowUp'
+  | 'ArrowDown'
+  | 'Home'
+  | 'End'
+  | 'PageUp'
+  | 'PageDown';
+
+export const CALENDAR_DAY_MOVE_KEYS: readonly CalendarDayMoveKey[] = [
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+];
+
+export function isCalendarDayMoveKey(key: string): key is CalendarDayMoveKey {
+  return (CALENDAR_DAY_MOVE_KEYS as readonly string[]).includes(key);
+}
+
+function formatDayKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function moveCalendarDayKey(dayKey: string, moveKey: CalendarDayMoveKey): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey.trim());
+  if (!match) return dayKey;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const base = new Date(year, month, day);
+  if (Number.isNaN(base.getTime())) return dayKey;
+  const iso = (base.getDay() + 6) % 7; // Monday = 0
+  switch (moveKey) {
+    case 'ArrowLeft':
+      return formatDayKey(new Date(year, month, day - 1));
+    case 'ArrowRight':
+      return formatDayKey(new Date(year, month, day + 1));
+    case 'ArrowUp':
+      return formatDayKey(new Date(year, month, day - 7));
+    case 'ArrowDown':
+      return formatDayKey(new Date(year, month, day + 7));
+    case 'Home':
+      return formatDayKey(new Date(year, month, day - iso));
+    case 'End':
+      return formatDayKey(new Date(year, month, day + (6 - iso)));
+    case 'PageUp':
+    case 'PageDown': {
+      const delta = moveKey === 'PageUp' ? -1 : 1;
+      const targetYear = year + Math.floor((month + delta) / 12);
+      const targetMonth = ((month + delta) % 12 + 12) % 12;
+      const daysInMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+      return formatDayKey(new Date(targetYear, targetMonth, Math.min(day, daysInMonth)));
+    }
+    default:
+      return dayKey;
+  }
+}
+
+/**
+ * Item 141（design.md §25.6）：周视图全天行 / 日期格账单金额缩写（§22.8）——
+ * 整数不带小数（`¥1,280`）、有分两位（`¥12.50`）、≥1 万 `¥1.2 万`；外币保留币种前缀。
+ */
+export function formatMoneyCompact(amount: number, currency = 'CNY'): string {
+  const value = Number.isFinite(amount) ? amount : 0;
+  const symbol = currency === 'CNY' ? '¥' : `${currency} `;
+  const sign = value < 0 ? '-' : '';
+  const abs = Math.abs(value);
+  if (abs >= 10_000) {
+    const wan = Math.round((abs / 10_000) * 10) / 10;
+    const text = Number.isInteger(wan) ? String(wan) : wan.toFixed(1);
+    return `${sign}${symbol}${text} 万`;
+  }
+  if (Number.isInteger(abs)) {
+    return `${sign}${symbol}${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(abs)}`;
+  }
+  return `${sign}${symbol}${new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(abs)}`;
+}

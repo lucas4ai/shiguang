@@ -71,6 +71,7 @@ import {
 } from '@shiguang/core';
 import { Calendar, type CalendarCursor, type CalendarSource } from '../components/calendar/Calendar';
 import { WeekGrid } from '../components/calendar/WeekGrid';
+import { WEEK_HOUR_PX, weekInitialScrollMinute } from '../features/event/weekLayout';
 import {
   dayKeysBetween,
   groupEntriesBySpec,
@@ -370,6 +371,12 @@ function DayItemRow({
       data-calendar-day-item={obj.object_id}
       data-calendar-entry-kind={kind}
       onClick={() => onSelect(obj)}
+      onContextMenu={(e) => {
+        // Item 141（§25.3）：右键条目 = 点击（打开该对象），阻止浏览器原生菜单。
+        e.preventDefault();
+        e.currentTarget.focus();
+        onSelect(obj);
+      }}
       title={`${getSpecLabel(obj.spec_urn)} · ${label} · ${getObjectTitle(obj)}`}
       className="flex min-h-11 w-full items-center gap-2 px-2.5 py-2 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 md:min-h-0 md:gap-1.5 md:rounded-md md:px-1.5 md:py-1"
     >
@@ -416,6 +423,12 @@ export default function GlobalCalendarView({
   // Item 118 / 124：选中日期（桌面端 = 面板是否展开；初始 null → 默认不展开、无默认选中今天）+
   // 面板两级（列表 → 详情）+ 类型筛选。
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // Item 141（§25.3 / §29.3）：面板关闭后焦点归还触发元素（日期格 / 类型图标 / 周视图事件块 / 工具条按钮）。
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const skipTriggerRestoreRef = useRef(false);
+  // Item 141（§25.6）：周视图 scrollTop 跨月/周切换保留；首次进入自动滚动到工作时段。
+  const weekScrollRef = useRef<HTMLDivElement | null>(null);
+  const weekScrollTopRef = useRef<number | null>(null);
   const [panelSpec, setPanelSpec] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [monthCursor, setMonthCursor] = useState({
@@ -715,8 +728,59 @@ export default function GlobalCalendarView({
     return () => document.removeEventListener('pointerdown', onDown);
   }, [dayPanel, isMobile]);
 
+  // Item 141：面板关闭（选中日清空）后焦点归还触发元素（Esc / 关闭按钮路径；点空白关闭不回收）。
+  const prevSelectedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = prevSelectedRef.current;
+    prevSelectedRef.current = selectedKey;
+    if (isMobile) return;
+    if (prev && !selectedKey) {
+      const trigger = triggerRef.current;
+      triggerRef.current = null;
+      if (!skipTriggerRestoreRef.current && trigger && trigger.isConnected && trigger.getClientRects().length > 0) {
+        requestAnimationFrame(() => {
+          if (trigger.isConnected) trigger.focus({ preventScroll: true });
+        });
+      }
+    }
+    skipTriggerRestoreRef.current = false;
+  }, [selectedKey, isMobile]);
+
+  // Item 141（§25.6）：周视图首屏滚动到工作时段（今天在周内 → 当前时刻 −1h 但 ≥08:00；否则 08:00）；
+  // 再次进入周视图（月↔周切换）保留上次 scrollTop。
+  useEffect(() => {
+    if (tier !== 'week' || isMobile) return;
+    const el = weekScrollRef.current;
+    if (!el) return;
+    const saved = weekScrollTopRef.current;
+    if (saved !== null) {
+      el.scrollTop = saved;
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      const axis = el.querySelector<HTMLElement>('[data-week-time-axis]');
+      if (!axis) return;
+      const axisTop =
+        axis.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+      const current = new Date();
+      const nowMinutes = current.getHours() * 60 + current.getMinutes();
+      const todayInWeek = todayKey >= range.startKey && todayKey <= range.endKey;
+      const minutes = weekInitialScrollMinute(nowMinutes, todayInWeek);
+      el.scrollTop = axisTop + (minutes / 60) * WEEK_HOUR_PX;
+      weekScrollTopRef.current = el.scrollTop;
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [tier, isMobile, todayKey, range.startKey, range.endKey]);
+
   // Item 118 / 124：选中日期（桌面 → 面板弹出/切换；详情与类型筛选重置）。
   const selectDay = useCallback((dayKey: string, specUrn: string | null = null) => {
+    // 记录触发元素（面板内切换不覆盖；弹层内条目以弹层关闭为准）。
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    if (active instanceof HTMLElement && active !== document.body) {
+      if (!active.closest('[data-calendar-detail-panel]') && !active.closest('[role="dialog"]')) {
+        triggerRef.current = active;
+      }
+    }
     setSelectedKey(dayKey);
     setPanelSpec(specUrn);
     setDetailId(null);
@@ -1033,6 +1097,8 @@ export default function GlobalCalendarView({
       const target = e.target as Element | null;
       if (!target) return;
       if (target.closest('[data-calendar-cell], button, a, [role="button"], [data-calendar-day-panel]')) return;
+      // 点空白关闭：不把焦点拉回触发元素（用户已用鼠标移开）。
+      skipTriggerRestoreRef.current = true;
       closePanel();
     },
     [isMobile, selectedKey, closePanel]
@@ -1208,7 +1274,14 @@ export default function GlobalCalendarView({
               </section>
             </>
           ) : (
-            <div className="min-h-0 flex-1 overflow-y-auto" data-calendar-week-scroll>
+            <div
+              ref={weekScrollRef}
+              className="min-h-0 flex-1 overflow-y-auto"
+              data-calendar-week-scroll
+              onScroll={(e) => {
+                weekScrollTopRef.current = e.currentTarget.scrollTop;
+              }}
+            >
               <WeekGrid
                 events={model.events}
                 allObjects={model.live}
