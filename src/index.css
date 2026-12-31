@@ -91,7 +91,7 @@
   /* meta 12/17（Item 123：原 11/16 并入 12 档）：Tooltip / Helper / Metadata / Count / Badge / 快捷键 / 表格徽标 */
   --text-meta: 12px;
   --text-meta--line-height: 17px;
-  /* label 12/17(1.4)：表头 / 次级说明 / Error·Warning / 面包屑 / 筛选标签 / 代码 */
+  /* label 12/17（§21.1.1 唯一行高映射，不再写 1.4 近似值）：表头 / 次级说明 / Error·Warning / 面包屑 / 筛选标签 / 代码 */
   --text-label: 12px;
   --text-label--line-height: 17px;
   /* body 14/24(1.7)：全局正文基准（reading 与 body 同号，长文 14×1.7≈24px） */
@@ -101,7 +101,8 @@
   --text-ui--line-height: 24px;
   --text-reading: 14px;
   --text-reading--line-height: 24px;
-  /* title 16/24（Item 123：原 14/21 并入 16 档）：卡片标题 / 区块标题 / 弹窗标题 */
+  /* title 16/24（Item 123：原 14/21 并入 16 档）：区块 / 弹窗 / 右侧栏标题
+     （卡片·列表·看板·画廊标题走 body 14/24/500，§21.3.1 同角色唯一档位） */
   --text-title: 16px;
   --text-title--line-height: 24px;
   /* brand 16/24（Item 123：原 15/22 并入 16 档）：品牌名 / Markdown ## */
@@ -276,9 +277,10 @@
   --sg-text-hero: var(--text-hero);
   --sg-leading-hero: var(--text-hero--line-height);
 
-  /* 排版例外 token（仅装饰性极小标识 / 紧凑标题 / 字距，不新增正文号档） */
+  /* 排版例外 token（仅装饰性极小标识 / 紧凑标题 / 字距，不新增正文号档）。
+     Item 150（§21.1.1 硬规则 4）：--sg-leading-tag 由 1.05rem 收敛为 14px（tag 唯一映射 11/14）。 */
   --sg-text-tag: 11px;
-  --sg-leading-tag: 1.05rem;
+  --sg-leading-tag: 14px;
   --sg-text-tag-mark: 11px;
   --sg-compact-title-size: 16px;
   --sg-compact-title-leading: 24px;
@@ -633,23 +635,27 @@
      - 字号一律走语义 token（Item 123 v2.1 字阶：11 tag / 12 / 14 / 16 / 18 / 20）；
      - 日历要素：公历日期数字 18/600（--sg-text-display）、农历/节日 12/400、星期表头 12/600、
        休/班角标 12/600、面板日期标题 16/600、分组标题 12/600、对象标题 14/500、元数据 12/400、
-       空态 14/400；行高 / 字重按规范逐类声明，不新增字号档。 */
+       空态 14/400；行高 / 字重按规范逐类声明，不新增字号档。
+     - Item 150（§21.1.1）：本区段行高为**日历例外 §21.1.1 E1**（登记自 §10.10 E），
+       逐项保留视觉值；除非偏离登记表否则不得改漂移值：page-title 16/21.6、weekday 12/16.8、
+       daynum 18/21.6、lunar 12/16.2、dayoff 12/13.2、panel-title 16/22.4、panel-meta 12/17.4、
+       group-title 12/16.8、entry-title 14/21、entry-meta 12/18、empty 14/21。 */
   .sg-calendar__page-title {
     font-size: var(--sg-text-strong);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.35; /* 日历例外 §21.1.1 E1：16/21.6 */
     letter-spacing: 0px;
   }
   .sg-calendar__weekday {
     font-size: var(--sg-text-label);
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.4; /* 日历例外 §21.1.1 E1：12/16.8 */
     letter-spacing: 0px;
   }
   .sg-calendar__daynum {
     font-size: var(--sg-text-display);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1.2; /* 日历例外 §21.1.1 E1：18/21.6（唯一 18 例外） */
     letter-spacing: 0px;
     font-variant-numeric: tabular-nums;
   }
@@ -657,13 +663,13 @@
     display: block;
     font-size: var(--sg-text-label);
     font-weight: 400;
-    line-height: 1.35;
+    line-height: 1.35; /* 日历例外 §21.1.1 E1：12/16.2 */
     letter-spacing: 0px;
   }
   .sg-calendar__dayoff {
     font-size: var(--sg-text-label);
     font-weight: 600;
-    line-height: 1.1;
+    line-height: 1.1; /* 日历例外 §21.1.1 E1：12/13.2 */
     letter-spacing: 0px;
     white-space: nowrap;
   }
@@ -781,62 +787,62 @@
   .sg-calendar__panel-title {
     font-size: var(--sg-text-strong);
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.4; /* 日历例外 §21.1.1 E1：16/22.4 */
     letter-spacing: 0px;
   }
   .sg-calendar__panel-meta {
     font-size: var(--sg-text-label);
     font-weight: 400;
-    line-height: 1.45;
+    line-height: 1.45; /* 日历例外 §21.1.1 E1：12/17.4 */
     letter-spacing: 0px;
   }
   .sg-calendar__group-title {
     font-size: var(--sg-text-label);
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.4; /* 日历例外 §21.1.1 E1：12/16.8 */
     letter-spacing: 0px;
   }
   .sg-calendar__entry-title {
     font-size: var(--fs-14);
     font-weight: 500;
-    line-height: 1.5;
+    line-height: 1.5; /* 日历例外 §21.1.1 E1：14/21 */
     letter-spacing: 0px;
   }
   /* Item 141（§25.6）：周视图事件块标题 14/500（两行可读）；<1h 的极矮块收紧到 12/500 单行；
-     时间 · 地点 meta 12/400 tabular。 */
+     时间 · 地点 meta 12/400 tabular。Item 150：行高按日历例外登记表收敛（entry-title 14/21）。 */
   .sg-week-block__title {
     font-size: var(--fs-14);
     font-weight: 500;
-    line-height: 1.3;
+    line-height: 1.5; /* 日历例外 §21.1.1 E1：14/21（原 1.3=18.2 未登记，已校准到登记值） */
     letter-spacing: 0px;
   }
   .sg-week-block--compact .sg-week-block__title {
     font-size: var(--sg-text-label);
-    line-height: 1.4;
+    line-height: 1.4; /* 日历例外 §21.1.1 E1：12/16.8 */
   }
   .sg-week-block__meta {
     font-size: var(--sg-text-label);
     font-weight: 400;
-    line-height: 1.35;
+    line-height: 1.35; /* 日历例外 §21.1.1 E1：12/16.2 */
     letter-spacing: 0px;
     font-variant-numeric: tabular-nums;
   }
   .sg-calendar__entry-meta {
     font-size: var(--sg-text-label);
     font-weight: 400;
-    line-height: 1.5;
+    line-height: 1.5; /* 日历例外 §21.1.1 E1：12/18 */
     letter-spacing: 0px;
     font-variant-numeric: tabular-nums;
   }
   .sg-calendar__empty {
     font-size: var(--fs-14);
     font-weight: 400;
-    line-height: 1.5;
+    line-height: 1.5; /* 日历例外 §21.1.1 E1：14/21（与 entry-title 同登记值） */
     letter-spacing: 0px;
   }
 
   /* ── 排版基础工具类（全站引用；禁止各处再硬编码零散字号/行高）────────
-     design.md v1.1 §5 14 项语义：Metadata / Helper / Count / Tooltip = 11/16（meta 档）；
+     design.md v3.0 §21.1（Item 150 校准）：Metadata / Helper / Count / Tooltip = 12/17（meta 档）；
      Description / Error·Warning / Breadcrumb / Filter Label / Table Header = 12/17（label 档）。 */
   .sg-meta {
     font-size: var(--sg-text-meta);
@@ -844,7 +850,7 @@
     color: var(--sg-ink-muted);
     font-variant-numeric: tabular-nums;
   }
-  /* 更弱一级：ID / URN / 协议 key / 来源域名等不抢注意力的标识（11/16 subtle）。 */
+  /* 更弱一级：ID / URN / 协议 key / 来源域名等不抢注意力的标识（12/17 subtle）。 */
   .sg-subtle {
     font-size: var(--sg-text-meta);
     line-height: var(--sg-leading-meta);
@@ -893,9 +899,10 @@
     border: 1px solid hsl(var(--sg-tag-h) 55% 45% / 0.28);
     background: hsl(var(--sg-tag-h) 60% 50% / 0.1);
     color: hsl(var(--sg-tag-h) 55% 30%);
-    /* Item 81：标签胶囊 11px（design.md §4.2 tag 11/500 胶囊），行高保持紧凑胶囊感。 */
-    font-size: 11px;
-    line-height: 1.05rem;
+    /* Item 150（§21.1.1 硬规则 4）：标签胶囊走 --text-tag 语义档 11/14/500，
+       不再硬编码 11px / 1.05rem；移动断点不得覆盖行高（§21.1.1 fs-11 例外登记已删除 0.95rem）。 */
+    font-size: var(--text-tag);
+    line-height: var(--text-tag--line-height);
     font-weight: 500;
     white-space: nowrap;
   }
@@ -910,7 +917,8 @@
   .sg-tag__mark {
     display: inline-flex;
     align-items: center;
-    /* design.md v3.0 §21.1 / §22.4：装饰 9 档删除，tag mark 并入 11。 */
+    /* design.md v3.0 §21.1.1 fs-11 例外登记：装饰标记 11/11（line-height: 1，唯一 11 档行高例外）；
+       §22.4：装饰 9 档删除，tag mark 并入 11。 */
     font-size: var(--sg-text-tag-mark);
     line-height: 1;
     opacity: 0.72;
@@ -936,20 +944,21 @@
     font-weight: 500;
     color: var(--sg-ink-secondary);
   }
-  /* ── design.md §4 表格规范（Item 123 终版）：表头 12/600/1.4 · 高 34 · 左右 12；行高 36，单元格垂直 6；表格内数字 14/400 tabular-nums ── */
+  /* ── design.md §4 表格规范（Item 150 · §21.1.1 唯一行高）：表头 12/600/17（不再写 1.4 近似值）· 高 34 · 左右 12；行高 36，单元格垂直 6；表格内数字 14/400 tabular-nums ── */
   .sg-table-head-cell {
     height: var(--table-header-height);
     padding-inline: var(--table-header-px);
     font-family: var(--font-sans);
     font-size: var(--fs-12);
-    line-height: 1.4;
+    line-height: var(--sg-leading-label);
     font-weight: var(--weight-semibold);
     letter-spacing: 0;
     color: var(--sg-ink-muted);
   }
   .sg-table-cell {
     padding: 6px var(--table-header-px);
-    line-height: 1.4;
+    /* §21.1.1 默认档 14/24（原 1.4=19.6 未登记，已收敛）。 */
+    line-height: var(--sg-leading-body);
   }
   .sg-table-row {
     height: var(--table-row-height);
@@ -1422,15 +1431,19 @@
 
 /* ════════════════════════════════════════════════════════════════════
    docs/design/design.md v3.0 §6 内容页 Markdown 渲染（收紧层级版 · Item 117 / §21.4）
-   - 标题层级（同字阶子集）：doc-title 18/600 → h1/h2 16/600 → h3/h4 14/600，靠字重 + 外边距建层级；
+   - 标题层级（同字阶子集）：doc-title 18/24/600 → h1/h2 16/600 → h3/h4 14/600，靠字重 + 外边距建层级；
    - 正文 p / ul / ol 14/24（1.7）· 行内 code 12 mono/1.5 · pre code 12 mono/1.6；
    - 文内表格：表头 12/600（高 34 / 左右 12），单元格 14/400（行高 36）；图注/.meta 12/1.5 弱色。
+   - 行高按 §21.1.1 Markdown 例外家族逐项登记（Item 150）：h1 16/22.4、h2 16/23.2、h3 14/21,
+     h4 14/21.7、h5/h6 12/16.8、正文 p/ul/ol/blockquote 14/23.8（1.7≈24）、行内 code 12/18、
+     pre code 12/19.2、figcaption/.meta 12/18、表格 14/23.8；表头走默认档 12/17（不再是 1.4 近似值）；
+   - doc-title 行高收口为 18/24（§21.1.1 fs-18 无例外；原 1.35=24.3 未登记已删除）。
    ════════════════════════════════════════════════════════════════════ */
 .doc-title,
 .markdown-body .doc-title {
   font-family: var(--font-sans);
   font-size: var(--fs-18);
-  line-height: 1.35;
+  line-height: var(--sg-leading-display); /* §21.1.1 默认档 18/24 */
   font-weight: var(--weight-semibold);
   letter-spacing: 0;
   color: var(--sg-ink);
@@ -1439,7 +1452,7 @@
 .markdown-body {
   font-family: var(--font-sans);
   font-size: var(--fs-14);
-  line-height: 1.7;
+  line-height: 1.7; /* §21.1.1 Markdown 例外：14/23.8（1.7，≈24） */
   font-weight: var(--weight-regular);
   letter-spacing: 0;
   color: var(--sg-ink);
@@ -1457,28 +1470,28 @@
 }
 .markdown-body h1 {
   font-size: var(--fs-16);
-  line-height: 1.4;
+  line-height: 1.4; /* §21.1.1 Markdown 例外：16/22.4 */
   margin: 24px 0 10px;
 }
 .markdown-body h2 {
   font-size: var(--fs-16);
-  line-height: 1.45;
+  line-height: 1.45; /* §21.1.1 Markdown 例外：16/23.2 */
   margin: 20px 0 8px;
 }
 .markdown-body h3 {
   font-size: var(--fs-14);
-  line-height: 1.5;
+  line-height: 1.5; /* §21.1.1 Markdown 例外：14/21 */
   margin: 16px 0 6px;
 }
 .markdown-body h4 {
   font-size: var(--fs-14);
-  line-height: 1.55;
+  line-height: 1.55; /* §21.1.1 Markdown 例外：14/21.7 */
   margin: 14px 0 4px;
 }
 .markdown-body h5,
 .markdown-body h6 {
   font-size: var(--fs-12);
-  line-height: 1.4;
+  line-height: 1.4; /* §21.1.1 Markdown 例外：12/16.8（待去 uppercase） */
   text-transform: uppercase;
   letter-spacing: var(--sg-tracking-label);
   color: var(--sg-ink-muted);
@@ -1492,7 +1505,7 @@
 .markdown-body ol {
   margin: 0 0 10px;
   font-size: var(--fs-14);
-  line-height: 1.7;
+  line-height: 1.7; /* §21.1.1 Markdown 例外：14/23.8 */
   color: var(--sg-ink-secondary);
 }
 .markdown-body ul {
@@ -1524,7 +1537,7 @@
   border-left: 3px solid var(--sg-line-strong);
   color: var(--sg-ink-secondary);
   font-size: var(--fs-14);
-  line-height: 1.7;
+  line-height: 1.7; /* §21.1.1 Markdown 例外：14/23.8 */
 }
 .markdown-body blockquote > :last-child {
   margin-bottom: 0;
@@ -1532,7 +1545,7 @@
 .markdown-body code {
   font-family: var(--font-mono);
   font-size: var(--fs-12);
-  line-height: 1.5;
+  line-height: 1.5; /* §21.1.1 Markdown 例外：行内 code 12/18 */
   font-weight: var(--weight-regular);
   padding: 1px 5px;
   border-radius: 4px;
@@ -1549,7 +1562,7 @@
 }
 .markdown-body pre code {
   font-size: var(--fs-12);
-  line-height: 1.6;
+  line-height: 1.6; /* §21.1.1 Markdown 例外：pre code 12/19.2 */
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -1559,7 +1572,7 @@
 .markdown-body .meta {
   font-family: var(--font-sans);
   font-size: var(--fs-12);
-  line-height: 1.5;
+  line-height: 1.5; /* §21.1.1 Markdown 例外：figcaption/.meta 12/18 */
   font-weight: var(--weight-regular);
   color: var(--sg-ink-muted);
 }
@@ -1567,14 +1580,14 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--fs-14);
-  line-height: 1.7;
+  line-height: 1.7; /* §21.1.1 Markdown 例外：14/23.8 */
 }
 .markdown-body thead th {
   height: var(--table-header-height);
   padding-inline: var(--table-header-px);
   font-family: var(--font-sans);
   font-size: var(--fs-12);
-  line-height: 1.4;
+  line-height: var(--sg-leading-label); /* §21.1.1 表头唯一 12/17（原 1.4=16.8 未登记） */
   font-weight: var(--weight-semibold);
   letter-spacing: 0;
   color: var(--sg-ink-muted);
@@ -1636,7 +1649,9 @@
 }
 
 .sg-md .katex {
-  font-size: 1.06em;
+  /* Item 150（§21.1.1 硬规则 3）：去相对字号 1.06em → 绝对档 14（正文基准 14/24）；
+     上下标 / 分数等内部比例交由 katex.min.css 自带 em 规则（仅 katex 内部，不由本文件声明）。 */
+  font-size: var(--fs-14);
 }
 
 /* R9：内容列表 / 视图切换的高频入场动画全部关闭（原 340ms translate + opacity 0
@@ -2566,7 +2581,7 @@
     min-height: 32px !important;
     height: 32px;
     padding: 0 7px;
-    font-size: var(--sg-text-meta);
+    /* Item 150（§21.5 #4）：字号由组件 text-label（12/17/500）全站同档，断点只收视觉高度/内边距。 */
   }
   /* chip 有 1px 发丝线边框（border-box 下 padding-box 高 30px），
      外扩 6px 维持 42px 热区且不越过 10px 间隔压到输入框。 */
@@ -2617,8 +2632,34 @@
      composer textarea / @ 引用镜像层同走 --sg-text-strong（16/24）；
    - 字距统一 0（仅 uppercase 英文微标签保留 +0.02em）。
    ════════════════════════════════════════════════════════════════════════ */
+/* Item 150（§21.5 #4/#6）：以下三条规则只作用于手机专属元素（底部 Tab Bar / 数字徽标 / 页头大字标题），
+   非断点覆盖 → 声明在断点外：全站同一套字阶（底栏文案 12/17、徽标 11/14、页头 20/28），
+   `.sg-large-title--compact` 16/24 为 §21.1.1 已登记的「唯一标题降档例外（滚动压缩）」。 */
+[data-mobile-tabbar] button > span:last-child {
+  font-size: var(--sg-text-meta);
+  line-height: var(--sg-leading-meta);
+  letter-spacing: var(--sg-tracking-tab);
+}
+.sg-tab-badge {
+  font-size: var(--sg-text-2xs);
+  line-height: var(--sg-leading-2xs);
+}
+.sg-large-title {
+  font-family: var(--font-display);
+  font-size: var(--sg-text-hero);
+  line-height: var(--sg-leading-hero);
+  font-weight: var(--sg-weight-semibold);
+  letter-spacing: var(--sg-tracking-display);
+  color: var(--sg-ink);
+  transition: font-size 180ms ease-out, line-height 180ms ease-out;
+}
+.sg-large-title--compact {
+  font-size: var(--sg-compact-title-size);
+  line-height: var(--sg-compact-title-leading);
+}
 @media (max-width: 767px) {
-  /* 平台例外：输入控件 ≥16px（iOS 防缩放）；CaptureComposer 的 textarea 与 @ 镜像层共用 text-strong。 */
+  /* 平台例外（§21.1.1 fs-16 / §21.5 #4 唯一断点字号例外）：手机输入控件 16/24（iOS 防缩放）；
+     CaptureComposer 的 textarea 与 @ 镜像层共用 text-strong 16/24（桌面由组件 leading-body 14/24 接管）。 */
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
   textarea,
   select {
@@ -2627,17 +2668,7 @@
   .sg-composer-shell .sg-composer-textarea,
   .sg-composer-shell .sg-composer-mirror {
     font-size: var(--sg-text-strong);
-  }
-
-  /* 底部 Tab Bar 文案 11/14（meta 档）+ 数字徽标 2xs 装饰档。 */
-  [data-mobile-tabbar] button > span:last-child {
-    font-size: var(--sg-text-meta);
-    line-height: 14px;
-    letter-spacing: var(--sg-tracking-tab);
-  }
-  .sg-tab-badge {
-    font-size: var(--sg-text-2xs);
-    line-height: var(--sg-leading-2xs);
+    line-height: var(--sg-leading-strong);
   }
 
   /* 搜索胶囊字段：手机 40px（原 44）。 */
@@ -2666,21 +2697,6 @@
   }
   .sg-composer-shell[data-variant='bottom'] .sg-composer-card {
     min-height: 76px;
-  }
-
-  /* 页面大字标题（design.md 20/28 档 600，字距 0；紧凑态 16/24）。 */
-  .sg-large-title {
-    font-family: var(--font-display);
-    font-size: var(--sg-text-hero);
-    line-height: var(--sg-leading-hero);
-    font-weight: var(--sg-weight-semibold);
-    letter-spacing: var(--sg-tracking-display);
-    color: var(--sg-ink);
-    transition: font-size 180ms ease-out, line-height 180ms ease-out;
-  }
-  .sg-large-title--compact {
-    font-size: var(--sg-compact-title-size);
-    line-height: var(--sg-compact-title-leading);
   }
 
   /* R15 一档收紧：显式 h-11 / min-h-11 的控件（分段控件、工具条按钮、Sheet 操作键）
@@ -2761,8 +2777,8 @@ html[data-keyboard-open='true'] .sg-mobile-sheet-root {
    桌面布局与类名不变，仅在手机断点收口样式。 */
 @media (max-width: 767px) {
   [data-settings-root] section[data-settings-group] > div > h3 {
-    font-size: var(--sg-text-body);
-    line-height: var(--sg-leading-ui);
+    /* Item 150（§21.3 / §21.5 #4）：分组标题 16/600 手机同为 16（不降档），
+       字号/行高由组件 text-section（16/24）提供，断点不再覆盖。 */
     font-weight: var(--sg-weight-semibold);
     letter-spacing: var(--sg-tracking-label);
     text-transform: uppercase;
@@ -3103,9 +3119,8 @@ html.sg-motion-off .sg-celebration-layer {
     padding: 0 10px;
     gap: 3px;
     border-radius: 7px;
-    /* Item 119（design.md §7）：Tab 文案 13/500（手机保留紧凑 32 视觉 + 40 热区，不降字号档）。 */
-    font-size: var(--sg-text-body);
-    line-height: var(--sg-leading-body);
+    /* Item 150（§21.5 #4/#6）：Tab 文案由组件 text-body（14/24/500）全站同档，
+       手机只保留紧凑 32 视觉 + 40 热区，断点不再覆盖字号/行高。 */
   }
   .sg-segment .sg-segment__item svg {
     width: 12px;
@@ -3168,7 +3183,8 @@ html.sg-motion-off .sg-celebration-layer {
     min-height: 20px;
   }
   .sg-tag {
-    line-height: 0.95rem;
+    /* Item 150（§21.1.1 fs-11 例外登记）：已删行高覆盖 0.95rem（原 12px 档），手机 tag = 11/14；
+       断点仅收紧内边距/gap。 */
     padding: 0 0.32rem;
     gap: 0.2rem;
   }
@@ -3320,13 +3336,8 @@ html.sg-motion-off .sg-celebration-layer {
 }
 
 
-/* R17-A 结果条：手机端摘要走 meta 12/17 档（保证「已建待办：标题 · 时间」一行可读）。 */
-@media (max-width: 767px) {
-  .sg-toast-summary {
-    font-size: var(--sg-text-meta);
-    line-height: var(--sg-leading-meta);
-  }
-}
+/* Item 150（§21.5 #4/#6）：已删除原断点内 `.sg-toast-summary { font-size: 12/17 }` 规则
+   （手机端把 14/24 摘要降为 12/17 属断点覆盖字号）；摘要按组件自身档位（text-body 14/24）全站同档。 */
 
 
 /* R18 整理面板小图标按钮：视觉 28 + 透明热区 40（行内紧凑，不撑高列表）。 */
@@ -3514,8 +3525,7 @@ button.sg-mini-btn {
     min-width: 40px;
     padding: 0 10px;
     border-radius: 6px;
-    font-size: var(--sg-text-meta);
-    line-height: var(--sg-leading-meta);
+    /* Item 150（§21.5 #4/#6）：字号/行高由组件 text-label（12/17）全站同档，断点只收视觉高度。 */
   }
   main [data-calendar-tier] button::after {
     content: '';
@@ -3698,18 +3708,42 @@ button.sg-mini-btn {
   outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
   outline-offset: var(--sg-focus-ring-offset);
 }
-/* 手机 16/24 输入平台例外（iOS 防缩放）。 */
+/* Item 150（§21.5 #4/#6）：设置页排版不分断点 —— 桌面与手机同档；
+   原 @media (min-width:768px) 里的 font-size/line-height 声明（主 CTA 14/24、输入/下拉/文本域 14/24）
+   上提为全局基础声明（手机由下方 767 断点「手机输入控件 16/24」平台例外接管，按源序后置生效）。 */
+[data-settings-root] button.bg-accent-solid {
+  font-size: var(--sg-text-body);
+  line-height: var(--sg-leading-body);
+}
+[data-settings-root] input[type='text'],
+[data-settings-root] input[type='url'],
+[data-settings-root] input[type='number'],
+[data-settings-root] select,
+[data-settings-root] textarea {
+  font-size: var(--sg-text-body);
+  line-height: var(--sg-leading-body);
+}
+/* 手机 16/24 输入平台例外（iOS 防缩放；§21.1.1 fs-16 / §21.5 #4 唯一断点字号例外）。 */
 @media (max-width: 767px) {
   .sg-settings-input {
     font-size: var(--sg-text-strong);
     line-height: var(--sg-leading-strong);
     min-height: var(--sg-touch-min);
   }
+  /* 同属「手机输入控件 16/24」例外：设置页原生输入 / 下拉 / 文本域（桌面 14/24 见上方全局基础声明）。 */
+  [data-settings-root] input[type='text'],
+  [data-settings-root] input[type='url'],
+  [data-settings-root] input[type='number'],
+  [data-settings-root] select,
+  [data-settings-root] textarea {
+    font-size: var(--sg-text-strong);
+    line-height: var(--sg-leading-strong);
+  }
 }
 /* 设置页桌面控件统一（R31 P2-2 / P2-3 · design.md §21.3 / §22.2 / §22.3）：
    - 所有设置按钮高 ∈ {28, 32, 34}：小按钮 28（高级区内各面板一并归一），实心主操作 34/14/500；
    - 设置页所有文本类输入 / 下拉 / 文本域 14/24 + min-h 34 + 聚焦 2px accent 50% 环（高级区面板一并归一）。
-   仅作用于桌面断点，不改变手机 @media (max-width:767px) 既有规则。 */
+   仅作用于桌面断点（尺寸/高度），不改变手机 @media (max-width:767px) 既有规则。 */
 @media (min-width: 768px) {
   [data-settings-root] button {
     box-sizing: border-box;
@@ -3723,21 +3757,13 @@ button.sg-mini-btn {
     min-height: var(--control-height-lg);
     padding-left: var(--sg-space-3);
     padding-right: var(--sg-space-3);
-    font-size: var(--sg-text-body);
-    line-height: var(--sg-leading-body);
   }
   [data-settings-root] input[type='text'],
   [data-settings-root] input[type='url'],
   [data-settings-root] input[type='number'],
   [data-settings-root] select {
-    font-size: var(--sg-text-body);
-    line-height: var(--sg-leading-body);
     min-height: var(--control-height-lg);
     border-radius: var(--sg-radius-control);
-  }
-  [data-settings-root] textarea {
-    font-size: var(--sg-text-body);
-    line-height: var(--sg-leading-body);
   }
   [data-settings-root] input[type='text']:focus,
   [data-settings-root] input[type='url']:focus,
@@ -3780,14 +3806,14 @@ button.sg-mini-btn {
   --sg-detail-drawer-w: 400px;
   --sg-detail-textarea-h: calc(var(--sg-detail-value-leading) * 4 + var(--sg-space-3));
 }
+/* Item 150（§21.5 #4/#6）：已删 --sg-detail-title-size / -leading 的断点重声明
+   （text-title 与 text-section 同为 16/24，属无效覆盖）；右侧栏标题全站 16/24/600。 */
 @media (max-width: 767px) {
   :root {
     --sg-detail-panel-pad: var(--sg-space-3);
     --sg-detail-panel-gap: var(--sg-space-3);
     --sg-detail-prop-label-w: 68px;
     --sg-detail-row-min-h: 40px;
-    --sg-detail-title-size: var(--text-title);
-    --sg-detail-title-leading: var(--text-title--line-height);
     --sg-detail-radius: var(--sg-radius-control);
   }
 }
@@ -4398,8 +4424,7 @@ button.sg-mini-btn {
     gap: var(--sg-space-1-5);
   }
   [data-settings-root] section[data-settings-group] > div > h3 {
-    font-size: var(--sg-text-meta);
-    line-height: var(--sg-leading-meta);
+    /* Item 150（§21.3）：分组标题 16/600 手机同为 16；已删断点内 12/17 降档覆盖。 */
     font-weight: var(--sg-weight-semibold);
     letter-spacing: var(--sg-tracking-label);
     text-transform: uppercase;
@@ -4592,12 +4617,8 @@ button.sg-mini-btn {
   resize: none;
 }
 @media (min-width: 768px) {
-  /* 桌面侧栏正文档字号（14/24），不再撑大。 */
-  [data-object-detail-drawer] .sg-detail-prop textarea {
-    font-size: var(--sg-detail-value-size);
-    line-height: var(--sg-detail-value-leading);
-    color: var(--sg-ink);
-  }
+  /* Item 150（§21.5 #4/#6）：已删桌面断点内的 textarea 字号/行高声明（14/24）——
+     侧栏正文档 14/24 已是全局基准（.sg-detail-prop textarea → --sg-detail-reading-size/-leading）。 */
   /* 两列并排属性行：去掉行内负 margin 叠加导致的错位，保留 hover 浅底。 */
   .sg-detail-prop-grid .sg-detail-prop {
     margin: 0;

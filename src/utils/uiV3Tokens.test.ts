@@ -16,6 +16,7 @@ import {
   V3_VIEW,
 } from '../design/v3Tokens';
 import { DETAIL_PANEL_WIDTH } from './detailPanelWidth';
+import { DESIGN_LINE_HEIGHTS, DESIGN_LINE_HEIGHT_EXCEPTIONS } from './typography';
 
 /**
  * Item 133（design.md v3.0 §30 / §30.8 同源校验）：
@@ -69,14 +70,17 @@ test('uiV3Tokens: CSS --fs-* 仅 6 个且值 = 11/12/14/16/18/20', () => {
 });
 
 test('uiV3Tokens: 源码无禁用字号字面量（10/13/15/17/22/28px 与 em/rem 字面量）', () => {
-  // CSS：去掉自定义属性声明与注释后，仅 .sg-tag 的 font-size: 11px 允许
+  // Item 150（§21.1.1 硬规则 3）：CSS 去注释与自定义属性声明后，不得再出现任何游离字号字面量
+  // （原白名单 `['11px', '1.06em']` 已删除：tag 走 --text-tag、katex 走 --fs-14，均走绝对档 token）。
   const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const cssNoDecls = cssNoComments.replace(/--[a-z0-9-]+:\s*[^;]+;/g, '');
   const literals = [...cssNoDecls.matchAll(/font-size:\s*(\d+(?:\.\d+)?)(px|rem|em)/g)].map((m) => `${m[1]}${m[2]}`);
-  for (const lit of literals) {
-    assert.ok(['11px', '1.06em'].includes(lit), `CSS 出现未收口字号 font-size: ${lit}`);
-    assert.ok(!/^(10|13|15|17|22|28)px$/.test(lit));
-  }
+  assert.deepEqual(literals, [], `CSS 出现游离字号字面量（应走 --fs-* / 语义档 token）: ${literals.join(', ')}`);
+  // 未登记 em / rem 相对字号（含 .sg-md .katex 1.06em）一律禁止
+  const relLiterals = [...cssNoDecls.matchAll(/font-size:\s*([0-9.]+(?:em|rem))\b/g)].map((m) => m[1]);
+  assert.deepEqual(relLiterals, [], `CSS 出现相对字号: ${relLiterals.join(', ')}`);
+  assert.ok(!/1\.06em/.test(cssNoComments), 'katex 1.06em 已删除');
+  assert.match(cssNoComments, /\.sg-md \.katex\s*\{\s*font-size:\s*var\(--fs-14\);/);
   // TSX / TS：不得出现 text-[Npx] / text-[N em] 硬编码字号；不出现 10/13/15/17/22/28 号 Tailwind 档
   const files = walkFiles('src').filter(
     (rel) =>
@@ -84,7 +88,8 @@ test('uiV3Tokens: 源码无禁用字号字面量（10/13/15/17/22/28px 与 em/re
       !rel.startsWith('src/design/') &&
       !rel.startsWith('src/utils/fieldDisplay') &&
       !rel.startsWith('src/utils/uiV3Tokens') &&
-      !rel.startsWith('src/utils/uiItem')
+      !rel.startsWith('src/utils/uiItem') &&
+      !rel.startsWith('src/utils/typographyCss')
   );
   for (const rel of files) {
     const src = read(rel);
@@ -197,4 +202,97 @@ test('uiV3Tokens: index.css 纠正项 — composer 12 / figcaption 12 / settings
   // 深色 CTA hover AA
   assert.equal(cssVar(rootBlock, '--sg-accent-hover'), '#4c57c4');
   assert.equal(cssVar(darkBlock, '--sg-accent-hover'), '#4c57c4');
+});
+
+/**
+ * Item 150（design.md v3.0 §21.1.1 行高唯一映射 + 例外登记表）：
+ * ① 断点（@media / @container）内不得覆盖 font-size / line-height —— 唯一例外 = 手机输入控件 16/24
+ *    （精确选择器白名单，且值只能为 --sg-text-strong / --sg-leading-strong）；
+ * ② `.sg-tag` 走 `--text-tag` 11/14/500，`--sg-leading-tag: 14px`，移动断点不得再覆盖 tag 行高；
+ * ③ 12px 行高集合 ∈ {17, 登记例外}；全站行高集合 ⊆ 默认映射 + 例外表（逐条可复核，见 typographyCss.test.ts）；
+ * ④ kbd 12/17（`.sg-kbd` 死样式不复活）；注释与设计一致。
+ */
+test('uiV3Tokens: Item 150 — 断点禁覆盖字号/行高（手机输入 16/24 白名单）+ tag 11/14 + kbd 12/17 + 行高唯一映射', () => {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  // 提取 @media / @container 块（花括号配对）
+  const blocks: string[] = [];
+  const opener = /@(?:media|container)[^{]*\{/g;
+  let m: RegExpExecArray | null;
+  while ((m = opener.exec(clean)) !== null) {
+    let depth = 1;
+    let i = m.index + m[0].length;
+    while (i < clean.length && depth > 0) {
+      if (clean[i] === '{') depth += 1;
+      else if (clean[i] === '}') depth -= 1;
+      i += 1;
+    }
+    blocks.push(clean.slice(m.index + m[0].length, i - 1));
+  }
+  assert.ok(blocks.length >= 3, 'index.css 应存在手机 / 桌面断点块');
+
+  const whitelist = new Set([
+    "input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), textarea, select",
+    '.sg-composer-shell .sg-composer-textarea, .sg-composer-shell .sg-composer-mirror',
+    '.sg-settings-input',
+    "[data-settings-root] input[type='text'], [data-settings-root] input[type='url'], [data-settings-root] input[type='number'], [data-settings-root] select, [data-settings-root] textarea",
+    "[data-object-detail-drawer] .sg-detail-prop input:not([type='checkbox']):not([type='radio']), [data-object-detail-drawer] .sg-detail-prop select, [data-object-detail-drawer] .sg-detail-prop textarea, [data-object-detail-sheet] .sg-detail-prop input:not([type='checkbox']):not([type='radio']), [data-object-detail-sheet] .sg-detail-prop select, [data-object-detail-sheet] .sg-detail-prop textarea",
+    "[data-object-detail-drawer] .sg-detail-prop .sg-detail-prop__value textarea, [data-object-detail-sheet] .sg-detail-prop .sg-detail-prop__value textarea",
+  ]);
+  const offenders: string[] = [];
+  for (const body of blocks) {
+    const ruleRe = /([^{}]+)\{([^{}]*)\}/g;
+    let r: RegExpExecArray | null;
+    while ((r = ruleRe.exec(body)) !== null) {
+      const selector = r[1].trim().replace(/\s+/g, ' ');
+      const decls = r[2];
+      const fs = /(?:^|;)\s*font-size:\s*([^;]+);/.exec(decls)?.[1]?.trim();
+      const lh = /(?:^|;)\s*line-height:\s*([^;]+);/.exec(decls)?.[1]?.trim();
+      if (!fs && !lh) continue;
+      if (!whitelist.has(selector)) {
+        offenders.push(`${selector} → font-size=${fs ?? '-'} line-height=${lh ?? '-'}`);
+        continue;
+      }
+      if (fs) assert.equal(fs, 'var(--sg-text-strong)', `${selector}: 断点字号例外只允许手机输入 16`);
+      if (lh) assert.equal(lh, 'var(--sg-leading-strong)', `${selector}: 断点行高例外只允许手机输入 24`);
+    }
+  }
+  assert.deepEqual(offenders, [], `断点内出现字号/行高覆盖（§21.5 #4/#6 禁止）:\n${offenders.join('\n')}`);
+
+  // tag 11/14/500：走 --text-tag，不再硬编码 11px / 1.05rem；移动断点不得覆盖行高
+  assert.match(clean, /--text-tag:\s*11px;/);
+  assert.match(clean, /--text-tag--line-height:\s*14px;/);
+  assert.equal(cssVar(rootBlock, '--sg-leading-tag'), '14px');
+  assert.equal(cssVar(rootBlock, '--sg-text-tag'), '11px');
+  const tagBlock = /\.sg-tag\s*\{([\s\S]*?)\}/.exec(clean)?.[1] ?? '';
+  assert.match(tagBlock, /font-size:\s*var\(--text-tag\);/);
+  assert.match(tagBlock, /line-height:\s*var\(--text-tag--line-height\);/);
+  assert.match(tagBlock, /font-weight:\s*500;/);
+  assert.ok(!/\.sg-tag\s*\{[^}]*line-height:\s*0\.95rem/.test(clean), '断点已删除 .sg-tag 行高覆盖 0.95rem');
+
+  // kbd 12/17：`.sg-kbd` 死样式不恢复；内联 <kbd> 走 text-meta（12/17）
+  assert.ok(!/\.sg-kbd\s*\{/.test(clean), '.sg-kbd 死样式不得恢复');
+  assert.match(read('src/components/shared/ShortcutHelp.tsx'), /<kbd className="[^"]*font-mono text-meta text-ink-muted"/);
+
+  // 行高唯一映射（§21.1.1）+ 例外登记表
+  assert.deepEqual(DESIGN_LINE_HEIGHTS, { 11: 14, 12: 17, 14: 24, 16: 24, 18: 24, 20: 28 });
+  assert.deepEqual(
+    [...new Set(DESIGN_LINE_HEIGHT_EXCEPTIONS.map((e) => e.size))].sort((a, b) => a - b),
+    [11, 12, 14, 16, 18],
+    '例外只允许落在 §21.1.1 已登记的字号档（20 档无例外）',
+  );
+  for (const [size, leading] of Object.entries(DESIGN_LINE_HEIGHTS)) {
+    assert.match(rootBlock, new RegExp(`--sg-leading-\\w+: [^;]*;`), `行高别名应存在（${size}/${leading}）`);
+  }
+  // 12px 行高集合 ∈ {17, 登记例外}
+  const twelveExceptions = DESIGN_LINE_HEIGHT_EXCEPTIONS.filter((e) => e.size === 12).map((e) => e.leading);
+  assert.deepEqual(twelveExceptions, [16.8, 16.8, 16.2, 13.2, 17.4, 18, 18, 19.2]);
+  for (const v of twelveExceptions) {
+    assert.ok([13.2, 16.2, 16.8, 17.4, 18, 19.2].includes(v), `12px 行高例外越出登记表: ${v}`);
+  }
+  // 注释与设计一致（禁止旧档叙述）
+  const comments = [...css.matchAll(/\/\*[\s\S]*?\*\//g)].map((cm) => cm[0]).join('\n');
+  assert.ok(comments.includes('§21.1.1'));
+  for (const stale of ['Tab 文案 13/500', '12/17(1.4)', '11/16（meta 档）', '11/16 subtle']) {
+    assert.ok(!comments.includes(stale), `CSS 注释仍含旧档叙述: ${stale}`);
+  }
 });
