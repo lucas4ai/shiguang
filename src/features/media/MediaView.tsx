@@ -9,9 +9,12 @@
  * - 看板默认按「媒体类型」分组（只读）；工具栏切「回看」分组可跨列拖拽写回 `reviewed_at`；
  * - 快捷筛选条：媒体类型 chips（全部/白板/票据/照片/音频/视频/文档）+ 未回看计数；
  * - 内联新建输入不再渲染——创建统一走底部 AI composer + 顶栏表单弹窗；
- * - 详情态仍内嵌 `MediaDetail` + `DetailPanelActions`（元数据 / AI 重新整理 / 删除 回调不丢）。
+ * - 详情态仍内嵌 `MediaDetail` + `DetailPanelActions`（元数据 / AI 重新整理 / 删除 回调不丢）；
+ * - Item 155（阶段 2G hook 注入）：`createMediaSchema({ onMarkReviewed, blobsById })` → 默认封面
+ *   （图片 blob + 媒体类型图标角标 + 「未回看」角标 + 时长角标；无图回退类型图标占位），
+ *   `timelineGranularityKey` 保持年/月/日分桶。
  */
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import {
   SPEC_URNS,
@@ -28,7 +31,7 @@ import { ObjectPage } from '../ObjectPage';
 // they also cover media detail pages (where the list view is not mounted).
 import './scopeHandler';
 import { MEDIA_KIND_FILTERS, reviewedAtOf } from './mediaUtils';
-import { createMediaSchema, mediaCoverBlobOf } from './mediaSchema';
+import { createMediaSchema } from './mediaSchema';
 
 export interface MediaViewProps {
   objects: ShiguangObject[];
@@ -67,28 +70,8 @@ function focusBottomComposer(fallback?: () => void): void {
   fallback?.();
 }
 
-/** 图片封面（blob data_url）；无图 / 加载失败返回 null → 画廊 / 时间线回退首字封面。 */
-function MediaCover({
-  obj,
-  blobsById,
-}: {
-  obj: ShiguangObject;
-  blobsById: Record<string, BlobRecord>;
-}) {
-  const [failed, setFailed] = useState(false);
-  const blob = mediaCoverBlobOf(obj, blobsById);
-  if (!blob?.data_url || failed) return null;
-  return (
-    <img
-      src={blob.data_url}
-      alt={String(obj.payload?.title ?? '视觉')}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className="h-full w-full object-cover"
-    />
-  );
-}
+/** 图片封面（blob data_url）已由 `createMediaSchema({ blobsById })` 的默认封面承担：
+ * 图片 / 类型图标占位 + 媒体类型角标 + 未回看角标 + 时长角标（design.md §24.5.1）。 */
 
 function MediaQuickFilters({ api, counts }: { api: DataViewFilterApi; counts: Record<string, number> }) {
   const activeCondition = api.conditions.find(
@@ -154,11 +137,7 @@ export default function MediaView({
   );
 
   const schema = useMemo(
-    () =>
-      createMediaSchema({
-        onMarkReviewed,
-        renderCover: (obj) => <MediaCover obj={obj} blobsById={blobsById} />,
-      }),
+    () => createMediaSchema({ onMarkReviewed, blobsById }),
     [onMarkReviewed, blobsById]
   );
 

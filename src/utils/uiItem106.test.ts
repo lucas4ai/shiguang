@@ -233,7 +233,8 @@ test('Item 106 B/C（Item 135/137 校准）：视觉与笔记时间线均由 Dat
   assert.match(mediaSchema, /defaultViewId: 'gallery'/);
   assert.match(mediaView, /createMediaSchema\(/, '视觉页改用 mediaSchema');
   assert.match(mediaView, /<ObjectPage/, '视觉页迁入 v3 通用对象页壳');
-  assert.match(mediaView, /renderCover/, '视觉画廊封面走 renderCover');
+  // Item 155：封面改由 createMediaSchema({ blobsById }) 默认封面（含类型/未回看/时长角标）承担
+  assert.match(mediaView, /createMediaSchema\(\{ onMarkReviewed, blobsById \}\)/, '视觉画廊封面走 schema 默认封面（blobsById）');
   assert.equal(mediaView.includes('sticky top-'), false, 'MediaView 不得内联 sticky 分组头样式');
 
   // Item 135：笔记时间线迁入 DataView 内置 timeline（笔记页不再自写 ObjectTimeline / CardView）

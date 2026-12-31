@@ -30,7 +30,7 @@ test('TodoView: 待办页改由 DataView 渲染后，终态重开语义由共享
   // Item 134：TodoView 不再渲染自写勾选框列；终态重开语义在 TodoRow / TodoBoardCard / ObjectWorkspace 锁定
   assert.doesNotMatch(todoView, /status === 'done' \? 'open' : 'done'/);
   assert.match(todoView, /<ObjectPage/);
-  assert.match(todoView, /createTodoSchema\(\{ onSetTodoStatus \}\)/);
+  assert.match(todoView, /createTodoSchema\(\{ onSetTodoStatus, onToggleSubtasks, isSubtasksExpanded \}\)/);
   assert.doesNotMatch(todoView, /sg-todo-check/);
 });
 
