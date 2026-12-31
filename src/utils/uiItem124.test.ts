@@ -31,16 +31,16 @@ test('124-A1: 默认不展开 — selectedKey 初始 null（无默认选中今�
   assert.match(page, /data-open=\{desktopPanelOpen \? 'true' : 'false'\}/);
   assert.match(page, /\{selectedKey && selectedDayInfo && \(\s*<CalendarDayPanel/);
   assert.match(page, /const desktopPanelOpen = !isMobile && selectedKey !== null;/);
-  // Item 125：槽位改为**绝对定位叠加层**（right:0，闭合 0 宽、展开 320px），不再参与网格布局。
-  assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*position:\s*absolute;[^}]*right:\s*0;[^}]*width:\s*0;[^}]*overflow:\s*hidden;/s);
+  // Item 125 方案 A（Owner 验收让位收缩）：槽位仍是 flex 成员 —— 闭合 0 宽，展开让位 320px + 12px 间距。
+  assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*flex:\s*0 0 0;[^}]*width:\s*0;[^}]*overflow:\s*hidden;/s);
   assert.match(
     css,
-    /\.sg-calendar__panel-slot\[data-open='true'\]\s*\{[^}]*width:\s*var\(--sg-calendar-day-panel-w\);/s
+    /\.sg-calendar__panel-slot\[data-open='true'\]\s*\{[^}]*flex-basis:\s*var\(--sg-calendar-day-panel-w\);[^}]*width:\s*var\(--sg-calendar-day-panel-w\);[^}]*margin-left:\s*var\(--sg-space-3\);/s
   );
-  assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*transition:\s*width 180ms ease/s);
+  assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*transition:\s*flex-basis 180ms ease/s);
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.sg-calendar__panel-slot\s*\{\s*transition:\s*none;/);
-  // Item 125：面板叠加（不再双栏挤压）→ 舞台 = 单栏 relative 舞台，网格尺寸不随面板变化。
-  assert.match(page, /data-calendar-stage\s+className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden gap-2 md:gap-0"/);
+  // Item 125 方案 A：双栏让位舞台（面板让位收缩，7 列全可见零遮挡）。
+  assert.match(page, /data-calendar-stage\s+className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 md:flex-row md:gap-0"/);
 });
 
 test('124-B1: 关闭路径 — 关闭按钮 / 点主视图空白（交互区豁免）/ Esc，关闭清除选中态', () => {

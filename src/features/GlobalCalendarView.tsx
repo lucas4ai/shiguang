@@ -32,13 +32,14 @@
  * Item 125（Owner 日历打磨，design.md §10.10）：
  * - 移除工具栏右上角**对象图例排**（类型筛选由面板内分组 / 格子类型图标承接），右侧只留统计计数；
  * - 留白与边界：月历收进 hairline surface 卡（内边距 12px）+ 格内 padding + 格子间距 4px；
- * - 面板**叠加**展开（绝对定位 right:0 320px），不再折压网格 → 网格宽高/单元格尺寸与未展开时一致；
- *   仅当被选日期列会被面板遮住时网格向左平移最小距离（`gridShift`，上限 320+12），关闭回原位；
+ * - 面板展开**让位收缩**（Owner 验收方案 A，design.md §10.10-C）：右侧槽位 0 → 320px（+12px 间距）
+ *   由 flex 让位，月历网格同步收缩，**7 列全部可见、零遮挡**、无横向/纵向滚动、不换行；
+ *   关闭面板后网格恢复原宽；选中日期始终在网格内可见（无需平移 / 不叠加遮罩）；
  * - 数字加大（v2.1 字阶）：日期数字 18/600、农历 12/400、休/班 12/600、计数 12/400、面板对象标题 14/500、
  *   空态 14/400（详见 index.css `.sg-calendar__*`）。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   Bookmark,
   CalendarDays,
@@ -890,7 +891,7 @@ export default function GlobalCalendarView({
         />
       ),
       specLabelOf: (specUrn) => getSpecLabel(specUrn),
-      renderCellContent: (dayKey) => (
+      renderCellContent: (dayKey, _date, _items, ctx) => (
         <CalendarCellGroups
           dayKey={dayKey}
           groups={groupEntriesBySpec(model.entriesForDay(dayKey), CELL_SPEC_ORDER)}
@@ -898,6 +899,9 @@ export default function GlobalCalendarView({
           onOpenType={openTypePanel}
           onOpenEntry={openEntryPanel}
           onOpenDay={openDayPanel}
+          availablePx={ctx?.availablePx}
+          iconPx={ctx?.iconPx}
+          gapPx={ctx?.gapPx}
         />
       ),
       renderDot: (obj) => {
@@ -1001,62 +1005,6 @@ export default function GlobalCalendarView({
 
   // Item 124：桌面面板展开态（无选中日 → 不展开、月历独占 1fr）。
   const desktopPanelOpen = !isMobile && selectedKey !== null;
-
-  // Item 125：面板**叠加**在网格之上（不再挤压网格）→ 网格尺寸/列宽/行高在展开前后完全一致；
-  // 仅当被选日期列会被面板遮住时，把网格向左平移「刚好露出该列」的最小距离
-  // （上限 = 面板宽 + 12px 边界间距）；关闭面板 / 改选左侧日期 → 平移回 0。
-  const PANEL_GAP_PX = 12;
-  const stageRef = useRef<HTMLDivElement>(null);
-  const shiftRef = useRef(0);
-  const [gridShift, setGridShift] = useState(0);
-  const [stageWidth, setStageWidth] = useState(0);
-
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const measure = () => setStageWidth(Math.round(el.getBoundingClientRect().width));
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const reset = () => {
-      shiftRef.current = 0;
-      setGridShift(0);
-    };
-    if (!desktopPanelOpen || !selectedKey || isMobile) {
-      reset();
-      return;
-    }
-    const stage = stageRef.current;
-    if (!stage) {
-      reset();
-      return;
-    }
-    const anchor = stage.querySelector<HTMLElement>(
-      `[data-calendar-cell="${selectedKey}"], [data-calendar-week-col="${selectedKey}"]`
-    );
-    if (!anchor) {
-      reset();
-      return;
-    }
-    const cssPanelW = parseFloat(
-      getComputedStyle(stage).getPropertyValue('--sg-calendar-day-panel-w') || ''
-    );
-    const panelW = Number.isFinite(cssPanelW) && cssPanelW > 0 ? cssPanelW : 320;
-    const overlayW = panelW + PANEL_GAP_PX;
-    const stageRect = stage.getBoundingClientRect();
-    const anchorRect = anchor.getBoundingClientRect();
-    // anchorRect 已包含当前平移 → 加回 shiftRef 得未平移时的相对右边界。
-    const anchorRight = anchorRect.right - stageRect.left + shiftRef.current;
-    const limit = stageRect.width - overlayW;
-    const next = Math.max(0, Math.min(overlayW, Math.ceil(anchorRight - limit)));
-    shiftRef.current = next;
-    setGridShift(next);
-  }, [desktopPanelOpen, selectedKey, stageWidth, tier, isMobile]);
 
   /** Item 124：点主视图空白区域关闭面板（日期格 / 按钮 / 周日视图事件块都是交互区，不触发关闭；
       编辑失焦先提交由表单自身的 blur 提交链路兑现，不丢数据）。 */
@@ -1183,20 +1131,18 @@ export default function GlobalCalendarView({
         </div>
       </header>
 
-      {/* Item 125：单栏舞台（relative + overflow-hidden）——
-          - 月历/周视图始终占满舞台宽度（不展开 / 展开面板时网格尺寸/列宽/行高完全不变）；
-          - 右侧 320px 当日面板**叠加在舞台之上**（绝对定位 right:0 滑出），不再挤压网格；
-          - 若被选日期列会被面板遮住 → `.sg-calendar__main` 向左平移最小距离（上限 320+12），
-            关闭面板后回原位（见 `gridShift`）。手机不渲染面板槽位。 */}
+      {/* Item 125（Owner 方案 A）：左主右辅双栏让位舞台 ——
+          - 默认无面板：槽位 0 宽 → 月历/周视图独占 1fr（满宽）；
+          - 点日期展开：槽位平滑让位至 320px（+12px 间距，margin-left var(--sg-space-3)），
+            月历/周视图 flex-1 同步收缩 → **7 列全部可见、零遮挡**、无滚动、不换行；
+          - 关闭面板：槽位回 0 → 网格恢复原宽；手机不渲染面板槽位。 */}
       <div
-        ref={stageRef}
         data-calendar-stage
-        className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden gap-2 md:gap-0"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 md:flex-row md:gap-0"
       >
         <div
           data-calendar-main
-          className="sg-calendar__main flex min-h-0 min-w-0 flex-1 flex-col"
-          style={{ '--sg-calendar-main-shift': `${gridShift}px` } as CSSProperties}
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
           onClick={handleMainClick}
         >
           {tier === 'month' ? (
@@ -1255,8 +1201,8 @@ export default function GlobalCalendarView({
             </div>
           )}
         </div>
-        {/* Item 124 / 125：右侧面板槽位（绝对定位叠加层：闭合时 0 宽不占位，展开时 320px 滑出）；
-            槽位宽度只做显隐动画，不再参与网格布局 → 网格尺寸不变。 */}
+        {/* Item 124 / 125：右侧面板槽位（本轮让位收缩：闭合 0 宽不占位，展开 320px + 12px 间距，
+            由 flex 让位把月历/周视图压窄 → 7 列全可见、零遮挡；关闭后网格恢复原宽）。 */}
         {!isMobile && (
           <div
             data-calendar-panel-slot

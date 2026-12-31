@@ -510,7 +510,7 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 
 - **Tooltip**：`surface-3` 底 + `hairline` 边框 + **12/400**，最大宽 260px，配 `--sg-shadow-popover`。
 - **Toast**：`surface-1` 底 + `hairline` + `lg 12` 圆角，**12/17** 说明文字。
-- **日历模块**：见 `src/features/GlobalCalendarView.tsx` 与 `docs/design/ui-item118-acceptance.md` / `docs/design/ui-item124-acceptance.md` / `docs/design/ui-item125-acceptance.md`（单栏舞台 + 月历边界卡 + **右侧 320px 当日面板叠加**：默认不展开、点击日期才滑出；**Item 125**：移除工具栏右上角对象图例排、留白与边界（卡内 12px / 格内 6-4px / 格子间距 4px）、面板展开**不压缩网格**（叠加 + 被选列遮挡时最小左移）、矮/窄视口不重叠（图标行布局成员 + 阈值隐藏）、数字档位 18/600 起；日期数字**圆形选中标识** 28px：选中 = 实心 accent 圆（`bg-accent-solid`），今天未选中 = 柔圆（`bg-accent-soft` + `text-accent`），hover 轻圆底 `surface-muted`，focus 2px accent 50% 环 `--sg-shadow-focus`）；规范细节见 §10.9（Item 124）+ §10.10（Item 125）。
+- **日历模块**：见 `src/features/GlobalCalendarView.tsx` 与 `docs/design/ui-item118-acceptance.md` / `docs/design/ui-item124-acceptance.md` / `docs/design/ui-item125-acceptance.md`（左主右辅**让位**舞台 + 月历边界卡 + 右侧 320px 当日面板：默认不展开、点击日期才滑出；**Item 125 二次修订（Owner 验收方案 A）**：移除工具栏右上角对象图例排、留白与边界（卡内 12px / 格内 6-4px / 格子间距 4px）、面板展开**让位收缩**（网格让出 320px + 12px 间距，7 列全部可见、零遮挡、无横向滚动、不换行；关闭恢复原宽；窄格按实测宽度收纳图标 + 角标进布局流 + 隐藏农历）、矮/窄视口不重叠（图标行布局成员 + 阈值隐藏）、数字档位 18/600 起；日期数字**圆形选中标识** 28px：选中 = 实心 accent 圆（`bg-accent-solid`），今天未选中 = 柔圆（`bg-accent-soft` + `text-accent`），hover 轻圆底 `surface-muted`，focus 2px accent 50% 环 `--sg-shadow-focus`）；规范细节见 §10.9（Item 124）+ §10.10（Item 125）。
 
 ### 10.8 右侧栏统一约定（v2.1 · 覆盖 8 类对象侧栏 + 日历右栏）`[S][M]`
 
@@ -556,7 +556,7 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | --- | --- |
 | 默认态 | 进入日历时**不显示**右侧当日面板：`selectedKey = null`（不再默认选中今天），面板槽位 `data-calendar-panel-slot` 为 `flex-basis/width: 0`，月历独占 `1fr`（1440×900 实测网格 1280px，无页面滚动 / 无横向溢出） |
 | 展开触发 | 点击某日期（整格热区）→ 面板滑出并显示该日全部对象；点击格内对象类型图标 → 面板弹出 + 该类型筛选；周视图事件块 / 图例条目 → 面板弹出并直接进入该对象二级详情 |
-| 面板形态 | 桌面右侧滑出面板，宽度固定 320px（`--sg-calendar-day-panel-w`，300–360 范围不变），复用 `CalendarDayPanel` 常驻样式（`.sg-calendar__panel`）；槽位 180ms 平滑让位（`flex-basis` 0 → 320px + 12px 间距），面板本体不被压缩 → **不遮住被点日期**；`prefers-reduced-motion` 下关闭过渡/动效 |
+| 面板形态 | 桌面右侧滑出面板，宽度固定 320px（`--sg-calendar-day-panel-w`，300–360 范围不变），复用 `CalendarDayPanel` 常驻样式（`.sg-calendar__panel`）；槽位 180ms 平滑让位（`flex-basis` 0 → 320px + 12px 间距），面板本体不被压缩；月历/周视图同步**让位收缩**（Owner 验收方案 A，见 §10.10 C）→ 不遮住任何日期列；`prefers-reduced-motion` 下关闭过渡/动效 |
 | 关闭方式 | ① 面板头部明确关闭按钮（`data-calendar-detail-close`，`aria-label="关闭当日详情"`）；② 点主视图空白区域（`data-calendar-main` 的 `onClick`，日期格 / 按钮 / 链接 / 当日清单豁免；不用 document 级监听，编辑失焦先提交不丢数据）；③ `Esc`（document 级 keydown；二级详情内 Esc 由 `DetailScaffold` 返回当日列表，可见弹层 `[role="dialog"]` 自行处理 Esc） |
 | 关闭结果 | 清除选中态 + 类型筛选 + 二级详情，面板卸载，槽位回 0 宽，月历回满宽（1280px） |
 | 切换日期 | 面板展开时点其它日期 → 选中圈迁移 + 面板内容切为新日期（列表层级，重置类型筛选与二级详情） |
@@ -581,9 +581,9 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 
 ---
 
-### 10.10 日历打磨：去图例 · 边界留白 · 面板叠加不压缩网格 · 矮视口不重叠 · 数字档位（Item 125）`[S]`
+### 10.10 日历打磨：去图例 · 边界留白 · 面板让位收缩 · 矮视口不重叠 · 数字档位（Item 125）`[S]`
 
-> 权威来源：Owner 反馈（「右上角显示所有对象没有必要」「界面太满，留出边界」「点日期右侧栏展开后日历往左移动、大小保持不展开大小」「数字字体稍大」「高度调小日期上图标与文字重叠」）。
+> 权威来源：Owner 反馈（「右上角显示所有对象没有必要」「界面太满，留出边界」「数字字体稍大」「高度调小日期上图标与文字重叠」）+ **Owner 3000 预览验收（2026-12-31，方案 A「让位收缩」定稿）**：「日历面板展开时右侧被遮挡（周六/周日被面板盖住）」→ 明确选择**方案 A：面板展开时月历网格让位收缩出 320px（含间距），7 列全部可见、零遮挡**（取代 Item 125 首版的「叠加 + 被选列遮挡时最小左移」，该叠加方案仅保留历史记录，代码已移除）。
 > 本节为**规范先行**口径（先落库本节再对齐代码）；验收报告 `docs/design/ui-item125-acceptance.md`，实测脚本 `scripts/verify-item125-cdp.mjs`，回归测试 `src/utils/uiItem125.test.ts`。
 > 说明：本节数字档位按 **Item 123 v2.1 字阶**（正文档 14px；内容档 12/14/16/18/20 + tag 例外 11）登记；若合入时 v2.1 的全局 `--text-*` 尚未落库，日历专属段用 `--fs-14` / `--sg-text-display`(18) / `--sg-text-label`(12) 引用，v2.1 落库后取值不变。
 
@@ -604,19 +604,21 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | 格子间距 | 桌面网格 `gap-1` = **4px**（与星期表头列对齐）；卡内星期表头 ↔ 网格 6px（`md:gap-1.5`） |
 | 格内边距（不贴边） | `.sg-calendar__cell`：默认 **6px**（`--sg-space-1-5`）；窄（`max-width:1023px`）或矮（`max-height:700px`）收紧为 **4px**（`--sg-space-1`）；休/班角标 `right-1.5 top-1.5`（6px）与格内边距对齐 |
 | 工具栏 ↔ 网格 | `md:gap-3` = **12px**（根容器） |
-| 网格 ↔ 面板 | **12px**（`PANEL_GAP_PX`）：面板左缘与网格（被选列右缘）之间保底 12px；面板自身 `rounded-lg` + `border-line` + `--sg-shadow-card`，与舞台上下边对齐 |
+| 网格 ↔ 面板 | **12px**（面板槽位展开时 `margin-left: var(--sg-space-3)`）：面板左缘与月历边界卡（右缘）之间恒 12px；面板自身 `rounded-lg` + `border-line` + `--sg-shadow-card`，与舞台上下边对齐 |
 | 数字对齐 | 格内日期数字 / 农历 / 图标行均 `tabular-nums`（`.sg-calendar` 统一字体上下文不改） |
 
-**C. 面板展开不压缩网格（叠加 + 最小左移）**
+**C. 面板展开让位收缩（Owner 验收方案 A · 7 列全可见零遮挡）**
 
 | 项 | 规范（实现值） |
 | --- | --- |
-| 舞台 | `data-calendar-stage`：单栏 `relative` + `overflow-hidden`（**不再** `md:flex-row` 双栏挤压）；月历 / 周视图始终占满舞台宽度 |
-| 面板槽位 | `data-calendar-panel-slot`：**绝对定位** `top:0 right:0 bottom:0`、`z-index: 20`、`width: 0`（闭合，不占位）↔ `width: var(--sg-calendar-day-panel-w)` = **320px**（展开，180ms 滑出）；只做显隐动画，不参与网格布局 |
-| 网格尺寸不变 | 面板展开前后 `month-grid` 的宽/高、单元格宽/高、行数（`data-calendar-rows`）**完全一致**（1440×900 实测 1254×752 / 单元格 175.7×147.2 前后不变） |
-| 平移策略（`--sg-calendar-main-shift`） | `.sg-calendar__main` 在面板展开且**被选日期格会被面板遮住**时向左平移**刚好露出该列的最小距离**：`shift = clamp(anchorRight - (stageWidth - (panelW + 12)), 0, panelW + 12)`（锚点 `[data-calendar-cell="key"]` / 周视图 `[data-calendar-week-col="key"]`）；180ms 过渡，`prefers-reduced-motion` 关闭；**被选日期与面板零重叠**（实测 overlap 0，净距 12px） |
-| 回原位 | 关闭面板 / 无选中日 / 改选左侧不被遮挡的日期 → `shift = 0`，网格回原位；舞台 `overflow-hidden` 裁切平移出界部分（无页面横向滚动） |
-| 不变项 | 面板宽 320px（300–360 语义）、关闭方式（关闭按钮 / 点空白 / Esc）、跨月自动关闭、今天按钮选中、二级详情、键盘可达与 `aria-pressed` 全部沿用 Item 124 |
+| 舞台 | `data-calendar-stage`：`flex min-h-0 min-w-0 flex-1 flex-col gap-2 md:flex-row md:gap-0`（左主右辅双栏）；无面板时槽位 0 宽 → 月历/周视图独占 `1fr` 满宽 |
+| 面板槽位（让位） | `data-calendar-panel-slot`：**flex 成员**（非绝对定位）`flex: 0 0 0; width: 0; margin-left: 0`（闭合，不占位）↔ `[data-open='true'] { flex-basis: 320px; width: 320px; margin-left: var(--sg-space-3) 12px }`（展开）；180ms 平滑过渡（`flex-basis/width/margin-left`），`prefers-reduced-motion` 关闭过渡/滑入动效；**不再有叠加层 / `--sg-calendar-main-shift` 平移 / `gridShift` 逻辑** |
+| 网格让位收缩 | `data-calendar-main` `flex-1 min-w-0` 随槽位展开同步收缩；月历边界卡 + 月网格同宽收缩（`grid-cols-7` 等比变窄）：1440×900 实测 `month-grid` **1254×752 → 922×752**（卡片 1280 → 948）、单元格 **175.7 → 128.3 宽**（行高不变 147.2）；关闭后恢复 1254×752 / 175.7×147.2 |
+| 7 列全部可见 · 零遮挡 | 展开时 7 列全部落在舞台内且与面板**零重叠**（面板恒在网格右侧 12px 外）：1440×900 / 1440×700 / 1280×720 / 1024×640 / 768×800 实测 `visibleColumns = 7`、`panelOverlapCells = 0`、`noHorizontalOverflow = true` |
+| 选中日期始终可见 | 网格内 7 列都在视口内 → 被选日期格天然完整可见（`selectedVsPanelOverlapPx = 0`），无需平移；`shift = 0`（无平移层） |
+| 关闭恢复 | 关闭面板（关闭按钮 / 点空白 / Esc）/ 跨月自动关闭 → 槽位回 0 宽 → 网格恢复原宽（1440×900 回 1254×752） |
+| 窄格自适应（让位后格子变窄，仍不重叠/不裁切/不换行） | 月历实测日期格**可用内容宽度**（`cell.clientWidth - 左右 padding`）→ 网格挂 `data-calendar-cell-narrow="true"`（`< 72px`：面板展开的 1024×640（≈65px）与 768×800（≈31px））时：① 休/班角标改**布局成员**（文档流顶部一行右对齐，`position: static`）→ 不与日期数字重叠；② 隐藏农历（`.sg-calendar__lunar`）；③ 居中栈去横向 padding（28px 圆形日期数字完整不裁切）。图标行按可用宽度**收纳类型图标**（`sliceSpecGroupsByWidth`：图标 20px/gap 2px（≥1024）或 16px/gap 0（<1024），剩余折叠为 `+`，仅 1 槽位时保留 `+`，连 1 个都放不下则不渲染）→ 不换行、不裁切；28px 圆形选中标识与 18/600 日期数字档不变 |
+| 不变项 | 面板宽 320px（300–360）、关闭方式、跨月自动关闭、今天按钮选中、二级详情、圆形选中 28px、focus 环、键盘可达与 `aria-pressed` 全部沿用 Item 124；工具栏无图例、边界留白、数字档位沿用 Item 125 其余条目 |
 
 **D. 矮 / 窄视口不重叠**
 
@@ -627,6 +629,7 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | 宽度阈值 | `max-width:1023px`：格内边距 6→4px，格子类型图标组收紧（按钮 16px / 图标 12px / 零间距，`max-lg:` 变体）→ 768px 宽格内 4 图标 + `+` 仍完整不裁切 |
 | 验收断言 | 每个日期格内 日期数字 / 农历 / 休班角标 / 各类型图标 **两两 overlapPx = 0**，且都完整落在格内（不被裁切）；1440×900 / 1440×700 / 1280×720 / 1024×640 / 768×800 与 6 行月（2027-05 于 1440×700、1024×640）实测全 0 |
 | 一页不滚动 | 上述视口全部 `scrollH === clientH`、无横向溢出；月网格仍 `repeat(rows, minmax(0,1fr))` 占满卡内高度 |
+| 面板展开态同验（方案 A） | 上述视口在**面板展开（网格让位收缩）**后同样全格扫描：`maxOverlapPx = 0`、`clippedParts = 0`、`visibleColumns = 7`、`panelOverlapCells = 0`；6 行月（2027-05）在 1440×700 / 1024×640 默认与展开态均全 0 |
 
 **E. 数字档位（v2.1 字阶，日历专属）**
 
@@ -651,7 +654,7 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 
 - 手机 390×844 紧凑月历 + 底部 Sheet 当日清单（Item 113）、当日议程、底部 composer、一屏不滚动**不劣化**。
 - 未新增依赖；未改 `App.tsx` 导航骨架、全局配色 / 表格 / 右侧栏通用 token（Item 123 落库后日历仅引用语义 token）。
-- 遗留：周档位时间轴沿用 Item 118 几何（仅随面板叠加平移锚点 `data-calendar-week-col`）；「点非本月尾格日期」沿用 Item 124 的跨月即关闭行为（不在本次范围）。
+- 遗留：周档位时间轴沿用 Item 118 几何（随面板让位同样收缩，不再有平移锚点）；「点非本月尾格日期」沿用 Item 124 的跨月即关闭行为（不在本次范围）；768px 宽 + 面板展开时列宽仅 ~39px（7 列全可见的代价），窄格已按宽度收纳图标 / 隐藏农历 / 角标进流以保证零重叠零裁切。
 
 ## 11. 响应式断点与触控目标 `[L]`
 

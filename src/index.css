@@ -618,6 +618,13 @@
   .sg-calendar__cell-icons {
     height: 20px;
   }
+  /* Item 118 / 125：日期格右上角休/班角标槽位（绝对定位不挤压日期数字；与格内 padding 6px 对齐）。
+     窄格时改为文档流布局成员（见下方 [data-calendar-cell-narrow] 规则）→ 不与日期数字重叠。 */
+  .sg-calendar__dayoff-slot {
+    position: absolute;
+    top: var(--sg-space-1-5);
+    right: var(--sg-space-1-5);
+  }
   @media (max-width: 1023px) {
     .sg-calendar__cell {
       padding: var(--sg-space-1);
@@ -642,28 +649,22 @@
     width: var(--sg-calendar-day-panel-w);
     flex: 0 0 var(--sg-calendar-day-panel-w);
   }
-  /* Item 124 / 125：点击才展开的右侧面板槽位 —— 绝对定位**叠加**在舞台右侧（不再挤压网格）：
-     闭合时 0 宽不占位；展开时 0 → 320px 滑出（网格尺寸/列宽/行高不变）。 */
+  /* Item 124 / 125（Owner 方案 A：让位收缩）：点击才展开的右侧面板槽位 —— flex 成员：
+     闭合时 0 宽不占位（月历/周视图独占 1fr）；展开时 0 → 320px + 12px 间距平滑让位，
+     月历/周视图 flex-1 同步收缩 → 7 列全部可见、零遮挡、无横向滚动；关闭后网格恢复原宽。 */
   .sg-calendar__panel-slot {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 20;
     display: flex;
+    flex: 0 0 0;
     width: 0;
     min-height: 0;
+    margin-left: 0;
     overflow: hidden;
-    transition: width 180ms ease;
+    transition: flex-basis 180ms ease, width 180ms ease, margin-left 180ms ease;
   }
   .sg-calendar__panel-slot[data-open='true'] {
+    flex-basis: var(--sg-calendar-day-panel-w);
     width: var(--sg-calendar-day-panel-w);
-  }
-  /* Item 125：网格平移层 —— 面板弹出且被选日期列会被遮住时，向左平移最小距离
-     （--sg-calendar-main-shift，默认 0）；关闭面板 / 选左侧日期回原位；网格本体尺寸不变。 */
-  .sg-calendar__main {
-    transform: translateX(calc(-1 * var(--sg-calendar-main-shift, 0px)));
-    transition: transform 180ms ease;
+    margin-left: var(--sg-space-3);
   }
   .sg-calendar__panel-slot > .sg-calendar__panel {
     animation: sg-calendar-panel-in 180ms ease-out;
@@ -682,12 +683,25 @@
     .sg-calendar__panel-slot {
       transition: none;
     }
-    .sg-calendar__main {
-      transition: none;
-    }
     .sg-calendar__panel-slot > .sg-calendar__panel {
       animation: none;
     }
+  }
+  /* Item 125（方案 A）：面板展开让位后格子变窄（月历卡片 ≈ 948px 起，768px 视口仅 ~39px/列）。
+     窄格（Calendar 实测 cellContentW < 72 时给网格挂 data-calendar-cell-narrow）：
+     - 休/班角标由绝対定位改为**布局成员**（文档流顶部一行，右对齐）→ 不与日期数字重叠；
+     - 隐藏农历（窄格仅容日期数字 + 图标）；居中栈去掉横向 padding（28px 圆形日期数字完整不裁切）。 */
+  .sg-calendar [data-calendar-cell-narrow='true'] .sg-calendar__dayoff-slot {
+    position: static;
+    width: 100%;
+    margin-bottom: 2px;
+  }
+  .sg-calendar [data-calendar-cell-narrow='true'] .sg-calendar__lunar {
+    display: none;
+  }
+  .sg-calendar [data-calendar-cell-narrow='true'] .sg-calendar__cell-stack {
+    padding-left: 0;
+    padding-right: 0;
   }
   /* Item 124：日期格的 selected / today 圆形标识（28px = h-7 w-7）：
      focus-visible 时焦点环 2px accent 50% 直接套在日期数字圆上（与 hover 轻圆底同源）。 */

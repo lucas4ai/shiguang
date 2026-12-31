@@ -11,8 +11,11 @@ import { buildMonthCells, eventsOnLocalDay } from '../../features/event/eventUti
 import {
   COMPACT_CELL_TYPE_BUDGET,
   groupEntriesBySpec,
+  CELL_TYPE_ICON_GAP,
+  CELL_TYPE_ICON_W,
   sliceCompactTypeGroups,
   sliceSpecGroups,
+  sliceSpecGroupsByWidth,
   sliceVisibleItems,
 } from './calendarAdapter';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
@@ -131,6 +134,39 @@ test('Item 104: sliceSpecGroups shows N type icons and folds the rest into +n', 
   assert.equal(sliceSpecGroups(groups, 4).hiddenCount, 0);
   assert.equal(sliceSpecGroups(groups, 0).visible.length, 0);
   assert.equal(sliceSpecGroups(groups, 0).hiddenCount, 4);
+});
+
+test('Item 125（方案 A 让位收缩）: sliceSpecGroupsByWidth 按可用内容宽度收纳图标（不换行 / 不裁切）', () => {
+  const specs = [SPEC_URNS.TODO, SPEC_URNS.EVENT, SPEC_URNS.CLIP, SPEC_URNS.BILL, SPEC_URNS.CONTACT, SPEC_URNS.MEDIA];
+  const groups = groupEntriesBySpec(
+    specs.map((urn, i) => ({ id: `o${i}`, obj: makeObject(`o${i}`, {}, urn) })),
+    specs
+  );
+  assert.equal(groups.length, 6);
+  // 1440×900 面板展开：可用 116px（图标 20 / gap 2）→ 4 图标 + `+` = 5*20+4*2 = 108 ≤ 116。
+  const wide = sliceSpecGroupsByWidth(groups, 116, CELL_TYPE_ICON_W, CELL_TYPE_ICON_GAP);
+  assert.equal(wide.visible.length, 4);
+  assert.equal(wide.hiddenCount, 2);
+  // 1280×720 面板展开：可用 98px → 3 图标 + `+` = 4*20+3*2 = 86 ≤ 98（4 图标 + `+` = 108 > 98 放不下）。
+  const mid = sliceSpecGroupsByWidth(groups, 98, CELL_TYPE_ICON_W, CELL_TYPE_ICON_GAP);
+  assert.equal(mid.visible.length, 3);
+  assert.equal(mid.hiddenCount, 3);
+  // 1024×640 面板展开：可用 65px、图标 20 / gap 2 → 2 图标 + `+` = 3*20+2*2 = 64 ≤ 65。
+  const narrowA = sliceSpecGroupsByWidth(groups, 65, CELL_TYPE_ICON_W, CELL_TYPE_ICON_GAP);
+  assert.equal(narrowA.visible.length, 2);
+  assert.equal(narrowA.hiddenCount, 4);
+  // 768×800 面板展开：可用 31px、图标 16 / gap 0 → 仅 1 槽位 → 保留 `+` 溢出（当日全部入口）。
+  const narrowB = sliceSpecGroupsByWidth(groups, 31, 16, 0);
+  assert.equal(narrowB.visible.length, 0);
+  assert.equal(narrowB.hiddenCount, 6);
+  // 连 1 个图标都放不下（budget < iconPx）→ 空切片（不渲染任何图标，避免裁切）。
+  const tooSmall = sliceSpecGroupsByWidth(groups, 10, 16, 0);
+  assert.equal(tooSmall.visible.length, 0);
+  assert.equal(tooSmall.hiddenCount, 0);
+  // 单类型组：1 图标即全部（不产生 `+`）。
+  const single = sliceSpecGroupsByWidth(groups.slice(0, 1), 31, 16, 0);
+  assert.equal(single.visible.length, 1);
+  assert.equal(single.hiddenCount, 0);
 });
 
 test('Item 113: sliceCompactTypeGroups fits the 390px compact cell budget (icon + count or +n)', () => {
