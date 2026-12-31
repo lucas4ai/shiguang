@@ -18,6 +18,8 @@ import {
   CELL_TYPE_ICON_GAP_COMPACT,
   CELL_TYPE_ICON_W,
   CELL_TYPE_ICON_W_COMPACT,
+  isCalendarDayMoveKey,
+  moveCalendarDayKey,
   visibleMonthCellCount,
   sliceVisibleItems,
 } from './calendarAdapter';
@@ -137,6 +139,11 @@ function weekdayLabel(date: Date): string {
   return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.getDay()];
 }
 
+/** Item 141（§25.3 / §29.5）：日期格 aria-label = `<日期> <周X> · N 项`。 */
+function dateCellAriaLabel(dayKey: string, date: Date, count: number): string {
+  return `${dayKey} ${weekdayLabel(date)} · ${count} 项`;
+}
+
 export function Calendar({
   source,
   cursor,
@@ -152,6 +159,9 @@ export function Calendar({
   const today = useMemo(() => new Date(), []);
   const todayKey = dayKeyOf(today);
   const [innerSelectedKey, setInnerSelectedKey] = useState<string | null>(null);
+  // Item 141：键盘导航跨月翻页后，等新网格渲染完成再把焦点落回目标日期格。
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  const pendingFocusRef = useRef<string | null>(null);
   // Item 113：手机紧凑月历点击类型图标后的类型筛选（与 selectedKey 联动；null = 当日全部）。
   const [mobileSpec, setMobileSpec] = useState<string | null>(null);
   const controlled = selectedKeyProp !== undefined;
@@ -184,6 +194,10 @@ export function Calendar({
   const visibleCells = useMemo(
     () => cells.slice(0, visibleCellCount),
     [cells, visibleCellCount]
+  );
+  const visibleKeySet = useMemo(
+    () => new Set(visibleCells.map((cell) => dayKeyOf(cell))),
+    [visibleCells]
   );
   const rows = Math.max(1, Math.floor(visibleCellCount / 7));
 
@@ -271,20 +285,48 @@ export function Calendar({
     selectDay(todayKey, null);
   };
 
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    const btn = shellRef.current?.querySelector<HTMLElement>(`[data-calendar-date="${pending}"]`);
+    if (!btn) return;
+    pendingFocusRef.current = null;
+    btn.focus({ preventScroll: true });
+  }, [visibleCells]);
+
+  /**
+   * Item 141（design.md §25.3）：日期格键盘导航（桌面）——
+   * `←/→` ±1 日、`↑/↓` ±7 日、`Home/End` 行首/行尾、`PageUp/PageDown` 上下月（跨月自动翻页并保持焦点）、
+   * `T` 今天；面板展开时焦点移动同步选中日（焦点与选中日一致）。
+   * `Enter`/`Space` 由原生 button 触发 click；`Esc` 由页面层级统一处理（弹层 > 二级详情 > 面板 > 日历）。
+   */
   const handleGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      shiftMonth(-1);
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      shiftMonth(1);
-    } else if (event.key === 't' || event.key === 'T') {
+    if (event.key === 't' || event.key === 'T') {
       event.preventDefault();
       goToday();
-    } else if (event.key === 'Escape' && selectedKey) {
-      event.preventDefault();
-      selectDay(null, null);
+      return;
     }
+    if (isMobile) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target as HTMLElement | null;
+    const dateBtn = target?.closest<HTMLElement>('[data-calendar-date]') ?? null;
+    if (!dateBtn || !shellRef.current?.contains(dateBtn)) return;
+    if (!isCalendarDayMoveKey(event.key)) return;
+    const fromKey = dateBtn.getAttribute('data-calendar-date');
+    if (!fromKey) return;
+    event.preventDefault();
+    const nextKey = moveCalendarDayKey(fromKey, event.key);
+    if (nextKey === fromKey) return;
+    if (selectedKey && selectedKey !== nextKey) selectDay(nextKey, null);
+    if (visibleKeySet.has(nextKey)) {
+      shellRef.current
+        ?.querySelector<HTMLElement>(`[data-calendar-date="${nextKey}"]`)
+        ?.focus({ preventScroll: true });
+      return;
+    }
+    const [y, m] = nextKey.split('-').map(Number);
+    pendingFocusRef.current = nextKey;
+    onCursorChange({ year: y, month: (m ?? 1) - 1 });
   };
 
   const selectedItems = selectedKey ? monthItems.get(selectedKey) ?? source.itemsOn(selectedKey) : [];
@@ -296,7 +338,7 @@ export function Calendar({
   const monthAnnouncement = `${cursor.year} 年 ${cursor.month + 1} 月，本月共 ${monthCount} 项条目`;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar sm:gap-4 md:gap-1.5" onKeyDown={handleGridKeyDown}>
+    <div ref={shellRef} className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar sm:gap-4 md:gap-1.5" onKeyDown={handleGridKeyDown}>
       {/* SR: announces the month summary once on cursor change (polite). */}
       <div role="status" aria-live="polite" className="sr-only">
         {monthAnnouncement}
@@ -416,7 +458,12 @@ export function Calendar({
                   type="button"
                   onClick={() => selectDay(isSelected && mobileSpec === null ? null : key, null)}
                   aria-pressed={isSelected}
-                  aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    e.currentTarget.focus();
+                    selectDay(key, null);
+                  }}
+                  aria-label={dateCellAriaLabel(key, cell, items.length + extra)}
                   data-calendar-date={key}
                   data-calendar-today={isToday ? 'true' : undefined}
                   className="absolute inset-0 z-0 rounded-lg transition-colors active:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
@@ -512,7 +559,12 @@ export function Calendar({
                     type="button"
                     onClick={() => selectDay(isMobile && isSelected ? null : key, null)}
                     aria-pressed={isSelected}
-                    aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.currentTarget.focus();
+                      selectDay(key, null);
+                    }}
+                    aria-label={dateCellAriaLabel(key, cell, items.length + (source.extraCountOn?.(key) ?? 0))}
                     data-calendar-date={key}
                     data-calendar-today={isToday ? 'true' : undefined}
                     className="absolute inset-0 z-0 rounded-lg transition-colors focus-visible:outline-none"
@@ -566,7 +618,12 @@ export function Calendar({
                       type="button"
                       onClick={() => selectDay(isSelected ? null : key, null)}
                       aria-pressed={isSelected}
-                      aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        e.currentTarget.focus();
+                        selectDay(key, null);
+                      }}
+                      aria-label={dateCellAriaLabel(key, cell, items.length + (source.extraCountOn?.(key) ?? 0))}
                       data-calendar-date={key}
                       data-calendar-today={isToday ? 'true' : undefined}
                       className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-label font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${

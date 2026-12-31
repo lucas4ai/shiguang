@@ -6,7 +6,7 @@
  * clicking one opens the object; rescheduling goes through the composer
  * (calendar-design §0/§6: no drag editing in phase 1).
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { dayKeyOf } from '../../features/todo/todoDates';
@@ -60,26 +60,51 @@ function shiftWeek(cursor: CalendarCursor, delta: number): CalendarCursor {
   return { year: thursday.getFullYear(), month: thursday.getMonth(), day: thursday.getDate() };
 }
 
+/**
+ * Item 141（§25.6）：窄列阈值 —— 面板展开后列宽约 96px（1024 视口 ≈ 73px），
+ * 低于该宽度时去掉行内图标、收紧内边距，让标题 / 时间地点两行保持可辨（title 全文始终保留）。
+ */
+const WEEK_NARROW_COL_PX = 120;
+
 function WeekBlock({
   layout,
   onSelect,
+  narrow,
 }: {
   layout: WeekBlockLayout;
   onSelect: (obj: ShiguangObject) => void;
+  narrow: boolean;
 }) {
   const { obj, topPx, heightPx, track, trackCount, stackExtra } = layout;
   const status = typeof obj.payload?.status === 'string' ? obj.payload.status : 'scheduled';
   const closed = status === 'done' || status === 'cancelled';
   const title = String(obj.payload?.title ?? '未命名日程');
+  const timeText = formatEventTimeRange(obj);
+  const location = typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
   const compact = heightPx < 34; // single-line: drop the time range
+  // 1.5h+ 的块（≥64px）允许标题折成 2 行（14/500），短块保持「标题 + 时间/地点」两行可读。
+  const allowTwoLineTitle = heightPx >= 64;
+  const metaText = location ? `${timeText} · ${location}` : timeText;
   const widthPercent = trackWidthPercent(trackCount);
+  const fullTitle = [title, timeText, location].filter(Boolean).join(' · ');
   return (
     <button
       type="button"
+      data-calendar-week-block={obj.object_id}
       onClick={() => onSelect(obj)}
-      title={`${title} · ${formatEventTimeRange(obj)}`}
-      aria-label={`${title}，${formatEventTimeRange(obj)}`}
-      className={`absolute overflow-hidden rounded-sm border-l-2 px-1 py-px text-left text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+      onContextMenu={(e) => {
+        // Item 141（§25.3）：右键事件块 = 点击（面板直接进入该对象二级详情），阻止原生菜单。
+        e.preventDefault();
+        e.currentTarget.focus();
+        onSelect(obj);
+      }}
+      title={fullTitle}
+      aria-label={`${title}，${metaText}`}
+      className={`sg-week-block absolute overflow-hidden rounded-sm border-l-2 text-left text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+        compact ? 'sg-week-block--compact' : ''
+      } ${
+        narrow ? 'px-0.5 py-px' : 'px-1 py-px'
+      } ${
         closed
           ? 'border-line-strong bg-surface-muted text-ink-muted line-through'
           : 'border-accent bg-accent-soft text-accent hover:brightness-95'
@@ -92,20 +117,40 @@ function WeekBlock({
         minHeight: WEEK_MIN_BLOCK_PX,
       }}
     >
-      <span className="flex min-w-0 items-center gap-1">
-        <CalendarDays className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-        {compact && <Clock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
-        <span className="min-w-0 flex-1 truncate">{title}</span>
-        {stackExtra > 0 && (
-          <span className="shrink-0 rounded bg-surface px-1 text-label font-medium tabular-nums" title={`${stackExtra} 条重叠日程`}>
-            +{stackExtra}
-          </span>
-        )}
-      </span>
-      {!compact && (
-        <span className="block truncate text-meta opacity-80 tabular-nums">
-          {formatEventTimeRange(obj)}
+      {compact ? (
+        <span className="flex min-w-0 items-center gap-1">
+          {!narrow && <CalendarDays className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
+          <Clock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+          <span className="sg-week-block__title min-w-0 flex-1 truncate">{title}</span>
+          {stackExtra > 0 && (
+            <span className="shrink-0 rounded bg-surface px-1 text-label font-medium tabular-nums" title={`${stackExtra} 条重叠日程`}>
+              +{stackExtra}
+            </span>
+          )}
         </span>
+      ) : (
+        <>
+          <span className="flex min-w-0 items-start gap-1">
+            {!narrow && (
+              <CalendarDays className="mt-0.5 h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+            )}
+            <span
+              className={`sg-week-block__title min-w-0 flex-1 ${
+                allowTwoLineTitle ? 'line-clamp-2 break-words' : 'truncate'
+              }`}
+            >
+              {title}
+            </span>
+            {stackExtra > 0 && (
+              <span className="shrink-0 rounded bg-surface px-1 text-label font-medium tabular-nums" title={`${stackExtra} 条重叠日程`}>
+                +{stackExtra}
+              </span>
+            )}
+          </span>
+          <span className="sg-week-block__meta block truncate text-meta opacity-80 tabular-nums">
+            {metaText}
+          </span>
+        </>
       )}
     </button>
   );
@@ -122,6 +167,25 @@ export function WeekGrid({
 }: WeekGridProps) {
   const today = useMemo(() => new Date(), []);
   const todayKey = dayKeyOf(today);
+  // Item 141：监听列宽 → 窄列（面板展开）收起行内图标、收紧内边距（标题 / 时间地点保持可辨）。
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const [colPx, setColPx] = useState(0);
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const measure = () => {
+      const col = grid.querySelector<HTMLElement>('[data-week-day-col]');
+      if (!col) return;
+      const next = Math.round(col.clientWidth);
+      setColPx((prev) => (prev === next ? prev : next));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(grid);
+    return () => ro.disconnect();
+  }, [dayCount]);
+  const narrowWeek = colPx > 0 && colPx < WEEK_NARROW_COL_PX;
 
   // Week days: the 7-day window containing the cursor's anchor day.
   const weekDays = useMemo<WeekDayColumn[]>(() => {
@@ -252,11 +316,18 @@ export function WeekGrid({
                       <button
                         key={obj.object_id}
                         type="button"
+                        data-calendar-all-day={obj.object_id}
                         onClick={() => onSelect(obj)}
-                        title={title}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          e.currentTarget.focus();
+                          onSelect(obj);
+                        }}
+                        title={`${title} · ${formatEventTimeRange(obj)}`}
+                        aria-label={`${title}，${formatEventTimeRange(obj)}`}
                         className="mb-0.5 flex w-full items-center gap-1 rounded-sm border border-accent/30 bg-accent-soft px-1 py-px text-left text-label font-medium text-accent transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                       >
-                        <CalendarDays className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                        {!narrowWeek && <CalendarDays className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
                         <span className="min-w-0 truncate">{title}</span>
                       </button>
                     );
@@ -300,7 +371,7 @@ export function WeekGrid({
         </div>
 
         {/* Time axis + blocks */}
-        <div className="flex">
+        <div className="flex" data-week-time-axis>
           {/* Hour ruler */}
           <div className="w-10 shrink-0" aria-hidden="true">
             {hours.map((h) => (
@@ -316,6 +387,7 @@ export function WeekGrid({
 
           {/* Columns */}
           <div
+            ref={gridRef}
             className="relative grid flex-1"
             style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(0, 1fr))` }}
             role="grid"
@@ -329,6 +401,7 @@ export function WeekGrid({
                 <div
                   key={col.dayKey}
                   role="gridcell"
+                  data-week-day-col={col.dayKey}
                   aria-label={`${col.date.getMonth() + 1}月${col.date.getDate()}日，${blocks.length} 个事件`}
                   className="relative border-r border-line/50 last:border-r-0"
                   style={{ height: 24 * WEEK_HOUR_PX + WEEK_MIN_BLOCK_PX }}
@@ -352,7 +425,7 @@ export function WeekGrid({
                     </div>
                   )}
                   {blocks.map((block) => (
-                    <WeekBlock key={block.id} layout={block} onSelect={onSelect} />
+                    <WeekBlock key={block.id} layout={block} onSelect={onSelect} narrow={narrowWeek} />
                   ))}
                   {reminders.length > 0 && (
                     <div className="absolute right-0.5 top-0.5 z-10">

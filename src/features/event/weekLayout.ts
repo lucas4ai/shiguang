@@ -253,3 +253,17 @@ export function nowLinePx(now: Date, day: Date): number | null {
   }
   return (minutesOfDay(now) / 60) * WEEK_HOUR_PX;
 }
+
+/**
+ * Item 141（design.md §25.6）：周视图初次进入时的首屏滚动目标（分钟，从 00:00 起）。
+ *
+ * - 今天在周内 → 当前时刻 − 1h（但不早于工作时段起点 08:00，避免深夜停在全天空白处）；
+ * - 今天不在周内 → 工作时段起点 08:00。
+ */
+export const WEEK_WORK_START_MIN = 8 * 60;
+
+export function weekInitialScrollMinute(nowMinutes: number, todayInWeek: boolean): number {
+  if (!todayInWeek) return WEEK_WORK_START_MIN;
+  const target = Math.round(nowMinutes) - 60;
+  return Math.max(WEEK_WORK_START_MIN, Number.isFinite(target) ? target : WEEK_WORK_START_MIN);
+}

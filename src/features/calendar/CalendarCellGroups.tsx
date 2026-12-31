@@ -103,6 +103,11 @@ function PreviewEntryRow({
       data-calendar-entry-kind={entry.kind}
       title={`${title}${meta ? ` · ${meta}` : ''}`}
       onClick={onSelect}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.currentTarget.focus();
+        onSelect();
+      }}
       className="flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
     >
       <Icon className={`h-3 w-3 shrink-0 ${visual.accent}`} aria-hidden="true" />
@@ -172,6 +177,13 @@ function CalendarCellTypeGroup({
           }
         }}
         onClick={() => {
+          setOpen(false);
+          onOpenType(dayKey, specUrn);
+        }}
+        onContextMenu={(e) => {
+          // Item 141（§25.3）：右键类型图标 = 点击（展开面板并按该类型筛选），阻止浏览器原生菜单。
+          e.preventDefault();
+          e.currentTarget.focus();
           setOpen(false);
           onOpenType(dayKey, specUrn);
         }}
@@ -279,6 +291,12 @@ function CalendarCellOverflow({
           setOpen(false);
           onOpenDay(dayKey);
         }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.currentTarget.focus();
+          setOpen(false);
+          onOpenDay(dayKey);
+        }}
         className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 max-lg:h-4 max-lg:w-4"
       >
         <Plus className="h-3.5 w-3.5 shrink-0 max-lg:h-3 max-lg:w-3" aria-hidden="true" />
@@ -381,6 +399,11 @@ export function CalendarCellGroupsCompact({
             aria-label={`${specLabel} ${count} 条，点击查看当天该类型全部`}
             title={`${specLabel} · ${count} 条`}
             onClick={() => onOpenType(dayKey, group.specUrn)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.currentTarget.focus();
+              onOpenType(dayKey, group.specUrn);
+            }}
             className={`pointer-events-auto inline-flex h-5 shrink-0 items-center justify-center rounded transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${visual.accent}`}
           >
             <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -394,6 +417,11 @@ export function CalendarCellGroupsCompact({
           aria-label={`还有 ${hiddenCount} 类共 ${total} 条，点击查看当日全部`}
           title={`还有 ${hiddenCount} 类共 ${total} 条`}
           onClick={() => onOpenDay(dayKey)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            e.currentTarget.focus();
+            onOpenDay(dayKey);
+          }}
           className="pointer-events-auto inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-muted transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />

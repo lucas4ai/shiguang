@@ -13,6 +13,7 @@ import type { ShiguangObject } from '@shiguang/core';
 import { dayKeyOf } from '../../features/todo/todoDates';
 import { billAmountOf, billStatusOf, formatMoney } from '../../features/bill/billUtils';
 import { parseBillDate } from '../../features/bill/billingCycle';
+import { formatMoneyCompact } from './calendarAdapter';
 
 /** The bills that still need money on their due day (unpaid + not cancelled). */
 export function activeBillsOnDueDay(
@@ -73,17 +74,26 @@ export function BillDueBadge({ bills, onSelect }: BillBadgeProps) {
   const title = rest > 0
     ? `${bills.length} 笔账单到期，共 ${formatMoney(total, currency)}`
     : `${String(first.payload?.title ?? '账单')} · ${formatMoney(billAmountOf(first), currency)}`;
+  // Item 141（§25.6 / §22.8）：金额缩写（整数不带小数 `¥1,280`；≥1 万 `¥1.2 万`），
+  // 窄列不再截成 `¥1,280.0…`；「到期 / X 笔账单」语义保留在 title + aria-label。
+  const amountText = formatMoneyCompact(billAmountOf(first), currency);
   return (
     <button
       type="button"
+      data-calendar-bill-badge={first.object_id}
       onClick={() => onSelect?.(first)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.currentTarget.focus();
+        onSelect?.(first);
+      }}
       title={title}
       aria-label={title}
-      className="mt-auto inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-md border border-line bg-surface px-1 py-0.5 text-left text-label font-medium text-ink-secondary tabular-nums transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+      className="sg-bill-badge mt-auto inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-md border border-line bg-surface px-1 py-0.5 text-left text-label font-medium text-ink-secondary tabular-nums transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
     >
       <Wallet className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
       <span className="min-w-0 truncate">
-        ¥{formatMoney(billAmountOf(first), currency).replace(/^¥/, '')} 到期
+        {amountText}
         {rest > 0 ? ` +${rest}` : ''}
       </span>
     </button>

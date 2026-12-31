@@ -1941,6 +1941,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 > Owner：「日历：右上角对象图标不要，右侧栏要跟其他一样，以及日历跟右侧栏的交互处理」。
 > 本章是日历的**定稿口径**，与 §10.9（Item 124）/ §10.10（Item 125）/ §10.11（Item 128）一致（几何数值逐项沿用，不冲突）；新增：图例移除的确认、右栏与对象侧栏完全同源（§23）、右键与键盘可达、交互状态机。
+> **Item 141（v3.0 阶段 5 日历交互补齐）**：§25.3 补齐键盘明细（`Home`/`End` 行首尾、`PageUp`/`PageDown` 换月、焦点与选中日同步、面板 Tab 陷阱、Esc 层级、关闭归还焦点）与右键覆盖面（日期格 / 类型图标 / 事件块 / 全天 / 账单 chip / 面板条目 / 组内条目）；§25.6 补齐周视图首屏滚动公式（今天在周内 → `max(08:00, 当前时刻 −1h)`，否则 `08:00`）、事件块两行与窄列收纳、账单金额缩写可见文案；实现与实测见 `docs/design/ui-item141-acceptance.md`。
 
 ### 25.1 工具栏：右上角对象图例移除（确认，不回归）
 
@@ -1986,9 +1987,12 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 切月 / 切周（跨月）且选中日不属于当前月 | day-list / day-detail | 面板**自动关闭**并清选中态（不回落选中新月份 1 号）；无选中日切换月/周不移动光标 |
 | 点「今天」 | 任意 | 跳转到今天并选中今天（面板展开，`day-list`） |
 | 月 / 周分段切换 | day-list | 保持选中日（若在新视图范围内）；面板内容保持该日；不在范围内则关闭 |
-| **右键日期格** | closed / 任意 | 等同「点日期格」：选中该日 + 展开 `day-list`（阻止浏览器原生菜单；v3.0 不提供自定义右键菜单） |
-| **右键事件块 / 面板条目** | 任意 | 等同点击：事件块 → `day-detail`；条目 → `day-detail` |
-| **键盘（日期格）** | closed / day-list | `Tab` 按日历线序（上行→下行、行内左→右）聚焦日期格；`Enter` / `Space` 选中（= 点击）；`←/→` 焦点 ±1 日、`↑/↓` 焦点 ±7 日（跨周自动翻月并保持焦点）；`Home` = 今天并选中；`Esc` 关闭面板 |
+| **右键日期格** | closed / 任意 | 等同「点日期格」：聚焦该格 + 选中该日 + 展开 `day-list`（`preventDefault` 阻止浏览器原生菜单；v3.0 不提供自定义右键菜单） |
+| **右键类型图标 / `+` 溢出** | closed / 任意 | 等同点击：聚焦该图标 + 展开面板并按该类型筛选（`+` → 当日全部），阻止原生菜单 |
+| **右键周视图事件块 / 全天条 / 账单 chip** | 任意 | 等同点击：聚焦 + 面板展开并进入该对象 `day-detail`（账单 chip 同），阻止原生菜单 |
+| **右键面板条目 / 组内条目** | 任意 | 等同点击：聚焦 + 进入该对象 `day-detail`，阻止原生菜单 |
+| **Esc 层级** | 任意 | 可见弹层（`[role="dialog"]`，Popover/Sheet 自处理）→ 二级详情（`DetailScaffold` 返回 `day-list`）→ 面板（关闭 `closed`）→ 日历；上层已 `preventDefault` 时下层不重复处理；面板关闭后焦点归还触发元素（日期格 / 类型图标 / 事件块 / 工具条按钮）；点空白关闭不回收焦点 |
+| **键盘（日期格）** | closed / day-list | `Tab` 按日历线序（上行→下行、行内左→右）聚焦日期格；`Enter` / `Space` 打开面板（= 点击）；`←/→` 焦点 ±1 日、`↑/↓` 焦点 ±7 日（跨周跨月自动翻页并保持焦点）；`Home` / `End` 行首（周一）/ 行尾（周日）；`PageUp` / `PageDown` 上一月 / 下一月（同日，超月长夹到月末，跨月自动翻页并保持焦点）；`T` 今天并选中；**焦点与选中日同步**（面板展开时移动焦点即切换选中日；闭态仅移焦点不展开）；焦点环 = 日期数字圆上 2px accent 50%（`--sg-shadow-focus`）；`Esc` 见上（弹层 > 二级详情 > 面板 > 日历）；面板内 `Tab` 首尾循环（焦点陷阱） |
 | 面板宽度拖拽 | day-list / day-detail | 与对象侧栏同一手柄；网格同步让位收缩（面板宽 = 偏好宽，7 列仍全可见） |
 | 手机点日期 | closed | 底部 `MobileSheet` 当日清单（不渲染右栏）；关闭 Sheet 回到无选中态 |
 
@@ -2027,9 +2031,9 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 | 项 | 规范 |
 | --- | --- |
-| 首屏滚动 | 进入周视图自动滚动到工作时段：今天在周内 → 当前时刻 − 1h；否则 `08:00`（`scrollTop` 使该时刻在可视区顶部附近）；切换月/周保持 `scrollTop` |
-| 事件块 | 保留 `title` + hover 完整提示；窄列（面板展开）按列宽收缩内边距并允许 2 行标题（14/500），最小可读宽 64；不得裸文本被截成「日历数字…」而无 title |
-| 全天行 chip | 金额缩写 `¥1,280`（整数不带小数，§22.8），不截成 `¥1,280.0…` |
+| 首屏滚动 | 进入周视图自动滚动到工作时段：今天在周内 → `max(08:00, 当前时刻 − 1h)`（深夜不早于 08:00，避免停在全天空白处）；今天不在周内 → `08:00`；`scrollTop = min(时间轴顶部偏移 + 分钟/60 × 48px, 最大可滚动距离)`（1440×900 视口内容不足时贴底 → 08:00 仍位于可视区顶部 ≈35px；1440×700 / 1024×640 可精确顶对齐）；切换月/周保留 `scrollTop`（首次进入才自动定位） |
+| 事件块 | 保留 `title` 全文（`标题 · 时间 · 地点`）+ hover 提示；两行可读 = 标题（14/500）+ 时间 · 地点（12/400 tabular）；高度 ≥64px（1.5h+）允许标题 `line-clamp-2`（14/500）折两行；窄列（列宽 <120px，面板展开）去掉行内图标并收紧内边距（`px-0.5`），最小可读宽 64；任何截断必须落在有 `title` 全文的块内 |
+| 全天行 chip | 可见文案只放金额缩写 `¥1,280`（整数不带小数，§22.8；≥1 万 `¥1.2 万`；多笔 `+N`），不截成 `¥1,280.0…`；「到期 / X 笔账单」语义在 `title` / `aria-label` |
 | 让位 | 面板展开时周视图随槽位正向让位收缩，事件块无重叠、无裁切、一页不滚动 |
 | 禁用 | 首屏停在 00:00 大段空白；事件块落卡片底边被裁；无 title 的硬截断 |
 
@@ -2314,7 +2318,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 侧栏（§27） | `Tab` 进入即展开；`↑/↓` roving；`→` 开 flyout / 分组；`←` 收起；`Enter/Space` 选中 |
 | DataView（§24.10） | 行 `Enter` 打开；标签条 `←/→`；拖拽手柄 `Space` 拿起 / 方向键 / `Space` 放下 / `Esc` 取消；表头 `aria-sort` |
 | 右侧栏（§23） | 字段拖拽手柄 `Space` / `↑↓` / `Enter`；宽度手柄 `←/→`（Shift 32）、双击复位（`Enter`）；`Esc` 先退出编辑 / 二级返回 / 关闭 |
-| 日历（§25.3） | 日期格 `Tab` / `Enter`·`Space` 选中 / `←→↑↓` 移焦点 / `Home` 今天 / `Esc` 关闭；面板内 `Tab` 循环在面板内（焦点陷阱）；关面板焦点回到触发格 |
+| 日历（§25.3） | 日期格 `Tab` / `Enter`·`Space` 打开面板 / `←→↑↓` 移焦点（±1 日 / ±7 日）/ `Home`·`End` 行首尾 / `PageUp`·`PageDown` 换月 / `T` 今天；面板展开时焦点与选中日同步；`Esc` 层级 弹层 > 二级详情 > 面板 > 日历；面板内 `Tab` 循环在面板内（焦点陷阱）；关面板焦点归还触发元素；右键 = 点击且阻止原生菜单 |
 | 记录页 | composer `Tab` / `/` 聚焦；推荐字 chip `Tab` + `Enter`；行 `Enter` 打开；块「查看全部」`Enter` |
 | 设置页 | 原生控件（checkbox / select / button）保持键盘可达；开关 `Space` 切换 |
 
@@ -2490,7 +2494,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | **P1-1** | 深色 AppFlowy 激活/创建按钮 `dark:text-slate-950`（4.29:1） | §8.1 / §20 第 6 条 / §22.2 / §29.1 | 三处（`AppFlowyViewControls.tsx:271 / 479 / 675`）删 `dark:text-slate-950`，统一 `text-white`；回归扫描扩到 `src/**` | 深色下三控件 computed color `rgb(255,255,255)`，对比度 ≥ 4.5；`grep dark:text-slate-950 src`（测试文件除外）为 0；`uiItem123.test.ts` 全仓断言通过 |
 | **P1-2** | 输入控件字阶与焦点环未统一：QuickAdd 无 focus-within 环；`.sg-settings-input` 12px/27 高仅边框变色；共享 `SearchInput` 12px | §22.3（输入统一 14 / 34 / 2px 环 / 手机 16）、§26.1（QuickAdd 下线） | `QuickAddShell/ObjectQuickAdd/TodoQuickAdd` 整体移除（该子项随之关闭）；`.sg-settings-input` 桌面 14 + 聚焦 2px 环 + 手机 16（覆盖 class 字号）；`SearchInput` 输入 `text-label` → `text-body`（14） | 桌面设置输入 computed 14px + 聚焦出现 2px 环；手机 16/24；共享 SearchInput 桌面 14px 高 32/34；QuickAdd 组件与锚点 0 处残留；`grep 'focus:outline-none' 无环兜底 = 0` |
 | **P1-3** | 手机字阶降档（设置分组 12）+ 触控下限（设置按钮 38、Sheet 顶栏 36） | §28.1–28.2、§28.3、§21.6（手机不覆盖字号） | 删 `@media (max-width:767px) [data-settings-root] section h3 { font-size: … }`；设置按钮 `min-height: 40`；Sheet 顶栏关闭/三图标命中 ≥40（`::after` 或 padding） | 390×844：设置分组 h3 computed 16px；全部可点元素命中区 ≥40（rect 或 ::after 命中）；`pnpm check` 全绿；截图对比 |
-| **P1-4** | 周视图首屏停 00:00、14–16 点事件被底边截断、窄列标题硬截 | §25.6（周视图可用性基线） | `WeekGrid` 首屏滚动到当前时刻 −1h（今天在周内）或 08:00；事件块 title + 2 行标题 + 最小可读宽；全天 chip 金额缩写 `¥1,280`；切换月/周保留 `scrollTop` | 1440×900 周视图首屏出现 08:00（或当前时刻）附近；14–16 点事件完整可见；无 `scrollWidth > clientWidth` 裸截断（均有 title）；1440×700 / 1024×640 + 400 面板无重叠无截断 |
+| **P1-4** | 周视图首屏停 00:00、14–16 点事件被底边截断、窄列标题硬截 | §25.6（周视图可用性基线）；**Item 141 已关闭**（`verify-item141-cdp.mjs`） | `WeekGrid` 首屏滚动到 `max(08:00, 当前时刻 −1h)`（今天在周内）或 08:00；事件块 title + 2 行（标题 + 时间·地点）+ 最小可读宽；全天 chip 金额缩写 `¥1,280`；切换月/周保留 `scrollTop` | 1440×900 周视图首屏出现 08:00（或当前时刻）附近；14–16 点事件完整可见；无 `scrollWidth > clientWidth` 裸截断（均有 title）；1440×700 / 1024×640 + 400 面板无重叠无截断 |
 | **P1-5** | 1024×640 + 400 抽屉：表头截成单字、composer chips 被裁 | §23.2（<1280 覆盖层）、§22.7（表头最小宽 / 禁单字）、§24.8（列降级） | 视口 `≤1279` 抽屉改浮层覆盖（不压缩主区）；表头最小宽 + 单字截断禁止；可用宽不足时表格降级 4 列或内部横向滚动；手机上 composer chips 见 §22.5 | 1024×640 打开待办抽屉：主区保持满宽（960 可用）；表头无「单字 + 省略号」；主信息列 ≥8 字可读；无横向溢出；推荐字 chips 不被裁（或渐隐可滑）；截图存档 |
 | **P1-6** | 手机 FAB 在 Sheet 下方露蓝弧压 Tab Bar；常驻 FAB 覆盖「检索/日历」Tab 热区 28px | §28.4（FAB 右下 16 / 浮层打开隐藏 / 与 Tab 零重叠） | FAB 改右下角（right 16，bottom = tabbar + 16）；`html[data-overlay-open='true']` 时 `display:none`；Sheet 容器 open 时写标记 | 390×844 打开待办 Sheet：FAB `display:none`、底部无蓝弧；关闭 Sheet 恢复；FAB 与任一 Tab 矩形不相交（或各 Tab 命中 ≥44 宽）；元素矩形断言输出 0 交集 |
 

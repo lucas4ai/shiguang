@@ -138,7 +138,12 @@ test('124-D1: 键盘可达 — 日期格原生 button（Enter/Space 选中、ari
     calendar,
     /<button\s+type="button"\s+onClick=\{\(\) => selectDay\(isMobile && isSelected \? null : key, null\)\}\s+aria-pressed=\{isSelected\}/
   );
-  assert.match(calendar, /aria-label=\{`查看 \$\{cell\.getMonth\(\) \+ 1\}月\$\{cell\.getDate\(\)\}日的清单`\}/);
+  // Item 141：aria-label 升级为 §25.3 / §29.5 规范的 `<日期> <周X> · N 项`（同一 helper 覆盖桌面/手机/回落格）。
+  assert.match(
+    calendar,
+    /function dateCellAriaLabel\(dayKey: string, date: Date, count: number\): string \{\s*return `\$\{dayKey\} \$\{weekdayLabel\(date\)\} · \$\{count\} 项`;/
+  );
+  assert.match(calendar, /aria-label=\{dateCellAriaLabel\(key, cell,/);
   assert.match(calendar, /className="absolute inset-0 z-0 rounded-lg transition-colors focus-visible:outline-none"/);
   // 手机紧凑格同样带 aria-pressed / data-calendar-selected（原生 button 支持 Enter/Space）。
   assert.match(calendar, /data-calendar-selected=\{isSelected \? 'true' : undefined\}\s+data-calendar-daynum-state/);
