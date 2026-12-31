@@ -221,6 +221,8 @@ label 68 / 行最小高 40 / 面板 12 / 分组 12 / 字段 4·8 内边距 / 输
 
 ## 8. 合并 main（item 124 / 125）追加复核（日历实测）
 
+> 合并 commit：**`ec2bad8`**（`merge: item 124/125 日历…合入 item 123`，父提交 `212b272` + main `1bb4423`）；分支 `lucas4ai/linear-theme-table`，未 push。
+
 ### 8.1 冲突与处理
 
 | 文件 | 冲突性质 | 解决 |
