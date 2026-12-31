@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-12-31T22:39:20.137Z",
+  "mode": "strict",
+  "environment": {
+    "server": "每脚本独立 node server.js：随机端口 4100-4699 + mkdtemp SHIGUANG_DATA_DIR（C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-acc147-data-*）",
+    "browser": "独立 headless Chrome profile（shiguang-acc147-cdp-<key>-*）+ 独立 CDP 端口 9250-9699",
+    "notTouched": "localhost:3000 预览与 ~/.shiguang/data 未被读写",
+    "command": "pnpm build && node scripts/acceptance/run-all.mjs --strict --out docs/design/ui-item158-shots/run"
+  },
+  "note": "viewset+fields 来自首轮（脚本均 --strict）；首轮 group/align/typography 因 C 盘写满启动失败（exit 3221225794），清理磁盘后以 --only group,align,typography 补跑并合并；原首轮 summary 保留在 summary-part1.json。",
+  "total": 493,
+  "pass": 443,
+  "fail": 50,
+  "scripts": [
+    {
+      "key": "viewset",
+      "script": "node scripts/verify-v3-viewset-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-verify-s2\\docs\\design\\ui-item158-shots\\run\\viewset",
+      "exit": 1,
+      "durationMs": 128663,
+      "summary": {
+        "total": 81,
+        "pass": 79,
+        "fail": 2,
+        "byGroup": {
+          "defaults": {
+            "pass": 55,
+            "fail": 0
+          },
+          "manage": {
+            "pass": 13,
+            "fail": 0
+          },
+          "migration": {
+            "pass": 11,
+            "fail": 2
+          }
+        }
+      }
+    },
+    {
+      "key": "fields",
+      "script": "node scripts/verify-v3-fields-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-verify-s2\\docs\\design\\ui-item158-shots\\run\\fields",
+      "exit": 1,
+      "durationMs": 227511,
+      "summary": {
+        "total": 52,
+        "pass": 51,
+        "fail": 1,
+        "byGroup": {
+          "fields": {
+            "pass": 27,
+            "fail": 0
+          },
+          "search": {
+            "pass": 18,
+            "fail": 0
+          },
+          "aliases": {
+            "pass": 6,
+            "fail": 1
+          }
+        }
+      }
+    },
+    {
+      "key": "group",
+      "script": "node scripts/verify-v3-group-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-verify-s2\\docs\\design\\ui-item158-shots\\run\\group",
+      "exit": 1,
+      "durationMs": 143100,
+      "summary": {
+        "total": 65,
+        "pass": 61,
+        "fail": 4,
+        "byGroup": {
+          "group": {
+            "pass": 52,
+            "fail": 4
+          },
+          "collapse": {
+            "pass": 5,
+            "fail": 0
+          },
+          "mobile": {
+            "pass": 2,
+            "fail": 0
+          },
+          "unsupported": {
+            "pass": 2,
+            "fail": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "align",
+      "script": "node scripts/verify-v3-align-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-verify-s2\\docs\\design\\ui-item158-shots\\run\\align",
+      "exit": 1,
+      "durationMs": 210278,
+      "summary": {
+        "total": 242,
+        "pass": 207,
+        "fail": 35,
+        "byGroup": {
+          "align:1440x900": {
+            "pass": 104,
+            "fail": 6
+          },
+          "align:1024x640": {
+            "pass": 100,
+            "fail": 10
+          },
+          "align:interaction": {
+            "pass": 3,
+            "fail": 19
+          }
+        }
+      }
+    },
+    {
+      "key": "typography",
+      "script": "node scripts/verify-v3-typography-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-verify-s2\\docs\\design\\ui-item158-shots\\run\\typography",
+      "exit": 1,
+      "durationMs": 120458,
+      "summary": {
+        "total": 53,
+        "pass": 45,
+        "fail": 8,
+        "byGroup": {
+          "surfaces": {
+            "pass": 37,
+            "fail": 1
+          },
+          "typography": {
+            "pass": 3,
+            "fail": 4
+          },
+          "roles": {
+            "pass": 3,
+            "fail": 2
+          },
+          "composer": {
+            "pass": 2,
+            "fail": 1
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "script": "verify-v3-follow-cdp.mjs",
+  "generatedAt": "2026-12-31T22:55:33.346Z",
+  "baseUrl": "http://127.0.0.1:4235",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-acc147-data-QFw0zT",
+  "summary": {
+    "total": 2,
+    "pass": 1,
+    "fail": 1,
+    "byGroup": {
+      "follow": {
+        "pass": 1,
+        "fail": 1
+      }
+    }
+  },
+  "checks": [
+    {
+      "group": "follow",
+      "name": "总览卡标题 14/500/行高登记",
+      "ok": true,
+      "detail": "{\"title\":true,\"card\":true,\"fontSize\":\"14px\",\"lineHeight\":\"20px\",\"fontWeight\":\"500\",\"vis\":true}"
+    },
+    {
+      "group": "follow",
+      "name": "笔记详情：主按钮打开抽屉 + katex 绝对档 14px + .sg-tag",
+      "ok": false,
+      "detail": "{\"drawerOpen\":false,\"katexCount\":3,\"sizes\":[\"14px\"],\"md\":true,\"tag\":{\"fs\":\"12px\",\"lh\":\"14px\",\"fw\":\"500\"}}"
+    }
+  ],
+  "shots": [
+    {
+      "name": "overview-card",
+      "note": "overview card"
+    },
+    {
+      "name": "overview-card",
+      "note": "overview card"
+    },
+    {
+      "name": "note-detail-drawer",
+      "note": "note detail"
+    },
+    {
+      "name": "note-detail-drawer",
+      "note": "note detail"
+    }
+  ],
+  "seed": {
+    "created": 33,
+    "customSpec": "urn:shiguang:object:custom:booklist:1",
+    "noteMarkdown": "# 验收排版样本\n\n正文段落 14/24：AI 与本地优先笔记的排版统一验证，包含行内 `code` 与公式 $E = mc^2$。\n\n## 二级标题\n\n- 列表项一：code 12/18\n- 列表项二：公式块 $$\\int_0^1 x^2 dx = \\frac{1}{3}$$\n\n```js\nconst sum = (a, b) => a + b;\nconsole.log(sum(1, 2));\n```\n\n> 引用段落用于检查 Markdown 行高登记。\n\n| 列 | 值 |\n| --- | --- |\n| A | 1 |\n\n![示意图](https://example.invalid/demo.png)\n\n图注：图片说明 12/18。",
+    "keyPoints": [
+      "第一条要点：剪藏摘录主句",
+      "第二条要点：alpha-keypoint-02 可搜",
+      "第三条要点：beta-keypoint-03 可搜",
+      "第四条要点：gamma-keypoint-04 可搜",
+      "第五条要点：delta-keypoint-05 可搜",
+      "第六条要点：epsilon-keypoint-06 可搜",
+      "第七条要点：zeta-keypoint-07 可搜",
+      "第八条要点：eta-keypoint-08 可搜",
+      "第九条要点：theta-keypoint-09 可搜",
+      "第十条要点：iota-keypoint-10 可搜"
+    ]
+  },
+  "follow": {
+    "ovOpen": true,
+    "ov": {
+      "title": true,
+      "card": true,
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": "500",
+      "vis": true
+    },
+    "btns": {
+      "row": true,
+      "rowTag": "DIV",
+      "buttons": [
+        {
+          "i": 0,
+          "aria": "拖拽移动 行「验收排版样本笔记」",
+          "text": "",
+          "cls": "sg-drag-handle",
+          "drag": true
+        },
+        {
+          "i": 1,
+          "aria": "",
+          "text": "验收排版样本笔记草稿设计Mark",
+          "cls": "flex min-w-0 flex-1 flex-col gap-0.5 py-1 text-left focus-vi",
+          "drag": false
+        }
+      ]
+    },
+    "clickedFirst": {
+      "firstBtnAria": "拖拽移动 行「验收排版样本笔记」",
+      "drawerOpen": false
+    },
+    "afterMain": {
+      "drawerOpen": false,
+      "katexCount": 3,
+      "sizes": [
+        "14px"
+      ],
+      "md": true,
+      "tag": {
+        "fs": "12px",
+        "lh": "14px",
+        "fw": "500"
+      }
+    }
+  }
+}

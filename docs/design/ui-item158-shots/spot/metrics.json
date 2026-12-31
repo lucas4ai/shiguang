@@ -1,0 +1,783 @@
+{
+  "script": "verify-v3-spot-cdp.mjs",
+  "generatedAt": "2026-12-31T22:54:19.287Z",
+  "baseUrl": "http://127.0.0.1:4411",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-acc147-data-dUdYPk",
+  "summary": {
+    "total": 27,
+    "pass": 22,
+    "fail": 5,
+    "byGroup": {
+      "defaults": {
+        "pass": 11,
+        "fail": 0
+      },
+      "create": {
+        "pass": 2,
+        "fail": 0
+      },
+      "collapse": {
+        "pass": 3,
+        "fail": 0
+      },
+      "table": {
+        "pass": 6,
+        "fail": 0
+      },
+      "typo": {
+        "pass": 0,
+        "fail": 5
+      }
+    }
+  },
+  "checks": [
+    {
+      "group": "defaults",
+      "name": "待办：默认视图集 [table] / 激活 table",
+      "ok": true,
+      "detail": "{\"ids\":[\"table\"],\"types\":[\"table\"],\"extras\":[],\"active\":\"table\"}"
+    },
+    {
+      "group": "defaults",
+      "name": "任务：默认视图集 [table] / 激活 table",
+      "ok": true,
+      "detail": "{\"ids\":[\"table\"],\"types\":[\"table\"],\"extras\":[],\"active\":\"table\"}"
+    },
+    {
+      "group": "defaults",
+      "name": "灵感：默认视图集 [table] / 激活 table",
+      "ok": true,
+      "detail": "{\"ids\":[\"table\"],\"types\":[\"table\"],\"extras\":[\"graph\"],\"active\":\"table\"}"
+    },
+    {
+      "group": "defaults",
+      "name": "笔记：默认视图集 [list,gallery] / 激活 list",
+      "ok": true,
+      "detail": "{\"ids\":[\"list\",\"gallery\"],\"types\":[\"list\",\"gallery\"],\"extras\":[],\"active\":\"list\"}"
+    },
+    {
+      "group": "defaults",
+      "name": "视觉：默认视图集 [gallery] / 激活 gallery",
+      "ok": true,
+      "detail": "{\"ids\":[\"gallery\"],\"types\":[\"gallery\"],\"extras\":[],\"active\":\"gallery\"}"
+    },
+    {
+      "group": "defaults",
+      "name": "账单：默认视图集 [table] / 激活 table",
+      "ok": true,
+      "detail": "{\"ids\":[\"table\"],\"types\":[\"table\"],\"extras\":[],\"active\":\"table\"}"
+    },
+    {
+      "group": "defaults",
+      "name": "日程：默认视图集 [table] / 激活 table",
+      "ok": true,
+      "detail": "{\"ids\":[\"table\"],\"types\":[\"table\"],\"extras\":[],\"active\":\"table\"}"
+    },
+    {
+      "group": "defaults",
+      "name": "联系人：默认视图集 [table] / 激活 table",
+      "ok": true,
+      "detail": "{\"ids\":[\"table\"],\"types\":[\"table\"],\"extras\":[],\"active\":\"table\"}"
+    },
+    {
+      "group": "defaults",
+      "name": "剪藏：默认视图集 [table] / 激活 table",
+      "ok": true,
+      "detail": "{\"ids\":[\"table\"],\"types\":[\"table\"],\"extras\":[],\"active\":\"table\"}"
+    },
+    {
+      "group": "defaults",
+      "name": "书单：默认视图集 [table] / 激活 table",
+      "ok": true,
+      "detail": "{\"ids\":[\"table\"],\"types\":[\"table\"],\"extras\":[],\"active\":\"table\"}"
+    },
+    {
+      "group": "defaults",
+      "name": "纯文本清单：默认视图集 [table] / 激活 table",
+      "ok": true,
+      "detail": "{\"ids\":[\"table\"],\"types\":[\"table\"],\"extras\":[],\"active\":\"table\"}"
+    },
+    {
+      "group": "create",
+      "name": "「+ 新增视图」可选 6 类型（table/board/gallery/list/feed/timeline）",
+      "ok": true,
+      "detail": "[\"table\",\"board\",\"gallery\",\"list\",\"feed\",\"timeline\"]"
+    },
+    {
+      "group": "create",
+      "name": "纯文本清单：board 置灰且有原因说明",
+      "ok": true,
+      "detail": "{\"found\":true,\"disabled\":true,\"text\":\"看板（该对象没有可作看板分组的字段）按状态或分类分列，卡片可跨列拖拽\",\"title\":\"该对象没有可作看板分组的字段\"}"
+    },
+    {
+      "group": "collapse",
+      "name": "table 分组折叠 + reload 持久化（待办/status）",
+      "ok": true,
+      "detail": "{\"ok\":true,\"before\":[\"open:true\",\"in_progress:true\",\"done:true\",\"cancelled:true\"],\"rowsBefore\":10,\"after\":[\"open:false\",\"in_progress:true\",\"done:true\",\"cancelled:true\"],\"rowsAfter\":6,\"reload\":[\"open:false\",\"in_progress:true\",\"done:true\",\"cancelled:true\"],\"rowsReload\":6}"
+    },
+    {
+      "group": "collapse",
+      "name": "list 分组折叠 + reload 持久化（笔记/category）",
+      "ok": true,
+      "detail": "{\"ok\":true,\"before\":[\"设计:true\",\"技术:true\"],\"rowsBefore\":3,\"after\":[\"设计:false\",\"技术:true\"],\"rowsAfter\":1,\"reload\":[\"设计:false\",\"技术:true\"],\"rowsReload\":1}"
+    },
+    {
+      "group": "collapse",
+      "name": "gallery 分组折叠 + reload 持久化（视觉/review）",
+      "ok": true,
+      "detail": "{\"ok\":true,\"before\":[\"unreviewed:true\",\"reviewed:true\"],\"rowsBefore\":3,\"after\":[\"unreviewed:false\",\"reviewed:true\"],\"rowsAfter\":1,\"reload\":[\"unreviewed:false\",\"reviewed:true\"],\"rowsReload\":1}"
+    },
+    {
+      "group": "table",
+      "name": "逐列对齐（th/td/data-column-align 与 kind 期望一致，默认字段）",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "table",
+      "name": "表头文本起点 == 单元格内容起点（≤1px）",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "table",
+      "name": "标题列 gutter 固定（标题起点 ≥ 24）",
+      "ok": true,
+      "detail": "title tdLeft=179"
+    },
+    {
+      "group": "table",
+      "name": "<tr data-drag-row> + 行手柄 focus opacity=1",
+      "ok": true,
+      "detail": "{\"drag\":true,\"handle\":true,\"focusOpacity\":\"1\"}"
+    },
+    {
+      "group": "table",
+      "name": "表头 sticky",
+      "ok": true,
+      "detail": "position=sticky bodyScrollable=false"
+    },
+    {
+      "group": "table",
+      "name": "日期列不截断（scrollWidth ≤ clientWidth）",
+      "ok": true,
+      "detail": "[{\"key\":\"due_at\",\"trunc\":false}]"
+    },
+    {
+      "group": "typo",
+      "name": "AI composer 桌面 14/24",
+      "ok": false,
+      "detail": "{\"found\":true,\"fontSize\":\"14px\",\"lineHeight\":\"22.75px\",\"fontWeight\":\"400\",\"placeholderFontSize\":\"14px\",\"cls\":\"sg-composer-textarea relative z-10 w-full resize-none overflow-y-auto bg-transpa\"}"
+    },
+    {
+      "group": "typo",
+      "name": "总览卡标题 14/500（行高登记 24）",
+      "ok": false,
+      "detail": "{\"found\":false}"
+    },
+    {
+      "group": "typo",
+      "name": "按钮档位冒烟（28→12/17/500；32/34→14/24/500，待办页）",
+      "ok": false,
+      "detail": "{\"total\":60,\"h28\":17,\"bad28\":[{\"h\":28,\"fs\":\"14px\",\"lh\":\"24px\",\"fw\":400,\"text\":\"\"},{\"h\":28,\"fs\":\"12px\",\"lh\":\"17px\",\"fw\":400,\"text\":\"新建待办：整理本周要完成的事\"},{\"h\":28,\"fs\":\"12px\",\"lh\":\"17px\",\"fw\":400,\"text\":\"加子任务：把这件事拆成更小的\"},{\"h\":28,\"fs\":\"12px\",\"lh\":\"17px\",\"fw\":400,\"text\":\"改截止日：把这批待办改到明天\"}],\"h32\":12,\"bad32\":[{\"h\":32,\"fs\":\"14px\",\"lh\":\"24px\",\"fw\":400,\"text\":\"全部优先级\"},{\"h\":34,\"fs\":\"12px\",\"lh\":\"17px\",\"fw\":600,\"text\":\"\"},{\"h\":34,\"fs\":\"12px\",\"lh\":\"17px\",\"fw\":600,\"text\":\"\"},{\"h\":34,\"fs\":\"12px\",\"lh\":\"17px\",\"fw\":600,\"text\":\"\"},{\"h\":34,\"fs\":\"12px\",\"lh\":\"17px\",\"fw\":600,\"text\":\"\"}]}"
+    },
+    {
+      "group": "typo",
+      "name": "详情抽屉 .sg-tag 11/14（桌面）",
+      "ok": false,
+      "detail": "{\"open\":true,\"tag\":{\"fs\":\"14px\",\"lh\":\"14px\",\"fw\":\"500\",\"text\":\"# 验收\"},\"kbd\":null}"
+    },
+    {
+      "group": "typo",
+      "name": "笔记详情内容页可达 + katex 渲染（绝对档 ∈ 六档）",
+      "ok": false,
+      "detail": "{\"clicked\":true,\"btnText\":\"验收排版样本笔记草稿设计Markdown\",\"panel\":false,\"katexCount\":3,\"sizes\":[\"14px\"],\"md\":true}"
+    }
+  ],
+  "shots": [
+    {
+      "name": "spot-todo-default-table",
+      "note": "待办默认表格"
+    },
+    {
+      "name": "spot-todo-default-table",
+      "note": "待办默认表格"
+    },
+    {
+      "name": "spot-todo-create-panel",
+      "note": "待办 + 新增视图面板"
+    },
+    {
+      "name": "spot-todo-create-panel",
+      "note": "待办 + 新增视图面板"
+    },
+    {
+      "name": "spot-plaincustom-board-disabled",
+      "note": "纯文本清单 board 置灰"
+    },
+    {
+      "name": "spot-plaincustom-board-disabled",
+      "note": "纯文本清单 board 置灰"
+    },
+    {
+      "name": "spot-todo-table-grouped",
+      "note": "待办 table 分组"
+    },
+    {
+      "name": "spot-todo-table-grouped",
+      "note": "待办 table 分组"
+    },
+    {
+      "name": "spot-todo-table-collapsed",
+      "note": "待办 table 折叠"
+    },
+    {
+      "name": "spot-todo-table-collapsed",
+      "note": "待办 table 折叠"
+    },
+    {
+      "name": "spot-note-list-grouped",
+      "note": "笔记 list 分组"
+    },
+    {
+      "name": "spot-note-list-grouped",
+      "note": "笔记 list 分组"
+    },
+    {
+      "name": "spot-note-list-collapsed",
+      "note": "笔记 list 折叠"
+    },
+    {
+      "name": "spot-note-list-collapsed",
+      "note": "笔记 list 折叠"
+    },
+    {
+      "name": "spot-media-gallery-grouped",
+      "note": "视觉 gallery 分组"
+    },
+    {
+      "name": "spot-media-gallery-grouped",
+      "note": "视觉 gallery 分组"
+    },
+    {
+      "name": "spot-media-gallery-collapsed",
+      "note": "视觉 gallery 折叠"
+    },
+    {
+      "name": "spot-media-gallery-collapsed",
+      "note": "视觉 gallery 折叠"
+    },
+    {
+      "name": "spot-todo-table-spot",
+      "note": "待办表格抽测（对齐/sticky/手柄）"
+    },
+    {
+      "name": "spot-todo-table-spot",
+      "note": "待办表格抽测（对齐/sticky/手柄）"
+    },
+    {
+      "name": "spot-overview-card",
+      "note": "对象总览卡"
+    },
+    {
+      "name": "spot-overview-card",
+      "note": "对象总览卡"
+    },
+    {
+      "name": "spot-todo-page-typo",
+      "note": "待办页字体冒烟"
+    },
+    {
+      "name": "spot-todo-page-typo",
+      "note": "待办页字体冒烟"
+    },
+    {
+      "name": "spot-todo-drawer-tag",
+      "note": "待办详情抽屉 tag"
+    },
+    {
+      "name": "spot-todo-drawer-tag",
+      "note": "待办详情抽屉 tag"
+    },
+    {
+      "name": "spot-note-detail-katex",
+      "note": "笔记详情 Markdown + katex"
+    },
+    {
+      "name": "spot-note-detail-katex",
+      "note": "笔记详情 Markdown + katex"
+    }
+  ],
+  "seed": {
+    "created": 33,
+    "customSpec": "urn:shiguang:object:custom:booklist:1",
+    "noteMarkdown": "# 验收排版样本\n\n正文段落 14/24：AI 与本地优先笔记的排版统一验证，包含行内 `code` 与公式 $E = mc^2$。\n\n## 二级标题\n\n- 列表项一：code 12/18\n- 列表项二：公式块 $$\\int_0^1 x^2 dx = \\frac{1}{3}$$\n\n```js\nconst sum = (a, b) => a + b;\nconsole.log(sum(1, 2));\n```\n\n> 引用段落用于检查 Markdown 行高登记。\n\n| 列 | 值 |\n| --- | --- |\n| A | 1 |\n\n![示意图](https://example.invalid/demo.png)\n\n图注：图片说明 12/18。",
+    "keyPoints": [
+      "第一条要点：剪藏摘录主句",
+      "第二条要点：alpha-keypoint-02 可搜",
+      "第三条要点：beta-keypoint-03 可搜",
+      "第四条要点：gamma-keypoint-04 可搜",
+      "第五条要点：delta-keypoint-05 可搜",
+      "第六条要点：epsilon-keypoint-06 可搜",
+      "第七条要点：zeta-keypoint-07 可搜",
+      "第八条要点：eta-keypoint-08 可搜",
+      "第九条要点：theta-keypoint-09 可搜",
+      "第十条要点：iota-keypoint-10 可搜"
+    ]
+  },
+  "tabInfo": {
+    "todo": {
+      "opened": "clicked",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "extras": [],
+      "active": "table",
+      "expected": [
+        "table"
+      ],
+      "expectedActive": "table"
+    },
+    "task": {
+      "opened": "clicked",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "extras": [],
+      "active": "table",
+      "expected": [
+        "table"
+      ],
+      "expectedActive": "table"
+    },
+    "idea": {
+      "opened": "clicked",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "extras": [
+        "graph"
+      ],
+      "active": "table",
+      "expected": [
+        "table"
+      ],
+      "expectedActive": "table"
+    },
+    "note": {
+      "opened": "clicked",
+      "ids": [
+        "list",
+        "gallery"
+      ],
+      "types": [
+        "list",
+        "gallery"
+      ],
+      "extras": [],
+      "active": "list",
+      "expected": [
+        "list",
+        "gallery"
+      ],
+      "expectedActive": "list"
+    },
+    "media": {
+      "opened": "clicked",
+      "ids": [
+        "gallery"
+      ],
+      "types": [
+        "gallery"
+      ],
+      "extras": [],
+      "active": "gallery",
+      "expected": [
+        "gallery"
+      ],
+      "expectedActive": "gallery"
+    },
+    "bill": {
+      "opened": "clicked",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "extras": [],
+      "active": "table",
+      "expected": [
+        "table"
+      ],
+      "expectedActive": "table"
+    },
+    "event": {
+      "opened": "clicked",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "extras": [],
+      "active": "table",
+      "expected": [
+        "table"
+      ],
+      "expectedActive": "table"
+    },
+    "contact": {
+      "opened": "clicked",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "extras": [],
+      "active": "table",
+      "expected": [
+        "table"
+      ],
+      "expectedActive": "table"
+    },
+    "clip": {
+      "opened": "clicked",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "extras": [],
+      "active": "table",
+      "expected": [
+        "table"
+      ],
+      "expectedActive": "table"
+    },
+    "custom": {
+      "opened": "clicked",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "extras": [],
+      "active": "table",
+      "expected": [
+        "table"
+      ],
+      "expectedActive": "table"
+    },
+    "plaincustom": {
+      "opened": "clicked",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "extras": [],
+      "active": "table",
+      "expected": [
+        "table"
+      ],
+      "expectedActive": "table"
+    }
+  },
+  "collapses": {
+    "todoTableStatus": {
+      "ok": true,
+      "before": [
+        "open:true",
+        "in_progress:true",
+        "done:true",
+        "cancelled:true"
+      ],
+      "rowsBefore": 10,
+      "after": [
+        "open:false",
+        "in_progress:true",
+        "done:true",
+        "cancelled:true"
+      ],
+      "rowsAfter": 6,
+      "reload": [
+        "open:false",
+        "in_progress:true",
+        "done:true",
+        "cancelled:true"
+      ],
+      "rowsReload": 6
+    },
+    "noteListCategory": {
+      "ok": true,
+      "before": [
+        "设计:true",
+        "技术:true"
+      ],
+      "rowsBefore": 3,
+      "after": [
+        "设计:false",
+        "技术:true"
+      ],
+      "rowsAfter": 1,
+      "reload": [
+        "设计:false",
+        "技术:true"
+      ],
+      "rowsReload": 1
+    },
+    "mediaGalleryReview": {
+      "ok": true,
+      "before": [
+        "unreviewed:true",
+        "reviewed:true"
+      ],
+      "rowsBefore": 3,
+      "after": [
+        "unreviewed:false",
+        "reviewed:true"
+      ],
+      "rowsAfter": 1,
+      "reload": [
+        "unreviewed:false",
+        "reviewed:true"
+      ],
+      "rowsReload": 1
+    }
+  },
+  "table": {
+    "cols": [
+      {
+        "key": "title",
+        "kind": null,
+        "thAlign": "left",
+        "tdAlign": "left",
+        "thCol": "left",
+        "tdCol": "left",
+        "justify": "flow-start",
+        "tabular": "normal",
+        "thLeft": 179,
+        "tdLeft": 179,
+        "tdRight": 361,
+        "thRight": 203,
+        "trunc": false
+      },
+      {
+        "key": "status",
+        "kind": null,
+        "thAlign": "left",
+        "tdAlign": "left",
+        "thCol": "left",
+        "tdCol": "left",
+        "justify": "flow-start",
+        "tabular": "normal",
+        "thLeft": 456.6,
+        "tdLeft": 456.6,
+        "tdRight": 492.6,
+        "thRight": 480.6,
+        "trunc": false
+      },
+      {
+        "key": "priority",
+        "kind": null,
+        "thAlign": "left",
+        "tdAlign": "left",
+        "thCol": "left",
+        "tdCol": "left",
+        "justify": "flow-start",
+        "tabular": "normal",
+        "thLeft": 574.3,
+        "tdLeft": 574.3,
+        "tdRight": 586.3,
+        "thRight": 610.3,
+        "trunc": false
+      },
+      {
+        "key": "due_at",
+        "kind": null,
+        "thAlign": "right",
+        "tdAlign": "right",
+        "thCol": "right",
+        "tdCol": "right",
+        "justify": "flow-end",
+        "tabular": "tabular-nums",
+        "thLeft": 779,
+        "tdLeft": 754.4,
+        "tdRight": 827,
+        "thRight": 827,
+        "trunc": false
+      },
+      {
+        "key": "subtasks",
+        "kind": null,
+        "thAlign": "right",
+        "tdAlign": "right",
+        "thCol": "right",
+        "tdCol": "right",
+        "justify": "flow-end",
+        "tabular": "tabular-nums",
+        "thLeft": 887.7,
+        "tdLeft": 900.5,
+        "tdRight": 923.7,
+        "thRight": 923.7,
+        "trunc": false
+      },
+      {
+        "key": "recurrence",
+        "kind": null,
+        "thAlign": "left",
+        "tdAlign": "left",
+        "thCol": "left",
+        "tdCol": "left",
+        "justify": "flow-start",
+        "tabular": "normal",
+        "thLeft": 948.7,
+        "tdLeft": 948.7,
+        "tdRight": 1018.7,
+        "thRight": 972.7,
+        "trunc": true
+      },
+      {
+        "key": "tags",
+        "kind": null,
+        "thAlign": "left",
+        "tdAlign": "left",
+        "thCol": "left",
+        "tdCol": "left",
+        "justify": "flow-start",
+        "tabular": "normal",
+        "thLeft": 1117,
+        "tdLeft": 1117.1,
+        "tdRight": 1149.1,
+        "thRight": 1141,
+        "trunc": false
+      },
+      {
+        "key": "location",
+        "kind": null,
+        "thAlign": "left",
+        "tdAlign": "left",
+        "thCol": "left",
+        "tdCol": "left",
+        "justify": "flow-start",
+        "tabular": "normal",
+        "thLeft": 1274.7,
+        "tdLeft": 1274.7,
+        "tdRight": 1288.7,
+        "thRight": 1298.7,
+        "trunc": false
+      }
+    ],
+    "rowHasDragRow": true,
+    "handleFound": true,
+    "focusOpacity": "1",
+    "sticky": "sticky",
+    "bodyScrollable": false
+  },
+  "buttons": {
+    "total": 60,
+    "h28": 17,
+    "bad28": [
+      {
+        "h": 28,
+        "fs": "14px",
+        "lh": "24px",
+        "fw": 400,
+        "text": ""
+      },
+      {
+        "h": 28,
+        "fs": "12px",
+        "lh": "17px",
+        "fw": 400,
+        "text": "新建待办：整理本周要完成的事"
+      },
+      {
+        "h": 28,
+        "fs": "12px",
+        "lh": "17px",
+        "fw": 400,
+        "text": "加子任务：把这件事拆成更小的"
+      },
+      {
+        "h": 28,
+        "fs": "12px",
+        "lh": "17px",
+        "fw": 400,
+        "text": "改截止日：把这批待办改到明天"
+      }
+    ],
+    "h32": 12,
+    "bad32": [
+      {
+        "h": 32,
+        "fs": "14px",
+        "lh": "24px",
+        "fw": 400,
+        "text": "全部优先级"
+      },
+      {
+        "h": 34,
+        "fs": "12px",
+        "lh": "17px",
+        "fw": 600,
+        "text": ""
+      },
+      {
+        "h": 34,
+        "fs": "12px",
+        "lh": "17px",
+        "fw": 600,
+        "text": ""
+      },
+      {
+        "h": 34,
+        "fs": "12px",
+        "lh": "17px",
+        "fw": 600,
+        "text": ""
+      },
+      {
+        "h": 34,
+        "fs": "12px",
+        "lh": "17px",
+        "fw": 600,
+        "text": ""
+      }
+    ]
+  },
+  "drawer": {
+    "open": true,
+    "tag": {
+      "fs": "14px",
+      "lh": "14px",
+      "fw": "500",
+      "text": "# 验收"
+    },
+    "kbd": null
+  },
+  "noteDetail": {
+    "clicked": true,
+    "btnText": "验收排版样本笔记草稿设计Markdown",
+    "panel": false,
+    "katexCount": 3,
+    "sizes": [
+      "14px"
+    ],
+    "md": true
+  }
+}
