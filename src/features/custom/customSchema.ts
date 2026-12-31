@@ -1,20 +1,24 @@
 /**
- * 自定义对象 schema 通用工厂（architecture-v3 §3.2 · design.md §24 · Item 137 · 阶段 3C）。
+ * 自定义对象 schema 通用工厂（architecture-v3 §3.2 · design.md §24 · Item 137 / Item 149 阶段 1B）。
  *
  * 任意 `custom_specs` 配方 → `ObjectViewSchema`（纯函数，可由单测直接构造配方验证）：
  * - 字段映射：string → text、format=date → date、format=date-time → datetime、
- *   enum → enum + options（中文标签 + 语义色）、array(string) → tags、
- *   number/integer → number、format=money → money、boolean → bool、
+ *   enum → enum + options（中文标签 + 语义色，**不再标 `writable: false`**——只读能力由
+ *   `writableFields: []` + 无 `writeField` 表达，枚举仍可作分组维度）、array(string) → tags、
+ *   **array（items 为 number / boolean / enum / object 等非 string）不再返回 null** → tags（可读 label，
+ *   不丢列）、number/integer → number、format=money → money、boolean → bool、
  *   format=textarea/longtext/markdown（或 content/notes/summary 等长文键）→ longtext；
- * - 标题字段 `title` 恒首列；信封标签 field `tags` 缺省补齐（旧自定义表格同样展示标签）；
- * - 派生筛选（filterOnlyFields）：`has_tags`（有标签）；
- * - 看板默认按第一个 enum 字段分组（只读：自定义页无字段写入口，`writable: false`）；
+ * - 标题字段 `title` 恒首列；信封标签 field `tags` 缺省补齐；
+ * - 搜索补充 `searchText`：全部字段显示文本（数字 / 金额 / 布尔 / 枚举中文 / 日期） + payload 原始标量
+ *   （旧 GenericObjectView 搜索全部值的行为，design.md §24.5.1）；
+ * - 只读对象：`writableFields: []`（看板 / inline 编辑不可写，但枚举 / 分组维度不禁用）；
+ * - 默认视图集 `['table']`；派生筛选（filterOnlyFields）：`has_tags`（有标签）；
  * - 时间线 / 动态：第一个 date/datetime 字段（缺省回退 `updated_at`）。
  */
 import type { ReactNode } from 'react';
 import type { ShiguangObject, SpecDefinition } from '@shiguang/core';
 import type { ObjectViewSchema, ViewFieldDef } from '../../components/dataview/types';
-import type { FieldOption, FieldKind } from '../../utils/fieldDisplay';
+import { fieldDisplay, type FieldDef, type FieldOption, type FieldKind } from '../../utils/fieldDisplay';
 import type { StatusTone } from '../../design/designTokens';
 import { fieldLabelFor } from '../../utils/schemaForm';
 
@@ -55,7 +59,7 @@ export interface CustomFieldSpec {
   maxChars?: number;
 }
 
-/** 单个 JSON Schema property → schema 字段（无法映射时返回 null：不进入视图列）。 */
+/** 单个 JSON Schema property → schema 字段（仅 object 等不可读类型返回 null）。 */
 export function customFieldFromProperty(
   spec: SpecDefinition,
   key: string,
@@ -71,11 +75,8 @@ export function customFieldFromProperty(
   const type = typeof prop.type === 'string' ? prop.type : Array.isArray(prop.type) ? String(prop.type[0]) : '';
 
   if (type === 'array') {
-    const items = prop.items as Record<string, unknown> | undefined;
-    if (items?.type === 'string' || key === 'tags') {
-      return { key, label, kind: 'tags' };
-    }
-    return null;
+    // 数组字段一律保留为可读标签列（string / number / boolean / enum / object items 都不丢）。
+    return { key, label, kind: 'tags' };
   }
   if (type === 'number' || type === 'integer') {
     if (format === 'money') return { key, label, kind: 'money' };
@@ -111,9 +112,29 @@ export function customSpecSignature(spec: SpecDefinition | null | undefined): st
     const enumValues = Array.isArray(prop?.enum) ? prop!.enum.map(String).join(',') : '';
     const title = prop && typeof prop.title === 'string' ? prop.title : '';
     const type = prop && typeof prop.type === 'string' ? prop.type : '';
-    return `${key}:${type}:${format}:${title}:${enumValues}`;
+    const items = prop && prop.items && typeof prop.items === 'object'
+      ? String((prop.items as Record<string, unknown>).type ?? '')
+      : '';
+    return `${key}:${type}:${items}:${format}:${title}:${enumValues}`;
   });
   return `${spec.spec_urn}|${spec.title ?? ''}|${parts.join(';')}`;
+}
+
+function flattenValue(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
+  if (typeof value === 'boolean') return value ? '是' : '否';
+  if (Array.isArray(value)) {
+    return value.map(flattenValue).filter(Boolean).join(' ');
+  }
+  if (typeof value === 'object') {
+    return Object.values(value as Record<string, unknown>)
+      .map(flattenValue)
+      .filter(Boolean)
+      .join(' ');
+  }
+  return '';
 }
 
 export function buildCustomSchema(
@@ -136,7 +157,6 @@ export function buildCustomSchema(
       label: mapped.label,
       kind: mapped.kind,
       ...(mapped.options ? { options: mapped.options } : {}),
-      ...(mapped.kind === 'enum' ? { writable: false } : {}),
       ...(mapped.kind === 'longtext' ? { maxChars: mapped.maxChars ?? 60 } : {}),
     });
   }
@@ -151,17 +171,18 @@ export function buildCustomSchema(
     width: 140,
   });
 
-  const enumField = fields.find((field) => field.kind === 'enum' && (field.options?.length ?? 0) > 0);
+  const enumFields = fields.filter((field) => field.kind === 'enum' && (field.options?.length ?? 0) > 0);
+  const enumField = enumFields[0];
   const dateField = fields.find((field) => field.kind === 'date' || field.kind === 'datetime');
-
+  const getTitle = (obj: ShiguangObject) => {
+    const title = obj.payload?.title ?? obj.payload?.name;
+    return typeof title === 'string' && title.trim() ? title : '未命名';
+  };
   return {
     specUrn,
     label,
     getId: (obj) => obj.object_id,
-    getTitle: (obj) => {
-      const title = obj.payload?.title ?? obj.payload?.name;
-      return typeof title === 'string' && title.trim() ? title : '未命名';
-    },
+    getTitle,
     getUpdatedAt: (obj) => String(obj.updated_at ?? ''),
     boardField: enumField?.key,
     timelineField: dateField?.key ?? 'updated_at',
@@ -172,9 +193,40 @@ export function buildCustomSchema(
         key: 'has_tags',
         label: '有标签',
         kind: 'derived',
+        writable: false,
         display: (obj) => (Array.isArray(obj.tags) ? obj.tags.length > 0 : false),
       },
     ],
+    defaultViews: ['table'],
+    // 只读对象（无字段写入口）：可写集合为空，但枚举 / 分组维度不禁用（§24.8.1）。
+    writableFields: [],
+    groupableFields: enumFields.map((field) => field.key),
+    // 搜索补充：全部字段显示文本（数字 / 金额 / 布尔 / 枚举中文 / 日期）+ payload 原始标量。
+    searchText: (obj) => {
+      const parts: string[] = [];
+      for (const def of fields) {
+        if (def.key === 'title') continue;
+        const value = def.display
+          ? def.display(obj)
+          : def.key === 'tags'
+            ? obj.tags
+            : def.key === 'updated_at'
+              ? obj.updated_at
+              : obj.payload?.[def.key];
+        const text = fieldDisplay(def as unknown as FieldDef, value, {}).text;
+        if (text && text !== '—' && text !== '未设置') parts.push(text);
+      }
+      const payload = (obj.payload ?? {}) as Record<string, unknown>;
+      for (const [key, value] of Object.entries(payload)) {
+        if (key === 'title') continue;
+        const flat = flattenValue(value);
+        if (flat) parts.push(flat);
+      }
+      if (Array.isArray(obj.tags) && obj.tags.length > 0) {
+        parts.push(obj.tags.map(flattenValue).filter(Boolean).join(' '));
+      }
+      return parts.join(' ');
+    },
     ...(options.renderCover ? { renderCover: options.renderCover } : {}),
   };
 }

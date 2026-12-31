@@ -1,10 +1,17 @@
 /**
- * 灵感对象视图 schema（architecture-v3 §3.2 · design.md §24 · Item 135）。
+ * 灵感对象视图 schema（architecture-v3 §3.2 · design.md §24 · Item 135 / Item 149 阶段 1B）。
  *
- * 纯数据描述：字段 / 中文成熟度标签与语义色 / 看板 & 时间线默认字段 / 写入口
- * （`writeField` → 既有 `onSetMaturity`）。`IdeaGraphView` 不进 schema，作为
- * `graph` 例外由 IdeaView 通过 `extraViews` 懒加载。
+ * 纯数据描述 + 声明的展示 hook：
+ * - 字段：标题 / 成熟度 / 摘要（content）/ 触发场景 / 标签 / 更新时间 / 创建时间 / 置顶（pinned_at）/
+ *   待验证问题 / 提醒时间（spec 全字段覆盖）；
+ * - 展示 hook：标题后 Pin 图标（`renderTitleBadges` → 置顶指示，不改标题字号字重）；
+ * - 搜索补充：`content` + 旧 `summary` 键（读兼容）+ `trigger_context` + `next_question`；
+ * - 旧键别名：`summary → content`、`trigger → trigger_context`、`updated → updated_at`。
+ *
+ * `IdeaGraphView` 不进 schema，作为 `graph` 例外由 IdeaView 通过 `extraViews` 懒加载（不 seed）。
  */
+import { createElement, type ReactNode } from 'react';
+import { Pin } from 'lucide-react';
 import {
   IDEA_MATURITIES,
   IDEA_MATURITY_LABELS,
@@ -14,6 +21,7 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import type { ObjectViewSchema, ViewFieldDef } from '../../components/dataview/types';
+import type { FieldDisplayContext } from '../../utils/fieldDisplay';
 import { ideaDisplayTitle, ideaMaturityOf } from '../../components/idea/ideaMaturity';
 import { isIdeaPinned } from './ideaFlow';
 
@@ -47,7 +55,7 @@ export const IDEA_FIELDS: ViewFieldDef<ShiguangObject>[] = [
     maxChars: 60,
     width: 240,
     display: (obj) => {
-      const content = (obj as ShiguangObject).payload?.content;
+      const content = (obj as ShiguangObject).payload?.content ?? (obj as ShiguangObject).payload?.summary;
       return typeof content === 'string' && content.trim() ? content.trim() : null;
     },
   },
@@ -81,6 +89,7 @@ export const IDEA_FIELDS: ViewFieldDef<ShiguangObject>[] = [
     defaultHidden: true,
     width: 200,
   },
+  { key: 'reminder_at', label: '提醒时间', kind: 'datetime', defaultHidden: true, width: 132 },
 ];
 
 export interface IdeaSchemaDeps {
@@ -88,7 +97,33 @@ export interface IdeaSchemaDeps {
   onSetMaturity?: (obj: ShiguangObject, next: IdeaMaturity) => void | Promise<void>;
 }
 
+/** 搜索补充：content + 旧 summary 键 + trigger_context + next_question（design.md §24.5.1）。 */
+export function ideaSearchTextOf(obj: ShiguangObject): string {
+  const p = (obj.payload ?? {}) as Record<string, unknown>;
+  const parts: string[] = [];
+  for (const key of ['content', 'summary', 'trigger_context', 'next_question'] as const) {
+    const v = p[key];
+    if (typeof v === 'string' && v.trim()) parts.push(v.trim());
+  }
+  return parts.join(' ');
+}
+
 export function createIdeaSchema(deps: IdeaSchemaDeps = {}): ObjectViewSchema<ShiguangObject> {
+  const write = deps.onSetMaturity;
+  const renderTitleBadges = (obj: ShiguangObject, _ctx: FieldDisplayContext): ReactNode => {
+    if (!isIdeaPinned(obj)) return null;
+    return createElement(
+      'span',
+      {
+        key: 'pin',
+        'data-title-badge': 'pin',
+        role: 'img',
+        'aria-label': '已置顶',
+        className: 'inline-flex shrink-0 items-center',
+      },
+      createElement(Pin, { className: 'h-3.5 w-3.5 text-accent', 'aria-hidden': 'true' })
+    );
+  };
   const base: ObjectViewSchema<ShiguangObject> = {
     specUrn: SPEC_URNS.IDEA,
     label: '灵感',
@@ -99,9 +134,14 @@ export function createIdeaSchema(deps: IdeaSchemaDeps = {}): ObjectViewSchema<Sh
     timelineField: 'created_at',
     feedField: 'updated_at',
     fields: IDEA_FIELDS,
+    defaultViews: ['table'],
+    legacyKeyAliases: { summary: 'content', trigger: 'trigger_context', updated: 'updated_at' },
+    groupableFields: ['status'],
+    writableFields: write ? ['status'] : [],
+    searchText: ideaSearchTextOf,
+    renderTitleBadges,
   };
-  if (!deps.onSetMaturity) return base;
-  const write = deps.onSetMaturity;
+  if (!write) return base;
   return {
     ...base,
     writeField: (obj, fieldKey, value) => {

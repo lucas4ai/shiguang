@@ -1,20 +1,26 @@
 /**
- * 账单对象视图 schema（architecture-v3 §3.2 · design.md §24 · Item 136）。
+ * 账单对象视图 schema（architecture-v3 §3.2 · design.md §24 · Item 136 / Item 149 阶段 1B）。
  *
- * 纯数据描述（无 JSX / 无副作用），可被单测与页面复用：
+ * 纯数据描述 + 声明的展示 hook：
  * - 看板 `boardField: 'status'`：状态口径含**派生**的 `overdue`（`billStatusOf`），字段标记
  *   `writable: false` → `DataViewBoard` 为**只读看板**（只展示不可拖、不渲染拖拽手柄）；
  * - 「标记已付」写入口保留在 `createBillSchema({ onMarkPaid })` 的 `writeField`
- *   （仅 status → paid 的 toggle，非通用字段写入，按 architecture-v3 §3.2 口径 → 看板仍只读）；
- * - 金额/日期/标签全部经 `fieldDisplay` 输出中文/短格式（零 raw 枚举 / ISO）。
+ *   （仅 status → paid 的 toggle；`writableFields` 与写入口一致：无写入口时为 `[]`）；
+ * - 字段：`currency` 进 schema（spec 全字段覆盖）；金额 / 到期日经 `renderFieldAffix` 输出强调
+ *   （已取消 → 金额删除线弱化；逾期 danger / 临近 accent），返回 null 回退纯 `fieldDisplay`；
+ * - 搜索补充 `searchText`：周期中文 label（如「每月」）+ 原文 + 分类 / 账户 / 备注 / 标签；
+ * - 旧键别名：`cycle → billing_cycle`、`due → due_at`、`updated → updated_at`。
  */
+import { createElement, type ReactNode } from 'react';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import type { ObjectViewSchema, ViewFieldDef } from '../../components/dataview/types';
+import { fieldDisplay, type FieldDef, type FieldDisplayContext } from '../../utils/fieldDisplay';
 import { BILLING_CYCLE_LABELS } from '../../utils/format';
 import {
   billAmountOf,
   billCurrencyOf,
   billStatusOf,
+  formatBillDueMeta,
   formatMoney,
   type BillViewStatus,
 } from './billUtils';
@@ -59,6 +65,13 @@ export const BILL_FIELDS: ViewFieldDef<ShiguangObject>[] = [
     display: (obj) => billMoneyDisplay(obj as ShiguangObject),
   },
   {
+    key: 'currency',
+    label: '币种',
+    kind: 'text',
+    width: 72,
+    display: (obj) => billCurrencyOf(obj as ShiguangObject),
+  },
+  {
     key: 'billing_cycle',
     label: '周期',
     kind: 'enum',
@@ -85,7 +98,74 @@ export interface BillSchemaDeps {
   onMarkPaid?: (obj: ShiguangObject) => void | Promise<void>;
 }
 
+/** 搜索补充：周期中文 label（「每月」等）+ 原文 + 币种 / 分类 / 账户 / 备注 / 标签。 */
+export function billSearchTextOf(obj: ShiguangObject): string {
+  const p = (obj.payload ?? {}) as Record<string, unknown>;
+  const parts: string[] = [];
+  const cycle = typeof p.billing_cycle === 'string' ? p.billing_cycle.trim() : '';
+  if (cycle) {
+    parts.push(cycle);
+    const label = BILLING_CYCLE_LABELS[cycle];
+    if (label) parts.push(label);
+  }
+  for (const key of ['category', 'account', 'notes'] as const) {
+    const v = p[key];
+    if (typeof v === 'string' && v.trim()) parts.push(v.trim());
+  }
+  parts.push(billCurrencyOf(obj));
+  for (const tag of obj.tags ?? []) {
+    if (typeof tag === 'string' && tag.trim()) parts.push(tag.trim());
+  }
+  return parts.join(' ');
+}
+
 export function createBillSchema(deps: BillSchemaDeps = {}): ObjectViewSchema<ShiguangObject> {
+  const markPaid = deps.onMarkPaid;
+  const renderFieldAffix = (
+    fieldKey: string,
+    obj: ShiguangObject,
+    ctx: FieldDisplayContext
+  ): ReactNode | null => {
+    const raw = obj as ShiguangObject;
+    const now = new Date(ctx?.now ?? Date.now());
+    if (fieldKey === 'amount') {
+      if (billStatusOf(raw, now) !== 'cancelled') return null;
+      const def = BILL_FIELDS.find((f) => f.key === 'amount')!;
+      const text = fieldDisplay(def as unknown as FieldDef, billMoneyDisplay(raw), ctx).text;
+      return createElement(
+        'span',
+        {
+          'data-money-strike': 'true',
+          className: 'whitespace-nowrap tabular-nums text-ink-muted line-through',
+          title: text,
+        },
+        text
+      );
+    }
+    if (fieldKey === 'due_at') {
+      const due = textOf(raw, 'due_at');
+      if (!due) return null;
+      const status = billStatusOf(raw, now);
+      if (status === 'cancelled') return null;
+      const meta = formatBillDueMeta(due, now);
+      if (!meta) return null;
+      const overdue = meta.overdue && status !== 'paid';
+      const soon = meta.soon && status !== 'paid';
+      if (!overdue && !soon) return null;
+      return createElement(
+        'span',
+        {
+          'data-due-tone': overdue ? 'overdue' : 'soon',
+          className: `whitespace-nowrap tabular-nums text-body ${
+            overdue ? 'font-medium text-status-danger' : 'font-medium text-accent'
+          }`,
+          title: meta.text,
+        },
+        meta.text
+      );
+    }
+    return null;
+  };
   const base: ObjectViewSchema<ShiguangObject> = {
     specUrn: SPEC_URNS.BILL,
     label: '账单',
@@ -96,8 +176,13 @@ export function createBillSchema(deps: BillSchemaDeps = {}): ObjectViewSchema<Sh
     timelineField: 'due_at',
     feedField: 'updated_at',
     fields: BILL_FIELDS,
+    defaultViews: ['table'],
+    legacyKeyAliases: { cycle: 'billing_cycle', due: 'due_at', updated: 'updated_at' },
+    groupableFields: ['status', 'billing_cycle', 'category', 'account'],
+    writableFields: markPaid ? ['status'] : [],
+    searchText: billSearchTextOf,
+    renderFieldAffix,
   };
-  const markPaid = deps.onMarkPaid;
   if (!markPaid) return base;
   return {
     ...base,

@@ -1,19 +1,29 @@
 /**
- * 联系人（contact）对象视图 schema（architecture-v3 §3.2 · design.md §24 · Item 136）。
+ * 联系人（contact）对象视图 schema（architecture-v3 §3.2 · design.md §24 · Item 136 / Item 149 阶段 1B）。
  *
- * 纯数据描述（无 JSX / 无副作用），可被单测与页面复用：
- * - 看板 `boardField: 'category'`（分组，自由文本）→ 只读看板（`writable: false` + 无写入口 →
- *   不渲染拖拽手柄；工具栏分组禁用并提示「该对象无可用状态字段」）；
- * - 生日 / 近期纪念日：`birthday` 日期字段走 `fieldDisplay`；派生「近期生日 / 纪念日」只放
- *   `filterOnlyFields`（只进筛选面板，不进数据列 / 字段配置）；
- * - 分类 / 组织 / 电话 / 邮箱 / 所在地等既有列全部保留为 schema 字段。
+ * 纯数据描述 + 声明的展示 hook（只读对象：`writableFields: []`）：
+ * - 看板 `boardField: 'category'`（分组，自由文本）→ 只读看板（`writable: false` + 无写入口）；
+ * - 展示 hook：
+ *   - `renderTitleLeading`：`ContactAvatar`（`createContactSchema({ blobsById })` 注入头像 blob，缺省
+ *     退回首字 / 文字头像）；
+ *   - `renderTitleBadges`：「我」（`is_self`）徽标 + 已归档徽标；
+ *   - `renderFieldAffix('birthday')`：🎂 + 今天 / 还有 N 天（7 天内 accent，含纪念日 `anniversaries`）；
+ * - 字段完整性：spec 全字段（含 is_self / nicknames / content / anniversaries；avatar_ref / media_refs /
+ *   key_points 进 filterOnlyFields）均有出口；
+ * - 搜索补充 `searchText`：组织 / 电话 / 分类 / 昵称 / 简介 / 正文 / 纪念日 / 要点 / 标签；
+ * - 旧键别名：`updated → updated_at`；派生 `upcoming_celebration` 只进筛选（不进数据列）。
  */
+import { createElement, type ReactNode } from 'react';
+import { Cake } from 'lucide-react';
 import {
   SPEC_URNS,
   listUpcomingContactCelebrations,
+  type BlobRecord,
   type ShiguangObject,
 } from '@shiguang/core';
 import type { ObjectViewSchema, ViewFieldDef } from '../../components/dataview/types';
+import type { FieldDisplayContext } from '../../utils/fieldDisplay';
+import { ContactAvatar } from '../../components/shared/ContactAvatar';
 
 const CONTACT_STATUS_OPTIONS: Array<{ value: string; label: string; tone: 'success' | 'muted' }> = [
   { value: 'active', label: '活跃', tone: 'success' },
@@ -29,6 +39,11 @@ export function contactStatusOf(obj: ShiguangObject): string {
   return obj.payload?.status === 'archived' ? 'archived' : 'active';
 }
 
+/** 是否「我」本人联系人（payload.is_self）。 */
+export function isSelfContact(obj: ShiguangObject): boolean {
+  return obj.payload?.is_self === true;
+}
+
 const textOf = (obj: ShiguangObject, key: string): string | null => {
   const raw = obj.payload?.[key];
   if (typeof raw !== 'string') return null;
@@ -36,11 +51,46 @@ const textOf = (obj: ShiguangObject, key: string): string | null => {
   return trimmed ? trimmed : null;
 };
 
+function stringsOf(raw: unknown): string[] {
+  return Array.isArray(raw)
+    ? raw.filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
+    : [];
+}
+
+/** 纪念日列表可读文本：`结婚纪念日 06-01`。 */
+export function contactAnniversariesTextOf(obj: ShiguangObject): string | null {
+  const raw = obj.payload?.anniversaries;
+  if (!Array.isArray(raw)) return null;
+  const parts: string[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const label = typeof rec.label === 'string' ? rec.label.trim() : '';
+    const date = typeof rec.date === 'string' ? rec.date.trim() : '';
+    const text = [label, date].filter(Boolean).join(' ');
+    if (text) parts.push(text);
+  }
+  return parts.length > 0 ? parts.join('；') : null;
+}
+
 /** 7 天内是否有生日 / 纪念日（派生筛选口径，与联系人生日横幅一致）。 */
 export function contactHasUpcomingCelebration(obj: ShiguangObject, now: Date = new Date()): boolean {
   if (obj.payload?.status === 'archived') return false;
   const tzOffset = -now.getTimezoneOffset();
   return listUpcomingContactCelebrations(obj.payload, now, tzOffset, 7).length > 0;
+}
+
+/** 头像 blob：payload.avatar_ref 指向的 image/* blob（缺省返回 null → 文字头像）。 */
+export function contactAvatarBlobOf(
+  obj: ShiguangObject,
+  blobsById?: Record<string, BlobRecord>
+): BlobRecord | null {
+  if (!blobsById) return null;
+  const ref = obj.payload?.avatar_ref;
+  if (typeof ref !== 'string' || !ref) return null;
+  const blob = blobsById[ref];
+  if (blob?.data_url && blob.mime_type?.startsWith('image/')) return blob;
+  return null;
 }
 
 export const CONTACT_FIELDS: ViewFieldDef<ShiguangObject>[] = [
@@ -64,9 +114,165 @@ export const CONTACT_FIELDS: ViewFieldDef<ShiguangObject>[] = [
   { key: 'summary', label: '简介', kind: 'longtext', maxChars: 60, defaultHidden: true, width: 200 },
   { key: 'reminder_at', label: '提醒时间', kind: 'datetime', defaultHidden: true, width: 132 },
   { key: 'updated_at', label: '更新时间', kind: 'datetime', defaultHidden: true, width: 132 },
+  {
+    key: 'is_self',
+    label: '本人',
+    kind: 'bool',
+    defaultHidden: true,
+    width: 72,
+    display: (obj) => isSelfContact(obj as ShiguangObject),
+  },
+  {
+    key: 'nicknames',
+    label: '昵称',
+    kind: 'tags',
+    defaultHidden: true,
+    width: 150,
+    display: (obj) => stringsOf((obj as ShiguangObject).payload?.nicknames),
+  },
+  {
+    key: 'content',
+    label: '正文',
+    kind: 'longtext',
+    maxChars: 60,
+    defaultHidden: true,
+    width: 200,
+    display: (obj) => textOf(obj as ShiguangObject, 'content') ?? undefined,
+  },
+  {
+    key: 'anniversaries',
+    label: '纪念日',
+    kind: 'text',
+    maxChars: 48,
+    defaultHidden: true,
+    width: 160,
+    display: (obj) => contactAnniversariesTextOf(obj as ShiguangObject) ?? undefined,
+  },
 ];
 
-export function createContactSchema(): ObjectViewSchema<ShiguangObject> {
+/** 派生 / 二进制引用字段（只进筛选，不进数据列）。 */
+export const CONTACT_FILTER_ONLY_FIELDS: ViewFieldDef<ShiguangObject>[] = [
+  {
+    key: 'upcoming_celebration',
+    label: '近期生日 / 纪念日',
+    kind: 'derived',
+    writable: false,
+    display: (obj) => contactHasUpcomingCelebration(obj as ShiguangObject),
+  },
+  {
+    key: 'avatar_ref',
+    label: '头像引用',
+    kind: 'text',
+    writable: false,
+    display: (obj) => textOf(obj as ShiguangObject, 'avatar_ref') ?? undefined,
+  },
+  {
+    key: 'media_refs',
+    label: '媒体引用',
+    kind: 'refs',
+    writable: false,
+    display: (obj) => stringsOf((obj as ShiguangObject).payload?.media_refs),
+  },
+  {
+    key: 'key_points',
+    label: '要点',
+    kind: 'tags',
+    writable: false,
+    display: (obj) => stringsOf((obj as ShiguangObject).payload?.key_points),
+  },
+];
+
+export interface ContactSchemaDeps {
+  /** 头像 blob 查询表（payload.avatar_ref）；缺省回退文字头像。 */
+  blobsById?: Record<string, BlobRecord>;
+}
+
+/** 搜索补充：组织 / 电话 / 邮箱 / 分类 / 昵称 / 简介 / 正文 / 纪念日 / 要点 / 标签。 */
+export function contactSearchTextOf(obj: ShiguangObject): string {
+  const parts: string[] = [];
+  for (const key of ['organization', 'phone', 'email', 'category', 'summary', 'content', 'location'] as const) {
+    const v = textOf(obj, key);
+    if (v) parts.push(v);
+  }
+  for (const nickname of stringsOf(obj.payload?.nicknames)) parts.push(nickname);
+  const anniversaries = contactAnniversariesTextOf(obj);
+  if (anniversaries) parts.push(anniversaries);
+  for (const point of stringsOf(obj.payload?.key_points)) parts.push(point);
+  for (const tag of obj.tags ?? []) {
+    if (typeof tag === 'string' && tag.trim()) parts.push(tag.trim());
+  }
+  return parts.join(' ');
+}
+
+export function createContactSchema(deps: ContactSchemaDeps = {}): ObjectViewSchema<ShiguangObject> {
+  const blobsById = deps.blobsById;
+  const renderTitleLeading = (obj: ShiguangObject, _ctx: FieldDisplayContext): ReactNode => {
+    return createElement(ContactAvatar, {
+      name: contactTitleOf(obj),
+      blob: contactAvatarBlobOf(obj, blobsById),
+      size: 'xs',
+      isSelf: isSelfContact(obj),
+    });
+  };
+  const renderTitleBadges = (obj: ShiguangObject, _ctx: FieldDisplayContext): ReactNode => {
+    const children: ReactNode[] = [];
+    if (isSelfContact(obj)) {
+      children.push(
+        createElement(
+          'span',
+          {
+            key: 'self',
+            'data-title-badge': 'self',
+            className: 'shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta font-medium text-white',
+          },
+          '我'
+        )
+      );
+    }
+    if (contactStatusOf(obj) === 'archived') {
+      children.push(
+        createElement(
+          'span',
+          {
+            key: 'archived',
+            'data-title-badge': 'archived',
+            className: 'shrink-0 rounded-full bg-surface-muted px-1.5 py-px text-meta font-medium text-ink-muted',
+          },
+          '已归档'
+        )
+      );
+    }
+    if (children.length === 0) return null;
+    return createElement('span', { className: 'inline-flex shrink-0 items-center gap-1' }, ...children);
+  };
+  const renderFieldAffix = (
+    fieldKey: string,
+    obj: ShiguangObject,
+    ctx: FieldDisplayContext
+  ): ReactNode | null => {
+    if (fieldKey !== 'birthday') return null;
+    if (contactStatusOf(obj) === 'archived') return null;
+    const now = new Date(ctx?.now ?? Date.now());
+    const tzOffset = -now.getTimezoneOffset();
+    const upcoming = listUpcomingContactCelebrations(obj.payload, now, tzOffset, 30);
+    const next = upcoming[0];
+    if (!next) return null;
+    const text =
+      next.daysUntil === 0 ? `${next.label} · 今天` : `${next.label} · 还有 ${next.daysUntil} 天`;
+    const soon = next.daysUntil <= 7;
+    return createElement(
+      'span',
+      {
+        'data-celebration-days': next.daysUntil,
+        className: `inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-body ${
+          soon ? 'font-medium text-accent' : 'text-ink-muted'
+        }`,
+        title: text,
+      },
+      createElement(Cake, { className: 'h-3.5 w-3.5 shrink-0', 'aria-hidden': 'true' }),
+      text
+    );
+  };
   return {
     specUrn: SPEC_URNS.CONTACT,
     label: '联系人',
@@ -77,17 +283,17 @@ export function createContactSchema(): ObjectViewSchema<ShiguangObject> {
     timelineField: 'updated_at',
     feedField: 'updated_at',
     fields: CONTACT_FIELDS,
-    filterOnlyFields: [
-      {
-        key: 'upcoming_celebration',
-        label: '近期生日 / 纪念日',
-        kind: 'derived',
-        writable: false,
-        display: (obj) => contactHasUpcomingCelebration(obj as ShiguangObject),
-      },
-    ],
+    filterOnlyFields: CONTACT_FILTER_ONLY_FIELDS,
+    defaultViews: ['table'],
+    legacyKeyAliases: { updated: 'updated_at' },
+    groupableFields: ['category', 'status', 'organization'],
+    writableFields: [],
+    searchText: contactSearchTextOf,
+    renderTitleLeading,
+    renderTitleBadges,
+    renderFieldAffix,
   };
 }
 
-/** 默认联系人 schema：供测试 / 快照复用。 */
+/** 默认联系人 schema：供测试 / 快照复用；页面注入头像 blob 时使用 `createContactSchema({ blobsById })`。 */
 export const contactSchema: ObjectViewSchema<ShiguangObject> = createContactSchema();
