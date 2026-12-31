@@ -1,0 +1,1415 @@
+{
+  "baseUrl": "http://127.0.0.1:3666",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-item140-data-oipCFk",
+  "checks": {
+    "drawers9AllFields": true,
+    "drawers9PropCount": true,
+    "drawers9Handles": true,
+    "twoColAt560": true,
+    "singleColAt400": true,
+    "dragIndicatorLive": true,
+    "dragReorderPersisted": true,
+    "dragOrderSurvivesReload": true,
+    "dragResetDefault": true,
+    "dragResetInSectionHead": true,
+    "dragKeyboard": true,
+    "dragAll": true,
+    "overlay1024": true,
+    "letway1280": true,
+    "mobileSheet": true
+  },
+  "drawers": {
+    "todo": {
+      "nav": "待办",
+      "opened": {
+        "opened": true,
+        "rows": 2,
+        "text": "超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性"
+      },
+      "probe": {
+        "found": true,
+        "propCount": 5,
+        "fieldRowCount": 2,
+        "rowKeys": [
+          "notes",
+          "subtasks"
+        ],
+        "handleCount": 2,
+        "stackRows": 0,
+        "labelWidths": [
+          76
+        ],
+        "labelFonts": [
+          "12px/17px/500"
+        ],
+        "valueFonts": [
+          "14px/24px"
+        ],
+        "minHeights": [
+          "32px"
+        ],
+        "rowHeights54or56": 0,
+        "maxHeight": 115,
+        "labelAboveValueCount": 0,
+        "labelNotLeftCount": 0,
+        "resetInSectionHead": false,
+        "resetInList": false,
+        "resetVisible": false,
+        "overflowX": false,
+        "rootRect": {
+          "x": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "fieldListCols": "none"
+      },
+      "shell": {
+        "mainW": 1376,
+        "panelW": 400,
+        "panelX": 1040,
+        "viewportW": 1440
+      },
+      "fields": {
+        "found": true,
+        "propCountPositive": true,
+        "label76": true,
+        "rowMinH32": true,
+        "labelFont": true,
+        "valueFont": true,
+        "noStack": true,
+        "no54or56": true,
+        "noMixed": true,
+        "handles": true,
+        "noOverflowX": true,
+        "resetSlot": true
+      }
+    },
+    "event": {
+      "nav": "日程",
+      "opened": {
+        "opened": true,
+        "rows": 1,
+        "text": "和贝塔季度复盘已完成14:00–16:00—会议室 A——"
+      },
+      "probe": {
+        "found": true,
+        "propCount": 12,
+        "fieldRowCount": 12,
+        "rowKeys": [
+          "status",
+          "priority",
+          "start_at",
+          "end_at",
+          "all_day",
+          "location",
+          "reminder_at",
+          "content",
+          "key_points",
+          "media_refs",
+          "captured_at",
+          "reviewed_at"
+        ],
+        "handleCount": 12,
+        "stackRows": 0,
+        "labelWidths": [
+          76
+        ],
+        "labelFonts": [
+          "12px/17px/500"
+        ],
+        "valueFonts": [
+          "14px/24px"
+        ],
+        "minHeights": [
+          "32px"
+        ],
+        "rowHeights54or56": 0,
+        "maxHeight": 115,
+        "labelAboveValueCount": 0,
+        "labelNotLeftCount": 0,
+        "resetInSectionHead": false,
+        "resetInList": false,
+        "resetVisible": false,
+        "overflowX": false,
+        "rootRect": {
+          "x": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "fieldListCols": "none"
+      },
+      "shell": {
+        "mainW": 1376,
+        "panelW": 400,
+        "panelX": 1040,
+        "viewportW": 1440
+      },
+      "fields": {
+        "found": true,
+        "propCountPositive": true,
+        "label76": true,
+        "rowMinH32": true,
+        "labelFont": true,
+        "valueFont": true,
+        "noStack": true,
+        "no54or56": true,
+        "noMixed": true,
+        "handles": true,
+        "noOverflowX": true,
+        "resetSlot": true
+      }
+    },
+    "bill": {
+      "nav": "账单",
+      "opened": {
+        "opened": true,
+        "rows": 1,
+        "text": "十二月房租已逾期¥4,200每月居住招商银行2026-12-31—"
+      },
+      "probe": {
+        "found": true,
+        "propCount": 10,
+        "fieldRowCount": 10,
+        "rowKeys": [
+          "status",
+          "amount",
+          "currency",
+          "billing_cycle",
+          "due_at",
+          "category",
+          "account",
+          "auto_renew",
+          "reminder_at",
+          "notes"
+        ],
+        "handleCount": 10,
+        "stackRows": 0,
+        "labelWidths": [
+          76
+        ],
+        "labelFonts": [
+          "12px/17px/500"
+        ],
+        "valueFonts": [
+          "14px/24px"
+        ],
+        "minHeights": [
+          "32px"
+        ],
+        "rowHeights54or56": 0,
+        "maxHeight": 115,
+        "labelAboveValueCount": 0,
+        "labelNotLeftCount": 0,
+        "resetInSectionHead": false,
+        "resetInList": false,
+        "resetVisible": false,
+        "overflowX": false,
+        "rootRect": {
+          "x": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "fieldListCols": "none"
+      },
+      "shell": {
+        "mainW": 1376,
+        "panelW": 400,
+        "panelX": 1040,
+        "viewportW": 1440
+      },
+      "fields": {
+        "found": true,
+        "propCountPositive": true,
+        "label76": true,
+        "rowMinH32": true,
+        "labelFont": true,
+        "valueFont": true,
+        "noStack": true,
+        "no54or56": true,
+        "noMixed": true,
+        "handles": true,
+        "noOverflowX": true,
+        "resetSlot": true
+      }
+    },
+    "contact": {
+      "nav": "联系人",
+      "opened": {
+        "opened": true,
+        "rows": 2,
+        "text": "欧阳娜娜活跃合作伙伴13800001111nana@example.com华东区"
+      },
+      "probe": {
+        "found": true,
+        "propCount": 13,
+        "fieldRowCount": 13,
+        "rowKeys": [
+          "status",
+          "category",
+          "phone",
+          "email",
+          "organization",
+          "location",
+          "birthday",
+          "reminder_at",
+          "anniversaries",
+          "summary",
+          "content",
+          "key_points",
+          "media_refs"
+        ],
+        "handleCount": 13,
+        "stackRows": 0,
+        "labelWidths": [
+          76
+        ],
+        "labelFonts": [
+          "12px/17px/500"
+        ],
+        "valueFonts": [
+          "14px/24px"
+        ],
+        "minHeights": [
+          "32px"
+        ],
+        "rowHeights54or56": 0,
+        "maxHeight": 115,
+        "labelAboveValueCount": 0,
+        "labelNotLeftCount": 0,
+        "resetInSectionHead": false,
+        "resetInList": false,
+        "resetVisible": false,
+        "overflowX": false,
+        "rootRect": {
+          "x": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "fieldListCols": "none"
+      },
+      "shell": {
+        "mainW": 1376,
+        "panelW": 400,
+        "panelX": 1040,
+        "viewportW": 1440
+      },
+      "fields": {
+        "found": true,
+        "propCountPositive": true,
+        "label76": true,
+        "rowMinH32": true,
+        "labelFont": true,
+        "valueFont": true,
+        "noStack": true,
+        "no54or56": true,
+        "noMixed": true,
+        "handles": true,
+        "noOverflowX": true,
+        "resetSlot": true
+      }
+    },
+    "custom": {
+      "nav": "书单",
+      "opened": {
+        "opened": true,
+        "rows": 1,
+        "text": "设计心理学唐·诺曼¥9.20—"
+      },
+      "probe": {
+        "found": true,
+        "propCount": 2,
+        "fieldRowCount": 2,
+        "rowKeys": [
+          "author",
+          "rating"
+        ],
+        "handleCount": 2,
+        "stackRows": 0,
+        "labelWidths": [
+          76
+        ],
+        "labelFonts": [
+          "12px/17px/500"
+        ],
+        "valueFonts": [
+          "14px/24px"
+        ],
+        "minHeights": [
+          "32px"
+        ],
+        "rowHeights54or56": 0,
+        "maxHeight": 34,
+        "labelAboveValueCount": 0,
+        "labelNotLeftCount": 0,
+        "resetInSectionHead": false,
+        "resetInList": false,
+        "resetVisible": false,
+        "overflowX": false,
+        "rootRect": {
+          "x": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "fieldListCols": "none"
+      },
+      "shell": {
+        "mainW": 1376,
+        "panelW": 400,
+        "panelX": 1040,
+        "viewportW": 1440
+      },
+      "fields": {
+        "found": true,
+        "propCountPositive": true,
+        "label76": true,
+        "rowMinH32": true,
+        "labelFont": true,
+        "valueFont": true,
+        "noStack": true,
+        "no54or56": true,
+        "noMixed": true,
+        "handles": true,
+        "noOverflowX": true,
+        "resetSlot": true
+      }
+    },
+    "task": {
+      "nav": "任务",
+      "opened": {
+        "opened": true,
+        "rows": 1,
+        "text": "复核侧边栏三图标在任务详情上的形态失败本地读取——验证任务详情不再使用 ⋯ 单菜"
+      },
+      "probe": {
+        "found": true,
+        "propCount": 4,
+        "fieldRowCount": 4,
+        "rowKeys": [
+          "status",
+          "permission_scope",
+          "requested_by",
+          "estimate_minutes"
+        ],
+        "handleCount": 4,
+        "stackRows": 0,
+        "labelWidths": [
+          76
+        ],
+        "labelFonts": [
+          "12px/17px/500"
+        ],
+        "valueFonts": [
+          "14px/24px"
+        ],
+        "minHeights": [
+          "32px"
+        ],
+        "rowHeights54or56": 0,
+        "maxHeight": 33,
+        "labelAboveValueCount": 0,
+        "labelNotLeftCount": 0,
+        "resetInSectionHead": false,
+        "resetInList": false,
+        "resetVisible": false,
+        "overflowX": false,
+        "rootRect": {
+          "x": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "fieldListCols": "none"
+      },
+      "shell": {
+        "mainW": 1376,
+        "panelW": 400,
+        "panelX": 1040,
+        "viewportW": 1440
+      },
+      "fields": {
+        "found": true,
+        "propCountPositive": true,
+        "label76": true,
+        "rowMinH32": true,
+        "labelFont": true,
+        "valueFont": true,
+        "noStack": true,
+        "no54or56": true,
+        "noMixed": true,
+        "handles": true,
+        "noOverflowX": true,
+        "resetSlot": true
+      }
+    },
+    "idea": {
+      "nav": "灵感",
+      "opened": {
+        "opened": true,
+        "rows": 1,
+        "text": "把侧边栏三图标抽成共享原语火花所有对象详情复用 DetailPanelActio"
+      },
+      "probe": {
+        "found": true,
+        "propCount": 3,
+        "fieldRowCount": 3,
+        "rowKeys": [
+          "trigger_context",
+          "next_question",
+          "reminder_at"
+        ],
+        "handleCount": 3,
+        "stackRows": 0,
+        "labelWidths": [
+          76
+        ],
+        "labelFonts": [
+          "12px/17px/500"
+        ],
+        "valueFonts": [
+          "14px/24px"
+        ],
+        "minHeights": [
+          "32px"
+        ],
+        "rowHeights54or56": 0,
+        "maxHeight": 34,
+        "labelAboveValueCount": 0,
+        "labelNotLeftCount": 0,
+        "resetInSectionHead": false,
+        "resetInList": false,
+        "resetVisible": false,
+        "overflowX": false,
+        "rootRect": {
+          "x": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "fieldListCols": "none"
+      },
+      "shell": {
+        "mainW": 1376,
+        "panelW": 400,
+        "panelX": 1040,
+        "viewportW": 1440
+      },
+      "fields": {
+        "found": true,
+        "propCountPositive": true,
+        "label76": true,
+        "rowMinH32": true,
+        "labelFont": true,
+        "valueFont": true,
+        "noStack": true,
+        "no54or56": true,
+        "noMixed": true,
+        "handles": true,
+        "noOverflowX": true,
+        "resetSlot": true
+      }
+    },
+    "media": {
+      "nav": "视觉",
+      "opened": {
+        "opened": true,
+        "rows": 1,
+        "text": "架构评审玻璃白板拓扑—未设置未回看"
+      },
+      "probe": {
+        "found": true,
+        "propCount": 5,
+        "fieldRowCount": 5,
+        "rowKeys": [
+          "media_kind",
+          "captured_at",
+          "duration_seconds",
+          "location",
+          "reviewed_at"
+        ],
+        "handleCount": 5,
+        "stackRows": 0,
+        "labelWidths": [
+          76
+        ],
+        "labelFonts": [
+          "12px/17px/500"
+        ],
+        "valueFonts": [
+          "14px/24px"
+        ],
+        "minHeights": [
+          "32px"
+        ],
+        "rowHeights54or56": 0,
+        "maxHeight": 38,
+        "labelAboveValueCount": 0,
+        "labelNotLeftCount": 0,
+        "resetInSectionHead": false,
+        "resetInList": false,
+        "resetVisible": false,
+        "overflowX": false,
+        "rootRect": {
+          "x": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "fieldListCols": "none"
+      },
+      "shell": {
+        "mainW": 1376,
+        "panelW": 400,
+        "panelX": 1040,
+        "viewportW": 1440
+      },
+      "fields": {
+        "found": true,
+        "propCountPositive": true,
+        "label76": true,
+        "rowMinH32": true,
+        "labelFont": true,
+        "valueFont": true,
+        "noStack": true,
+        "no54or56": true,
+        "noMixed": true,
+        "handles": true,
+        "noOverflowX": true,
+        "resetSlot": true
+      }
+    },
+    "note": {
+      "nav": "日历",
+      "clicked": {
+        "clicked": true,
+        "key": "2027-01-01",
+        "panel": true,
+        "entries": 1
+      },
+      "entryClick": {
+        "opened": true,
+        "entries": 1,
+        "level": "detail"
+      },
+      "probe": {
+        "found": true,
+        "propCount": 12,
+        "fieldRowCount": 12,
+        "rowKeys": [
+          "status",
+          "category",
+          "cover_ref",
+          "pinned_at",
+          "render_mode",
+          "reminder_at",
+          "summary",
+          "content",
+          "key_points",
+          "aliases",
+          "media_refs",
+          "reviewed_at"
+        ],
+        "handleCount": 12,
+        "stackRows": 0,
+        "labelWidths": [
+          76
+        ],
+        "labelFonts": [
+          "12px/17px/500"
+        ],
+        "valueFonts": [
+          "14px/24px"
+        ],
+        "minHeights": [
+          "32px"
+        ],
+        "rowHeights54or56": 0,
+        "maxHeight": 188,
+        "labelAboveValueCount": 0,
+        "labelNotLeftCount": 0,
+        "resetInSectionHead": false,
+        "resetInList": false,
+        "resetVisible": false,
+        "overflowX": false,
+        "rootRect": {
+          "x": 912,
+          "w": 400,
+          "h": 684
+        },
+        "fieldListCols": "none"
+      },
+      "fields": {
+        "found": true,
+        "propCountPositive": true,
+        "label76": true,
+        "rowMinH32": true,
+        "labelFont": true,
+        "valueFont": true,
+        "noStack": true,
+        "no54or56": true,
+        "noMixed": true,
+        "handles": true,
+        "noOverflowX": true,
+        "resetSlot": true
+      }
+    }
+  },
+  "twoCol": {
+    "found": true,
+    "width": 560,
+    "twoColAttr": "true",
+    "listCols": "257.5px 257.5px",
+    "rowCount": 10,
+    "dupTops": 4,
+    "longRows": [
+      {
+        "key": "notes",
+        "w": 527,
+        "listW": 527
+      }
+    ],
+    "labelWidths": [
+      76
+    ]
+  },
+  "drag": {
+    "plan": {
+      "ready": true,
+      "before": [
+        "status",
+        "amount",
+        "currency",
+        "billing_cycle",
+        "due_at",
+        "category",
+        "account",
+        "auto_renew",
+        "reminder_at",
+        "notes"
+      ],
+      "start": {
+        "x": 1069,
+        "y": 192
+      },
+      "targetY": 573
+    },
+    "indicator": {
+      "found": true,
+      "axis": "y",
+      "height": "2px",
+      "background": "rgb(94, 106, 210)",
+      "rect": {
+        "w": 367,
+        "h": 2
+      }
+    },
+    "afterDrop": {
+      "order": [
+        "amount",
+        "currency",
+        "billing_cycle",
+        "due_at",
+        "category",
+        "account",
+        "auto_renew",
+        "reminder_at",
+        "notes",
+        "status"
+      ],
+      "storage": {
+        "urn:shiguang:object:bill:1": [
+          "amount",
+          "currency",
+          "billing_cycle",
+          "due_at",
+          "category",
+          "account",
+          "auto_renew",
+          "reminder_at",
+          "notes",
+          "status"
+        ]
+      },
+      "storageKeys": [
+        "urn:shiguang:object:bill:1"
+      ],
+      "resetInSectionHead": true,
+      "resetInList": false
+    },
+    "afterReload": {
+      "order": [
+        "amount",
+        "currency",
+        "billing_cycle",
+        "due_at",
+        "category",
+        "account",
+        "auto_renew",
+        "reminder_at",
+        "notes",
+        "status"
+      ],
+      "resetVisible": true
+    },
+    "afterReset": {
+      "order": [
+        "status",
+        "amount",
+        "currency",
+        "billing_cycle",
+        "due_at",
+        "category",
+        "account",
+        "auto_renew",
+        "reminder_at",
+        "notes"
+      ],
+      "storage": null,
+      "resetVisible": false
+    },
+    "keyboardAnnounce": {
+      "text": "支付状态 移动中",
+      "indicator": true
+    },
+    "afterKeyboard": {
+      "order": [
+        "amount",
+        "status",
+        "currency",
+        "billing_cycle",
+        "due_at",
+        "category",
+        "account",
+        "auto_renew",
+        "reminder_at",
+        "notes"
+      ],
+      "storage": {
+        "urn:shiguang:object:bill:1": [
+          "amount",
+          "status",
+          "currency",
+          "billing_cycle",
+          "due_at",
+          "category",
+          "account",
+          "auto_renew",
+          "reminder_at",
+          "notes"
+        ]
+      }
+    }
+  },
+  "overlay1024": {
+    "baseline": {
+      "headerCount": 6,
+      "headers": [
+        {
+          "key": "title",
+          "text": "标题",
+          "w": 260,
+          "clipped": false
+        },
+        {
+          "key": "status",
+          "text": "状态",
+          "w": 112,
+          "clipped": false
+        },
+        {
+          "key": "priority",
+          "text": "优先级",
+          "w": 96,
+          "clipped": false
+        },
+        {
+          "key": "due_at",
+          "text": "截止时间",
+          "w": 150,
+          "clipped": false
+        },
+        {
+          "key": "subtasks",
+          "text": "子任务",
+          "w": 92,
+          "clipped": false
+        },
+        {
+          "key": "recurrence",
+          "text": "循环",
+          "w": 160,
+          "clipped": false
+        }
+      ],
+      "singleCharTruncated": 0,
+      "narrowTruncated": 0,
+      "minHeaderW": 92,
+      "titleColW": 260,
+      "tableOverflow": false
+    },
+    "baseShell": {
+      "main": {
+        "x": 64,
+        "y": 0,
+        "w": 960,
+        "h": 640,
+        "right": 1024,
+        "bottom": 640,
+        "padRight": 0,
+        "contentW": 960
+      },
+      "drawer": null,
+      "panel": null,
+      "sheet": null,
+      "backdrop": null,
+      "viewport": {
+        "w": 1024,
+        "h": 640
+      },
+      "docOverflowX": false,
+      "twoColAttr": null,
+      "narrowAttr": null,
+      "panelWidth": null
+    },
+    "baseChips": {
+      "found": true,
+      "chipCount": 3,
+      "clipped": 0,
+      "scroller": {
+        "x": 96,
+        "w": 896,
+        "right": 992,
+        "bottom": 524
+      },
+      "card": {
+        "bottom": 623,
+        "right": 991,
+        "h": 90
+      },
+      "withinViewport": true
+    },
+    "withDrawerShell": {
+      "main": {
+        "x": 64,
+        "y": 0,
+        "w": 960,
+        "h": 640,
+        "right": 1024,
+        "bottom": 640,
+        "padRight": 0,
+        "contentW": 960
+      },
+      "drawer": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 640,
+        "right": 1024,
+        "bottom": 640
+      },
+      "panel": {
+        "x": 624,
+        "y": 0,
+        "w": 400,
+        "h": 640,
+        "right": 1024,
+        "bottom": 640
+      },
+      "sheet": null,
+      "backdrop": {
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 640,
+          "right": 1024,
+          "bottom": 640
+        },
+        "display": "block",
+        "background": "oklab(0 0 0 / 0.14)"
+      },
+      "viewport": {
+        "w": 1024,
+        "h": 640
+      },
+      "docOverflowX": false,
+      "twoColAttr": null,
+      "narrowAttr": "true",
+      "panelWidth": 400
+    },
+    "withDrawerTable": {
+      "headerCount": 6,
+      "headers": [
+        {
+          "key": "title",
+          "text": "标题",
+          "w": 260,
+          "clipped": false
+        },
+        {
+          "key": "status",
+          "text": "状态",
+          "w": 112,
+          "clipped": false
+        },
+        {
+          "key": "priority",
+          "text": "优先级",
+          "w": 96,
+          "clipped": false
+        },
+        {
+          "key": "due_at",
+          "text": "截止时间",
+          "w": 150,
+          "clipped": false
+        },
+        {
+          "key": "subtasks",
+          "text": "子任务",
+          "w": 92,
+          "clipped": false
+        },
+        {
+          "key": "recurrence",
+          "text": "循环",
+          "w": 160,
+          "clipped": false
+        }
+      ],
+      "singleCharTruncated": 0,
+      "narrowTruncated": 0,
+      "minHeaderW": 92,
+      "titleColW": 260,
+      "tableOverflow": false
+    },
+    "withDrawerChips": {
+      "found": true,
+      "chipCount": 3,
+      "clipped": 0,
+      "scroller": {
+        "x": 96,
+        "w": 896,
+        "right": 992,
+        "bottom": 524
+      },
+      "card": {
+        "bottom": 623,
+        "right": 991,
+        "h": 90
+      },
+      "withinViewport": true
+    },
+    "probe": {
+      "found": true,
+      "propCount": 5,
+      "fieldRowCount": 2,
+      "rowKeys": [
+        "notes",
+        "subtasks"
+      ],
+      "handleCount": 2,
+      "stackRows": 0,
+      "labelWidths": [
+        76
+      ],
+      "labelFonts": [
+        "12px/17px/500"
+      ],
+      "valueFonts": [
+        "14px/24px"
+      ],
+      "minHeights": [
+        "32px"
+      ],
+      "rowHeights54or56": 0,
+      "maxHeight": 115,
+      "labelAboveValueCount": 0,
+      "labelNotLeftCount": 0,
+      "resetInSectionHead": false,
+      "resetInList": false,
+      "resetVisible": false,
+      "overflowX": false,
+      "rootRect": {
+        "x": 0,
+        "w": 1024,
+        "h": 640
+      },
+      "fieldListCols": "none"
+    },
+    "fields": {
+      "found": true,
+      "propCountPositive": true,
+      "label76": true,
+      "rowMinH32": true,
+      "labelFont": true,
+      "valueFont": true,
+      "noStack": true,
+      "no54or56": true,
+      "noMixed": true,
+      "handles": true,
+      "noOverflowX": true,
+      "resetSlot": true
+    },
+    "closedByEsc": true
+  },
+  "letWay1280": {
+    "base": {
+      "main": {
+        "x": 64,
+        "y": 0,
+        "w": 1216,
+        "h": 720,
+        "right": 1280,
+        "bottom": 720,
+        "padRight": 0,
+        "contentW": 1216
+      },
+      "drawer": null,
+      "panel": null,
+      "sheet": null,
+      "backdrop": null,
+      "viewport": {
+        "w": 1280,
+        "h": 720
+      },
+      "docOverflowX": false,
+      "twoColAttr": null,
+      "narrowAttr": null,
+      "panelWidth": null
+    },
+    "open": {
+      "main": {
+        "x": 64,
+        "y": 0,
+        "w": 1216,
+        "h": 720,
+        "right": 1280,
+        "bottom": 720,
+        "padRight": 400,
+        "contentW": 816
+      },
+      "drawer": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      "panel": {
+        "x": 880,
+        "y": 0,
+        "w": 400,
+        "h": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      "sheet": null,
+      "backdrop": {
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "display": "none",
+        "background": "oklab(0 0 0 / 0.14)"
+      },
+      "viewport": {
+        "w": 1280,
+        "h": 720
+      },
+      "docOverflowX": false,
+      "twoColAttr": null,
+      "narrowAttr": "true",
+      "panelWidth": 400
+    },
+    "probe": {
+      "found": true,
+      "propCount": 5,
+      "fieldRowCount": 2,
+      "rowKeys": [
+        "notes",
+        "subtasks"
+      ],
+      "handleCount": 2,
+      "stackRows": 0,
+      "labelWidths": [
+        76
+      ],
+      "labelFonts": [
+        "12px/17px/500"
+      ],
+      "valueFonts": [
+        "14px/24px"
+      ],
+      "minHeights": [
+        "32px"
+      ],
+      "rowHeights54or56": 0,
+      "maxHeight": 115,
+      "labelAboveValueCount": 0,
+      "labelNotLeftCount": 0,
+      "resetInSectionHead": false,
+      "resetInList": false,
+      "resetVisible": false,
+      "overflowX": false,
+      "rootRect": {
+        "x": 0,
+        "w": 1280,
+        "h": 720
+      },
+      "fieldListCols": "none"
+    },
+    "fields": {
+      "found": true,
+      "propCountPositive": true,
+      "label76": true,
+      "rowMinH32": true,
+      "labelFont": true,
+      "valueFont": true,
+      "noStack": true,
+      "no54or56": true,
+      "noMixed": true,
+      "handles": true,
+      "noOverflowX": true,
+      "resetSlot": true
+    }
+  },
+  "mobileSheet": {
+    "opened": {
+      "opened": true,
+      "rows": 2,
+      "text": "超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性"
+    },
+    "probe": {
+      "found": true,
+      "propCount": 5,
+      "fieldRowCount": 2,
+      "rowKeys": [
+        "notes",
+        "subtasks"
+      ],
+      "handleCount": 2,
+      "stackRows": 0,
+      "labelWidths": [
+        68
+      ],
+      "labelFonts": [
+        "12px/17px/500"
+      ],
+      "valueFonts": [
+        "14px/24px"
+      ],
+      "minHeights": [
+        "40px"
+      ],
+      "rowHeights54or56": 0,
+      "maxHeight": 115,
+      "labelAboveValueCount": 0,
+      "labelNotLeftCount": 0,
+      "resetInSectionHead": false,
+      "resetInList": false,
+      "resetVisible": false,
+      "overflowX": false,
+      "rootRect": {
+        "x": 0,
+        "w": 390,
+        "h": 743
+      },
+      "fieldListCols": "none"
+    },
+    "sheetRect": {
+      "x": 0,
+      "y": 60,
+      "w": 390,
+      "h": 743,
+      "right": 390,
+      "bottom": 803
+    },
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "label68": true,
+    "rowMinH40": true
+  },
+  "shots": [
+    {
+      "name": "pc-1440-drawer-todo",
+      "note": "1440×900 默认 400 抽屉 · 待办（label 76 / 行 32）"
+    },
+    {
+      "name": "pc-1440-drawer-event",
+      "note": "1440×900 默认 400 抽屉 · 日程（label 76 / 行 32）"
+    },
+    {
+      "name": "pc-1440-drawer-bill",
+      "note": "1440×900 默认 400 抽屉 · 账单（label 76 / 行 32）"
+    },
+    {
+      "name": "pc-1440-drawer-contact",
+      "note": "1440×900 默认 400 抽屉 · 联系人（label 76 / 行 32）"
+    },
+    {
+      "name": "pc-1440-drawer-custom",
+      "note": "1440×900 默认 400 抽屉 · 书单（label 76 / 行 32）"
+    },
+    {
+      "name": "pc-1440-drawer-task",
+      "note": "1440×900 默认 400 抽屉 · 任务（label 76 / 行 32）"
+    },
+    {
+      "name": "pc-1440-drawer-idea",
+      "note": "1440×900 默认 400 抽屉 · 灵感（label 76 / 行 32）"
+    },
+    {
+      "name": "pc-1440-drawer-media",
+      "note": "1440×900 默认 400 抽屉 · 视觉（label 76 / 行 32）"
+    },
+    {
+      "name": "pc-1440-calendar-panel-note-detail",
+      "note": "1440×900 日历右栏二级详情 · 笔记抽屉（label 76 / 行 32）"
+    },
+    {
+      "name": "pc-1440-drawer-bill-two-col-560",
+      "note": "1440×900 抽屉拖宽 560 · 两列并排（长字段整行跨越）"
+    },
+    {
+      "name": "pc-1440-drawer-field-drag-indicator",
+      "note": "1440×900 字段拖拽实时 2px 落位指示线（账单抽屉）"
+    },
+    {
+      "name": "pc-1024x640-todo-no-drawer",
+      "note": "1024×640 待办 · 无抽屉基线（主区 960）"
+    },
+    {
+      "name": "pc-1024x640-todo-drawer-overlay",
+      "note": "1024×640 待办抽屉 · 浮层覆盖（主区保持 960）+ 表头可读"
+    },
+    {
+      "name": "pc-1280x720-todo-drawer-letway",
+      "note": "1280×720 待办抽屉 · ≥1280 让位（主区收缩 400）"
+    },
+    {
+      "name": "mobile-390-todo-sheet",
+      "note": "390×844 待办 Sheet · label 68 / 行 40"
+    }
+  ],
+  "consoleErrors": [],
+  "singleCol": {
+    "found": true,
+    "width": 400,
+    "twoColAttr": null,
+    "narrowAttr": "true",
+    "listCols": "none",
+    "dupTops": 0
+  },
+  "summary": {
+    "drawerFailures": [],
+    "beforeOrder": [
+      "status",
+      "amount",
+      "currency",
+      "billing_cycle",
+      "due_at",
+      "category",
+      "account",
+      "auto_renew",
+      "reminder_at",
+      "notes"
+    ],
+    "afterDropOrder": [
+      "amount",
+      "currency",
+      "billing_cycle",
+      "due_at",
+      "category",
+      "account",
+      "auto_renew",
+      "reminder_at",
+      "notes",
+      "status"
+    ],
+    "dragStorage": {
+      "urn:shiguang:object:bill:1": [
+        "amount",
+        "currency",
+        "billing_cycle",
+        "due_at",
+        "category",
+        "account",
+        "auto_renew",
+        "reminder_at",
+        "notes",
+        "status"
+      ]
+    },
+    "table1024": {
+      "headerCount": 6,
+      "headers": [
+        {
+          "key": "title",
+          "text": "标题",
+          "w": 260,
+          "clipped": false
+        },
+        {
+          "key": "status",
+          "text": "状态",
+          "w": 112,
+          "clipped": false
+        },
+        {
+          "key": "priority",
+          "text": "优先级",
+          "w": 96,
+          "clipped": false
+        },
+        {
+          "key": "due_at",
+          "text": "截止时间",
+          "w": 150,
+          "clipped": false
+        },
+        {
+          "key": "subtasks",
+          "text": "子任务",
+          "w": 92,
+          "clipped": false
+        },
+        {
+          "key": "recurrence",
+          "text": "循环",
+          "w": 160,
+          "clipped": false
+        }
+      ],
+      "singleCharTruncated": 0,
+      "narrowTruncated": 0,
+      "minHeaderW": 92,
+      "titleColW": 260,
+      "tableOverflow": false
+    },
+    "chips1024": {
+      "found": true,
+      "chipCount": 3,
+      "clipped": 0,
+      "scroller": {
+        "x": 96,
+        "w": 896,
+        "right": 992,
+        "bottom": 524
+      },
+      "card": {
+        "bottom": 623,
+        "right": 991,
+        "h": 90
+      },
+      "withinViewport": true
+    },
+    "overlayMain": {
+      "baseline": 960,
+      "open": 960
+    }
+  }
+}
