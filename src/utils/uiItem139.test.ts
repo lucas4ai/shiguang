@@ -70,7 +70,7 @@ test('139-A: 共享层可选扩展并集 — 135 / 136 / 137 三批扩展同时�
   assert.ok(groupFn.length > 0, 'groupableFieldsOf 实现存在');
   assert.ok(!groupFn.includes('writable !== false'), '分组能力不得看 writable');
   assert.match(model, /boardDragWritable/);
-  assert.match(model, /cardSize: schema\.defaultCardSize \?\? 'm'/);
+  assert.match(model, /options\.legacyTemplate \? 'm' : schema\.defaultCardSize \?\? 'm'/, '默认画廊吃 defaultCardSize；legacyTemplate 固定 m');
   const toolbar = read('src/components/dataview/DataViewToolbar.tsx');
   assert.match(toolbar, /boardReadOnly = isBoard && groupDisabled/);
   assert.match(toolbar, /该对象无可用状态字段 · 只读看板/);

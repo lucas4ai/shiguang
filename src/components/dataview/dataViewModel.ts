@@ -933,10 +933,12 @@ export function buildDefaultViewFor<T>(
       seed.columnsOrder && seed.columnsOrder.length > 0
         ? titleFirst(mergeFieldOrder(seed.columnsOrder, keys), titleKey)
         : [];
+    // legacyTemplate 必须与 Item 134 旧落库模板同形（table hidden: []），
+    // 不得吃 schema 派生默认（fields[].defaultHidden），否则 pristine 旧视图会被误判「用户改过」。
     const hidden = seed.columnsHidden
       ? seed.columnsHidden.filter((k) => k !== titleKey && keys.includes(k))
       : options.legacyTemplate
-        ? dataFields.filter((f) => f.key !== titleKey && f.defaultHidden).map((f) => f.key)
+        ? []
         : defaultHiddenKeysOf(schema);
     return createViewConfig({
       ...base,
@@ -970,7 +972,8 @@ export function buildDefaultViewFor<T>(
       id: 'gallery',
       type: 'gallery',
       name: VIEW_TYPE_LABELS.gallery,
-      cardSize: schema.defaultCardSize ?? 'm',
+      // legacyTemplate 固定 'm'（不消费 schema.defaultCardSize，否则 pristine 视觉画廊被误判改过）
+      cardSize: options.legacyTemplate ? 'm' : schema.defaultCardSize ?? 'm',
       fields: { order: [], hidden, widths: {} },
     });
   }
@@ -1143,6 +1146,15 @@ function isLegacyTodoListActiveFallback<T>(schema: ObjectViewSchema<T>, view: Vi
 }
 
 /**
+ * 迁移「用户改过」判定（design.md §24.3.2 / item154 §2.2）：只比较用户可写配置，
+ * 忽略 feed/timeline 的 `dateField` schema 派生默认差异（旧 pristine 视觉 feed 存 captured_at，
+ * 现 schema.feedField 为 updated_at；不可因此误判改过）。
+ */
+function sameLegacyBuiltinConfig(a: ViewConfig, b: ViewConfig): boolean {
+  return sameView({ ...a, dateField: null }, { ...b, dateField: null });
+}
+
+/**
  * 读取时幂等收敛迁移（design.md §24.3.2）：不新增 `data_views_v3`，不丢用户配置。
  *
  * 令 D = defaultViewsForSchema(schema)：
@@ -1183,7 +1195,7 @@ export function migrateViewsV2<T>(
       continue;
     }
     const template = buildDefaultViewFor(schema, aliased.type, {}, { legacyTemplate: true });
-    const modified = !sameView(aliased, template);
+    const modified = !sameLegacyBuiltinConfig(aliased, template);
     if (modified) {
       out.push(aliased);
       continue;
