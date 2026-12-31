@@ -168,8 +168,9 @@ test('ObjectCheckbox is the single checkbox (no legacy sg-todo-check in table)',
   const src = readFileSync(new URL('./ObjectTable.tsx', import.meta.url), 'utf8');
   assert.ok(src.includes("from './ObjectCheckbox'"), 'ObjectTable reuses ObjectCheckbox for column config');
   assert.ok(!src.includes('sg-todo-check'));
-  const todo = readFileSync(new URL('../../features/TodoView.tsx', import.meta.url), 'utf8');
-  assert.ok(todo.includes('<ObjectCheckbox'));
+  // Item 134：待办页改由 DataView 渲染（无自写勾选框）；单一 checkbox 组件不变量仍在
+  const todo = readFileSync(new URL('../../features/todo/TodoView.tsx', import.meta.url), 'utf8');
+  assert.ok(todo.includes('<ObjectPage'));
   assert.ok(!todo.includes('sg-todo-check'));
   const sub = readFileSync(new URL('../todo/SubtaskList.tsx', import.meta.url), 'utf8');
   assert.ok(sub.includes('<ObjectCheckbox'));

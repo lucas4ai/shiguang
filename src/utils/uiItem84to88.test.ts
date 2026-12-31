@@ -30,7 +30,8 @@ const filters = read('src/components/shared/useObjectFilters.tsx');
 const settings = read('src/features/SettingsView.tsx');
 const priority = read('src/components/shared/PriorityFlag.tsx');
 const objectTable = read('src/components/shared/ObjectTable.tsx');
-const todoView = read('src/features/TodoView.tsx');
+const todoSchema = read('src/features/todo/todoSchema.ts');
+const dvFieldCells = read('src/components/dataview/DataViewFieldCells.tsx');
 
 test('84: 笔记/剪藏走整页；其余对象统一右侧侧边栏（PC drawer / 移动端共享 MobileSheet）', () => {
   assert.match(app, /isFullPageDetailSpec[\s\S]{0,220}SPEC_URNS\.NOTE \|\| specUrn === SPEC_URNS\.CLIP/);
@@ -127,7 +128,11 @@ test('88: 待办优先级三档旗标识（高/中/低，默认中档，旧值�
   assert.match(priority, /import \{ Flag \} from 'lucide-react'/);
   // 列表行 / 卡片 / 表格字段 / 详情 / 新建编辑入口统一用旗标识
   assert.match(objectTable, /PriorityFlagBadge/);
-  assert.match(todoView, /PriorityFlagBadge/);
+  // Item 134：待办表格/看板优先级旗标由 kind='priority' 的 fieldDisplay 渲染（Flag + 中文标签，高/中/低）
+  assert.match(todoSchema, /key: 'priority'[\s\S]{0,120}kind: 'priority'/);
+  assert.match(dvFieldCells, /kind === 'priority'/);
+  assert.match(dvFieldCells, /Flag/);
+  assert.match(todoSchema, /value: 'high', label: '高'/);
   assert.match(read('src/components/todo/TodoRow.tsx'), /PriorityFlagBadge/);
   assert.match(read('src/components/todo/TodoBoardCard.tsx'), /PriorityFlagBadge/);
   assert.match(read('src/components/ObjectCard.tsx'), /PriorityFlagBadge/);

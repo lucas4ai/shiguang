@@ -32,7 +32,10 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8').repl
 const css = read('src/index.css');
 const objectTable = read('src/components/shared/ObjectTable.tsx');
 const model = read('src/components/shared/objectTableModel.ts');
-const todo = read('src/features/TodoView.tsx');
+const todo = read('src/features/todo/TodoView.tsx');
+const dataViewFieldCells = read('src/components/dataview/DataViewFieldCells.tsx');
+const dataViewTable = read('src/components/dataview/DataViewTable.tsx');
+const todoSchemaSrc = read('src/features/todo/todoSchema.ts');
 const notes = read('src/features/NotesView.tsx');
 
 test('119-A: 表格规范（design.md §4，Item 123 紧凑档）— 表头 36/12/12·600·1.4/ink-muted；行 40；单元格三档语义；tag 11/500 胶囊', () => {
@@ -76,8 +79,11 @@ test('119-A: 表格规范（design.md §4，Item 123 紧凑档）— 表头 36/1
   // tag 胶囊 11/500 圆角 999
   assert.match(css, /\.sg-tag\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?font-size:\s*11px;[\s\S]*?font-weight:\s*500;/);
   // 各对象视图日期 / 计数 / 重复规则列掉到 14/400（text-body + tabular-nums），不再用 12px / 11px
-  assert.match(todo, /whitespace-nowrap tabular-nums text-body/);
-  assert.match(todo, /gap-1 text-body text-ink-secondary"[\s\S]{0,40}data-recurrence-cell|data-recurrence-cell[\s\S]{0,120}text-body/);
+  // Item 134：待办表格由 DataView 渲染（字段值统一走 fieldDisplay → DataViewFieldCells）
+  assert.match(dataViewFieldCells, /text-body tabular-nums text-ink-secondary/);
+  assert.match(todoSchemaSrc, /key: 'recurrence'[\s\S]{0,120}kind: 'text'/);
+  assert.match(dataViewTable, /data-column-align/);
+  assert.match(dataViewTable, /V3_VIEW\.table\.cellX/);
   assert.match(notes, /whitespace-nowrap text-body tabular-nums text-ink-muted/);
   assert.ok(!/tabular-nums text-label/.test(todo) && !/text-label tabular-nums/.test(notes), '表格数字列不再用 12px（text-label）');
 });

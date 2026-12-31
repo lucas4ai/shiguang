@@ -42,7 +42,8 @@ const boardPrefsSrc = read('src/features/todo/todoBoardPrefs.ts');
 const boardCard = read('src/components/todo/TodoBoardCard.tsx');
 const boardConfig = read('src/components/todo/TodoBoardConfigControl.tsx');
 const board = read('src/components/shared/Board.tsx');
-const todoView = read('src/features/TodoView.tsx');
+const todoView = read('src/features/todo/TodoView.tsx');
+const dataViewBoard = read('src/components/dataview/DataViewBoard.tsx');
 const dataView = read('src/design/dataView.ts');
 const objectTable = read('src/components/shared/ObjectTable.tsx');
 const tableModel = read('src/components/shared/objectTableModel.ts');
@@ -101,11 +102,11 @@ test('115-2 (P1-1): 看板列宽落地 —— Board 支持每列 px / 拖拽手�
   assert.match(board, /role="separator"/);
   assert.match(board, /handleColumnResizeStart/);
   assert.match(board, /onDoubleClick[\s\S]{0,120}onColumnWidthReset\?\.\(col\.id\)/);
-  assert.match(todoView, /columnWidths=\{normalizedBoardPrefs\.columnWidths\}/);
-  assert.match(todoView, /onColumnWidthChange=\{\(status, px\) =>/);
-  assert.match(todoView, /setBoardColumnWidth\(normalizedBoardPrefs, status as TodoStatus, px\)/);
-  assert.match(todoView, /onColumnWidthReset=\{\(status\) =>/);
-  // 配置面板：列宽 section + 窄/中/宽/自动预设
+  // Item 134：待办看板迁移到 DataViewBoard（列宽 280–320 token，不再接旧 Board columnWidths）
+  assert.match(dataViewBoard, /V3_VIEW\.board\.columnMinWidth/);
+  assert.match(dataViewBoard, /V3_VIEW\.board\.columnMaxWidth/);
+  assert.ok(!todoView.includes('TodoBoardConfigControl'), '待办页不再引用旧看板配置面板');
+  // 旧配置面板 / Board 文件保留（阶段 3 前不删），能力不回归
   assert.match(boardConfig, /data-board-config-section="column-widths"/);
   assert.match(boardConfig, /data-board-config-width=\{status\}/);
   assert.match(boardConfig, /data-board-config-width-preset=\{option\.value\}/);
@@ -141,35 +142,29 @@ test('115-3 (P1-1): 看板卡片去拥挤 —— 快捷操作收进 ⋯ 菜单�
   assert.match(dataView, /base:\s*\n?\s*'group relative flex w-full min-w-0 flex-col gap-1\.5 rounded-lg border border-line bg-surface px-2\.5 py-2/);
 });
 
-test('115-4 (P1-1): 空列占位明确 + 折叠列禁用拖入提示', () => {
-  // 每状态专属空列文案
-  assert.match(todoView, /const BOARD_EMPTY_COPY: Record<TodoStatus, string> = \{/);
-  assert.match(todoView, /open: '暂无未开始的待办'/);
-  assert.match(todoView, /in_progress: '暂无进行中的待办'/);
-  assert.match(todoView, /done: '暂无已完成的待办'/);
-  assert.match(todoView, /cancelled: '暂无已取消的待办'/);
-  assert.match(todoView, /emptyText: BOARD_EMPTY_COPY\[col\.status\]/);
+test('115-4 (P1-1): 空列占位明确 + 折叠列可展开接收卡片', () => {
+  // Item 134：DataViewBoard 空列虚线占位「暂无」（14/400 ink-muted，最小高 96）
+  assert.match(dataViewBoard, /data-board-empty-column=\{col\.value\}/);
+  assert.match(dataViewBoard, /min-h-\[96px\][\s\S]{0,260}暂无/);
+  assert.match(dataViewBoard, /data-board-collapse=\{col\.value\}/);
+  assert.match(dataViewBoard, /aria-expanded=\{!isCollapsed\}/);
+  // 旧共享 Board 的折叠提示文案保留（阶段 3 前不删）
   assert.match(board, /column\.emptyText \?\? emptyText/);
-  // 折叠列：droppable 禁用 + 明确提示不可拖入
-  assert.match(board, /disabled: !interactive \|\| collapsed/);
   assert.match(board, /data-board-collapsed-hint=\{column\.id\}/);
-  assert.match(board, /已折叠 · 不可拖入，展开后可接收卡片/);
 });
 
-test('115-5 (P1-1): 看板「新建待办」改走一行式复合输入（表格/看板同一入口）', () => {
-  // 看板渲染同样挂 TodoQuickAdd（空态与有数据均可达）
-  assert.match(todoView, /const handleCreateClick = \(\) => \{[\s\S]{0,200}if \(onQuickCreate\) \{/);
-  assert.match(todoView, /if \(onQuickCreate\) \{\s*\n\s*setQuickAddSignal\(\(value\) => value \+ 1\)/);
-  // renderBoard 返回块里带 {quickAdd}
-  const boardBlock = todoView.slice(todoView.indexOf('const renderBoard = () => {'));
-  assert.match(boardBlock, /\{quickAdd\}\s*\n\s*<\/div>\s*\n\s*\);/);
-  assert.match(boardBlock, /<EmptyState[\s\S]{0,220}\{quickAdd\}/);
-  // 二级入口：完整字段弹窗保留为「更多字段」
+test('115-5 (P1-1): 待办页创建入口统一 —— 内联输入下线（§26.1），顶部「新建待办」打开表单弹窗', () => {
+  // Item 134：待办页不再渲染 TodoQuickAdd（表格 / 看板两视图一致）；创建入口 = 底部 AI composer + 顶栏表单弹窗
+  assert.ok(!todoView.includes('<TodoQuickAdd'));
+  assert.ok(!todoView.includes('setQuickAddSignal'));
+  const objectPage = read('src/features/ObjectPage.tsx');
+  assert.match(objectPage, /data-object-create/);
+  assert.match(todoView, /onCreate=\{onCreate\}/);
+  assert.match(todoView, /createLabel="新建待办"/);
+  // 旧组件文件保留可回退
   assert.match(quickAdd, /onOpenAdvanced=\{onOpenAdvanced\}/);
-  assert.match(todoView, /<TodoQuickAdd[\s\S]{0,160}onOpenAdvanced=\{onCreate\}/);
   assert.match(quickAddShell, /data-quick-add-advanced/);
-  // 同列排序稳定不变（既有 sortTodos + groupTodoBoardItems 语义）
-  assert.match(todoView, /groupTodoBoardItems\(searched, todoStatusOf, visible\)/);
+  // 同列排序稳定不变（DataViewBoard 按 schema 分组，列内保持输入顺序）
   const items = [
     { id: 'a', status: 'open' as const },
     { id: 'b', status: 'open' as const },

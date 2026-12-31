@@ -14,7 +14,7 @@ const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const todoRow = read('src/components/todo/TodoRow.tsx');
-const todoView = read('src/features/TodoView.tsx');
+const todoView = read('src/features/todo/TodoView.tsx');
 const objectCard = read('src/components/ObjectCard.tsx');
 const boardCard = read('src/components/todo/TodoBoardCard.tsx');
 const workspace = read('src/features/ObjectWorkspace.tsx');
@@ -26,10 +26,12 @@ test('TodoRow: 「完成」快捷动作只对活跃待办提供（终态只给�
   assert.match(todoRow, /nextTodoStatusFromCheckbox\(status\)/);
 });
 
-test('TodoView: 表格列 / 移动行的勾选框对 cancelled 走重新打开，不会标成 done', () => {
-  assert.match(todoView, /onChange=\{\(\) => requestStatusChange\(obj, nextTodoStatusFromCheckbox\(status\)\)\}/);
-  assert.match(todoView, /requestStatusChange\(obj, nextTodoStatusFromCheckbox\(todoStatusOf\(obj\)\)\)/);
+test('TodoView: 待办页改由 DataView 渲染后，终态重开语义由共享卡片/详情承担（不自写 done→open 判断）', () => {
+  // Item 134：TodoView 不再渲染自写勾选框列；终态重开语义在 TodoRow / TodoBoardCard / ObjectWorkspace 锁定
   assert.doesNotMatch(todoView, /status === 'done' \? 'open' : 'done'/);
+  assert.match(todoView, /<ObjectPage/);
+  assert.match(todoView, /createTodoSchema\(\{ onSetTodoStatus \}\)/);
+  assert.doesNotMatch(todoView, /sg-todo-check/);
 });
 
 test('ObjectCard / TodoBoardCard: 勾选框对终态统一走 nextTodoStatusFromCheckbox', () => {

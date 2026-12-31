@@ -12,7 +12,8 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const css = read('src/index.css');
 const app = read('src/App.tsx');
-const todoView = read('src/features/TodoView.tsx');
+const todoView = read('src/features/todo/TodoView.tsx');
+const dataViewTable = read('src/components/dataview/DataViewTable.tsx');
 const checkbox = read('src/components/shared/ObjectCheckbox.tsx');
 const todoRow = read('src/components/todo/TodoRow.tsx');
 const home = read('src/features/home/HomeDigestPanel.tsx');
@@ -24,21 +25,20 @@ const scaffold = read('src/components/shared/DetailScaffold.tsx');
 const expiryKernel = read('packages/core/src/expiry-policy.ts');
 const expiryExec = read('src/utils/expiryPolicy.ts');
 
-test('A1: 待办勾选 —— 小勾扩散 / 划线淡出 / 行收起淡出（180–250ms，不排队）', () => {
+test('A1: 待办勾选 —— 小勾扩散 / 划线淡出（TodoRow / 卡片 / 详情承担；表格视图统一走 DataView）', () => {
   assert.match(checkbox, /sg-check-pop/);
   assert.match(checkbox, /sg-checkbox-ring/);
   assert.match(checkbox, /if \(next\) triggerBurst\(\)/);
-  assert.match(todoView, /data-todo-strike/);
-  assert.match(todoView, /duration-200[\s\S]{0,120}scale-x-100/);
-  assert.match(todoView, /sg-row-collapse/);
-  assert.match(todoView, /sg-row-fade/);
-  assert.match(todoView, /requestStatusChange/);
-  assert.match(todoView, /collapseTimers/);
-  // 不排队堆叠：已有收起中的同一行不重复排定时器
-  assert.match(todoView, /collapseTimers\.current\.has\(id\)/);
   // TodoRow 划线淡出同步收到 200ms（原 340ms）
   assert.match(todoRow, /duration-200/);
   assert.doesNotMatch(todoRow, /duration-\[340ms\]/);
+  // Item 134：待办页换 DataView 基座（行完成动效仅在卡片/详情承担；表格数据区不再自写折叠定时器）
+  assert.match(todoView, /<ObjectPage/);
+  assert.doesNotMatch(todoView, /collapseTimers/);
+  assert.match(dataViewTable, /data-dataview-table/);
+  // 旧的收起/淡出全局样式仍保留（卡片行继续复用）
+  assert.match(css, /\.sg-row-collapse/);
+  assert.match(css, /\.sg-row-fade/);
 });
 
 test('A2: 今日完成计数滚数 +1 + 进度条平滑推进（首页三秒面板）', () => {

@@ -69,21 +69,28 @@ test('79-2: 表格只呈现字段数据 — 移除表内分组行/分组标题/�
   assert.ok(!objectTable.includes('data-table-group-row'), '不再渲染表内分组标题行');
   assert.ok(!objectTable.includes('scope="rowgroup"'), '不再渲染 rowgroup 表头');
   // 待办 / 日程：取消 rowGroup 传入，桌面表格直接渲染排序后的纯数据行
-  const todo = read('src/features/TodoView.tsx');
   const event = read('src/features/event/EventView.tsx');
-  assert.ok(!todo.includes('rowGroup'), '待办表格不再传 rowGroup');
-  assert.match(todo, /rows=\{searched\}/, '待办表格行 = 筛选/搜索/排序后的数据');
-  assert.ok(!todo.includes('data-todo-mobile-group'), '待办手机降级卡片不再渲染分组标题（已逐期/已完成）');
-  assert.ok(!todo.includes("buildTodoGroups(searched"), '待办表格视图不再按状态/时间分组渲染标题');
+  // Item 134：待办迁移 DataView；表格只呈现字段数据（无分组标题；状态由状态列 fieldDisplay 呈现）
+  const todoImpl = read('src/features/todo/TodoView.tsx');
+  assert.ok(!todoImpl.includes('rowGroup'), '待办表格不再传 rowGroup');
+  assert.ok(!todoImpl.includes('buildTodoGroups'), '待办表格视图不再按状态/时间分组渲染标题');
+  assert.match(read('src/components/dataview/DataViewTable.tsx'), /data-dataview-row/);
+  assert.match(read('src/features/todo/todoSchema.ts'), /key: 'status'[\s\S]{0,80}kind: 'status'/);
   assert.ok(!event.includes('rowGroup'), '日程表格不再传 rowGroup');
   assert.ok(!event.includes('data-event-mobile-group'), '日程手机降级卡片不再渲染分组标题');
-  // 状态只由字段列呈现（StatusCell 在列定义 render 中）
-  assert.match(todo, /key: 'status',[\s\S]{0,120}StatusCell/);
+  // 状态只由字段列呈现（待办：schema status 字段 → fieldDisplay 色点 + 中文标签；日程保持旧实现）
+  assert.match(read('src/features/todo/todoSchema.ts'), /key: 'status',[\s\S]{0,140}kind: 'status'/);
   assert.match(event, /key: 'status',[\s\S]{0,260}StatusCell/);
 });
 
 test('79-3: 全量表格视图排查 — 9 类对象页 + 自定义配方统一走 ObjectPageShell + ListTools + ObjectTable，无残留', () => {
-  for (const file of OBJECT_VIEWS) {
+  // Item 134 试点：待办改用 v3 统一对象页壳 ObjectPage + DataView（旧 AppFlowy 六视图/旧控件下线）
+  const todoImpl = read('src/features/todo/TodoView.tsx');
+  assert.match(todoImpl, /<ObjectPage/, '待办使用 v3 通用对象页壳');
+  assert.ok(!todoImpl.includes('AppFlowyView'), '待办页不再引用旧 AppFlowy 六视图入口');
+  assert.ok(!todoImpl.includes('TableConfigControl'), '待办页不再引用旧 TableConfigControl');
+  assert.match(read('src/features/ObjectPage.tsx'), /<DataView/);
+  for (const file of OBJECT_VIEWS.filter((f) => f !== 'src/features/TodoView.tsx')) {
     const src = read(file);
     assert.match(src, /<ObjectPageShell/, `${file} 使用统一对象页骨架`);
     assert.match(src, /<ListTools/, `${file} 筛选控件在工具条`);

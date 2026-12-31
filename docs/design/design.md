@@ -1725,7 +1725,11 @@ interface ViewConfig {
 | 看板列偏好（旧键） | `shiguang_board_<specUrn>`（折叠列 / 隐藏空列）作为 board 视图 `collapsedColumns` 的兼容来源 |
 | 字段顺序（spec 级） | localStorage `shiguang_field_order_v1`（§23.6）；视图未设 `fields.order` 时继承 |
 | 优先级 | 视图级 `fields.order` > spec 级 `shiguang_field_order_v1` > schema 默认顺序；`fields.hidden` 仅视图级 |
-| 派生字段 | `derived: true` 的筛选项（如「已逾期」）**不得**进入 `fields.order` / 字段配置列表 / 数据列，仅可作为筛选项（修 R31 P0-1） |
+| 派生字段 | `derived: true` 的筛选项（如「已逾期」）**不得**进入 `fields.order` / 字段配置列表 / 数据列 / `view.sort`，仅可作为筛选条件（修 R31 P0-1） |
+| 内置视图 id（Item 134 落库） | 6 个内置视图 `id` = 视图类型（`table` / `board` / `gallery` / `list` / `feed` / `timeline`），**不可删除**（可重命名 / 复制）；自定义视图 `af_` 前缀 |
+| 旧键短名兼容（Item 134 落库） | `shiguang_columns_<urn>` / `shiguang_board_<urn>` 读取时按 `urn` 与短名（如 `shiguang_columns_todo` / `shiguang_board_todo`）双后缀兼容，作为内置 `table` / `board` 视图种子并入 |
+| 排序 / 筛选落库（Item 134 落库） | 全部 v2 视图（含内置）统一写 `view.sort` / `view.filter`（`data_views_v2`）；旧 `shiguang_sort_` / `shiguang_filters_` 不再双写（读兼容保留） |
+| 旧待办视图 id `list` | 旧 `shiguang_view_<urn>` 存 `list` 时命中内置「列表」视图（旧待办表格 id 与内置 `list` 同名；不丢可用性，用户可切回「表格」，`shiguang_columns_todo` 顺序已并入 `table`） |
 
 ### 24.5 显示格式化层 `fieldDisplay`（统一数据呈现，修 R31 P0-1）
 
@@ -1864,6 +1868,28 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 6. 单元格/卡片/时间线标题自写字号（必须 §21.3 / §24.8）。
 7. 工具条按钮 34 高、视图标签被裁、popover 压导航轨。
 8. 视图偏好只存内存或分叉多套键（必须 `data_views_v2` + 兼容读取旧键）。
+
+---
+
+### 24.12 Item 134 落地记录（阶段 2 · DataView 基座 + 待办试点）`[N]`
+
+| 项 | 落库值（实现 = 本文档 + architecture-v3 同步） |
+| --- | --- |
+| 文件 | `src/components/dataview/{DataView,Tabs,Toolbar,Table,Board,Gallery,List,Feed,Timeline,FieldConfig,SortPanel,FilterPanel,Empty,FieldCells}.tsx` + `useDataViewPrefs.ts` + `dataViewModel.ts` + `types.ts` + `index.ts`；`src/features/ObjectPage.tsx`；`src/features/todo/{todoSchema.ts,TodoQuickFilters.tsx,TodoView.tsx}`（`src/features/TodoView.tsx` 为兼容 re-export） |
+| Schema 类型 | `ObjectViewSchema<T>` 落在 `src/components/dataview/types.ts`；`ViewFieldDef<T> extends FieldDef<T> + defaultHidden?` |
+| 列重排触发 | 表头左侧 `DragHandle`（GripVertical 14 / 命中 24）起拖；主列（标题）不可拖、不可被越过；落位竖线 2px accent、`span = 表头高 + 12`，实时跟指针 |
+| 列宽拖拽 | 列右缘 8px 手柄；拖拽中竖线 + `NNNpx` tooltip（12/400 tabular）；双击 / `Enter` 自适应 = `max(88, 最长展示字符 × 8 + 80)` clamp 56–480；`←/→` ±8（Shift 32） |
+| 行排序拖拽 | 行首 `DragHandle` 起拖（整行点击仍进详情）；落位横线宽 = 内容区宽；仅在 `view.sort` 为空且未分组时启用（设排序即清除 `manualOrder`） |
+| 看板跨列 | 目标列 `DropIndicator targetBorder`（`data-drop-target` + 列 `data-board-target="true"`）+ 卡片间插入线（`data-board-drop`）+ 跟手浮层（`data-drag-overlay`）+ 原位占位 38% 虚线；列内排序写 `manualOrder`；每列 60 + 「显示更多（还有 N 张）」 |
+| 密度 / 单元格终值 | 表格：表头 34 / 行 36（compact 32/32）、单元格 padding 12×6（compact 12×4）；实测含 1px 底边 37/33；看板 / 画廊卡片 padding 12；列表行 40/56（compact 32/48）；时间线条目 44、列宽 168 |
+| 画廊密度（Item 134 校准） | 列数按 `cardSize`：S = 2/3/5、M = 1/2/3/4、L = 1/2/3（手机 / sm / lg / xl）；摘要优先 `longtext` 字段，其次 `text` |
+| 手机降级（表格 <md） | `DataViewTable` 的 `<md` 分支：卡片行 `min-h-11`，标题 14/500 + 非空 meta 字段 ≤4（走同一 `fieldDisplay` 出口，`—` 占位不显示） |
+| 待办快捷条 | `TodoQuickFilters`：状态 chips（全部 / 未完成 / 进行中 / 已完成 / 已取消 + 计数，写入 `view.filter` 条件）+ 优先级下拉（`quick_` eq 条件）+ 条件 chips + 清空；经 `DataView.toolbarExtras(api)` 注入工具栏固定区 |
+| 待办创建入口（§26.1） | 待办页不再渲染 `TodoQuickAdd` / `QuickAddShell` / 内联输入；顶栏「新建待办」`data-object-create` 打开 `ObjectFormModal`（`onCreate`）；空态「跳到输入框」聚焦底部 composer（`[data-scope-kind] textarea`），回退 `onGoCapture` |
+| 视图创建 / 重命名 / 复制 / 删除 | 新增面板宽 300（名称 34/14 + 6 类型 14/500 + 说明 12/400 + 主 CTA 34）；不可用类型置灰 + 原因（board 无分组字段 / timeline·feed 无日期字段）；标签双击重命名（≤16 字）；右键 / 更多菜单：重命名 / 复制 / 删除；内置视图删除禁用 |
+| 面板 | 宽 300、右缘对齐（`right-0`，不压导航轨）、`max-w-[calc(100vw-48px)]`；`Esc` / 点击外部关闭；字段配置：显隐 checkbox（标题锁定）+ 拖拽排序（`DropIndicator`）+ 宽度输入（56–480，table/list）+ 派生字段不列 + 重置；排序 ≤3 级；筛选条件组 + 派生 optgroup + 值控件复用 `ValueControl` |
+| 持久化汇总 | 视图集合 → meta `data_views_v2`（写 60ms 合并防抖）；当前视图 → `shiguang_view_<urn>`；旧 `appflowy_views_v1` 读迁移写回（v1 保留）；旧 `shiguang_columns_*` / `shiguang_board_*` / `shiguang_todo_sort` 作种子并入；不新增服务端路由 / 依赖 |
+| 遗留（阶段 3+ 处理） | ① 看板列拖拽重排（矩阵 §24.3 列重排）未实现（本阶段仅列折叠 + 卡片跨列/列内排序）；② 画廊/时间线条目拖拽（§24.3 可拖能力）未实现（只读展示 + 点击打开）；③ 表格 >100 行虚拟滚动未做（沿用 `data-view-components.md` §1.4 阈值）；④ 其余 8 对象页仍走旧实现（阶段 3A/3B/3C 接入）；⑤ 旧 `ObjectTable` / `Board` / `CardView` / `AppFlowyView*` / `TodoQuickAdd` 文件保留待阶段 3 末下线；⑥ 手机端 composer 仍为既有 FAB 规则（阶段 7 统一样式） |
 
 ---
 

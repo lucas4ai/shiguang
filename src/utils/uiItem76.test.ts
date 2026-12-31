@@ -140,7 +140,8 @@ test('76-PC-1/2 + Item79: 表格配置面板归位工具条（与筛选同级）
   const objectTable = read('src/components/shared/ObjectTable.tsx');
   const tableConfig = read('src/components/shared/TableConfigControl.tsx');
   const pageShell = read('src/components/shared/ObjectPageShell.tsx');
-  const todo = read('src/features/TodoView.tsx');
+  const todo = read('src/features/todo/TodoView.tsx');
+  const todoSchema = read('src/features/todo/todoSchema.ts');
   const event = read('src/features/event/EventView.tsx');
   const generic = read('src/features/custom/GenericObjectView.tsx');
 
@@ -161,19 +162,21 @@ test('76-PC-1/2 + Item79: 表格配置面板归位工具条（与筛选同级）
   // Item 79：表格只呈现字段数据，表内不再有分组标题/状态词等非字段文字
   assert.ok(!objectTable.includes('data-table-group-row'), '不再渲染表内分组行');
   assert.ok(!objectTable.includes('rowGroup'), 'ObjectTable 不再支持 rowGroup 分组行');
-  assert.equal((todo.match(/<ObjectTable\b/g) ?? []).length, 1, '待办只渲染一张表');
+  // Item 134：待办页迁移 DataView（单一表格渲染 `data-dataview-table-grid`；字段由 schema 统一描述）
+  assert.match(todo, /<ObjectPage/);
+  assert.match(read('src/components/dataview/DataViewTable.tsx'), /data-dataview-table-grid/);
   assert.ok(!todo.includes('rowGroup'), '待办表不再传 rowGroup');
-  assert.match(todo, /rows=\{searched\}/);
-  assert.match(todo, /name="todo"/);
-  assert.match(todo, /configStorageKey="shiguang_columns_todo"/);
+  assert.match(todo, /rows=\{todos\}/);
+  assert.match(todoSchema, /fields: TODO_FIELDS|key: 'status'/);
   assert.ok(!todo.includes('SectionGroup'), '待办桌面端不再按分组拆表');
   assert.equal((event.match(/<ObjectTable\b/g) ?? []).length, 1, '日程只渲染一张表');
   assert.ok(!event.includes('rowGroup'), '日程表不再传 rowGroup');
   assert.ok(!event.includes('SectionGroup'), '日程桌面端不再按分组拆表');
 
   // 统一作用域：同一对象类型共用一份列/排序配置；自定义配方按 specUrn 各自独立
+  // Item 134 试点：待办迁移 DataView（只渲染一张表）；其余 8 个对象页暂保持旧 ObjectTable（阶段 3 接入）
+  assert.equal((read('src/components/dataview/DataViewTable.tsx').match(/<table\b/g) ?? []).length, 1, 'DataViewTable 单表实现');
   for (const file of [
-    'src/features/TodoView.tsx',
     'src/features/task/TaskView.tsx',
     'src/features/NotesView.tsx',
     'src/features/idea/IdeaView.tsx',
