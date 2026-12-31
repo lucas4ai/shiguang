@@ -199,12 +199,14 @@ test('133-D: DetailPanel — Prop 去 stack / 默认单列 label 左置 / two-co
   assert.match(drawer, /data-detail-panel-two-col=\{panelNarrow \? undefined : 'true'\}/);
   assert.match(calendarPanel, /data-detail-panel-two-col=\{panelNarrow \? undefined : 'true'\}/);
   assert.match(drawer, /useDetailPanelWidth\(\)/);
-  // ObjectWorkspace：抽屉属性分组接入 FieldList；无 stack 残留
-  assert.match(workspace, /<DetailPanelFieldList/);
+  // ObjectWorkspace：抽屉属性分组接入 FieldSection → FieldList；无 stack 残留
+  // Item 140：恢复默认入口上提到分组标题右侧，故抽屉改用 DetailPanelFieldSection 包装。
+  assert.match(workspace, /<DetailPanelFieldSection/);
   assert.match(workspace, /specUrn=\{obj\.spec_urn\}/);
   assert.ok(!/layout="stack"/.test(workspace), 'ObjectWorkspace 不再传 layout=stack');
   assert.ok(!/renderField\([^)]*'stack'\)/.test(workspace), 'renderField 不再接受 stack');
-  assert.match(workspace, /renderDrawerFieldRows[\s\S]{0,260}DetailPanelFieldList/);
+  assert.match(workspace, /renderDrawerFieldRows[\s\S]{0,360}DetailPanelFieldSection/);
+  assert.match(detailPanel, /export function DetailPanelFieldSection\([\s\S]{0,1400}<DetailPanelFieldList/);
   // 文档同步
   assert.match(design, /\| `< 520px`（含\*\*默认 400\*\*） \| \*\*单列\*\*，每行 = label 左置 \*\*76\*\*/);
   assert.match(contract, /两列阈值 520px/);

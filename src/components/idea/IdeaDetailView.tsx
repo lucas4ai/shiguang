@@ -2,12 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Archive,
   ArchiveRestore,
-  Clock,
   Database,
   FolderOpen,
-  HelpCircle,
   Link2,
-  MapPin,
+  ScrollText,
   Sparkles,
   TrendingUp,
  
@@ -25,6 +23,8 @@ import { DetailScaffold, useDetailPresentation } from '../shared/DetailScaffold'
 import {
   DetailPanelActions,
   DetailPanelBody,
+  DetailPanelFieldSection,
+  DetailPanelProp,
   DetailPanelSection,
   DetailPanelStickyFooter,
   DetailTitleField,
@@ -309,11 +309,6 @@ export function IdeaDetailView({
         <header className="space-y-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <StatusBadge specUrn={obj.spec_urn} status={status} tone={ideaMaturityTone(status)} />
-            {reminderValue && (
-              <MetaChip icon={Clock} tone="muted" title={`提醒 ${formatFullTime(reminderValue)}`}>
-                提醒 {formatFullTime(reminderValue)}
-              </MetaChip>
-            )}
             {!inDrawer && (
               <span className="text-meta tabular-nums text-ink-muted">
                 更新于 {formatFullTime(obj.updated_at)}
@@ -437,129 +432,152 @@ export function IdeaDetailView({
           )}
         </section>
 
-        {/* Body: the protagonist, large calm typography */}
-        {editable ? (
-          <div onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void commitField('content');
-          }}>
-            <label htmlFor="idea-detail-body" className="sr-only">
-              灵感正文
-            </label>
-            <textarea
-              id="idea-detail-body"
-              value={drafts.content}
-              rows={bodyRows(drafts.content)}
-              placeholder="这条灵感是什么？随手写下来就走。"
-              onChange={(e) => setDraft('content', e.target.value)}
-              className="sg-detail-prose-field"
-            />
-            <div className="flex items-center justify-end gap-2">
+        {/* 灵感正文（特色分区：保留大字正文排版；Item 140 统一进 DetailPanelSection） */}
+        <DetailPanelSection
+          ariaLabel="灵感正文"
+          divided
+          icon={<ScrollText aria-hidden="true" />}
+          title="灵感正文"
+          actions={
+            editable ? (
               <FieldStatus
                 pending={pendingKeys.includes('content')}
                 saved={savedKey === 'content'}
                 dirty={drafts.content !== payloadString(obj.payload, 'content')}
               />
-            </div>
-          </div>
-        ) : (
-          <p className="sg-detail-prose whitespace-pre-line">
-            {payloadString(obj.payload, 'content') || '（暂无内容）'}
-          </p>
-        )}
-
-        {/* 触发场景/来源：灵感特有的「什么时候、由什么触发」 */}
-        <DetailPanelSection
-          ariaLabel="触发场景"
-          divided
-          icon={<MapPin aria-hidden="true" />}
-          title="触发场景"
-          actions={
-            <FieldStatus
-              pending={pendingKeys.includes('trigger_context')}
-              saved={savedKey === 'trigger_context'}
-              dirty={drafts.trigger_context !== payloadString(obj.payload, 'trigger_context')}
-            />
+            ) : undefined
           }
         >
           {editable ? (
-            <input
-              value={drafts.trigger_context}
-              placeholder="在什么时间 / 地点 / 由谁或何事触发时想到的？"
-              aria-label="触发场景"
-              onChange={(e) => setDraft('trigger_context', e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
-              }}
-              onBlur={() => void commitField('trigger_context')}
-              className="sg-detail-inline-field text-ink-secondary"
-            />
-          ) : (
-            <p className="sg-detail-prose">
-              {payloadString(obj.payload, 'trigger_context') || <span className="sg-detail-empty">—</span>}
-            </p>
-          )}
-        </DetailPanelSection>
-
-        {/* 下一步问题：把灵感推向验证的关键一问 */}
-        <DetailPanelSection
-          ariaLabel="下一步问题"
-          divided
-          className="sg-detail-section--accent"
-          icon={<HelpCircle aria-hidden="true" />}
-          title="下一步问题"
-          actions={
-            <FieldStatus
-              pending={pendingKeys.includes('next_question')}
-              saved={savedKey === 'next_question'}
-              dirty={drafts.next_question !== payloadString(obj.payload, 'next_question')}
-            />
-          }
-        >
-          {editable ? (
-            <input
-              value={drafts.next_question}
-              placeholder="要验证它，下一步该回答什么问题？"
-              aria-label="下一步问题"
-              onChange={(e) => setDraft('next_question', e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
-              }}
-              onBlur={() => void commitField('next_question')}
-              className="sg-detail-inline-field font-medium"
-            />
-          ) : (
-            <p className="sg-detail-prop__value font-medium">
-              {payloadString(obj.payload, 'next_question') || <span className="sg-detail-empty">—</span>}
-            </p>
-          )}
-        </DetailPanelSection>
-
-        {/* 提醒时间（可选编辑） */}
-        {editable && (
-          <div className="flex flex-wrap items-center gap-2 text-meta text-ink-muted">
-            <Clock className="w-3 h-3" aria-hidden="true" />
-            <label htmlFor="idea-detail-reminder" className="flex items-center gap-1.5">
-              提醒
-              <input
-                id="idea-detail-reminder"
-                type="datetime-local"
-                value={toLocalInput(drafts.reminder_at)}
-                onChange={(e) => {
-                  const iso = localInputToIso(e.target.value);
-                  setDraft('reminder_at', iso ?? '');
-                  void (async () => {
-                    if (!onSaveField) return;
-                    await onSaveField(obj, 'payload.reminder_at', iso);
-                    setSavedKey('reminder_at');
-                    if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
-                    savedTimerRef.current = window.setTimeout(() => setSavedKey(null), 2200);
-                  })();
-                }}
-                className="rounded-md border border-line bg-surface px-2 py-1 text-label text-ink tabular-nums focus:border-accent focus:outline-none"
+            <div onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void commitField('content');
+            }}>
+              <label htmlFor="idea-detail-body" className="sr-only">
+                灵感正文
+              </label>
+              <textarea
+                id="idea-detail-body"
+                value={drafts.content}
+                rows={bodyRows(drafts.content)}
+                placeholder="这条灵感是什么？随手写下来就走。"
+                onChange={(e) => setDraft('content', e.target.value)}
+                className="sg-detail-prose-field"
               />
-            </label>
-          </div>
-        )}
+            </div>
+          ) : (
+            <p className="sg-detail-prose whitespace-pre-line">
+              {payloadString(obj.payload, 'content') || '（暂无内容）'}
+            </p>
+          )}
+        </DetailPanelSection>
+
+        {/* 属性字段行（Item 140 §23.1/§23.5）：触发场景 / 下一步问题 / 提醒时间，
+            走 DetailPanelFieldSection（label 左置 76 · 行 min-h 32 · 拖拽手柄 · 持久化 shiguang_field_order_v1）。 */}
+        <DetailPanelFieldSection
+          title="属性"
+          ariaLabel="灵感属性"
+          divided
+          icon={<Sparkles aria-hidden="true" />}
+          specUrn={obj.spec_urn}
+          fields={[
+            {
+              key: 'trigger_context',
+              label: '触发场景',
+              content: (
+                <DetailPanelProp label="触发场景">
+                  {editable ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={drafts.trigger_context}
+                        placeholder="在什么时间 / 地点 / 由谁或何事触发时想到的？"
+                        aria-label="触发场景"
+                        onChange={(e) => setDraft('trigger_context', e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
+                        }}
+                        onBlur={() => void commitField('trigger_context')}
+                        className="sg-detail-inline-field text-ink-secondary"
+                      />
+                      <FieldStatus
+                        pending={pendingKeys.includes('trigger_context')}
+                        saved={savedKey === 'trigger_context'}
+                        dirty={drafts.trigger_context !== payloadString(obj.payload, 'trigger_context')}
+                      />
+                    </div>
+                  ) : (
+                    <p className="sg-detail-prose">
+                      {payloadString(obj.payload, 'trigger_context') || <span className="sg-detail-empty">—</span>}
+                    </p>
+                  )}
+                </DetailPanelProp>
+              ),
+            },
+            {
+              key: 'next_question',
+              label: '下一步问题',
+              content: (
+                <DetailPanelProp label="下一步问题">
+                  {editable ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={drafts.next_question}
+                        placeholder="要验证它，下一步该回答什么问题？"
+                        aria-label="下一步问题"
+                        onChange={(e) => setDraft('next_question', e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
+                        }}
+                        onBlur={() => void commitField('next_question')}
+                        className="sg-detail-inline-field font-medium"
+                      />
+                      <FieldStatus
+                        pending={pendingKeys.includes('next_question')}
+                        saved={savedKey === 'next_question'}
+                        dirty={drafts.next_question !== payloadString(obj.payload, 'next_question')}
+                      />
+                    </div>
+                  ) : (
+                    <span className="font-medium">
+                      {payloadString(obj.payload, 'next_question') || <span className="sg-detail-empty">—</span>}
+                    </span>
+                  )}
+                </DetailPanelProp>
+              ),
+            },
+            {
+              key: 'reminder_at',
+              label: '提醒时间',
+              content: (
+                <DetailPanelProp label="提醒时间">
+                  {editable ? (
+                    <input
+                      id="idea-detail-reminder"
+                      aria-label="提醒时间"
+                      type="datetime-local"
+                      value={toLocalInput(drafts.reminder_at)}
+                      onChange={(e) => {
+                        const iso = localInputToIso(e.target.value);
+                        setDraft('reminder_at', iso ?? '');
+                        void (async () => {
+                          if (!onSaveField) return;
+                          await onSaveField(obj, 'payload.reminder_at', iso);
+                          setSavedKey('reminder_at');
+                          if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+                          savedTimerRef.current = window.setTimeout(() => setSavedKey(null), 2200);
+                        })();
+                      }}
+                      className="sg-detail-inline-field tabular-nums"
+                    />
+                  ) : reminderValue ? (
+                    <span className="tabular-nums">{formatFullTime(reminderValue)}</span>
+                  ) : (
+                    <span className="sg-detail-empty">—</span>
+                  )}
+                </DetailPanelProp>
+              ),
+            },
+          ]}
+        />
 
         {/* 关联对象（共享 relations store） */}
         {relatedIds.length > 0 && (

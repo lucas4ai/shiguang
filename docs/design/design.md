@@ -750,7 +750,7 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | --- | --- | --- | --- |
 | Desktop-XL | ≥1440px | 默认桌面布局，内容最大宽约 1280px，卡片网格 3 列 | `xl:` / `lg:` 已生效；页面左右留白 32px |
 | Desktop | 1280px | 卡片网格 3 列保持 | 侧栏常驻 + 内容区 + 抽屉 400px |
-| Tablet | 1024px | 卡片网格 3 列 → 2 列；抽屉开启时主区让位 | `lg:` 断点；`data-detail-drawer-open` 让位规则 |
+| Tablet | 1024px | 卡片网格 3 列 → 2 列；抽屉开启为**覆盖层**（不压缩主区，见 §23.2） | `lg:` 断点；`data-detail-drawer-open` 让位规则仅 ≥1280（`min-width: 1280px`）生效 |
 | Mobile-Lg | 768px | 侧栏收为抽屉、底部 Tab Bar 出现、导航折 hamburger 等价物；表格 4 列 → 2 列 | `@media (max-width: 767px)` 为主分界（Tailwind `md`） |
 | Mobile | 480px | 单列；落地页 display-xl 80 → 约 36px；页面左右留白 12px | 手机 390×844 实测基线 |
 
@@ -1538,8 +1538,8 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | 默认宽 | **400px**（`--sg-detail-drawer-w` / `DETAIL_PANEL_WIDTH.default`） |
 | 可调范围 | **320–640**；左缘 8px 手柄拖拽（指针左移 = 变宽）；键盘 ←/→ 步进 8（Shift 32）；双击手柄复原 400；拖拽后 300ms 手势保护（不误触「点空白关闭」） |
 | 持久化 | localStorage `shiguang_detail_panel_width`（**对象侧栏与日历右栏共享同一偏好**） |
-| 让位规则（桌面 ≥1280） | 抽屉为 flex 成员（非覆盖），主区让位 400；主区 `min-w-0`；`data-detail-drawer-open` 标记 |
-| **<1280 覆盖层（v3.0 修 R31 P1-5）** | 视口宽 `≤ 1279px`（`--sg-drawer-overlay-max`）时抽屉改为**浮层覆盖**主区右缘（`position: absolute; right: 0; top: 0; bottom: 0`，`surface-1` + 左侧 1px `hairline-strong` + `--sg-shadow-popover`），**不压缩主区**（1024×640 主区保持 960 可用宽）；抽屉宽仍 ≤ `min(偏好宽, 40vw)` 夹持（1024 → 400；768 → 307） |
+| 让位规则（桌面 ≥1280） | 抽屉为 flex 成员（非覆盖），主区让位 400；主区 `min-w-0`；`data-detail-drawer-open` 标记。**Item 140 落库**：主区 `padding-right: var(--sg-detail-drawer-w)` 仅 `@media (min-width: 1280px)` 生效 |
+| **<1280 覆盖层（v3.0 修 R31 P1-5）** | 视口宽 `≤ 1279px`（`--sg-drawer-overlay-max`）时抽屉改为**浮层覆盖**主区右缘（`position: absolute; right: 0; top: 0; bottom: 0`，`surface-1` + 左侧 1px `hairline-strong` + `--sg-shadow-popover`），**不压缩主区**（1024×640 主区保持 960 可用宽）；抽屉宽仍 ≤ `min(偏好宽, 40vw)` 夹持（1024 → 400；768 → 307）；带 14% 遮罩（点遮罩 / Esc / 顶栏关闭）+ `xl:hidden` 遮罩在 ≥1280 隐藏。**Item 140 落库**：`ObjectDetailDrawer` 的 `sg-detail-drawer-backdrop` 由 `lg:hidden` 改 `xl:hidden`，`index.css` 增 `@media (min-width: 768px) and (max-width: 1279px) .sg-detail-drawer-panel { max-width: min(var(--sg-detail-drawer-w), 40vw) }` |
 | 手机（<768） | 底部 `MobileSheet`（100% 宽、最高 92vh、顶部圆角 xl 16）；顶栏 44；`DetailPanelBody` padding 12、分组间距 12、label 68、行 40；输入控件 16 例外 |
 | 滚动 | 仅正文区滚动（`[data-detail-scroll]`），顶栏与底部操作固定（布局铁律 §4.4） |
 | 关闭路径 | 顶栏左置 `✕ 关闭`；`Esc`（二级详情先返回列表）；手机 Sheet 下滑 / 点遮罩 / 关闭按钮；关闭后清空选中对象 |
@@ -1581,7 +1581,9 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | `≥ 520px`（`--sg-detail-two-col-min: 520px`） | 短字段可**两列并排**：`grid repeat(2, minmax(0,1fr))` + column-gap 12；**每列仍是 label 左置 76 + value**，行 min-h 32；label 上置的 `sg-detail-prop--stack` 行**废除** | 阈值推导：`2 × (76 + 8 + 值最小可读 150) + gap 12 + 面板左右 32 = 520`；长字段（描述/议程/备注）与长 chips 始终整行跨越两列 |
 | 手机（任意宽） | 单列，label 68 / 行 40 | 输入控件 16/24 |
 
-**判定函数（单一来源）**：`isDetailPanelTwoColumn(width) = clampDetailPanelWidth(width) >= 520`；`data-detail-panel-two-col` 属性驱动 `.sg-detail-prop-grid` 的两列；**不再存在「宽 <460 回落单列 ⇒ 转 stack」的分支**。`detailPanelWidth.ts` 的 `twoColumnMinWidth` 由 460 改为 **520**，`isDetailPanelNarrow` 语义改为「非两列态」（仅标记）。
+**判定函数（单一来源）**：`isDetailPanelTwoColumn(width) = clampDetailPanelWidth(width) >= 520`；`data-detail-panel-two-col` 属性驱动 `.sg-detail-prop-grid` 与 `.sg-detail-field-list` 的两列；**不再存在「宽 <460 回落单列 ⇒ 转 stack」的分支**。`detailPanelWidth.ts` 的 `twoColumnMinWidth` 由 460 改为 **520**，`isDetailPanelNarrow` 语义改为「非两列态」（仅标记）。
+
+**两列实现（Item 140 落库）**：`[data-detail-panel-two-col='true'] .sg-detail-field-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 12px }`；长字段行带 `data-field-span="2"` → `grid-column: 1 / -1` 整行跨越（描述/议程/备注/执行目标等 `isShortDrawerField === false` 的字段）；短字段行仍 label 左置 76 + value。默认 400（`data-detail-panel-narrow='true'`）恒单列 flex。
 
 **字段顺序（默认）**：标题 → 短字段（状态/优先级/日期/金额/分类…，按 schema 声明顺序）→ 长字段（描述/议程/备注）→ 关联（参与者/子任务/产物）→ 元数据（含系统字段）→ 危险区。
 
@@ -1602,7 +1604,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | 键盘 | 手柄为 `button`，`Tab` 可达；`Space` 拿起 → `↑/↓` 移动（指示线同步）→ `Space/Enter` 放下 → `Esc` 取消并还原；`aria-live` 播报 |
 | 持久化键 | **localStorage `shiguang_field_order_v1`** = `{ "<specUrn>": string[] }`（字段 key 顺序，仅用户可见字段；未知 key 丢弃；schema 新增字段按默认顺序追加到末尾；空/损坏 → 回退默认顺序） |
 | 与视图字段顺序的关系 | 右侧栏拖拽写 **spec 级**顺序；DataView 字段配置拖拽写 **view 级**顺序（§24.4）；读取优先级：**view 级 `fieldOrder`（仅 DataView 内） > spec 级 `shiguang_field_order_v1` > schema 默认顺序**；右侧栏恒读 spec 级（不随视图变） |
-| 恢复默认 | `DetailPanelSection` 分组右缘提供「恢复默认顺序」（12/500 ghost，仅在该 spec 有持久化顺序时显示） |
+| 恢复默认 | 字段分区标题右侧（`DetailPanelFieldSection` 的 `DetailPanelSection actions` 槽，`[data-detail-field-reset]`，12/17/500 ghost；仅在该 spec 有持久化顺序时显示）提供「恢复默认顺序」；点击 = `clearFieldOrder(specUrn)` 并立即回退默认顺序（Item 140 落库） |
 | 单测 | `fieldOrder.test.ts`：顺序合并 / 未知 key 过滤 / 新字段追加 / 视图级覆盖 spec 级 / 默认回退 / 手柄不可拖标题 |
 
 **持久化数据结构（`shiguang_field_order_v1`）**
@@ -1615,6 +1617,17 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 ```
 
 **禁止**：拖拽只改 DOM 不改持久化；hover 才出现的 label 位移导致行高跳动；把整个字段行做成拖拽热区；跨过标题/危险区落位；与 DataView 字段顺序各存一份互不相干的偏好（必须共用 `shiguang_field_order_v1` 语义）。
+
+### 23.6.1 Item 140 落地记录（阶段 4 · 右侧栏统一 + 字段拖拽 + <1280 覆盖层）`[N]`
+
+| 项 | 落库 |
+| --- | --- |
+| 覆盖矩阵（§23.1 1–10） | 待办/日程/账单/联系人/自定义（`ObjectWorkspace`）＋任务（`TaskDetailView`）＋灵感（`IdeaDetailView`）＋媒体（`MediaDetail`）＋笔记抽屉（`ObjectWorkspace` 在 `inDrawer` 时走通用字段路径，阅读态整页仍保留 Markdown 版式）＋日历右栏二级详情，全部 `DetailPanelBody + DetailPanelSection + DetailPanelFieldSection(DetailPanelFieldList/DetailPanelProp)`；9 类抽屉 `propCount > 0`、`label.boxW === 76`、`row.minHeight === '32px'`、无 stack 行、无混排 |
+| 统一原语 | `src/components/shared/DetailPanel.tsx` 新增 `DetailPanelFieldSection`（`DetailPanelSection` + `DetailPanelFieldList` + 分组标题右侧「恢复默认顺序」）与 `DetailPanelFieldItem.span?: 1 \| 2`（两列态长字段整行跨越）；`DetailPanelFieldList` 在 `order` prop 变化时清空 `pendingOrder`，保证恢复默认即时回退 |
+| 任务 / 灵感 / 媒体 | 任务：属性行（状态 / 权限边界 / 发起人 / 预估时长）+ 保留执行目标 / 执行摘要 / 执行产物 / 执行日志分区；灵感：属性行（触发场景 / 下一步问题 / 提醒时间）+ 保留灵感正文 / 成熟度控制 / 关联对象分区；媒体：属性行（媒体类型 / 拍摄时间 / 时长 / 地点 / 回看状态）+ 保留画面描述 / OCR / 附件分区 |
+| <1280 覆盖层（P1-5） | 见 §23.2（主区让位仅 ≥1280；1024×640 主区保持 960 可用宽，表头不再单字截断，composer chips 不裁） |
+| 字段顺序共享 | 右侧栏拖拽写 spec 级 `shiguang_field_order_v1[urn]`；`dataViewModel.ts` 已按 `view.fields.order > shiguang_field_order_v1 > 历史 columns > schema` 解析（同一语义，视图级覆盖保留） |
+| 实测脚本 / 证据 | `scripts/verify-item140-cdp.mjs`（独立端口 + 隔离 `SHIGUANG_DATA_DIR`）；截图与 metrics：`docs/design/ui-item140-shots/`；验收：`docs/design/ui-item140-acceptance.md` |
 
 ### 23.7 长文本 / chips / 按钮组 / 危险区 / 溢出（沿用 §10.8，v3.0 复核）
 
@@ -2498,6 +2511,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 - 单测：`pnpm check` 全绿（含新建 `fieldDisplay.test.ts` / `fieldOrder.test.ts` / `uiV3Tokens.test.ts` / 更新 `uiItem123`·`uiItem128`·`appFlowyViewModel.test.ts`）。
 - CDP 实测脚本（沿用 `scripts/verify-item*.mjs` 模式）：`verify-item132-fontscale.mjs`（§21.6 六档全站扫描）、`verify-item132-detail-panel.mjs`（§23 字段行 76/32 + 520 两列 + 拖拽持久化）、`verify-item132-dataview.mjs`（§24 六视图无 raw 值 + 四类拖拽 + 指示线）、`verify-item132-calendar.mjs`（§25 复用 item128 几何 + 右键/键盘）、`verify-item132-home.mjs`（§26.2 P0-4）、`verify-item132-sidebar.mjs`（§27 垂直位不变）、`verify-item132-mobile.mjs`（§28 P0-3/P1-3/P1-6）。
 - 每个阶段产出验收报告 `docs/design/ui-item<NNN>-acceptance.md` + 截图目录 `docs/design/ui-item<NNN>-shots/`。
+- **整改状态（Item 140）**：P0-2（右侧栏统一，含 9 类抽屉 / label 76 / 行 32 / 两列 520 / 字段拖拽持久化）与 P1-5（<1280 覆盖层，1024×640 表头可读）已关闭；证据见 `docs/design/ui-item140-acceptance.md` 与 `scripts/verify-item140-cdp.mjs`。
 
 ---
 

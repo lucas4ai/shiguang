@@ -29,7 +29,7 @@ import { DetailScaffold, useDetailPresentation } from '../components/shared/Deta
 import {
   DetailPanelActions,
   DetailPanelBody,
-  DetailPanelFieldList,
+  DetailPanelFieldSection,
   DetailPanelProp,
   DetailPanelProps,
   DetailPanelSection,
@@ -1109,18 +1109,21 @@ export function ObjectWorkspace({
     short.sort((a, b) => rank(a) - rank(b));
     return [...short, ...rest, ...systemTime];
   }, [editableFields, inDrawer]);
-  // design.md v3.0 §23.5 / §23.6（Item 133）：抽屉字段行改单列 label 左置（76 / 行 min-h 32），
-  // 并接入 DetailPanelFieldList（拖拽手柄 + 实时落位指示 + shiguang_field_order_v1 持久化 + 恢复默认）；
-  // 两列（≥520，仍 label 左置）与 task/idea/media 抽屉接入由阶段 4 收口。
+  // design.md v3.0 §23.5 / §23.6（Item 133 / Item 140）：抽屉字段行单列 label 左置（76 / 行 min-h 32），
+  // 接入 DetailPanelFieldSection（拖拽手柄 + 实时落位指示 + shiguang_field_order_v1 持久化 +
+  // 分组标题右侧「恢复默认顺序」）；≥520 两列（仍 label 左置，短字段并排 / 长字段 data-field-span=2 整行跨越）。
   const renderDrawerFieldRows = (fields: SchemaField[]) => (
-    <DetailPanelFieldList
+    <DetailPanelFieldSection
+      title="属性"
+      divided
+      icon={<ListChecks className="h-3.5 w-3.5" aria-hidden="true" />}
+      specUrn={obj.spec_urn}
       fields={fields.map((field) => ({
         key: field.key,
         label: field.label,
+        span: isShortDrawerField(field) ? 1 : 2,
         content: renderField(field),
       }))}
-      specUrn={obj.spec_urn}
-      onReorder={() => undefined}
     />
   );
 
@@ -1128,7 +1131,9 @@ export function ObjectWorkspace({
   const hero = model.spec ? renderHero() : null;
 
   // Note content-first branch: body panel + title + derived line only.
-  const isNote = obj.spec_urn === SPEC_URNS.NOTE && Boolean(model.spec);
+  // Item 140（design.md §23.1 矩阵 #9）：整页阅读态保留 Markdown 版式；抽屉（日历右栏二级详情）
+  // 走同族 DetailPanelBody + DetailPanelFieldSection（label 76 / 行 32）。
+  const isNote = obj.spec_urn === SPEC_URNS.NOTE && Boolean(model.spec) && !inDrawer;
   const noteBodyField = fieldByKey('content');
   const noteBody = typeof drafts.content === 'string' ? drafts.content : '';
   const noteRenderMode: NoteRenderMode = drafts.render_mode === 'plain' ? 'plain' : 'markdown';
@@ -1590,13 +1595,7 @@ export function ObjectWorkspace({
 
           {model.spec && drawerFields.length > 0 &&
             (inDrawer ? (
-              <DetailPanelSection
-                title="属性"
-                divided
-                icon={<ListChecks className="h-3.5 w-3.5" aria-hidden="true" />}
-              >
-                {renderDrawerFieldRows(drawerFields)}
-              </DetailPanelSection>
+              renderDrawerFieldRows(drawerFields)
             ) : (
               <div className="space-y-5">{editableFields.map((field) => renderField(field))}</div>
             ))}

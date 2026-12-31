@@ -110,9 +110,10 @@ export function ObjectDetailDrawer({ open, onClose, title, children }: ObjectDet
       aria-label={`${title} 详情`}
       data-object-detail-drawer
     >
-      {/* <1024px 保留 14% 遮罩（点遮罩关闭）；≥1024px 主内容区让位 --sg-detail-drawer-w，不再压暗内容。 */}
+      {/* Item 140（design.md §23.2 · 修 R31 P1-5）：≤1279 抽屉为浮层覆盖（不压缩主区），
+          显示 14% 遮罩（点遮罩关闭）；≥1280 主内容区让位 --sg-detail-drawer-w，遮罩隐藏。 */}
       <div
-        className="sg-detail-drawer-backdrop pointer-events-auto absolute inset-0 bg-black/[0.14] dark:bg-black/50 lg:hidden"
+        className="sg-detail-drawer-backdrop pointer-events-auto absolute inset-0 bg-black/[0.14] dark:bg-black/50 xl:hidden"
         onClick={onClose}
         aria-hidden="true"
       />

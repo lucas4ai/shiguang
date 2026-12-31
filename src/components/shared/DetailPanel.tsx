@@ -435,6 +435,8 @@ export interface DetailPanelFieldItem {
   label?: string;
   /** 锁定字段（恒首位、不可拖；title 默认锁定）。 */
   locked?: boolean;
+  /** 两列态（面板 ≥520）行跨列：2 = 长字段整行跨越两列（§23.5 两列实现）。 */
+  span?: 1 | 2;
 }
 
 export interface DetailPanelFieldListProps {
@@ -497,6 +499,16 @@ export function DetailPanelFieldList({
 
   const [pendingOrder, setPendingOrder] = useState<string[] | null>(null);
   const [resetTick, setResetTick] = useState(0);
+
+  // Item 140：父级受控 `order` 变化（拖拽落库 / 恢复默认）时清空本地 pendingOrder，
+  // 保证「恢复默认顺序」立即回退默认顺序（不再残留上一次拖拽后的本地顺位）。
+  const orderKey = order ? order.join('|') : '';
+  const prevOrderKeyRef = useRef(orderKey);
+  useEffect(() => {
+    if (prevOrderKeyRef.current === orderKey) return;
+    prevOrderKeyRef.current = orderKey;
+    setPendingOrder(null);
+  }, [orderKey]);
 
   const propOrder = useMemo(() => {
     if (order && order.length > 0) return order;
@@ -693,6 +705,7 @@ export function DetailPanelFieldList({
             }}
             data-detail-field-row="true"
             data-field-key={key}
+            data-field-span={item.span === 2 ? '2' : undefined}
             data-draggable={rowDraggable ? 'true' : 'false'}
             data-dragging={dragging || keyboardActive ? 'true' : undefined}
             className="sg-detail-field-row"
@@ -728,5 +741,83 @@ export function DetailPanelFieldList({
         </div>
       )}
     </div>
+  );
+}
+
+export interface DetailPanelFieldSectionProps {
+  title: ReactNode;
+  icon?: ReactNode;
+  divided?: boolean;
+  /** 提供 specUrn 时读写 `shiguang_field_order_v1[specUrn]`（§23.6 持久化键）。 */
+  specUrn?: string;
+  fields: DetailPanelFieldItem[];
+  onReorder?: (keys: string[]) => void;
+  /** 显式顺序（缺省走 resolveFieldOrder：spec 级 > 历史 columns > fields 顺序）。 */
+  order?: string[];
+  className?: string;
+  ariaLabel?: string;
+}
+
+/**
+ * design.md v3.0 §23.6（Item 140）：字段分区 = `DetailPanelSection` + `DetailPanelFieldList`，
+ * 「恢复默认顺序」放在**字段分区标题右侧**（`DetailPanelSection actions` 槽，12/17/500 ghost），
+ * 仅在该 spec 有持久化顺序时显示；点击 = `clearFieldOrder(specUrn)` 并立即回退默认顺序。
+ * 任务 / 灵感 / 媒体 / 通用抽屉共用本组件（唯一实现，不得各自写恢复默认入口）。
+ */
+export function DetailPanelFieldSection({
+  title,
+  icon,
+  divided = false,
+  specUrn,
+  fields,
+  onReorder,
+  order,
+  className = '',
+  ariaLabel,
+}: DetailPanelFieldSectionProps) {
+  const fieldKeys = useMemo(() => fields.map((f) => f.key), [fields]);
+  const [revision, setRevision] = useState(0);
+  const resolvedOrder = useMemo(() => {
+    if (order && order.length > 0) return order;
+    if (specUrn) return resolveFieldOrder({ schemaKeys: fieldKeys, specUrn });
+    return fieldKeys;
+    // revision 用于恢复默认后强制重算（读 localStorage）。
+  }, [order, specUrn, fieldKeys, revision]);
+  const persisted = Boolean(specUrn && hasFieldOrder(specUrn));
+  const reset = () => {
+    if (specUrn) clearFieldOrder(specUrn);
+    setRevision((v) => v + 1);
+  };
+  const actions = persisted ? (
+    <button
+      type="button"
+      className="sg-detail-field-reset"
+      data-detail-field-reset
+      title="恢复默认字段顺序"
+      onClick={reset}
+    >
+      恢复默认顺序
+    </button>
+  ) : undefined;
+  return (
+    <DetailPanelSection
+      title={title}
+      icon={icon}
+      divided={divided}
+      actions={actions}
+      className={className}
+      ariaLabel={ariaLabel}
+    >
+      <DetailPanelFieldList
+        fields={fields}
+        order={resolvedOrder}
+        specUrn={specUrn}
+        showReset={false}
+        onReorder={(keys) => {
+          setRevision((v) => v + 1);
+          onReorder?.(keys);
+        }}
+      />
+    </DetailPanelSection>
   );
 }

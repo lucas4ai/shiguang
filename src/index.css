@@ -3972,6 +3972,17 @@ button.sg-mini-btn {
 [data-detail-panel-two-col='true'] .sg-detail-prop-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* design.md §23.5（Item 140）：两列态（面板 ≥520）字段列表（DetailPanelFieldList）也并排两列，
+   长字段行（data-field-span="2"）整行跨越两列；默认 400（narrow）恒单列。 */
+[data-detail-panel-two-col='true'] .sg-detail-field-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--sg-space-3);
+  align-items: start;
+}
+[data-detail-panel-two-col='true'] .sg-detail-field-row[data-field-span='2'] {
+  grid-column: 1 / -1;
+}
 .sg-detail-prop {
   display: grid;
   grid-template-columns: var(--sg-detail-prop-label-w) minmax(0, 1fr);
@@ -4678,12 +4689,24 @@ button.sg-mini-btn {
   .sg-detail-prop-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  [data-detail-panel-two-col='true'] .sg-detail-field-list {
+    display: flex;
+    flex-direction: column;
+  }
 }
-@media (min-width: 1024px) {
-  /* 桌面宽屏：抽屉出现时主内容区让出右侧 --sg-detail-drawer-w（Item 109 默认 400px，
-     拖拽时由 DetailPanelResizer 实时改写该变量，内容收缩重排，不被遮挡/截断）。 */
+@media (min-width: 1280px) {
+  /* 桌面宽屏（≥1280）：抽屉出现时主内容区让出右侧 --sg-detail-drawer-w（Item 109 默认 400px，
+     拖拽时由 DetailPanelResizer 实时改写该变量，内容收缩重排，不被遮挡/截断）。
+     Item 140（design.md §23.2 · 修 R31 P1-5）：仅 ≥1280 让位；≤1279 抽屉为浮层覆盖，
+     不压缩主区（1024×640 主区保持 960 可用宽，表头不再被挤成单字）。 */
   .sg-app-shell[data-detail-drawer-open='true'] .sg-app-main {
     padding-right: var(--sg-detail-drawer-w);
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  /* Item 140：≤1279 抽屉覆盖层宽度按 min(偏好宽, 40vw) 夹持（1024 → 400；768 → 307）。 */
+  .sg-detail-drawer-panel {
+    max-width: min(var(--sg-detail-drawer-w), 40vw);
   }
 }
 @media (max-width: 767px) {
@@ -4865,6 +4888,30 @@ body[data-dataview-dragging='true'] {
 .sg-detail-field-row[data-dragging='true'] > .sg-detail-prop {
   opacity: var(--sg-drag-source-opacity);
   border: 1px dashed color-mix(in srgb, var(--sg-accent) 50%, transparent);
+}
+/* Item 140：字段分区标题右侧「恢复默认顺序」（§23.6；12/17/500 ghost，仅持久化顺序存在时显示）。 */
+.sg-detail-field-reset {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--sg-space-1);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font-size: var(--sg-detail-meta-size);
+  line-height: var(--sg-detail-meta-leading);
+  font-weight: var(--sg-weight-medium);
+  color: var(--sg-ink-muted);
+  cursor: pointer;
+  transition: color 120ms ease-out, background-color 120ms ease-out;
+}
+.sg-detail-field-reset:hover {
+  color: var(--sg-ink);
+  background: color-mix(in srgb, var(--sg-surface-muted) 62%, transparent);
+}
+.sg-detail-field-reset:focus-visible {
+  outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
+  outline-offset: var(--sg-focus-ring-offset);
 }
 .sg-detail-field-list {
   position: relative;

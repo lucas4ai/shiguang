@@ -102,7 +102,8 @@ test('107-D1: 侧边栏让位式 + 点主视图空白关闭，不抢主视图交
   assert.match(drawer, /max-w-\[var\(--sg-detail-drawer-w\)\]/);
   assert.match(drawer, /pointer-events-none fixed inset-0/);
   // 宽屏无遮罩（主内容可见可读），窄屏保留 14% 遮罩点遮罩关闭
-  assert.match(drawer, /bg-black\/\[0\.14\][\s\S]{0,40}lg:hidden/);
+  // Item 140（design.md §23.2）：覆盖层上限 1279 → 遮罩 xl:hidden（≥1280 让位无遮罩）
+  assert.match(drawer, /bg-black\/\[0\.14\][\s\S]{0,40}xl:hidden/);
   // 桌面点主视图空白 / 左侧导航关闭；主视图里的按钮、输入、对象行保留自身行为
   assert.match(drawer, /document\.addEventListener\('click', onDocClick, true\)/);
   assert.match(drawer, /target\.closest\('\[data-object-detail-drawer\]'\)/);
@@ -138,9 +139,10 @@ test('107-D3: 描述文本域定高内部滚动 + 正文档字号，两列短字
   // 抽屉短字段前置 + 两两并排
   assert.match(workspace, /isShortDrawerField/);
   assert.match(workspace, /const short: SchemaField\[\] = \[\];/);
-  // Item 133（§23.5 / §23.6）：抽屉字段行进 DetailPanelFieldList（单列 label 左置 + 拖拽排序）
-  assert.match(workspace, /DetailPanelFieldList/);
-  assert.match(workspace, /fields\.map\(\(field\) => \(\{[\s\S]{0,120}renderField\(field\)/);
+  // Item 133（§23.5 / §23.6）：抽屉字段行进 DetailPanelFieldSection → DetailPanelFieldList（单列 label 左置 + 拖拽排序）
+  assert.match(workspace, /DetailPanelFieldSection/);
+  assert.match(detailPanel, /export function DetailPanelFieldSection\([\s\S]{0,1400}<DetailPanelFieldList/);
+  assert.match(workspace, /fields\.map\(\(field\) => \(\{[\s\S]{0,200}renderField\(field\)/);
   // 待办 状态 + 优先级合并、截止 + 提醒两列
   assert.match(workspace, /<DetailPanelProp label="状态">/);
   assert.match(workspace, /className="sg-detail-prop-grid"[\s\S]{0,200}<DetailPanelProp label="截止">/);
