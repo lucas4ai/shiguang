@@ -59,7 +59,7 @@ function publishDetailPanelWidth(raw: number): number {
 export interface DetailPanelWidthController {
   /** 当前宽度（px，已夹到 320–640）。 */
   width: number;
-  /** 窄面板（<460px）：短字段两列并排回落单列。 */
+  /** 非两列态（<520px，design.md v3.0 §23.5）：仅作 `data-detail-panel-narrow` 状态标记。 */
   narrow: boolean;
   setWidth: (width: number) => void;
   resetWidth: () => void;

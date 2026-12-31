@@ -61,7 +61,7 @@ v2.0 由两份来源整合而成：
 | 新增 §10.8 | **右侧栏统一约定**（详情抽屉 / 手机 Sheet / 日历右栏同一口径：label 列 76/68、行高 32/40、行基线、hover 整行、分组间距与分隔、两列并排、长文本、按钮组、参与者 chips、描述定高滚动） |
 | **合入 main（item 124 / 125）章节重编号** | 我的「右侧栏统一」占 **§10.8**不变；main 的「日历右侧详情面板（Item 124）」**§10.8 → §10.9**、「日历打磨（Item 125）」**§10.9 → §10.10**；§10.7 日历模块条目合并（Tooltip 12/400 · Toast 12/17 + 日历 124/125 摘要指向 §10.9 / §10.10）。日历交互与几何（点击才展开、圆形选中、去图例、叠加不压缩网格、矮窄视口不重叠）**沿用 main 实现**；日历数字档位（日期 18/600、农历 12、星期 12/600、计数 12/400、面板条目 14/500）随 v2.1 六档字阶生效（无 13/15 残留） |
 | §9 表面 / hairline | 数值改为 Linear 调色板（§9.1 / §9.2 表值同步）；层级模型与三级 hairline 规则不变 |
-| §10 组件 token | button-primary 改 Linear primary（`#5e6ad2` / hover `#828fff` / pressed `#5e69d1`、on-primary `#ffffff`）；text-input / status-badge / tabs 表面值随 §9 同步 |
+| §10 组件 token | button-primary 改 Linear primary（`#5e6ad2` / hover `#4c57c4`（Item 133 AA 安全值）/ pressed `#5e69d1`、on-primary `#ffffff`）；text-input / status-badge / tabs 表面值随 §9 同步 |
 | §13 / §15 / §17 / §18 / §20 | Do's 表格行改新数值；Known Gaps 里「不引入 Linear lavender」的旧边界改掉；§17 CSS 可直接粘贴块改新 token；§18 验收清单改新口径；新增 §20 v2.0→v2.1 差异表 |
 | **v3.0（Item 132，本轮）** | 详见 **§32 差异表**：严格 6 档（删 10/11 之外的装饰号）、组件规范目录（§22）、右侧栏统一修订（两列阈值 520 + label 左置 + 字段拖拽排序 §23）、DataView 视图体系（§24）、日历定稿（§25）、记录页重构 + 对象内输入框移除（§26）、左侧栏折叠展开（§27）、移动端修复（§28）、可访问性（§29）、token 总表（§30）、R31 验收矩阵（§31） |
 | **§2 / §3 / §4 / §5 / §6 / §7 / §10 / §11.3 / §12（Owner 2026-12-31 追加）** | **正文基准 13 → 14px**；**字号档收敛为 6 档**（12 / 14 / 16 / 18 / 20 + 仅 tag 胶囊/装饰/角标例外的 11，加装饰 10），删除 13 / 15 内容档（品牌 15 → 16，`--text-meta` 11 → 12，`--text-title` 14 → 16）；**表格二次收紧**：行高 40 → **36**、表头 36 → **34**、单元格上下 8 → **6**；**表格内数字（日期/计数/进度/重复规则）12 → 14/400 `tabular-nums`**；表格徽标 12/500、标签胶囊 11/500；§5 全部 meta 类语义并入 12；§6 Markdown h2 15 → 16、正文 14/24；§7 按钮·Tab·输入 13 → 14；§10.4 status-badge 11/600 → **12/600**；§10.8 右侧栏 label 12/17、value 14/24 |
@@ -346,7 +346,7 @@ v2.0 由两份来源整合而成：
 | `--sg-ink-tertiary`（Linear 原值，仅装饰） | `#62666d` | `#9a9da6` | 空值占位 / 分隔符（**不作正文**，低于 4.5:1） | 3.30 / 2.50 |
 | `--sg-accent`（文字 / 链接 / 焦点环基色） | `#6b77e0` | `#3f4ab8` | 链接 / 强调文字 / 图标 | 4.89 / 6.73 |
 | `--sg-accent-solid`（实心 CTA 底） | `#5e6ad2` | `#5e6ad2` | 主按钮 / 选中实心块（Linear primary 原值） | 白字 4.70 / 4.70 |
-| `--sg-accent-hover` | `#828fff` | `#4c57c4` | 悬停（文字亮一档 / 浅色 CTA 暗一档） | 6.64（白字 2.87）/ 白字 6.06 |
+| `--sg-accent-hover` | `#4c57c4`（Item 133 AA 校准） | `#4c57c4` | 悬停（两主题均 AA 安全值，白字 6.06） | 白字 6.06 / 白字 6.06 |
 | `--sg-accent-pressed` | `#5e69d1` | `#3a44a0` | 主按钮 pressed / 焦点 tint | 白字 4.75 / 8.35 |
 | `--sg-on-primary` | `#ffffff` | `#ffffff` | 实心强调底上的文字 | — |
 | `--sg-status-success` | `#27a644`（Linear） | `#147d3a` | 成功 | 6.01 / 4.82 |
@@ -361,9 +361,9 @@ v2.0 由两份来源整合而成：
 2. Linear 原值里**低对比**的几项不改色，而是**限用**：`#62666d` / `#9a9da6`（Linear ink-tertiary，3.30 / 2.50）仅用于空值占位、分隔符类装饰，登记者为 `--sg-ink-tertiary`，**不得**用作正文 / 表头 / 按钮文字。
 3. **强调色两主题均拆两只 token**（实心 CTA = Linear primary `#5e6ad2`；文字/链接/焦点环 = 各主题 AA 校准 variant）：
    - 浅色：`--sg-accent = #3f4ab8`（白底 7.28 / surface-1 6.73；Linear primary `#5e6ad2` 在 `surface-1 #f5f6f6` 仅 4.34 低于 4.5），`--sg-accent-solid = #5e6ad2` + hover `#4c57c4` + pressed `#3a44a0`（均白字 ≥ 4.5）。
-   - 深色：`--sg-accent = #6b77e0`（同色相提亮，surface-1 4.89；Linear primary `#5e6ad2` 在 `#0f1011` 仅 4.05 低于 4.5），`--sg-accent-solid = #5e6ad2`（白字 4.70）+ hover `#828fff` + pressed `#5e69d1`（Linear 原值）。
+   - 深色：`--sg-accent = #6b77e0`（同色相提亮，surface-1 4.89；Linear primary `#5e6ad2` 在 `#0f1011` 仅 4.05 低于 4.5），`--sg-accent-solid = #5e6ad2`（白字 4.70）+ hover `#4c57c4`（Item 133 AA 安全值：白字 6.06）+ pressed `#5e69d1`。
 4. 浅色语义色按 Linear 同色相降明度至 AA：success `#27a644`→`#147d3a`（hue 141）；danger `#e5484d`→`#cf222e`（hue 356）；warning `#f5b944`→`#8f6000`（hue 40）；info `#4ea7fc`→`#1a6ac0`（hue 215）。深色直接用 Linear 色相值（均 ≥ 5.6:1）。
-5. **已知取舍（争议点，Linear 原值直译）**：深色 CTA hover 底 `#828fff` 配白字为 2.87:1（Linear 官方 `button-primary-hover` 也是 `#828fff` + `#ffffff`），属**瞬时悬浮态**，基态 `#5e6ad2` + 白字为 4.70:1（AA）。若后续要求 hover 也 AA，可把深色 `--sg-accent-hover` 改成 `#8b95ea` + 深字，或 `#4c57c4` 降明度。
+5. **深色 CTA hover 已 AA 校准（Item 133 拍板 P2-6 ②）**：深色 `--sg-accent-hover` 由 Linear 原值 `#828fff`（配白字 2.87:1）改为 `#4c57c4`（白字 6.06:1 ≥ 4.5）；两主题 hover 同值。Linear 原值登记为历史值，不再使用。
 
 ### 8.2 新旧配色对照表（旧 shiguang → Linear，Item 123）
 
@@ -384,7 +384,7 @@ v2.0 由两份来源整合而成：
 | ink-tertiary（新） | — | `#9a9da6` | — | `#62666d` |
 | accent（文字） | `#96681f` | `#3f4ab8` | `#e7b45d` | `#6b77e0` |
 | accent-solid | `#96681f` | `#5e6ad2` | `#e7b45d` | `#5e6ad2` |
-| accent-hover | `#7e5619` | `#4c57c4` | `#f2c377` | `#828fff` |
+| accent-hover | `#7e5619` | `#4c57c4` | `#f2c377` | `#4c57c4`（Item 133 AA） |
 | accent-pressed | `#6b4a15` | `#3a44a0` | `#c99b4c` | `#5e69d1` |
 | on-primary | `#ffffff` | `#ffffff` | `#0f0f0f`（深字） | `#ffffff` |
 | success | `#1f7a4d` | `#147d3a` | `#55c58a` | `#27a644` |
@@ -478,7 +478,7 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | Token | 背景 | 文字 | 边框 | 字号/字重 | 圆角 | 尺寸 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `button-primary` | `accent-solid`（`#5e6ad2`，两主题同值） | `on-primary` `#ffffff` | 无 | **14 / 500** | md 8 | 主操作 34 · 左右 12（`px-3`） |
-| `button-primary-hover` | `accent-hover`（light `#4c57c4` / dark `#828fff`） | 同上 | 无 | 14 / 500 | md 8 | — |
+| `button-primary-hover` | `accent-hover`（light `#4c57c4` / dark `#4c57c4`，Item 133 AA） | 同上 | 无 | 14 / 500 | md 8 | — |
 | `button-primary-pressed` | `accent-pressed`（light `#3a44a0` / dark `#5e69d1`） | 同上 | 无 | 14 / 500 | md 8 | `:active` |
 | `button-primary-focus` | 同 primary | 同上 | 无 | — | md 8 | 2px `--sg-focus-ring` + offset 1 |
 | `button-secondary` | `surface-1` | `ink-secondary` | 1px `hairline` | 14 / 500 | md 8 | 常规 32 · 左右 10（`px-2.5`） |
@@ -850,7 +850,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 ## 15. Known Gaps `[L]`
 
 - **Linear 调色板已入应用内（v2.1）**：深色用 Linear 原值（canvas `#010102` / 四层表面 / hairline 三级 / primary `#5e6ad2` / success `#27a644`）；浅色由 Linear inverse 体系派生（白画布 + `#f5f6f6` 面 + `#3f4ab8` 文字 accent）。**不进应用内的只有营销语汇**：80px display 字阶、负字距、spotlight 光斑卡、渐变、装饰性投影（§16 另列落地页可选档）。
-- **深色 CTA hover 对比度取舍**：Linear 官方 `button-primary-hover` = `#828fff` + 白字（2.87:1，低于 AA）；基态 `#5e6ad2` + 白字 4.70:1 达标。属瞬时悬浮态，保留 Linear 原值，已在 §8.1 AA 规则 5 登记。
+- **深色 CTA hover 已关闭（Item 133）**：原 Linear 原值 `#828fff` + 白字（2.87:1）已按 P2-6 拍板改为 `#4c57c4`（白字 6.06:1 ≥ AA）；两主题 hover 同值，见 §8.1 AA 规则 5。
 - **强调色两主题均拆两只 token**：文字/链接/焦点环用各主题 AA 校准 variant（light `#3f4ab8` / dark `#6b77e0`），实心 CTA 用 Linear primary `#5e6ad2`（白字 4.70）。
 - **浅色主题的表面阶梯是「反向」的（inverse）**：Linear 未提供浅色 marketing 规范，拾光按 inverse 思路：白画布 + 灰面抬升，`surface-3/4` 再深一档。
 - **表单校验态不全**：`text-input-invalid` 已登记（危险色边框 + 危险色焦点环），但 Linear 原文未给出错误文案样式，拾光沿用 §5 `Error Message 12/400`。
@@ -946,7 +946,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
   --color-text-secondary: #d0d6e0;
   --color-text-tertiary: #8a8f98;
   --color-accent: #5e6ad2;
-  --color-accent-hover: #828fff;
+  --color-accent-hover: #4c57c4;
   --color-accent-pressed: #5e69d1;
   --color-success: #27a644;
   --color-warning: #f5b944;
@@ -1157,6 +1157,8 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | `--fs-20` | **20px** | 28（1.4） | 600 | 后台/列表大页面主标题（对象总览 / 搜索 / 历史 / 设置 / 移动页头） | 每页最多 1 处 |
 
 **字重只允许 `400 / 500 / 600`**（唯一例外：品牌字标「拾光」= 700，全站 1 处）。**字距全站 0**（唯一例外：`uppercase` 英文微标签 `+0.02em`）。**数字（时刻 / 日期 / 金额 / 计数 / 进度 / 分页）一律 `font-variant-numeric: tabular-nums` 走 sans**，不用 mono（§2.2 不变）。**已删除**：`10px`（`--text-2xs`，头像首字/Tab 徽标并入 11）、`9px`（`.sg-tag__mark` 并入 11）、`13px`、`15px`、`17px`、`22px`、`28px`（应用内不得出现；§16 落地页档不适用于应用内）。
+
+> **Item 133 已落库（阶段 1）**：`--text-2xs` 从 `@theme` 删除；新增 `--text-tag: 11px/14` 语义档（等价 `--fs-11`；同时规避 Tailwind v4 主题首档缺失导致 `.text-meta` 工具类被裁剪的问题）；`--sg-text-2xs: var(--fs-11)` / `--sg-leading-2xs: 14px`；`--sg-text-tag-mark: 11px`；`.sg-tag__mark` 11；头像首字 / Tab 数字徽标 computed 11。
 
 ### 21.2 行高与垂直居中规则
 
@@ -2221,7 +2223,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 链接 / 强调文字 | ≥ 4.5:1 | light `#3f4ab8`（6.73）/ dark `#6b77e0`（4.89） ✅ |
 | 状态色文字（success / warning / danger / info） | ≥ 4.5:1 | §8.1 校准值（dark ≥ 5.6 / light ≥ 4.8） |
 | `ink-tertiary`（`#62666d` / `#9a9da6`） | **不达 AA** | 仅装饰 / 空值占位，不得作正文 / 表头 / 按钮文字（§8.1 规则 2） |
-| 深色 primary hover（`#828fff` + 白字 2.87） | 已知例外 | 瞬时 hover，基态 AA；待 Owner 拍板（§31 P2-6） |
+| 深色 primary hover（`#4c57c4` + 白字 6.06，Item 133） | ≥ 4.5:1 | 两主题 hover 同值，P2-6 关闭（§8.1 AA 规则 5） |
 | 深色 accent-solid 上深字（`dark:text-slate-950`） | **违规** | 4.29；v3.0 全站清 0（§31 P1-1） |
 | 标签胶囊 / 徽标色 | ≥ 4.5:1（文字对淡底） | 散列色相取 AA variant（§22.4 / §8.1） |
 
@@ -2287,7 +2289,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 ## 30. Token 总表（CSS + TS 同源清单）`[N]`
 
-> 单一数值来源：`src/index.css`（`:root` / `@theme` / `[data-theme]`）⇄ TS 镜像 `src/design/designTokens.ts` / `src/design/dataView.ts` / `src/design/uiKit.ts` / `src/utils/typography.ts`，v3.0 新增 `src/design/v3Tokens.ts`（待后续 worker 落地）。同源断言由 `src/utils/uiItem*.test.ts` 锁定（现有断言沿用）。
+> 单一数值来源：`src/index.css`（`:root` / `@theme` / `[data-theme]`）⇄ TS 镜像 `src/design/designTokens.ts` / `src/design/dataView.ts` / `src/design/uiKit.ts` / `src/utils/typography.ts`，v3.0 新增 `src/design/v3Tokens.ts`（**Item 133 已落库**）。同源断言由 `src/utils/uiItem*.test.ts` 锁定（现有断言沿用），新增 `src/utils/uiV3Tokens.test.ts` 校验 §30 新 token。
 
 ### 30.1 字号 / 字重 / 字距 / 数字
 
@@ -2295,7 +2297,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | --- | --- | --- | --- | --- |
 | 字号 6 档 | `--fs-11 / -12 / -14 / -16 / -18 / -20` | 11/12/14/16/18/20px | `DESIGN_FONT_SIZES` / `UNIFIED_SIZE_TOKENS` / `DESIGN_TYPE_SCALE` | §21.6 |
 | 语义档 | `--text-meta` 12/17 · `--text-label` 12/17 · `--text-body`/`--text-ui`/`--text-reading` 14/24 · `--text-title`/`--text-brand`/`--text-strong`/`--text-section` 16/24 · `--text-display` 18/24 · `--text-hero` 20/28 | 同上 | `TYPE_SCALE` / `DESIGN_TYPE_SCALE` | 同上 |
-| ~~`--text-2xs`~~ | 删除（10/14） | — | 删除 | 0 处 10px |
+| ~~`--text-2xs`~~ | 删除（10/14，Item 133 已从 `@theme` 移除；`--sg-text-2xs` 指向 `--fs-11`） | — | 删除 | 0 处 10px |
 | 字重 | `--weight-regular / -medium / -semibold` | 400 / 500 / 600（700 仅品牌） | `DESIGN_PRIMITIVES.weight` | — |
 | 字距 | `--sg-tracking-label` | `+0.02em`（仅 uppercase 微标签；其余 0） | `DESIGN_TRACKING` | — |
 | 数字 | `.tabular-nums` / `.tabular` | `font-variant-numeric: tabular-nums` | `TABLE_TEXT.meta` | §4.4 |
@@ -2332,8 +2334,8 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | label 列宽 | `--sg-detail-prop-label-w` | **76** | **68** |
 | 行最小高 | `--sg-detail-row-min-h` | **32** | **40** |
 | 长文本高 | `--sg-detail-textarea-h` | 108（24×4+12） | 108 |
-| **两列阈值** | `--sg-detail-two-col-min` | **520**（原 460） | — |
-| **覆盖层上限** | `--sg-drawer-overlay-max` | **1279**（<1280 覆盖层，修 P1-5） | — |
+| **两列阈值** | `--sg-detail-two-col-min` | **520**（原 460；Item 133 已落库） | — |
+| **覆盖层上限** | `--sg-drawer-overlay-max` | **1279**（<1280 覆盖层，修 P1-5；Item 133 已落库 token） | — |
 | 顶栏高 | `--sg-detail-topbar-h` | **44** | 44 |
 | 标题 | `.sg-detail-panel__title` | 16/24/600 | 16/24/600 |
 | 分组标题 | `.sg-detail-section__title` | 12/17/600 uppercase | 同 |
@@ -2394,7 +2396,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | `--sg-focus-ring` / `--sg-focus-ring-width` / `--sg-focus-ring-offset` | accent 50% / 2px / 1px |
 | `--sg-shadow-popover` / `--sg-shadow-sheet` / `--sg-shadow-card` | 既有值（浮层场景唯一允许投影） |
 
-**同源校验（后续 worker）**：`src/utils/uiV3Tokens.test.ts`（新建）断言：① CSS `--fs-*` 仅 6 个；② 无 10/13/15/17/22/28px 字面量（token 文件外）；③ `DETAIL_PANEL_WIDTH.twoColumnMinWidth === 520` 与 `--sg-detail-two-col-min` 一致；④ 新增 token 在 `index.css` + `v3Tokens.ts` 双侧存在；⑤ `--sg-space-5/6/8 = 20/24/32`。
+**同源校验（Item 133 已落库）**：`src/utils/uiV3Tokens.test.ts` 断言：① CSS `--fs-*` 仅 6 个；② 无 10/13/15/17/22/28px 字面量（token 文件外）；③ `DETAIL_PANEL_WIDTH.twoColumnMinWidth === 520` 与 `--sg-detail-two-col-min` 一致；④ 新增 token 在 `index.css` + `v3Tokens.ts` 双侧存在；⑤ `--sg-space-5/6/8 = 20/24/32`。
 
 ---
 
@@ -2431,7 +2433,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | **P2-3** | 规范/实现/注释漂移（Do's 表头 36 行高 40；§18 Markdown 15/13；status-badge 11/600；figcaption 11；`--sg-space-5/6/8` 24；composer radius 15；陈旧注释「38/13/46」「13px 正文基准」；六视图无规范章节） | §4 / §6 / §7 v3.0 纠正 / §10.4 / §13 / §17 / §18（已在本 v3.0 文档就地修正）；§21–§28（六视图 = §24） | 文档已改（本 commit）；实现侧：`--sg-space-5/6/8 = 20/24/32`、`.sg-composer-card` radius 12、`.markdown-body figcaption` 12px、清理 `index.css:325–330` / `designTokens.ts:81` / `SchemaFieldEditor.tsx:304` 陈旧注释；六视图规范章节与实现逐项对应（§24） | `grep` design.md 无冲突数值（表头/行高/Markdown/status-badge 单一值）；CSS figcaption 12、space-5/6/8 = 20/24/32、composer radius 12；注释无 13 基准 / 38·13·46；§31 复核脚本通过 |
 | **P2-4** | 视图细节：时间线名 12px / 日期列过窄无滚动提示；新增视图 popover 压侧栏；视图标签被裁；视图设置面板 520 截断 | §24.6（工具栏几何 / 标签溢出 / 面板 80vh）、§24.8（时间线）、§22.7 / §22.12（标签溢出）、§24.5（标题 14/500） | 时间线条目 14/500；日期列 96–168 自适应 + 横向滚动指示（渐隐/滚动条）；popover 左缘 clamp ≥ 侧栏右缘 + 8；标签条溢出 → 横向滚动 + 「更多」菜单；字段配置面板 `max-height: 80vh` 内滚 | 1024×640 视图标签完整可点（或可横滚）不裁；popover `left ≥ sidebarRight`；时间线名 computed 14/500；字段配置面板高度 ≤ 80vh 且可滚；无内容溢出 |
 | **P2-5** | 对象总览信息密度低（单卡 108 高、首屏 ~6 张） | §26.3（单卡 ≤88 / 目标 76、3 行紧凑、≥8 条首屏） | 对象总览卡按 §26.3 anatomy 改（meta/title 14 500/摘要 14 1 行、padding 12）；≥1280 三列，1024–1279 两列 | 1440×900 首屏 ≥8 张卡；单卡高 ≤88；无横向溢出；浅/深色一致 |
-| **P2-6** | 深色主 CTA hover `#828fff` + 白字 2.87（已登记 known gap，待 Owner 拍板） | §8.1 AA 规则 5、§29.1、§15 | **待 Owner 拍板**（二选一）：① 保留 Linear 原值（瞬时 hover，登记为例外）；② 改深色 hover 为 `#8b95ea` + 深字 或 `#4c57c4`（白字 ≥4.5）。规范不单方面改值 | 若改：脚本对比度 ≥4.5 且 `uiItem123` 断言同步；若留：§15 写明「Owner 接受的瞬时例外」且全仓无遗漏登记 |
+| **P2-6** | 深色主 CTA hover `#828fff` + 白字 2.87（已登记 known gap，待 Owner 拍板） | §8.1 AA 规则 5、§29.1、§15 | **已拍板 ②（Item 133 落库）**：深色 `--sg-accent-hover` 改 `#4c57c4`（白字 6.06 ≥4.5），浅色保持 `#4c57c4`；§8.1 / §15 / §17 / §29.1 同步 | 脚本对比度 ≥4.5（白字 6.06）且 `uiItem123` / `uiItem117` 断言同步 ✅ |
 | **P2-7** | 手机推荐 chips 被裁无提示；Sheet 空描述占 108 全高 | §22.5（chips 横滑 + 右缘渐隐 / 40 热区）、§23.7（空描述淡 placeholder） | chips 行加右缘 24px 渐隐遮罩并允许横滑（保持一屏）；详情长文本空值显示淡 placeholder（高度 token 不变） | 390×844 仍一屏不滚动；chips 截断处可感知横滑/渐隐；空描述显示 placeholder 且高度 108；浅/深色一致 |
 
 ### 31.4 验收执行方式（后续 worker）
@@ -2468,10 +2470,13 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 20 | 无 token 同源总表（CSS 与 TS 分散） | 新增 §30：字号/间距/控件/表格/右侧栏/拖拽/视图/侧栏/日历/移动端 token 全表 + 待建 `v3Tokens.ts` + `uiV3Tokens.test.ts` | `[N]` | `src/design/v3Tokens.ts`（待建）、`index.css` |
 | 21 | 无 R31 审计整改验收 | 新增 §31：19 条（P0×4 / P1×6 / P2×7）逐条 规范落点 + 修复要求 + 可脚本断言 + 验收执行方式 | `[N]` | 各阶段验收报告 + CDP 脚本 |
 | 22 | §13 Do's / §18 验收清单旧值（表头 36/行高 40/上下 8；Markdown 18→16→15→14→13；status-badge 11/600） | 就地纠正为 34/36/6、18→16→16→14→14、**12/600**（R31 P2-3） | `[S]` | 文档（本 commit） |
-| 23 | §17 CSS figcaption 用 `--fs-11` | 改 `--fs-12`（与 §6 12/400 一致） | `[S]` | `index.css:1497–1501`（后续） |
-| 24 | `--sg-space-5/6/8` 文档 20/24/32 vs 实现 24/24/24；composer 圆角 15；设置小按钮无 min-height | §7 v3.0 纠正：`--sg-space-5/6/8 = 20/24/32`；抽屉分组间距用显式 `--sg-detail-panel-gap: 24px`；`.sg-composer-card` = 12；`.sg-settings-btn` 桌面 min-h 28；新增 `--sg-space-1-5: 6px` 半档（仅登记处） | `[N]` | `index.css`（297–299 / 2028 / 3724–3726）、`designTokens.ts` |
+| 23 | §17 CSS figcaption 用 `--fs-11` | 改 `--fs-12`（与 §6 12/400 一致） | `[S]` | `index.css`（Item 133 已落库：`font-size: var(--fs-12)`） |
+| 24 | `--sg-space-5/6/8` 文档 20/24/32 vs 实现 24/24/24；composer 圆角 15；设置小按钮无 min-height | §7 v3.0 纠正：`--sg-space-5/6/8 = 20/24/32`；抽屉分组间距用显式 `--sg-detail-panel-gap: 24px`；`.sg-composer-card` = 12；`.sg-settings-btn` 桌面 min-h 28；新增 `--sg-space-1-5: 6px` 半档（仅登记处） | `[N]` | `index.css`（Item 133 已落库）、`designTokens.ts` |
 | 25 | 六视图 / 右侧栏字段拖拽 / 记录页 / 侧栏交互无规范 | 已收进 §21–§28（本章 1–21 条） | `[N]` | 见 `docs/design/architecture-v3.md` |
 | 26 | 规范版本号 v2.1 | **v3.0**；§1–§20 保留 v2.1 编号与内容（数值除本表条目外不变）；AGENTS.md 必读表与回归断言仍引用 v2.1，待实现阶段与 `uiItem123/uiItem117` 断言一并升级 | `[N]` | `AGENTS.md`（后续 worker，本任务仅改 docs/） |
+
+
+> **Item 133 阶段 1 落库进度**（基础组件与 token，共享层）：§32 第 1 / 3 / 4 / 5 / 7 / 20 / 23 / 24 条已落代码（`v3Tokens.ts` / `fieldDisplay.ts` / `fieldOrder.ts` / `viewConfig.ts` / `viewConfigMigration.ts` / `DragHandle` / `DropIndicator` / `useDataViewDrag` / `DetailPanelFieldList` / `detailPanelWidth 520` / `index.css` token 纠正 / `uiV3Tokens.test.ts` / `uiItem133.test.ts`）；§32 第 7 条 `DetailPanelFieldList` 已暴露并接入 `ObjectWorkspace` 抽屉属性分组（字段拖拽顺序持久化 + 恢复默认），task / idea / media 抽屉接入与 <1280 覆盖层留阶段 4；§32 第 24 条 P2-6 深色 CTA hover 已拍板改为 `#4c57c4`（白字 6.06:1）。
 
 ---
 

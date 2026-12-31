@@ -20,8 +20,8 @@ export const DESIGN_FONT_STACK =
 export const DESIGN_FONT_MONO_STACK =
   '"SFMono-Regular", ui-monospace, Consolas, "Liberation Mono", Menlo, monospace';
 
-/** design.md v2.1 §3 primitive 字号阶梯（Item 123 · Owner 2026-12-31：正文基准 14px，
- * 内容档收敛为 12 / 14 / 16 / 18 / 20；11 仅 tag 胶囊 / 装饰例外，10 为装饰档；已删除 13 / 15）。 */
+/** design.md v3.0 §21.1 primitive 字号阶梯（Item 133：严格 6 档 11 / 12 / 14 / 16 / 18 / 20；
+ * 正文基准 14px；tag 胶囊 / 数字徽标 / 头像首字并入 11；已删除 10 / 9 / 13 / 15）。 */
 export const DESIGN_FONT_SIZES = {
   11: 11,
   12: 12,
@@ -76,7 +76,7 @@ export const DESIGN_LINEAR_PALETTE = {
     inkTertiary: '#62666D',
     accent: '#6B77E0',
     accentSolid: '#5E6AD2',
-    accentHover: '#828FFF',
+    accentHover: '#4C57C4',
     accentPressed: '#5E69D1',
     onPrimary: '#FFFFFF',
     success: '#27A644',

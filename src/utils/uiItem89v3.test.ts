@@ -38,7 +38,7 @@ function contrast(a: string, b: string): number {
 
 test('89v3-A1（Item 123 校准）: 14px 正文基准阶梯 — 内容档 12/14/16/18/20（+ tag 11 / 装饰 10）', () => {
   const typ = UNIFIED_SIZE_TOKENS.typography;
-  assert.deepEqual(typ['2xs'].desktop, [10, 14], '2xs 仅装饰（头像首字 / 数字徽标）');
+  assert.deepEqual(typ.tag.desktop, [11, 14], 'Item 133：tag / 头像首字 / 数字徽标并入 11');
   assert.deepEqual(typ.meta.desktop, [12, 17], 'meta 并入 12 档（Item 123）');
   assert.deepEqual(typ.label.desktop, [12, 17]);
   assert.deepEqual(typ.body.desktop, [14, 24], '正文基准 14px / 行高 1.7≈24');
@@ -149,7 +149,7 @@ test('89v3-B: PC 详情侧栏 — 宽度 token（Item 109 默认 400px） / 14% 
   assert.match(css, /--sg-detail-drawer-w:\s*400px/);
   assert.match(drawer, /bg-black\/\[0\.14\]/);
   assert.match(css, /--sg-detail-title-size:\s*var\(--text-section\)/);
-  assert.match(css, /--sg-detail-panel-gap:\s*var\(--sg-space-5\)/);
+  assert.match(css, /--sg-detail-panel-gap:\s*24px;/);
   assert.match(css, /--sg-detail-row-min-h:\s*32px/);
   assert.match(css, /--sg-detail-prop-label-w:\s*76px/);
   assert.match(css, /\.sg-detail-sticky-footer\s*\{[\s\S]*?position:\s*sticky/);

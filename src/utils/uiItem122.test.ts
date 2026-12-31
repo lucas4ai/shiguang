@@ -225,7 +225,9 @@ test('122-D: 应用 — 全局焦点环兜底 / surface 层级 / 按钮三态 / 
   // 输入聚焦态：focused 保持表面 + 2px 环（搜索框 / composer / 抽屉属性）
   assert.match(css, /\.sg-search-field:focus-within\s*\{[\s\S]*?box-shadow:\s*var\(--sg-shadow-focus\);/);
   assert.match(css, /\.sg-composer-shell:focus-within\s*\{[\s\S]*?box-shadow:\s*var\(--sg-shadow-focus\);/);
-  assert.match(css, /\.sg-settings-btn:focus-visible,\s*\n\.sg-settings-input:focus-visible\s*\{[\s\S]*?outline:\s*var\(--sg-focus-ring-width\) solid var\(--sg-focus-ring\);/);
+  assert.match(css, /\.sg-settings-btn:focus-visible\s*\{[\s\S]*?outline:\s*var\(--sg-focus-ring-width\) solid var\(--sg-focus-ring\);/);
+  // Item 133（§22.3）：设置输入聚焦即显示 2px accent 50% 焦点环（不再仅 :focus-visible + 边框色）。
+  assert.match(css, /\.sg-settings-input:focus\s*\{[\s\S]*?box-shadow:\s*var\(--sg-shadow-focus\);/);
   assert.match(css, /\.sg-detail-btn:focus-visible,\s*\n\.sg-detail-icon-btn:focus-visible\s*\{[\s\S]*?outline:\s*var\(--sg-focus-ring-width\) solid var\(--sg-focus-ring\);/);
   // 卡片 / 菜单 / Sheet 的 surface 层级
   assert.match(css, /\.sg-card\s*\{[\s\S]*?background:\s*var\(--sg-surface-1\);[\s\S]*?border:\s*1px solid var\(--sg-hairline\);[\s\S]*?border-radius:\s*var\(--sg-radius-card\);/);

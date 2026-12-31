@@ -29,7 +29,7 @@ import {
  * B. Linear 配色：深色原值 + 浅色 inverse 派生 + AA 校准（正文 ≥4.5:1 / 实心 CTA 白字 ≥4.5:1）、旧棕金零残留；
  * C. 表格紧凑：表头 34 / 左右 12 / 行高 36 / 单元格上下 6；表格内数字 14/400 tabular-nums；徽标 12/500；标签 11/500；
  * D. 对齐规则矩阵：文本左 / 枚举左 / 数值·日期右（tabular-nums）/ 操作列居中，表头与单元格共用 columnAlignOf；
- * E. 字号 6 档：正文基准 14px，内容档 12 / 14 / 16 / 18 / 20（+ tag 胶囊 11 / 装饰 10），CSS 零 13px/15px 游离字号；
+ * E. 字号严格 6 档：11 / 12 / 14 / 16 / 18 / 20（Item 133 并入 11，删除 10/9）；正文基准 14px，CSS 零 13px/15px 游离字号；
  * F. 右侧栏统一：label 76/68、行高 32/40、label 12/17、value 14/24、整行 hover、chip 行 / 按钮组 token、8 类对象 + 日历右栏共用 DetailPanel。
  */
 const root = process.cwd();
@@ -110,7 +110,9 @@ test('123-B: Linear 配色 — 深色原值 + 浅色 inverse 派生 + AA 校准�
   assert.equal(pick(darkBlock, '--sg-ink-muted'), '#8a8f98');
   assert.equal(pick(darkBlock, '--sg-ink-tertiary'), '#62666d');
   assert.equal(pick(darkBlock, '--sg-accent-solid'), '#5e6ad2');
-  assert.equal(pick(darkBlock, '--sg-accent-hover'), '#828fff');
+  // Item 133（design.md v3.0 §8.1 P2-6 拍板）：深色主 CTA hover 改 AA 安全值 #4c57c4（白字 ≥4.5）。
+  assert.equal(pick(darkBlock, '--sg-accent-hover'), '#4c57c4');
+  assert.ok(contrast(pick(darkBlock, '--sg-accent-hover'), '#ffffff') >= 4.5, 'dark CTA hover 白字须 ≥4.5');
   assert.equal(pick(darkBlock, '--sg-accent-pressed'), '#5e69d1');
   assert.equal(pick(darkBlock, '--sg-on-primary'), '#ffffff');
   assert.equal(pick(darkBlock, '--sg-status-success'), '#27a644');
@@ -264,18 +266,16 @@ test('123-D: 对齐规则矩阵 — 文本左 / 枚举左 / 数值日期右（ta
   assert.match(model, /export const TABLE_ALIGN_RULES/);
 });
 
-test('123-E: 字号 6 档 — 正文基准 14px（14/24），内容档 12/14/16/18/20（+ tag 11 / 装饰 10），零 13px/15px 游离字号', () => {
+test('123-E: 字号严格 6 档 — 11/12/14/16/18/20（Item 133 装饰并入 11），正文基准 14px（14/24），零 13px/15px 游离字号', () => {
   assert.deepEqual(DESIGN_FONT_SIZES, { 11: 11, 12: 12, 14: 14, 16: 16, 18: 18, 20: 20 });
   assert.equal(UNIFIED_SIZE_TOKENS.typography.body.desktop[0], 14);
   assert.equal(UNIFIED_SIZE_TOKENS.typography.body.desktop[1], 24);
   assert.deepEqual(UNIFIED_SIZE_TOKENS.typography.meta.desktop, [12, 17]);
   assert.deepEqual(UNIFIED_SIZE_TOKENS.typography.title.desktop, [16, 24]);
   assert.deepEqual(UNIFIED_SIZE_TOKENS.typography.brand.desktop, [16, 24]);
-  // 内容档取值只允许 12/14/16/18/20（2xs 10 为装饰档）
-  const sizes = Object.entries(UNIFIED_SIZE_TOKENS.typography)
-    .filter(([tier]) => tier !== '2xs')
-    .map(([, pair]) => pair.desktop[0]);
-  assert.ok(sizes.every((n) => [12, 14, 16, 18, 20].includes(n)), `内容档越界: ${sizes.join(',')}`);
+  // 严格 6 档：全局取值只允许 11/12/14/16/18/20（Item 133：10/9 装饰档并入 11）
+  const sizes = Object.entries(UNIFIED_SIZE_TOKENS.typography).map(([, pair]) => pair.desktop[0]);
+  assert.ok(sizes.every((n) => [11, 12, 14, 16, 18, 20].includes(n)), `字阶越界: ${sizes.join(',')}`);
   // @theme 数值
   assert.match(themeBlock, /--text-body:\s*14px;/);
   assert.match(themeBlock, /--text-body--line-height:\s*24px;/);
@@ -288,7 +288,7 @@ test('123-E: 字号 6 档 — 正文基准 14px（14/24），内容档 12/14/16/
   const stripped = css.replace(/--[a-z0-9-]+:\s*[^;]+;/g, '').replace(/\.sg-tag__mark\s*\{[^}]*\}/g, '');
   const literals = [...stripped.matchAll(/font-size:\s*(\d+(?:\.\d+)?)(px|rem|em)/g)].map((m) => `${m[1]}${m[2]}`);
   for (const lit of literals) {
-    assert.ok(['11px', '9px', '1.06em'].includes(lit), `CSS 出现游离字号 font-size: ${lit}`);
+    assert.ok(['11px', '1.06em'].includes(lit), `CSS 出现游离字号 font-size: ${lit}`);
   }
   // Markdown 阶梯同步收敛
   assert.equal(DESIGN_MARKDOWN_SCALE.body.size, 14);
@@ -320,11 +320,13 @@ test('123-F: 右侧栏统一 — label 76/68 · 行高 32/40 · label 12/17 · v
   assert.match(css, /\.sg-detail-prop__label\s*\{[\s\S]*?padding-top:\s*var\(--sg-space-1\);[\s\S]*?overflow-wrap:\s*anywhere;/);
   assert.match(css, /\.sg-detail-prop__value\s*\{[\s\S]*?min-width:\s*0;[\s\S]*?overflow-wrap:\s*anywhere;/);
   assert.match(css, /\.sg-detail-prop:hover\s*\{\s*background:\s*color-mix\(in srgb, var\(--sg-surface-muted\) 62%, transparent\);/);
-  // 分组间距 / 分隔 / 两列并排 / 回落单列 / 描述定高
-  assert.match(css, /--sg-detail-panel-gap:\s*var\(--sg-space-5\);/);
+  // 分组间距 / 分隔 / 两列并排（≥520，Item 133 校准） / 默认单列 / 描述定高
+  assert.match(css, /--sg-detail-panel-gap:\s*24px;/);
+  assert.match(css, /--sg-detail-two-col-min:\s*520px;/);
   assert.match(css, /\.sg-detail-section--divided\s*\{[\s\S]*?border-top:\s*1px solid var\(--sg-line\);[\s\S]*?padding-top:/);
-  assert.match(css, /\.sg-detail-prop-grid\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/);
-  assert.match(css, /\.sg-detail-prop--stack\s*\{[\s\S]*?row-gap:\s*var\(--sg-space-1\);/);
+  assert.match(css, /\.sg-detail-prop-grid\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
+  assert.match(css, /\[data-detail-panel-two-col='true'\] \.sg-detail-prop-grid\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.ok(!/\.sg-detail-prop--stack\s*\{/.test(css), 'Item 133：label 上置 stack 行已废除');
   assert.match(css, /\[data-detail-panel-narrow='true'\] \.sg-detail-prop-grid\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
   assert.match(css, /\[data-object-detail-drawer\] \.sg-detail-prop textarea,[\s\S]*?height:\s*var\(--sg-detail-textarea-h\);/);
   // chip 行 / 按钮组统一 token

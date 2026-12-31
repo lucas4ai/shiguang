@@ -181,7 +181,6 @@ test('117-D: 语义字号阶梯 — 14px 正文基准（v2.1），内容档收�
   /* Item 123（Owner 2026-12-31）：正文 14 基准，内容档收敛 12 / 14 / 16 / 18 / 20
      （meta 并入 12、title/brand 并入 16；2xs 10 为装饰档）。 */
   const expected: Record<string, [number, number]> = {
-    '2xs': [10, 14],
     meta: [12, 17],
     label: [12, 17],
     body: [14, 24],
@@ -205,18 +204,23 @@ test('117-D: 语义字号阶梯 — 14px 正文基准（v2.1），内容档收�
   assert.ok(Math.abs(expected.body[1] / expected.body[0] - 1.7) < 0.03, '正文行高 1.7（14×1.7≈24）');
   assert.deepEqual(expected.reading, expected.body, 'reading 与 body 同 14/1.7');
   assert.ok(Math.abs(expected.display[1] / expected.display[0] - 1.35) < 0.02, 'doc-title 行高 1.35（18/24）');
-  // Item 123：内容档只允许 12 / 14 / 16 / 18 / 20（11 仅 tag 胶囊 / 装饰例外）
-  const sizes = Object.entries(expected).filter(([tier]) => tier !== '2xs').map(([, [s]]) => s);
+  // Item 133（design.md v3.0 §21.1）：严格 6 档 11/12/14/16/18/20；装饰档 10/9 并入 11（tag = 11/14）
+  assert.deepEqual(UNIFIED_SIZE_TOKENS.typography.tag.desktop, [11, 14], 'tag / 数字徽标 / 头像首字并入 11');
+  const sizes = Object.entries(expected).map(([, [s]]) => s);
   assert.ok(sizes.every((n) => [12, 14, 16, 18, 20].includes(n)), `内容档越界: ${sizes.join(',')}`);
-  // 语义工具类：.sg-meta 11/16（metadata）/ .sg-field-label 12/17 500（filter label）
+  assert.ok(!/--text-2xs:/.test(themeBlock), '--text-2xs（10px 装饰档）已删除');
+  assert.match(rootBlock, /--sg-text-2xs:\s*var\(--fs-11\);/);
+  assert.match(rootBlock, /--sg-leading-2xs:\s*14px;/);
+  // 语义工具类：.sg-meta 12/17（metadata）/ .sg-field-label 12/17 500（filter label）
   assert.match(css, /\.sg-meta\s*\{[\s\S]*?font-size:\s*var\(--sg-text-meta\);[\s\S]*?line-height:\s*var\(--sg-leading-meta\);/);
   assert.match(css, /\.sg-field-label\s*\{[\s\S]*?font-size:\s*var\(--sg-text-label\);[\s\S]*?font-weight:\s*500;/);
   // 字重：400/500/600 为主；700 仅品牌字标（ProgressiveSidebar 唯一 font-bold）
   assert.equal((read('src/components/ProgressiveSidebar.tsx').match(/\bfont-bold\b/g) ?? []).length, 1);
   assert.match(read('src/components/ProgressiveSidebar.tsx'), /text-brand font-bold/);
-  // tag 胶囊 11/500；.sg-tag__mark 9px 保留
+  // tag 胶囊 11/500；.sg-tag__mark 并入 11（Item 133，9px 装饰档删除）
   assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;[\s\S]*?font-weight:\s*500;/);
-  assert.match(css, /\.sg-tag__mark\s*\{[\s\S]*?font-size:\s*9px;/);
+  assert.match(css, /\.sg-tag__mark\s*\{[\s\S]*?font-size:\s*var\(--sg-text-tag-mark\);/);
+  assert.match(rootBlock, /--sg-text-tag-mark:\s*11px;/);
   // TS 别名同步
   assert.match(TYPE_SCALE.pageTitle, /text-hero/);
   assert.match(TYPE_SCALE.docTitle, /text-display/);
@@ -259,7 +263,8 @@ test('117-E: 颜色与主题 — design.md §8.1 Linear 调色板（Item 123）�
   assert.equal(pick(darkBlock, '--sg-ink-tertiary'), '#62666d');
   assert.equal(pick(darkBlock, '--sg-accent'), '#6b77e0');
   assert.equal(pick(darkBlock, '--sg-accent-solid'), '#5e6ad2');
-  assert.equal(pick(darkBlock, '--sg-accent-hover'), '#828fff');
+  // Item 133（design.md v3.0 §8.1 P2-6）：深色 CTA hover AA 安全值 #4c57c4（白字 ≥4.5）。
+  assert.equal(pick(darkBlock, '--sg-accent-hover'), '#4c57c4');
   assert.equal(pick(darkBlock, '--sg-accent-pressed'), '#5e69d1');
   assert.equal(pick(darkBlock, '--sg-on-primary'), '#ffffff');
   assert.equal(pick(darkBlock, '--sg-status-success'), '#27a644');
@@ -324,7 +329,7 @@ test('117-F: Markdown 渲染（design.md §6/§9）— .markdown-body 规则齐�
   assert.match(mdCss, /\.markdown-body code\s*\{[\s\S]*?font-family:\s*var\(--font-mono\);[\s\S]*?font-size:\s*var\(--fs-12\);[\s\S]*?line-height:\s*1\.5;[\s\S]*?border-radius:\s*4px;/);
   assert.match(mdCss, /\.markdown-body pre\s*\{[\s\S]*?padding:\s*12px;[\s\S]*?border-radius:\s*var\(--radius-md\);[\s\S]*?background:\s*var\(--sg-surface-raised\);/);
   assert.match(mdCss, /\.markdown-body pre code\s*\{[\s\S]*?font-size:\s*var\(--fs-12\);[\s\S]*?line-height:\s*1\.6;/);
-  assert.match(mdCss, /\.markdown-body figcaption,\s*\.markdown-body \.meta\s*\{[\s\S]*?font-size:\s*var\(--fs-11\);[\s\S]*?line-height:\s*1\.5;/);
+  assert.match(mdCss, /\.markdown-body figcaption,\s*\.markdown-body \.meta\s*\{[\s\S]*?font-size:\s*var\(--fs-12\);[\s\S]*?line-height:\s*1\.5;/);
   assert.match(mdCss, /\.markdown-body thead th\s*\{[\s\S]*?height:\s*var\(--table-header-height\);[\s\S]*?padding-inline:\s*var\(--table-header-px\);[\s\S]*?font-size:\s*var\(--fs-12\);[\s\S]*?font-weight:\s*var\(--weight-semibold\);/);
   assert.match(mdCss, /\.markdown-body tbody tr\s*\{[\s\S]*?height:\s*var\(--table-row-height\);/);
   assert.match(mdCss, /\.markdown-body tbody td\s*\{[\s\S]*?font-size:\s*var\(--fs-14\);[\s\S]*?font-weight:\s*var\(--weight-regular\);/);

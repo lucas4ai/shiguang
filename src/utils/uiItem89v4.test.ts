@@ -84,6 +84,6 @@ test('89v4-4（Item 117 校准）: 桌面阶梯按 design.md v1.1 落库 / 详�
   // Item 109 校准：抽屉宽度 480px → --sg-detail-drawer-w（默认 400px，可拖拽调整）。
   assert.match(read('src/components/shared/ObjectDetailDrawer.tsx'), /max-w-\[var\(--sg-detail-drawer-w\)\]/);
   assert.match(css, /--sg-detail-drawer-w:\s*400px/);
-  assert.match(css, /--sg-detail-panel-gap:\s*var\(--sg-space-5\)/);
+  assert.match(css, /--sg-detail-panel-gap:\s*24px;/);
   assert.match(css, /--sg-detail-row-min-h:\s*40px/);
 });

@@ -70,7 +70,7 @@ test('81-3: 标签胶囊字号调小（11px / 行高 1.05rem，移动端 0.95rem
   assert.match(css, /@media \(max-width: 767px\)[\s\S]*?\.sg-tag\s*\{\s*line-height:\s*0\.95rem;\s*padding:\s*0 0\.32rem;/);
   assert.match(tag, /stroke-width|11px 字号/, '组件注释同步');
   // AI 小标识跟随缩小
-  assert.match(css, /\.sg-tag__mark\s*\{[\s\S]*?font-size:\s*9px;/);
+  assert.match(css, /\.sg-tag__mark\s*\{[\s\S]*?font-size:\s*var\(--sg-text-tag-mark\);/);
 });
 
 test('81-4: 移动端待办卡片列表无「今天 / 已完成 / 已取消」分组标题（Item 79 不回归）', () => {

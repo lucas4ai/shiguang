@@ -1,0 +1,462 @@
+{
+  "baseUrl": "http://127.0.0.1:3462",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-item133-data-CMrwXJ",
+  "checks": {
+    "fontScaleBadZero": true,
+    "fontScaleSixTiers": true,
+    "decorative11": true,
+    "spaceTokens": true,
+    "chipHeight24": true,
+    "detailTwoCol520": true,
+    "dragTokens": true,
+    "sidebarTokens": true,
+    "composerRadius12": true,
+    "figcaption12": true,
+    "detailFieldRows": true,
+    "dragIndicatorLive": true,
+    "dragReorderPersisted": true,
+    "dragOrderSurvivesReload": true,
+    "dragResetDefault": true,
+    "dragKeyboard": true,
+    "settingsButtonsMin28": true,
+    "settingsInput14Ring": true,
+    "settingsInputMobile16": true,
+    "searchInput14": true,
+    "darkCtaHoverAA": true
+  },
+  "pages": {
+    "capture": {
+      "counts": {
+        "16px": 4,
+        "14px": 24,
+        "12px": 39
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "16px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "todo": {
+      "counts": {
+        "16px": 1,
+        "14px": 36,
+        "12px": 45
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "16px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "drawer": {
+      "counts": {
+        "16px": 2,
+        "14px": 37,
+        "12px": 61
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "16px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "search": {
+      "counts": {
+        "16px": 8,
+        "14px": 33,
+        "12px": 36,
+        "20px": 1
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "16px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "calendar": {
+      "counts": {
+        "16px": 2,
+        "14px": 20,
+        "12px": 60,
+        "18px": 35
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "16px",
+        "18px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "settings": {
+      "counts": {
+        "16px": 26,
+        "14px": 21,
+        "12px": 308,
+        "20px": 1
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "16px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "darkSettings": {
+      "counts": {
+        "20px": 1,
+        "16px": 25,
+        "12px": 298,
+        "14px": 2
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "16px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "mobileSettings": {
+      "counts": {
+        "20px": 1,
+        "12px": 295,
+        "16px": 32,
+        "14px": 2
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "16px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    }
+  },
+  "shots": [
+    {
+      "name": "pc-1440-light-capture",
+      "note": "PC 浅色 · 记录页（composer radius 12 + 6 档字阶）"
+    },
+    {
+      "name": "pc-1440-light-todo",
+      "note": "PC 浅色 · 待办表格（字阶 6 档扫描）"
+    },
+    {
+      "name": "pc-1440-light-detail-drawer",
+      "note": "PC 浅色 · 待办抽屉（字段行 76/32 + 拖拽手柄）"
+    },
+    {
+      "name": "pc-1440-light-detail-drag-indicator",
+      "note": "PC 浅色 · 字段拖拽实时落位指示线（2px accent）"
+    },
+    {
+      "name": "pc-1440-light-search",
+      "note": "PC 浅色 · 检索（SearchInput 14）"
+    },
+    {
+      "name": "pc-1440-light-settings",
+      "note": "PC 浅色 · 设置（按钮 ≥28 / 输入 14 + 2px 环）"
+    },
+    {
+      "name": "pc-1440-dark-settings",
+      "note": "PC 深色 · 设置 / CTA hover AA 校准"
+    },
+    {
+      "name": "mobile-390-light-settings",
+      "note": "手机 390 浅色 · 设置（输入 16/24 + 字阶扫描）"
+    }
+  ],
+  "consoleErrors": [],
+  "tokens": {
+    "space5": "20px",
+    "space6": "24px",
+    "space8": "32px",
+    "space1_5": "6px",
+    "chipHeight": "24px",
+    "twoColMin": "520px",
+    "overlayMax": "1279px",
+    "detailGap": "24px",
+    "detailLabelW": "76px",
+    "detailRowMinH": "32px",
+    "dragHandleSize": "14px",
+    "dragHandleHit": "24px",
+    "dropIndicatorW": "2px",
+    "dropIndicatorColor": "#5e6ad2",
+    "dragThreshold": "6px",
+    "dragClickGuard": "60ms",
+    "sidebarFlyout": "180px",
+    "sidebarRail": "64px",
+    "fab": "56px",
+    "settingsBtnMinH": "28px",
+    "text2xs": {
+      "fontSize": "11px",
+      "lineHeight": "14px"
+    },
+    "tagMarkFont": "11px",
+    "figcaption": {
+      "fontSize": "12px",
+      "color": "rgb(99, 102, 111)"
+    },
+    "composerRadius": "12px",
+    "hasComposer": true
+  },
+  "drawerOpened": {
+    "opened": true,
+    "rows": 2,
+    "text": "超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定"
+  },
+  "drawer": {
+    "found": true,
+    "propCount": 5,
+    "labelW": 76,
+    "rowMinH": "32px",
+    "labelFont": "12px/17px/500",
+    "labelDebug": {
+      "tag": "SPAN",
+      "cls": "sg-detail-prop__label",
+      "html": "<span class=\"sg-detail-prop__label\">状态</span>",
+      "metaSize": "12px",
+      "parentFont": "14px"
+    },
+    "valueFont": "14px/24px",
+    "stackRows": 0,
+    "fieldRowCount": 2,
+    "rowKeys": [
+      "notes",
+      "subtasks"
+    ],
+    "handleCount": 2,
+    "hasList": true,
+    "gridColumns": "76px 283px"
+  },
+  "drag": {
+    "plan": {
+      "ready": true,
+      "before": [
+        "notes",
+        "subtasks"
+      ],
+      "start": {
+        "x": 1069,
+        "y": 399
+      },
+      "targetY": 525,
+      "specUrn": null
+    },
+    "indicator": {
+      "found": true,
+      "axis": "y",
+      "height": "2px",
+      "background": "rgb(94, 106, 210)",
+      "rect": {
+        "w": 367,
+        "h": 2
+      }
+    },
+    "afterDrop": {
+      "order": [
+        "subtasks",
+        "notes"
+      ],
+      "storage": {
+        "urn:shiguang:object:todo:1": [
+          "subtasks",
+          "notes"
+        ]
+      },
+      "storageKeys": [
+        "urn:shiguang:object:todo:1"
+      ],
+      "resetVisible": true
+    },
+    "afterReload": {
+      "order": [
+        "subtasks",
+        "notes"
+      ],
+      "resetVisible": true
+    },
+    "afterReset": {
+      "order": [
+        "notes",
+        "subtasks"
+      ],
+      "storage": null,
+      "resetVisible": false
+    },
+    "keyboardAnnounce": {
+      "text": "补充备注 移动中",
+      "indicator": true
+    },
+    "afterKeyboard": {
+      "order": [
+        "subtasks",
+        "notes"
+      ],
+      "storage": "{\"urn:shiguang:object:todo:1\":[\"subtasks\",\"notes\"]}"
+    }
+  },
+  "searchInput": {
+    "found": true,
+    "fontSize": "14px",
+    "lineHeight": "24px",
+    "rect": {
+      "w": 670,
+      "h": 32
+    }
+  },
+  "settings": {
+    "btnCount": 16,
+    "btnHeights": [
+      28,
+      28,
+      28,
+      28,
+      29,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28
+    ],
+    "btnMin": 28,
+    "inputCount": 6,
+    "input": {
+      "blockerAncestors": [],
+      "probeInfo": {
+        "active": true,
+        "boxShadow": "color(srgb 0.247059 0.290196 0.721569 / 0.5) 0px 0px 0px 2px",
+        "fontSize": "14px",
+        "lineHeight": "24px",
+        "outline": "none"
+      },
+      "fontSize": "14px",
+      "lineHeight": "24px",
+      "boxShadow": "none",
+      "borderColor": "rgb(230, 230, 232)",
+      "minHeight": "34px",
+      "height": 34,
+      "isActive": false,
+      "hasFocus": true,
+      "activeDesc": "BODY#.antialiased",
+      "inputDesc": "INPUT#prompt-version.type=text.disabled=false.readOnly=false",
+      "r": {
+        "x": 465,
+        "y": 1434
+      }
+    }
+  },
+  "darkCtaHover": {
+    "theme": "dark",
+    "tokenHover": "#4c57c4",
+    "tokenOnPrimary": "#fff",
+    "hovered": {
+      "x": 365,
+      "y": 293,
+      "class": "sg-settings-btn inline-flex items-center gap-1.5 rounded-md bg-accent-solid text-label fon"
+    },
+    "measured": {
+      "background": "rgb(76, 87, 196)",
+      "color": "rgb(255, 255, 255)"
+    }
+  },
+  "mobileSettings": {
+    "btnCount": 16,
+    "btnHeights": [
+      38,
+      40,
+      38,
+      38,
+      38,
+      38,
+      38,
+      38,
+      38,
+      38,
+      38,
+      38,
+      38,
+      38,
+      38,
+      38
+    ],
+    "btnMin": 38,
+    "inputCount": 6,
+    "input": {
+      "blockerAncestors": [],
+      "probeInfo": {
+        "active": true,
+        "boxShadow": "color(srgb 0.247059 0.290196 0.721569 / 0.5) 0px 0px 0px 2px",
+        "fontSize": "16px",
+        "lineHeight": "24px",
+        "outline": "none"
+      },
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "boxShadow": "none",
+      "borderColor": "rgb(230, 230, 232)",
+      "minHeight": "40px",
+      "height": 40,
+      "isActive": false,
+      "hasFocus": true,
+      "activeDesc": "BODY#.antialiased",
+      "inputDesc": "INPUT#prompt-version.type=text.disabled=false.readOnly=false",
+      "r": {
+        "x": 182,
+        "y": 1965
+      }
+    }
+  },
+  "summary": {
+    "badTotal": 0,
+    "allSizes": [
+      "12px",
+      "14px",
+      "16px",
+      "18px",
+      "20px"
+    ],
+    "hoverContrast": 6.06,
+    "measuredHover": {
+      "background": "rgb(76, 87, 196)",
+      "color": "rgb(255, 255, 255)"
+    },
+    "measuredContrast": 6.06,
+    "dragBefore": [
+      "notes",
+      "subtasks"
+    ],
+    "dragAfter": [
+      "subtasks",
+      "notes"
+    ],
+    "dragStored": {
+      "urn:shiguang:object:todo:1": [
+        "subtasks",
+        "notes"
+      ]
+    }
+  }
+}

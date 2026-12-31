@@ -27,7 +27,7 @@ test('89v2-1: 右侧栏文本降一档，全部复用 @theme 阶梯，无独立�
   assert.match(block, /--sg-drawer-body:\s*var\(--text-body\)/);
   assert.ok(!/\bfont-size:\s*\d+px/.test(block), '右侧栏不得新增独立 px 字号');
   assert.match(css, /--sg-detail-title-size:\s*var\(--text-section\)/);
-  assert.match(css, /--sg-detail-panel-gap:\s*var\(--sg-space-5\)/);
+  assert.match(css, /--sg-detail-panel-gap:\s*24px;/);
   assert.match(block, /\[data-object-detail-drawer\] \[data-detail-content-card\] input[\s\S]*?padding:\s*var\(--sg-space-1\) var\(--sg-space-2\)/);
 });
 

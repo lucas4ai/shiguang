@@ -122,7 +122,9 @@ test('C: 统一尺寸 token — :root 定义字号/字重/间距 4-6-8-12-16-24/
     ['--sg-space-2', '8px'],
     ['--sg-space-3', '12px'],
     ['--sg-space-4', '16px'],
-    ['--sg-space-5', '24px'],
+    ['--sg-space-5', '20px'],
+    ['--sg-space-6', '24px'],
+    ['--sg-space-8', '32px'],
   ] as const) {
     assert.match(rootBlock, new RegExp(`${name}:\\s*${value}`));
   }
@@ -152,7 +154,7 @@ test('C: 统一尺寸 token — :root 定义字号/字重/间距 4-6-8-12-16-24/
   assert.match(css, /\.sg-icon-sm\s*\{/);
   // TS 侧唯一来源与 CSS 对齐
   assert.match(tokens, /export const UNIFIED_SIZE_TOKENS/);
-  assert.deepEqual([...UNIFIED_SIZE_TOKENS.spacing], [4, 6, 8, 12, 16, 24]);
+  assert.deepEqual([...UNIFIED_SIZE_TOKENS.spacing], [4, 6, 8, 12, 16, 20, 24, 32]);
   assert.equal(UNIFIED_SIZE_TOKENS.cardPadding.desktop, 12);
   assert.equal(UNIFIED_SIZE_TOKENS.cardPadding.mobile, 10);
   assert.equal(UNIFIED_SIZE_TOKENS.sectionGap.desktop, 12);

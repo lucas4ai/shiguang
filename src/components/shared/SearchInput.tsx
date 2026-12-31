@@ -156,7 +156,7 @@ export function SearchInput({
             e.preventDefault();
             clear();
           }}
-          className="h-full w-full min-w-0 bg-transparent pl-8 pr-9 text-label text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="h-full w-full min-w-0 bg-transparent pl-8 pr-9 text-body text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         {hasValue && (
           <button
