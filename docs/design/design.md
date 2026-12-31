@@ -2,7 +2,7 @@
 
 **版本**：v2.1（Item 123：Linear 调色板 + 表格紧凑/对齐/字体统一 + 右侧栏统一）  
 **适用产品**：https://shiguang.liferecords.top/  
-**设计基准**：桌面端优先；全局正文 **13px**；紧凑、克制、高信息密度的个人全模态信息管理界面。  
+**设计基准**：桌面端优先；全局正文 **14px**（v2.1 起）；紧凑、克制、高信息密度的个人全模态信息管理界面。  
 **本文是拾光唯一设计规范**（取代 `docs/design/typography.md` / `docs/design/detail-panel.md` 中的旧数值；后两者仅保留历史沿革与工程契约补充）。
 
 ---
@@ -13,7 +13,7 @@ v2.0 由两份来源整合而成：
 
 | 代号 | 来源 | 角色 |
 | --- | --- | --- |
-| **A** | 拾光 `docs/design/design.md` v1.1（Owner 定制：13px 正文基准 + 移动例外 §12） | **权威底本** |
+| **A** | 拾光 `docs/design/design.md` v1.1（Owner 定制：正文基准 + 移动例外 §12；正文基准已于 v2.1 由 13 改 14） | **权威底本** |
 | **B** | `DESIGN-linear.app.md`（Linear 营销站 DESIGN.md：front-matter tokens + Overview / Colors / Typography / Layout / Elevation / Shapes / Components / Do's & Don'ts / Responsive / Iteration / Known Gaps） | **补充来源**（结构 / 层级 / 组件状态 / token 组织方式） |
 
 **合并规则（Owner 判定，严格执行）**
@@ -48,7 +48,7 @@ v2.0 由两份来源整合而成：
 | 扩展 §7 | 圆角补 `xs 4 / xxl 24 / full 9999`；间距补 `48 / 96`（大区块可选，应用内仍 4..32） `[L]` |
 | 调整 §8 | 表面 / 边框 / 焦点环收进新 token（`--sg-surface-1..4`、`--sg-hairline*`、`--sg-focus-ring`） `[M]` |
 | 调整 §2.1 | mono 栈并入 `ui-monospace` / `Menlo` `[M]` |
-| 全量保留 | 13px 正文基准、字阶 11/12/13/14/15/16/18/20、字距 0、表格 §4、14 项语义表 §5、Markdown §6、控件 28/32/34、AI 输入 14/88、移动端输入 ≥16 例外、日历引用 `[S]` |
+| 全量保留 | 字距 0、表格 §4、14 项语义表 §5、Markdown §6、控件高度 28/32/34、AI 输入最小高 88、移动端输入 ≥16 例外、日历引用 `[S]`（正文基准与字号档在 v2.1 另按 Owner 改：14 基准 / 6 档） |
 
 **版本与变更摘要（v2.0 → v2.1，Item 123：规范先行 commit）**
 
@@ -60,12 +60,13 @@ v2.0 由两份来源整合而成：
 | §9 表面 / hairline | 数值改为 Linear 调色板（§9.1 / §9.2 表值同步）；层级模型与三级 hairline 规则不变 |
 | §10 组件 token | button-primary 改 Linear primary（`#5e6ad2` / hover `#828fff` / pressed `#5e69d1`、on-primary `#ffffff`）；text-input / status-badge / tabs 表面值随 §9 同步 |
 | §13 / §15 / §17 / §18 / §20 | Do's 表格行改新数值；Known Gaps 里「不引入 Linear lavender」的旧边界改掉；§17 CSS 可直接粘贴块改新 token；§18 验收清单改新口径；新增 §20 v2.0→v2.1 差异表 |
+| **§2 / §3 / §4 / §5 / §6 / §7 / §10 / §11.3 / §12（Owner 2026-12-31 追加）** | **正文基准 13 → 14px**；**字号档收敛为 6 档**（12 / 14 / 16 / 18 / 20 + 仅 tag 胶囊/装饰/角标例外的 11，加装饰 10），删除 13 / 15 内容档（品牌 15 → 16，`--text-meta` 11 → 12，`--text-title` 14 → 16）；**表格二次收紧**：行高 40 → **36**、表头 36 → **34**、单元格上下 8 → **6**；**表格内数字（日期/计数/进度/重复规则）12 → 14/400 `tabular-nums`**；表格徽标 12/500、标签胶囊 11/500；§5 全部 meta 类语义并入 12；§6 Markdown h2 15 → 16、正文 14/24；§7 按钮·Tab·输入 13 → 14；§10.4 status-badge 11/600 → **12/600**；§10.8 右侧栏 label 12/17、value 14/24 |
 
 ---
 
 ## 1. 核心设计原则
 
-- **基准字号统一** `[S]`：全局正文基准为 `13px`，不通过随意放大字号制造层级，优先使用字重、颜色、留白和位置。
+- **基准字号统一** `[S]`：全局正文基准为 **`14px`**（v2.1），不通过随意放大字号制造层级，优先使用字重、颜色、留白和位置。
 - **语义优先** `[S]`：组件统一引用语义 Token，不在业务页面散落硬编码字号、间距或色值。
 - **属性解耦** `[S]`：字号、行高、内边距、容器高度、点击热区分别定义，不把容器高度等同于字号。
 - **主题同构** `[S]`：深色与浅色主题共用同一套尺寸、圆角与排版体系。
@@ -107,34 +108,36 @@ v2.0 由两份来源整合而成：
 
 ## 3. 基础字号体系（Primitive Scale）
 
-`[S]` 全量保留 v1.1 八档 primitive（上线前允许破坏性重构已结束，10 / 17 / 22 / 28 不再作为内容档）。
+`[S][M]` **Owner 2026-12-31（Item 123）：全局正文基准由 13px 改为 14px，字号档位收敛为 6 个内容档** —— 全站只允许 `12 / 14 / 16 / 18 / 20`（+ 仅 tag 胶囊 / 装饰 / 角标例外的 `11`，头像首字与 Tab 数字徽标的 `10` 装饰档）；旧 `13` / `15` 内容档**删除**（品牌名 15 并入 16 档，字重 700 唯一保留）。
 
 | Token | 字号 | 用途 |
 |---|---:|---|
-| `--fs-11` | 11px | Tooltip、Helper Text、Metadata、Count、Badge、Tag、快捷键提示 |
-| `--fs-12` | 12px | 表头、次级说明、错误/警告、面包屑、筛选标签、代码 |
-| `--fs-13` | **13px** | 全局默认正文、按钮、导航、表格单元格、输入框、Placeholder、空状态 |
-| `--fs-14` | 14px | 重点正文、卡片标题、Markdown `###`、AI 输入区正文 |
-| `--fs-15` | 15px | 品牌名、Markdown `##` |
-| `--fs-16` | 16px | 区块标题、弹窗标题、Markdown `#` |
-| `--fs-18` | 18px | 笔记/内容页主标题（H1 文档标题） |
-| `--fs-20` | 20px | 后台/列表大页面主标题 |
+| `--fs-11` | 11px | **例外档**：仅 `.sg-tag` 标签胶囊（11/500）、`.sg-tag__mark` 9px、装饰角标 |
+| `--fs-12` | 12px | 表头、Tooltip、Helper Text、Metadata、Count、Badge、快捷键提示、错误/警告、面包屑、筛选标签、代码 |
+| `--fs-14` | **14px** | **全局默认正文**、按钮、导航、表格单元格（含数字/日期/计数/重复规则）、输入框、Placeholder、空状态、Markdown 正文 |
+| `--fs-16` | 16px | 卡片标题、区块标题、弹窗标题、品牌字标（原 15 并入）、输入强调档 / 手机输入例外、Markdown `#`/`##` |
+| `--fs-18` | 18px | 笔记/内容页主标题（H1 文档标题）、日历日期数字 |
+| `--fs-20` | 20px | 后台/列表大页面主标题 / 移动页头 |
+
+> 已删除：`--fs-13`（正文并入 14）、`--fs-15`（品牌名并入 16）；`--fs-2xs`(10) 仅作装饰档（头像首字、Tab 数字徽标），不作内容档。
 
 **语义阶梯（落库别名 `--text-*` / `--sg-text-*`，`[S]`）**
 
 | 语义档 | 值（字号 / 行高） | 用途 |
 | --- | --- | --- |
 | `--text-2xs` | 10 / 14 | 装饰档：头像首字、Tab 数字徽标（非内容档） |
-| `--text-meta` | 11 / 16 | Tooltip / Helper / Metadata / Count / Badge / Keyboard Hint / Tag |
+| `--text-meta` | **12 / 17**（原 11/16，Owner 2026-12-31 并入 12 档） | Tooltip / Helper / Metadata / Count / Badge / Keyboard Hint / 表格内状态·分类徽标 |
 | `--text-label` | 12 / 17（1.4） | 表头 / 次级说明 / Error·Warning / Breadcrumb / Filter Label / 代码 |
-| `--text-body` · `--text-ui` · `--text-reading` | 13 / 22（1.7） | 全局正文 / 控件 / 长文正文 |
-| `--text-title` | 14 / 21 | 卡片标题 / 重点正文 / Markdown `###` / AI 输入区正文 |
-| `--text-brand` | 15 / 22 | 品牌名 / Markdown `##` |
-| `--text-strong` · `--text-section` | 16 / 24 | 输入控件（含手机例外）/ 区块与弹窗标题 / Markdown `#` |
-| `--text-display` | 18 / 24（1.35） | 笔记·内容页主标题 / `.doc-title` |
+| `--text-body` · `--text-ui` · `--text-reading` | **14 / 24（1.7）** | 全局正文 / 控件与按钮 / 长文正文 / 表格单元格（含数字） |
+| `--text-title` | **16 / 24**（原 14/21，14→16 并入标题档） | 卡片标题 / 区块标题 / 弹窗标题 |
+| `--text-brand` | **16 / 24**（原 15/22） | 品牌字标（字重 700，全站唯一） |
+| `--text-strong` · `--text-section` | 16 / 24 | 输入强调档（含手机输入 16 例外）/ 区块与弹窗标题 / Markdown `#`·`##` |
+| `--text-display` | 18 / 24（1.35） | 笔记·内容页主标题 / `.doc-title` / 日历日期数字 |
 | `--text-hero` | 20 / 28 | 后台·列表大页面主标题 / 移动页头 |
 
-> `[M]` Linear 的 body 16 / body-sm 14 / button 14·500 / caption 12·400 / subhead 20 等与 S 阶梯重叠的档位，一律落到 S 的 13 正文基准与 11/12/13/14/15/16/18/20 阶梯：Linear `body-sm 14` → `--text-title` 14/21（卡片标题 / 重点正文），Linear `button 14/500` → **13/500** 按钮，Linear `caption 12/400` → `--text-label` 12/17。
+> `[M]` Linear 的 body 16 / body-sm 14 / button 14·500 / caption 12·400 / subhead 20 → 落到本 6 档：Linear `body-sm 14` → **14 正文档**（正文 / 控件 / 表格），Linear `button 14/500` → **14/500** 按钮，Linear `caption 12/400` → `--text-label` 12/17，Linear `body 16` → `--text-title` 16/24（卡片·区块·弹窗标题）。
+
+---
 
 ---
 
@@ -150,8 +153,8 @@ v2.0 由两份来源整合而成：
 | 字号 / 字重 / 行高 | `12px` / `600` / `1.4`（约 17px） | `TABLE_TEXT.header` = `text-label font-semibold` |
 | 颜色 | `--sg-ink-muted`（dark `#8a8f98` 5.86:1 / light `#63666f` 5.30:1，AA） | `text-ink-muted` |
 | 字间距 | `0` | `tracking-normal` |
-| **表头高度** | **`36px`**（原 38，Owner 2026-12-31 紧凑档） | `--table-header-height` |
-| **左右内边距** | **`12px`**（原 13） | `--table-header-px` |
+| **表头高度** | **`34px`**（原 38 → 36 → 34，Owner 2026-12-31 二次收紧） | `--table-header-height` |
+| **左右内边距** | **`12px`**（原 13，范围 10–12） | `--table-header-px` |
 | 表面 | `surface-muted` 50% 混 `surface`（`bg-surface-muted/50`） | — |
 | 对齐 | 与单元格**同一`columnAlignOf(col)`**（表头与单元格对齐恒一致） | `data-column-align` |
 
@@ -159,14 +162,15 @@ v2.0 由两份来源整合而成：
 
 | 元素 | 字号 | 字重 | 说明 |
 |---|---:|---:|---|
-| 行高 | — | — | **`40px`**（紧凑档范围 38–42；原 46），`--table-row-height` |
-| 单元格内边距 | — | — | 左右 **`12px`** / 上下 **`8px`**（原 10）；`OBJECT_SPACING.tableCellX/Y` |
-| 主信息列（标题 / 名称 / 姓名） | 13px | 500 | `text-body font-medium text-ink`，单行省略 + `title` 全文 |
-| 普通文本列 | 13px | 400 | `text-body text-ink-secondary`（摘要 / 描述 / 账户 / 邮箱 / 地点 / 组织 / 正文等） |
-| 日期 / 时间 / 金额 / 计数 / 字数 / 进度 / 子任务 / 重复规则 | 12px | 400 | `text-label tabular-nums text-ink-secondary`（空值占位 `—`：`text-ink-muted/70`） |
-| 徐标类（状态 / 优先级 / 标签 / 分类·周期·站点 chip） | 11px | 500 | `text-meta font-medium`（与 `StatusCell` / `CategoryChip` / `PriorityFlagBadge size="sm"` / `.sg-tag` 同档）；详情区 `status-badge` 仍为 11/600（§10.4） |
+| 行高 | — | — | **`36px`**（紧凑档 ≤38；原 46 → 40 → 36，Owner 2026-12-31 二次收紧），`--table-row-height` |
+| 单元格内边距 | — | — | 左右 **`12px`** / 上下 **`6px`**（原 10 → 8 → 6）；`OBJECT_SPACING.tableCellX/Y` |
+| 主信息列（标题 / 名称 / 姓名） | 14px | 500 | `text-body font-medium text-ink`，单行省略 + `title` 全文 |
+| 普通文本列 | 14px | 400 | `text-body text-ink-secondary`（摘要 / 描述 / 账户 / 邮箱 / 地点 / 组织 / 正文等） |
+| 日期 / 时间 / 金额 / 计数 / 字数 / 进度 / 子任务 / 重复规则 | **14px**（原 12） | 400 | `text-body tabular-nums text-ink-secondary`（空值占位 `—`：`text-ink-muted/70`）；Owner 2026-12-31「表格内数字字号不再用 12，统一 14/400 tabular-nums」 |
+| 徽标类（状态 / 优先级 / 分类·周期·站点 chip） | 12px | 500 | `text-meta font-medium`（= 12/17 档；与 `StatusCell` / `CategoryChip` / `PriorityFlagBadge size="sm"` 同档）；详情区 `status-badge` 12/600（§5 Badge 档 / §10.4） |
+| 标签胶囊 | 11px | 500 | `.sg-tag`（**11 档唯一允许的内容场景**，§3 例外） |
 | 行内操作 / 操作列 | 12px | 500 | `TABLE_TEXT.action` |
-| 行内降级卡片（手机） | 13px | 500 | 主信息行标题统一 `text-body font-medium text-ink`（不再混用 14px `text-title`）；元信息 11/16 `text-meta tabular-nums` |
+| 行内降级卡片（手机） | 14px | 500 | 主信息行标题统一 `text-body font-medium text-ink`；元信息 12/17 `text-meta tabular-nums` |
 
 ### 4.3 对齐规则矩阵（参考 Linear，全对象页统一）`[M]`
 
@@ -184,8 +188,8 @@ v2.0 由两份来源整合而成：
 ### 4.4 表格字体统一约定（单一来源）`[S][M]`
 
 - **表头**：12 / 600 / 1.4 / 字距 0（`TABLE_TEXT.header`）。
-- **单元格字阶只看列语义**：`columnCellToneOf(col)` → `primary` 13/500（`text-ink`）· `meta` 12/400 `tabular-nums`（日期 / 数值 / 计数 / 重复规则 / 参与者 / 产物 / 日志）· `body` 13/400（其余）。
-- **列 render 禁写**：`text-title` / `text-strong` / `text-section` / `leading-*` / 自写 `font-semibold` 等字号字重覆盖；需要强调只用**颜色**（`text-ink` / `text-status-danger` / `text-accent`）；徐标类走共享 `StatusCell` / `PriorityCell` / `CategoryChip` / `TagChips`（11/500）。
+- **单元格字阶只看列语义**：`columnCellToneOf(col)` → `primary` **14/500**（`text-ink`）· `meta` **14/400 `tabular-nums`**（日期 / 数值 / 计数 / 重复规则 / 参与者 / 产物 / 日志）· `body` **14/400**（其余）。全表只有 14（+ 徽标 12 / 标签 11 / 行内操作 12）三档。
+- **列 render 禁写**：`text-title` / `text-strong` / `text-section` / `leading-*` / 自写 `font-semibold` 等字号字重覆盖；需要强调只用**颜色**（`text-ink` / `text-status-danger` / `text-accent`）；徽标类走共享 `StatusCell` / `PriorityCell` / `CategoryChip`（12/500）/ `TagChips`（11/500）。
 - **数字一律 `tabular-nums`**（日期 / 金额 / 计数 / 字数 / 进度 / 子任务 / 电话号码）；不引入 mono 排数字（§2.1）。
 - **行内控件**：表格内 checkbox 走 `ObjectCheckbox`；展开按钮 icon 14px。
 
@@ -195,10 +199,10 @@ v2.0 由两份来源整合而成：
 
 | 位置 | 字号 / 字重 | token |
 | --- | --- | --- |
-| 行标题（主信息） | 13 / 500 | `text-body font-medium text-ink` |
-| 次要文本（摘要 / 组织 / 站点） | 11 / 400 | `text-meta text-ink-secondary` |
-| 日期 / 金额 / 计数 | 11 / 400 `tabular-nums` | `text-meta tabular-nums text-ink-muted` |
-| 状态 / 标签 | 11 / 500 | `StatusCell` / `.sg-tag` |
+| 行标题（主信息） | 14 / 500 | `text-body font-medium text-ink` |
+| 次要文本（摘要 / 组织 / 站点） | 12 / 400 | `text-meta text-ink-secondary` |
+| 日期 / 金额 / 计数 | 12 / 400 `tabular-nums` | `text-meta tabular-nums text-ink-muted` |
+| 状态 / 标签 | 12 / 500（标签胶囊 11/500） | `StatusCell` / `.sg-tag` |
 
 卡片行高 ≥44（触控），左右内边距 8，圆角 `--sg-radius-card`，无阴影（hairline 分隔）。
 
@@ -210,43 +214,43 @@ v2.0 由两份来源整合而成：
 
 | 语义名称 | 字号 | 字重 | 使用场景 |
 |---|---:|---:|---|
-| **Tooltip** | 11px | 400 | 鼠标悬停后出现的浮层提示 |
-| **Placeholder** | 13px | 400 | 输入框内部占位文字 |
-| **Helper Text** | 11px | 400 | 输入框下方辅助说明 |
+| **Tooltip** | **12px** | 400 | 鼠标悬停后出现的浮层提示（原 11 → 12 档） |
+| **Placeholder** | **14px** | 400 | 输入框内部占位文字（随正文 14） |
+| **Helper Text** | **12px** | 400 | 输入框下方辅助说明 |
 | **Description** | 12px | 400 | 模块描述 |
-| **Metadata** | 11px | 400 | 创建时间、更新时间、来源 |
-| **Count** | 11px | 500 | 数量、统计角标 |
-| **Badge** | 11px | 600 | 状态徽标（`status-badge` 组件文字档，见 §10.4） |
-| **Empty State** | 13px | 400 | 空数据提示（标题 13/500 + 说明 13/400） |
+| **Metadata** | **12px** | 400 | 创建时间、更新时间、来源 |
+| **Count** | **12px** | 500 | 数量、统计角标 |
+| **Badge** | **12px** | 600 | 状态徽标（`status-badge` 组件文字档，见 §10.4） |
+| **Empty State** | **14px** | 400 | 空数据提示（标题 14/500 + 说明 14/400） |
 | **Error Message** | 12px | 400 | 错误提示 |
 | **Warning Message** | 12px | 500 | 警告提示 |
-| **Keyboard Hint** | 11px | 400 | 快捷键提示 |
+| **Keyboard Hint** | **12px** | 400 | 快捷键提示 |
 | **Breadcrumb** | 12px | 400 | 面包屑导航 |
 | **Filter Label** | 12px | 500 | 筛选条件 |
 | **Table Header** | 12px | 600 | 表格表头 |
 
-> `[M]` Linear 的 `status-badge` 用 `caption 12/400`；按规则 2（S 特别处理）**保留 S 的 Badge 11/600**，只并入 Linear 的**几何**（pill · padding `2px 8px`）。两条同时成立：`11/600 + 2px 8px`（见 §10.4）。
+> `[M]` Owner 2026-12-31（Item 123）：**11px 只留给 tag 胶囊 / 装饰 / 角标**，Tooltip / Helper / Metadata / Count / Badge / Keyboard Hint 全部并入 **12 档**（与 `caption 12/400` 同档）。Badge 保持 `600` 字重（`12/600 + 2px 8px`，见 §10.4）。
 
 ---
 
 ## 6. 内容页 Markdown 渲染规范（收紧层级版）`[S]`
 
-在 `13px` 正文基准下，相邻标题层级只相差 **1–2px**，通过字重（`600`）和上下外边距建立清晰但不跳跃的阅读节奏：
+在 **`14px` 正文基准（Owner 2026-12-31）** 下，Markdown 只允许 6 档里的 `12 / 14 / 16 / 18`：正文 14，小标题 14，二级标题 16，一级标题 16，文档主标题 18。通过字重（`600`）和上下外边距建立层级：
 
 | Markdown 元素 | 字号 | 字重 | 行高 | 建议间距 / 说明 |
 |---|---:|---:|---:|---|
 | 文档主标题（页面标题） | **18px** | 600 | 1.35 | `margin-bottom: 16px` |
 | 一级标题 `#` (`h1`) | **16px** | 600 | 1.4 | `margin: 24px 0 10px` |
-| 二级标题 `##` (`h2`) | **15px** | 600 | 1.45 | `margin: 20px 0 8px` |
+| 二级标题 `##` (`h2`) | **16px**（原 15 并入 16） | 600 | 1.45 | `margin: 20px 0 8px`（与 h1 同号，靠缩进/间距与字重区分） |
 | 三级标题 `###` (`h3`) | **14px** | 600 | 1.5 | `margin: 16px 0 6px` |
-| 四级标题 `####` (`h4`) | **13px** | 600 | 1.55 | `margin: 14px 0 4px`（与正文同号，靠加粗区分） |
-| 正文段落 `p` | 13px | 400 | 1.7 | `margin-bottom: 10px` |
-| 有序/无序列表 `ul` / `ol` | 13px | 400 | 1.7 | 嵌套列表不缩小字号，仅靠缩进区分 |
-| 引用 `blockquote` | 13px | 400 | 1.7 | 左侧 `3px` 边框（`hairline-strong`）+ 弱化文字色 |
+| 四级标题 `####` (`h4`) | **14px** | 600 | 1.55 | `margin: 14px 0 4px`（与正文同号，靠加粗区分） |
+| 正文段落 `p` | **14px** | 400 | 1.7（≈24） | `margin-bottom: 10px` |
+| 有序/无序列表 `ul` / `ol` | **14px** | 400 | 1.7 | 嵌套列表不缩小字号，仅靠缩进区分 |
+| 引用 `blockquote` | **14px** | 400 | 1.7 | 左侧 `3px` 边框（`hairline-strong`）+ 弱化文字色 |
 | 行内代码 `` `code` `` | 12px | 400 | 1.5 | `--font-mono`，带轻背景（`surface-2`）与 `4px` 圆角 |
 | 代码块 `` ``` `` (`pre code`) | 12px | 400 | 1.6 | `--font-mono`，横向滚动，`8px` 圆角 + `hairline` 边框 |
-| 图片说明 / 来源 / 时间 | 11px | 400 | 1.5 | `--color-text-tertiary` |
-| 文内表格 | 同第 4 节 | — | — | 表头 `12px/600`（高 `36px`）、单元格 `13px/400`，行高 `40px` |
+| 图片说明 / 来源 / 时间 | **12px** | 400 | 1.5 | `--color-text-tertiary` |
+| 文内表格 | 同第 4 节 | — | — | 表头 `12px/600`（高 `34px`）、单元格 `14px/400`，行高 `36px` |
 
 ---
 
@@ -258,10 +262,10 @@ v2.0 由两份来源整合而成：
 | 大区块间距（可选） | `48px`（`--space-xxl`）/ `96px`（`--space-section`）—— **仅落地页 / 大区块间隔可选**，应用内仍以 4..32 为主 | `[L]` |
 | 圆角体系 | `xs: 4px`（控件内小格 / 状态小块）· `sm: 6px` · `md: 8px` · `lg: 12px` · `xl: 16px` · `xxl: 24px`（oversized banner，仅落地页）· `pill / full: 999px / 9999px` | `[S][L]` |
 | 小按钮 | 字号 `12px`，最小高度 `28px`，左右 `8px` | `[S]` |
-| 常规按钮 / Tab | 字号 `13px/500`，最小高度 `32px`，左右 `10–12px` | `[S]` |
-| 主操作按钮 / 单行 Input | 字号 `13px`，最小高度 `34px`，左右 `10–12px` | `[S]` |
+| 常规按钮 / Tab | 字号 **`14px/500`**（原 13），最小高度 `32px`，左右 `10–12px` | `[S]` |
+| 主操作按钮 / 单行 Input | 字号 **`14px`**（原 13），最小高度 `34px`，左右 `10–12px` | `[S]` |
 | 按钮内边距原则 | Linear `8px 14px` 用于高度自适应的营销按钮；应用内**高度由 `--control-height-*` 固定**，左右内边距取 `8 / 10 / 12`（按 28 / 32 / 34 档），垂直方向由 flex 居中，不写死 `8px` 垂直 padding | `[M]` |
-| AI / 多模态输入区 | 字号 `14px/400`，最小高度 `88px` 起 | `[S]` |
+| AI / 多模态输入区 | 字号 `14px/400`（= 正文档），最小高度 `88px` 起 | `[S]` |
 | 图标与热区 | 常规 `16px`、紧凑表格 `14px`；图标档 `12 / 14 / 16 / 20`；可交互热区 `>= 32×32px`（触控视口 `>= 40–44px`，见 §11） | `[S]` |
 | 图标来源 | 统一 `lucide-react`；图标与文字间距 `4–6px`（`--sg-space-1` / `--sg-space-1-5`）；图标颜色随文字语义色，不做双色图标 | `[L]` |
 | 图片 / 截图几何 | 图片 / 附件缩略图圆角 `md 8px`（列表内）/ `lg 12px`（卡片内）；产品截图面板 `xl 16px` + `hairline` 边框 + 24px 外内边距（落地页）；「保持宽高比、不裁剪」为默认，仅缩略图允许 `object-fit: cover` | `[L]` |
@@ -291,8 +295,8 @@ v2.0 由两份来源整合而成：
 | `--sg-ink-muted` (Linear ink-subtle) | `#8a8f98` | `#63666f` | Metadata / 表头 / 弱提示 | 5.86 / 5.30 |
 | `--sg-ink-subtle`（AA 校准） | `#7a7f88` | `#6b6f7a` | ID / 来源 / 极弱提示 | 4.73 / 4.64 |
 | `--sg-ink-tertiary`（Linear 原值，仅装饰） | `#62666d` | `#9a9da6` | 空值占位 / 分隔符（**不作正文**，低于 4.5:1） | 3.30 / 2.50 |
-| `--sg-accent`（文字 / 链接 / 焦点环基色） | `#5e6ad2` | `#3f4ab8` | 链接 / 强调文字 / 图标 | 4.05 / 6.73 |
-| `--sg-accent-solid`（实心 CTA 底） | `#5e6ad2` | `#5e6ad2` | 主按钮 / 选中实心块 | 白字 4.70 / 4.70 |
+| `--sg-accent`（文字 / 链接 / 焦点环基色） | `#6b77e0` | `#3f4ab8` | 链接 / 强调文字 / 图标 | 4.89 / 6.73 |
+| `--sg-accent-solid`（实心 CTA 底） | `#5e6ad2` | `#5e6ad2` | 主按钮 / 选中实心块（Linear primary 原值） | 白字 4.70 / 4.70 |
 | `--sg-accent-hover` | `#828fff` | `#4c57c4` | 悬停（文字亮一档 / 浅色 CTA 暗一档） | 6.64（白字 2.87）/ 白字 6.06 |
 | `--sg-accent-pressed` | `#5e69d1` | `#3a44a0` | 主按钮 pressed / 焦点 tint | 白字 4.75 / 8.35 |
 | `--sg-on-primary` | `#ffffff` | `#ffffff` | 实心强调底上的文字 | — |
@@ -306,7 +310,9 @@ v2.0 由两份来源整合而成：
 
 1. 正文 / 次级 / 元信息文字对 `canvas` 与 `surface-1` 均 ≥ 4.5:1；实心强调底上文字 ≥ 4.5:1。
 2. Linear 原值里**低对比**的几项不改色，而是**限用**：`#62666d` / `#9a9da6`（Linear ink-tertiary，3.30 / 2.50）仅用于空值占位、分隔符类装饰，登记者为 `--sg-ink-tertiary`，**不得**用作正文 / 表头 / 按钮文字。
-3. 浅色下 Linear primary `#5e6ad2` 在白底为 4.70（AAA 边缘）、在 `surface-1 #f5f6f6` 上为 4.34（低于 4.5）——因此浅色**拆两只 token**：`--sg-accent`（文字/链接/焦点环）= `#3f4ab8`（白底 7.28 / surface-1 6.73）；`--sg-accent-solid`（实心 CTA）+ `--sg-accent-hover: #4c57c4` + `--sg-accent-pressed: #3a44a0` 保持 Linear primary 色相并均满足白字 ≥ 4.5。
+3. **强调色两主题均拆两只 token**（实心 CTA = Linear primary `#5e6ad2`；文字/链接/焦点环 = 各主题 AA 校准 variant）：
+   - 浅色：`--sg-accent = #3f4ab8`（白底 7.28 / surface-1 6.73；Linear primary `#5e6ad2` 在 `surface-1 #f5f6f6` 仅 4.34 低于 4.5），`--sg-accent-solid = #5e6ad2` + hover `#4c57c4` + pressed `#3a44a0`（均白字 ≥ 4.5）。
+   - 深色：`--sg-accent = #6b77e0`（同色相提亮，surface-1 4.89；Linear primary `#5e6ad2` 在 `#0f1011` 仅 4.05 低于 4.5），`--sg-accent-solid = #5e6ad2`（白字 4.70）+ hover `#828fff` + pressed `#5e69d1`（Linear 原值）。
 4. 浅色语义色按 Linear 同色相降明度至 AA：success `#27a644`→`#147d3a`（hue 141）；danger `#e5484d`→`#cf222e`（hue 356）；warning `#f5b944`→`#8f6000`（hue 40）；info `#4ea7fc`→`#1a6ac0`（hue 215）。深色直接用 Linear 色相值（均 ≥ 5.6:1）。
 5. **已知取舍（争议点，Linear 原值直译）**：深色 CTA hover 底 `#828fff` 配白字为 2.87:1（Linear 官方 `button-primary-hover` 也是 `#828fff` + `#ffffff`），属**瞬时悬浮态**，基态 `#5e6ad2` + 白字为 4.70:1（AA）。若后续要求 hover 也 AA，可把深色 `--sg-accent-hover` 改成 `#8b95ea` + 深字，或 `#4c57c4` 降明度。
 
@@ -327,7 +333,7 @@ v2.0 由两份来源整合而成：
 | ink-muted | `#6e6e6e` | `#63666f` | `#8a8a8a` | `#8a8f98` |
 | ink-subtle | `#717171` | `#6b6f7a` | `#858585` | `#7a7f88` |
 | ink-tertiary（新） | — | `#9a9da6` | — | `#62666d` |
-| accent（文字） | `#96681f` | `#3f4ab8` | `#e7b45d` | `#5e6ad2` |
+| accent（文字） | `#96681f` | `#3f4ab8` | `#e7b45d` | `#6b77e0` |
 | accent-solid | `#96681f` | `#5e6ad2` | `#e7b45d` | `#5e6ad2` |
 | accent-hover | `#7e5619` | `#4c57c4` | `#f2c377` | `#828fff` |
 | accent-pressed | `#6b4a15` | `#3a44a0` | `#c99b4c` | `#5e69d1` |
@@ -422,20 +428,20 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 
 | Token | 背景 | 文字 | 边框 | 字号/字重 | 圆角 | 尺寸 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `button-primary` | `accent-solid`（`#5e6ad2`，两主题同值） | `on-primary` `#ffffff` | 无 | 13 / 500 | md 8 | 主操作 34 · 左右 12（`px-3`） |
-| `button-primary-hover` | `accent-hover`（light `#4c57c4` / dark `#828fff`） | 同上 | 无 | 13 / 500 | md 8 | — |
-| `button-primary-pressed` | `accent-pressed`（light `#3a44a0` / dark `#5e69d1`） | 同上 | 无 | 13 / 500 | md 8 | `:active` |
+| `button-primary` | `accent-solid`（`#5e6ad2`，两主题同值） | `on-primary` `#ffffff` | 无 | **14 / 500** | md 8 | 主操作 34 · 左右 12（`px-3`） |
+| `button-primary-hover` | `accent-hover`（light `#4c57c4` / dark `#828fff`） | 同上 | 无 | 14 / 500 | md 8 | — |
+| `button-primary-pressed` | `accent-pressed`（light `#3a44a0` / dark `#5e69d1`） | 同上 | 无 | 14 / 500 | md 8 | `:active` |
 | `button-primary-focus` | 同 primary | 同上 | 无 | — | md 8 | 2px `--sg-focus-ring` + offset 1 |
-| `button-secondary` | `surface-1` | `ink-secondary` | 1px `hairline` | 13 / 500 | md 8 | 常规 32 · 左右 10（`px-2.5`） |
-| `button-secondary-hover` | `surface-3` | `ink` | 1px `hairline-strong` | 13 / 500 | md 8 | — |
-| `button-secondary-pressed` | `surface-4` | `ink` | 1px `hairline-strong` | 13 / 500 | md 8 | `:active` |
-| `button-tertiary` | 透明（`canvas`） | `ink-secondary` | 无 | 13 / 500 | md 8 | 常规 32 · 左右 10 |
-| `button-tertiary-hover` | `surface-3` | `ink` | 无 | 13 / 500 | md 8 | — |
-| `button-tertiary-pressed` | `surface-4` | `ink` | 无 | 13 / 500 | md 8 | `:active` |
+| `button-secondary` | `surface-1` | `ink-secondary` | 1px `hairline` | 14 / 500 | md 8 | 常规 32 · 左右 10（`px-2.5`） |
+| `button-secondary-hover` | `surface-3` | `ink` | 1px `hairline-strong` | 14 / 500 | md 8 | — |
+| `button-secondary-pressed` | `surface-4` | `ink` | 1px `hairline-strong` | 14 / 500 | md 8 | `:active` |
+| `button-tertiary` | 透明（`canvas`） | `ink-secondary` | 无 | 14 / 500 | md 8 | 常规 32 · 左右 10 |
+| `button-tertiary-hover` | `surface-3` | `ink` | 无 | 14 / 500 | md 8 | — |
+| `button-tertiary-pressed` | `surface-4` | `ink` | 无 | 14 / 500 | md 8 | `:active` |
 | `button-small` | 同对应变体 | — | — | **12 / 400–500**（label 档） | md 8 | 小按钮 28 · 左右 8（`px-2`） |
-| `button-danger` | 透明 | `status-danger` | 无 | 13 / 500 | md 8 | hover 背景 `status-danger` 10% |
+| `button-danger` | 透明 | `status-danger` | 无 | 14 / 500 | md 8 | hover 背景 `status-danger` 10% |
 
-- `[M]` Linear `button` 14/500 + `padding 8px 14px` → 拾光 **13/500** + `--control-height-sm/md/lg`（28/32/34）+ 左右 8/10/12；垂直内边距由高度与 `items-center` 承担（不写 `py`）。
+- `[M]` Linear `button` 14/500 + `padding 8px 14px` → 拾光 **14/500**（v2.1 起与 Linear 同档）+ `--control-height-sm/md/lg`（28/32/34）+ 左右 8/10/12；垂直内边距由高度与 `items-center` 承担（不写 `py`）。
 - `[S]` 禁止把主 CTA 做成 pill（圆角固定 `md 8px`）；禁止 hover 用大面积透明度变化（用表面档切换）。
 - `[L]` 状态三态齐全：hover（表面/强调色亮一档）、pressed（暗一档）、focus（2px accent 50% 环）。disabled：`opacity 40%` + `cursor-not-allowed`。
 
@@ -443,27 +449,27 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 
 | Token | 属性 |
 | --- | --- |
-| `text-input` | 背景 `surface-1`；文字 `ink`；占位 `ink-muted`；边框 1px `hairline`；圆角 `md 8`；字号 13；左右内边距 12（`px-3`，工具条内紧凑态 10）；单行高度 `34px`（`--control-height-lg`）；垂直内边距 8（由高度居中实现） |
+| `text-input` | 背景 `surface-1`；文字 `ink`；占位 `ink-muted`；边框 1px `hairline`；圆角 `md 8`；字号 **14**；左右内边距 12（`px-3`，工具条内紧凑态 10）；单行高度 `34px`（`--control-height-lg`）；垂直内边距 8（由高度居中实现） |
 | `text-input-hover` | 边框 `hairline-strong` |
 | `text-input-focused` | 背景保持 `surface-1`；边框 `hairline-strong`（+ accent 边）；**2px `--sg-focus-ring`**（`--sg-shadow-focus`） |
 | `text-input-invalid` | 边框 `status-danger`；焦点环 color 换 `status-danger` 50% |
-| `text-input-multiline` | AI / 多模态输入区 14/400，最小高 `88px`；文本域 13/22（手机输入 16 平台例外见 §12） |
+| `text-input-multiline` | AI / 多模态输入区 14/400（= 正文档），最小高 `88px`；文本域 14/24（手机输入 16 平台例外见 §12） |
 
 - `[L]` 并入了 Linear 的 `padding 8px 12px`、focused 保持同一表面（不换底，只加环）+ 2px accent 50% 环。
-- `[M]` Linear `body 16` → 13；高度由 `--control-height-lg 34` 固定。
+- `[M]` Linear `body 16` → **14 正文档**（v2.1 起正文基准 14）；高度由 `--control-height-lg 34` 固定。
 
 ### 10.3 Pill toggle / Tab `[L]`
 
 | Token | 背景 | 文字 | 圆角 | 尺寸 |
 | --- | --- | --- | --- | --- |
-| `pill-toggle-default` | 透明（`canvas`） | `ink-muted` | pill 999 | 高 32（小档 28）· 左右 12 |
+| `pill-toggle-default` | 透明（`canvas`） | `ink-muted` | pill 999 | 高 32（小档 28）· 左右 12 · 14/500 |
 | `pill-toggle-hover` | `surface-3` | `ink` | pill 999 | — |
 | `pill-toggle-selected` | **`surface-2` 表面抬升**（+ 1px `hairline`） | `ink` | pill 999 | — |
 | `tab-default` | 透明 | `ink-muted` | sm 6 | 常规按钮档 32 · 左右 10 |
 | `tab-selected` | `surface-2` 抬升 + 1px `hairline` | `ink` | sm 6 | 同上 |
 
 - `[L]` 「selected = 表面抬升（surface-2 + ink 文字）」取代 v1.1 的 `accent-soft + accent 文字` 选中态；强调色留给主 CTA / 焦点 / 链接。
-- 例外 `[S]`：分段控件（`.sg-segment` 手机紧凑档）保持 32 视觉 / 40 热区、13/500 文案。
+- 例外 `[S]`：分段控件（`.sg-segment` 手机紧凑档）保持 32 视觉 / 40 热区、14/500 文案。
 
 ### 10.4 status-badge（状态徽标）
 
@@ -471,9 +477,10 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | --- | --- |
 | 形状 | pill（`999px`） |
 | 内边距 | **`2px 8px`** `[L]` |
-| 文字 | **11 / 600**（`[S]` §5 Badge 档；不用 Linear 的 caption 12/400） |
+| 文字 | **12 / 600**（§5 Badge 档；Owner 2026-12-31：11 只留给 tag 胶囊/装饰/角标） |
 | 背景 / 边框 / 文字 | 语义色淡底（10–12%）+ 语义色 40% 边框 + 语义色文字；neutral 走 `surface-3` + `ink-secondary` |
 | 图标 | 可选前置 12px 图标或状态点，与文字间距 4px |
+| 表格内窄版（`StatusCell`） | 色点 + 文字 **12/500**（`text-meta font-medium`），无边框无胶囊 |
 
 ### 10.5 卡片与容器（Cards & Containers）
 
@@ -493,15 +500,15 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 
 | Token | 属性 |
 | --- | --- |
-| `top-nav` `[M]` | 桌面应用顶栏：高 **56px**（Linear top-nav 56px 同值），背景 `canvas`（移动端导航条 `.sg-material` 半透明材质 + `hairline` 底边），文字 13/400；分区：左（品牌 / 返回）、中（页面标题 / 视图切换）、右（操作区） |
-| `sidebar` `[S]` | 左侧导航：宽度 token 保持现状（`--sg-detail-drawer-w` 与侧栏快捷键不联动），项高 `32px`（触控 44），选中项 `surface-2` 抬升 + `ink` |
-| `mobile-tab-bar` `[S]` | 底部 4 Tab：文案 11/14（meta 档）+ 数字徽标 10/14（装饰档）；高度 `2.5625rem + safe-area` |
+| `top-nav` `[M]` | 桌面应用顶栏：高 **56px**（Linear top-nav 56px 同值），背景 `canvas`（移动端导航条 `.sg-material` 半透明材质 + `hairline` 底边），文字 **14/400**；分区：左（品牌 / 返回）、中（页面标题 / 视图切换）、右（操作区） |
+| `sidebar` `[S]` | 左侧导航：宽度 token 保持现状（`--sg-detail-drawer-w` 与侧栏快捷键不联动），项高 `32px`（触控 44），项文字 14/400，选中项 `surface-2` 抬升 + `ink` |
+| `mobile-tab-bar` `[S]` | 底部 4 Tab：文案 **12/17**（label 档）+ 数字徽标 10/14（装饰档）；高度 `2.5625rem + safe-area` |
 | `footer` `[L]` | 仅落地页：`canvas` 背景 + `ink-subtle` caption 文字，`padding 64px 32px` |
 
 ### 10.7 其它既有组件 `[S]`
 
-- **Tooltip**：`surface-3` 底 + `hairline` 边框 + 11/400，最大宽 260px，配 `--sg-shadow-popover`。
-- **Toast**：`surface-1` 底 + `hairline` + `lg 12` 圆角，11/12 说明文字。
+- **Tooltip**：`surface-3` 底 + `hairline` 边框 + **12/400**，最大宽 260px，配 `--sg-shadow-popover`。
+- **Toast**：`surface-1` 底 + `hairline` + `lg 12` 圆角，**12/17** 说明文字。
 - **日历模块**：见 `src/features/GlobalCalendarView.tsx` 与 `docs/design/ui-item118-acceptance.md`（左主右辅双栏 + 常驻 320px 当日面板）；v2.0 不改其几何，仅随全局 token 享受 surface / hairline / 焦点环。
 
 ### 10.8 右侧栏统一约定（v2.1 · 覆盖 8 类对象侧栏 + 日历右栏）`[S][M]`
@@ -514,17 +521,17 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | 面板内边距 | 16 | 12 | `--sg-detail-panel-pad` |
 | 分组（section）间距 | 24 | 12 | `--sg-detail-panel-gap` |
 | 分组内元素间距 | 8 | 8 | `.sg-detail-section { gap: 8 }` |
-| 分组标题 | 11 / 16 / 600 / 大写 / +0.02em / `ink-muted` | 同 | `.sg-detail-section__title` |
+| 分组标题 | **12 / 17** / 600 / 大写 / +0.02em / `ink-muted` | 同 | `.sg-detail-section__title` |
 | 分组分隔线 | `1px hairline` + `padding-top 8` | 同 | `.sg-detail-section--divided` |
 | 字段行（row 布局） | label 列 **76px** + gap 8 + value `minmax(0,1fr)`；行最小高 **32px**；padding **4px 8px**；行间 `hairline` 60% | label 列 **68px**；行最小高 **40px** | `--sg-detail-prop-label-w` / `--sg-detail-row-min-h` |
-| 字段基线 | label `padding-top: 3px`（与值列 13/22 同基线） | 同 | `.sg-detail-prop__label` |
+| 字段基线 | label `padding-top: 3px`（与值列 14/24 同基线） | 同 | `.sg-detail-prop__label` |
 | 字段 hover | 整行 `surface-muted 62%` 浅底 + 圆角 4 | 同 | `.sg-detail-prop:hover` |
-| label 字阶 | 11 / 16 / 500 / `ink-muted` | 同 | `.sg-detail-prop__label` |
-| value 字阶 | 13 / 22 / `ink`；`min-width:0` + `overflow-wrap: anywhere` | 输入控件 16/24 平台例外 | `.sg-detail-prop__value` |
-| 两列并排短字段 | `grid repeat(2, minmax(0,1fr))` + column-gap **12**；label 上置（row-gap 4）；面板窄（<460px，`data-detail-panel-narrow`）回落单列 | 单列 | `.sg-detail-prop-grid` / `.sg-detail-prop--stack` |
-| 长文本（描述/正文） | 固定 4 行高度 + 内部滚动（`--sg-detail-textarea-h`），`resize: none`；阅读档 13/22 | 16/24 输入例外；同一高度 token | `[data-object-detail-drawer] .sg-detail-prop textarea` |
-| 标题 | 16/24/600 最多 2 行截断 + `title` 全量；点击进入单行输入编辑 | 14/21/600 | `.sg-detail-panel__title` / `--read` |
-| 按钮 | 次/幽灵/危险：高 ≥30、左右 10、11/16/500、间距 8；主 CTA：`accent-solid` + `on-primary`、仅一个 | 触控 ≥40 | `.sg-detail-btn` / `--primary` |
+| label 字阶 | **12 / 17** / 500 / `ink-muted` | 同 | `.sg-detail-prop__label` |
+| value 字阶 | **14 / 24** / `ink`；`min-width:0` + `overflow-wrap: anywhere`；数值/日期同 14 `tabular-nums` | 输入控件 16/24 平台例外 | `.sg-detail-prop__value` |
+| 两列并排短字段 | `grid repeat(2, minmax(0,1fr))` + column-gap **12**；label 上置（row-gap **4px**）；面板窄（<460px，`data-detail-panel-narrow`）回落单列 | 单列 | `.sg-detail-prop-grid` / `.sg-detail-prop--stack` |
+| 长文本（描述/正文） | 固定 4 行高度 + 内部滚动（`--sg-detail-textarea-h` = 24×4+12 = 108），`resize: none`；阅读档 14/24 | 16/24 输入例外；同一高度 token | `[data-object-detail-drawer] .sg-detail-prop textarea` |
+| 标题 | 16/24/600 最多 2 行截断 + `title` 全量；点击进入单行输入编辑 | 16/24/600（手机同 16 档） | `.sg-detail-panel__title` / `--read` |
+| 按钮 | 次/幽灵/危险：高 ≥30、左右 10、**12/17/500**、间距 8；主 CTA：`accent-solid` + `on-primary`、14/500、仅一个 | 触控 ≥40 | `.sg-detail-btn` / `--primary` |
 | 顶栏操作 | 三图标固定（元数据 / AI 整理 / 删除），30×30、gap 4、hover `surface-muted` | 同（触控热区 ≥40） | `.sg-detail-icon-btn` |
 | 参与者 / 成员 chips | 行内它出 gap 6、纵向 gap 6、单行优先不断词；溢出截断保留 `title` | 同 | `.sg-detail-chip-row` |
 | 焦点环 | 输入/按钮/可焦点块统一 **2px accent 50%**（`--sg-shadow-focus`） | 同 | `.sg-detail-*:focus-visible` |
@@ -564,7 +571,7 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 
 ### 11.3 手机端校准（390×844，Item 122 并入原 item 121）
 
-- 字阶：与桌面同一套（meta 11/16 · label 12/17 · body 13/22 · title 14/21 · brand 15/22 · section 16/24 · display 18/24 · hero 20/28）。
+- 字阶：与桌面同一套（**meta·label 12/17 · body·ui·reading 14/24 · title·brand·strong·section 16/24 · display 18/24 · hero 20/28**；2xs 10/14 装饰档）。
 - 输入例外：`input / textarea / select` 与 composer 文本域及 `@` 镜像层 → **16 / 24**（防 iOS 聚焦缩放）。
 - 触控：主 CTA / 输入 / 列表行 44；工具条、分段、待确认按钮 ≥40。
 - 颜色 / 表面：浅深两套调色板与 PC 完全同源（同一 `--sg-*` 变量，仅 `@media` 覆盖间距与热区，不覆盖颜色与字阶）。
@@ -579,12 +586,13 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | 例外项 | 规则 | 理由 |
 | --- | --- | --- |
 | 手机端输入控件（`<768px` 的 `input` / `textarea` / `select` + composer 主输入） | 字号 **16px / 24px（`--fs-16`，`--text-strong`）** | iOS Safari 聚焦时 <16px 会自动放大页面（防缩放平台例外）；展示性文本仍同规范 |
-| 装饰性极小号 | `10px / 14px`（`--text-2xs`）仅用于头像首字、Tab 数字徽标；`.sg-tag__mark` 9px 保留 | 纯装饰 / 数字角标，不作内容档；旧 10 / 17 / 22 / 28 不再作为内容档 |
+| 装饰性极小号 | `10px / 14px`（`--text-2xs`）仅用于头像首字、Tab 数字徽标；`.sg-tag__mark` 9px、`.sg-tag` 11px 保留 | 纯装饰 / 数字角标 / **标签胶囊（11 档唯一内容场景）**；旧 10 / 13 / 15 / 17 / 22 / 28 不再作为内容档 |
 | 全角大写微标签字距 | `+0.02em`（`--tracking-wide` / `--sg-tracking-label`）仅限 `uppercase` 英文微标签 | 中文正文 / 标题 / 英文正文 / 数字字距统一 `0`，页标题 `tracking-tight` 例外取消 |
 
-**语义层映射（落库实现，`src/index.css`）**：v1.1 的 primitive token（`--fs-11..20`、`--weight-*`、`--space-*`、
-`--radius-sm/md/lg/xl/pill`、`--control-height-sm/md/lg`、`--table-header-height/px`、`--table-row-height`）原样落库；
-语义档 `--text-*` 一一对应 §3 阶梯（见 §3 语义阶梯表）。
+**语义层映射（落库实现，`src/index.css`）**：primitive token（`--fs-11/12/14/16/18/20`、`--weight-*`、`--space-*`、
+`--radius-sm/md/lg/xl/pill`、`--control-height-sm/md/lg`、`--table-header-height 34`、`--table-header-px 12`、`--table-row-height 36`）落库；
+语义档 `--text-*` 一一对应 §3 阶梯（`--text-meta` 与 `--text-title` / `--text-brand` 为同档别名：meta→12、title/brand→16）。
+**已删除档位**：`--fs-13` / `--fs-15`（v2.1 收敛），代码中不得再出现 13px / 15px 字号字面量。
 
 ---
 
@@ -592,7 +600,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 ### Do
 
-- `[S]` 全局正文锚定 `13px`；需要层级时先用字重 / 颜色 / 留白 / 位置，最后才考虑字号。
+- `[S]` 全局正文锚定 **`14px`**；全站字号只用 `12 / 14 / 16 / 18 / 20`（+ tag 胶囊 11 / 装饰 10）；需要层级时先用字重 / 颜色 / 留白 / 位置，最后才考虑字号。
 - `[S]` 用语义 token（`--sg-*` / `text-*` 档）而不是硬编码 `px` / 十六进制色。
 - `[L]` 用四层表面阶梯建立层级，**不跳档**；抬升 = 换表面档 + hairline。
 - `[L]` 强调色只用于：品牌字标、主 CTA、焦点环、链接强调。
@@ -602,7 +610,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 - `[S]` 表格（v2.1 紧凑档）：表头 **36** / 左右 **12** / 12·600·1.4 / 颜色 `ink-muted`，行高 **40**，单元格上下 8、左右 12；对齐按 §4.3 矩阵（文本左 / 枚举左 / 数值日期右 + `tabular-nums` / 操作居中）；字阶只由 `TABLE_TEXT` + `columnCellToneOf` 决定。
 - `[M]` 控件高度走 28 / 32 / 34 三档 token；触控视口 40–44。
 - `[L]` 深色抬升面可选加 1px 顶部高光（`--sg-elevated-highlight`），浅色不加。
-- `[M]` 配色走 Linear 调色板（§8.1）：深色 `#010102` 画布 + `#5e6ad2` 主色；浅色白画布 + 灰面抬升 + `accent`（文字）`#3f4ab8` / `accent-solid` `#5e6ad2`。
+- `[M]` 配色走 Linear 调色板（§8.1）：深色 `#010102` 画布 + `accent-solid` `#5e6ad2` / `accent`（文字）`#6b77e0`；浅色白画布 + 灰面抬升 + `accent-solid` `#5e6ad2` / `accent`（文字）`#3f4ab8`。
 - `[S]` 右侧栏字段行走 `DetailPanelProp`（label 76/68、行高 32/40、同基线、整行 hover），不自写 label 宽 / 行高。
 
 ### Don't
@@ -626,7 +634,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 1. 一次只改一个组件，并**用它在上面的组件 token 名**来描述改动（如 `button-secondary-hover`）。
 2. 新增一个区块，先决定它落在哪一级表面（canvas / surface-1..4），再决定边框与间距。
-3. 正文默认 `13 / 400`；标题先试字重 600 再考虑字号。
+3. 正文默认 `14 / 400`（14/24）；标题先试字重 600 再考虑字号（16/24）。
 4. 新组件默认补齐 hover / pressed / focus / disabled 四态；焦点环统一 2px accent 50%。
 5. 新变体作为**独立条目**登记（不要给现有 token 加隐式模式）。
 6. 强调色稀缺：品牌字标、主 CTA、焦点、链接。
@@ -639,7 +647,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 - **Linear 调色板已入应用内（v2.1）**：深色用 Linear 原值（canvas `#010102` / 四层表面 / hairline 三级 / primary `#5e6ad2` / success `#27a644`）；浅色由 Linear inverse 体系派生（白画布 + `#f5f6f6` 面 + `#3f4ab8` 文字 accent）。**不进应用内的只有营销语汇**：80px display 字阶、负字距、spotlight 光斑卡、渐变、装饰性投影（§16 另列落地页可选档）。
 - **深色 CTA hover 对比度取舍**：Linear 官方 `button-primary-hover` = `#828fff` + 白字（2.87:1，低于 AA）；基态 `#5e6ad2` + 白字 4.70:1 达标。属瞬时悬浮态，保留 Linear 原值，已在 §8.1 AA 规则 5 登记。
-- **浅色强调色拆两只 token**：Light Linear primary `#5e6ad2` 在 `surface-1 #f5f6f6` 上仅 4.34:1，所以文字/链接用 `--sg-accent #3f4ab8`，实心 CTA 用 `--sg-accent-solid #5e6ad2`（白字 4.70）。
+- **强调色两主题均拆两只 token**：文字/链接/焦点环用各主题 AA 校准 variant（light `#3f4ab8` / dark `#6b77e0`），实心 CTA 用 Linear primary `#5e6ad2`（白字 4.70）。
 - **浅色主题的表面阶梯是「反向」的（inverse）**：Linear 未提供浅色 marketing 规范，拾光按 inverse 思路：白画布 + 灰面抬升，`surface-3/4` 再深一档。
 - **表单校验态不全**：`text-input-invalid` 已登记（危险色边框 + 危险色焦点环），但 Linear 原文未给出错误文案样式，拾光沿用 §5 `Error Message 12/400`。
 - **Linear 的 in-product 多色标签体系**（红/橙/黄/绿/蓝/紫 priority 标签）不在本规范范围：拾光标签胶囊取稳定散列色相（`.sg-tag`，11/500）。
@@ -659,7 +667,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | `display-md` | 40px | 600 | 1.15 | -1.0px | 子分区标题 |
 | `headline` | 28px | 600 | 1.20 | -0.6px | 价格档标题 / CTA banner 标题（`--fs-28` 仅此档） |
 | `card-title` | 22px | 500 | 1.25 | -0.4px | 特性卡标题（`--fs-22` 仅此档） |
-| `eyebrow` | 13px | 500 | 1.30 | **+0.4px** | 分区眉标（大写英文微标签；与 §2.2 `+0.02em` 同量级） |
+| `eyebrow` | 12px | 500 | 1.30 | **+0.4px** | 分区眉标（大写英文微标签；与 §2.2 `+0.02em` 同量级） |
 
 其它落地页专属：`spacing.section 96px`、`spacing.xxl 48px`、`rounded.xxl 24px`、`cta-banner padding 48px`、`footer padding 64px 32px`、四层表面阶梯全量（含 `surface-4`）、产品截图面板 `rounded.xl 16px + 24px padding`。
 落地页**可以是**深色营销画布；应用内**始终**双主题同构（§8.1）。
@@ -675,12 +683,10 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
   --font-mono: "SFMono-Regular", ui-monospace, Consolas, "Liberation Mono",
     Menlo, monospace;
 
-  /* Scale */
+  /* Scale（v2.1 · Owner 2026-12-31：正文 14 基准，内容档只剩 12/14/16/18/20 + tag 11） */
   --fs-11: 11px;
   --fs-12: 12px;
-  --fs-13: 13px;
   --fs-14: 14px;
-  --fs-15: 15px;
   --fs-16: 16px;
   --fs-18: 18px;
   --fs-20: 20px;
@@ -710,9 +716,9 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
   --radius-full: 9999px;
 
   /* Table & Control */
-  --table-header-height: 36px;
+  --table-header-height: 34px;
   --table-header-px: 12px;
-  --table-row-height: 40px;
+  --table-row-height: 36px;
   --control-height-sm: 28px;
   --control-height-md: 32px;
   --control-height-lg: 34px;
@@ -797,9 +803,9 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 .sg-surface-3 { background: var(--color-surface-hover); }
 .sg-surface-4 { background: var(--color-surface-4); }
 
-/* 内容页 Markdown 渲染（收紧层级版） */
+/* 内容页 Markdown 渲染（收紧层级版；正文 14 / 1.7 = 24，h2 并入 16） */
 .markdown-body {
-  font: var(--weight-regular) var(--fs-13)/1.7 var(--font-sans);
+  font: var(--weight-regular) var(--fs-14)/1.7 var(--font-sans);
   color: var(--color-text-primary);
   letter-spacing: 0;
 }
@@ -812,7 +818,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
   margin: 24px 0 10px;
 }
 .markdown-body h2 {
-  font: var(--weight-semibold) var(--fs-15)/1.45 var(--font-sans);
+  font: var(--weight-semibold) var(--fs-16)/1.45 var(--font-sans);
   margin: 20px 0 8px;
 }
 .markdown-body h3 {
@@ -820,7 +826,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
   margin: 16px 0 6px;
 }
 .markdown-body h4 {
-  font: var(--weight-semibold) var(--fs-13)/1.55 var(--font-sans);
+  font: var(--weight-semibold) var(--fs-14)/1.55 var(--font-sans);
   margin: 14px 0 4px;
 }
 .markdown-body p,
@@ -867,8 +873,8 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 ## 18. 上线验收清单
 
-- [ ] `[S]` 全局正文保持 `13px`，无模块私自引入散落字号。
-- [ ] `[S]` 表格表头统一为 `12px / 600 / 行高 1.4 / 高 36px / 左右 12px`；行高 40（单元格上下 8）；日期/计数/数值 `tabular-nums` 12px；对齐按 §4.3 矩阵（文本左 / 枚举左 / 数值日期右 / 操作居中）；列字阶只由 `TABLE_TEXT` + `columnCellToneOf` 决定（§4.4）。
+- [ ] `[S]` 全局正文保持 **`14px`**；全站内容档只用 `12 / 14 / 16 / 18 / 20`（+ tag 胶囊 11 与装饰 10 例外），无 13 / 15 或其它散落字号（§3）。
+- [ ] `[S]` 表格表头统一为 `12px / 600 / 行高 1.4 / 高 34px / 左右 12px`；行高 **36**（单元格上下 6）；日期/计数/数值/重复规则 **14/400 `tabular-nums`**；对齐按 §4.3 矩阵（文本左 / 枚举左 / 数值日期右 / 操作居中）；列字阶只由 `TABLE_TEXT` + `columnCellToneOf` 决定（§4.4）。
 - [ ] `[M]` 配色为 Linear 调色板（§8.1）：深色 canvas `#010102` / surface-1 `#0f1011` / accent `#5e6ad2`；浅色 canvas `#ffffff` / surface-1 `#f5f6f6` / accent（文字）`#3f4ab8` / accent-solid `#5e6ad2`；旧棕金 accent 零残留；正文/表头/按钮文字 ≥ 4.5:1。
 - [ ] `[S]` 右侧栏字段行统一（§10.8）：label 列 76/68、行高 32/40、同基线、整行 hover、分组间距 24/12、两列并排回落、描述定高滚动；8 类对象侧栏 + 日历右栏同一套 `DetailPanel` token。
 - [ ] `[S]` 14 项提示/辅助字段按语义命名，不混用 `Placeholder`、`Helper Text`、`Tooltip`、`Metadata`。
@@ -880,7 +886,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 - [ ] `[L]` 焦点环统一 `2px accent 50%`（输入 / 按钮 / 可聚焦卡片），无「移除 outline 且无替代环」的控件。
 - [ ] `[L]` 强调色只出现在品牌字标 / 主 CTA / 焦点环 / 链接；无第二个高饱和强调色；主 CTA 为 `md 8px` 圆角（非 pill）。
 - [ ] `[L]` 组件四态齐全（hover / pressed / focus / disabled）；status-badge = pill + `2px 8px` + 11/600。
-- [ ] `[M]` 控件高度走 28 / 32 / 34 三档 token；触控视口主 CTA / 输入 / 列表行 ≥44，其它可点 ≥40。
+- [ ] `[M]` 控件高度走 28 / 32 / 34 三档 token；按钮 / Tab / 输入文字 14/500；触控视口主 CTA / 输入 / 列表行 ≥44，其它可点 ≥40。
 - [ ] `[S]` 手机（390×844）不覆盖字阶；输入控件 16/24 平台例外生效；深浅配色与新 token 与 PC 同源。
 
 ---
@@ -910,10 +916,15 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 | # | v2.0 | v2.1 | 规则 | 代码落点 |
 | --- | --- | --- | --- | --- |
-| 1 | 调色板为拾光棕金 / 中性暖灰（accent `#96681f` / `#e7b45d`） | **Linear 调色板**（§8.1）：深色 `#010102` canvas + 四层表面 + hairline 三级 + `#5e6ad2` primary；浅色 inverse 体系 + AA 校准；旧棕金全量退出 | `[M]` | `index.css` `:root` / `.dark`、`typography.ts` `DESIGN_LINEAR_PALETTE` / `DESIGN_SURFACE_LADDER` / `DESIGN_HAIRLINES`、`designTokens.ts` `DESIGN_PRIMITIVES.palette` |
-| 2 | 表头 38 / 左右 13 / 行高 46 / 单元格上下 10 | **紧凑档**：表头 36 / 左右 12 / 行高 40 / 单元格上下 8（§4.1 / §4.2） | `[S][M]` | `index.css` `--table-*`、`--sg-table-*`、`.sg-table-*`、`designTokens.ts` `OBJECT_SPACING.tableCellY: py-[8px]`、`typography.ts` `DESIGN_TABLE_METRICS` |
+| 1 | 调色板为拾光棕金 / 中性暖灰（accent `#96681f` / `#e7b45d`） | **Linear 调色板**（§8.1）：深色 `#010102` canvas + 四层表面 + hairline 三级 + `#5e6ad2` accent-solid（文字 `#6b77e0`）；浅色 inverse 体系 + AA 校准（文字 `#3f4ab8`）；旧棕金全量退出 | `[M]` | `index.css` `:root` / `.dark`、`typography.ts` `DESIGN_LINEAR_PALETTE` / `DESIGN_SURFACE_LADDER` / `DESIGN_HAIRLINES`、`designTokens.ts` `DESIGN_PRIMITIVES.palette` |
+| 2 | 表头 38 / 左右 13 / 行高 46 / 单元格上下 10 | **两次收紧后终值**：表头 **34** / 左右 **12** / 行高 **36** / 单元格上下 **6**（§4.1 / §4.2；中间值 36/40/8 见 §20 第 9 条） | `[S][M]` | `index.css` `--table-*`、`--sg-table-*`、`.sg-table-*`、`designTokens.ts` `OBJECT_SPACING.tableCellY: py-[6px]`、`typography.ts` `DESIGN_TABLE_METRICS` |
 | 3 | 列对齐：主列/长文本左，数值右，**其余居中**（混用） | **对齐规则矩阵**（§4.3）：文本左 / 枚举左 / 数值·日期右 + tabular-nums / 操作列居中；仅 `col.align` 可覆盖 | `[M]` | `objectTableModel.ts` `columnAlignOf` / `isActionColumn` / `TABLE_ALIGN_RULES`、`ObjectTable.tsx` 表头 + 单元格共用 |
-| 4 | 表格字体无统一约定（各 View 自写 `text-title` / `font-semibold` 等） | **字体统一约定**（§4.4 + §4.5）：五档 `TABLE_TEXT` + `columnCellToneOf` 单一来源；表头 `ink-muted`；徐标 11/500；行内操作 12/500；空值占位 `ink-muted/70`；手机降级卡片标题 13/500 | `[S]` | `designTokens.ts` `TABLE_TEXT`（+ `tag` / `action`）、`ObjectTable.tsx` `StatusCell` / `CategoryChip` / `PriorityCell`、`PriorityFlag.tsx` `size="sm"`、各 View 列 render 去覆盖 |
+| 4 | 表格字体无统一约定（各 View 自写 `text-title` / `font-semibold` 等） | **字体统一约定**（§4.4 + §4.5）：`TABLE_TEXT` + `columnCellToneOf` 单一来源；表头 12/600 `ink-muted`；徽标 12/500；标签胶囊 11/500；行内操作 12/500；空值占位 `ink-muted/70`；手机降级卡片标题 14/500（第 10–12 条为二次收紧后的终值） | `[S]` | `designTokens.ts` `TABLE_TEXT`（+ `tag` / `action`）、`ObjectTable.tsx` `StatusCell` / `CategoryChip` / `PriorityCell`、`PriorityFlag.tsx` `size="sm"`、各 View 列 render 去覆盖 |
 | 5 | 右侧栏未统一（有些拥挤） | **右侧栏统一约定**（§10.8）：label 76/68、行高 32/40、label 同基线、整行 hover、分组间距 24/12 + 分隔线、两列并排与回落、长文本定高滚动、按钮组 / chips 间距、焦点环 2px accent 50% | `[S][M]` | `index.css` `--sg-detail-*` / `.sg-detail-*`、`DetailPanel.tsx`（`DetailPanelBody/Section/Prop/StickyFooter/Actions`）、`CalendarDayPanel` 共用 |
 | 6 | 深色 CTA 文字暗字（`dark:text-slate-950`） | 统一 `on-primary #ffffff`（Linear 口径）；会仓 46 处 `dark:text-slate-950` 清除 | `[L]` | 各 `bg-accent-solid` 调用点 |
 | 7 | 焦点环部分残留 3px 16% 光晕 / 40% outline（抽屉字段、标题） | 全部改 **2px accent 50%**（`--sg-shadow-focus` / `--sg-focus-ring`） | `[L]` | `index.css` `.sg-detail-field-box:focus` / `.sg-detail-prose-field:focus` / `.sg-detail-inline-field:focus` / `.sg-detail-panel__title--read:focus-visible` / `.sg-detail-subtask-row input:focus` |
+| 8 | 正文基准 13px；字号 8 档（11/12/13/14/15/16/18/20） | **正文 14px（14/24 = 1.7）**；内容档收敛 **12 / 14 / 16 / 18 / 20**（+ tag 胶囊 11 / 装饰 10 例外），删除 13 / 15 | `[S]` | `index.css @theme --text-*` / `--fs-*`、`typography.ts` `DESIGN_FONT_SIZES` / `TYPE_SCALE` / `DESIGN_MARKDOWN_SCALE`、`designTokens.ts` `UNIFIED_SIZE_TOKENS` / `UI_*` |
+| 9 | 表格行高 40 / 表头 36 / 单元格上下 8 | 行高 **36** / 表头 **34** / 左右 12 / 上下 **6**（Owner 二次收紧） | `[S]` | `index.css --table-*`、`.sg-table-cell`、`designTokens.ts OBJECT_SPACING.tableCellY: py-[6px]`、`typography.ts DESIGN_TABLE_METRICS` |
+| 10 | 表格内数字（日期/计数/进度/重复规则）12/400 | **14/400 `tabular-nums`**（`TABLE_TEXT.meta = text-body tabular-nums`；`columnCellToneOf` 的 meta 档字号随正文档） | `[S]` | `designTokens.ts TABLE_TEXT.meta`、各对象 View 日期/计数/重复规则列 `text-label` → `text-body` |
+| 11 | 元信息 / 徽标 11（meta） | meta 档并入 **12/17**（`--text-meta: 12px`）；11 只留给 `.sg-tag` 胶囊 / 装饰 / 角标；`--text-title` 14 → **16/24**（标题档）；`--text-brand` 15 → **16/24** | `[S]` | `index.css @theme`、`typography.ts` |
+| 12 | 按钮/Tab/输入 13/500；status-badge 11/600 | 按钮/Tab/输入 **14/500**；status-badge **12/600**（表格窄版 `StatusCell` 12/500） | `[S]` | `uiKit.ts UI_BUTTON / UI_TABS / UI_INPUT / UI_BADGE`、`index.css .sg-detail-*` |
