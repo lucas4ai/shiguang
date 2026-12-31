@@ -1,0 +1,1779 @@
+{
+  "responsive": {
+    "1440x700": {
+      "capture": {
+        "typo": {
+          "sizes": {
+            "12": 26,
+            "14": 3,
+            "16": 3
+          },
+          "weights": {
+            "400": 18,
+            "500": 10,
+            "600": 4
+          },
+          "total": 32,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1440,
+            "cw": 1440,
+            "sh": 700,
+            "ch": 700
+          },
+          "mainScroll": {
+            "sh": 700,
+            "ch": 700,
+            "overflowY": "hidden",
+            "sw": 1376,
+            "cw": 1376
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1440,
+            "h": 700
+          },
+          "docH": 700,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 561,
+          "top": 368,
+          "h": 193,
+          "innerH": 700,
+          "gap": 139,
+          "tabbarTop": 0
+        }
+      },
+      "todo": {
+        "typo": {
+          "sizes": {
+            "12": 64,
+            "14": 95
+          },
+          "weights": {
+            "400": 60,
+            "500": 93,
+            "600": 6
+          },
+          "total": 159,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1440,
+            "cw": 1440,
+            "sh": 700,
+            "ch": 700
+          },
+          "mainScroll": {
+            "sh": 700,
+            "ch": 700,
+            "overflowY": "hidden",
+            "sw": 1376,
+            "cw": 1376
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1440,
+            "h": 700
+          },
+          "docH": 700,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 684,
+          "top": 556,
+          "h": 128,
+          "innerH": 700,
+          "gap": 16,
+          "tabbarTop": 0
+        }
+      },
+      "note": {
+        "typo": {
+          "sizes": {
+            "11": 4,
+            "12": 21,
+            "14": 16
+          },
+          "weights": {
+            "400": 13,
+            "500": 23,
+            "600": 5
+          },
+          "total": 41,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1440,
+            "cw": 1440,
+            "sh": 700,
+            "ch": 700
+          },
+          "mainScroll": {
+            "sh": 700,
+            "ch": 700,
+            "overflowY": "hidden",
+            "sw": 1376,
+            "cw": 1376
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1440,
+            "h": 700
+          },
+          "docH": 700,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 700,
+          "gap": 700,
+          "tabbarTop": 0
+        }
+      },
+      "bill": {
+        "typo": {
+          "sizes": {
+            "12": 20,
+            "14": 12,
+            "16": 2
+          },
+          "weights": {
+            "400": 11,
+            "500": 17,
+            "600": 6
+          },
+          "total": 34,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1440,
+            "cw": 1440,
+            "sh": 700,
+            "ch": 700
+          },
+          "mainScroll": {
+            "sh": 700,
+            "ch": 700,
+            "overflowY": "hidden",
+            "sw": 1376,
+            "cw": 1376
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1440,
+            "h": 700
+          },
+          "docH": 700,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 700,
+          "gap": 700,
+          "tabbarTop": 0
+        }
+      },
+      "media": {
+        "typo": {
+          "sizes": {
+            "12": 28,
+            "14": 5,
+            "16": 1
+          },
+          "weights": {
+            "400": 19,
+            "500": 15
+          },
+          "total": 34,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1440,
+            "cw": 1440,
+            "sh": 700,
+            "ch": 700
+          },
+          "mainScroll": {
+            "sh": 700,
+            "ch": 700,
+            "overflowY": "hidden",
+            "sw": 1376,
+            "cw": 1376
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1440,
+            "h": 700
+          },
+          "docH": 700,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 700,
+          "gap": 700,
+          "tabbarTop": 0
+        }
+      },
+      "settings": {
+        "typo": {
+          "sizes": {
+            "12": 301,
+            "14": 2,
+            "16": 25,
+            "20": 1
+          },
+          "weights": {
+            "400": 174,
+            "500": 129,
+            "600": 26
+          },
+          "total": 329,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1440,
+            "cw": 1440,
+            "sh": 700,
+            "ch": 700
+          },
+          "mainScroll": {
+            "sh": 847,
+            "ch": 700,
+            "overflowY": "auto",
+            "sw": 1376,
+            "cw": 1376
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1440,
+            "h": 700
+          },
+          "docH": 700,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 700,
+          "gap": 700,
+          "tabbarTop": 0
+        }
+      },
+      "drawer": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1440,
+          "h": 700,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 5,
+        "sectionCount": 2,
+        "sectionGap": "8px",
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 81,
+          "boxH": 17
+        },
+        "firstProp": {
+          "row": {
+            "minHeight": "32px",
+            "height": "39px",
+            "paddingTop": "4px",
+            "paddingBottom": "4px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+            "columnGap": "8px",
+            "display": "grid",
+            "alignItems": "start",
+            "boxW": 383,
+            "boxH": 39
+          },
+          "label": {
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "lineHeight": "17px",
+            "paddingTop": "4px",
+            "color": "rgb(99, 102, 111)",
+            "overflowWrap": "anywhere",
+            "boxW": 76,
+            "boxH": 21
+          },
+          "labelBoxW": 76,
+          "value": {
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "lineHeight": "24px",
+            "color": "rgb(14, 14, 16)",
+            "overflowWrap": "anywhere",
+            "boxW": 283,
+            "boxH": 30
+          },
+          "isStack": false
+        },
+        "grid": {
+          "columns": "367px",
+          "columnGap": "12px",
+          "rowGap": "normal"
+        },
+        "textarea": {
+          "h": 108,
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "overflowY": "auto",
+          "resize": "none"
+        },
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "把看板统一到共享 Board 组件",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": {
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "height": 29
+        },
+        "horizontalOverflow": false,
+        "labels": [
+          "状态",
+          "截止",
+          "提醒",
+          "补充备注",
+          "子任务"
+        ]
+      },
+      "drawerOverflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 700
+        },
+        "docH": 700,
+        "offenders": []
+      }
+    },
+    "1280x720": {
+      "capture": {
+        "typo": {
+          "sizes": {
+            "12": 26,
+            "14": 3,
+            "16": 3
+          },
+          "weights": {
+            "400": 18,
+            "500": 10,
+            "600": 4
+          },
+          "total": 32,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1280,
+            "cw": 1280,
+            "sh": 720,
+            "ch": 720
+          },
+          "mainScroll": {
+            "sh": 720,
+            "ch": 720,
+            "overflowY": "hidden",
+            "sw": 1216,
+            "cw": 1216
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1280,
+            "h": 720
+          },
+          "docH": 720,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 571,
+          "top": 378,
+          "h": 193,
+          "innerH": 720,
+          "gap": 149,
+          "tabbarTop": 0
+        }
+      },
+      "todo": {
+        "typo": {
+          "sizes": {
+            "12": 64,
+            "14": 95
+          },
+          "weights": {
+            "400": 60,
+            "500": 93,
+            "600": 6
+          },
+          "total": 159,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1280,
+            "cw": 1280,
+            "sh": 720,
+            "ch": 720
+          },
+          "mainScroll": {
+            "sh": 720,
+            "ch": 720,
+            "overflowY": "hidden",
+            "sw": 1216,
+            "cw": 1216
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1280,
+            "h": 720
+          },
+          "docH": 720,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 704,
+          "top": 576,
+          "h": 128,
+          "innerH": 720,
+          "gap": 16,
+          "tabbarTop": 0
+        }
+      },
+      "note": {
+        "typo": {
+          "sizes": {
+            "11": 4,
+            "12": 21,
+            "14": 16
+          },
+          "weights": {
+            "400": 13,
+            "500": 23,
+            "600": 5
+          },
+          "total": 41,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1280,
+            "cw": 1280,
+            "sh": 720,
+            "ch": 720
+          },
+          "mainScroll": {
+            "sh": 720,
+            "ch": 720,
+            "overflowY": "hidden",
+            "sw": 1216,
+            "cw": 1216
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1280,
+            "h": 720
+          },
+          "docH": 720,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 720,
+          "gap": 720,
+          "tabbarTop": 0
+        }
+      },
+      "bill": {
+        "typo": {
+          "sizes": {
+            "12": 20,
+            "14": 12,
+            "16": 2
+          },
+          "weights": {
+            "400": 11,
+            "500": 17,
+            "600": 6
+          },
+          "total": 34,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1280,
+            "cw": 1280,
+            "sh": 720,
+            "ch": 720
+          },
+          "mainScroll": {
+            "sh": 720,
+            "ch": 720,
+            "overflowY": "hidden",
+            "sw": 1216,
+            "cw": 1216
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1280,
+            "h": 720
+          },
+          "docH": 720,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 720,
+          "gap": 720,
+          "tabbarTop": 0
+        }
+      },
+      "media": {
+        "typo": {
+          "sizes": {
+            "12": 28,
+            "14": 5,
+            "16": 1
+          },
+          "weights": {
+            "400": 19,
+            "500": 15
+          },
+          "total": 34,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1280,
+            "cw": 1280,
+            "sh": 720,
+            "ch": 720
+          },
+          "mainScroll": {
+            "sh": 720,
+            "ch": 720,
+            "overflowY": "hidden",
+            "sw": 1216,
+            "cw": 1216
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1280,
+            "h": 720
+          },
+          "docH": 720,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 720,
+          "gap": 720,
+          "tabbarTop": 0
+        }
+      },
+      "settings": {
+        "typo": {
+          "sizes": {
+            "12": 302,
+            "14": 2,
+            "16": 25,
+            "20": 1
+          },
+          "weights": {
+            "400": 175,
+            "500": 129,
+            "600": 26
+          },
+          "total": 330,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1280,
+            "cw": 1280,
+            "sh": 720,
+            "ch": 720
+          },
+          "mainScroll": {
+            "sh": 847,
+            "ch": 720,
+            "overflowY": "auto",
+            "sw": 1216,
+            "cw": 1216
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1280,
+            "h": 720
+          },
+          "docH": 720,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 720,
+          "gap": 720,
+          "tabbarTop": 0
+        }
+      },
+      "drawer": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1280,
+          "h": 720,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 5,
+        "sectionCount": 2,
+        "sectionGap": "8px",
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 81,
+          "boxH": 17
+        },
+        "firstProp": {
+          "row": {
+            "minHeight": "32px",
+            "height": "39px",
+            "paddingTop": "4px",
+            "paddingBottom": "4px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+            "columnGap": "8px",
+            "display": "grid",
+            "alignItems": "start",
+            "boxW": 383,
+            "boxH": 39
+          },
+          "label": {
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "lineHeight": "17px",
+            "paddingTop": "4px",
+            "color": "rgb(99, 102, 111)",
+            "overflowWrap": "anywhere",
+            "boxW": 76,
+            "boxH": 21
+          },
+          "labelBoxW": 76,
+          "value": {
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "lineHeight": "24px",
+            "color": "rgb(14, 14, 16)",
+            "overflowWrap": "anywhere",
+            "boxW": 283,
+            "boxH": 30
+          },
+          "isStack": false
+        },
+        "grid": {
+          "columns": "367px",
+          "columnGap": "12px",
+          "rowGap": "normal"
+        },
+        "textarea": {
+          "h": 108,
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "overflowY": "auto",
+          "resize": "none"
+        },
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "把看板统一到共享 Board 组件",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": {
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "height": 29
+        },
+        "horizontalOverflow": false,
+        "labels": [
+          "状态",
+          "截止",
+          "提醒",
+          "补充备注",
+          "子任务"
+        ]
+      },
+      "drawerOverflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1280,
+          "h": 720
+        },
+        "docH": 720,
+        "offenders": []
+      }
+    },
+    "1024x640": {
+      "capture": {
+        "typo": {
+          "sizes": {
+            "12": 26,
+            "14": 3,
+            "16": 3
+          },
+          "weights": {
+            "400": 18,
+            "500": 10,
+            "600": 4
+          },
+          "total": 32,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1024,
+            "cw": 1024,
+            "sh": 640,
+            "ch": 640
+          },
+          "mainScroll": {
+            "sh": 640,
+            "ch": 640,
+            "overflowY": "hidden",
+            "sw": 960,
+            "cw": 960
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1024,
+            "h": 640
+          },
+          "docH": 640,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 531,
+          "top": 338,
+          "h": 193,
+          "innerH": 640,
+          "gap": 109,
+          "tabbarTop": 0
+        }
+      },
+      "todo": {
+        "typo": {
+          "sizes": {
+            "12": 64,
+            "14": 95
+          },
+          "weights": {
+            "400": 60,
+            "500": 93,
+            "600": 6
+          },
+          "total": 159,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1024,
+            "cw": 1024,
+            "sh": 640,
+            "ch": 640
+          },
+          "mainScroll": {
+            "sh": 640,
+            "ch": 640,
+            "overflowY": "hidden",
+            "sw": 960,
+            "cw": 960
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1024,
+            "h": 640
+          },
+          "docH": 640,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 624,
+          "top": 496,
+          "h": 128,
+          "innerH": 640,
+          "gap": 16,
+          "tabbarTop": 0
+        }
+      },
+      "note": {
+        "typo": {
+          "sizes": {
+            "11": 4,
+            "12": 21,
+            "14": 16
+          },
+          "weights": {
+            "400": 13,
+            "500": 23,
+            "600": 5
+          },
+          "total": 41,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1024,
+            "cw": 1024,
+            "sh": 640,
+            "ch": 640
+          },
+          "mainScroll": {
+            "sh": 640,
+            "ch": 640,
+            "overflowY": "hidden",
+            "sw": 960,
+            "cw": 960
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1024,
+            "h": 640
+          },
+          "docH": 640,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 640,
+          "gap": 640,
+          "tabbarTop": 0
+        }
+      },
+      "bill": {
+        "typo": {
+          "sizes": {
+            "12": 20,
+            "14": 12,
+            "16": 2
+          },
+          "weights": {
+            "400": 11,
+            "500": 17,
+            "600": 6
+          },
+          "total": 34,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1024,
+            "cw": 1024,
+            "sh": 640,
+            "ch": 640
+          },
+          "mainScroll": {
+            "sh": 640,
+            "ch": 640,
+            "overflowY": "hidden",
+            "sw": 960,
+            "cw": 960
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1024,
+            "h": 640
+          },
+          "docH": 640,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 640,
+          "gap": 640,
+          "tabbarTop": 0
+        }
+      },
+      "media": {
+        "typo": {
+          "sizes": {
+            "12": 28,
+            "14": 5,
+            "16": 1
+          },
+          "weights": {
+            "400": 19,
+            "500": 15
+          },
+          "total": 34,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1024,
+            "cw": 1024,
+            "sh": 640,
+            "ch": 640
+          },
+          "mainScroll": {
+            "sh": 640,
+            "ch": 640,
+            "overflowY": "hidden",
+            "sw": 960,
+            "cw": 960
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1024,
+            "h": 640
+          },
+          "docH": 640,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 640,
+          "gap": 640,
+          "tabbarTop": 0
+        }
+      },
+      "settings": {
+        "typo": {
+          "sizes": {
+            "12": 302,
+            "14": 2,
+            "16": 25,
+            "20": 1
+          },
+          "weights": {
+            "400": 175,
+            "500": 129,
+            "600": 26
+          },
+          "total": 330,
+          "bad": [],
+          "badCount": 0,
+          "tracking": [],
+          "body": {
+            "fontSize": "14px",
+            "lineHeight": "24px",
+            "weight": "400",
+            "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+          },
+          "doc": {
+            "sw": 1024,
+            "cw": 1024,
+            "sh": 640,
+            "ch": 640
+          },
+          "mainScroll": {
+            "sh": 847,
+            "ch": 640,
+            "overflowY": "auto",
+            "sw": 960,
+            "cw": 960
+          }
+        },
+        "overflow": {
+          "docOverflowX": false,
+          "mainOverflowX": false,
+          "window": {
+            "w": 1024,
+            "h": 640
+          },
+          "docH": 640,
+          "offenders": []
+        },
+        "dock": {
+          "bottom": 0,
+          "top": 0,
+          "h": 0,
+          "innerH": 640,
+          "gap": 640,
+          "tabbarTop": 0
+        }
+      },
+      "drawer": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1024,
+          "h": 640,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 5,
+        "sectionCount": 2,
+        "sectionGap": "8px",
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 81,
+          "boxH": 17
+        },
+        "firstProp": {
+          "row": {
+            "minHeight": "32px",
+            "height": "39px",
+            "paddingTop": "4px",
+            "paddingBottom": "4px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+            "columnGap": "8px",
+            "display": "grid",
+            "alignItems": "start",
+            "boxW": 383,
+            "boxH": 39
+          },
+          "label": {
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "lineHeight": "17px",
+            "paddingTop": "4px",
+            "color": "rgb(99, 102, 111)",
+            "overflowWrap": "anywhere",
+            "boxW": 76,
+            "boxH": 21
+          },
+          "labelBoxW": 76,
+          "value": {
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "lineHeight": "24px",
+            "color": "rgb(14, 14, 16)",
+            "overflowWrap": "anywhere",
+            "boxW": 283,
+            "boxH": 30
+          },
+          "isStack": false
+        },
+        "grid": {
+          "columns": "367px",
+          "columnGap": "12px",
+          "rowGap": "normal"
+        },
+        "textarea": {
+          "h": 108,
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "overflowY": "auto",
+          "resize": "none"
+        },
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "把看板统一到共享 Board 组件",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": {
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "height": 29
+        },
+        "horizontalOverflow": false,
+        "labels": [
+          "状态",
+          "截止",
+          "提醒",
+          "补充备注",
+          "子任务"
+        ]
+      },
+      "drawerOverflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1024,
+          "h": 640
+        },
+        "docH": 640,
+        "offenders": []
+      }
+    }
+  },
+  "mobile": {
+    "pending": {
+      "typo": {
+        "sizes": {
+          "12": 171,
+          "14": 34,
+          "16": 10,
+          "20": 1
+        },
+        "weights": {
+          "400": 156,
+          "500": 56,
+          "600": 4
+        },
+        "total": 216,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 390,
+          "cw": 390,
+          "sh": 844,
+          "ch": 844
+        },
+        "mainScroll": {
+          "sh": 2962,
+          "ch": 803,
+          "overflowY": "auto",
+          "sw": 390,
+          "cw": 390
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 390,
+          "h": 844
+        },
+        "docH": 844,
+        "offenders": []
+      },
+      "actions": {
+        "btns": [
+          {
+            "t": "立即扫描",
+            "h": 40,
+            "x": 198,
+            "right": 288
+          },
+          {
+            "t": "全部按默认处理",
+            "h": 40,
+            "x": 252,
+            "right": 378
+          },
+          {
+            "t": "看板拖拽接入 dnd",
+            "h": 40,
+            "x": 91,
+            "right": 315
+          },
+          {
+            "t": "已完成 / 已处理",
+            "h": 40,
+            "x": 25,
+            "right": 150
+          },
+          {
+            "t": "不再需要（归档）",
+            "h": 40,
+            "x": 156,
+            "right": 294
+          },
+          {
+            "t": "按默认处理",
+            "h": 40,
+            "x": 25,
+            "right": 107
+          },
+          {
+            "t": "把「记一下」做成真正",
+            "h": 40,
+            "x": 91,
+            "right": 347
+          },
+          {
+            "t": "已完成 / 已处理",
+            "h": 40,
+            "x": 25,
+            "right": 150
+          },
+          {
+            "t": "不再需要（归档）",
+            "h": 40,
+            "x": 156,
+            "right": 294
+          },
+          {
+            "t": "按默认处理",
+            "h": 40,
+            "x": 25,
+            "right": 107
+          },
+          {
+            "t": "给灵感图谱补 200",
+            "h": 40,
+            "x": 91,
+            "right": 338
+          },
+          {
+            "t": "已完成 / 已处理",
+            "h": 40,
+            "x": 25,
+            "right": 150
+          }
+        ],
+        "actionsOverflowX": false,
+        "scrollerW": {
+          "sw": 340,
+          "cw": 340
+        }
+      },
+      "text": "待确认\n10 条\n问一次，超时自动处理\n不问直接处理\n只提示不自动处理\n立即扫描\n等待确认\n10\n6 条优先\n全部按默认处理\n任务\n看板拖拽接入 dnd-kit 并持久化\n\n任务「看板拖拽接入 dnd-kit 并持久化」等待授权已超过 7 天，还执行吗？\n\n问询于 12-31 15:54 · 超时后自动关闭（1-07 "
+    },
+    "sheetFab": {
+      "sheet": {
+        "bottom": 803,
+        "h": 743
+      },
+      "fab": {
+        "y": 775,
+        "bottom": 831,
+        "z": "40",
+        "display": "flex"
+      },
+      "peeks": true,
+      "parentZ": "70"
+    },
+    "sheetDetail": {
+      "found": true,
+      "kind": "sheet",
+      "rootBox": {
+        "w": 390,
+        "h": 743,
+        "x": 0,
+        "y": 60
+      },
+      "panel": {
+        "padding": "12px",
+        "gap": "12px",
+        "background": "rgb(245, 246, 246)",
+        "w": 390,
+        "boxShadow": "none"
+      },
+      "header": {
+        "height": "44px",
+        "minHeight": "44px",
+        "padding": "0px 12px",
+        "borderBottomWidth": "1px",
+        "borderBottomColor": "rgb(230, 230, 232)",
+        "boxW": 390,
+        "boxH": 44
+      },
+      "close": {
+        "fontSize": "12px",
+        "fontWeight": "500",
+        "lineHeight": "17px",
+        "color": "rgb(75, 78, 87)",
+        "height": "36px",
+        "boxW": 60,
+        "boxH": 36
+      },
+      "propCount": 5,
+      "sectionCount": 2,
+      "sectionGap": "8px",
+      "sectionTitle": {
+        "fontSize": "12px",
+        "fontWeight": "600",
+        "lineHeight": "17px",
+        "letterSpacing": "0.24px",
+        "color": "rgb(99, 102, 111)",
+        "textTransform": "uppercase",
+        "boxW": 81,
+        "boxH": 17
+      },
+      "firstProp": {
+        "row": {
+          "minHeight": "40px",
+          "height": "55px",
+          "paddingTop": "4px",
+          "paddingBottom": "4px",
+          "paddingLeft": "8px",
+          "paddingRight": "8px",
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "columnGap": "8px",
+          "display": "grid",
+          "alignItems": "start",
+          "boxW": 382,
+          "boxH": 55
+        },
+        "label": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "paddingTop": "4px",
+          "color": "rgb(99, 102, 111)",
+          "overflowWrap": "anywhere",
+          "boxW": 68,
+          "boxH": 21
+        },
+        "labelBoxW": 68,
+        "value": {
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "overflowWrap": "anywhere",
+          "boxW": 290,
+          "boxH": 46
+        },
+        "isStack": false
+      },
+      "grid": {
+        "columns": "366px",
+        "columnGap": "12px",
+        "rowGap": "normal"
+      },
+      "textarea": {
+        "h": 108,
+        "fontSize": "16px",
+        "lineHeight": "24px",
+        "overflowY": "auto",
+        "resize": "none"
+      },
+      "title": {
+        "fontSize": "16px",
+        "fontWeight": "600",
+        "lineHeight": "24px",
+        "color": "rgb(14, 14, 16)",
+        "WebkitLineClamp": "2",
+        "overflow": "hidden",
+        "boxW": 366,
+        "boxH": 40
+      },
+      "titleText": "把看板统一到共享 Board 组件",
+      "titleOverflow": false,
+      "iconButtons": {
+        "count": 3,
+        "actions": [
+          "metadata",
+          "reparse",
+          "delete"
+        ],
+        "h": 36,
+        "w": 40,
+        "disabled": [
+          null,
+          true,
+          null
+        ]
+      },
+      "inputFont": {
+        "fontSize": "16px",
+        "lineHeight": "normal",
+        "height": 40
+      },
+      "horizontalOverflow": false,
+      "labels": [
+        "状态",
+        "截止",
+        "提醒",
+        "补充备注",
+        "子任务"
+      ]
+    }
+  },
+  "docks": {
+    "capture": {
+      "bottom": 661,
+      "top": 468,
+      "h": 193,
+      "innerH": 900,
+      "gap": 239,
+      "tabbarTop": 0
+    },
+    "todo": {
+      "bottom": 884,
+      "top": 756,
+      "h": 128,
+      "innerH": 900,
+      "gap": 16,
+      "tabbarTop": 0
+    },
+    "note": {
+      "bottom": 0,
+      "top": 0,
+      "h": 0,
+      "innerH": 900,
+      "gap": 900,
+      "tabbarTop": 0
+    },
+    "bill": {
+      "bottom": 0,
+      "top": 0,
+      "h": 0,
+      "innerH": 900,
+      "gap": 900,
+      "tabbarTop": 0
+    },
+    "media": {
+      "bottom": 0,
+      "top": 0,
+      "h": 0,
+      "innerH": 900,
+      "gap": 900,
+      "tabbarTop": 0
+    },
+    "event": {
+      "bottom": 0,
+      "top": 0,
+      "h": 0,
+      "innerH": 900,
+      "gap": 900,
+      "tabbarTop": 0
+    },
+    "custom": {
+      "bottom": 0,
+      "top": 0,
+      "h": 0,
+      "innerH": 900,
+      "gap": 900,
+      "tabbarTop": 0
+    }
+  }
+}

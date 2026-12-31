@@ -1,0 +1,7105 @@
+{
+  "at": "2026-12-31T07:57:34.244Z",
+  "baseUrl": "http://127.0.0.1:3291",
+  "pages": {
+    "capture": {
+      "note": "PC 1440×900 浅色 · 记录页",
+      "typo": {
+        "sizes": {
+          "12": 26,
+          "14": 3,
+          "16": 3
+        },
+        "weights": {
+          "400": 18,
+          "500": 10,
+          "600": 4
+        },
+        "total": 32,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "objects": {
+      "note": "PC 浅色 · 对象总览",
+      "typo": {
+        "sizes": {
+          "12": 414,
+          "14": 29,
+          "16": 44
+        },
+        "weights": {
+          "400": 304,
+          "500": 182,
+          "600": 1
+        },
+        "total": 487,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 7481,
+          "ch": 900,
+          "overflowY": "auto",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "table-todo": {
+      "note": "PC 浅色 · 待办表格",
+      "typo": {
+        "sizes": {
+          "12": 62,
+          "14": 85
+        },
+        "weights": {
+          "400": 57,
+          "500": 84,
+          "600": 6
+        },
+        "total": 147,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "table-note": {
+      "note": "PC 浅色 · 笔记表格",
+      "typo": {
+        "sizes": {
+          "11": 4,
+          "12": 21,
+          "14": 16
+        },
+        "weights": {
+          "400": 13,
+          "500": 23,
+          "600": 5
+        },
+        "total": 41,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "table-media": {
+      "note": "PC 浅色 · 视觉表格",
+      "typo": {
+        "sizes": {
+          "12": 28,
+          "14": 5,
+          "16": 1
+        },
+        "weights": {
+          "400": 19,
+          "500": 15
+        },
+        "total": 34,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "table-idea": {
+      "note": "PC 浅色 · 灵感表格",
+      "typo": {
+        "sizes": {
+          "12": 18,
+          "14": 14
+        },
+        "weights": {
+          "400": 10,
+          "500": 17,
+          "600": 5
+        },
+        "total": 32,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "table-task": {
+      "note": "PC 浅色 · 任务表格",
+      "typo": {
+        "sizes": {
+          "12": 25,
+          "14": 36
+        },
+        "weights": {
+          "400": 27,
+          "500": 29,
+          "600": 5
+        },
+        "total": 61,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "table-clip": {
+      "note": "PC 浅色 · 剪藏表格",
+      "typo": {
+        "sizes": {
+          "12": 17,
+          "14": 9
+        },
+        "weights": {
+          "400": 7,
+          "500": 14,
+          "600": 5
+        },
+        "total": 26,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "table-bill": {
+      "note": "PC 浅色 · 账单表格",
+      "typo": {
+        "sizes": {
+          "12": 20,
+          "14": 12,
+          "16": 2
+        },
+        "weights": {
+          "400": 11,
+          "500": 17,
+          "600": 6
+        },
+        "total": 34,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "table-event": {
+      "note": "PC 浅色 · 日程表格",
+      "typo": {
+        "sizes": {
+          "12": 20,
+          "14": 18
+        },
+        "weights": {
+          "400": 15,
+          "500": 19,
+          "600": 4
+        },
+        "total": 38,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "table-contact": {
+      "note": "PC 浅色 · 联系人表格",
+      "typo": {
+        "sizes": {
+          "10": 3,
+          "12": 18,
+          "14": 17
+        },
+        "weights": {
+          "400": 15,
+          "500": 16,
+          "600": 7
+        },
+        "total": 38,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "table-custom": {
+      "note": "PC 浅色 · 书单表格",
+      "typo": {
+        "sizes": {
+          "12": 11,
+          "14": 9
+        },
+        "weights": {
+          "400": 5,
+          "500": 12,
+          "600": 3
+        },
+        "total": 20,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "search": {
+      "note": "PC 浅色 · 检索",
+      "typo": {
+        "sizes": {
+          "12": 33,
+          "14": 13,
+          "16": 7,
+          "20": 1
+        },
+        "weights": {
+          "400": 22,
+          "500": 24,
+          "600": 8
+        },
+        "total": 54,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "auto",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "settings": {
+      "note": "PC 浅色 · 设置",
+      "typo": {
+        "sizes": {
+          "12": 301,
+          "14": 2,
+          "16": 25,
+          "20": 1
+        },
+        "weights": {
+          "400": 174,
+          "500": 129,
+          "600": 26
+        },
+        "total": 329,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "auto",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "pending": {
+      "note": "PC 浅色 · 待确认",
+      "typo": {
+        "sizes": {
+          "12": 168,
+          "14": 34,
+          "16": 10,
+          "20": 1
+        },
+        "weights": {
+          "400": 157,
+          "500": 53,
+          "600": 3
+        },
+        "total": 213,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 2001,
+          "ch": 900,
+          "overflowY": "auto",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "history": {
+      "note": "PC 浅色 · 历史",
+      "typo": {
+        "sizes": {
+          "12": 45,
+          "14": 49,
+          "20": 1
+        },
+        "weights": {
+          "400": 76,
+          "500": 17,
+          "600": 2
+        },
+        "total": 95,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 1894,
+          "ch": 900,
+          "overflowY": "auto",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "trash": {
+      "note": "PC 浅色 · 回收站",
+      "typo": {
+        "sizes": {
+          "12": 10,
+          "14": 1,
+          "16": 3,
+          "20": 1
+        },
+        "weights": {
+          "400": 13,
+          "500": 1,
+          "600": 1
+        },
+        "total": 15,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "auto",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "dark-capture": {
+      "note": "PC 深色 · 记录页",
+      "typo": {
+        "sizes": {
+          "12": 62,
+          "14": 85
+        },
+        "weights": {
+          "400": 57,
+          "500": 84,
+          "600": 6
+        },
+        "total": 147,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "dark-note": {
+      "note": "PC 深色 · 笔记",
+      "typo": {
+        "sizes": {
+          "11": 4,
+          "12": 21,
+          "14": 16
+        },
+        "weights": {
+          "400": 13,
+          "500": 23,
+          "600": 5
+        },
+        "total": 41,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "dark-settings": {
+      "note": "PC 深色 · 设置",
+      "typo": {
+        "sizes": {
+          "12": 302,
+          "14": 2,
+          "16": 25,
+          "20": 1
+        },
+        "weights": {
+          "400": 175,
+          "500": 129,
+          "600": 26
+        },
+        "total": 330,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "auto",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "dark-custom": {
+      "note": "PC 深色 · 书单",
+      "typo": {
+        "sizes": {
+          "12": 11,
+          "14": 9
+        },
+        "weights": {
+          "400": 5,
+          "500": 12,
+          "600": 3
+        },
+        "total": 20,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 900,
+          "ch": 900
+        },
+        "mainScroll": {
+          "sh": 900,
+          "ch": 900,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 900
+        },
+        "docH": 900,
+        "offenders": []
+      }
+    },
+    "rt-1440x700-capture": {
+      "note": "1440×700 · 记录页",
+      "typo": {
+        "sizes": {
+          "12": 11,
+          "14": 9
+        },
+        "weights": {
+          "400": 5,
+          "500": 12,
+          "600": 3
+        },
+        "total": 20,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 700,
+          "ch": 700
+        },
+        "mainScroll": {
+          "sh": 700,
+          "ch": 700,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 700
+        },
+        "docH": 700,
+        "offenders": []
+      }
+    },
+    "rt-1440x700-note": {
+      "note": "1440×700 · 笔记表格",
+      "typo": {
+        "sizes": {
+          "11": 4,
+          "12": 21,
+          "14": 16
+        },
+        "weights": {
+          "400": 13,
+          "500": 23,
+          "600": 5
+        },
+        "total": 41,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 700,
+          "ch": 700
+        },
+        "mainScroll": {
+          "sh": 700,
+          "ch": 700,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 700
+        },
+        "docH": 700,
+        "offenders": []
+      }
+    },
+    "rt-1440x700-settings": {
+      "note": "1440×700 · 设置",
+      "typo": {
+        "sizes": {
+          "12": 302,
+          "14": 2,
+          "16": 25,
+          "20": 1
+        },
+        "weights": {
+          "400": 175,
+          "500": 129,
+          "600": 26
+        },
+        "total": 330,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 700,
+          "ch": 700
+        },
+        "mainScroll": {
+          "sh": 847,
+          "ch": 700,
+          "overflowY": "auto",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 700
+        },
+        "docH": 700,
+        "offenders": []
+      }
+    },
+    "rt-1280x720-capture": {
+      "note": "1280×720 · 记录页",
+      "typo": {
+        "sizes": {
+          "12": 302,
+          "14": 2,
+          "16": 25,
+          "20": 1
+        },
+        "weights": {
+          "400": 175,
+          "500": 129,
+          "600": 26
+        },
+        "total": 330,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1280,
+          "cw": 1280,
+          "sh": 720,
+          "ch": 720
+        },
+        "mainScroll": {
+          "sh": 847,
+          "ch": 720,
+          "overflowY": "auto",
+          "sw": 1216,
+          "cw": 1216
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1280,
+          "h": 720
+        },
+        "docH": 720,
+        "offenders": []
+      }
+    },
+    "rt-1280x720-note": {
+      "note": "1280×720 · 笔记表格",
+      "typo": {
+        "sizes": {
+          "11": 4,
+          "12": 21,
+          "14": 16
+        },
+        "weights": {
+          "400": 13,
+          "500": 23,
+          "600": 5
+        },
+        "total": 41,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1280,
+          "cw": 1280,
+          "sh": 720,
+          "ch": 720
+        },
+        "mainScroll": {
+          "sh": 720,
+          "ch": 720,
+          "overflowY": "hidden",
+          "sw": 1216,
+          "cw": 1216
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1280,
+          "h": 720
+        },
+        "docH": 720,
+        "offenders": []
+      }
+    },
+    "rt-1280x720-settings": {
+      "note": "1280×720 · 设置",
+      "typo": {
+        "sizes": {
+          "12": 302,
+          "14": 2,
+          "16": 25,
+          "20": 1
+        },
+        "weights": {
+          "400": 175,
+          "500": 129,
+          "600": 26
+        },
+        "total": 330,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1280,
+          "cw": 1280,
+          "sh": 720,
+          "ch": 720
+        },
+        "mainScroll": {
+          "sh": 847,
+          "ch": 720,
+          "overflowY": "auto",
+          "sw": 1216,
+          "cw": 1216
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1280,
+          "h": 720
+        },
+        "docH": 720,
+        "offenders": []
+      }
+    },
+    "rt-1024x640-capture": {
+      "note": "1024×640 · 记录页",
+      "typo": {
+        "sizes": {
+          "12": 302,
+          "14": 2,
+          "16": 25,
+          "20": 1
+        },
+        "weights": {
+          "400": 175,
+          "500": 129,
+          "600": 26
+        },
+        "total": 330,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1024,
+          "cw": 1024,
+          "sh": 640,
+          "ch": 640
+        },
+        "mainScroll": {
+          "sh": 847,
+          "ch": 640,
+          "overflowY": "auto",
+          "sw": 960,
+          "cw": 960
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1024,
+          "h": 640
+        },
+        "docH": 640,
+        "offenders": []
+      }
+    },
+    "rt-1024x640-note": {
+      "note": "1024×640 · 笔记表格",
+      "typo": {
+        "sizes": {
+          "11": 4,
+          "12": 21,
+          "14": 16
+        },
+        "weights": {
+          "400": 13,
+          "500": 23,
+          "600": 5
+        },
+        "total": 41,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1024,
+          "cw": 1024,
+          "sh": 640,
+          "ch": 640
+        },
+        "mainScroll": {
+          "sh": 640,
+          "ch": 640,
+          "overflowY": "hidden",
+          "sw": 960,
+          "cw": 960
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1024,
+          "h": 640
+        },
+        "docH": 640,
+        "offenders": []
+      }
+    },
+    "rt-1024x640-settings": {
+      "note": "1024×640 · 设置",
+      "typo": {
+        "sizes": {
+          "12": 302,
+          "14": 2,
+          "16": 25,
+          "20": 1
+        },
+        "weights": {
+          "400": 175,
+          "500": 129,
+          "600": 26
+        },
+        "total": 330,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1024,
+          "cw": 1024,
+          "sh": 640,
+          "ch": 640
+        },
+        "mainScroll": {
+          "sh": 847,
+          "ch": 640,
+          "overflowY": "auto",
+          "sw": 960,
+          "cw": 960
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1024,
+          "h": 640
+        },
+        "docH": 640,
+        "offenders": []
+      }
+    },
+    "mobile-capture": {
+      "note": "手机 390×844 浅色 · 记录页",
+      "typo": {
+        "sizes": {
+          "12": 299,
+          "14": 2,
+          "16": 32,
+          "20": 1
+        },
+        "weights": {
+          "400": 175,
+          "500": 132,
+          "600": 27
+        },
+        "total": 334,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 390,
+          "cw": 390,
+          "sh": 844,
+          "ch": 844
+        },
+        "mainScroll": {
+          "sh": 1208,
+          "ch": 803,
+          "overflowY": "auto",
+          "sw": 390,
+          "cw": 390
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 390,
+          "h": 844
+        },
+        "docH": 844,
+        "offenders": [
+          {
+            "tag": "DIV",
+            "cls": "flex items-start gap-3 shrink-0",
+            "left": 36,
+            "right": 517,
+            "w": 481
+          },
+          {
+            "tag": "DIV",
+            "cls": "text-right space-y-0.5 max-w-[26rem]",
+            "left": 36,
+            "right": 443,
+            "w": 407
+          },
+          {
+            "tag": "P",
+            "cls": "text-label font-medium tabular-nums text-ink-muted",
+            "left": 36,
+            "right": 443,
+            "w": 407
+          },
+          {
+            "tag": "P",
+            "cls": "text-meta text-ink-muted break-words",
+            "left": 36,
+            "right": 443,
+            "w": 407
+          },
+          {
+            "tag": "P",
+            "cls": "text-meta text-ink-muted tabular-nums",
+            "left": 36,
+            "right": 443,
+            "w": 407
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "inline-flex min-h-6 items-center gap-1 rounded-md border bor",
+            "left": 455,
+            "right": 517,
+            "w": 62
+          }
+        ]
+      }
+    },
+    "mobile-todo": {
+      "note": "手机 390 浅色 · 待办卡片",
+      "typo": {
+        "sizes": {
+          "11": 13,
+          "12": 47,
+          "14": 20
+        },
+        "weights": {
+          "400": 6,
+          "500": 73,
+          "600": 1
+        },
+        "total": 80,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 390,
+          "cw": 390,
+          "sh": 844,
+          "ch": 844
+        },
+        "mainScroll": {
+          "sh": 803,
+          "ch": 803,
+          "overflowY": "hidden",
+          "sw": 390,
+          "cw": 390
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 390,
+          "h": 844
+        },
+        "docH": 844,
+        "offenders": []
+      }
+    },
+    "mobile-note": {
+      "note": "手机 390 浅色 · 笔记卡片",
+      "typo": {
+        "sizes": {
+          "12": 10,
+          "14": 6
+        },
+        "weights": {
+          "400": 6,
+          "500": 9,
+          "600": 1
+        },
+        "total": 16,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 390,
+          "cw": 390,
+          "sh": 844,
+          "ch": 844
+        },
+        "mainScroll": {
+          "sh": 803,
+          "ch": 803,
+          "overflowY": "hidden",
+          "sw": 390,
+          "cw": 390
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 390,
+          "h": 844
+        },
+        "docH": 844,
+        "offenders": []
+      }
+    },
+    "mobile-settings": {
+      "note": "手机 390 浅色 · 设置",
+      "typo": {
+        "sizes": {
+          "12": 27,
+          "14": 2,
+          "16": 4,
+          "20": 1
+        },
+        "weights": {
+          "400": 18,
+          "500": 10,
+          "600": 6
+        },
+        "total": 34,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 390,
+          "cw": 390,
+          "sh": 844,
+          "ch": 844
+        },
+        "mainScroll": {
+          "sh": 803,
+          "ch": 803,
+          "overflowY": "hidden",
+          "sw": 390,
+          "cw": 390
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 390,
+          "h": 844
+        },
+        "docH": 844,
+        "offenders": [
+          {
+            "tag": "BUTTON",
+            "cls": "inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg",
+            "left": 214,
+            "right": 422,
+            "w": 208
+          },
+          {
+            "tag": "SPAN",
+            "cls": "max-w-[260px] truncate",
+            "left": 234,
+            "right": 414,
+            "w": 180
+          },
+          {
+            "tag": "SPAN",
+            "cls": "text-ink-muted",
+            "left": 306,
+            "right": 414,
+            "w": 108
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg",
+            "left": 428,
+            "right": 614,
+            "w": 186
+          },
+          {
+            "tag": "SPAN",
+            "cls": "h-1.5 w-1.5 shrink-0 rounded-full bg-current text-accent",
+            "left": 436,
+            "right": 442,
+            "w": 6
+          },
+          {
+            "tag": "SPAN",
+            "cls": "max-w-[260px] truncate",
+            "left": 448,
+            "right": 606,
+            "w": 158
+          }
+        ]
+      }
+    },
+    "mobile-dark-capture": {
+      "note": "手机 390×844 深色 · 记录页",
+      "typo": {
+        "sizes": {
+          "12": 27,
+          "14": 2,
+          "16": 4,
+          "20": 1
+        },
+        "weights": {
+          "400": 18,
+          "500": 10,
+          "600": 6
+        },
+        "total": 34,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 390,
+          "cw": 390,
+          "sh": 844,
+          "ch": 844
+        },
+        "mainScroll": {
+          "sh": 803,
+          "ch": 803,
+          "overflowY": "hidden",
+          "sw": 390,
+          "cw": 390
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 390,
+          "h": 844
+        },
+        "docH": 844,
+        "offenders": [
+          {
+            "tag": "BUTTON",
+            "cls": "inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg",
+            "left": 214,
+            "right": 422,
+            "w": 208
+          },
+          {
+            "tag": "SPAN",
+            "cls": "max-w-[260px] truncate",
+            "left": 234,
+            "right": 414,
+            "w": 180
+          },
+          {
+            "tag": "SPAN",
+            "cls": "text-ink-muted",
+            "left": 306,
+            "right": 414,
+            "w": 108
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg",
+            "left": 428,
+            "right": 614,
+            "w": 186
+          },
+          {
+            "tag": "SPAN",
+            "cls": "h-1.5 w-1.5 shrink-0 rounded-full bg-current text-accent",
+            "left": 436,
+            "right": 442,
+            "w": 6
+          },
+          {
+            "tag": "SPAN",
+            "cls": "max-w-[260px] truncate",
+            "left": 448,
+            "right": 606,
+            "w": 158
+          }
+        ]
+      }
+    }
+  },
+  "tables": {
+    "todo": {
+      "found": true,
+      "rowCount": 17,
+      "theadH": 34,
+      "rowHeights": [
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37
+      ],
+      "overflowX": false,
+      "header": [
+        {
+          "text": "标题",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 393
+        },
+        {
+          "text": "执行状态",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 157
+        },
+        {
+          "text": "优先级",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 157
+        },
+        {
+          "text": "截止",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 157
+        },
+        {
+          "text": "子任务",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 157
+        },
+        {
+          "text": "重复规则",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 288
+        }
+      ],
+      "cellsByRow": [
+        [
+          {
+            "text": "把看板统一到共享 Board 组件",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "进行中",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "高",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "已逾期 304 天",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab",
+              "14px/500 tab"
+            ]
+          },
+          {
+            "text": "3/4",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "把「记一下」做成真正的零摩擦入口",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "未开始",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "高",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "已逾期 303 天",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab",
+              "14px/500 tab"
+            ]
+          },
+          {
+            "text": "1/3",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "给灵感图谱补 200 节点的压力用例",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "进行中",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "高",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "已逾期 302 天",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab",
+              "14px/500 tab"
+            ]
+          },
+          {
+            "text": "1/2",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ]
+      ],
+      "tableH": 663
+    },
+    "note": {
+      "found": true,
+      "rowCount": 3,
+      "theadH": 34,
+      "rowHeights": [
+        37,
+        37,
+        37
+      ],
+      "overflowX": false,
+      "header": [
+        {
+          "text": "标题",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 393
+        },
+        {
+          "text": "状态",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "分类",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "标签",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "更新时间",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        }
+      ],
+      "cellsByRow": [
+        [
+          {
+            "text": "把记录变成可用的第二大脑",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "已归档",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "思考",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "# 记录# 方法",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "11px/500"
+            ]
+          },
+          {
+            "text": "今天 15:54",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "Markdown 规范样张（Item",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "草稿",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "# 规范样张# Markdown",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "11px/500"
+            ]
+          },
+          {
+            "text": "今天 08:00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "本地优先应用的 IndexedDB ",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "草稿",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "12-01 08:00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ]
+      ],
+      "tableH": 147
+    },
+    "media": {
+      "found": false
+    },
+    "idea": {
+      "found": true,
+      "rowCount": 2,
+      "theadH": 34,
+      "rowHeights": [
+        37,
+        37
+      ],
+      "overflowX": false,
+      "header": [
+        {
+          "text": "标题",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 393
+        },
+        {
+          "text": "成熟度",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "摘要",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "触发场景",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "更新时间",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        }
+      ],
+      "cellsByRow": [
+        [
+          {
+            "text": "多张白板照片按时间窗口自动聚合会议草",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "孵化中",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "12-01 08:00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "把侧边栏三图标抽成共享原语",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "火花",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "所有对象详情复用 DetailPan",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "R29 gap audit P0-1",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "12-01 08:00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ]
+      ],
+      "tableH": 110
+    },
+    "task": {
+      "found": true,
+      "rowCount": 8,
+      "theadH": 34,
+      "rowHeights": [
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37
+      ],
+      "overflowX": false,
+      "header": [
+        {
+          "text": "标题",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 393
+        },
+        {
+          "text": "任务状态",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "权限",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "产物列表",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "更新时间",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        }
+      ],
+      "cellsByRow": [
+        [
+          {
+            "text": "调研浏览器 OPFS SQLite ",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "待授权",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "本地读取",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "12-01 08:00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "看板拖拽接入 dnd-kit 并持久",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "待授权",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "1",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "03-01 20:10",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "复核侧边栏三图标在任务详情上的形态",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "失败",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "本地读取",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "今天 15:54",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ]
+      ],
+      "tableH": 332
+    },
+    "clip": {
+      "found": true,
+      "rowCount": 1,
+      "theadH": 34,
+      "rowHeights": [
+        37
+      ],
+      "overflowX": false,
+      "header": [
+        {
+          "text": "标题",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 393
+        },
+        {
+          "text": "回看",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "站点",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "摘录",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        },
+        {
+          "text": "收藏于",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 229
+        }
+      ],
+      "cellsByRow": [
+        [
+          {
+            "text": "SQLite FTS5 Extens",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "未回看",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "sqlite.org",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "12-01 08:00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ]
+      ],
+      "tableH": 73
+    },
+    "bill": {
+      "found": true,
+      "rowCount": 2,
+      "theadH": 34,
+      "rowHeights": [
+        37,
+        37
+      ],
+      "overflowX": false,
+      "header": [
+        {
+          "text": "标题",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 393
+        },
+        {
+          "text": "支付状态",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 306
+        },
+        {
+          "text": "金额",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 306
+        },
+        {
+          "text": "扣款日",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 306
+        }
+      ],
+      "cellsByRow": [
+        [
+          {
+            "text": "平安车险续费",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "已逾期",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "¥1,280.00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "已逾期 3 天",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab",
+              "14px/500 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "十二月房租",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "未支付",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "¥4,200.00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "今天扣款",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab",
+              "14px/500 tab"
+            ]
+          }
+        ]
+      ],
+      "tableH": 110
+    },
+    "event": {
+      "found": true,
+      "rowCount": 4,
+      "theadH": 34,
+      "rowHeights": [
+        37,
+        37,
+        37,
+        37
+      ],
+      "overflowX": false,
+      "header": [
+        {
+          "text": "标题",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 393
+        },
+        {
+          "text": "日程状态",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 314
+        },
+        {
+          "text": "时间",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 314
+        },
+        {
+          "text": "重复规则",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 288
+        }
+      ],
+      "cellsByRow": [
+        [
+          {
+            "text": "日历重做验收走查",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "已完成",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "15:00–16:00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "周四架构评审",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "已完成",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "14:00–15:00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "和贝塔季度复盘",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "已完成",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "14:00–16:00",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ]
+      ],
+      "tableH": 184
+    },
+    "contact": {
+      "found": true,
+      "rowCount": 3,
+      "theadH": 34,
+      "rowHeights": [
+        37,
+        37,
+        37
+      ],
+      "overflowX": false,
+      "header": [
+        {
+          "text": "标题",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 393
+        },
+        {
+          "text": "关系分类",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 306
+        },
+        {
+          "text": "电话",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 306
+        },
+        {
+          "text": "生日",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 306
+        }
+      ],
+      "cellsByRow": [
+        [
+          {
+            "text": "我我我",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500",
+              "10px/600",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "郭郭飞",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500",
+              "10px/600"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "12-28",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "欧欧阳娜娜",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500",
+              "10px/600"
+            ]
+          },
+          {
+            "text": "合作伙伴",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "13800001111",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400",
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "12-28",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ]
+      ],
+      "tableH": 147
+    },
+    "custom": {
+      "found": true,
+      "rowCount": 1,
+      "theadH": 34,
+      "rowHeights": [
+        36
+      ],
+      "overflowX": false,
+      "header": [
+        {
+          "text": "标题",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 393
+        },
+        {
+          "text": "作者",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 459
+        },
+        {
+          "text": "评分",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(99, 102, 111)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 459
+        }
+      ],
+      "cellsByRow": [
+        [
+          {
+            "text": "设计心理学",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "唐·诺曼",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400"
+            ]
+          },
+          {
+            "text": "9.2",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(230, 230, 232)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ]
+      ],
+      "tableH": 72
+    },
+    "todo-dark": {
+      "found": true,
+      "rowCount": 17,
+      "theadH": 34,
+      "rowHeights": [
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37
+      ],
+      "overflowX": false,
+      "header": [
+        {
+          "text": "标题",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(138, 143, 152)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 393
+        },
+        {
+          "text": "执行状态",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(138, 143, 152)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 157
+        },
+        {
+          "text": "优先级",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(138, 143, 152)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 157
+        },
+        {
+          "text": "截止",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(138, 143, 152)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 157
+        },
+        {
+          "text": "子任务",
+          "alignAttr": "right",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "right",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(138, 143, 152)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 157
+        },
+        {
+          "text": "重复规则",
+          "alignAttr": "left",
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "textAlign": "left",
+          "paddingLeft": "12px",
+          "paddingRight": "12px",
+          "color": "rgb(138, 143, 152)",
+          "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "boxH": 34,
+          "boxW": 288
+        }
+      ],
+      "cellsByRow": [
+        [
+          {
+            "text": "把看板统一到共享 Board 组件",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "进行中",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "高",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "已逾期 304 天",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400 tab",
+              "14px/500 tab"
+            ]
+          },
+          {
+            "text": "3/4",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "把「记一下」做成真正的零摩擦入口",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "未开始",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "高",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "已逾期 303 天",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400 tab",
+              "14px/500 tab"
+            ]
+          },
+          {
+            "text": "1/3",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ],
+        [
+          {
+            "text": "给灵感图谱补 200 节点的压力用例",
+            "align": "left",
+            "font": "14px/24px 500",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/500"
+            ]
+          },
+          {
+            "text": "进行中",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "高",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "normal",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400",
+              "12px/500"
+            ]
+          },
+          {
+            "text": "已逾期 302 天",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400 tab",
+              "14px/500 tab"
+            ]
+          },
+          {
+            "text": "1/2",
+            "align": "right",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "1px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          },
+          {
+            "text": "—",
+            "align": "left",
+            "font": "14px/24px 400",
+            "tab": "tabular-nums",
+            "pad": "12px/12px/6px/6px",
+            "borderRight": "0px rgb(35, 37, 42)",
+            "innerFonts": [
+              "14px/400 tab"
+            ]
+          }
+        ]
+      ],
+      "tableH": 663
+    }
+  },
+  "drawers": {
+    "todo": {
+      "open": {
+        "opened": true,
+        "rows": 17
+      },
+      "detail": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1440,
+          "h": 900,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 5,
+        "sectionCount": 2,
+        "sectionGap": "8px",
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 81,
+          "boxH": 17
+        },
+        "firstProp": {
+          "row": {
+            "minHeight": "32px",
+            "height": "39px",
+            "paddingTop": "4px",
+            "paddingBottom": "4px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+            "columnGap": "8px",
+            "display": "grid",
+            "alignItems": "start",
+            "boxW": 383,
+            "boxH": 39
+          },
+          "label": {
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "lineHeight": "17px",
+            "paddingTop": "4px",
+            "color": "rgb(99, 102, 111)",
+            "overflowWrap": "anywhere",
+            "boxW": 76,
+            "boxH": 21
+          },
+          "labelBoxW": 76,
+          "value": {
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "lineHeight": "24px",
+            "color": "rgb(14, 14, 16)",
+            "overflowWrap": "anywhere",
+            "boxW": 283,
+            "boxH": 30
+          },
+          "isStack": false
+        },
+        "grid": {
+          "columns": "367px",
+          "columnGap": "12px",
+          "rowGap": "normal"
+        },
+        "textarea": {
+          "h": 108,
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "overflowY": "auto",
+          "resize": "none"
+        },
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "把看板统一到共享 Board 组件",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": {
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "height": 29
+        },
+        "horizontalOverflow": false,
+        "labels": [
+          "状态",
+          "截止",
+          "提醒",
+          "补充备注",
+          "子任务"
+        ],
+        "hoverBg": "color(srgb 0.941176 0.945098 0.945098 / 0.62)"
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)]",
+          "text": "新建待办",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "SPAN",
+          "cls": "inline-flex h-4 w-4 items-center justify-center rounded-[3px",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "inline-flex h-11 w-11 shrink-0 items-center justify-center r",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-detail-btn sg-detail-btn--primary",
+          "text": "完成待办",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        }
+      ]
+    },
+    "note": {
+      "open": {
+        "opened": true,
+        "rows": 3
+      },
+      "detail": {
+        "found": false
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        }
+      ]
+    },
+    "media": {
+      "open": {
+        "opened": true,
+        "rows": 3
+      },
+      "detail": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1440,
+          "h": 900,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 0,
+        "sectionCount": 2,
+        "sectionGap": "8px",
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 367,
+          "boxH": 17
+        },
+        "firstProp": null,
+        "grid": null,
+        "textarea": null,
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "none",
+          "overflow": "visible",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "架构评审玻璃白板拓扑",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": null,
+        "horizontalOverflow": false,
+        "labels": [],
+        "hoverBg": null
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)]",
+          "text": "新建视觉",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "inline-flex h-11 w-11 shrink-0 items-center justify-center r",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        }
+      ]
+    },
+    "idea": {
+      "open": {
+        "opened": true,
+        "rows": 2
+      },
+      "detail": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1440,
+          "h": 900,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 0,
+        "sectionCount": 2,
+        "sectionGap": "8px",
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 69,
+          "boxH": 17
+        },
+        "firstProp": null,
+        "grid": null,
+        "textarea": null,
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "多张白板照片按时间窗口自动聚合会议草稿",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": null,
+        "horizontalOverflow": false,
+        "labels": [],
+        "hoverBg": null
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)]",
+          "text": "新建灵感",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "inline-flex h-11 w-11 shrink-0 items-center justify-center r",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-detail-btn sg-detail-btn--primary disabled:opacity-50",
+          "text": "标记为可立项",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        }
+      ]
+    },
+    "task": {
+      "open": {
+        "opened": true,
+        "rows": 8
+      },
+      "detail": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1440,
+          "h": 900,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 0,
+        "sectionCount": 5,
+        "sectionGap": "8px",
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 69,
+          "boxH": 17
+        },
+        "firstProp": null,
+        "grid": null,
+        "textarea": null,
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "调研浏览器 OPFS SQLite FTS5 中文分词方案",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": null,
+        "horizontalOverflow": false,
+        "labels": [],
+        "hoverBg": null
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)]",
+          "text": "新建任务",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "inline-flex h-11 w-11 shrink-0 items-center justify-center r",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-detail-btn sg-detail-btn--primary disabled:opacity-50",
+          "text": "批准并继续执行",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        }
+      ]
+    },
+    "clip": {
+      "open": {
+        "opened": true,
+        "rows": 1
+      },
+      "detail": {
+        "found": false
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        }
+      ]
+    },
+    "bill": {
+      "open": {
+        "opened": true,
+        "rows": 2
+      },
+      "detail": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1440,
+          "h": 900,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 10,
+        "sectionCount": 1,
+        "sectionGap": null,
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 44,
+          "boxH": 17
+        },
+        "firstProp": {
+          "row": {
+            "minHeight": "0px",
+            "height": "54px",
+            "paddingTop": "4px",
+            "paddingBottom": "4px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+            "columnGap": "8px",
+            "display": "grid",
+            "alignItems": "start",
+            "boxW": 367,
+            "boxH": 54
+          },
+          "label": {
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "lineHeight": "17px",
+            "paddingTop": "0px",
+            "color": "rgb(99, 102, 111)",
+            "overflowWrap": "anywhere",
+            "boxW": 351,
+            "boxH": 17
+          },
+          "labelBoxW": 351,
+          "value": {
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "lineHeight": "24px",
+            "color": "rgb(14, 14, 16)",
+            "overflowWrap": "anywhere",
+            "boxW": 351,
+            "boxH": 24
+          },
+          "isStack": true
+        },
+        "grid": {
+          "columns": "367px",
+          "columnGap": "12px",
+          "rowGap": "normal"
+        },
+        "textarea": {
+          "h": 108,
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "overflowY": "auto",
+          "resize": "none"
+        },
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "平安车险续费",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": {
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "height": 29
+        },
+        "horizontalOverflow": false,
+        "labels": [
+          "支付状态",
+          "金额*",
+          "币种",
+          "计费周期",
+          "下次扣款日",
+          "分类",
+          "付费账号",
+          "自动续费",
+          "到期/续费提醒",
+          "补充备注"
+        ],
+        "hoverBg": "color(srgb 0.941176 0.945098 0.945098 / 0.62)"
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)]",
+          "text": "新建账单",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "inline-flex h-11 w-11 shrink-0 items-center justify-center r",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        }
+      ]
+    },
+    "event": {
+      "open": {
+        "opened": true,
+        "rows": 4
+      },
+      "detail": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1440,
+          "h": 900,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 12,
+        "sectionCount": 2,
+        "sectionGap": "8px",
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 44,
+          "boxH": 17
+        },
+        "firstProp": {
+          "row": {
+            "minHeight": "0px",
+            "height": "54px",
+            "paddingTop": "4px",
+            "paddingBottom": "4px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+            "columnGap": "8px",
+            "display": "grid",
+            "alignItems": "start",
+            "boxW": 367,
+            "boxH": 54
+          },
+          "label": {
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "lineHeight": "17px",
+            "paddingTop": "0px",
+            "color": "rgb(99, 102, 111)",
+            "overflowWrap": "anywhere",
+            "boxW": 351,
+            "boxH": 17
+          },
+          "labelBoxW": 351,
+          "value": {
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "lineHeight": "24px",
+            "color": "rgb(14, 14, 16)",
+            "overflowWrap": "anywhere",
+            "boxW": 351,
+            "boxH": 24
+          },
+          "isStack": true
+        },
+        "grid": {
+          "columns": "367px",
+          "columnGap": "12px",
+          "rowGap": "normal"
+        },
+        "textarea": {
+          "h": 108,
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "overflowY": "auto",
+          "resize": "none"
+        },
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "日历重做验收走查",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": {
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "height": 29
+        },
+        "horizontalOverflow": false,
+        "labels": [
+          "日程状态",
+          "优先级",
+          "开始时间*",
+          "结束时间",
+          "全天",
+          "地点",
+          "提醒时间",
+          "描述 / 议程",
+          "要点 / 议程",
+          "附件"
+        ],
+        "hoverBg": "color(srgb 0.941176 0.945098 0.945098 / 0.62)"
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)]",
+          "text": "新建日程",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "inline-flex h-11 w-11 shrink-0 items-center justify-center r",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        }
+      ]
+    },
+    "contact": {
+      "open": {
+        "opened": true,
+        "rows": 3
+      },
+      "detail": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1440,
+          "h": 900,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 13,
+        "sectionCount": 2,
+        "sectionGap": "8px",
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 367,
+          "boxH": 17
+        },
+        "firstProp": {
+          "row": {
+            "minHeight": "0px",
+            "height": "54px",
+            "paddingTop": "4px",
+            "paddingBottom": "4px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+            "columnGap": "8px",
+            "display": "grid",
+            "alignItems": "start",
+            "boxW": 367,
+            "boxH": 54
+          },
+          "label": {
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "lineHeight": "17px",
+            "paddingTop": "0px",
+            "color": "rgb(99, 102, 111)",
+            "overflowWrap": "anywhere",
+            "boxW": 351,
+            "boxH": 17
+          },
+          "labelBoxW": 351,
+          "value": {
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "lineHeight": "24px",
+            "color": "rgb(14, 14, 16)",
+            "overflowWrap": "anywhere",
+            "boxW": 351,
+            "boxH": 24
+          },
+          "isStack": true
+        },
+        "grid": {
+          "columns": "367px",
+          "columnGap": "12px",
+          "rowGap": "normal"
+        },
+        "textarea": {
+          "h": 108,
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "overflowY": "auto",
+          "resize": "none"
+        },
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "我",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": {
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "height": 29
+        },
+        "horizontalOverflow": false,
+        "labels": [
+          "联系人状态",
+          "关系分类",
+          "电话",
+          "邮箱",
+          "公司 / 机构",
+          "地点",
+          "生日",
+          "提醒时间",
+          "纪念日（JSON 数组）",
+          "关系摘要"
+        ],
+        "hoverBg": "color(srgb 0.941176 0.945098 0.945098 / 0.62)"
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)]",
+          "text": "新建联系人",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "SPAN",
+          "cls": "shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta",
+          "text": "我",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "inline-flex h-11 w-11 shrink-0 items-center justify-center r",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        }
+      ]
+    },
+    "custom": {
+      "open": {
+        "opened": true,
+        "rows": 1
+      },
+      "detail": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1440,
+          "h": 900,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(245, 246, 246)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(230, 230, 232)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(75, 78, 87)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 2,
+        "sectionCount": 1,
+        "sectionGap": null,
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(99, 102, 111)",
+          "textTransform": "uppercase",
+          "boxW": 44,
+          "boxH": 17
+        },
+        "firstProp": {
+          "row": {
+            "minHeight": "0px",
+            "height": "56px",
+            "paddingTop": "4px",
+            "paddingBottom": "4px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+            "columnGap": "8px",
+            "display": "grid",
+            "alignItems": "start",
+            "boxW": 367,
+            "boxH": 56
+          },
+          "label": {
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "lineHeight": "17px",
+            "paddingTop": "0px",
+            "color": "rgb(99, 102, 111)",
+            "overflowWrap": "anywhere",
+            "boxW": 351,
+            "boxH": 17
+          },
+          "labelBoxW": 351,
+          "value": {
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "lineHeight": "24px",
+            "color": "rgb(14, 14, 16)",
+            "overflowWrap": "anywhere",
+            "boxW": 351,
+            "boxH": 26
+          },
+          "isStack": true
+        },
+        "grid": {
+          "columns": "367px",
+          "columnGap": "12px",
+          "rowGap": "normal"
+        },
+        "textarea": null,
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "设计心理学",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "height": 34
+        },
+        "horizontalOverflow": false,
+        "labels": [
+          "作者",
+          "评分"
+        ],
+        "hoverBg": "color(srgb 0.941176 0.945098 0.945098 / 0.62)"
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)]",
+          "text": "新建书单",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "inline-flex h-11 w-11 shrink-0 items-center justify-center r",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        }
+      ]
+    },
+    "todo-dark": {
+      "detail": {
+        "found": true,
+        "kind": "drawer",
+        "rootBox": {
+          "w": 1440,
+          "h": 900,
+          "x": 0,
+          "y": 0
+        },
+        "panel": {
+          "padding": "16px",
+          "gap": "24px",
+          "background": "rgb(15, 16, 17)",
+          "w": 399,
+          "boxShadow": "none"
+        },
+        "header": {
+          "height": "44px",
+          "minHeight": "44px",
+          "padding": "0px 16px",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(35, 37, 42)",
+          "boxW": 399,
+          "boxH": 44
+        },
+        "close": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "color": "rgb(208, 214, 224)",
+          "height": "30px",
+          "boxW": 56,
+          "boxH": 30
+        },
+        "propCount": 5,
+        "sectionCount": 2,
+        "sectionGap": "8px",
+        "sectionTitle": {
+          "fontSize": "12px",
+          "fontWeight": "600",
+          "lineHeight": "17px",
+          "letterSpacing": "0.24px",
+          "color": "rgb(138, 143, 152)",
+          "textTransform": "uppercase",
+          "boxW": 81,
+          "boxH": 17
+        },
+        "firstProp": {
+          "row": {
+            "minHeight": "32px",
+            "height": "39px",
+            "paddingTop": "4px",
+            "paddingBottom": "4px",
+            "paddingLeft": "8px",
+            "paddingRight": "8px",
+            "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+            "columnGap": "8px",
+            "display": "grid",
+            "alignItems": "start",
+            "boxW": 383,
+            "boxH": 39
+          },
+          "label": {
+            "fontSize": "12px",
+            "fontWeight": "500",
+            "lineHeight": "17px",
+            "paddingTop": "4px",
+            "color": "rgb(138, 143, 152)",
+            "overflowWrap": "anywhere",
+            "boxW": 76,
+            "boxH": 21
+          },
+          "labelBoxW": 76,
+          "value": {
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "lineHeight": "24px",
+            "color": "rgb(247, 248, 248)",
+            "overflowWrap": "anywhere",
+            "boxW": 283,
+            "boxH": 30
+          },
+          "isStack": false
+        },
+        "grid": {
+          "columns": "367px",
+          "columnGap": "12px",
+          "rowGap": "normal"
+        },
+        "textarea": {
+          "h": 108,
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "overflowY": "auto",
+          "resize": "none"
+        },
+        "title": {
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "lineHeight": "24px",
+          "color": "rgb(247, 248, 248)",
+          "WebkitLineClamp": "2",
+          "overflow": "hidden",
+          "boxW": 367,
+          "boxH": 24
+        },
+        "titleText": "把看板统一到共享 Board 组件",
+        "titleOverflow": false,
+        "iconButtons": {
+          "count": 3,
+          "actions": [
+            "metadata",
+            "reparse",
+            "delete"
+          ],
+          "h": 30,
+          "w": 30,
+          "disabled": [
+            null,
+            true,
+            null
+          ]
+        },
+        "inputFont": {
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "height": 29
+        },
+        "horizontalOverflow": false,
+        "labels": [
+          "状态",
+          "截止",
+          "提醒",
+          "补充备注",
+          "子任务"
+        ]
+      },
+      "accent": [
+        {
+          "tag": "BUTTON",
+          "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)]",
+          "text": "新建待办",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "SPAN",
+          "cls": "inline-flex h-4 w-4 items-center justify-center rounded-[3px",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "inline-flex h-11 w-11 shrink-0 items-center justify-center r",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "ratioText": true
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "sg-detail-btn sg-detail-btn--primary",
+          "text": "完成待办",
+          "color": "rgb(11, 11, 12)",
+          "ratioText": true
+        }
+      ]
+    }
+  },
+  "mobile": {
+    "objectOpened": true,
+    "cards": {
+      "rows": 17,
+      "rowH": 56,
+      "texts": [
+        {
+          "t": "",
+          "f": "14px/400"
+        },
+        {
+          "t": "把看板统一到共享 Boa",
+          "f": "14px/500"
+        },
+        {
+          "t": "# 看板# 组件",
+          "f": "14px/400"
+        },
+        {
+          "t": "# 看板# 组件",
+          "f": "14px/400"
+        },
+        {
+          "t": "# 看板",
+          "f": "11px/500"
+        },
+        {
+          "t": "# 看板",
+          "f": "11px/500"
+        },
+        {
+          "t": "# 组件",
+          "f": "11px/500"
+        },
+        {
+          "t": "# 组件",
+          "f": "11px/500"
+        },
+        {
+          "t": "高",
+          "f": "12px/500"
+        }
+      ]
+    },
+    "drawer": {
+      "found": true,
+      "kind": "sheet",
+      "rootBox": {
+        "w": 390,
+        "h": 743,
+        "x": 0,
+        "y": 60
+      },
+      "panel": {
+        "padding": "12px",
+        "gap": "12px",
+        "background": "rgb(245, 246, 246)",
+        "w": 390,
+        "boxShadow": "none"
+      },
+      "header": {
+        "height": "44px",
+        "minHeight": "44px",
+        "padding": "0px 12px",
+        "borderBottomWidth": "1px",
+        "borderBottomColor": "rgb(230, 230, 232)",
+        "boxW": 390,
+        "boxH": 44
+      },
+      "close": {
+        "fontSize": "12px",
+        "fontWeight": "500",
+        "lineHeight": "17px",
+        "color": "rgb(75, 78, 87)",
+        "height": "36px",
+        "boxW": 60,
+        "boxH": 36
+      },
+      "propCount": 5,
+      "sectionCount": 2,
+      "sectionGap": "8px",
+      "sectionTitle": {
+        "fontSize": "12px",
+        "fontWeight": "600",
+        "lineHeight": "17px",
+        "letterSpacing": "0.24px",
+        "color": "rgb(99, 102, 111)",
+        "textTransform": "uppercase",
+        "boxW": 81,
+        "boxH": 17
+      },
+      "firstProp": {
+        "row": {
+          "minHeight": "40px",
+          "height": "55px",
+          "paddingTop": "4px",
+          "paddingBottom": "4px",
+          "paddingLeft": "8px",
+          "paddingRight": "8px",
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "columnGap": "8px",
+          "display": "grid",
+          "alignItems": "start",
+          "boxW": 382,
+          "boxH": 55
+        },
+        "label": {
+          "fontSize": "12px",
+          "fontWeight": "500",
+          "lineHeight": "17px",
+          "paddingTop": "4px",
+          "color": "rgb(99, 102, 111)",
+          "overflowWrap": "anywhere",
+          "boxW": 68,
+          "boxH": 21
+        },
+        "labelBoxW": 68,
+        "value": {
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "lineHeight": "24px",
+          "color": "rgb(14, 14, 16)",
+          "overflowWrap": "anywhere",
+          "boxW": 290,
+          "boxH": 46
+        },
+        "isStack": false
+      },
+      "grid": {
+        "columns": "366px",
+        "columnGap": "12px",
+        "rowGap": "normal"
+      },
+      "textarea": {
+        "h": 108,
+        "fontSize": "16px",
+        "lineHeight": "24px",
+        "overflowY": "auto",
+        "resize": "none"
+      },
+      "title": {
+        "fontSize": "16px",
+        "fontWeight": "600",
+        "lineHeight": "24px",
+        "color": "rgb(14, 14, 16)",
+        "WebkitLineClamp": "2",
+        "overflow": "hidden",
+        "boxW": 366,
+        "boxH": 40
+      },
+      "titleText": "把看板统一到共享 Board 组件",
+      "titleOverflow": false,
+      "iconButtons": {
+        "count": 3,
+        "actions": [
+          "metadata",
+          "reparse",
+          "delete"
+        ],
+        "h": 36,
+        "w": 40,
+        "disabled": [
+          null,
+          true,
+          null
+        ]
+      },
+      "inputFont": {
+        "fontSize": "16px",
+        "lineHeight": "normal",
+        "height": 40
+      },
+      "horizontalOverflow": false,
+      "labels": [
+        "状态",
+        "截止",
+        "提醒",
+        "补充备注",
+        "子任务"
+      ],
+      "hoverBg": "color(srgb 0.941176 0.945098 0.945098 / 0.62)"
+    },
+    "darkContrast": {
+      "theme": "dark",
+      "canvas": "rgb(1, 1, 2)",
+      "samples": [
+        {
+          "label": "main bg",
+          "text": "表格看板新增视图共 17 条筛选表格",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        },
+        {
+          "label": "quick add submit",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(94,106,210)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 4.7
+        },
+        {
+          "label": "page cta",
+          "text": "新建待办",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(94,106,210)",
+          "size": "14px",
+          "weight": "500",
+          "ratio": 4.7
+        }
+      ]
+    }
+  },
+  "responsive": {
+    "1440x700-todo": {
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1440,
+          "h": 700
+        },
+        "docH": 700,
+        "offenders": []
+      },
+      "typo": {
+        "sizes": {
+          "12": 62,
+          "14": 85
+        },
+        "weights": {
+          "400": 57,
+          "500": 84,
+          "600": 6
+        },
+        "total": 147,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1440,
+          "cw": 1440,
+          "sh": 700,
+          "ch": 700
+        },
+        "mainScroll": {
+          "sh": 700,
+          "ch": 700,
+          "overflowY": "hidden",
+          "sw": 1376,
+          "cw": 1376
+        }
+      },
+      "table": {
+        "found": true,
+        "rowCount": 17,
+        "theadH": 34,
+        "rowHeights": [
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37
+        ],
+        "overflowX": false,
+        "header": [
+          {
+            "text": "标题",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 393
+          },
+          {
+            "text": "执行状态",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 157
+          },
+          {
+            "text": "优先级",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 157
+          },
+          {
+            "text": "截止",
+            "alignAttr": "right",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "right",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 157
+          },
+          {
+            "text": "子任务",
+            "alignAttr": "right",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "right",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 157
+          },
+          {
+            "text": "重复规则",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 288
+          }
+        ],
+        "cellsByRow": [
+          [
+            {
+              "text": "把看板统一到共享 Board 组件",
+              "align": "left",
+              "font": "14px/24px 500",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/500"
+              ]
+            },
+            {
+              "text": "进行中",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "高",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "已逾期 304 天",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab",
+                "14px/500 tab"
+              ]
+            },
+            {
+              "text": "3/4",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            },
+            {
+              "text": "—",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "0px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            }
+          ],
+          [
+            {
+              "text": "把「记一下」做成真正的零摩擦入口",
+              "align": "left",
+              "font": "14px/24px 500",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/500"
+              ]
+            },
+            {
+              "text": "未开始",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "高",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "已逾期 303 天",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab",
+                "14px/500 tab"
+              ]
+            },
+            {
+              "text": "1/3",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            },
+            {
+              "text": "—",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "0px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            }
+          ],
+          [
+            {
+              "text": "给灵感图谱补 200 节点的压力用例",
+              "align": "left",
+              "font": "14px/24px 500",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/500"
+              ]
+            },
+            {
+              "text": "进行中",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "高",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "已逾期 302 天",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab",
+                "14px/500 tab"
+              ]
+            },
+            {
+              "text": "1/2",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            },
+            {
+              "text": "—",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "0px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            }
+          ]
+        ],
+        "tableH": 663
+      }
+    },
+    "1280x720-todo": {
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1280,
+          "h": 720
+        },
+        "docH": 720,
+        "offenders": []
+      },
+      "typo": {
+        "sizes": {
+          "12": 62,
+          "14": 85
+        },
+        "weights": {
+          "400": 57,
+          "500": 84,
+          "600": 6
+        },
+        "total": 147,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1280,
+          "cw": 1280,
+          "sh": 720,
+          "ch": 720
+        },
+        "mainScroll": {
+          "sh": 720,
+          "ch": 720,
+          "overflowY": "hidden",
+          "sw": 1216,
+          "cw": 1216
+        }
+      },
+      "table": {
+        "found": true,
+        "rowCount": 17,
+        "theadH": 34,
+        "rowHeights": [
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37
+        ],
+        "overflowX": false,
+        "header": [
+          {
+            "text": "标题",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 345
+          },
+          {
+            "text": "执行状态",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 138
+          },
+          {
+            "text": "优先级",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 138
+          },
+          {
+            "text": "截止",
+            "alignAttr": "right",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "right",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 138
+          },
+          {
+            "text": "子任务",
+            "alignAttr": "right",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "right",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 138
+          },
+          {
+            "text": "重复规则",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 253
+          }
+        ],
+        "cellsByRow": [
+          [
+            {
+              "text": "把看板统一到共享 Board 组件",
+              "align": "left",
+              "font": "14px/24px 500",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/500"
+              ]
+            },
+            {
+              "text": "进行中",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "高",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "已逾期 304 天",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab",
+                "14px/500 tab"
+              ]
+            },
+            {
+              "text": "3/4",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            },
+            {
+              "text": "—",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "0px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            }
+          ],
+          [
+            {
+              "text": "把「记一下」做成真正的零摩擦入口",
+              "align": "left",
+              "font": "14px/24px 500",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/500"
+              ]
+            },
+            {
+              "text": "未开始",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "高",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "已逾期 303 天",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab",
+                "14px/500 tab"
+              ]
+            },
+            {
+              "text": "1/3",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            },
+            {
+              "text": "—",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "0px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            }
+          ],
+          [
+            {
+              "text": "给灵感图谱补 200 节点的压力用例",
+              "align": "left",
+              "font": "14px/24px 500",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/500"
+              ]
+            },
+            {
+              "text": "进行中",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "高",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "已逾期 302 天",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab",
+                "14px/500 tab"
+              ]
+            },
+            {
+              "text": "1/2",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            },
+            {
+              "text": "—",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "0px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            }
+          ]
+        ],
+        "tableH": 663
+      }
+    },
+    "1024x640-todo": {
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 1024,
+          "h": 640
+        },
+        "docH": 640,
+        "offenders": []
+      },
+      "typo": {
+        "sizes": {
+          "12": 62,
+          "14": 85
+        },
+        "weights": {
+          "400": 57,
+          "500": 84,
+          "600": 6
+        },
+        "total": 147,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 1024,
+          "cw": 1024,
+          "sh": 640,
+          "ch": 640
+        },
+        "mainScroll": {
+          "sh": 640,
+          "ch": 640,
+          "overflowY": "hidden",
+          "sw": 960,
+          "cw": 960
+        }
+      },
+      "table": {
+        "found": true,
+        "rowCount": 17,
+        "theadH": 34,
+        "rowHeights": [
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37
+        ],
+        "overflowX": false,
+        "header": [
+          {
+            "text": "标题",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 268
+          },
+          {
+            "text": "执行状态",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 107
+          },
+          {
+            "text": "优先级",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 107
+          },
+          {
+            "text": "截止",
+            "alignAttr": "right",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "right",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 107
+          },
+          {
+            "text": "子任务",
+            "alignAttr": "right",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "right",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 107
+          },
+          {
+            "text": "重复规则",
+            "alignAttr": "left",
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "17px",
+            "textAlign": "left",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "color": "rgb(99, 102, 111)",
+            "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "boxH": 34,
+            "boxW": 197
+          }
+        ],
+        "cellsByRow": [
+          [
+            {
+              "text": "把看板统一到共享 Board 组件",
+              "align": "left",
+              "font": "14px/24px 500",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/500"
+              ]
+            },
+            {
+              "text": "进行中",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "高",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "已逾期 304 天",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab",
+                "14px/500 tab"
+              ]
+            },
+            {
+              "text": "3/4",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            },
+            {
+              "text": "—",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "0px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            }
+          ],
+          [
+            {
+              "text": "把「记一下」做成真正的零摩擦入口",
+              "align": "left",
+              "font": "14px/24px 500",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/500"
+              ]
+            },
+            {
+              "text": "未开始",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "高",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "已逾期 303 天",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab",
+                "14px/500 tab"
+              ]
+            },
+            {
+              "text": "1/3",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            },
+            {
+              "text": "—",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "0px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            }
+          ],
+          [
+            {
+              "text": "给灵感图谱补 200 节点的压力用例",
+              "align": "left",
+              "font": "14px/24px 500",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/500"
+              ]
+            },
+            {
+              "text": "进行中",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "高",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "normal",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400",
+                "12px/500"
+              ]
+            },
+            {
+              "text": "已逾期 302 天",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab",
+                "14px/500 tab"
+              ]
+            },
+            {
+              "text": "1/2",
+              "align": "right",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "1px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            },
+            {
+              "text": "—",
+              "align": "left",
+              "font": "14px/24px 400",
+              "tab": "tabular-nums",
+              "pad": "12px/12px/6px/6px",
+              "borderRight": "0px rgb(230, 230, 232)",
+              "innerFonts": [
+                "14px/400 tab"
+              ]
+            }
+          ]
+        ],
+        "tableH": 663
+      }
+    }
+  },
+  "dark": {
+    "contrastCapture": {
+      "theme": "dark",
+      "canvas": "rgb(1, 1, 2)",
+      "samples": [
+        {
+          "label": "main bg",
+          "text": "表格看板新增视图共 17 条筛选表格",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        },
+        {
+          "label": "table header",
+          "text": "标题",
+          "color": "rgb(138, 143, 152)",
+          "bg": "rgb(15,16,17)",
+          "size": "12px",
+          "weight": "600",
+          "ratio": 5.86
+        },
+        {
+          "label": "table cell",
+          "text": "把看板统一到共享 Board 组件",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(15,16,17)",
+          "size": "14px",
+          "weight": "500",
+          "ratio": 17.9
+        },
+        {
+          "label": "composer",
+          "text": "新建待办：整理本周要完成的事项加子任",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        },
+        {
+          "label": "quick add submit",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(94,106,210)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 4.7
+        },
+        {
+          "label": "page cta",
+          "text": "新建待办",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(94,106,210)",
+          "size": "14px",
+          "weight": "500",
+          "ratio": 4.7
+        }
+      ]
+    },
+    "contrastTodo": {
+      "theme": "dark",
+      "canvas": "rgb(1, 1, 2)",
+      "samples": [
+        {
+          "label": "main bg",
+          "text": "表格看板新增视图共 17 条筛选表格",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        },
+        {
+          "label": "table header",
+          "text": "标题",
+          "color": "rgb(138, 143, 152)",
+          "bg": "rgb(15,16,17)",
+          "size": "12px",
+          "weight": "600",
+          "ratio": 5.86
+        },
+        {
+          "label": "table cell",
+          "text": "把看板统一到共享 Board 组件",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(15,16,17)",
+          "size": "14px",
+          "weight": "500",
+          "ratio": 17.9
+        },
+        {
+          "label": "composer",
+          "text": "新建待办：整理本周要完成的事项加子任",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        },
+        {
+          "label": "quick add submit",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(94,106,210)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 4.7
+        },
+        {
+          "label": "page cta",
+          "text": "新建待办",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(94,106,210)",
+          "size": "14px",
+          "weight": "500",
+          "ratio": 4.7
+        }
+      ]
+    },
+    "contrastDrawer": {
+      "theme": "dark",
+      "canvas": "rgb(1, 1, 2)",
+      "samples": [
+        {
+          "label": "main bg",
+          "text": "表格看板新增视图共 17 条筛选表格",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        },
+        {
+          "label": "table header",
+          "text": "标题",
+          "color": "rgb(138, 143, 152)",
+          "bg": "rgb(15,16,17)",
+          "size": "12px",
+          "weight": "600",
+          "ratio": 5.86
+        },
+        {
+          "label": "table cell",
+          "text": "把看板统一到共享 Board 组件",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(15,16,17)",
+          "size": "14px",
+          "weight": "500",
+          "ratio": 17.9
+        },
+        {
+          "label": "detail title",
+          "text": "把看板统一到共享 Board 组件",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(15,16,17)",
+          "size": "16px",
+          "weight": "600",
+          "ratio": 17.9
+        },
+        {
+          "label": "detail label",
+          "text": "状态",
+          "color": "rgb(138, 143, 152)",
+          "bg": "rgb(15,16,17)",
+          "size": "12px",
+          "weight": "500",
+          "ratio": 5.86
+        },
+        {
+          "label": "detail value",
+          "text": "未开始进行中已完成已取消高中低",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(15,16,17)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 17.9
+        },
+        {
+          "label": "composer",
+          "text": "新建待办：整理本周要完成的事项加子任",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        },
+        {
+          "label": "quick add submit",
+          "text": "",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(94,106,210)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 4.7
+        },
+        {
+          "label": "page cta",
+          "text": "新建待办",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(94,106,210)",
+          "size": "14px",
+          "weight": "500",
+          "ratio": 4.7
+        },
+        {
+          "label": "detail primary",
+          "text": "完成待办",
+          "color": "rgb(11, 11, 12)",
+          "bg": "rgb(94,106,210)",
+          "size": "12px",
+          "weight": "500",
+          "ratio": 4.19
+        },
+        {
+          "label": "detail icon btn",
+          "text": "",
+          "color": "rgb(138, 143, 152)",
+          "bg": "rgb(15,16,17)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 5.86
+        }
+      ]
+    },
+    "accentButtons": [
+      {
+        "tag": "BUTTON",
+        "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)]",
+        "text": "新建书单",
+        "color": "rgb(255, 255, 255)",
+        "ratioText": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "inline-flex h-11 w-11 shrink-0 items-center justify-center r",
+        "text": "",
+        "color": "rgb(255, 255, 255)",
+        "ratioText": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--contr",
+        "text": "",
+        "color": "rgb(255, 255, 255)",
+        "ratioText": true
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "sidebarTabs": [
+    "记录",
+    "日历",
+    "待确认",
+    "对象",
+    "检索",
+    "历史",
+    "回收站",
+    "设置"
+  ],
+  "filterOpened": true,
+  "filterClosed": true,
+  "tableConfigText": "表格设置\n排序\n列\n标题\n执行状态\n优先级\n截止\n子任务\n重复规则\n标签\n编辑对象字段\n恢复默认列宽\n恢复默认\n\n拖动表头右缘调宽，双击手柄恢复该列",
+  "quickAdd": {
+    "fontSize": "14px",
+    "lineHeight": "24px",
+    "h": 40,
+    "placeholder": "添加待办，回车创建…"
+  },
+  "newObject": {
+    "opened": true,
+    "label": "新建待办",
+    "dlg": false,
+    "dlgText": ""
+  }
+}
