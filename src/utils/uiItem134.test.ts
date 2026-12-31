@@ -229,7 +229,11 @@ test('134-D: 视图偏好 — data_views_v2 + 当前视图键 + v1 迁移 + 旧�
   assert.match(tabs, /data-tab-action="rename"/);
   assert.match(tabs, /data-tab-action="duplicate"/);
   assert.match(tabs, /data-tab-action="delete"/);
-  assert.match(tabs, /disabled=\{isBuiltinViewId\(menuView\.id\)\}/);
+  // Item 154：删除守卫走 viewDeleteGuard（不再按 id 前缀「内置视图不可删除」）；仅剩 1 个时禁用 + 可见文案
+  assert.ok(!tabs.includes('isBuiltinViewId'), '删除不得再用 isBuiltinViewId 禁用');
+  assert.match(tabs, /viewDeleteGuard\(views, menuView\.id\)/);
+  assert.match(tabs, /disabled=\{!deleteGuard\.allowed\}/);
+  assert.match(tabs, /data-tab-delete-hint/);
   assert.match(tabs, /data-dataview-views-menu/);
   assert.match(tabs, /data-dataview-create-panel/);
   assert.match(tabs, /BUILTIN_VIEW_TYPES\.map/);

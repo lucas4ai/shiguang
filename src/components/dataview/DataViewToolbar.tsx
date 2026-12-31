@@ -3,6 +3,9 @@
  *
  * 工具行高 40，按钮高 28（图标按钮 28×28）、搜索框高 32 输入 14px：
  * 搜索 / 筛选（计数）/ 排序（级数）/ 分组 / 字段配置 / 密度（table·list）/ 卡片尺寸（gallery·board）。
+ * Item 154：分组字段 = `groupableFieldsOf`（含只读 enum/status/priority/date 与 `schema.groupableFields`）；
+ * 当前视图类型 `supportsGroupBy` 为 false（feed/timeline）时禁用 + 可见说明；
+ * board 视图下分组 = 列字段（`boardColumnField`），options 并入 `boardField` / 当前 `view.groupBy`。
  * 弹层宽 300、右缘对齐内容区（不压导航轨）、Esc/点击外部关闭；`toolbarExtras` 渲染为次行固定快捷条。
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -10,7 +13,13 @@ import { Filter, Hash, Rows3, Search, SlidersHorizontal, X } from 'lucide-react'
 import type { ShiguangObject } from '@shiguang/core';
 import type { ViewConfig } from '../../utils/viewConfig';
 import { V3_VIEW } from '../../design/v3Tokens';
-import { groupableFieldsOf, viewTypeAvailability } from './dataViewModel';
+import {
+  boardColumnField,
+  findFieldDef,
+  groupByUnsupportedMessage,
+  groupableFieldsOf,
+  viewTypeAvailability,
+} from './dataViewModel';
 import { DataViewFilterPanel } from './DataViewFilterPanel';
 import { DataViewSortPanel } from './DataViewSortPanel';
 import { DataViewFieldConfig } from './DataViewFieldConfig';
@@ -116,10 +125,33 @@ export function DataViewToolbar<T extends ShiguangObject>({
   const showDensity = view.type === 'table' || view.type === 'list';
   const showCardSize = view.type === 'gallery' || view.type === 'board';
 
-  const groupValue = view.groupBy ?? (isBoard ? schema.boardField ?? '' : '');
-  const groupDisabled = groupable.length === 0;
-  // 只读看板（无可用可写状态字段）：分组下拉禁用，看板仍按 schema.boardField 只读分列展示。
+  // Item 154（design.md §24.6 / §24.8.1 B·C）：分组控件新契约
+  // - feed / timeline 不支持分组 → disabled + 可见说明（不再「可点无效」）；
+  // - options = groupableFieldsOf ∪ { view.groupBy, boardField }（防 value 不匹配）；
+  // - board 分组字段 = 列字段（boardColumnField：view.groupBy ?? boardField ?? groupable[0]），文案/行为一致；
+  // - 只读对象不禁用分组（分组能力 ≠ 可写能力）；确实无可分组字段时控件下方可见 meta 说明。
+  const groupUnsupported = groupByUnsupportedMessage(schema, view.type);
+  const boardColumn = isBoard ? boardColumnField(schema, view) : null;
+  const groupValue = isBoard ? boardColumn ?? '' : view.groupBy ?? '';
+  const groupOptions = (() => {
+    const out = [...groupable];
+    const seen = new Set(out.map((f) => f.key));
+    for (const key of [view.groupBy, isBoard ? boardColumn ?? schema.boardField ?? null : null]) {
+      if (!key || seen.has(key)) continue;
+      const def = findFieldDef(schema, key);
+      if (!def) continue;
+      seen.add(key);
+      out.push(def);
+    }
+    return out;
+  })();
+  const groupDisabled = Boolean(groupUnsupported) || groupOptions.length === 0;
+  // 只读看板（无可用分组字段）：分组下拉禁用，看板仍按 schema.boardField 只读分列展示。
   const boardReadOnly = isBoard && groupDisabled;
+  const groupLabel = groupOptions.find((f) => f.key === groupValue)?.label ?? '';
+  const groupHint =
+    groupUnsupported ??
+    (groupable.length === 0 && !isBoard ? '该对象没有可分组的状态/分类字段' : null);
 
   return (
     <div ref={rootRef} data-dataview-toolbar-wrap className="relative shrink-0">
@@ -157,7 +189,8 @@ export function DataViewToolbar<T extends ShiguangObject>({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-1">
+        {/* Item 154：工具行允许收缩换行（390 移动不再 6px 溢出裁切；桌面宽度充裕时保持单行） */}
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
           <button
             type="button"
             data-dataview-toolbar-btn="filter"
@@ -199,11 +232,15 @@ export function DataViewToolbar<T extends ShiguangObject>({
           <label
             data-dataview-group-wrap
             title={
-              groupDisabled
-                ? isBoard
-                  ? '该对象无可用状态字段'
-                  : '该对象无可用状态/分类字段'
-                : `按「${groupable.find((f) => f.key === groupValue)?.label ?? '字段'}」分组`
+              groupUnsupported
+                ? groupUnsupported
+                : groupDisabled
+                  ? isBoard
+                    ? '该对象无可用状态字段'
+                    : '该对象无可用状态/分类字段'
+                  : groupValue
+                    ? `按「${groupLabel || '字段'}」分组`
+                    : '选择分组字段'
             }
             className={`${btnClass} ${groupDisabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'} !px-1.5`}
           >
@@ -218,8 +255,8 @@ export function DataViewToolbar<T extends ShiguangObject>({
               }
               className="h-6 min-w-0 max-w-[110px] cursor-[inherit] truncate border-0 bg-transparent p-0 text-label font-medium text-ink-secondary focus-visible:outline-none"
             >
-              <option value="">不分组</option>
-              {groupable.map((field) => (
+              {isBoard ? null : <option value="">不分组</option>}
+              {groupOptions.map((field) => (
                 <option key={field.key} value={field.key}>
                   {field.label}
                 </option>
@@ -332,6 +369,11 @@ export function DataViewToolbar<T extends ShiguangObject>({
       {isBoard && boardAvailability.available && boardWritable === false ? (
         <p className="pt-1 text-meta text-ink-muted" data-dataview-board-hint>
           当前看板只读（该对象没有可写的状态字段）
+        </p>
+      ) : null}
+      {groupHint ? (
+        <p className="pt-1 text-meta text-ink-muted" data-dataview-group-hint>
+          {groupHint}
         </p>
       ) : null}
     </div>

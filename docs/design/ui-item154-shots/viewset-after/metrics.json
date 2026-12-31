@@ -1,0 +1,1001 @@
+{
+  "script": "verify-v3-viewset-cdp.mjs",
+  "generatedAt": "2026-12-31T21:08:50.935Z",
+  "baseUrl": "http://127.0.0.1:4240",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-acc147-data-dQIx84",
+  "summary": {
+    "total": 81,
+    "pass": 79,
+    "fail": 2,
+    "byGroup": {
+      "defaults": {
+        "pass": 55,
+        "fail": 0
+      },
+      "manage": {
+        "pass": 13,
+        "fail": 0
+      },
+      "migration": {
+        "pass": 11,
+        "fail": 2
+      }
+    }
+  },
+  "checks": [
+    {
+      "group": "defaults",
+      "name": "待办：默认视图集合 == [table]",
+      "ok": true,
+      "detail": "actual=[table] extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "待办：默认激活 == table",
+      "ok": true,
+      "detail": "active=table"
+    },
+    {
+      "group": "defaults",
+      "name": "待办：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=1 ids=[table]"
+    },
+    {
+      "group": "defaults",
+      "name": "待办：额外视图标签仅允许约定例外（无）",
+      "ok": true,
+      "detail": "extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "待办：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "defaults",
+      "name": "任务：默认视图集合 == [table]",
+      "ok": true,
+      "detail": "actual=[table] extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "任务：默认激活 == table",
+      "ok": true,
+      "detail": "active=table"
+    },
+    {
+      "group": "defaults",
+      "name": "任务：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=1 ids=[table]"
+    },
+    {
+      "group": "defaults",
+      "name": "任务：额外视图标签仅允许约定例外（无）",
+      "ok": true,
+      "detail": "extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "任务：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "defaults",
+      "name": "灵感：默认视图集合 == [table]",
+      "ok": true,
+      "detail": "actual=[table] extras=[graph]"
+    },
+    {
+      "group": "defaults",
+      "name": "灵感：默认激活 == table",
+      "ok": true,
+      "detail": "active=table"
+    },
+    {
+      "group": "defaults",
+      "name": "灵感：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=2 ids=[table, graph]"
+    },
+    {
+      "group": "defaults",
+      "name": "灵感：额外视图标签仅允许约定例外（graph）",
+      "ok": true,
+      "detail": "extras=[graph]"
+    },
+    {
+      "group": "defaults",
+      "name": "灵感：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "defaults",
+      "name": "笔记：默认视图集合 == [list, gallery]",
+      "ok": true,
+      "detail": "actual=[list, gallery] extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "笔记：默认激活 == list",
+      "ok": true,
+      "detail": "active=list"
+    },
+    {
+      "group": "defaults",
+      "name": "笔记：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=2 ids=[list, gallery]"
+    },
+    {
+      "group": "defaults",
+      "name": "笔记：额外视图标签仅允许约定例外（无）",
+      "ok": true,
+      "detail": "extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "笔记：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "defaults",
+      "name": "视觉：默认视图集合 == [gallery]",
+      "ok": true,
+      "detail": "actual=[gallery] extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "视觉：默认激活 == gallery",
+      "ok": true,
+      "detail": "active=gallery"
+    },
+    {
+      "group": "defaults",
+      "name": "视觉：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=1 ids=[gallery]"
+    },
+    {
+      "group": "defaults",
+      "name": "视觉：额外视图标签仅允许约定例外（无）",
+      "ok": true,
+      "detail": "extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "视觉：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "defaults",
+      "name": "账单：默认视图集合 == [table]",
+      "ok": true,
+      "detail": "actual=[table] extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "账单：默认激活 == table",
+      "ok": true,
+      "detail": "active=table"
+    },
+    {
+      "group": "defaults",
+      "name": "账单：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=1 ids=[table]"
+    },
+    {
+      "group": "defaults",
+      "name": "账单：额外视图标签仅允许约定例外（无）",
+      "ok": true,
+      "detail": "extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "账单：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "defaults",
+      "name": "日程：默认视图集合 == [table]",
+      "ok": true,
+      "detail": "actual=[table] extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "日程：默认激活 == table",
+      "ok": true,
+      "detail": "active=table"
+    },
+    {
+      "group": "defaults",
+      "name": "日程：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=1 ids=[table]"
+    },
+    {
+      "group": "defaults",
+      "name": "日程：额外视图标签仅允许约定例外（无）",
+      "ok": true,
+      "detail": "extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "日程：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "defaults",
+      "name": "联系人：默认视图集合 == [table]",
+      "ok": true,
+      "detail": "actual=[table] extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "联系人：默认激活 == table",
+      "ok": true,
+      "detail": "active=table"
+    },
+    {
+      "group": "defaults",
+      "name": "联系人：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=1 ids=[table]"
+    },
+    {
+      "group": "defaults",
+      "name": "联系人：额外视图标签仅允许约定例外（无）",
+      "ok": true,
+      "detail": "extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "联系人：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "defaults",
+      "name": "剪藏：默认视图集合 == [table]",
+      "ok": true,
+      "detail": "actual=[table] extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "剪藏：默认激活 == table",
+      "ok": true,
+      "detail": "active=table"
+    },
+    {
+      "group": "defaults",
+      "name": "剪藏：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=1 ids=[table]"
+    },
+    {
+      "group": "defaults",
+      "name": "剪藏：额外视图标签仅允许约定例外（无）",
+      "ok": true,
+      "detail": "extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "剪藏：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "defaults",
+      "name": "书单：默认视图集合 == [table]",
+      "ok": true,
+      "detail": "actual=[table] extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "书单：默认激活 == table",
+      "ok": true,
+      "detail": "active=table"
+    },
+    {
+      "group": "defaults",
+      "name": "书单：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=1 ids=[table]"
+    },
+    {
+      "group": "defaults",
+      "name": "书单：额外视图标签仅允许约定例外（无）",
+      "ok": true,
+      "detail": "extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "书单：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "defaults",
+      "name": "纯文本清单：默认视图集合 == [table]",
+      "ok": true,
+      "detail": "actual=[table] extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "纯文本清单：默认激活 == table",
+      "ok": true,
+      "detail": "active=table"
+    },
+    {
+      "group": "defaults",
+      "name": "纯文本清单：视图标签数 ≤ 2",
+      "ok": true,
+      "detail": "totalTabs=1 ids=[table]"
+    },
+    {
+      "group": "defaults",
+      "name": "纯文本清单：额外视图标签仅允许约定例外（无）",
+      "ok": true,
+      "detail": "extras=[]"
+    },
+    {
+      "group": "defaults",
+      "name": "纯文本清单：无未请求的 board/feed/timeline 标签",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "manage",
+      "name": "新增视图面板提供 6 种类型",
+      "ok": true,
+      "detail": "table,board,gallery,list,feed,timeline"
+    },
+    {
+      "group": "manage",
+      "name": "「+ 新增视图」可创建任意类型（待办 → 画廊）",
+      "ok": true,
+      "detail": "id=af_myc22647_1mgrc2 active=af_myc22647_1mgrc2"
+    },
+    {
+      "group": "manage",
+      "name": "创建后新视图出现在标签条",
+      "ok": true,
+      "detail": "ids=[table, af_myc22647_1mgrc2]"
+    },
+    {
+      "group": "manage",
+      "name": "新增视图刷新后持久化",
+      "ok": true,
+      "detail": "afterReload=[table, af_myc22647_1mgrc2]"
+    },
+    {
+      "group": "manage",
+      "name": "新增视图可重命名",
+      "ok": true,
+      "detail": "name=验收画廊改"
+    },
+    {
+      "group": "manage",
+      "name": "重命名刷新后持久化",
+      "ok": true,
+      "detail": "name=验收画廊改"
+    },
+    {
+      "group": "manage",
+      "name": "新增视图可删除",
+      "ok": true,
+      "detail": "deleteBtn={\"found\":true,\"disabled\":false,\"title\":\"删除「验收画廊改」\"} ids=[table]"
+    },
+    {
+      "group": "manage",
+      "name": "删除刷新后持久化",
+      "ok": true,
+      "detail": "ids=[table]"
+    },
+    {
+      "group": "manage",
+      "name": "待办干净默认态（删除守卫前置）",
+      "ok": true,
+      "detail": "ids=[table]"
+    },
+    {
+      "group": "manage",
+      "name": "仅剩 1 个视图时删除按钮禁用 + 提示至少保留 1 个",
+      "ok": true,
+      "detail": "btn={\"found\":true,\"disabled\":true,\"title\":\"至少保留 1 个视图\",\"hint\":\"重命名复制删除至少保留 1 个视图\"}"
+    },
+    {
+      "group": "manage",
+      "name": "默认视图也可删除（删后仍 ≥1）",
+      "ok": true,
+      "detail": "delBtn={\"found\":true,\"disabled\":false,\"title\":\"删除「表格」\"} ids=[af_myc22sa7_1uwfzb]"
+    },
+    {
+      "group": "manage",
+      "name": "默认视图删除刷新后持久化",
+      "ok": true,
+      "detail": "ids=[af_myc22sa7_1uwfzb]"
+    },
+    {
+      "group": "manage",
+      "name": "无状态字段对象：board 类型置灰且有说明",
+      "ok": true,
+      "detail": "{\"found\":true,\"disabled\":true,\"text\":\"看板（该对象没有可作看板分组的字段）按状态或分类分列，卡片可跨列拖拽\",\"title\":\"该对象没有可作看板分组的字段\"}"
+    },
+    {
+      "group": "migration",
+      "name": "待办：旧 6 内置收敛为 table + 被改过的 board（其余不出现）",
+      "ok": true,
+      "detail": "tabs=[table, board]"
+    },
+    {
+      "group": "migration",
+      "name": "待办：未改内置视图不再作为标签出现（标签数 ≤ 2）",
+      "ok": true,
+      "detail": "totalTabs=2"
+    },
+    {
+      "group": "migration",
+      "name": "待办：旧 table 排序保留（priority desc）",
+      "ok": true,
+      "detail": "[{\"field\":\"priority\",\"direction\":\"desc\"}]"
+    },
+    {
+      "group": "migration",
+      "name": "待办：旧 table 筛选保留（status=open）",
+      "ok": true,
+      "detail": "{\"combinator\":\"and\",\"conditions\":[{\"id\":\"fc1\",\"field\":\"status\",\"op\":\"eq\",\"value\":\"open\"}]}"
+    },
+    {
+      "group": "migration",
+      "name": "待办：旧 table 字段配置保留（order/widths/hidden）",
+      "ok": true,
+      "detail": "{\"order\":[\"title\",\"priority\",\"due_at\",\"status\",\"subtasks\"],\"hidden\":[\"notes\",\"updated_at\"],\"widths\":{\"title\":320}}"
+    },
+    {
+      "group": "migration",
+      "name": "待办：被改过的 board 保留且折叠列不丢",
+      "ok": true,
+      "detail": "{\"collapsed\":[\"done\"],\"cardSize\":\"l\"}"
+    },
+    {
+      "group": "migration",
+      "name": "待办：旧 shiguang_columns_todo 真旧键 due→due_at 顺序保留（tags 可见）",
+      "ok": true,
+      "detail": "headers=[title, priority, due_at, status, subtasks, recurrence, tags, location, reminder_at, started_at, completed_at, cancelled_at, recurrence_rule]"
+    },
+    {
+      "group": "migration",
+      "name": "待办：旧 shiguang_view_todo=list 回退到默认视图（无未请求 list 标签）",
+      "ok": true,
+      "detail": "active=table ids=[table, board]"
+    },
+    {
+      "group": "migration",
+      "name": "待办：迁移保留的 board 视图可删除",
+      "ok": true,
+      "detail": "{\"found\":true,\"disabled\":false,\"title\":\"删除「看板」\"}"
+    },
+    {
+      "group": "migration",
+      "name": "笔记：旧 6 内置收敛为 list+gallery",
+      "ok": false,
+      "detail": "ids=[table, gallery, list]"
+    },
+    {
+      "group": "migration",
+      "name": "笔记：旧 shiguang_view_note=card → gallery",
+      "ok": true,
+      "detail": "active=gallery"
+    },
+    {
+      "group": "migration",
+      "name": "视觉：旧 6 内置收敛为 gallery 且旧 grid→gallery",
+      "ok": false,
+      "detail": "ids=[table, gallery, feed] active=gallery"
+    },
+    {
+      "group": "migration",
+      "name": "迁移幂等：刷新后待办视图收敛结果保持",
+      "ok": true,
+      "detail": "tabs=[table, board] stored=[table, board]"
+    }
+  ],
+  "shots": [
+    {
+      "name": "viewset-todo-default",
+      "note": "待办 默认视图集合"
+    },
+    {
+      "name": "viewset-todo-default",
+      "note": "待办 默认视图集合"
+    },
+    {
+      "name": "viewset-task-default",
+      "note": "任务 默认视图集合"
+    },
+    {
+      "name": "viewset-task-default",
+      "note": "任务 默认视图集合"
+    },
+    {
+      "name": "viewset-idea-default",
+      "note": "灵感 默认视图集合"
+    },
+    {
+      "name": "viewset-idea-default",
+      "note": "灵感 默认视图集合"
+    },
+    {
+      "name": "viewset-note-default",
+      "note": "笔记 默认视图集合"
+    },
+    {
+      "name": "viewset-note-default",
+      "note": "笔记 默认视图集合"
+    },
+    {
+      "name": "viewset-media-default",
+      "note": "视觉 默认视图集合"
+    },
+    {
+      "name": "viewset-media-default",
+      "note": "视觉 默认视图集合"
+    },
+    {
+      "name": "viewset-bill-default",
+      "note": "账单 默认视图集合"
+    },
+    {
+      "name": "viewset-bill-default",
+      "note": "账单 默认视图集合"
+    },
+    {
+      "name": "viewset-event-default",
+      "note": "日程 默认视图集合"
+    },
+    {
+      "name": "viewset-event-default",
+      "note": "日程 默认视图集合"
+    },
+    {
+      "name": "viewset-contact-default",
+      "note": "联系人 默认视图集合"
+    },
+    {
+      "name": "viewset-contact-default",
+      "note": "联系人 默认视图集合"
+    },
+    {
+      "name": "viewset-clip-default",
+      "note": "剪藏 默认视图集合"
+    },
+    {
+      "name": "viewset-clip-default",
+      "note": "剪藏 默认视图集合"
+    },
+    {
+      "name": "viewset-custom-default",
+      "note": "书单 默认视图集合"
+    },
+    {
+      "name": "viewset-custom-default",
+      "note": "书单 默认视图集合"
+    },
+    {
+      "name": "viewset-plaincustom-default",
+      "note": "纯文本清单 默认视图集合"
+    },
+    {
+      "name": "viewset-plaincustom-default",
+      "note": "纯文本清单 默认视图集合"
+    },
+    {
+      "name": "viewset-todo-create-panel",
+      "note": "新增视图面板（6 类型）"
+    },
+    {
+      "name": "viewset-todo-create-panel",
+      "note": "新增视图面板（6 类型）"
+    },
+    {
+      "name": "viewset-todo-after-delete-default",
+      "note": "删除默认视图后（至少保留 1 个）"
+    },
+    {
+      "name": "viewset-todo-after-delete-default",
+      "note": "删除默认视图后（至少保留 1 个）"
+    },
+    {
+      "name": "viewset-plaincustom-board-disabled",
+      "note": "纯文本清单：board 类型置灰 + 说明"
+    },
+    {
+      "name": "viewset-plaincustom-board-disabled",
+      "note": "纯文本清单：board 类型置灰 + 说明"
+    },
+    {
+      "name": "viewset-todo-legacy-migrated",
+      "note": "待办旧 6 内置迁移后"
+    },
+    {
+      "name": "viewset-todo-legacy-migrated",
+      "note": "待办旧 6 内置迁移后"
+    },
+    {
+      "name": "viewset-note-legacy-migrated",
+      "note": "笔记旧 6 内置迁移后（list+gallery）"
+    },
+    {
+      "name": "viewset-note-legacy-migrated",
+      "note": "笔记旧 6 内置迁移后（list+gallery）"
+    },
+    {
+      "name": "viewset-final",
+      "note": "迁移幂等复查"
+    },
+    {
+      "name": "viewset-final",
+      "note": "迁移幂等复查"
+    }
+  ],
+  "seed": {
+    "created": 33,
+    "customSpec": "urn:shiguang:object:custom:booklist:1",
+    "noteMarkdown": "# 验收排版样本\n\n正文段落 14/24：AI 与本地优先笔记的排版统一验证，包含行内 `code` 与公式 $E = mc^2$。\n\n## 二级标题\n\n- 列表项一：code 12/18\n- 列表项二：公式块 $$\\int_0^1 x^2 dx = \\frac{1}{3}$$\n\n```js\nconst sum = (a, b) => a + b;\nconsole.log(sum(1, 2));\n```\n\n> 引用段落用于检查 Markdown 行高登记。\n\n| 列 | 值 |\n| --- | --- |\n| A | 1 |\n\n![示意图](https://example.invalid/demo.png)\n\n图注：图片说明 12/18。",
+    "keyPoints": [
+      "第一条要点：剪藏摘录主句",
+      "第二条要点：alpha-keypoint-02 可搜",
+      "第三条要点：beta-keypoint-03 可搜",
+      "第四条要点：gamma-keypoint-04 可搜",
+      "第五条要点：delta-keypoint-05 可搜",
+      "第六条要点：epsilon-keypoint-06 可搜",
+      "第七条要点：zeta-keypoint-07 可搜",
+      "第八条要点：eta-keypoint-08 可搜",
+      "第九条要点：theta-keypoint-09 可搜",
+      "第十条要点：iota-keypoint-10 可搜"
+    ]
+  },
+  "viewsetByObject": {
+    "todo": {
+      "rootSpec": "urn:shiguang:object:todo:1",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "labels": [
+        "表格"
+      ],
+      "activeId": "table",
+      "extras": [],
+      "totalTabs": 1
+    },
+    "task": {
+      "rootSpec": "urn:shiguang:object:task:1",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "labels": [
+        "表格"
+      ],
+      "activeId": "table",
+      "extras": [],
+      "totalTabs": 1
+    },
+    "idea": {
+      "rootSpec": "urn:shiguang:object:idea:1",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "labels": [
+        "表格"
+      ],
+      "activeId": "table",
+      "extras": [
+        "graph"
+      ],
+      "totalTabs": 2
+    },
+    "note": {
+      "rootSpec": "urn:shiguang:object:note:1",
+      "ids": [
+        "list",
+        "gallery"
+      ],
+      "types": [
+        "list",
+        "gallery"
+      ],
+      "labels": [
+        "列表",
+        "画廊"
+      ],
+      "activeId": "list",
+      "extras": [],
+      "totalTabs": 2
+    },
+    "media": {
+      "rootSpec": "urn:shiguang:object:media:1",
+      "ids": [
+        "gallery"
+      ],
+      "types": [
+        "gallery"
+      ],
+      "labels": [
+        "画廊"
+      ],
+      "activeId": "gallery",
+      "extras": [],
+      "totalTabs": 1
+    },
+    "bill": {
+      "rootSpec": "urn:shiguang:object:bill:1",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "labels": [
+        "表格"
+      ],
+      "activeId": "table",
+      "extras": [],
+      "totalTabs": 1
+    },
+    "event": {
+      "rootSpec": "urn:shiguang:object:event:1",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "labels": [
+        "表格"
+      ],
+      "activeId": "table",
+      "extras": [],
+      "totalTabs": 1
+    },
+    "contact": {
+      "rootSpec": "urn:shiguang:object:contact:1",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "labels": [
+        "表格"
+      ],
+      "activeId": "table",
+      "extras": [],
+      "totalTabs": 1
+    },
+    "clip": {
+      "rootSpec": "urn:shiguang:object:clip:1",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "labels": [
+        "表格"
+      ],
+      "activeId": "table",
+      "extras": [],
+      "totalTabs": 1
+    },
+    "custom": {
+      "rootSpec": "urn:shiguang:object:custom:booklist:1",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "labels": [
+        "表格"
+      ],
+      "activeId": "table",
+      "extras": [],
+      "totalTabs": 1
+    },
+    "plaincustom": {
+      "rootSpec": "urn:shiguang:object:custom:plainlist:1",
+      "ids": [
+        "table"
+      ],
+      "types": [
+        "table"
+      ],
+      "labels": [
+        "表格"
+      ],
+      "activeId": "table",
+      "extras": [],
+      "totalTabs": 1
+    }
+  },
+  "manage": {
+    "created": {
+      "ok": true,
+      "id": "af_myc22647_1mgrc2",
+      "active": "af_myc22647_1mgrc2",
+      "reason": ""
+    },
+    "lastGuard": {
+      "checked": true,
+      "onlyId": "table",
+      "delBtn": {
+        "found": true,
+        "disabled": true,
+        "title": "至少保留 1 个视图",
+        "hint": "重命名复制删除至少保留 1 个视图"
+      }
+    }
+  },
+  "migration": {
+    "todoTabs": {
+      "rootSpec": "urn:shiguang:object:todo:1",
+      "ids": [
+        "table",
+        "board"
+      ],
+      "types": [
+        "table",
+        "board"
+      ],
+      "labels": [
+        "表格",
+        "看板"
+      ],
+      "activeId": "table",
+      "extras": [],
+      "totalTabs": 2
+    },
+    "todoViewIds": [
+      "table",
+      "board"
+    ],
+    "todoTable": {
+      "id": "table",
+      "name": "表格",
+      "type": "table",
+      "schemaUrn": "urn:shiguang:object:todo:1",
+      "sort": [
+        {
+          "field": "priority",
+          "direction": "desc"
+        }
+      ],
+      "filter": {
+        "combinator": "and",
+        "conditions": [
+          {
+            "id": "fc1",
+            "field": "status",
+            "op": "eq",
+            "value": "open"
+          }
+        ]
+      },
+      "groupBy": null,
+      "fields": {
+        "order": [
+          "title",
+          "priority",
+          "due_at",
+          "status",
+          "subtasks"
+        ],
+        "hidden": [
+          "notes",
+          "updated_at"
+        ],
+        "widths": {
+          "title": 320
+        }
+      },
+      "density": "compact",
+      "cardSize": "m",
+      "dateField": null,
+      "pageSize": 60
+    },
+    "todoBoard": {
+      "id": "board",
+      "name": "看板",
+      "type": "board",
+      "schemaUrn": "urn:shiguang:object:todo:1",
+      "sort": [],
+      "filter": null,
+      "groupBy": "status",
+      "fields": {
+        "order": [],
+        "hidden": [],
+        "widths": {}
+      },
+      "density": "default",
+      "cardSize": "l",
+      "dateField": null,
+      "pageSize": 60,
+      "collapsedColumns": [
+        "done"
+      ]
+    },
+    "todoHeaders": [
+      "title",
+      "priority",
+      "due_at",
+      "status",
+      "subtasks",
+      "recurrence",
+      "tags",
+      "location",
+      "reminder_at",
+      "started_at",
+      "completed_at",
+      "cancelled_at",
+      "recurrence_rule"
+    ],
+    "noteTabs": {
+      "rootSpec": "urn:shiguang:object:note:1",
+      "ids": [
+        "table",
+        "gallery",
+        "list"
+      ],
+      "types": [
+        "table",
+        "gallery",
+        "list"
+      ],
+      "labels": [
+        "表格",
+        "画廊",
+        "列表"
+      ],
+      "activeId": "gallery",
+      "extras": [],
+      "totalTabs": 3
+    },
+    "todoTabsAfterReload": {
+      "rootSpec": "urn:shiguang:object:todo:1",
+      "ids": [
+        "table",
+        "board"
+      ],
+      "types": [
+        "table",
+        "board"
+      ],
+      "labels": [
+        "表格",
+        "看板"
+      ],
+      "activeId": "table",
+      "extras": [],
+      "totalTabs": 2
+    }
+  }
+}
