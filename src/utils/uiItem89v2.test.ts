@@ -58,8 +58,8 @@ test('89v2-2: 右侧栏字段裁剪 + 商业详情面板重做 — 属性行/分
 });
 
 test('89v2-3: 设置页紧凑节奏 — 共享 token 类替换散落 padding/gap', () => {
-  assert.match(css, /--sg-settings-group-gap:\s*var\(--sg-space-2\)/);
-  assert.match(css, /--sg-settings-card-gap:\s*var\(--sg-space-2\)/);
+  assert.match(css, /--sg-settings-group-gap:\s*var\(--sg-space-3\)/);
+  assert.match(css, /--sg-settings-card-gap:\s*var\(--sg-space-3\)/);
   assert.match(css, /--sg-settings-btn-py:\s*var\(--sg-space-1\)/);
   assert.match(css, /\.sg-settings-card\s*\{[\s\S]*?padding:\s*var\(--sg-card-pad\)/);
   assert.match(css, /\.sg-settings-btn\s*\{[\s\S]*?padding:\s*var\(--sg-settings-btn-py\) var\(--sg-settings-btn-px\)/);

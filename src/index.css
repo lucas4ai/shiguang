@@ -279,7 +279,6 @@
   /* 排版例外 token（仅装饰性极小标识 / 紧凑标题 / 字距，不新增正文号档） */
   --sg-text-tag: 11px;
   --sg-leading-tag: 1.05rem;
-  --sg-leading-kbd: 1.4;
   --sg-text-tag-mark: 11px;
   --sg-compact-title-size: 16px;
   --sg-compact-title-leading: 24px;
@@ -311,10 +310,10 @@
   --sg-reading-width: 72ch;
   --sg-reading-paragraph-gap: 0.9em;
 
-  /* ── 全站统一尺寸规范（design.md v1.1 §7）──────
+  /* ── 全站统一尺寸规范（design.md v3.0 §7 / §30）──────
      字号 / 行高：唯一来源见 @theme --text-*，此处 --sg-text-* / --sg-leading-* 为别名。
      字重：--sg-weight-*（400 / 500 / 600 / 700，与 design.md --weight-* 同值）。
-     间距：--sg-space-*（4 / 6 / 8 / 12 / 16 / 24）。
+     间距：--sg-space-*（4 / 8 / 12 / 16 / 20 / 24 / 32 + 半档 6）。
      圆角：--sg-radius-*（控件 8 / 卡片 12 / 弹层 16 / 胶囊 999）。
      控件高度：常规 32 / 紧凑 28 / 触控最小 40（design.md --control-height-sm/md/lg 28/32/34）；
      图标：12 / 14 / 16 / 20；表格：表头 34 / 左右 12 / 行高 36（design.md v3.0 §4 终值）；
@@ -878,21 +877,8 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
   }
-  /* 统一键位帽（快捷键提示）。 */
-  .sg-kbd {
-    display: inline-flex;
-    align-items: center;
-    min-width: 1.25rem;
-    justify-content: center;
-    padding: 0 0.3rem;
-    border-radius: 4px;
-    border: 1px solid var(--sg-line);
-    background: color-mix(in srgb, var(--sg-surface-muted) 70%, var(--sg-surface));
-    color: var(--sg-ink-muted);
-    font-family: var(--font-mono);
-    font-size: var(--sg-text-tag);
-    line-height: var(--sg-leading-kbd);
-  }
+  /* Item 143（R31 P2-3）：死样式 `.sg-kbd`（tsx 0 引用）已删除；快捷键帽由
+     ShortcutHelp / SearchInput 内联 `<kbd>`（12 mono）承接。 */
   /* 标签胶囊（完整视觉组件：稳定取色 + 淡底 + 边框 + AI 标识）。
      `--sg-tag-h` 由 JS 按标签名稳定散列写入，同一标签全站同色。 */
   .sg-tag {
@@ -1435,10 +1421,10 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   docs/design/design.md v1.1 §6 / §9 内容页 Markdown 渲染（收紧层级版 · Item 117）
-   - 相邻标题层级只差 1–2px：doc-title 18 → h1 16 → h2 15 → h3 14 → h4 13，靠 600 字重 + 外边距建层级；
-   - 正文 p / ul / ol 13/1.7（≈22px）· mb 10；行内 code 12 mono/1.5 · pre code 12 mono/1.6；
-   - 文内表格：表头 12/600 高 38 左右 13，单元格 13/400；图注/.meta 11/1.5 弱色。
+   docs/design/design.md v3.0 §6 内容页 Markdown 渲染（收紧层级版 · Item 117 / §21.4）
+   - 标题层级（同字阶子集）：doc-title 18/600 → h1/h2 16/600 → h3/h4 14/600，靠字重 + 外边距建层级；
+   - 正文 p / ul / ol 14/24（1.7）· 行内 code 12 mono/1.5 · pre code 12 mono/1.6；
+   - 文内表格：表头 12/600（高 34 / 左右 12），单元格 14/400（行高 36）；图注/.meta 12/1.5 弱色。
    ════════════════════════════════════════════════════════════════════ */
 .doc-title,
 .markdown-body .doc-title {
@@ -1966,58 +1952,6 @@
   }
 }
 
-@keyframes sg-wake-ripple {
-  0% {
-    opacity: 0.72;
-    transform: translate(-50%, -50%) scale(0.08);
-  }
-  45% {
-    opacity: 0.42;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(2.8);
-  }
-}
-
-/* Whisper-soft concentric water sheen radiating gently outward */
-@keyframes sg-water-ring {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.18);
-  }
-  24% {
-    opacity: 0.28;
-  }
-  70% {
-    opacity: 0.12;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(2.5);
-  }
-}
-
-@keyframes sg-ripple-exit {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes sg-wake-sweep {
-  0% {
-    opacity: 0;
-    transform: translateX(-110%) skewX(-18deg);
-  }
-  26% {
-    opacity: 0.24;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(210%) skewX(-18deg);
-  }
-}
-
 @keyframes sg-media-enter {
   0% {
     opacity: 0;
@@ -2090,9 +2024,6 @@
 .sg-composer-bg,
 .sg-aurora-orb,
 .sg-typing-beam,
-.sg-wake-ripple,
-.sg-water-ring,
-.sg-wake-sweep,
 .sg-hint-crossfade {
   display: none !important;
 }
@@ -2237,81 +2168,8 @@
   transition: none;
 }
 
-/* Warm dawn-mist clearing unhurriedly from center when waking from the lagoon */
-.sg-wake-ripple {
-  position: absolute;
-  width: 320px;
-  height: 320px;
-  border-radius: 999px;
-  background: radial-gradient(
-    circle,
-    rgba(224, 162, 74, 0.28) 0%,
-    rgba(224, 162, 74, 0.11) 34%,
-    rgba(224, 162, 74, 0.06) 58%,
-    transparent 74%
-  );
-  pointer-events: none;
-  animation: sg-wake-ripple 2300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.dark .sg-wake-ripple {
-  background: radial-gradient(
-    circle,
-    rgba(224, 162, 74, 0.15) 0%,
-    rgba(157, 94, 12, 0.08) 38%,
-    transparent 72%
-  );
-}
-
-.sg-water-ring {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 240px;
-  height: 240px;
-  border-radius: 999px;
-  border: 1px solid rgba(224, 162, 74, 0.22);
-  filter: blur(3.5px);
-  pointer-events: none;
-  animation: sg-water-ring 2450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.sg-water-ring--delay {
-  border-color: rgba(224, 162, 74, 0.18);
-  filter: blur(4.5px);
-  animation-delay: 380ms;
-}
-
-.dark .sg-water-ring {
-  border-color: rgba(157, 94, 12, 0.2);
-}
-
-/* Clear any lingering mist sheen immediately once the user starts typing or dragging */
-.sg-composer-shell[data-state='typing'] .sg-water-ring,
-.sg-composer-shell[data-state='typing'] .sg-wake-ripple,
-.sg-composer-shell[data-state='typing'] .sg-wake-sweep,
-.sg-composer-shell[data-state^='dragging'] .sg-water-ring,
-.sg-composer-shell[data-state^='dragging'] .sg-wake-ripple,
-.sg-composer-shell[data-state^='dragging'] .sg-wake-sweep {
-  animation: sg-ripple-exit 120ms ease-out forwards;
-}
-
-.sg-wake-sweep {
-  position: absolute;
-  inset: 0;
-  width: 44%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(224, 162, 74, 0.1) 28%,
-    rgba(224, 162, 74, 0.16) 52%,
-    rgba(99, 159, 181, 0.09) 74%,
-    transparent 100%
-  );
-  filter: blur(14px);
-  pointer-events: none;
-  animation: sg-wake-sweep 2100ms cubic-bezier(0.16, 1, 0.3, 1) 140ms forwards;
-}
+/* Item 143（R31 P2-3）：旧版暖金唤醒涟漪 / 水环 / 光扫三套装饰样式（tsx 0 引用）已删除；
+   仅保留 .sg-composer-shell 状态机与 .sg-composer-bg / .sg-aurora-orb（CaptureComposer 现行实现）。 */
 
 /* IDLE：金线最淡一档（不用呼吸变量，呼吸光晕已删除）。 */
 .sg-composer-shell[data-state='idle'] {
@@ -2640,9 +2498,6 @@
 
   .sg-aurora-orb,
   .sg-media-wash,
-  .sg-wake-ripple,
-  .sg-water-ring,
-  .sg-wake-sweep,
   .sg-typing-beam::before,
   .sg-caret-spotlight,
   .sg-composer-bg {
@@ -2665,9 +2520,6 @@
   .sg-hint-crossfade,
   .sg-type-pulse--a,
   .sg-type-pulse--b,
-  .sg-wake-ripple,
-  .sg-water-ring,
-  .sg-wake-sweep,
   .sg-typing-beam::before,
   .sg-drop-icon-float,
   .sg-media-wash,
@@ -3769,10 +3621,12 @@ button.sg-mini-btn {
   padding: var(--sg-space-1) var(--sg-space-2);
 }
 
-/* 设置页共享紧凑节奏 token（PC / 手机同源，手机在断点内再收一档）。 */
+/* 设置页共享紧凑节奏 token（PC / 手机同源，手机在断点内再收一档）。
+   Item 143（阶段 6B 桌面收口）：桌面分组 / 卡片节奏调为 group 12 / card 12 / 区块 20，
+   留白更接近 Linear；手机断点的既有紧凑值（group/card 6）保持不变（阶段 7 收口）。 */
 :root {
-  --sg-settings-group-gap: var(--sg-space-2);
-  --sg-settings-card-gap: var(--sg-space-2);
+  --sg-settings-group-gap: var(--sg-space-3);
+  --sg-settings-card-gap: var(--sg-space-3);
   --sg-settings-btn-px: var(--sg-space-2);
   --sg-settings-btn-py: var(--sg-space-1);
   --sg-settings-field-px: var(--sg-space-2);
@@ -3785,6 +3639,10 @@ button.sg-mini-btn {
     --sg-settings-btn-py: var(--sg-space-1-5);
     --sg-settings-field-py: var(--sg-space-1-5);
   }
+}
+/* 设置页桌面骨架：区块间距 20（手机断点稍后覆写为 16）。 */
+[data-settings-root] {
+  gap: var(--sg-space-5);
 }
 .sg-settings-group {
   display: flex;
@@ -3846,6 +3704,49 @@ button.sg-mini-btn {
     font-size: var(--sg-text-strong);
     line-height: var(--sg-leading-strong);
     min-height: var(--sg-touch-min);
+  }
+}
+/* 设置页桌面控件统一（R31 P2-2 / P2-3 · design.md §21.3 / §22.2 / §22.3）：
+   - 所有设置按钮高 ∈ {28, 32, 34}：小按钮 28（高级区内各面板一并归一），实心主操作 34/14/500；
+   - 设置页所有文本类输入 / 下拉 / 文本域 14/24 + min-h 34 + 聚焦 2px accent 50% 环（高级区面板一并归一）。
+   仅作用于桌面断点，不改变手机 @media (max-width:767px) 既有规则。 */
+@media (min-width: 768px) {
+  [data-settings-root] button {
+    box-sizing: border-box;
+    height: var(--control-height-sm);
+    min-height: var(--control-height-sm);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  [data-settings-root] button.bg-accent-solid {
+    height: var(--control-height-lg);
+    min-height: var(--control-height-lg);
+    padding-left: var(--sg-space-3);
+    padding-right: var(--sg-space-3);
+    font-size: var(--sg-text-body);
+    line-height: var(--sg-leading-body);
+  }
+  [data-settings-root] input[type='text'],
+  [data-settings-root] input[type='url'],
+  [data-settings-root] input[type='number'],
+  [data-settings-root] select {
+    font-size: var(--sg-text-body);
+    line-height: var(--sg-leading-body);
+    min-height: var(--control-height-lg);
+    border-radius: var(--sg-radius-control);
+  }
+  [data-settings-root] textarea {
+    font-size: var(--sg-text-body);
+    line-height: var(--sg-leading-body);
+  }
+  [data-settings-root] input[type='text']:focus,
+  [data-settings-root] input[type='url']:focus,
+  [data-settings-root] input[type='number']:focus,
+  [data-settings-root] select:focus,
+  [data-settings-root] textarea:focus {
+    border-color: var(--sg-line-strong);
+    box-shadow: var(--sg-shadow-focus);
+    outline: none;
   }
 }
 

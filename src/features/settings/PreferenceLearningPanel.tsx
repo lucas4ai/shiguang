@@ -243,7 +243,7 @@ export function PreferenceLearningPanel({
   return (
     <section
       data-preference-learning-panel
-      className="rounded-lg border border-line bg-surface p-5 space-y-4"
+      className="rounded-lg border border-line bg-surface sg-settings-card"
     >
       <div className="space-y-1">
         <h3 className="text-strong font-semibold text-ink">偏好学习（从反馈提炼）</h3>

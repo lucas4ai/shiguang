@@ -7,7 +7,7 @@
  * roving tabindex：←/→ 移动焦点，Enter/Space 选中；切换写 `shiguang_view_<urn>`（父级负责）。
  */
 import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   CalendarRange,
   Copy,
@@ -26,6 +26,7 @@ import {
 import type { ShiguangObject } from '@shiguang/core';
 import type { DataViewType, ViewConfig } from '../../utils/viewConfig';
 import { V3_VIEW } from '../../design/v3Tokens';
+import { clampPopoverLeft } from '../shared/popoverPosition';
 import {
   BUILTIN_VIEW_TYPES,
   VIEW_TYPE_DESCRIPTIONS,
@@ -80,7 +81,12 @@ export function DataViewTabs<T extends ShiguangObject>({
     ...extraList.map((extra) => ({ id: extra.id })),
   ];
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window === 'undefined' ? 0 : window.innerWidth
+  );
+  const [scrollEdges, setScrollEdges] = useState({ left: false, right: false });
   const [createOpen, setCreateOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [menu, setMenu] = useState<TabMenuState | null>(null);
@@ -88,6 +94,66 @@ export function DataViewTabs<T extends ShiguangObject>({
   const [renameDraft, setRenameDraft] = useState('');
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<DataViewType>('table');
+
+  /** 标签条渐隐指示（P2-4）：横向可滚时左右缘显示渐隐，不做隐形裁切。 */
+  const updateScrollEdges = () => {
+    const el = scrollRef.current;
+    if (!el) {
+      setScrollEdges((prev) => (prev.left || prev.right ? { left: false, right: false } : prev));
+      return;
+    }
+    const left = el.scrollLeft > 2;
+    const right = el.scrollWidth - el.clientWidth - el.scrollLeft > 2;
+    setScrollEdges((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+  };
+
+  useEffect(() => {
+    const onResize = () => {
+      setViewportWidth(window.innerWidth);
+      updateScrollEdges();
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // 视图数量变化 / 当前视图切换：重算渐隐，并把激活标签滚入可视区（键盘/更多菜单切换也可见）。
+  useEffect(() => {
+    const el = scrollRef.current;
+    const active = tabRefs.current.get(activeViewId);
+    if (el && active) {
+      const er = active.getBoundingClientRect();
+      const sr = el.getBoundingClientRect();
+      if (er.left < sr.left) el.scrollLeft -= sr.left - er.left + 8;
+      else if (er.right > sr.right) el.scrollLeft += er.right - sr.right + 8;
+    }
+    updateScrollEdges();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeViewId, views.length, extraList.length]);
+
+  useEffect(() => {
+    updateScrollEdges();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewportWidth]);
+
+  /**
+   * 绝对定位弹层左边界 clamp 到内容区（Item 143 · R31 P2-4）：
+   * 优先贴内容区右缘（tabs-wrap 右缘），宽度不足时回退到内容区左缘，绝不压到左侧导航轨。
+   */
+  const panelStyle = (panelWidth: number): CSSProperties => {
+    const rect = rootRef.current?.getBoundingClientRect();
+    const vw = viewportWidth || (typeof window === 'undefined' ? 0 : window.innerWidth);
+    if (!rect || vw <= 0) return { right: 0 };
+    const minLeft = rect.left;
+    const width = Math.min(panelWidth, Math.max(160, vw - minLeft - 8));
+    const left = clampPopoverLeft({
+      left: rect.right - width,
+      panelWidth: width,
+      viewportWidth: vw,
+      viewportPadding: 8,
+      minLeft,
+    });
+    return { left: Math.max(0, Math.round(left - rect.left)), right: 'auto', width };
+  };
 
   useEffect(() => {
     if (!createOpen && !moreOpen && !menu) return;
@@ -115,10 +181,21 @@ export function DataViewTabs<T extends ShiguangObject>({
   }, [createOpen, moreOpen, menu]);
 
   const openMenuAt = (viewId: string, x: number, y: number) => {
-    const clampedX = typeof window !== 'undefined' ? Math.min(x, window.innerWidth - 176) : x;
+    const rect = rootRef.current?.getBoundingClientRect();
+    const contentLeft = rect ? rect.left : 8;
+    const clampedX =
+      typeof window !== 'undefined'
+        ? clampPopoverLeft({
+            left: x,
+            panelWidth: 160,
+            viewportWidth: window.innerWidth,
+            viewportPadding: 8,
+            minLeft: contentLeft,
+          })
+        : x;
     setMoreOpen(false);
     setCreateOpen(false);
-    setMenu({ viewId, x: Math.max(8, clampedX), y });
+    setMenu({ viewId, x: clampedX, y });
   };
 
   const startRename = (view: ViewConfig) => {
@@ -178,7 +255,13 @@ export function DataViewTabs<T extends ShiguangObject>({
         style={{ minHeight: V3_VIEW.tabHeight }}
         className="flex items-end gap-1 border-b border-line"
       >
-        <div className="no-scrollbar flex min-w-0 flex-1 items-end gap-1 overflow-x-auto">
+        <div className="relative flex min-w-0 flex-1 items-end">
+        <div
+          ref={scrollRef}
+          data-dataview-tabs-scroll
+          onScroll={updateScrollEdges}
+          className="no-scrollbar flex min-w-0 flex-1 items-end gap-1 overflow-x-auto"
+        >
           {views.map((view, index) => {
             const Icon = VIEW_TYPE_ICONS[view.type] ?? Table2;
             const active = view.id === activeViewId;
@@ -228,7 +311,7 @@ export function DataViewTabs<T extends ShiguangObject>({
                     openMenuAt(view.id, event.clientX, event.clientY);
                   }}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  style={{ minHeight: 32, maxWidth: V3_VIEW.tabMaxWidth }}
+                  style={{ minHeight: 32, minWidth: 64, maxWidth: V3_VIEW.tabMaxWidth }}
                   className={`inline-flex min-w-0 items-center gap-1.5 rounded-t-md border-b-2 px-2 pb-1.5 pt-1.5 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                     active
                       ? 'border-accent-solid bg-surface-2 text-ink'
@@ -276,7 +359,7 @@ export function DataViewTabs<T extends ShiguangObject>({
                   title={extra.label}
                   onClick={() => onSelect(extra.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, views.length + extraIndex)}
-                  style={{ minHeight: 32, maxWidth: V3_VIEW.tabMaxWidth }}
+                  style={{ minHeight: 32, minWidth: 64, maxWidth: V3_VIEW.tabMaxWidth }}
                   className={`inline-flex min-w-0 items-center gap-1.5 rounded-t-md border-b-2 px-2 pb-1.5 pt-1.5 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                     active
                       ? 'border-accent-solid bg-surface-2 text-ink'
@@ -289,6 +372,21 @@ export function DataViewTabs<T extends ShiguangObject>({
               </div>
             );
           })}
+        </div>
+          {scrollEdges.left ? (
+            <div
+              data-dataview-tabs-fade="left"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-[var(--sg-canvas)] to-transparent"
+            />
+          ) : null}
+          {scrollEdges.right ? (
+            <div
+              data-dataview-tabs-fade="right"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[var(--sg-canvas)] to-transparent"
+            />
+          ) : null}
         </div>
 
         <div className="flex shrink-0 items-center gap-1 pb-1">
@@ -327,7 +425,8 @@ export function DataViewTabs<T extends ShiguangObject>({
       {moreOpen ? (
         <div
           data-dataview-views-menu
-          className="absolute right-0 top-full z-40 mt-1 w-48 rounded-lg border border-line bg-surface p-1 shadow-[var(--sg-shadow-popover)]"
+          style={panelStyle(192)}
+          className="absolute top-full z-40 mt-1 w-48 max-h-[80vh] overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-[var(--sg-shadow-popover)]"
         >
           {views.map((view) => {
             const Icon = VIEW_TYPE_ICONS[view.type] ?? Table2;
@@ -430,7 +529,8 @@ export function DataViewTabs<T extends ShiguangObject>({
       {createOpen ? (
         <div
           data-dataview-create-panel
-          className="absolute right-0 top-full z-40 mt-1 w-[300px] max-w-[calc(100vw-48px)] rounded-lg border border-line bg-surface p-3 shadow-[var(--sg-shadow-popover)]"
+          style={panelStyle(300)}
+          className="absolute top-full z-40 mt-1 max-h-[80vh] max-w-[calc(100vw-16px)] overflow-y-auto rounded-lg border border-line bg-surface p-3 shadow-[var(--sg-shadow-popover)]"
         >
           <div className="mb-2 flex items-center justify-between">
             <span className="text-body font-medium text-ink">新增视图</span>
@@ -452,7 +552,7 @@ export function DataViewTabs<T extends ShiguangObject>({
             aria-label="视图名称"
             className="mb-2 h-[34px] w-full rounded-md border border-line bg-surface px-2 text-body text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           />
-          <div className="flex max-h-[280px] flex-col gap-0.5 overflow-y-auto" role="radiogroup" aria-label="视图类型">
+          <div className="flex flex-col gap-0.5" role="radiogroup" aria-label="视图类型">
             {BUILTIN_VIEW_TYPES.map((type) => {
               const Icon = VIEW_TYPE_ICONS[type] ?? Table2;
               const availability = viewTypeAvailability(schema, type);

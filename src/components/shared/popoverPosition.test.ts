@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  clampPopoverLeft,
   computePopoverPosition,
   isAnchorOffscreen,
   type PopoverRect,
@@ -176,4 +177,46 @@ test('锚点滚出视口 → offscreen（弹层隐藏而不是贴在视口边）
     viewport: VIEWPORT,
   });
   assert.equal(pos.offscreen, true);
+});
+
+test('Item 143 · 左边界约束 minLeft：弹层左缘不小于内容区左缘（不压左侧导航轨）', () => {
+  // 侧栏 rail 64 + 8 = 72 内容区左缘；锚点在左缘附近、align=end 时原本会算到负值。
+  const anchor = rect(80, 84, 40, 28);
+  const pos = computePopoverPosition({
+    anchor,
+    panel: { width: 300, height: 240 },
+    viewport: VIEWPORT,
+    align: 'end',
+    minLeft: 72,
+  });
+  assert.equal(pos.left, 72, '左缘被钳制到内容区左缘 minLeft（不是 8）');
+
+  // 右缘对齐时若面板右缘减 300 仍越过 minLeft，也钳到 minLeft。
+  const anchor2 = rect(80, 180, 40, 28);
+  const pos2 = computePopoverPosition({
+    anchor: anchor2,
+    panel: { width: 300, height: 240 },
+    viewport: VIEWPORT,
+    align: 'end',
+    minLeft: 72,
+  });
+  assert.equal(pos2.left, 72);
+
+  // 可用宽度不足（面板宽 300 > 视口 360 - 两侧留白）：优先保证左边界 minLeft，不越到左侧。
+  const pos3 = computePopoverPosition({
+    anchor: rect(80, 90, 40, 28),
+    panel: { width: 300, height: 200 },
+    viewport: { width: 360, height: 640 },
+    align: 'end',
+    minLeft: 72,
+  });
+  assert.equal(pos3.left, 72);
+  assert.ok(pos3.left >= 72);
+
+  // minLeft 小于 viewportPadding 时以 viewportPadding 为准。
+  assert.equal(clampPopoverLeft({ left: 2, panelWidth: 200, viewportWidth: 1440, minLeft: 4 }), 8);
+  // 纯函数边界：正常居中位置不受影响。
+  assert.equal(clampPopoverLeft({ left: 400, panelWidth: 300, viewportWidth: 1440, minLeft: 72 }), 400);
+  // 右侧溢出仍按视口右留白钳制。
+  assert.equal(clampPopoverLeft({ left: 1390, panelWidth: 300, viewportWidth: 1440, minLeft: 72 }), 1440 - 8 - 300);
 });
