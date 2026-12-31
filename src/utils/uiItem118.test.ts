@@ -91,9 +91,9 @@ test('118-B1: 页面左主右辅双栏 — 顶部工具栏 + 常驻当日详情�
   assert.match(page, /data-calendar-today-btn/, '今天');
   assert.match(page, /data-calendar-tier/, '月 / 周视图切换');
   assert.match(page, /data-calendar-count/, '统计计数（tabular-nums）');
-  // Item 125：单栏舞台（relative + overflow-hidden）+ 面板绝对定位叠加（不再挤压网格）
-  assert.match(page, /data-calendar-stage\s+className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden gap-2 md:gap-0"/);
-  assert.ok(!page.includes('md:flex-row'), 'Item 125：面板叠加而非双栏挤压（网格尺寸不随面板变化）');
+  // Item 125（Owner 验收方案 A）：左主右辅让位舞台 —— 面板槽位 flex 让位（0 ↔ 320px + 12px 间距），
+  // 月历/周视图 flex-1 同步收缩（7 列全可见、零遮挡）；关闭后网格恢复原宽。
+  assert.match(page, /data-calendar-stage\s+className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 md:flex-row md:gap-0"/);
   // 右侧面板槽位（Item 124：点击才展开）：默认 0 宽，条件渲染 CalendarDayPanel（selectedKey 存在才挂载）
   assert.match(page, /\{!isMobile && \(\s*<div[\s\S]{0,240}sg-calendar__panel-slot/);
   assert.match(page, /\{selectedKey && selectedDayInfo && \(\s*<CalendarDayPanel/);
@@ -155,7 +155,7 @@ test('118-C1: 日期格信息量 — 右上角休/班角标 + 居中日期数字
   assert.match(calendar, /isToday\s*\?\s*'bg-accent-soft text-accent'/);
   assert.match(calendar, /inMonth \? '' : 'opacity-45'/);
   // 顶部页面：日期格只接 renderCellContent（图标组），不再注入 renderDayTop 全天条
-  assert.match(page, /renderCellContent: \(dayKey\) => \(\s*<CalendarCellGroups/);
+  assert.match(page, /renderCellContent: \(dayKey, _date, _items, ctx\) => \(\s*<CalendarCellGroups/);
   assert.ok(!page.includes('renderDayTop'), '页面不再注入全天条');
   // 桌面标签组件：只输出农历/节日名（不再内联休/班徽标），休/班由右上角角标单独渲染
   const labelFn = page.slice(page.indexOf('function CalendarCellDateLabel('), page.indexOf('function CalendarCellDayOffBadge('));

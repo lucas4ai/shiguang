@@ -7,13 +7,13 @@ import path from 'node:path';
  * Item 125（Owner 日历打磨，design.md §10.10）回归锁定：
  * A. 移除工具栏右上角对象图例排（右侧只留统计计数；类型筛选仍在面板内分组 / 格子类型图标）；
  * B. 留白与边界：月历 hairline surface 卡 + 卡内 12px 内边距 + 格内 padding + 格子间距 4px；
- * C. 面板展开不压缩网格：面板槽位绝对定位叠加（right:0，宽 0↔320），舞台 relative + overflow-hidden，
- *    无 md:flex-row 挤压；gridShift 只做最小左移（上限 面板宽 + 12px 间距），关闭回 0；
+ * C. 面板展开让位收缩（Owner 验收方案 A）：双栏舞台 + 槽位 flex 让位（0 ↔ 320px + 12px 间距），
+ *    网格等比收缩、7 列全可见零遮挡；无叠加/无平移层；窄格按实测宽度收纳图标 + 角标进流 + 隐藏农历；
  * D. 矮/窄视口不重叠：格内图标行是布局成员（shrink-0，不再 absolute 压文字），
  *    中部 stack flex-1 min-h-0；矮视口分档收紧 padding → 隐藏农历（<=620）→ 隐藏图标（<=520）；
  * E. 数字档位（v2.1）：日期数字 18/600、农历 12/400、星期 12/600、休/班 12/600、计数 12/400、
  *    面板标题 16/600、分组标题 12/600、对象标题 14/500、元数据 12/400 tabular、空态 14/400；
- * F. 一页不滚动 / 移动端与周视图不劣化（周列锚点 data-calendar-week-col）。
+ * F. 一页不滚动 / 移动端与周视图不劣化（卡高 12px 间距、grid 行高 minmax(0,1fr)、无横向滚动）。
  */
 const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -23,6 +23,7 @@ const page = read('src/features/GlobalCalendarView.tsx');
 const panel = read('src/features/calendar/CalendarDayPanel.tsx');
 const groups = read('src/features/calendar/CalendarCellGroups.tsx');
 const weekGrid = read('src/components/calendar/WeekGrid.tsx');
+const adapter = read('src/components/calendar/calendarAdapter.ts');
 
 test('125-A1: 工具栏右上角对象图例排已移除，右侧只留统计计数（12/400 tabular）', () => {
   assert.ok(!page.includes('CalendarLegend'), '图例组件已移除');
@@ -48,7 +49,7 @@ test('125-A1: 工具栏右上角对象图例排已移除，右侧只留统计计
   // 类型筛选回退保留：面板内按类型分组 + 类型筛选条「当日全部」+ 格子类型图标入口。
   assert.match(panel, /groupEntriesBySpec\(filtered, CELL_SPEC_ORDER\)/);
   assert.match(panel, /data-calendar-day-type-clear/);
-  assert.match(page, /renderCellContent: \(dayKey\) => \(/);
+  assert.match(page, /renderCellContent: \(dayKey, _date, _items, ctx\) => \(/);
 });
 
 test('125-B1: 留白与边界 — 月历 hairline surface 卡 + 卡内 12px 内边距 + 格内 padding + 格子间距', () => {
@@ -62,47 +63,68 @@ test('125-B1: 留白与边界 — 月历 hairline surface 卡 + 卡内 12px 内�
   assert.match(css, /\.sg-calendar__cell\s*\{\s*padding:\s*var\(--sg-space-1-5\);/);
   assert.match(css, /@media \(max-width: 1023px\)\s*\{\s*\.sg-calendar__cell\s*\{\s*padding:\s*var\(--sg-space-1\);/);
   assert.match(css, /@media \(max-height: 700px\)\s*\{\s*\.sg-calendar__cell\s*\{\s*padding:\s*var\(--sg-space-1\);/);
-  // 格子间距 4px（gap-1）+ 工具栏↔舞台 12px（md:gap-3）+ 网格↔面板 12px（PANEL_GAP_PX）。
-  assert.match(calendar, /data-calendar-month-grid[\s\S]{0,200}grid min-h-0 flex-1 grid-cols-7 gap-1/);
+  // 格子间距 4px（gap-1）+ 工具栏↔舞台 12px（md:gap-3）+ 网格↔面板 12px（槽位展开 margin-left var(--sg-space-3)）。
+  assert.match(calendar, /data-calendar-month-grid[\s\S]{0,400}grid min-h-0 flex-1 grid-cols-7 gap-1/);
   assert.match(page, /className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar md:gap-3"/);
-  assert.match(page, /const PANEL_GAP_PX = 12;/);
-  // 角标不再贴边（right-1.5 top-1.5 与格内 padding 对齐）。
-  assert.match(calendar, /className="absolute right-1\.5 top-1\.5 z-\[1\] flex items-center justify-end gap-1"/);
+  assert.match(css, /\.sg-calendar__panel-slot\[data-open='true'\]\s*\{[^}]*margin-left:\s*var\(--sg-space-3\);/s);
+  // 角标不再贴边（.sg-calendar__dayoff-slot right/top = --sg-space-1-5 与格内 padding 对齐）。
+  assert.match(calendar, /data-calendar-dayoff-slot\s+className="sg-calendar__dayoff-slot z-\[1\] flex items-center justify-end gap-1"/);
+  assert.match(css, /\.sg-calendar__dayoff-slot\s*\{\s*position:\s*absolute;\s*top:\s*var\(--sg-space-1-5\);\s*right:\s*var\(--sg-space-1-5\);/);
 });
 
-test('125-C1: 面板展开不压缩网格 — 槽位绝对定位叠加（不参与布局），网格宽高不变', () => {
-  // 舞台：relative + overflow-hidden（平移裁切在舞台内，不产生页面横向滚动），无双栏挤压。
+test('125-C1: 面板展开让位收缩（Owner 方案 A）— 槽位 flex 让位 0↔320+12px，网格同步收缩', () => {
+  // 舞台：左主右辅双栏（md:flex-row md:gap-0）；月历/周视图 flex-1 min-w-0 随槽位展开同步收缩。
   assert.match(
     page,
-    /data-calendar-stage\s+className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden gap-2 md:gap-0"/
+    /data-calendar-stage\s+className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 md:flex-row md:gap-0"/
   );
-  assert.ok(!page.includes('md:flex-row'), '面板不再作为双栏 flex 成员挤压网格');
-  // 槽位：绝对定位贴右 + 宽 0 ↔ 320px（只做滑出显隐）。
-  assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*position:\s*absolute;[^}]*top:\s*0;[^}]*right:\s*0;[^}]*bottom:\s*0;[^}]*width:\s*0;[^}]*overflow:\s*hidden/s);
-  assert.match(css, /\.sg-calendar__panel-slot\[data-open='true'\]\s*\{\s*width:\s*var\(--sg-calendar-day-panel-w\);/);
+  assert.match(page, /data-calendar-main\s+className="flex min-h-0 min-w-0 flex-1 flex-col"/);
+  // 槽位：flex 成员（不是叠加层）——闭合 0 宽不占位，展开让位 320px + 12px 间距。
+  assert.match(
+    css,
+    /\.sg-calendar__panel-slot\s*\{\s*display:\s*flex;\s*flex:\s*0 0 0;\s*width:\s*0;\s*min-height:\s*0;\s*margin-left:\s*0;\s*overflow:\s*hidden;/
+  );
+  const slotRule = css.slice(css.indexOf('.sg-calendar__panel-slot {'), css.indexOf(".sg-calendar__panel-slot[data-open='true']"));
+  assert.ok(!slotRule.includes('position: absolute'), '槽位不再是绝对定位叠加层（方案 A 让位收缩）');
+  assert.match(
+    css,
+    /\.sg-calendar__panel-slot\[data-open='true'\]\s*\{\s*flex-basis:\s*var\(--sg-calendar-day-panel-w\);\s*width:\s*var\(--sg-calendar-day-panel-w\);\s*margin-left:\s*var\(--sg-space-3\);/
+  );
   assert.match(css, /--sg-calendar-day-panel-w:\s*320px/);
-  // 网格本体仍是 1fr 舞台内单栏（full width），不因面板出现改变。
+  assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*transition:\s*flex-basis 180ms ease, width 180ms ease, margin-left 180ms ease/s);
+  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.sg-calendar__panel-slot\s*\{\s*transition:\s*none;/);
+  // 面板默认不展开 → 槽位 0 宽（无选中日时月历独占 1fr 满宽）。
   assert.match(page, /const desktopPanelOpen = !isMobile && selectedKey !== null;/);
+  assert.match(page, /data-open=\{desktopPanelOpen \? 'true' : 'false'\}/);
   assert.match(page, /\{!isMobile && \(\s*<div[\s\S]{0,240}sg-calendar__panel-slot/);
 });
 
-test('125-C2: 被选日期被面板遮住时网格向左平移最小距离，关闭回原位（--sg-calendar-main-shift）', () => {
-  // 平移层：main 带 CSS 变量 + transform 过渡；reduced-motion 关闭过渡。
-  assert.match(page, /style=\{\{ '--sg-calendar-main-shift': `\$\{gridShift\}px` \} as CSSProperties\}/);
-  assert.match(page, /className="sg-calendar__main flex min-h-0 min-w-0 flex-1 flex-col"/);
-  assert.match(css, /\.sg-calendar__main\s*\{\s*transform:\s*translateX\(calc\(-1 \* var\(--sg-calendar-main-shift, 0px\)\)\);/);
-  assert.match(css, /\.sg-calendar__main\s*\{[^}]*transition:\s*transform 180ms ease;/s);
-  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.sg-calendar__panel-slot\s*\{\s*transition:\s*none;\s*\}\s*\.sg-calendar__main\s*\{\s*transition:\s*none;/);
-  // 位移计算：以被选日期格为锚点，limit = 舞台宽 - (面板宽 + 12px)，clamp 在 [0, overlayW]。
-  assert.match(page, /\[data-calendar-cell="\$\{selectedKey\}"\], \[data-calendar-week-col="\$\{selectedKey\}"\]/);
-  assert.match(page, /const overlayW = panelW \+ PANEL_GAP_PX;/);
-  assert.match(page, /const limit = stageRect\.width - overlayW;/);
-  assert.match(page, /const next = Math\.max\(0, Math\.min\(overlayW, Math\.ceil\(anchorRight - limit\)\)\);/);
-  // 面板关闭 / 无选中日 / 选左侧日期 → 平移回 0（关闭后网格回原位）。
-  assert.match(page, /if \(!desktopPanelOpen \|\| !selectedKey \|\| isMobile\) \{\s*reset\(\);\s*return;\s*\}/);
-  assert.match(page, /shiftRef\.current = 0;\s*setGridShift\(0\);/);
-  // 周视图列同步提供锚点（周档位点击事件块后同样可平移）。
-  assert.match(weekGrid, /data-calendar-week-col=\{col\.dayKey\}/);
+test('125-C2: 移除叠加+最小左移 / 窄格自适应（角标进流 + 隐藏农历 + 图标按可用宽度收纳）', () => {
+  // 叠加 + 平移层已移除：无 gridShift / --sg-calendar-main-shift / .sg-calendar__main / 周列锚点。
+  assert.ok(!page.includes('gridShift'), '移除叠加平移 gridShift');
+  assert.ok(!page.includes('--sg-calendar-main-shift'), '移除平移变量');
+  assert.ok(!css.includes('.sg-calendar__main'), '移除平移层样式');
+  assert.ok(!weekGrid.includes('data-calendar-week-col'), '移除周视图平移锚点');
+  // 窄格（实测可用内容宽度 < 72px，面板展开的 1024×640 / 768×800）：角标改文档流布局成员 + 隐藏农历 + 去栈横向 padding。
+  assert.match(calendar, /const NARROW_CELL_CONTENT_PX = 72;/);
+  assert.match(calendar, /data-calendar-cell-narrow=\{/);
+  assert.match(
+    css,
+    /\.sg-calendar \[data-calendar-cell-narrow='true'\] \.sg-calendar__dayoff-slot\s*\{\s*position:\s*static;\s*width:\s*100%;/
+  );
+  assert.match(css, /\.sg-calendar \[data-calendar-cell-narrow='true'\] \.sg-calendar__lunar\s*\{\s*display:\s*none;/);
+  assert.match(
+    css,
+    /\.sg-calendar \[data-calendar-cell-narrow='true'\] \.sg-calendar__cell-stack\s*\{\s*padding-left:\s*0;\s*padding-right:\s*0;/
+  );
+  // 图标行按实测可用宽度收纳（不换行 / 不裁切）：ResizeObserver 量格内容宽 → renderCellContent ctx → CalendarCellGroups。
+  assert.match(calendar, /const gridRef = useRef<HTMLDivElement \| null>\(null\);/);
+  assert.match(calendar, /new ResizeObserver\(measure\)/);
+  assert.match(calendar, /const availablePx = Math\.max\(0, Math\.round\(cell\.clientWidth - pad\)\);/);
+  assert.match(calendar, /availablePx: cellMetrics\.availablePx,\s*iconPx: cellMetrics\.iconPx,\s*gapPx: cellMetrics\.gapPx,/);
+  assert.match(page, /availablePx=\{ctx\?\.availablePx\}/);
+  assert.match(groups, /sliceSpecGroupsByWidth\(groups, availablePx, iconPx, gapPx\)/);
+  assert.match(adapter, /export function sliceSpecGroupsByWidth/);
 });
 
 test('125-D1: 矮/窄视口不重叠 — 图标行是布局成员（shrink-0），中部可压缩（flex-1 min-h-0）', () => {
@@ -116,7 +138,7 @@ test('125-D1: 矮/窄视口不重叠 — 图标行是布局成员（shrink-0）�
     calendar,
     /data-calendar-cell-icons\s+className="sg-calendar__cell-icons relative z-\[2\] flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden px-0\.5"/
   );
-  assert.match(calendar, /\{source\.renderCellContent\?\.\(key, cell, items\)\}/);
+  assert.match(calendar, /\{source\.renderCellContent\?\.\(key, cell, items, \{/);
   assert.ok(!calendar.includes('absolute inset-x-0 bottom-1.5'), '图标行不得再绝对定位压在文字上');
   assert.match(css, /\.sg-calendar__cell-icons\s*\{\s*height:\s*20px;/);
   // 最小高度阈值：<=620 隐藏农历；<=520 隐藏图标行（极端矮视口只留日期数字）。
@@ -158,7 +180,6 @@ test('125-F1: 一页不滚动 / 移动端与周视图不劣化', () => {
   assert.match(page, /data-calendar-mobile-agenda/);
   // 手机不渲染面板槽位（!isMobile 条件不变）。
   assert.match(page, /\{!isMobile && \(\s*<div[\s\S]{0,240}sg-calendar__panel-slot/);
-  // 周视图：事件块仍走面板二级详情；周格列锚点已加。
+  // 周视图：事件块仍走面板二级详情（随面板让位同样收缩，不再有平移锚点）。
   assert.match(page, /const openWeekObject = useCallback/);
-  assert.match(weekGrid, /data-calendar-week-col=\{col\.dayKey\}/);
 });

@@ -1,13 +1,15 @@
 /**
  * Item 125 验收实测（无依赖 CDP 脚本）：日历打磨 —— 去右上图例、留白与边界、
- * 面板叠加展开不压缩网格、矮/窄视口不重叠、数字加大（design.md §10.9）。
+ * **面板展开让位收缩（Owner 验收方案 A · 7 列全可见零遮挡）**、矮/窄视口不重叠、数字加大（design.md §10.10）。
  *
  * 覆盖：
  *  - 图例移除：工具栏右上角 `[data-calendar-legend]` 不存在，右侧只留统计计数（12/400 tabular）；
  *  - 留白与边界：月历边界卡片（data-calendar-surface：hairline + surface + 12px 内边距）、
  *    格子内边距（.sg-calendar__cell 6/4px）、格子间距 4px、工具栏↔网格 12px、网格↔面板 12px；
- *  - 面板展开不压缩网格：展开前后 monthGrid 宽高 / 单元格宽高完全一致；面板 320px **叠加**在舞台右侧；
- *    被选列被遮挡时网格整体左移最小距离（上限 320+12），被选日期与面板零重叠；关闭回原位（shift 0）；
+ *  - 面板展开**让位收缩**（Owner 验收方案 A）：展开时槽位让位 320px + 12px 间距 → monthGrid 等比收缩
+ *    （1440×900：1254×752 → 922×752，单元格 175.7 → 128.3 宽、行高不变），7 列全部可见、零遮挡
+ *    （panelOverlapCells=0）、无横向滚动、不换行、被选日期始终可见；关闭后网格恢复原宽；
+ *    窄格（可用内容宽度 < 72px）角标进文档流 + 隐藏农历 + 图标按宽度收纳（不换行 / 不裁切）；
  *  - 矮/窄视口不重叠：1440×900 / 1440×700 / 1280×720 / 1024×640 / 768×800 全格扫描——
  *    日期数字 / 农历 / 休班角标 / 类型图标两两 overlapPx=0，且均不被裁剪（contained）、一页不滚动、无横向溢出；
  *    6 行月（2027-05）在 1440×700 与 1024×640 同样扫描；
@@ -272,6 +274,26 @@ const metrics = () =>
       }
     }
 
+    // Item 125 方案 A：7 列全可见 / 零遮挡断言（面板展开让位收缩后）
+    const panelRect = raw(panel);
+    const gridCells = [...document.querySelectorAll('[data-calendar-month-grid] [data-calendar-cell], [data-calendar-compact] [data-calendar-cell]')];
+    const columnCenters = new Set();
+    let cellsOutOfStage = 0;
+    let cellsCoveredByPanel = 0;
+    let cellsVisible = 0;
+    for (const c of gridCells) {
+      const r = c.getBoundingClientRect();
+      const insideStage = r.left >= stageRect.left - 0.6 && r.right <= stageRect.right + 0.6 && r.top >= stageRect.top - 0.6 && r.bottom <= stageRect.bottom + 0.6;
+      if (!insideStage) cellsOutOfStage += 1;
+      const covered = panelRect ? overlap(r, panelRect) : 0;
+      if (covered > 0.5) cellsCoveredByPanel += 1;
+      if (insideStage && covered <= 0.5) {
+        cellsVisible += 1;
+        columnCenters.add(Math.round(r.left + r.width / 2));
+      }
+    }
+    const visibleColumns = columnCenters.size;
+
     const selectedKey = cells.find(c => c.getAttribute('data-calendar-selected') === 'true')?.getAttribute('data-calendar-cell') ?? null;
     const selectedCell = selectedKey ? document.querySelector('[data-calendar-month-grid] [data-calendar-cell="' + selectedKey + '"]') : null;
     const panelInfo = panel ? {
@@ -309,8 +331,9 @@ const metrics = () =>
       firstCell: rect(cells[0]),
       cellCount,
       overlapScan: { maxOverlapPx: maxOverlap, pairs: overlapPairs.slice(0, 8), clippedParts: clipped, clippedDetail, lunarHidden, iconsHidden, worstCell },
-      shiftPx: Math.round((stageRect.left - mainRect.left) * 10) / 10,
-      shiftVar: getComputedStyle(mainEl).getPropertyValue('--sg-calendar-main-shift').trim(),
+      narrowCells: monthGrid ? monthGrid.getAttribute('data-calendar-cell-narrow') === 'true' : false,
+      gridColumns: { visibleColumns, cellsVisible, cellsCoveredByPanel, cellsOutOfStage, gridCells: gridCells.length },
+      mainOffsetPx: Math.round((stageRect.left - mainRect.left) * 10) / 10,
       panelSlot: slot ? { rect: rect(slot), open: slot.getAttribute('data-open'), computedWidth: getComputedStyle(slot).width, position: getComputedStyle(slot).position } : null,
       panel: panelInfo,
       panelOpenAttr: document.querySelector('[data-global-calendar]')?.getAttribute('data-calendar-panel-open') ?? null,
@@ -426,23 +449,21 @@ async function main() {
   await shotRecord('pc-1440x900-default');
   report.checks.pc1440x900Default = await metrics();
 
-  // 点 2026-12-28（周一 / 第 1 列）→ 面板叠加展开，网格尺寸不变、无需平移
-  report.checks.click1228 = await clickDateCell('2026-12-28', 700);
+  // 点 2026-12-28 → 面板让位展开：网格让出 320px + 12px 间距并等比收缩 → 7 列全可见、零遮挡
+  report.checks.click1228 = await clickDateCell('2026-12-28', 760);
   report.checks.pc1440x900Open1228 = await metrics();
   report.checks.panelTypography1228 = await panelTypography();
   await moveAway();
   await shotRecord('pc-1440x900-panel-open-1228');
 
-  // 面板关闭态点周日列（2026-12-27，当月第 6 列）→ 面板叠加 + 网格整体左移最小距离，被选日期完整可见
-  report.checks.clickCloseBtn1 = await clickSelector('[data-calendar-detail-close]', 620);
-  report.checks.pc1440x900Closed1 = await metrics();
+  // 面板展开态点另一天（周日列 2026-12-27）→ 选中圈迁移 + 面板切换；网格仍让位态、7 列仍全可见
   report.checks.click1227Sunday = await clickDateCell('2026-12-27', 760);
-  report.checks.pc1440x900OpenSunday = await metrics();
+  report.checks.pc1440x900Open1227 = await metrics();
   await moveAway();
-  await shotRecord('pc-1440x900-panel-open-sunday-shift');
+  await shotRecord('pc-1440x900-panel-open-1227');
 
-  // 关闭面板 → 网格回原位（shift 0）+ 选中态清除
-  report.checks.clickCloseBtn = await clickSelector('[data-calendar-detail-close]', 700);
+  // 关闭面板 → 槽位回 0 → 网格恢复原宽 + 选中态清除
+  report.checks.clickCloseBtn = await clickSelector('[data-calendar-detail-close]', 760);
   report.checks.pc1440x900Closed = await metrics();
   await moveAway();
   await shotRecord('pc-1440x900-panel-closed');
@@ -461,7 +482,7 @@ async function main() {
   await sleep(560);
   await moveAway();
 
-  // ══ 矮 / 窄视口（面板关闭 → 点周一列展开 → 关闭）══════════════════
+  // ══ 矮 / 窄视口（默认 → 点 12-28 让位展开 → 点 12-27 切换 → 关闭恢复）══
   const viewports = [
     [1440, 700],
     [1280, 720],
@@ -474,45 +495,48 @@ async function main() {
     await evaluate(`(() => { document.querySelector('[data-calendar-detail-close]')?.click(); document.querySelector('[data-calendar-today-btn]')?.click(); return true; })()`);
     await sleep(560);
     await evaluate(`(() => { document.querySelector('[data-calendar-detail-close]')?.click(); return true; })()`);
-    await sleep(520);
+    await sleep(560);
     await moveAway();
     const tag = `pc-${w}x${h}`;
     await shotRecord(`${tag}-default`);
     report.checks[`${tag}Default`] = await metrics();
-    report.checks[`${tag}Click1228`] = await clickDateCell('2026-12-28', 660);
+    report.checks[`${tag}Click1228`] = await clickDateCell('2026-12-28', 760);
     report.checks[`${tag}Open`] = await metrics();
     await moveAway();
     await shotRecord(`${tag}-panel-open`);
-    if (w === 1024) {
-      // 窄视口同样验证：面板关闭 → 点周日列 → 网格左移最大量、被选日期仍完整可见
-      await evaluate(`(() => { document.querySelector('[data-calendar-detail-close]')?.click(); return true; })()`);
-      await sleep(480);
-      await clickDateCell('2026-12-27', 760);
-      report.checks[`${tag}OpenSunday`] = await metrics();
-      await moveAway();
-      await shotRecord(`${tag}-panel-open-sunday-shift`);
-    }
+    report.checks[`${tag}Click1227`] = await clickDateCell('2026-12-27', 760);
+    report.checks[`${tag}Open1227`] = await metrics();
     await evaluate(`(() => { document.querySelector('[data-calendar-detail-close]')?.click(); return true; })()`);
-    await sleep(420);
+    await sleep(620);
+    report.checks[`${tag}Closed`] = await metrics();
   }
 
-  // 6 行月（2027-05）在矮视口 / 窄视口同样无重叠
-  await setViewport(1440, 700, false);
-  await sleep(400);
-  await goMonth(2027, 5);
-  await sleep(460);
-  await moveAway();
-  await shotRecord('pc-1440x700-6rows-2027-05');
-  report.checks.sixRows1440x700 = await metrics();
-  await setViewport(1024, 640, false);
-  await sleep(420);
-  await moveAway();
-  await shotRecord('pc-1024x640-6rows-2027-05');
-  report.checks.sixRows1024x640 = await metrics();
+  // 6 行月（2027-05）在矮视口 / 窄视口：默认 + 让位展开 同样无重叠 / 7 列全可见
+  const sixRowShots = [];
+  for (const [w, h] of [[1440, 700], [1024, 640]]) {
+    await setViewport(w, h, false);
+    await sleep(420);
+    await evaluate(`(() => { document.querySelector('[data-calendar-detail-close]')?.click(); return true; })()`);
+    await sleep(360);
+    await goMonth(2027, 5);
+    await sleep(520);
+    await moveAway();
+    await shotRecord(`pc-${w}x${h}-6rows-2027-05`);
+    report.checks[`sixRows${w}x${h}`] = await metrics();
+    await clickDateCell('2027-05-12', 760);
+    report.checks[`sixRows${w}x${h}Open`] = await metrics();
+    await moveAway();
+    await shotRecord(`pc-${w}x${h}-6rows-2027-05-panel-open`);
+    await evaluate(`(() => { document.querySelector('[data-calendar-detail-close]')?.click(); return true; })()`);
+    await sleep(420);
+    sixRowShots.push(w);
+  }
   await setViewport(1440, 900, false);
   await sleep(360);
   await evaluate(`(() => { document.querySelector('[data-calendar-today-btn]')?.click(); return true; })()`);
   await sleep(480);
+  await evaluate(`(() => { document.querySelector('[data-calendar-detail-close]')?.click(); return true; })()`);
+  await sleep(420);
 
   // ══ 手机 390×844 ═════════════════════════════════════════════════
   await setViewport(390, 844, true);

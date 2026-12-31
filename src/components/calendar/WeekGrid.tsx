@@ -280,7 +280,6 @@ export function WeekGrid({
               <div
                 key={col.dayKey}
                 role="columnheader"
-                data-calendar-week-col={col.dayKey}
                 className={`py-1 text-center text-label font-medium tabular-nums ${
                   col.isToday ? 'text-accent' : 'text-ink-secondary'
                 }`}

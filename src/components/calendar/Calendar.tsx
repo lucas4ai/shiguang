@@ -13,7 +13,14 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import { WEEKDAY_LABELS, buildMonthGrid, dayKeyOf, dayKeyToDate } from '../../features/todo/todoDates';
-import { visibleMonthCellCount, sliceVisibleItems } from './calendarAdapter';
+import {
+  CELL_TYPE_ICON_GAP,
+  CELL_TYPE_ICON_GAP_COMPACT,
+  CELL_TYPE_ICON_W,
+  CELL_TYPE_ICON_W_COMPACT,
+  visibleMonthCellCount,
+  sliceVisibleItems,
+} from './calendarAdapter';
 import { useMobileViewport } from '../../design/useMobileViewport';
 import { MobileSheet } from '../shared/MobileSheet';
 
@@ -84,8 +91,15 @@ export interface CalendarSource {
   ) => ReactNode;
   /** 手机类型清单 Sheet 标题用的对象类型名（如 待办 / 日程）。 */
   specLabelOf?: (specUrn: string) => string;
-  /** Item 104：桌面日期格主体内容（对象类型图标聚合）；缺省走原有 chip / +N 渲染。 */
-  renderCellContent?: (dayKey: string, date: Date, items: ShiguangObject[]) => ReactNode;
+  /** Item 104：桌面日期格主体内容（对象类型图标聚合）；缺省走原有 chip / +N 渲染。
+   *  Item 125（方案 A 让位收缩）：`ctx` 提供当前日期格的可用内容宽度（px）与图标尺寸档，
+   *  数据源据此按宽度收纳图标（不换行 / 不裁切）。 */
+  renderCellContent?: (
+    dayKey: string,
+    date: Date,
+    items: ShiguangObject[],
+    ctx?: { availablePx?: number; iconPx?: number; gapPx?: number }
+  ) => ReactNode;
   /** Renders the day panel body for a selected day (already expanded list). `ctx` 仅手机类型筛选时传入。 */
   renderDayPanel?: (dayKey: string, items: ShiguangObject[], ctx?: CalendarDayPanelContext) => ReactNode;
   /** Renders entries pinned to the top of a cell (e.g. all-day bars). */
@@ -172,6 +186,45 @@ export function Calendar({
     [cells, visibleCellCount]
   );
   const rows = Math.max(1, Math.floor(visibleCellCount / 7));
+
+  // Item 125（方案 A 让位收缩）：监听桌面月网格尺寸 → 取单元格**可用内容宽度**（去格内 padding），
+  // 供图标行按宽度收纳（不换行 / 不裁切）；面板展开让位后网格变窄会自动重算。
+  // 窄格阈值（< 72px）：给网格挂 data-calendar-cell-narrow（角标改布局成员 + 隐藏农历 + 去栈横向 padding）。
+  const NARROW_CELL_CONTENT_PX = 72;
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const [cellMetrics, setCellMetrics] = useState({
+    availablePx: 0,
+    iconPx: CELL_TYPE_ICON_W,
+    gapPx: CELL_TYPE_ICON_GAP,
+  });
+  useEffect(() => {
+    if (isMobile) return;
+    const grid = gridRef.current;
+    if (!grid) return;
+    const measure = () => {
+      const cell = grid.querySelector<HTMLElement>('[data-calendar-cell]');
+      if (!cell) return;
+      const cs = getComputedStyle(cell);
+      const pad = parseFloat(cs.paddingLeft || '0') + parseFloat(cs.paddingRight || '0');
+      const availablePx = Math.max(0, Math.round(cell.clientWidth - pad));
+      const wideIcons =
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+          ? window.matchMedia('(min-width: 1024px)').matches
+          : true;
+      const iconPx = wideIcons ? CELL_TYPE_ICON_W : CELL_TYPE_ICON_W_COMPACT;
+      const gapPx = wideIcons ? CELL_TYPE_ICON_GAP : CELL_TYPE_ICON_GAP_COMPACT;
+      setCellMetrics((prev) =>
+        prev.availablePx === availablePx && prev.iconPx === iconPx && prev.gapPx === gapPx
+          ? prev
+          : { availablePx, iconPx, gapPx }
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(grid);
+    return () => ro.disconnect();
+  }, [isMobile, visibleCells.length]);
 
   const maxPerDay = source.maxPerDay ?? 3;
 
@@ -413,10 +466,14 @@ export function Calendar({
         </div>
       ) : (
       <div
+        ref={gridRef}
         role="grid"
         aria-label={ariaLabel}
         data-calendar-month-grid
         data-calendar-rows={rows}
+        data-calendar-cell-narrow={
+          cellMetrics.availablePx > 0 && cellMetrics.availablePx < NARROW_CELL_CONTENT_PX ? 'true' : undefined
+        }
         className="grid min-h-0 flex-1 grid-cols-7 gap-1"
         style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
       >
@@ -463,7 +520,7 @@ export function Calendar({
                   {/* 右上角绝对定位角标槽位（休 / 班），不挤压日期数字 */}
                   <span
                     data-calendar-dayoff-slot
-                    className="absolute right-1.5 top-1.5 z-[1] flex items-center justify-end gap-1"
+                    className="sg-calendar__dayoff-slot z-[1] flex items-center justify-end gap-1"
                   >
                     {source.renderDateBadge?.(key, cell)}
                     {source.renderCellMarks?.(key, cell)}
@@ -495,7 +552,11 @@ export function Calendar({
                     data-calendar-cell-icons
                     className="sg-calendar__cell-icons relative z-[2] flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden px-0.5"
                   >
-                    {source.renderCellContent?.(key, cell, items)}
+                    {source.renderCellContent?.(key, cell, items, {
+                      availablePx: cellMetrics.availablePx,
+                      iconPx: cellMetrics.iconPx,
+                      gapPx: cellMetrics.gapPx,
+                    })}
                   </span>
                 </>
               ) : (

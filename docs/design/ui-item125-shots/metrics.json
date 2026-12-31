@@ -1,11 +1,11 @@
 {
-  "at": "2026-12-31T04:02:31.267Z",
+  "at": "2026-12-31T05:41:43.609Z",
   "baseUrl": "http://127.0.0.1:3272",
   "todayKey": "2026-12-31",
   "shots": [
     "pc-1440x900-default",
     "pc-1440x900-panel-open-1228",
-    "pc-1440x900-panel-open-sunday-shift",
+    "pc-1440x900-panel-open-1227",
     "pc-1440x900-panel-closed",
     "pc-1440x900-dark-default",
     "pc-1440x900-dark-panel-open-1228",
@@ -15,11 +15,12 @@
     "pc-1280x720-panel-open",
     "pc-1024x640-default",
     "pc-1024x640-panel-open",
-    "pc-1024x640-panel-open-sunday-shift",
     "pc-768x800-default",
     "pc-768x800-panel-open",
     "pc-1440x700-6rows-2027-05",
+    "pc-1440x700-6rows-2027-05-panel-open",
     "pc-1024x640-6rows-2027-05",
+    "pc-1024x640-6rows-2027-05-panel-open",
     "mobile-390x844-default",
     "mobile-390x844-day-sheet",
     "mobile-390x844-dark-default"
@@ -89,7 +90,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 125,
@@ -124,8 +125,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 1392,
@@ -137,7 +145,7 @@
         },
         "open": "false",
         "computedWidth": "0px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": null,
       "panelOpenAttr": "false",
@@ -227,38 +235,38 @@
         "rect": {
           "x": 112,
           "y": 64,
-          "w": 1280,
+          "w": 948,
           "h": 820,
           "bottom": 884,
-          "right": 1392
+          "right": 1060
         },
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 125,
         "y": 119,
-        "w": 1254,
+        "w": 922,
         "h": 752,
         "bottom": 871,
-        "right": 1379
+        "right": 1047
       },
       "gridRows": "5",
       "gridGap": "4px",
       "cellSize": {
-        "w": 175.7,
+        "w": 128.3,
         "h": 147.2
       },
       "cellPadding": "6px",
       "firstCell": {
         "x": 125,
         "y": 119,
-        "w": 176,
+        "w": 128,
         "h": 147,
         "bottom": 266,
-        "right": 301
+        "right": 253
       },
       "cellCount": 35,
       "overlapScan": {
@@ -270,8 +278,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 1072,
@@ -283,7 +298,7 @@
         },
         "open": "true",
         "computedWidth": "320px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": {
         "rect": {
@@ -306,10 +321,10 @@
       "selectedCell": {
         "x": 125,
         "y": 724,
-        "w": 176,
+        "w": 128,
         "h": 147,
         "bottom": 871,
-        "right": 301
+        "right": 253
       },
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": {
@@ -358,14 +373,14 @@
         "family": "tabular-nums"
       }
     },
-    "clickCloseBtn1": {
+    "click1227Sunday": {
       "clicked": true,
-      "x": 1365,
-      "y": 91,
-      "w": 28,
-      "h": 28
+      "x": 983,
+      "y": 587,
+      "w": 128,
+      "h": 147
     },
-    "pc1440x900Closed1": {
+    "pc1440x900Open1227": {
       "viewport": {
         "w": 1440,
         "h": 900
@@ -420,38 +435,38 @@
         "rect": {
           "x": 112,
           "y": 64,
-          "w": 1280,
+          "w": 948,
           "h": 820,
           "bottom": 884,
-          "right": 1392
+          "right": 1060
         },
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 125,
         "y": 119,
-        "w": 1254,
+        "w": 922,
         "h": 752,
         "bottom": 871,
-        "right": 1379
+        "right": 1047
       },
       "gridRows": "5",
       "gridGap": "4px",
       "cellSize": {
-        "w": 175.7,
+        "w": 128.3,
         "h": 147.2
       },
       "cellPadding": "6px",
       "firstCell": {
         "x": 125,
         "y": 119,
-        "w": 176,
+        "w": 128,
         "h": 147,
         "bottom": 266,
-        "right": 301
+        "right": 253
       },
       "cellCount": 35,
       "overlapScan": {
@@ -463,154 +478,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
-      "panelSlot": {
-        "rect": {
-          "x": 1392,
-          "y": 64,
-          "w": 0,
-          "h": 820,
-          "bottom": 884,
-          "right": 1392
-        },
-        "open": "false",
-        "computedWidth": "0px",
-        "position": "absolute"
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
       },
-      "panel": null,
-      "panelOpenAttr": "false",
-      "selectedKey": null,
-      "selectedCell": null,
-      "selectedVsPanelOverlapPx": 0,
-      "daynumFont": {
-        "size": "18px",
-        "weight": "600",
-        "lineHeight": "21.6px"
-      },
-      "lunarFont": {
-        "size": "12px",
-        "weight": "400",
-        "lineHeight": "16.2px"
-      },
-      "weekdayFont": {
-        "size": "12px",
-        "weight": "600",
-        "lineHeight": "16.8px"
-      },
-      "badgeFont": {
-        "size": "12px",
-        "weight": "600",
-        "lineHeight": "13.2px"
-      }
-    },
-    "click1227Sunday": {
-      "clicked": true,
-      "x": 1291,
-      "y": 587,
-      "w": 176,
-      "h": 147
-    },
-    "pc1440x900OpenSunday": {
-      "viewport": {
-        "w": 1440,
-        "h": 900
-      },
-      "docScroll": {
-        "scrollH": 900,
-        "clientH": 900,
-        "scrollW": 1440
-      },
-      "mainScroll": {
-        "scrollH": 900,
-        "clientH": 900,
-        "overflowY": "hidden"
-      },
-      "onePage": true,
-      "noHorizontalOverflow": true,
-      "legendPresent": false,
-      "toolbarLegendText": null,
-      "toolbar": {
-        "x": 112,
-        "y": 16,
-        "w": 1280,
-        "h": 36,
-        "bottom": 52,
-        "right": 1392
-      },
-      "count": {
-        "rect": {
-          "x": 1334,
-          "y": 26,
-          "w": 58,
-          "h": 17,
-          "bottom": 43,
-          "right": 1392
-        },
-        "text": "本月 16 项",
-        "font": {
-          "size": "12px",
-          "weight": "400",
-          "lineHeight": "17px"
-        }
-      },
-      "stage": {
-        "x": 112,
-        "y": 64,
-        "w": 1280,
-        "h": 820,
-        "bottom": 884,
-        "right": 1392
-      },
-      "surface": {
-        "rect": {
-          "x": -207,
-          "y": 64,
-          "w": 1280,
-          "h": 820,
-          "bottom": 884,
-          "right": 1073
-        },
-        "padding": "12px",
-        "border": "1px",
-        "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
-      },
-      "monthGrid": {
-        "x": -194,
-        "y": 119,
-        "w": 1254,
-        "h": 752,
-        "bottom": 871,
-        "right": 1060
-      },
-      "gridRows": "5",
-      "gridGap": "4px",
-      "cellSize": {
-        "w": 175.7,
-        "h": 147.2
-      },
-      "cellPadding": "6px",
-      "firstCell": {
-        "x": -194,
-        "y": 119,
-        "w": 176,
-        "h": 147,
-        "bottom": 266,
-        "right": -18
-      },
-      "cellCount": 35,
-      "overlapScan": {
-        "maxOverlapPx": 0,
-        "pairs": [],
-        "clippedParts": 0,
-        "clippedDetail": [],
-        "lunarHidden": 0,
-        "iconsHidden": 0,
-        "worstCell": null
-      },
-      "shiftPx": 319,
-      "shiftVar": "319px",
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 1072,
@@ -622,7 +498,7 @@
         },
         "open": "true",
         "computedWidth": "320px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": {
         "rect": {
@@ -643,12 +519,12 @@
       "panelOpenAttr": "true",
       "selectedKey": "2026-12-27",
       "selectedCell": {
-        "x": 884,
+        "x": 919,
         "y": 573,
-        "w": 176,
+        "w": 128,
         "h": 147,
         "bottom": 720,
-        "right": 1060
+        "right": 1047
       },
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": {
@@ -742,7 +618,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 125,
@@ -777,8 +653,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 1392,
@@ -790,7 +673,7 @@
         },
         "open": "false",
         "computedWidth": "0px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": null,
       "panelOpenAttr": "false",
@@ -882,7 +765,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(25, 25, 25)"
+        "bg": "rgb(15, 16, 17)"
       },
       "monthGrid": {
         "x": 125,
@@ -917,8 +800,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 1392,
@@ -930,7 +820,7 @@
         },
         "open": "false",
         "computedWidth": "0px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": null,
       "panelOpenAttr": "false",
@@ -1020,38 +910,38 @@
         "rect": {
           "x": 112,
           "y": 64,
-          "w": 1280,
+          "w": 948,
           "h": 820,
           "bottom": 884,
-          "right": 1392
+          "right": 1060
         },
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(25, 25, 25)"
+        "bg": "rgb(15, 16, 17)"
       },
       "monthGrid": {
         "x": 125,
         "y": 119,
-        "w": 1254,
+        "w": 922,
         "h": 752,
         "bottom": 871,
-        "right": 1379
+        "right": 1047
       },
       "gridRows": "5",
       "gridGap": "4px",
       "cellSize": {
-        "w": 175.7,
+        "w": 128.3,
         "h": 147.2
       },
       "cellPadding": "6px",
       "firstCell": {
         "x": 125,
         "y": 119,
-        "w": 176,
+        "w": 128,
         "h": 147,
         "bottom": 266,
-        "right": 301
+        "right": 253
       },
       "cellCount": 35,
       "overlapScan": {
@@ -1063,8 +953,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 1072,
@@ -1076,7 +973,7 @@
         },
         "open": "true",
         "computedWidth": "320px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": {
         "rect": {
@@ -1099,10 +996,10 @@
       "selectedCell": {
         "x": 125,
         "y": 724,
-        "w": 176,
+        "w": 128,
         "h": 147,
         "bottom": 871,
-        "right": 301
+        "right": 253
       },
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": {
@@ -1189,7 +1086,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 125,
@@ -1224,8 +1121,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 1392,
@@ -1237,7 +1141,7 @@
         },
         "open": "false",
         "computedWidth": "0px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": null,
       "panelOpenAttr": "false",
@@ -1327,6 +1231,349 @@
         "rect": {
           "x": 112,
           "y": 64,
+          "w": 948,
+          "h": 620,
+          "bottom": 684,
+          "right": 1060
+        },
+        "padding": "12px",
+        "border": "1px",
+        "radius": "16px",
+        "bg": "rgb(245, 246, 246)"
+      },
+      "monthGrid": {
+        "x": 125,
+        "y": 119,
+        "w": 922,
+        "h": 552,
+        "bottom": 671,
+        "right": 1047
+      },
+      "gridRows": "5",
+      "gridGap": "4px",
+      "cellSize": {
+        "w": 128.3,
+        "h": 107.2
+      },
+      "cellPadding": "4px",
+      "firstCell": {
+        "x": 125,
+        "y": 119,
+        "w": 128,
+        "h": 107,
+        "bottom": 226,
+        "right": 253
+      },
+      "cellCount": 35,
+      "overlapScan": {
+        "maxOverlapPx": 0,
+        "pairs": [],
+        "clippedParts": 0,
+        "clippedDetail": [],
+        "lunarHidden": 0,
+        "iconsHidden": 0,
+        "worstCell": null
+      },
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 64,
+          "w": 320,
+          "h": 620,
+          "bottom": 684,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "position": "static"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 64,
+          "w": 320,
+          "h": 620,
+          "bottom": 684,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-28",
+        "title": "12 月 28 日 · 周一",
+        "hasCloseBtn": true,
+        "entryCount": 8
+      },
+      "panelOpenAttr": "true",
+      "selectedKey": "2026-12-28",
+      "selectedCell": {
+        "x": 125,
+        "y": 564,
+        "w": 128,
+        "h": 107,
+        "bottom": 671,
+        "right": 253
+      },
+      "selectedVsPanelOverlapPx": 0,
+      "daynumFont": {
+        "size": "18px",
+        "weight": "600",
+        "lineHeight": "21.6px"
+      },
+      "lunarFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16.2px"
+      },
+      "weekdayFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "16.8px"
+      },
+      "badgeFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "13.2px"
+      }
+    },
+    "pc-1440x700Click1227": {
+      "clicked": true,
+      "x": 983,
+      "y": 467,
+      "w": 128,
+      "h": 107
+    },
+    "pc-1440x700Open1227": {
+      "viewport": {
+        "w": 1440,
+        "h": 700
+      },
+      "docScroll": {
+        "scrollH": 700,
+        "clientH": 700,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 700,
+        "clientH": 700,
+        "overflowY": "hidden"
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "legendPresent": false,
+      "toolbarLegendText": null,
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 36,
+        "bottom": 52,
+        "right": 1392
+      },
+      "count": {
+        "rect": {
+          "x": 1334,
+          "y": 26,
+          "w": 58,
+          "h": 17,
+          "bottom": 43,
+          "right": 1392
+        },
+        "text": "本月 16 项",
+        "font": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px"
+        }
+      },
+      "stage": {
+        "x": 112,
+        "y": 64,
+        "w": 1280,
+        "h": 620,
+        "bottom": 684,
+        "right": 1392
+      },
+      "surface": {
+        "rect": {
+          "x": 112,
+          "y": 64,
+          "w": 948,
+          "h": 620,
+          "bottom": 684,
+          "right": 1060
+        },
+        "padding": "12px",
+        "border": "1px",
+        "radius": "16px",
+        "bg": "rgb(245, 246, 246)"
+      },
+      "monthGrid": {
+        "x": 125,
+        "y": 119,
+        "w": 922,
+        "h": 552,
+        "bottom": 671,
+        "right": 1047
+      },
+      "gridRows": "5",
+      "gridGap": "4px",
+      "cellSize": {
+        "w": 128.3,
+        "h": 107.2
+      },
+      "cellPadding": "4px",
+      "firstCell": {
+        "x": 125,
+        "y": 119,
+        "w": 128,
+        "h": 107,
+        "bottom": 226,
+        "right": 253
+      },
+      "cellCount": 35,
+      "overlapScan": {
+        "maxOverlapPx": 0,
+        "pairs": [],
+        "clippedParts": 0,
+        "clippedDetail": [],
+        "lunarHidden": 0,
+        "iconsHidden": 0,
+        "worstCell": null
+      },
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 64,
+          "w": 320,
+          "h": 620,
+          "bottom": 684,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "position": "static"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 64,
+          "w": 320,
+          "h": 620,
+          "bottom": 684,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-27",
+        "title": "12 月 27 日 · 周日",
+        "hasCloseBtn": true,
+        "entryCount": 0
+      },
+      "panelOpenAttr": "true",
+      "selectedKey": "2026-12-27",
+      "selectedCell": {
+        "x": 919,
+        "y": 453,
+        "w": 128,
+        "h": 107,
+        "bottom": 560,
+        "right": 1047
+      },
+      "selectedVsPanelOverlapPx": 0,
+      "daynumFont": {
+        "size": "18px",
+        "weight": "600",
+        "lineHeight": "21.6px"
+      },
+      "lunarFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16.2px"
+      },
+      "weekdayFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "16.8px"
+      },
+      "badgeFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "13.2px"
+      }
+    },
+    "pc-1440x700Closed": {
+      "viewport": {
+        "w": 1440,
+        "h": 700
+      },
+      "docScroll": {
+        "scrollH": 700,
+        "clientH": 700,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 700,
+        "clientH": 700,
+        "overflowY": "hidden"
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "legendPresent": false,
+      "toolbarLegendText": null,
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 36,
+        "bottom": 52,
+        "right": 1392
+      },
+      "count": {
+        "rect": {
+          "x": 1334,
+          "y": 26,
+          "w": 58,
+          "h": 17,
+          "bottom": 43,
+          "right": 1392
+        },
+        "text": "本月 16 项",
+        "font": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px"
+        }
+      },
+      "stage": {
+        "x": 112,
+        "y": 64,
+        "w": 1280,
+        "h": 620,
+        "bottom": 684,
+        "right": 1392
+      },
+      "surface": {
+        "rect": {
+          "x": 112,
+          "y": 64,
           "w": 1280,
           "h": 620,
           "bottom": 684,
@@ -1335,7 +1582,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 125,
@@ -1370,47 +1617,32 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
-          "x": 1072,
+          "x": 1392,
           "y": 64,
-          "w": 320,
+          "w": 0,
           "h": 620,
           "bottom": 684,
           "right": 1392
         },
-        "open": "true",
-        "computedWidth": "320px",
-        "position": "absolute"
+        "open": "false",
+        "computedWidth": "0px",
+        "position": "static"
       },
-      "panel": {
-        "rect": {
-          "x": 1072,
-          "y": 64,
-          "w": 320,
-          "h": 620,
-          "bottom": 684,
-          "right": 1392
-        },
-        "computedWidth": "320px",
-        "level": "list",
-        "day": "2026-12-28",
-        "title": "12 月 28 日 · 周一",
-        "hasCloseBtn": true,
-        "entryCount": 8
-      },
-      "panelOpenAttr": "true",
-      "selectedKey": "2026-12-28",
-      "selectedCell": {
-        "x": 125,
-        "y": 564,
-        "w": 176,
-        "h": 107,
-        "bottom": 671,
-        "right": 301
-      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "selectedKey": null,
+      "selectedCell": null,
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": {
         "size": "18px",
@@ -1496,7 +1728,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 109,
@@ -1531,8 +1763,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 1248,
@@ -1544,7 +1783,7 @@
         },
         "open": "false",
         "computedWidth": "0px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": null,
       "panelOpenAttr": "false",
@@ -1634,6 +1873,349 @@
         "rect": {
           "x": 96,
           "y": 64,
+          "w": 820,
+          "h": 640,
+          "bottom": 704,
+          "right": 916
+        },
+        "padding": "12px",
+        "border": "1px",
+        "radius": "16px",
+        "bg": "rgb(245, 246, 246)"
+      },
+      "monthGrid": {
+        "x": 109,
+        "y": 119,
+        "w": 794,
+        "h": 572,
+        "bottom": 691,
+        "right": 903
+      },
+      "gridRows": "5",
+      "gridGap": "4px",
+      "cellSize": {
+        "w": 110,
+        "h": 111.2
+      },
+      "cellPadding": "6px",
+      "firstCell": {
+        "x": 109,
+        "y": 119,
+        "w": 110,
+        "h": 111,
+        "bottom": 230,
+        "right": 219
+      },
+      "cellCount": 35,
+      "overlapScan": {
+        "maxOverlapPx": 0,
+        "pairs": [],
+        "clippedParts": 0,
+        "clippedDetail": [],
+        "lunarHidden": 0,
+        "iconsHidden": 0,
+        "worstCell": null
+      },
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
+      "panelSlot": {
+        "rect": {
+          "x": 928,
+          "y": 64,
+          "w": 320,
+          "h": 640,
+          "bottom": 704,
+          "right": 1248
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "position": "static"
+      },
+      "panel": {
+        "rect": {
+          "x": 928,
+          "y": 64,
+          "w": 320,
+          "h": 640,
+          "bottom": 704,
+          "right": 1248
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-28",
+        "title": "12 月 28 日 · 周一",
+        "hasCloseBtn": true,
+        "entryCount": 8
+      },
+      "panelOpenAttr": "true",
+      "selectedKey": "2026-12-28",
+      "selectedCell": {
+        "x": 109,
+        "y": 580,
+        "w": 110,
+        "h": 111,
+        "bottom": 691,
+        "right": 219
+      },
+      "selectedVsPanelOverlapPx": 0,
+      "daynumFont": {
+        "size": "18px",
+        "weight": "600",
+        "lineHeight": "21.6px"
+      },
+      "lunarFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16.2px"
+      },
+      "weekdayFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "16.8px"
+      },
+      "badgeFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "13.2px"
+      }
+    },
+    "pc-1280x720Click1227": {
+      "clicked": true,
+      "x": 848,
+      "y": 479,
+      "w": 110,
+      "h": 111
+    },
+    "pc-1280x720Open1227": {
+      "viewport": {
+        "w": 1280,
+        "h": 720
+      },
+      "docScroll": {
+        "scrollH": 720,
+        "clientH": 720,
+        "scrollW": 1280
+      },
+      "mainScroll": {
+        "scrollH": 720,
+        "clientH": 720,
+        "overflowY": "hidden"
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "legendPresent": false,
+      "toolbarLegendText": null,
+      "toolbar": {
+        "x": 96,
+        "y": 16,
+        "w": 1152,
+        "h": 36,
+        "bottom": 52,
+        "right": 1248
+      },
+      "count": {
+        "rect": {
+          "x": 1190,
+          "y": 26,
+          "w": 58,
+          "h": 17,
+          "bottom": 43,
+          "right": 1248
+        },
+        "text": "本月 16 项",
+        "font": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px"
+        }
+      },
+      "stage": {
+        "x": 96,
+        "y": 64,
+        "w": 1152,
+        "h": 640,
+        "bottom": 704,
+        "right": 1248
+      },
+      "surface": {
+        "rect": {
+          "x": 96,
+          "y": 64,
+          "w": 820,
+          "h": 640,
+          "bottom": 704,
+          "right": 916
+        },
+        "padding": "12px",
+        "border": "1px",
+        "radius": "16px",
+        "bg": "rgb(245, 246, 246)"
+      },
+      "monthGrid": {
+        "x": 109,
+        "y": 119,
+        "w": 794,
+        "h": 572,
+        "bottom": 691,
+        "right": 903
+      },
+      "gridRows": "5",
+      "gridGap": "4px",
+      "cellSize": {
+        "w": 110,
+        "h": 111.2
+      },
+      "cellPadding": "6px",
+      "firstCell": {
+        "x": 109,
+        "y": 119,
+        "w": 110,
+        "h": 111,
+        "bottom": 230,
+        "right": 219
+      },
+      "cellCount": 35,
+      "overlapScan": {
+        "maxOverlapPx": 0,
+        "pairs": [],
+        "clippedParts": 0,
+        "clippedDetail": [],
+        "lunarHidden": 0,
+        "iconsHidden": 0,
+        "worstCell": null
+      },
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
+      "panelSlot": {
+        "rect": {
+          "x": 928,
+          "y": 64,
+          "w": 320,
+          "h": 640,
+          "bottom": 704,
+          "right": 1248
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "position": "static"
+      },
+      "panel": {
+        "rect": {
+          "x": 928,
+          "y": 64,
+          "w": 320,
+          "h": 640,
+          "bottom": 704,
+          "right": 1248
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-27",
+        "title": "12 月 27 日 · 周日",
+        "hasCloseBtn": true,
+        "entryCount": 0
+      },
+      "panelOpenAttr": "true",
+      "selectedKey": "2026-12-27",
+      "selectedCell": {
+        "x": 793,
+        "y": 465,
+        "w": 110,
+        "h": 111,
+        "bottom": 576,
+        "right": 903
+      },
+      "selectedVsPanelOverlapPx": 0,
+      "daynumFont": {
+        "size": "18px",
+        "weight": "600",
+        "lineHeight": "21.6px"
+      },
+      "lunarFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16.2px"
+      },
+      "weekdayFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "16.8px"
+      },
+      "badgeFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "13.2px"
+      }
+    },
+    "pc-1280x720Closed": {
+      "viewport": {
+        "w": 1280,
+        "h": 720
+      },
+      "docScroll": {
+        "scrollH": 720,
+        "clientH": 720,
+        "scrollW": 1280
+      },
+      "mainScroll": {
+        "scrollH": 720,
+        "clientH": 720,
+        "overflowY": "hidden"
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "legendPresent": false,
+      "toolbarLegendText": null,
+      "toolbar": {
+        "x": 96,
+        "y": 16,
+        "w": 1152,
+        "h": 36,
+        "bottom": 52,
+        "right": 1248
+      },
+      "count": {
+        "rect": {
+          "x": 1190,
+          "y": 26,
+          "w": 58,
+          "h": 17,
+          "bottom": 43,
+          "right": 1248
+        },
+        "text": "本月 16 项",
+        "font": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px"
+        }
+      },
+      "stage": {
+        "x": 96,
+        "y": 64,
+        "w": 1152,
+        "h": 640,
+        "bottom": 704,
+        "right": 1248
+      },
+      "surface": {
+        "rect": {
+          "x": 96,
+          "y": 64,
           "w": 1152,
           "h": 640,
           "bottom": 704,
@@ -1642,7 +2224,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 109,
@@ -1677,47 +2259,32 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
-          "x": 928,
+          "x": 1248,
           "y": 64,
-          "w": 320,
+          "w": 0,
           "h": 640,
           "bottom": 704,
           "right": 1248
         },
-        "open": "true",
-        "computedWidth": "320px",
-        "position": "absolute"
+        "open": "false",
+        "computedWidth": "0px",
+        "position": "static"
       },
-      "panel": {
-        "rect": {
-          "x": 928,
-          "y": 64,
-          "w": 320,
-          "h": 640,
-          "bottom": 704,
-          "right": 1248
-        },
-        "computedWidth": "320px",
-        "level": "list",
-        "day": "2026-12-28",
-        "title": "12 月 28 日 · 周一",
-        "hasCloseBtn": true,
-        "entryCount": 8
-      },
-      "panelOpenAttr": "true",
-      "selectedKey": "2026-12-28",
-      "selectedCell": {
-        "x": 109,
-        "y": 580,
-        "w": 157,
-        "h": 111,
-        "bottom": 691,
-        "right": 266
-      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "selectedKey": null,
+      "selectedCell": null,
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": {
         "size": "18px",
@@ -1803,7 +2370,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 109,
@@ -1838,8 +2405,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 992,
@@ -1851,7 +2425,7 @@
         },
         "open": "false",
         "computedWidth": "0px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": null,
       "panelOpenAttr": "false",
@@ -1941,38 +2515,38 @@
         "rect": {
           "x": 96,
           "y": 64,
-          "w": 896,
+          "w": 564,
           "h": 560,
           "bottom": 624,
-          "right": 992
+          "right": 660
         },
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 109,
         "y": 119,
-        "w": 870,
+        "w": 538,
         "h": 492,
         "bottom": 611,
-        "right": 979
+        "right": 647
       },
       "gridRows": "5",
       "gridGap": "4px",
       "cellSize": {
-        "w": 120.8,
+        "w": 73.4,
         "h": 95.2
       },
       "cellPadding": "4px",
       "firstCell": {
         "x": 109,
         "y": 119,
-        "w": 121,
+        "w": 73,
         "h": 95,
         "bottom": 214,
-        "right": 230
+        "right": 182
       },
       "cellCount": 35,
       "overlapScan": {
@@ -1980,12 +2554,19 @@
         "pairs": [],
         "clippedParts": 0,
         "clippedDetail": [],
-        "lunarHidden": 0,
+        "lunarHidden": 35,
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": true,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 672,
@@ -1997,7 +2578,7 @@
         },
         "open": "true",
         "computedWidth": "320px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": {
         "rect": {
@@ -2020,10 +2601,10 @@
       "selectedCell": {
         "x": 109,
         "y": 516,
-        "w": 121,
+        "w": 73,
         "h": 95,
         "bottom": 611,
-        "right": 230
+        "right": 182
       },
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": {
@@ -2047,7 +2628,14 @@
         "lineHeight": "13.2px"
       }
     },
-    "pc-1024x640OpenSunday": {
+    "pc-1024x640Click1227": {
+      "clicked": true,
+      "x": 610,
+      "y": 431,
+      "w": 73,
+      "h": 95
+    },
+    "pc-1024x640Open1227": {
       "viewport": {
         "w": 1024,
         "h": 640
@@ -2100,40 +2688,40 @@
       },
       "surface": {
         "rect": {
-          "x": -223,
+          "x": 96,
           "y": 64,
-          "w": 896,
+          "w": 564,
           "h": 560,
           "bottom": 624,
-          "right": 673
+          "right": 660
         },
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
-        "x": -210,
+        "x": 109,
         "y": 119,
-        "w": 870,
+        "w": 538,
         "h": 492,
         "bottom": 611,
-        "right": 660
+        "right": 647
       },
       "gridRows": "5",
       "gridGap": "4px",
       "cellSize": {
-        "w": 120.8,
+        "w": 73.4,
         "h": 95.2
       },
       "cellPadding": "4px",
       "firstCell": {
-        "x": -210,
+        "x": 109,
         "y": 119,
-        "w": 121,
+        "w": 73,
         "h": 95,
         "bottom": 214,
-        "right": -89
+        "right": 182
       },
       "cellCount": 35,
       "overlapScan": {
@@ -2141,12 +2729,19 @@
         "pairs": [],
         "clippedParts": 0,
         "clippedDetail": [],
-        "lunarHidden": 0,
+        "lunarHidden": 35,
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 319,
-      "shiftVar": "319px",
+      "narrowCells": true,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 672,
@@ -2158,7 +2753,7 @@
         },
         "open": "true",
         "computedWidth": "320px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": {
         "rect": {
@@ -2179,13 +2774,159 @@
       "panelOpenAttr": "true",
       "selectedKey": "2026-12-27",
       "selectedCell": {
-        "x": 539,
+        "x": 574,
         "y": 417,
-        "w": 121,
+        "w": 73,
         "h": 95,
         "bottom": 512,
-        "right": 660
+        "right": 647
       },
+      "selectedVsPanelOverlapPx": 0,
+      "daynumFont": {
+        "size": "18px",
+        "weight": "600",
+        "lineHeight": "21.6px"
+      },
+      "lunarFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16.2px"
+      },
+      "weekdayFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "16.8px"
+      },
+      "badgeFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "13.2px"
+      }
+    },
+    "pc-1024x640Closed": {
+      "viewport": {
+        "w": 1024,
+        "h": 640
+      },
+      "docScroll": {
+        "scrollH": 640,
+        "clientH": 640,
+        "scrollW": 1024
+      },
+      "mainScroll": {
+        "scrollH": 640,
+        "clientH": 640,
+        "overflowY": "hidden"
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "legendPresent": false,
+      "toolbarLegendText": null,
+      "toolbar": {
+        "x": 96,
+        "y": 16,
+        "w": 896,
+        "h": 36,
+        "bottom": 52,
+        "right": 992
+      },
+      "count": {
+        "rect": {
+          "x": 934,
+          "y": 26,
+          "w": 58,
+          "h": 17,
+          "bottom": 43,
+          "right": 992
+        },
+        "text": "本月 16 项",
+        "font": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px"
+        }
+      },
+      "stage": {
+        "x": 96,
+        "y": 64,
+        "w": 896,
+        "h": 560,
+        "bottom": 624,
+        "right": 992
+      },
+      "surface": {
+        "rect": {
+          "x": 96,
+          "y": 64,
+          "w": 896,
+          "h": 560,
+          "bottom": 624,
+          "right": 992
+        },
+        "padding": "12px",
+        "border": "1px",
+        "radius": "16px",
+        "bg": "rgb(245, 246, 246)"
+      },
+      "monthGrid": {
+        "x": 109,
+        "y": 119,
+        "w": 870,
+        "h": 492,
+        "bottom": 611,
+        "right": 979
+      },
+      "gridRows": "5",
+      "gridGap": "4px",
+      "cellSize": {
+        "w": 120.8,
+        "h": 95.2
+      },
+      "cellPadding": "4px",
+      "firstCell": {
+        "x": 109,
+        "y": 119,
+        "w": 121,
+        "h": 95,
+        "bottom": 214,
+        "right": 230
+      },
+      "cellCount": 35,
+      "overlapScan": {
+        "maxOverlapPx": 0,
+        "pairs": [],
+        "clippedParts": 0,
+        "clippedDetail": [],
+        "lunarHidden": 0,
+        "iconsHidden": 0,
+        "worstCell": null
+      },
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
+      "panelSlot": {
+        "rect": {
+          "x": 992,
+          "y": 64,
+          "w": 0,
+          "h": 560,
+          "bottom": 624,
+          "right": 992
+        },
+        "open": "false",
+        "computedWidth": "0px",
+        "position": "static"
+      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "selectedKey": null,
+      "selectedCell": null,
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": {
         "size": "18px",
@@ -2271,7 +3012,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 101,
@@ -2306,8 +3047,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 744,
@@ -2319,7 +3067,7 @@
         },
         "open": "false",
         "computedWidth": "0px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": null,
       "panelOpenAttr": "false",
@@ -2409,6 +3157,349 @@
         "rect": {
           "x": 88,
           "y": 64,
+          "w": 324,
+          "h": 720,
+          "bottom": 784,
+          "right": 412
+        },
+        "padding": "12px",
+        "border": "1px",
+        "radius": "16px",
+        "bg": "rgb(245, 246, 246)"
+      },
+      "monthGrid": {
+        "x": 101,
+        "y": 119,
+        "w": 298,
+        "h": 652,
+        "bottom": 771,
+        "right": 399
+      },
+      "gridRows": "5",
+      "gridGap": "4px",
+      "cellSize": {
+        "w": 39.1,
+        "h": 127.2
+      },
+      "cellPadding": "4px",
+      "firstCell": {
+        "x": 101,
+        "y": 119,
+        "w": 39,
+        "h": 127,
+        "bottom": 246,
+        "right": 140
+      },
+      "cellCount": 35,
+      "overlapScan": {
+        "maxOverlapPx": 0,
+        "pairs": [],
+        "clippedParts": 0,
+        "clippedDetail": [],
+        "lunarHidden": 35,
+        "iconsHidden": 0,
+        "worstCell": null
+      },
+      "narrowCells": true,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
+      "panelSlot": {
+        "rect": {
+          "x": 424,
+          "y": 64,
+          "w": 320,
+          "h": 720,
+          "bottom": 784,
+          "right": 744
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "position": "static"
+      },
+      "panel": {
+        "rect": {
+          "x": 424,
+          "y": 64,
+          "w": 320,
+          "h": 720,
+          "bottom": 784,
+          "right": 744
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-28",
+        "title": "12 月 28 日 · 周一",
+        "hasCloseBtn": true,
+        "entryCount": 8
+      },
+      "panelOpenAttr": "true",
+      "selectedKey": "2026-12-28",
+      "selectedCell": {
+        "x": 101,
+        "y": 644,
+        "w": 39,
+        "h": 127,
+        "bottom": 771,
+        "right": 140
+      },
+      "selectedVsPanelOverlapPx": 0,
+      "daynumFont": {
+        "size": "18px",
+        "weight": "600",
+        "lineHeight": "21.6px"
+      },
+      "lunarFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16.2px"
+      },
+      "weekdayFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "16.8px"
+      },
+      "badgeFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "13.2px"
+      }
+    },
+    "pc-768x800Click1227": {
+      "clicked": true,
+      "x": 379,
+      "y": 527,
+      "w": 39,
+      "h": 127
+    },
+    "pc-768x800Open1227": {
+      "viewport": {
+        "w": 768,
+        "h": 800
+      },
+      "docScroll": {
+        "scrollH": 800,
+        "clientH": 800,
+        "scrollW": 768
+      },
+      "mainScroll": {
+        "scrollH": 800,
+        "clientH": 800,
+        "overflowY": "hidden"
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "legendPresent": false,
+      "toolbarLegendText": null,
+      "toolbar": {
+        "x": 88,
+        "y": 16,
+        "w": 656,
+        "h": 36,
+        "bottom": 52,
+        "right": 744
+      },
+      "count": {
+        "rect": {
+          "x": 686,
+          "y": 26,
+          "w": 58,
+          "h": 17,
+          "bottom": 43,
+          "right": 744
+        },
+        "text": "本月 16 项",
+        "font": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px"
+        }
+      },
+      "stage": {
+        "x": 88,
+        "y": 64,
+        "w": 656,
+        "h": 720,
+        "bottom": 784,
+        "right": 744
+      },
+      "surface": {
+        "rect": {
+          "x": 88,
+          "y": 64,
+          "w": 324,
+          "h": 720,
+          "bottom": 784,
+          "right": 412
+        },
+        "padding": "12px",
+        "border": "1px",
+        "radius": "16px",
+        "bg": "rgb(245, 246, 246)"
+      },
+      "monthGrid": {
+        "x": 101,
+        "y": 119,
+        "w": 298,
+        "h": 652,
+        "bottom": 771,
+        "right": 399
+      },
+      "gridRows": "5",
+      "gridGap": "4px",
+      "cellSize": {
+        "w": 39.1,
+        "h": 127.2
+      },
+      "cellPadding": "4px",
+      "firstCell": {
+        "x": 101,
+        "y": 119,
+        "w": 39,
+        "h": 127,
+        "bottom": 246,
+        "right": 140
+      },
+      "cellCount": 35,
+      "overlapScan": {
+        "maxOverlapPx": 0,
+        "pairs": [],
+        "clippedParts": 0,
+        "clippedDetail": [],
+        "lunarHidden": 35,
+        "iconsHidden": 0,
+        "worstCell": null
+      },
+      "narrowCells": true,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
+      "panelSlot": {
+        "rect": {
+          "x": 424,
+          "y": 64,
+          "w": 320,
+          "h": 720,
+          "bottom": 784,
+          "right": 744
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "position": "static"
+      },
+      "panel": {
+        "rect": {
+          "x": 424,
+          "y": 64,
+          "w": 320,
+          "h": 720,
+          "bottom": 784,
+          "right": 744
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-27",
+        "title": "12 月 27 日 · 周日",
+        "hasCloseBtn": true,
+        "entryCount": 0
+      },
+      "panelOpenAttr": "true",
+      "selectedKey": "2026-12-27",
+      "selectedCell": {
+        "x": 360,
+        "y": 513,
+        "w": 39,
+        "h": 127,
+        "bottom": 640,
+        "right": 399
+      },
+      "selectedVsPanelOverlapPx": 0,
+      "daynumFont": {
+        "size": "18px",
+        "weight": "600",
+        "lineHeight": "21.6px"
+      },
+      "lunarFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16.2px"
+      },
+      "weekdayFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "16.8px"
+      },
+      "badgeFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "13.2px"
+      }
+    },
+    "pc-768x800Closed": {
+      "viewport": {
+        "w": 768,
+        "h": 800
+      },
+      "docScroll": {
+        "scrollH": 800,
+        "clientH": 800,
+        "scrollW": 768
+      },
+      "mainScroll": {
+        "scrollH": 800,
+        "clientH": 800,
+        "overflowY": "hidden"
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "legendPresent": false,
+      "toolbarLegendText": null,
+      "toolbar": {
+        "x": 88,
+        "y": 16,
+        "w": 656,
+        "h": 36,
+        "bottom": 52,
+        "right": 744
+      },
+      "count": {
+        "rect": {
+          "x": 686,
+          "y": 26,
+          "w": 58,
+          "h": 17,
+          "bottom": 43,
+          "right": 744
+        },
+        "text": "本月 16 项",
+        "font": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px"
+        }
+      },
+      "stage": {
+        "x": 88,
+        "y": 64,
+        "w": 656,
+        "h": 720,
+        "bottom": 784,
+        "right": 744
+      },
+      "surface": {
+        "rect": {
+          "x": 88,
+          "y": 64,
           "w": 656,
           "h": 720,
           "bottom": 784,
@@ -2417,7 +3508,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 101,
@@ -2452,47 +3543,32 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 35,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 35
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
-          "x": 424,
+          "x": 744,
           "y": 64,
-          "w": 320,
+          "w": 0,
           "h": 720,
           "bottom": 784,
           "right": 744
         },
-        "open": "true",
-        "computedWidth": "320px",
-        "position": "absolute"
+        "open": "false",
+        "computedWidth": "0px",
+        "position": "static"
       },
-      "panel": {
-        "rect": {
-          "x": 424,
-          "y": 64,
-          "w": 320,
-          "h": 720,
-          "bottom": 784,
-          "right": 744
-        },
-        "computedWidth": "320px",
-        "level": "list",
-        "day": "2026-12-28",
-        "title": "12 月 28 日 · 周一",
-        "hasCloseBtn": true,
-        "entryCount": 8
-      },
-      "panelOpenAttr": "true",
-      "selectedKey": "2026-12-28",
-      "selectedCell": {
-        "x": 101,
-        "y": 644,
-        "w": 87,
-        "h": 127,
-        "bottom": 771,
-        "right": 188
-      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "selectedKey": null,
+      "selectedCell": null,
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": {
         "size": "18px",
@@ -2578,7 +3654,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 125,
@@ -2613,8 +3689,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 42,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 42
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 1392,
@@ -2626,12 +3709,180 @@
         },
         "open": "false",
         "computedWidth": "0px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": null,
       "panelOpenAttr": "false",
       "selectedKey": null,
       "selectedCell": null,
+      "selectedVsPanelOverlapPx": 0,
+      "daynumFont": {
+        "size": "18px",
+        "weight": "600",
+        "lineHeight": "21.6px"
+      },
+      "lunarFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16.2px"
+      },
+      "weekdayFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "16.8px"
+      },
+      "badgeFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "13.2px"
+      }
+    },
+    "sixRows1440x700Open": {
+      "viewport": {
+        "w": 1440,
+        "h": 700
+      },
+      "docScroll": {
+        "scrollH": 700,
+        "clientH": 700,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 700,
+        "clientH": 700,
+        "overflowY": "hidden"
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "legendPresent": false,
+      "toolbarLegendText": null,
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 36,
+        "bottom": 52,
+        "right": 1392
+      },
+      "count": {
+        "rect": {
+          "x": 1342,
+          "y": 26,
+          "w": 50,
+          "h": 17,
+          "bottom": 43,
+          "right": 1392
+        },
+        "text": "本月 0 项",
+        "font": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px"
+        }
+      },
+      "stage": {
+        "x": 112,
+        "y": 64,
+        "w": 1280,
+        "h": 620,
+        "bottom": 684,
+        "right": 1392
+      },
+      "surface": {
+        "rect": {
+          "x": 112,
+          "y": 64,
+          "w": 948,
+          "h": 620,
+          "bottom": 684,
+          "right": 1060
+        },
+        "padding": "12px",
+        "border": "1px",
+        "radius": "16px",
+        "bg": "rgb(245, 246, 246)"
+      },
+      "monthGrid": {
+        "x": 125,
+        "y": 119,
+        "w": 922,
+        "h": 552,
+        "bottom": 671,
+        "right": 1047
+      },
+      "gridRows": "6",
+      "gridGap": "4px",
+      "cellSize": {
+        "w": 128.3,
+        "h": 88.7
+      },
+      "cellPadding": "4px",
+      "firstCell": {
+        "x": 125,
+        "y": 119,
+        "w": 128,
+        "h": 89,
+        "bottom": 208,
+        "right": 253
+      },
+      "cellCount": 42,
+      "overlapScan": {
+        "maxOverlapPx": 0,
+        "pairs": [],
+        "clippedParts": 0,
+        "clippedDetail": [],
+        "lunarHidden": 0,
+        "iconsHidden": 0,
+        "worstCell": null
+      },
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 42,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 42
+      },
+      "mainOffsetPx": 0,
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 64,
+          "w": 320,
+          "h": 620,
+          "bottom": 684,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "position": "static"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 64,
+          "w": 320,
+          "h": 620,
+          "bottom": 684,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2027-05-12",
+        "title": "5 月 12 日 · 周三",
+        "hasCloseBtn": true,
+        "entryCount": 0
+      },
+      "panelOpenAttr": "true",
+      "selectedKey": "2027-05-12",
+      "selectedCell": {
+        "x": 390,
+        "y": 304,
+        "w": 128,
+        "h": 89,
+        "bottom": 393,
+        "right": 518
+      },
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": {
         "size": "18px",
@@ -2717,7 +3968,7 @@
         "padding": "12px",
         "border": "1px",
         "radius": "16px",
-        "bg": "rgb(255, 255, 255)"
+        "bg": "rgb(245, 246, 246)"
       },
       "monthGrid": {
         "x": 109,
@@ -2752,8 +4003,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 42,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 42
+      },
+      "mainOffsetPx": 0,
       "panelSlot": {
         "rect": {
           "x": 992,
@@ -2765,12 +4023,180 @@
         },
         "open": "false",
         "computedWidth": "0px",
-        "position": "absolute"
+        "position": "static"
       },
       "panel": null,
       "panelOpenAttr": "false",
       "selectedKey": null,
       "selectedCell": null,
+      "selectedVsPanelOverlapPx": 0,
+      "daynumFont": {
+        "size": "18px",
+        "weight": "600",
+        "lineHeight": "21.6px"
+      },
+      "lunarFont": {
+        "size": "12px",
+        "weight": "400",
+        "lineHeight": "16.2px"
+      },
+      "weekdayFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "16.8px"
+      },
+      "badgeFont": {
+        "size": "12px",
+        "weight": "600",
+        "lineHeight": "13.2px"
+      }
+    },
+    "sixRows1024x640Open": {
+      "viewport": {
+        "w": 1024,
+        "h": 640
+      },
+      "docScroll": {
+        "scrollH": 640,
+        "clientH": 640,
+        "scrollW": 1024
+      },
+      "mainScroll": {
+        "scrollH": 640,
+        "clientH": 640,
+        "overflowY": "hidden"
+      },
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "legendPresent": false,
+      "toolbarLegendText": null,
+      "toolbar": {
+        "x": 96,
+        "y": 16,
+        "w": 896,
+        "h": 36,
+        "bottom": 52,
+        "right": 992
+      },
+      "count": {
+        "rect": {
+          "x": 942,
+          "y": 26,
+          "w": 50,
+          "h": 17,
+          "bottom": 43,
+          "right": 992
+        },
+        "text": "本月 0 项",
+        "font": {
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "17px"
+        }
+      },
+      "stage": {
+        "x": 96,
+        "y": 64,
+        "w": 896,
+        "h": 560,
+        "bottom": 624,
+        "right": 992
+      },
+      "surface": {
+        "rect": {
+          "x": 96,
+          "y": 64,
+          "w": 564,
+          "h": 560,
+          "bottom": 624,
+          "right": 660
+        },
+        "padding": "12px",
+        "border": "1px",
+        "radius": "16px",
+        "bg": "rgb(245, 246, 246)"
+      },
+      "monthGrid": {
+        "x": 109,
+        "y": 119,
+        "w": 538,
+        "h": 492,
+        "bottom": 611,
+        "right": 647
+      },
+      "gridRows": "6",
+      "gridGap": "4px",
+      "cellSize": {
+        "w": 73.4,
+        "h": 78.7
+      },
+      "cellPadding": "4px",
+      "firstCell": {
+        "x": 109,
+        "y": 119,
+        "w": 73,
+        "h": 79,
+        "bottom": 198,
+        "right": 182
+      },
+      "cellCount": 42,
+      "overlapScan": {
+        "maxOverlapPx": 0,
+        "pairs": [],
+        "clippedParts": 0,
+        "clippedDetail": [],
+        "lunarHidden": 42,
+        "iconsHidden": 0,
+        "worstCell": null
+      },
+      "narrowCells": true,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 42,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 42
+      },
+      "mainOffsetPx": 0,
+      "panelSlot": {
+        "rect": {
+          "x": 672,
+          "y": 64,
+          "w": 320,
+          "h": 560,
+          "bottom": 624,
+          "right": 992
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "position": "static"
+      },
+      "panel": {
+        "rect": {
+          "x": 672,
+          "y": 64,
+          "w": 320,
+          "h": 560,
+          "bottom": 624,
+          "right": 992
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2027-05-12",
+        "title": "5 月 12 日 · 周三",
+        "hasCloseBtn": true,
+        "entryCount": 0
+      },
+      "panelOpenAttr": "true",
+      "selectedKey": "2027-05-12",
+      "selectedCell": {
+        "x": 264,
+        "y": 284,
+        "w": 73,
+        "h": 79,
+        "bottom": 363,
+        "right": 337
+      },
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": {
         "size": "18px",
@@ -2841,8 +4267,8 @@
         "x": 12,
         "y": 60,
         "w": 366,
-        "h": 433,
-        "bottom": 493,
+        "h": 435,
+        "bottom": 495,
         "right": 378
       },
       "surface": {
@@ -2885,8 +4311,15 @@
         "iconsHidden": 0,
         "worstCell": null
       },
-      "shiftPx": 0,
-      "shiftVar": "0px",
+      "narrowCells": false,
+      "gridColumns": {
+        "visibleColumns": 7,
+        "cellsVisible": 42,
+        "cellsCoveredByPanel": 0,
+        "cellsOutOfStage": 0,
+        "gridCells": 42
+      },
+      "mainOffsetPx": 0,
       "panelSlot": null,
       "panel": null,
       "panelOpenAttr": "false",
@@ -2895,9 +4328,9 @@
       "selectedVsPanelOverlapPx": 0,
       "daynumFont": null,
       "lunarFont": {
-        "size": "11px",
+        "size": "12px",
         "weight": "400",
-        "lineHeight": "16px"
+        "lineHeight": "17px"
       },
       "weekdayFont": {
         "size": "12px",

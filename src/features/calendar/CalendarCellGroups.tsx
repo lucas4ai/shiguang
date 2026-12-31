@@ -13,8 +13,11 @@ import { Plus } from 'lucide-react';
 import { Popover } from '../../components/shared/Popover';
 import { CONTROL_TOKENS } from '../../design/designTokens';
 import {
+  CELL_TYPE_ICON_GAP,
+  CELL_TYPE_ICON_W,
   sliceCompactTypeGroups,
   sliceSpecGroups,
+  sliceSpecGroupsByWidth,
   type SpecEntryGroup,
 } from '../../components/calendar/calendarAdapter';
 import {
@@ -33,6 +36,10 @@ export interface CalendarCellGroupsProps {
   onOpenType: (dayKey: string, specUrn: string) => void;
   onOpenEntry: (dayKey: string, specUrn: string, entry: CalendarEntry) => void;
   onOpenDay: (dayKey: string) => void;
+  /** Item 125（方案 A 让位收缩）：日期格可用内容宽度（px）+ 图标尺寸档；缺省回落 `MAX_CELL_TYPE_GROUPS`。 */
+  availablePx?: number;
+  iconPx?: number;
+  gapPx?: number;
 }
 
 /** 悬浮 / focus 打开、移入面板保持、移出延迟关闭（避免按钮↔portal 面板之间断链）。 */
@@ -403,9 +410,18 @@ export function CalendarCellGroups({
   onOpenType,
   onOpenEntry,
   onOpenDay,
+  availablePx,
+  iconPx = CELL_TYPE_ICON_W,
+  gapPx = CELL_TYPE_ICON_GAP,
 }: CalendarCellGroupsProps) {
   if (groups.length === 0) return null;
-  const { visible, hiddenCount } = sliceSpecGroups(groups, MAX_CELL_TYPE_GROUPS);
+  // Item 125（方案 A）：面板展开让位后格子变窄 → 按实测可用宽度收纳图标（不换行 / 不裁切）；
+  // 无测量值时回落固定 4 类 + `+`。
+  const { visible, hiddenCount } =
+    typeof availablePx === 'number' && availablePx > 0
+      ? sliceSpecGroupsByWidth(groups, availablePx, iconPx, gapPx)
+      : sliceSpecGroups(groups, MAX_CELL_TYPE_GROUPS);
+  if (visible.length === 0 && hiddenCount === 0) return null;
   return (
     <div
       className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5 max-lg:gap-0"

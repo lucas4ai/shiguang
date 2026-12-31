@@ -78,6 +78,40 @@ export function sliceSpecGroups<T>(
   return { visible, hiddenGroups, hiddenCount: hiddenGroups.length };
 }
 
+/** Item 125（方案 A 让位收缩）：桌面日期格类型图标按钮宽 / 间距（≥1024 lg：20 / 2px；<1024：16 / 0，见 CalendarCellGroups `max-lg:`）。 */
+export const CELL_TYPE_ICON_W = 20;
+export const CELL_TYPE_ICON_W_COMPACT = 16;
+export const CELL_TYPE_ICON_GAP = 2;
+export const CELL_TYPE_ICON_GAP_COMPACT = 0;
+
+/**
+ * Item 125（方案 A 让位收缩）：按日期格**可用内容宽度**收纳对象类型图标（不换行、不裁切）。
+ * - 优先显示尽可能多的类型图标，剩余折叠为 1 个 `+` 溢出按钮（当日全部入口）；
+ * - 空间只够 1 个图标槽位时保留 `+`（当日全部入口，比只显示第 1 类更实用）；
+ * - `budgetPx < iconPx`（连 1 个图标都放不下）→ 空切片（调用方不渲染图标行内容，避免裁切）。
+ */
+export function sliceSpecGroupsByWidth<T>(
+  groups: readonly SpecEntryGroup<T>[],
+  budgetPx: number,
+  iconPx: number = CELL_TYPE_ICON_W,
+  gapPx: number = CELL_TYPE_ICON_GAP
+): SpecGroupSlice<T> {
+  if (groups.length === 0) return { visible: [], hiddenGroups: [], hiddenCount: 0 };
+  const budget = Math.floor(budgetPx);
+  const widthFor = (items: number) => items * iconPx + Math.max(0, items - 1) * gapPx;
+  if (budget < iconPx) {
+    return { visible: [], hiddenGroups: [], hiddenCount: 0 };
+  }
+  for (let k = groups.length; k >= 1; k -= 1) {
+    const hiddenCount = groups.length - k;
+    const items = k + (hiddenCount > 0 ? 1 : 0);
+    if (widthFor(items) <= budget) {
+      return { visible: groups.slice(0, k), hiddenGroups: groups.slice(k), hiddenCount };
+    }
+  }
+  return { visible: [], hiddenGroups: [...groups], hiddenCount: groups.length };
+}
+
 /**
  * Item 118：月历可见格数（7 列 × 5–6 行）。
  * 5 行月（28–35 天）与 6 行月（36–42 天）都占满内容区高度（`auto-rows-fr` / `minmax(0,1fr)`），
