@@ -133,3 +133,72 @@ test('describeCondition renders readable chip text', () => {
     '标签 含标签 #work'
   );
 });
+
+test('Item 154：normalizeFilterState 兼容旧 localStorage overdue 布尔值 true/false 与旧三态值', () => {
+  const overdueFields: ObjectFilterField[] = [
+    ...fields,
+    {
+      key: 'overdue',
+      label: '逾期状态',
+      type: 'enum',
+      options: [
+        { value: 'overdue', label: '已逾期' },
+        { value: 'upcoming', label: '未逾期' },
+        { value: 'none', label: '无截止' },
+      ],
+    },
+  ];
+  // 旧单字段 values 形态
+  const fromTrue = normalizeFilterState({ overdue: 'true' }, overdueFields);
+  assert.deepEqual(fromTrue.conditions.map((c) => [c.field, c.op, c.value]), [['overdue', 'eq', 'overdue']]);
+  const fromFalse = normalizeFilterState({ overdue: 'false' }, overdueFields);
+  assert.deepEqual(fromFalse.conditions.map((c) => [c.field, c.op, c.value]), [['overdue', 'eq', 'upcoming']]);
+  // 旧三态值原样保留
+  for (const state of ['overdue', 'upcoming', 'none'] as const) {
+    assert.equal(
+      normalizeFilterState({ overdue: state }, overdueFields).conditions[0]!.value,
+      state,
+      `旧三态值 ${state} 保留`
+    );
+  }
+  // 旧 conditions 形态里的布尔值同样映射，且 id 保留
+  const fromConditions = normalizeFilterState(
+    {
+      combinator: 'and',
+      conditions: [
+        { id: 'old_true', field: 'overdue', op: 'eq', value: 'true' },
+        { id: 'old_false', field: 'overdue', op: 'eq', value: 'false' },
+        { id: 'old_none', field: 'overdue', op: 'eq', value: 'none' },
+      ],
+    },
+    overdueFields
+  );
+  assert.deepEqual(
+    fromConditions.conditions.map((c) => [c.id, c.field, c.value]),
+    [
+      ['old_true', 'overdue', 'overdue'],
+      ['old_false', 'overdue', 'upcoming'],
+      ['old_none', 'overdue', 'none'],
+    ]
+  );
+  // 未声明三态 options 的旧布尔字段不映射（保持布尔语义）
+  const boolFields: ObjectFilterField[] = [
+    ...fields,
+    { key: 'overdue', label: '已逾期', options: [{ value: 'true', label: '是' }, { value: 'false', label: '否' }] },
+  ];
+  assert.equal(normalizeFilterState({ overdue: 'true' }, boolFields).conditions[0]!.value, 'true');
+
+  // 与匹配谓词联动：旧 true/false 迁移后能命中新三态取值
+  const getValue = (_o: ShiguangObject, key: string) => (key === 'overdue' ? 'overdue' : '');
+  assert.equal(
+    matchesFilterState(obj({}), { combinator: 'and', conditions: fromTrue.conditions }, getValue),
+    true,
+    '旧 true → overdue 可命中'
+  );
+  const getUpcoming = (_o: ShiguangObject, key: string) => (key === 'overdue' ? 'upcoming' : '');
+  assert.equal(
+    matchesFilterState(obj({}), { combinator: 'and', conditions: fromFalse.conditions }, getUpcoming),
+    true,
+    '旧 false → upcoming 可命中'
+  );
+});

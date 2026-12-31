@@ -493,7 +493,9 @@ test('Item 146 v2 收敛迁移：旧 6 内置收敛 / 保留用户配置 / 幂�
   const mediaOld = legacySix(mediaSchema as unknown as typeof todoSchema);
   const mediaConverged = migrateViewsV2(mediaSchema, mediaOld);
   assert.deepEqual(mediaConverged.map((v) => v.id), ['gallery'], '视觉只剩 gallery');
-  assert.equal(mediaConverged[0]!.cardSize, 's', '视觉 gallery 保存配置保留（s）');
+  assert.equal(mediaConverged[0]!.cardSize, 'm', '旧 pristine gallery 模板 cardSize m（legacyTemplate 不吃 defaultCardSize）');
+  const mediaSavedS = mediaOld.map((v) => (v.id === 'gallery' ? { ...v, cardSize: 's' as const } : v));
+  assert.equal(migrateViewsV2(mediaSchema, mediaSavedS)[0]!.cardSize, 's', '已保存 gallery 配置（s）保留');
 
   // c) 非默认集旧内置若用户改过（重命名 / sort / filter / fields.* / widths / manualOrder）→ 保留为可删迁移视图
   const mutated = todoOld.map((v) => {
@@ -1180,4 +1182,84 @@ test('Item 146 搜索回归（真实 schema）：任务 5 组查询 / 剪藏第 
   const customText = searchTextOf(customSchema, custom);
   assert.ok(customText.includes('想读'), '自定义枚举可搜');
   assert.ok(customText.includes('5'), '自定义数字可搜');
+});
+
+test('Item 154 回归：pristine 旧 6 内置不再因 schema 派生默认被误判「用户改过」（笔记/视觉收敛到默认集）', async () => {
+  const { noteSchema } = await import('../../features/note/noteSchema');
+  const { mediaSchema } = await import('../../features/media/mediaSchema');
+  const pristine = (urn: string, id: string, type: string, name: string, extra: Record<string, unknown> = {}) =>
+    normalizeViewConfig(
+      {
+        id,
+        name,
+        type,
+        schemaUrn: urn,
+        sort: [],
+        filter: null,
+        groupBy: null,
+        fields: { order: [], hidden: [], widths: {} },
+        density: 'default',
+        cardSize: 'm',
+        dateField: null,
+        pageSize: 60,
+        ...extra,
+      },
+      urn
+    )!;
+
+  // legacyTemplate 必须产出旧落库同形模板：table hidden: []（不吃 fields[].defaultHidden）；gallery cardSize m（不吃 defaultCardSize）
+  assert.ok(defaultHiddenKeysOf(noteSchema).length > 0, '笔记 schema 有 defaultHidden 字段（非 legacyTemplate 才吃）');
+  assert.deepEqual(buildDefaultViewFor(noteSchema, 'table', {}, { legacyTemplate: true }).fields.hidden, [], 'legacyTemplate table hidden=[]');
+  assert.equal(mediaSchema.defaultCardSize, 's');
+  assert.equal(buildDefaultViewFor(mediaSchema, 'gallery', {}, { legacyTemplate: true }).cardSize, 'm', 'legacyTemplate gallery cardSize=m');
+  assert.equal(buildDefaultViewFor(mediaSchema, 'gallery').cardSize, 's', '非 legacyTemplate 新默认画廊仍吃 defaultCardSize');
+  // 非 legacyTemplate 的默认视图仍统一继承 defaultHidden
+  assert.ok(buildDefaultViewFor(noteSchema, 'table').fields.hidden.length > 0);
+
+  // 笔记旧 6 内置 pristine → 只剩 list + gallery
+  const noteOld = [
+    pristine(SPEC_URNS.NOTE, 'table', 'table', '表格'),
+    pristine(SPEC_URNS.NOTE, 'board', 'board', '看板', { groupBy: 'status' }),
+    pristine(SPEC_URNS.NOTE, 'gallery', 'gallery', '画廊'),
+    pristine(SPEC_URNS.NOTE, 'list', 'list', '列表'),
+    pristine(SPEC_URNS.NOTE, 'feed', 'feed', '动态', { dateField: 'updated_at' }),
+    pristine(SPEC_URNS.NOTE, 'timeline', 'timeline', '时间线', { dateField: 'updated_at' }),
+  ];
+  assert.deepEqual(
+    migrateViewsV2(noteSchema, noteOld).map((v) => v.id).sort(),
+    ['gallery', 'list'],
+    '笔记 pristine 旧 table/board/feed/timeline 收敛掉'
+  );
+  // 二次读取幂等
+  assert.deepEqual(migrateViewsV2(noteSchema, migrateViewsV2(noteSchema, noteOld)).map((v) => v.id).sort(), ['gallery', 'list']);
+
+  // 视觉旧 6 内置 pristine（feed 旧 dateField captured_at ≠ schema.feedField updated_at）→ 只剩 gallery
+  const mediaOld = [
+    pristine(SPEC_URNS.MEDIA, 'table', 'table', '表格'),
+    pristine(SPEC_URNS.MEDIA, 'board', 'board', '看板', { groupBy: 'media_kind' }),
+    pristine(SPEC_URNS.MEDIA, 'gallery', 'gallery', '画廊'),
+    pristine(SPEC_URNS.MEDIA, 'list', 'list', '列表'),
+    pristine(SPEC_URNS.MEDIA, 'feed', 'feed', '动态', { dateField: 'captured_at' }),
+    pristine(SPEC_URNS.MEDIA, 'timeline', 'timeline', '时间线', { dateField: 'captured_at' }),
+  ];
+  const mediaConverged = migrateViewsV2(mediaSchema, mediaOld);
+  assert.deepEqual(mediaConverged.map((v) => v.id), ['gallery'], '视觉 pristine 旧 table/board/list/feed/timeline 收敛掉');
+  // 视觉 gallery 保存的旧 pristine 配置保留（cardSize m 不被重写）
+  assert.equal(mediaConverged[0]!.cardSize, 'm');
+
+  // 用户仍被正确判定为「改过」：非默认旧内置带任意用户配置即保留（回归不被修法放宽）
+  const noteMutated = noteOld.map((v) =>
+    v.id === 'table' ? { ...v, sort: [{ field: 'updated_at', direction: 'desc' as const }] } : v
+  );
+  assert.ok(migrateViewsV2(noteSchema, noteMutated).some((v) => v.id === 'table'), '改过的旧 note table 仍保留');
+  const mediaMutated = mediaOld.map((v) =>
+    v.id === 'feed' ? { ...v, filter: { combinator: 'and' as const, conditions: [{ id: 'c1', field: 'review', op: 'eq' as const, value: 'unreviewed' }] } } : v
+  );
+  assert.ok(migrateViewsV2(mediaSchema, mediaMutated).some((v) => v.id === 'feed'), '改过的旧 media feed 仍保留');
+  // 待办旧 board 改过（collapsedColumns/cardSize l）仍保留
+  const todoOld = [
+    pristine(SPEC_URNS.TODO, 'table', 'table', '表格'),
+    pristine(SPEC_URNS.TODO, 'board', 'board', '看板', { groupBy: 'status', collapsedColumns: ['done'], cardSize: 'l' }),
+  ];
+  assert.deepEqual(migrateViewsV2(todoSchema, todoOld).map((v) => v.id), ['table', 'board']);
 });

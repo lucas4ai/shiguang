@@ -279,6 +279,23 @@ export function describeCondition(
   return `${label} ${opLabel} ${optionLabel ?? cond.value}`;
 }
 
+/**
+ * 旧筛选值兼容（design.md §24.5.1 第 5 条 · item148 遗留）：
+ * `overdue` 派生筛选旧 localStorage / 旧视图值兼容 ——
+ * 旧布尔 `true` → `overdue`、`false` → `upcoming`；旧三态 `overdue` / `upcoming` / `none` 原样保留。
+ * 仅当字段声明三态 options 时映射（否则保持旧布尔语义）。
+ */
+export function normalizeFilterFieldValue(field: ObjectFilterField, value: string): string {
+  if (field.key !== 'overdue') return value;
+  const optionValues = field.options.map((opt) => opt.value);
+  const threeState = optionValues.includes('overdue') && optionValues.includes('upcoming');
+  if (!threeState) return value;
+  if (value === 'true') return 'overdue';
+  if (value === 'false') return 'upcoming';
+  if (value === 'overdue' || value === 'upcoming' || value === 'none') return value;
+  return value;
+}
+
 function validCondition(raw: unknown, fields: readonly ObjectFilterField[]): ObjectFilterCondition | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const record = raw as Record<string, unknown>;
@@ -290,7 +307,8 @@ function validCondition(raw: unknown, fields: readonly ObjectFilterField[]): Obj
     typeof record.op === 'string' && (allowed as string[]).includes(record.op)
       ? (record.op as ObjectFilterOperator)
       : allowed[0]!;
-  const value = typeof record.value === 'string' ? record.value : '';
+  const rawValue = typeof record.value === 'string' ? record.value : '';
+  const value = normalizeFilterFieldValue(field, rawValue);
   return {
     id: typeof record.id === 'string' && record.id ? record.id : `f_${fieldKey}_${op}`,
     field: fieldKey,
@@ -329,7 +347,7 @@ export function normalizeFilterState(
       id: `legacy_${key}`,
       field: key,
       op: type === 'tags' ? 'has_tag' : type === 'date' ? 'eq' : 'eq',
-      value,
+      value: normalizeFilterFieldValue(field, value),
     });
   }
   return { combinator: 'and', conditions };
