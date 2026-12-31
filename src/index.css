@@ -558,9 +558,11 @@
     --sg-calendar-day-panel-w: 320px;
   }
 
-  /* Item 118 日历模块排版与尺寸（Owner 日历设计规范 / design.md v1.1，Item 117 已落库）：
-     - 字号一律走语义 token：16px = --sg-text-strong、13px = --sg-text-body、12px = --sg-text-label、11px = --fs-11；
-     - 行高 / 字重按规范逐类声明，不新增字号档；旧 10/17/22/28 档不再出现。 */
+  /* Item 118 / 125 日历模块排版与尺寸（Owner 日历设计规范 / design.md §10.9）：
+     - 字号一律走语义 token（Item 123 v2.1 字阶：11 tag / 12 / 14 / 16 / 18 / 20）；
+     - 日历要素：公历日期数字 18/600（--sg-text-display）、农历/节日 12/400、星期表头 12/600、
+       休/班角标 12/600、面板日期标题 16/600、分组标题 12/600、对象标题 14/500、元数据 12/400、
+       空态 14/400；行高 / 字重按规范逐类声明，不新增字号档。 */
   .sg-calendar__page-title {
     font-size: var(--sg-text-strong);
     font-weight: 600;
@@ -574,44 +576,80 @@
     letter-spacing: 0px;
   }
   .sg-calendar__daynum {
-    font-size: var(--sg-text-strong);
+    font-size: var(--sg-text-display);
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: 0px;
     font-variant-numeric: tabular-nums;
   }
   .sg-calendar__lunar {
-    font-size: var(--fs-11);
+    display: block;
+    font-size: var(--sg-text-label);
     font-weight: 400;
     line-height: 1.35;
     letter-spacing: 0px;
   }
   .sg-calendar__dayoff {
-    font-size: var(--fs-11);
+    font-size: var(--sg-text-label);
     font-weight: 600;
     line-height: 1.1;
     letter-spacing: 0px;
     white-space: nowrap;
   }
+  /* Item 125：日期格内边距（格内文字/图标距格边）+ 底部图标行高度 + 居中栈可压缩。
+     矮 / 窄视口先收紧格内边距，再逐档隐藏农历（<=620）与图标行（<=520）→ 永不重叠。 */
+  .sg-calendar__cell {
+    padding: var(--sg-space-1-5);
+  }
+  .sg-calendar__cell-icons {
+    height: 20px;
+  }
+  @media (max-width: 1023px) {
+    .sg-calendar__cell {
+      padding: var(--sg-space-1);
+    }
+  }
+  @media (max-height: 700px) {
+    .sg-calendar__cell {
+      padding: var(--sg-space-1);
+    }
+  }
+  @media (max-height: 620px) {
+    .sg-calendar__lunar {
+      display: none;
+    }
+  }
+  @media (max-height: 520px) {
+    .sg-calendar__cell-icons {
+      display: none;
+    }
+  }
   .sg-calendar__panel {
     width: var(--sg-calendar-day-panel-w);
     flex: 0 0 var(--sg-calendar-day-panel-w);
   }
-  /* Item 124：点击才展开的右侧面板槽位：默认 0 宽（不占位、无默认面板），展开时平滑让位
-     至 320px + 12px 间距；面板本体保持 320px 不被压缩 → 不遮住被点日期、不出现横向滚动。 */
+  /* Item 124 / 125：点击才展开的右侧面板槽位 —— 绝对定位**叠加**在舞台右侧（不再挤压网格）：
+     闭合时 0 宽不占位；展开时 0 → 320px 滑出（网格尺寸/列宽/行高不变）。 */
   .sg-calendar__panel-slot {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
     display: flex;
-    flex: 0 0 0;
     width: 0;
     min-height: 0;
-    margin-left: 0;
     overflow: hidden;
-    transition: flex-basis 180ms ease, width 180ms ease, margin-left 180ms ease;
+    transition: width 180ms ease;
   }
   .sg-calendar__panel-slot[data-open='true'] {
-    flex-basis: var(--sg-calendar-day-panel-w);
     width: var(--sg-calendar-day-panel-w);
-    margin-left: var(--sg-space-3);
+  }
+  /* Item 125：网格平移层 —— 面板弹出且被选日期列会被遮住时，向左平移最小距离
+     （--sg-calendar-main-shift，默认 0）；关闭面板 / 选左侧日期回原位；网格本体尺寸不变。 */
+  .sg-calendar__main {
+    transform: translateX(calc(-1 * var(--sg-calendar-main-shift, 0px)));
+    transition: transform 180ms ease;
   }
   .sg-calendar__panel-slot > .sg-calendar__panel {
     animation: sg-calendar-panel-in 180ms ease-out;
@@ -628,6 +666,9 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .sg-calendar__panel-slot {
+      transition: none;
+    }
+    .sg-calendar__main {
       transition: none;
     }
     .sg-calendar__panel-slot > .sg-calendar__panel {
@@ -658,7 +699,7 @@
     letter-spacing: 0px;
   }
   .sg-calendar__entry-title {
-    font-size: var(--sg-text-body);
+    font-size: var(--fs-14);
     font-weight: 500;
     line-height: 1.5;
     letter-spacing: 0px;
@@ -671,7 +712,7 @@
     font-variant-numeric: tabular-nums;
   }
   .sg-calendar__empty {
-    font-size: var(--sg-text-body);
+    font-size: var(--fs-14);
     font-weight: 400;
     line-height: 1.5;
     letter-spacing: 0px;
