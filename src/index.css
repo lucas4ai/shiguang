@@ -4882,3 +4882,107 @@ body[data-dataview-dragging='true'] {
   outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
   outline-offset: var(--sg-focus-ring-offset);
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Item 151（design.md §4.1–§4.3.1 / §24.7 / §24.8.1）：DataView 表格核心修复
+   - gutter token（桌面 24 / 触控 40）：th/td 统一预留，手柄绝对定位不占流；
+   - sticky 表头（不透明合成表面 + z-index 2）；
+   - 行手柄 hover / focus-within 可见（命中 tr[data-drag-row]）；
+   - 超宽横向渐隐提示；标题前导槽（order: -1 视觉前置但不抢首字符）。
+   ════════════════════════════════════════════════════════════════════════ */
+:root {
+  --sg-dataview-gutter: 24px;
+}
+
+.sg-dataview-th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  /* 不透明合成色（surface 混 surface-muted 50%），滚动时常驻不透视行内容。 */
+  background: color-mix(in srgb, var(--sg-surface-muted) 50%, var(--sg-surface));
+}
+
+.sg-dataview-row-handle,
+.sg-dataview-col-handle {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+/* 非首列表头：列手柄绝对定位在左 padding 边界外（图标 14 落在 [-3,11]），不挤 label（起点 12）。 */
+.sg-dataview-col-handle {
+  left: -8px;
+}
+
+.sg-dataview-title-leading {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  order: -1;
+}
+
+.sg-dataview-title-badges {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.sg-dataview-hscroll-hint {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 24px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--sg-surface) 92%, transparent),
+    transparent
+  );
+}
+
+[data-dataview-row]:focus-within .sg-drag-handle {
+  opacity: 1;
+}
+
+/* 表格行/列手柄显隐即时生效（不做 opacity 过渡，验收 hover/focus 立即为 1；背景/颜色保留过渡）。 */
+[data-dataview-table] .sg-drag-handle {
+  transition-property: background-color, color;
+}
+
+/* 标签胶囊 11/14（DataView 内显式声明；--text-tag 主题变量不进构建产物时仍取 --sg-text-tag）。 */
+[data-dataview] .sg-tag,
+.sg-dataview-tag-text {
+  font-size: var(--sg-text-tag);
+  line-height: var(--sg-leading-tag);
+  font-weight: 500;
+}
+
+/* schema affix 的领先图标（循环 / 媒体类型 / 日程优先级）：挂到文字左侧 padding，首字符对齐内容左起点。 */
+[data-recurrence-cell],
+[data-media-kind-affix],
+[data-priority-affix] {
+  position: relative;
+}
+
+[data-recurrence-cell] > svg,
+[data-media-kind-affix] > svg,
+[data-priority-affix] > span[aria-hidden='true'] {
+  position: absolute;
+  right: 100%;
+  margin-right: 4px;
+}
+
+/* 行拖拽禁用（排序 / 分组 / 单行 / 只读）时手柄隐藏，gutter 仍由 padding 占位。 */
+[data-dataview-row] .sg-drag-handle:disabled {
+  opacity: 0;
+}
+
+@media (hover: none) {
+  [data-dataview-table-grid] {
+    --sg-dataview-gutter: 40px;
+  }
+}
