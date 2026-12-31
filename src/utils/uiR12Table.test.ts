@@ -167,17 +167,25 @@ test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展
   assert.equal((dvTable.match(/<table\b/g) ?? []).length, 1, 'DataViewTable 单表实现');
   assert.match(todo, /rows=\{todos\}/, '待办页只渲染排序/筛选后的纯数据行');
   // 其余 8 个对象页 + 自定义配方仍复用旧 ObjectTable（阶段 3 接入）
+  // Item 137：剪藏 / 视觉 / 自定义已迁入 DataView（旧列偏好键 shiguang_columns_* 作内置 table 视图种子并入）
   for (const file of [
     'src/features/task/TaskView.tsx',
     'src/features/NotesView.tsx',
     'src/features/idea/IdeaView.tsx',
-    'src/features/clip/ClipView.tsx',
     'src/features/bill/BillView.tsx',
     'src/features/event/EventView.tsx',
     'src/features/contact/ContactView.tsx',
-    'src/features/custom/GenericObjectView.tsx',
   ]) {
     assert.match(read(file), /<ObjectTable/, `${file} 复用 ObjectTable`);
+  }
+  for (const file of [
+    'src/features/clip/ClipView.tsx',
+    'src/features/media/MediaView.tsx',
+    'src/features/custom/GenericObjectView.tsx',
+  ]) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.ok(!src.includes('<ObjectTable'), `${file} 不再直接渲染旧 ObjectTable`);
   }
   // 模型模块无 any 逃逸
   assert.ok(!/\bany\b/.test(model), 'objectTableModel 不使用 any');

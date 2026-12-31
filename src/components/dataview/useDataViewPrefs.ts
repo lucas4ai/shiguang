@@ -120,12 +120,12 @@ function setSpecViews(specUrn: string, views: ViewConfig[]): void {
   emit();
 }
 
-function readSavedViewId(specUrn: string): string {
-  if (typeof window === 'undefined') return 'table';
+function readSavedViewId(specUrn: string, fallback = 'table'): string {
+  if (typeof window === 'undefined') return fallback;
   try {
-    return window.localStorage.getItem(getObjectViewStorageKey(specUrn)) || 'table';
+    return window.localStorage.getItem(getObjectViewStorageKey(specUrn)) || fallback;
   } catch {
-    return 'table';
+    return fallback;
   }
 }
 
@@ -218,8 +218,11 @@ export function useDataViewPrefs<T extends ShiguangObject>(
   }, [ready, schema.specUrn, schemaKey, seed]);
 
   const views = cache?.views[schema.specUrn] ?? fallbackViews;
+  const defaultViewId = schema.defaultViewId ?? 'table';
 
-  const [activeId, setActiveIdState] = useState<string>(() => readSavedViewId(schema.specUrn));
+  const [activeId, setActiveIdState] = useState<string>(() =>
+    readSavedViewId(schema.specUrn, schema.defaultViewId ?? 'table')
+  );
 
   const setActiveViewId = useCallback(
     (id: string) => {
@@ -229,14 +232,15 @@ export function useDataViewPrefs<T extends ShiguangObject>(
     [schema.specUrn]
   );
 
-  // 已保存的视图 id 不在当前集合中（旧视图被删 / af_ 迁移丢失）→ 回退首个内置视图。
+  // 已保存的视图 id 不在当前集合中（旧视图被删 / af_ 迁移丢失）→ 回退默认视图 / 首个内置视图。
   useEffect(() => {
     if (!ready || views.length === 0) return;
     if (!views.some((v) => v.id === activeId)) {
-      const fallback = views.find((v) => isBuiltinViewId(v.id)) ?? views[0]!;
+      const fallback =
+        views.find((v) => v.id === defaultViewId) ?? views.find((v) => isBuiltinViewId(v.id)) ?? views[0]!;
       setActiveViewId(fallback.id);
     }
-  }, [ready, views, activeId, setActiveViewId]);
+  }, [ready, views, activeId, setActiveViewId, defaultViewId]);
 
   const activeView =
     views.find((v) => v.id === activeId) ?? views.find((v) => isBuiltinViewId(v.id)) ?? views[0]!;
@@ -322,12 +326,14 @@ export function useDataViewPrefs<T extends ShiguangObject>(
       if (isBuiltinViewId(id)) return;
       mutateViews((list) => list.filter((v) => v.id !== id));
       if (activeId === id) {
-        const next = (cache?.views[schema.specUrn] ?? []).find((v) => isBuiltinViewId(v.id));
+        const next =
+          (cache?.views[schema.specUrn] ?? []).find((v) => v.id === defaultViewId) ??
+          (cache?.views[schema.specUrn] ?? []).find((v) => isBuiltinViewId(v.id));
         if (next) setActiveViewId(next.id);
-        else setActiveViewId('table');
+        else setActiveViewId(defaultViewId);
       }
     },
-    [activeId, mutateViews, schema.specUrn, setActiveViewId]
+    [activeId, mutateViews, schema.specUrn, setActiveViewId, defaultViewId]
   );
 
   return {

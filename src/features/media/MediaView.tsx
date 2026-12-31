@@ -1,72 +1,34 @@
 /**
- * Media (视觉) 全对象专属视图 — 对标 Google Photos（沉浸式时间线网格、大图优先、
- * 月份分组）+ Lightroom（kind 筛选、细节检视）。
+ * 视觉（媒体）页（Item 137 · 阶段 3C 对象接入 · 复用 Item 134 DataView）。
  *
- * 视图：网格（默认，月份 SectionGroup + 响应式正方形缩略图）/ 时间线（按天粘性
- * 头 + 当日媒体横排）。类型筛选用 MetaChip 式胶囊放 ObjectPageHeader 之后。
- *
- * 详情态：选中对象时切换为 MediaDetail（大图查看 + 安静信息区 + 标记已回看）。
+ * 瘦身为：数据筛选 + 详情分支 + `createMediaSchema({ onMarkReviewed, renderCover })` + `<ObjectPage/>`：
+ * - 六视图由 `DataView` 提供，全部经 `fieldDisplay`；
+ * - 画廊（默认视图）封面走 `renderCover`（blob `data_url` 图片，图片卡片优先），缺省回退首字封面；
+ * - 时间线复用 `DataViewTimeline`，按年/月/日分桶（`timelineGranularityKey` 沿用
+ *   `shiguang_media_timeline_granularity`），条目前展示图片封面（图片卡片优先）；
+ * - 看板默认按「媒体类型」分组（只读）；工具栏切「回看」分组可跨列拖拽写回 `reviewed_at`；
+ * - 快捷筛选条：媒体类型 chips（全部/白板/票据/照片/音频/视频/文档）+ 未回看计数；
+ * - 内联新建输入不再渲染——创建统一走底部 AI composer + 顶栏表单弹窗；
+ * - 详情态仍内嵌 `MediaDetail` + `DetailPanelActions`（元数据 / AI 重新整理 / 删除 回调不丢）。
  */
-import { useEffect, useMemo, useState } from 'react';
-import {
-  Images,
-  Image as ImageIcon,
-  LayoutGrid,
-  ListTodo,
-  Plus,
-} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Image as ImageIcon } from 'lucide-react';
 import {
   SPEC_URNS,
   type BlobRecord,
   type ShiguangObject,
 } from '@shiguang/core';
-import {
-  EmptyState,
-  ListTools,
-  ObjectPageShell,
-  ObjectTimeline,
-  objectCountText,
-  SearchInput,
-  SectionGroup,
-  TimelineGranularityControl,
-  ViewSwitcher,
-  ObjectQuickAdd,
-} from '../../components/shared';
-import { useObjectFilters } from '../../components/shared/useObjectFilters';
-import { filterByQuery } from '../../components/shared/SearchInput';
-import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
-import { MediaTile } from '../../components/media/MediaTile';
+import type { DataViewFilterApi } from '../../components/dataview/DataView';
 import { MediaDetail } from '../../components/media/MediaDetail';
 import { DetailPanelActions } from '../../components/shared/DetailPanel';
 import { DetailScaffold } from '../../components/shared/DetailScaffold';
-import {
-  DENSITY,
-  MOTION,
-  type ObjectViewOption,
-} from '../../design';
+import { objectCountText } from '../../components/shared/ObjectPageShell';
+import { ObjectPage } from '../ObjectPage';
+// Side-effect import: registers the media scope handlers at module load so
+// they also cover media detail pages (where the list view is not mounted).
 import './scopeHandler';
-import {
-  groupMediaByGranularity,
-  groupMediaByMonth,
-  mediaCountByKind,
-  readMediaTimelineGranularity,
-  saveMediaTimelineGranularity,
-  MEDIA_SORT_OPTIONS,
-  sortMediaBy,
-  type MediaSortKey,
-  type MediaKindFilter,
-  type MediaTimelineGranularity,
-} from './mediaUtils';
-import { useObjectFieldConfig } from '../../design/fieldConfig';
-import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
-import {
-  AppFlowyViewActions,
-  AppFlowyViewContent,
-  AppFlowyViewToolbar,
-  useAppFlowyViewIntegration,
-} from '../views';
-
-type MediaViewMode = 'grid' | 'timeline';
+import { MEDIA_KIND_FILTERS, reviewedAtOf } from './mediaUtils';
+import { createMediaSchema, mediaCoverBlobOf } from './mediaSchema';
 
 export interface MediaViewProps {
   objects: ShiguangObject[];
@@ -75,7 +37,7 @@ export interface MediaViewProps {
   /** Human-patch pipeline for payload.reviewed_at (标记/取消已回看). */
   onMarkReviewed: (obj: ShiguangObject, reviewedAt: string | null) => void | Promise<void>;
   onCreate: () => void;
-  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  /** 旧一行式快速新建回调（阶段 3 起不再渲染内联输入；保留以兼容 App 既有 props）。 */
   onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   onGoCapture: () => void;
   /** Currently selected media object (detail mode); null = list mode. */
@@ -92,21 +54,84 @@ export interface MediaViewProps {
   reparseBusy?: boolean;
 }
 
-const VIEWS: readonly ObjectViewOption<MediaViewMode>[] = [
-  { id: 'grid', label: '网格', icon: LayoutGrid },
-  { id: 'timeline', label: '时间线', icon: ListTodo },
-];
+/** 聚焦底部 AI composer（§26.1 空态「跳到输入框」）；找不到时退回 onGoCapture。 */
+function focusBottomComposer(fallback?: () => void): void {
+  if (typeof document !== 'undefined') {
+    const candidates = [...document.querySelectorAll<HTMLTextAreaElement>('[data-scope-kind] textarea')];
+    const visible = candidates.find((el) => el.offsetParent !== null);
+    if (visible) {
+      visible.focus();
+      return;
+    }
+  }
+  fallback?.();
+}
 
-const EMPTY_COPY = {
-  all: {
-    title: '还没有视觉记录',
-    hint: '去「记录」拍一张白板或票据。',
-  },
-  filtered: {
-    title: '没有符合筛选的媒体',
-    hint: '换一个类型筛选看看。',
-  },
-};
+/** 图片封面（blob data_url）；无图 / 加载失败返回 null → 画廊 / 时间线回退首字封面。 */
+function MediaCover({
+  obj,
+  blobsById,
+}: {
+  obj: ShiguangObject;
+  blobsById: Record<string, BlobRecord>;
+}) {
+  const [failed, setFailed] = useState(false);
+  const blob = mediaCoverBlobOf(obj, blobsById);
+  if (!blob?.data_url || failed) return null;
+  return (
+    <img
+      src={blob.data_url}
+      alt={String(obj.payload?.title ?? '视觉')}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="h-full w-full object-cover"
+    />
+  );
+}
+
+function MediaQuickFilters({ api, counts }: { api: DataViewFilterApi; counts: Record<string, number> }) {
+  const activeCondition = api.conditions.find(
+    (cond) => cond.field === 'media_kind' && (cond.op === 'eq' || cond.op === 'ne')
+  );
+  const current = activeCondition && activeCondition.op === 'eq' ? activeCondition.value : 'all';
+  return (
+    <div data-media-quick-filters className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+      <div role="group" aria-label="按媒体类型快速筛选" className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        {MEDIA_KIND_FILTERS.map((option) => {
+          const active = current === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              data-media-quick-kind={option.id}
+              aria-pressed={active}
+              onClick={() => api.setQuickEq('media_kind', option.id === 'all' ? null : option.id)}
+              className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+                active
+                  ? 'border-accent/60 bg-accent-soft text-accent'
+                  : 'border-line bg-surface text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink'
+              }`}
+            >
+              {option.label}
+              <span className="tabular-nums text-ink-muted">{counts[option.id] ?? 0}</span>
+            </button>
+          );
+        })}
+      </div>
+      {api.activeCount > 0 ? (
+        <button
+          type="button"
+          data-media-filter-clear
+          onClick={api.clearFilters}
+          className="inline-flex h-7 shrink-0 items-center rounded-md px-2 text-label font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+        >
+          清空筛选
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 export default function MediaView({
   objects,
@@ -114,7 +139,6 @@ export default function MediaView({
   onSelect,
   onMarkReviewed,
   onCreate,
-  onQuickCreate,
   onGoCapture,
   selectedObject = null,
   onBackToList,
@@ -124,81 +148,34 @@ export default function MediaView({
   onReparseObject,
   reparseBusy = false,
 }: MediaViewProps) {
-  const [quickAddSignal, setQuickAddSignal] = useState(0);
-  const quickAdd = onQuickCreate ? (
-    <ObjectQuickAdd
-      specUrn={SPEC_URNS.MEDIA}
-      onCreate={onQuickCreate}
-      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
-      focusSignal={quickAddSignal}
-    />
-  ) : null;
-  const handleCreateClick = () => {
-    if (onQuickCreate) {
-      setQuickAddSignal((value) => value + 1);
-      return;
-    }
-    onCreate?.();
-  };
-  const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
-  const [granularity, setGranularity] = useState<MediaTimelineGranularity>(readMediaTimelineGranularity);
-  const [sortBy, setSortBy] = useState<MediaSortKey>(() => readSortValue(MEDIA_SORT_OPTIONS, SPEC_URNS.MEDIA));
-  const [searchQuery, setSearchQuery] = useState('');
-
-
   const mediaList = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.MEDIA && !obj.deleted_at),
     [objects]
   );
 
-  void mediaCountByKind;
-  const unreviewedCount = useMemo(
+  const schema = useMemo(
     () =>
-      mediaList.filter(
-        (obj) => !(typeof obj.payload?.reviewed_at === 'string' && obj.payload.reviewed_at)
-      ).length,
+      createMediaSchema({
+        onMarkReviewed,
+        renderCover: (obj) => <MediaCover obj={obj} blobsById={blobsById} />,
+      }),
+    [onMarkReviewed, blobsById]
+  );
+
+  const kindCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: mediaList.length };
+    for (const kind of MEDIA_KIND_FILTERS) counts[kind.id] = 0;
+    for (const obj of mediaList) {
+      const kind = typeof obj.payload?.media_kind === 'string' ? obj.payload.media_kind : 'photo';
+      if (counts[kind] !== undefined) counts[kind] += 1;
+    }
+    return counts;
+  }, [mediaList]);
+
+  const unreviewedCount = useMemo(
+    () => mediaList.filter((obj) => reviewedAtOf(obj) === null).length,
     [mediaList]
   );
-
-  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.MEDIA);
-  const filterFields = useMemo(
-    () => buildObjectFilterFields(SPEC_URNS.MEDIA, filterFieldConfig, mediaList),
-    [filterFieldConfig, mediaList]
-  );
-  const af = useAppFlowyViewIntegration(SPEC_URNS.MEDIA, VIEWS, filterFields);
-  const { viewId, setViewId, animationKey } = af;
-  const filter = useObjectFilters(SPEC_URNS.MEDIA, filterFields);
-  const kindFilter = (filter.values.kind ?? 'all') as MediaKindFilter;
-
-  /** 页内搜索（P2-3）：命中标题 / 文件名 / OCR / caption（不碰全局检索）。 */
-  const filtered = useMemo(
-    () =>
-      filterByQuery(
-        sortMediaBy(
-          mediaList.filter((obj) =>
-            filter.matches(obj, (o, key) => objectFilterValue(SPEC_URNS.MEDIA, o, key))
-          ),
-          sortBy
-        ),
-        searchQuery,
-        (obj) =>
-          [
-            String(obj.payload?.title ?? ''),
-            String(obj.payload?.caption ?? ''),
-            String(obj.payload?.ocr_text ?? ''),
-            ...(Array.isArray(obj.payload?.text ?? []) ? (obj.payload.text as string[]) : []),
-            ...(Array.isArray(obj.tags) ? obj.tags : []),
-          ].join(' ')
-      ),
-    [mediaList, filter.matches, searchQuery, sortBy]
-  );
-
-  const monthGroups = useMemo(() => groupMediaByMonth(filtered), [filtered]);
-  const timelineGroups = useMemo(() => groupMediaByGranularity(filtered, granularity), [filtered, granularity]);
-
-  useEffect(() => {
-    saveMediaTimelineGranularity(granularity);
-  }, [granularity]);
 
   // ── Detail mode ──────────────────────────────────────────────────────────
   if (selectedObject) {
@@ -233,203 +210,24 @@ export default function MediaView({
   }
 
   // ── List mode ────────────────────────────────────────────────────────────
-  const emptyCopy = kindFilter === 'all' ? EMPTY_COPY.all : EMPTY_COPY.filtered;
-  const emptyActions = (
-    <>
-      {filter.activeCount > 0 ? (
-        <button
-          type="button"
-          onClick={filter.clearFilters}
-          className="text-label text-ink-muted hover:text-ink hover:underline"
-        >
-          清除筛选
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={onGoCapture}
-          className="text-label text-ink-muted hover:text-ink hover:underline"
-        >
-          去记录
-        </button>
-      )}
-    </>
-  );
-
-  const renderGrid = () => {
-    if (filtered.length === 0) {
-      return (
-        <EmptyState
-          icon={Images}
-          title={emptyCopy.title}
-          description={emptyCopy.hint}
-          action={emptyActions}
-        />
-      );
-    }
-    return (
-      <div className="space-y-4">
-        {monthGroups.map((group) => (
-          <SectionGroup
-            key={group.key}
-            title={group.key}
-            count={group.items.length}
-            open={!collapsedMonths[group.key]}
-            onOpenChange={(open) =>
-              setCollapsedMonths((prev) => ({ ...prev, [group.key]: !open }))
-            }
-            bodyClassName="pb-1"
-          >
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-1.5 sm:gap-2">
-              {group.items.map((obj) => (
-                <MediaTile
-                  key={obj.object_id}
-                  obj={obj}
-                  blobsById={blobsById}
-                  onSelect={onSelect}
-                />
-              ))}
-            </div>
-          </SectionGroup>
-        ))}
-      </div>
-    );
-  };
-
-  const renderTimeline = () => {
-    if (filtered.length === 0) {
-      return (
-        <EmptyState
-          icon={ListTodo}
-          title={emptyCopy.title}
-          description={emptyCopy.hint}
-          action={emptyActions}
-        />
-      );
-    }
-    return (
-      <ObjectTimeline
-        className="space-y-6"
-        layout="row"
-        groups={timelineGroups}
-        getItemKey={(obj) => obj.object_id}
-        renderItem={(obj) => (
-          <MediaTile
-            obj={obj}
-            blobsById={blobsById}
-            onSelect={onSelect}
-            className="w-32 shrink-0 sm:w-36"
-          />
-        )}
-      />
-    );
-  };
-
   return (
-    <ObjectPageShell
-      activeFilters={filter.filterChips}
+    <ObjectPage
+      schema={schema}
+      rows={mediaList}
       icon={ImageIcon}
-      label="视觉"
-      count={objectCountText(filtered.length, mediaList.length)}
-      views={
-        <ViewSwitcher
-          views={af.allViews}
-          activeId={viewId}
-          onChange={setViewId}
-          ariaLabel="视觉视图切换"
-          inline
-
-          rightSlot={
-            <AppFlowyViewActions
-              specUrn={SPEC_URNS.MEDIA}
-              fields={filterFields}
-              activeViewId={viewId}
-              label="视觉"
-              onSwitchView={setViewId}
-            />
-          }
-        />
-      }
-      tools={
-        af.customView ? (
-          <AppFlowyViewToolbar
-            specUrn={SPEC_URNS.MEDIA}
-            view={af.customView}
-            fields={filterFields}
-            label="视觉"
-          />
-        ) : (
-        <ListTools
-          name="media"
-          search={
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              ariaLabel="在视觉中搜索"
-              name="media"
-              resultAnnouncement={`视觉：${filtered.length} 个`}
-              onClear={() => setSearchQuery('')}
-            />
-          }
-          sort={
-            <SortSelect
-              options={MEDIA_SORT_OPTIONS}
-              value={sortBy}
-              onChange={setSortBy}
-              ariaLabel="视觉排序方式"
-              specUrn={SPEC_URNS.MEDIA}
-            />
-          }
-          activeCount={filter.activeCount}
-            onReset={filter.clearFilters}
-          extra={
-            <>
-              {filter.filterNodes}
-              {viewId === 'timeline' && (
-                <TimelineGranularityControl value={granularity} onChange={setGranularity} />
-              )}
-              {unreviewedCount > 0 && (
-                <p className="text-meta text-ink-muted tabular-nums">
-                  {unreviewedCount} 个未回看
-                </p>
-              )}
-            </>
-          }
-        />
-        )
-      }
-      create={
-        <button
-          type="button"
-          onClick={handleCreateClick}
-          aria-label="新建视觉"
-          title="新建视觉（⌘/Ctrl+N）"
-          className={DENSITY.button.primary}
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          <span className="sg-page-cta-label">新建视觉</span>
-        </button>
-      }
-    >
-      {af.customView ? (
-        <AppFlowyViewContent
-          specUrn={SPEC_URNS.MEDIA}
-          label="视觉"
-          view={af.customView}
-          objects={mediaList}
-          fields={filterFields}
-          onSelect={onSelect}
-          animationKey={af.animationKey}
-        />
-      ) : (
-        <>
-      <div key={`${animationKey}::${viewId === 'timeline' ? granularity : ''}`} className={`min-w-0 ${MOTION.viewEnterClass}`}>
-        {viewId === 'grid' && renderGrid()}
-        {viewId === 'timeline' && renderTimeline()}
-      </div>
-        </>
+      countText={objectCountText(mediaList.length, mediaList.length)}
+      onOpen={onSelect}
+      onCreate={onCreate}
+      createLabel="新建视觉"
+      onGoCapture={() => focusBottomComposer(onGoCapture)}
+      toolbarExtras={(api) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <MediaQuickFilters api={api} counts={kindCounts} />
+          <p className="text-meta tabular-nums text-ink-muted">
+            {unreviewedCount > 0 ? `${unreviewedCount} 个未回看` : '全部已回看'}
+          </p>
+        </div>
       )}
-      {quickAdd}
-    </ObjectPageShell>
+    />
   );
 }

@@ -4,6 +4,7 @@
  * 对象页只提供 `ObjectViewSchema<T>`（纯数据描述：字段 / 标题 / 行 id / 写入口），
  * 不写任何布局或视图渲染。`DataView` 与各视图组件消费 schema + ViewConfig。
  */
+import type { ReactNode } from 'react';
 import type { ShiguangObject } from '@shiguang/core';
 import type { FieldDef } from '../../utils/fieldDisplay';
 
@@ -32,6 +33,20 @@ export interface ObjectViewSchema<T = ShiguangObject> {
   titleField?: string;
   /** 看板跨列 / 行内改字段的唯一写入口；缺省 = 只读（不可拖）。 */
   writeField?: (obj: T, fieldKey: string, value: string) => void | Promise<void>;
+  /**
+   * 可选（Item 137 最小扩展）：画廊 / 时间线封面渲染（如视觉图片 blob）；
+   * 返回 null / undefined 时回退到首字封面。
+   */
+  renderCover?: (obj: T) => ReactNode;
+  /** 可选（Item 137 最小扩展）：默认当前视图 id（缺省 'table'；视觉默认 'gallery'）。 */
+  defaultViewId?: string;
+  /** 可选（Item 137 最小扩展）：画廊内置视图默认卡片尺寸（缺省 'm'；视觉图片墙用 's'）。 */
+  defaultCardSize?: 's' | 'm' | 'l';
+  /**
+   * 可选（Item 137 最小扩展）：时间线粒度偏好存储键（存在时时间线支持年/月/日分桶，
+   * 并把粒度持久化到该键；视觉沿用 `shiguang_media_timeline_granularity`）。
+   */
+  timelineGranularityKey?: string;
 }
 
 export const TITLE_FIELD_KEY = 'title';

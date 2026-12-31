@@ -202,8 +202,8 @@ test('115-6 (P1-2): 表格列界提升到可读对比 + hover 加强；日期别
   assert.equal(columnAlignOf(col('tags', '标签')), 'left');
   assert.equal(columnAlignOf(col('recurrence', '循环')), 'left');
   assert.match(tableModel, /扣款日\|收藏于/);
-  // 9 对象页共用同一 ObjectTable；自定义对象页日期字段同样右对齐
-  assert.match(read('src/features/custom/GenericObjectView.tsx'), /field\.kind === 'date'/);
+  // 9 对象页共用同一 ObjectTable；自定义对象页日期字段同样右对齐（Item 137：自定义 schema 工厂）
+  assert.match(read('src/features/custom/customSchema.ts'), /kind: 'date'/);
   assert.match(objectTable, /align === 'right'\s*\?\s*'text-right tabular-nums'/);
 });
 
@@ -225,14 +225,11 @@ test('115-7 (P1-3): 新建统一一行式复合输入（共享 QuickAddShell）�
   // 各对象页：接收 onQuickCreate、渲染 ObjectQuickAdd、新建按钮聚焦一行输入
   const views = [
     ['src/features/NotesView.tsx', 'SPEC_URNS.NOTE'],
-    ['src/features/media/MediaView.tsx', 'SPEC_URNS.MEDIA'],
     ['src/features/idea/IdeaView.tsx', 'SPEC_URNS.IDEA'],
     ['src/features/task/TaskView.tsx', 'SPEC_URNS.TASK'],
-    ['src/features/clip/ClipView.tsx', 'SPEC_URNS.CLIP'],
     ['src/features/bill/BillView.tsx', 'SPEC_URNS.BILL'],
     ['src/features/event/EventView.tsx', 'SPEC_URNS.EVENT'],
     ['src/features/contact/ContactView.tsx', 'SPEC_URNS.CONTACT'],
-    ['src/features/custom/GenericObjectView.tsx', 'specUrn'],
   ] as const;
   for (const [file, urn] of views) {
     const src = read(file);
@@ -240,6 +237,19 @@ test('115-7 (P1-3): 新建统一一行式复合输入（共享 QuickAddShell）�
     assert.match(src, new RegExp(`<ObjectQuickAdd\\s+specUrn=\\{${urn.replace(/[.]/g, '\\.')}\\}`), `${file} 渲染 ObjectQuickAdd`);
     assert.match(src, /\{quickAdd\}\s*\n\s*<\/ObjectPageShell>/, `${file} quickAdd 常驻内容区底部`);
     assert.match(src, /onClick=\{handleCreateClick\}/, `${file} 新建按钮聚焦一行输入`);
+  }
+  // Item 137：剪藏 / 视觉 / 自定义页不再渲染内联 ObjectQuickAdd（统一底部 AI composer + 顶栏表单弹窗）
+  for (const file of [
+    'src/features/media/MediaView.tsx',
+    'src/features/clip/ClipView.tsx',
+    'src/features/custom/GenericObjectView.tsx',
+  ]) {
+    const src = read(file);
+    assert.ok(!src.includes('ObjectQuickAdd'), `${file} 不再渲染内联 ObjectQuickAdd`);
+    assert.ok(!src.includes('QuickAddShell'), `${file} 不再引用 QuickAddShell`);
+    assert.ok(!src.includes('data-object-quick-add'), `${file} 不再有内联输入 DOM 锚点`);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.match(src, /onCreate=\{onCreate\}/, `${file} 顶栏新建打开 ObjectFormModal`);
   }
   // App 只传一个可选回调（最小化改动，不动 dock / 首页）
   assert.match(app, /const quickCreateForType = async \(payload: Record<string, unknown>, tags: string\[\]\) => \{/);

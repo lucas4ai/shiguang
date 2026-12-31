@@ -3,7 +3,7 @@
  *
  * 瘦身为：数据加载 + 回调装配 + `todoSchema` + `<ObjectPage/>`：
  * - 六视图（表格/看板/画廊/列表/动态/时间线）由 `DataView` 提供，默认内置 + 可新增/重命名/复制/删除；
- * - 内联「添加待办」输入（TodoQuickAdd / QuickAddShell）不再渲染——创建统一走底部 AI composer；
+ * - 内联「添加待办」输入（旧内联快捷输入）不再渲染——创建统一走底部 AI composer；
  * - 顶栏「新建待办」打开既有 ObjectFormModal（`onCreate`，§26.1）；
  * - 旧 AppFlowy 六视图入口与 TableConfig / BoardConfig 旧控件不再引用（旧文件保留可回退）；
  * - 快捷筛选条 / 状态计数 / 排序入口在 DataView 统一工具栏内保留。

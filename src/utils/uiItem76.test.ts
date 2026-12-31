@@ -180,16 +180,25 @@ test('76-PC-1/2 + Item79: 表格配置面板归位工具条（与筛选同级）
     'src/features/task/TaskView.tsx',
     'src/features/NotesView.tsx',
     'src/features/idea/IdeaView.tsx',
-    'src/features/clip/ClipView.tsx',
     'src/features/bill/BillView.tsx',
     'src/features/event/EventView.tsx',
     'src/features/contact/ContactView.tsx',
-    'src/features/custom/GenericObjectView.tsx',
   ]) {
     const src = read(file);
     assert.equal((src.match(/<ObjectTable\b/g) ?? []).length, 1, `${file} 同对象类型只有一份统一表格设置`);
   }
-  assert.match(generic, /configStorageKey=\{`shiguang_columns_custom_\$\{specUrn\.replace\(/);
+  // Item 137：剪藏 / 视觉 / 自定义迁移 DataView（列偏好走 data_views_v2，单一表格渲染）
+  for (const file of [
+    'src/features/clip/ClipView.tsx',
+    'src/features/media/MediaView.tsx',
+    'src/features/custom/GenericObjectView.tsx',
+  ]) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.ok(!src.includes('<ObjectTable'), `${file} 不再直接渲染旧 ObjectTable`);
+  }
+  assert.match(generic, /buildCustomSchema\(/, '自定义对象 schema 由配方动态生成');
+  assert.match(read('src/components/dataview/useDataViewPrefs.ts'), /VIEWS_V2_META_KEY/);
 });
 
 test('76-PC-3: 设置页仅保留必要标签/状态，说明性长文案进一步清理（两端）', () => {

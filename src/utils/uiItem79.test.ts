@@ -90,7 +90,29 @@ test('79-3: 全量表格视图排查 — 9 类对象页 + 自定义配方统一�
   assert.ok(!todoImpl.includes('AppFlowyView'), '待办页不再引用旧 AppFlowy 六视图入口');
   assert.ok(!todoImpl.includes('TableConfigControl'), '待办页不再引用旧 TableConfigControl');
   assert.match(read('src/features/ObjectPage.tsx'), /<DataView/);
-  for (const file of OBJECT_VIEWS.filter((f) => f !== 'src/features/TodoView.tsx')) {
+  // Item 137：剪藏 / 视觉 / 自定义迁移 v3 对象页壳 + DataView（旧 AppFlowy 六视图 / 旧配置控件下线）
+  for (const file of [
+    'src/features/clip/ClipView.tsx',
+    'src/features/media/MediaView.tsx',
+    'src/features/custom/GenericObjectView.tsx',
+  ]) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.match(src, /schema=\{schema\}/, `${file} 传递 schema 给 ObjectPage`);
+    assert.ok(!src.includes('AppFlowyView'), `${file} 不再引用旧 AppFlowy 六视图入口`);
+    assert.ok(!src.includes('TableConfigControl'), `${file} 不再引用旧 TableConfigControl`);
+    assert.ok(!src.includes('ObjectQuickAdd'), `${file} 不再渲染内联新建输入`);
+    assert.ok(!src.includes('rowGroup'), `${file} 不再传表内分组行`);
+  }
+  for (const file of OBJECT_VIEWS.filter(
+    (f) =>
+      f !== 'src/features/TodoView.tsx' &&
+      ![
+        'src/features/clip/ClipView.tsx',
+        'src/features/media/MediaView.tsx',
+        'src/features/custom/GenericObjectView.tsx',
+      ].includes(f)
+  )) {
     const src = read(file);
     assert.match(src, /<ObjectPageShell/, `${file} 使用统一对象页骨架`);
     assert.match(src, /<ListTools/, `${file} 筛选控件在工具条`);

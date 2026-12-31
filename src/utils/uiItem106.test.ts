@@ -206,19 +206,25 @@ test('Item 106 B: 时间线分组纯函数与粒度偏好共享（视觉 / 笔�
 
 // ── C. 首条不被日期分组头遮挡（共享组件 + CSS/DOM 不变量） ────────────────
 
-test('Item 106 B/C: 视觉与笔记时间线都复用共享组件 ObjectTimeline，不再复制粘贴粘性头', () => {
-  for (const [name, src] of [
-    ['MediaView', mediaView],
-    ['NotesView', notesView],
-  ] as const) {
-    assert.ok(src.includes('ObjectTimeline'), `${name} 复用共享 ObjectTimeline`);
-    assert.ok(src.includes('TimelineGranularityControl'), `${name} 复用共享粒度控件`);
-    assert.equal(src.includes('sticky top-'), false, `${name} 不得内联 sticky 分组头样式`);
-    assert.match(src, /layout="(?:row|column)"/, `${name} 声明组内布局`);
-  }
-  assert.match(mediaView, /layout="row"/, '视觉保持横排缩略图（item 89 不劣化）');
+test('Item 106 B/C（Item 137 校准）：视觉与笔记时间线都复用共享粒度/时间线原语，不再复制粘贴粘性头', () => {
+  // Item 137：笔记仍走共享 ObjectTimeline（纵向流）；视觉时间线迁入 DataViewTimeline（横向轴 + 图片封面），
+  // 共享粒度控件 TimelineGranularityControl 与 timelineUtils 分桶逻辑不丢，粒度键沿用
+  // shiguang_media_timeline_granularity。
+  assert.ok(notesView.includes('ObjectTimeline'), 'NotesView 复用共享 ObjectTimeline');
+  assert.ok(notesView.includes('TimelineGranularityControl'), 'NotesView 复用共享粒度控件');
+  assert.equal(notesView.includes('sticky top-'), false, 'NotesView 不得内联 sticky 分组头样式');
   assert.match(notesView, /layout="column"/, '笔记流纵向堆叠卡片');
-  assert.match(mediaView, /className="w-32 shrink-0 sm:w-36"/, '视觉缩略图尺寸不劣化');
+  const mediaSchema = read('src/features/media/mediaSchema.ts');
+  const dvTimeline = read('src/components/dataview/DataViewTimeline.tsx');
+  assert.ok(dvTimeline.includes('TimelineGranularityControl'), 'DataView 时间线复用共享粒度控件');
+  assert.match(dvTimeline, /groupByTimelineGranularity/, '时间线分桶与笔记同源（timelineUtils）');
+  assert.match(dvTimeline, /schema\.renderCover/, '时间线支持封面（视觉图片卡片优先）');
+  assert.equal(dvTimeline.includes('sticky top-'), false, 'DataView 时间线不内联 sticky 分组头样式');
+  assert.match(mediaSchema, /timelineGranularityKey: MEDIA_TIMELINE_GRANULARITY_STORAGE_KEY/);
+  assert.match(mediaSchema, /defaultViewId: 'gallery'/);
+  assert.match(mediaView, /createMediaSchema\(/, '视觉页改用 mediaSchema');
+  assert.match(mediaView, /<ObjectPage/, '视觉页迁入 v3 通用对象页壳');
+  assert.match(mediaView, /renderCover/, '视觉画廊封面走 renderCover');
   assert.match(mediaUtils, /export \{ monthKeyOf \} from '\.\.\/\.\.\/utils\/timelineUtils'/);
 });
 
@@ -245,8 +251,9 @@ test('Item 106 C: 时间线粘性分组头必须在内容滚动容器内 sticky 
   assert.equal(itemsMatch![1].includes('-mt-'), false, '内容容器不得用负上边距贴近分组头');
   assert.equal(objectTimeline.includes('-mt-'), false, '共享时间线组件不得用负上边距');
 
-  // 滚动容器归属：ObjectPageShell 内容区是唯一滚动容器（分组头 sticky 相对它定位）。
+  // 滚动容器归属：内容区是唯一滚动容器（sticky 分组头相对它定位）。
   assert.match(shell, /data-object-content className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-1"/);
-  assert.match(mediaView, /<ObjectPageShell/, '视觉时间线仍在 ObjectPageShell 内容区内滚动');
+  assert.match(read('src/components/dataview/DataView.tsx'), /data-object-content/, '视觉时间线在 DataView 唯一滚动内容区内滚动');
   assert.match(notesView, /<ObjectPageShell/, '笔记时间线仍在 ObjectPageShell 内容区内滚动');
+  assert.match(read('src/features/ObjectPage.tsx'), /<DataView/, '视觉对象页由 ObjectPage + DataView 渲染');
 });

@@ -1,0 +1,1049 @@
+{
+  "baseUrl": "http://127.0.0.1:3748",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-item137-data-BFPwO5",
+  "checks": {
+    "clipSixViewsOk": true,
+    "clipRawValuesZero": true,
+    "clipDefaultTableView": true,
+    "clipQuickFilterApplied": true,
+    "clipQuickFilterCleared": true,
+    "clipFilterPanelDerived": true,
+    "clipFieldConfigDerivedHidden": true,
+    "clipFieldConfigDrag": true,
+    "clipDensityCompact": true,
+    "colReorderIndicator": true,
+    "colReorderChanged": true,
+    "colReorderPersisted": true,
+    "colResizeIndicator": true,
+    "colResizeChanged": true,
+    "colResizePersisted": true,
+    "rowReorderIndicator": true,
+    "rowReorderChanged": true,
+    "rowReorderPersisted": true,
+    "rowKeyboard": true,
+    "boardCrossColIndicator": true,
+    "boardCrossColMoved": true,
+    "boardCrossColWroteReviewedAt": true,
+    "clipExportEntry": true,
+    "clipLayoutNoInlineQuickAdd": true,
+    "clipLayoutComposerDocked": true,
+    "clipLayoutSingleScrollArea": true,
+    "clipLayoutFixedChrome": true,
+    "mediaDefaultGallery": true,
+    "mediaSixViewsOk": true,
+    "mediaRawValuesZero": true,
+    "mediaGalleryCoverFromBlob": true,
+    "mediaTimelineCoverAndItems": true,
+    "mediaTimelineGranularityCompat": true,
+    "mediaBoardReadonlyByKind": true,
+    "mediaKindQuickFilter": true,
+    "customSixViewsOk": true,
+    "customRawValuesZero": true,
+    "customDynamicFields": true,
+    "customNoRawEnumOrIso": true,
+    "customBoardReadonlyByEnum": true,
+    "customFilterPanelDerived": true,
+    "customLayoutNoInlineQuickAdd": true,
+    "customLayoutComposerDocked": true,
+    "customSpecAddRemoveFollows": true,
+    "fontScaleSixTiers": true,
+    "mobileClipCardsUsable": true,
+    "mobileMediaGalleryUsable": true,
+    "mobileCustomCardsUsable": true,
+    "screenshots": true
+  },
+  "clip": {
+    "views": {
+      "table": {
+        "type": "table",
+        "spec": "urn:shiguang:object:clip:1",
+        "bodyTextLen": 382,
+        "rows": 4,
+        "tableVisible": 1,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "board": {
+        "type": "board",
+        "spec": "urn:shiguang:object:clip:1",
+        "bodyTextLen": 163,
+        "rows": 4,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 2,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "gallery": {
+        "type": "gallery",
+        "spec": "urn:shiguang:object:clip:1",
+        "bodyTextLen": 163,
+        "rows": 4,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 4,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "list": {
+        "type": "list",
+        "spec": "urn:shiguang:object:clip:1",
+        "bodyTextLen": 136,
+        "rows": 4,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 4,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "feed": {
+        "type": "feed",
+        "spec": "urn:shiguang:object:clip:1",
+        "bodyTextLen": 135,
+        "rows": 4,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 4,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "timeline": {
+        "type": "timeline",
+        "spec": "urn:shiguang:object:clip:1",
+        "bodyTextLen": 127,
+        "rows": 4,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 4,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      }
+    },
+    "defaultView": "table",
+    "exportButton": true
+  },
+  "media": {
+    "views": {
+      "table": {
+        "type": "table",
+        "spec": "urn:shiguang:object:media:1",
+        "bodyTextLen": 312,
+        "rows": 5,
+        "tableVisible": 1,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "board": {
+        "type": "board",
+        "spec": "urn:shiguang:object:media:1",
+        "bodyTextLen": 263,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 7,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "gallery": {
+        "type": "gallery",
+        "spec": "urn:shiguang:object:media:1",
+        "bodyTextLen": 158,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 5,
+        "galleryCovers": 2,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "list": {
+        "type": "list",
+        "spec": "urn:shiguang:object:media:1",
+        "bodyTextLen": 147,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 5,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "feed": {
+        "type": "feed",
+        "spec": "urn:shiguang:object:media:1",
+        "bodyTextLen": 134,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 5,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "timeline": {
+        "type": "timeline",
+        "spec": "urn:shiguang:object:media:1",
+        "bodyTextLen": 135,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 5,
+        "timelineCovers": 2,
+        "timelineGranularity": 1,
+        "empty": 0,
+        "rawMatches": []
+      }
+    },
+    "defaultView": "gallery",
+    "gallery": {
+      "cards": 5,
+      "covers": 2,
+      "coverSrc": "data:image/png;base64,iVBORw0K",
+      "coverLoaded": true,
+      "cardText": "玻璃白板架构评审照片\n会议室玻璃白板上的阶段 3 拓扑草图\n# 架构\n照片\n已回看"
+    },
+    "timeline": {
+      "day": {
+        "type": "timeline",
+        "spec": "urn:shiguang:object:media:1",
+        "bodyTextLen": 135,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 5,
+        "timelineCovers": 2,
+        "timelineGranularity": 1,
+        "empty": 0
+      },
+      "year": {
+        "type": "timeline",
+        "spec": "urn:shiguang:object:media:1",
+        "bodyTextLen": 83,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 5,
+        "timelineCovers": 2,
+        "timelineGranularity": 1,
+        "empty": 0
+      },
+      "granularityBefore": "day",
+      "granularityAfter": "year",
+      "reload": {
+        "key": "year",
+        "pressed": "年",
+        "items": 5
+      }
+    },
+    "board": {
+      "cols": [
+        "whiteboard",
+        "receipt",
+        "photo",
+        "audio",
+        "video",
+        "document",
+        "image"
+      ],
+      "colLabels": [
+        "白板 1",
+        "票据 1",
+        "照片 1",
+        "音频 1",
+        "视频 0",
+        "文档 0",
+        "未设置 1"
+      ],
+      "cards": 5,
+      "handles": 0,
+      "bodyText": "表格\n看板\n画廊\n列表\n动态\n时间线\n新增视图\n筛选\n排序\n不分组\n类型\n回看\n字段\nS\nM\nL\n全部\n0\n白板\n1\n票据\n1\n照片\n1\n音频\n1\n视频\n0\n文档\n0\n\n4 个未回看\n\n白板\n1\n十一月白板讨论\n未回看\n白板草图（无原始图片"
+    },
+    "filterApplied": {
+      "cards": 1,
+      "titles": [
+        "十二月房租票据\n手写票据：房租 "
+      ]
+    }
+  },
+  "custom": {
+    "views": {
+      "table": {
+        "type": "table",
+        "spec": "urn:shiguang:object:custom:item137movie:1",
+        "bodyTextLen": 334,
+        "rows": 3,
+        "tableVisible": 1,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "board": {
+        "type": "board",
+        "spec": "urn:shiguang:object:custom:item137movie:1",
+        "bodyTextLen": 116,
+        "rows": 3,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 3,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "gallery": {
+        "type": "gallery",
+        "spec": "urn:shiguang:object:custom:item137movie:1",
+        "bodyTextLen": 116,
+        "rows": 3,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 3,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "list": {
+        "type": "list",
+        "spec": "urn:shiguang:object:custom:item137movie:1",
+        "bodyTextLen": 62,
+        "rows": 3,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 3,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "feed": {
+        "type": "feed",
+        "spec": "urn:shiguang:object:custom:item137movie:1",
+        "bodyTextLen": 71,
+        "rows": 3,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 3,
+        "timelineItems": 0,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "timeline": {
+        "type": "timeline",
+        "spec": "urn:shiguang:object:custom:item137movie:1",
+        "bodyTextLen": 47,
+        "rows": 3,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "galleryCovers": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 3,
+        "timelineCovers": 0,
+        "timelineGranularity": 0,
+        "empty": 0,
+        "rawMatches": []
+      }
+    },
+    "defaultView": "table",
+    "table": {
+      "headers": [
+        {
+          "key": "title",
+          "label": "标题"
+        },
+        {
+          "key": "director",
+          "label": "导演"
+        },
+        {
+          "key": "genre",
+          "label": "类型"
+        },
+        {
+          "key": "watched_on",
+          "label": "看片日期"
+        },
+        {
+          "key": "added_at",
+          "label": "收藏时间"
+        },
+        {
+          "key": "score",
+          "label": "评分"
+        },
+        {
+          "key": "ticket",
+          "label": "票价"
+        },
+        {
+          "key": "favorite",
+          "label": "收藏"
+        },
+        {
+          "key": "review",
+          "label": "观后感"
+        },
+        {
+          "key": "cast",
+          "label": "主演"
+        },
+        {
+          "key": "tags",
+          "label": "标签"
+        }
+      ],
+      "rows": [
+        "星际穿越 克里斯托弗·诺兰 科幻 12-28 12-20 09:00 9.2 ¥65 是 第一行观后感：时间与亲情的母题。 第二行：配乐出色。 # 马修·麦康纳 # 安妮·海瑟薇 # 科幻 # 重看",
+        "千与千寻 宫崎骏 动画 12-15 12-10 09:00 9.4 ¥45 是 画面与想象力都非常出色。 # 柊瑠美 —",
+        "一次别离 阿斯哈·法哈蒂 剧情 12-01 11-30 09:00 8.6 ¥39 否 — — —"
+      ]
+    },
+    "board": {
+      "cols": [
+        "剧情",
+        "科幻",
+        "动画"
+      ],
+      "handles": 0
+    },
+    "filterPanel": {
+      "open": true,
+      "options": [
+        "标题",
+        "导演",
+        "类型",
+        "看片日期",
+        "收藏时间",
+        "评分",
+        "票价",
+        "收藏",
+        "观后感",
+        "主演",
+        "标签",
+        "更新时间",
+        "有标签"
+      ],
+      "hasTags": true
+    },
+    "layout": {
+      "quickAddCount": 0,
+      "contentTextareas": 0,
+      "composerBottom": 884,
+      "viewportH": 900,
+      "mainScroll": {
+        "clientH": 900,
+        "scrollH": 900
+      },
+      "pageScroll": {
+        "clientH": 740,
+        "scrollH": 740
+      },
+      "contentScrollable": "auto",
+      "fixedChrome": {
+        "before": {
+          "headerTop": 16,
+          "tabsTop": 58,
+          "toolbarTop": 97
+        },
+        "after": {
+          "headerTop": 16,
+          "tabsTop": 58,
+          "toolbarTop": 97
+        },
+        "delta": 0
+      },
+      "createBtn": true
+    },
+    "specUpdate": {
+      "headersBefore": [
+        "title",
+        "director",
+        "genre",
+        "watched_on",
+        "added_at",
+        "score",
+        "ticket",
+        "favorite",
+        "review",
+        "cast",
+        "tags"
+      ],
+      "headersAfter": [
+        "title",
+        "director",
+        "genre",
+        "watched_on",
+        "added_at",
+        "score",
+        "favorite",
+        "review",
+        "cast",
+        "sequel",
+        "tags"
+      ],
+      "addedSequels": true,
+      "removedTicket": true,
+      "rawAfter": []
+    }
+  },
+  "drag": {
+    "columnReorder": {
+      "before": [
+        "title",
+        "site_name",
+        "review",
+        "excerpt",
+        "archive",
+        "tags",
+        "captured_at",
+        "source_url"
+      ],
+      "after": [
+        "title",
+        "review",
+        "site_name",
+        "excerpt",
+        "archive",
+        "tags",
+        "captured_at",
+        "source_url"
+      ],
+      "afterReload": [
+        "title",
+        "review",
+        "site_name",
+        "excerpt",
+        "archive",
+        "tags",
+        "captured_at",
+        "source_url"
+      ],
+      "indicator": {
+        "present": true,
+        "w": 2,
+        "h": 46,
+        "bg": "rgb(94, 106, 210)",
+        "dragging": true
+      }
+    },
+    "columnResize": {
+      "key": "site_name",
+      "before": 120,
+      "afterDrag": 183,
+      "afterReload": 183,
+      "indicator": {
+        "present": true,
+        "tooltip": "183px"
+      }
+    },
+    "rowReorder": {
+      "before": [
+        "v137_clip_reviewed",
+        "v137_clip_unreviewed",
+        "v137_clip_link_only",
+        "v137_clip_reviewed2"
+      ],
+      "after": [
+        "v137_clip_unreviewed",
+        "v137_clip_reviewed",
+        "v137_clip_link_only",
+        "v137_clip_reviewed2"
+      ],
+      "afterReload": [
+        "v137_clip_unreviewed",
+        "v137_clip_reviewed",
+        "v137_clip_link_only",
+        "v137_clip_reviewed2"
+      ],
+      "indicator": {
+        "present": true,
+        "h": 2,
+        "w": 1312
+      },
+      "keyboard": {
+        "grab": "已拿起 行「阮一峰：科技爱好者周刊第 300 期」，使用方向键移动，Space 或 Enter 放下，Esc 取消",
+        "indicatorShown": true,
+        "after": [
+          "v137_clip_reviewed",
+          "v137_clip_unreviewed",
+          "v137_clip_link_only",
+          "v137_clip_reviewed2"
+        ],
+        "changed": true
+      }
+    },
+    "boardCrossColumn": {
+      "dragCardId": "v137_clip_unreviewed",
+      "beforeColumns": [
+        "unreviewed",
+        "reviewed"
+      ],
+      "afterColumns": [
+        "unreviewed",
+        "reviewed"
+      ],
+      "movedToReviewed": true,
+      "reviewedAtAfter": "2026-12-31T13:23:03.062Z",
+      "indicator": {
+        "line": true,
+        "targetBorder": true,
+        "targetHighlight": true,
+        "overlay": true
+      }
+    }
+  },
+  "panels": {
+    "clip": {
+      "filterApplied": {
+        "count": 2,
+        "titles": [
+          "阮一峰：科技爱好者周刊第 300 期未回",
+          "知乎：如何建立个人知识库未回看知乎—仅链"
+        ],
+        "filterBadge": "1"
+      },
+      "filterCleared": 4,
+      "filterPanel": {
+        "open": true,
+        "hasExcerptDerived": true,
+        "hasDerivedGroup": true,
+        "fields": [
+          "标题",
+          "回看",
+          "站点",
+          "摘录",
+          "存档",
+          "标签",
+          "收藏于",
+          "来源链接",
+          "阅读进度",
+          "离线快照",
+          "更新时间",
+          "有摘录"
+        ]
+      },
+      "fieldConfig": {
+        "open": true,
+        "keys": [
+          "title",
+          "review",
+          "site_name",
+          "excerpt",
+          "archive",
+          "tags",
+          "captured_at",
+          "source_url",
+          "progress",
+          "content",
+          "updated_at"
+        ],
+        "hasDerived": false,
+        "widths": 11,
+        "afterDragKeys": [
+          "title",
+          "site_name",
+          "review",
+          "excerpt",
+          "archive",
+          "tags",
+          "captured_at",
+          "source_url",
+          "progress",
+          "content",
+          "updated_at"
+        ],
+        "indicator": true
+      },
+      "density": {
+        "default": 37,
+        "compact": 33,
+        "declared": "36"
+      }
+    }
+  },
+  "layout": {
+    "clip": {
+      "quickAddCount": 0,
+      "contentTextareas": 0,
+      "composerBottom": 884,
+      "viewportH": 900,
+      "mainScroll": {
+        "clientH": 900,
+        "scrollH": 900
+      },
+      "pageScroll": {
+        "clientH": 740,
+        "scrollH": 740
+      },
+      "contentScrollable": "auto",
+      "fixedChrome": {
+        "before": {
+          "headerTop": 16,
+          "tabsTop": 58,
+          "toolbarTop": 97
+        },
+        "after": {
+          "headerTop": 16,
+          "tabsTop": 58,
+          "toolbarTop": 97
+        },
+        "delta": 0
+      },
+      "createBtn": true,
+      "composerBottomAfterScroll": 884
+    }
+  },
+  "mobile": {
+    "clip": {
+      "cardsVisible": 1,
+      "gridVisible": 0,
+      "cardRows": 4,
+      "cardText": "少数派：把稍后读变成回看系统\n已回看\n少数派\n第一条高亮：收件箱要安静 (+1)\n已存档",
+      "overflowX": 0,
+      "viewportH": 844,
+      "pageScroll": {
+        "clientH": 759,
+        "scrollH": 759
+      }
+    },
+    "media": {
+      "view": "gallery",
+      "cards": 5,
+      "covers": 2,
+      "gridColumns": 2,
+      "overflowX": 0
+    },
+    "custom": {
+      "cardsVisible": 1,
+      "cardRows": 3,
+      "cardText": "星际穿越\n克里斯托弗·诺兰\n科幻\n12-28\n12-20 09:00",
+      "overflowX": 0
+    }
+  },
+  "shots": [
+    {
+      "name": "pc-1440-light-clip-view-table",
+      "note": "clip · table 视图"
+    },
+    {
+      "name": "pc-1440-light-clip-view-board",
+      "note": "clip · board 视图"
+    },
+    {
+      "name": "pc-1440-light-clip-view-gallery",
+      "note": "clip · gallery 视图"
+    },
+    {
+      "name": "pc-1440-light-clip-view-list",
+      "note": "clip · list 视图"
+    },
+    {
+      "name": "pc-1440-light-clip-view-feed",
+      "note": "clip · feed 视图"
+    },
+    {
+      "name": "pc-1440-light-clip-view-timeline",
+      "note": "clip · timeline 视图"
+    },
+    {
+      "name": "pc-1440-light-clip-quick-filter",
+      "note": "剪藏快捷回看筛选（未回看）+ 计数徽标"
+    },
+    {
+      "name": "pc-panel-clip-filter",
+      "note": "剪藏筛选面板（含派生「有摘录」）"
+    },
+    {
+      "name": "pc-panel-clip-field-config",
+      "note": "剪藏字段配置面板（派生不列）"
+    },
+    {
+      "name": "pc-drag-01-column-reorder-indicator",
+      "note": "剪藏列拖拽重排 · 实时竖线落位指示"
+    },
+    {
+      "name": "pc-drag-02-column-resize-indicator",
+      "note": "剪藏列宽拖拽 · 实时竖线 + px tooltip"
+    },
+    {
+      "name": "pc-drag-03-row-reorder-indicator",
+      "note": "剪藏行拖拽排序 · 实时横线落位指示"
+    },
+    {
+      "name": "pc-drag-04-board-cross-column-indicator",
+      "note": "剪藏看板跨列拖拽 · 目标列高亮 + 卡片间插入线"
+    },
+    {
+      "name": "pc-1440-light-media-view-table",
+      "note": "media · table 视图"
+    },
+    {
+      "name": "pc-1440-light-media-view-board",
+      "note": "media · board 视图"
+    },
+    {
+      "name": "pc-1440-light-media-view-gallery",
+      "note": "media · gallery 视图"
+    },
+    {
+      "name": "pc-1440-light-media-view-list",
+      "note": "media · list 视图"
+    },
+    {
+      "name": "pc-1440-light-media-view-feed",
+      "note": "media · feed 视图"
+    },
+    {
+      "name": "pc-1440-light-media-view-timeline",
+      "note": "media · timeline 视图"
+    },
+    {
+      "name": "pc-1440-light-media-gallery-cover",
+      "note": "视觉画廊（默认视图）· 图片封面走 blob data_url"
+    },
+    {
+      "name": "pc-1440-light-media-timeline-year",
+      "note": "视觉时间线（按年分桶，图片封面优先）"
+    },
+    {
+      "name": "pc-1440-light-media-board-readonly",
+      "note": "视觉看板 · 按媒体类型分组（只读，无拖拽手柄）"
+    },
+    {
+      "name": "pc-1440-light-media-kind-filter",
+      "note": "视觉类型快捷筛选（票据）"
+    },
+    {
+      "name": "pc-1440-light-custom-view-table",
+      "note": "custom · table 视图"
+    },
+    {
+      "name": "pc-1440-light-custom-view-board",
+      "note": "custom · board 视图"
+    },
+    {
+      "name": "pc-1440-light-custom-view-gallery",
+      "note": "custom · gallery 视图"
+    },
+    {
+      "name": "pc-1440-light-custom-view-list",
+      "note": "custom · list 视图"
+    },
+    {
+      "name": "pc-1440-light-custom-view-feed",
+      "note": "custom · feed 视图"
+    },
+    {
+      "name": "pc-1440-light-custom-view-timeline",
+      "note": "custom · timeline 视图"
+    },
+    {
+      "name": "pc-1440-light-custom-table",
+      "note": "自定义影单表格 · 动态 schema 字段（enum 中文 / 日期短格式 / 金额）"
+    },
+    {
+      "name": "pc-1440-light-custom-board-readonly",
+      "note": "自定义影单看板 · 按类型枚举分组（只读，无拖拽手柄）"
+    },
+    {
+      "name": "pc-1440-light-custom-after-spec-change",
+      "note": "自定义配方增删字段后 reload：schema/视图跟随"
+    },
+    {
+      "name": "pc-1440-dark-custom-table",
+      "note": "PC 深色 · 自定义影单表格（六档字阶 / Linear 调色板）"
+    },
+    {
+      "name": "pc-1440-dark-clip-table",
+      "note": "PC 深色 · 剪藏表格"
+    },
+    {
+      "name": "mobile-390-light-clip-cards",
+      "note": "手机 390×844 · 剪藏表格降级卡片列表"
+    },
+    {
+      "name": "mobile-390-light-media-gallery",
+      "note": "手机 390×844 · 视觉画廊（2 列 + 图片封面）"
+    },
+    {
+      "name": "mobile-390-light-custom-cards",
+      "note": "手机 390×844 · 自定义影单卡片降级"
+    }
+  ],
+  "fontScale": {
+    "clipLight": {
+      "counts": {
+        "20px": 1,
+        "12px": 37,
+        "14px": 31,
+        "11px": 3
+      },
+      "sizeSet": [
+        "11px",
+        "12px",
+        "14px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "clipDark": {
+      "counts": {
+        "20px": 1,
+        "12px": 37,
+        "14px": 31,
+        "11px": 3
+      },
+      "sizeSet": [
+        "11px",
+        "12px",
+        "14px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "customDark": {
+      "counts": {
+        "20px": 1,
+        "12px": 27,
+        "14px": 35,
+        "11px": 5
+      },
+      "sizeSet": [
+        "11px",
+        "12px",
+        "14px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    }
+  },
+  "failedChecks": []
+}
