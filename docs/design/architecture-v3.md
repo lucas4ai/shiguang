@@ -282,6 +282,18 @@ export interface ObjectViewSchema<T extends ShiguangObject = ShiguangObject> {
   feedField?: string;                           // 动态默认时间字段 key
   writeField?: (obj: T, fieldKey: string, value: string) => Promise<boolean> | boolean;
   // ★ 看板跨列 / 行内改字段的唯一写入口；缺省 = 该视图只读（不可拖）
+
+  // ── Item 146（DataView 阶段 0 契约冻结）· 全部可选、向后兼容 · 字面定义在 `src/components/dataview/types.ts` ──
+  defaultViews?: DataViewType[];     // 默认视图集（首个 = 默认激活；缺省 ['table']；note ['list','gallery']、media ['gallery']）
+  defaultHidden?: string[];          // 统一作用于所有默认视图（与 ViewFieldDef.defaultHidden 取并集）
+  renderTitleLeading?: (obj: T, ctx: FieldDisplayContext) => ReactNode;   // 待办勾选 / 联系人头像 / 笔记封面
+  renderTitleBadges?: (obj: T, ctx: FieldDisplayContext) => ReactNode;    // 我 / 已归档 / Pin / 循环
+  renderFieldAffix?: (fieldKey: string, obj: T, ctx: FieldDisplayContext) => ReactNode | null; // 生日提示 / 金额删除线 / tone
+  searchText?: (obj: T) => string;   // 搜索补充（产物名/日志/权限/key_points/payload.text…）
+  writableFields?: string[];         // 可写字段集合（缺省由 writeField 推断）；看板跨列 / inline 编辑门禁
+  groupableFields?: string[];        // 可分组字段集合（缺省由 groupableFieldsOf 推导；分组能力 ≠ 可写）
+  supportsGroupBy?: DataViewType[];  // 哪些视图支持 groupBy（缺省 ['table','list','gallery','board']）
+  legacyKeyAliases?: Record<string, string>; // 旧列/筛选键→新键（仅读取迁移层；写回恒新键）
 }
 ```
 
@@ -309,6 +321,23 @@ export interface ObjectViewSchema<T extends ShiguangObject = ShiguangObject> {
 | 自定义 | `urn:shiguang:custom:<id>` | `payload.title` / `payload.name` | schema 第一个 `enum` 字段（`custom_specs`） | 第一个 `date` 字段 | 自定义 `tags` | 既有 custom patch |
 
 > `boardField` 缺省或 `writeField` 缺失 → `DataViewBoard` 为**只读看板**（可看不可拖；工具栏「分组」提示「该对象无可用状态字段」），不再各写 `renderBoard`。
+
+### 3.2.1 Item 146 契约冻结：默认视图集与字段恢复清单（阶段 1 线 B 消费）`[N]`
+
+| 对象 | `defaultViews` | 默认激活 | 必须恢复的展示出口 / 字段（详见 design.md §24.5.1） | 旧键别名（`legacyKeyAliases`） |
+| --- | --- | --- | --- | --- |
+| 待办 | 缺省 `['table']` | `table` | `tags` 默认可见；标题前勾选（`renderTitleLeading`）；子任务展开；完成态删除线/弱化；`due_at` tone；循环 icon+下次（`renderFieldAffix`）；`overdue` 恢复三态 | `due→due_at`、`updated→updated_at` |
+| 任务 | 缺省 `['table']` | `table` | `searchText`: 产物名 + 日志 + 权限；完成态标题弱化；`updated_at` 保持可见 | `permission→permission_scope`、`state→status`、`updated→updated_at` |
+| 灵感 | 缺省 `['table']` | `table` | 标题 Pin（`renderTitleBadges`）；`graph` 不入默认集（`extraViews` 例外可移除） | `summary→content`、`trigger→trigger_context`、`updated→updated_at` |
+| 笔记 | **`['list','gallery']`** | **`list`** | 封面（`renderCover` + `cover_ref`/`media_refs`）；Pin（`renderTitleBadges`） | 中文列键 `标题/状态/分类/摘要/标签/字数/更新时间` → 英文键；旧 `card → gallery` |
+| 视觉 | **`['gallery']`** | `gallery`（`defaultCardSize:'s'`） | 画廊按 `captured_at` 月分节；`media_kind` 图标/角标；未回看角标；`payload.text`/`ocr_text` 进搜索 | `kind→media_kind`、`reviewed→review`、`updated→updated_at`；旧 `grid → gallery` |
+| 账单 | 缺省 `['table']` | `table` | `money` 已取消删除线；`due_at` tone（`renderFieldAffix`）；`currency` 进 schema | `cycle→billing_cycle`、`due→due_at`、`updated→updated_at` |
+| 日程 | 缺省 `['table']` | `table` | `priority`/`start_at` 默认可见或明确出口；`time_bucket` 可分组（只读）；`content`/notes 进搜索 | `notes→content`、`updated→updated_at` |
+| 联系人 | 缺省 `['table']` | `table` | 头像（`renderTitleLeading`）+ 我/归档徽标；生日 `renderFieldAffix`；`category` 可分组（自由文本） | `updated→updated_at` |
+| 剪藏 | 缺省 `['table']` | `table` | `progress` 默认可见；`key_points` 全量进搜索 | `site→site_name`、`captured→captured_at`、`updated→updated_at` |
+| 自定义 | 缺省 `['table']` | `table` | 非 string 数组字段不得丢（至少可读 label）；搜索覆盖全部字段 | 无（字段键即旧键） |
+
+> **字段完整性硬门槛**：每个 spec 字段必须落在 `schema.fields ∪ filterOnlyFields ∪ 白名单`（白名单仅限 `avatar_ref` / `media_refs` / `cover_ref`），否则视为 schema 漏字段；`defaultHidden` 仅限次级字段且统一作用于所有默认视图。逐项验收见 design.md §24.5.1 / §31.5。
 
 ### 3.3 示例（待办 schema，目标形态）
 
@@ -417,7 +446,7 @@ export function readViews(repo): Promise<{ version: 2; views: ViewConfig[] }> {
 }
 ```
 
-**内置默认视图**（每对象，迁移后仍存在；不可删除）：`table`（id 沿用内置 id，如 `todo` 的 `'table'`/`'board'` 等原 `ViewSwitcher` id；`shiguang_view_<urn>` 里的旧 id 必须继续命中）。
+**默认视图（Item 146 修订）**：每对象只 seed `schema.defaultViews ?? ['table']`（笔记 `['list','gallery']`、视觉 `['gallery']`，见 design.md §24.3.1）；视图 id 仍沿用类型名（`table`/`gallery`/`list`…）以便旧 `shiguang_view_<urn>` 稳定命中；**默认视图可重命名 / 可删除**（仅要求至少保留 1 个）；旧 6 内置（含用户改过的 `board`/`timeline` 等）由**读取时幂等收敛迁移 `migrateViewsV2(schema, existing, seed)`** 处理（design.md §24.3.2，不新增 `data_views_v3`、不丢用户排序/筛选/字段配置）；`defaultHidden` 统一作用于所有默认视图。
 
 ### 4.3 字段顺序（三级优先级）
 
@@ -475,7 +504,7 @@ DetailPanel（侧栏）:  shiguang_field_order_v1[urn]  （写 localStorage，�
 | --- | --- |
 | 状态 | **已完成（Item 134 落库）**：`docs/design/ui-item134-acceptance.md` + `docs/design/ui-item134-shots/`（metrics 44/44）+ `scripts/verify-item134-cdp.mjs` |
 | 范围 | `src/components/dataview/*`（§2.1 全量：`DataView` + Tabs/Toolbar/Table/Board/Gallery/List/Feed/Timeline/FieldConfig/SortPanel/FilterPanel/Empty/FieldCells/useDataViewPrefs/useDataViewDrag`）；`ObjectPage.tsx` 通用壳；`todoSchema.ts` + `TodoView` 换用 `<ObjectPage/>`（试点，其他 8 对象暂不动） |
-| 落库校准 | ① `ObjectViewSchema` 类型落在 `src/components/dataview/types.ts`（`ViewFieldDef<T> = FieldDef<T> + defaultHidden?`）；② 内置视图 id = 视图类型（`table`/`board`/`gallery`/`list`/`feed`/`timeline`，不可删除）；③ 旧偏好键双后缀兼容（`shiguang_columns_<urn|short>` / `shiguang_board_<urn|short>`，待办短名 `shiguang_columns_todo` / `shiguang_board_todo`）；④ v2 全部视图统一写 `view.sort` / `view.filter`（不再双写旧 `shiguang_sort_`/`shiguang_filters_`）；⑤ `todoSchema` 字段含 `defaultHidden`（tags/notes/updated_at）；⑥ 遗留：看板列重排 / 画廊·时间线条目拖拽 / >100 行虚拟滚动（见 design.md §24.12） |
+| 落库校准 | ① `ObjectViewSchema` 类型落在 `src/components/dataview/types.ts`（`ViewFieldDef<T> = FieldDef<T> + defaultHidden?`）；② 内置视图 id = 视图类型（`table`/`board`/`gallery`/`list`/`feed`/`timeline`，**Item 134 当时不可删除 → Item 146 修订见 §3.2.1 / design.md §24.3.1：默认集按对象，全部可删至少留 1**）；③ 旧偏好键双后缀兼容（`shiguang_columns_<urn|short>` / `shiguang_board_<urn|short>`，待办短名 `shiguang_columns_todo` / `shiguang_board_todo`）；④ v2 全部视图统一写 `view.sort` / `view.filter`（不再双写旧 `shiguang_sort_`/`shiguang_filters_`）；⑤ `todoSchema` 字段含 `defaultHidden`（tags/notes/updated_at；Item 146 已修订：`tags` 恢复默认可见）；⑥ 遗留：看板列重排 / 画廊·时间线条目拖拽 / >100 行虚拟滚动（见 design.md §24.12） |
 | 验收 | 待办页六视图全可用且**无 raw 值**（R31 P0-1 在待办上关闭）；四类拖拽（列重排/列宽/行排序/看板跨列）实时指示线 + 持久化；`manualOrder` 生效；视图集合写 `data_views_v2` 且 v1 迁移后 reload 仍在；`verify-item132-dataview.mjs` 待办段通过；待办表格度量仍 34/36/12/6 且对齐矩阵不变（`uiItem123` 相关断言不回归） |
 | 风险 | 与现有 `ObjectTable` 的 `uiItem105/119/123` 断言冲突 → 保留 `ObjectTable.tsx` 与 `objectTableModel.ts` 不被改（`DataViewTable` 内部可复用其 `TABLE_TEXT`/`columnAlignOf` 等纯函数），断言继续通过 |
 | 回滚 | `TodoView` 切回旧实现（旧组件未删）；`data_views_v2` 键可忽略（旧版读 v1） |
@@ -515,6 +544,7 @@ DetailPanel（侧栏）:  shiguang_field_order_v1[urn]  （写 localStorage，�
 
 | 项 | 内容 |
 | --- | --- |
+| 状态 | **阶段 6A ✅ 已完成（Item 142 落库）**：记录页 4 块 + 布局铁律（R31 P0-4）、侧栏 hover 覆盖层不透明 + 垂直位不变（P2-1）、对象总览卡 ≤88 + 首屏 ≥8（P2-5）、推荐 chips 换行不裁（P2-7 桌面）。**阶段 6B ✅ 已完成（Item 143 落库）**：设置页桌面收口 + block 20/group 12/card 12 + 按钮 {28,34} + 输入 14/34/聚焦环（P2-2）、`dark:text-slate-950` 全站清零（P1-1）、视图标签溢溢渐隐 + min-width 64 + `clampPopoverLeft` + 字段面板 80vh 内滚（P2-4）、`.sg-kbd`/陈旚注释清理（P2-3）。证据：`docs/design/ui-item142-acceptance.md` / `ui-item143-acceptance.md` + `verify-item142/143-cdp.mjs` |
 | 范围 | ① `src/App.tsx` capture 分支 + `RecordPage`（4 块：今日状态 / 待处理 / AI 结果 / 最近活动 + 空态 + 布局铁律；R31 P0-4）；② `ProgressiveSidebar`：垂直位不变铁律（项 44 / gap 4 / 分区占位 28 / 头部 56 / 折叠不内联展开）+ `SidebarFlyout` + 覆盖层 100% 不透明（P2-1）+ 保持 scroll + active 2px accent 竖条；③ 对象总览卡 ≤88 / 三列 / ≥8 条（P2-5）；④ 设置页桌面按钮 28（P2-2）、`.sg-settings-input` 14 + 2px 环（P1-2）、`SearchInput` 14；⑤ `dark:text-slate-950` 全站清零（P1-1，`AppFlowyViewControls` 若已退役则改新 `DataViewToolbar` 并加全站断言）；⑥ 陈旧注释清理（P2-3）；⑦ 视图标签溢出 / popover clamp（P2-4，若阶段 2 未做） |
 | 验收 | `verify-item132-home.mjs`（P0-4 四视口 + 空态）、`verify-item132-sidebar.mjs`（垂直位不变 ≤1px、elementFromPoint 命中同项、无叠字、flyout 位置、scroll 保持）、`verify-item132-fontscale.mjs`（全站 6 档 + `--sg-space-5/6/8` + composer radius 12 + figcaption 12）；对象总览首屏 ≥8 卡；R31 P0-4 / P1-1 / P1-2 / P1-3(桌面部分) / P2-1 / P2-2 / P2-3 / P2-4 / P2-5 / P2-7(桌面) 关闭 |
 | 风险 | `ProgressiveSidebar` 改动影响全局导航（共享层）→ 必须独立 commit + 截图前后对比；`RecordPage` 依赖 `HomeDigestPanel` 数据 → 先抽 `useHomeFacts()` 纯函数（可单测） |
@@ -546,10 +576,30 @@ DetailPanel（侧栏）:  shiguang_field_order_v1[urn]  （写 localStorage，�
           │      └─▶ 阶段3A/3B/3C（逐对象接入 + QuickAdd 下线）
           ├─▶ 阶段4（右侧栏统一 + 字段拖拽）  ← 依赖阶段1 的 DetailPanelFieldList/fieldOrder
           ├─▶ 阶段5（日历交互）              ← 可与 4 并行（文件不重叠）
-          ├─▶ 阶段6（记录页/左栏/总览/样式）  ← 依赖阶段1 token 纠正
+          ├─▶ 阶段6（记录页/左栏/总览/样式）  ← 依赖阶段1 token 纠正 [6A ✅ / 6B ✅]
           └─▶ 阶段7（移动端）                ← 依赖阶段1、6(FAB/Switch 样式同文件需串行)
    └─▶ 阶段8（收尾验收）
 ```
+
+### 5.2 item 144 修复阶段 0–4（DataView 质量审计 v2 整改 · 写域归属）
+
+> 来源：`docs/design/dataview-quality-audit-v2.md`（item 144）§7。与上表阶段 1–8 的关系：上表 1–8 为 v3.0 基线建设（已做到阶段 6B，阶段 7 移动端待办）；本节是审计后的**修复流水**，复用同一批文件但写域不相交、可并行开工。规范口径已全部冻结在 `design.md`（§4.3.1 / §21.1.1 / §21.3.1 / §24.3.1–§24.15 / §31.5）与 `src/components/dataview/types.ts`。
+
+| 阶段 | 内容 | 写域（独占） | 依赖 | 验收 / 门禁 |
+| --- | --- | --- | --- | --- |
+| **0 · 契约冻结** ✅（Item 146 本任务） | 规范修订 + `ObjectViewSchema` 类型扩展（仅类型） | `docs/design/design.md`、`docs/design/architecture-v3.md`、`docs/object-ui-contract.md`（如需）、`src/components/dataview/types.ts`（仅类型） | — | `pnpm check` / `pnpm build` 全绿；现有 schema 零修改编译通过；不改运行时 / 不改断言 |
+| **1 · 纯函数 / Schema / CSS（三线并行）** | **线 A**：默认集/收敛迁移/删除守卫/searchTextOf/筛选字段/LEGACY_KEY_ALIASES/groupable+boardDragWritable/collapsedGroups 纯函数 + 测试；**线 B**：10 个 `*Schema.ts`（`defaultViews`/`defaultHidden`/字段补齐/`render*`/`searchText`/`writableFields`/`legacyKeyAliases`）；**线 C**：`index.css` 行高/tag/kbd/katex/断点覆盖 + token 测试 | **A**：`src/components/dataview/dataViewModel.ts`、`useDataViewPrefs.ts`、`src/utils/viewConfig.ts`、`viewConfigMigration.ts`、`dataViewModel.test.ts`；**B**：`src/features/*/*Schema.ts` + 各 `*Schema.test.ts`；**C**：`src/index.css`、`src/design/designTokens.ts`、`src/design/v3Tokens.ts`、`src/utils/uiV3Tokens.test.ts` | 阶段 0（`types.ts` 签名） | 线 A/B/C 文件零重叠；单测全绿；`migrateViewsV2` 幂等 + 不丢配置（design.md §24.3.2） |
+| **2 · UI 组件（按文件切分）** | **线 D**：对齐/同起点/gutter/占位符/sticky/表宽/日期列宽/行手柄 + affix 消费；**线 E**：list/gallery/board/feed/timeline 分组渲染与折叠（修 feed/timeline 死控件）；**线 F**：工具条分组提示/隐藏 + 标签条删除守卫；**线 G**：10 个对象页展示型字段薄注入 | **D**：`DataViewFieldCells.tsx` + `DataViewTable.tsx`；**E**：`DataViewList/Gallery/Board/Feed/Timeline.tsx`；**F**：`DataViewToolbar.tsx` + `DataViewTabs.tsx`；**G**：`src/features/<obj>/<Obj>View.tsx` | 阶段 1 合并 | `verify-item144-align-cdp.mjs`（线 D）；group / fields 脚本（线 E/F/G）；design.md §31.5 硬门槛 |
+| **3 · 交互增强（P1）** | 行选择 / `+ 新建行` / 表头 hover 菜单 / 单元格右键菜单 / inline 编辑 / 分组折叠接线（design.md §24.6.1 六项） | 新增 `DataViewCellEditor.tsx` / `DataViewColumnMenu.tsx` / `DataViewContextMenu.tsx` / `DataViewSelection.tsx` + `DataViewTable.tsx` 接线（**单 worker 串行**，避免与线 D 冲突） | 线 D 合并 | 交互段验收脚本；不违反 §26.1（`+ 新建行` 开 `ObjectFormModal`） |
+| **4 · 测试 / 验收** | 5 份 `verify-item144-{viewset,fields,group,align,typography}-cdp.mjs` + 共享 `scripts/lib/styleScan.mjs`（行高/字重/字距/同角色/占位符）+ 更新旧断言（默认集/只读分组/表头枚举）；metrics/截图归档 | `scripts/**`、`src/utils/uiItem134/135/136/137/139/140/141.test.ts`、`uiV3Tokens.test.ts`（去 `1.06em` allowlist） | 可与 2/3 交错准备；**验收脚本先冻结** | `pnpm check` 全绿 + 五份脚本全绿 + 截图/metrics；design.md §31.5 硬门槛逐条过 |
+
+**阶段 1–4 冲突提示（沿用审计 §7）**：
+
+- `dataViewModel.ts` 是 A/B/C 三块纯函数的公共写域 → **单 worker 串行**（或顺序 PR），勿并行。
+- `DataViewTable.tsx` 同时承接对齐、分组、移动卡片与交互增强 → 线 D 先合，阶段 3 后置串行。
+- `index.css` 排版修改（线 C）与 DataView 无文件冲突，可最早开工。
+- 各对象页（线 G）只做薄注入，依赖阶段 0 签名 + 线 B 字段名。
+- **纪律**：任何阶段不得由实现方自行放宽不变量断言（design.md §31.5）；规范与实现冲突 → 先改规范（登记 design.md §24.15）再改实现。
 
 ---
 
@@ -578,6 +628,7 @@ DetailPanel（侧栏）:  shiguang_field_order_v1[urn]  （写 localStorage，�
 | 新增断言测试 | `src/utils/uiV3Tokens.test.ts`（§30 同源：6 档 / space 20·24·32 / twoCol 520 / 新增 token 双侧存在 / 无 10·13·15·17·22·28 字面量） |
 | CDP 实测（新建脚本） | `scripts/verify-item132-fontscale.mjs`（§21.6 全站扫描）、`verify-item132-detail-panel.mjs`（§23 + 拖拽持久化）、`verify-item132-dataview.mjs`（§24 六视图 + 四类拖拽 + 无 raw 值）、`verify-item132-calendar.mjs`（§25）、`verify-item132-home.mjs`（§26.2）、`verify-item132-sidebar.mjs`（§27）、`verify-item132-mobile.mjs`（§28） |
 | 验收报告 | 每阶段 `docs/design/ui-item<NNN>-acceptance.md` + `docs/design/ui-item<NNN>-shots/`；阶段 8 总报告对照 `design.md §31` 19 条逐条打勾 |
+| 测试与验收纪律（Item 146 · design.md §31.5） | 不变量断言不得由实现 worker 自行放宽；`verify-item144-*.mjs` 由独立验收方在阶段 4 前冻结；默认视图集 / 字段完整性 / 分组渲染 / 逐单元格对齐 / 字体基线为硬门槛；单测用真实旧键与旧 6 内置数据；CDP 限定到可见 `[data-dataview]` 根 |
 | 性能 / 体积 | 沿用 `scripts/perf-cdp.mjs` 阈值（表格 1008 行挂载 ≤1000ms、看板拖拽 avg ≤25ms/p95 ≤35ms）；打包体积不新增依赖（首屏 gzip 不高于 R12 基线 +5%） |
 
 ---
