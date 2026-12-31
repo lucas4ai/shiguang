@@ -69,28 +69,53 @@ test('79-2: 表格只呈现字段数据 — 移除表内分组行/分组标题/�
   assert.ok(!objectTable.includes('data-table-group-row'), '不再渲染表内分组标题行');
   assert.ok(!objectTable.includes('scope="rowgroup"'), '不再渲染 rowgroup 表头');
   // 待办 / 日程：取消 rowGroup 传入，桌面表格直接渲染排序后的纯数据行
-  const event = read('src/features/event/EventView.tsx');
-  // Item 134：待办迁移 DataView；表格只呈现字段数据（无分组标题；状态由状态列 fieldDisplay 呈现）
+  // Item 136：账单 / 日程 / 联系人迁移 DataView（ObjectPage 薄壳）；旧行内表格/手机卡片不再渲染
   const todoImpl = read('src/features/todo/TodoView.tsx');
   assert.ok(!todoImpl.includes('rowGroup'), '待办表格不再传 rowGroup');
   assert.ok(!todoImpl.includes('buildTodoGroups'), '待办表格视图不再按状态/时间分组渲染标题');
   assert.match(read('src/components/dataview/DataViewTable.tsx'), /data-dataview-row/);
   assert.match(read('src/features/todo/todoSchema.ts'), /key: 'status'[\s\S]{0,80}kind: 'status'/);
-  assert.ok(!event.includes('rowGroup'), '日程表格不再传 rowGroup');
-  assert.ok(!event.includes('data-event-mobile-group'), '日程手机降级卡片不再渲染分组标题');
-  // 状态只由字段列呈现（待办：schema status 字段 → fieldDisplay 色点 + 中文标签；日程保持旧实现）
+  for (const [file, schemaFile] of [
+    ['src/features/bill/BillView.tsx', 'src/features/bill/billSchema.ts'],
+    ['src/features/event/EventView.tsx', 'src/features/event/eventSchema.ts'],
+    ['src/features/contact/ContactView.tsx', 'src/features/contact/contactSchema.ts'],
+  ] as const) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.ok(!src.includes('rowGroup'), `${file} 不再传 rowGroup`);
+    assert.ok(!src.includes('data-event-mobile-group'), `${file} 手机降级卡片由 DataView 统一渲染（无分组标题）`);
+    assert.match(read(schemaFile), /key: 'status'[\s\S]{0,160}kind: 'status'/, `${schemaFile} 状态字段走 fieldDisplay 中文映射`);
+  }
+  // 状态只由字段列呈现（schema status 字段 → fieldDisplay 色点 + 中文标签）
   assert.match(read('src/features/todo/todoSchema.ts'), /key: 'status',[\s\S]{0,140}kind: 'status'/);
-  assert.match(event, /key: 'status',[\s\S]{0,260}StatusCell/);
 });
 
 test('79-3: 全量表格视图排查 — 9 类对象页 + 自定义配方统一走 ObjectPageShell + ListTools + ObjectTable，无残留', () => {
-  // Item 134 试点：待办改用 v3 统一对象页壳 ObjectPage + DataView（旧 AppFlowy 六视图/旧控件下线）
+  // Item 134/136：待办/账单/日程/联系人改用 v3 统一对象页壳 ObjectPage + DataView（旧 AppFlowy 六视图/旧控件下线）
   const todoImpl = read('src/features/todo/TodoView.tsx');
   assert.match(todoImpl, /<ObjectPage/, '待办使用 v3 通用对象页壳');
   assert.ok(!todoImpl.includes('AppFlowyView'), '待办页不再引用旧 AppFlowy 六视图入口');
   assert.ok(!todoImpl.includes('TableConfigControl'), '待办页不再引用旧 TableConfigControl');
   assert.match(read('src/features/ObjectPage.tsx'), /<DataView/);
-  for (const file of OBJECT_VIEWS.filter((f) => f !== 'src/features/TodoView.tsx')) {
+  for (const file of [
+    'src/features/bill/BillView.tsx',
+    'src/features/event/EventView.tsx',
+    'src/features/contact/ContactView.tsx',
+  ]) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.ok(!src.includes('AppFlowyView'), `${file} 不再引用旧 AppFlowy 六视图入口`);
+    assert.ok(!src.includes('TableConfigControl'), `${file} 不再引用旧 TableConfigControl`);
+    assert.ok(!src.includes('ObjectQuickAdd'), `${file} 不再渲染内联 QuickAdd`);
+    assert.ok(!src.includes('ObjectTable'), `${file} 不再引用旧 ObjectTable`);
+  }
+  for (const file of OBJECT_VIEWS.filter(
+    (f) =>
+      f !== 'src/features/TodoView.tsx' &&
+      f !== 'src/features/bill/BillView.tsx' &&
+      f !== 'src/features/event/EventView.tsx' &&
+      f !== 'src/features/contact/ContactView.tsx'
+  )) {
     const src = read(file);
     assert.match(src, /<ObjectPageShell/, `${file} 使用统一对象页骨架`);
     assert.match(src, /<ListTools/, `${file} 筛选控件在工具条`);

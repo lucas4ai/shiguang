@@ -1893,6 +1893,21 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 ---
 
+### 24.13 Item 136 落地记录（阶段 3B · 账单 / 日程 / 联系人接入）`[N]`
+
+| 项 | 落库值（实现 = 本文档 + architecture-v3 同步） |
+| --- | --- |
+| 文件 | `src/features/bill/billSchema.ts` / `src/features/event/eventSchema.ts` / `src/features/contact/contactSchema.ts`；`BillView.tsx` / `EventView.tsx` / `ContactView.tsx` 改为 `<ObjectPage schema/>` 薄壳（导出名与 props 不变，`src/App.tsx` 未改；旧组件文件保留待阶段 3 末下线） |
+| 只读看板 | 三对象字段全部 `writable: false`、无通用写入口 → `DataViewBoard` 不渲染 `DragHandle`、卡片不可拖；`groupableFieldsOf` 过滤 `writable: false` → 工具栏分组下拉禁用 + `title`/可见提示 `[data-dataview-board-hint]`「该对象无可用状态字段 · 只读看板」；看板仍按 `schema.boardField` 只读分列（账单 `status` 含派生 overdue；日程 `time_bucket` 今天/即将/已过；联系人 `category`） |
+| 派生字段 | 只放 `filterOnlyFields`（日程 `time_bucket` / 联系人 `upcoming_celebration`）：只进筛选面板「派生筛选」optgroup，不进 `fields.order` / 字段配置 / 数据列 / `view.sort`；`viewTypeAvailability(board)` 允许 `boardField` 命中 `filterOnlyFields` |
+| 写入口（账单） | `createBillSchema({ onMarkPaid })` 的 `writeField` 仅映射 `status → paid` 的 toggle（architecture-v3 §3.2 口径）；`status` 字段 `writable: false` → 看板仍只读 |
+| 保留能力 | 账单摘要条（HeaderStrip：本月已付 / 未来 7 天待扣 / 订阅年化成本）+ 金额币种 / 周期中文映射；日程参与者（relations + contacts → refs）/ 地点 / 时间范围（含全天）/ 循环文案（含下次触发）；联系人生日 / 分类 / 联系方式 + 7 天内生日 / 纪念日横幅 |
+| 共享层最小扩展 | `ObjectPage` 新增可选 `headerStrip?: ReactNode`（`[data-object-header-strip]` 固定摘要条）；`dataViewModel.groupableFieldsOf` 过滤 `writable: false`；`DataViewToolbar` 只读看板可见提示 |
+| 持久化 | 视图集合 → `data_views_v2`（内置 6 视图 id = 类型；自定义 `af_*`）；旧 `appflowy_views_v1` 迁移写回 + `shiguang_columns_<bill|event|contact>` / `shiguang_board_<bill|event|contact>` 作种子并入；旧 `shiguang_sort_<urn>` 仍作页面默认行序读取 |
+| 验收 | `verify-item136-cdp.mjs` 50/50 checks + 42 截图 + metrics；`uiItem136.test.ts` + 三对象 schema 单测；校准 `uiItem100/115/76/79/R12Table`；`pnpm check` / `pnpm build` 全绿；遗留见 `docs/design/ui-item136-acceptance.md` §5 |
+
+---
+
 ## 25. 日历 v3.0（定稿：去图例 · 右栏同源 · 开合交互 · 键盘/右键 · 舞台比例）`[N]`
 
 > Owner：「日历：右上角对象图标不要，右侧栏要跟其他一样，以及日历跟右侧栏的交互处理」。

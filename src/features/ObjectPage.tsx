@@ -34,6 +34,8 @@ export interface ObjectPageProps<T extends ShiguangObject = ShiguangObject> {
   toolbarExtras?: (api: DataViewFilterApi) => ReactNode;
   /** 页头右侧额外操作（可选）。 */
   headerActions?: ReactNode;
+  /** 页头下固定摘要条（HeaderStrip：账单统计 / 联系人生日横幅等），不随内容区滚动。 */
+  headerStrip?: ReactNode;
 }
 
 export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
@@ -50,6 +52,7 @@ export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
   onGoCapture,
   toolbarExtras,
   headerActions,
+  headerStrip,
 }: ObjectPageProps<T>) {
   const label = createLabel ?? `新建${schema.label}`;
   return (
@@ -87,6 +90,11 @@ export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
           ) : null}
         </div>
       </header>
+      {headerStrip ? (
+        <div data-object-header-strip className="shrink-0">
+          {headerStrip}
+        </div>
+      ) : null}
       <DataView
         schema={schema}
         rows={rows}

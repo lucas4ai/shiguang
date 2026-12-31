@@ -67,12 +67,15 @@ test('Owner 澄清：event 侧补齐循环能力（start_at 派生 / 不归档 /
   const app = read('src/App.tsx');
   assert.match(app, /latest\.spec_urn === SPEC_URNS\.EVENT/);
   assert.match(app, /path: 'payload\.start_at'/);
-  // 日程列表：桌面「循环」列 + 移动端 chip
+  // 日程列表：桌面「循环」列 + 移动端 chip（Item 136：迁移 DataView，循环字段落 eventSchema）
   const eventView = read('src/features/event/EventView.tsx');
-  assert.match(eventView, /key: 'recurrence'/);
-  assert.match(eventView, /data-recurrence-cell/);
-  assert.match(eventView, /data-recurrence-chip/);
-  assert.match(eventView, /recurrenceDisplayInfo/);
+  const eventSchema = read('src/features/event/eventSchema.ts');
+  assert.match(eventSchema, /key: 'recurrence'/);
+  assert.match(eventSchema, /recurrenceDisplayInfo/);
+  assert.match(eventView, /createEventSchema/);
+  assert.match(eventView, /<ObjectPage/);
+  // 列表/手机卡片同走 FieldCell（data-field-key="recurrence"，fieldDisplay 唯一出口）
+  assert.match(read('src/components/dataview/DataViewFieldCells.tsx'), /data-field-key=\{def\.key\}/);
   // 日程详情：ObjectWorkspace 对 EVENT 渲染 RecurrenceSummary（规则 + 下次 + 未来 3 次 + 编辑）
   const workspace = read('src/features/ObjectWorkspace.tsx');
   assert.match(workspace, /obj\.spec_urn === SPEC_URNS\.TODO \|\| obj\.spec_urn === SPEC_URNS\.EVENT\)[\s\S]{0,200}<RecurrenceSummary/);
