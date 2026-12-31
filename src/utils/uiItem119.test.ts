@@ -36,7 +36,8 @@ const todo = read('src/features/todo/TodoView.tsx');
 const dataViewFieldCells = read('src/components/dataview/DataViewFieldCells.tsx');
 const dataViewTable = read('src/components/dataview/DataViewTable.tsx');
 const todoSchemaSrc = read('src/features/todo/todoSchema.ts');
-const notes = read('src/features/NotesView.tsx');
+const notes = read('src/features/note/NotesView.tsx');
+const noteSchemaSrc = read('src/features/note/noteSchema.ts');
 
 test('119-A: 表格规范（design.md §4，Item 123 紧凑档）— 表头 36/12/12·600·1.4/ink-muted；行 40；单元格三档语义；tag 11/500 胶囊', () => {
   // token 唯一来源（Item 123：38/13/46 → 36/12/40 + 单元格垂直 8）
@@ -84,7 +85,10 @@ test('119-A: 表格规范（design.md §4，Item 123 紧凑档）— 表头 36/1
   assert.match(todoSchemaSrc, /key: 'recurrence'[\s\S]{0,120}kind: 'text'/);
   assert.match(dataViewTable, /data-column-align/);
   assert.match(dataViewTable, /V3_VIEW\.table\.cellX/);
-  assert.match(notes, /whitespace-nowrap text-body tabular-nums text-ink-muted/);
+  // Item 135：笔记表格字段统一走 schema → fieldDisplay（DataViewFieldCells），日期/数字列 14/400 tabular
+  assert.match(noteSchemaSrc, /key: 'updated_at'[\s\S]{0,80}kind: 'datetime'/);
+  assert.match(noteSchemaSrc, /key: 'word_count'[\s\S]{0,120}kind: 'number'/);
+  assert.match(notes, /<ObjectPage/, '笔记使用 v3 通用对象页壳');
   assert.ok(!/tabular-nums text-label/.test(todo) && !/text-label tabular-nums/.test(notes), '表格数字列不再用 12px（text-label）');
 });
 

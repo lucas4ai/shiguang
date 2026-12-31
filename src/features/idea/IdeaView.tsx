@@ -1,40 +1,34 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { LayoutGrid, Lightbulb, Network, Pin, Plus, Table2 } from 'lucide-react';
+/**
+ * 灵感页（Item 135 · v3.0 阶段 3A 对象接入）。
+ *
+ * 瘦身为：数据过滤 + 回调装配 + `createIdeaSchema` + `<ObjectPage/>`：
+ * - 六视图（表格/看板/画廊/列表/动态/时间线）由 `DataView` 提供；
+ * - `IdeaGraphView`（Cytoscape 懒加载）保留为 `graph` 例外：经 `extraViews` 参与视图标签条切换，
+ *   内容仍走 React.lazy（不进首屏 bundle），移动端沿用列表降级提示；
+ * - 内联新建输入（ObjectQuickAdd / QuickAddShell）不再渲染——创建统一走底部 AI composer；
+ * - 顶栏「新建灵感」打开既有 ObjectFormModal（`onCreate`，§26.1）；
+ * - 旧 AppFlowy 六视图入口与旧控件不再引用（旧文件保留可回退）；
+ * - 详情（selectedObjectId）仍走既有 `IdeaDetailView`。
+ */
+import { Suspense, lazy, useEffect, useMemo } from 'react';
+import { Lightbulb, Network } from 'lucide-react';
 import {
   SPEC_URNS,
-  advanceIdeaMaturity,
-  normalizeIdeaMaturity,
   type BlobRecord,
   type IdeaMaturity,
   type ObjectRelation,
   type ShiguangObject,
 } from '@shiguang/core';
+import { ObjectPage } from '../ObjectPage';
+import type { ExtraDataView } from '../../components/dataview/types';
+import { objectCountText } from '../../components/shared/ObjectPageShell';
 import { IdeaDetailView } from '../../components/idea/IdeaDetailView';
-import { IdeaBoardCard } from '../../components/idea/IdeaBoardCard';
-import {
-  Board,
-  CategoryChip,
-  EmptyState,
-  ListTools,
-  ObjectPageShell,
-  objectCountText,
-  ObjectTable,
-  SearchInput,
-  SortSelect,
-  StatusCell,
-  TagChips,
-  ViewSwitcher,
-  type BoardColumn,
-  type ObjectTableColumn,
-  ObjectQuickAdd,
-} from '../../components/shared';
-import { useObjectFilters } from '../../components/shared/useObjectFilters';
-import { filterByQuery } from '../../components/shared/SearchInput';
-import { DATA_BOARD, DENSITY, MOTION, useMobileViewport, type ObjectViewOption } from '../../design';
+import { ideaDisplayTitle, ideaMaturityOf } from '../../components/idea/ideaMaturity';
+import { useMobileViewport } from '../../design';
+import { fieldDisplay } from '../../utils/fieldDisplay';
 import { registerIdeaScopeHandlers } from './scopeHandler';
-import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
-import { formatShortTime } from '../../utils/format';
-import { ideaDisplayTitle } from '../../components/idea/ideaMaturity';
+import { IDEA_STATUS_OPTIONS, createIdeaSchema } from './ideaSchema';
+
 /**
  * 图谱视图按需加载（React.lazy）：Cytoscape.js 与布局 worker 只在使用者切到
  * 「图谱」时才下载，不进入首屏 bundle（见 docs/design/data-view-components.md）。
@@ -42,29 +36,6 @@ import { ideaDisplayTitle } from '../../components/idea/ideaMaturity';
 const IdeaGraphView = lazy(() =>
   import('./graph/IdeaGraphView').then((module) => ({ default: module.IdeaGraphView }))
 );
-import { useObjectFieldConfig } from '../../design/fieldConfig';
-import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
-import {
-  AppFlowyViewActions,
-  AppFlowyViewContent,
-  AppFlowyViewToolbar,
-  useAppFlowyViewIntegration,
-} from '../views';
-
-type MaturityFilter = 'all' | IdeaMaturity;
-type SortKey = 'updated' | 'created';
-type IdeaViewMode = 'table' | 'board' | 'graph';
-
-const IDEA_VIEWS: readonly ObjectViewOption<IdeaViewMode>[] = [
-  { id: 'table', label: '表格', icon: Table2 },
-  { id: 'board', label: '看板', icon: LayoutGrid },
-  { id: 'graph', label: '图谱', icon: Network },
-];
-
-const IDEA_SORT_OPTIONS: ReadonlyArray<{ value: SortKey; label: string }> = [
-  { value: 'updated', label: '按最近更新' },
-  { value: 'created', label: '按创建时间' },
-];
 
 export interface IdeaViewProps {
   objects: ShiguangObject[];
@@ -90,9 +61,9 @@ export interface IdeaViewProps {
   onConfirmAITags?: (obj: ShiguangObject) => void | Promise<void>;
   /** 孵化为笔记（等价现有 handlePromoteIdeaToNote）。 */
   onPromoteToNote?: (obj: ShiguangObject) => void | Promise<void>;
-  /** 新建灵感（页头按钮）。 */
+  /** 新建灵感（页头按钮打开对象表单弹窗）。 */
   onCreate?: () => void;
-  /** Item 115（P1-3）：一行式复合新建（与表格/看板一致；不跳弹窗）。 */
+  /** 旧一行式快速新建回调（阶段 3A 起不再渲染内联输入；保留以兼容 App 既有 props）。 */
   onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
@@ -111,30 +82,19 @@ export interface IdeaViewProps {
   relations?: ObjectRelation[];
 }
 
-const FILTERS: ReadonlyArray<{ id: MaturityFilter; label: string }> = [
-  { id: 'all', label: '全部' },
-  { id: 'spark', label: '火花' },
-  { id: 'growing', label: '孵化中' },
-  { id: 'ready', label: '可立项' },
-  { id: 'archived', label: '已归档' },
-];
-
-const SORT_STORAGE_KEY = 'shiguang_idea_sort';
-
-function readSort(): SortKey {
-  if (typeof window === 'undefined') return 'updated';
-  const saved = window.localStorage.getItem(SORT_STORAGE_KEY);
-  return saved === 'created' ? 'created' : 'updated';
+/** 聚焦底部 AI composer（§26.1 空态「跳到输入框」）；找不到时退回 onGoCapture。 */
+function focusBottomComposer(fallback?: () => void): void {
+  if (typeof document !== 'undefined') {
+    const candidates = [...document.querySelectorAll<HTMLTextAreaElement>('[data-scope-kind] textarea')];
+    const visible = candidates.find((el) => el.offsetParent !== null);
+    if (visible) {
+      visible.focus();
+      return;
+    }
+  }
+  fallback?.();
 }
 
-/**
- * 灵感对象视图（对象 UI 反馈 R7：卡片流取消，列表一律表格化）:
- * - 列表（默认）：多列表格 —— 成熟度 / 标题 / 摘要 / 触发场景 / 标签 / 更新时间，
- *   手机降级为紧凑卡片行；置顶行置顶（payload.pinned_at）。
- * - 字段表：多列字段展开（同表格骨架，含置顶列）。
- * - 成熟度快速筛选（含计数）与排序，持久化到 localStorage。
- * - 挂载时注册灵感专属 ScopeActionHandler（type/object 两类作用域）。
- */
 export default function IdeaView({
   objects,
   onSelect,
@@ -147,7 +107,6 @@ export default function IdeaView({
   onConfirmAITags,
   onPromoteToNote,
   onCreate,
-  onQuickCreate,
   onGoCapture,
   onOpenMetadata,
   metaPanelOpen,
@@ -157,330 +116,92 @@ export default function IdeaView({
   onOpenObjectById,
   relations = [],
 }: IdeaViewProps) {
-  const [quickAddSignal, setQuickAddSignal] = useState(0);
-  const quickAdd = onQuickCreate ? (
-    <ObjectQuickAdd
-      specUrn={SPEC_URNS.IDEA}
-      onCreate={onQuickCreate}
-      onOpenAdvanced={onCreate ? () => onCreate() : undefined}
-      focusSignal={quickAddSignal}
-    />
-  ) : null;
-  const handleCreateClick = () => {
-    if (onQuickCreate) {
-      setQuickAddSignal((value) => value + 1);
-      return;
-    }
-    onCreate?.();
-  };
-  const [sort, setSort] = useState<SortKey>(readSort);
-  const [searchQuery, setSearchQuery] = useState('');
-    const isMobileViewport = useMobileViewport();
+  const isMobileViewport = useMobileViewport();
 
   // 灵感专属命令处理（type: 新建灵感/推进；object: 推进成熟度/追加）。
   useEffect(() => registerIdeaScopeHandlers(), []);
-
-  useEffect(() => {
-    window.localStorage.setItem(SORT_STORAGE_KEY, sort);
-  }, [sort]);
 
   const ideas = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.IDEA && !obj.deleted_at),
     [objects]
   );
-
-  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.IDEA);
-  const filterFields = useMemo(
-    () => buildObjectFilterFields(SPEC_URNS.IDEA, filterFieldConfig, ideas),
-    [filterFieldConfig, ideas]
-  );
-  const af = useAppFlowyViewIntegration(SPEC_URNS.IDEA, IDEA_VIEWS, filterFields);
-  const { viewId, setViewId, animationKey } = af;
-  const filter = useObjectFilters(SPEC_URNS.IDEA, filterFields);
-
-  const filtered = useMemo(() => {
-    const list = ideas.filter((obj) =>
-      filter.matches(obj, (o, key) => objectFilterValue(SPEC_URNS.IDEA, o, key))
-    );
-    // 页内搜索（P2-3）：标题 / 正文 / 触发场景 / 标签。
-    return filterByQuery(sortIdeasForFlow(list, sort), searchQuery, (obj) =>
-      [
-        String(obj.payload?.title ?? ''),
-        String(obj.payload?.content ?? ''),
-        String(obj.payload?.trigger_context ?? ''),
-        ...(Array.isArray(obj.tags) ? obj.tags : []),
-      ].join(' ')
-    );
-  }, [ideas, filter.matches, sort, searchQuery]);
+  const schema = useMemo(() => createIdeaSchema({ onSetMaturity }), [onSetMaturity]);
 
   const selected =
     selectedObjectId != null ? (ideas.find((o) => o.object_id === selectedObjectId) ?? null) : null;
-  const showDetail = selectedObjectId != null && selected;
 
-  const advanceObj = (obj: ShiguangObject) => {
-    if (onAdvanceIdea) {
-      void onAdvanceIdea(obj);
-      return;
-    }
-    const next = advanceIdeaMaturity(normalizeIdeaMaturity(obj.payload.status));
-    if (next && onSetMaturity) void onSetMaturity(obj, next);
+  const statusFieldDef = {
+    key: 'status',
+    label: '成熟度',
+    kind: 'status' as const,
+    options: IDEA_STATUS_OPTIONS,
   };
-  void advanceObj;
 
-  /** 置顶 / 取消置顶：payload.pinned_at（ISO/null，lww），走 human patch。 */
-  const togglePin = (obj: ShiguangObject) => {
-    if (!onSaveField) return;
-    const next = isIdeaPinned(obj) ? null : new Date().toISOString();
-    void onSaveField(obj, 'payload.pinned_at', next);
-  };
-  void togglePin;
-
-  /**
-   * 多列表格列（对象 UI 反馈 R7）：成熟度 / 标题 / 摘要 / 触发场景 / 标签 / 更新时间。
-   * 字段横向展开，长文本列截断；两视图共用同一套列语义。
-   */
-  const ideaColumns: ReadonlyArray<ObjectTableColumn> = useMemo(
-    () => [
-      {
-        key: 'status',
-        label: '成熟度',
-        sortValue: (obj) => normalizeIdeaMaturity(obj.payload.status),
-        render: (obj) => (
-          <StatusCell specUrn={SPEC_URNS.IDEA} status={normalizeIdeaMaturity(obj.payload.status)} />
-        ),
-      },
-      {
-        key: 'title',
-        label: '标题',
-        cellTitle: (obj) => ideaDisplayTitle(obj),
-        render: (obj) => (
-          <span className="flex min-w-0 items-center gap-1.5">
-            {isIdeaPinned(obj) && <Pin className="h-3.5 w-3.5 shrink-0 text-accent" aria-label="已置顶" />}
-            <span className="min-w-0 truncate font-medium text-ink" title={ideaDisplayTitle(obj)}>
-              {ideaDisplayTitle(obj)}
-            </span>
-          </span>
-        ),
-      },
-      {
-        key: 'summary',
-        label: '摘要',
-        cellTitle: (obj) => {
-          const content = typeof obj.payload?.content === 'string' ? obj.payload.content.trim() : '';
-          return content || undefined;
-        },
-        render: (obj) => {
-          const content = typeof obj.payload?.content === 'string' ? obj.payload.content.trim() : '';
-          return content ? (
-            <span className="line-clamp-1 text-ink-secondary/90" title={content.slice(0, 200)}>
-              {content.slice(0, 60)}
-            </span>
-          ) : (
-            <span className="text-ink-muted/70">—</span>
+  /** 图谱例外视图（懒加载 Cytoscape；移动端沿用列表降级提示）。 */
+  const extraViews: ExtraDataView<ShiguangObject>[] = [
+    {
+      id: 'graph',
+      label: '图谱',
+      icon: Network,
+      render: ({ rows }) => {
+        if (isMobileViewport) {
+          return (
+            <div className="space-y-2" data-idea-graph-mobile-fallback>
+              <p className="px-1 text-meta text-ink-muted">
+                移动端以列表呈现灵感图谱（完整关系图请在桌面查看）。
+              </p>
+              {rows.map((obj) => {
+                const title = ideaDisplayTitle(obj);
+                const status = fieldDisplay(statusFieldDef, ideaMaturityOf(obj));
+                const updated = fieldDisplay(
+                  { key: 'updated_at', label: '更新时间', kind: 'datetime' },
+                  obj.updated_at
+                );
+                return (
+                  <button
+                    key={obj.object_id}
+                    type="button"
+                    data-object-row={obj.object_id}
+                    onClick={() => onSelect(obj)}
+                    className="flex min-h-12 w-full items-center gap-2 rounded-lg border border-line bg-surface px-2 py-1.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
+                      {title}
+                    </span>
+                    <span className="shrink-0 text-meta text-ink-muted">{status.text}</span>
+                    <span className="shrink-0 text-meta tabular-nums text-ink-muted">
+                      {updated.text}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           );
-        },
-      },
-      {
-        key: 'trigger',
-        label: '触发场景',
-        sortValue: (obj) =>
-          typeof obj.payload?.trigger_context === 'string' ? obj.payload.trigger_context : '',
-        render: (obj) => {
-          const ctx = typeof obj.payload?.trigger_context === 'string' ? obj.payload.trigger_context.trim() : '';
-          return ctx ? <CategoryChip title={ctx}>{ctx}</CategoryChip> : <span className="text-ink-muted/70">—</span>;
-        },
-      },
-      {
-        key: 'tags',
-        label: '标签',
-        secondary: true,
-        sortValue: (obj) => (obj.tags ?? []).join(' '),
-        render: (obj) => <TagChips tags={obj.tags ?? []} max={3} />,
-      },
-      {
-        key: 'updated',
-        label: '更新时间',
-        sortValue: (obj) => obj.updated_at,
-        render: (obj) => (
-          <span className="whitespace-nowrap text-ink-muted tabular-nums text-body">
-            {formatShortTime(obj.updated_at)}
-          </span>
-        ),
-      },
-    ],
-    []
-  );
-
-  const sortControl = (
-    <SortSelect
-      options={IDEA_SORT_OPTIONS}
-      value={sort}
-      onChange={setSort}
-      ariaLabel="灵感排序方式"
-      specUrn={SPEC_URNS.IDEA}
-    />
-  );
-
-  /** 手机端精简列表（表格 / 图谱视图在 <md 共用）。 */
-  const renderMobileIdeaCards = () => (
-    <div
-      className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-card)] md:hidden"
-      data-idea-table-cards
-    >
-      {filtered.map((obj) => {
-        const content = typeof obj.payload?.content === 'string' ? obj.payload.content.trim() : '';
+        }
         return (
-          <button
-            key={obj.object_id}
-            type="button"
-            data-object-row={obj.object_id}
-            onClick={() => onSelect(obj)}
-            className="flex min-h-[48px] w-full items-center gap-1.5 px-2 py-1.5 text-left transition-colors active:bg-surface-muted/70 focus-visible:outline-none focus-visible:bg-surface-muted/60"
+          <Suspense
+            fallback={
+              <div
+                data-idea-graph-loading
+                className="flex h-[min(64vh,620px)] min-h-[340px] items-center justify-center rounded-lg border border-line bg-surface text-meta text-ink-muted"
+              >
+                正在加载图谱…
+              </div>
+            }
           >
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
-                  {ideaDisplayTitle(obj)}
-                </span>
-                <span className="shrink-0 text-meta tabular-nums text-ink-muted">
-                  {formatShortTime(obj.updated_at)}
-                </span>
-              </span>
-              <span className="mt-0.5 flex items-center gap-2">
-                <StatusCell specUrn={SPEC_URNS.IDEA} status={normalizeIdeaMaturity(obj.payload.status)} />
-                {content && (
-                  <span className="min-w-0 flex-1 truncate text-meta text-ink-secondary">
-                    {content.slice(0, 60)}
-                  </span>
-                )}
-              </span>
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const renderList = () => {
-    if (filtered.length === 0) {
-      return filter.activeCount === 0 ? (
-        <EmptyState
-          icon={Lightbulb}
-          title="还没有灵感"
-          description="随手记下一个念头，慢慢孵化。"
-          action={
-            <>
-              {onGoCapture && (
-                <button
-                  type="button"
-                  onClick={onGoCapture}
-                  className="text-label text-ink-muted underline-offset-2 hover:text-ink hover:underline"
-                >
-                  去记录
-                </button>
-              )}
-            </>
-          }
-        />
-      ) : (
-        <EmptyState
-          icon={Lightbulb}
-          title="没有符合筛选条件的灵感"
-          description="清除筛选条件看看全部。"
-          action={
-            <button
-              type="button"
-              onClick={filter.clearFilters}
-              className="text-label font-medium text-accent hover:underline"
-            >
-              查看全部灵感
-            </button>
-          }
-        />
-      );
-    }
-
-    /** 手机端精简行（<md，HIG 信息克制）：标题 + 正文一行 + 成熟度 + 时间；触发场景 / 标签收进详情。 */
-    const mobileCards = renderMobileIdeaCards();
-
-    return (
-      <>
-        {mobileCards}
-        <ObjectTable
-        specUrn={SPEC_URNS.IDEA}
-          name="idea"
-          columns={ideaColumns}
-          rows={filtered}
-          rowKey={(obj) => obj.object_id}
-          onRowOpen={onSelect}
-          emptyText={filter.activeCount === 0 ? undefined : '没有匹配的灵感'}
-        />
-      </>
-    );
-  };
-
-  const renderGraph = () => (
-    <Suspense
-      fallback={
-        <div
-          data-idea-graph-loading
-          className="flex h-[min(64vh,620px)] min-h-[340px] items-center justify-center rounded-lg border border-line bg-surface text-meta text-ink-muted"
-        >
-          正在加载图谱…
-        </div>
-      }
-    >
-      <IdeaGraphView
-        objects={filtered}
-        relations={relations}
-        onSelect={onSelect}
-        selectedObjectId={selectedObjectId}
-      />
-    </Suspense>
-  );
-
-  const renderBoard = () => {
-    const columns: BoardColumn<ShiguangObject>[] = FILTERS.filter((f) => f.id !== 'all').map((col) => {
-      const items = filtered.filter(
-        (obj) => normalizeIdeaMaturity(obj.payload.status) === col.id
-      );
-      return {
-        id: col.id,
-        label: <StatusCell specUrn={SPEC_URNS.IDEA} status={col.id} />,
-        ariaLabel: col.label,
-        aside: <span className={DATA_BOARD.columnCount}>{items.length}</span>,
-        items,
-        emptyText: '暂无',
-      };
-    });
-    return (
-      <div data-idea-board>
-        <Board
-          ariaLabel="按成熟度分列的灵感看板"
-          columns={columns}
-          layout="grid"
-          gridClass="grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-          getId={(obj) => obj.object_id}
-          getItemLabel={ideaDisplayTitle}
-          onOpen={onSelect}
-          onMove={
-            onSetMaturity
-              ? (obj, _from, to) => onSetMaturity(obj, to as IdeaMaturity)
-              : undefined
-          }
-          renderCard={(obj) => (
-            <IdeaBoardCard
-              obj={obj}
-              onAdvance={onAdvanceIdea ? advanceObj : onSetMaturity ? advanceObj : undefined}
-              onPin={onSaveField ? togglePin : undefined}
+            <IdeaGraphView
+              objects={rows}
+              relations={relations}
+              onSelect={onSelect}
+              selectedObjectId={selectedObjectId}
             />
-          )}
-        />
-      </div>
-    );
-  };
+          </Suspense>
+        );
+      },
+    },
+  ];
 
-  if (showDetail && selected) {
+  if (selectedObjectId != null && selected) {
     return (
       <IdeaDetailView
         obj={selected}
@@ -504,118 +225,22 @@ export default function IdeaView({
   }
 
   return (
-    <ObjectPageShell
-      activeFilters={filter.filterChips}
+    <ObjectPage
+      schema={schema}
+      rows={ideas}
       icon={Lightbulb}
-      label="灵感"
-      count={objectCountText(filtered.length, ideas.length)}
-      views={
-        <ViewSwitcher
-          views={af.allViews}
-          activeId={viewId}
-          onChange={setViewId}
-          ariaLabel="灵感视图切换"
-          inline
-
-          rightSlot={
-            <AppFlowyViewActions
-              specUrn={SPEC_URNS.IDEA}
-              fields={filterFields}
-              activeViewId={viewId}
-              label="灵感"
-              onSwitchView={setViewId}
-            />
-          }
-        />
-      }
-      tools={
-        af.customView ? (
-          <AppFlowyViewToolbar
-            specUrn={SPEC_URNS.IDEA}
-            view={af.customView}
-            fields={filterFields}
-            label="灵感"
-          />
-        ) : (
-        <>
-        <ListTools
-          name="idea"
-          search={
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              ariaLabel="在灵感中搜索"
-              name="idea"
-              resultAnnouncement={`灵感：${filtered.length} 条`}
-              onClear={() => setSearchQuery('')}
-            />
-          }
-          sort={sortControl}
-          activeCount={filter.activeCount}
-            onReset={filter.clearFilters}
-          extra={filter.filterNodes}
-        />
-        </>
-        )
-      }
-      create={
-        onCreate ? (
-          <button
-            type="button"
-            onClick={handleCreateClick}
-            aria-label="新建灵感"
-            title="新建灵感（⌘/Ctrl+N）"
-            className={DENSITY.button.primary}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span className="sg-page-cta-label">新建灵感</span>
-          </button>
-        ) : undefined
-      }
-    >
-      {af.customView ? (
-        <AppFlowyViewContent
-          specUrn={SPEC_URNS.IDEA}
-          label="灵感"
-          view={af.customView}
-          objects={ideas}
-          fields={filterFields}
-          onSelect={onSelect}
-          animationKey={af.animationKey}
-        />
-      ) : (
-        <>
-
-      <div
-        key={`${animationKey}::${filter.activeCount > 0 ? JSON.stringify(filter.values) : ''}::${sort}::${searchQuery}`}
-        className={`min-w-0 ${MOTION.viewEnterClass}`}
-      >
-        {viewId === 'graph' ? (
-          isMobileViewport ? (
-            <div className="space-y-2" data-idea-graph-mobile-fallback>
-              <p className="px-1 text-meta text-ink-muted">移动端以列表呈现灵感图谱（完整关系图请在桌面查看）。</p>
-              {filtered.length === 0 ? (
-                <EmptyState
-                  icon={Lightbulb}
-                  title="还没有灵感"
-                  description="随手记下一个念头，慢慢孵化。"
-                />
-              ) : (
-                renderMobileIdeaCards()
-              )}
-            </div>
-          ) : (
-            renderGraph()
-          )
-        ) : filtered.length === 0 || viewId === 'table' ? (
-          renderList()
-        ) : (
-          renderBoard()
-        )}
-      </div>
-        </>
-      )}
-      {quickAdd}
-    </ObjectPageShell>
+      countText={objectCountText(ideas.length, ideas.length)}
+      onOpen={onSelect}
+      onMutate={(obj, fieldKey, value) => {
+        if (fieldKey === 'status' && onSetMaturity) {
+          return onSetMaturity(obj, value as IdeaMaturity);
+        }
+        return undefined;
+      }}
+      onCreate={onCreate}
+      createLabel="新建灵感"
+      onGoCapture={() => focusBottomComposer(onGoCapture)}
+      extraViews={extraViews}
+    />
   );
 }

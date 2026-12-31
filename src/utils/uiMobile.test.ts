@@ -25,7 +25,9 @@ const home = read('src/features/home/HomeDigestPanel.tsx');
 const settings = read('src/features/SettingsView.tsx');
 const todo = read('src/features/todo/TodoView.tsx');
 const dvTable = read('src/components/dataview/DataViewTable.tsx');
-const notes = read('src/features/NotesView.tsx');
+const notes = read('src/features/note/NotesView.tsx');
+const noteSchemaSrc = read('src/features/note/noteSchema.ts');
+const ideaSchemaSrc = read('src/features/idea/ideaSchema.ts');
 const idea = read('src/features/idea/IdeaView.tsx');
 const modal = read('src/features/ObjectFormModal.tsx');
 const sheet = read('src/components/shared/MobileSheet.tsx');
@@ -155,15 +157,12 @@ test('R16: 对象列表更密 — 待办 44 行卡片 + 标签（≤2）；笔�
   assert.ok(!todo.includes('data-todo-mobile-group'), 'Item 79：手机降级的表格视图不再叠加分组标题（已完成等状态由行内字段体现）');
   assert.match(read('src/components/dataview/DataViewFieldCells.tsx'), /maxShown|chips/);
   assert.match(dvTable, /rounded-xl border border-line bg-surface md:hidden/, '手机降级为纯数据卡片列表（无分组标题）');
-  const noteMobile = notes.slice(notes.indexOf('const mobileNoteCards'), notes.indexOf('return (\n    <ObjectPageShell'));
-  assert.match(noteMobile, /getObjectTitle\(obj\)/);
-  assert.match(noteMobile, /meta\.preview/);
-  assert.match(noteMobile, /formatShortTime\(meta\.updatedAt\)/);
-  assert.match(noteMobile, /min-h-\[48px\]/);
-  assert.ok(!/StatusCell/.test(noteMobile), '移动端笔记行不再堆状态');
-  assert.ok(!/CategoryChip/.test(noteMobile), '移动端笔记行不再堆分类');
-  assert.ok(!/TagChips/.test(noteMobile), '移动端笔记行不再堆标签');
-  assert.match(idea, /min-h-\[48px\]/);
+  // Item 135：笔记 / 灵感手机卡片降级统一由 DataViewTable <md 分支产出（标题 + 非空字段 ≤4）
+  assert.match(notes, /<ObjectPage/, '笔记使用 v3 通用对象页壳');
+  assert.match(dvTable, /const cardMeta = metaFields[\s\S]{0,240}\.slice\(0, 4\)/, '手机卡片：标题 + 非空 meta ≤4');
+  assert.match(noteSchemaSrc, /key: 'summary'[\s\S]{0,120}kind: 'longtext'/, '笔记摘要字段供卡片降级');
+  assert.match(ideaSchemaSrc, /key: 'content'[\s\S]{0,120}kind: 'longtext'/, '灵感摘要字段供卡片降级');
+  assert.match(idea, /<ObjectPage/, '灵感使用 v3 通用对象页壳');
   // 标签 chip 再收紧（行高 0.95rem，Item 81）
   assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*0\.95rem;\s*padding:\s*0 0\.32rem/);
 });
@@ -194,7 +193,10 @@ test('R16: 日历手机端 — 默认月历 + 紧凑格 44px（Item 113：农历
 test('R16: 灵感图谱手机端降级为精简列表；新建对象手机端为紧凑底部 sheet（88dvh / 顶圆角 14）', () => {
   assert.match(idea, /useMobileViewport/);
   assert.match(idea, /data-idea-graph-mobile-fallback/);
-  assert.match(idea, /renderMobileIdeaCards/);
+  // Item 135：图谱例外视图移动端降级为精简列表（标题 + 成熟度 + 时间，走 fieldDisplay）
+  assert.match(idea, /fieldDisplay\(statusFieldDef, ideaMaturityOf\(obj\)\)/);
+  assert.match(idea, /data-idea-graph-mobile-fallback[\s\S]{0,900}data-object-row=/);
+  assert.match(idea, /lazy\(\(\) =>/, '图谱仍按需懒加载（不进首屏 bundle）');
   assert.match(modal, /h-\[88dvh\]/);
   assert.match(modal, /rounded-t-xl/);
   assert.match(modal, /sg-mobile-sheet__handle/);

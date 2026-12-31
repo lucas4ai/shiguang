@@ -83,14 +83,29 @@ test('79-2: 表格只呈现字段数据 — 移除表内分组行/分组标题/�
   assert.match(event, /key: 'status',[\s\S]{0,260}StatusCell/);
 });
 
-test('79-3: 全量表格视图排查 — 9 类对象页 + 自定义配方统一走 ObjectPageShell + ListTools + ObjectTable，无残留', () => {
-  // Item 134 试点：待办改用 v3 统一对象页壳 ObjectPage + DataView（旧 AppFlowy 六视图/旧控件下线）
-  const todoImpl = read('src/features/todo/TodoView.tsx');
-  assert.match(todoImpl, /<ObjectPage/, '待办使用 v3 通用对象页壳');
-  assert.ok(!todoImpl.includes('AppFlowyView'), '待办页不再引用旧 AppFlowy 六视图入口');
-  assert.ok(!todoImpl.includes('TableConfigControl'), '待办页不再引用旧 TableConfigControl');
+test('79-3: 全量表格视图排查 — 9 类对象页 + 自定义配方统一走对象页壳 + 工具条 + 统一表格实现，无残留', () => {
+  // Item 134 试点（待办）+ Item 135（任务 / 灵感 / 笔记）：改用 v3 统一对象页壳 ObjectPage + DataView
+  const v3Views = [
+    ['src/features/todo/TodoView.tsx', '待办'],
+    ['src/features/task/TaskView.tsx', '任务'],
+    ['src/features/note/NotesView.tsx', '笔记'],
+    ['src/features/idea/IdeaView.tsx', '灵感'],
+  ] as const;
+  for (const [file, label] of v3Views) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${label}使用 v3 通用对象页壳`);
+    assert.ok(!src.includes('AppFlowyView'), `${label}页不再引用旧 AppFlowy 六视图入口`);
+    assert.ok(!src.includes('TableConfigControl'), `${label}页不再引用旧 TableConfigControl`);
+    assert.ok(!src.includes('<ObjectTable'), `${label}页不直接渲染旧 ObjectTable`);
+  }
   assert.match(read('src/features/ObjectPage.tsx'), /<DataView/);
-  for (const file of OBJECT_VIEWS.filter((f) => f !== 'src/features/TodoView.tsx')) {
+  const v3LegacyFiles = new Set([
+    'src/features/TodoView.tsx',
+    'src/features/task/TaskView.tsx',
+    'src/features/NotesView.tsx',
+    'src/features/idea/IdeaView.tsx',
+  ]);
+  for (const file of OBJECT_VIEWS.filter((f) => !v3LegacyFiles.has(f))) {
     const src = read(file);
     assert.match(src, /<ObjectPageShell/, `${file} 使用统一对象页骨架`);
     assert.match(src, /<ListTools/, `${file} 筛选控件在工具条`);

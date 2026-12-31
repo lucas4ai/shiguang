@@ -36,7 +36,11 @@ import {
 const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-const notesView = read('src/features/NotesView.tsx');
+const notesView = read('src/features/note/NotesView.tsx');
+const noteSchemaSrc = read('src/features/note/noteSchema.ts');
+const dataViewModelSrc = read('src/components/dataview/dataViewModel.ts');
+const dataViewSrc = read('src/components/dataview/DataView.tsx');
+const dataViewTimelineSrc = read('src/components/dataview/DataViewTimeline.tsx');
 const mediaView = read('src/features/media/MediaView.tsx');
 const objectTimeline = read('src/components/shared/ObjectTimeline.tsx');
 const objectTable = read('src/components/shared/ObjectTable.tsx');
@@ -91,8 +95,12 @@ test('Item 106 A: 笔记表格不再启用 selectable / rowSelection / 批量选
   assert.equal(notesView.includes('selectionResetKey'), false, 'NotesView 不应再传 selectionResetKey');
   assert.equal(notesView.includes('data-table-selection-bar'), false, '笔记不应有批量选择条');
   assert.equal(notesView.includes('selectedNotes'), false, '笔记不应再保存已选列表');
-  assert.match(notesView, /<ObjectTable/, '笔记表格仍复用 ObjectTable');
-  assert.match(notesView, /onRowOpen=\{onSelect\}/, '整页详情打开方式保持既有（item 84 口径不变）');
+  // Item 135：笔记迁移 v3 DataView（表格统一由 DataViewTable 渲染，无选择列）
+  assert.match(notesView, /<ObjectPage/, '笔记使用 v3 通用对象页壳');
+  assert.match(notesView, /onOpen=\{onSelect\}/, '整页详情打开方式保持既有（item 84 口径不变）');
+  const dvTable = read('src/components/dataview/DataViewTable.tsx');
+  assert.ok(!/rowSelection|selectable|data-table-selection-bar/.test(dvTable), 'DataViewTable 无行选择列 / 批量选择条');
+  assert.ok(!/data-col-select|sg-todo-check/.test(dvTable), 'DataViewTable 表格左侧无选择键');
 });
 
 test('Item 106 A: ObjectTable opt-in 选择默认关闭；其它对象表格均无同类误用', () => {
@@ -134,7 +142,12 @@ test('Item 106 A: ObjectTable opt-in 选择默认关闭；其它对象表格均�
 test('Item 106 B: 笔记视图含 timeline 档位且偏好走既有 shiguang_view_<specUrn> 键', () => {
   assert.ok(NOTE_VIEW_MODES.includes('timeline'), 'NOTE_VIEW_MODES 包含 timeline');
   assert.equal(NOTE_VIEW_MODES[0], 'table', '表格仍是默认视图');
-  assert.match(notesView, /id: 'timeline', label: '时间线'/, '笔记视图切换提供时间线档');
+  // Item 135：笔记流时间线由 DataView 内置 timeline 视图承载（schema.timelineField 提供默认日期字段）
+  assert.match(noteSchemaSrc, /timelineField: 'updated_at'/, '笔记 schema 默认时间线字段 = updated_at');
+  assert.match(dataViewModelSrc, /id: 'timeline'/, 'DataView 内置时间线视图');
+  assert.match(dataViewModelSrc, /timeline: '时间线'/, '时间线中文标签');
+  assert.match(dataViewTimelineSrc, /data-dataview-timeline/, 'DataViewTimeline 提供时间线视图');
+  assert.match(notesView, /<ObjectPage/, '笔记页经 ObjectPage 渲染 DataView 六视图');
   withWindow(() => {
     saveNoteViewMode('timeline');
     assert.equal(loadNoteViewMode(), 'timeline', 'timeline 视图偏好可读取');
@@ -206,20 +219,21 @@ test('Item 106 B: 时间线分组纯函数与粒度偏好共享（视觉 / 笔�
 
 // ── C. 首条不被日期分组头遮挡（共享组件 + CSS/DOM 不变量） ────────────────
 
-test('Item 106 B/C: 视觉与笔记时间线都复用共享组件 ObjectTimeline，不再复制粘贴粘性头', () => {
-  for (const [name, src] of [
-    ['MediaView', mediaView],
-    ['NotesView', notesView],
-  ] as const) {
-    assert.ok(src.includes('ObjectTimeline'), `${name} 复用共享 ObjectTimeline`);
-    assert.ok(src.includes('TimelineGranularityControl'), `${name} 复用共享粒度控件`);
-    assert.equal(src.includes('sticky top-'), false, `${name} 不得内联 sticky 分组头样式`);
-    assert.match(src, /layout="(?:row|column)"/, `${name} 声明组内布局`);
-  }
+test('Item 106 B/C: 视觉时间线复用共享组件 ObjectTimeline；笔记时间线由 DataViewTimeline 承载（阶段 3A 统一）', () => {
+  // 视觉（阶段 3C 之前仍走旧实现）：复用共享 ObjectTimeline / 粒度控件
+  assert.ok(mediaView.includes('ObjectTimeline'), 'MediaView 复用共享 ObjectTimeline');
+  assert.ok(mediaView.includes('TimelineGranularityControl'), 'MediaView 复用共享粒度控件');
+  assert.equal(mediaView.includes('sticky top-'), false, 'MediaView 不得内联 sticky 分组头样式');
   assert.match(mediaView, /layout="row"/, '视觉保持横排缩略图（item 89 不劣化）');
-  assert.match(notesView, /layout="column"/, '笔记流纵向堆叠卡片');
   assert.match(mediaView, /className="w-32 shrink-0 sm:w-36"/, '视觉缩略图尺寸不劣化');
   assert.match(mediaUtils, /export \{ monthKeyOf \} from '\.\.\/\.\.\/utils\/timelineUtils'/);
+  // Item 135：笔记时间线迁入 DataView 内置 timeline（笔记页不再自写 ObjectTimeline / CardView）
+  assert.match(notesView, /<ObjectPage/, '笔记使用 v3 通用对象页壳');
+  assert.ok(!notesView.includes('ObjectTimeline'), '笔记不再自写时间线组件（由 DataViewTimeline 统一）');
+  assert.ok(!/<CardView\b/.test(notesView), '笔记不再自写 CardView（由 DataViewGallery 统一）');
+  assert.equal(notesView.includes('sticky top-'), false, '笔记页不得内联 sticky 分组头样式');
+  assert.match(dataViewTimelineSrc, /data-dataview-timeline/, 'DataViewTimeline 承载笔记流时间线');
+  assert.match(dataViewModelSrc, /id: 'timeline'[\s\S]{0,120}type: 'timeline'/, '内置 timeline 视图落库');
 });
 
 test('Item 106 C: 时间线粘性分组头必须在内容滚动容器内 sticky top-0（无 top-14 下推偏移）', () => {
@@ -248,5 +262,8 @@ test('Item 106 C: 时间线粘性分组头必须在内容滚动容器内 sticky 
   // 滚动容器归属：ObjectPageShell 内容区是唯一滚动容器（分组头 sticky 相对它定位）。
   assert.match(shell, /data-object-content className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-1"/);
   assert.match(mediaView, /<ObjectPageShell/, '视觉时间线仍在 ObjectPageShell 内容区内滚动');
-  assert.match(notesView, /<ObjectPageShell/, '笔记时间线仍在 ObjectPageShell 内容区内滚动');
+  // Item 135：笔记迁入 ObjectPage + DataView（唯一滚动容器 [data-object-content] 在 DataView 内）
+  assert.match(notesView, /<ObjectPage/, '笔记使用 v3 通用对象页壳');
+  assert.match(dataViewSrc, /data-object-content/, 'DataView 提供唯一滚动内容区');
+  assert.match(dataViewSrc, /overflow-y-auto/, '内容区内部滚动（布局铁律）');
 });

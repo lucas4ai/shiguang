@@ -222,12 +222,23 @@ test('115-7 (P1-3): 新建统一一行式复合输入（共享 QuickAddShell）�
   assert.match(objectQuickAdd, /data-object-quick-add-options/);
   assert.match(objectQuickAdd, /getDefaultPayload\(specUrn\)/);
 
-  // 各对象页：接收 onQuickCreate、渲染 ObjectQuickAdd、新建按钮聚焦一行输入
+  // Item 134 试点（待办）+ Item 135（任务 / 灵感 / 笔记）：内联 QuickAdd 已移除 → ObjectPage + DataView
+  for (const file of [
+    'src/features/todo/TodoView.tsx',
+    'src/features/task/TaskView.tsx',
+    'src/features/idea/IdeaView.tsx',
+    'src/features/note/NotesView.tsx',
+  ]) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.ok(!src.includes('<ObjectQuickAdd'), `${file} 不再渲染 ObjectQuickAdd`);
+    assert.ok(!src.includes('handleCreateClick'), `${file} 不再聚焦内联输入`);
+    assert.ok(!/\{quickAdd\}/.test(src), `${file} 无内联 quickAdd 挂载`);
+    assert.match(src, /onCreate/, `${file} 顶栏新建仍打开对象表单弹窗`);
+  }
+  // 其余对象页（阶段 3B/3C 之前仍走旧实现）：接收 onQuickCreate、渲染 ObjectQuickAdd
   const views = [
-    ['src/features/NotesView.tsx', 'SPEC_URNS.NOTE'],
     ['src/features/media/MediaView.tsx', 'SPEC_URNS.MEDIA'],
-    ['src/features/idea/IdeaView.tsx', 'SPEC_URNS.IDEA'],
-    ['src/features/task/TaskView.tsx', 'SPEC_URNS.TASK'],
     ['src/features/clip/ClipView.tsx', 'SPEC_URNS.CLIP'],
     ['src/features/bill/BillView.tsx', 'SPEC_URNS.BILL'],
     ['src/features/event/EventView.tsx', 'SPEC_URNS.EVENT'],

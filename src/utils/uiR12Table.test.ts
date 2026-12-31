@@ -16,7 +16,7 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const objectTable = read('src/components/shared/ObjectTable.tsx');
 const model = read('src/components/shared/objectTableModel.ts');
 const checkbox = read('src/components/shared/ObjectCheckbox.tsx');
-const notesView = read('src/features/NotesView.tsx');
+const notesView = read('src/features/note/NotesView.tsx');
 const pkg = JSON.parse(read('package.json')) as {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
@@ -166,11 +166,18 @@ test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展
   const dvTable = read('src/components/dataview/DataViewTable.tsx');
   assert.equal((dvTable.match(/<table\b/g) ?? []).length, 1, 'DataViewTable 单表实现');
   assert.match(todo, /rows=\{todos\}/, '待办页只渲染排序/筛选后的纯数据行');
-  // 其余 8 个对象页 + 自定义配方仍复用旧 ObjectTable（阶段 3 接入）
+  // Item 135：任务 / 灵感 / 笔记接入 DataView（统一表格实现 DataViewTable）
   for (const file of [
     'src/features/task/TaskView.tsx',
-    'src/features/NotesView.tsx',
+    'src/features/note/NotesView.tsx',
     'src/features/idea/IdeaView.tsx',
+  ]) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.ok(!src.includes('<ObjectTable'), `${file} 不再直接渲染旧 ObjectTable`);
+  }
+  // 其余对象页（3B/3C 之前）仍复用旧 ObjectTable
+  for (const file of [
     'src/features/clip/ClipView.tsx',
     'src/features/bill/BillView.tsx',
     'src/features/event/EventView.tsx',

@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   List,
   MoreVertical,
+  Network,
   Pencil,
   Plus,
   Rss,
@@ -32,11 +33,13 @@ import {
   isBuiltinViewId,
   viewTypeAvailability,
 } from './dataViewModel';
-import type { ObjectViewSchema } from './types';
+import type { ExtraDataView, ObjectViewSchema } from './types';
 
 export interface DataViewTabsProps<T extends ShiguangObject> {
   schema: ObjectViewSchema<T>;
   views: ViewConfig[];
+  /** 对象专属视图例外（如灵感图谱 `graph`）：只读标签，不可重命名 / 复制 / 删除。 */
+  extraViews?: ReadonlyArray<Pick<ExtraDataView<T>, 'id' | 'label' | 'icon'>>;
   activeViewId: string;
   onSelect: (id: string) => void;
   onCreate: (input: { name: string; type: DataViewType }) => ViewConfig;
@@ -63,6 +66,7 @@ interface TabMenuState {
 export function DataViewTabs<T extends ShiguangObject>({
   schema,
   views,
+  extraViews,
   activeViewId,
   onSelect,
   onCreate,
@@ -70,6 +74,11 @@ export function DataViewTabs<T extends ShiguangObject>({
   onDuplicate,
   onDelete,
 }: DataViewTabsProps<T>) {
+  const extraList = extraViews ?? [];
+  const navEntries = [
+    ...views.map((view) => ({ id: view.id })),
+    ...extraList.map((extra) => ({ id: extra.id })),
+  ];
   const rootRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const [createOpen, setCreateOpen] = useState(false);
@@ -130,10 +139,10 @@ export function DataViewTabs<T extends ShiguangObject>({
       event.preventDefault();
       let nextIndex = index;
       if (key === 'ArrowLeft') nextIndex = Math.max(0, index - 1);
-      if (key === 'ArrowRight') nextIndex = Math.min(views.length - 1, index + 1);
+      if (key === 'ArrowRight') nextIndex = Math.min(navEntries.length - 1, index + 1);
       if (key === 'Home') nextIndex = 0;
-      if (key === 'End') nextIndex = views.length - 1;
-      const next = views[nextIndex];
+      if (key === 'End') nextIndex = navEntries.length - 1;
+      const next = navEntries[nextIndex];
       if (next) {
         tabRefs.current.get(next.id)?.focus();
         onSelect(next.id);
@@ -142,8 +151,8 @@ export function DataViewTabs<T extends ShiguangObject>({
     }
     if (key === 'Enter' || key === ' ') {
       event.preventDefault();
-      const view = views[index];
-      if (view) onSelect(view.id);
+      const entry = navEntries[index];
+      if (entry) onSelect(entry.id);
     }
   };
 
@@ -246,6 +255,40 @@ export function DataViewTabs<T extends ShiguangObject>({
               </div>
             );
           })}
+          {extraList.map((extra, extraIndex) => {
+            const Icon = extra.icon ?? Network;
+            const active = extra.id === activeViewId;
+            return (
+              <div key={extra.id} className="relative flex shrink-0 items-center">
+                <button
+                  type="button"
+                  role="tab"
+                  ref={(el) => {
+                    if (el) tabRefs.current.set(extra.id, el);
+                    else tabRefs.current.delete(extra.id);
+                  }}
+                  data-dataview-tab={extra.id}
+                  data-view-type={extra.id}
+                  data-extra-view="true"
+                  data-active={active ? 'true' : undefined}
+                  aria-selected={active}
+                  tabIndex={active ? 0 : -1}
+                  title={extra.label}
+                  onClick={() => onSelect(extra.id)}
+                  onKeyDown={(event) => handleTabKeyDown(event, views.length + extraIndex)}
+                  style={{ minHeight: 32, maxWidth: V3_VIEW.tabMaxWidth }}
+                  className={`inline-flex min-w-0 items-center gap-1.5 rounded-t-md border-b-2 px-2 pb-1.5 pt-1.5 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+                    active
+                      ? 'border-accent-solid bg-surface-2 text-ink'
+                      : 'border-transparent text-ink-muted hover:bg-surface-3 hover:text-ink'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{extra.label}</span>
+                </button>
+              </div>
+            );
+          })}
         </div>
 
         <div className="flex shrink-0 items-center gap-1 pb-1">
@@ -304,6 +347,28 @@ export function DataViewTabs<T extends ShiguangObject>({
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{view.name}</span>
+                {active ? <span className="text-tag text-ink-muted">当前</span> : null}
+              </button>
+            );
+          })}
+          {extraList.map((extra) => {
+            const Icon = extra.icon ?? Network;
+            const active = extra.id === activeViewId;
+            return (
+              <button
+                key={extra.id}
+                type="button"
+                data-views-menu-item={extra.id}
+                onClick={() => {
+                  onSelect(extra.id);
+                  setMoreOpen(false);
+                }}
+                className={`flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-left text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+                  active ? 'bg-surface-2 text-ink' : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{extra.label}</span>
                 {active ? <span className="text-tag text-ink-muted">当前</span> : null}
               </button>
             );
