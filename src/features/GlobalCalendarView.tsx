@@ -37,9 +37,17 @@
  *   关闭面板后网格恢复原宽；选中日期始终在网格内可见（无需平移 / 不叠加遮罩）；
  * - 数字加大（v2.1 字阶）：日期数字 18/600、农历 12/400、休/班 12/600、计数 12/400、面板对象标题 14/500、
  *   空态 14/400（详见 index.css `.sg-calendar__*`）。
+ *
+ * Item 128（Owner 反馈：主界面日历大小不协调 + 右栏与其他右栏不一样，design.md §10.11）：
+ * - 舞台比例：页面容器 `md:max-w-[1120px] md:mx-auto`（工具栏与边界卡左右对齐、整体居中）；
+ *   根内联 `--sg-calendar-rows`（5/6）→ 网格 / 卡片 / 面板 `max-height` 封顶（高度由内容决定；
+ *   5 / 6 行月单元格同高 120px）；矮视口按 flex 收缩（仍一页不滚动）；
+ * - 右栏外壳与对象侧栏统一（§10.8）：宽度共享 `--sg-detail-drawer-w`（`useDetailPanelWidth`，
+ *   默认 400px / 拖拽手柄 / 双击复原）；外壳圆角 xl + hairline + surface + `--sg-shadow-popover`；
+ *   面板内顶部 44px 顶栏 + `DetailPanelBody/Section` 排版（见 CalendarDayPanel）。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import {
   Bookmark,
   CalendarDays,
@@ -91,6 +99,7 @@ import { formatShortTime, getSpecLabel, getObjectTitle } from '../utils/format';
 import { useObjectFieldConfigResolver } from '../design/fieldConfig';
 import { fieldConfigLabel, isFieldVisible, type ObjectFieldConfig } from '../utils/objectFieldConfig';
 import { useMobileViewport } from '../design/useMobileViewport';
+import { useDetailPanelWidth } from '../components/shared/DetailPanelResizer';
 
 /** 对象类型 → 专属 icon + 对象色（图例、chip、清单行共用同一映射）。 */
 const SPEC_CALENDAR_VISUAL: Record<string, SpecCalendarVisual> = {
@@ -391,6 +400,13 @@ export default function GlobalCalendarView({
 }: GlobalCalendarViewProps) {
   void relations;
   const isMobile = useMobileViewport();
+  // Item 128：日历右栏与对象侧栏共享同一宽度偏好（`--sg-detail-drawer-w` / `shiguang_detail_panel_width`）。
+  const {
+    width: panelWidth,
+    narrow: panelNarrow,
+    setWidth: setPanelWidth,
+    resetWidth: resetPanelWidth,
+  } = useDetailPanelWidth();
   const [tier, setTier] = useState<CalendarTier>(defaultTier);
   const dayCount = 7;
   const now = useMemo(() => new Date(), []);
@@ -669,6 +685,9 @@ export default function GlobalCalendarView({
     () => monthCells.slice(0, visibleMonthCellCount(monthCells, monthCursor.month)),
     [monthCells, monthCursor.month]
   );
+  // Item 128：月历行数（5 / 6）→ 根内联 `--sg-calendar-rows`，
+  // 供 CSS 封顶卡片 / 网格 / 面板高度（5 行与 6 行单元格同高 120px，高度由内容决定）。
+  const monthRows = Math.max(1, Math.floor(visibleMonthCells.length / 7));
   const visibleKeys = useMemo(
     () => visibleMonthCells.map((cell) => dayKeyOf(cell)),
     [visibleMonthCells]
@@ -1043,9 +1062,10 @@ export default function GlobalCalendarView({
 
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar md:gap-3"
+      className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar md:mx-auto md:w-full md:max-w-[1120px] md:gap-3"
       data-global-calendar
       data-calendar-panel-open={desktopPanelOpen ? 'true' : 'false'}
+      style={{ '--sg-calendar-rows': monthRows } as CSSProperties}
     >
       {/* Item 125 顶部工具栏：左 = 年月标题（16/600/1.35 左对齐单行）+ 上月/下月/今天 + 月/周切换；
           右 = 仅统计计数（12/400 tabular-nums）；右上角对象图例排已移除（Item 125）。 */}
@@ -1219,6 +1239,10 @@ export default function GlobalCalendarView({
                 detailObj={panelDetailObj}
                 visualFor={specCalendarVisual}
                 renderDetail={renderObjectDetail}
+                panelWidth={panelWidth}
+                panelNarrow={panelNarrow}
+                onPanelWidthChange={setPanelWidth}
+                onPanelWidthReset={resetPanelWidth}
                 onClose={closePanel}
                 onBackToList={backToPanelList}
                 onOpenDetail={openPanelDetail}

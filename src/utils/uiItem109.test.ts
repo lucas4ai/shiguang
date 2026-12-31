@@ -19,8 +19,10 @@ import {
  * A. 宽度模型：默认 400px / 范围 320–640px / localStorage 持久化 / 拖拽方向 / 键盘步进 / 窄面板单列阈值；
  * B. 源码契约：--sg-detail-drawer-w 默认值与主内容区让位实时跟随；
  *    抽屉共用宽度 token 与左缘 8px 手柄（role=separator + 键盘 + 双击重置）；
- *    Item 118 校准：日历右侧当日详情面板改为常驻固定宽 320px（范围 300–360，
- *    不再与抽屉共用可拖宽度 / 手柄）；
+ *    Item 118 校准：日历右侧当日详情面板改为常驻固定宽 320px（范围 300–360）；
+ *    **Item 128 修订（取代上条）**：日历右栏回到与对象侧栏**共享同一宽度偏好**
+ *    （`--sg-calendar-day-panel-w: min(var(--sg-detail-drawer-w), 40vw)` + 同一 `useDetailPanelWidth`
+ *    与 `DetailPanelResizeHandle`），不再各自写死 320px；
  *    窄面板回落单列；手机仍走 MobileSheet 不套用手柄；
  * C. 布局铁律：内容区唯一滚动容器，顶栏与底部 sticky 主操作不滚。
  */
@@ -31,6 +33,7 @@ const drawer = read('src/components/shared/ObjectDetailDrawer.tsx');
 const resizer = read('src/components/shared/DetailPanelResizer.tsx');
 const scaffold = read('src/components/shared/DetailScaffold.tsx');
 const calendarDayPanel = read('src/features/calendar/CalendarDayPanel.tsx');
+const calendarPage = read('src/features/GlobalCalendarView.tsx');
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial));
@@ -148,14 +151,22 @@ test('109-B2: 抽屉复用宽度 token + 左缘手柄 + 窄面板标记；手机
   assert.match(drawer, /data-object-detail-sheet/);
 });
 
-test('109-B3: 日历当日详情面板校准为常驻固定宽 320px（Item 118，范围 300–360，不再套抽屉手柄）', () => {
-  // 宽度令牌：日历专属变量 320px（规范 300–360），面板 width + flex-basis 同源。
-  assert.match(css, /\.sg-calendar\s*\{[^}]*--sg-calendar-day-panel-w:\s*320px/s);
+test('109-B3: 日历当日详情面板与对象侧栏共享同一宽度模型（Item 128 修订，取代旧固定 320px）', () => {
+  // 宽度令牌：日历右栏引用同一 `--sg-detail-drawer-w`（默认 400px，<1024 按 40vw 夹持），与对象侧栏同源。
+  assert.match(
+    css,
+    /\.sg-calendar\s*\{[^}]*--sg-calendar-day-panel-w:\s*min\(var\(--sg-detail-drawer-w\), 40vw\);/s
+  );
+  assert.match(css, /:root\s*\{[^}]*--sg-detail-drawer-w:\s*400px/s);
   assert.match(css, /\.sg-calendar__panel\s*\{[^}]*width:\s*var\(--sg-calendar-day-panel-w\);[^}]*flex:\s*0 0 var\(--sg-calendar-day-panel-w\)/s);
   assert.ok(!/max-w-\[480px\]/.test(calendarDayPanel), '旧硬编码 480px 已移除');
-  // 常驻面板：不再依赖抽屉宽度模型（useDetailPanelWidth）与左缘拖拽手柄。
-  assert.ok(!calendarDayPanel.includes('useDetailPanelWidth'), '常驻面板不跟随抽屉可拖宽度');
-  assert.ok(!calendarDayPanel.includes('<DetailPanelResizeHandle'), '常驻面板无拖拽手柄');
+  assert.ok(!/--sg-calendar-day-panel-w:\s*320px/.test(css), '旧固定 320px 已移除（改共享宽度偏好）');
+  // 共享宽度模型：页面挂 useDetailPanelWidth（持久化宽度即时生效），面板挂同一左缘拖拽手柄。
+  assert.match(calendarPage, /useDetailPanelWidth\(\)/);
+  assert.match(calendarPage, /onPanelWidthChange=\{setPanelWidth\}/);
+  assert.match(calendarPage, /onPanelWidthReset=\{resetPanelWidth\}/);
+  assert.match(calendarDayPanel, /<DetailPanelResizeHandle/);
+  assert.match(calendarDayPanel, /panelWidth: number;/);
   assert.match(calendarDayPanel, /data-calendar-detail-panel/);
   assert.match(calendarDayPanel, /sg-calendar__panel relative flex min-h-0 flex-col overflow-hidden/);
   // 面板内二级详情仍复用同一套 drawer 详情语境（返回回到当日列表）。

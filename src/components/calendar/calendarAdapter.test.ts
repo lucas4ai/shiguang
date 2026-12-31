@@ -143,22 +143,26 @@ test('Item 125（方案 A 让位收缩）: sliceSpecGroupsByWidth 按可用内�
     specs
   );
   assert.equal(groups.length, 6);
-  // 1440×900 面板展开：可用 116px（图标 20 / gap 2）→ 4 图标 + `+` = 5*20+4*2 = 108 ≤ 116。
-  const wide = sliceSpecGroupsByWidth(groups, 116, CELL_TYPE_ICON_W, CELL_TYPE_ICON_GAP);
+  // Item 128：桌面图标按钮 24 / 间距 2（图标 16px）→ 默认 1440×900 可用 141px：4 图标 + `+` = 5*24+4*2 = 128 ≤ 141。
+  const wide = sliceSpecGroupsByWidth(groups, 141, CELL_TYPE_ICON_W, CELL_TYPE_ICON_GAP);
   assert.equal(wide.visible.length, 4);
   assert.equal(wide.hiddenCount, 2);
-  // 1280×720 面板展开：可用 98px → 3 图标 + `+` = 4*20+3*2 = 86 ≤ 98（4 图标 + `+` = 108 > 98 放不下）。
-  const mid = sliceSpecGroupsByWidth(groups, 98, CELL_TYPE_ICON_W, CELL_TYPE_ICON_GAP);
-  assert.equal(mid.visible.length, 3);
-  assert.equal(mid.hiddenCount, 3);
-  // 1024×640 面板展开：可用 65px、图标 20 / gap 2 → 2 图标 + `+` = 3*20+2*2 = 64 ≤ 65。
-  const narrowA = sliceSpecGroupsByWidth(groups, 65, CELL_TYPE_ICON_W, CELL_TYPE_ICON_GAP);
-  assert.equal(narrowA.visible.length, 2);
-  assert.equal(narrowA.hiddenCount, 4);
-  // 768×800 面板展开：可用 31px、图标 16 / gap 0 → 仅 1 槽位 → 保留 `+` 溢出（当日全部入口）。
-  const narrowB = sliceSpecGroupsByWidth(groups, 31, 16, 0);
-  assert.equal(narrowB.visible.length, 0);
-  assert.equal(narrowB.hiddenCount, 6);
+  // 1440×900 面板展开（400px）：可用 82px → 2 图标 + `+` = 3*24+2*2 = 76 ≤ 82（3 图标 + `+` = 102 > 82 放不下）。
+  const mid = sliceSpecGroupsByWidth(groups, 82, CELL_TYPE_ICON_W, CELL_TYPE_ICON_GAP);
+  assert.equal(mid.visible.length, 2);
+  assert.equal(mid.hiddenCount, 4);
+  // 1024×640 面板展开：可用 54px、图标 24 / gap 2 → 1 图标 + `+` = 2*24+2 = 50 ≤ 54。
+  const narrowA = sliceSpecGroupsByWidth(groups, 54, CELL_TYPE_ICON_W, CELL_TYPE_ICON_GAP);
+  assert.equal(narrowA.visible.length, 1);
+  assert.equal(narrowA.hiddenCount, 5);
+  // 768×800 面板展开（面板按 40vw 夹持）：可用 33px、图标 16 / gap 0 → 1 图标 + `+` = 32 ≤ 33。
+  const narrowB = sliceSpecGroupsByWidth(groups, 33, 16, 0);
+  assert.equal(narrowB.visible.length, 1);
+  assert.equal(narrowB.hiddenCount, 5);
+  // 25px：仅 1 槽位 → 保留 `+`（当日全部入口）。
+  const narrowC = sliceSpecGroupsByWidth(groups, 25, 16, 0);
+  assert.equal(narrowC.visible.length, 0);
+  assert.equal(narrowC.hiddenCount, 6);
   // 连 1 个图标都放不下（budget < iconPx）→ 空切片（不渲染任何图标，避免裁切）。
   const tooSmall = sliceSpecGroupsByWidth(groups, 10, 16, 0);
   assert.equal(tooSmall.visible.length, 0);

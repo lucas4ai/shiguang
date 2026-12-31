@@ -115,7 +115,7 @@ test('118-B2: 面板两级（列表 → 详情）+ 空状态 + 类型筛选回�
   assert.match(panel, /data-calendar-detail-header/);
   assert.match(panel, /data-calendar-detail-list/);
   assert.match(panel, /data-calendar-detail-empty/);
-  assert.match(panel, /data-calendar-day-type-panel=\{specUrn\}/);
+  assert.match(panel, /'data-calendar-day-type-panel': specUrn/);
   assert.match(panel, /data-calendar-day-type-clear/);
   assert.match(panel, /当日全部/);
   // 二级详情：DetailScaffold drawer 语境 + 返回当日列表（主视图始终留日历）
@@ -124,7 +124,7 @@ test('118-B2: 面板两级（列表 → 详情）+ 空状态 + 类型筛选回�
   assert.match(panel, /<ChevronRight/);
   // 对象条目：按对象类型分组（复用 groupEntriesBySpec + CELL_SPEC_ORDER）
   assert.match(panel, /groupEntriesBySpec\(filtered, CELL_SPEC_ORDER\)/);
-  assert.match(panel, /data-calendar-detail-group=\{group\.specUrn\}/);
+  assert.match(panel, /'data-calendar-detail-group': group\.specUrn/);
   assert.match(panel, /data-calendar-detail-entry=\{obj\.object_id\}/);
   // App 注入的既有详情渲染链路未改（renderDetail={renderObjectDetail}）
   assert.match(page, /renderDetail=\{renderObjectDetail\}/);
@@ -189,9 +189,9 @@ test('118-C2: 对象图标组只渲染图标（无说明文字 / 计数文案）
   assert.equal(sliced.hiddenCount, 4);
 });
 
-test('118-D1: 排版与尺寸 — 面板 320px（300–360）与日历专属 CSS 字阶/行高（语义 token）', () => {
-  // 面板固定宽 320px（变量 + width/flex-basis 同源）
-  assert.match(css, /\.sg-calendar\s*\{[^}]*--sg-calendar-day-panel-w:\s*320px/s);
+test('118-D1: 排版与尺寸 — 面板宽度同源对象侧栏（Item 128：400px 共享）与日历专属 CSS 字阶/行高（语义 token）', () => {
+  // Item 128：面板宽度与对象侧栏共享 `--sg-detail-drawer-w`（<1024 按 40vw 夹持），不再写死 320px。
+  assert.match(css, /\.sg-calendar\s*\{[^}]*--sg-calendar-day-panel-w:\s*min\(var\(--sg-detail-drawer-w\), 40vw\)/s);
   assert.match(css, /\.sg-calendar__panel\s*\{[^}]*width:\s*var\(--sg-calendar-day-panel-w\);[^}]*flex:\s*0 0 var\(--sg-calendar-day-panel-w\)/s);
   assert.match(panel, /sg-calendar__panel relative flex min-h-0 flex-col overflow-hidden/);
   // 页面标题 16/600/1.35；星期表头 12/600/1.4（字距 0，--sg-text-label = Item 117 12/17）
@@ -236,8 +236,8 @@ test('118-E1: 一页视图 / 移动端降级 — 月历按 5–6 行自适应占
   assert.match(calendar, /data-calendar-rows=\{rows\}/);
   assert.ok(!calendar.includes('auto-rows-fr grid-cols-7 grid-rows-6'), '不再固定 6 行');
   // 页面 / 面板均为 flex 列内滚动（只有面板列表滚动，页面不滚）
-  assert.match(page, /className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar md:gap-3"/);
-  assert.match(panel, /data-calendar-detail-list className="min-h-0 flex-1 overflow-y-auto p-2"/);
+  assert.match(page, /className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar md:mx-auto md:w-full md:max-w-\[1120px\] md:gap-3"/);
+  assert.match(panel, /scrollAttributes=\{\{ 'data-calendar-detail-list': '' \}\}/);
   // 移动端：紧凑月历仍走底部 MobileSheet（未改为桌面面板），格子内仍只有图标（无计数文案）
   assert.match(calendar, /<MobileSheet/);
   assert.match(calendar, /data-calendar-compact/);

@@ -58,6 +58,13 @@ export interface DetailScaffoldProps {
   contentClassName?: string;
   /** 关掉居中限宽（网格 / 媒体等需要整宽的详情）。 */
   fullWidth?: boolean;
+  /**
+   * Item 128：日历右栏复用本骨架时的可选 `data-*` 透传（仅附加属性，不改默认行为）。
+   * 三个对象分别是顶栏 / 关闭按钮 / 唯一滚动容器。
+   */
+  headerAttributes?: Record<string, string | undefined>;
+  closeAttributes?: Record<string, string | undefined>;
+  scrollAttributes?: Record<string, string | undefined>;
   children: React.ReactNode;
 }
 
@@ -85,6 +92,9 @@ export function DetailScaffold({
   objectId,
   contentClassName = '',
   fullWidth = false,
+  headerAttributes,
+  closeAttributes,
+  scrollAttributes,
   children,
 }: DetailScaffoldProps) {
   const presentation = useDetailPresentation();
@@ -128,11 +138,13 @@ export function DetailScaffold({
       {/* 固定区：返回栏 + 操作条（只有内容区滚动）。≤md 紧凑：返回按钮 44px，
           操作条单行横向滚动（不挤成两三行把内容区顶掉）。 */}
       <div
+        {...headerAttributes}
         data-detail-scaffold-header
         className="flex shrink-0 items-center justify-between gap-2 border-b border-line pb-1 sm:gap-3 sm:pb-2.5 max-md:flex-nowrap"
       >
         <button
           type="button"
+          {...closeAttributes}
           onClick={handleBack}
           title={showCloseIcon ? '关闭（Esc）' : `${backText}（Esc）`}
           aria-keyshortcuts="Escape"
@@ -159,7 +171,7 @@ export function DetailScaffold({
 
       {/* 唯一滚动容器。 */}
       {/* 唯一滚动容器。笔记详情返回栏间距收紧（对象 UI 反馈 R6）。 */}
-      <div data-detail-scroll className="min-h-0 flex-1 overflow-y-auto py-2.5 max-md:pb-4 max-md:pt-1">
+      <div {...scrollAttributes} data-detail-scroll className="min-h-0 flex-1 overflow-y-auto py-2.5 max-md:pb-4 max-md:pt-1">
         <div
           className={
             fullWidth
