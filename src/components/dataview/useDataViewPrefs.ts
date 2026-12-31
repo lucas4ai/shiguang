@@ -120,10 +120,13 @@ function setSpecViews(specUrn: string, views: ViewConfig[]): void {
   emit();
 }
 
-function readSavedViewId(specUrn: string): string {
+function readSavedViewId<T extends ShiguangObject>(schema: ObjectViewSchema<T>): string {
   if (typeof window === 'undefined') return 'table';
   try {
-    return window.localStorage.getItem(getObjectViewStorageKey(specUrn)) || 'table';
+    const raw = window.localStorage.getItem(getObjectViewStorageKey(schema.specUrn)) || 'table';
+    // 旧视图 id 别名（如笔记旧 `card` → 内置 `gallery`）；仅读取兼容，不覆盖内置同名 id。
+    const aliased = schema.legacyViewAliases?.[raw];
+    return aliased && !isBuiltinViewId(raw) ? aliased : raw;
   } catch {
     return 'table';
   }
@@ -164,8 +167,12 @@ export interface DataViewPrefsApi {
   deleteView: (id: string) => void;
 }
 
+const EMPTY_EXTRA_VIEW_IDS: readonly string[] = [];
+
 export function useDataViewPrefs<T extends ShiguangObject>(
-  schema: ObjectViewSchema<T>
+  schema: ObjectViewSchema<T>,
+  /** 对象专属视图例外 id（如灵感 `graph`）：计入当前视图校验，避免被回退为内置视图。 */
+  extraViewIds: readonly string[] = EMPTY_EXTRA_VIEW_IDS
 ): DataViewPrefsApi {
   const [ready, setReady] = useState(cache !== null);
   const [, bump] = useState(0);
@@ -219,7 +226,7 @@ export function useDataViewPrefs<T extends ShiguangObject>(
 
   const views = cache?.views[schema.specUrn] ?? fallbackViews;
 
-  const [activeId, setActiveIdState] = useState<string>(() => readSavedViewId(schema.specUrn));
+  const [activeId, setActiveIdState] = useState<string>(() => readSavedViewId(schema));
 
   const setActiveViewId = useCallback(
     (id: string) => {
@@ -232,11 +239,12 @@ export function useDataViewPrefs<T extends ShiguangObject>(
   // 已保存的视图 id 不在当前集合中（旧视图被删 / af_ 迁移丢失）→ 回退首个内置视图。
   useEffect(() => {
     if (!ready || views.length === 0) return;
+    if (extraViewIds.includes(activeId)) return;
     if (!views.some((v) => v.id === activeId)) {
       const fallback = views.find((v) => isBuiltinViewId(v.id)) ?? views[0]!;
       setActiveViewId(fallback.id);
     }
-  }, [ready, views, activeId, setActiveViewId]);
+  }, [ready, views, activeId, setActiveViewId, extraViewIds]);
 
   const activeView =
     views.find((v) => v.id === activeId) ?? views.find((v) => isBuiltinViewId(v.id)) ?? views[0]!;

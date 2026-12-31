@@ -95,7 +95,9 @@ test('76-4: 非「记录」页签移动端右下「+」悬浮输入；记录页�
 
 test('76-5/6: 移动端一屏宽不横滑；看板纵向堆叠或仅局部横向滑动', () => {
   assert.match(css, /\.sg-app-shell,\s*main,\s*\[data-settings-root\],\s*\[data-mobile-objects-overview\],\s*\[data-global-calendar\]\s*\{\s*max-width:\s*100%;\s*overflow-x:\s*clip;/);
-  assert.match(idea, /gridClass="grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"/, '灵感看板手机纵向堆叠');
+  // Item 135：灵感看板迁入 DataViewBoard（列在自身横滑画布内滚动，页面主体不横滑）
+  assert.match(idea, /<ObjectPage/, '灵感使用 v3 通用对象页壳');
+  assert.match(read('src/components/dataview/DataViewBoard.tsx'), /overflow-x-auto/, '看板横滑限制在看板画布自身');
   const dataView = read('src/design/dataView.ts');
   assert.match(dataView, /scroll: 'flex items-start gap-3 overflow-x-auto/, '看板横滑限制在看板画布自身');
 });
@@ -176,10 +178,17 @@ test('76-PC-1/2 + Item79: 表格配置面板归位工具条（与筛选同级）
   // 统一作用域：同一对象类型共用一份列/排序配置；自定义配方按 specUrn 各自独立
   // Item 134 试点：待办迁移 DataView（只渲染一张表）；其余 8 个对象页暂保持旧 ObjectTable（阶段 3 接入）
   assert.equal((read('src/components/dataview/DataViewTable.tsx').match(/<table\b/g) ?? []).length, 1, 'DataViewTable 单表实现');
+  // Item 135：任务 / 灵感 / 笔记接入 DataView（单一表格实现 DataViewTable；旧 ObjectTable 保留给 3B/3C 对象）
   for (const file of [
     'src/features/task/TaskView.tsx',
-    'src/features/NotesView.tsx',
+    'src/features/note/NotesView.tsx',
     'src/features/idea/IdeaView.tsx',
+  ]) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.ok(!src.includes('<ObjectTable'), `${file} 不再直接渲染旧 ObjectTable`);
+  }
+  for (const file of [
     'src/features/clip/ClipView.tsx',
     'src/features/bill/BillView.tsx',
     'src/features/event/EventView.tsx',

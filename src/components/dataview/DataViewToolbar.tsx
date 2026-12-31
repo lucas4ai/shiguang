@@ -29,6 +29,8 @@ export interface DataViewToolbarProps<T extends ShiguangObject> {
   onQueryChange: (query: string) => void;
   onViewChange: (patch: ViewConfigPatch) => void;
   toolbarExtras?: ReactNode;
+  /** 看板是否可写（无 writeField / 只读对象 → 显示只读提示，不显示拖拽手柄）。 */
+  boardWritable?: boolean;
 }
 
 const btnClass =
@@ -47,6 +49,7 @@ export function DataViewToolbar<T extends ShiguangObject>({
   onQueryChange,
   onViewChange,
   toolbarExtras,
+  boardWritable = true,
 }: DataViewToolbarProps<T>) {
   const [panel, setPanel] = useState<PanelKind>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -291,6 +294,11 @@ export function DataViewToolbar<T extends ShiguangObject>({
       {isBoard && !boardAvailability.available ? (
         <p className="pt-1 text-meta text-ink-muted" data-dataview-board-hint>
           {boardAvailability.reason}
+        </p>
+      ) : null}
+      {isBoard && boardAvailability.available && boardWritable === false ? (
+        <p className="pt-1 text-meta text-ink-muted" data-dataview-board-hint>
+          当前看板只读（该对象没有可写的状态字段）
         </p>
       ) : null}
     </div>

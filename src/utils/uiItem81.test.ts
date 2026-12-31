@@ -17,7 +17,7 @@ const css = read('src/index.css');
 const todo = read('src/features/todo/TodoView.tsx');
 const dvTable = read('src/components/dataview/DataViewTable.tsx');
 const dvList = read('src/components/dataview/DataViewList.tsx');
-const notes = read('src/features/NotesView.tsx');
+const notes = read('src/features/note/NotesView.tsx');
 const search = read('src/features/SearchView.tsx');
 const tag = read('src/components/shared/Tag.tsx');
 
@@ -35,11 +35,10 @@ test('81-1: 移动端待办行 chevron 位于行右端（标题/字段之后）�
 });
 
 test('81-2: 同源移动端列表行的展开入口统一在右端', () => {
-  // 笔记手机行：chevron 在标题/摘要/时间之后
-  const noteStart = notes.indexOf('const mobileNoteCards');
-  const noteEnd = notes.indexOf('return (\n    <ObjectPageShell', noteStart);
-  const noteRow = notes.slice(noteStart, noteEnd);
-  assert.ok(noteRow.indexOf('formatShortTime(meta.updatedAt)') < noteRow.indexOf('<ChevronRight'), '笔记行 chevron 在右端');
+  // Item 135：笔记手机行迁入 DataViewTable <md 卡片降级（同一右端 chevron，81-1 已断言）
+  assert.match(notes, /<ObjectPage/, '笔记使用 v3 通用对象页壳');
+  assert.ok(!notes.includes('mobileNoteCards'), '笔记不再自写手机行');
+  assert.ok(dvTable.indexOf('<ChevronRight') > dvTable.indexOf('data-dataview-table-cards'), '共享手机卡片行 chevron 在右端');
   // 检索结果手机端：「打开」按钮里的右端 chevron
   assert.match(search, /hidden md:inline">打开<\/span>[\s\S]{0,160}<ChevronRight className="h-4 w-4 md:hidden"/);
   // 其余表格视图（账单/日程/剪藏/联系人/自定义/任务/灵感）手机卡片行无左侧 chevron

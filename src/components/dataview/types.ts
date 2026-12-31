@@ -4,6 +4,7 @@
  * 对象页只提供 `ObjectViewSchema<T>`（纯数据描述：字段 / 标题 / 行 id / 写入口），
  * 不写任何布局或视图渲染。`DataView` 与各视图组件消费 schema + ViewConfig。
  */
+import type { ComponentType, ReactNode } from 'react';
 import type { ShiguangObject } from '@shiguang/core';
 import type { FieldDef } from '../../utils/fieldDisplay';
 
@@ -32,6 +33,23 @@ export interface ObjectViewSchema<T = ShiguangObject> {
   titleField?: string;
   /** 看板跨列 / 行内改字段的唯一写入口；缺省 = 只读（不可拖）。 */
   writeField?: (obj: T, fieldKey: string, value: string) => void | Promise<void>;
+  /**
+   * 旧 `shiguang_view_<urn>` 视图 id 别名（如笔记旧 `card` → 内置 `gallery`）。
+   * 仅用于读取兼容，不写回；与内置视图 id 同名时不会被覆盖（如 `list` 保留）。
+   */
+  legacyViewAliases?: Record<string, string>;
+}
+
+/**
+ * 对象专属视图例外（design.md §24.2：灵感图谱 `graph`）——不进 6 个内置类型，
+ * 仅作为额外视图标签参与切换 / 当前视图持久化，内容由对象页懒加载渲染。
+ */
+export interface ExtraDataView<T = ShiguangObject> {
+  id: string;
+  label: string;
+  icon?: ComponentType<{ className?: string }>;
+  /** rows 为已应用当前筛选 / 排序后的行。 */
+  render: (ctx: { rows: T[] }) => ReactNode;
 }
 
 export const TITLE_FIELD_KEY = 'title';

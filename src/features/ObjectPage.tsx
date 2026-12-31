@@ -13,7 +13,7 @@ import {
   DataView,
   type DataViewFilterApi,
 } from '../components/dataview/DataView';
-import type { ObjectViewSchema } from '../components/dataview/types';
+import type { ExtraDataView, ObjectViewSchema } from '../components/dataview/types';
 
 export interface ObjectPageProps<T extends ShiguangObject = ShiguangObject> {
   schema: ObjectViewSchema<T>;
@@ -32,6 +32,8 @@ export interface ObjectPageProps<T extends ShiguangObject = ShiguangObject> {
   onGoCapture?: () => void;
   /** 注入固定快捷条（如待办状态计数条 + 优先级下拉）。 */
   toolbarExtras?: (api: DataViewFilterApi) => ReactNode;
+  /** 对象专属视图例外（如灵感图谱）：额外视图标签 + 内容区渲染（可选扩展）。 */
+  extraViews?: ExtraDataView<T>[];
   /** 页头右侧额外操作（可选）。 */
   headerActions?: ReactNode;
 }
@@ -49,6 +51,7 @@ export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
   createLabel,
   onGoCapture,
   toolbarExtras,
+  extraViews,
   headerActions,
 }: ObjectPageProps<T>) {
   const label = createLabel ?? `新建${schema.label}`;
@@ -96,6 +99,7 @@ export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
         onMutate={onMutate}
         onGoCapture={onGoCapture}
         toolbarExtras={toolbarExtras}
+        extraViews={extraViews}
       />
     </div>
   );

@@ -23,7 +23,7 @@ import { DataViewFeed } from './DataViewFeed';
 import { DataViewTimeline } from './DataViewTimeline';
 import { DataViewEmpty, DataViewSkeleton } from './DataViewEmpty';
 import { isConditionActive, type ObjectFilterCondition } from '../shared/useObjectFilters';
-import type { ObjectViewSchema } from './types';
+import type { ExtraDataView, ObjectViewSchema } from './types';
 
 export interface DataViewFilterApi {
   conditions: ObjectFilterCondition[];
@@ -47,6 +47,8 @@ export interface DataViewProps<T extends ShiguangObject = ShiguangObject> {
   /** 空态「跳到输入框」（聚焦底部 composer）。 */
   onGoCapture?: () => void;
   toolbarExtras?: (api: DataViewFilterApi) => ReactNode;
+  /** 对象专属视图例外（如灵感图谱 `graph`）：额外标签 + 自定义内容区渲染。 */
+  extraViews?: ExtraDataView<T>[];
 }
 
 export function DataView<T extends ShiguangObject = ShiguangObject>({
@@ -58,9 +60,15 @@ export function DataView<T extends ShiguangObject = ShiguangObject>({
   onMutate,
   onGoCapture,
   toolbarExtras,
+  extraViews,
 }: DataViewProps<T>) {
-  const prefs = useDataViewPrefs(schema);
+  const extraList = extraViews ?? [];
+  const extraIdsKey = extraList.map((extra) => extra.id).join('|');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const extraIds = useMemo(() => (extraIdsKey ? extraIdsKey.split('|') : []), [extraIdsKey]);
+  const prefs = useDataViewPrefs(schema, extraIds);
   const { views, activeView: view, activeViewId } = prefs;
+  const activeExtra = extraList.find((extra) => extra.id === activeViewId) ?? null;
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
   const ctx = useMemo<FieldDisplayContext>(() => ({ now: Date.now() }), [rows]);
@@ -156,6 +164,7 @@ export function DataView<T extends ShiguangObject = ShiguangObject>({
         />
       );
     }
+    if (activeExtra) return activeExtra.render({ rows: sorted });
     switch (view.type) {
       case 'board':
         return (
@@ -212,13 +221,15 @@ export function DataView<T extends ShiguangObject = ShiguangObject>({
     <div
       data-dataview
       data-dataview-view={view.type}
-      data-dataview-view-id={view.id}
+      data-dataview-view-id={activeExtra ? activeExtra.id : view.id}
+      data-dataview-extra-view={activeExtra ? activeExtra.id : undefined}
       data-dataview-spec={schema.specUrn}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
       <DataViewTabs
         schema={schema}
         views={views}
+        extraViews={extraList}
         activeViewId={activeViewId}
         onSelect={prefs.setActiveViewId}
         onCreate={prefs.createView}
@@ -236,6 +247,7 @@ export function DataView<T extends ShiguangObject = ShiguangObject>({
         onQueryChange={api.setQuery}
         onViewChange={updateView}
         toolbarExtras={toolbarExtras ? toolbarExtras(api) : undefined}
+        boardWritable={!readOnly && Boolean(onMutate ?? schema.writeField)}
       />
       <div
         ref={bodyRef}
