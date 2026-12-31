@@ -288,6 +288,13 @@ export function Calendar({
       )}
       {source.renderHeader?.(cursor)}
 
+      {/* Item 125：月历边界卡片 —— 星期表头 + 月网格收进带 hairline 边框的 surface 卡（桌面），
+          卡片内边距 12px（md:p-3）+ 格子间距 4px + 格内 padding（.sg-calendar__cell）→ 内容不贴边；
+          手机（<md）保持无卡片紧凑布局（不占额外横向空间）。 */}
+      <div
+        data-calendar-surface
+        className="flex min-h-0 flex-1 flex-col gap-2 md:gap-1.5 md:overflow-hidden md:rounded-xl md:border md:border-line md:bg-surface md:p-3"
+      >
       {/* Weekday header (Monday-first, shared with buildMonthGrid)：
           星期表头固定高 32–38px、与网格同列对齐、单行不换行（12px/600/1.4 居中、字距 0）。 */}
       <div
@@ -328,12 +335,16 @@ export function Calendar({
               : `${items.length + extra} 项`;
             // Item 113：当日休/班角标（同源 calendarDayInfo）——压缩为裸字时改用主题色数字（不挤入实心圆）。
             const badgeNode = source.renderCompactBadge?.(key, cell) ?? null;
-            const dateNumClass = `inline-flex items-center justify-center text-label font-medium tabular-nums ${
-              isToday && !badgeNode
-                ? 'h-5 min-w-5 rounded-full bg-accent-solid px-1 font-semibold text-white'
-                : isToday || isSelected
-                  ? 'font-semibold text-accent'
-                  : 'text-ink'
+            // Item 124：选中 / 今天都用**圆形**标识（选中 = 实心 accent 圆 20px；今天未选中 = accent-soft 柔圆）。
+            // Item 123：实心圆前景 = on-primary 白字（Linear 深色不再用暗字覆盖）。
+            const dateNumClass = `inline-flex items-center justify-center text-label font-semibold tabular-nums rounded-full transition-colors ${
+              isSelected
+                ? 'h-5 w-5 bg-accent-solid text-white'
+                : isToday && !badgeNode
+                  ? 'h-5 w-5 bg-accent-soft text-accent'
+                  : isToday
+                    ? 'text-accent'
+                    : 'text-ink'
             }`;
             return (
               <div
@@ -341,14 +352,10 @@ export function Calendar({
                 role="gridcell"
                 aria-label={`${cell.getMonth() + 1}月${cell.getDate()}日，${srSummary}`}
                 data-calendar-cell={key}
+                data-calendar-selected={isSelected ? 'true' : undefined}
+                data-calendar-daynum-state={isSelected ? 'selected' : isToday ? 'today' : 'idle'}
                 className={`relative flex min-h-[44px] flex-col items-center justify-center rounded-lg transition-colors ${
-                  isSelected
-                    ? 'bg-accent-soft/70'
-                    : isToday
-                      ? 'bg-accent-soft/30'
-                      : inMonth
-                        ? ''
-                        : 'opacity-40'
+                  inMonth ? '' : 'opacity-40'
                 }`}
               >
                 {/* 整格日期热区（≥44px）：视觉层 pointer-events-none，类型图标行抬到 z-2 单独响应。 */}
@@ -363,7 +370,13 @@ export function Calendar({
                 />
                 {/* 行 1（h-5）：日期数字 + 农历/节气/节日简短文案（≤2 字）+ 休/班角标。 */}
                 <span className="pointer-events-none relative z-[1] flex h-5 max-w-full items-center justify-center gap-px">
-                  <span className={dateNumClass}>{cell.getDate()}</span>
+                  <span
+                    data-calendar-daynum
+                    data-calendar-daynum-state={isSelected ? 'selected' : isToday ? 'today' : 'idle'}
+                    className={dateNumClass}
+                  >
+                    {cell.getDate()}
+                  </span>
                   {source.renderCompactDateLabel && (
                     <span className="flex min-w-0 items-center">
                       {source.renderCompactDateLabel(key, cell)}
@@ -417,13 +430,13 @@ export function Calendar({
           const srSummary = source.summarizeDay
             ? source.summarizeDay(items, key)
             : `${items.length} 项`;
-          const cellClass = `relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border transition-colors ${
-            isSelected
-              ? 'border-accent bg-accent-soft/60'
-              : isToday
-                ? 'border-accent/40 bg-accent-soft/20'
-                : 'border-transparent hover:border-line hover:bg-surface-muted/50'
-          } ${inMonth ? '' : 'opacity-45'}`;
+          // Item 124 / 125：选中态为**日期数字的圆形标识**（不做整格描边方框）；
+          // 格子 = 圆角内边距格（.sg-calendar__cell p 6px，矮/窄视口 4px）+ 三段纵向布局：
+          //   中部 flex-1 min-h-0 居中栈（日期数字 + 农历）、底部 shrink-0 图标行；
+          //   两段都是布局成员（不再绝对定位）→ 任何视口高度下文字与图标均不可能重叠。
+          const cellClass = `sg-calendar__cell group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-transparent transition-colors ${
+            inMonth ? '' : 'opacity-45'
+          }`;
           return (
             <div
               key={key}
@@ -436,7 +449,8 @@ export function Calendar({
             >
               {source.renderDateLabel ? (
                 <>
-                  {/* Item 118：整格点击热区（进入选中态 + 右侧当日面板立即切换） */}
+                  {/* Item 118 / 124：整格点击热区（进入选中态 + 右侧当日面板弹出/切换）；
+                      焦点环由日期数字圆形承接（见 index.css `[data-calendar-date]:focus-visible ~ … .sg-calendar__daynum`）。 */}
                   <button
                     type="button"
                     onClick={() => selectDay(isMobile && isSelected ? null : key, null)}
@@ -444,31 +458,45 @@ export function Calendar({
                     aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
                     data-calendar-date={key}
                     data-calendar-today={isToday ? 'true' : undefined}
-                    className="absolute inset-0 z-0 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+                    className="absolute inset-0 z-0 rounded-lg transition-colors focus-visible:outline-none"
                   />
                   {/* 右上角绝对定位角标槽位（休 / 班），不挤压日期数字 */}
                   <span
                     data-calendar-dayoff-slot
-                    className="absolute right-1 top-1 z-[1] flex items-center justify-end gap-1"
+                    className="absolute right-1.5 top-1.5 z-[1] flex items-center justify-end gap-1"
                   >
                     {source.renderDateBadge?.(key, cell)}
                     {source.renderCellMarks?.(key, cell)}
                   </span>
-                  {/* 中上：公历日期数字（16/600）→ 紧随其下：农历日期 / 节假日名（11/400） */}
-                  <span className="pointer-events-none relative z-[1] flex min-w-0 max-w-full flex-1 flex-col items-center justify-center gap-0.5 px-1">
+                  {/* 中部：公历日期数字（18/600，Item 124 圆形选中标识 28px）→ 紧随其下：农历 / 节假日名（12/400）；
+                      中部为 flex-1 min-h-0 可压缩区（矮视口先压缩/隐藏农历，绝不压到图标行上）。 */}
+                  <span
+                    data-calendar-cell-stack
+                    className="sg-calendar__cell-stack pointer-events-none relative z-[1] flex min-h-0 min-w-0 max-w-full flex-1 flex-col items-center justify-center gap-0.5 overflow-hidden px-1"
+                  >
                     <span
-                      className={`sg-calendar__daynum ${isToday || isSelected ? 'text-accent' : 'text-ink'}`}
+                      data-calendar-daynum
+                      data-calendar-daynum-state={isSelected ? 'selected' : isToday ? 'today' : 'idle'}
+                      className={`sg-calendar__daynum inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
+                        isSelected
+                          ? 'bg-accent-solid text-white'
+                          : isToday
+                            ? 'bg-accent-soft text-accent'
+                            : 'text-ink group-hover:bg-surface-muted'
+                      }`}
                     >
                       {cell.getDate()}
                     </span>
                     {source.renderDateLabel(key, cell)}
                   </span>
-                  {/* 底部居中：只渲染对象类型图标（无对象不占额外高度） */}
-                  {source.renderCellContent && (
-                    <span className="absolute inset-x-0 bottom-1.5 z-[2] flex min-w-0 justify-center px-1">
-                      {source.renderCellContent(key, cell, items)}
-                    </span>
-                  )}
+                  {/* 底部图标行：布局成员（shrink-0，固定 20px 高），无对象时仍占位 → 全行日期数字对齐，
+                      与上部文字天然不重叠（不使用绝对定位）。 */}
+                  <span
+                    data-calendar-cell-icons
+                    className="sg-calendar__cell-icons relative z-[2] flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden px-0.5"
+                  >
+                    {source.renderCellContent?.(key, cell, items)}
+                  </span>
                 </>
               ) : (
                 <>
@@ -530,6 +558,7 @@ export function Calendar({
         })}
       </div>
       )}
+      </div>
 
       {/* Day panel：桌面就地展开在网格下方；手机（<md）从底部 Sheet 展示（不挤在屏外）。 */}
       {selectedKey && selectedDate && (

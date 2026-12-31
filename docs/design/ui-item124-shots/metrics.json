@@ -1,0 +1,2674 @@
+{
+  "at": "2026-12-31T02:53:00.715Z",
+  "baseUrl": "http://127.0.0.1:3271",
+  "todayKey": "2026-12-31",
+  "shots": [
+    "desktop-1440-default-no-panel",
+    "desktop-1440-panel-open-1228",
+    "desktop-1440-hover-circle",
+    "desktop-1440-empty-day",
+    "desktop-1440-closed-by-button",
+    "desktop-1440-closed-by-esc",
+    "desktop-1440-type-filter",
+    "desktop-1440-entry-detail",
+    "desktop-1440-detail-back",
+    "desktop-1440-month-switch-closed",
+    "desktop-1440-today-selected",
+    "desktop-1440-week-no-panel",
+    "desktop-1440-week-event-detail",
+    "desktop-1440-keyboard-enter",
+    "desktop-1440-6rows-2027-05",
+    "desktop-1440-dark-panel-open",
+    "mobile-390-default",
+    "mobile-390-day-sheet"
+  ],
+  "checks": {
+    "navToCalendar": "日历",
+    "defaultState": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 1280,
+        "h": 780,
+        "bottom": 884,
+        "right": 1392
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 179,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1392,
+          "y": 62,
+          "w": 0,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "false",
+        "computedWidth": "0px",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "selectedCells": [],
+      "pressedCells": [],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "idle",
+          "rect": {
+            "x": 188,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 738,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 371,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 921,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "click1228": {
+      "clicked": true,
+      "x": 202,
+      "y": 743,
+      "w": 179,
+      "h": 153
+    },
+    "panelOpen1228": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-28",
+        "title": "12 月 28 日 · 周一",
+        "meta": "农历冬月二十",
+        "dayoff": null,
+        "hasCloseBtn": true,
+        "empty": null,
+        "filter": null,
+        "entryCount": 8,
+        "groupSpecs": [
+          "urn:shiguang:object:todo:1",
+          "urn:shiguang:object:event:1",
+          "urn:shiguang:object:clip:1",
+          "urn:shiguang:object:bill:1",
+          "urn:shiguang:object:contact:1",
+          "urn:shiguang:object:media:1"
+        ],
+        "firstEntries": [
+          "核对十二月同步协议快照",
+          "续保车险并上传保单",
+          "整理报销凭证与发票",
+          "周四架构评审"
+        ],
+        "detailTitle": null,
+        "backLabel": null,
+        "listScroll": {
+          "scrollH": 746,
+          "clientH": 746
+        },
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2026-12-28"
+      ],
+      "pressedCells": [
+        "2026-12-28"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "selected",
+          "rect": {
+            "x": 164,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(150, 104, 31)",
+          "color": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 572,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 300,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 708,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "hoverCircle": {
+      "state": "idle",
+      "bg": "rgb(241, 241, 239)",
+      "boxShadow": "none"
+    },
+    "click1215empty": {
+      "clicked": true,
+      "x": 314,
+      "y": 430,
+      "w": 132,
+      "h": 153
+    },
+    "after1215": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-15",
+        "title": "12 月 15 日 · 周二",
+        "meta": "农历冬月初七",
+        "dayoff": null,
+        "hasCloseBtn": true,
+        "empty": "这一天没有条目",
+        "filter": null,
+        "entryCount": 0,
+        "groupSpecs": [],
+        "firstEntries": [],
+        "detailTitle": null,
+        "backLabel": null,
+        "listScroll": {
+          "scrollH": 746,
+          "clientH": 746
+        },
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2026-12-15"
+      ],
+      "pressedCells": [
+        "2026-12-15"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "idle",
+          "rect": {
+            "x": 164,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 572,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "selected",
+          "rect": {
+            "x": 300,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(150, 104, 31)",
+          "color": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 708,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "click1228again": {
+      "clicked": true,
+      "x": 178,
+      "y": 743,
+      "w": 132,
+      "h": 153
+    },
+    "afterSwitchBack": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-28",
+        "title": "12 月 28 日 · 周一",
+        "meta": "农历冬月二十",
+        "dayoff": null,
+        "hasCloseBtn": true,
+        "empty": null,
+        "filter": null,
+        "entryCount": 8,
+        "groupSpecs": [
+          "urn:shiguang:object:todo:1",
+          "urn:shiguang:object:event:1",
+          "urn:shiguang:object:clip:1",
+          "urn:shiguang:object:bill:1",
+          "urn:shiguang:object:contact:1",
+          "urn:shiguang:object:media:1"
+        ],
+        "firstEntries": [
+          "核对十二月同步协议快照",
+          "续保车险并上传保单",
+          "整理报销凭证与发票",
+          "周四架构评审"
+        ],
+        "detailTitle": null,
+        "backLabel": null,
+        "listScroll": {
+          "scrollH": 746,
+          "clientH": 746
+        },
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2026-12-28"
+      ],
+      "pressedCells": [
+        "2026-12-28"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "selected",
+          "rect": {
+            "x": 164,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(150, 104, 31)",
+          "color": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 572,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 300,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 708,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "clickCloseBtn": {
+      "clicked": true,
+      "x": 1365,
+      "y": 89,
+      "w": 28,
+      "h": 28
+    },
+    "afterCloseBtn": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 1280,
+        "h": 780,
+        "bottom": 884,
+        "right": 1392
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 179,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1392,
+          "y": 62,
+          "w": 0,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "false",
+        "computedWidth": "0px",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "selectedCells": [],
+      "pressedCells": [],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "idle",
+          "rect": {
+            "x": 188,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 738,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 371,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 921,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "click1228third": {
+      "clicked": true,
+      "x": 202,
+      "y": 743,
+      "w": 179,
+      "h": 153
+    },
+    "beforeBlankClick": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-28",
+        "title": "12 月 28 日 · 周一",
+        "meta": "农历冬月二十",
+        "dayoff": null,
+        "hasCloseBtn": true,
+        "empty": null,
+        "filter": null,
+        "entryCount": 8,
+        "groupSpecs": [
+          "urn:shiguang:object:todo:1",
+          "urn:shiguang:object:event:1",
+          "urn:shiguang:object:clip:1",
+          "urn:shiguang:object:bill:1",
+          "urn:shiguang:object:contact:1",
+          "urn:shiguang:object:media:1"
+        ],
+        "firstEntries": [
+          "核对十二月同步协议快照",
+          "续保车险并上传保单",
+          "整理报销凭证与发票",
+          "周四架构评审"
+        ],
+        "detailTitle": null,
+        "backLabel": null,
+        "listScroll": {
+          "scrollH": 746,
+          "clientH": 746
+        },
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2026-12-28"
+      ],
+      "pressedCells": [
+        "2026-12-28"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "selected",
+          "rect": {
+            "x": 164,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(150, 104, 31)",
+          "color": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 572,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 300,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 708,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "clickBlank": {
+      "clicked": true,
+      "x": 586,
+      "y": 80,
+      "w": 948,
+      "h": 36
+    },
+    "afterBlankClick": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 1280,
+        "h": 780,
+        "bottom": 884,
+        "right": 1392
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 179,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1392,
+          "y": 62,
+          "w": 0,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "false",
+        "computedWidth": "0px",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "selectedCells": [],
+      "pressedCells": [],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "idle",
+          "rect": {
+            "x": 188,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 738,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 371,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 921,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "click1228fourth": {
+      "clicked": true,
+      "x": 202,
+      "y": 743,
+      "w": 179,
+      "h": 153
+    },
+    "beforeEsc": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-28",
+        "title": "12 月 28 日 · 周一",
+        "meta": "农历冬月二十",
+        "dayoff": null,
+        "hasCloseBtn": true,
+        "empty": null,
+        "filter": null,
+        "entryCount": 8,
+        "groupSpecs": [
+          "urn:shiguang:object:todo:1",
+          "urn:shiguang:object:event:1",
+          "urn:shiguang:object:clip:1",
+          "urn:shiguang:object:bill:1",
+          "urn:shiguang:object:contact:1",
+          "urn:shiguang:object:media:1"
+        ],
+        "firstEntries": [
+          "核对十二月同步协议快照",
+          "续保车险并上传保单",
+          "整理报销凭证与发票",
+          "周四架构评审"
+        ],
+        "detailTitle": null,
+        "backLabel": null,
+        "listScroll": {
+          "scrollH": 746,
+          "clientH": 746
+        },
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2026-12-28"
+      ],
+      "pressedCells": [
+        "2026-12-28"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "selected",
+          "rect": {
+            "x": 164,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(150, 104, 31)",
+          "color": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 572,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 300,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 708,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "afterEsc": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 1280,
+        "h": 780,
+        "bottom": 884,
+        "right": 1392
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 179,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1392,
+          "y": 62,
+          "w": 0,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "false",
+        "computedWidth": "0px",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "panelOpenAttr": "false",
+      "selectedCells": [],
+      "pressedCells": [],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "idle",
+          "rect": {
+            "x": 188,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(241, 241, 239)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "color(srgb 0.588235 0.407843 0.121569 / 0.5) 0px 0px 0px 2px",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 738,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 371,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 921,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "clickTypeFromClosed": {
+      "clicked": true,
+      "x": 158,
+      "y": 867,
+      "w": 20,
+      "h": 20
+    },
+    "afterTypeOpen": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-28",
+        "title": "12 月 28 日 · 周一",
+        "meta": "农历冬月二十",
+        "dayoff": null,
+        "hasCloseBtn": true,
+        "empty": null,
+        "filter": "urn:shiguang:object:todo:1",
+        "entryCount": 3,
+        "groupSpecs": [
+          "urn:shiguang:object:todo:1"
+        ],
+        "firstEntries": [
+          "核对十二月同步协议快照",
+          "续保车险并上传保单",
+          "整理报销凭证与发票"
+        ],
+        "detailTitle": null,
+        "backLabel": null,
+        "listScroll": {
+          "scrollH": 746,
+          "clientH": 746
+        },
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2026-12-28"
+      ],
+      "pressedCells": [
+        "2026-12-28"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "selected",
+          "rect": {
+            "x": 164,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(150, 104, 31)",
+          "color": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 572,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 300,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 708,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "clearTypeFilter": {
+      "clicked": true,
+      "x": 1343,
+      "y": 163,
+      "w": 64,
+      "h": 28
+    },
+    "afterClearFilter": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-28",
+        "title": "12 月 28 日 · 周一",
+        "meta": "农历冬月二十",
+        "dayoff": null,
+        "hasCloseBtn": true,
+        "empty": null,
+        "filter": null,
+        "entryCount": 8,
+        "groupSpecs": [
+          "urn:shiguang:object:todo:1",
+          "urn:shiguang:object:event:1",
+          "urn:shiguang:object:clip:1",
+          "urn:shiguang:object:bill:1",
+          "urn:shiguang:object:contact:1",
+          "urn:shiguang:object:media:1"
+        ],
+        "firstEntries": [
+          "核对十二月同步协议快照",
+          "续保车险并上传保单",
+          "整理报销凭证与发票",
+          "周四架构评审"
+        ],
+        "detailTitle": null,
+        "backLabel": null,
+        "listScroll": {
+          "scrollH": 746,
+          "clientH": 746
+        },
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2026-12-28"
+      ],
+      "pressedCells": [
+        "2026-12-28"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "selected",
+          "rect": {
+            "x": 164,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(150, 104, 31)",
+          "color": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 572,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 300,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 708,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "clickEntry": {
+      "clicked": true,
+      "x": 1232,
+      "y": 200,
+      "w": 302,
+      "h": 52
+    },
+    "afterEntry": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "detail",
+        "day": "2026-12-28",
+        "title": null,
+        "meta": null,
+        "dayoff": null,
+        "hasCloseBtn": false,
+        "empty": null,
+        "filter": null,
+        "entryCount": 0,
+        "groupSpecs": [],
+        "firstEntries": [],
+        "detailTitle": "核对十二月同步协议快照",
+        "backLabel": "返回待办",
+        "listScroll": null,
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2026-12-28"
+      ],
+      "pressedCells": [
+        "2026-12-28"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "selected",
+          "rect": {
+            "x": 164,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(150, 104, 31)",
+          "color": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 572,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 300,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 708,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "clickBack": {
+      "clicked": true,
+      "label": "返回待办"
+    },
+    "afterBack": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-28",
+        "title": "12 月 28 日 · 周一",
+        "meta": "农历冬月二十",
+        "dayoff": null,
+        "hasCloseBtn": true,
+        "empty": null,
+        "filter": null,
+        "entryCount": 8,
+        "groupSpecs": [
+          "urn:shiguang:object:todo:1",
+          "urn:shiguang:object:event:1",
+          "urn:shiguang:object:clip:1",
+          "urn:shiguang:object:bill:1",
+          "urn:shiguang:object:contact:1",
+          "urn:shiguang:object:media:1"
+        ],
+        "firstEntries": [
+          "核对十二月同步协议快照",
+          "续保车险并上传保单",
+          "整理报销凭证与发票",
+          "周四架构评审"
+        ],
+        "detailTitle": null,
+        "backLabel": null,
+        "listScroll": {
+          "scrollH": 746,
+          "clientH": 746
+        },
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2026-12-28"
+      ],
+      "pressedCells": [
+        "2026-12-28"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "selected",
+          "rect": {
+            "x": 164,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(150, 104, 31)",
+          "color": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 572,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 300,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 708,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "monthSwitch": {
+      "afterNext": {
+        "title": "2027 年 1 月",
+        "panelPresent": false,
+        "selectedCells": [],
+        "slotWidth": 0
+      },
+      "backTitle": "2026 年 12 月"
+    },
+    "todayBtn": true,
+    "afterToday": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "5",
+      "cellCount": 35,
+      "cellSize": {
+        "w": 132,
+        "h": 153
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2026-12-31",
+        "title": "12 月 31 日 · 周四",
+        "meta": "农历冬月廿三",
+        "dayoff": null,
+        "hasCloseBtn": true,
+        "empty": null,
+        "filter": null,
+        "entryCount": 2,
+        "groupSpecs": [
+          "urn:shiguang:object:todo:1",
+          "urn:shiguang:object:event:1"
+        ],
+        "firstEntries": [
+          "日历点击展开验收：右侧面板复核",
+          "日历圆形标识走查"
+        ],
+        "detailTitle": null,
+        "backLabel": null,
+        "listScroll": {
+          "scrollH": 746,
+          "clientH": 746
+        },
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2026-12-31"
+      ],
+      "pressedCells": [
+        "2026-12-31"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "idle",
+          "rect": {
+            "x": 164,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "selected",
+          "rect": {
+            "x": 572,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgb(150, 104, 31)",
+          "color": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 300,
+            "y": 472,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 708,
+            "y": 785,
+            "w": 28,
+            "h": 28
+          },
+          "diameter": 28,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": true,
+          "text": "1"
+        }
+      }
+    },
+    "legendEntry": {
+      "before": {
+        "panel": false
+      },
+      "clicked": true,
+      "entryId": "item104_event_1",
+      "panelOpen": true,
+      "level": "detail",
+      "day": "2026-12-28",
+      "detailTitle": "周四架构评审",
+      "stillOnCalendar": true
+    },
+    "weekTier": {
+      "before": {
+        "panel": false
+      },
+      "title": "2026 年 12 月 28 日 – 2027 年 1 月 3 日",
+      "panel": false,
+      "slotWidth": 0,
+      "weekGridPresent": true,
+      "onePage": true
+    },
+    "weekEventClick": {
+      "clicked": true,
+      "panelOpen": true,
+      "level": "detail",
+      "day": "2026-12-28",
+      "detailTitle": "平安车险续费"
+    },
+    "weekEsc1": {
+      "panelOpen": true,
+      "level": "list"
+    },
+    "weekEsc2": {
+      "panelOpen": false,
+      "slotWidth": 0,
+      "selectedCells": []
+    },
+    "keyboard": {
+      "ok": true,
+      "pressedBefore": "false"
+    },
+    "keyboardEnter": {
+      "pressedAfter": "true",
+      "focusMatchesVisible": true,
+      "daynumFocusRing": "color(srgb 0.588235 0.407843 0.121569 / 0.5) 0px 0px 0px 2px",
+      "panelOpen": true,
+      "panelDay": "2026-12-28",
+      "selected": "true"
+    },
+    "sixRowMonth": {
+      "title": "2027 年 5 月",
+      "rows": "6",
+      "cellCount": 42,
+      "panelPresent": false,
+      "onePage": true,
+      "mainOverflowY": "hidden"
+    },
+    "sixRowOpen": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "docScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "scrollW": 1440
+      },
+      "mainScroll": {
+        "scrollH": 900,
+        "clientH": 900,
+        "overflowY": "hidden"
+      },
+      "toolbar": {
+        "x": 112,
+        "y": 16,
+        "w": 1280,
+        "h": 38,
+        "bottom": 54,
+        "right": 1392
+      },
+      "stage": {
+        "x": 112,
+        "y": 62,
+        "w": 1280,
+        "h": 822,
+        "bottom": 884,
+        "right": 1392
+      },
+      "monthGrid": {
+        "x": 112,
+        "y": 104,
+        "w": 948,
+        "h": 780,
+        "bottom": 884,
+        "right": 1060
+      },
+      "gridRows": "6",
+      "cellCount": 42,
+      "cellSize": {
+        "w": 132,
+        "h": 127
+      },
+      "panelSlot": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "open": "true",
+        "computedWidth": "320px",
+        "overflow": "hidden"
+      },
+      "panel": {
+        "rect": {
+          "x": 1072,
+          "y": 62,
+          "w": 320,
+          "h": 822,
+          "bottom": 884,
+          "right": 1392
+        },
+        "computedWidth": "320px",
+        "level": "list",
+        "day": "2027-05-01",
+        "title": "5 月 1 日 · 周六",
+        "meta": "农历三月廿五 · 劳动节",
+        "dayoff": "休",
+        "hasCloseBtn": true,
+        "empty": "这一天没有条目",
+        "filter": null,
+        "entryCount": 0,
+        "groupSpecs": [],
+        "firstEntries": [],
+        "detailTitle": null,
+        "backLabel": null,
+        "listScroll": {
+          "scrollH": 746,
+          "clientH": 746
+        },
+        "stillOnCalendar": true
+      },
+      "panelOpenAttr": "true",
+      "selectedCells": [
+        "2027-05-01"
+      ],
+      "pressedCells": [
+        "2027-05-01"
+      ],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": null,
+        "2026-12-31": null,
+        "2026-12-15": null,
+        "2027-01-01": null
+      }
+    },
+    "darkTheme": {
+      "dark": true,
+      "panelOpen": true,
+      "panelBg": "rgb(25, 25, 25)",
+      "selectedCircle": {
+        "bg": "rgb(231, 180, 93)",
+        "color": "oklch(0.129 0.042 264.695)",
+        "diameter": 28,
+        "radius": "9999px"
+      },
+      "todayCircle": {
+        "state": "selected",
+        "bg": "rgb(231, 180, 93)",
+        "color": "oklch(0.129 0.042 264.695)"
+      },
+      "bodyBg": "rgb(17, 17, 17)",
+      "onePage": true
+    },
+    "mobileTab": "日历",
+    "mobileLayout": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "docScroll": {
+        "scrollH": 844,
+        "clientH": 844,
+        "scrollW": 390
+      },
+      "mainScroll": {
+        "scrollH": 803,
+        "clientH": 803,
+        "overflowY": "auto"
+      },
+      "toolbar": {
+        "x": 12,
+        "y": 12,
+        "w": 366,
+        "h": 40,
+        "bottom": 52,
+        "right": 378
+      },
+      "stage": {
+        "x": 12,
+        "y": 60,
+        "w": 366,
+        "h": 433,
+        "bottom": 493,
+        "right": 378
+      },
+      "monthGrid": null,
+      "gridRows": null,
+      "cellCount": 42,
+      "cellSize": {
+        "w": 52,
+        "h": 44
+      },
+      "panelSlot": null,
+      "panel": null,
+      "panelOpenAttr": "false",
+      "selectedCells": [],
+      "pressedCells": [],
+      "onePage": true,
+      "noHorizontalOverflow": true,
+      "daynums": {
+        "2026-12-28": {
+          "state": "idle",
+          "rect": {
+            "x": 19,
+            "y": 280,
+            "w": 16,
+            "h": 17
+          },
+          "diameter": 16,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": false,
+          "text": "28"
+        },
+        "2026-12-31": {
+          "state": "today",
+          "rect": {
+            "x": 173,
+            "y": 278,
+            "w": 20,
+            "h": 20
+          },
+          "diameter": 20,
+          "borderRadius": "9999px",
+          "bg": "color(srgb 0.950588 0.928941 0.894588)",
+          "color": "rgb(150, 104, 31)",
+          "boxShadow": "none",
+          "centered": false,
+          "text": "31"
+        },
+        "2026-12-15": {
+          "state": "idle",
+          "rect": {
+            "x": 71,
+            "y": 192,
+            "w": 16,
+            "h": 17
+          },
+          "diameter": 16,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": false,
+          "text": "15"
+        },
+        "2027-01-01": {
+          "state": "idle",
+          "rect": {
+            "x": 226,
+            "y": 280,
+            "w": 8,
+            "h": 17
+          },
+          "diameter": 8,
+          "borderRadius": "9999px",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(34, 34, 34)",
+          "boxShadow": "none",
+          "centered": false,
+          "text": "1"
+        }
+      }
+    },
+    "mobileTap1228": {
+      "tapped": true,
+      "x": 38,
+      "y": 286
+    },
+    "mobileSheet": {
+      "open": true,
+      "rows": 8,
+      "titleText": "12月28日 · 周一8 项 | 关闭 | 郭飞",
+      "selectedCircle": {
+        "state": "selected",
+        "w": 20,
+        "h": 20,
+        "radius": "9999px",
+        "bg": "rgb(150, 104, 31)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "panelPresent": false,
+      "onePage": true
+    },
+    "mobileSheetClosed": {
+      "open": false,
+      "selectedCells": []
+    },
+    "mobileToday": {
+      "title": "2026 年 12 月",
+      "sheetOpen": true,
+      "onePage": true,
+      "noHorizontalOverflow": true
+    }
+  }
+}

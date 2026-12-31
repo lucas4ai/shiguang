@@ -1,7 +1,8 @@
 # Item 123 验收报告：Linear 配色 + 正文 14px/6 档字号 + 表格紧凑·对齐·字体统一 + 右侧栏统一
 
 > 规范权威：`docs/design/design.md` **v2.1（Item 123）** —— §3 字号 6 档 / §4 表格（§4.1 表头 34、§4.2 行 36·上下 6、§4.3 对齐规则矩阵、§4.4 字体统一、§4.5 手机卡片）/ §5 14 项语义表（meta 并入 12）/ §6 Markdown / §7 控件 / §8 Linear 调色板（§8.1 调色板 + AA、§8.2 新旧对照）/ §10.4 status-badge 12/600 / §10.8 右侧栏统一 / §20 与 v2.0 差异表（12 条）。
-> 基线：本地 main `ad3729a`（item 122）。浏览器实测：**3173 端口生产构建** + 隔离数据副本 `C:\Users\zhangyj\.shiguang\data-item123-3173`（由 item122 副本复制，不碰 3000 预览与 `~/.shiguang/data`）；PC 1440×900 + 手机 390×844，浅 + 深，**28 张截图 + metrics.json，0 console error**。
+> 基线：本地 main `ad3729a`（item 122）→ **已 `git merge main`（`1bb4423`，合入 item 124 日历点击展开/圆形选中 + item 125 日历打磨）**，冲突解决与新实测见 §8。
+> 浏览器实测：**3173/3174 端口生产构建** + 隔离数据副本 `C:\Users\zhangyj\.shiguang\data-item123-3173`（首轮）/ `data-item123-merge-3174`（合并后），均由 item122 副本复制，不碰 3000 预览与 `~/.shiguang/data`；PC 1440×900 + 手机 390×844，浅 + 深，**30 张截图 + metrics.json，0 console error**。
 
 ---
 
@@ -17,8 +18,9 @@
 | 表格字体统一 | 单一来源 `TABLE_TEXT` + `columnCellToneOf`：表头 12/600 `ink-muted`；主信息列 **14/500**；普通列 **14/400**；日期/时间/金额/计数/字数/进度/子任务/重复规则 **14/400 `tabular-nums`**（原 12）、行高 24；徽标（状态/优先级/分类 chip）**12/500**；标签胶囊 11/500；行内操作 12/500；空值占位 `—` 用 `text-ink-muted/70`。列 render 不再自写 `text-title` / `text-strong` / `leading-*` |
 | 表格对齐矩阵 | 文本列左 / 枚举·状态·优先级·标签·分类·重复规则**左**（不再居中混杂）/ 数值·日期·金额·计数·字·进度·子任务·产物·日志**右 + tabular-nums** / 操作列（`key=actions` 或 label 含「操作」）**居中**；表头与单元格共用 `columnAlignOf`；实测 8 页逐列对齐见 §5.2 |
 | 右侧栏统一 | `DetailPanel` 原语 + `--sg-detail-*` token：label 列 **76px**（手机 68）/ 行最小高 **32**（手机 **40**）/ label **12/17/500 `ink-muted`** + `padding-top 4px` 同基线 / value **14/24 `ink`** + `overflow-wrap: anywhere` / 整行 hover `surface-muted 62%` / 面板 padding 16（手机 12）· 分组 gap 24（手机 12）· 分区间隔 hairline + padding-top 8 / 两列并排 column-gap 12 + 窄面板与手机回落单列 / 描述文本域定高 108px（24×4+12）内滚 / chip 行 gap 6、按钮组 gap 8 / 焦点环 2px accent 50% |
-| 回归 / 构建 | `pnpm check` 全绿：`tsc --noEmit` 通过；**1637 项单测 / 1618 pass · 0 fail**（19 skip：AI 端点不可达自动 skip）；`vite build` + `esbuild server` 通过。新增 `src/utils/uiItem123.test.ts`（6 组）、新增 `scripts/verify-item123-cdp.mjs` |
-| commit | 规范先行 `baced09`、`a223600`；代码 `7548c79`（配色 + 字号 6 档 + 表格 + 侧栏 token）、`46e09cd`（行高稳定 37 + body 14 基档 + 侧栏选中态 + CDP 脚本/截图）；本验收文档为最后一个 commit（未 push） |
+| 回归 / 构建 | `pnpm check` 全绿：`tsc --noEmit` 通过；合并后 **1650 项单测 / 1631 pass · 0 fail**（19 skip：AI 端点不可达自动 skip）；`vite build` + `esbuild server` 通过。新增 `src/utils/uiItem123.test.ts`（6 组）、新增 `scripts/verify-item123-cdp.mjs`；合并后校准 `uiItem118` / `uiItem124`（选中圆前景 = `text-white`，无 `dark:text-slate-950`） |
+| 合入 main（item 124 / 125） | `git merge main`（main = `1bb4423`）仅 2 处冲突：`design.md`（章节重编号 + 保留双方内容）与 `src/components/calendar/Calendar.tsx`（选中圆前景取 item 123 `on-primary` 白字）；`src/index.css` 自动合并（日历 CSS 用语义 token，随 Linear 配色 + 六档字阶）。合并后：右侧栏统一 **§10.8**、日历右侧面板 **§10.9**、日历打磨 **§10.10**；§0/§20/§10.7 + `ui-item124/125-acceptance` + `object-ui-contract` 交叉引用同步 |
+| commit | 规范先行 `baced09`、`a223600`；代码 `7548c79`（配色 + 字号 6 档 + 表格 + 侧栏 token）、`46e09cd`（行高稳定 37 + body 14 基档 + 侧栏选中态 + CDP 脚本/截图）、`212b272`（首版验收）；合并 commit 见 §8（含章节重编号 + 测试校准 + 实测截图刷新，未 push） |
 
 ---
 
@@ -130,7 +132,7 @@
 | 联系人 | 3 | 34 | 37 | 标题 left · 关系分类 left · 电话 left（tabular） · 生日 **right** | 14/500 · 14/400 · 14/400 tabular-nums | 12 / 6 / 6 | 无 |
 | 待办（深色） | 8 | 34 | 37 | 同上（token 同源，仅颜色变） | 同上 | 12 / 6 / 6 | 无 |
 | 笔记（深色） | 7 | 34 | 37 | 同上 | 同上 | 12 / 6 / 6 | 无 |
-| 自定义对象 | — | — | — | 共用 `ObjectTable` / `GenericObjectView`（隔离数据副本无已注册 `custom_specs`，见 §8 遗留 1） | — | — | — |
+| 自定义对象 | — | — | — | 共用 `ObjectTable` / `GenericObjectView`（隔离数据副本无已注册 `custom_specs`，见 §9 遗留 1） | — | — | — |
 
 > 表头实测恒为 `12px / 600 / line-height 17px / paddingLeft 12px / textAlign = 对齐矩阵`；`thead` 高 34；行高 37 = token 36 + 1px 折叠边框（≤38）；个别多行/tag 行不再撑到 39（`td > div { line-height: 1 }` 后全行 37/36）。
 
@@ -204,20 +206,52 @@ label 68 / 行最小高 40 / 面板 12 / 分组 12 / 字段 4·8 内边距 / 输
 | 命令 | 结果 |
 | --- | --- |
 | `pnpm typecheck` | `tsc --noEmit` 通过，无错误 |
-| `pnpm test` | **1637 tests / 1618 pass / 0 fail / 19 skip**（AI 端点不可达自动 skip）；新增 `uiItem123.test.ts`（6/6 通过） |
+| `pnpm test` | 合并前 1637 tests / 1618 pass / 0 fail；**合并后 1650 tests / 1631 pass / 0 fail / 19 skip**（含 main 的 item124/125/118/113 用例与 item123 的 6 组）；新增 `uiItem123.test.ts`（6/6 通过） |
 | `pnpm build` | `vite build` ✓（构建 5.0s）+ `esbuild server` ✓（`server.js` 715.2kb） |
-| CDP 实测 | `node scripts/verify-item123-cdp.mjs --base-url http://127.0.0.1:3173 --out docs/design/ui-item123-shots` → 28 shots + metrics.json，**console errors: 0** |
+| CDP 实测 | 合并前 `--base-url http://127.0.0.1:3173` → 28 shots；**合并后 `--base-url http://127.0.0.1:3174` → 30 shots + metrics.json（含日历浅/深与右栏详情），console errors: 0** |
 
-隔离运行环境：`PORT=3173 NODE_ENV=production HOST=127.0.0.1 SHIGUANG_DATA_DIR=C:/Users/zhangyj/.shiguang/data-item123-3173 node server.js`（未触碰 3000 预览进程与 `~/.shiguang/data`）。
+隔离运行环境：合并前 `PORT=3173 … SHIGUANG_DATA_DIR=C:/Users/zhangyj/.shiguang/data-item123-3173`；合并后 `PORT=3174 … SHIGUANG_DATA_DIR=C:/Users/zhangyj/.shiguang/data-item123-merge-3174`（均未触碰 3000 预览进程与 `~/.shiguang/data`）。
 
 **截图目录** `docs/design/ui-item123-shots/`：
-- PC 浅色：`pc-1440-light-capture` / `-table-todo|note|idea|task|clip|bill|event|contact` / `-detail-drawer` / `-detail-drawer-event|contact|media` / `-search` / `-calendar`（含右栏二级详情）/ `-settings`
+- PC 浅色：`pc-1440-light-capture` / `-table-todo|note|idea|task|clip|bill|event|contact` / `-detail-drawer` / `-detail-drawer-event|contact|media` / `-search` / `-calendar`（点击日期展开面板，列表层级）/ `-calendar-detail`（右栏二级详情 DetailPanelBody）/ `-settings`
 - PC 深色：`pc-1440-dark-capture` / `-table-todo` / `-table-note` / `-detail-drawer` / `-calendar`
 - 手机：`mobile-390-light-todo` / `-detail-sheet` / `-calendar`；`mobile-390-dark-todo`
 
 ---
 
-## 8. 争议点与遗留
+## 8. 合并 main（item 124 / 125）追加复核（日历实测）
+
+### 8.1 冲突与处理
+
+| 文件 | 冲突性质 | 解决 |
+| --- | --- | --- |
+| `docs/design/design.md` | 章节号撞车（我的 §10.8 右侧栏统一 vs main §10.8 日历面板 / §10.9 日历打磨）+ §10.7 同段 | **重编号**：右侧栏统一 **§10.8**（保留）· 日历右侧面板 **§10.9（Item 124）** · 日历打磨 **§10.10（Item 125）**；§10.7 合并为「Tooltip 12/400 · Toast 12/17（item 123）+ 日历模块 124/125 摘要（指向 §10.9 / §10.10）」；§0 变更摘要 + §20 差异表新增第 13 条；同步 `ui-item124-acceptance`（§10.8→§10.9）、`ui-item125-acceptance`（§10.9→§10.10）、`object-ui-contract`（§10.9/§10.10 指向）与代码注释（`GlobalCalendarView.tsx` / `uiItem118` / `uiItem125` / `index.css`） |
+| `src/components/calendar/Calendar.tsx` | 移动端紧凑日期数字类（item 124 圆形选中 vs 我改的 6 档 token） | 取 main 的圆形选中结构（选中 20px 实心 accent 圆 / 今天 accent-soft 柔圆），前景改 `text-white`（item 123 `on-primary`；`dark:text-slate-950` 已全仓清除）；桌面 28px 圆同理 |
+| `src/index.css` | 自动合并（无冲突） | 保留 item 123 的 Linear 调色板 / 语义 token / 表格 34·36·12·6 / 右侧栏 `--sg-detail-*`；保留 main 的日历几何与交互 CSS（边界卡、面板槽位绝对定位叠加、`--sg-calendar-main-shift`、矮窄视口分档），日历字阶全部走语义 token（无 13/15 残留） |
+| 测试 | `uiItem118` / `uiItem124` 断言旧 `dark:text-slate-950` | 校准为 `bg-accent-solid text-white`，并加「不得残留 `dark:text-slate-950`」断言（不删断言） |
+
+### 8.2 日历实测（PC 1440×900，`metrics.json` → `calendarClosed` / `calendarOpen` / `calendarDarkOpen` / `calendarPanel`）
+
+| 项 | 实测（浅色） | 实测（深色） | 规范 |
+| --- | --- | --- | --- |
+| 默认态 | `panelOpen: false`、槽位 `slotW 0`（`position: absolute`）、面板 `null`、舞台 1280、网格 **1254×752**、单元格 176×147、`mainShift 0`、无横向溢出 | 同 | §10.9 A（点击才展开） |
+| 点击日期展开 | `slotW 320` / 面板宽 **320** / 网格仍 **1254×752**、单元格 176×147（**不压缩网格**）、`mainShift = -140px`（被选列最小左移，露出选中日）、无横向溢出 | 同 | §10.10 C（叠加 + 最小左移） |
+| 选中日期标识 | 28×28 正圆 `border-radius 9999px`、`background rgb(94,106,210)`（accent-solid）、`color rgb(255,255,255)`（on-primary）、18/600/1.2 | 同（`rgb(94,106,210)` + 白字） | §10.9 B + Item 123 on-primary |
+| 今天（未选中） | 28×28 柔圆 `bg-accent-soft` + `color rgb(63,74,184)`（浅 accent） | `color rgb(107,119,224)`（深 accent `#6b77e0`） | §10.9 B |
+| 年月标题 | 16 / 600 / lh 21.6 | 同 | §10.10 E（`--sg-text-strong` 16） |
+| 星期表头 | 12 / 600 / lh 16.8 · `rgb(99,102,111)` | `rgb(138,143,152)` | 12/600（六档内） |
+| 公历日期数字 | **18 / 600 / lh 21.6** · 28×28 | 同 | 18/600（`--sg-text-display`） |
+| 农历 / 节日 | **12 / 400 / lh 16.2** · `ink-muted` | 同 | 12/400（`--sg-text-label`） |
+| 工具栏计数 `本月 13 项` | 12 / 400 · `tabular-nums` | 同 | 12/400 tabular |
+| 面板日期标题 / 摘要 / 分组标题 | 16/600 · 12/400 · 12/600 | — | §10.10 E |
+| 面板对象标题 / 元数据 | **14 / 500 / lh 21** · 12/400 tabular | — | 14/500 · 12/400（无 13/15） |
+| 面板内二级详情（`DetailPanelBody`） | 面板 320 · padding 16 · gap 24 · 字段行 5 · label **76** / 行 **32** / label **12·17** / value **14·24**（与对象侧栏同源） | — | §10.8 右侧栏统一 |
+
+> 结论：合并后日历交互/几何（点击才展开、圆形选中、去图例、面板叠加不压缩网格、最小左移、矮窄视口不重叠）**保持 item 124/125 实测值**；配色与字阶随 item 123 Linear 调色板 + 六档字阶（18/16/14/12），**无 13 / 15 残留**；右栏二级详情与对象侧栏同为 `DetailPanelBody` token。
+
+---
+
+## 9. 争议点与遗留
 
 1. **自定义对象页未出实测截图**：隔离数据副本无已注册 `custom_specs`（`custom_specs.json` 不存在，侧栏无 custom spec 子项），无法打开自定义 spec 页。其表格 = 共享 `ObjectTable` + `GenericObjectView`（同一 `columnAlignOf` / `TABLE_TEXT`；`field.kind === 'date'` 等仍右对齐），由单测 123-C/D/E + 8 个内置页实测证据覆盖。下次有自定义配方数据时可直接补测。
 2. **深色 CTA hover 对比度取舍（保留 Linear 原值）**：`--sg-accent-hover: #828fff` 配白字 = 2.87:1（Linear 官方 `button-primary-hover` 即 `#828fff` + `#ffffff`），属瞬时悬浮态；基态 `#5e6ad2` + 白字 4.70:1 达标。已在 design.md §8.1 AA 规则 5 / §15 登记；如要求 hover 也 AA，可改深色 hover 为 `#4c57c4`（白字 6.06）或 `#828fff` + 深字（7.27）。

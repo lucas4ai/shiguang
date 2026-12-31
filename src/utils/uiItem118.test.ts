@@ -91,13 +91,16 @@ test('118-B1: 页面左主右辅双栏 — 顶部工具栏 + 常驻当日详情�
   assert.match(page, /data-calendar-today-btn/, '今天');
   assert.match(page, /data-calendar-tier/, '月 / 周视图切换');
   assert.match(page, /data-calendar-count/, '统计计数（tabular-nums）');
-  assert.match(page, /data-calendar-stage[\s\S]{0,200}md:flex-row/, '主日历区 + 右侧面板双栏');
-  // 常驻面板：桌面无条件渲染（不再由 sidebar 状态 / 点日期触发）
-  assert.match(page, /\{!isMobile && \(\s*<CalendarDayPanel/);
+  // Item 125：单栏舞台（relative + overflow-hidden）+ 面板绝对定位叠加（不再挤压网格）
+  assert.match(page, /data-calendar-stage\s+className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden gap-2 md:gap-0"/);
+  assert.ok(!page.includes('md:flex-row'), 'Item 125：面板叠加而非双栏挤压（网格尺寸不随面板变化）');
+  // 右侧面板槽位（Item 124：点击才展开）：默认 0 宽，条件渲染 CalendarDayPanel（selectedKey 存在才挂载）
+  assert.match(page, /\{!isMobile && \(\s*<div[\s\S]{0,240}sg-calendar__panel-slot/);
+  assert.match(page, /\{selectedKey && selectedDayInfo && \(\s*<CalendarDayPanel/);
   assert.ok(!page.includes('closeSidebar'), '不再有侧边栏关闭状态');
-  assert.ok(!page.includes('onDocClick'), '不再有点主视图关闭侧栏的判定');
-  // 默认选中今天 + 点击日期立即切换面板内容
-  assert.match(page, /const \[selectedKey, setSelectedKey\] = useState<string>\(todayKey\)/);
+  assert.ok(!page.includes('onDocClick'), '不再有 document 级点击监听（改为主视图 onClick，见 uiItem124）');
+  // Item 124：无可选中的默认值（默认不展开、无默认选中今天）+ 点日期立即切换面板内容
+  assert.match(page, /const \[selectedKey, setSelectedKey\] = useState<string \| null>\(null\)/);
   assert.match(page, /<Calendar[\s\S]{0,400}hideNav/);
   assert.match(page, /selectedKey=\{isMobile \? dayPanel : selectedKey\}/);
   // 月历自带导航 / 周视图自带导航均隐藏，统一由工具栏承接
@@ -132,16 +135,24 @@ test('118-C1: 日期格信息量 — 右上角休/班角标 + 居中日期数字
   assert.match(calendar, /data-calendar-dayoff-slot/);
   assert.match(calendar, /sg-calendar__daynum/);
   assert.match(calendar, /source\.renderDateBadge\?\.\(key, cell\)/);
-  assert.match(calendar, /absolute inset-x-0 bottom-1\.5 z-\[2\] flex min-w-0 justify-center/);
+  // Item 125：底部图标行是布局成员（shrink-0，.sg-calendar__cell-icons 固定 20px 高），不再绝对定位 →
+  // 与中部日期数字/农历天然不重叠（矮视口由 flex 收缩 + 阈值隐藏）。
+  assert.match(calendar, /data-calendar-cell-icons/);
+  assert.match(calendar, /sg-calendar__cell-icons relative z-\[2\] flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden/);
+  assert.ok(!calendar.includes('absolute inset-x-0 bottom-1.5'), '图标行不再 absolute 压在文字上（Item 125 重叠 bug 修复）');
   // 新格结构下不再渲染 chip / 全天条 / `+N` 溢出文案
   const newCell = calendar.slice(calendar.indexOf('source.renderDateLabel ? ('), calendar.indexOf(') : ('));
   assert.ok(!newCell.includes('renderChip'), '新格不渲染对象 chip 文字');
   assert.ok(!newCell.includes('renderDayTop'), '新格不渲染全天条');
   assert.ok(!newCell.includes('+{hidden}'), '新格不渲染 +N 计数文案');
-  // 桌面格：保守/非本月弱化（整格 opacity-45）+ 选中态
+  // 桌面格：选中态 = 日期数字圆形标识（Item 124）+ 非本月弱化（整格 opacity-45）
   assert.match(calendar, /data-calendar-selected=\{isSelected \? 'true' : undefined\}/);
-  assert.match(calendar, /isSelected\s*\?\s*'border-accent bg-accent-soft\/60'/);
-  assert.match(calendar, /isToday \|\| isSelected \? 'text-accent' : 'text-ink'/);
+  assert.match(calendar, /data-calendar-daynum/);
+  // Item 123：实心 accent 圆前景 = on-primary 白字（Linear 深色不再用暗字覆盖，dark:text-slate-950 已清除）
+  assert.match(calendar, /isSelected\s*\?\s*'bg-accent-solid text-white'/);
+  assert.ok(!/dark:text-slate-950/.test(calendar), '日历选中圆不再保留深色暗字覆盖（Item 123 on-primary）');
+  assert.match(calendar, /sg-calendar__daynum inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full/);
+  assert.match(calendar, /isToday\s*\?\s*'bg-accent-soft text-accent'/);
   assert.match(calendar, /inMonth \? '' : 'opacity-45'/);
   // 顶部页面：日期格只接 renderCellContent（图标组），不再注入 renderDayTop 全天条
   assert.match(page, /renderCellContent: \(dayKey\) => \(\s*<CalendarCellGroups/);
@@ -186,17 +197,18 @@ test('118-D1: 排版与尺寸 — 面板 320px（300–360）与日历专属 CSS
   // 页面标题 16/600/1.35；星期表头 12/600/1.4（字距 0，--sg-text-label = Item 117 12/17）
   assert.match(css, /\.sg-calendar__page-title\s*\{[^}]*font-size:\s*var\(--sg-text-strong\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.35/s);
   assert.match(css, /\.sg-calendar__weekday\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.4;[^}]*letter-spacing:\s*0/s);
-  // 日期数字 16/600/1.2；农历/节日 11/400/1.35；休/班角标 10–11/600/1.1（nowrap）
-  assert.match(css, /\.sg-calendar__daynum\s*\{[^}]*font-size:\s*var\(--sg-text-strong\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.2/s);
-  assert.match(css, /\.sg-calendar__lunar\s*\{[^}]*font-size:\s*var\(--fs-11\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.35/s);
-  assert.match(css, /\.sg-calendar__dayoff\s*\{[^}]*font-size:\s*var\(--fs-11\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.1;[^}]*white-space:\s*nowrap/s);
+  // Item 125（design.md §10.10 / v2.1 字阶）：日期数字 18/600/1.2（--sg-text-display）；农历/节日 12/400/1.35；
+  // 休/班角标 12/600/1.1（nowrap）。
+  assert.match(css, /\.sg-calendar__daynum\s*\{[^}]*font-size:\s*var\(--sg-text-display\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.2/s);
+  assert.match(css, /\.sg-calendar__lunar\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.35/s);
+  assert.match(css, /\.sg-calendar__dayoff\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.1;[^}]*white-space:\s*nowrap/s);
   // 面板：标题 16/600/1.4；分组标题 12/600/1.4；对象主标题 13/500/1.5 两行截断；元数据 12/400/1.5；空态 13/400
   assert.match(css, /\.sg-calendar__panel-title\s*\{[^}]*font-size:\s*var\(--sg-text-strong\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.4/s);
   assert.match(css, /\.sg-calendar__panel-meta\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.45/s);
   assert.match(css, /\.sg-calendar__group-title\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.4/s);
-  assert.match(css, /\.sg-calendar__entry-title\s*\{[^}]*font-size:\s*var\(--sg-text-body\);[^}]*font-weight:\s*500;[^}]*line-height:\s*1\.5/s);
+  assert.match(css, /\.sg-calendar__entry-title\s*\{[^}]*font-size:\s*var\(--fs-14\);[^}]*font-weight:\s*500;[^}]*line-height:\s*1\.5/s);
   assert.match(css, /\.sg-calendar__entry-meta\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.5/s);
-  assert.match(css, /\.sg-calendar__empty\s*\{[^}]*font-size:\s*var\(--sg-text-body\);[^}]*font-weight:\s*400/s);
+  assert.match(css, /\.sg-calendar__empty\s*\{[^}]*font-size:\s*var\(--fs-14\);[^}]*font-weight:\s*400/s);
   // Item 117 新 token 存在（日历引用的是语义 token，不写死字号档）
   for (const token of ['--sg-text-strong', '--sg-text-body', '--sg-text-label']) {
     assert.ok(css.includes(token), `缺少语义 token ${token}`);
@@ -224,12 +236,12 @@ test('118-E1: 一页视图 / 移动端降级 — 月历按 5–6 行自适应占
   assert.match(calendar, /data-calendar-rows=\{rows\}/);
   assert.ok(!calendar.includes('auto-rows-fr grid-cols-7 grid-rows-6'), '不再固定 6 行');
   // 页面 / 面板均为 flex 列内滚动（只有面板列表滚动，页面不滚）
-  assert.match(page, /className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar"/);
+  assert.match(page, /className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar md:gap-3"/);
   assert.match(panel, /data-calendar-detail-list className="min-h-0 flex-1 overflow-y-auto p-2"/);
   // 移动端：紧凑月历仍走底部 MobileSheet（未改为桌面面板），格子内仍只有图标（无计数文案）
   assert.match(calendar, /<MobileSheet/);
   assert.match(calendar, /data-calendar-compact/);
-  assert.match(page, /\{!isMobile && \(\s*<CalendarDayPanel/);
+  assert.match(page, /\{!isMobile && \(\s*<div[\s\S]{0,240}sg-calendar__panel-slot/);
   assert.match(page, /data-calendar-mobile-agenda/);
   // 日期表头单行不换行
   assert.match(calendar, /whitespace-nowrap/);

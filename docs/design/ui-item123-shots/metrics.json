@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-31T04:18:18.902Z",
-  "baseUrl": "http://127.0.0.1:3173",
+  "at": "2026-12-31T04:54:14.474Z",
+  "baseUrl": "http://127.0.0.1:3174",
   "version": "design.md v2.1 (item 123)",
   "shots": [
     {
@@ -73,6 +73,14 @@
     },
     {
       "name": "pc-1440-light-calendar",
+      "note": "PC 浅色 · 日历（点击日期才展开的右侧面板 · 圆形选中 · 六档字阶）"
+    },
+    {
+      "name": "pc-1440-light-calendar-detail",
+      "note": "PC 浅色 · 日历右栏二级详情（DetailPanelBody）"
+    },
+    {
+      "name": "pc-1440-light-calendar",
       "note": "PC 浅色 · 日历（右栏共用 DetailPanel token · item 124 逻辑未改）"
     },
     {
@@ -97,7 +105,7 @@
     },
     {
       "name": "pc-1440-dark-calendar",
-      "note": "PC 深色 · 日历"
+      "note": "PC 深色 · 日历（Linear 调色板：实心 accent 圆 + 柔圆 + 面板叠加）"
     },
     {
       "name": "mobile-390-light-todo",
@@ -2292,7 +2300,7 @@
       }
     },
     "pc-1440-dark-calendar": {
-      "note": "PC 深色 · 日历",
+      "note": "PC 深色 · 日历（Linear 调色板：实心 accent 圆 + 柔圆 + 面板叠加）",
       "metrics": {
         "theme": "dark",
         "tokens": {
@@ -4712,9 +4720,192 @@
   "drawerPc_custom": {
     "found": false
   },
+  "calendarClosed": {
+    "panelOpen": false,
+    "slotW": 0,
+    "slotPosition": "absolute",
+    "panelW": null,
+    "stageW": 1280,
+    "gridW": 1254,
+    "gridH": 752,
+    "cellW": 176,
+    "cellH": 147,
+    "mainShift": "matrix(1, 0, 0, 1, 0, 0)",
+    "pageTitle": {
+      "fontSize": "16px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "boxW": 107,
+      "boxH": 22
+    },
+    "weekday": {
+      "fontSize": "12px",
+      "fontWeight": "600",
+      "lineHeight": "16.8px",
+      "color": "rgb(99, 102, 111)",
+      "boxW": 176,
+      "boxH": 35
+    },
+    "daynumIdle": {
+      "fontSize": "18px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "boxW": 28,
+      "boxH": 28
+    },
+    "daynumSelected": null,
+    "daynumToday": {
+      "fontSize": "18px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "color": "rgb(63, 74, 184)",
+      "backgroundColor": "color(srgb 0.889726 0.898823 0.947765)",
+      "borderRadius": "9999px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxShadow": "none",
+      "boxW": 28,
+      "boxH": 28
+    },
+    "lunar": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "16.2px",
+      "color": "rgb(99, 102, 111)",
+      "boxW": 24,
+      "boxH": 16
+    },
+    "count": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxW": 58,
+      "boxH": 17
+    },
+    "panelTitle": null,
+    "panelMeta": null,
+    "groupTitle": null,
+    "entryTitle": null,
+    "entryMeta": null,
+    "empty": null,
+    "overflowX": false
+  },
   "calendarEntryClick": {
     "picked": "2026-12-26",
-    "entriesAfter": 0
+    "entries": 4,
+    "detail": true
+  },
+  "calendarOpen": {
+    "panelOpen": true,
+    "slotW": 320,
+    "slotPosition": "absolute",
+    "panelW": 320,
+    "stageW": 1280,
+    "gridW": 1254,
+    "gridH": 752,
+    "cellW": 176,
+    "cellH": 147,
+    "mainShift": "matrix(1, 0, 0, 1, -140, 0)",
+    "pageTitle": {
+      "fontSize": "16px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "boxW": 107,
+      "boxH": 22
+    },
+    "weekday": {
+      "fontSize": "12px",
+      "fontWeight": "600",
+      "lineHeight": "16.8px",
+      "color": "rgb(99, 102, 111)",
+      "boxW": 176,
+      "boxH": 35
+    },
+    "daynumIdle": {
+      "fontSize": "18px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "boxW": 28,
+      "boxH": 28
+    },
+    "daynumSelected": {
+      "fontSize": "18px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "color": "rgb(255, 255, 255)",
+      "backgroundColor": "rgb(94, 106, 210)",
+      "borderRadius": "9999px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxShadow": "none",
+      "boxW": 28,
+      "boxH": 28
+    },
+    "daynumToday": {
+      "fontSize": "18px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "color": "rgb(63, 74, 184)",
+      "backgroundColor": "color(srgb 0.889726 0.898823 0.947765)",
+      "borderRadius": "9999px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxShadow": "none",
+      "boxW": 28,
+      "boxH": 28
+    },
+    "lunar": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "16.2px",
+      "color": "rgb(99, 102, 111)",
+      "boxW": 24,
+      "boxH": 16
+    },
+    "count": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxW": 58,
+      "boxH": 17
+    },
+    "panelTitle": {
+      "fontSize": "16px",
+      "fontWeight": "600",
+      "lineHeight": "22.4px",
+      "boxW": 254,
+      "boxH": 22
+    },
+    "panelMeta": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "17.4px",
+      "boxW": 286,
+      "boxH": 17
+    },
+    "groupTitle": {
+      "fontSize": "12px",
+      "fontWeight": "600",
+      "lineHeight": "16.8px",
+      "boxW": 302,
+      "boxH": 29
+    },
+    "entryTitle": {
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "lineHeight": "21px",
+      "boxW": 186,
+      "boxH": 21
+    },
+    "entryMeta": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "18px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxW": 186,
+      "boxH": 18
+    },
+    "empty": null,
+    "overflowX": false
   },
   "calendarPanel": {
     "found": true,
@@ -4810,6 +5001,188 @@
       "lineHeight": "normal"
     },
     "horizontalOverflow": false
+  },
+  "calendarDarkClosed": {
+    "panelOpen": false,
+    "slotW": 0,
+    "slotPosition": "absolute",
+    "panelW": null,
+    "stageW": 1280,
+    "gridW": 1254,
+    "gridH": 752,
+    "cellW": 176,
+    "cellH": 147,
+    "mainShift": "matrix(1, 0, 0, 1, 0, 0)",
+    "pageTitle": {
+      "fontSize": "16px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "boxW": 107,
+      "boxH": 22
+    },
+    "weekday": {
+      "fontSize": "12px",
+      "fontWeight": "600",
+      "lineHeight": "16.8px",
+      "color": "rgb(138, 143, 152)",
+      "boxW": 176,
+      "boxH": 35
+    },
+    "daynumIdle": {
+      "fontSize": "18px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "boxW": 28,
+      "boxH": 28
+    },
+    "daynumSelected": null,
+    "daynumToday": {
+      "fontSize": "18px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "color": "rgb(107, 119, 224)",
+      "backgroundColor": "color(srgb 0.108392 0.119216 0.187765)",
+      "borderRadius": "9999px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxShadow": "none",
+      "boxW": 28,
+      "boxH": 28
+    },
+    "lunar": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "16.2px",
+      "color": "rgb(138, 143, 152)",
+      "boxW": 24,
+      "boxH": 16
+    },
+    "count": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxW": 58,
+      "boxH": 17
+    },
+    "panelTitle": null,
+    "panelMeta": null,
+    "groupTitle": null,
+    "entryTitle": null,
+    "entryMeta": null,
+    "empty": null,
+    "overflowX": false
+  },
+  "calendarDarkOpen": {
+    "panelOpen": true,
+    "slotW": 320,
+    "slotPosition": "absolute",
+    "panelW": 320,
+    "stageW": 1280,
+    "gridW": 1254,
+    "gridH": 752,
+    "cellW": 176,
+    "cellH": 147,
+    "mainShift": "matrix(1, 0, 0, 1, -140, 0)",
+    "pageTitle": {
+      "fontSize": "16px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "boxW": 107,
+      "boxH": 22
+    },
+    "weekday": {
+      "fontSize": "12px",
+      "fontWeight": "600",
+      "lineHeight": "16.8px",
+      "color": "rgb(138, 143, 152)",
+      "boxW": 176,
+      "boxH": 35
+    },
+    "daynumIdle": {
+      "fontSize": "18px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "boxW": 28,
+      "boxH": 28
+    },
+    "daynumSelected": {
+      "fontSize": "18px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "color": "rgb(255, 255, 255)",
+      "backgroundColor": "rgb(94, 106, 210)",
+      "borderRadius": "9999px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxShadow": "none",
+      "boxW": 28,
+      "boxH": 28
+    },
+    "daynumToday": {
+      "fontSize": "18px",
+      "fontWeight": "600",
+      "lineHeight": "21.6px",
+      "color": "rgb(107, 119, 224)",
+      "backgroundColor": "color(srgb 0.108392 0.119216 0.187765)",
+      "borderRadius": "9999px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxShadow": "none",
+      "boxW": 28,
+      "boxH": 28
+    },
+    "lunar": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "16.2px",
+      "color": "rgb(138, 143, 152)",
+      "boxW": 24,
+      "boxH": 16
+    },
+    "count": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxW": 58,
+      "boxH": 17
+    },
+    "panelTitle": {
+      "fontSize": "16px",
+      "fontWeight": "600",
+      "lineHeight": "22.4px",
+      "boxW": 254,
+      "boxH": 22
+    },
+    "panelMeta": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "17.4px",
+      "boxW": 286,
+      "boxH": 17
+    },
+    "groupTitle": {
+      "fontSize": "12px",
+      "fontWeight": "600",
+      "lineHeight": "16.8px",
+      "boxW": 302,
+      "boxH": 29
+    },
+    "entryTitle": {
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "lineHeight": "21px",
+      "boxW": 186,
+      "boxH": 21
+    },
+    "entryMeta": {
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "18px",
+      "fontVariantNumeric": "tabular-nums",
+      "boxW": 186,
+      "boxH": 18
+    },
+    "empty": null,
+    "overflowX": false
   },
   "mobileCards": {
     "found": true,

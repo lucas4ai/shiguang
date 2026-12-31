@@ -1,7 +1,9 @@
 /**
- * Item 118 日历右侧「当日详情」常驻面板（桌面端，主视图始终留在日历）：
+ * Item 118 / 124 日历右侧「当日详情」面板（桌面端，点击日期才滑出，主视图始终留在日历）：
  *
- * - 常驻显示（不再点击后弹出抽屉 / 遮罩）：宽度走 `.sg-calendar__panel`（320px，范围 300–360）；
+ * - 默认不展开（Item 124）：只有点击日期 / 类型图标 / 条目入口才弹出；宽度走 `.sg-calendar__panel`
+ *   （320px，范围 300–360），由 `GlobalCalendarView` 的面板槽位平滑让位；
+ * - 关闭方式：头部关闭按钮（`data-calendar-detail-close`）/ 点主视图空白 / Esc；
  * - 一级（当日对象列表）：日期标题（16/600/1.4，含日期 + 星期）、公历/农历摘要、休/班标识；
  *   列表按对象类型分组（`groupEntriesBySpec` + `CELL_SPEC_ORDER`），承接原日期格内的文字与摘要
  *   （对象主标题 13/500/1.5 最多 2 行截断；时间/金额/字段标签 12/400/1.5 tabular-nums）；
@@ -11,7 +13,7 @@
  * - 类型筛选：点击日期格内某对象类型图标 → 面板只列该类型当日条目，「当日全部」清除筛选。
  */
 import type { ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import type { CalendarDayInfo, ShiguangObject } from '@shiguang/core';
 import { DetailPresentationProvider } from '../../components/shared/DetailScaffold';
 import {
@@ -49,6 +51,8 @@ export interface CalendarDayPanelProps {
   detailObj: ShiguangObject | null;
   visualFor: (specUrn: string) => SpecCalendarVisual;
   renderDetail?: (obj: ShiguangObject, options: CalendarDetailRenderOptions) => ReactNode;
+  /** Item 124：关闭面板（清除选中日，主视图回满宽）。 */
+  onClose: () => void;
   onBackToList: () => void;
   onOpenDetail: (objectId: string) => void;
   onOpenObjectById: (objectId: string) => void;
@@ -169,6 +173,7 @@ export function CalendarDayPanel({
   detailObj,
   visualFor,
   renderDetail,
+  onClose,
   onBackToList,
   onOpenDetail,
   onOpenObjectById,
@@ -231,6 +236,16 @@ export function CalendarDayPanel({
                 {title}
               </h3>
               <DayOffBadge dayInfo={dayInfo} />
+              <button
+                type="button"
+                data-calendar-detail-close
+                aria-label="关闭当日详情"
+                title="关闭（Esc）"
+                onClick={onClose}
+                className="-mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </div>
             <p className="sg-calendar__panel-meta truncate text-ink-muted">
               {summaryParts.length > 0 ? summaryParts.join(' · ') : dayInfo.fullLabel}

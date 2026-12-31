@@ -213,6 +213,50 @@ const TABLE_PROBE = `(() => {
   };
 })()`;
 
+
+/** 日历几何 + 字阶实测（item 124/125 合并 + item 123 六档字阶）。 */
+const CALENDAR_PROBE = `(() => {
+  const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const cs = (el, props) => { if (!el) return null; const c = getComputedStyle(el); const o = {}; for (const p of props) o[p] = c[p]; const r = el.getBoundingClientRect(); o.boxW = Math.round(r.width); o.boxH = Math.round(r.height); return o; };
+  const slot = document.querySelector('[data-calendar-panel-slot]');
+  const panel = document.querySelector('[data-calendar-detail-panel]');
+  const stage = document.querySelector('[data-calendar-stage]');
+  const grid = document.querySelector('[data-calendar-month-grid], [data-calendar-grid]') || stage?.querySelector('[data-calendar-cells]');
+  const cell = [...document.querySelectorAll('[data-calendar-cell]')].find(vis);
+  const sel = [...document.querySelectorAll('[data-calendar-daynum-state="selected"]')].find(vis) || null;
+  const today = [...document.querySelectorAll('[data-calendar-daynum-state="today"]')].find(vis) || null;
+  const lunar = [...document.querySelectorAll('.sg-calendar__lunar')].find(vis) || null;
+  const weekday = [...document.querySelectorAll('.sg-calendar__weekday')].find(vis) || null;
+  const count = document.querySelector('[data-calendar-count]');
+  const numProps = ['fontSize','fontWeight','lineHeight','color','backgroundColor','borderRadius','fontVariantNumeric','boxShadow'];
+  return {
+    panelOpen: panel ? vis(panel) : false,
+    slotW: slot ? Math.round(slot.getBoundingClientRect().width) : null,
+    slotPosition: slot ? getComputedStyle(slot).position : null,
+    panelW: panel ? Math.round(panel.getBoundingClientRect().width) : null,
+    stageW: stage ? Math.round(stage.getBoundingClientRect().width) : null,
+    gridW: grid ? Math.round(grid.getBoundingClientRect().width) : null,
+    gridH: grid ? Math.round(grid.getBoundingClientRect().height) : null,
+    cellW: cell ? Math.round(cell.getBoundingClientRect().width) : null,
+    cellH: cell ? Math.round(cell.getBoundingClientRect().height) : null,
+    mainShift: (() => { const m = document.querySelector('.sg-calendar__main'); return m ? getComputedStyle(m).transform : null; })(),
+    pageTitle: cs(document.querySelector('.sg-calendar__page-title'), ['fontSize','fontWeight','lineHeight']),
+    weekday: cs(weekday, ['fontSize','fontWeight','lineHeight','color']),
+    daynumIdle: cs(document.querySelector('.sg-calendar__daynum'), ['fontSize','fontWeight','lineHeight']),
+    daynumSelected: cs(sel, numProps),
+    daynumToday: cs(today, numProps),
+    lunar: cs(lunar, ['fontSize','fontWeight','lineHeight','color']),
+    count: cs(count, ['fontSize','fontWeight','lineHeight','fontVariantNumeric']),
+    panelTitle: cs(panel?.querySelector('.sg-calendar__panel-title'), ['fontSize','fontWeight','lineHeight']),
+    panelMeta: cs(panel?.querySelector('.sg-calendar__panel-meta'), ['fontSize','fontWeight','lineHeight']),
+    groupTitle: cs(panel?.querySelector('.sg-calendar__group-title'), ['fontSize','fontWeight','lineHeight']),
+    entryTitle: cs(panel?.querySelector('.sg-calendar__entry-title'), ['fontSize','fontWeight','lineHeight']),
+    entryMeta: cs(panel?.querySelector('.sg-calendar__entry-meta'), ['fontSize','fontWeight','lineHeight','fontVariantNumeric']),
+    empty: cs(panel?.querySelector('.sg-calendar__empty'), ['fontSize','fontWeight','lineHeight']),
+    overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  };
+})()`;
+
 /** 右侧栏（抽屉 / 手机 Sheet）实测：label 宽 / 行高 / 字阶 / 内边距 / 分组间距 / hover 底色 / 描述定高。 */
 const DETAIL_PROBE = `(() => {
   const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
@@ -480,18 +524,30 @@ async function main() {
   await clickTab('日历');
   await sleep(700);
   await hoverSidebar();
-  // 日历右栏二级详情：遍历日期格找到有对象的当日 → 点条目进入二级详情（DetailPanelBody）
+  // Item 124/125 合并：先测默认态（面板不展开，槽位 0 宽），再点日期展开
+  report.calendarClosed = await evaluate(CALENDAR_PROBE);
   report.calendarEntryClick = await evaluate(`(async () => {
     const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
     const dates = [...document.querySelectorAll('[data-calendar-date]')].filter(vis);
     let picked = null;
+    let entries = 0;
     for (const d of dates) {
       d.click();
-      await new Promise(r => setTimeout(r, 220));
-      const entries = [...document.querySelectorAll('[data-calendar-detail-entry]')].filter(vis);
-      if (entries.length > 0) { picked = d.getAttribute('data-calendar-date'); entries[0].click(); await new Promise(r => setTimeout(r, 750)); break; }
+      await new Promise(r => setTimeout(r, 280));
+      const es = [...document.querySelectorAll('[data-calendar-detail-entry]')].filter(vis);
+      if (es.length > 0) { picked = d.getAttribute('data-calendar-date'); entries = es.length; break; }
     }
-    return { picked, entriesAfter: [...document.querySelectorAll('[data-calendar-detail-entry]')].filter(vis).length };
+    return { picked, entries };
+  })()`);
+  report.calendarOpen = await evaluate(CALENDAR_PROBE);
+  await collect('pc-1440-light-calendar', 'PC 浅色 · 日历（点击日期才展开的右侧面板 · 圆形选中 · 六档字阶）');
+  // 面板内二级详情（DetailPanelBody 字段行，与对象侧栏同源）
+  report.calendarEntryClick.detail = await evaluate(`(async () => {
+    const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    const e = [...document.querySelectorAll('[data-calendar-detail-entry]')].find(vis);
+    e?.click();
+    await new Promise(r => setTimeout(r, 800));
+    return !!e;
   })()`);
   report.calendarPanel = await evaluate(`(() => {
     const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
@@ -512,6 +568,9 @@ async function main() {
       rowMinH: (() => { const r = panel.querySelector('.sg-detail-prop'); return r ? getComputedStyle(r).minHeight : null; })(),
     } : { found: false };
   })()`);
+  await shot('pc-1440-light-calendar-detail');
+  report.shots.push({ name: 'pc-1440-light-calendar-detail', note: 'PC 浅色 · 日历右栏二级详情（DetailPanelBody）' });
+  console.log('[item123] shot pc-1440-light-calendar-detail');
   await collect('pc-1440-light-calendar', 'PC 浅色 · 日历（右栏共用 DetailPanel token · item 124 逻辑未改）');
 
   await hoverSidebar();
@@ -550,7 +609,20 @@ async function main() {
   await clickTab('日历');
   await sleep(700);
   await hoverSidebar();
-  await collect('pc-1440-dark-calendar', 'PC 深色 · 日历');
+  report.calendarDarkClosed = await evaluate(CALENDAR_PROBE);
+  await evaluate(`(async () => {
+    const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    const dates = [...document.querySelectorAll('[data-calendar-date]')].filter(vis);
+    for (const d of dates) {
+      d.click();
+      await new Promise(r => setTimeout(r, 280));
+      const es = [...document.querySelectorAll('[data-calendar-detail-entry]')].filter(vis);
+      if (es.length > 0) break;
+    }
+    return true;
+  })()`);
+  report.calendarDarkOpen = await evaluate(CALENDAR_PROBE);
+  await collect('pc-1440-dark-calendar', 'PC 深色 · 日历（Linear 调色板：实心 accent 圆 + 柔圆 + 面板叠加）');
 
   // ── 手机 390×844 浅色 ──
   await evaluate(`(() => { window.localStorage.setItem('shiguang_theme', 'light'); return true; })()`);
