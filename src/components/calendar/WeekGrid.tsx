@@ -79,7 +79,7 @@ function WeekBlock({
       onClick={() => onSelect(obj)}
       title={`${title} · ${formatEventTimeRange(obj)}`}
       aria-label={`${title}，${formatEventTimeRange(obj)}`}
-      className={`absolute overflow-hidden rounded-sm border-l-2 px-1 py-px text-left text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+      className={`absolute overflow-hidden rounded-sm border-l-2 px-1 py-px text-left text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
         closed
           ? 'border-line-strong bg-surface-muted text-ink-muted line-through'
           : 'border-accent bg-accent-soft text-accent hover:brightness-95'
@@ -210,7 +210,7 @@ export function WeekGrid({
             type="button"
             aria-label="上一周"
             onClick={() => onCursorChange(shiftWeek(cursor, -1))}
-            className="shrink-0 rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="shrink-0 rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -221,7 +221,7 @@ export function WeekGrid({
             type="button"
             aria-label="下一周"
             onClick={() => onCursorChange(shiftWeek(cursor, 1))}
-            className="shrink-0 rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="shrink-0 rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -229,7 +229,7 @@ export function WeekGrid({
         <button
           type="button"
           onClick={goToday}
-          className="shrink-0 rounded-md border border-line px-2 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="shrink-0 rounded-md border border-line px-2 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           今天
         </button>
@@ -254,7 +254,7 @@ export function WeekGrid({
                         type="button"
                         onClick={() => onSelect(obj)}
                         title={title}
-                        className="mb-0.5 flex w-full items-center gap-1 rounded-sm border border-accent/30 bg-accent-soft px-1 py-px text-left text-label font-medium text-accent transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="mb-0.5 flex w-full items-center gap-1 rounded-sm border border-accent/30 bg-accent-soft px-1 py-px text-left text-label font-medium text-accent transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                       >
                         <CalendarDays className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                         <span className="min-w-0 truncate">{title}</span>

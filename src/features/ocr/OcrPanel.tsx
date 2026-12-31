@@ -187,7 +187,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
           <button
             type="button"
             onClick={reset}
-            className="inline-flex min-h-6 items-center gap-1 rounded text-label text-ink-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="inline-flex min-h-6 items-center gap-1 rounded text-label text-ink-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             清空

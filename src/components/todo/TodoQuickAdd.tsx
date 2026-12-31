@@ -102,7 +102,7 @@ export function TodoQuickAdd({ onCreate, focusSignal = 0, onOpenAdvanced }: Todo
             aria-label="新建待办截止时间"
             title="截止时间（可选）"
             onChange={(event) => setDueLocal(event.target.value)}
-            className="h-11 min-w-0 rounded-md border border-line bg-surface px-2.5 text-body text-ink tabular-nums focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-[var(--control-height-lg)]"
+            className="h-11 min-w-0 rounded-md border border-line bg-surface px-2.5 text-body text-ink tabular-nums focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:h-[var(--control-height-lg)]"
           />
           <input
             type="text"
@@ -111,7 +111,7 @@ export function TodoQuickAdd({ onCreate, focusSignal = 0, onOpenAdvanced }: Todo
             aria-label="新建待办标签（逗号分隔）"
             placeholder="标签，逗号分隔"
             onChange={(event) => setTagsRaw(event.target.value)}
-            className="h-11 min-w-0 flex-1 basis-32 rounded-md border border-line bg-surface px-2.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-[var(--control-height-lg)]"
+            className="h-11 min-w-0 flex-1 basis-32 rounded-md border border-line bg-surface px-2.5 text-body text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:h-[var(--control-height-lg)]"
           />
         </>
       }

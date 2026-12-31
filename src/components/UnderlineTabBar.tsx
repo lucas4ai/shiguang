@@ -85,10 +85,10 @@ export function UnderlineTabBar({
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(item.id)}
               onKeyDown={(e) => handleKeyDown(e, index)}
-              className={`sg-segment__item inline-flex h-11 sm:h-[var(--control-height-md)] flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-body font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`sg-segment__item inline-flex h-11 sm:h-[var(--control-height-md)] flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-body font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-40 ${
                 active
-                  ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.10),0_1px_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]'
-                  : 'text-ink-muted hover:text-ink'
+                  ? 'border border-hairline-strong bg-surface-2 text-ink shadow-[var(--sg-elevated-highlight),0_1px_3px_rgba(0,0,0,0.10)] dark:shadow-[var(--sg-elevated-highlight),0_1px_3px_rgba(0,0,0,0.45)]'
+                  : 'text-ink-muted hover:bg-surface-3 hover:text-ink active:bg-surface-4'
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
@@ -98,7 +98,7 @@ export function UnderlineTabBar({
               {typeof item.count === 'number' && (
                 <span
                   className={`text-meta tabular-nums ${
-                    active ? 'text-accent font-semibold' : 'text-ink-muted/80'
+                    active ? 'text-ink font-semibold' : 'text-ink-muted/80'
                   }`}
                 >
                   {item.count}

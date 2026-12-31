@@ -101,7 +101,7 @@ function PanelEntryRow({
       data-calendar-sidebar-spec={obj.spec_urn}
       onClick={onOpen}
       title={`${getSpecLabel(obj.spec_urn)} · ${getObjectTitle(obj)}${metaParts.length ? ` · ${metaParts.join(' · ')}` : ''}`}
-      className="flex min-h-10 w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      className="flex min-h-10 w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
     >
       <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
@@ -251,7 +251,7 @@ export function CalendarDayPanel({
                   type="button"
                   data-calendar-day-type-clear
                   onClick={onClearSpec}
-                  className="inline-flex min-h-7 shrink-0 items-center rounded-md px-2 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                  className="inline-flex min-h-7 shrink-0 items-center rounded-md px-2 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 >
                   当日全部
                 </button>

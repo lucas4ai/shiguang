@@ -141,7 +141,8 @@ test('119-C: 控件尺寸（design.md §7）— 28 / 32 / 34 走 token；13/500 
   assert.match(UI_BUTTON.size.md, /sm:h-\[var\(--control-height-lg\)\] px-3 text-body/);
   assert.match(UI_BUTTON.iconSize.sm, /sm:h-\[var\(--control-height-md\)\] sm:w-\[var\(--control-height-md\)\]/);
   assert.match(UI_INPUT.size.sm, /sm:h-\[var\(--control-height-lg\)\]/);
-  assert.match(UI_INPUT.base, /px-2\.5 text-body/);
+  // Item 122（design.md v2.0 §10.2）：表单文本输入并入 Linear 的 8×12 内边距 → 左右 12（px-3）。
+  assert.match(UI_INPUT.base, /px-3 text-body/);
   assert.match(UI_TABS.trigger, /text-body font-medium/);
   assert.match(UI_TABS.trigger, /sm:h-\[var\(--control-height-md\)\]/);
   // CSS 工具类（可测量口径）

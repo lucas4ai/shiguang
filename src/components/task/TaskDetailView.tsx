@@ -136,7 +136,7 @@ function ArtifactRow({
           download={blob.filename || name}
           aria-label={`下载产物 ${name}`}
           title="下载产物"
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-label text-ink-secondary transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-label text-ink-secondary transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           <Download className="w-3 h-3" aria-hidden="true" />
           下载

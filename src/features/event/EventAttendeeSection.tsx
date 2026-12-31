@@ -221,7 +221,7 @@ export function EventAttendeeSection({
                     aria-label={`移除参与者 ${name}`}
                     title="移除参与者"
                     onClick={() => removeContact(contact.object_id)}
-                    className="rounded-full p-0.5 text-ink-muted transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                    className="rounded-full p-0.5 text-ink-muted transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                   </button>

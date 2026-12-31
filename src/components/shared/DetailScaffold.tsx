@@ -138,7 +138,7 @@ export function DetailScaffold({
           aria-keyshortcuts="Escape"
           data-detail-close={inDrawer ? 'true' : undefined}
           data-detail-back={inDrawer && drawerBackLabel ? 'true' : undefined}
-          className={`${inDrawer ? '' : '-ml-2 '}inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:min-h-0`}
+          className={`${inDrawer ? '' : '-ml-2 '}inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-0`}
         >
           {showCloseIcon ? (
             <X className="h-3.5 w-3.5" aria-hidden="true" />

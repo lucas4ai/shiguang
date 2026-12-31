@@ -94,7 +94,7 @@ export function IngestStatusBar({
           aria-label={expanded ? '收起整理明细' : '展开整理明细'}
           title={expanded ? '收起' : '明细'}
           onClick={() => setExpanded((prev) => !prev)}
-          className="sg-ingest-btn inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="sg-ingest-btn inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           {expanded ? (
             <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -152,7 +152,7 @@ export function IngestStatusBar({
                             aria-label={`重试整理「${task.preview}」`}
                             title="重试"
                             onClick={() => onRetry(task.id)}
-                            className="sg-ingest-btn inline-flex items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-muted hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                            className="sg-ingest-btn inline-flex items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-muted hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                           >
                             <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -163,7 +163,7 @@ export function IngestStatusBar({
                           aria-label={`忽略「${task.preview}」`}
                           title="忽略"
                           onClick={() => onDismiss(task.id)}
-                          className="sg-ingest-btn inline-flex items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                          className="sg-ingest-btn inline-flex items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -192,7 +192,7 @@ export function IngestStatusBar({
                               [task.id]: !prev[task.id],
                             }))
                           }
-                          className="shrink-0 rounded px-1 text-label font-medium text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                          className="shrink-0 rounded px-1 text-label font-medium text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                         >
                           {errorExpanded ? '收起' : '详情'}
                         </button>

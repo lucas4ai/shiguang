@@ -96,7 +96,7 @@ function PreviewEntryRow({
       data-calendar-entry-kind={entry.kind}
       title={`${title}${meta ? ` · ${meta}` : ''}`}
       onClick={onSelect}
-      className="flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      className="flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
     >
       <Icon className={`h-3 w-3 shrink-0 ${visual.accent}`} aria-hidden="true" />
       <span
@@ -168,7 +168,7 @@ function CalendarCellTypeGroup({
           setOpen(false);
           onOpenType(dayKey, specUrn);
         }}
-        className={`inline-flex h-5 w-5 min-w-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+        className={`inline-flex h-5 w-5 min-w-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
           open ? 'bg-surface-muted' : 'hover:bg-surface-muted'
         }`}
       >
@@ -272,7 +272,7 @@ function CalendarCellOverflow({
           setOpen(false);
           onOpenDay(dayKey);
         }}
-        className="inline-flex h-5 w-5 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        className="inline-flex h-5 w-5 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
       >
         <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
       </button>
@@ -374,7 +374,7 @@ export function CalendarCellGroupsCompact({
             aria-label={`${specLabel} ${count} 条，点击查看当天该类型全部`}
             title={`${specLabel} · ${count} 条`}
             onClick={() => onOpenType(dayKey, group.specUrn)}
-            className={`pointer-events-auto inline-flex h-5 shrink-0 items-center justify-center rounded transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${visual.accent}`}
+            className={`pointer-events-auto inline-flex h-5 shrink-0 items-center justify-center rounded transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${visual.accent}`}
           >
             <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
           </button>
@@ -387,7 +387,7 @@ export function CalendarCellGroupsCompact({
           aria-label={`还有 ${hiddenCount} 类共 ${total} 条，点击查看当日全部`}
           title={`还有 ${hiddenCount} 类共 ${total} 条`}
           onClick={() => onOpenDay(dayKey)}
-          className="pointer-events-auto inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-muted transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="pointer-events-auto inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-muted transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
         </button>

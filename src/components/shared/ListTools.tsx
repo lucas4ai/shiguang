@@ -78,7 +78,7 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
                 data-list-tools-reset
                 disabled={!onReset || activeCount === 0}
                 onClick={() => onReset?.()}
-                className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 重置
               </button>
@@ -86,7 +86,7 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
                 type="button"
                 data-list-tools-apply
                 onClick={() => setOpen(false)}
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-slate-950"
               >
                 应用
               </button>
@@ -122,7 +122,7 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
               aria-label="收起筛选与排序"
               title="收起"
               onClick={() => setOpen(false)}
-              className="sg-side-collapse inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="sg-side-collapse inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

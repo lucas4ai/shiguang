@@ -67,7 +67,7 @@ function FilterGroup<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(item.id)}
-            className={`inline-flex h-11 sm:h-[var(--control-height-md)] shrink-0 items-center rounded px-2.5 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+            className={`inline-flex h-11 sm:h-[var(--control-height-md)] shrink-0 items-center rounded px-2.5 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
               active
                 ? 'bg-accent-soft text-accent'
                 : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
@@ -222,7 +222,7 @@ export function ActivityTimelineView({
                                   key={id}
                                   type="button"
                                   onClick={() => onSelectObject(target)}
-                                  className="inline-flex min-h-6 items-center rounded text-body text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                                  className="inline-flex min-h-6 items-center rounded text-body text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                                 >
                                   {title}
                                 </button>

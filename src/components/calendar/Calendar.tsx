@@ -256,7 +256,7 @@ export function Calendar({
             type="button"
             aria-label="上一月"
             onClick={() => shiftMonth(-1)}
-            className="rounded-md p-0.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="rounded-md p-0.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -267,7 +267,7 @@ export function Calendar({
             type="button"
             aria-label="下一月"
             onClick={() => shiftMonth(1)}
-            className="rounded-md p-0.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="rounded-md p-0.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -279,7 +279,7 @@ export function Calendar({
           <button
             type="button"
             onClick={goToday}
-            className={`rounded-md border border-line px-2 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
+            className={`rounded-md border border-line px-2 py-0.5 text-label font-medium text-ink-secondary transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50`}
           >
             今天
           </button>
@@ -359,7 +359,7 @@ export function Calendar({
                   aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
                   data-calendar-date={key}
                   data-calendar-today={isToday ? 'true' : undefined}
-                  className="absolute inset-0 z-0 rounded-lg transition-colors active:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+                  className="absolute inset-0 z-0 rounded-lg transition-colors active:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
                 />
                 {/* 行 1（h-5）：日期数字 + 农历/节气/节日简短文案（≤2 字）+ 休/班角标。 */}
                 <span className="pointer-events-none relative z-[1] flex h-5 max-w-full items-center justify-center gap-px">
@@ -444,7 +444,7 @@ export function Calendar({
                     aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
                     data-calendar-date={key}
                     data-calendar-today={isToday ? 'true' : undefined}
-                    className="absolute inset-0 z-0 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+                    className="absolute inset-0 z-0 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
                   />
                   {/* 右上角绝对定位角标槽位（休 / 班），不挤压日期数字 */}
                   <span
@@ -480,7 +480,7 @@ export function Calendar({
                       aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
                       data-calendar-date={key}
                       data-calendar-today={isToday ? 'true' : undefined}
-                      className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-label font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                      className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-label font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                         isToday
                           ? 'bg-accent-solid font-semibold text-white dark:text-slate-950'
                           : isSelected
@@ -516,7 +516,7 @@ export function Calendar({
                         type="button"
                         onClick={() => selectDay(key, null)}
                         aria-label={`还有 ${hidden} 项，展开 ${cell.getMonth() + 1}月${cell.getDate()}日清单`}
-                        className="rounded px-1 text-left text-label font-medium text-ink-muted tabular-nums transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="rounded px-1 text-left text-label font-medium text-ink-muted tabular-nums transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                       >
                         +{hidden}
                       </button>
@@ -555,7 +555,7 @@ export function Calendar({
                   type="button"
                   aria-label="关闭当日清单"
                   onClick={() => selectDay(null, null)}
-                  className="rounded p-1 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  className="rounded p-1 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -602,7 +602,7 @@ export function Calendar({
               <button
                 type="button"
                 onClick={() => selectDay(null, null)}
-                className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 关闭
               </button>

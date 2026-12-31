@@ -6144,7 +6144,7 @@ export default function App() {
                           : `查看引用对象 ${title}${evidenceRows.length > 0 ? `，命中 ${evidenceRows.map((r) => r.field).join('、')}` : ''}`
                       }
                       data-answer-citation-deleted={missing ? '' : undefined}
-                      className={`flex w-full flex-col gap-1 rounded-md px-1.5 py-1 text-left hover:bg-accent-solid/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
+                      className={`flex w-full flex-col gap-1 rounded-md px-1.5 py-1 text-left hover:bg-accent-solid/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         missing ? 'cursor-not-allowed opacity-60' : ''
                       }`}
                     >
@@ -6303,7 +6303,7 @@ export default function App() {
     if (paneView === 'objects') {
       const objectTypeChildren = navItems.find((item) => item.id === 'objects')?.children ?? [];
       const mobileRowClass =
-        'flex min-h-10 w-full items-center gap-2 px-2 py-1 text-left text-title transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40';
+        'flex min-h-10 w-full items-center gap-2 px-2 py-1 text-left text-title transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50';
       return (
         <>
           {/* R15 移动端「对象」Tab：对象类型总览页（对象类型 + 待确认收件箱 + 历史 / 回收站 / 设置 / 快捷键）。
@@ -6315,7 +6315,7 @@ export default function App() {
                 type="button"
                 aria-label="新建对象"
                 onClick={() => setObjectForm({})}
-                className="inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-accent-solid text-white shadow-[var(--sg-shadow-card)] transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 dark:text-slate-950"
+                className="inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-accent-solid text-white shadow-[var(--sg-shadow-card)] transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-slate-950"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>

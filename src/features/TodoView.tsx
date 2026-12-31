@@ -129,7 +129,7 @@ function buildTodoColumns(
                   e.stopPropagation();
                   opts.onToggleExpand(obj);
                 }}
-                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 <ChevronRight
                   className={`h-3.5 w-3.5 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
@@ -516,7 +516,7 @@ export function TodoView({
           <button
             type="button"
             onClick={() => onSelect(obj)}
-            className="min-w-0 flex-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 rounded-md"
+            className="min-w-0 flex-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 rounded-md"
           >
             <span
               className={`relative block truncate text-title font-medium ${
@@ -567,7 +567,7 @@ export function TodoView({
               aria-expanded={isExpanded}
               aria-label={`${isExpanded ? '折叠' : '展开'}子任务「${title}」`}
               onClick={() => toggleSubtaskExpand(obj)}
-              className="-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               <ChevronRight
                 className={`h-4 w-4 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
@@ -785,7 +785,7 @@ export function TodoView({
               data-todo-quick-status={option.value}
               aria-pressed={active}
               onClick={() => filter.setFilter('status', option.value)}
-              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-md border px-2 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 sm:h-7 ${
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-md border px-2 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:h-7 ${
                 active
                   ? 'border-accent/60 bg-accent-soft text-accent'
                   : 'border-line bg-surface text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink'

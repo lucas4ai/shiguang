@@ -253,7 +253,7 @@ function BoardColumnView<T>({
               aria-label={`${collapsed ? '展开' : '折叠'}${labelText}列`}
               title={collapsed ? '展开此列' : '折叠此列'}
               onClick={column.onToggleCollapse}
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               <ChevronRight
                 className={`h-3.5 w-3.5 transition-transform duration-150 ${collapsed ? '' : 'rotate-90'}`}
@@ -287,7 +287,7 @@ function BoardColumnView<T>({
               type="button"
               data-board-more={column.id}
               onClick={onShowMore}
-              className="inline-flex h-8 w-full items-center justify-center rounded-md border border-dashed border-line text-label text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+              className="inline-flex h-8 w-full items-center justify-center rounded-md border border-dashed border-line text-label text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               aria-label={`${labelText}列还有 ${hiddenCount} 张卡片，显示更多`}
             >
               显示更多（还有 {hiddenCount} 张）

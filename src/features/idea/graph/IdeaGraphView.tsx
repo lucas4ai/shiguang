@@ -286,7 +286,7 @@ export function IdeaGraphView({
               type="button"
               onClick={() => canvasApiRef.current?.zoomOut()}
               aria-label="缩小图谱"
-              className="inline-flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
+              className="inline-flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
             >
               <Minus className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -304,7 +304,7 @@ export function IdeaGraphView({
               type="button"
               onClick={() => canvasApiRef.current?.zoomIn()}
               aria-label="放大图谱"
-              className="inline-flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
+              className="inline-flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:h-[var(--control-height-md)] sm:w-[var(--control-height-md)]"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -314,7 +314,7 @@ export function IdeaGraphView({
               type="button"
               onClick={() => canvasApiRef.current?.resetView()}
               aria-label="适应视图"
-              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-sm px-2.5 text-body text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 sm:h-[var(--control-height-md)]"
+              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-sm px-2.5 text-body text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:h-[var(--control-height-md)]"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
               适应

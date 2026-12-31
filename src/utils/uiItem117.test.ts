@@ -59,13 +59,37 @@ const pick = (block: string, name: string) =>
 
 test('117-A: 规范落库 — design.md 为唯一权威，旧两份规范顶部加取代声明，AGENTS.md 必读表指向 design.md', () => {
   const design = read('docs/design/design.md');
-  assert.match(design, /版本\*\*：v1\.1|版本\*\*: v1\.1/);
+  // Item 122：规范升到 v2.0（整合版）；版本号与全部章节仍必须落库。
+  assert.match(design, /版本\*\*：v2\.0/);
   assert.match(design, /全局正文 \*\*13px\*\*/);
   assert.match(design, /本文是拾光唯一设计规范/);
-  // v1.1 全量章节落库（§1–§10）
-  for (const heading of ['## 1. 核心设计原则', '## 2. 字体与数字规则', '## 3. 基础字号体系', '## 4. 表格规范', '## 5. 提示与辅助字段语义表', '## 6. 内容页 Markdown 渲染规范', '## 7. 间距、圆角、控件尺寸与图标', '## 8. 颜色与主题 Token', '## 9. 可直接粘贴的 CSS Tokens', '## 10. 上线验收清单']) {
+  // v2.0 全量章节（§1–§19，含 Linear 并入的 §9/§10/§11/§13/§14/§15/§16）
+  for (const heading of [
+    '## 1. 核心设计原则',
+    '## 2. 字体与数字规则',
+    '## 3. 基础字号体系',
+    '## 4. 表格规范',
+    '## 5. 提示与辅助字段语义表',
+    '## 6. 内容页 Markdown 渲染规范',
+    '## 7. 间距、圆角、控件尺寸与图标',
+    '## 8. 颜色与主题 Token',
+    '## 9. 层级与深度',
+    '## 10. 组件规范',
+    '## 11. 响应式断点与触控目标',
+    '## 12. 平台例外与落库补充',
+    '## 13. Do\'s & Don\'ts',
+    '## 14. Iteration Guide',
+    '## 15. Known Gaps',
+    '## 16. 落地页 / marketing 可选档',
+    '## 17. 可直接粘贴的 CSS Tokens 与 Markdown 样式',
+    '## 18. 上线验收清单',
+    '## 19. 与 v1.1 的差异表',
+  ]) {
     assert.ok(design.includes(heading), `design.md 缺少章节 ${heading}`);
   }
+  // 来源标注：每节 / 关键条目带 [S] / [L] / [M] 标记与「来源与优先级」说明
+  assert.match(design, /## 0\. 来源与优先级/);
+  for (const marker of ['[S]', '[L]', '[M]']) assert.ok(design.includes(marker), `design.md 缺少来源标记 ${marker}`);
   // 字体栈一节已按 Owner 校准（不再带 Hiragino / Noto）
   assert.ok(
     design.includes('--font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",\n    "PingFang SC", "Microsoft YaHei", sans-serif;'),
@@ -73,8 +97,8 @@ test('117-A: 规范落库 — design.md 为唯一权威，旧两份规范顶部�
   );
   const designSans = [...design.matchAll(/--font-sans:\s*([\s\S]*?);/g)].map((m) => m[1]).join('\n');
   assert.ok(designSans.length > 0 && !/Hiragino|Noto Sans CJK/.test(designSans), 'design.md 字体栈声明不得残留 Hiragino / Noto');
-  // 平台例外登记
-  assert.match(design, /## 11\. 平台例外与落库补充/);
+  // 平台例外登记（v2.0 升为 §12）
+  assert.match(design, /## 12\. 平台例外与落库补充/);
   assert.match(design, /iOS Safari 聚焦时 <16px 会自动放大页面/);
 
   for (const doc of ['docs/design/typography.md', 'docs/design/detail-panel.md']) {
@@ -84,7 +108,7 @@ test('117-A: 规范落库 — design.md 为唯一权威，旧两份规范顶部�
   }
   const agents = read('AGENTS.md');
   assert.match(agents, /\| \[docs\/design\/design\.md\]\(docs\/design\/design\.md\) \|/, 'AGENTS.md 必读表应列入 design.md');
-  assert.match(agents, /Owner v1\.1 设计规范是唯一权威/, 'AGENTS.md 应将 design.md 标为 UI 权威规范');
+  assert.match(agents, /design\.md v2\.0（整合版 · Item 122）是唯一权威/, 'AGENTS.md 应将 design.md v2.0 标为 UI 权威规范');
 });
 
 test('117-B: 字体栈 — Owner 指定 sand 栈（Inter 起头、无旧栈残留）+ design.md mono + 自托管 Inter 保留', () => {
@@ -96,12 +120,12 @@ test('117-B: 字体栈 — Owner 指定 sand 栈（Inter 起头、无旧栈残�
   assert.equal(DESIGN_FONT_STACK, expected);
   assert.equal(UNIFIED_SIZE_TOKENS.fontStack, expected);
   assert.equal(DESIGN_PRIMITIVES.fontStack, expected);
-  assert.match(css, /--font-mono:\s*"SFMono-Regular", Consolas, "Liberation Mono", monospace;/);
-  assert.equal(DESIGN_FONT_MONO_STACK, '"SFMono-Regular", Consolas, "Liberation Mono", monospace');
+  assert.match(css, /--font-mono:\s*"SFMono-Regular", ui-monospace, Consolas, "Liberation Mono", Menlo, monospace;/);
+  assert.equal(DESIGN_FONT_MONO_STACK, '"SFMono-Regular", ui-monospace, Consolas, "Liberation Mono", Menlo, monospace');
   assert.equal(UNIFIED_SIZE_TOKENS.fontMonoStack, DESIGN_FONT_MONO_STACK);
-  // 旧栈残留清零（只允许出现在「已移除」类注释中：检查声明行）
+  // 旧栈残留清零（只允许出现在「已移除」类注释中：检查声明行）；Item 122：mono 栈已并入 ui-monospace / Menlo
   const decls = [...css.matchAll(/--font-[a-z-]+:\s*[^;]+;/g)].map((m) => m[0]).join('\n');
-  assert.ok(!/SF Pro|Hiragino|Noto|HarmonyOS|ui-monospace|JetBrains Mono|system-ui/.test(decls), '旧字体栈残留应清零');
+  assert.ok(!/SF Pro|Hiragino|Noto|HarmonyOS|JetBrains Mono|system-ui/.test(decls), '旧字体栈残留应清零');
   // 自托管 Inter 仍正常加载（@font-face + preload）
   assert.match(css, /@font-face\s*\{[\s\S]*?font-family:\s*"Inter"[\s\S]*?url\("\/assets\/fonts\/inter-latin-var\.woff2"\)/);
   assert.ok(fs.existsSync(path.join(root, 'public/assets/fonts/inter-latin-var.woff2')));

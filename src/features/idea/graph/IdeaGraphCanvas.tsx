@@ -786,7 +786,7 @@ export function IdeaGraphCanvas({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       aria-label={`灵感知识图谱，${graph.nodes.length} 个节点，${graph.edges.length} 条边；滚轮缩放、空白处拖动平移、方向键平移、加减号缩放、0 适应视图，双击节点居中并打开详情`}
-      className="h-full w-full touch-none select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+      className="h-full w-full touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
     />
   );
 }
