@@ -52,8 +52,9 @@ test('124-B1: 关闭路径 — 关闭按钮 / 点主视图空白（交互区豁�
   // 面板头部关闭按钮（列表层级）。
   assert.match(panel, /onClose: \(\) => void;/);
   assert.match(panel, /data-calendar-detail-close/);
-  assert.match(panel, /aria-label="关闭当日详情"/);
-  assert.match(panel, /onClick=\{onClose\}/);
+  assert.match(panel, /'aria-label': '关闭当日详情'/);
+  // Item 128：列表层级由 DetailScaffold 顶栏「✕ 关闭」承接（onBack = onClose）。
+  assert.match(panel, /onBack=\{onClose\}/);
   assert.match(page, /onClose=\{closePanel\}/);
   // 点主视图空白区域：交互区（日期格 / 按钮 / 链接 / role=button / 当日清单）豁免。
   assert.match(page, /const handleMainClick = useCallback/);

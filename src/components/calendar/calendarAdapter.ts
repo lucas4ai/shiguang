@@ -78,8 +78,11 @@ export function sliceSpecGroups<T>(
   return { visible, hiddenGroups, hiddenCount: hiddenGroups.length };
 }
 
-/** Item 125（方案 A 让位收缩）：桌面日期格类型图标按钮宽 / 间距（≥1024 lg：20 / 2px；<1024：16 / 0，见 CalendarCellGroups `max-lg:`）。 */
-export const CELL_TYPE_ICON_W = 20;
+/**
+ * 桌面日期格类型图标按钮宽 / 间距（≥1024 lg：Item 128 = 24 / 2px，旧 20；图标 16px；
+ * <1024：16 / 0，见 CalendarCellGroups `max-lg:`）。
+ */
+export const CELL_TYPE_ICON_W = 24;
 export const CELL_TYPE_ICON_W_COMPACT = 16;
 export const CELL_TYPE_ICON_GAP = 2;
 export const CELL_TYPE_ICON_GAP_COMPACT = 0;

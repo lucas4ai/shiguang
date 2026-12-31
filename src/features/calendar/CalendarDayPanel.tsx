@@ -1,30 +1,35 @@
 /**
- * Item 118 / 124 日历右侧「当日详情」面板（桌面端，点击日期才滑出，主视图始终留在日历）：
+ * Item 118 / 124 / 128 日历右侧「当日详情」面板（桌面端，点击日期才滑出，主视图始终留在日历）：
  *
- * - 默认不展开（Item 124）：只有点击日期 / 类型图标 / 条目入口才弹出；宽度走 `.sg-calendar__panel`
- *   （320px，范围 300–360），由 `GlobalCalendarView` 的面板槽位平滑让位；
- * - 关闭方式：头部关闭按钮（`data-calendar-detail-close`）/ 点主视图空白 / Esc；
- * - 一级（当日对象列表）：日期标题（16/600/1.4，含日期 + 星期）、公历/农历摘要、休/班标识；
- *   列表按对象类型分组（`groupEntriesBySpec` + `CELL_SPEC_ORDER`），承接原日期格内的文字与摘要
- *   （对象主标题 13/500/1.5 最多 2 行截断；时间/金额/字段标签 12/400/1.5 tabular-nums）；
- *   当日无对象 → 空状态（13/400）；
+ * - 默认不展开（Item 124）：只有点击日期 / 类型图标 / 条目入口才弹出；
+ * - **Item 128：外壳与排版并入对象详情侧栏同一语言（design.md §10.8 / §10.11 B）**：
+ *   - 宽度与对象侧栏共享 `--sg-detail-drawer-w`（`--sg-calendar-day-panel-w: min(var(--sg-detail-drawer-w), 40vw)`，
+ *     默认 400px、`shiguang_detail_panel_width`、左缘 8px `DetailPanelResizeHandle` 拖拽 / 键盘 ←→ / 双击复原）；
+ *   - 外壳 = `rounded-xl` + `hairline` + `bg-surface` + `--sg-shadow-popover`（与对象抽屉同源浮层投影）；
+ *   - 顶栏复用 `DetailScaffold`（44px、`padding: 0 16`、hairline 底边、左置「✕ 关闭」；二级详情为「← 返回X」）；
+ *   - 正文复用 `DetailPanelBody`（padding 16 / 分组间距 24）+ `DetailPanelSection`（12/17/600 大写分组标题 +
+ *     14px 图标 + 计数）；日期标题 16/24/600 + 农历摘要 12/17 `ink-muted`；条目行 14/500 + meta 12/400 tabular、
+ *     hairline 60% 行分隔、整行 hover `surface-muted 62%`；空态 14/400；
+ * - 关闭方式：顶栏关闭按钮（`data-calendar-detail-close`）/ 点主视图空白 / Esc；
+ * - 一级（当日对象列表）：按对象类型分组（`groupEntriesBySpec` + `CELL_SPEC_ORDER`）；
  * - 二级（对象详情）：点击条目 → 面板内进入该对象详情（复用 App 注入的 `renderDetail`，内部走共享
  *   `DetailPresentationProvider value="drawer"` + `DetailScaffold`），顶部「← 返回<对象名>」回到当日列表；
  * - 类型筛选：点击日期格内某对象类型图标 → 面板只列该类型当日条目，「当日全部」清除筛选。
  */
 import type { ReactNode } from 'react';
-import { ChevronRight, X } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { CalendarDayInfo, ShiguangObject } from '@shiguang/core';
-import { DetailPresentationProvider } from '../../components/shared/DetailScaffold';
+import {
+  DetailPresentationProvider,
+  DetailScaffold,
+} from '../../components/shared/DetailScaffold';
 import {
   DetailPanelBody,
   DetailPanelSection,
 } from '../../components/shared/DetailPanel';
+import { DetailPanelResizeHandle } from '../../components/shared/DetailPanelResizer';
 import { StatusCell } from '../../components/shared/ObjectTable';
-import {
-  groupEntriesBySpec,
-  type SpecEntryGroup,
-} from '../../components/calendar/calendarAdapter';
+import { groupEntriesBySpec } from '../../components/calendar/calendarAdapter';
 import {
   CELL_SPEC_ORDER,
   daySummaryParts,
@@ -51,6 +56,11 @@ export interface CalendarDayPanelProps {
   detailObj: ShiguangObject | null;
   visualFor: (specUrn: string) => SpecCalendarVisual;
   renderDetail?: (obj: ShiguangObject, options: CalendarDetailRenderOptions) => ReactNode;
+  /** Item 128：与对象侧栏共享的宽度模型（`useDetailPanelWidth`，默认 400 / 320–640）。 */
+  panelWidth: number;
+  panelNarrow: boolean;
+  onPanelWidthChange: (width: number) => void;
+  onPanelWidthReset: () => void;
   /** Item 124：关闭面板（清除选中日，主视图回满宽）。 */
   onClose: () => void;
   onBackToList: () => void;
@@ -81,6 +91,7 @@ function DayOffBadge({ dayInfo }: { dayInfo: CalendarDayInfo }) {
   );
 }
 
+/** Item 128：条目行对齐对象侧栏字段行（hover 整行浅底 + 圆角 4 + hairline 行分隔由父级 divide 给出）。 */
 function PanelEntryRow({
   entry,
   visualFor,
@@ -105,12 +116,12 @@ function PanelEntryRow({
       data-calendar-sidebar-spec={obj.spec_urn}
       onClick={onOpen}
       title={`${getSpecLabel(obj.spec_urn)} · ${getObjectTitle(obj)}${metaParts.length ? ` · ${metaParts.join(' · ')}` : ''}`}
-      className="flex min-h-10 w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+      className="sg-calendar__entry-row -mx-2 flex min-h-8 w-[calc(100%+16px)] min-w-0 items-center gap-2 rounded-[4px] px-2 py-1 text-left transition-colors hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
     >
-      <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
+      <Icon className={`h-4 w-4 shrink-0 ${visual.accent}`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span
-          className={`sg-calendar__entry-title line-clamp-2 ${
+          className={`sg-calendar__entry-title line-clamp-2 block ${
             closed ? 'text-ink-muted line-through' : 'text-ink'
           }`}
         >
@@ -123,47 +134,41 @@ function PanelEntryRow({
         )}
       </span>
       {status && kind !== 'contact' && <StatusCell specUrn={obj.spec_urn} status={status} />}
-      <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+      <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
     </button>
   );
 }
 
-function SpecGroup({
-  group,
+/** 组内条目列表：hairline 60% 行分隔（与对象侧栏字段行同源）。 */
+function EntryList({
+  entries,
   visualFor,
   onOpenDetail,
-  hideHeader = false,
 }: {
-  group: SpecEntryGroup<CalendarEntry>;
+  entries: readonly CalendarEntry[];
   visualFor: (specUrn: string) => SpecCalendarVisual;
   onOpenDetail: (objectId: string) => void;
-  /** 类型筛选态：顶上已有筛选条（类型名 + 条数 + 当日全部），不再重复分组头。 */
-  hideHeader?: boolean;
 }) {
-  const visual = visualFor(group.specUrn);
-  const Icon = visual.icon;
   return (
-    <section className="pb-1" data-calendar-detail-group={group.specUrn}>
-      {!hideHeader && (
-        <h4 className="sg-calendar__group-title flex items-center gap-1.5 px-2 pb-1 pt-2 text-ink-muted">
-          <Icon className={`h-3.5 w-3.5 shrink-0 ${visual.accent}`} aria-hidden="true" />
-          <span>{getSpecLabel(group.specUrn)}</span>
-          <span className="tabular-nums">{group.entries.length}</span>
-        </h4>
-      )}
-      <div className={`flex flex-col ${hideHeader ? 'pt-1' : ''}`}>
-        {group.entries.map((entry) => (
-          <PanelEntryRow
-            key={entry.id}
-            entry={entry}
-            visualFor={visualFor}
-            onOpen={() => onOpenDetail(entry.obj.object_id)}
-          />
-        ))}
-      </div>
-    </section>
+    <div className="flex flex-col divide-y divide-line/60">
+      {entries.map((entry) => (
+        <PanelEntryRow
+          key={entry.id}
+          entry={entry}
+          visualFor={visualFor}
+          onOpen={() => onOpenDetail(entry.obj.object_id)}
+        />
+      ))}
+    </div>
   );
 }
+
+function EmptyState({ children }: { children: ReactNode }) {
+  return (
+    <p data-calendar-detail-empty className="sg-calendar__empty py-8 text-center text-ink-muted">
+      {children}
+    </p>
+  );}
 
 export function CalendarDayPanel({
   dayKey,
@@ -173,6 +178,10 @@ export function CalendarDayPanel({
   detailObj,
   visualFor,
   renderDetail,
+  panelWidth,
+  panelNarrow,
+  onPanelWidthChange,
+  onPanelWidthReset,
   onClose,
   onBackToList,
   onOpenDetail,
@@ -195,9 +204,16 @@ export function CalendarDayPanel({
       data-calendar-detail-object={detailObj?.object_id}
       data-calendar-sidebar-level={detailMode ? 'detail' : 'list'}
       data-calendar-sidebar-object={detailObj?.object_id}
+      data-detail-panel-narrow={panelNarrow ? 'true' : undefined}
       aria-label="当日详情"
-      className="sg-calendar__panel relative flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--sg-shadow-card)]"
+      className="sg-calendar__panel relative flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--sg-shadow-popover)]"
     >
+      {/* Item 128：与对象侧栏共享宽度模型（左缘 8px 手柄：拖拽 / 键盘 ←→ / 双击复原 400px）。 */}
+      <DetailPanelResizeHandle
+        width={panelWidth}
+        onWidthChange={onPanelWidthChange}
+        onReset={onPanelWidthReset}
+      />
       {detailObj ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <DetailPresentationProvider value="drawer" drawerBackLabel={`返回${getSpecLabel(detailObj.spec_urn)}`}>
@@ -223,75 +239,87 @@ export function CalendarDayPanel({
           </DetailPresentationProvider>
         </div>
       ) : (
-        <>
-          <header
-            data-calendar-detail-header
-            className="flex shrink-0 flex-col gap-1 border-b border-line px-4 py-3"
+        <DetailPresentationProvider value="drawer">
+          <DetailScaffold
+            backLabel="关闭"
+            onBack={onClose}
+            fullWidth
+            headerAttributes={{ 'data-calendar-detail-header': '' }}
+            closeAttributes={{
+              'data-calendar-detail-close': '',
+              'aria-label': '关闭当日详情',
+            }}
+            scrollAttributes={{ 'data-calendar-detail-list': '' }}
           >
-            <div className="flex items-start justify-between gap-2">
-              <h3
-                className="sg-calendar__panel-title min-w-0 flex-1 truncate text-ink"
-                title={dayInfo.fullLabel}
-              >
-                {title}
-              </h3>
-              <DayOffBadge dayInfo={dayInfo} />
-              <button
-                type="button"
-                data-calendar-detail-close
-                aria-label="关闭当日详情"
-                title="关闭（Esc）"
-                onClick={onClose}
-                className="-mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-            <p className="sg-calendar__panel-meta truncate text-ink-muted">
-              {summaryParts.length > 0 ? summaryParts.join(' · ') : dayInfo.fullLabel}
-            </p>
-          </header>
-          <div data-calendar-detail-list className="min-h-0 flex-1 overflow-y-auto p-2">
-            {specUrn && filterVisual && FilterIcon && (
-              <div
-                data-calendar-day-type-panel={specUrn}
-                className="mb-1 flex items-center justify-between gap-2 rounded-md bg-surface-muted/60 px-2 py-1"
-              >
-                <span className="sg-calendar__group-title flex min-w-0 items-center gap-1.5 text-ink">
-                  <FilterIcon className={`h-3.5 w-3.5 shrink-0 ${filterVisual.accent}`} aria-hidden="true" />
-                  <span>{getSpecLabel(specUrn)}</span>
-                  <span className="tabular-nums text-ink-muted">{filtered.length}</span>
-                </span>
-                <button
-                  type="button"
-                  data-calendar-day-type-clear
-                  onClick={onClearSpec}
-                  className="inline-flex min-h-7 shrink-0 items-center rounded-md px-2 text-label font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
-                >
-                  当日全部
-                </button>
+            <DetailPanelBody>
+              {/* 标题 + 休/班 badge + 农历摘要（与对象侧栏 标题 16/24/600 + meta 12/17 同语言） */}
+              <div className="flex flex-col gap-1">
+                <div className="flex items-start justify-between gap-2">
+                  <h3
+                    className="sg-detail-panel__title sg-calendar__panel-title min-w-0 flex-1"
+                    title={dayInfo.fullLabel}
+                  >
+                    {title}
+                  </h3>
+                  <DayOffBadge dayInfo={dayInfo} />
+                </div>
+                <p className="sg-detail-panel__meta sg-calendar__panel-meta truncate">
+                  {summaryParts.length > 0 ? summaryParts.join(' · ') : dayInfo.fullLabel}
+                </p>
               </div>
-            )}
-            {filtered.length === 0 ? (
-              <p
-                data-calendar-detail-empty
-                className="sg-calendar__empty px-2 py-8 text-center text-ink-muted"
-              >
-                {specUrn ? '这一天没有该类型条目' : '这一天没有条目'}
-              </p>
-            ) : (
-              groups.map((group) => (
-                <SpecGroup
-                  key={group.specUrn}
-                  group={group}
-                  visualFor={visualFor}
-                  onOpenDetail={onOpenDetail}
-                  hideHeader={Boolean(specUrn)}
-                />
-              ))
-            )}
-          </div>
-        </>
+
+              {specUrn && filterVisual && FilterIcon ? (
+                <DetailPanelSection
+                  dataAttributes={{ 'data-calendar-day-type-panel': specUrn }}
+                  title={getSpecLabel(specUrn)}
+                  icon={<FilterIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                  count={filtered.length}
+                  actions={
+                    <button
+                      type="button"
+                      data-calendar-day-type-clear
+                      onClick={onClearSpec}
+                      className="sg-detail-btn sg-detail-btn--ghost shrink-0"
+                    >
+                      当日全部
+                    </button>
+                  }
+                >
+                  {filtered.length === 0 ? (
+                    <EmptyState>这一天没有该类型条目</EmptyState>
+                  ) : (
+                    <div data-calendar-detail-group={specUrn}>
+                      <EntryList entries={filtered} visualFor={visualFor} onOpenDetail={onOpenDetail} />
+                    </div>
+                  )}
+                </DetailPanelSection>
+              ) : filtered.length === 0 ? (
+                <EmptyState>这一天没有条目</EmptyState>
+              ) : (
+                groups.map((group, index) => {
+                  const visual = visualFor(group.specUrn);
+                  const Icon = visual.icon;
+                  return (
+                    <DetailPanelSection
+                      key={group.specUrn}
+                      divided={index > 0}
+                      dataAttributes={{ 'data-calendar-detail-group': group.specUrn }}
+                      title={getSpecLabel(group.specUrn)}
+                      icon={<Icon className="h-4 w-4" aria-hidden="true" />}
+                      count={group.entries.length}
+                    >
+                      <EntryList
+                        entries={group.entries}
+                        visualFor={visualFor}
+                        onOpenDetail={onOpenDetail}
+                      />
+                    </DetailPanelSection>
+                  );
+                })
+              )}
+            </DetailPanelBody>
+          </DetailScaffold>
+        </DetailPresentationProvider>
       )}
     </aside>
   );

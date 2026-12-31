@@ -569,7 +569,10 @@
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     font-feature-settings: normal;
-    --sg-calendar-day-panel-w: 320px;
+    /* Item 128：日历右栏宽度与对象侧栏共享同一宽度偏好（--sg-detail-drawer-w，默认 400px，
+       Item 109 拖拽 / 双击复原 / localStorage shiguang_detail_panel_width）；
+       <1024 视口按 40vw 夹持，保证面板展开时 7 列仍可用（768×800 → 307px）。 */
+    --sg-calendar-day-panel-w: min(var(--sg-detail-drawer-w), 40vw);
   }
 
   /* Item 118 / 125 日历模块排版与尺寸（Owner 日历设计规范 / design.md §10.10）：
@@ -616,7 +619,20 @@
     padding: var(--sg-space-1-5);
   }
   .sg-calendar__cell-icons {
-    height: 20px;
+    height: 24px;
+  }
+  /* Item 128：舞台比例 —— 高度由**内容**决定（不再把 5 行月拉成 147px 高格）：
+     --sg-calendar-rows（5 / 6）在页面根内联；行距 120px + 格子间距 4px，
+     网格高 = rows*124 - 4；边界卡 / 面板高 = 网格 + 星期表头 36 + 间隙 6 + 卡内边距 24 + 边框 2 = rows*124 + 64。
+     卡仍 flex-1 min-h-0：视口高度不足时（1440×700 / 1024×640）按可用高度收缩，仍一页不滚动。 */
+  @media (min-width: 768px) {
+    .sg-calendar [data-calendar-month-grid] {
+      max-height: calc(var(--sg-calendar-rows, 6) * 124px - 4px);
+    }
+    .sg-calendar [data-calendar-surface],
+    .sg-calendar__panel {
+      max-height: calc(var(--sg-calendar-rows, 6) * 124px + 64px);
+    }
   }
   /* Item 118 / 125：日期格右上角休/班角标槽位（绝对定位不挤压日期数字；与格内 padding 6px 对齐）。
      窄格时改为文档流布局成员（见下方 [data-calendar-cell-narrow] 规则）→ 不与日期数字重叠。 */
@@ -4256,12 +4272,15 @@ button.sg-mini-btn {
 /* ════════════════════════════════════════════════════════════════════════
    Item 89 v3 面板骨架修订（PC 抽屉 480 / 顶栏 44 / 移动 Sheet 顶圆角 16 + 拖拽条 36×4）
    ════════════════════════════════════════════════════════════════════════ */
-[data-object-detail-drawer] [data-detail-scaffold-header] {
+/* Item 128：日历右栏与对象抽屉共用同一套面板骨架取值（顶栏 44px / 关闭按钮 / 滚动区去上下补白）。 */
+[data-object-detail-drawer] [data-detail-scaffold-header],
+[data-calendar-detail-panel] [data-detail-scaffold-header] {
   min-height: 44px;
   padding: 0 var(--sg-detail-panel-pad);
   border-bottom: 1px solid var(--sg-line);
 }
-[data-object-detail-drawer] [data-detail-scroll] {
+[data-object-detail-drawer] [data-detail-scroll],
+[data-calendar-detail-panel] [data-detail-scroll] {
   padding-top: 0;
   padding-bottom: 0;
 }
@@ -4274,7 +4293,8 @@ button.sg-mini-btn {
   padding-top: 0;
   padding-bottom: 0;
 }
-[data-object-detail-drawer] [data-detail-close] {
+[data-object-detail-drawer] [data-detail-close],
+[data-calendar-detail-panel] [data-detail-close] {
   border: 0;
   background: transparent;
   padding: 4px 6px;
@@ -4283,7 +4303,8 @@ button.sg-mini-btn {
   font-size: var(--sg-detail-meta-size);
   line-height: var(--sg-detail-meta-leading);
 }
-[data-object-detail-drawer] [data-detail-close]:hover {
+[data-object-detail-drawer] [data-detail-close]:hover,
+[data-calendar-detail-panel] [data-detail-close]:hover {
   background: var(--sg-surface-muted);
   color: var(--sg-ink);
 }

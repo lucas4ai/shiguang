@@ -65,7 +65,7 @@ test('125-B1: 留白与边界 — 月历 hairline surface 卡 + 卡内 12px 内�
   assert.match(css, /@media \(max-height: 700px\)\s*\{\s*\.sg-calendar__cell\s*\{\s*padding:\s*var\(--sg-space-1\);/);
   // 格子间距 4px（gap-1）+ 工具栏↔舞台 12px（md:gap-3）+ 网格↔面板 12px（槽位展开 margin-left var(--sg-space-3)）。
   assert.match(calendar, /data-calendar-month-grid[\s\S]{0,400}grid min-h-0 flex-1 grid-cols-7 gap-1/);
-  assert.match(page, /className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar md:gap-3"/);
+  assert.match(page, /className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar md:mx-auto md:w-full md:max-w-\[1120px\] md:gap-3"/);
   assert.match(css, /\.sg-calendar__panel-slot\[data-open='true'\]\s*\{[^}]*margin-left:\s*var\(--sg-space-3\);/s);
   // 角标不再贴边（.sg-calendar__dayoff-slot right/top = --sg-space-1-5 与格内 padding 对齐）。
   assert.match(calendar, /data-calendar-dayoff-slot\s+className="sg-calendar__dayoff-slot z-\[1\] flex items-center justify-end gap-1"/);
@@ -90,7 +90,7 @@ test('125-C1: 面板展开让位收缩（Owner 方案 A）— 槽位 flex 让位
     css,
     /\.sg-calendar__panel-slot\[data-open='true'\]\s*\{\s*flex-basis:\s*var\(--sg-calendar-day-panel-w\);\s*width:\s*var\(--sg-calendar-day-panel-w\);\s*margin-left:\s*var\(--sg-space-3\);/
   );
-  assert.match(css, /--sg-calendar-day-panel-w:\s*320px/);
+  assert.match(css, /--sg-calendar-day-panel-w:\s*min\(var\(--sg-detail-drawer-w\), 40vw\)/);
   assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*transition:\s*flex-basis 180ms ease, width 180ms ease, margin-left 180ms ease/s);
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.sg-calendar__panel-slot\s*\{\s*transition:\s*none;/);
   // 面板默认不展开 → 槽位 0 宽（无选中日时月历独占 1fr 满宽）。
@@ -133,14 +133,14 @@ test('125-D1: 矮/窄视口不重叠 — 图标行是布局成员（shrink-0）�
     calendar,
     /data-calendar-cell-stack\s+className="sg-calendar__cell-stack pointer-events-none relative z-\[1\] flex min-h-0 min-w-0 max-w-full flex-1 flex-col items-center justify-center gap-0\.5 overflow-hidden px-1"/
   );
-  // 底部图标行（固定 20px）：shrink-0 布局成员，无对象时也占位（保证日期对齐）。
+  // 底部图标行（Item 128：固定 24px = 图标 16px 按钮 24px）：shrink-0 布局成员，无对象时也占位（保证日期对齐）。
   assert.match(
     calendar,
     /data-calendar-cell-icons\s+className="sg-calendar__cell-icons relative z-\[2\] flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden px-0\.5"/
   );
   assert.match(calendar, /\{source\.renderCellContent\?\.\(key, cell, items, \{/);
   assert.ok(!calendar.includes('absolute inset-x-0 bottom-1.5'), '图标行不得再绝对定位压在文字上');
-  assert.match(css, /\.sg-calendar__cell-icons\s*\{\s*height:\s*20px;/);
+  assert.match(css, /\.sg-calendar__cell-icons\s*\{\s*height:\s*24px;/);
   // 最小高度阈值：<=620 隐藏农历；<=520 隐藏图标行（极端矮视口只留日期数字）。
   assert.match(css, /@media \(max-height: 620px\)\s*\{\s*\.sg-calendar__lunar\s*\{\s*display:\s*none;/);
   assert.match(css, /@media \(max-height: 520px\)\s*\{\s*\.sg-calendar__cell-icons\s*\{\s*display:\s*none;/);

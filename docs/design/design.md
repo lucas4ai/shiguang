@@ -539,7 +539,7 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | 焦点环 | 输入/按钮/可焦点块统一 **2px accent 50%**（`--sg-shadow-focus`） | 同 | `.sg-detail-*:focus-visible` |
 
 **字段顺序固定**：标题 → 短字段两列（状态/优先级/日期/金额/分类…）→ 长字段（描述/议程/备注）→ 关联（参与者/子任务/产物）→ 元数据 → 危险区；系统字段（采集时间/回看时间）排用户填写字段之后。
-**日历右栏**（`CalendarDayPanel`）：不渲染对象列表时同样走 `DetailPanelBody / DetailPanelSection`，间距与字阶直接受 `--sg-detail-*` 控制；**不改** `GlobalCalendarView.tsx` / `calendar/*` 的点击与展开逻辑（item 124）。
+**日历右栏**（`CalendarDayPanel`）：**Item 128 起外壳与排版完整并入本节**——复用 `DetailScaffold`（44px 顶栏 + `✕ 关闭` / `← 返回X` + 唯一滚动容器）与 `DetailPanelBody / DetailPanelSection`，宽度与对象侧栏**共享同一宽度偏好** `--sg-detail-drawer-w`（默认 400px、`shiguang_detail_panel_width`、`DetailPanelResizeHandle` 拖拽 / 双击复原 / 键盘 ←→），面板内边距 16、分组间距 24、标题 16/24/600、分组标题 12/17/600 大写、条目 14/500 + meta 12/400 tabular、hairline 60% 行分隔与整行 hover 全部走本节取值（细则与实测见 §10.11）；**不改** `GlobalCalendarView.tsx` / `calendar/*` 的点击与展开逻辑（item 124）。
 
 ---
 
@@ -556,12 +556,12 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | --- | --- |
 | 默认态 | 进入日历时**不显示**右侧当日面板：`selectedKey = null`（不再默认选中今天），面板槽位 `data-calendar-panel-slot` 为 `flex-basis/width: 0`，月历独占 `1fr`（1440×900 实测网格 1280px，无页面滚动 / 无横向溢出） |
 | 展开触发 | 点击某日期（整格热区）→ 面板滑出并显示该日全部对象；点击格内对象类型图标 → 面板弹出 + 该类型筛选；周视图事件块 / 图例条目 → 面板弹出并直接进入该对象二级详情 |
-| 面板形态 | 桌面右侧滑出面板，宽度固定 320px（`--sg-calendar-day-panel-w`，300–360 范围不变），复用 `CalendarDayPanel` 常驻样式（`.sg-calendar__panel`）；槽位 180ms 平滑让位（`flex-basis` 0 → 320px + 12px 间距），面板本体不被压缩；月历/周视图同步**让位收缩**（Owner 验收方案 A，见 §10.10 C）→ 不遮住任何日期列；`prefers-reduced-motion` 下关闭过渡/动效 |
-| 关闭方式 | ① 面板头部明确关闭按钮（`data-calendar-detail-close`，`aria-label="关闭当日详情"`）；② 点主视图空白区域（`data-calendar-main` 的 `onClick`，日期格 / 按钮 / 链接 / 当日清单豁免；不用 document 级监听，编辑失焦先提交不丢数据）；③ `Esc`（document 级 keydown；二级详情内 Esc 由 `DetailScaffold` 返回当日列表，可见弹层 `[role="dialog"]` 自行处理 Esc） |
+| 面板形态 | 桌面右侧滑出面板，**宽度与对象侧栏同源（Item 128）**：`--sg-calendar-day-panel-w: min(var(--sg-detail-drawer-w), 40vw)`（默认 400px、与对象侧栏共享 `shiguang_detail_panel_width` / `DetailPanelResizeHandle`；<1024 视口按 40vw 夹持；取代旧固定 320px），复用 `CalendarDayPanel` 常驻样式（`.sg-calendar__panel`）；槽位 180ms 平滑让位（`flex-basis` 0 → 面板宽 + 12px 间距），面板本体不被压缩；月历/周视图同步**让位收缩**（Owner 验收方案 A，见 §10.10 C / §10.11）→ 不遮住任何日期列；`prefers-reduced-motion` 下关闭过渡/动效 |
+| 关闭方式 | ① 面板头部明确关闭按钮（`data-calendar-detail-close`，**Item 128 起与对象侧栏同一 44px 顶栏**：左置「✕ 关闭」`data-detail-close`）；② 点主视图空白区域（`data-calendar-main` 的 `onClick`，日期格 / 按钮 / 链接 / 当日清单豁免；不用 document 级监听，编辑失焦先提交不丢数据）；③ `Esc`（document 级 keydown；二级详情内 Esc 由 `DetailScaffold` 返回当日列表，可见弹层 `[role="dialog"]` 自行处理 Esc） |
 | 关闭结果 | 清除选中态 + 类型筛选 + 二级详情，面板卸载，槽位回 0 宽，月历回满宽（1280px） |
 | 切换日期 | 面板展开时点其它日期 → 选中圈迁移 + 面板内容切为新日期（列表层级，重置类型筛选与二级详情） |
 | 跨月处理 | 切月后若选中日**不属于当前月** → 面板自动关闭并清除选中态（不再回落选中新月份 1 号）；无选中日切换月/周档位不移动光标；「今天」按钮仍可跳转到今天并选中（面板弹出） |
-| 面板内容 | 沿用 Item 118：头部 = `{M} 月 {D} 日 · 周X`（16/600/1.4）+ 农历摘要（12/400/1.45）+ 休/班标识（11/600）+ 关闭按钮；中部 = 按对象类型分组当日列表 + 空态（13/400）+ 类型筛选条（`当日全部`）；点条目 → 面板内二级详情（可返回，主视图留在日历） |
+| 面板内容 | 沿用 Item 118 / 125 / **128**：44px 顶栏（`DetailScaffold`：列表层级 `✕ 关闭`、二级详情 `← 返回X`）；正文 = 日期标题 `{M} 月 {D} 日 · 周X`（16/24/600，`sg-detail-panel__title`）+ 休/班标识 + 农历摘要（12/17，`sg-detail-panel__meta`）+ 按对象类型分组当日列表（`DetailPanelSection`：12/17/600 大写分组标题 + 14px 图标 + 计数；条目 14/500 + meta 12/400 tabular、hairline 60% 行分隔）+ 空态（14/400）+ 类型筛选条（`当日全部` 走 `sg-detail-btn--ghost`）；点条目 → 面板内二级详情（可返回，主视图留在日历）。详见 §10.11 B |
 | 移动端 | 保持既有降级：不渲染右侧面板/槽位，点日期弹底部 `MobileSheet` 当日清单（不新增常驻面板） |
 
 **B. 选中日期：圆形标识**
@@ -612,13 +612,13 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | 项 | 规范（实现值） |
 | --- | --- |
 | 舞台 | `data-calendar-stage`：`flex min-h-0 min-w-0 flex-1 flex-col gap-2 md:flex-row md:gap-0`（左主右辅双栏）；无面板时槽位 0 宽 → 月历/周视图独占 `1fr` 满宽 |
-| 面板槽位（让位） | `data-calendar-panel-slot`：**flex 成员**（非绝对定位）`flex: 0 0 0; width: 0; margin-left: 0`（闭合，不占位）↔ `[data-open='true'] { flex-basis: 320px; width: 320px; margin-left: var(--sg-space-3) 12px }`（展开）；180ms 平滑过渡（`flex-basis/width/margin-left`），`prefers-reduced-motion` 关闭过渡/滑入动效；**不再有叠加层 / `--sg-calendar-main-shift` 平移 / `gridShift` 逻辑** |
-| 网格让位收缩 | `data-calendar-main` `flex-1 min-w-0` 随槽位展开同步收缩；月历边界卡 + 月网格同宽收缩（`grid-cols-7` 等比变窄）：1440×900 实测 `month-grid` **1254×752 → 922×752**（卡片 1280 → 948）、单元格 **175.7 → 128.3 宽**（行高不变 147.2）；关闭后恢复 1254×752 / 175.7×147.2 |
+| 面板槽位（让位） | `data-calendar-panel-slot`：**flex 成员**（非绝对定位）`flex: 0 0 0; width: 0; margin-left: 0`（闭合，不占位）↔ `[data-open='true'] { flex-basis: var(--sg-calendar-day-panel-w); width: var(--sg-calendar-day-panel-w); margin-left: var(--sg-space-3) 12px }`（展开；**Item 128 起面板宽 = `min(var(--sg-detail-drawer-w), 40vw)`**，默认 400px 取代旧 320px）；180ms 平滑过渡（`flex-basis/width/margin-left`），`prefers-reduced-motion` 关闭过渡/滑入动效；**不再有叠加层 / `--sg-calendar-main-shift` 平移 / `gridShift` 逻辑** |
+| 网格让位收缩 | `data-calendar-main` `flex-1 min-w-0` 随槽位展开同步收缩；月历边界卡 + 月网格同宽收缩（`grid-cols-7` 等比变窄）：（Item 125 原值：1440×900 `month-grid` 1254×752 → 922×752、单元格 175.7 → 128.3 宽；**Item 128 换 1120 舞台 + 400 面板后实测见 §10.11 A**：1094×616 → 682×616、单元格 152.8×120 → 94×120） |
 | 7 列全部可见 · 零遮挡 | 展开时 7 列全部落在舞台内且与面板**零重叠**（面板恒在网格右侧 12px 外）：1440×900 / 1440×700 / 1280×720 / 1024×640 / 768×800 实测 `visibleColumns = 7`、`panelOverlapCells = 0`、`noHorizontalOverflow = true` |
 | 选中日期始终可见 | 网格内 7 列都在视口内 → 被选日期格天然完整可见（`selectedVsPanelOverlapPx = 0`），无需平移；`shift = 0`（无平移层） |
 | 关闭恢复 | 关闭面板（关闭按钮 / 点空白 / Esc）/ 跨月自动关闭 → 槽位回 0 宽 → 网格恢复原宽（1440×900 回 1254×752） |
 | 窄格自适应（让位后格子变窄，仍不重叠/不裁切/不换行） | 月历实测日期格**可用内容宽度**（`cell.clientWidth - 左右 padding`）→ 网格挂 `data-calendar-cell-narrow="true"`（`< 72px`：面板展开的 1024×640（≈65px）与 768×800（≈31px））时：① 休/班角标改**布局成员**（文档流顶部一行右对齐，`position: static`）→ 不与日期数字重叠；② 隐藏农历（`.sg-calendar__lunar`）；③ 居中栈去横向 padding（28px 圆形日期数字完整不裁切）。图标行按可用宽度**收纳类型图标**（`sliceSpecGroupsByWidth`：图标 20px/gap 2px（≥1024）或 16px/gap 0（<1024），剩余折叠为 `+`，仅 1 槽位时保留 `+`，连 1 个都放不下则不渲染）→ 不换行、不裁切；28px 圆形选中标识与 18/600 日期数字档不变 |
-| 不变项 | 面板宽 320px（300–360）、关闭方式、跨月自动关闭、今天按钮选中、二级详情、圆形选中 28px、focus 环、键盘可达与 `aria-pressed` 全部沿用 Item 124；工具栏无图例、边界留白、数字档位沿用 Item 125 其余条目 |
+| 不变项 | 关闭方式、跨月自动关闭、今天按钮选中、二级详情、圆形选中 28px、focus 环、键盘可达与 `aria-pressed` 全部沿用 Item 124；工具栏无图例、边界留白、数字档位沿用 Item 125 其余条目；**面板宽度由 Item 128 统一为 `--sg-detail-drawer-w` 同源（默认 400px，见 §10.11 B）** |
 
 **D. 矮 / 窄视口不重叠**
 
@@ -654,7 +654,37 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 
 - 手机 390×844 紧凑月历 + 底部 Sheet 当日清单（Item 113）、当日议程、底部 composer、一屏不滚动**不劣化**。
 - 未新增依赖；未改 `App.tsx` 导航骨架、全局配色 / 表格 / 右侧栏通用 token（Item 123 落库后日历仅引用语义 token）。
-- 遗留：周档位时间轴沿用 Item 118 几何（随面板让位同样收缩，不再有平移锚点）；「点非本月尾格日期」沿用 Item 124 的跨月即关闭行为（不在本次范围）；768px 宽 + 面板展开时列宽仅 ~39px（7 列全可见的代价），窄格已按宽度收纳图标 / 隐藏农历 / 角标进流以保证零重叠零裁切。
+- 遗留：周档位时间轴沿用 Item 118 几何（随面板让位同样收缩，不再有平移锚点）；「点非本月尾格日期」沿用 Item 124 的跨月即关闭行为（不在本次范围）；面板展开时窄视口按 §10.11 B 的 40vw 夹持（768px 宽面板 ≈307px，列宽 ≈41px），窄格已按宽度收纳图标 / 隐藏农历 / 角标进流以保证零重叠零裁切。
+
+---
+
+### 10.11 日历舞台比例与右栏统一（Item 128）`[S][M]`
+
+> 权威来源：Owner 反馈（「日历这个还有不够友好，主界面日历大小不协调」「右侧栏展示效果还行，右侧栏跟其他的右侧栏也不一样」）。
+> 本节为**规范先行**口径（先落库本节再对齐代码）；验收报告 `docs/design/ui-item128-acceptance.md`，实测脚本 `scripts/verify-item128-cdp.mjs`，回归测试 `src/utils/uiItem128.test.ts`。
+> 本节**覆盖** §10.9 / §10.10 中被取代的几何与面板取值（旧面板 320px、旧网格 1254×752 / 175.7×147.2、旧图标 20/14px）；其余条目继续有效。
+
+**A. 舞台比例（居中限宽 · 卡片内容定高 · 5/6 行同格高）**
+
+| 项 | 规范（实现值） |
+| --- | --- |
+| 日历页容器 | `data-global-calendar` 加 `md:mx-auto md:max-w-[1120px]`：页面外层 padding 沿用 §11.1（1440/1024 32px · 768 24px，不改全局 token）；工具栏与月历边界卡**左右边对齐**、整体居中（1440×900 实测：容器 x=192..1312 宽 1120、工具栏与边界卡同宽同左右边；原 x=112 宽 1280） |
+| 高度由内容决定（不再撑满视口） | 根内联 `--sg-calendar-rows`（5 / 6，源自 `visibleMonthCellCount`）→ 网格 `max-height: calc(var(--sg-calendar-rows) * 124px - 4px)`；边界卡与面板 `max-height: calc(var(--sg-calendar-rows) * 124px + 64px)`（= 网格 + 星期表头 36 + 间隙 6 + 卡内边距 24 + 边框 2）→ 展开时**面板与卡片等高对齐**；卡仍 `flex-1 min-h-0`，可用高度不足时按视口收缩（1440×700 / 1024×640 仍一页不滚动）；5 行月卡 684 / 6 行月卡 808（1440×900 实测：舞台 820，5 行卡 y=64..748、6 行卡 y=64..872；卡顶对齐、下方留白 = 页面常规呼吸，与其它页卡不撑满一致） |
+| 单元格尺寸 | 行仍 `repeat(rows, minmax(0, 1fr))` + 上述 max-height ⇒ **5 行月与 6 行月单元格同高 120px**（取代旧 5 行 147 / 6 行 122 的拉伸）；默认 1440×900 实测：网格 1094×616（5 行）/ 1094×740（6 行）、单元格 **152.8×120**（纵横比 1.27；旧 175.7×147.2 内容仅占 ≈50%）；1280×720：152.8×111.2；1024×640：120.8×95.2；768×800：86.6×120（卡 684）；1440×700：152.8×107.2（6 行月 88.7） |
+| 格内视觉层级 | 日期圆 **28px / 18·600** 为锚点（不变，Item 124）；农历 12/400（不变）；底部类型图标行：桌面按钮 **24px**（旧 20）+ 图标 **16px**（旧 14）+ 间距 2px、行高 **24px**（旧 20，`.sg-calendar__cell-icons`）→ 图标不再又小又挤，与格内 6px padding 协调（1440 默认实测按钮 24×24 / 图标 16×16 / 行高 24；可用内容宽 139px → 4 图标 + `+` = 128px 全部容下）；`max-width:1023px` 仍收紧 16px / 12px / 零间距；窄格（<72px）规则不变（角标进流 + 隐藏农历 + 栈去横向 padding + `sliceSpecGroupsByWidth` 按实测宽度收纳，`CELL_TYPE_ICON_W = 24`） |
+| 展开态比例 | 面板 400 + 间距 12 让位后 1440×900 实测：主区 708、卡 708×684、网格 682×616、单元格 **94×120**（可用内容宽 80 ≥ 72 → **不触发窄格**，农历仍可见；图标 2 图标 + `+` = 76 ≤ 80）；关闭恢复 152.8×120；1280×720：主区 708、94×111.2；1024×640：主区 484、62×95.2（可用 52 → 窄格，农历隐藏、角标进流、图标 1+`+` = 50）；768×800：面板按 40vw 夹持 **307px**、主区 337、41×120（可用 31 → 窄格，仅 `+`，同 Item 125）| 
+| 不变项 | 7 列全可见零遮挡、无横向滚动 / 不换行、一页不滚动（`scrollH === clientH`）、全格 overlapPx = 0 / clippedParts = 0、点击展开与关闭路径、跨月关闭、圆形选中、矮视口分档（700 / 620 / 520）、手机紧凑月历 + Sheet 不劣化 |
+
+**B. 右栏外壳统一到 §10.8（对象详情侧栏同一语言）**
+
+| 项 | 规范（实现值） |
+| --- | --- |
+| 面板宽度（共享宽度偏好） | `--sg-calendar-day-panel-w: min(var(--sg-detail-drawer-w), 40vw)` — 与对象侧栏**共享同一宽度偏好**（默认 400px、localStorage `shiguang_detail_panel_width`、320–640、`DetailPanelResizeHandle` 左缘 8px 拖拽 / 键盘 ←→ / 双击复原）；<1024 视口按 `40vw` 夹持保证 7 列不被挤到不可用（768×800 → 307px，1440/1280/1024 → 400px） |
+| 面板外壳 | `rounded-xl`(16) + `1px border-line` + `bg-surface` + `--sg-shadow-popover`（浮层投影与对象抽屉同源，取代旧 `rounded-lg` + `--sg-shadow-card`）；与月历卡同 `max-height` → 展开时上下边对齐；`relative overflow-hidden` |
+| 顶栏 | 复用 `DetailScaffold`（`DetailPresentationProvider value="drawer"`）→ **44px** 顶栏（`min-height: 44px`、`padding: 0 var(--sg-detail-panel-pad)` 16、1px `hairline` 底边）；列表层级左 = `✕ 关闭`（`data-detail-close` + `data-calendar-detail-close`，12/17/500 `ink-secondary`，hover `surface-muted`）；二级详情 = `← 返回X`（`drawerBackLabel`）；`[data-calendar-detail-panel]` 与 drawer 共用同值 CSS 规则 |
+| 正文排版 | 复用 `DetailPanelBody`（padding **16**、分组间距 **24**）+ `DetailPanelSection`（分组标题 **12/17/600** 大写 `ink-muted` + 14px 图标 + 计数）；日期标题 `sg-detail-panel__title`（**16/24/600**，附休/班 badge）+ 摘要 `sg-detail-panel__meta`（12/17 `ink-muted`）；条目行 14/500 标题（2 行截断）+ 12/400 tabular meta、行间 `hairline` 60%、整行 hover `surface-muted 62%`、圆角 4；空态 14/400 居中；类型筛选条 = 分组头样式 + `sg-detail-btn--ghost`「当日全部」；滚动容器走 `[data-detail-scroll]`（上下 padding 0） |
+| 二级详情 | 沿用 App 注入 `renderObjectDetail`（同一 `DetailScaffold` 骨架，返回回到当日列表）；一级/二级顶栏高度、关闭/返回按钮语汇、字阶与分隔线完全一致 |
+| 不变项 | 面板内容仍按对象类型分组 + 条目 + 空态 + 二级详情可返回；点击条目 → 二级详情；关闭按钮 / 点空白 / Esc；跨月关闭；移动端不渲染面板（底部 Sheet 不变） |
 
 ## 11. 响应式断点与触控目标 `[L]`
 

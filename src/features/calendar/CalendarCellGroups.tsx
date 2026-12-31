@@ -175,11 +175,11 @@ function CalendarCellTypeGroup({
           setOpen(false);
           onOpenType(dayKey, specUrn);
         }}
-        className={`inline-flex h-5 w-5 min-w-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 max-lg:h-4 max-lg:w-4 ${
+        className={`inline-flex h-6 w-6 min-w-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 max-lg:h-4 max-lg:w-4 ${
           open ? 'bg-surface-muted' : 'hover:bg-surface-muted'
         }`}
       >
-        <Icon className={`h-3.5 w-3.5 shrink-0 max-lg:h-3 max-lg:w-3 ${visual.accent}`} aria-hidden="true" />
+        <Icon className={`h-4 w-4 shrink-0 max-lg:h-3 max-lg:w-3 ${visual.accent}`} aria-hidden="true" />
       </button>
       <Popover
         open={open}
@@ -279,9 +279,9 @@ function CalendarCellOverflow({
           setOpen(false);
           onOpenDay(dayKey);
         }}
-        className="inline-flex h-5 w-5 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 max-lg:h-4 max-lg:w-4"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 max-lg:h-4 max-lg:w-4"
       >
-        <Plus className="h-3 w-3 shrink-0 max-lg:h-3 max-lg:w-3" aria-hidden="true" />
+        <Plus className="h-3.5 w-3.5 shrink-0 max-lg:h-3 max-lg:w-3" aria-hidden="true" />
       </button>
       <Popover
         open={open}

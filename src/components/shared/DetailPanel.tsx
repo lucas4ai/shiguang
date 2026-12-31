@@ -32,6 +32,7 @@ export function DetailPanelSection({
   children,
   className = '',
   ariaLabel,
+  dataAttributes,
 }: {
   title?: ReactNode;
   /** 分组语义图标（14px）；全站分组标题统一 icon + title + count。 */
@@ -43,9 +44,12 @@ export function DetailPanelSection({
   children: ReactNode;
   className?: string;
   ariaLabel?: string;
+  /** Item 128：可选 `data-*` 透传（日历右栏分组复用本原语，不改默认行为）。 */
+  dataAttributes?: Record<string, string | undefined>;
 }) {
   return (
     <section
+      {...dataAttributes}
       aria-label={ariaLabel ?? (typeof title === 'string' ? title : undefined)}
       className={`sg-detail-section ${divided ? 'sg-detail-section--divided' : ''} ${className}`.trim()}
     >
