@@ -10,6 +10,7 @@ import {
   ScrollText,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Target,
   User,
   XCircle,
@@ -33,6 +34,8 @@ import { DetailScaffold, useDetailPresentation } from '../shared/DetailScaffold'
 import {
   DetailPanelActions,
   DetailPanelBody,
+  DetailPanelFieldSection,
+  DetailPanelProp,
   DetailPanelSection,
   DetailPanelStickyFooter,
   DetailTitleField,
@@ -404,35 +407,15 @@ export function TaskDetailView({
     >
       <DetailPanelBody>
       <article className="w-full text-left">
-        {/* Header: status + permission + timestamps + tags */}
+        {/* Header: title + tags（属性字段下移统一进「属性」字段分区，Item 140 §23.4/§23.5）。 */}
         <header className="space-y-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <StatusBadge specUrn={obj.spec_urn} status={status} />
-            {permission && (
-              <MetaChip
-                icon={ShieldCheck}
-                tone={status === 'awaiting_approval' ? 'accent' : 'muted'}
-                title={`权限边界：${permission}`}
-              >
-                {TASK_PERMISSION_LABELS[permission]}
-              </MetaChip>
-            )}
-            {requestedBy && (
-              <MetaChip icon={User} tone="muted" title={`发起人：${requestedBy}`}>
-                发起人 {requestedBy}
-              </MetaChip>
-            )}
-            {estimateMinutes !== null && (
-              <MetaChip icon={Clock} tone="muted" title={`预估时长：${estimateMinutes} 分钟`}>
-                预估 {estimateMinutes} 分钟
-              </MetaChip>
-            )}
-            {!inDrawer && (
+          {!inDrawer && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <span className="text-meta tabular-nums text-ink-muted">
                 更新于 {formatFullTime(obj.updated_at)}
               </span>
-            )}
-          </div>
+            </div>
+          )}
 
           {editable ? (
             <div>
@@ -482,6 +465,78 @@ export function TaskDetailView({
             onSelect={onSaveTags ? (tag) => void handleTags((obj.tags ?? []).filter((t) => t !== tag)) : undefined}
           />
         </header>
+
+        {/* 属性字段行（Item 140 §23.1/§23.5）：状态 / 权限边界 / 发起人 / 预估时长，
+            走 DetailPanelFieldSection（label 左置 76 · 行 min-h 32 · 拖拽手柄 · 持久化 shiguang_field_order_v1）。 */}
+        <DetailPanelFieldSection
+          title="属性"
+          ariaLabel="任务属性"
+          divided
+          icon={<SlidersHorizontal aria-hidden="true" />}
+          specUrn={obj.spec_urn}
+          fields={[
+            {
+              key: 'status',
+              label: '状态',
+              content: (
+                <DetailPanelProp label="状态">
+                  <StatusBadge specUrn={obj.spec_urn} status={status} />
+                </DetailPanelProp>
+              ),
+            },
+            {
+              key: 'permission_scope',
+              label: '权限边界',
+              content: (
+                <DetailPanelProp label="权限边界">
+                  {permission ? (
+                    <MetaChip
+                      icon={ShieldCheck}
+                      tone={status === 'awaiting_approval' ? 'accent' : 'muted'}
+                      title={`权限边界：${permission}`}
+                    >
+                      {TASK_PERMISSION_LABELS[permission]}
+                    </MetaChip>
+                  ) : (
+                    <span className="sg-detail-empty">—</span>
+                  )}
+                </DetailPanelProp>
+              ),
+            },
+            {
+              key: 'requested_by',
+              label: '发起人',
+              content: (
+                <DetailPanelProp label="发起人">
+                  {requestedBy ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <User className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                      {requestedBy}
+                    </span>
+                  ) : (
+                    <span className="sg-detail-empty">—</span>
+                  )}
+                </DetailPanelProp>
+              ),
+            },
+            {
+              key: 'estimate_minutes',
+              label: '预估时长',
+              content: (
+                <DetailPanelProp label="预估时长">
+                  {estimateMinutes !== null ? (
+                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                      <Clock className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                      {estimateMinutes} 分钟
+                    </span>
+                  ) : (
+                    <span className="sg-detail-empty">—</span>
+                  )}
+                </DetailPanelProp>
+              ),
+            },
+          ]}
+        />
 
         {/* 任务状态操作：non-drawer 原位；drawer 收进底部 sticky 主操作栏（唯一实心 CTA）。 */}
         {!inDrawer && (

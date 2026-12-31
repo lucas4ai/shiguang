@@ -39,7 +39,8 @@ test('89v2-2: 右侧栏字段裁剪 + 商业详情面板重做 — 属性行/分
   assert.match(workspace, /model\.spec && readonlyFields\.length > 0 && !inDrawer/);
   assert.match(workspace, /<DetailPanelBody>/);
   assert.match(workspace, /<DetailPanelSection[\s\S]{0,200}title="状态与属性"/);
-  assert.match(workspace, /<DetailPanelSection[\s\S]{0,200}title="属性"[\s\S]{0,80}divided/);
+  // Item 140：抽屉属性分区改为 DetailPanelFieldSection（= DetailPanelSection + DetailPanelFieldList + 恢复默认入口）
+  assert.match(workspace, /<DetailPanel(Field)?Section[\s\S]{0,200}title="属性"[\s\S]{0,80}divided/);
   // Item 107 / Item 112：顶栏右上角改为三个独立图标操作（元数据 / AI 整理 / 删除）+ 删除确认，
   // 抽成共享原语 DetailPanelActions。
   assert.match(detailPanel, /data-detail-action="metadata"/);

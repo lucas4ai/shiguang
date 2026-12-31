@@ -5,18 +5,20 @@
  */
 import { useMemo, useState } from 'react';
 import {
-  Calendar,
   Camera,
-  Clock,
   Image as ImageIcon,
-  MapPin,
   Maximize2,
-  Play,
+  Paperclip,
   Check,
 } from 'lucide-react';
 import type { BlobRecord, ShiguangObject } from '@shiguang/core';
-import { MetaChip, StatusBadge, TagRow } from '../shared';
-import { DetailPanelBody } from '../shared/DetailPanel';
+import { StatusBadge, TagRow } from '../shared';
+import {
+  DetailPanelBody,
+  DetailPanelFieldSection,
+  DetailPanelProp,
+  DetailPanelSection,
+} from '../shared/DetailPanel';
 import { DocPreviewModal } from '../shared/DocPreviewModal';
 import { isParseableDoc } from '../../services/docParseClient';
 import { MediaLightbox } from './MediaLightbox';
@@ -138,88 +140,119 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
         </div>
       )}
 
-      {/* Title + quiet meta row */}
+      {/* Title + 属性字段行（Item 140 §23.1/§23.5：媒体类型/拍摄时间/时长/地点/回看状态走统一字段行） */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <h2 className="sg-detail-panel__title" title={title}>{title}</h2>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onMarkReviewed(obj, reviewedAt ? null : new Date().toISOString())}
-              aria-pressed={Boolean(reviewedAt)}
-              title={reviewedAt ? '取消已回看标记' : '标记为已回看'}
-              className={`sg-detail-btn ${reviewedAt ? 'border-status-success/40 bg-status-success/10 text-status-success' : ''}`}
-            >
-              {reviewedAt ? <Check className="w-3.5 h-3.5" /> : <span className="h-1.5 w-1.5 rounded-full bg-status-neutral" aria-hidden="true" />}
-              {reviewedAt ? '已回看' : '标记已回看'}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <MetaChip label={`媒体类型：${kindLabel}`} title={`媒体类型：${kindLabel}`}>
-            <span className="inline-flex items-center gap-1">
-              <MediaKindGlyph kind={kind} className="w-3 h-3" />
-              {kindLabel}
-            </span>
-          </MetaChip>
-          <MetaChip
-            icon={Calendar}
-            label={`拍摄时间 ${formatFullTime(captured.capturedAt)}`}
-            title={
-              captured.explicit
-                ? `拍摄时间（payload.captured_at）${formatFullTime(captured.capturedAt)}`
-                : `拍摄时间未知，使用创建时间 ${formatFullTime(captured.capturedAt)}`
-            }
-            tone={captured.explicit ? 'default' : 'muted'}
-          >
-            {formatShortTime(captured.capturedAt)}
-          </MetaChip>
-          {duration !== null && (
-            <MetaChip icon={Play} label={`时长 ${formatMediaDuration(duration)}`} title={`时长 ${formatMediaDuration(duration)}`} tone="muted">
-              {formatMediaDuration(duration)}
-            </MetaChip>
-          )}
-          {location && (
-            <MetaChip icon={MapPin} label={`地点 ${location}`} title={`地点 ${location}`} tone="muted">
-              <span className="max-w-[140px] truncate">{location}</span>
-            </MetaChip>
-          )}
-          {reviewedAt && (
-            <MetaChip icon={Clock} label={`回看于 ${formatFullTime(reviewedAt)}`} title={`回看于 ${formatFullTime(reviewedAt)}`} tone="accent">
-              已回看
-            </MetaChip>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <StatusBadge
-            specUrn={obj.spec_urn}
-            status={reviewedAt ? 'reviewed' : 'unreviewed'}
-          />
         </div>
 
         {obj.tags.length > 0 && <TagRow tags={obj.tags} ariaLabel="媒体标签" />}
       </div>
 
-      {/* Quiet info panels: caption / OCR */}
+      <DetailPanelFieldSection
+        title="属性"
+        ariaLabel="媒体属性"
+        divided
+        icon={<ImageIcon aria-hidden="true" />}
+        specUrn={obj.spec_urn}
+        fields={[
+          {
+            key: 'media_kind',
+            label: '媒体类型',
+            content: (
+              <DetailPanelProp label="媒体类型">
+                <span className="inline-flex items-center gap-1">
+                  <MediaKindGlyph kind={kind} className="w-3 h-3" />
+                  {kindLabel}
+                </span>
+              </DetailPanelProp>
+            ),
+          },
+          {
+            key: 'captured_at',
+            label: '拍摄时间',
+            content: (
+              <DetailPanelProp label="拍摄时间">
+                <span
+                  className="tabular-nums"
+                  title={
+                    captured.explicit
+                      ? `拍摄时间 ${formatFullTime(captured.capturedAt)}`
+                      : `拍摄时间未知，使用创建时间 ${formatFullTime(captured.capturedAt)}`
+                  }
+                >
+                  {formatShortTime(captured.capturedAt)}
+                </span>
+              </DetailPanelProp>
+            ),
+          },
+          {
+            key: 'duration_seconds',
+            label: '时长',
+            content: (
+              <DetailPanelProp label="时长">
+                {duration !== null ? (
+                  <span className="tabular-nums">{formatMediaDuration(duration)}</span>
+                ) : (
+                  <span className="sg-detail-empty">—</span>
+                )}
+              </DetailPanelProp>
+            ),
+          },
+          {
+            key: 'location',
+            label: '地点',
+            content: (
+              <DetailPanelProp label="地点">
+                {location ? location : <span className="sg-detail-empty">—</span>}
+              </DetailPanelProp>
+            ),
+          },
+          {
+            key: 'reviewed_at',
+            label: '回看状态',
+            content: (
+              <DetailPanelProp label="回看状态">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    specUrn={obj.spec_urn}
+                    status={reviewedAt ? 'reviewed' : 'unreviewed'}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onMarkReviewed(obj, reviewedAt ? null : new Date().toISOString())}
+                    aria-pressed={Boolean(reviewedAt)}
+                    title={reviewedAt ? '取消已回看标记' : '标记为已回看'}
+                    className={`sg-detail-btn ${reviewedAt ? 'border-status-success/40 bg-status-success/10 text-status-success' : ''}`}
+                  >
+                    {reviewedAt ? <Check className="w-3.5 h-3.5" /> : <span className="h-1.5 w-1.5 rounded-full bg-status-neutral" aria-hidden="true" />}
+                    {reviewedAt ? '已回看' : '标记已回看'}
+                  </button>
+                </div>
+              </DetailPanelProp>
+            ),
+          },
+        ]}
+      />
+
+      {/* Quiet info panels: caption / OCR（特色分区，Item 140 统一进 DetailPanelSection） */}
       <div className="grid gap-3">
-        <section className="sg-detail-section sg-detail-section--divided">
-          <h3 className="sg-detail-section__title">
-            <ImageIcon className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
-            画面描述
-          </h3>
+        <DetailPanelSection
+          title="画面描述"
+          divided
+          icon={<ImageIcon aria-hidden="true" />}
+        >
           {caption ? (
             <p className={`${DESIGN_TYPE_SCALE.body} whitespace-pre-wrap break-words`}>{caption}</p>
           ) : (
             <p className="text-meta text-ink-muted">未填写</p>
           )}
-        </section>
-        <section className="sg-detail-section sg-detail-section--divided">
-          <h3 className="sg-detail-section__title">
-            <Camera className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
-            OCR / 转写文本
-          </h3>
+        </DetailPanelSection>
+        <DetailPanelSection
+          title="OCR / 转写文本"
+          divided
+          icon={<Camera aria-hidden="true" />}
+        >
           {ocrText ? (
             <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted px-3 py-2.5 font-mono text-meta text-ink-secondary">
               {ocrText}
@@ -227,13 +260,12 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
           ) : (
             <p className="text-meta text-ink-muted">暂无文本</p>
           )}
-        </section>
+        </DetailPanelSection>
       </div>
 
       {/* Related objects row (same-capture chain) */}
       {refs.length > 0 && (
-        <section className="space-y-2">
-          <h3 className="text-label font-medium text-ink-secondary">附件（{refs.length}）</h3>
+        <DetailPanelSection title="附件" count={refs.length} divided icon={<Paperclip aria-hidden="true" />}>
           <div className="flex flex-wrap gap-2">
             {refs.map((ref) => {
               const blob = blobsById[ref];
@@ -265,7 +297,7 @@ export function MediaDetail({ obj, blobsById, onMarkReviewed, className = '' }: 
               );
             })}
           </div>
-        </section>
+        </DetailPanelSection>
       )}
 
       {previewBlob && (

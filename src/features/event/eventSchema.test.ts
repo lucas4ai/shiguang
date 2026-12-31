@@ -92,7 +92,10 @@ test('eventSchema: 字段 kind 合法 / 状态中文 / 时间桶只进 filterOnl
   assert.equal(board.groupBy, 'time_bucket');
 });
 
-test('eventSchema: 时间桶派生（今天 / 即将 / 已过）与 filter 取值一致', () => {
+test('eventSchema: 时间桶派生（今天 / 即将 / 已过）与 filter 取值一致', (t) => {
+  // 派生时间桶按「当前时刻」分桶（eventSchema.display 不传 now）——用 mock timers 冻结时钟，
+  // 避免墙钟跨日（Item 140 实测日 2027-01-01）导致既有断言变成「已过」的时间炸弹。
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
   const today = makeEvent({ title: '今天', start_at: '2026-12-31T15:00:00+08:00' }, 'e_today');
   const tomorrow = makeEvent({ title: '明天', start_at: '2027-01-01T09:00:00+08:00' }, 'e_tomorrow');
   const past = makeEvent({ title: '昨天', start_at: '2026-12-30T09:00:00+08:00' }, 'e_past');
