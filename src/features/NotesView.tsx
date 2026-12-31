@@ -21,7 +21,13 @@ import {
   type ObjectTableColumn,
   ObjectQuickAdd,
 } from '../components/shared';
-import { DENSITY, OBJECT_SPACING, useObjectView, type ObjectViewOption } from '../design';
+import { DENSITY, OBJECT_SPACING, type ObjectViewOption } from '../design';
+import {
+  AppFlowyViewActions,
+  AppFlowyViewContent,
+  AppFlowyViewToolbar,
+  useAppFlowyViewIntegration,
+} from './views';
 import {
   NOTE_SORT_OPTIONS,
   NOTE_TIMELINE_GRANULARITY_STORAGE_KEY,
@@ -119,7 +125,6 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
     onCreate?.();
   };
   const [sort, setSort] = useState<NoteSortKey>(loadNoteSort);
-  const { viewId, setViewId, animationKey } = useObjectView<NoteViewMode>(SPEC_URNS.NOTE, NOTE_VIEWS);
   const [searchQuery, setSearchQuery] = useState('');
   const [timelineGranularity, setTimelineGranularity] = useState<TimelineGranularity>(() =>
     readSavedTimelineGranularity(NOTE_TIMELINE_GRANULARITY_STORAGE_KEY)
@@ -142,6 +147,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
     () => buildObjectFilterFields(SPEC_URNS.NOTE, filterFieldConfig, noteObjects),
     [filterFieldConfig, noteObjects]
   );
+  const af = useAppFlowyViewIntegration(SPEC_URNS.NOTE, NOTE_VIEWS, filterFields);
   const filter = useObjectFilters(SPEC_URNS.NOTE, filterFields);
 
   const notes = useMemo(() => {
@@ -380,16 +386,33 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
       count={objectCountText(notes.length, noteObjects.length)}
       views={
         <ViewSwitcher
-          views={NOTE_VIEWS}
-          activeId={viewId}
-          onChange={setViewId}
+          views={af.allViews}
+          activeId={af.viewId}
+          onChange={af.setViewId}
           ariaLabel="笔记视图切换"
           inline
+          rightSlot={
+            <AppFlowyViewActions
+              specUrn={SPEC_URNS.NOTE}
+              fields={filterFields}
+              activeViewId={af.viewId}
+              label="笔记"
+              onSwitchView={af.setViewId}
+            />
+          }
         />
       }
       tools={
-        <>
-          <ListTools
+        af.customView ? (
+          <AppFlowyViewToolbar
+            specUrn={SPEC_URNS.NOTE}
+            view={af.customView}
+            fields={filterFields}
+            label="笔记"
+          />
+        ) : (
+          <>
+            <ListTools
             name="note"
             search={
               <SearchInput
@@ -415,7 +438,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
             extra={
               <>
                 {filter.filterNodes}
-                {viewId === 'timeline' && (
+                {af.viewId === 'timeline' && (
                   <TimelineGranularityControl
                     value={timelineGranularity}
                     onChange={setTimelineGranularity}
@@ -424,7 +447,8 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
               </>
             }
           />
-        </>
+          </>
+        )
       }
       create={
         onCreate ? (
@@ -441,10 +465,22 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
         ) : undefined
       }
     >
-      {notes.length === 0 ? (
+      {af.customView ? (
+        <AppFlowyViewContent
+          specUrn={SPEC_URNS.NOTE}
+          label="笔记"
+          view={af.customView}
+          objects={noteObjects}
+          fields={filterFields}
+          columns={noteColumns}
+          blobsById={blobsById}
+          onSelect={onSelect}
+          animationKey={af.animationKey}
+        />
+      ) : notes.length === 0 ? (
         <EmptyFiltered filtered={noteObjects.length > 0 || searchQuery.length > 0} onReset={() => { filter.clearFilters(); setSearchQuery(''); }} />
-      ) : viewId === 'timeline' ? (
-        <div key={animationKey} className="min-w-0 sg-object-view-enter">
+      ) : af.viewId === 'timeline' ? (
+        <div key={af.animationKey} className="min-w-0 sg-object-view-enter">
           <ObjectTimeline
             className="space-y-6"
             layout="column"
@@ -453,9 +489,9 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
             renderItem={renderNoteTimelineCard}
           />
         </div>
-      ) : viewId === 'card' ? (
+      ) : af.viewId === 'card' ? (
         <CardView
-          key={animationKey}
+          key={af.animationKey}
           ariaLabel="笔记卡片"
           items={notes}
           getId={(obj) => obj.object_id}
@@ -465,7 +501,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
           dataAttributes={{ 'data-note-card-grid': '' }}
         />
       ) : (
-        <div key={animationKey} className="min-w-0 sg-object-view-enter">
+        <div key={af.animationKey} className="min-w-0 sg-object-view-enter">
           {mobileNoteCards}
           {/* Item 106：笔记表格不再带左侧行选择键与批量选择条（仅待办因 checkbox=完成而保留）。 */}
           <ObjectTable

@@ -42,7 +42,6 @@ import { DetailScaffold } from '../../components/shared/DetailScaffold';
 import {
   DENSITY,
   MOTION,
-  useObjectView,
   type ObjectViewOption,
 } from '../../design';
 import './scopeHandler';
@@ -60,6 +59,12 @@ import {
 } from './mediaUtils';
 import { useObjectFieldConfig } from '../../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
+import {
+  AppFlowyViewActions,
+  AppFlowyViewContent,
+  AppFlowyViewToolbar,
+  useAppFlowyViewIntegration,
+} from '../views';
 
 type MediaViewMode = 'grid' | 'timeline';
 
@@ -140,7 +145,6 @@ export default function MediaView({
   const [sortBy, setSortBy] = useState<MediaSortKey>(() => readSortValue(MEDIA_SORT_OPTIONS, SPEC_URNS.MEDIA));
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { viewId, setViewId, animationKey } = useObjectView(SPEC_URNS.MEDIA, VIEWS);
 
   const mediaList = useMemo(
     () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.MEDIA && !obj.deleted_at),
@@ -161,6 +165,8 @@ export default function MediaView({
     () => buildObjectFilterFields(SPEC_URNS.MEDIA, filterFieldConfig, mediaList),
     [filterFieldConfig, mediaList]
   );
+  const af = useAppFlowyViewIntegration(SPEC_URNS.MEDIA, VIEWS, filterFields);
+  const { viewId, setViewId, animationKey } = af;
   const filter = useObjectFilters(SPEC_URNS.MEDIA, filterFields);
   const kindFilter = (filter.values.kind ?? 'all') as MediaKindFilter;
 
@@ -327,14 +333,32 @@ export default function MediaView({
       count={objectCountText(filtered.length, mediaList.length)}
       views={
         <ViewSwitcher
-          views={VIEWS}
+          views={af.allViews}
           activeId={viewId}
           onChange={setViewId}
           ariaLabel="视觉视图切换"
           inline
+
+          rightSlot={
+            <AppFlowyViewActions
+              specUrn={SPEC_URNS.MEDIA}
+              fields={filterFields}
+              activeViewId={viewId}
+              label="视觉"
+              onSwitchView={setViewId}
+            />
+          }
         />
       }
       tools={
+        af.customView ? (
+          <AppFlowyViewToolbar
+            specUrn={SPEC_URNS.MEDIA}
+            view={af.customView}
+            fields={filterFields}
+            label="视觉"
+          />
+        ) : (
         <ListTools
           name="media"
           search={
@@ -372,6 +396,7 @@ export default function MediaView({
             </>
           }
         />
+        )
       }
       create={
         <button
@@ -386,10 +411,24 @@ export default function MediaView({
         </button>
       }
     >
+      {af.customView ? (
+        <AppFlowyViewContent
+          specUrn={SPEC_URNS.MEDIA}
+          label="视觉"
+          view={af.customView}
+          objects={mediaList}
+          fields={filterFields}
+          onSelect={onSelect}
+          animationKey={af.animationKey}
+        />
+      ) : (
+        <>
       <div key={`${animationKey}::${viewId === 'timeline' ? granularity : ''}`} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {viewId === 'grid' && renderGrid()}
         {viewId === 'timeline' && renderTimeline()}
       </div>
+        </>
+      )}
       {quickAdd}
     </ObjectPageShell>
   );

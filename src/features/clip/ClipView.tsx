@@ -38,7 +38,7 @@ import {
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, SortSelect } from '../../components/shared/SortSelect';
-import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY, MOTION, type ObjectViewOption } from '../../design';
 import './scopeHandler';
 import {
   buildClipsMarkdownArchive,
@@ -56,6 +56,12 @@ import {
 import { triggerFileDownload, formatShortTime } from '../../utils/format';
 import { useObjectFieldConfig } from '../../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
+import {
+  AppFlowyViewActions,
+  AppFlowyViewContent,
+  AppFlowyViewToolbar,
+  useAppFlowyViewIntegration,
+} from '../views';
 
 
 type ClipViewMode = 'table' | 'card';
@@ -122,7 +128,6 @@ export default function ClipView({
   };
   const [sortBy, setSortBy] = useState<ClipSortKey>(() => readSortValue(CLIP_SORT_OPTIONS, SPEC_URNS.CLIP));
   const [searchQuery, setSearchQuery] = useState('');
-  const { viewId, setViewId, animationKey } = useObjectView<ClipViewMode>(SPEC_URNS.CLIP, CLIP_VIEWS);
 
   const clips = useMemo(() => objects.filter(isClipObject), [objects]);
 
@@ -131,6 +136,8 @@ export default function ClipView({
     () => buildObjectFilterFields(SPEC_URNS.CLIP, filterFieldConfig, clips),
     [filterFieldConfig, clips]
   );
+  const af = useAppFlowyViewIntegration(SPEC_URNS.CLIP, CLIP_VIEWS, filterFields);
+  const { viewId, setViewId, animationKey } = af;
   const filter = useObjectFilters(SPEC_URNS.CLIP, filterFields);
   const reviewFilter = (filter.values.review ?? 'all') as ClipReviewFilter;
 
@@ -392,14 +399,32 @@ export default function ClipView({
       count={objectCountText(filtered.length, clips.length)}
       views={
         <ViewSwitcher
-          views={CLIP_VIEWS}
+          views={af.allViews}
           activeId={viewId}
           onChange={setViewId}
           ariaLabel="剪藏视图切换"
           inline
+
+          rightSlot={
+            <AppFlowyViewActions
+              specUrn={SPEC_URNS.CLIP}
+              fields={filterFields}
+              activeViewId={viewId}
+              label="剪藏"
+              onSwitchView={setViewId}
+            />
+          }
         />
       }
       tools={
+        af.customView ? (
+          <AppFlowyViewToolbar
+            specUrn={SPEC_URNS.CLIP}
+            view={af.customView}
+            fields={filterFields}
+            label="剪藏"
+          />
+        ) : (
         <>
         <ListTools
           name="clip"
@@ -427,6 +452,7 @@ export default function ClipView({
           extra={<>{filter.filterNodes}{exportButton}</>}
         />
         </>
+        )
       }
       create={
         onCreate ? (
@@ -443,6 +469,18 @@ export default function ClipView({
         ) : undefined
       }
     >
+      {af.customView ? (
+        <AppFlowyViewContent
+          specUrn={SPEC_URNS.CLIP}
+          label="剪藏"
+          view={af.customView}
+          objects={clips}
+          fields={filterFields}
+          onSelect={onSelect}
+          animationKey={af.animationKey}
+        />
+      ) : (
+        <>
 
       <div
         key={`${animationKey}::${reviewFilter}::${sortBy}::${searchQuery}`}
@@ -463,6 +501,8 @@ export default function ClipView({
           renderTable()
         )}
       </div>
+        </>
+      )}
       {quickAdd}
     </ObjectPageShell>
   );

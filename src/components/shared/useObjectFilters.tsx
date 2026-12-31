@@ -358,7 +358,7 @@ export function withAllOption(field: ObjectFilterField): Array<{ value: string; 
 
 const selectClass = `${CONTROL_TOKENS.field} cursor-pointer`;
 
-function ValueControl({
+export function ValueControl({
   field,
   cond,
   onChange,

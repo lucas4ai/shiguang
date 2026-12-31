@@ -44,7 +44,7 @@ import {
   type ObjectTableColumn,
   ObjectQuickAdd,
 } from '../../components/shared';
-import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY, MOTION, type ObjectViewOption } from '../../design';
 import { TYPE_SCALE } from '../../utils/typography';
 import { useObjectFieldConfig } from '../../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
@@ -88,6 +88,12 @@ import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue } from '../../components/shared/SortSelect';
 import './scopeHandler';
+import {
+  AppFlowyViewActions,
+  AppFlowyViewContent,
+  AppFlowyViewToolbar,
+  useAppFlowyViewIntegration,
+} from '../views';
 
 export interface ContactViewProps {
   objects: ShiguangObject[];
@@ -345,8 +351,7 @@ export default function ContactView({
   };
   const now = new Date();
   const tzOffset = -now.getTimezoneOffset();
-  const { viewId, setViewId, animationKey } = useObjectView<ContactViewId>(SPEC_URNS.CONTACT, CONTACT_VIEWS);
-  const [sortBy, setSortBy] = useState<ContactSortKey>(() =>
+    const [sortBy, setSortBy] = useState<ContactSortKey>(() =>
     readSortValue(CONTACT_SORT_OPTIONS, SPEC_URNS.CONTACT)
   );
   const [searchQuery, setSearchQuery] = useState('');
@@ -362,6 +367,8 @@ export default function ContactView({
     () => buildObjectFilterFields(SPEC_URNS.CONTACT, filterFieldConfig, allContacts),
     [filterFieldConfig, allContacts]
   );
+  const af = useAppFlowyViewIntegration(SPEC_URNS.CONTACT, CONTACT_VIEWS, filterFields);
+  const { viewId, setViewId, animationKey } = af;
   const filter = useObjectFilters(SPEC_URNS.CONTACT, filterFields);
 
   const contacts = useMemo(
@@ -466,14 +473,32 @@ export default function ContactView({
       count={objectCountText(contacts.length, allContacts.length)}
       views={
         <ViewSwitcher
-          views={CONTACT_VIEWS}
+          views={af.allViews}
           activeId={viewId}
           onChange={setViewId}
           ariaLabel="联系人视图切换"
           inline
+
+          rightSlot={
+            <AppFlowyViewActions
+              specUrn={SPEC_URNS.CONTACT}
+              fields={filterFields}
+              activeViewId={viewId}
+              label="联系人"
+              onSwitchView={setViewId}
+            />
+          }
         />
       }
       tools={
+        af.customView ? (
+          <AppFlowyViewToolbar
+            specUrn={SPEC_URNS.CONTACT}
+            view={af.customView}
+            fields={filterFields}
+            label="联系人"
+          />
+        ) : (
         <>
         <ListTools
           name="contact"
@@ -501,6 +526,7 @@ export default function ContactView({
           extra={filter.filterNodes}
         />
         </>
+        )
       }
       create={
         onCreate ? (
@@ -517,6 +543,18 @@ export default function ContactView({
         ) : undefined
       }
     >
+      {af.customView ? (
+        <AppFlowyViewContent
+          specUrn={SPEC_URNS.CONTACT}
+          label="联系人"
+          view={af.customView}
+          objects={allContacts}
+          fields={filterFields}
+          onSelect={onSelect}
+          animationKey={af.animationKey}
+        />
+      ) : (
+        <>
 
       {renderBanner()}
 
@@ -614,6 +652,8 @@ export default function ContactView({
             )}
           </div>
         </div>
+      )}
+        </>
       )}
       {quickAdd}
     </ObjectPageShell>

@@ -34,7 +34,7 @@ import {
   type ObjectTableColumn,
   ObjectQuickAdd,
 } from '../../components/shared';
-import { DATA_BOARD, DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DATA_BOARD, DENSITY, MOTION, type ObjectViewOption } from '../../design';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue } from '../../components/shared/SortSelect';
@@ -52,6 +52,12 @@ import {
 } from './eventUtils';
 import { useObjectFieldConfig } from '../../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
+import {
+  AppFlowyViewActions,
+  AppFlowyViewContent,
+  AppFlowyViewToolbar,
+  useAppFlowyViewIntegration,
+} from '../views';
 
 type EventBucketKey = 'today' | 'upcoming' | 'past';
 type EventViewMode = 'table' | 'board';
@@ -306,10 +312,11 @@ export default function EventView({
     () => buildObjectFilterFields(SPEC_URNS.EVENT, filterFieldConfig, allEvents),
     [filterFieldConfig, allEvents]
   );
+  const af = useAppFlowyViewIntegration(SPEC_URNS.EVENT, EVENT_VIEWS, filterFields);
+  const { viewId, setViewId, animationKey } = af;
   const filter = useObjectFilters(SPEC_URNS.EVENT, filterFields);
 
-  const { viewId, setViewId, animationKey } = useObjectView<EventViewMode>(SPEC_URNS.EVENT, EVENT_VIEWS);
-  const events = useMemo(
+    const events = useMemo(
     () =>
       filterByQuery(
         sortEventsBy(
@@ -429,14 +436,32 @@ export default function EventView({
       count={objectCountText(events.length, allEvents.length)}
       views={
         <ViewSwitcher
-          views={EVENT_VIEWS}
+          views={af.allViews}
           activeId={viewId}
           onChange={setViewId}
           ariaLabel="日程视图切换"
           inline
+
+          rightSlot={
+            <AppFlowyViewActions
+              specUrn={SPEC_URNS.EVENT}
+              fields={filterFields}
+              activeViewId={viewId}
+              label="日程"
+              onSwitchView={setViewId}
+            />
+          }
         />
       }
       tools={
+        af.customView ? (
+          <AppFlowyViewToolbar
+            specUrn={SPEC_URNS.EVENT}
+            view={af.customView}
+            fields={filterFields}
+            label="日程"
+          />
+        ) : (
         <>
         <ListTools
           name="event"
@@ -464,6 +489,7 @@ export default function EventView({
           extra={filter.filterNodes}
         />
         </>
+        )
       }
       create={
         onCreate ? (
@@ -480,6 +506,18 @@ export default function EventView({
         ) : undefined
       }
     >
+      {af.customView ? (
+        <AppFlowyViewContent
+          specUrn={SPEC_URNS.EVENT}
+          label="日程"
+          view={af.customView}
+          objects={allEvents}
+          fields={filterFields}
+          onSelect={onSelect}
+          animationKey={af.animationKey}
+        />
+      ) : (
+        <>
 
       {allEvents.length === 0 ? (
         <EmptyState
@@ -507,6 +545,8 @@ export default function EventView({
         >
           {viewId === 'board' ? renderBoard() : renderListView()}
         </div>
+      )}
+        </>
       )}
       {quickAdd}
     </ObjectPageShell>

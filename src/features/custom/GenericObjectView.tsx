@@ -18,11 +18,17 @@ import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { ViewSwitcher } from '../../components/shared/ViewSwitcher';
 import { filterByQuery } from '../../components/shared/SearchInput';
 import { readSortValue, type SortOption } from '../../components/shared/SortSelect';
-import { DENSITY, MOTION, useObjectView, type ObjectViewOption } from '../../design';
+import { DENSITY, MOTION, type ObjectViewOption } from '../../design';
 import { buildSchemaFormModel, type SchemaField } from '../../utils/schemaForm';
 import { useObjectFieldConfig } from '../../design/fieldConfig';
 import { applyFieldConfigToFields } from '../../utils/objectFieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
+import {
+  AppFlowyViewActions,
+  AppFlowyViewContent,
+  AppFlowyViewToolbar,
+  useAppFlowyViewIntegration,
+} from '../views';
 
 type GenericViewMode = 'table' | 'card';
 
@@ -115,7 +121,6 @@ export default function GenericObjectView({
 
   // P2-3 / P2-5：任意新配方即刻有页内搜索与统一排序（键 `shiguang_sort_<specUrn>`）。
   const [searchQuery, setSearchQuery] = useState('');
-  const { viewId, setViewId, animationKey } = useObjectView<GenericViewMode>(specUrn, GENERIC_VIEWS);
   const titleField = fields.find((field) => field.key === 'title') ?? fields[0];
   const [sortBy, setSortBy] = useState<string>(() => readSortValue(sortOptionsFor(fields), specUrn));
   const sortOptions = useMemo(() => sortOptionsFor(fields), [fields]);
@@ -161,6 +166,8 @@ export default function GenericObjectView({
     () => buildObjectFilterFields(specUrn, filterFieldConfig, list),
     [filterFieldConfig, list]
   );
+  const af = useAppFlowyViewIntegration(specUrn, GENERIC_VIEWS, filterFields);
+  const { viewId, setViewId, animationKey } = af;
   const filter = useObjectFilters(specUrn, filterFields);
   const facetedList = useMemo(
     () =>
@@ -231,15 +238,32 @@ export default function GenericObjectView({
       count={objectCountText(facetedList.length, list.length)}
       views={
         <ViewSwitcher
-          views={GENERIC_VIEWS}
+          views={af.allViews}
           activeId={viewId}
           onChange={setViewId}
           ariaLabel={`${title}视图切换`}
           inline
+          rightSlot={
+            <AppFlowyViewActions
+              specUrn={specUrn}
+              fields={filterFields}
+              activeViewId={viewId}
+              label={title}
+              onSwitchView={setViewId}
+            />
+          }
         />
       }
       tools={
-        <>
+        af.customView ? (
+          <AppFlowyViewToolbar
+            specUrn={specUrn}
+            view={af.customView}
+            fields={filterFields}
+            label={title}
+          />
+        ) : (
+          <>
         <ListTools
           name="custom"
           search={
@@ -266,6 +290,7 @@ export default function GenericObjectView({
           extra={filter.filterNodes}
         />
         </>
+        )
       }
       create={
         onCreate ? (
@@ -282,6 +307,19 @@ export default function GenericObjectView({
         ) : undefined
       }
     >
+      {af.customView ? (
+        <AppFlowyViewContent
+          specUrn={specUrn}
+          label={title}
+          view={af.customView}
+          objects={list}
+          fields={filterFields}
+          columns={customColumns}
+          onSelect={onSelect}
+          animationKey={af.animationKey}
+        />
+      ) : (
+        <>
 
       {list.length === 0 ? (
         <EmptyState
@@ -368,6 +406,8 @@ export default function GenericObjectView({
             emptyText="没有匹配的记录"
           />
         </div>
+      )}
+        </>
       )}
       {quickAdd}
     </ObjectPageShell>

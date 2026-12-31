@@ -30,7 +30,7 @@ import {
 } from '../../components/shared';
 import { useObjectFilters } from '../../components/shared/useObjectFilters';
 import { filterByQuery } from '../../components/shared/SearchInput';
-import { DATA_BOARD, DENSITY, MOTION, useMobileViewport, useObjectView, type ObjectViewOption } from '../../design';
+import { DATA_BOARD, DENSITY, MOTION, useMobileViewport, type ObjectViewOption } from '../../design';
 import { registerIdeaScopeHandlers } from './scopeHandler';
 import { isIdeaPinned, sortIdeasForFlow } from './ideaFlow';
 import { formatShortTime } from '../../utils/format';
@@ -44,6 +44,12 @@ const IdeaGraphView = lazy(() =>
 );
 import { useObjectFieldConfig } from '../../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../../utils/objectFilterFields';
+import {
+  AppFlowyViewActions,
+  AppFlowyViewContent,
+  AppFlowyViewToolbar,
+  useAppFlowyViewIntegration,
+} from '../views';
 
 type MaturityFilter = 'all' | IdeaMaturity;
 type SortKey = 'updated' | 'created';
@@ -169,8 +175,7 @@ export default function IdeaView({
   };
   const [sort, setSort] = useState<SortKey>(readSort);
   const [searchQuery, setSearchQuery] = useState('');
-  const { viewId, setViewId, animationKey } = useObjectView<IdeaViewMode>(SPEC_URNS.IDEA, IDEA_VIEWS);
-  const isMobileViewport = useMobileViewport();
+    const isMobileViewport = useMobileViewport();
 
   // 灵感专属命令处理（type: 新建灵感/推进；object: 推进成熟度/追加）。
   useEffect(() => registerIdeaScopeHandlers(), []);
@@ -189,6 +194,8 @@ export default function IdeaView({
     () => buildObjectFilterFields(SPEC_URNS.IDEA, filterFieldConfig, ideas),
     [filterFieldConfig, ideas]
   );
+  const af = useAppFlowyViewIntegration(SPEC_URNS.IDEA, IDEA_VIEWS, filterFields);
+  const { viewId, setViewId, animationKey } = af;
   const filter = useObjectFilters(SPEC_URNS.IDEA, filterFields);
 
   const filtered = useMemo(() => {
@@ -504,14 +511,32 @@ export default function IdeaView({
       count={objectCountText(filtered.length, ideas.length)}
       views={
         <ViewSwitcher
-          views={IDEA_VIEWS}
+          views={af.allViews}
           activeId={viewId}
           onChange={setViewId}
           ariaLabel="灵感视图切换"
           inline
+
+          rightSlot={
+            <AppFlowyViewActions
+              specUrn={SPEC_URNS.IDEA}
+              fields={filterFields}
+              activeViewId={viewId}
+              label="灵感"
+              onSwitchView={setViewId}
+            />
+          }
         />
       }
       tools={
+        af.customView ? (
+          <AppFlowyViewToolbar
+            specUrn={SPEC_URNS.IDEA}
+            view={af.customView}
+            fields={filterFields}
+            label="灵感"
+          />
+        ) : (
         <>
         <ListTools
           name="idea"
@@ -531,6 +556,7 @@ export default function IdeaView({
           extra={filter.filterNodes}
         />
         </>
+        )
       }
       create={
         onCreate ? (
@@ -547,6 +573,18 @@ export default function IdeaView({
         ) : undefined
       }
     >
+      {af.customView ? (
+        <AppFlowyViewContent
+          specUrn={SPEC_URNS.IDEA}
+          label="灵感"
+          view={af.customView}
+          objects={ideas}
+          fields={filterFields}
+          onSelect={onSelect}
+          animationKey={af.animationKey}
+        />
+      ) : (
+        <>
 
       <div
         key={`${animationKey}::${filter.activeCount > 0 ? JSON.stringify(filter.values) : ''}::${sort}::${searchQuery}`}
@@ -575,6 +613,8 @@ export default function IdeaView({
           renderBoard()
         )}
       </div>
+        </>
+      )}
       {quickAdd}
     </ObjectPageShell>
   );

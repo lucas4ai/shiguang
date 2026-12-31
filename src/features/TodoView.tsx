@@ -42,7 +42,6 @@ import {
   DATA_BOARD,
   DENSITY,
   MOTION,
-  useObjectView,
   type ObjectViewOption,
 } from '../design';
 // Side-effect import: registers the todo scope handlers at module load so
@@ -66,6 +65,12 @@ import { recurrenceDisplayInfo, recurrenceNextSentence } from '../utils/recurren
 import { motionEffectsEnabled } from '../utils/completionFeedback';
 import { useObjectFieldConfig } from '../design/fieldConfig';
 import { buildObjectFilterFields, objectFilterValue } from '../utils/objectFilterFields';
+import {
+  AppFlowyViewActions,
+  AppFlowyViewContent,
+  AppFlowyViewToolbar,
+  useAppFlowyViewIntegration,
+} from './views';
 import {
   groupTodoBoardItems,
   loadTodoBoardPrefs,
@@ -314,10 +319,17 @@ export function TodoView({
     const saved = window.localStorage.getItem('shiguang_todo_sort');
     return saved === 'priority' || saved === 'due' || saved === 'updated' ? saved : 'priority';
   });
-  const { viewId: viewMode, setViewId: setViewMode, animationKey } = useObjectView(
-    SPEC_URNS.TODO,
-    VIEWS
+  const todos = useMemo(
+    () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.TODO && !obj.deleted_at),
+    [objects]
   );
+  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.TODO);
+  const filterFields = useMemo(
+    () => buildObjectFilterFields(SPEC_URNS.TODO, filterFieldConfig, todos),
+    [filterFieldConfig, todos]
+  );
+  const af = useAppFlowyViewIntegration(SPEC_URNS.TODO, VIEWS, filterFields);
+  const { viewId: viewMode, setViewId: setViewMode, animationKey } = af;
   const [searchQuery, setSearchQuery] = useState('');
   // Item 105：看板偏好独立持久化（shiguang_board_todo），与表格列配置（shiguang_columns_todo）互不影响。
   const [boardPrefs, setBoardPrefs] = useState<TodoBoardPrefs>(() => loadTodoBoardPrefs());
@@ -381,10 +393,6 @@ export function TodoView({
   };
   // 手机端布局降级（双页头合并 / 过滤收敛进弹层 / CountLine 隐藏）。桌面全保留。
 
-  const todos = useMemo(
-    () => objects.filter((obj) => obj.spec_urn === SPEC_URNS.TODO && !obj.deleted_at),
-    [objects]
-  );
 
   const counts = useMemo(() => {
     const base = { all: todos.length, active: 0, in_progress: 0, done: 0, cancelled: 0 };
@@ -398,11 +406,6 @@ export function TodoView({
     return base;
   }, [todos]);
 
-  const { config: filterFieldConfig } = useObjectFieldConfig(SPEC_URNS.TODO);
-  const filterFields = useMemo(
-    () => buildObjectFilterFields(SPEC_URNS.TODO, filterFieldConfig, todos),
-    [filterFieldConfig, todos]
-  );
   const filter = useObjectFilters(SPEC_URNS.TODO, filterFields);
   const statusFilter = (filter.values.status ?? 'all') as TodoStatusFilter;
 
@@ -827,14 +830,32 @@ export function TodoView({
       count={objectCountText(searched.length, counts.all)}
       views={
         <ViewSwitcher
-          views={VIEWS}
+          views={af.allViews}
           activeId={viewMode}
           onChange={setViewMode}
           ariaLabel="待办视图切换"
           inline
+
+          rightSlot={
+            <AppFlowyViewActions
+              specUrn={SPEC_URNS.TODO}
+              fields={filterFields}
+              activeViewId={viewMode}
+              label="待办"
+              onSwitchView={setViewMode}
+            />
+          }
         />
       }
       tools={
+        af.customView ? (
+          <AppFlowyViewToolbar
+            specUrn={SPEC_URNS.TODO}
+            view={af.customView}
+            fields={filterFields}
+            label="待办"
+          />
+        ) : (
         <>
           <ListTools
             name="todo"
@@ -861,6 +882,7 @@ export function TodoView({
             />
           )}
         </>
+        )
       }
       create={
         <button
@@ -876,10 +898,24 @@ export function TodoView({
         </button>
       }
     >
+      {af.customView ? (
+        <AppFlowyViewContent
+          specUrn={SPEC_URNS.TODO}
+          label="待办"
+          view={af.customView}
+          objects={todos}
+          fields={filterFields}
+          onSelect={onSelect}
+          animationKey={af.animationKey}
+        />
+      ) : (
+        <>
       <div ref={rootRef} key={animationKey} className={`min-w-0 ${MOTION.viewEnterClass}`}>
         {viewMode === 'list' && renderList()}
         {viewMode === 'board' && renderBoard()}
       </div>
+        </>
+      )}
     </ObjectPageShell>
   );
 }
