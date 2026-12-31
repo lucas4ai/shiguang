@@ -1,0 +1,116 @@
+{
+  "desktop": {
+    "wrapClientW": 1158,
+    "wrapScrollW": 1158,
+    "tableW": 870,
+    "blankRight": 289,
+    "due": {
+      "text": "2026-12-29 18:00",
+      "clientW": 125,
+      "scrollW": 135,
+      "clipped": true
+    },
+    "afterClearGroupRows": 0,
+    "rowHandle": {
+      "label": "拖拽移动 行「带标签与子任务的待办」",
+      "opacity": "0",
+      "w": 24
+    },
+    "rowCanReorder": true,
+    "groupRow": {
+      "text": "未开始2",
+      "ariaExpanded": null,
+      "hasButton": false,
+      "cursor": "auto",
+      "height": 32
+    },
+    "afterGroupClickRows": 3,
+    "groupRowsBefore": 3,
+    "hoverPoint": {
+      "x": 684,
+      "y": 236.5
+    },
+    "hoverHandle": {
+      "opacity": "0",
+      "visible": true
+    }
+  },
+  "desktopComposer": {
+    "variant": "bottom",
+    "font": "14px/22.75px/400",
+    "placeholderFont": "14px/22.75px"
+  },
+  "mobileCapture": {
+    "tas": [
+      {
+        "variant": "full",
+        "font": "16px/26px/400",
+        "ph": ""
+      }
+    ],
+    "h1": [
+      "记录"
+    ]
+  },
+  "mobileTodo": {
+    "toolbarScrollW": 384,
+    "toolbarClientW": 366,
+    "overflowControls": [
+      {
+        "t": "标准",
+        "right": 393,
+        "clipped": true,
+        "w": 40
+      }
+    ],
+    "tabs": [
+      {
+        "id": "table",
+        "right": 76,
+        "visibleInWrap": true
+      },
+      {
+        "id": "board",
+        "right": 186,
+        "visibleInWrap": true
+      },
+      {
+        "id": "gallery",
+        "right": 296,
+        "visibleInWrap": false
+      },
+      {
+        "id": "list",
+        "right": 406,
+        "visibleInWrap": false
+      },
+      {
+        "id": "feed",
+        "right": 516,
+        "visibleInWrap": false
+      },
+      {
+        "id": "timeline",
+        "right": 640,
+        "visibleInWrap": false
+      }
+    ],
+    "cardsCount": 3,
+    "gridVisible": false,
+    "tagFont": null
+  },
+  "mobileSheet": {
+    "found": true,
+    "labels": [
+      "12px/17px/500",
+      "12px/17px/500"
+    ],
+    "vals": [
+      "14px/24px/400",
+      "14px/24px/400"
+    ],
+    "ta": [
+      "16px/24px"
+    ]
+  }
+}
