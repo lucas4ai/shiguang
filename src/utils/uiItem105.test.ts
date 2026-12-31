@@ -21,6 +21,7 @@ import {
   visibleBoardStatuses,
 } from '../features/todo/todoBoardPrefs';
 import { columnAlignOf, type ObjectTableColumn } from '../components/shared/objectTableModel';
+import { groupRowsByField } from '../components/dataview/dataViewModel';
 
 /**
  * Item 105 回归锁定（Owner 反馈 4 / 5）：
@@ -38,7 +39,11 @@ import { columnAlignOf, type ObjectTableColumn } from '../components/shared/obje
 const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-const todoView = read('src/features/TodoView.tsx');
+const todoView = read('src/features/todo/TodoView.tsx');
+const dataViewBoard = read('src/components/dataview/DataViewBoard.tsx');
+const dataViewModelSrc = read('src/components/dataview/dataViewModel.ts');
+const todoQuickFilters = read('src/features/todo/TodoQuickFilters.tsx');
+const dataViewToolbar = read('src/components/dataview/DataViewToolbar.tsx');
 const boardPrefsSrc = read('src/features/todo/todoBoardPrefs.ts');
 const boardConfig = read('src/components/todo/TodoBoardConfigControl.tsx');
 const boardCard = read('src/components/todo/TodoBoardCard.tsx');
@@ -149,9 +154,15 @@ test('105-3: 看板分组稳定 —— 列顺序按偏好、同列内保持输�
       ['done', ['a', 'c']],
     ]
   );
-  // TodoView 列内条目来自 searched（筛选 + 搜索 + sortTodos 后的稳定顺序）
-  assert.match(todoView, /groupTodoBoardItems\(searched, todoStatusOf, visible\)/);
-  assert.match(todoView, /visibleBoardStatuses\(normalized\)\.filter/);
+  // Item 134：待办看板由 DataViewBoard 按 schema 字段分组（列顺序取 options / rows 稳定顺序）
+  assert.match(dataViewBoard, /groupRowsByField\(schema, rows, groupField, \{ keepEmpty: true \}\)/);
+  const groups = groupRowsByField(
+    { specUrn: 'urn:test', label: '待办', getId: (o: { id: string }) => o.id, getTitle: (o: { id: string }) => o.id, getUpdatedAt: () => '', fields: [{ key: 'status', label: '状态', kind: 'status', options: [{ value: 'open', label: '未开始' }, { value: 'done', label: '已完成' }] }] } as never,
+    items as unknown as never,
+    'status'
+  );
+  const groupPairs = (groups as unknown as Array<{ value: string; items: Array<{ id: string }> }>).map((g) => [g.value, g.items.map((i) => i.id)]);
+  assert.deepEqual(groupPairs, [['open', ['b', 'd']], ['done', ['a', 'c']]]);
 });
 
 test('105-4: localStorage 读写使用独立键 shiguang_board_todo（不写 shiguang_columns_todo）', () => {
@@ -191,10 +202,14 @@ test('105-4: localStorage 读写使用独立键 shiguang_board_todo（不写 shi
   assert.match(boardConfig, /data-board-config-wip=/);
   assert.match(boardConfig, /data-board-config-density=/);
   assert.match(boardConfig, /data-board-config-reset/);
-  assert.match(todoView, /viewMode === 'board' && \(/);
-  assert.match(todoView, /<TodoBoardConfigControl/);
+  // Item 134：旧 BoardConfig 控件由 DataView 工具栏接管；旧看板偏好键作为内置 board 视图种子并入 v2
+  assert.ok(!todoView.includes('TodoBoardConfigControl'), '待办页不再引用旧看板配置控件');
+  assert.ok(!todoView.includes('viewMode'), '待办页不再自写视图切换代理状态');
   assert.match(boardPrefsSrc, /shiguang_board_todo/);
   assert.ok(!/['"]shiguang_columns_todo['"]/.test(boardPrefsSrc), '看板偏好不得复用表格偏好键');
+  assert.match(dataViewModelSrc, /`shiguang_board_\$\{suffix\}`/);
+  assert.match(dataViewModelSrc, /legacyStorageKeySuffixes/);
+  assert.match(dataViewModelSrc, /collapsedColumns/);
 });
 
 test('105-5: 看板布局规整 —— 无负外边距双滚动、列自适应宽度、可折叠 + 紧凑密度 opt-in', () => {
@@ -204,20 +219,18 @@ test('105-5: 看板布局规整 —— 无负外边距双滚动、列自适应�
   );
   assert.match(dataView, /scroll: 'flex items-start gap-3 overflow-x-auto/);
   assert.match(dataView, /baseCompact:/);
-  assert.match(todoView, /columnWidthClass="min-w-\[272px\] max-w-\[420px\] flex-1"/);
-  assert.match(todoView, /cardDensity=\{normalizedBoardPrefs\.density\}/);
+  // Item 134：DataViewBoard 列宽 280–320（V3_VIEW.board token）+ 可折叠（view.collapsedColumns）
+  assert.match(dataViewBoard, /V3_VIEW\.board\.columnMinWidth/);
+  assert.match(dataViewBoard, /V3_VIEW\.board\.columnMaxWidth/);
+  assert.match(dataViewBoard, /data-board-collapse=\{col\.value\}/);
+  assert.match(dataViewBoard, /onViewChange\(\{ collapsedColumns:/);
+  assert.match(dataViewBoard, /data-board-column-count/);
+  assert.match(dataViewBoard, /data-board-empty-column/);
+  // 旧共享 Board 能力保留（阶段 3 前不删）
   assert.match(board, /cardDensity\?: 'comfortable' \| 'compact'/);
   assert.match(board, /compact \? DATA_CARD\.baseCompact : DATA_CARD\.base/);
-  // 列折叠（可选）走共享 Board 的 opt-in props
   assert.match(board, /collapsed\?: boolean;/);
-  assert.match(board, /onToggleCollapse\?: \(\) => void;/);
   assert.match(board, /data-board-column-toggle=/);
-  assert.match(board, /!collapsed && \(/);
-  assert.match(todoView, /collapsed,\s+onToggleCollapse:/);
-  assert.match(todoView, /toggleBoardStatusCollapsed\(normalizedBoardPrefs, col\.status\)/);
-  // WIP 仅提示、不阻止操作
-  assert.match(todoView, /data-board-wip-exceeded=/);
-  assert.match(todoView, /WIP 上限/);
 });
 
 test('105-6: 看板卡片层级统一 + checkbox 间距 6px 不变量 + 描述 1 行截断', () => {
@@ -239,7 +252,10 @@ test('105-6: 看板卡片层级统一 + checkbox 间距 6px 不变量 + 描述 1
   for (const field of ['priority', 'due', 'subtasks', 'tags', 'description']) {
     assert.ok(boardCard.includes(`cardFields.${field}`), `cardFields.${field} 控制卡片字段`);
   }
-  assert.match(todoView, /cardFields=\{normalizedBoardPrefs\.cardFields\}/);
+  // Item 134：DataViewBoard 卡片字段来自 schema（≤4，排除标题与分组字段，全部 fieldDisplay）
+  assert.match(dataViewBoard, /\.filter\(\(f\) => f\.key !== titleKey && f\.key !== groupField\)/);
+  assert.match(dataViewBoard, /\.slice\(0, 4\)/);
+  assert.match(dataViewBoard, /<FieldCell/);
 });
 
 test('105-7: 待办 composer 贴底 + 输入字号统一 body 档（桌面 13 / 手机 16）', () => {
@@ -261,21 +277,27 @@ test('105-7: 待办 composer 贴底 + 输入字号统一 body 档（桌面 13 / 
   assert.ok(!/: 'text-strong'/g.test(composer), 'full 变体输入区不再固定 16px（桌面 14px / 手机 CSS 16px）');
 });
 
-test('105-8: 快捷筛选一行可见 —— 状态 chips + 优先级下拉 + 生效 chips + 快速清空', () => {
-  assert.match(todoView, /data-todo-quick-filters/);
-  assert.match(todoView, /data-todo-quick-status=\{option\.value\}/);
-  assert.match(todoView, /aria-pressed=\{active\}/);
-  assert.match(todoView, /filter\.setFilter\('status', option\.value\)/);
-  assert.match(todoView, /name="todo-priority-quick"/);
-  assert.match(todoView, /filter\.setFilter\('priority', value\)/);
-  assert.match(todoView, /STATUS_QUICK_OPTIONS/);
-  assert.match(todoView, /\{filter\.filterChips\}/);
-  // 既有折叠筛选入口（ListTools + 条件构建器）不丢；触发按钮仍带激活筛选数徽标
-  assert.match(todoView, /<ListTools/);
-  assert.match(todoView, /extra=\{filter\.filterNodes\}/);
-  assert.match(todoView, /activeCount=\{filter\.activeCount\}/);
-  assert.match(todoView, /activeFilters=\{quickFilterBar\}/);
-  assert.match(read('src/components/shared/ListTools.tsx'), /activeCount > 0/);
+test('105-8: 快捷筛选一行可见 —— 状态 chips + 优先级下拉 + 生效 chips + 快速清空（迁入统一工具栏）', () => {
+  // Item 134：快捷条由 TodoQuickFilters 渲染，经 DataView.toolbarExtras 注入统一工具栏固定区
+  assert.match(todoQuickFilters, /data-todo-quick-filters/);
+  assert.match(todoQuickFilters, /data-todo-quick-status=\{option\.value\}/);
+  assert.match(todoQuickFilters, /aria-pressed=\{active\}/);
+  assert.match(todoQuickFilters, /api\.setFilter\(buildFilterGroup\('and'/);
+  assert.match(todoQuickFilters, /name="todo-priority-quick"/);
+  assert.match(todoQuickFilters, /api\.setQuickEq\('priority'/);
+  assert.match(todoQuickFilters, /STATUS_QUICK_OPTIONS/);
+  assert.match(todoQuickFilters, /data-todo-filter-chip/);
+  assert.match(todoQuickFilters, /data-todo-filter-clear/);
+  assert.match(todoQuickFilters, /api\.clearFilters/);
+  assert.match(todoView, /toolbarExtras=\{toolbarExtras\}/);
+  assert.match(todoView, /<TodoQuickFilters api=\{api\} counts=\{counts\} fields=\{filterFields\} \/>/);
+  // 统一工具栏：筛选/排序面板 + 生效计数徽标（替代旧 ListTools）
+  assert.match(dataViewToolbar, /data-dataview-toolbar-btn="filter"/);
+  assert.match(dataViewToolbar, /data-dataview-toolbar-btn="sort"/);
+  assert.match(dataViewToolbar, /data-dataview-filter-count/);
+  assert.match(dataViewToolbar, /data-dataview-sort-count/);
+  assert.match(dataViewToolbar, /toolbarExtras/);
+  assert.match(read('src/components/dataview/DataViewFilterPanel.tsx'), /data-dataview-filter-panel/);
 });
 
 test('105-9: lww / 内部技术键不再展示；新建弹窗与表单字号统一 body 档', () => {
@@ -307,27 +329,20 @@ test('105-9: lww / 内部技术键不再展示；新建弹窗与表单字号统�
   assert.match(read('src/utils/objectFieldConfig.ts'), /'reminder_at', 'recurrence_rule'\]/);
 });
 
-test('105-10: 一行式新建（复合输入框）常驻表格底部，Enter 创建复用既有 payload 语义', () => {
-  // Item 115：TodoQuickAdd 改为复用共享原语 QuickAddShell（data-* 锚点保留在 TodoQuickAdd）
-  const quickAddShell = read('src/components/shared/QuickAddShell.tsx');
+test('105-10: 待办页内联新建输入按 §26.1 移除；顶部「新建待办」→ 表单弹窗；底部 composer 为唯一创建入口', () => {
+  // 旧内联输入组件保留文件以便回退，但待办页不再引用 / 不再渲染
   assert.match(quickAdd, /<QuickAddShell/);
-  assert.match(quickAdd, /data-todo-quick-add/);
-  assert.match(quickAdd, /data-todo-quick-add-input/);
-  assert.match(quickAdd, /data-todo-quick-add-submit/);
-  assert.match(quickAdd, /data-todo-quick-add-options/);
-  assert.match(quickAdd, /buildTodoCreatePayload/);
-  assert.match(quickAdd, /PriorityFlagPicker/);
-  assert.match(quickAddShell, /onFocus=\{\(\) => onExpandedChange\(true\)\}/);
-  assert.match(quickAddShell, /event\.key === 'Enter'/);
-  assert.match(todoView, /<TodoQuickAdd[\s\S]{0,120}onCreate=\{onQuickCreate\}/);
-  // Item 115：表格视图与看板视图「新建待办」都聚焦一行式输入框（不再弹完整弹窗）
-  assert.match(todoView, /if \(onQuickCreate\)/);
-  assert.match(todoView, /setQuickAddSignal\(\(value\) => value \+ 1\)/);
-  // 空态也能一行式新建
-  assert.match(todoView, /\{quickAdd\}\s*<\/div>\s*\);/);
+  assert.ok(!/<TodoQuickAdd/.test(todoView), '待办页不再渲染 TodoQuickAdd');
+  assert.ok(!todoView.includes('data-todo-quick-add'), '待办页无内联新建锚点');
+  assert.ok(!todoView.includes('onQuickCreate)'), '待办页不再走内联快速创建分支');
+  assert.match(todoView, /import '\.\/scopeHandler'/);
+  assert.match(todoView, /<ObjectPage/);
+  assert.match(read('src/features/ObjectPage.tsx'), /data-object-create/);
+  assert.match(read('src/features/ObjectPage.tsx'), /onClick=\{onCreate\}/);
+  // App 仍提供 legacy onQuickCreate prop 兼容，但顶栏新建打开既有对象表单弹窗
+  assert.match(app, /onCreate=\{\(\) => setObjectForm\(\{ initialSpecUrn: SPEC_URNS\.TODO \}\)\}/);
   assert.match(app, /onQuickCreate=\{async \(payload, tags\) => \{/);
   assert.match(app, /handleCreateObject\(SPEC_URNS\.TODO, payload, tags, \{ navigate: false \}\)/);
-  assert.match(app, /options\?: \{ navigate\?: boolean \}/);
 });
 
 test('105-11: 表格列对齐 —— 文本/枚举左对齐、数值/日期右对齐（+tabular-nums）、操作列居中（Item 123 规则矩阵），表头与单元格一致', () => {

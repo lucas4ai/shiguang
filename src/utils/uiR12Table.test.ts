@@ -158,15 +158,16 @@ test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展
   assert.match(model, /Array\.isArray\(parsed\.order\)/);
   assert.match(model, /Array\.isArray\(parsed\.hidden\)/);
   assert.match(model, /parseStoredWidths/, 'widths 为可选附加字段');
-  // 待办表共用列配置键；只渲染一张表，行内不插入分组标题
-  const todo = read('src/features/TodoView.tsx');
-  assert.match(todo, /configStorageKey="shiguang_columns_todo"/);
-  assert.equal((todo.match(/<ObjectTable\b/g) ?? []).length, 1, '待办列表只渲染一张表');
-  assert.ok(!todo.includes('rowGroup'), '待办表不再传 rowGroup 分组行');
-  assert.match(todo, /rows=\{searched\}/, '待办表只渲染排序后的纯数据行');
-  // 9 类对象页 + 自定义配方仍复用 ObjectTable
+  // Item 134：待办迁移 DataView（单一表格渲染；旧列偏好键 shiguang_columns_todo 作为内置 table 视图种子并入）
+  const todo = read('src/features/todo/TodoView.tsx');
+  assert.ok(!todo.includes('rowGroup'), '待办页不再传 rowGroup 分组行');
+  assert.match(read('src/components/dataview/dataViewModel.ts'), /`shiguang_columns_\$\{suffix\}`/);
+  assert.match(read('src/components/dataview/dataViewModel.ts'), /legacyStorageKeySuffixes/);
+  const dvTable = read('src/components/dataview/DataViewTable.tsx');
+  assert.equal((dvTable.match(/<table\b/g) ?? []).length, 1, 'DataViewTable 单表实现');
+  assert.match(todo, /rows=\{todos\}/, '待办页只渲染排序/筛选后的纯数据行');
+  // 其余 8 个对象页 + 自定义配方仍复用旧 ObjectTable（阶段 3 接入）
   for (const file of [
-    'src/features/TodoView.tsx',
     'src/features/task/TaskView.tsx',
     'src/features/NotesView.tsx',
     'src/features/idea/IdeaView.tsx',

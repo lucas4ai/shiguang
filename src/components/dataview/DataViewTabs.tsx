@@ -1,0 +1,437 @@
+/**
+ * DataView 视图标签条（design.md §24.6 · Item 134）。
+ *
+ * 顶行高 36（热区 40）：标签（icon 14 + 名称 14/500，最大宽 160 截断 + title）、
+ * 「+ 新增视图」（名称 + 6 类型选择，不可用类型置灰 + 原因）、「更多」溢出菜单；
+ * 双击重命名、右键/菜单：重命名 / 复制 / 删除（内置视图不可删除）；
+ * roving tabindex：←/→ 移动焦点，Enter/Space 选中；切换写 `shiguang_view_<urn>`（父级负责）。
+ */
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  CalendarRange,
+  Copy,
+  Kanban,
+  LayoutGrid,
+  List,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Rss,
+  Table2,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type { ShiguangObject } from '@shiguang/core';
+import type { DataViewType, ViewConfig } from '../../utils/viewConfig';
+import { V3_VIEW } from '../../design/v3Tokens';
+import {
+  BUILTIN_VIEW_TYPES,
+  VIEW_TYPE_DESCRIPTIONS,
+  VIEW_TYPE_LABELS,
+  isBuiltinViewId,
+  viewTypeAvailability,
+} from './dataViewModel';
+import type { ObjectViewSchema } from './types';
+
+export interface DataViewTabsProps<T extends ShiguangObject> {
+  schema: ObjectViewSchema<T>;
+  views: ViewConfig[];
+  activeViewId: string;
+  onSelect: (id: string) => void;
+  onCreate: (input: { name: string; type: DataViewType }) => ViewConfig;
+  onRename: (id: string, name: string) => void;
+  onDuplicate: (id: string) => ViewConfig | null;
+  onDelete: (id: string) => void;
+}
+
+export const VIEW_TYPE_ICONS: Record<DataViewType, typeof Table2> = {
+  table: Table2,
+  board: Kanban,
+  gallery: LayoutGrid,
+  list: List,
+  feed: Rss,
+  timeline: CalendarRange,
+};
+
+interface TabMenuState {
+  viewId: string;
+  x: number;
+  y: number;
+}
+
+export function DataViewTabs<T extends ShiguangObject>({
+  schema,
+  views,
+  activeViewId,
+  onSelect,
+  onCreate,
+  onRename,
+  onDuplicate,
+  onDelete,
+}: DataViewTabsProps<T>) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const [createOpen, setCreateOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [menu, setMenu] = useState<TabMenuState | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newType, setNewType] = useState<DataViewType>('table');
+
+  useEffect(() => {
+    if (!createOpen && !moreOpen && !menu) return;
+    const onDown = (event: MouseEvent) => {
+      if (!rootRef.current) return;
+      if (!rootRef.current.contains(event.target as Node)) {
+        setCreateOpen(false);
+        setMoreOpen(false);
+        setMenu(null);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setCreateOpen(false);
+        setMoreOpen(false);
+        setMenu(null);
+      }
+    };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [createOpen, moreOpen, menu]);
+
+  const openMenuAt = (viewId: string, x: number, y: number) => {
+    const clampedX = typeof window !== 'undefined' ? Math.min(x, window.innerWidth - 176) : x;
+    setMoreOpen(false);
+    setCreateOpen(false);
+    setMenu({ viewId, x: Math.max(8, clampedX), y });
+  };
+
+  const startRename = (view: ViewConfig) => {
+    setMenu(null);
+    setRenamingId(view.id);
+    setRenameDraft(view.name);
+  };
+
+  const commitRename = (id: string) => {
+    const trimmed = renameDraft.trim();
+    if (trimmed) onRename(id, trimmed);
+    setRenamingId(null);
+  };
+
+  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    const key = event.key;
+    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Home' || key === 'End') {
+      event.preventDefault();
+      let nextIndex = index;
+      if (key === 'ArrowLeft') nextIndex = Math.max(0, index - 1);
+      if (key === 'ArrowRight') nextIndex = Math.min(views.length - 1, index + 1);
+      if (key === 'Home') nextIndex = 0;
+      if (key === 'End') nextIndex = views.length - 1;
+      const next = views[nextIndex];
+      if (next) {
+        tabRefs.current.get(next.id)?.focus();
+        onSelect(next.id);
+      }
+      return;
+    }
+    if (key === 'Enter' || key === ' ') {
+      event.preventDefault();
+      const view = views[index];
+      if (view) onSelect(view.id);
+    }
+  };
+
+  const submitCreate = () => {
+    const availability = viewTypeAvailability(schema, newType);
+    if (!availability.available) return;
+    const name = (newName.trim() || VIEW_TYPE_LABELS[newType]).slice(0, 16);
+    const created = onCreate({ name, type: newType });
+    onSelect(created.id);
+    setNewName('');
+    setNewType('table');
+    setCreateOpen(false);
+  };
+
+  const menuView = menu ? views.find((v) => v.id === menu.viewId) ?? null : null;
+
+  return (
+    <div ref={rootRef} data-dataview-tabs-wrap className="relative shrink-0">
+      <div
+        data-dataview-tabs
+        role="tablist"
+        aria-label={`${schema.label}视图`}
+        style={{ minHeight: V3_VIEW.tabHeight }}
+        className="flex items-end gap-1 border-b border-line"
+      >
+        <div className="no-scrollbar flex min-w-0 flex-1 items-end gap-1 overflow-x-auto">
+          {views.map((view, index) => {
+            const Icon = VIEW_TYPE_ICONS[view.type] ?? Table2;
+            const active = view.id === activeViewId;
+            if (renamingId === view.id) {
+              return (
+                <input
+                  key={view.id}
+                  data-dataview-tab-rename
+                  autoFocus
+                  value={renameDraft}
+                  maxLength={16}
+                  aria-label="重命名视图"
+                  onChange={(event) => setRenameDraft(event.target.value)}
+                  onBlur={() => commitRename(view.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      commitRename(view.id);
+                    } else if (event.key === 'Escape') {
+                      event.preventDefault();
+                      setRenamingId(null);
+                    }
+                  }}
+                  className="h-8 w-32 shrink-0 rounded-md border border-line bg-surface px-2 text-body text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                />
+              );
+            }
+            return (
+              <div key={view.id} className="group relative flex shrink-0 items-center">
+                <button
+                  type="button"
+                  role="tab"
+                  ref={(el) => {
+                    if (el) tabRefs.current.set(view.id, el);
+                    else tabRefs.current.delete(view.id);
+                  }}
+                  data-dataview-tab={view.id}
+                  data-view-type={view.type}
+                  data-active={active ? 'true' : undefined}
+                  aria-selected={active}
+                  tabIndex={active ? 0 : -1}
+                  title={view.name}
+                  onClick={() => onSelect(view.id)}
+                  onDoubleClick={() => startRename(view)}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    openMenuAt(view.id, event.clientX, event.clientY);
+                  }}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  style={{ minHeight: 32, maxWidth: V3_VIEW.tabMaxWidth }}
+                  className={`inline-flex min-w-0 items-center gap-1.5 rounded-t-md border-b-2 px-2 pb-1.5 pt-1.5 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+                    active
+                      ? 'border-accent-solid bg-surface-2 text-ink'
+                      : 'border-transparent text-ink-muted hover:bg-surface-3 hover:text-ink'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{view.name}</span>
+                </button>
+                <button
+                  type="button"
+                  data-dataview-tab-more={view.id}
+                  aria-label={`「${view.name}」视图操作`}
+                  onClick={(event) => {
+                    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+                    openMenuAt(view.id, rect.left, rect.bottom + 4);
+                  }}
+                  className={`ml-0.5 inline-flex h-6 w-5 shrink-0 items-center justify-center rounded text-ink-muted transition-opacity hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+                    active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+                  }`}
+                >
+                  <MoreVertical className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 pb-1">
+          <button
+            type="button"
+            data-dataview-tab-add
+            aria-expanded={createOpen}
+            onClick={() => {
+              setMoreOpen(false);
+              setMenu(null);
+              setCreateOpen((open) => !open);
+            }}
+            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-label font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            新增视图
+          </button>
+          <button
+            type="button"
+            data-dataview-tabs-more
+            aria-label="全部视图"
+            aria-expanded={moreOpen}
+            onClick={() => {
+              setCreateOpen(false);
+              setMenu(null);
+              setMoreOpen((open) => !open);
+            }}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+          >
+            <MoreVertical className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* 全部视图（溢出菜单，修 P2-4） */}
+      {moreOpen ? (
+        <div
+          data-dataview-views-menu
+          className="absolute right-0 top-full z-40 mt-1 w-48 rounded-lg border border-line bg-surface p-1 shadow-[var(--sg-shadow-popover)]"
+        >
+          {views.map((view) => {
+            const Icon = VIEW_TYPE_ICONS[view.type] ?? Table2;
+            const active = view.id === activeViewId;
+            return (
+              <button
+                key={view.id}
+                type="button"
+                data-views-menu-item={view.id}
+                onClick={() => {
+                  onSelect(view.id);
+                  setMoreOpen(false);
+                }}
+                className={`flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-left text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+                  active ? 'bg-surface-2 text-ink' : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{view.name}</span>
+                {active ? <span className="text-tag text-ink-muted">当前</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {/* 标签右键 / 更多菜单 */}
+      {menu && menuView ? (
+        <div
+          data-dataview-tab-menu
+          role="menu"
+          style={{ left: menu.x, top: menu.y }}
+          className="fixed z-50 w-40 rounded-lg border border-line bg-surface p-1 shadow-[var(--sg-shadow-popover)]"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            data-tab-action="rename"
+            onClick={() => startRename(menuView)}
+            className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-body text-ink-secondary hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            重命名
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            data-tab-action="duplicate"
+            onClick={() => {
+              const copy = onDuplicate(menuView.id);
+              setMenu(null);
+              if (copy) onSelect(copy.id);
+            }}
+            className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-body text-ink-secondary hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+          >
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            复制
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            data-tab-action="delete"
+            disabled={isBuiltinViewId(menuView.id)}
+            title={isBuiltinViewId(menuView.id) ? '内置视图不可删除' : `删除「${menuView.name}」`}
+            onClick={() => {
+              onDelete(menuView.id);
+              setMenu(null);
+            }}
+            className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-body text-status-danger hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            删除
+          </button>
+        </div>
+      ) : null}
+
+      {/* 新增视图面板 */}
+      {createOpen ? (
+        <div
+          data-dataview-create-panel
+          className="absolute right-0 top-full z-40 mt-1 w-[300px] max-w-[calc(100vw-48px)] rounded-lg border border-line bg-surface p-3 shadow-[var(--sg-shadow-popover)]"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-body font-medium text-ink">新增视图</span>
+            <button
+              type="button"
+              aria-label="关闭新增视图"
+              onClick={() => setCreateOpen(false)}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <input
+            data-create-view-name
+            value={newName}
+            maxLength={16}
+            onChange={(event) => setNewName(event.target.value)}
+            placeholder={`视图名称（默认「${VIEW_TYPE_LABELS[newType]}」）`}
+            aria-label="视图名称"
+            className="mb-2 h-[34px] w-full rounded-md border border-line bg-surface px-2 text-body text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+          />
+          <div className="flex max-h-[280px] flex-col gap-0.5 overflow-y-auto" role="radiogroup" aria-label="视图类型">
+            {BUILTIN_VIEW_TYPES.map((type) => {
+              const Icon = VIEW_TYPE_ICONS[type] ?? Table2;
+              const availability = viewTypeAvailability(schema, type);
+              const selected = newType === type;
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-disabled={!availability.available || undefined}
+                  data-create-view-type={type}
+                  disabled={!availability.available}
+                  title={availability.available ? VIEW_TYPE_DESCRIPTIONS[type] : availability.reason}
+                  onClick={() => setNewType(type)}
+                  className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+                    selected ? 'bg-surface-2' : 'hover:bg-surface-muted'
+                  } ${availability.available ? '' : 'cursor-not-allowed opacity-40'}`}
+                >
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary" aria-hidden="true" />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-body font-medium text-ink">
+                      {VIEW_TYPE_LABELS[type]}
+                      {!availability.available && availability.reason ? (
+                        <span className="ml-1 text-meta font-normal text-ink-muted">（{availability.reason}）</span>
+                      ) : null}
+                    </span>
+                    <span className="text-meta text-ink-muted">{VIEW_TYPE_DESCRIPTIONS[type]}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            data-create-view-submit
+            onClick={submitCreate}
+            disabled={!viewTypeAvailability(schema, newType).available}
+            className="mt-2 inline-flex h-[34px] w-full items-center justify-center rounded-md bg-accent-solid text-body font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            创建视图
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

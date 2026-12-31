@@ -18,9 +18,11 @@ const css = read('src/index.css');
 test('89v4-1: 移动端页面左右 12px，卡片/列表行内不再叠加 16px 缩进', () => {
   assert.equal(OBJECT_SPACING.pagePaddingX, 'px-3 sm:px-6 lg:px-8');
   assert.match(css, /\[data-todo-table-cards\] \[data-object-row\] > div\s*\{[\s\S]*?padding-left:\s*var\(--sg-space-2\);[\s\S]*?padding-right:\s*var\(--sg-space-2\);[\s\S]*?gap:\s*var\(--sg-space-1\)/);
-  const todo = read('src/features/TodoView.tsx');
-  assert.match(todo, /flex min-h-11 items-center gap-1 px-2 py-1/);
-  assert.match(todo, /border-t border-line\/60 px-2 py-2/);
+  // Item 134：手机卡片降级由 DataViewTable <md 分支渲染（px-3 = 12，不再叠加 16px 缩进）
+  const dvTable = read('src/components/dataview/DataViewTable.tsx');
+  assert.match(dvTable, /data-dataview-table-cards/);
+  assert.match(dvTable, /flex min-h-11 w-full items-start gap-2 px-3 py-2/);
+  assert.ok(!/px-3\.5|px-4/.test(dvTable.slice(dvTable.indexOf('data-dataview-table-cards'), dvTable.indexOf('桌面 ≥md'))), '手机卡片行内不叠加 16px 缩进');
   for (const rel of [
     'src/features/NotesView.tsx',
     'src/features/idea/IdeaView.tsx',
@@ -45,8 +47,8 @@ test('89v4-2: checkbox 紧贴内容 — 可见 16px + 20px 占位，40px 热区 
   assert.match(checkbox, /h-3 w-3 stroke-\[3\]/);
   assert.match(css, /main button\[role='checkbox'\]\s*\{[\s\S]*?position:\s*relative;[\s\S]*?min-width:\s*20px !important;[\s\S]*?min-height:\s*20px !important;[\s\S]*?width:\s*20px;[\s\S]*?height:\s*20px;/);
   assert.match(css, /main button\[role='checkbox'\]::after\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*-10px;/);
-  // 绝对定位伪元素不占布局，不挤压文本
-  assert.match(read('src/features/TodoView.tsx'), /gap-1 px-2 py-1/);
+  // 绝对定位伪元素不占布局，不挤压文本（Item 134：待办手机卡片由 DataViewTable 渲染）
+  assert.match(read('src/components/dataview/DataViewTable.tsx'), /data-dataview-table-cards/);
 });
 
 test('89v4-3（Item 117 校准）: 手机断点不再覆盖字号阶梯（全站同规范），输入控件 16px 平台例外', () => {

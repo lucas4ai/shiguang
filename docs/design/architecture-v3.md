@@ -368,8 +368,8 @@ export const todoSchema: ObjectViewSchema = {
 | `appflowy_views_v1`（服务端 meta） | `useAppFlowyViews.ts` / `appFlowyViewModel.ts:82` | 新写入统一到 **`data_views_v2`**（`{ version: 2, views: ViewConfig[] }`，`grid` type 归一为 `table`） | 读：`data_views_v2` ✓ → 否则读 `appflowy_views_v1` 并**原地迁移**（写回 v2）；v1 键保留不删（回滚用） |
 | `shiguang_view_<urn>` | `useObjectView.ts:32` | 保留（当前视图 id，`af_` 前缀不变） | 无 |
 | `shiguang_sort_<urn>` / `shiguang_filters_<urn>` | `SortSelect.tsx:19` / `useObjectFilters.tsx:445` | 保留为**内置视图**的 sort/filter 存储；自定义视图用 `view.sort/filter` | 首次 `data_views_v2` 迁移时，为每个 spec 生成一个内置 `table` 视图（id 沿用内置 id，sort/filter 读旧键的现值快照） |
-| `shiguang_columns_<urn>` / `shiguang_idea_columns` | `objectTableModel.ts:216`（`loadColumnPrefs`） | 保留为内置 table 的 `fields.order / fields.hidden` 来源；同时作为 spec 级字段顺序的种子 | 读 `shiguang_field_order_v1[urn]` 缺失时 → 取 `shiguang_columns_<urn>.order` → schema 默认顺序 |
-| `shiguang_board_<urn>` | `BillView`/`EventView`/`TodoView` 看板偏好 | 保留读；归一为 `ViewConfig.collapsedColumns / hideEmptyColumns`（仅 board 视图） | `viewConfigMigration` 读取并入 v2 |
+| `shiguang_columns_<urn>` / `shiguang_idea_columns` | `objectTableModel.ts:216`（`loadColumnPrefs`） | 保留为内置 table 的 `fields.order / fields.hidden` 来源；同时作为 spec 级字段顺序的种子 | 读 `shiguang_field_order_v1[urn]` 缺失时 → 取 `shiguang_columns_<urn>.order` → schema 默认顺序；**Item 134**：读取按 `urn` 与短名（`shiguang_columns_todo`）双后缀兼容（`legacyStorageKeySuffixes`） |
+| `shiguang_board_<urn>` | `BillView`/`EventView`/`TodoView` 看板偏好 | 保留读；归一为 `ViewConfig.collapsedColumns / hideEmptyColumns`（仅 board 视图） | `viewConfigMigration` 读取并入 v2；**Item 134**：同样按 `urn` 与短名（`shiguang_board_todo`）双后缀兼容，作为内置 board 视图 `collapsedColumns` 种子 |
 | **`shiguang_field_order_v1`**（新） | — | `{ [specUrn]: string[] }`（spec 级字段顺序，右侧栏拖拽写入） | 缺失 → 由 `shiguang_columns_<urn>.order` 种子；未知 key 丢弃；新字段追加末尾 |
 | `shiguang_detail_panel_width` | `detailPanelWidth.ts:18` | 保留（对象侧栏 + 日历右栏共享） | 无；`twoColumnMinWidth` 460 → **520**（值本身不变） |
 | `shiguang_sidebar_collapsed` / `_width` / `_groups` | `ProgressiveSidebar.tsx:33/41/63` | 保留 | 无 |
@@ -461,7 +461,9 @@ DetailPanel（侧栏）:  shiguang_field_order_v1[urn]  （写 localStorage，�
 
 | 项 | 内容 |
 | --- | --- |
+| 状态 | **已完成（Item 134 落库）**：`docs/design/ui-item134-acceptance.md` + `docs/design/ui-item134-shots/`（metrics 44/44）+ `scripts/verify-item134-cdp.mjs` |
 | 范围 | `src/components/dataview/*`（§2.1 全量：`DataView` + Tabs/Toolbar/Table/Board/Gallery/List/Feed/Timeline/FieldConfig/SortPanel/FilterPanel/Empty/FieldCells/useDataViewPrefs/useDataViewDrag`）；`ObjectPage.tsx` 通用壳；`todoSchema.ts` + `TodoView` 换用 `<ObjectPage/>`（试点，其他 8 对象暂不动） |
+| 落库校准 | ① `ObjectViewSchema` 类型落在 `src/components/dataview/types.ts`（`ViewFieldDef<T> = FieldDef<T> + defaultHidden?`）；② 内置视图 id = 视图类型（`table`/`board`/`gallery`/`list`/`feed`/`timeline`，不可删除）；③ 旧偏好键双后缀兼容（`shiguang_columns_<urn|short>` / `shiguang_board_<urn|short>`，待办短名 `shiguang_columns_todo` / `shiguang_board_todo`）；④ v2 全部视图统一写 `view.sort` / `view.filter`（不再双写旧 `shiguang_sort_`/`shiguang_filters_`）；⑤ `todoSchema` 字段含 `defaultHidden`（tags/notes/updated_at）；⑥ 遗留：看板列重排 / 画廊·时间线条目拖拽 / >100 行虚拟滚动（见 design.md §24.12） |
 | 验收 | 待办页六视图全可用且**无 raw 值**（R31 P0-1 在待办上关闭）；四类拖拽（列重排/列宽/行排序/看板跨列）实时指示线 + 持久化；`manualOrder` 生效；视图集合写 `data_views_v2` 且 v1 迁移后 reload 仍在；`verify-item132-dataview.mjs` 待办段通过；待办表格度量仍 34/36/12/6 且对齐矩阵不变（`uiItem123` 相关断言不回归） |
 | 风险 | 与现有 `ObjectTable` 的 `uiItem105/119/123` 断言冲突 → 保留 `ObjectTable.tsx` 与 `objectTableModel.ts` 不被改（`DataViewTable` 内部可复用其 `TABLE_TEXT`/`columnAlignOf` 等纯函数），断言继续通过 |
 | 回滚 | `TodoView` 切回旧实现（旧组件未删）；`data_views_v2` 键可忽略（旧版读 v1） |

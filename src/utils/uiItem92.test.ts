@@ -21,15 +21,18 @@ test('item 92 / ADR-023：schema 有结构化循环规则 recurrence_rule（todo
 });
 
 test('item 92：待办页（桌面表格列 + 移动端卡行）都显示循环规则与下次触发', () => {
-  const view = read('src/features/TodoView.tsx');
-  assert.match(view, /key: 'recurrence'/);
-  assert.match(view, /data-recurrence-cell/);
-  assert.match(view, /data-recurrence-chip/);
-  assert.match(view, /recurrenceDisplayInfo/);
-  // 移动端卡行不隐藏循环 chip
-  const mobileRow = view.slice(view.indexOf('const renderMobileTodoRow'), view.indexOf('const mobileTodoCards'));
-  assert.match(mobileRow, /data-recurrence-chip/);
-  assert.ok(!/hidden[^"]*data-recurrence-chip/.test(mobileRow));
+  // Item 134：待办页统一走 DataView + todoSchema；recurrence 作为数据字段经 fieldDisplay 渲染
+  const schema = read('src/features/todo/todoSchema.ts');
+  assert.match(schema, /key: 'recurrence'/);
+  assert.match(schema, /recurrenceDisplayInfo/);
+  const dvTable = read('src/components/dataview/DataViewTable.tsx');
+  // 桌面表格 + 手机卡片（<md 分支）均按同一 schema 字段渲染（含 recurrence，不 hidden 隐藏）
+  assert.match(dvTable, /data-dataview-table-grid/);
+  assert.match(dvTable, /data-dataview-table-cards/);
+  assert.match(dvTable, /<FieldCell/);
+  const cardsBlock = dvTable.slice(dvTable.indexOf('data-dataview-table-cards'), dvTable.indexOf('桌面 ≥md'));
+  assert.ok(!/hidden[^"]*metaFields/.test(cardsBlock), '移动端卡片字段不被 hidden 隐藏');
+  assert.match(read('src/features/todo/TodoView.tsx'), /<ObjectPage/);
 });
 
 test('item 92：待办行的循环 chip 在移动端也显示（不再 hidden md:inline-flex）', () => {

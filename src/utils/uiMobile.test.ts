@@ -23,7 +23,8 @@ const calendarPage = read('src/features/GlobalCalendarView.tsx');
 const shell = read('src/components/shared/ObjectPageShell.tsx');
 const home = read('src/features/home/HomeDigestPanel.tsx');
 const settings = read('src/features/SettingsView.tsx');
-const todo = read('src/features/TodoView.tsx');
+const todo = read('src/features/todo/TodoView.tsx');
+const dvTable = read('src/components/dataview/DataViewTable.tsx');
 const notes = read('src/features/NotesView.tsx');
 const idea = read('src/features/idea/IdeaView.tsx');
 const modal = read('src/features/ObjectFormModal.tsx');
@@ -147,12 +148,13 @@ test('R15/R16: 底部 Sheet 共享基座（Drag 指示条 + 安全区 + portal +
   assert.match(calendar, /data-calendar-day-sheet/);
 });
 
-test('R16: 对象列表更密 — 待办 44 行（12 号分组头）+ 标签（≤2）；笔记 / 灵感 48 行只留标题 / 摘要一行 / 时间', () => {
-  assert.match(todo, /renderMobileTodoRow/);
-  assert.match(todo, /min-h-11/);
+test('R16: 对象列表更密 — 待办 44 行卡片 + 标签（≤2）；笔记 / 灵感 48 行只留标题 / 摘要一行 / 时间', () => {
+  // Item 134：待办手机卡片降级迁入 DataViewTable <md 分支（min-h-11 行 + 同一 fieldDisplay 出口）
+  assert.match(dvTable, /data-dataview-table-cards/);
+  assert.match(dvTable, /min-h-11/);
   assert.ok(!todo.includes('data-todo-mobile-group'), 'Item 79：手机降级的表格视图不再叠加分组标题（已完成等状态由行内字段体现）');
-  assert.match(todo, /TagChips tags=\{tags\} max=\{2\}/);
-  assert.match(todo, /rounded-xl border border-line bg-surface shadow-\[var\(--sg-shadow-card\)\] md:hidden/, '手机降级为纯数据卡片列表（无分组标题）');
+  assert.match(read('src/components/dataview/DataViewFieldCells.tsx'), /maxShown|chips/);
+  assert.match(dvTable, /rounded-xl border border-line bg-surface md:hidden/, '手机降级为纯数据卡片列表（无分组标题）');
   const noteMobile = notes.slice(notes.indexOf('const mobileNoteCards'), notes.indexOf('return (\n    <ObjectPageShell'));
   assert.match(noteMobile, /getObjectTitle\(obj\)/);
   assert.match(noteMobile, /meta\.preview/);

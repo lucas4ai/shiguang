@@ -14,26 +14,24 @@ const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const css = read('src/index.css');
-const todo = read('src/features/TodoView.tsx');
+const todo = read('src/features/todo/TodoView.tsx');
+const dvTable = read('src/components/dataview/DataViewTable.tsx');
+const dvList = read('src/components/dataview/DataViewList.tsx');
 const notes = read('src/features/NotesView.tsx');
 const search = read('src/features/SearchView.tsx');
 const tag = read('src/components/shared/Tag.tsx');
 
-test('81-1: 移动端待办行 chevron 位于行右端（勾选/标题/截止之后），左侧不放 chevron', () => {
-  const start = todo.indexOf('const renderMobileTodoRow');
-  assert.ok(start > 0, '存在移动端待办行渲染函数');
-  const end = todo.indexOf('/** 手机端卡片列表', start);
-  assert.ok(end > start);
-  const row = todo.slice(start, end);
-  const checkboxAt = row.indexOf('<ObjectCheckbox');
-  const titleAt = row.indexOf('onClick={() => onSelect(obj)}');
-  const dueAt = row.indexOf('{dueMeta && (');
-  const toggleAt = row.indexOf('data-todo-subtask-toggle={obj.object_id}');
-  assert.ok(checkboxAt > 0 && titleAt > 0 && dueAt > 0 && toggleAt > 0, '关键元素齐全');
-  assert.ok(checkboxAt < titleAt && titleAt < dueAt, '行内顺序：勾选 → 标题/标签 → 截止');
-  assert.ok(toggleAt > dueAt, '展开箭头在截止之后（行右端）');
-  assert.ok(row.indexOf('data-todo-subtask-toggle') > row.indexOf('</button>\n          {dueMeta'), '箭头按钮是行的最后一个成员');
-  assert.ok(!/<ChevronRight[\s\S]{0,80}<ObjectCheckbox/.test(row), '左侧不再放 chevron');
+test('81-1: 移动端待办行 chevron 位于行右端（标题/字段之后），左侧不放 chevron', () => {
+  // Item 134：移动端降级卡片由 DataViewTable 的 <md 分支渲染（同一 fieldDisplay 出口）
+  const cardStart = dvTable.indexOf('data-dataview-table-cards');
+  assert.ok(cardStart > 0, '存在移动端卡片降级分支');
+  const cardBlock = dvTable.slice(cardStart, dvTable.indexOf('桌面 ≥md', cardStart));
+  const titleAt = cardBlock.indexOf('<FieldCell');
+  const chevronAt = cardBlock.indexOf('<ChevronRight');
+  assert.ok(titleAt > 0 && chevronAt > titleAt, 'chevron 位于标题/字段之后（行右端）');
+  assert.ok(!/<ChevronRight[\s\S]{0,120}<FieldCell/.test(cardBlock), '左侧不再放 chevron');
+  // DataViewList 行同样右端 chevron
+  assert.ok(dvList.indexOf('<FieldCell') < dvList.indexOf('<ChevronRight'));
 });
 
 test('81-2: 同源移动端列表行的展开入口统一在右端', () => {
@@ -74,10 +72,9 @@ test('81-3: 标签胶囊字号调小（11px / 行高 1.05rem，移动端 0.95rem
 });
 
 test('81-4: 移动端待办卡片列表无「今天 / 已完成 / 已取消」分组标题（Item 79 不回归）', () => {
-  const start = todo.indexOf('const mobileTodoCards');
-  assert.ok(start > 0);
-  const cards = todo.slice(start, todo.indexOf('const renderList', start));
-  assert.match(cards, /data-todo-table-cards/);
+  const cardStart = dvTable.indexOf('data-dataview-table-cards');
+  const cards = dvTable.slice(cardStart, dvTable.indexOf('桌面 ≥md', cardStart));
+  assert.match(cards, /data-dataview-table-cards/);
   assert.ok(!/SectionGroup|分组|今天|已完成|已取消/.test(cards), '手机卡片列表不叠加分组标题');
-  assert.ok(!/rowGroup/.test(todo), '待办表不再传 rowGroup 分组行');
+  assert.ok(!/rowGroup/.test(todo), '待办页不再传 rowGroup 分组行');
 });

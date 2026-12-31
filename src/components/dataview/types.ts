@@ -1,0 +1,37 @@
+/**
+ * DataView 对象适配层类型（design.md §24 · architecture-v3 §3.1 · Item 134）。
+ *
+ * 对象页只提供 `ObjectViewSchema<T>`（纯数据描述：字段 / 标题 / 行 id / 写入口），
+ * 不写任何布局或视图渲染。`DataView` 与各视图组件消费 schema + ViewConfig。
+ */
+import type { ShiguangObject } from '@shiguang/core';
+import type { FieldDef } from '../../utils/fieldDisplay';
+
+/** schema 字段定义扩展：`defaultHidden` 用于内置表格视图默认隐藏（如备注/标签/更新时间）。 */
+export interface ViewFieldDef<T = ShiguangObject> extends FieldDef<T> {
+  defaultHidden?: boolean;
+}
+
+export interface ObjectViewSchema<T = ShiguangObject> {
+  specUrn: string;
+  label: string;
+  getId(obj: T): string;
+  getTitle(obj: T): string;
+  getUpdatedAt(obj: T): string;
+  /** 数据字段（derived 不得放在这里；派生筛选项放 filterOnlyFields）。 */
+  fields: ViewFieldDef<T>[];
+  /** 派生筛选项（如「已逾期」）：只进筛选面板，不进数据列 / 字段配置。 */
+  filterOnlyFields?: ViewFieldDef<T>[];
+  /** 看板默认分组字段 key（可写 enum/status/priority）。 */
+  boardField?: string;
+  /** 时间线默认日期字段 key。 */
+  timelineField?: string;
+  /** 动态默认时间字段 key（缺省回退 getUpdatedAt）。 */
+  feedField?: string;
+  /** 标题字段 key（缺省 'title'；恒首列、不可拖、不可隐藏）。 */
+  titleField?: string;
+  /** 看板跨列 / 行内改字段的唯一写入口；缺省 = 只读（不可拖）。 */
+  writeField?: (obj: T, fieldKey: string, value: string) => void | Promise<void>;
+}
+
+export const TITLE_FIELD_KEY = 'title';
