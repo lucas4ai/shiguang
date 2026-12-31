@@ -162,7 +162,7 @@ v2.0 由两份来源整合而成：
 
 | 元素 | 字号 | 字重 | 说明 |
 |---|---:|---:|---|
-| 行高 | — | — | **`36px`**（紧凑档 ≤38；原 46 → 40 → 36，Owner 2026-12-31 二次收紧），`--table-row-height` |
+| 行高 | — | — | **`36px`**（紧凑档 ≤38；原 46 → 40 → 36，Owner 2026-12-31 二次收紧），`--table-row-height`；单元格包装层 `line-height: 1` + `align-middle`，实测稳定 **37px**（36 + 1px 折叠边框），多行 / tag 不破行 |
 | 单元格内边距 | — | — | 左右 **`12px`** / 上下 **`6px`**（原 10 → 8 → 6）；`OBJECT_SPACING.tableCellX/Y` |
 | 主信息列（标题 / 名称 / 姓名） | 14px | 500 | `text-body font-medium text-ink`，单行省略 + `title` 全文 |
 | 普通文本列 | 14px | 400 | `text-body text-ink-secondary`（摘要 / 描述 / 账户 / 邮箱 / 地点 / 组织 / 正文等） |

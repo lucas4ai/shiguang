@@ -301,9 +301,9 @@ export function ProgressiveSidebar<T extends string>({
                       }}
                       className={`w-full h-11 flex items-center justify-between pl-3 pr-2 rounded-lg text-body font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                         active
-                          ? 'bg-accent-soft text-accent font-semibold'
+                          ? 'bg-surface-2 text-ink font-semibold'
                           : isChildActive && (!isGroupExpanded || !isVisuallyExpanded)
-                            ? 'bg-surface-muted/80 text-accent'
+                            ? 'bg-surface-muted/80 text-ink'
                             : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                       }`}
                     >
@@ -321,7 +321,7 @@ export function ProgressiveSidebar<T extends string>({
                             <span
                               className={`rounded-full px-1.5 py-0.2 text-meta font-medium tabular-nums ${
                                 active
-                                  ? 'bg-accent-solid/15 text-accent'
+                                  ? 'bg-surface-3 text-ink'
                                   : 'bg-surface-muted text-ink-muted'
                               }`}
                             >
@@ -374,7 +374,7 @@ export function ProgressiveSidebar<T extends string>({
                             onClick={() => onSelect(child.id)}
                             className={`w-full h-10 flex items-center justify-between rounded-md px-2.5 text-body transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                               childActive
-                                ? 'bg-accent-soft text-accent font-medium'
+                                ? 'bg-surface-2 text-ink font-medium'
                                 : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                             }`}
                           >
@@ -386,7 +386,7 @@ export function ProgressiveSidebar<T extends string>({
                               <span
                                 className={`rounded-full px-1.5 py-0.2 text-meta font-medium tabular-nums ${
                                   childActive
-                                    ? 'bg-accent-solid/15 text-accent'
+                                    ? 'bg-surface-3 text-ink'
                                     : 'bg-surface-muted text-ink-muted'
                                 }`}
                               >
