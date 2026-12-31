@@ -776,7 +776,7 @@ export function defaultBuiltinViews<T>(
     id: 'gallery',
     name: VIEW_TYPE_LABELS.gallery,
     type: 'gallery',
-    cardSize: 'm',
+    cardSize: schema.defaultCardSize ?? 'm',
   });
   const list = createViewConfig({
     ...base,
@@ -920,10 +920,15 @@ export function createViewForSchema<T>(
   return sanitizeViewForSchema(schema, view);
 }
 
-/** 供 DataView 工具栏「分组」下拉使用：可用于分组的字段（enum/status/priority/tags）。 */
+/**
+ * 供 DataView 工具栏「分组」下拉使用：可用于分组（且可写回）的字段（enum/status/priority）。
+ * `writable: false` 的只读字段不计入 → 只读对象（账单/日程/联系人）的分组下拉禁用并提示
+ * 「该对象无可用状态字段」；其只读看板仍按 `schema.boardField` 分组展示（不可拖）。
+ */
 export function groupableFieldsOf<T>(schema: ObjectViewSchema<T>): ViewFieldDef<T>[] {
   return dataFieldsOf(schema).filter(
     (f) =>
+      f.writable !== false &&
       (f.kind === 'enum' || f.kind === 'status' || f.kind === 'priority') &&
       (f.options?.length ?? 0) > 0
   );

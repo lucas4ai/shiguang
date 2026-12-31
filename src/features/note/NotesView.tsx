@@ -5,7 +5,7 @@
  * - 六视图（表格/看板/画廊/列表/动态/时间线）由 `DataView` 提供；旧「卡片」视图 = 画廊
  *   （旧 `shiguang_view_<note urn>` 存 `card` 经 `legacyViewAliases` 映射到 `gallery`）；
  * - 笔记流时间线由 `DataView` 的 `timeline` 视图承载；
- * - 内联新建输入（ObjectQuickAdd / QuickAddShell）不再渲染——创建统一走底部 AI composer；
+ * - 内联新建输入已下线（统一底部 AI composer + 顶栏表单弹窗）——不渲染内联输入 DOM；
  * - 顶栏「新建笔记」打开既有 ObjectFormModal（`onCreate`，§26.1）；
  * - 旧 AppFlowy 六视图 / CardView / ObjectTable 不再引用（旧文件保留可回退）；
  * - 表格不再有左侧行选择键（DataViewTable 无选择列，仅行拖拽手柄）；

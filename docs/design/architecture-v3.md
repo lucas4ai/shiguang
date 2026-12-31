@@ -357,6 +357,18 @@ export const todoSchema: ObjectViewSchema = {
 
 其余 8 对象按同一模板（`<obj>/<Obj>Schema.ts`）；`GenericObjectView` 由 `custom_specs` 动态生成 `fields`（每个自定义字段 → `kind` 映射：string→text、date→date、enum→enum+options、tags→tags…）。
 
+### 3.4 共享层最终接口并集（Item 139 · 阶段 3 合并收口）
+
+> 阶段 3 的三批（3A=135 / 3B=136 / 3C=137）各自在共享层做了**向后兼容的可选扩展**；合并后最终接口 = 三批并集，全部可选、缺省行为与阶段 2（Item 134）一致。
+
+| 来源 | 接口 / 行为（`src/components/dataview/*` + `ObjectPage.tsx`） | 缺省（未声明时） |
+| --- | --- | --- |
+| 3A（Item 135） | `ObjectViewSchema.legacyViewAliases?: Record<string, string>`（旧视图 id 别名，仅读取兼容，不覆盖内置同名 id）；`ExtraDataView<T>` + `ObjectPage.extraViews` / `DataView.extraViews` / `useDataViewPrefs(schema, extraViewIds)`（对象专属视图例外，如灵感 `graph`）；`ObjectPage.toolbarExtras` / `headerActions`；`DataViewToolbar.boardWritable?: boolean`（写入口缺失时的只读提示） | 无别名 / 无额外视图；`extraViewIds = []` |
+| 3B（Item 136） | `ObjectPage.headerStrip?: ReactNode`（页头下固定摘要条 `[data-object-header-strip]`，账单统计 / 联系人生日横幅）；`dataViewModel.groupableFieldsOf` 过滤 `writable: false`（只读对象分组下拉禁用）；`DataViewToolbar` 只读看板可见提示「该对象无可用状态字段 · 只读看板」（`[data-dataview-board-hint]`） | 无摘要条；分组字段按可写 enum/status/priority 计算 |
+| 3C（Item 137） | `ObjectViewSchema.renderCover?(obj): ReactNode`（画廊 / 时间线封面，回退首字封面）；`defaultViewId?`（默认当前视图，缺省 `'table'`）；`defaultCardSize?: 's' \| 'm' \| 'l'`（画廊内置视图默认卡片尺寸，缺省 `'m'`）；`timelineGranularityKey?`（时间线年/月/日分桶偏好持久化键，缺省不分桶） | `'table'` / `'m'` / 无封面 / 无粒度分桶 |
+
+**兼容不变量**：三批扩展同时生效——`useDataViewPrefs.readSavedViewId(schema)` 同时消费 `defaultViewId`（137）与 `legacyViewAliases`（135），缺失视图回退优先 `defaultViewId` 再内置视图；`DataView` 同时接受 `extraViews`（135）与 `boardWritable`（136）；`DataViewGallery` / `DataViewTimeline` 消费 `renderCover`（137）且时间线复用 `TimelineGranularityControl` + `groupByTimelineGranularity`；`dataViewModel.defaultBuiltinViews` 的 gallery `cardSize` = `schema.defaultCardSize ?? 'm'`。回归锁在 `src/utils/uiItem139.test.ts`。
+
 ---
 
 ## 4. 数据与持久化契约变化（兼容迁移）
@@ -472,9 +484,10 @@ DetailPanel（侧栏）:  shiguang_field_order_v1[urn]  （写 localStorage，�
 
 | 批次 | 对象 | 验收 |
 | --- | --- | --- |
-| 3A | 任务、灵感、笔记（`TaskView`/`IdeaView`/`NotesView` → schema + `<ObjectPage/>`；`TaskBoard` 退役；`IdeaGraphView` 保留为 `graph` 例外；笔记保留阅读态 Markdown §6） | 六视图无 raw 值；笔记 `CardView` 退役（→ gallery）；idea 图谱仍懒加载 |
-| 3B | 账单、日程、联系人（只读看板；`BillView`/`EventView`/`ContactView` → schema） | board 只读提示正确；board 分组字段缺失时不显示拖拽手柄 |
-| 3C | 剪藏、媒体、自定义（`MediaView` 图片墙接入 gallery `renderCover`；`GenericObjectView` 由 `custom_specs` 生成 schema；`ClipView`） | 自定义 spec 增删字段后 schema 跟随；无 `[object Object]` |
+| 3A ✅ 已完成（Item 135 落库） | 任务、灵感、笔记（`TaskView`/`IdeaView`/`NotesView` → schema + `<ObjectPage/>`；`TaskBoard` 退役；`IdeaGraphView` 保留为 `graph` 例外；笔记保留阅读态 Markdown §6） | 六视图无 raw 值；笔记 `CardView` 退役（→ gallery）；idea 图谱仍懒加载 |
+| 3B ✅ 已完成（Item 136 落库） | 账单、日程、联系人（只读看板；`BillView`/`EventView`/`ContactView` → schema；`billSchema`/`eventSchema`/`contactSchema`） | board 只读提示正确（`[data-dataview-board-hint]`「该对象无可用状态字段」+ 无 `DragHandle`）；分组字段缺失时不显示拖拽手柄；`verify-item136-cdp.mjs` 50/50 + 42 截图（见 design.md §24.13） |
+| 3C ✅ 已完成（Item 137 落库） | 剪藏、媒体、自定义（`MediaView` 图片墙接入 gallery `renderCover`；`GenericObjectView` 由 `custom_specs` 生成 schema；`ClipView`） | 自定义 spec 增删字段后 schema 跟随；无 `[object Object]`；`verify-item137-cdp.mjs` 49/49 + 37 截图 |
+| 3 阶段合并收口（Item 139）✅ | 三批并入 `main`（先 3B 后 3C）：共享层可选扩展取并集（§3.4）+ 冲突测试校准到最终统一状态；全部 10 个对象页已迁 `<ObjectPage/>` + schema | 四份 CDP 脚本全绿（134 44/44、135 52/52、136 50/50、137 49/49）；`grep ObjectQuickAdd\|TodoQuickAdd\|QuickAddShell` 在 `src/features` + `App.tsx` = 0；旧文件保留不物理删除（见 design.md §24.14） |
 | 收尾 | 删除 `<ObjectQuickAdd>` / `<TodoQuickAdd>` 9+1 接入点 → 删 `QuickAddShell.tsx` / `ObjectQuickAdd.tsx` / `TodoQuickAdd.tsx`；删除 `AppFlowyViewContent.tsx` / `AppFlowyViewControls.tsx` / `useAppFlowyViews.ts`（若已完全被 `DataView` 取代）与 `Board.tsx` / `CardView.tsx` / `ObjectTable.tsx`（在最后一批接入且断言迁移完成后） | `grep ObjectQuickAdd|TodoQuickAdd|QuickAddShell` = 0（测试除外）；9 对象页行数显著下降；`verify-item132-dataview.mjs` 全 9 对象通过（R31 P0-1 全关闭） |
 
 **阶段 3 风险**：对象 worker 触碰共享层 → 以 §8 文件所有权约束；`ObjectTable.test.ts` / `uiItem105` / `uiItem119` / `uiItem123` 强绑定旧实现 → 迁移顺序必须是「`DataViewTable` 复用 `objectTableModel` 纯函数 → 断言仍过 → 最后才删旧组件」。

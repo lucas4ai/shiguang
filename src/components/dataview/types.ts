@@ -38,6 +38,20 @@ export interface ObjectViewSchema<T = ShiguangObject> {
    * 仅用于读取兼容，不写回；与内置视图 id 同名时不会被覆盖（如 `list` 保留）。
    */
   legacyViewAliases?: Record<string, string>;
+  /**
+   * 可选（Item 137 最小扩展）：画廊 / 时间线封面渲染（如视觉图片 blob）；
+   * 返回 null / undefined 时回退到首字封面。
+   */
+  renderCover?: (obj: T) => ReactNode;
+  /** 可选（Item 137 最小扩展）：默认当前视图 id（缺省 'table'；视觉默认 'gallery'）。 */
+  defaultViewId?: string;
+  /** 可选（Item 137 最小扩展）：画廊内置视图默认卡片尺寸（缺省 'm'；视觉图片墙用 's'）。 */
+  defaultCardSize?: 's' | 'm' | 'l';
+  /**
+   * 可选（Item 137 最小扩展）：时间线粒度偏好存储键（存在时时间线支持年/月/日分桶，
+   * 并把粒度持久化到该键；视觉沿用 `shiguang_media_timeline_granularity`）。
+   */
+  timelineGranularityKey?: string;
 }
 
 /**

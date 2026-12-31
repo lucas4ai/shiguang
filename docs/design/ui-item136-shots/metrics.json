@@ -1,0 +1,1736 @@
+{
+  "baseUrl": "http://127.0.0.1:3816",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-item136-data-sQF3NS",
+  "migration": {
+    "v2Written": true,
+    "viewIds": [
+      "table",
+      "board",
+      "gallery",
+      "list",
+      "feed",
+      "timeline",
+      "af_legacy_bill"
+    ],
+    "legacyViewKept": true,
+    "tableOrder": [
+      "title",
+      "amount",
+      "status",
+      "due_at",
+      "tags",
+      "category",
+      "billing_cycle",
+      "account",
+      "auto_renew",
+      "reminder_at",
+      "notes",
+      "updated_at"
+    ],
+    "tableHidden": [
+      "tags"
+    ],
+    "boardCollapsed": [
+      "cancelled"
+    ],
+    "legacyTabVisible": true
+  },
+  "objects": {
+    "bill": {
+      "opened": {
+        "present": true,
+        "heading": "账单",
+        "spec": "urn:shiguang:object:bill:1",
+        "createBtn": true,
+        "quickAddCount": 0
+      },
+      "views": {
+        "table": {
+          "type": "table",
+          "bodyTextLen": 318,
+          "rows": 5,
+          "tableVisible": 1,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "board": {
+          "type": "board",
+          "bodyTextLen": 136,
+          "rows": 5,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 4,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "gallery": {
+          "type": "gallery",
+          "bodyTextLen": 145,
+          "rows": 5,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 5,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "list": {
+          "type": "list",
+          "bodyTextLen": 95,
+          "rows": 5,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 5,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "feed": {
+          "type": "feed",
+          "bodyTextLen": 127,
+          "rows": 5,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 5,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "timeline": {
+          "type": "timeline",
+          "bodyTextLen": 93,
+          "rows": 5,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 5,
+          "empty": 0,
+          "rawMatches": []
+        }
+      },
+      "fontScale": {
+        "counts": {
+          "20px": 1,
+          "12px": 32,
+          "14px": 13,
+          "16px": 2
+        },
+        "sizeSet": [
+          "12px",
+          "14px",
+          "16px",
+          "20px"
+        ],
+        "badCount": 0,
+        "badSamples": []
+      },
+      "boardReadonly": {
+        "cols": [
+          {
+            "value": "unpaid",
+            "cards": 2
+          },
+          {
+            "value": "overdue",
+            "cards": 1
+          },
+          {
+            "value": "paid",
+            "cards": 1
+          },
+          {
+            "value": "cancelled",
+            "cards": 1
+          }
+        ],
+        "handlesInBoard": 0,
+        "handlesInCards": 0,
+        "draggableCards": 0,
+        "groupDisabled": true,
+        "groupTitle": "该对象无可用状态字段",
+        "hintText": "该对象无可用状态字段 · 只读看板",
+        "voidBody": true,
+        "dragAttempt": {
+          "skipped": false,
+          "cardId": "i112_bill",
+          "srcCol": "unpaid",
+          "dstCol": "overdue",
+          "overlayDuring": false,
+          "statusBefore": "unpaid",
+          "statusAfter": "unpaid",
+          "stillInSrc": true
+        }
+      },
+      "retained": {
+        "headerStripPresent": true,
+        "headerStripText": "未来 7 天待扣 ¥4,200.00 · USD 24.00 订阅年化成本 ¥88,928.00 · USD 288.00",
+        "hasAttendeesCell": false,
+        "hasLocationCell": false,
+        "hasTimeCell": false,
+        "hasBirthdayCell": false,
+        "hasCategoryCell": true,
+        "mentionsAttendee": false
+      },
+      "layout": {
+        "quickAddCount": 0,
+        "composerBottom": 884,
+        "viewportH": 900,
+        "mainScroll": {
+          "clientH": 900,
+          "scrollH": 900
+        },
+        "pageScroll": {
+          "clientH": 740,
+          "scrollH": 740
+        },
+        "contentScrollable": "auto",
+        "fixedChrome": {
+          "before": {
+            "headerTop": 16,
+            "tabsTop": 119,
+            "toolbarTop": 158
+          },
+          "after": {
+            "headerTop": 16,
+            "tabsTop": 119,
+            "toolbarTop": 158
+          },
+          "delta": 0
+        }
+      }
+    },
+    "event": {
+      "opened": {
+        "present": true,
+        "heading": "日程",
+        "spec": "urn:shiguang:object:event:1",
+        "createBtn": true,
+        "quickAddCount": 0
+      },
+      "views": {
+        "table": {
+          "type": "table",
+          "bodyTextLen": 250,
+          "rows": 4,
+          "tableVisible": 1,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "board": {
+          "type": "board",
+          "bodyTextLen": 138,
+          "rows": 4,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 3,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "gallery": {
+          "type": "gallery",
+          "bodyTextLen": 157,
+          "rows": 4,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 4,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "list": {
+          "type": "list",
+          "bodyTextLen": 109,
+          "rows": 4,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 4,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "feed": {
+          "type": "feed",
+          "bodyTextLen": 111,
+          "rows": 4,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 4,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "timeline": {
+          "type": "timeline",
+          "bodyTextLen": 94,
+          "rows": 4,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 4,
+          "empty": 0,
+          "rawMatches": []
+        }
+      },
+      "fontScale": {
+        "counts": {
+          "20px": 1,
+          "12px": 27,
+          "14px": 12
+        },
+        "sizeSet": [
+          "12px",
+          "14px",
+          "20px"
+        ],
+        "badCount": 0,
+        "badSamples": []
+      },
+      "boardReadonly": {
+        "cols": [
+          {
+            "value": "today",
+            "cards": 1
+          },
+          {
+            "value": "upcoming",
+            "cards": 1
+          },
+          {
+            "value": "past",
+            "cards": 2
+          }
+        ],
+        "handlesInBoard": 0,
+        "handlesInCards": 0,
+        "draggableCards": 0,
+        "groupDisabled": true,
+        "groupTitle": "该对象无可用状态字段",
+        "hintText": "该对象无可用状态字段 · 只读看板",
+        "voidBody": true,
+        "dragAttempt": {
+          "skipped": false,
+          "cardId": "v136_event_today",
+          "srcCol": "today",
+          "dstCol": "upcoming",
+          "overlayDuring": false,
+          "statusBefore": "scheduled",
+          "statusAfter": "scheduled",
+          "stillInSrc": true
+        }
+      },
+      "retained": {
+        "headerStripPresent": false,
+        "headerStripText": null,
+        "hasAttendeesCell": true,
+        "hasLocationCell": true,
+        "hasTimeCell": true,
+        "hasBirthdayCell": false,
+        "hasCategoryCell": false,
+        "mentionsAttendee": true
+      },
+      "layout": {
+        "quickAddCount": 0,
+        "composerBottom": 884,
+        "viewportH": 900,
+        "mainScroll": {
+          "clientH": 900,
+          "scrollH": 900
+        },
+        "pageScroll": {
+          "clientH": 740,
+          "scrollH": 740
+        },
+        "contentScrollable": "auto",
+        "fixedChrome": {
+          "before": {
+            "headerTop": 16,
+            "tabsTop": 58,
+            "toolbarTop": 97
+          },
+          "after": {
+            "headerTop": 16,
+            "tabsTop": 58,
+            "toolbarTop": 97
+          },
+          "delta": 0
+        }
+      }
+    },
+    "contact": {
+      "opened": {
+        "present": true,
+        "heading": "联系人",
+        "spec": "urn:shiguang:object:contact:1",
+        "createBtn": true,
+        "quickAddCount": 0
+      },
+      "views": {
+        "table": {
+          "type": "table",
+          "bodyTextLen": 392,
+          "rows": 5,
+          "tableVisible": 1,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "board": {
+          "type": "board",
+          "bodyTextLen": 185,
+          "rows": 5,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 4,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "gallery": {
+          "type": "gallery",
+          "bodyTextLen": 108,
+          "rows": 5,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 5,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "list": {
+          "type": "list",
+          "bodyTextLen": 97,
+          "rows": 5,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 5,
+          "feedItems": 0,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "feed": {
+          "type": "feed",
+          "bodyTextLen": 95,
+          "rows": 5,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 5,
+          "timelineItems": 0,
+          "empty": 0,
+          "rawMatches": []
+        },
+        "timeline": {
+          "type": "timeline",
+          "bodyTextLen": 56,
+          "rows": 5,
+          "tableVisible": 0,
+          "cardsVisible": 0,
+          "boardCols": 0,
+          "galleryCards": 0,
+          "listRows": 0,
+          "feedItems": 0,
+          "timelineItems": 5,
+          "empty": 0,
+          "rawMatches": []
+        }
+      },
+      "fontScale": {
+        "counts": {
+          "20px": 1,
+          "12px": 27,
+          "14px": 13
+        },
+        "sizeSet": [
+          "12px",
+          "14px",
+          "20px"
+        ],
+        "badCount": 0,
+        "badSamples": []
+      },
+      "boardReadonly": {
+        "cols": [
+          {
+            "value": "朋友",
+            "cards": 2
+          },
+          {
+            "value": "同事",
+            "cards": 1
+          },
+          {
+            "value": "",
+            "cards": 1
+          },
+          {
+            "value": "合作伙伴",
+            "cards": 1
+          }
+        ],
+        "handlesInBoard": 0,
+        "handlesInCards": 0,
+        "draggableCards": 0,
+        "groupDisabled": true,
+        "groupTitle": "该对象无可用状态字段",
+        "hintText": "该对象无可用状态字段 · 只读看板",
+        "voidBody": true,
+        "dragAttempt": {
+          "skipped": false,
+          "cardId": "v136_contact_zs",
+          "srcCol": "朋友",
+          "dstCol": "同事",
+          "overlayDuring": false,
+          "statusBefore": "active",
+          "statusAfter": "active",
+          "stillInSrc": true
+        }
+      },
+      "retained": {
+        "headerStripPresent": true,
+        "headerStripText": "近期生日 / 纪念日 · 张三 · 生日（3 天后）",
+        "hasAttendeesCell": false,
+        "hasLocationCell": true,
+        "hasTimeCell": false,
+        "hasBirthdayCell": true,
+        "hasCategoryCell": true,
+        "mentionsAttendee": true
+      },
+      "layout": {
+        "quickAddCount": 0,
+        "composerBottom": 884,
+        "viewportH": 900,
+        "mainScroll": {
+          "clientH": 900,
+          "scrollH": 900
+        },
+        "pageScroll": {
+          "clientH": 740,
+          "scrollH": 740
+        },
+        "contentScrollable": "auto",
+        "fixedChrome": {
+          "before": {
+            "headerTop": 16,
+            "tabsTop": 96,
+            "toolbarTop": 135
+          },
+          "after": {
+            "headerTop": 16,
+            "tabsTop": 96,
+            "toolbarTop": 135
+          },
+          "delta": 0
+        }
+      }
+    }
+  },
+  "drag": {
+    "bill": {
+      "columnReorder": {
+        "before": [
+          "title",
+          "status",
+          "amount",
+          "billing_cycle",
+          "category",
+          "account",
+          "due_at",
+          "tags"
+        ],
+        "after": [
+          "title",
+          "amount",
+          "status",
+          "billing_cycle",
+          "category",
+          "account",
+          "due_at",
+          "tags"
+        ],
+        "afterReload": [
+          "title",
+          "amount",
+          "status",
+          "billing_cycle",
+          "category",
+          "account",
+          "due_at",
+          "tags"
+        ],
+        "indicator": {
+          "present": true,
+          "w": 2,
+          "h": 46,
+          "bg": "rgb(94, 106, 210)",
+          "dragging": true
+        },
+        "keyboard": {
+          "key": "status",
+          "after": [
+            "title",
+            "amount",
+            "billing_cycle",
+            "status",
+            "category",
+            "account",
+            "due_at",
+            "tags"
+          ],
+          "changed": true,
+          "live": "已放下 列「状态」"
+        }
+      },
+      "columnResize": {
+        "key": "status",
+        "before": 96,
+        "afterDrag": 159,
+        "afterKeyboard": 167,
+        "afterReload": 167,
+        "indicator": {
+          "present": true,
+          "w": 2,
+          "tooltip": "159px"
+        }
+      },
+      "rowReorder": {
+        "before": [
+          "v136_bill_overdue",
+          "i112_bill",
+          "v136_bill_usd",
+          "v136_bill_paid",
+          "v136_bill_cancelled"
+        ],
+        "after": [
+          "i112_bill",
+          "v136_bill_overdue",
+          "v136_bill_usd",
+          "v136_bill_paid",
+          "v136_bill_cancelled"
+        ],
+        "afterReload": [
+          "i112_bill",
+          "v136_bill_overdue",
+          "v136_bill_usd",
+          "v136_bill_paid",
+          "v136_bill_cancelled"
+        ],
+        "indicator": {
+          "present": true,
+          "h": 2,
+          "w": 1312,
+          "bg": "rgb(94, 106, 210)"
+        },
+        "keyboard": {
+          "grab": "已拿起 行「十二月房租」，使用方向键移动，Space 或 Enter 放下，Esc 取消",
+          "move": "行「十二月房租」 移动中",
+          "indicatorShown": true,
+          "after": [
+            "v136_bill_overdue",
+            "i112_bill",
+            "v136_bill_usd",
+            "v136_bill_paid",
+            "v136_bill_cancelled"
+          ],
+          "changed": true
+        }
+      },
+      "persisted": {
+        "order": [
+          "title",
+          "amount",
+          "billing_cycle",
+          "status",
+          "category",
+          "account",
+          "due_at",
+          "tags",
+          "auto_renew",
+          "reminder_at",
+          "notes",
+          "updated_at"
+        ],
+        "widths": {
+          "status": 167
+        },
+        "manualOrder": [
+          "v136_bill_overdue",
+          "i112_bill",
+          "v136_bill_usd",
+          "v136_bill_paid",
+          "v136_bill_cancelled"
+        ]
+      }
+    },
+    "event": {
+      "columnReorder": {
+        "before": [
+          "title",
+          "status",
+          "time",
+          "recurrence",
+          "location",
+          "attendees",
+          "tags"
+        ],
+        "after": [
+          "title",
+          "time",
+          "status",
+          "recurrence",
+          "location",
+          "attendees",
+          "tags"
+        ],
+        "afterReload": [
+          "title",
+          "time",
+          "status",
+          "recurrence",
+          "location",
+          "attendees",
+          "tags"
+        ],
+        "indicator": {
+          "present": true,
+          "w": 2,
+          "h": 46,
+          "bg": "rgb(94, 106, 210)",
+          "dragging": true
+        },
+        "keyboard": {
+          "key": "status",
+          "after": [
+            "title",
+            "time",
+            "recurrence",
+            "status",
+            "location",
+            "attendees",
+            "tags"
+          ],
+          "changed": true,
+          "live": "已放下 列「状态」"
+        }
+      },
+      "columnResize": {
+        "key": "status",
+        "before": 96,
+        "afterDrag": 159,
+        "afterKeyboard": 167,
+        "afterReload": 167,
+        "indicator": {
+          "present": true,
+          "w": 2,
+          "tooltip": "159px"
+        }
+      },
+      "rowReorder": {
+        "before": [
+          "v136_event_past",
+          "i112_event",
+          "v136_event_today",
+          "v136_event_upcoming"
+        ],
+        "after": [
+          "i112_event",
+          "v136_event_past",
+          "v136_event_today",
+          "v136_event_upcoming"
+        ],
+        "afterReload": [
+          "i112_event",
+          "v136_event_past",
+          "v136_event_today",
+          "v136_event_upcoming"
+        ],
+        "indicator": {
+          "present": true,
+          "h": 2,
+          "w": 1312,
+          "bg": "rgb(94, 106, 210)"
+        },
+        "keyboard": {
+          "grab": "已拿起 行「和贝塔季度复盘」，使用方向键移动，Space 或 Enter 放下，Esc 取消",
+          "move": "行「和贝塔季度复盘」 移动中",
+          "indicatorShown": true,
+          "after": [
+            "v136_event_past",
+            "i112_event",
+            "v136_event_today",
+            "v136_event_upcoming"
+          ],
+          "changed": true
+        }
+      },
+      "persisted": {
+        "order": [
+          "title",
+          "time",
+          "recurrence",
+          "status",
+          "location",
+          "attendees",
+          "tags",
+          "start_at",
+          "priority",
+          "all_day",
+          "reminder_at",
+          "content",
+          "updated_at"
+        ],
+        "widths": {
+          "status": 167
+        },
+        "manualOrder": [
+          "v136_event_past",
+          "i112_event",
+          "v136_event_today",
+          "v136_event_upcoming"
+        ]
+      }
+    },
+    "contact": {
+      "columnReorder": {
+        "before": [
+          "title",
+          "status",
+          "category",
+          "phone",
+          "email",
+          "organization",
+          "location",
+          "birthday",
+          "tags"
+        ],
+        "after": [
+          "title",
+          "category",
+          "status",
+          "phone",
+          "email",
+          "organization",
+          "location",
+          "birthday",
+          "tags"
+        ],
+        "afterReload": [
+          "title",
+          "category",
+          "status",
+          "phone",
+          "email",
+          "organization",
+          "location",
+          "birthday",
+          "tags"
+        ],
+        "indicator": {
+          "present": true,
+          "w": 2,
+          "h": 46,
+          "bg": "rgb(94, 106, 210)",
+          "dragging": true
+        },
+        "keyboard": {
+          "key": "status",
+          "after": [
+            "title",
+            "category",
+            "phone",
+            "status",
+            "email",
+            "organization",
+            "location",
+            "birthday",
+            "tags"
+          ],
+          "changed": true,
+          "live": "已放下 列「状态」"
+        }
+      },
+      "columnResize": {
+        "key": "status",
+        "before": 88,
+        "afterDrag": 151,
+        "afterKeyboard": 159,
+        "afterReload": 159,
+        "indicator": {
+          "present": true,
+          "w": 2,
+          "tooltip": "151px"
+        }
+      },
+      "rowReorder": {
+        "before": [
+          "v136_contact_zs",
+          "v136_contact_ls",
+          "obj_self_contact",
+          "v136_contact_arch",
+          "i112_contact"
+        ],
+        "after": [
+          "v136_contact_ls",
+          "v136_contact_zs",
+          "obj_self_contact",
+          "v136_contact_arch",
+          "i112_contact"
+        ],
+        "afterReload": [
+          "v136_contact_ls",
+          "v136_contact_zs",
+          "obj_self_contact",
+          "v136_contact_arch",
+          "i112_contact"
+        ],
+        "indicator": {
+          "present": true,
+          "h": 2,
+          "w": 1312,
+          "bg": "rgb(94, 106, 210)"
+        },
+        "keyboard": {
+          "grab": "已拿起 行「李四」，使用方向键移动，Space 或 Enter 放下，Esc 取消",
+          "move": "行「李四」 移动中",
+          "indicatorShown": true,
+          "after": [
+            "v136_contact_zs",
+            "v136_contact_ls",
+            "obj_self_contact",
+            "v136_contact_arch",
+            "i112_contact"
+          ],
+          "changed": true
+        }
+      },
+      "persisted": {
+        "order": [
+          "title",
+          "category",
+          "phone",
+          "status",
+          "email",
+          "organization",
+          "location",
+          "birthday",
+          "tags",
+          "summary",
+          "reminder_at",
+          "updated_at"
+        ],
+        "widths": {
+          "status": 159
+        },
+        "manualOrder": [
+          "v136_contact_zs",
+          "v136_contact_ls",
+          "obj_self_contact",
+          "v136_contact_arch",
+          "i112_contact"
+        ]
+      }
+    }
+  },
+  "viewCrud": {
+    "builtinDeleteDisabled": true,
+    "createPanelOpen": true,
+    "createdViewId": "af_mybm8u2v_1gs9x1",
+    "viewsAfterCreate": [
+      {
+        "id": "table",
+        "name": "表格"
+      },
+      {
+        "id": "board",
+        "name": "看板"
+      },
+      {
+        "id": "gallery",
+        "name": "画廊"
+      },
+      {
+        "id": "list",
+        "name": "列表"
+      },
+      {
+        "id": "feed",
+        "name": "动态"
+      },
+      {
+        "id": "timeline",
+        "name": "时间线"
+      },
+      {
+        "id": "af_mybm8u2v_1gs9x1",
+        "name": "验收视图",
+        "active": "true"
+      }
+    ],
+    "viewsAfterRename": [
+      "表格",
+      "看板",
+      "画廊",
+      "列表",
+      "动态",
+      "时间线",
+      "验收视图改名"
+    ],
+    "viewsAfterDuplicate": [
+      {
+        "id": "table",
+        "name": "表格"
+      },
+      {
+        "id": "board",
+        "name": "看板"
+      },
+      {
+        "id": "gallery",
+        "name": "画廊"
+      },
+      {
+        "id": "list",
+        "name": "列表"
+      },
+      {
+        "id": "feed",
+        "name": "动态"
+      },
+      {
+        "id": "timeline",
+        "name": "时间线"
+      },
+      {
+        "id": "af_mybm8u2v_1gs9x1",
+        "name": "验收视图改名"
+      },
+      {
+        "id": "af_mybm8w44_2ei69u",
+        "name": "验收视图改名 副本"
+      }
+    ],
+    "viewsAfterReload": [
+      {
+        "id": "table",
+        "name": "表格"
+      },
+      {
+        "id": "board",
+        "name": "看板"
+      },
+      {
+        "id": "gallery",
+        "name": "画廊"
+      },
+      {
+        "id": "list",
+        "name": "列表"
+      },
+      {
+        "id": "feed",
+        "name": "动态"
+      },
+      {
+        "id": "timeline",
+        "name": "时间线"
+      },
+      {
+        "id": "af_mybm8u2v_1gs9x1",
+        "name": "验收视图改名"
+      }
+    ],
+    "persisted": true,
+    "duplicateRemoved": true,
+    "perObjectBuiltins": {
+      "bill": true,
+      "event": true,
+      "contact": true
+    }
+  },
+  "panels": {
+    "billFilter": {
+      "panel": {
+        "open": true,
+        "fields": [
+          {
+            "value": "title",
+            "label": "名称"
+          },
+          {
+            "value": "status",
+            "label": "状态"
+          },
+          {
+            "value": "amount",
+            "label": "金额"
+          },
+          {
+            "value": "billing_cycle",
+            "label": "周期"
+          },
+          {
+            "value": "category",
+            "label": "分类"
+          },
+          {
+            "value": "account",
+            "label": "账户"
+          },
+          {
+            "value": "due_at",
+            "label": "扣款日"
+          },
+          {
+            "value": "tags",
+            "label": "标签"
+          },
+          {
+            "value": "auto_renew",
+            "label": "自动续费"
+          },
+          {
+            "value": "reminder_at",
+            "label": "提醒时间"
+          },
+          {
+            "value": "notes",
+            "label": "备注"
+          },
+          {
+            "value": "updated_at",
+            "label": "更新时间"
+          }
+        ],
+        "hasStatus": true
+      },
+      "filteredRows": {
+        "count": 1,
+        "titles": [
+          "房租¥3,200每月已逾期居住招商银行1"
+        ],
+        "badge": "1"
+      },
+      "clearedRows": 5
+    },
+    "sort": {
+      "panel": {
+        "open": true,
+        "options": [
+          {
+            "value": "title",
+            "label": "名称"
+          },
+          {
+            "value": "status",
+            "label": "状态"
+          },
+          {
+            "value": "amount",
+            "label": "金额"
+          },
+          {
+            "value": "billing_cycle",
+            "label": "周期"
+          },
+          {
+            "value": "category",
+            "label": "分类"
+          },
+          {
+            "value": "account",
+            "label": "账户"
+          },
+          {
+            "value": "due_at",
+            "label": "扣款日"
+          },
+          {
+            "value": "tags",
+            "label": "标签"
+          },
+          {
+            "value": "auto_renew",
+            "label": "自动续费"
+          },
+          {
+            "value": "reminder_at",
+            "label": "提醒时间"
+          },
+          {
+            "value": "notes",
+            "label": "备注"
+          },
+          {
+            "value": "updated_at",
+            "label": "更新时间"
+          }
+        ]
+      },
+      "sortedRows": [
+        "设计工具订阅USD 24.00每月未支付",
+        "云盘会员¥128每年已支付订阅支付宝20",
+        "旧健身卡¥299一次性已取消健康微信——",
+        "房租¥3,200每月已逾期居住招商银行1",
+        "十二月房租¥4,200每月未支付居住招商"
+      ]
+    },
+    "fieldConfig": {
+      "open": true,
+      "keys": [
+        "title",
+        "amount",
+        "billing_cycle",
+        "status",
+        "category",
+        "account",
+        "due_at",
+        "tags",
+        "auto_renew",
+        "reminder_at",
+        "notes",
+        "updated_at"
+      ],
+      "hasDerived": false,
+      "widths": 12,
+      "afterDragKeys": [
+        "title",
+        "billing_cycle",
+        "amount",
+        "status",
+        "category",
+        "account",
+        "due_at",
+        "tags",
+        "auto_renew",
+        "reminder_at",
+        "notes",
+        "updated_at"
+      ],
+      "indicator": true
+    },
+    "density": {
+      "default": 37,
+      "compact": 33,
+      "declared": "36"
+    },
+    "derivedFilters": {
+      "event": {
+        "open": true,
+        "hasDerivedGroup": true,
+        "derivedOptions": [
+          "时间分组"
+        ],
+        "hasExpected": true
+      },
+      "contact": {
+        "open": true,
+        "hasDerivedGroup": true,
+        "derivedOptions": [
+          "近期生日 / 纪念日"
+        ],
+        "hasExpected": true
+      }
+    }
+  },
+  "layout": {
+    "bill": {
+      "quickAddCount": 0,
+      "composerBottom": 884,
+      "viewportH": 900,
+      "mainScroll": {
+        "clientH": 900,
+        "scrollH": 900
+      },
+      "pageScroll": {
+        "clientH": 740,
+        "scrollH": 740
+      },
+      "contentScrollable": "auto",
+      "fixedChrome": {
+        "before": {
+          "headerTop": 16,
+          "tabsTop": 119,
+          "toolbarTop": 158
+        },
+        "after": {
+          "headerTop": 16,
+          "tabsTop": 119,
+          "toolbarTop": 158
+        },
+        "delta": 0
+      }
+    },
+    "event": {
+      "quickAddCount": 0,
+      "composerBottom": 884,
+      "viewportH": 900,
+      "mainScroll": {
+        "clientH": 900,
+        "scrollH": 900
+      },
+      "pageScroll": {
+        "clientH": 740,
+        "scrollH": 740
+      },
+      "contentScrollable": "auto",
+      "fixedChrome": {
+        "before": {
+          "headerTop": 16,
+          "tabsTop": 58,
+          "toolbarTop": 97
+        },
+        "after": {
+          "headerTop": 16,
+          "tabsTop": 58,
+          "toolbarTop": 97
+        },
+        "delta": 0
+      }
+    },
+    "contact": {
+      "quickAddCount": 0,
+      "composerBottom": 884,
+      "viewportH": 900,
+      "mainScroll": {
+        "clientH": 900,
+        "scrollH": 900
+      },
+      "pageScroll": {
+        "clientH": 740,
+        "scrollH": 740
+      },
+      "contentScrollable": "auto",
+      "fixedChrome": {
+        "before": {
+          "headerTop": 16,
+          "tabsTop": 96,
+          "toolbarTop": 135
+        },
+        "after": {
+          "headerTop": 16,
+          "tabsTop": 96,
+          "toolbarTop": 135
+        },
+        "delta": 0
+      }
+    }
+  },
+  "mobile": {
+    "bill": {
+      "cardsVisible": 1,
+      "gridVisible": 0,
+      "cardRows": 5,
+      "cardText": "房租 每月 ¥3,200 已逾期 居住",
+      "quickAddCount": 0,
+      "overflowX": 0,
+      "fabDocked": true,
+      "fabRect": {
+        "bottom": 831,
+        "h": 56
+      },
+      "viewportH": 844,
+      "pageScroll": {
+        "clientH": 759,
+        "scrollH": 759
+      },
+      "board": {
+        "cols": 4,
+        "handles": 0,
+        "overflowX": 0,
+        "hint": "该对象无可用状态字段 · 只读看板"
+      }
+    },
+    "event": {
+      "cardsVisible": 1,
+      "gridVisible": 0,
+      "cardRows": 4,
+      "cardText": "全天团建 全天 已完成 西湖",
+      "quickAddCount": 0,
+      "overflowX": 0,
+      "fabDocked": true,
+      "fabRect": {
+        "bottom": 831,
+        "h": 56
+      },
+      "viewportH": 844,
+      "pageScroll": {
+        "clientH": 759,
+        "scrollH": 759
+      },
+      "board": {
+        "cols": 3,
+        "handles": 0,
+        "overflowX": 0,
+        "hint": "该对象无可用状态字段 · 只读看板"
+      }
+    },
+    "contact": {
+      "cardsVisible": 1,
+      "gridVisible": 0,
+      "cardRows": 5,
+      "cardText": "张三 朋友 13800000001 活跃 zhangsan@example.com",
+      "quickAddCount": 0,
+      "overflowX": 0,
+      "fabDocked": true,
+      "fabRect": {
+        "bottom": 831,
+        "h": 56
+      },
+      "viewportH": 844,
+      "pageScroll": {
+        "clientH": 759,
+        "scrollH": 759
+      },
+      "board": {
+        "cols": 4,
+        "handles": 0,
+        "overflowX": 0,
+        "hint": "该对象无可用状态字段 · 只读看板"
+      }
+    }
+  },
+  "fontScale": {
+    "bill": {
+      "counts": {
+        "20px": 1,
+        "12px": 32,
+        "14px": 13,
+        "16px": 2
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "16px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "event": {
+      "counts": {
+        "20px": 1,
+        "12px": 27,
+        "14px": 12
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "contact": {
+      "counts": {
+        "20px": 1,
+        "12px": 27,
+        "14px": 13
+      },
+      "sizeSet": [
+        "12px",
+        "14px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    },
+    "dark": {
+      "counts": {
+        "20px": 1,
+        "12px": 34,
+        "14px": 46,
+        "11px": 3
+      },
+      "sizeSet": [
+        "11px",
+        "12px",
+        "14px",
+        "20px"
+      ],
+      "badCount": 0,
+      "badSamples": []
+    }
+  },
+  "shots": [
+    {
+      "name": "pc-1440-light-bill-view-table",
+      "note": "PC 浅色 · 账单 · table 视图"
+    },
+    {
+      "name": "pc-1440-light-bill-view-board",
+      "note": "PC 浅色 · 账单 · board 视图"
+    },
+    {
+      "name": "pc-1440-light-bill-view-gallery",
+      "note": "PC 浅色 · 账单 · gallery 视图"
+    },
+    {
+      "name": "pc-1440-light-bill-view-list",
+      "note": "PC 浅色 · 账单 · list 视图"
+    },
+    {
+      "name": "pc-1440-light-bill-view-feed",
+      "note": "PC 浅色 · 账单 · feed 视图"
+    },
+    {
+      "name": "pc-1440-light-bill-view-timeline",
+      "note": "PC 浅色 · 账单 · timeline 视图"
+    },
+    {
+      "name": "pc-1440-light-bill-board-readonly",
+      "note": "PC 浅色 · 账单 · 只读看板（无拖拽手柄 + 分组提示）"
+    },
+    {
+      "name": "pc-drag-bill-01-column-reorder",
+      "note": "账单 · 列拖拽重排 · 实时竖线落位指示"
+    },
+    {
+      "name": "pc-drag-bill-02-column-resize",
+      "note": "账单 · 列宽拖拽 · 实时竖线 + px tooltip"
+    },
+    {
+      "name": "pc-drag-bill-03-row-reorder",
+      "note": "账单 · 行拖拽排序 · 实时横线落位指示"
+    },
+    {
+      "name": "pc-1440-light-event-view-table",
+      "note": "PC 浅色 · 日程 · table 视图"
+    },
+    {
+      "name": "pc-1440-light-event-view-board",
+      "note": "PC 浅色 · 日程 · board 视图"
+    },
+    {
+      "name": "pc-1440-light-event-view-gallery",
+      "note": "PC 浅色 · 日程 · gallery 视图"
+    },
+    {
+      "name": "pc-1440-light-event-view-list",
+      "note": "PC 浅色 · 日程 · list 视图"
+    },
+    {
+      "name": "pc-1440-light-event-view-feed",
+      "note": "PC 浅色 · 日程 · feed 视图"
+    },
+    {
+      "name": "pc-1440-light-event-view-timeline",
+      "note": "PC 浅色 · 日程 · timeline 视图"
+    },
+    {
+      "name": "pc-1440-light-event-board-readonly",
+      "note": "PC 浅色 · 日程 · 只读看板（无拖拽手柄 + 分组提示）"
+    },
+    {
+      "name": "pc-drag-event-01-column-reorder",
+      "note": "日程 · 列拖拽重排 · 实时竖线落位指示"
+    },
+    {
+      "name": "pc-drag-event-02-column-resize",
+      "note": "日程 · 列宽拖拽 · 实时竖线 + px tooltip"
+    },
+    {
+      "name": "pc-drag-event-03-row-reorder",
+      "note": "日程 · 行拖拽排序 · 实时横线落位指示"
+    },
+    {
+      "name": "pc-1440-light-contact-view-table",
+      "note": "PC 浅色 · 联系人 · table 视图"
+    },
+    {
+      "name": "pc-1440-light-contact-view-board",
+      "note": "PC 浅色 · 联系人 · board 视图"
+    },
+    {
+      "name": "pc-1440-light-contact-view-gallery",
+      "note": "PC 浅色 · 联系人 · gallery 视图"
+    },
+    {
+      "name": "pc-1440-light-contact-view-list",
+      "note": "PC 浅色 · 联系人 · list 视图"
+    },
+    {
+      "name": "pc-1440-light-contact-view-feed",
+      "note": "PC 浅色 · 联系人 · feed 视图"
+    },
+    {
+      "name": "pc-1440-light-contact-view-timeline",
+      "note": "PC 浅色 · 联系人 · timeline 视图"
+    },
+    {
+      "name": "pc-1440-light-contact-board-readonly",
+      "note": "PC 浅色 · 联系人 · 只读看板（无拖拽手柄 + 分组提示）"
+    },
+    {
+      "name": "pc-drag-contact-01-column-reorder",
+      "note": "联系人 · 列拖拽重排 · 实时竖线落位指示"
+    },
+    {
+      "name": "pc-drag-contact-02-column-resize",
+      "note": "联系人 · 列宽拖拽 · 实时竖线 + px tooltip"
+    },
+    {
+      "name": "pc-drag-contact-03-row-reorder",
+      "note": "联系人 · 行拖拽排序 · 实时横线落位指示"
+    },
+    {
+      "name": "pc-panel-01-bill-filter-overdue",
+      "note": "账单筛选 · 状态=已逾期（派生状态走 fieldDisplay）"
+    },
+    {
+      "name": "pc-panel-02-field-config",
+      "note": "字段配置面板（显隐/顺序/宽度；派生字段不列）"
+    },
+    {
+      "name": "pc-panel-03-event-filter-derived",
+      "note": "日程筛选面板 · 派生「时间分组」只进筛选"
+    },
+    {
+      "name": "pc-1440-dark-bill-table",
+      "note": "PC 深色 · 账单表格"
+    },
+    {
+      "name": "pc-1440-dark-event-table",
+      "note": "PC 深色 · 日程表格"
+    },
+    {
+      "name": "pc-1440-dark-contact-table",
+      "note": "PC 深色 · 联系人表格"
+    },
+    {
+      "name": "mobile-390-light-bill-cards",
+      "note": "手机 390×844 · 账单 · 表格卡片降级"
+    },
+    {
+      "name": "mobile-390-light-bill-board",
+      "note": "手机 390×844 · 账单 · 只读看板"
+    },
+    {
+      "name": "mobile-390-light-event-cards",
+      "note": "手机 390×844 · 日程 · 表格卡片降级"
+    },
+    {
+      "name": "mobile-390-light-event-board",
+      "note": "手机 390×844 · 日程 · 只读看板"
+    },
+    {
+      "name": "mobile-390-light-contact-cards",
+      "note": "手机 390×844 · 联系人 · 表格卡片降级"
+    },
+    {
+      "name": "mobile-390-light-contact-board",
+      "note": "手机 390×844 · 联系人 · 只读看板"
+    }
+  ],
+  "checks": {
+    "migrationV2Written": true,
+    "migrationLegacyViewKept": true,
+    "migrationTableOrderKept": true,
+    "migrationTableHiddenKept": true,
+    "migrationBoardCollapsed": true,
+    "migrationLegacyTabVisible": true,
+    "cleanPerObjectBuiltins": true,
+    "allObjectsOpened": true,
+    "sixViewsPerObject": true,
+    "rawValuesZero": true,
+    "boardReadonlyNoHandles": true,
+    "boardReadonlyColumns": true,
+    "boardGroupHint": true,
+    "boardCrossColNoWrite": true,
+    "colReorderIndicator": true,
+    "colReorderChanged": true,
+    "colReorderPersisted": true,
+    "colKeyboard": true,
+    "colResizeIndicator": true,
+    "colResizeChanged": true,
+    "colResizeKeyboard": true,
+    "colResizePersisted": true,
+    "rowReorderIndicator": true,
+    "rowReorderChanged": true,
+    "rowReorderPersisted": true,
+    "rowKeyboard": true,
+    "dragPersistedToMeta": true,
+    "viewCreate": true,
+    "viewRename": true,
+    "viewDuplicate": true,
+    "viewDelete": true,
+    "viewPersisted": true,
+    "builtinUndeletable": true,
+    "billFilterStatusOverdue": true,
+    "sortPanel": true,
+    "fieldConfigDerivedHidden": true,
+    "fieldConfigDrag": true,
+    "densityCompact": true,
+    "derivedFiltersFilterOnly": true,
+    "billHeaderStrip": true,
+    "eventAttendeesRetained": true,
+    "contactBirthdayBanner": true,
+    "noInlineQuickAdd": true,
+    "composerDocked": true,
+    "singleScrollArea": true,
+    "fixedChrome": true,
+    "fontScaleSixTiers": true,
+    "mobileCardsUsable": true,
+    "mobileBoard": true,
+    "screenshots": true
+  },
+  "failedChecks": []
+}

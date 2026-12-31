@@ -1,0 +1,33 @@
+{
+  "item": 139,
+  "note": "阶段 3 合并收口（135/136/137）后重跑四份 CDP 脚本汇总；各 run-13x/ 下为原始 metrics + 截图",
+  "checksPassed": 195,
+  "shotsTotal": 125,
+  "failedChecks": [],
+  "runs": {
+    "134": {
+      "checks": 44,
+      "passed": 44,
+      "shots": 19,
+      "failedChecks": []
+    },
+    "135": {
+      "checks": 52,
+      "passed": 52,
+      "shots": 27,
+      "failedChecks": []
+    },
+    "136": {
+      "checks": 50,
+      "passed": 50,
+      "shots": 42,
+      "failedChecks": []
+    },
+    "137": {
+      "checks": 49,
+      "passed": 49,
+      "shots": 37,
+      "failedChecks": []
+    }
+  }
+}

@@ -57,6 +57,7 @@ export function DataViewGallery<T extends ShiguangObject>({
         const title = schema.getTitle(obj);
         const initial = [...title.trim()][0] ?? '·';
         const summaryDisplay = summaryDef ? displayOf(schema, summaryDef, obj, ctx) : null;
+        const cover = schema.renderCover ? schema.renderCover(obj) : null;
         return (
           <article
             key={id}
@@ -73,9 +74,9 @@ export function DataViewGallery<T extends ShiguangObject>({
             >
               <div
                 aria-hidden="true"
-                className="flex aspect-video w-full items-center justify-center rounded-md bg-surface-2 text-display font-semibold text-ink-muted"
+                className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-md bg-surface-2 text-display font-semibold text-ink-muted"
               >
-                <span>{initial}</span>
+                {cover ?? <span>{initial}</span>}
               </div>
               {titleDef ? (
                 <span className="line-clamp-2 block text-body font-medium text-ink" title={title}>

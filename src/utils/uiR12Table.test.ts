@@ -166,26 +166,25 @@ test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展
   const dvTable = read('src/components/dataview/DataViewTable.tsx');
   assert.equal((dvTable.match(/<table\b/g) ?? []).length, 1, 'DataViewTable 单表实现');
   assert.match(todo, /rows=\{todos\}/, '待办页只渲染排序/筛选后的纯数据行');
-  // Item 135：任务 / 灵感 / 笔记接入 DataView（统一表格实现 DataViewTable）
-  for (const file of [
-    'src/features/task/TaskView.tsx',
-    'src/features/note/NotesView.tsx',
-    'src/features/idea/IdeaView.tsx',
-  ]) {
+  // Item 135/136/137：全部对象页（10 页）已迁入 DataView（统一表格实现 DataViewTable；
+  // 旧列偏好键 shiguang_columns_* 作为内置 table 视图种子并入 data_views_v2）
+  for (const [file, schemaFile] of [
+    ['src/features/task/TaskView.tsx', 'src/features/task/taskSchema.ts'],
+    ['src/features/note/NotesView.tsx', 'src/features/note/noteSchema.ts'],
+    ['src/features/idea/IdeaView.tsx', 'src/features/idea/ideaSchema.ts'],
+    ['src/features/bill/BillView.tsx', 'src/features/bill/billSchema.ts'],
+    ['src/features/event/EventView.tsx', 'src/features/event/eventSchema.ts'],
+    ['src/features/contact/ContactView.tsx', 'src/features/contact/contactSchema.ts'],
+    ['src/features/clip/ClipView.tsx', 'src/features/clip/clipSchema.ts'],
+    ['src/features/media/MediaView.tsx', 'src/features/media/mediaSchema.ts'],
+    ['src/features/custom/GenericObjectView.tsx', 'src/features/custom/customSchema.ts'],
+  ] as const) {
     const src = read(file);
     assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
     assert.ok(!src.includes('<ObjectTable'), `${file} 不再直接渲染旧 ObjectTable`);
+    assert.match(read(schemaFile), /ObjectViewSchema/, `${schemaFile} 提供对象 schema`);
   }
-  // 其余对象页（3B/3C 之前）仍复用旧 ObjectTable
-  for (const file of [
-    'src/features/clip/ClipView.tsx',
-    'src/features/bill/BillView.tsx',
-    'src/features/event/EventView.tsx',
-    'src/features/contact/ContactView.tsx',
-    'src/features/custom/GenericObjectView.tsx',
-  ]) {
-    assert.match(read(file), /<ObjectTable/, `${file} 复用 ObjectTable`);
-  }
+  assert.match(read('src/features/todo/todoSchema.ts'), /ObjectViewSchema/, 'todoSchema 提供对象 schema');
   // 模型模块无 any 逃逸
   assert.ok(!/\bany\b/.test(model), 'objectTableModel 不使用 any');
 });

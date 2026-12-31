@@ -5,7 +5,7 @@
  * - 六视图（表格/看板/画廊/列表/动态/时间线）由 `DataView` 提供；
  * - `IdeaGraphView`（Cytoscape 懒加载）保留为 `graph` 例外：经 `extraViews` 参与视图标签条切换，
  *   内容仍走 React.lazy（不进首屏 bundle），移动端沿用列表降级提示；
- * - 内联新建输入（ObjectQuickAdd / QuickAddShell）不再渲染——创建统一走底部 AI composer；
+ * - 内联新建输入已下线（统一底部 AI composer + 顶栏表单弹窗）——不渲染内联输入 DOM；
  * - 顶栏「新建灵感」打开既有 ObjectFormModal（`onCreate`，§26.1）；
  * - 旧 AppFlowy 六视图入口与旧控件不再引用（旧文件保留可回退）；
  * - 详情（selectedObjectId）仍走既有 `IdeaDetailView`。
