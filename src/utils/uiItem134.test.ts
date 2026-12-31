@@ -255,7 +255,7 @@ test('134-E: ObjectPage 通用壳 + TodoView 试点瘦身（无内联输入 / �
 
   const todo = read('src/features/todo/TodoView.tsx');
   assert.match(todo, /import \{ ObjectPage \} from '\.\.\/ObjectPage'/);
-  assert.match(todo, /createTodoSchema\(\{ onSetTodoStatus \}\)/);
+  assert.match(todo, /createTodoSchema\(\{ onSetTodoStatus, onToggleSubtasks, isSubtasksExpanded \}\)/);
   assert.match(todo, /<ObjectPage/);
   assert.match(todo, /schema=\{schema\}/);
   assert.match(todo, /rows=\{todos\}/);

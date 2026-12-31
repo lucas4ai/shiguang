@@ -9,7 +9,9 @@
  *   派生「近期生日 / 纪念日」只进筛选面板；7 天内生日 / 纪念日横幅保留为 `headerStrip`；
  * - 内联「新建联系人」输入（旧内联 QuickAdd）不再渲染——创建统一走底部 AI composer；
  *   顶栏「新建联系人」打开既有 ObjectFormModal（`onCreate`）；
- * - 旧 AppFlowy 六视图 / 旧表格列定义不再引用（旧文件保留可回退）。
+ * - 旧 AppFlowy 六视图 / 旧表格列定义不再引用（旧文件保留可回退）；
+ * - Item 155（阶段 2G hook 注入）：`createContactSchema({ blobsById })` → 恢复头像列
+ *   （`ContactAvatar`）、「我」/「已归档」徽标、生日提示 affix（🎂 + 今天/还有 N 天 + 7 天内 accent）。
  */
 import { useMemo } from 'react';
 import { BellRing, Cake, LayoutGrid, MapPin, Phone, Table2, Users } from 'lucide-react';
@@ -186,6 +188,7 @@ function focusBottomComposer(fallback: () => void): void {
 
 export default function ContactView({
   objects,
+  blobsById,
   onSelect,
   onCreate,
   onGoCapture,
@@ -198,7 +201,7 @@ export default function ContactView({
       ),
     [objects]
   );
-  const schema = useMemo(() => createContactSchema(), []);
+  const schema = useMemo(() => createContactSchema({ blobsById }), [blobsById]);
 
   const now = new Date();
   const upcoming = useMemo<CelebrationEntry[]>(() => {
